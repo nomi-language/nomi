@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/internal/tourmodules"
 )
 
@@ -61,7 +61,7 @@ func TestSourceAttachesTheModulesABlockImports(t *testing.T) {
 func TestModulesAreTheirManifests(t *testing.T) {
 	for _, m := range tourmodules.Modules {
 		dir := filepath.Join(root, m.Dir)
-		mf, err := modcache.ReadModuleFile(dir)
+		mf, err := pkgcache.ReadManifest(dir)
 		if err != nil || mf == nil {
 			t.Fatalf("%s/nomi.toml: %v", m.Dir, err)
 		}

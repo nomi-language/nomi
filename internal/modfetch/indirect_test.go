@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // publishIndirect publishes greet v0.1.0, which names strutil v1.0.0, and
@@ -46,10 +46,10 @@ func TestUpdate_RaisesTheRepositoriesOnlyADependencyNames(t *testing.T) {
 		t.Fatalf("Update: %v", err)
 	}
 	wantChanges := []Change{
-		{ID: modcache.ID{Repo: "example.com/strutil"}, From: "v1.0.0", To: "v1.1.0"},
-		{ID: modcache.ID{Repo: "example.com/words"}, To: "v1.3.0"},
+		{ID: pkgcache.ID{Repo: "example.com/strutil"}, From: "v1.0.0", To: "v1.1.0"},
+		{ID: pkgcache.ID{Repo: "example.com/words"}, To: "v1.3.0"},
 	}
-	wantFloors := []modcache.Floor{{Repo: "example.com/strutil", Version: "v1.1.0"}, {Repo: "example.com/words", Version: "v1.3.0"}}
+	wantFloors := []pkgcache.Floor{{Repo: "example.com/strutil", Version: "v1.1.0"}, {Repo: "example.com/words", Version: "v1.3.0"}}
 	if !reflect.DeepEqual(updated.Changes, wantChanges) || !reflect.DeepEqual(updated.Indirect, wantFloors) {
 		t.Fatalf("Update answered %+v\nwant changes %+v and floors %+v", updated, wantChanges, wantFloors)
 	}
@@ -71,7 +71,7 @@ func TestUpdate_RaisesTheRepositoriesOnlyADependencyNames(t *testing.T) {
 	// A plain fetch reads the floors as requirements, so the build stays.
 	if g, err := Fetch(app, Options{Offline: true}); err != nil {
 		t.Fatal(err)
-	} else if d, _ := g.Find(modcache.ID{Repo: "example.com/strutil"}); d.Version != "v1.1.0" || d.Direct {
+	} else if d, _ := g.Find(pkgcache.ID{Repo: "example.com/strutil"}); d.Version != "v1.1.0" || d.Direct {
 		t.Errorf("a fetch takes strutil as %+v", d)
 	}
 
@@ -106,10 +106,10 @@ func TestFetch_AFloorIsARequirementOnAReachedRepository(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d, _ := g.Find(modcache.ID{Repo: "example.com/strutil"}); d.Version != "v1.1.0" {
+	if d, _ := g.Find(pkgcache.ID{Repo: "example.com/strutil"}); d.Version != "v1.1.0" {
 		t.Errorf("the floor did not raise strutil: %+v", d)
 	}
-	if _, ok := g.Find(modcache.ID{Repo: "example.com/unused"}); ok {
+	if _, ok := g.Find(pkgcache.ID{Repo: "example.com/unused"}); ok {
 		t.Error("a floor of a repository nothing requires put it in the build")
 	}
 	writeFile(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\n\n[dependencies]\n"+

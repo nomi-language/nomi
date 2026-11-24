@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // Each known host's archive URL is the form its own server answered for a
@@ -100,7 +100,7 @@ func TestAdd_AFixedDepthHostSplitsThePath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if added.Module.ID != (modcache.ID{Repo: "example.com/owner/repo", Subdir: "tools/kit"}) {
+	if added.Module.ID != (pkgcache.ID{Repo: "example.com/owner/repo", Subdir: "tools/kit"}) {
 		t.Errorf("Add answered %+v", added.Module)
 	}
 	if _, err := Add(app, "", "example.com/owner", Options{}); err == nil ||
@@ -172,7 +172,7 @@ func TestAdd_ThroughGit(t *testing.T) {
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); !strings.HasSuffix(lock, want) {
 		t.Errorf("nomi.lock is\n%s\nwant it to end\n%s", lock, want)
 	}
-	if got := readFile(t, filepath.Join(modcache.RepoDir(cache, "git.example/tools", "v1.0.0"), "kit.nomi")); got != files["kit.nomi"] {
+	if got := readFile(t, filepath.Join(pkgcache.RepoDir(cache, "git.example/tools", "v1.0.0"), "kit.nomi")); got != files["kit.nomi"] {
 		t.Errorf("the fetched kit.nomi is %q", got)
 	}
 }

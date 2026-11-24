@@ -1,4 +1,4 @@
-package modcache
+package pkgcache
 
 import (
 	"cmp"
@@ -51,16 +51,16 @@ func (id ID) String() string {
 // directory whose entry names none.
 func (id ID) IsZero() bool { return id.Repo == "" }
 
-// Module is a package at a version: a tag of its repository, vX.Y.Z, or
+// Package is a package at a version: a tag of its repository, vX.Y.Z, or
 // for a package taken at a commit, the commit's 40 hex digits (IsCommit),
 // which no tag can be.
-type Module struct {
+type Package struct {
 	ID
 	Version string
 }
 
 // String is m as `nomi` names it in its output: its path and version.
-func (m Module) String() string { return m.ID.String() + " " + m.Version }
+func (m Package) String() string { return m.ID.String() + " " + m.Version }
 
 // Requirement is one checked entry of a [dependencies] table.
 type Requirement struct {
@@ -82,11 +82,11 @@ type Requirement struct {
 	Dir string
 }
 
-// ModuleFile is what modcache reads of a nomi.toml: the package's
+// Manifest is what pkgcache reads of a nomi.toml: the package's
 // name, the lowest nomi release its source needs ([package].nomi, "" when
 // it states none), its [dependencies] table, sorted by name, and its
 // [indirect] table, sorted by repository.
-type ModuleFile struct {
+type Manifest struct {
 	Name     string
 	Nomi     string
 	Requires []Requirement
@@ -104,7 +104,7 @@ type Floor struct {
 }
 
 // Require answers the requirement named name.
-func (f *ModuleFile) Require(name string) (Requirement, bool) {
+func (f *Manifest) Require(name string) (Requirement, bool) {
 	for _, r := range f.Requires {
 		if r.Name == name {
 			return r, true
@@ -128,15 +128,15 @@ func (p *ManifestProblem) Error() string {
 	return "[package] " + p.Msg
 }
 
-// moduleName is the form of a name an import path can start with: a
+// packageName is the form of a name an import path can start with: a
 // [dependencies] key, and the [package].name `nomi new` and `nomi init`
 // write.
-var moduleName = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
+var packageName = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
 
-// IsModuleName reports whether name has the form of a name an import path
+// IsPackageName reports whether name has the form of a name an import path
 // can start with: lowercase letters, digits and `_`, not starting with a
 // digit.
-func IsModuleName(name string) bool { return moduleName.MatchString(name) }
+func IsPackageName(name string) bool { return packageName.MatchString(name) }
 
 // hostName is a repository host: lowercase letters, digits, `-` and at
 // least one dot.
@@ -245,7 +245,7 @@ func OwnLine(v string) bool { return Line(v) == releaseOf(v) }
 // releaseOf is v without its prerelease: the release v leads up to.
 func releaseOf(v string) string { return strings.TrimSuffix(v, semver.Prerelease(v)) }
 
-// ParseModuleFile reads data, a nomi.toml's text, for its package name,
+// ParseManifest reads data, a nomi.toml's text, for its package name,
 // the nomi it needs, its [dependencies] table and its [indirect] table.
 // The other tables are analysis's to check (analysis.LoadManifest). An
 // entry holds `repo` and `version` or `commit`, with `subdir` when the
@@ -253,7 +253,7 @@ func releaseOf(v string) string { return strings.TrimSuffix(v, semver.Prerelease
 // entries may not name one package, and no entry may take the package's own
 // name or `std`. An [indirect] entry is a repository and a version tag,
 // of a repository [dependencies] names no package of.
-func ParseModuleFile(data []byte) (*ModuleFile, error) {
+func ParseManifest(data []byte) (*Manifest, error) {
 	var raw struct {
 		Package struct {
 			Name string `toml:"name"`
@@ -268,13 +268,13 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 	// The release the package needs is read first: a package written for a
 	// later nomi may write the rest in a form this one does not read.
 	if err := NomiNeeded(raw.Package.Nomi); err != nil {
-		err.Module = "package " + cmp.Or(raw.Package.Name, "with no name")
+		err.Package = "package " + cmp.Or(raw.Package.Name, "with no name")
 		return nil, err
 	}
 	if raw.Package.Nomi != "" && !IsVersion(raw.Package.Nomi) {
 		return nil, &ManifestProblem{Key: []string{"package", "nomi"}, Msg: fmt.Sprintf("nomi: %q is not a nomi release, such as v0.2.0", raw.Package.Nomi)}
 	}
-	f := &ModuleFile{Name: raw.Package.Name, Nomi: raw.Package.Nomi}
+	f := &Manifest{Name: raw.Package.Name, Nomi: raw.Package.Nomi}
 	names := make([]string, 0, len(raw.Dependencies))
 	for name := range raw.Dependencies {
 		names = append(names, name)
@@ -291,7 +291,7 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 			return &ManifestProblem{Key: path, Msg: fmt.Sprintf(format, args...)}
 		}
 		switch {
-		case !IsModuleName(name):
+		case !IsPackageName(name):
 			return nil, at("", "%q is not a dependency name: a name is lowercase letters, digits and `_`, as an import writes it", name)
 		case name == "std":
 			return nil, at("", "std is the standard library's name; name the dependency another way")
@@ -362,10 +362,10 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 	return f, nil
 }
 
-// ReadModuleFile is ParseModuleFile of the nomi.toml in dir, or nil and no
+// ReadManifest is ParseManifest of the nomi.toml in dir, or nil and no
 // error when dir has none. A package that needs a later nomi is its
 // *NomiVersionError, which the caller names the package in.
-func ReadModuleFile(dir string) (*ModuleFile, error) {
+func ReadManifest(dir string) (*Manifest, error) {
 	path := filepath.Join(dir, ManifestName)
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -374,7 +374,7 @@ func ReadModuleFile(dir string) (*ModuleFile, error) {
 		}
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	f, err := ParseModuleFile(data)
+	f, err := ParseManifest(data)
 	var tooOld *NomiVersionError
 	if errors.As(err, &tooOld) {
 		return nil, tooOld
@@ -407,7 +407,7 @@ func (r Requirement) String() string {
 // repository, as the graph reads it: an entry with a dir names the package
 // in that directory of m's repository at m's tag, and one whose dir leaves
 // the repository is an error. Answers false for a dir naming m itself.
-func neighbor(m Module, r Requirement) (Requirement, bool, error) {
+func neighbor(m Package, r Requirement) (Requirement, bool, error) {
 	if r.Dir == "" {
 		return r, true, nil
 	}

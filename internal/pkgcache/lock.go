@@ -1,4 +1,4 @@
-package modcache
+package pkgcache
 
 import (
 	"errors"
@@ -24,7 +24,7 @@ const lockHeader = "# nomi.lock locks each package this project fetches: its rep
 // commit its tag named when it was locked, the hash of its files (Hash),
 // and whether the project's nomi.toml names it.
 type Locked struct {
-	Module
+	Package
 	Commit string
 	Hash   string
 	Direct bool
@@ -38,7 +38,7 @@ type Locked struct {
 // directory has no line. Lines are sorted by repository and subdir, so a
 // change of the build list reads as a diff of the lines that moved.
 type Lock struct {
-	Modules []Locked
+	Packages []Locked
 }
 
 // Find answers the locked package id.
@@ -46,7 +46,7 @@ func (l *Lock) Find(id ID) (Locked, bool) {
 	if l == nil {
 		return Locked{}, false
 	}
-	for _, m := range l.Modules {
+	for _, m := range l.Packages {
 		if m.ID == id {
 			return m, true
 		}
@@ -130,7 +130,7 @@ func ParseLock(data []byte) (*Lock, error) {
 			return nil, bad("%s is listed twice", id)
 		}
 		seen[id] = true
-		l.Modules = append(l.Modules, Locked{Module: Module{ID: id, Version: version}, Commit: f[3], Hash: f[4], Direct: len(f) == 6})
+		l.Packages = append(l.Packages, Locked{Package: Package{ID: id, Version: version}, Commit: f[3], Hash: f[4], Direct: len(f) == 6})
 	}
 	return l, nil
 }
@@ -138,16 +138,16 @@ func ParseLock(data []byte) (*Lock, error) {
 // Bytes is l as nomi.lock writes it: the header, then a line per package,
 // sorted by repository and subdir.
 func (l *Lock) Bytes() []byte {
-	mods := append([]Locked(nil), l.Modules...)
-	sort.Slice(mods, func(i, j int) bool {
-		if mods[i].Repo != mods[j].Repo {
-			return mods[i].Repo < mods[j].Repo
+	pkgs := append([]Locked(nil), l.Packages...)
+	sort.Slice(pkgs, func(i, j int) bool {
+		if pkgs[i].Repo != pkgs[j].Repo {
+			return pkgs[i].Repo < pkgs[j].Repo
 		}
-		return mods[i].Subdir < mods[j].Subdir
+		return pkgs[i].Subdir < pkgs[j].Subdir
 	})
 	var b strings.Builder
 	b.WriteString(lockHeader)
-	for _, m := range mods {
+	for _, m := range pkgs {
 		subdir := m.Subdir
 		if subdir == "" {
 			subdir = "."

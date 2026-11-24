@@ -12,7 +12,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/effects"
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/internal/stdformat"
 	"github.com/nomi-language/nomi/internal/stdlocale"
 )
@@ -33,10 +33,10 @@ var ErrManifestMissing = errors.New("nomi.toml not found")
 //	name = { repo = "...", version = "..." }
 type Manifest struct {
 	Name string // [package].name
-	// Dependencies is the [dependencies] table as modcache.ParseModuleFile
+	// Dependencies is the [dependencies] table as pkgcache.ParseManifest
 	// reads it, sorted by name: each package the package's files import, by
 	// the name they import it by.
-	Dependencies []modcache.Requirement
+	Dependencies []pkgcache.Requirement
 	// EntryPoints is [package].entry_points: paths under the package root,
 	// .nomi implicit. The package's tools are entry points too without being
 	// listed (IsEntry, Entries).
@@ -299,8 +299,8 @@ type manifestFile struct {
 		Nomi        string   `toml:"nomi"`
 		EntryPoints []string `toml:"entry_points"`
 	} `toml:"package"`
-	Dependencies map[string]modcache.DependencyEntry `toml:"dependencies"`
-	// Indirect is [indirect], which modcache.ParseModuleFile checks: a
+	Dependencies map[string]pkgcache.DependencyEntry `toml:"dependencies"`
+	// Indirect is [indirect], which pkgcache.ParseManifest checks: a
 	// repository's key, quoted, and the lowest version the build takes it
 	// at.
 	Indirect map[string]string `toml:"indirect"`
@@ -610,8 +610,8 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 	// them. A package that needs a later nomi is refused before anything
 	// else is checked, since it may write the rest in a form this nomi
 	// does not read; any other problem there is reported in its turn.
-	mf, mfErr := modcache.ParseModuleFile(data)
-	if tooOld := (*modcache.NomiVersionError)(nil); errors.As(mfErr, &tooOld) {
+	mf, mfErr := pkgcache.ParseManifest(data)
+	if tooOld := (*pkgcache.NomiVersionError)(nil); errors.As(mfErr, &tooOld) {
 		return nil, tooOld
 	}
 	if err := unknownManifestKey(data, md.Undecoded(), md, sourceLabel, tools); err != nil {
@@ -638,7 +638,7 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 		return nil, err
 	}
 	if mfErr != nil {
-		var problem *modcache.ManifestProblem
+		var problem *pkgcache.ManifestProblem
 		if errors.As(mfErr, &problem) {
 			return nil, (&ManifestError{Path: sourceLabel, Line: ManifestKeyLine(data, problem.Key...)}).with("%s", problem.Error())
 		}

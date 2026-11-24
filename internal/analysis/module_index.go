@@ -5,13 +5,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // ModuleIndex is the packages a program's files import by name, read from
-// the package graph (modcache). Each package other than the program's own
+// the package graph (pkgcache). Each package other than the program's own
 // has a key name, the first segment of each of its files' keys: "std" for
-// the standard library, and a dependency's modcache.Dep.Name. Name
+// the standard library, and a dependency's pkgcache.Dep.Name. Name
 // resolution is per package: a file imports another package by a name its
 // own package's nomi.toml gives it, never by one the program gives it.
 type ModuleIndex struct {
@@ -27,7 +27,7 @@ type ModuleIndex struct {
 	// memory, whose files' builders know their root.
 	Own string
 	// Fetched holds the key name of each dependency whose files a fetch put
-	// in the package cache (modcache.Dep.Local unset): a repository's
+	// in the package cache (pkgcache.Dep.Local unset): a repository's
 	// package, a first-party lib/ package the compiler's repository supplies
 	// among them. Those files are not the reader's to edit, so a
 	// diagnostic about one of their declarations suggests no edit of it
@@ -173,19 +173,19 @@ func (ix ModuleIndex) selfName(module, self string) string {
 }
 
 // BuildModuleIndex reads the package graph of the program rooted at
-// projectRoot (modcache.Load) and indexes every package it needs: one
+// projectRoot (pkgcache.Load) and indexes every package it needs: one
 // the project's nomi.toml names with a directory, or one in the package
-// cache (Fetched), by its modcache.Dep.Name, with the names each package's
+// cache (Fetched), by its pkgcache.Dep.Name, with the names each package's
 // own files import others by. The program's own package is the one rooted at
-// projectRoot: the project, or, for a dependency's tool (modcache.MainModule),
+// projectRoot: the project, or, for a dependency's tool (pkgcache.MainPackage),
 // that dependency.
 //
-// It never downloads. In the `nomi` CLI, modcache.Load first runs the
+// It never downloads. In the `nomi` CLI, pkgcache.Load first runs the
 // fetcher the CLI installs (internal/modfetch), so a package the project needs
 // is in the cache by then, or the fetch's error is this one. Elsewhere (the
 // language server) a package missing from the cache is left out of the
 // index, and an import of it reports the package missing with a hint to run
-// `nomi fetch` (modcache.MissingHint).
+// `nomi fetch` (pkgcache.MissingHint).
 //
 // Returns an empty index (not an error) when there is no nomi.toml: the
 // single-file `nomi run` mode stays valid. A needed package with no
@@ -194,7 +194,7 @@ func (ix ModuleIndex) selfName(module, self string) string {
 func BuildModuleIndex(projectRoot string) (ModuleIndex, error) {
 	index := newModuleIndex()
 	index.Own = projectRoot
-	g, err := modcache.Load(projectRoot)
+	g, err := pkgcache.Load(projectRoot)
 	if err != nil {
 		return ModuleIndex{}, err
 	}
@@ -202,7 +202,7 @@ func BuildModuleIndex(projectRoot string) (ModuleIndex, error) {
 		return index, nil
 	}
 	// A dependency's tool reads the main package's graph
-	// (modcache.MainModule), which holds the tool's own package: that one
+	// (pkgcache.MainPackage), which holds the tool's own package: that one
 	// is the program's own package here.
 	own := ""
 	if d, ok := g.At(projectRoot); ok {

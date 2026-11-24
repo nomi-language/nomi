@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // BuildProject is the project-wide build entry point. Given an entry
@@ -174,7 +174,7 @@ type buildInputs struct {
 
 // NomiVersionCode is the error of a build that reaches a package whose
 // nomi.toml's [package].nomi names a later release than the running nomi
-// (modcache.NomiVersionError). Its Args are the package as the message
+// (pkgcache.NomiVersionError). Its Args are the package as the message
 // names it, the release it needs and the running release.
 const NomiVersionCode = "nomi-version"
 
@@ -189,9 +189,9 @@ const ManifestCode = "manifest"
 // Line and column 1 stand for no place in the entry: the message names the
 // nomi.toml.
 func manifestTypeError(err error) TypeError {
-	if tooOld := (*modcache.NomiVersionError)(nil); errors.As(err, &tooOld) {
+	if tooOld := (*pkgcache.NomiVersionError)(nil); errors.As(err, &tooOld) {
 		return TypeError{Line: 1, Col: 1, Message: tooOld.Error(), Code: NomiVersionCode,
-			Args: []string{tooOld.Module, tooOld.Needs, tooOld.Running}}
+			Args: []string{tooOld.Package, tooOld.Needs, tooOld.Running}}
 	}
 	return TypeError{Line: 1, Col: 1, Message: err.Error(), Code: ManifestCode}
 }

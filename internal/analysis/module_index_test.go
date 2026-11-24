@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // writeFile is a small helper that mkdir-p's the parent and writes
@@ -173,7 +173,7 @@ func TestBuildModuleIndex_NamesArePerModule(t *testing.T) {
 	if _, ok := idx.Names[""]["pad"]; ok {
 		t.Errorf("app names pad, which only kit names")
 	}
-	sameDirs(t, "pad", idx.Roots["pad"], modcache.RepoDir(cache, "example.com/pad", "v0.1.0"))
+	sameDirs(t, "pad", idx.Roots["pad"], pkgcache.RepoDir(cache, "example.com/pad", "v0.1.0"))
 	// pad came from the package cache; kit and words from their directories.
 	if len(idx.Fetched) != 1 || !idx.Fetched["pad"] {
 		t.Errorf("fetched modules are %v, want pad alone", idx.Fetched)

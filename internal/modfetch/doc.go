@@ -1,7 +1,7 @@
 // Package modfetch puts the packages a Nomi project needs into the package
 // cache, fetched from their repositories' hosts over HTTPS, with no Go
 // toolchain and no Go variable read (docs/tooling.md, *Modules and
-// dependencies*). internal/modcache decides which packages a project needs
+// dependencies*). internal/pkgcache decides which packages a project needs
 // and reads them; this package fetches, verifies and extracts the
 // repositories the cache lacks (fetch.go, host.go), writes nomi.lock, and
 // edits nomi.toml's [dependencies] for `nomi add`, `nomi remove` and
@@ -84,7 +84,7 @@
 // installed; then the tree is made read-only, the list of its files is
 // written beside it, and it is renamed into place (download). A process
 // that loses the race to rename keeps the other's copy. A fetch prunes the
-// cache at most once a day (modcache.Prune).
+// cache at most once a day (pkgcache.Prune).
 //
 // # Verifying and locking
 //
@@ -99,9 +99,9 @@
 // makes none. Offline (`--offline`, Options.Offline) a package the cache
 // lacks is an error that names it.
 //
-// A plain fetch walks with the lock (modcache.Walk), so a run reads the
+// A plain fetch walks with the lock (pkgcache.Walk), so a run reads the
 // locked versions. An updating one selects versions from the requirements
-// alone (modcache.Resolve) and writes nomi.lock as that build list: each
+// alone (pkgcache.Resolve) and writes nomi.lock as that build list: each
 // fetched package at its selected version with its commit and hash, marked
 // `direct` when the project names it. A file with the same text is not
 // written again.
@@ -123,16 +123,16 @@
 // repository at (Added.Held), else the repository's latest release; a
 // version written, `latest` among them, or a commit, which the entry
 // writes as its `commit`, moves the repository's other entries to it
-// (Added.Moved), into another line too (modcache.Line). AddLocal
+// (Added.Moved), into another line too (pkgcache.Line). AddLocal
 // writes a dir entry, which keeps the repository and version of an entry
 // of that name. Remove answers the packages nomi.lock held that the build
 // no longer needs. Update moves entries with a version and no dir to their
-// repository's highest release in the same line (modcache.Line, the line
+// repository's highest release in the same line (pkgcache.Line, the line
 // selection holds every requirement to: the major version from v1 on, the
 // minor version from v0.1 on, the release itself below v0.1) and answers
 // each change of the build list from the lock it read; `nomi add
 // <repo>@<version>` is how a project crosses a line. A 0.0.x version is a
-// line of its own (modcache.OwnLine), so Update never moves it, and
+// line of its own (pkgcache.OwnLine), so Update never moves it, and
 // answers the repository's later release with the entry it would name
 // (Updated.Later). An entry at a commit has no later release: Update
 // leaves it as it is and answers it (Updated.AtCommit). With no entry
@@ -146,17 +146,17 @@
 // of a package of a floored repository takes its floor out. Outdated is
 // the read-only view of the same rule: each repository of the locked
 // build with a later release, the latest in its line and of all, and the
-// packages that reach it (modcache.Dep.Via). It reads tags from the hosts
+// packages that reach it (pkgcache.Dep.Via). It reads tags from the hosts
 // each time, since no list of tags is kept, so `nomi outdated` takes no
 // --offline.
 //
 // The first-party libraries are directories of the compiler's own
-// repository (modcache.CompilerRepo), versioned by its release tags, and
+// repository (pkgcache.CompilerRepo), versioned by its release tags, and
 // they name each other by dir entries, which need no version. A release
-// `nomi` has its own version (modcache.Release, which cmd/nomi's release
+// `nomi` has its own version (pkgcache.Release, which cmd/nomi's release
 // records from internal/runners.ReleaseVersion when it is a tag's
 // version), and the walk takes the repository at it whatever version a
-// requirement names (modcache.Pinned). Add and Update ask the same
+// requirement names (pkgcache.Pinned). Add and Update ask the same
 // question, so the manifest states the version the build uses: Add of a
 // library takes the release's version, for a version named or `latest`
 // too (Added.Pinned), and Update moves the libraries to it, down from a
@@ -172,7 +172,7 @@
 // # Tests
 //
 // Under `go test` the cache is an error unless NOMI_PACKAGE_CACHE is set
-// (modcache.Root), so no test writes the real cache. Tests serve
+// (pkgcache.Root), so no test writes the real cache. Tests serve
 // repositories from an in-process HTTP server that answers the tag
 // advertisement and GitHub's archive form (testhost_test.go): a Go test
 // replaces hostTable, and a `nomi` a test starts reaches the server

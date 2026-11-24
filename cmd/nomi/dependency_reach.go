@@ -17,7 +17,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
@@ -35,11 +35,11 @@ func (d *dependencyReach) reachAfter() {
 	d.after, d.failed = reachOf(d.root, nil)
 }
 
-// nomiModules is the name in the program (modcache.Dep.Name) of each of
+// nomiModules is the name in the program (pkgcache.Dep.Name) of each of
 // ids that is a package the project needs, the name the effects lists
 // hold it by.
-func nomiModules(root string, ids []modcache.ID) []string {
-	g, err := modcache.Walk(root, modcache.CacheOnly)
+func nomiModules(root string, ids []pkgcache.ID) []string {
+	g, err := pkgcache.Walk(root, pkgcache.CacheOnly)
 	if err != nil || g == nil {
 		return nil
 	}

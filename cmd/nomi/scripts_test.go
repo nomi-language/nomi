@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/internal/stdlibbindings/families"
 )
 
@@ -245,7 +245,7 @@ func TestReleaseTagsChecksTheLibModules(t *testing.T) {
 		if d.IsDir() && (d.Name() == "testdata" || strings.HasPrefix(d.Name(), ".")) {
 			return filepath.SkipDir
 		}
-		if !d.IsDir() && d.Name() == modcache.ManifestName {
+		if !d.IsDir() && d.Name() == pkgcache.ManifestName {
 			modules++
 		}
 		return nil

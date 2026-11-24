@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // host is how nomi reads the repositories of one host: the URL of its
@@ -25,7 +25,7 @@ type host struct {
 	// base is the host's root URL, `https://github.com`.
 	base string
 	// archive is the URL of the tar.gz of repository path p at ref, a tag
-	// or a commit (modcache.IsCommit). Each host's answered for a public
+	// or a commit (pkgcache.IsCommit). Each host's answered for a public
 	// repository's tag and for its commit (internal/modfetch package doc,
 	// "Hosts").
 	archive func(base, p, ref string) string
@@ -44,7 +44,7 @@ type host struct {
 // git.
 var knownHosts = map[string]host{
 	"github.com": {base: "https://github.com", depth: 2, archive: func(base, p, ref string) string {
-		if modcache.IsCommit(ref) {
+		if pkgcache.IsCommit(ref) {
 			return base + "/" + p + "/archive/" + ref + ".tar.gz"
 		}
 		return base + "/" + p + "/archive/refs/tags/" + ref + ".tar.gz"
@@ -225,7 +225,7 @@ func tagCommits(refs []ref) map[string]string {
 	}
 	out := map[string]string{}
 	for tag, object := range direct {
-		if !modcache.IsVersion(tag) {
+		if !pkgcache.IsVersion(tag) {
 			continue
 		}
 		if c, ok := peeled[tag]; ok {
@@ -502,13 +502,13 @@ func (f *fetcher) gitArchive(repo, ref string) (io.ReadCloser, error) {
 		return nil, err
 	}
 	want := "refs/tags/" + ref
-	if modcache.IsCommit(ref) {
+	if pkgcache.IsCommit(ref) {
 		want = ref
 	}
 	if _, err := f.gitRead(repo, tmp, func(url string) []string {
 		return []string{"fetch", "-q", "--depth", "1", url, want}
 	}); err != nil {
-		if modcache.IsCommit(ref) && refusesCommit(err) {
+		if pkgcache.IsCommit(ref) && refusesCommit(err) {
 			return nil, &commitRefusedError{repo: repo, commit: ref, err: err}
 		}
 		return nil, err

@@ -16,7 +16,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/artifactcache"
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // Options says what one fetch may do.
@@ -25,7 +25,7 @@ type Options struct {
 	// names it.
 	Offline bool
 	// Update lets the fetch select versions from the requirements alone
-	// (modcache.Resolve) and write nomi.lock: the build list, and the
+	// (pkgcache.Resolve) and write nomi.lock: the build list, and the
 	// commit and hash of each package nomi.lock does not hold yet. `nomi
 	// fetch`, `add`, `remove` and `update` set it.
 	Update bool
@@ -53,10 +53,10 @@ type fetcher struct {
 	// root is the project's directory, which holds nomi.lock, and lock its
 	// nomi.lock as read.
 	root string
-	lock *modcache.Lock
+	lock *pkgcache.Lock
 	// found is each package this fetch verified that nomi.lock does not
 	// hold, with its commit and hash, which an updating fetch locks.
-	found map[modcache.Module]modcache.Locked
+	found map[pkgcache.Package]pkgcache.Locked
 	// tags is each repository's version tags and their commits, as its host
 	// answered them, and viaGit the repositories read through git, each
 	// with the transport git read it over. hostVia is overSSH for a host
@@ -69,11 +69,11 @@ type fetcher struct {
 }
 
 func newFetcher(root string, opts Options) (*fetcher, error) {
-	lock, err := modcache.ReadLock(root)
+	lock, err := pkgcache.ReadLock(root)
 	if err != nil {
 		return nil, err
 	}
-	cache, cacheErr := modcache.Root()
+	cache, cacheErr := pkgcache.Root()
 	return &fetcher{
 		offline:  opts.Offline,
 		update:   opts.Update,
@@ -82,7 +82,7 @@ func newFetcher(root string, opts Options) (*fetcher, error) {
 		cacheErr: cacheErr,
 		root:     root,
 		lock:     lock,
-		found:    map[modcache.Module]modcache.Locked{},
+		found:    map[pkgcache.Package]pkgcache.Locked{},
 		tags:     map[string]map[string]string{},
 		viaGit:   map[string]transport{},
 		hostVia:  map[string]transport{},
@@ -93,7 +93,7 @@ func newFetcher(root string, opts Options) (*fetcher, error) {
 // verifying each against nomi.lock, and answers the project's package graph.
 // With Update it selects versions from the requirements and writes
 // nomi.lock.
-func Fetch(root string, opts Options) (*modcache.Graph, error) {
+func Fetch(root string, opts Options) (*pkgcache.Graph, error) {
 	f, err := newFetcher(root, opts)
 	if err != nil {
 		return nil, err
@@ -101,14 +101,14 @@ func Fetch(root string, opts Options) (*modcache.Graph, error) {
 	return f.fetch(root)
 }
 
-func (f *fetcher) fetch(root string) (*modcache.Graph, error) {
-	walk := modcache.Walk
+func (f *fetcher) fetch(root string) (*pkgcache.Graph, error) {
+	walk := pkgcache.Walk
 	if f.update {
-		walk = modcache.Resolve
+		walk = pkgcache.Resolve
 	}
 	g, err := walk(root, f.materialize)
 	if f.cacheErr == nil {
-		modcache.Prune(f.cache)
+		pkgcache.Prune(f.cache)
 	}
 	if err != nil || g == nil {
 		return nil, err
@@ -121,38 +121,38 @@ func (f *fetcher) fetch(root string) (*modcache.Graph, error) {
 
 // locked answers m's commit and hash: the ones this fetch verified, or the
 // ones nomi.lock holds for m at its version.
-func (f *fetcher) locked(m modcache.Module) (modcache.Locked, bool) {
+func (f *fetcher) locked(m pkgcache.Package) (pkgcache.Locked, bool) {
 	if l, ok := f.found[m]; ok {
 		return l, true
 	}
 	if l, ok := f.lock.Find(m.ID); ok && l.Version == m.Version {
 		return l, true
 	}
-	return modcache.Locked{}, false
+	return pkgcache.Locked{}, false
 }
 
 // writeLock writes nomi.lock as g's build list: each fetched package at its
 // selected version, with the commit and hash this fetch verified or
 // nomi.lock held, when that differs from the file.
-func (f *fetcher) writeLock(g *modcache.Graph) error {
-	lock := &modcache.Lock{}
+func (f *fetcher) writeLock(g *pkgcache.Graph) error {
+	lock := &pkgcache.Lock{}
 	for _, d := range g.Deps {
 		if d.Local || d.Dir == "" {
 			continue
 		}
-		l, ok := f.locked(d.Module)
+		l, ok := f.locked(d.Package)
 		if !ok {
-			return fmt.Errorf("no verified hash for package %s", d.Module)
+			return fmt.Errorf("no verified hash for package %s", d.Package)
 		}
 		l.Direct = d.Direct
-		lock.Modules = append(lock.Modules, l)
+		lock.Packages = append(lock.Packages, l)
 	}
-	path := filepath.Join(f.root, modcache.LockName)
+	path := filepath.Join(f.root, pkgcache.LockName)
 	data := lock.Bytes()
 	if old, err := os.ReadFile(path); err == nil && string(old) == string(data) {
 		return nil
 	}
-	if len(lock.Modules) == 0 {
+	if len(lock.Packages) == 0 {
 		if _, err := os.Stat(path); err != nil {
 			return nil
 		}
@@ -163,15 +163,15 @@ func (f *fetcher) writeLock(g *modcache.Graph) error {
 // materialize answers m's directory in the package cache, fetching its
 // repository first when the cache lacks it, and checks its files against
 // nomi.lock either way. A package is a directory of its repository at the
-// tag that holds a nomi.toml and no link (modcache.LinkIn): a link is not
+// tag that holds a nomi.toml and no link (pkgcache.LinkIn): a link is not
 // installed, so the package would be missing it. A neighbor a package names
 // by its directory is materialized the same way.
-func (f *fetcher) materialize(m modcache.Module) (string, error) {
+func (f *fetcher) materialize(m pkgcache.Package) (string, error) {
 	if f.cacheErr != nil {
 		return "", f.cacheErr
 	}
-	repoDir := modcache.RepoDir(f.cache, m.Repo, m.Version)
-	dir := modcache.Cached(f.cache, m)
+	repoDir := pkgcache.RepoDir(f.cache, m.Repo, m.Version)
+	dir := pkgcache.Cached(f.cache, m)
 	if dir == "" {
 		if _, ok := f.locked(m); !ok && !f.update {
 			return "", noEntry(m)
@@ -184,23 +184,23 @@ func (f *fetcher) materialize(m modcache.Module) (string, error) {
 				}
 				return "", fmt.Errorf("fetching %s: %w", m, err)
 			}
-			dir = modcache.Cached(f.cache, m)
+			dir = pkgcache.Cached(f.cache, m)
 		}
 		if dir == "" {
 			return "", fmt.Errorf("repository %s has no directory %s at %s", m.Repo, m.Subdir, m.Version)
 		}
 	}
-	commit, files, err := modcache.ReadRepoFiles(repoDir)
+	commit, files, err := pkgcache.ReadRepoFiles(repoDir)
 	if err != nil {
 		return "", err
 	}
-	if err := f.verify(m, commit, modcache.FilesHash(files, m.Subdir), false); err != nil {
+	if err := f.verify(m, commit, pkgcache.FilesHash(files, m.Subdir), false); err != nil {
 		return "", err
 	}
-	if link := modcache.LinkIn(files, m.Subdir); link != "" {
+	if link := pkgcache.LinkIn(files, m.Subdir); link != "" {
 		return "", fmt.Errorf("%s holds %s, a link: nomi installs only files and directories, so a package's directory may hold no link", m, link)
 	}
-	if info, err := os.Stat(filepath.Join(dir, modcache.ManifestName)); err != nil || info.IsDir() {
+	if info, err := os.Stat(filepath.Join(dir, pkgcache.ManifestName)); err != nil || info.IsDir() {
 		return "", fmt.Errorf("%s has no nomi.toml, so it is not a Nomi package", m)
 	}
 	return dir, nil
@@ -210,7 +210,7 @@ func (f *fetcher) materialize(m modcache.Module) (string, error) {
 // tag named, against nomi.lock. A package nomi.lock does not hold is an
 // error unless the fetch may update the lock, which then keeps them.
 // fetched says the files are a fetch's, not yet installed.
-func (f *fetcher) verify(m modcache.Module, commit, hash string, fetched bool) error {
+func (f *fetcher) verify(m pkgcache.Package, commit, hash string, fetched bool) error {
 	if l, ok := f.lock.Find(m.ID); ok && l.Version == m.Version {
 		after := "These files are in the package cache, so the cache or nomi.lock has been changed"
 		if fetched {
@@ -229,16 +229,16 @@ func (f *fetcher) verify(m modcache.Module, commit, hash string, fetched bool) e
 	if !f.update {
 		return noEntry(m)
 	}
-	f.found[m] = modcache.Locked{Module: m, Commit: commit, Hash: hash}
+	f.found[m] = pkgcache.Locked{Package: m, Commit: commit, Hash: hash}
 	return nil
 }
 
 // noEntry is the error for a package nomi.lock does not hold, met by a
 // fetch that may not write it. A package taken at the running release's
-// version whatever its requirement names (modcache.Pinned) says so, since
+// version whatever its requirement names (pkgcache.Pinned) says so, since
 // nomi.toml may name another.
-func noEntry(m modcache.Module) error {
-	if pin := modcache.Pinned(m.Repo); pin != "" && m.Version == pin {
+func noEntry(m pkgcache.Package) error {
+	if pin := pkgcache.Pinned(m.Repo); pin != "" && m.Version == pin {
 		return fmt.Errorf("nomi.lock has no entry for package %s: this nomi is release %s, and takes the first-party libraries at that version; run `nomi fetch` to add it", m, pin)
 	}
 	return fmt.Errorf("nomi.lock has no entry for package %s; run `nomi fetch` to add it", m)
@@ -308,12 +308,12 @@ func (f *fetcher) archive(repo, ref string) (io.ReadCloser, bool, error) {
 // package of it nomi.lock holds checked against its hash, made read-only,
 // and renamed into place beside the list of its files. A commit needs no
 // tag listing: it names itself.
-func (f *fetcher) download(m modcache.Module) error {
+func (f *fetcher) download(m pkgcache.Package) error {
 	if f.offline {
 		return &offlineError{what: "package " + m.String()}
 	}
 	commit := m.Version
-	if !modcache.IsCommit(m.Version) {
+	if !pkgcache.IsCommit(m.Version) {
 		tags, err := f.tagsOf(m.Repo)
 		if err != nil {
 			return err
@@ -331,7 +331,7 @@ func (f *fetcher) download(m modcache.Module) error {
 	if f.log != nil {
 		fmt.Fprintf(f.log, "nomi: fetching %s %s\n", m.Repo, m.Version)
 	}
-	repoDir := modcache.RepoDir(f.cache, m.Repo, m.Version)
+	repoDir := pkgcache.RepoDir(f.cache, m.Repo, m.Version)
 	if err := os.MkdirAll(filepath.Dir(repoDir), 0o755); err != nil {
 		return err
 	}
@@ -339,19 +339,19 @@ func (f *fetcher) download(m modcache.Module) error {
 	if err != nil {
 		return err
 	}
-	defer modcache.RemoveTree(tmp)
+	defer pkgcache.RemoveTree(tmp)
 	files, err := extract(body, gz, tmp)
 	if err != nil {
 		return fmt.Errorf("extracting %s at %s: %w", m.Repo, m.Version, err)
 	}
-	for _, l := range f.lock.Modules {
+	for _, l := range f.lock.Packages {
 		if l.Repo == m.Repo && l.Version == m.Version {
-			if err := f.verify(l.Module, commit, modcache.FilesHash(files, l.Subdir), true); err != nil {
+			if err := f.verify(l.Package, commit, pkgcache.FilesHash(files, l.Subdir), true); err != nil {
 				return err
 			}
 		}
 	}
-	return modcache.Install(f.cache, m.Repo, m.Version, commit, tmp, files)
+	return pkgcache.Install(f.cache, m.Repo, m.Version, commit, tmp, files)
 }
 
 // missingTagError is a version a repository has no tag for.
@@ -371,7 +371,7 @@ const maxExtracted = 4 << 30
 // symbolic or hard, is answered as a link and not installed, which is an
 // error only for a package whose directory holds it (materialize), and a
 // device and a path that escapes are refused. Modes are not kept.
-func extract(r io.Reader, gz bool, dest string) ([]modcache.RepoFile, error) {
+func extract(r io.Reader, gz bool, dest string) ([]pkgcache.RepoFile, error) {
 	if gz {
 		zr, err := gzip.NewReader(r)
 		if err != nil {
@@ -382,7 +382,7 @@ func extract(r io.Reader, gz bool, dest string) ([]modcache.RepoFile, error) {
 	}
 	tr := tar.NewReader(r)
 	top := ""
-	var files []modcache.RepoFile
+	var files []pkgcache.RepoFile
 	var total int64
 	for {
 		hdr, err := tr.Next()
@@ -435,9 +435,9 @@ func extract(r io.Reader, gz bool, dest string) ([]modcache.RepoFile, error) {
 			if err != nil {
 				return nil, err
 			}
-			files = append(files, modcache.RepoFile{Path: rest, Sum: hex.EncodeToString(h.Sum(nil))})
+			files = append(files, pkgcache.RepoFile{Path: rest, Sum: hex.EncodeToString(h.Sum(nil))})
 		case tar.TypeSymlink, tar.TypeLink:
-			files = append(files, modcache.RepoFile{Path: rest, Link: true})
+			files = append(files, pkgcache.RepoFile{Path: rest, Link: true})
 		default:
 			return nil, fmt.Errorf("the archive holds %s, which is not a file or a directory", rest)
 		}

@@ -1,4 +1,4 @@
-package modcache
+package pkgcache
 
 import (
 	"bufio"
@@ -165,7 +165,7 @@ func under(p, subdir string) (string, bool) {
 // repository is renamed into place whole, so a directory there is never a
 // partial extraction. A hit marks the repository used (the
 // internal/artifactcache package doc, "Pruning").
-func Cached(cache string, m Module) string {
+func Cached(cache string, m Package) string {
 	repo := RepoDir(cache, m.Repo, m.Version)
 	info, err := os.Stat(repo)
 	if err != nil || !info.IsDir() {

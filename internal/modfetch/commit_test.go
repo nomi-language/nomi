@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // A package taken at a commit: `nomi add <repo>@<commit>` writes the
@@ -38,7 +38,7 @@ func TestAdd_AtACommit(t *testing.T) {
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); !strings.Contains(lock, want) {
 		t.Errorf("nomi.lock lacks\n%s\nit is\n%s", want, lock)
 	}
-	if _, err := os.Stat(filepath.Join(modcache.RepoDir(cache, "example.com/greet", commit), "greet.nomi")); err != nil {
+	if _, err := os.Stat(filepath.Join(pkgcache.RepoDir(cache, "example.com/greet", commit), "greet.nomi")); err != nil {
 		t.Errorf("the commit is not in the module cache: %v", err)
 	}
 
@@ -144,7 +144,7 @@ func TestAdd_AtACommitThroughGit(t *testing.T) {
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); !strings.HasSuffix(lock, want) {
 		t.Errorf("nomi.lock is\n%s\nwant it to end\n%s", lock, want)
 	}
-	if got := readFile(t, filepath.Join(modcache.RepoDir(cache, "git.example/tools", commit), "kit.nomi")); got != first["kit.nomi"] {
+	if got := readFile(t, filepath.Join(pkgcache.RepoDir(cache, "git.example/tools", commit), "kit.nomi")); got != first["kit.nomi"] {
 		t.Errorf("the fetched kit.nomi is %q", got)
 	}
 

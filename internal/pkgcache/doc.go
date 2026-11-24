@@ -1,4 +1,4 @@
-// Package modcache answers which packages a Nomi project needs, at which
+// Package pkgcache answers which packages a Nomi project needs, at which
 // versions, under which names, and where each one is: a local directory a
 // [dependencies] entry names with `dir`, or its directory in the package
 // cache, where internal/modfetch extracts each repository a project
@@ -12,13 +12,13 @@
 // # The manifest and the lock
 //
 // A package's nomi.toml is the one file it states its dependencies in
-// (manifest.go). ParseModuleFile reads its [package].name, its
+// (manifest.go). ParseManifest reads its [package].name, its
 // [package].nomi and its [dependencies] table, whose entries
 // (DependencyEntry, the type analysis's manifest declares the table with)
 // hold `repo` and `version` or `commit` with an optional `subdir`, or
 // `dir`, or all of them. The key of an entry is the name the package's own
 // files import the dependency by. A `commit` is all 40 hex digits of one
-// (IsCommit, CommitProblem), and a Requirement's and a Module's Version
+// (IsCommit, CommitProblem), and a Requirement's and a Package's Version
 // is then the commit, which no tag can be.
 // ManifestProblem places an error in the table at its key, so analysis
 // can report it at its line.
@@ -45,9 +45,9 @@
 // starts (SetRelease, Release): a release's version, or "" for a `nomi`
 // built from source and for every other process. A release older than a
 // package's [package].nomi refuses the package (NomiNeeded,
-// NomiVersionError), and ParseModuleFile checks that before anything else
+// NomiVersionError), and ParseManifest checks that before anything else
 // in the file, since a package written for a later nomi may write the rest
-// in a form this one does not read. ReadModuleFile answers that error
+// in a form this one does not read. ReadManifest answers that error
 // bare, and whoever knows which package it read names it: the walk names
 // the project, a fetched package by its repository, directory and version,
 // and a package loaded from a directory by its directory. The walk stops at
@@ -156,7 +156,7 @@
 // # Dir entries
 //
 // A dir entry is read in the package being built and in each package loaded
-// from a directory (localModules), relative to the directory of the
+// from a directory (localPackages), relative to the directory of the
 // nomi.toml that writes it: a package on disk has its neighbors on disk, so
 // a project that names sqlkit by its directory takes sqlkit's
 // `../migrate` too. An entry with a dir and a repository makes the
@@ -178,11 +178,11 @@
 // A dependency's tool (`nomi tool sqlkit generate`) is a program rooted in
 // the dependency's directory, so `nomi tool` sets NOMI_MAIN_PACKAGE
 // (MainPackageEnv) to the project root, and while it is set a graph rooted
-// at a package the project needs is the project's (MainModule, asked by
+// at a package the project needs is the project's (MainPackage, asked by
 // Walk, Resolve and Load's fetch). The tool then reads its neighbor
 // packages at the project's versions and through the project's dir
 // entries. It is an environment variable so the process the tool runs in
-// reads the same graph. TestLibRelease_AProjectOfLibModulesNeedsNoGo
+// reads the same graph. TestLibRelease_AProjectOfLibPackagesNeedsNoGo
 // (cmd/nomi) runs sqlkit's generator from the package cache on a release
 // `nomi` with no Go.
 //
@@ -194,4 +194,4 @@
 // gives (`nomi add`, with the directory when one nearby holds a package of
 // that name), or a dependency that is not a package; MissingHint for a
 // needed package the cache lacks (`nomi fetch`).
-package modcache
+package pkgcache

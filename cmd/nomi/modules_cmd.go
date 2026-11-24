@@ -13,9 +13,9 @@ import (
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
-	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/modfetch"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/internal/runners"
 	"github.com/nomi-language/nomi/vmhost"
 )
@@ -67,7 +67,7 @@ func enableDownloads(offline bool, log io.Writer) {
 	if isTerminal(os.Stderr) {
 		moduleLog = log
 	}
-	modcache.SetFetcher(func(root string) error {
+	pkgcache.SetFetcher(func(root string) error {
 		_, err := modfetch.Fetch(root, modfetch.Options{Offline: offline, Log: moduleLog})
 		return err
 	})
@@ -78,14 +78,14 @@ func enableDownloads(offline bool, log io.Writer) {
 // built from source has none, and neither does one stamped with a Go
 // pseudo-version or with `git describe`'s name for a commit past a tag
 // (v0.5.0-3-gabc1234, -dirty). main records it for the module code
-// (modcache.SetRelease): a release refuses a module that needs a later
+// (pkgcache.SetRelease): a release refuses a module that needs a later
 // one, writes it into the nomi.toml `nomi new` and `nomi init` write, and
 // takes the first-party libraries at it whatever version a requirement
-// names (modcache.Pinned); one with none does none of that and takes the
+// names (pkgcache.Pinned); one with none does none of that and takes the
 // libraries as their requirements name them.
 func release() string {
 	v := runners.ReleaseVersion
-	if !modcache.IsVersion(v) || describedCommit.MatchString(v) {
+	if !pkgcache.IsVersion(v) || describedCommit.MatchString(v) {
 		return ""
 	}
 	return v
@@ -258,13 +258,13 @@ func runRemove(args []string) error {
 
 // requiredModule answers the entry of the project's [dependencies] that
 // arg names: the entry's name, or the one entry whose module is arg.
-func requiredModule(root, arg string) (modcache.Requirement, error) {
-	mf, err := modcache.ReadModuleFile(root)
+func requiredModule(root, arg string) (pkgcache.Requirement, error) {
+	mf, err := pkgcache.ReadManifest(root)
 	if err != nil {
-		return modcache.Requirement{}, err
+		return pkgcache.Requirement{}, err
 	}
 	if mf == nil {
-		return modcache.Requirement{}, fmt.Errorf("no nomi.toml in %s", vmDisplay(root))
+		return pkgcache.Requirement{}, fmt.Errorf("no nomi.toml in %s", vmDisplay(root))
 	}
 	if r, ok := mf.Require(arg); ok {
 		return r, nil
@@ -274,14 +274,14 @@ func requiredModule(root, arg string) (modcache.Requirement, error) {
 			return r, nil
 		}
 	}
-	return modcache.Requirement{}, fmt.Errorf("nomi.toml has no dependency %s", arg)
+	return pkgcache.Requirement{}, fmt.Errorf("nomi.toml has no dependency %s", arg)
 }
 
 // moduleUse answers where a Nomi file of the project at root uses the
 // dependency req, as "main.nomi:3 imports csvdata", or "" when none does:
 // an import whose first name is the dependency's name. Directories holding
 // a nomi.toml of their own are other packages and are not read.
-func moduleUse(root string, req modcache.Requirement) (string, error) {
+func moduleUse(root string, req pkgcache.Requirement) (string, error) {
 	name := req.Name
 	var uses []string
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
@@ -289,7 +289,7 @@ func moduleUse(root string, req modcache.Requirement) (string, error) {
 			return nil
 		}
 		if d.IsDir() {
-			if p != root && (strings.HasPrefix(d.Name(), ".") || d.Name() == "node_modules" || isRegular(filepath.Join(p, modcache.ManifestName))) {
+			if p != root && (strings.HasPrefix(d.Name(), ".") || d.Name() == "node_modules" || isRegular(filepath.Join(p, pkgcache.ManifestName))) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -333,7 +333,7 @@ const updateUsage = "usage: nomi update [name]"
 
 // runUpdate is `nomi update [name]`: move one entry of nomi.toml's
 // [dependencies], or every one, to its repository's latest release within
-// its line (modcache.Line: its major version from v1 on, its minor
+// its line (pkgcache.Line: its major version from v1 on, its minor
 // version from v0.1 on, the release itself below v0.1), and print each
 // package of the build list that changed, each 0.0.x repository's later
 // release, which it does not take (printLater), then what each changed
@@ -388,7 +388,7 @@ func runUpdate(args []string) error {
 		printLater(updated.Later)
 		return nil
 	}
-	ids := make([]modcache.ID, len(changes))
+	ids := make([]pkgcache.ID, len(changes))
 	for i, c := range changes {
 		ids[i] = c.ID
 		switch {
@@ -494,14 +494,14 @@ func runNew(args []string) error {
 	if len(pos) == 2 {
 		dir = pos[1]
 	}
-	if isRegular(filepath.Join(dir, modcache.ManifestName)) {
+	if isRegular(filepath.Join(dir, pkgcache.ManifestName)) {
 		return fmt.Errorf("nomi new: %s already holds a nomi.toml, so it is a project already", dir)
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("nomi new: %w", err)
 	}
 	files := []struct{ name, text string }{
-		{"nomi.toml", manifestText(name, modcache.Release(), []string{"main"})},
+		{"nomi.toml", manifestText(name, pkgcache.Release(), []string{"main"})},
 		{"main.nomi", "import std::io\n\nfn main()\n    io.print(\"hello\")\nend\n"},
 		{"AGENTS.md", agentsText(name)},
 	}
@@ -584,7 +584,7 @@ func manifestRoot(cmd, dir string) (string, error) {
 		abs = filepath.Dir(abs)
 	}
 	for d := abs; ; {
-		if isRegular(filepath.Join(d, modcache.ManifestName)) {
+		if isRegular(filepath.Join(d, pkgcache.ManifestName)) {
 			return d, nil
 		}
 		parent := filepath.Dir(d)

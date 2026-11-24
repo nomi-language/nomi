@@ -121,7 +121,7 @@
 // import by a package's name and every dependency resolve through them,
 // so any error past it would follow from it. A package, the project or one
 // it depends on, whose [package].nomi names a later release than the
-// running nomi (modcache.NomiVersionError) stops the build the same way,
+// running nomi (pkgcache.NomiVersionError) stops the build the same way,
 // with its own code (NomiVersionCode), since its files are written for
 // that release.
 //
@@ -1279,7 +1279,7 @@
 // write `pub` (or drop `private`). A dependency a fetch put in the package
 // cache is not the reader's to edit, so a message about its declaration
 // ends with no help. That fact is ModuleIndex.Fetched, from
-// modcache.Dep.Local; the builder holds the index and the checker reads
+// pkgcache.Dep.Local; the builder holds the index and the checker reads
 // it as Program.Modules. A name reached through an expansion's hidden
 // import (`phrase$.compiled`, isHiddenImportAlias) is the expansion's, and
 // is not judged. A `pub import` of an item that is not public is

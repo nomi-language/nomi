@@ -22,7 +22,7 @@ var libTestModules = []string{
 	"lib/image", "lib/markdown", "lib/sql/migrate", "lib/sql/postgres", "lib/sql/sqlite", "lib/sql/sqlkit",
 }
 
-// TestLibRelease_AProjectOfLibModulesNeedsNoGo: a release `nomi`, with no Go
+// TestLibRelease_AProjectOfLibPackagesNeedsNoGo: a release `nomi`, with no Go
 // and no git on PATH, takes sqlite, sqlkit, migrate, markdown and image
 // from their repository's host into the package cache, runs sqlkit's tool
 // from there, and runs, tests, checks and builds the project. The
@@ -33,7 +33,7 @@ var libTestModules = []string{
 // same tag, the packages the project names, so the tool loads its packages
 // as the project names them and writes the shop example's files as
 // committed.
-func TestLibRelease_AProjectOfLibModulesNeedsNoGo(t *testing.T) {
+func TestLibRelease_AProjectOfLibPackagesNeedsNoGo(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the release environment is a Unix PATH without go (noGoPath)")
 	}

@@ -22,20 +22,20 @@
 // lib/sql/postgres (the Postgres driver, over std::net and std::tls),
 // lib/sql/migrate (the migration runner sqlkit's `migrate` calls),
 // lib/sql/sqlkit, lib/jobs/postgres and lib/storage/s3, which are Nomi
-// alone over std and the drivers. No lib module binds Go.
+// alone over std and the drivers. No lib package binds Go.
 //
-// Each lib module is a directory of this repository with its own
+// Each lib package is a directory of this repository with its own
 // nomi.toml, and holds no Go. One release tag versions the repository, so
-// every lib module a project depends on is taken at that one tag. A module
+// every lib package a project depends on is taken at that one tag. A package
 // that depends on a sibling names it in [dependencies] by the sibling's
 // directory alone (`sqlite = { dir = "../sqlite" }`), which a project that
-// fetches the module reads as the sibling at the same tag (internal/modcache
+// fetches the package reads as the sibling at the same tag (internal/pkgcache
 // package doc), so a sibling's entry never needs a version.
 //
 // TestLibModules in cmd/nomi runs their Nomi tests, the shop example's
 // generated-code check and `nomi effects --check` on each. Its postgres
 // runs skip without `initdb` and `postgres` on PATH and on
-// Windows. The tour attaches the Nomi sources of each lib module a block
+// Windows. The tour attaches the Nomi sources of each lib package a block
 // imports (internal/tourmodules package doc).
 //
 // # What host means

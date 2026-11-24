@@ -12,15 +12,15 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
-	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 const initUsage = "usage: nomi init <name>"
 
 // manifestText is the nomi.toml `nomi new` and `nomi init` write: the
 // module's name, the release it needs, which is the running release
-// (modcache.Release) and is left out by a `nomi` built from source, and
+// (pkgcache.Release) and is left out by a `nomi` built from source, and
 // its entry points.
 func manifestText(name, release string, entries []string) string {
 	quoted := make([]string, len(entries))
@@ -37,13 +37,13 @@ func manifestText(name, release string, entries []string) string {
 // moduleArg reads the argument of `nomi new` and `nomi init`, before
 // either writes anything: the package's name, by the rule nomi.toml is
 // read with, a name an import path can start with
-// (modcache.IsModuleName). A module does not name where it is published:
+// (pkgcache.IsPackageName). A module does not name where it is published:
 // a project that depends on it names its repository.
 func moduleArg(cmd, arg string) (string, error) {
 	switch {
 	case arg == "std":
 		return "", fmt.Errorf("nomi %s: std is the standard library's name; choose another", cmd)
-	case !modcache.IsModuleName(arg):
+	case !pkgcache.IsPackageName(arg):
 		hint := ""
 		if strings.Contains(arg, "/") {
 			hint = "; a package names no repository: a project that depends on it names the repository it is published in"
@@ -83,7 +83,7 @@ func runInit(args []string) error {
 	if err != nil {
 		return fmt.Errorf("nomi init: %w", err)
 	}
-	if err := os.WriteFile("nomi.toml", []byte(manifestText(name, modcache.Release(), entries)), 0o644); err != nil {
+	if err := os.WriteFile("nomi.toml", []byte(manifestText(name, pkgcache.Release(), entries)), 0o644); err != nil {
 		return fmt.Errorf("nomi init: %w", err)
 	}
 	fmt.Println("wrote nomi.toml")

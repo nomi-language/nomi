@@ -1,4 +1,4 @@
-package modcache
+package pkgcache
 
 import (
 	"errors"
@@ -15,10 +15,10 @@ import (
 
 // Dep is one package the project needs.
 type Dep struct {
-	// Module is the package's repository, subdirectory and the version
+	// Package is the package's repository, subdirectory and the version
 	// selected for it. A package loaded from a directory has the ID and
 	// version its entry writes, which may be none.
-	Module
+	Package
 	// Name is the package's name in the program: the first segment of each
 	// of its files' keys, and the key of its entry under
 	// [effects.deps.packages]. It is the project's name for the package when
@@ -31,7 +31,7 @@ type Dep struct {
 	Dir string
 	// Local is set for a package loaded from a directory: one a dir entry
 	// of the project names, or a dir entry of another package loaded from a
-	// directory (localModules).
+	// directory (localPackages).
 	Local bool
 	// Nomi is set when Dir holds a nomi.toml.
 	Nomi bool
@@ -53,8 +53,8 @@ type Dep struct {
 type Graph struct {
 	// Root is the directory holding the project's nomi.toml.
 	Root string
-	// Module is the project's nomi.toml, as this package reads it.
-	Module *ModuleFile
+	// Manifest is the project's nomi.toml, as this package reads it.
+	Manifest *Manifest
 	// Names is each name the project's files import a dependency by, and
 	// that dependency's Name.
 	Names map[string]string
@@ -64,7 +64,7 @@ type Graph struct {
 	Deps []Dep
 	// Missing are the needed packages that are not in the package cache, at
 	// the versions selected for them.
-	Missing []Module
+	Missing []Package
 }
 
 // Find answers the dependency id, or false.
@@ -100,22 +100,22 @@ func (g *Graph) At(dir string) (Dep, bool) {
 // Materialize answers the root directory of m's files in the package cache,
 // or "" when it is not there. Load's cache-only answer reads the cache;
 // a fetcher's fetches first.
-type Materialize func(m Module) (string, error)
+type Materialize func(m Package) (string, error)
 
 // MainPackageEnv names the environment variable `nomi tool` sets to the
 // project's directory, the main package a tool runs in. A dependency's
 // tool runs in the project's build, so the nomi.toml at the tool's own
 // root, which may be a package cache copy whose dir entries name its
 // neighbors in its repository, is not read as the main package's: the
-// tool's graph is the project's (MainModule). It is an environment
+// tool's graph is the project's (MainPackage). It is an environment
 // variable so that a process the run starts reads the same graph.
 const MainPackageEnv = "NOMI_MAIN_PACKAGE"
 
-// MainModule is the directory whose nomi.toml is the main package of a
+// MainPackage is the directory whose nomi.toml is the main package of a
 // program rooted at root: MainPackageEnv's directory when root is the
 // directory of a package that directory needs, else root. It reads only the
 // disk.
-func MainModule(root string) string {
+func MainPackage(root string) string {
 	main := os.Getenv(MainPackageEnv)
 	if main == "" || sameDir(main, root) {
 		return root
@@ -130,7 +130,7 @@ func MainModule(root string) string {
 	return root
 }
 
-// Walk reads the nomi.toml of root's main package (MainModule) and the
+// Walk reads the nomi.toml of root's main package (MainPackage) and the
 // nomi.toml of each package it needs, and answers the graph, with each
 // fetched package in the directory materialize answers. A missing
 // nomi.toml answers a nil graph and no error.
@@ -149,19 +149,19 @@ func MainModule(root string) string {
 // requirement, a lock line or a floor names (Pinned), so requirements on
 // it never conflict by version.
 func Walk(root string, materialize Materialize) (*Graph, error) {
-	return walk(MainModule(root), materialize, true)
+	return walk(MainPackage(root), materialize, true)
 }
 
 // Resolve is Walk without the lock: the versions the requirements alone
 // select, which `nomi fetch`, `add`, `remove` and `update` lock.
 func Resolve(root string, materialize Materialize) (*Graph, error) {
-	return walk(MainModule(root), materialize, false)
+	return walk(MainPackage(root), materialize, false)
 }
 
 func walk(root string, materialize Materialize, locked bool) (*Graph, error) {
-	mf, err := ReadModuleFile(root)
+	mf, err := ReadManifest(root)
 	if tooOld := (*NomiVersionError)(nil); errors.As(err, &tooOld) {
-		tooOld.Module += " (this project)"
+		tooOld.Package += " (this project)"
 	}
 	if err != nil || mf == nil {
 		return nil, err
@@ -172,7 +172,7 @@ func walk(root string, materialize Materialize, locked bool) (*Graph, error) {
 		if err != nil {
 			return nil, err
 		}
-		for _, m := range lock.Modules {
+		for _, m := range lock.Packages {
 			if v := Takes(m.Repo, m.Version); semver.Compare(v, selected[m.Repo]) > 0 {
 				selected[m.Repo] = v
 			}
@@ -203,7 +203,7 @@ func walk(root string, materialize Materialize, locked bool) (*Graph, error) {
 // package names, or a dir entry of another package loaded from a directory.
 type local struct {
 	dir  string
-	file *ModuleFile
+	file *Manifest
 	req  Requirement
 	// requires is file's [dependencies] as the walk reads them, and dirs
 	// the package each of its dir entries is, by the entry's name. An entry
@@ -212,7 +212,7 @@ type local struct {
 	dirs     map[string]*local
 }
 
-// localModules reads the packages loaded from directories: those the main
+// localPackages reads the packages loaded from directories: those the main
 // package's dir entries name, then those the dir entries of each package so
 // loaded name, each relative to the directory of the nomi.toml that writes
 // it, since that directory is on disk. It answers the main package's, by
@@ -226,7 +226,7 @@ type local struct {
 // directories ends, and a dir entry for the main package's own directory is
 // not read. A fetched package's dir entries are read as its neighbors in
 // its repository (neighbor), never as directories on this disk.
-func localModules(root string, mf *ModuleFile) (top map[string]*local, byID map[ID]*local, err error) {
+func localPackages(root string, mf *Manifest) (top map[string]*local, byID map[ID]*local, err error) {
 	named := map[ID]bool{}
 	for _, r := range mf.Requires {
 		if !r.ID.IsZero() {
@@ -252,9 +252,9 @@ func localModules(root string, mf *ModuleFile) (top map[string]*local, byID map[
 		case !info.IsDir():
 			return nil, fmt.Errorf("%s: [dependencies] %s: %s is not a directory", filepath.Join(owner, ManifestName), r.Name, r.Dir)
 		}
-		file, err := ReadModuleFile(dir)
+		file, err := ReadManifest(dir)
 		if tooOld := (*NomiVersionError)(nil); errors.As(err, &tooOld) {
-			tooOld.Module = "the package in " + r.Dir
+			tooOld.Package = "the package in " + r.Dir
 		}
 		if err != nil {
 			return nil, err
@@ -345,10 +345,10 @@ func clash(repo string, a, b ask) error {
 // requirements on one repository that one build cannot take together
 // (clash), which walk answers when the pass is its
 // last.
-func explore(root string, mf *ModuleFile, selected map[string]string, materialize Materialize) (g *Graph, want map[string]string, conflict, err error) {
-	g = &Graph{Root: root, Module: mf, Names: map[string]string{}}
+func explore(root string, mf *Manifest, selected map[string]string, materialize Materialize) (g *Graph, want map[string]string, conflict, err error) {
+	g = &Graph{Root: root, Manifest: mf, Names: map[string]string{}}
 	want = map[string]string{}
-	localOf, locals, err := localModules(root, mf)
+	localOf, locals, err := localPackages(root, mf)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -448,21 +448,21 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 			name = unique(name)
 		}
 		dep := Dep{Name: name, Direct: it.root, Via: it.via, Names: map[string]string{}}
-		var file *ModuleFile
+		var file *Manifest
 		if l != nil {
-			dep.Module = Module{ID: l.req.ID, Version: l.req.Version}
+			dep.Package = Package{ID: l.req.ID, Version: l.req.Version}
 			dep.Dir, dep.Local, file = l.dir, true, l.file
 		} else {
-			dep.Module = Module{ID: r.ID, Version: version}
-			dir, err := materialize(dep.Module)
+			dep.Package = Package{ID: r.ID, Version: version}
+			dir, err := materialize(dep.Package)
 			if err != nil {
 				return nil, nil, nil, err
 			}
 			if dir == "" {
-				g.Missing = append(g.Missing, dep.Module)
-			} else if file, err = ReadModuleFile(dir); err != nil {
+				g.Missing = append(g.Missing, dep.Package)
+			} else if file, err = ReadManifest(dir); err != nil {
 				if tooOld := (*NomiVersionError)(nil); errors.As(err, &tooOld) {
-					tooOld.Module = "package " + dep.Module.String()
+					tooOld.Package = "package " + dep.Package.String()
 				}
 				return nil, nil, nil, err
 			}
@@ -476,7 +476,7 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 			if file.Name != "" {
 				dep.Names[file.Name] = name
 			}
-			by := dep.Module.String()
+			by := dep.Package.String()
 			if dep.Local {
 				by = dep.Dir
 			}
@@ -491,7 +491,7 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 				subBy := by
 				if l == nil && sub.Dir != "" {
 					var ok bool
-					if sub, ok, err = neighbor(dep.Module, sub); err != nil {
+					if sub, ok, err = neighbor(dep.Package, sub); err != nil {
 						return nil, nil, nil, err
 					} else if !ok {
 						continue
@@ -524,7 +524,7 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 // rootNames are the names a package the project does not name may not take
 // in the program: `std`, the project's own name, and each file and
 // directory at its root, which the project's own imports name.
-func rootNames(root string, mf *ModuleFile) map[string]bool {
+func rootNames(root string, mf *Manifest) map[string]bool {
 	taken := map[string]bool{"std": true}
 	if mf.Name != "" {
 		taken[mf.Name] = true
@@ -556,7 +556,7 @@ func (g *Graph) NamesAt(dir string) map[string]string {
 }
 
 // cacheOnly materializes from the package cache alone.
-func cacheOnly(m Module) (string, error) {
+func cacheOnly(m Package) (string, error) {
 	cache, err := Root()
 	if err != nil {
 		return "", nil
@@ -566,7 +566,7 @@ func cacheOnly(m Module) (string, error) {
 
 // CacheOnly is the Materialize that reads the package cache and never
 // fetches.
-func CacheOnly(m Module) (string, error) { return cacheOnly(m) }
+func CacheOnly(m Package) (string, error) { return cacheOnly(m) }
 
 var (
 	fetchMu sync.Mutex
@@ -600,7 +600,7 @@ func fetchOnce(root string) error {
 	if fetcher == nil {
 		return nil
 	}
-	abs, err := filepath.Abs(MainModule(root))
+	abs, err := filepath.Abs(MainPackage(root))
 	if err != nil {
 		abs = root
 	}
@@ -658,7 +658,7 @@ func ImportProblem(root, name string) (problem, hint string, unlisted bool) {
 		return fmt.Sprintf("package `%s` has no nomi.toml, so it is not a Nomi package", d.ID), hint, false
 	}
 	problem = fmt.Sprintf("nomi.toml has no dependency named `%s`", name)
-	if dir := findLocalModule(root, name); dir != "" {
+	if dir := findLocalPackage(root, name); dir != "" {
 		return problem, fmt.Sprintf("run `nomi add %s` to add the package in that directory", dir), true
 	}
 	return problem, "run `nomi add <repository>` to add a published package, such as `nomi add github.com/owner/name`, or `nomi add <directory>` for one on disk", true
@@ -682,17 +682,17 @@ func AddArg(dir string) string {
 	return "./" + dir
 }
 
-// findLocalModule answers, relative to root, a directory near root that
+// findLocalPackage answers, relative to root, a directory near root that
 // holds a package of that name (a nomi.toml whose [package] name is
 // name): one under root, at most three levels
 // down, or a sibling of root. "" when there is none or several.
-func findLocalModule(root, name string) string {
+func findLocalPackage(root, name string) string {
 	var found []string
 	consider := func(dir string) {
 		if sameDir(dir, root) {
 			return
 		}
-		mf, err := ReadModuleFile(dir)
+		mf, err := ReadManifest(dir)
 		if err != nil || mf == nil {
 			return
 		}

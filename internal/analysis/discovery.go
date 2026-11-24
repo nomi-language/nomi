@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // Project is the result of a discovery walk: every user-module file
@@ -119,8 +119,8 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 	// A package that needs a later nomi, the project or one it depends
 	// on, stops the walk: its files are written for that nomi, so nothing
 	// is read or checked, and the build reports that one error.
-	if tooOld := (*modcache.NomiVersionError)(nil); errors.As(manifestErr, &tooOld) {
-		tooOld.Module += " (this project)"
+	if tooOld := (*pkgcache.NomiVersionError)(nil); errors.As(manifestErr, &tooOld) {
+		tooOld.Package += " (this project)"
 		return p, tooOld
 	}
 	// The ModuleIndex comes from the package graph (BuildModuleIndex).
@@ -130,7 +130,7 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 	if projectRoot != "" {
 		if idx, err := BuildModuleIndex(projectRoot); err == nil {
 			p.ModuleIndex = idx
-		} else if tooOld := (*modcache.NomiVersionError)(nil); errors.As(err, &tooOld) {
+		} else if tooOld := (*pkgcache.NomiVersionError)(nil); errors.As(err, &tooOld) {
 			return p, tooOld
 		} else if manifestErr == nil {
 			manifestErr = err

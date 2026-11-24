@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // serve starts a server of repositories and points the host table at it:
@@ -87,7 +87,7 @@ func publishGreet(s *modfetchtest.Server, versions ...string) map[string]string 
 }
 
 // lockHeader is the comment nomi.lock starts with.
-func lockHeader() string { return string((&modcache.Lock{}).Bytes()) }
+func lockHeader() string { return string((&pkgcache.Lock{}).Bytes()) }
 
 func TestAdd_WritesTheEntryAndTheLock(t *testing.T) {
 	s := serve(t)
@@ -101,7 +101,7 @@ func TestAdd_WritesTheEntryAndTheLock(t *testing.T) {
 	if added.Name != "greet" || added.Module.Version != "v0.2.0" {
 		t.Fatalf("Add without a version or a name answered %+v, want greet at the latest release v0.2.0", added)
 	}
-	dir := modcache.RepoDir(cache, "example.com/greet", "v0.2.0")
+	dir := pkgcache.RepoDir(cache, "example.com/greet", "v0.2.0")
 	if added.Dir != dir {
 		t.Fatalf("Add answered dir %q, want %q", added.Dir, dir)
 	}
@@ -134,13 +134,13 @@ func TestAdd_WritesTheEntryAndTheLock(t *testing.T) {
 
 	// The cache-only reader the front end uses finds it, as a package,
 	// at the version nomi.lock locks.
-	g, err := modcache.Walk(app, modcache.CacheOnly)
+	g, err := pkgcache.Walk(app, pkgcache.CacheOnly)
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, ok := g.Find(modcache.ID{Repo: "example.com/greet"})
+	d, ok := g.Find(pkgcache.ID{Repo: "example.com/greet"})
 	if !ok || !d.Nomi || d.Dir == "" || d.Version != "v0.1.0" || d.Name != "greet" || len(g.Missing) != 0 {
-		t.Fatalf("modcache.Walk after Add: %+v (missing %v)", g.Deps, g.Missing)
+		t.Fatalf("pkgcache.Walk after Add: %+v (missing %v)", g.Deps, g.Missing)
 	}
 }
 
@@ -188,7 +188,7 @@ func TestAdd_ASubdirectoryOfARepository(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Add of a subdirectory: %v", err)
 	}
-	if added.Module != (modcache.Module{ID: modcache.ID{Repo: "example.com/mono", Subdir: "lib/a"}, Version: "v1.0.0"}) {
+	if added.Module != (pkgcache.Package{ID: pkgcache.ID{Repo: "example.com/mono", Subdir: "lib/a"}, Version: "v1.0.0"}) {
 		t.Fatalf("Add answered %+v", added.Module)
 	}
 	if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.HasSuffix(manifest, "a = { repo = \"example.com/mono\", subdir = \"lib/a\", version = \"v1.0.0\" }\n") {
@@ -210,8 +210,8 @@ func TestAdd_ASubdirectoryOfARepository(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, _ := g.Find(modcache.ID{Repo: "example.com/mono", Subdir: "lib/a"})
-	root, _ := g.Find(modcache.ID{Repo: "example.com/mono"})
+	a, _ := g.Find(pkgcache.ID{Repo: "example.com/mono", Subdir: "lib/a"})
+	root, _ := g.Find(pkgcache.ID{Repo: "example.com/mono"})
 	if a.Names["b"] != "b" || a.Names["top"] != "top" || root.Name != "top" || root.Version != "v1.0.0" {
 		t.Errorf("lib/a's names are %v and the root is %+v, want its neighbors b and the root at v1.0.0", a.Names, root)
 	}
@@ -290,7 +290,7 @@ func TestFetch_TwoLinesOfOneRepositoryAreAnError(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%s and %s of one line: %v", tc.project, tc.user, err)
 			}
-			if d, _ := g.Find(modcache.ID{Repo: "example.com/mono", Subdir: "lib/a"}); d.Version != tc.user {
+			if d, _ := g.Find(pkgcache.ID{Repo: "example.com/mono", Subdir: "lib/a"}); d.Version != tc.user {
 				t.Errorf("%s and %s of one line selected %s, want the higher", tc.project, tc.user, d.Version)
 			}
 			continue
@@ -325,7 +325,7 @@ func TestFetch_ChangedFilesUnderALockedTagFailVerification(t *testing.T) {
 			t.Errorf("the error does not say %q:\n%v", want, err)
 		}
 	}
-	if _, statErr := os.Stat(modcache.RepoDir(fresh, "example.com/greet", "v0.1.0")); statErr == nil {
+	if _, statErr := os.Stat(pkgcache.RepoDir(fresh, "example.com/greet", "v0.1.0")); statErr == nil {
 		t.Error("the changed repository was installed into the cache")
 	}
 }
@@ -388,7 +388,7 @@ func TestFetch_RefusesAModuleTheLockDoesNotHoldUnlessItMayUpdate(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(app, "nomi.lock")); err == nil {
 		t.Fatal("a read-only fetch wrote nomi.lock")
 	}
-	if _, err := os.Stat(modcache.RepoDir(cache, "example.com/greet", "v0.1.0")); err == nil {
+	if _, err := os.Stat(pkgcache.RepoDir(cache, "example.com/greet", "v0.1.0")); err == nil {
 		t.Fatal("a read-only fetch installed a module nomi.lock does not hold")
 	}
 
@@ -430,11 +430,11 @@ func TestFetch_SelectsTheHighestRequiredVersion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a plain fetch of the locked build list: %v", err)
 	}
-	d, _ := g.Find(modcache.ID{Repo: "example.com/strutil"})
+	d, _ := g.Find(pkgcache.ID{Repo: "example.com/strutil"})
 	if d.Version != "v1.2.0" || d.Name != "strutil" {
 		t.Errorf("strutil is %+v, want v1.2.0 under greet's name for it", d)
 	}
-	if loud, _ := g.Find(modcache.ID{Repo: "example.com/loud"}); loud.Names["text"] != "strutil" {
+	if loud, _ := g.Find(pkgcache.ID{Repo: "example.com/loud"}); loud.Names["text"] != "strutil" {
 		t.Errorf("loud's names are %v, want text as strutil", loud.Names)
 	}
 }
@@ -455,14 +455,14 @@ func TestFetch_ACurrentLockAndACachedModuleMakeNoRequest(t *testing.T) {
 		t.Fatalf("an offline fetch into an empty cache: %v", err)
 	}
 
-	t.Setenv(modcache.CacheEnv, warm)
+	t.Setenv(pkgcache.CacheEnv, warm)
 	before := s.Requests()
 	for _, offline := range []bool{true, false} {
 		g, err := Fetch(app, Options{Offline: offline})
 		if err != nil {
 			t.Fatalf("a fetch with everything cached (offline %v): %v", offline, err)
 		}
-		if d, ok := g.Find(modcache.ID{Repo: "example.com/greet"}); !ok || !d.Nomi {
+		if d, ok := g.Find(pkgcache.ID{Repo: "example.com/greet"}); !ok || !d.Nomi {
 			t.Fatalf("the fetch does not answer the cached module: %+v", g.Deps)
 		}
 	}
@@ -475,7 +475,7 @@ func TestFetch_RefusesTheRealModuleCacheUnderGoTest(t *testing.T) {
 	s := serve(t)
 	publishGreet(s, "v0.1.0")
 	app, _ := setup(t)
-	t.Setenv(modcache.CacheEnv, "")
+	t.Setenv(pkgcache.CacheEnv, "")
 	_, err := Add(app, "", "example.com/greet@v0.1.0", Options{})
 	if err == nil || !strings.Contains(err.Error(), "NOMI_PACKAGE_CACHE is unset under `go test`") {
 		t.Fatalf("a fetch with no NOMI_PACKAGE_CACHE under go test: %v", err)
@@ -521,11 +521,11 @@ func TestFetch_ALinkOutsideTheModuleIsNotInstalled(t *testing.T) {
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); lock != wantLock {
 		t.Errorf("nomi.lock is\n%s\nwant\n%s", lock, wantLock)
 	}
-	repo := modcache.RepoDir(cache, "example.com/links", "v1.0.0")
+	repo := pkgcache.RepoDir(cache, "example.com/links", "v1.0.0")
 	if _, err := os.Lstat(filepath.Join(repo, "docs", "latest")); err == nil {
 		t.Error("the link was installed")
 	}
-	_, listed, err := modcache.ReadRepoFiles(repo)
+	_, listed, err := pkgcache.ReadRepoFiles(repo)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -581,7 +581,7 @@ func TestFetch_ALinkInTheModulesDirectoryIsAnError(t *testing.T) {
 			if manifest := readFile(t, filepath.Join(app, "nomi.toml")); manifest != "[package]\nname = \"app\"\n" {
 				t.Errorf("a refused Add left nomi.toml as\n%s", manifest)
 			}
-			if _, err := os.Stat(modcache.RepoDir(cache, tc.repo, "v1.0.0")); err != nil {
+			if _, err := os.Stat(pkgcache.RepoDir(cache, tc.repo, "v1.0.0")); err != nil {
 				t.Errorf("the repository was not installed: %v", err)
 			}
 		})
@@ -605,7 +605,7 @@ func TestExtract_RecordsLinksAndRefusesPathsThatEscape(t *testing.T) {
 	if err != nil {
 		t.Fatalf("extract of a file and two links: %v", err)
 	}
-	want := []modcache.RepoFile{
+	want := []pkgcache.RepoFile{
 		{Path: "a", Sum: "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"},
 		{Path: "hard", Link: true},
 		{Path: "soft", Link: true},

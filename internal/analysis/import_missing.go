@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/internal/suggest"
 )
 
@@ -81,7 +81,7 @@ func (b *builder) reportMissingModule(n *ast.ImportStmt, segs []ast.Node, miss *
 		// The import's head may name no dependency of the project, or
 		// one whose directory is not a package.
 		if miss.dep == "" && b.projectRoot != "" {
-			problem, modHint, unlisted := modcache.ImportProblem(b.projectRoot, written[0])
+			problem, modHint, unlisted := pkgcache.ImportProblem(b.projectRoot, written[0])
 			switch {
 			case problem != "" && !unlisted:
 				msg, hint = fmt.Sprintf("no module `%s`: %s", written[0], problem), modHint
@@ -93,7 +93,7 @@ func (b *builder) reportMissingModule(n *ast.ImportStmt, segs []ast.Node, miss *
 		// downloaded yet: the language server never downloads, so it says
 		// how to.
 		if miss.dep == "" && b.projectRoot != "" {
-			if fetch := modcache.MissingHint(b.projectRoot); fetch != "" {
+			if fetch := pkgcache.MissingHint(b.projectRoot); fetch != "" {
 				hint = fetch
 			}
 		}

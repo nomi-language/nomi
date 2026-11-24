@@ -14,7 +14,7 @@ import (
 	"github.com/nomi-language/nomi/internal/effects"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/internal/stdlibadapters"
 	"github.com/nomi-language/nomi/internal/stdlibbindings"
 	"github.com/nomi-language/nomi/internal/vm"
@@ -1071,7 +1071,7 @@ func (p *Program) projectModule() string {
 // requiredModule is a module other than the project whose files a program
 // holds: a dependency.
 type requiredModule struct {
-	// path is its name in the program (modcache.Dep.Name): the name the
+	// path is its name in the program (pkgcache.Dep.Name): the name the
 	// project's nomi.toml gives it, which keys its entry under
 	// [effects.deps.packages]; its `[package].name` when the package graph does not hold its directory,
 	// or its directory when it has neither.
@@ -1111,7 +1111,7 @@ func (p *Program) moduleAt(path string) *requiredModule {
 	if m.manifest != nil {
 		m.path = m.manifest.Name
 	}
-	if g, err := modcache.Load(p.prog.Root); err == nil && g != nil {
+	if g, err := pkgcache.Load(p.prog.Root); err == nil && g != nil {
 		if d, ok := g.At(root); ok {
 			m.path = d.Name
 		}

@@ -1,4 +1,4 @@
-package modcache
+package pkgcache
 
 import (
 	"fmt"
@@ -60,22 +60,22 @@ func Takes(repo, v string) string {
 // NomiVersionError is a package whose nomi.toml's [package].nomi names a
 // later release than the running nomi.
 type NomiVersionError struct {
-	// Module names the package as the error does: `this project (app)`,
-	// or `module github.com/owner/kit/table v0.3.0`.
-	Module string
+	// Package names the package as the error does: `this project (app)`,
+	// or `package github.com/owner/kit/table v0.3.0`.
+	Package string
 	// Needs is the release [package].nomi names, and Running the running
 	// nomi's.
 	Needs, Running string
 }
 
 func (e *NomiVersionError) Error() string {
-	return fmt.Sprintf("%s needs nomi %s or later, and this nomi is %s; install a newer nomi", e.Module, e.Needs, e.Running)
+	return fmt.Sprintf("%s needs nomi %s or later, and this nomi is %s; install a newer nomi", e.Package, e.Needs, e.Running)
 }
 
 // NomiNeeded is the error for a package whose [package].nomi is needs, when
 // the running nomi is a release older than it, or nil. A nomi built from
 // source has no release and refuses nothing, and a package that names no
-// release, or a value that is not one, is never refused here; Module is
+// release, or a value that is not one, is never refused here; Package is
 // left for the caller, which knows which package it read.
 func NomiNeeded(needs string) *NomiVersionError {
 	running := Release()

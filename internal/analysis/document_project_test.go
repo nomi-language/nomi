@@ -7,7 +7,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // TestDocumentManager_TypeLevelCycleAcrossFiles verifies that the
@@ -272,9 +272,9 @@ end
 // of an undefined function report nothing.
 func TestDocumentManager_AModuleThatNeedsALaterNomiIsOneError(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv(modcache.CacheEnv, filepath.Join(tmp, "cache"))
-	modcache.SetRelease("v0.5.0")
-	t.Cleanup(func() { modcache.SetRelease("") })
+	t.Setenv(pkgcache.CacheEnv, filepath.Join(tmp, "cache"))
+	pkgcache.SetRelease("v0.5.0")
+	t.Cleanup(func() { pkgcache.SetRelease("") })
 	write := func(rel, content string) string {
 		full := filepath.Join(tmp, rel)
 		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
@@ -308,7 +308,7 @@ func TestDocumentManager_AModuleThatNeedsALaterNomiIsOneError(t *testing.T) {
 func manifestProject(t *testing.T) (dir string, write func(rel, content string) string) {
 	t.Helper()
 	root := t.TempDir()
-	t.Setenv(modcache.CacheEnv, filepath.Join(root, "cache"))
+	t.Setenv(pkgcache.CacheEnv, filepath.Join(root, "cache"))
 	write = func(rel, content string) string {
 		full := filepath.Join(root, rel)
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {

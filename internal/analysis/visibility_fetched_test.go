@@ -7,9 +7,9 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/lexer"
-	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -63,7 +63,7 @@ func TestVisibilityHelp_OnlyForAModuleTheReaderCanEdit(t *testing.T) {
 	for name, text := range vaultFiles {
 		writeTestFile(t, filepath.Join(dir, name), text)
 	}
-	if _, err := os.Stat(modcache.RepoDir(os.Getenv(modcache.CacheEnv), "example.com/vault", "v0.1.0")); err != nil {
+	if _, err := os.Stat(pkgcache.RepoDir(os.Getenv(pkgcache.CacheEnv), "example.com/vault", "v0.1.0")); err != nil {
 		t.Fatalf("vault is not in the module cache: %v", err)
 	}
 	for _, c := range []struct {

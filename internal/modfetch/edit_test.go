@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 func TestAddLocal_WritesADirEntry(t *testing.T) {
@@ -129,7 +129,7 @@ func TestRemove_KeepsAModuleAnotherModuleNeeds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(removed.Unneeded) != 1 || removed.Unneeded[0].ID != (modcache.ID{Repo: "example.com/greet"}) {
+	if len(removed.Unneeded) != 1 || removed.Unneeded[0].ID != (pkgcache.ID{Repo: "example.com/greet"}) {
 		t.Fatalf("Remove dropped %v; example.com/loud still needs strutil", removed.Unneeded)
 	}
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); !strings.Contains(lock, "example.com/strutil . v1.0.0 ") {
@@ -175,7 +175,7 @@ func TestUpdate_StaysWithinTheLine(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
-	if changes := updated.Changes; len(changes) != 1 || changes[0] != (Change{ID: modcache.ID{Repo: "example.com/greet"}, From: "v0.1.0", To: "v0.1.1"}) {
+	if changes := updated.Changes; len(changes) != 1 || changes[0] != (Change{ID: pkgcache.ID{Repo: "example.com/greet"}, From: "v0.1.0", To: "v0.1.1"}) {
 		t.Fatalf("Update of one dependency answered %+v", updated)
 	}
 	lock := readFile(t, filepath.Join(app, "nomi.lock"))
@@ -222,7 +222,7 @@ func TestUpdate_A000ReleaseIsALineOfItsOwn(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	a := modcache.ID{Repo: "example.com/mono", Subdir: "lib/a"}
+	a := pkgcache.ID{Repo: "example.com/mono", Subdir: "lib/a"}
 	updated, err := Update(app, "", Options{})
 	if err != nil {
 		t.Fatalf("Update: %v", err)
@@ -361,11 +361,11 @@ func TestAdd_AVersionNamedMovesEveryEntryOfTheRepository(t *testing.T) {
 }
 
 // asRelease makes the test's process a release `nomi` at version v
-// (modcache.SetRelease) until the test ends.
+// (pkgcache.SetRelease) until the test ends.
 func asRelease(t *testing.T, v string) {
 	t.Helper()
-	modcache.SetRelease(v)
-	t.Cleanup(func() { modcache.SetRelease("") })
+	pkgcache.SetRelease(v)
+	t.Cleanup(func() { pkgcache.SetRelease("") })
 }
 
 // libFiles is the first-party libraries' repository at version v.
@@ -387,14 +387,14 @@ func serveLib(t *testing.T, versions ...string) *modfetchtest.Server {
 	s := modfetchtest.New(t)
 	useHosts(t, map[string]host{"github.com": {base: s.URL, archive: knownHosts["github.com"].archive, depth: 2}})
 	for _, v := range versions {
-		s.Tag(modcache.CompilerRepo, v, libFiles(v))
+		s.Tag(pkgcache.CompilerRepo, v, libFiles(v))
 	}
 	return s
 }
 
 const (
-	libMarkdown = modcache.CompilerRepo + "/lib/markdown"
-	libSqlkit   = modcache.CompilerRepo + "/lib/sql/sqlkit"
+	libMarkdown = pkgcache.CompilerRepo + "/lib/markdown"
+	libSqlkit   = pkgcache.CompilerRepo + "/lib/sql/sqlkit"
 )
 
 // A release `nomi` adds a first-party library at its own version, not at
@@ -412,7 +412,7 @@ func TestAdd_AReleaseTakesALibraryAtItsOwnVersion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Add markdown: %v", err)
 	}
-	if added.Module != (modcache.Module{ID: modcache.ID{Repo: modcache.CompilerRepo, Subdir: "lib/markdown"}, Version: "v0.5.0"}) || added.Pinned || added.Held {
+	if added.Module != (pkgcache.Package{ID: pkgcache.ID{Repo: pkgcache.CompilerRepo, Subdir: "lib/markdown"}, Version: "v0.5.0"}) || added.Pinned || added.Held {
 		t.Errorf("a release added %+v, want markdown at its own v0.5.0", added)
 	}
 	for _, query := range []string{"v0.5.1", "latest"} {
@@ -428,7 +428,7 @@ func TestAdd_AReleaseTakesALibraryAtItsOwnVersion(t *testing.T) {
 		t.Fatalf("Add sqlkit to a project that takes the libraries at v0.5.0 answered %+v, %v", added, err)
 	}
 
-	commit := s.Tag(modcache.CompilerRepo, "v0.5.2", libFiles("v0.5.2"))
+	commit := s.Tag(pkgcache.CompilerRepo, "v0.5.2", libFiles("v0.5.2"))
 	added, err = Add(app, "", libMarkdown+"@"+commit, Options{})
 	if err != nil || added.Module.Version != commit || added.Pinned || len(added.Moved) != 1 {
 		t.Fatalf("Add markdown at a commit answered %+v, %v; want the commit, with sqlkit moved to it", added, err)
@@ -466,7 +466,7 @@ func TestFetch_AReleaseTakesTheCompilersRepositoryAtItsVersion(t *testing.T) {
 		"example.com": {base: s.URL, archive: knownHosts["github.com"].archive},
 	})
 	entry := func(key, v string) string {
-		return "markdown = { repo = \"" + modcache.CompilerRepo + "\", subdir = \"lib/markdown\", " + key + " = \"" + v + "\" }\n"
+		return "markdown = { repo = \"" + pkgcache.CompilerRepo + "\", subdir = \"lib/markdown\", " + key + " = \"" + v + "\" }\n"
 	}
 	markdown := func(v string) string { return entry("version", v) }
 	kit := func(repo, needs, dep string) string {
@@ -478,7 +478,7 @@ func TestFetch_AReleaseTakesTheCompilersRepositoryAtItsVersion(t *testing.T) {
 		writeFile(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\n\n[dependencies]\n"+deps)
 		return app
 	}
-	commit := s.Tag(modcache.CompilerRepo, "v0.0.6", libFiles("v0.0.6"))
+	commit := s.Tag(pkgcache.CompilerRepo, "v0.0.6", libFiles("v0.0.6"))
 	old := kit("example.com/old", "", markdown("v0.0.3"))
 	later := kit("example.com/later", "nomi = \"v0.0.5\"\n", markdown("v0.0.5"))
 	atCommit := kit("example.com/pinned", "", entry("commit", commit))
@@ -489,21 +489,21 @@ func TestFetch_AReleaseTakesTheCompilersRepositoryAtItsVersion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a release fetching markdown at v0.0.5 and v0.0.3: %v", err)
 	}
-	if d, _ := g.Find(modcache.ID{Repo: modcache.CompilerRepo, Subdir: "lib/markdown"}); d.Version != "v0.0.4" {
+	if d, _ := g.Find(pkgcache.ID{Repo: pkgcache.CompilerRepo, Subdir: "lib/markdown"}); d.Version != "v0.0.4" {
 		t.Errorf("a release v0.0.4 took markdown at %s", d.Version)
 	}
-	if lock := readFile(t, filepath.Join(app, "nomi.lock")); !strings.Contains(lock, modcache.CompilerRepo+" lib/markdown v0.0.4 ") {
+	if lock := readFile(t, filepath.Join(app, "nomi.lock")); !strings.Contains(lock, pkgcache.CompilerRepo+" lib/markdown v0.0.4 ") {
 		t.Errorf("nomi.lock does not record the release's version:\n%s", lock)
 	}
-	floored := project(old + "\n[indirect]\n\"" + modcache.CompilerRepo + "\" = \"v0.0.5\"\n")
+	floored := project(old + "\n[indirect]\n\"" + pkgcache.CompilerRepo + "\" = \"v0.0.5\"\n")
 	if g, err := Fetch(floored, Options{Update: true}); err != nil {
 		t.Errorf("a release fetching a floor on its repository: %v", err)
-	} else if d, _ := g.Find(modcache.ID{Repo: modcache.CompilerRepo, Subdir: "lib/markdown"}); d.Version != "v0.0.4" {
+	} else if d, _ := g.Find(pkgcache.ID{Repo: pkgcache.CompilerRepo, Subdir: "lib/markdown"}); d.Version != "v0.0.4" {
 		t.Errorf("a release v0.0.4 took markdown under a floor at %s", d.Version)
 	}
 
 	_, err = Fetch(project(markdown("v0.0.4")+later), Options{Update: true})
-	var tooOld *modcache.NomiVersionError
+	var tooOld *pkgcache.NomiVersionError
 	want := "package example.com/later v1.0.0 needs nomi v0.0.5 or later, and this nomi is v0.0.4; install a newer nomi"
 	if !errors.As(err, &tooOld) || err.Error() != want {
 		t.Errorf("a release fetching a module that needs a later nomi: %v\nwant %s", err, want)
@@ -511,11 +511,11 @@ func TestFetch_AReleaseTakesTheCompilersRepositoryAtItsVersion(t *testing.T) {
 
 	if g, err := Fetch(project(entry("commit", commit)), Options{Update: true}); err != nil {
 		t.Errorf("a release fetching markdown at a commit: %v", err)
-	} else if d, _ := g.Find(modcache.ID{Repo: modcache.CompilerRepo, Subdir: "lib/markdown"}); d.Version != commit {
+	} else if d, _ := g.Find(pkgcache.ID{Repo: pkgcache.CompilerRepo, Subdir: "lib/markdown"}); d.Version != commit {
 		t.Errorf("a release took markdown at a commit at %s", d.Version)
 	}
 	_, err = Fetch(project(markdown("v0.0.4")+atCommit), Options{Update: true})
-	want = "app requires " + modcache.CompilerRepo + " v0.0.4 and example.com/pinned v1.0.0 requires " + modcache.CompilerRepo + " at commit " + commit +
+	want = "app requires " + pkgcache.CompilerRepo + " v0.0.4 and example.com/pinned v1.0.0 requires " + pkgcache.CompilerRepo + " at commit " + commit +
 		": a build takes a repository at one point, so its requirements are all at tags or all at one commit"
 	if err == nil || err.Error() != want {
 		t.Errorf("a release fetching a version entry and a commit entry: %v\nwant %s", err, want)
@@ -523,7 +523,7 @@ func TestFetch_AReleaseTakesTheCompilersRepositoryAtItsVersion(t *testing.T) {
 
 	asRelease(t, "")
 	_, err = Fetch(project(markdown("v0.0.5")+old), Options{Update: true})
-	want = "app requires " + modcache.CompilerRepo + " v0.0.5 and example.com/old v1.0.0 requires " + modcache.CompilerRepo + " v0.0.3: " +
+	want = "app requires " + pkgcache.CompilerRepo + " v0.0.5 and example.com/old v1.0.0 requires " + pkgcache.CompilerRepo + " v0.0.3: " +
 		"one tag versions a whole repository, so every requirement on it must be in one line: a major version from v1 on, a minor version from v0.1 on, and below v0.1 one release"
 	if err == nil || err.Error() != want {
 		t.Errorf("a nomi built from source fetching markdown at v0.0.5 and v0.0.3: %v\nwant %s", err, want)
@@ -540,7 +540,7 @@ func TestAdd_FromSourceTakesALibraryAtTheLatestRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	lock := readFile(t, filepath.Join(app, "nomi.lock"))
-	for _, want := range []string{modcache.CompilerRepo + " lib/sql/sqlkit v0.5.1 ", modcache.CompilerRepo + " lib/sql/sqlite v0.5.1 "} {
+	for _, want := range []string{pkgcache.CompilerRepo + " lib/sql/sqlkit v0.5.1 ", pkgcache.CompilerRepo + " lib/sql/sqlite v0.5.1 "} {
 		if !strings.Contains(lock, want) {
 			t.Errorf("nomi.lock lacks %q:\n%s", want, lock)
 		}
@@ -548,7 +548,7 @@ func TestAdd_FromSourceTakesALibraryAtTheLatestRelease(t *testing.T) {
 
 	// The repository's only tag names no version.
 	s := serveLib(t)
-	s.Tag(modcache.CompilerRepo, "nightly", libFiles("nightly"))
+	s.Tag(pkgcache.CompilerRepo, "nightly", libFiles("nightly"))
 	app, _ = setup(t)
 	_, err := Add(app, "", libMarkdown, Options{})
 	want := "github.com/nomi-language/nomi has no release yet, so its first-party libraries have no version to take; add one from a checkout with `nomi add <directory>`"
@@ -577,9 +577,9 @@ func TestUpdate_AReleaseKeepsTheLibrariesAtItsVersion(t *testing.T) {
 	}
 	changes := updated.Changes
 	want := []Change{
-		{ID: modcache.ID{Repo: modcache.CompilerRepo, Subdir: "lib/markdown"}, From: "v0.5.1", To: "v0.5.0"},
-		{ID: modcache.ID{Repo: modcache.CompilerRepo, Subdir: "lib/sql/sqlite"}, From: "v0.5.1", To: "v0.5.0"},
-		{ID: modcache.ID{Repo: modcache.CompilerRepo, Subdir: "lib/sql/sqlkit"}, From: "v0.5.1", To: "v0.5.0"},
+		{ID: pkgcache.ID{Repo: pkgcache.CompilerRepo, Subdir: "lib/markdown"}, From: "v0.5.1", To: "v0.5.0"},
+		{ID: pkgcache.ID{Repo: pkgcache.CompilerRepo, Subdir: "lib/sql/sqlite"}, From: "v0.5.1", To: "v0.5.0"},
+		{ID: pkgcache.ID{Repo: pkgcache.CompilerRepo, Subdir: "lib/sql/sqlkit"}, From: "v0.5.1", To: "v0.5.0"},
 	}
 	if len(changes) != len(want) {
 		t.Fatalf("Update answered %+v, want %+v", changes, want)
@@ -622,9 +622,9 @@ func TestEdit_AReleaseWritesItsVersionIntoAnIndirectFloor(t *testing.T) {
 		"example.com": {base: s.URL, archive: knownHosts["github.com"].archive},
 	})
 	s.Tag("example.com/kit", "v1.0.0", map[string]string{"nomi.toml": "[package]\nname = \"kit\"\n\n[dependencies]\n" +
-		"markdown = { repo = \"" + modcache.CompilerRepo + "\", subdir = \"lib/markdown\", version = \"v0.5.0\" }\n"})
+		"markdown = { repo = \"" + pkgcache.CompilerRepo + "\", subdir = \"lib/markdown\", version = \"v0.5.0\" }\n"})
 	s.Tag("example.com/other", "v1.0.0", map[string]string{"nomi.toml": "[package]\nname = \"other\"\n"})
-	floor := func(v string) string { return "\n[indirect]\n\"" + modcache.CompilerRepo + "\" = \"" + v + "\"\n" }
+	floor := func(v string) string { return "\n[indirect]\n\"" + pkgcache.CompilerRepo + "\" = \"" + v + "\"\n" }
 	project := func() string {
 		app, _ := setup(t)
 		writeFile(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\n\n[dependencies]\n"+

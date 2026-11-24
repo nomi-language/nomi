@@ -14,7 +14,7 @@ import (
 	"golang.org/x/mod/semver"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // Added is what Add or AddLocal put in nomi.toml.
@@ -24,7 +24,7 @@ type Added struct {
 	Name string
 	// Module is its repository, subdirectory and the version selected for
 	// it; a local package's is its entry's, often none.
-	Module modcache.Module
+	Module pkgcache.Package
 	// Dir is the package's directory: its copy in the package cache, or the
 	// directory AddLocal added.
 	Dir string
@@ -35,7 +35,7 @@ type Added struct {
 	// project already takes the package's repository at.
 	Held bool
 	// Pinned is set when a version was named, `latest` among them, and Add
-	// took the running release's in its place (modcache.Pinned).
+	// took the running release's in its place (pkgcache.Pinned).
 	Pinned bool
 	// Moved are the names of the project's other entries of the package's
 	// repository that Add moved to the version named with it.
@@ -49,15 +49,15 @@ type Added struct {
 // when what follows the edit fails. A floor of a repository an entry with
 // no dir then names goes: the entry gives the repository its version. A
 // floor of a repository a release takes at its own version states that
-// version (modcache.Takes), as Add and Update write it into an entry, so
+// version (pkgcache.Takes), as Add and Update write it into an entry, so
 // nomi.toml says what the build uses.
-func editDependencies(root string, edit func([]modcache.Requirement, []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error)) ([]byte, error) {
-	path := filepath.Join(root, modcache.ManifestName)
+func editDependencies(root string, edit func([]pkgcache.Requirement, []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error)) ([]byte, error) {
+	path := filepath.Join(root, pkgcache.ManifestName)
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	mf, err := modcache.ParseModuleFile(data)
+	mf, err := pkgcache.ParseManifest(data)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
@@ -66,9 +66,9 @@ func editDependencies(root string, edit func([]modcache.Requirement, []modcache.
 		return nil, err
 	}
 	named := versions(deps)
-	floors = slices.DeleteFunc(slices.Clone(floors), func(f modcache.Floor) bool { return named[f.Repo] != "" })
+	floors = slices.DeleteFunc(slices.Clone(floors), func(f pkgcache.Floor) bool { return named[f.Repo] != "" })
 	for i, fl := range floors {
-		floors[i].Version = modcache.Takes(fl.Repo, fl.Version)
+		floors[i].Version = pkgcache.Takes(fl.Repo, fl.Version)
 	}
 	out, err := analysis.WriteRequirements(data, deps, floors)
 	if err != nil {
@@ -83,14 +83,14 @@ func editDependencies(root string, edit func([]modcache.Requirement, []modcache.
 // restore puts the project at root's nomi.toml back to old, the text an
 // edit replaced, after the fetch that followed failed, and answers err.
 func restore(root string, old []byte, err error) error {
-	_ = writeFileAtomic(filepath.Join(root, modcache.ManifestName), old, 0o644)
+	_ = writeFileAtomic(filepath.Join(root, pkgcache.ManifestName), old, 0o644)
 	return err
 }
 
 // put sets the entry named r.Name in deps to r, and refuses a package
 // another entry already names.
-func put(deps []modcache.Requirement, r modcache.Requirement) ([]modcache.Requirement, error) {
-	var out []modcache.Requirement
+func put(deps []pkgcache.Requirement, r pkgcache.Requirement) ([]pkgcache.Requirement, error) {
+	var out []pkgcache.Requirement
 	for _, d := range deps {
 		switch {
 		case d.Name == r.Name:
@@ -112,7 +112,7 @@ func put(deps []modcache.Requirement, r modcache.Requirement) ([]modcache.Requir
 // takes the version the project's entries already take the repository at
 // (versions), and with none, the latest release; `@latest` is the latest
 // release. A release `nomi` takes the compiler's repository at its own
-// version whatever version is named or held (modcache.Pinned), and writes
+// version whatever version is named or held (pkgcache.Pinned), and writes
 // that version, unless a commit is. A version named, `@latest` among them,
 // moves every entry of the repository with no dir to it, as Update moves
 // them together, across a major version too. It fetches what the project
@@ -126,22 +126,22 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	}
 	target, query, _ := strings.Cut(arg, "@")
 	switch {
-	case query == "" || query == "latest" || modcache.IsVersion(query) || modcache.IsCommit(query):
+	case query == "" || query == "latest" || pkgcache.IsVersion(query) || pkgcache.IsCommit(query):
 	case semver.IsValid(query):
 		return Added{}, fmt.Errorf("%s: write the full version, %s", arg, semver.Canonical(query))
 	case query[0] != 'v' && len(query) >= 4 && strings.Trim(strings.ToLower(query), "0123456789abcdef") == "":
-		return Added{}, fmt.Errorf("%s: %s", arg, modcache.CommitProblem(query))
+		return Added{}, fmt.Errorf("%s: %s", arg, pkgcache.CommitProblem(query))
 	default:
 		return Added{}, fmt.Errorf("%s: a version is `latest`, a tag such as v1.2.3, or a commit's 40 hex digits", arg)
 	}
-	if err := modcache.CheckRepo(target); err != nil {
+	if err := pkgcache.CheckRepo(target); err != nil {
 		return Added{}, err
 	}
 	id, err := f.locate(target)
 	if err != nil {
 		return Added{}, err
 	}
-	own, err := modcache.ReadModuleFile(root)
+	own, err := pkgcache.ReadManifest(root)
 	if err != nil {
 		return Added{}, err
 	}
@@ -154,20 +154,20 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 		return Added{}, err
 	}
 	held := query == "" && version == current
-	pinned := query != "" && version != query && version == modcache.Pinned(id.Repo)
-	m := modcache.Module{ID: id, Version: version}
+	pinned := query != "" && version != query && version == pkgcache.Pinned(id.Repo)
+	m := pkgcache.Package{ID: id, Version: version}
 	dir, err := f.materialize(m)
 	if err != nil {
 		return Added{}, err
 	}
-	file, err := modcache.ReadModuleFile(dir)
-	if tooOld := (*modcache.NomiVersionError)(nil); errors.As(err, &tooOld) {
-		tooOld.Module = "package " + m.String()
+	file, err := pkgcache.ReadManifest(dir)
+	if tooOld := (*pkgcache.NomiVersionError)(nil); errors.As(err, &tooOld) {
+		tooOld.Package = "package " + m.String()
 	}
 	if err != nil {
 		return Added{}, err
 	}
-	var kept modcache.Requirement
+	var kept pkgcache.Requirement
 	for _, d := range own.Requires {
 		if d.ID == id && (name == "" || name == d.Name) {
 			kept = d
@@ -175,8 +175,8 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	}
 	name = cmp.Or(name, kept.Name, file.Name)
 	var moved []string
-	old, err := editDependencies(root, func(deps []modcache.Requirement, floors []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error) {
-		deps, err := put(deps, modcache.Requirement{Name: name, ID: id, Version: version, Dir: kept.Dir})
+	old, err := editDependencies(root, func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
+		deps, err := put(deps, pkgcache.Requirement{Name: name, ID: id, Version: version, Dir: kept.Dir})
 		if err != nil {
 			return nil, nil, err
 		}
@@ -193,7 +193,7 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	added := Added{Name: name, Module: m, Held: held, Pinned: pinned, Moved: moved}
 	if g != nil {
 		if d, ok := g.Find(id); ok {
-			added.Module, added.Dir = d.Module, d.Dir
+			added.Module, added.Dir = d.Package, d.Dir
 		}
 	}
 	return added, nil
@@ -203,12 +203,12 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 // commit an entry with no dir names, else the highest tag one names. A
 // build takes a repository at one point, so Add takes another of its
 // packages there, and Update moves them together (moveTo).
-func versions(reqs []modcache.Requirement) map[string]string {
+func versions(reqs []pkgcache.Requirement) map[string]string {
 	out := map[string]string{}
 	for _, r := range reqs {
 		switch {
-		case r.Dir != "" || r.ID.IsZero() || modcache.IsCommit(out[r.Repo]):
-		case modcache.IsCommit(r.Version) || semver.Compare(r.Version, out[r.Repo]) > 0:
+		case r.Dir != "" || r.ID.IsZero() || pkgcache.IsCommit(out[r.Repo]):
+		case pkgcache.IsCommit(r.Version) || semver.Compare(r.Version, out[r.Repo]) > 0:
 			out[r.Repo] = r.Version
 		}
 	}
@@ -217,7 +217,7 @@ func versions(reqs []modcache.Requirement) map[string]string {
 
 // moveTo sets each entry of deps with no dir whose repository to holds to
 // the version to gives it, and answers the names of those it changed.
-func moveTo(deps []modcache.Requirement, to map[string]string) []string {
+func moveTo(deps []pkgcache.Requirement, to map[string]string) []string {
 	var moved []string
 	for i, d := range deps {
 		if v, ok := to[d.Repo]; ok && d.Dir == "" && !d.ID.IsZero() && d.Version != v {
@@ -232,45 +232,45 @@ func moveTo(deps []modcache.Requirement, to map[string]string) []string {
 // whose repositories have a fixed number of path elements, the elements
 // past them are the subdirectory; elsewhere the repository is the longest
 // prefix of target whose tags its host answers.
-func (f *fetcher) locate(target string) (modcache.ID, error) {
+func (f *fetcher) locate(target string) (pkgcache.ID, error) {
 	elems := strings.Split(target, "/")
 	name, h, known := hostOf(target)
 	if known && h.depth > 0 {
 		if len(elems) <= h.depth {
-			return modcache.ID{}, fmt.Errorf("%s names no repository: a repository on %s has %d path elements after the host", target, name, h.depth)
+			return pkgcache.ID{}, fmt.Errorf("%s names no repository: a repository on %s has %d path elements after the host", target, name, h.depth)
 		}
-		return modcache.ID{Repo: strings.Join(elems[:h.depth+1], "/"), Subdir: strings.Join(elems[h.depth+1:], "/")}, nil
+		return pkgcache.ID{Repo: strings.Join(elems[:h.depth+1], "/"), Subdir: strings.Join(elems[h.depth+1:], "/")}, nil
 	}
 	var first error
 	for n := len(elems); n >= 2; n-- {
 		repo := strings.Join(elems[:n], "/")
 		_, err := f.tagsOf(repo)
 		if err == nil {
-			return modcache.ID{Repo: repo, Subdir: strings.Join(elems[n:], "/")}, nil
+			return pkgcache.ID{Repo: repo, Subdir: strings.Join(elems[n:], "/")}, nil
 		}
 		if first == nil {
 			first = err
 		}
 		var g *gitError
 		if !refused(err) && !errors.As(err, &g) {
-			return modcache.ID{}, err
+			return pkgcache.ID{}, err
 		}
 	}
-	return modcache.ID{}, first
+	return pkgcache.ID{}, first
 }
 
 // version answers the version Add takes id at for query, when the
 // project's entries take id's repository at current ("" for none): a
 // commit named, or current when no version is named and it is a commit;
 // else the running release for the compiler's repository
-// (modcache.Pinned), whatever version is named or held; else the version
+// (pkgcache.Pinned), whatever version is named or held; else the version
 // named, or current; else the repository's latest release.
-func (f *fetcher) version(id modcache.ID, query, current string) (string, error) {
-	pin := modcache.Pinned(id.Repo)
+func (f *fetcher) version(id pkgcache.ID, query, current string) (string, error) {
+	pin := pkgcache.Pinned(id.Repo)
 	switch {
-	case modcache.IsCommit(query):
+	case pkgcache.IsCommit(query):
 		return query, nil
-	case query == "" && current != "" && (pin == "" || modcache.IsCommit(current)):
+	case query == "" && current != "" && (pin == "" || pkgcache.IsCommit(current)):
 		return current, nil
 	case pin != "":
 		return f.pinned(id, pin)
@@ -285,16 +285,16 @@ func (f *fetcher) version(id modcache.ID, query, current string) (string, error)
 	switch {
 	case v != "":
 		return v, nil
-	case id.Repo == modcache.CompilerRepo:
+	case id.Repo == pkgcache.CompilerRepo:
 		return "", fmt.Errorf("%s has no release yet, so its first-party libraries have no version to take; add one from a checkout with `nomi add <directory>`", id.Repo)
 	}
 	return "", fmt.Errorf("repository %s has no release tag, such as v1.0.0; name a version: `nomi add %s@<version>`", id.Repo, id)
 }
 
 // pinned answers pin, the version the running release takes id's
-// repository at (modcache.Pinned), or a releaseTagError when the
+// repository at (pkgcache.Pinned), or a releaseTagError when the
 // repository has no such tag.
-func (f *fetcher) pinned(id modcache.ID, pin string) (string, error) {
+func (f *fetcher) pinned(id pkgcache.ID, pin string) (string, error) {
 	tags, err := f.tagsOf(id.Repo)
 	if err != nil {
 		return "", err
@@ -306,11 +306,11 @@ func (f *fetcher) pinned(id modcache.ID, pin string) (string, error) {
 }
 
 // highest is the highest release among tags, prereleases left out, in
-// the line line (modcache.Line) when it is not "", or "".
+// the line line (pkgcache.Line) when it is not "", or "".
 func highest(tags map[string]string, line string) string {
 	best := ""
 	for tag := range tags {
-		if semver.Prerelease(tag) != "" || line != "" && modcache.Line(tag) != line {
+		if semver.Prerelease(tag) != "" || line != "" && pkgcache.Line(tag) != line {
 			continue
 		}
 		if best == "" || semver.Compare(tag, best) > 0 {
@@ -325,7 +325,7 @@ func highest(tags map[string]string, line string) string {
 // published without it.
 type releaseTagError struct {
 	release string
-	id      modcache.ID
+	id      pkgcache.ID
 }
 
 func (e *releaseTagError) Error() string {
@@ -352,7 +352,7 @@ func AddLocal(root, name, dir string, opts Options) (Added, error) {
 	if same(abs, root) {
 		return Added{}, fmt.Errorf("%s is this project's own directory", dir)
 	}
-	file, err := modcache.ReadModuleFile(abs)
+	file, err := pkgcache.ReadManifest(abs)
 	if err != nil {
 		return Added{}, err
 	}
@@ -363,8 +363,8 @@ func AddLocal(root, name, dir string, opts Options) (Added, error) {
 	if err != nil {
 		rel = abs
 	}
-	r := modcache.Requirement{Name: cmp.Or(name, file.Name), Dir: modcache.AddArg(rel)}
-	old, err := editDependencies(root, func(deps []modcache.Requirement, floors []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error) {
+	r := pkgcache.Requirement{Name: cmp.Or(name, file.Name), Dir: pkgcache.AddArg(rel)}
+	old, err := editDependencies(root, func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
 		for _, d := range deps {
 			if d.Name == r.Name && !d.ID.IsZero() {
 				r.ID, r.Version = d.ID, d.Version
@@ -384,7 +384,7 @@ func AddLocal(root, name, dir string, opts Options) (Added, error) {
 	if _, err := f.fetch(root); err != nil {
 		return Added{}, restore(root, old, err)
 	}
-	return Added{Name: r.Name, Module: modcache.Module{ID: r.ID, Version: r.Version}, Dir: abs, Local: r.Dir}, nil
+	return Added{Name: r.Name, Module: pkgcache.Package{ID: r.ID, Version: r.Version}, Dir: abs, Local: r.Dir}, nil
 }
 
 func same(a, b string) bool {
@@ -396,10 +396,10 @@ func same(a, b string) bool {
 // Removed is what Remove took out of nomi.toml and nomi.lock.
 type Removed struct {
 	// Entry is the [dependencies] entry it took out.
-	Entry modcache.Requirement
+	Entry pkgcache.Requirement
 	// Unneeded are the packages nomi.lock held that the project no longer
 	// needs, the dependency's own package among them.
-	Unneeded []modcache.Module
+	Unneeded []pkgcache.Package
 }
 
 // Remove takes the entry named name out of the project at root's
@@ -407,8 +407,8 @@ type Removed struct {
 // packages only it needed go too.
 func Remove(root, name string, opts Options) (Removed, error) {
 	var out Removed
-	old, err := editDependencies(root, func(deps []modcache.Requirement, floors []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error) {
-		var kept []modcache.Requirement
+	old, err := editDependencies(root, func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
+		var kept []pkgcache.Requirement
 		for _, d := range deps {
 			if d.Name == name {
 				out.Entry = d
@@ -433,11 +433,11 @@ func Remove(root, name string, opts Options) (Removed, error) {
 	if err != nil {
 		return Removed{}, restore(root, old, err)
 	}
-	for _, m := range f.lock.Modules {
+	for _, m := range f.lock.Packages {
 		if g == nil {
-			out.Unneeded = append(out.Unneeded, m.Module)
+			out.Unneeded = append(out.Unneeded, m.Package)
 		} else if _, ok := g.Find(m.ID); !ok {
-			out.Unneeded = append(out.Unneeded, m.Module)
+			out.Unneeded = append(out.Unneeded, m.Package)
 		}
 	}
 	return out, nil
@@ -446,7 +446,7 @@ func Remove(root, name string, opts Options) (Removed, error) {
 // Change is one package of the build list Update moved: From is "" for one
 // it added, To "" for one the project no longer needs.
 type Change struct {
-	ID       modcache.ID
+	ID       pkgcache.ID
 	From, To string
 }
 
@@ -457,12 +457,12 @@ type Updated struct {
 	Changes []Change
 	// AtCommit are the entries Update was asked to move that name a
 	// commit, which it leaves as they are: a commit has no later release.
-	AtCommit []modcache.Requirement
+	AtCommit []pkgcache.Requirement
 	// Indirect are the repositories only the project's dependencies name
 	// that Update raised, each at the version [indirect] now holds for it.
-	Indirect []modcache.Floor
+	Indirect []pkgcache.Floor
 	// Later are the repositories Update was asked to move whose version is
-	// a line of its own (modcache.OwnLine, a 0.0.x release) and that have
+	// a line of its own (pkgcache.OwnLine, a 0.0.x release) and that have
 	// a later release, which Update does not take and `nomi add` does,
 	// sorted by repository.
 	Later []Later
@@ -474,7 +474,7 @@ type Later struct {
 	// Entry is the project's first entry of the repository, at the version
 	// Update leaves it at: its package is the one `nomi add
 	// <package>@<version>` names to move every entry of the repository.
-	Entry  modcache.Requirement
+	Entry  pkgcache.Requirement
 	Newest string
 }
 
@@ -500,14 +500,14 @@ func Update(root, only string, opts Options) (Updated, error) {
 	if err != nil {
 		return out, err
 	}
-	own, err := modcache.ReadModuleFile(root)
+	own, err := pkgcache.ReadManifest(root)
 	if err != nil {
 		return out, err
 	}
 	if own == nil {
 		return out, fmt.Errorf("no nomi.toml in %s", root)
 	}
-	repos := map[string]modcache.Requirement{}
+	repos := map[string]pkgcache.Requirement{}
 	found := false
 	for _, r := range own.Requires {
 		if only != "" && r.Name != only {
@@ -519,7 +519,7 @@ func Update(root, only string, opts Options) (Updated, error) {
 			if only != "" {
 				return out, fmt.Errorf("%s is the directory %s, which has no releases to update to", only, r.Dir)
 			}
-		case modcache.IsCommit(r.Version):
+		case pkgcache.IsCommit(r.Version):
 			out.AtCommit = append(out.AtCommit, r)
 		case !seen:
 			repos[r.Repo] = r
@@ -535,14 +535,14 @@ func Update(root, only string, opts Options) (Updated, error) {
 			return out, err
 		}
 		// A pinned repository moves with the release, not by `nomi add`.
-		if newest := highest(f.tags[repo], ""); modcache.Pinned(repo) == "" && modcache.OwnLine(to[repo]) && semver.Compare(newest, to[repo]) > 0 {
+		if newest := highest(f.tags[repo], ""); pkgcache.Pinned(repo) == "" && pkgcache.OwnLine(to[repo]) && semver.Compare(newest, to[repo]) > 0 {
 			entry.Version = to[repo]
 			out.Later = append(out.Later, Later{Entry: entry, Newest: newest})
 		}
 	}
 	slices.SortFunc(out.Later, func(a, b Later) int { return strings.Compare(a.Entry.Repo, b.Entry.Repo) })
 	var old []byte
-	edit := func(e func([]modcache.Requirement, []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error)) error {
+	edit := func(e func([]pkgcache.Requirement, []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error)) error {
 		was, err := editDependencies(root, e)
 		if old == nil {
 			old = was
@@ -556,7 +556,7 @@ func Update(root, only string, opts Options) (Updated, error) {
 		return Updated{}, err
 	}
 	if len(moveTo(slices.Clone(own.Requires), to)) > 0 {
-		if err := edit(func(deps []modcache.Requirement, floors []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error) {
+		if err := edit(func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
 			moveTo(deps, to)
 			return deps, floors, nil
 		}); err != nil {
@@ -566,7 +566,7 @@ func Update(root, only string, opts Options) (Updated, error) {
 	if only == "" {
 		raised := map[string]string{}
 		for {
-			g, err := modcache.Resolve(root, f.materialize)
+			g, err := pkgcache.Resolve(root, f.materialize)
 			if err != nil {
 				return failed(err)
 			}
@@ -575,7 +575,7 @@ func Update(root, only string, opts Options) (Updated, error) {
 			reached := map[string]bool{}
 			if g != nil {
 				for _, d := range g.Deps {
-					if d.Local || d.ID.IsZero() || named[d.Repo] != "" || modcache.IsCommit(d.Version) || reached[d.Repo] {
+					if d.Local || d.ID.IsZero() || named[d.Repo] != "" || pkgcache.IsCommit(d.Version) || reached[d.Repo] {
 						continue
 					}
 					reached[d.Repo] = true
@@ -591,14 +591,14 @@ func Update(root, only string, opts Options) (Updated, error) {
 			if len(floors) == 0 {
 				// The last pass: a floor of a repository the build no
 				// longer reaches goes.
-				if err := edit(func(deps []modcache.Requirement, fls []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error) {
-					return deps, slices.DeleteFunc(fls, func(fl modcache.Floor) bool { return !reached[fl.Repo] }), nil
+				if err := edit(func(deps []pkgcache.Requirement, fls []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
+					return deps, slices.DeleteFunc(fls, func(fl pkgcache.Floor) bool { return !reached[fl.Repo] }), nil
 				}); err != nil {
 					return failed(err)
 				}
 				break
 			}
-			if err := edit(func(deps []modcache.Requirement, fls []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error) {
+			if err := edit(func(deps []pkgcache.Requirement, fls []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
 				for i, fl := range fls {
 					if v, ok := floors[fl.Repo]; ok {
 						fls[i].Version = v
@@ -606,7 +606,7 @@ func Update(root, only string, opts Options) (Updated, error) {
 					}
 				}
 				for repo, v := range floors {
-					fls = append(fls, modcache.Floor{Repo: repo, Version: v})
+					fls = append(fls, pkgcache.Floor{Repo: repo, Version: v})
 				}
 				return deps, fls, nil
 			}); err != nil {
@@ -617,16 +617,16 @@ func Update(root, only string, opts Options) (Updated, error) {
 			}
 		}
 		for repo, v := range raised {
-			out.Indirect = append(out.Indirect, modcache.Floor{Repo: repo, Version: v})
+			out.Indirect = append(out.Indirect, pkgcache.Floor{Repo: repo, Version: v})
 		}
-		slices.SortFunc(out.Indirect, func(a, b modcache.Floor) int { return strings.Compare(a.Repo, b.Repo) })
+		slices.SortFunc(out.Indirect, func(a, b pkgcache.Floor) int { return strings.Compare(a.Repo, b.Repo) })
 	}
 	g, err := f.fetch(root)
 	if err != nil {
 		return failed(err)
 	}
-	was := map[modcache.ID]string{}
-	for _, m := range f.lock.Modules {
+	was := map[pkgcache.ID]string{}
+	for _, m := range f.lock.Packages {
 		was[m.ID] = m.Version
 	}
 	if g != nil {
@@ -648,21 +648,21 @@ func Update(root, only string, opts Options) (Updated, error) {
 }
 
 // newest is the version Update takes id's repository at from v: its
-// highest release in v's line (modcache.Line: the major version from v1
+// highest release in v's line (pkgcache.Line: the major version from v1
 // on, the minor version from v0.1 on, the release below v0.1), not a
 // prerelease, so a new major version, a new 0.x line or a new 0.0.x
 // release is never taken, and a prerelease only when v is already a later
 // one. A release `nomi` takes the compiler's repository at its own version
-// (modcache.Pinned), up or down.
-func (f *fetcher) newest(id modcache.ID, v string) (string, error) {
-	if pin := modcache.Pinned(id.Repo); pin != "" {
+// (pkgcache.Pinned), up or down.
+func (f *fetcher) newest(id pkgcache.ID, v string) (string, error) {
+	if pin := pkgcache.Pinned(id.Repo); pin != "" {
 		return f.pinned(id, pin)
 	}
 	tags, err := f.tagsOf(id.Repo)
 	if err != nil {
 		return "", fmt.Errorf("finding the latest version of %s: %w", id.Repo, err)
 	}
-	if best := highest(tags, modcache.Line(v)); semver.Compare(best, v) > 0 {
+	if best := highest(tags, pkgcache.Line(v)); semver.Compare(best, v) > 0 {
 		return best, nil
 	}
 	return v, nil
@@ -702,7 +702,7 @@ func Outdated(root string, opts Options) ([]Behind, error) {
 	byRepo := map[string]*Behind{}
 	var order []string
 	for _, d := range g.Deps {
-		if d.Local || d.ID.IsZero() || modcache.IsCommit(d.Version) {
+		if d.Local || d.ID.IsZero() || pkgcache.IsCommit(d.Version) {
 			continue
 		}
 		b, ok := byRepo[d.Repo]
@@ -722,7 +722,7 @@ func Outdated(root string, opts Options) ([]Behind, error) {
 		if err != nil {
 			return nil, fmt.Errorf("finding the latest version of %s: %w", repo, err)
 		}
-		b.Line, b.Newest = cmp.Or(highest(tags, modcache.Line(b.Version)), b.Version), cmp.Or(highest(tags, ""), b.Version)
+		b.Line, b.Newest = cmp.Or(highest(tags, pkgcache.Line(b.Version)), b.Version), cmp.Or(highest(tags, ""), b.Version)
 		if semver.Compare(b.Line, b.Version) < 0 {
 			b.Line = b.Version
 		}
@@ -739,7 +739,7 @@ func Outdated(root string, opts Options) ([]Behind, error) {
 
 // direct reports whether the project's [dependencies] names a package of
 // repo.
-func direct(g *modcache.Graph, repo string) bool {
+func direct(g *pkgcache.Graph, repo string) bool {
 	for _, d := range g.Deps {
 		if d.Direct && d.Repo == repo {
 			return true

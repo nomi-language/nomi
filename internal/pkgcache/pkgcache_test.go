@@ -1,4 +1,4 @@
-package modcache
+package pkgcache
 
 import (
 	"crypto/sha256"
@@ -64,12 +64,12 @@ func cached(t *testing.T, cache, repo, tag string, files map[string]string) stri
 	return dir
 }
 
-// TestWalk_ADependencyRootTakesTheMainModulesGraph: with MainPackageEnv set
+// TestWalk_ADependencyRootTakesTheMainPackagesGraph: with MainPackageEnv set
 // to a project, a walk rooted at a package the project needs is the
 // project's graph, and the dir entry in the dependency's own nomi.toml, of
 // a directory that does not exist, is not read, since the main package names
 // that package. A root the project does not need keeps its own graph.
-func TestWalk_ADependencyRootTakesTheMainModulesGraph(t *testing.T) {
+func TestWalk_ADependencyRootTakesTheMainPackagesGraph(t *testing.T) {
 	useCache(t)
 	tmp := t.TempDir()
 	app := filepath.Join(tmp, "app")
@@ -84,25 +84,25 @@ func TestWalk_ADependencyRootTakesTheMainModulesGraph(t *testing.T) {
 	writeFile(t, filepath.Join(other, ManifestName), "[package]\nname = \"other\"\n\n[dependencies]\nsib = { dir = \"../missing\" }\n")
 
 	if _, err := Walk(dep, cacheOnly); err == nil || !strings.Contains(err.Error(), "[dependencies] sib: directory ../missing does not exist") {
-		t.Fatalf("with no main module, the dependency's own nomi.toml is the main one; got %v", err)
+		t.Fatalf("with no main package, the dependency's own nomi.toml is the main one; got %v", err)
 	}
 	t.Setenv(MainPackageEnv, app)
 	g, err := Walk(dep, cacheOnly)
 	if err != nil {
-		t.Fatalf("a walk rooted at a dependency of the main module: %v", err)
+		t.Fatalf("a walk rooted at a dependency of the main package: %v", err)
 	}
 	if g.Root != app {
-		t.Fatalf("the graph's root is %s, want the main module %s", g.Root, app)
+		t.Fatalf("the graph's root is %s, want the main package %s", g.Root, app)
 	}
 	sib, ok := g.Find(ID{Repo: "example.com/sib"})
 	if !ok || !sameDir(sib.Dir, filepath.Join(tmp, "sib")) {
-		t.Fatalf("example.com/sib is %+v, want the main module's directory %s", sib, filepath.Join(tmp, "sib"))
+		t.Fatalf("example.com/sib is %+v, want the main package's directory %s", sib, filepath.Join(tmp, "sib"))
 	}
 	if d, _ := g.Find(ID{Repo: "example.com/dep"}); d.Names["sib"] != "sib" || d.Names["dep"] != "dep" {
 		t.Errorf("dep's names are %v, want sib and itself", d.Names)
 	}
 	if _, err := Walk(other, cacheOnly); err == nil {
-		t.Fatalf("a root the main module does not need keeps its own nomi.toml, whose dir names no directory")
+		t.Fatalf("a root the main package does not need keeps its own nomi.toml, whose dir names no directory")
 	}
 }
 
@@ -149,13 +149,13 @@ func TestLock_ReadsBackAsWritten(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m := l.Modules[3]; m.Version != c || m.Commit != c || m.Subdir != "x" {
-		t.Errorf("a module at a commit reads as %+v, want its version the commit", m)
+	if m := l.Packages[3]; m.Version != c || m.Commit != c || m.Subdir != "x" {
+		t.Errorf("a package at a commit reads as %+v, want its version the commit", m)
 	}
-	if len(l.Modules) != 4 || !l.Modules[0].Direct || l.Modules[1].Direct || l.Modules[1].Subdir != "lib/b" || l.Modules[0].Subdir != "" {
-		t.Fatalf("ParseLock answered %+v", l.Modules)
+	if len(l.Packages) != 4 || !l.Packages[0].Direct || l.Packages[1].Direct || l.Packages[1].Subdir != "lib/b" || l.Packages[0].Subdir != "" {
+		t.Fatalf("ParseLock answered %+v", l.Packages)
 	}
-	l.Modules[0], l.Modules[2] = l.Modules[2], l.Modules[0]
+	l.Packages[0], l.Packages[2] = l.Packages[2], l.Packages[0]
 	if got := string(l.Bytes()); got != text {
 		t.Errorf("Bytes is\n%s\nwant\n%s", got, text)
 	}
@@ -179,8 +179,8 @@ func TestLock_ReadsBackAsWritten(t *testing.T) {
 // An entry is `repo` and `version`, with `subdir` when the package is not
 // the repository's root, or `dir`, or all of them; anything else is an
 // error at its key.
-func TestParseModuleFile_Entries(t *testing.T) {
-	f, err := ParseModuleFile([]byte("[package]\nname = \"app\"\n\n[dependencies]\n" +
+func TestParseManifest_Entries(t *testing.T) {
+	f, err := ParseManifest([]byte("[package]\nname = \"app\"\n\n[dependencies]\n" +
 		"a = { repo = \"github.com/o/r\", version = \"v1.2.3\" }\n" +
 		"b = { repo = \"github.com/o/r\", subdir = \"lib/b\", version = \"v1.2.3-rc.1\", dir = \"../b\" }\n" +
 		"c = { dir = \"../c\" }\n"))
@@ -193,7 +193,7 @@ func TestParseModuleFile_Entries(t *testing.T) {
 		{Name: "c", Dir: "../c"},
 	}
 	if len(f.Requires) != len(want) {
-		t.Fatalf("ParseModuleFile answered %+v", f.Requires)
+		t.Fatalf("ParseManifest answered %+v", f.Requires)
 	}
 	for i := range want {
 		if f.Requires[i] != want[i] {
@@ -218,17 +218,17 @@ func TestParseModuleFile_Entries(t *testing.T) {
 		{`{ version = "v1.0.0", dir = "../x" }`, "[dependencies] a has a version but no `repo`"},
 		{`{ module = "example.com/a" }`, "[dependencies] a needs `repo` and `version`, or `dir`"},
 	} {
-		_, err := ParseModuleFile([]byte("[dependencies]\na = " + bad.entry + "\n"))
+		_, err := ParseManifest([]byte("[dependencies]\na = " + bad.entry + "\n"))
 		if err == nil || !strings.HasPrefix(err.Error(), bad.want) {
 			t.Errorf("an entry %s: %v, want %q", bad.entry, err, bad.want)
 		}
 	}
-	_, err = ParseModuleFile([]byte("[dependencies]\na = { repo = \"github.com/o/r\", version = \"v1.0.0\" }\nb = { repo = \"github.com/o/r\", version = \"v1.1.0\" }\n"))
+	_, err = ParseManifest([]byte("[dependencies]\na = { repo = \"github.com/o/r\", version = \"v1.0.0\" }\nb = { repo = \"github.com/o/r\", version = \"v1.1.0\" }\n"))
 	if err == nil || err.Error() != "[dependencies] a and b both name github.com/o/r; keep one" {
-		t.Errorf("two entries for one module: %v", err)
+		t.Errorf("two entries for one package: %v", err)
 	}
 	c := strings.Repeat("0123456789", 4)
-	f, err = ParseModuleFile([]byte("[dependencies]\na = { repo = \"github.com/o/r\", subdir = \"x\", commit = \"" + c + "\" }\n"))
+	f, err = ParseManifest([]byte("[dependencies]\na = { repo = \"github.com/o/r\", subdir = \"x\", commit = \"" + c + "\" }\n"))
 	if err != nil || len(f.Requires) != 1 || f.Requires[0] != (Requirement{Name: "a", ID: ID{Repo: "github.com/o/r", Subdir: "x"}, Version: c}) {
 		t.Errorf("an entry at a commit: %+v, %v", f, err)
 	}
@@ -237,12 +237,12 @@ func TestParseModuleFile_Entries(t *testing.T) {
 // [indirect] maps a repository to a version tag, sorted by repository, for
 // a repository no entry of [dependencies] with no dir names; anything else
 // is an error at its key.
-func TestParseModuleFile_Indirect(t *testing.T) {
-	f, err := ParseModuleFile([]byte("[dependencies]\nkit = { repo = \"github.com/o/kit\", version = \"v1.0.0\" }\n\n" +
+func TestParseManifest_Indirect(t *testing.T) {
+	f, err := ParseManifest([]byte("[dependencies]\nkit = { repo = \"github.com/o/kit\", version = \"v1.0.0\" }\n\n" +
 		"[indirect]\n\"github.com/o/words\" = \"v0.3.1\"\n\"github.com/o/strutil\" = \"v1.2.0\"\n"))
 	want := []Floor{{Repo: "github.com/o/strutil", Version: "v1.2.0"}, {Repo: "github.com/o/words", Version: "v0.3.1"}}
 	if err != nil || !reflect.DeepEqual(f.Indirect, want) {
-		t.Fatalf("ParseModuleFile answered %+v, %v; want %+v", f, err, want)
+		t.Fatalf("ParseManifest answered %+v, %v; want %+v", f, err, want)
 	}
 	for _, bad := range []struct{ entry, want string }{
 		{`"github.com/o/s" = "v1.2"`, `[indirect] github.com/o/s: "v1.2" is not a version a tag names, such as v1.2.3`},
@@ -250,7 +250,7 @@ func TestParseModuleFile_Indirect(t *testing.T) {
 		{`"https://github.com/o/s" = "v1.0.0"`, `[indirect] "https://github.com/o/s" is not a repository`},
 		{`"github.com/o/kit" = "v1.1.0"`, "[indirect] github.com/o/kit: [dependencies] kit names it, which gives its version"},
 	} {
-		_, err := ParseModuleFile([]byte("[dependencies]\nkit = { repo = \"github.com/o/kit\", version = \"v1.0.0\" }\n\n[indirect]\n" + bad.entry + "\n"))
+		_, err := ParseManifest([]byte("[dependencies]\nkit = { repo = \"github.com/o/kit\", version = \"v1.0.0\" }\n\n[indirect]\n" + bad.entry + "\n"))
 		var problem *ManifestProblem
 		if !errors.As(err, &problem) || problem.Key[0] != "indirect" || !strings.HasPrefix(err.Error(), bad.want) {
 			t.Errorf("[indirect] %s: %v, want %q", bad.entry, err, bad.want)
@@ -310,17 +310,17 @@ func TestWalk_ARepositoryAtACommitIsAtThatCommitEverywhere(t *testing.T) {
 // relative to its own directory: one entry for sqlkit reaches migrate,
 // postgres and sqlite from their directories, and the package cache holds
 // none of them and needs none.
-func TestWalk_ADirectoryModulesDirEntriesResolve(t *testing.T) {
+func TestWalk_ADirectoryPackagesDirEntriesResolve(t *testing.T) {
 	useCache(t)
 	tmp := t.TempDir()
 	lib := filepath.Join(tmp, "lib")
-	module := func(name, deps string) {
+	pkg := func(name, deps string) {
 		writeFile(t, filepath.Join(lib, name, ManifestName), "[package]\nname = \""+name+"\"\n\n[dependencies]\n"+deps)
 	}
-	module("sqlkit", "migrate = { dir = \"../migrate\" }\npostgres = { dir = \"../postgres\" }\nsqlite = { dir = \"../sqlite\" }\n")
-	module("migrate", "postgres = { dir = \"../postgres\" }\nsqlite = { dir = \"../sqlite\" }\n")
-	module("postgres", "")
-	module("sqlite", "")
+	pkg("sqlkit", "migrate = { dir = \"../migrate\" }\npostgres = { dir = \"../postgres\" }\nsqlite = { dir = \"../sqlite\" }\n")
+	pkg("migrate", "postgres = { dir = \"../postgres\" }\nsqlite = { dir = \"../sqlite\" }\n")
+	pkg("postgres", "")
+	pkg("sqlite", "")
 	app := filepath.Join(tmp, "app")
 	writeFile(t, filepath.Join(app, ManifestName), "[package]\nname = \"app\"\n\n[dependencies]\nsqlkit = { dir = \"../lib/sqlkit\" }\n")
 	for name, walk := range map[string]func(string, Materialize) (*Graph, error){"Walk": Walk, "Resolve": Resolve} {
@@ -329,12 +329,12 @@ func TestWalk_ADirectoryModulesDirEntriesResolve(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 		if len(g.Missing) != 0 || len(g.Deps) != 4 {
-			t.Fatalf("%s: deps %+v, missing %v; want the four modules from their directories", name, g.Deps, g.Missing)
+			t.Fatalf("%s: deps %+v, missing %v; want the four packages from their directories", name, g.Deps, g.Missing)
 		}
 		for _, m := range []string{"sqlkit", "migrate", "postgres", "sqlite"} {
 			d, ok := g.At(filepath.Join(lib, m))
 			if !ok || !d.Local || d.Name != m || d.Direct != (m == "sqlkit") {
-				t.Errorf("%s: the module in lib/%s is %+v", name, m, d)
+				t.Errorf("%s: the package in lib/%s is %+v", name, m, d)
 			}
 		}
 		sqlkit, _ := g.Named("sqlkit")
@@ -349,7 +349,7 @@ func TestWalk_ADirectoryModulesDirEntriesResolve(t *testing.T) {
 // for it, whether the main package names a directory of its own or a
 // version, which is read from the package cache. A dependency's entry with
 // only a dir names no package and is read as its directory.
-func TestWalk_TheMainModulesEntryWinsOverADependencysDir(t *testing.T) {
+func TestWalk_TheMainPackagesEntryWinsOverADependencysDir(t *testing.T) {
 	cache := useCache(t)
 	tmp := t.TempDir()
 	lib := filepath.Join(tmp, "lib")
@@ -376,22 +376,22 @@ func TestWalk_TheMainModulesEntryWinsOverADependencysDir(t *testing.T) {
 	}
 	sqlite, _ := g.Find(ID{Repo: "example.com/lib", Subdir: "sqlite"})
 	if !sameDir(sqlite.Dir, fork) {
-		t.Errorf("sqlite is %+v, want the main module's directory %s", sqlite, fork)
+		t.Errorf("sqlite is %+v, want the main package's directory %s", sqlite, fork)
 	}
 	postgres, _ := g.Find(ID{Repo: "example.com/lib", Subdir: "postgres"})
 	if postgres.Local || postgres.Version != "v1.0.0" || !sameDir(postgres.Dir, filepath.Join(repo, "postgres")) {
-		t.Errorf("postgres is %+v, want v1.0.0 from the module cache", postgres)
+		t.Errorf("postgres is %+v, want v1.0.0 from the package cache", postgres)
 	}
 	sqlkit, _ := g.Named("sqlkit")
 	pg, _ := g.At(filepath.Join(lib, "postgres"))
 	if sqlkit.Names["sqlite"] != "sqlite" || sqlkit.Names["postgres"] != "postgres" || sqlkit.Names["pg"] != pg.Name || !pg.Local {
-		t.Errorf("sqlkit's names are %v and its pg is %+v, want the main module's sqlite and postgres and pg from its directory", sqlkit.Names, pg)
+		t.Errorf("sqlkit's names are %v and its pg is %+v, want the main package's sqlite and postgres and pg from its directory", sqlkit.Names, pg)
 	}
 }
 
 // A fetched package's dir entries name its neighbors in its repository at
 // its tag, and one that leaves the repository is an error.
-func TestWalk_AFetchedModulesDirEntriesNameItsNeighbors(t *testing.T) {
+func TestWalk_AFetchedPackagesDirEntriesNameItsNeighbors(t *testing.T) {
 	cache := useCache(t)
 	cached(t, cache, "example.com/mono", "v1.0.0", map[string]string{
 		ManifestName:            "[package]\nname = \"mono\"\n",
@@ -424,7 +424,7 @@ func TestWalk_AFetchedModulesDirEntriesNameItsNeighbors(t *testing.T) {
 	_, err = Walk(app, cacheOnly)
 	want := `example.com/mono/leaky v1.0.0: nomi.toml: [dependencies] out: dir "../../outside" leaves the repository`
 	if err == nil || !strings.HasPrefix(err.Error(), want) {
-		t.Errorf("a fetched module's dir out of its repository: %v, want %s", err, want)
+		t.Errorf("a fetched package's dir out of its repository: %v, want %s", err, want)
 	}
 }
 
@@ -464,12 +464,12 @@ func TestRepoDir_EscapesUpperCase(t *testing.T) {
 // A package's hash covers its own files by their paths from its directory,
 // so a package hashes the same at the root of one repository and in a
 // subdirectory of another, and differs when a file does.
-func TestFilesHash_IsTheModulesOwnFiles(t *testing.T) {
+func TestFilesHash_IsThePackagesOwnFiles(t *testing.T) {
 	sum := func(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }
 	root := []RepoFile{{Path: "a.nomi", Sum: sum("a")}, {Path: "nomi.toml", Sum: sum("m")}}
 	nested := []RepoFile{{Path: "README", Sum: sum("r")}, {Path: "lib/x/a.nomi", Sum: sum("a")}, {Path: "lib/x/nomi.toml", Sum: sum("m")}, {Path: "lib/xy/b", Sum: sum("b")}}
 	if FilesHash(root, "") != FilesHash(nested, "lib/x") {
-		t.Error("a module hashes differently in a subdirectory, or takes in a neighbor whose name shares its prefix")
+		t.Error("a package hashes differently in a subdirectory, or takes in a neighbor whose name shares its prefix")
 	}
 	changed := []RepoFile{{Path: "a.nomi", Sum: sum("A")}, {Path: "nomi.toml", Sum: sum("m")}}
 	if FilesHash(root, "") == FilesHash(changed, "") {
@@ -484,7 +484,7 @@ func TestFilesHash_IsTheModulesOwnFiles(t *testing.T) {
 // A link the archive held is listed with the repository's files and not
 // hashed: it is in the package whose directory holds it, which LinkIn
 // names, and in no other, and the list reads back as Install wrote it.
-func TestLinkIn_IsTheModulesOwnLinks(t *testing.T) {
+func TestLinkIn_IsThePackagesOwnLinks(t *testing.T) {
 	sum := func(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }
 	files := []RepoFile{
 		{Path: "docs/latest", Link: true},
@@ -504,7 +504,7 @@ func TestLinkIn_IsTheModulesOwnLinks(t *testing.T) {
 	}
 	plain := []RepoFile{{Path: "a.nomi", Sum: sum("a")}, {Path: "nomi.toml", Sum: sum("m")}}
 	if FilesHash(files, "lib/x") != FilesHash(plain, "") || FilesHash(files, "lib/xy") != FilesHash([]RepoFile{{Path: "nomi.toml", Sum: sum("n")}}, "") {
-		t.Error("a link changed a module's hash, which covers its regular files alone")
+		t.Error("a link changed a package's hash, which covers its regular files alone")
 	}
 
 	cache := t.TempDir()
@@ -577,7 +577,7 @@ func TestPrune_RemovesWhatNothingResolves(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if Cached(cache, Module{ID: ID{Repo: "example.com/used"}, Version: "v1.0.0"}) == "" {
+	if Cached(cache, Package{ID: ID{Repo: "example.com/used"}, Version: "v1.0.0"}) == "" {
 		t.Fatal("the used repository is not in the cache")
 	}
 	Prune(cache)
@@ -603,7 +603,7 @@ func asRelease(t *testing.T, v string) {
 // directory. The refusal comes before any other problem in the file. A
 // release as new or newer, and a `nomi` built from source, refuse nothing,
 // and a value that is no release is an error at the key.
-func TestWalk_AModuleThatNeedsALaterNomiIsRefused(t *testing.T) {
+func TestWalk_APackageThatNeedsALaterNomiIsRefused(t *testing.T) {
 	cache := useCache(t)
 	cached(t, cache, "example.com/kit", "v1.2.0", map[string]string{
 		"table/" + ManifestName: "[package]\nname = \"table\"\nnomi = \"v0.6.0\"\n",
@@ -638,16 +638,16 @@ func TestWalk_AModuleThatNeedsALaterNomiIsRefused(t *testing.T) {
 		asRelease(t, release)
 		project("nomi = \"v0.6.0\"\n", kit)
 		if _, err := Walk(app, cacheOnly); err != nil {
-			t.Errorf("release %q refused a module that needs v0.6.0: %v", release, err)
+			t.Errorf("release %q refused a package that needs v0.6.0: %v", release, err)
 		}
 	}
 	asRelease(t, "")
 	project("nomi = \"v0.7.0\"\n", helpers+kit)
 	if _, err := Walk(app, cacheOnly); err != nil {
-		t.Errorf("a nomi built from source refused a module: %v", err)
+		t.Errorf("a nomi built from source refused a package: %v", err)
 	}
 	for _, bad := range []string{"0.6.0", "v0.6", "latest"} {
-		_, err := ParseModuleFile([]byte("[package]\nname = \"app\"\nnomi = \"" + bad + "\"\n"))
+		_, err := ParseManifest([]byte("[package]\nname = \"app\"\nnomi = \"" + bad + "\"\n"))
 		var problem *ManifestProblem
 		want := fmt.Sprintf("[package] nomi: %q is not a nomi release, such as v0.2.0", bad)
 		if !errors.As(err, &problem) || err.Error() != want || strings.Join(problem.Key, ".") != "package.nomi" {

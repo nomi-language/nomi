@@ -6,7 +6,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/buildversion"
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/internal/stdcache"
 	"github.com/nomi-language/nomi/std"
 	"path/filepath"
@@ -541,7 +541,7 @@ func (s *Server) workspaceDidChangeWatchedFiles(ctx *glsp.Context, params *proto
 	for _, event := range params.Changes {
 		uri := string(event.URI)
 		// nomi.lock selects the versions of the packages nomi.toml names.
-		if isManifestURI(uri) || filepath.Base(uriToPath(uri)) == modcache.LockName {
+		if isManifestURI(uri) || filepath.Base(uriToPath(uri)) == pkgcache.LockName {
 			s.manifestChanged(uri)
 			continue
 		}

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // Cache makes a package cache for t, removed when t ends although the
@@ -19,7 +19,7 @@ import (
 // it.
 func Cache(t testing.TB) string {
 	dir := CacheDir(t)
-	t.Setenv(modcache.CacheEnv, dir)
+	t.Setenv(pkgcache.CacheEnv, dir)
 	return dir
 }
 
@@ -27,7 +27,7 @@ func Cache(t testing.TB) string {
 // hands it to a `nomi` it starts.
 func CacheDir(t testing.TB) string {
 	dir := filepath.Join(t.TempDir(), "packages")
-	t.Cleanup(func() { _ = modcache.RemoveTree(dir) })
+	t.Cleanup(func() { _ = pkgcache.RemoveTree(dir) })
 	return dir
 }
 
@@ -36,7 +36,7 @@ func CacheDir(t testing.TB) string {
 // the commit it records for the tag.
 func CacheRepo(t testing.TB, cache, repo, version string, files map[string]string) string {
 	t.Helper()
-	dir := modcache.RepoDir(cache, repo, version)
+	dir := pkgcache.RepoDir(cache, repo, version)
 	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func CacheRepo(t testing.TB, cache, repo, version string, files map[string]strin
 	if err != nil {
 		t.Fatal(err)
 	}
-	var list []modcache.RepoFile
+	var list []pkgcache.RepoFile
 	for _, name := range sorted(files) {
 		p := filepath.Join(tmp, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
@@ -54,10 +54,10 @@ func CacheRepo(t testing.TB, cache, repo, version string, files map[string]strin
 			t.Fatal(err)
 		}
 		sum := sha256.Sum256([]byte(files[name]))
-		list = append(list, modcache.RepoFile{Path: name, Sum: hex.EncodeToString(sum[:])})
+		list = append(list, pkgcache.RepoFile{Path: name, Sum: hex.EncodeToString(sum[:])})
 	}
 	commit := fmt.Sprintf("%x", sha1.Sum([]byte(repo+" "+version)))
-	if err := modcache.Install(cache, repo, version, commit, tmp, list); err != nil {
+	if err := pkgcache.Install(cache, repo, version, commit, tmp, list); err != nil {
 		t.Fatal(err)
 	}
 	return commit

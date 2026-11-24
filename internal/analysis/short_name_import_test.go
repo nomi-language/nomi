@@ -9,9 +9,9 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/lexer"
-	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -136,7 +136,7 @@ func TestShortNameImport_AModuleWithoutARootFileIsItsRootDirectory(t *testing.T)
 // is downloaded: the analysis never fetches.
 func TestShortNameImport_FromTheModuleCacheAndMissingFromIt(t *testing.T) {
 	cache := modfetchtest.CacheDir(t)
-	t.Setenv(modcache.CacheEnv, cache)
+	t.Setenv(pkgcache.CacheEnv, cache)
 	src := "import\n    greet\n    std::io\nend\n\nfn main()\n    io.print(greet.hello(\"you\"))\nend\n"
 
 	root, entry := shortNameProject(t, src, "")

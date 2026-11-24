@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
@@ -21,7 +21,7 @@ func TestModules_TheServerReportsAMissingModuleAndNeverDownloads(t *testing.T) {
 	host.Tag("example.com/greet", "v0.1.0", map[string]string{"nomi.toml": "[package]\nname = \"greet\"\n"})
 	t.Setenv("NOMI_TEST_PACKAGE_HOSTS", host.Env("example.com"))
 	cache := modfetchtest.CacheDir(t)
-	t.Setenv(modcache.CacheEnv, cache)
+	t.Setenv(pkgcache.CacheEnv, cache)
 
 	dir := t.TempDir()
 	write := func(path, content string) {
@@ -69,7 +69,7 @@ func TestModules_TheServerReportsAMissingModuleAndNeverDownloads(t *testing.T) {
 		"nomi.toml":  "[package]\nname = \"greet\"\n",
 		"greet.nomi": "pub fn hello(name: String) -> String\n    \"hello, ${name}\"\nend\n",
 	})
-	mod := modcache.RepoDir(cache, "example.com/greet", "v0.1.0")
+	mod := pkgcache.RepoDir(cache, "example.com/greet", "v0.1.0")
 
 	s = NewServer()
 	snap = s.docs.Open(uri, src)

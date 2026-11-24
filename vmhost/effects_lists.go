@@ -11,8 +11,8 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/effects"
 	"github.com/nomi-language/nomi/internal/frontend"
-	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/internal/suggest"
 )
 
@@ -195,14 +195,14 @@ func (p *Program) entryFix(list, module string, tightest **Effects) *parser.Fix 
 }
 
 // requiredPaths is the name of each module the project needs
-// (modcache.Dep.Name), sorted; nil for a program with no project root.
+// (pkgcache.Dep.Name), sorted; nil for a program with no project root.
 func (p *Program) requiredPaths() []string {
 	root := p.prog.Root
 	if root == "" {
 		return nil
 	}
 	var required []string
-	if g, err := modcache.Load(root); err == nil && g != nil {
+	if g, err := pkgcache.Load(root); err == nil && g != nil {
 		for _, d := range g.Deps {
 			required = append(required, d.Name)
 		}
@@ -228,7 +228,7 @@ func (p *Program) dependencyProblem(module string) (problem, hint string) {
 	// A dependency is named by its name in the program, the key the
 	// project's [dependencies] gives it, never by its repository or its
 	// own [package].name.
-	if g, err := modcache.Load(p.prog.Root); err == nil && g != nil {
+	if g, err := pkgcache.Load(p.prog.Root); err == nil && g != nil {
 		for _, d := range g.Deps {
 			if d.Name != module && (!d.ID.IsZero() && d.ID.String() == module || d.Self == module) {
 
