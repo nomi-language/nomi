@@ -70,7 +70,6 @@ func stateGlobalValues() []any {
 		infiniteIterOwners,
 		infiniteIterTerminals,
 		intFamily,
-		internalStdModules,
 		iterCallbackArg,
 		iterCallbackSlots,
 		iterElemCallbacks,
@@ -9906,4 +9905,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "95b964b8d6ba1a36"
+const stateCodecDigest = "12e0f2409121c98c"

@@ -9537,7 +9537,7 @@ end // private to this file
 - **Impl functions follow the interface.** An impl's functions are called from every file that sees the interface. There is no per-function modifier in an `impl Iface for Type` block.
 - **No renames at the declaration.** A declaration is published under its own name. An imported item is re-exported under its local name.
 - **`opaque`.** `pub opaque struct`, `pub opaque enum` and `pub opaque type Name Inner` publish the type's name and keep its construction, destructuring and field access to its file (§4 *Opaque distinct types*), and `opaque` with no modifier does the same within the module. `opaque` on anything else is an error: `'pub opaque' must be followed by 'struct', 'enum', or 'type'`, and on a zero-sized type `` cannot declare 'Marker' as opaque — zero-sized distinct types have no representation to hide ``.
-- **Std's internals.** A std declaration that is not `pub`, and the internal modules `std::phrase::format` and `std::money::format`, belong to std. Naming one is the error `` `phrase.compiled` is internal to std::phrase ``, or `` `std::money::format` is internal to std::money `` for an import.
+- **Std's internals.** All of the standard library is one module, so a std declaration without `pub` is internal to it, as any module's is. Naming one from a program is the error `` `compiled` is internal to module `std` ``. The modules that hold std's plumbing (`std::fs::host`, `std::money::format`) declare nothing public.
 
 ### Visibility consistency
 

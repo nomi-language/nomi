@@ -7,12 +7,14 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// What a `phrase` declaration's function calls (std::phrase's private
+// What a `phrase` declaration's function calls (std::phrase's internal
 // constructors) and the Go-backed halves of std::phrase and std::money
 // (std::phrase::format, std::money::format) and every `host` module
-// (std::fs::host) are std's own. A program that
-// names one is rejected with the name and the module it is internal to,
-// and the expansion that calls them still runs (tests/19-locales).
+// (std::fs::host) declare nothing public: they are internal to std, as any
+// module's unmarked declarations are to it. A program that names one gets
+// the ordinary error, which says the module it is internal to, and the
+// expansion that calls them through its hidden import still runs
+// (tests/19-locales).
 func TestInternalStd_AProgramCannotNameIt(t *testing.T) {
 	constructors := []string{
 		`compiled("x", "t", [])`, `integer(1)`, `float(1.0)`, `decimal(1d)`,
@@ -27,24 +29,24 @@ func TestInternalStd_AProgramCannotNameIt(t *testing.T) {
 		cases = append(cases, rejected{
 			name: "phrase." + fn,
 			src:  "import std::phrase\n\nfn main()\n    _ = phrase." + call + "\nend\n",
-			want: "`phrase." + fn + "` is internal to std::phrase",
+			want: "`" + fn + "` is internal to module `std`",
 		})
 	}
 	cases = append(cases,
 		rejected{"selective", "import std::phrase.compiled\n\nfn main()\n    _ = compiled(\"x\", \"t\", [])\nend\n",
-			"`compiled` is internal to std::phrase"},
+			"`compiled` is internal to module `std`"},
 		rejected{"grouped selective", "import\n    std::phrase.integer\nend\n\nfn main()\n    _ = integer(1)\nend\n",
-			"`integer` is internal to std::phrase"},
-		rejected{"private type", "import std::phrase\n\nfn f(a: phrase.Argument) -> Int\n    1\nend\n\nfn main() end\n",
-			"`phrase.Argument` is internal to std::phrase"},
-		rejected{"money/format", "import std::money::format\n\nfn main() end\n",
-			"`std::money::format` is internal to std::money"},
-		rejected{"phrase/format", "import\n    std::phrase::format.variant_name\nend\n\nfn main() end\n",
-			"`std::phrase::format` is internal to std::phrase"},
-		rejected{"fs/host", "import std::fs::host\n\nfn main() end\n",
-			"`std::fs::host` is internal to std::fs"},
-		rejected{"http/host through std", "import std\n\nfn main()\n    std::http::host.f()\nend\n",
-			"`std::http::host` is internal to std::http"},
+			"`integer` is internal to module `std`"},
+		rejected{"internal type", "import std::phrase\n\nfn f(a: phrase.Argument) -> Int\n    1\nend\n\nfn main() end\n",
+			"`Argument` is internal to module `std`"},
+		rejected{"money/format", "import std::money::format\n\nfn main()\n    _ = format.label\nend\n",
+			"`label` is internal to module `std`"},
+		rejected{"phrase/format", "import\n    std::phrase::format.variant_name\nend\n\nfn main()\n    _ = variant_name(1)\nend\n",
+			"`variant_name` is internal to module `std`"},
+		rejected{"fs/host", "import std::fs::host\n\nfn main()\n    _ = host.here()\nend\n",
+			"`here` is internal to module `std`"},
+		rejected{"http/host through std", "import std\n\nfn main()\n    _ = std::http::host.default_client()\nend\n",
+			"`default_client` is internal to module `std`"},
 		// Removed: `Currency.parse` reads an ISO code, and a language's
 		// genders and cases are the compiler's and the language server's.
 		rejected{"Currency.iso", "import std::currency.Currency\n\nfn main()\n    _ = Currency.iso(\"EUR\")\nend\n",

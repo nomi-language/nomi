@@ -1264,8 +1264,10 @@
 // that file defines it at its position.
 //
 // A use Sees refuses is PrivateDeclarationCode or InternalDeclarationCode,
-// naming the level and what would make the declaration reachable; a std
-// one keeps internalToStd's message. A `pub import` of an item that is not
+// naming the level and what would make the declaration reachable, a std
+// one's as any module's. A name reached through an expansion's hidden
+// import (`phrase$.compiled`, isHiddenImportAlias) is the expansion's, and
+// is not judged. A `pub import` of an item that is not
 // public is ReexportNotPublicCode: a re-export never widens. Visibility
 // consistency (checkVisibilityConsistency) ranks the levels and refuses,
 // as ExposesTypeCode, a signature that names a type fewer files see than

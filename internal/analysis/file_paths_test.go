@@ -162,17 +162,17 @@ end
 	rejects(t, `import std
 
 fn main()
-    std::phrase::format.x()
+    _ = std::phrase::format.variant_name(1)
     std::nosuch.f()
 end
 `,
-		"4:5: `std::phrase::format` is internal to std::phrase",
-		"5:5: `std::nosuch` names no file: std has no nosuch.nomi; std holds `std::actors`, `std::add`, `std::assertions`, `std::averageable`, `std::base64`, `std::bits` and more")
+		"5:5: `std::nosuch` names no file: std has no nosuch.nomi; std holds `std::actors`, `std::add`, `std::assertions`, `std::averageable`, `std::base64`, `std::bits` and more",
+		"4:29: `variant_name` is internal to module `std`; write `pub` on its declaration to name it from another module")
 }
 
 // What `std` holds, for its listing and for did-you-mean, includes the
 // modules nested under another (`std::storage::testing`), and leaves out
-// the prelude and the internal modules (`std::fs::host`).
+// the prelude and the modules that declare nothing public (`std::fs::host`).
 func TestDirectoryImport_StdHoldsNestedModules(t *testing.T) {
 	rejects(t, `import std
 

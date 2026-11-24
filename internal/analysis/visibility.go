@@ -3,6 +3,7 @@ package analysis
 import (
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -61,8 +62,8 @@ const InternalDeclarationCode = "internal-declaration"
 
 // unseen is the error for naming sym, which this file does not see
 // (Sees), as name at line:col: it says the declaration's level and what
-// would make it reachable. A std declaration is reported by internalToStd
-// instead, by the sites that name it.
+// would make it reachable. A std declaration is reported as any other
+// module's is: "`compiled` is internal to module `std`".
 func (fa *FileAnalysis) unseen(sym *Symbol, name string, line, col int) TypeError {
 	for sym.Resolved != nil {
 		sym = sym.Resolved
@@ -96,6 +97,16 @@ func (fa *FileAnalysis) SeesDeclarationIn(vis ast.Visibility, home *FileAnalysis
 		return vis == ast.Public
 	}
 	return fa.SeesDeclaration(vis, home.Module, home.FilePath)
+}
+
+// isHiddenImportAlias reports whether alias names a hidden import an
+// expansion added (`phrase$`): no source can write a `$`. A name reached
+// through one is the expansion's, which may name what the expanding
+// module's own files see, std's internal constructors included
+// (`phrase$.compiled`), so the sites that judge a qualified name by Sees
+// let it through.
+func isHiddenImportAlias(alias string) bool {
+	return strings.Contains(alias, "$")
 }
 
 // inside reports whether this file is the file at path, the one file that

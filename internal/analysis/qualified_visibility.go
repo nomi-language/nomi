@@ -77,14 +77,7 @@ func (c *checker) checkQualifiedTypeMember(qt *ast.QualifiedType, seen map[Pos]b
 	if member.Resolved != nil {
 		member = member.Resolved
 	}
-	if seen[pos] || c.fa.Sees(member) {
-		return
-	}
-	if std, ok := stdModuleOfSymbol(fileSym, c.fa.Origin); ok {
-		if !isHiddenImportAlias(segs[0]) && !IsStdlibKey(c.fa.Origin) {
-			seen[pos] = true
-			c.addError(pos.Line, pos.Col, internalToStd(segs[0]+"."+name, std))
-		}
+	if seen[pos] || c.fa.Sees(member) || isHiddenImportAlias(segs[0]) {
 		return
 	}
 	seen[pos] = true

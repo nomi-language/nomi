@@ -7,7 +7,6 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/hoverdoc"
 	"github.com/nomi-language/nomi/std"
@@ -31,7 +30,7 @@ var stdIndex = sync.OnceValue(func() []stdEntry {
 	lib := std.All()
 	modules := make([]string, 0, len(lib.Nodes))
 	for name := range lib.Nodes {
-		if _, internal := analysis.InternalStdModule(name); internal || strings.HasPrefix(name, "_") {
+		if strings.HasPrefix(name, "_") {
 			continue
 		}
 		modules = append(modules, name)

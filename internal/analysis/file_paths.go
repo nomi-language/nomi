@@ -282,15 +282,18 @@ func (b *builder) stdDirectory() *DirectoryError {
 
 // publicStdModules is the std modules a program may import, sorted, each
 // spelled from std's root with `::` (`io`, `storage::testing`): every
-// module but the prelude, an internal one (`fs::host`) and one under a
-// directory or file whose name starts with `_`.
+// module that declares something public (IsPublicStdModule, when std's
+// exports are installed) but the prelude and one under a directory or file
+// whose name starts with `_`. A module of std's plumbing (`fs::host`)
+// declares nothing public.
 func (b *builder) publicStdModules() []string {
 	var out []string
+	exports := stdExports()
 	for _, name := range b.stdlibModuleNames() {
 		if name == "prelude" || strings.HasPrefix(name, "_") || strings.Contains(name, "/_") {
 			continue
 		}
-		if _, internal := internalStdModules[name]; internal {
+		if exports != nil && !exports.modules[name] {
 			continue
 		}
 		out = append(out, strings.ReplaceAll(name, "/", ast.PathSeparator))
@@ -370,16 +373,10 @@ func (b *builder) reachThroughDirectory(dirSym *Symbol, use string, scope *Scope
 }
 
 // reachAccessError is the message for a path at a use that reaches a file
-// the file may not import: an internal std module, or a file in another
-// module's directory. "" when it may.
+// the file may not import: a file in another module's directory. "" when
+// it may.
 func (b *builder) reachAccessError(full []string, spelled string) string {
 	if full[0] == "std" {
-		if len(full) < 2 || IsStdlibKey(b.file.Origin) {
-			return ""
-		}
-		if owner, internal := internalStdModules[strings.Join(full[1:], "/")]; internal {
-			return fmt.Sprintf("`%s` is internal to std::%s", spelled, owner)
-		}
 		return ""
 	}
 	// A directory holding a nomi.toml is another module's root.

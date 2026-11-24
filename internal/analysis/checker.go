@@ -2940,14 +2940,7 @@ func (c *checker) checkModuleMemberVisibility(obj ast.Node, member *ast.Ident, s
 	if real.Resolved != nil {
 		real = real.Resolved
 	}
-	if real == nil || c.fa.Sees(real) {
-		return
-	}
-	moduleName := moduleObjectName(obj)
-	if std, ok := c.stdModuleOf(obj); ok {
-		if !isHiddenImportAlias(moduleName) && !IsStdlibKey(c.fa.Origin) {
-			c.addError(member.Line, member.Col, internalToStd(moduleName+"."+member.Name, std))
-		}
+	if real == nil || c.fa.Sees(real) || isHiddenImportAlias(moduleObjectName(obj)) {
 		return
 	}
 	c.report(c.fa.unseen(real, member.Name, member.Line, member.Col))
@@ -3194,7 +3187,6 @@ func (c *checker) bareNameDispatchInterface(ident *ast.Ident) string {
 }
 
 func (c *checker) checkImportVisibility(n *ast.ImportStmt) {
-	c.checkInternalStdImport(n)
 	// Only check selective imports (import models.{User, helper})
 	if len(n.Names) == 0 {
 		return
@@ -3246,13 +3238,6 @@ func (c *checker) checkImportVisibility(n *ast.ImportStmt) {
 			continue
 		}
 		if !c.fa.Sees(real) {
-			if std, ok := c.stdModuleOfImport(n); ok {
-				if !IsStdlibKey(c.fa.Origin) {
-					nameLine, nameCol := nodeLineCol(nameNode)
-					c.addError(nameLine, nameCol, internalToStd(origName, std))
-				}
-				continue
-			}
 			nameLine, nameCol := nodeLineCol(nameNode)
 			c.report(c.fa.unseen(real, origName, nameLine, nameCol).Spanning(nameNode))
 			continue
@@ -20984,6 +20969,11 @@ func (c *checker) resolveTypeMethodSymbol(typeName, method, origin string) (*Sym
 	// defect one table over.
 	idx := c.fa.Program().ImplIndex
 	byIdentity := idx.LookupTypeMethodByIdentity(origin, typeName, method)
+	if byIdentity != nil && !byIdentity.IsImplMethod && !c.fa.Sees(byIdentity) {
+		// The index holds every module's internal functions too, and a file
+		// reaches only those its module's files may name.
+		byIdentity = nil
+	}
 	local := c.fa.LookupVisibleTypeMethod(typeName, method)
 	// The file's own impl of the method wins: the identity index keeps one
 	// function per receiver and name, so with two files each implementing
@@ -21005,8 +20995,8 @@ func (c *checker) resolveTypeMethodSymbol(typeName, method, origin string) (*Sym
 		local = nil
 	}
 	// Then the per-file table, which still owns what the project index
-	// deliberately excludes: a module-private inherent method, reachable only
-	// from inside its declaring module and so never ambiguous by module.
+	// deliberately excludes: a private inherent method, reachable only from
+	// its own file and so never ambiguous by module.
 	if local != nil {
 		return local, typeMethodLocal
 	}
@@ -21014,7 +21004,7 @@ func (c *checker) resolveTypeMethodSymbol(typeName, method, origin string) (*Sym
 		return nil, typeMethodUnresolved
 	}
 	if byName, ok := idx.TypeMethods[typeName]; ok {
-		if sym := byName[method]; sym != nil && !idx.foreignTypeMethod(sym, origin) {
+		if sym := byName[method]; sym != nil && !idx.foreignTypeMethod(sym, origin) && (sym.IsImplMethod || c.fa.Sees(sym)) {
 			return sym, typeMethodByName
 		}
 	}

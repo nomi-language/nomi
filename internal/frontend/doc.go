@@ -175,11 +175,12 @@
 //
 // An expansion gets two hidden imports (`phrase$`, `phrase_format$`) no
 // source can name. They are the only way into std's internals: std/phrase's
-// private constructors and the internal modules std/phrase/format and
-// std/money/format. A program that names one is told it is internal, docgen
-// does not document them, and no diagnostic names a hidden alias (the
-// registry's `phrase$.Noun` is never a "did you mean", SuggestDotted). This
-// is why the IR builder lowers calls to a std module's private functions.
+// internal constructors and std/phrase/format's and std/money/format's
+// functions, none of them `pub`. A program that names one is told it is
+// internal to module `std`, docgen does not document them, and no
+// diagnostic names a hidden alias (the registry's `phrase$.Noun` is never a
+// "did you mean", SuggestDotted). This is why the IR builder lowers calls
+// from a program to a std module's internal functions.
 //
 // A name a file does not bind that a public std module exports as a type,
 // or that names a public std module, gets help that names its import

@@ -10,6 +10,16 @@ import (
 // Suggestions for a misspelled name: the "did you mean" an unknown-name
 // diagnostic ends with, by internal/suggest's rule.
 
+// undefinedTypeHint is the help for name, a type or variant written at
+// line:col that names nothing in scope: the import that brings it when it
+// is a std type, otherwise the closest name in scope.
+func (c *checker) undefinedTypeHint(name string, line, col int) string {
+	if h := stdTypeImportHint(name); h != "" {
+		return h
+	}
+	return didYouMean(name, c.typeNamesAt(line, col))
+}
+
 // didYouMean is the hint `did you mean 'x'?` for the one candidate close to
 // name (suggest.Closest), or "" when none is, or when several are equally
 // close. It goes in a diagnostic's Hints (TypeError.WithHint), not its
