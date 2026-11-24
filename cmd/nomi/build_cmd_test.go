@@ -45,10 +45,11 @@ func buildEnv(cacheRoot string) []string {
 const nodeLimit = 2 * time.Minute
 
 // runNode runs node, or a Node script such as tsc, as runProcess does, with
-// only the part of env Node and the test need (nodeenv.Minimal), so a large
-// caller environment cannot exceed the js/wasm loader's limit. Every Node
-// process the tests start runs through it. Past nodeLimit the process is
-// killed and the test fails with its output so far.
+// only the part of env Node and the test need (nodeenv.Minimal). Every Node
+// process the tests start runs through it, except the one
+// TestBuildCommand_TheNodeLoaderPassesAnyEnvironmentAndItsStatus starts with
+// a large environment on purpose. Past nodeLimit the process is killed and
+// the test fails with its output so far.
 func runNode(t *testing.T, env []string, dir, stdin, node string, args ...string) observedRun {
 	t.Helper()
 	return runFor(t, nodeLimit, nodeenv.Minimal(env), dir, stdin, node, args...)

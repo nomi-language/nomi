@@ -289,6 +289,109 @@ func TestBuildCommand_AJsWasmModuleRunsUnderNodeAlone(t *testing.T) {
 	}
 }
 
+// loaderPrograms are the js/wasm programs
+// TestBuildCommand_TheNodeLoaderPassesAnyEnvironmentAndItsStatus runs: one
+// that prints an environment variable, its argument count and its last
+// argument and exits 3, one whose main returns another Err, and one whose
+// main returns nothing.
+var loaderPrograms = map[string]string{
+	"probe.nomi": `import
+    std::io
+    std::process.Exit
+end
+
+struct App
+    probe: String
+    args:  List<String>
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    probe = Map.get(startup.env, "NOMI_PROBE") |> Option.with_default("missing")
+    Ok(App{probe:, args: startup.args})
+end
+
+fn main() -> Result<Unit, Exit>
+    io.print(App.probe)
+    io.print(List.length(App.args))
+    io.print(Iter.last(App.args))
+    Err(Exit{code: 3})
+end
+`,
+	"fail.nomi": `import std::io
+
+fn main() -> Result<Unit, String>
+    io.print("before")
+    Err("stopped on purpose")
+end
+`,
+	"ok.nomi": `import std::io
+
+fn main()
+    io.print("fine")
+end
+`,
+}
+
+// TestBuildCommand_TheNodeLoaderPassesAnyEnvironmentAndItsStatus:
+// nomi-node.mjs hands a js/wasm module its arguments and environment
+// through globalThis.nomiArgs and nomiEnv (rt/jsprocess), not through the
+// 8 KiB wasm_exec.js writes go.argv and go.env into. So a module started
+// with an environment of 64 KiB, one variable of 30,000 bytes and 500 small
+// ones, and 2,000 arguments reads them all. The status main ends with is
+// the process's: an Exit's code, 1 for another Err, and 0 for a main that
+// returns nothing.
+func TestBuildCommand_TheNodeLoaderPassesAnyEnvironmentAndItsStatus(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; builds a js/wasm runner; -short")
+	}
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("no node on PATH to run the module")
+	}
+	env := buildEnv(t.TempDir())
+	bin, nodeEnv, why := nodeWithoutGo(t, node, env)
+	if bin == "" {
+		t.Skip(why)
+	}
+	src, out := t.TempDir(), t.TempDir()
+	for name, text := range loaderPrograms {
+		entry := filepath.Join(src, name)
+		mustWrite(t, entry, text)
+		module := filepath.Join(out, strings.TrimSuffix(name, ".nomi")+".wasm")
+		if b := runProcess(t, env, src, "", nomiBin, "build", "--target", "js/wasm", entry, "-o", module); b.exit != 0 {
+			t.Fatalf("nomi build --target js/wasm %s: exit %d\n%s", name, b.exit, b.transcript())
+		}
+	}
+
+	// A Windows variable holds at most 32,767 characters, and a command
+	// line as many, so the large variable and the arguments stay under it.
+	probe := strings.Repeat("x", 30_000)
+	large := append(append([]string(nil), nodeEnv...), "NOMI_PROBE="+probe)
+	for i := range 500 {
+		large = append(large, fmt.Sprintf("NOMI_LOADER_FILLER_%03d=%s", i, strings.Repeat("y", 70)))
+	}
+	if size := len(strings.Join(large, "\x00")); size < 64<<10 {
+		t.Fatalf("the environment is %d bytes, want at least 64 KiB", size)
+	}
+	args := []string{"nomi-node.mjs", "probe.wasm"}
+	for i := range 2_000 {
+		args = append(args, fmt.Sprintf("arg%d", i))
+	}
+	// runNode would cut the environment down to what Node needs; this run
+	// keeps all of it on purpose, with runNode's bound.
+	got := runFor(t, nodeLimit, large, out, "", bin, args...)
+	if want := probe + "\n2000\nSome(arg1999)\n"; got.exit != 3 || got.stdout != want || got.stderr != "" {
+		t.Fatalf("node nomi-node.mjs probe.wasm with a 64 KiB environment: exit %d, want 3 and the variable, 2000 and Some(arg1999)\n%.600s", got.exit, got.transcript())
+	}
+
+	if got := runNode(t, nodeEnv, out, "", bin, "nomi-node.mjs", "fail.wasm"); got.exit != 1 || got.stdout != "before\n" || !strings.Contains(got.stderr, "stopped on purpose") {
+		t.Fatalf("node nomi-node.mjs fail.wasm: exit %d, want 1 and the Err\n%s", got.exit, got.transcript())
+	}
+	if got := runNode(t, nodeEnv, out, "", bin, "nomi-node.mjs", "ok.wasm"); got.exit != 0 || got.stdout != "fine\n" || got.stderr != "" {
+		t.Fatalf("node nomi-node.mjs ok.wasm: exit %d, want 0 and fine\n%s", got.exit, got.transcript())
+	}
+}
+
 // checkNodeLoader requires dir to hold the nomi-node.mjs this nomi carries
 // and a wasm_exec.js that keeps its license header.
 func checkNodeLoader(t *testing.T, dir string) {
