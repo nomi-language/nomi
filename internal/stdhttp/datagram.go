@@ -29,6 +29,11 @@ import (
 // no datagram a system sends is longer.
 const maxDatagram = 1 << 26
 
+// hasUnixDatagrams is whether the system has Unix datagram sockets.
+// Windows has Unix stream sockets alone. A test sets it to answer as
+// Windows does.
+var hasUnixDatagrams = runtime.GOOS != "windows"
+
 // UDPBind is `std::http::host.udp_bind`: a datagram socket on network
 // ("udp", or "unixgram" for a Unix socket's path) bound to address, with
 // SO_REUSEADDR and SO_REUSEPORT set before it binds when asked. A bound
@@ -54,23 +59,30 @@ func udpOpen(fr *rt.Frame, network, address string, bind, reuseAddress, reusePor
 	if !hasSockets {
 		return fail(errors.New(noSocketsMessage))
 	}
-	if network == "unixgram" && runtime.GOOS == "windows" {
-		return fail(unsupported("Windows has no Unix datagram sockets"))
-	}
 	network = ipNetwork(network, address)
-	ctx := frameContext(fr)
-	if !bind {
-		d, failed := dialer(network, 0, 0, "", reuseAddress, reusePort)
-		if failed != nil {
+	// The class is noted before the platform refuses a Unix socket, so the
+	// classes a call reaches are the same on every operating system
+	// (internal/osreach).
+	var d *net.Dialer
+	if bind {
+		osreach.Note("listen")
+	} else {
+		var failed []string
+		if d, failed = dialer(network, 0, 0, "", reuseAddress, reusePort); failed != nil {
 			return rt.Err[rt.NetConn](listOf(failed))
 		}
+	}
+	if network == "unixgram" && !hasUnixDatagrams {
+		return fail(unsupported("Windows has no Unix datagram sockets"))
+	}
+	ctx := frameContext(fr)
+	if !bind {
 		c, err := d.DialContext(ctx, network, address)
 		if err != nil {
 			return fail(err)
 		}
 		return rt.Ok[rt.NetConn, *rt.List[string]](newConn(ctx, c))
 	}
-	osreach.Note("listen")
 	lc := &net.ListenConfig{Control: bindControl(reuseAddress, reusePort)}
 	pc, err := lc.ListenPacket(ctx, network, address)
 	if err != nil {
