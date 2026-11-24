@@ -169,6 +169,29 @@ func TestSignals_AFeedMadeDuringTheDrainIsClosed(t *testing.T) {
 	}
 }
 
+// A feed a virtual-clock case makes after its cleanup is closed at once and
+// starts no watch. A watch it started would hold a channel of the case's
+// bubble, which the next case's ReleaseSignals would close from outside it.
+func TestSignals_AFeedMadeAfterACaseEndedStartsNoWatch(t *testing.T) {
+	ResetSupervisors()
+	defer ResetSupervisors()
+
+	var got string
+	err := RunBubbled(bubbleThen(func() {
+		fr, r := feed(t, context.Background(), syscall.SIGUSR1, "usr1")
+		got = within(fr, r, 0)
+	}), func() error { return nil })
+	if err != nil {
+		t.Fatalf("the case: %v", err)
+	}
+	if got != "closed" {
+		t.Fatalf("a feed made after the case's cleanup answered %q", got)
+	}
+	if caught(syscall.SIGUSR1) {
+		t.Fatal("a feed made after the case's cleanup left SIGUSR1 caught")
+	}
+}
+
 // A system with these signals names each, and refuses a name it has not.
 func TestSignals_NamesAreTheSystems(t *testing.T) {
 	for name, want := range map[string]os.Signal{"SIGHUP": syscall.SIGHUP, "SIGUSR1": syscall.SIGUSR1, "SIGUSR2": syscall.SIGUSR2, "SIGWINCH": syscall.SIGWINCH} {
