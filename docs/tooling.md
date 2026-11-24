@@ -476,13 +476,13 @@ that `nomi run` gives a program, and runs only when someone runs it.
 `<module>` is the current module's own `[module].name` or the name its
 `nomi.toml`'s `[dependencies]` gives a dependency. A dependency's tool runs
 in the current project's build: its modules at the versions the project
-selects, and the project's `dir` entries, as `go run` of a dependency's
-command does. The tool's own `[dependencies]` say which modules it needs,
+selects, and the project's `dir` entries. The tool's own `[dependencies]` say which modules it needs,
 and its `dir` entries are not read. The tool runs with `NOMI_TOOL_MODULE`
 in its `startup.env` set to `<module>`, the name the project gives its
 module. It reads its configuration from the project's `nomi.toml` in the
 table of that name, and code it generates imports the module's files by
-it: a project with `db = { module = ".../sqlkit", ... }` writes
+it: a project with `db = { repo = "github.com/nomi-language/nomi",
+subdir = "lib/sql/sqlkit", ... }` writes
 `[db.database.main]`, runs `nomi tool db generate`, and gets code that
 imports `db::sqlkit` and `db::runtime`. It is how a module ships a code
 generator, such as sqlkit's `nomi tool sqlkit generate`
@@ -799,11 +799,11 @@ A module with no `[effects.self]` and no entry in the project is held by the pro
 
 #### Names
 
-A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `host:` name (which only a Go program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a key under `[effects.self.modules]` that is no module of the project (naming the nearest), and, as a key under `[effects.deps.modules]`, a name that names no module the project needs, or the project's own name. A dependency is named by the key the project's `[dependencies]` gives it, so its repository or its own `[module].name` there is an error whose help names that key (`did you mean "pg"?`). A name that is allowed and that nothing has is not an error, and neither is a std module whose functions have no effects, which allows nothing. A dependency's own `std` and entries are held to the same rules, and an error in them is reported at its line in the dependency's `nomi.toml`. A key directly under `[effects]` is an error that names the two tables.
+A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `host:` name (which only a program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a key under `[effects.self.modules]` that is no module of the project (naming the nearest), and, as a key under `[effects.deps.modules]`, a name that names no module the project needs, or the project's own name. A dependency is named by the key the project's `[dependencies]` gives it, so its repository or its own `[module].name` there is an error whose help names that key (`did you mean "pg"?`). A name that is allowed and that nothing has is not an error, and neither is a std module whose functions have no effects, which allows nothing. A dependency's own `std` and entries are held to the same rules, and an error in them is reported at its line in the dependency's `nomi.toml`. A key directly under `[effects]` is an error that names the two tables.
 
 #### What counts as an effect
 
-The lists name a program's effects. An effect acts on, or reads from, something outside the program: files, the network, processes, output and input, the clock, entropy, the environment and the arguments, tasks, a nested program, and a function a Go program that embeds Nomi supplies. An effect also makes state that later calls act through: a channel, a Reader or Writer over memory, a sandbox or a fake, a cookie jar, a supervisor, a WebAssembly instance. A signature or a seal draws a nonce and is one. Two kinds of call are not named. A pure function computes its answer from its operands alone: formatting a time, a seeded generator, parsing. A call that acts only through a value it is given is named where that value was made: getting a handle is the call (opening a file, dialing, listening, making an HTTP client, starting a process, the standard streams, making a channel), and using it is not, so a function handed an open file and writing to it, handed a channel and sending on it, or handed a `Client` and fetching through it, has no effect a list names. `Client.new` and `http.default_client` are `std::http`, and so is every module function that sends with the default client (`http.get`, `http.fetch`), since it gets that client itself. A call through an interface value is a use too when it reaches a std implementation of a type only std code makes: what any std implementation of the type does is named at the call into std that makes the value, such as `storage.local` or `mail.smtp`, so a function handed a `Store` and putting through it has no effect a list names, and a program that makes no `std::storage::testing` store is not charged for one. A call that reaches an implementation outside std is named in that implementation's file, as any call there is. Reading the program's own embedded files (`Files.read`) acts through the tree an `embed` declaration holds, and a declaration is no call, so no list names it. What a call costs is not an effect, and neither is an exit status, a trap or a failed assertion. `dbg` prints, and is an effect: the editor and `nomi effects --tree` show it as `dbg`. No list needs an entry for it, since `nomi build` refuses a program that holds one, so a module whose entry is `[]` may hold a `dbg` while you work on it. A boot that takes a `Startup` reads the environment and the arguments, and is `std::startup`, reported at the boot.
+The lists name a program's effects. An effect acts on, or reads from, something outside the program: files, the network, processes, output and input, the clock, entropy, the environment and the arguments, tasks, a nested program, and a host function the embedding program supplies. An effect also makes state that later calls act through: a channel, a Reader or Writer over memory, a sandbox or a fake, a cookie jar, a supervisor, a WebAssembly instance. A signature or a seal draws a nonce and is one. Two kinds of call are not named. A pure function computes its answer from its operands alone: formatting a time, a seeded generator, parsing. A call that acts only through a value it is given is named where that value was made: getting a handle is the call (opening a file, dialing, listening, making an HTTP client, starting a process, the standard streams, making a channel), and using it is not, so a function handed an open file and writing to it, handed a channel and sending on it, or handed a `Client` and fetching through it, has no effect a list names. `Client.new` and `http.default_client` are `std::http`, and so is every module function that sends with the default client (`http.get`, `http.fetch`), since it gets that client itself. A call through an interface value is a use too when it reaches a std implementation of a type only std code makes: what any std implementation of the type does is named at the call into std that makes the value, such as `storage.local` or `mail.smtp`, so a function handed a `Store` and putting through it has no effect a list names, and a program that makes no `std::storage::testing` store is not charged for one. A call that reaches an implementation outside std is named in that implementation's file, as any call there is. Reading the program's own embedded files (`Files.read`) acts through the tree an `embed` declaration holds, and a declaration is no call, so no list names it. What a call costs is not an effect, and neither is an exit status, a trap or a failed assertion. `dbg` prints, and is an effect: the editor and `nomi effects --tree` show it as `dbg`. No list needs an entry for it, since `nomi build` refuses a program that holds one, so a module whose entry is `[]` may hold a `dbg` while you work on it. A boot that takes a `Startup` reads the environment and the arguments, and is `std::startup`, reported at the boot.
 
 A call to one of these public std functions has the effect its row names, the name a list must hold for it: the function obtains access to something outside the program, or makes state that later calls act through. A function that acts only through a handle it is passed, such as `Dir.write_text` or `Writer.print`, is not in the table, though the editor draws a call to it bold, since bold marks a call that is not provably pure ([The language server](#the-language-server)). The standard library reference marks the same functions "Has effects": the table and the marks come from one analysis of std.
 
@@ -855,7 +855,7 @@ A call to one of these public std functions has the effect its row names, the na
 
 #### How a call is named
 
-A call is named by the std module the code called, not the one that crosses: std::net, std::tls and std::websocket dial and look up names through std::http's functions, so `net.dial(...)` is `std::net` and `http.get(...)` is `std::http`. The standard library reference puts that name under the signature of each function a call to which has an effect, as `Has effects: std::fs`, by the same walk. A function a Go program that embeds Nomi supplies is `host:` and its key, which only that program's own list can allow ([A host's own list](#a-hosts-own-list)).
+A call is named by the std module the code called, not the one that crosses: std::net, std::tls and std::websocket dial and look up names through std::http's functions, so `net.dial(...)` is `std::net` and `http.get(...)` is `std::http`. The standard library reference puts that name under the signature of each function a call to which has an effect, as `Has effects: std::fs`, by the same walk. A host function the embedding program supplies is `host:` and its key, which only that program's own list can allow ([A host's own list](#a-hosts-own-list)).
 
 #### What a module is charged for
 
@@ -913,7 +913,7 @@ Each refusal names the module and the table whose list does not allow the call, 
 
 A refused call in a dependency's files is one error, at the call, and it ends with a note at the place in the project's own code that leads there: the last step out of the project's files on the way, a call, a function used as a value, a call through an interface or a value displayed, in the words the help's chain uses. When several places lead there, the note names the first and counts the rest; `--all-calls`, `--format json`'s `related` and the editor give each. The editor marks each place in the project's file with the refusal and offers the same quick fix there, and the mark's related location is the dependency's call.
 
-`nomi check --format json` gives each such diagnostic the code `effect-not-allowed` and its `args`: the name; the list it is over, `self`, `self.modules`, `deps` or `deps.modules`; the module whose files hold the call, the project's own `[module].path` (else its `[module].name`) for its own files, a dependency's name in the program for a dependency's, and the entry's key for `self.modules`; then what that list allows: `"args":["std::http","self","example.com/app","std::io","std::fs"]`. Its `fix` adds what the help says to add to each list the call is over, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
+`nomi check --format json` gives each such diagnostic the code `effect-not-allowed` and its `args`: the name; the list it is over, `self`, `self.modules`, `deps` or `deps.modules`; the module whose files hold the call, the project's own `[module].name` (else its entry's name) for its own files, a dependency's name in the program for a dependency's, and the entry's key for `self.modules`; then what that list allows: `"args":["std::http","self","app","std::io","std::fs"]`. Its `fix` adds what the help says to add to each list the call is over, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
 
 A call over the `[effects.self]` a dependency declares in its own `nomi.toml` has the code `effect-not-declared`, with the same `args` and the list `self`: the name, `self`, the module, then each name its own `std` holds. Over its own entry for the file's module under its `[effects.self.modules]`, the list is `self.modules` and the names are the entry's, and the headline names the entry: `` pricing's `calc` has the effect std::fs, and its entry under the module's own [effects.self.modules] allows it no effects ``. The module declares fewer effects than its code has, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then `[effects.deps]`, and the help names the others it is over.
 
@@ -1080,8 +1080,7 @@ A module names its dependencies in its `nomi.toml`'s `[dependencies]`
 table ([`nomi.toml`](#nomitoml)), and `nomi.lock` beside it locks the
 version, commit and hash of each one fetched ([`nomi.lock`](#nomilock)). A
 published module is a directory of a git repository at a version tag,
-fetched from the repository's host over HTTPS. Fetching needs no Go
-toolchain and reads no Go variable, and a Nomi module has no `go.mod`.
+fetched from the repository's host over HTTPS.
 `nomi publish` is a reserved name with no command behind it
 ([Distribution](#distribution)), and the compiler does not check semantic
 versions.
@@ -1117,7 +1116,7 @@ dependency.
   prefix of the path whose host answers for its tags. The entry's name is
   `<name>` when given, else the name an entry already gives that module,
   else the module's own `[module].name`. A directory with no `nomi.toml`
-  at that tag is refused: `github.com/owner/gokit v1.0.0 has no nomi.toml,
+  at that tag is refused: `github.com/owner/kit v1.0.0 has no nomi.toml,
   so it is not a Nomi module`. A short version is refused with the full one
   (`write the full version, v0.1.0`), and so is a branch name, since a
   version is a tag. One tag versions a whole repository, so with no
@@ -1394,7 +1393,7 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
   smart HTTP advertisement and its files from the host's archive of the
   tag, two HTTPS requests with no git, on the five hosts in
   [Distribution](#distribution); any other host is read through `git`
-  ([Private modules](#private-modules)). No `GO` variable is read.
+  ([Private modules](#private-modules)).
 - **The module cache.** A repository at a tag is extracted once, whole,
   into `<user cache>/nomi/modules/<host>/<path>@<tag>` (`~/Library/Caches`
   on macOS, `~/.cache` on Linux, `%LocalAppData%` on Windows), or under
@@ -1662,7 +1661,7 @@ nothing starts there, `nomi test` runs nothing and exits non-zero with
 `--format json` that error is a `"type":"file"` failure record.
 
 `nomi test --run <regexp>` runs only the tests whose names the regular
-expression matches (Go's RE2 syntax, as `go test -run` takes it). The name
+expression matches (RE2 syntax, as std::regex reads it). The name
 is the one the report prints after `<file> :: `: `parses a date`,
 `dates / parses a date` for a test in a group, `double //! test line 4` for
 an attached test, and `todo api [sqlite] / creates a todo` for a test in a
@@ -1720,7 +1719,7 @@ test result: ok. 4216 passed, 0 failed; 3 ran, 4213 unchanged
 A test has no effects when everything it can reach computes its results
 from its operands alone: nothing writes output (`dbg` included), reads
 input, the clock, files, the network or the system's randomness, makes a
-channel or a task, starts a process or calls Go. Reading a hash counts as
+channel or a task, or starts a process. Reading a hash counts as
 an effect here: `String.hash`, or `Hashable.hash` of a String, a collection
 or a struct, is keyed by a seed each run draws, so the next run may hash
 the same value otherwise. An app field its group's
@@ -1770,8 +1769,8 @@ FAIL coins_test.nomi :: flips forever
 
 A `subtests` table is one test, so its rows share the limit. `nomi run` has
 no limit, and neither has a test run under the debugger (`nomi dap`), where
-a paused test must not time out. Work inside a single call into Go (a Go
-binding, say) cannot be stopped until the call returns.
+a paused test must not time out. Work inside a single host function call
+cannot be stopped until the call returns.
 
 ### Output
 
@@ -1918,9 +1917,7 @@ the check a CI step runs (`-l` exits 0). Editors format on save through
 spaces per level and breaks lines at 100 columns. It keeps a few layout
 choices of the author's, which Writing Nomi lists
 ([Let `nomi fmt` own the layout](/writing/files-and-layout/#1-let-nomi-fmt-own-the-layout)),
-and decides the rest from the syntax and the width. The
-[formatter's package doc](../internal/format/doc.go) says why some of
-these rules are built the way they are.
+and decides the rest from the syntax and the width.
 
 **Blank lines between statements.** A statement that spans more than one
 line gets a blank line before it, unless it opens its block, and after it,
@@ -2038,12 +2035,12 @@ parameter's default, `return` and `assert`.
 the lines below its header, one indent in, closed by `end` at the header's
 indent; an empty one is `end` on the header's line.
 
-**`if`, binding `else` and lambda bodies.** See
-[one-line `if` and binding `else`](../internal/format/doc.go)
-for when a guard or a two-branch `if` is written inline on one line (a
-two-branch `if` up to 50 columns, or up to the line's width when its
-`else` is one atom such as `None`, `0`, `""` or `[]`); an
-`else if` chain is always in block form. A binding `else` whose statement
+**`if`, binding `else` and lambda bodies.** A guard
+(`if n < 0 then return 0`) and a binding `else` stay on one line whenever
+they fit the line, so a run of guards reads as a run of one-line
+statements. A two-branch `if` is written inline (`if c then a else b`) up
+to 50 columns, or up to the line's width when its `else` is one atom such
+as `None`, `0`, `""` or `[]`; an `else if` chain is always in block form. A binding `else` whose statement
 holds an `if` or a `case` is always in block form too, so `else`, `return`,
 `if` and `then` never share a line. An inline `if` too wide for its
 line is written in block form. An inline `if` that something follows on its
@@ -2052,8 +2049,9 @@ parentheses, and an `if` stage that another stage follows is written in
 block form. A single-expression lambda whose body is an `if` holding
 `break`, `continue` or `return` goes below the header, closed by `end`, as
 does a value-producing lambda body that does not fit, and a call it ends
-closes with `end)`. A body written below its `->` stays that way (the
-[formatter's package doc](../internal/format/doc.go) says why).
+closes with `end)`. A body written below its `->` stays there, closed by
+`end`, even when it would fit on the header's line, so a body the
+formatter once moved below does not move back on a later run.
 
 **`case` arms.** When every arm fits on one line as `pattern -> body` and no
 body is a block, the arms sit on consecutive lines. Otherwise every arm
@@ -2101,7 +2099,7 @@ end
 A block is a run of such items on consecutive lines at one indent. A blank
 line, a comment line or an item over several lines ends it, and each run
 aligns on its own, so a `case` whose arms put their bodies below `->`
-aligns nothing. Where a run breaks follows gofmt: two neighbouring items
+aligns nothing. Where a run breaks: two neighbouring items
 whose left parts are both at most 40 columns wide always align, and past
 that an item starts a new section when its left part is 2.5 times wider or
 narrower than the geometric mean of its section's so far. Each section
@@ -2143,18 +2141,22 @@ its `return value`s too, since such an `if` is a statement and has no
 value.
 
 **Struct literals and anonymous struct types** are kept on one line when
-short and broken one field per line, each with a comma, when long
-([brace-bounded field constructs](../internal/format/doc.go)).
-An anonymous struct type or variant written across lines keeps one field per
-line. Literals follow
-[a line break after a literal's opening bracket](../internal/format/doc.go);
-lists of numbers are [filled](../internal/format/doc.go); long
-comparisons and boolean chains break
-[before the operator](../internal/format/doc.go); three
-levels of brackets break
-[the outermost](../internal/format/doc.go); and comments stay
-[with their item](../internal/format/doc.go). A trailing comment is never moved to
-make room, so it may run past 100 columns.
+short and broken one field per line, each with a comma, when long. The
+break is made at the braces, so a long anonymous struct in a parameter's
+type breaks itself, not the parameter list. An anonymous struct type or
+variant written across lines keeps one field per line.
+
+**Literals and operators.** A literal written with a line break after its
+opening bracket stays broken, its first element on the line below the
+bracket; delete that line break to join it again. A list of number literals
+is filled, as many elements to a line as fit; a list of other literals is
+not. A long comparison or `and`/`or` chain breaks before the operator, the
+right operand one indent in, and a broken chain puts each operator on a
+line of its own. When literals (lists, maps, sets, struct literals) nest
+three deep, the outermost breaks, and the ones inside it stay on one line
+when they fit. A comment inside a bracketed list stays with its item, and a
+list that holds a comment is written one item per line. A trailing comment
+is never moved to make room, so it may run past 100 columns.
 
 **Small layouts.** One space follows `not`, and parentheses written around
 it or its operand stay. A `?` or `!` sits against its expression. In a block `if`, `else` and
@@ -2169,7 +2171,7 @@ the line its `|>` is on.
 
 `nomi build <file> [-o <out>] [--target <os>/<arch>]` writes one executable: the `nomi-vm` binary with the compiled program appended to it, the way `deno compile` and `bun build --compile` work. At startup `nomi-vm` reads the program from its own file and runs `main` exactly as `nomi run` does: the same arguments, standard input, signal handling, output and exit status. It skips the front end, so a hello-world program starts in a few milliseconds, and then runs on the same VM at `nomi run` speed. It is not native code.
 
-The executable goes in the working directory, named after the file without `.nomi`, unless `-o` names it. `nomi build <dir>` builds the one entry point of a module's directory ([Project mode](#project-mode)) and names the executable after the directory, as `go build` does. Beside the directory that name is the directory's own, so `nomi build` refuses it there and `-o` names another file.
+The executable goes in the working directory, named after the file without `.nomi`, unless `-o` names it. `nomi build <dir>` builds the one entry point of a module's directory ([Project mode](#project-mode)) and names the executable after the directory. Beside the directory that name is the directory's own, so `nomi build` refuses it there and `-o` names another file.
 
 `nomi build` refuses what `nomi run` would refuse, with the same text, and writes nothing: a front-end error, or an error at each piece of code the compiler cannot compile. It also refuses:
 
@@ -2195,7 +2197,7 @@ A release keeps the runners it unpacks or downloads in the runner cache, one dir
 
 A program importing `std::compiler` is appended to `nomi-vm-compiler`, which links the front end and has no lean build. A release ships it in an archive of its own per target, `nomi_<version>_<os>_<arch>_compiler.tar.gz`. Unpack it beside `nomi`, or let `nomi build` download it.
 
-A prebuilt `nomi-vm` must come from the same commit as `nomi` and be the kind asked for. Both are in its build information, and `nomi build` refuses a `nomi-vm` from another commit, or a plain one where a program needs `nomi-vm-compiler`. So a release builds executables for every platform and every program with no Go toolchain, and a built binary needs nothing at all.
+A prebuilt `nomi-vm` must come from the same commit as `nomi` and be the kind asked for. Both are in its build information, and `nomi build` refuses a `nomi-vm` from another commit, or a plain one where a program needs `nomi-vm-compiler`. So a release builds executables for every platform and every program, and a built binary needs nothing at all.
 
 A WebAssembly target, `js/wasm` or `wasip1/wasm`, writes `<name>.wasm` by default. Nothing may follow a module's last section, so the program goes inside the module:
 
@@ -2262,7 +2264,7 @@ A `wasip1/wasm` build of a program that compiles or runs a WebAssembly module wi
 
 ### Compiled programs and `nomi-vm`
 
-`nomi build <file> --no-vm [-o <out>]` writes the compiled program alone (`<name>.nomic` in the working directory by default), for a `nomi-vm` that does not carry it, or for a reactor to load ([Calling exported functions](#calling-exported-functions)). It needs no Go toolchain and no `nomi-vm`, and the same file runs on every platform's `nomi-vm`.
+`nomi build <file> --no-vm [-o <out>]` writes the compiled program alone (`<name>.nomic` in the working directory by default), for a `nomi-vm` that does not carry it, or for a reactor to load ([Calling exported functions](#calling-exported-functions)). It needs no `nomi-vm`, and the same file runs on every platform's `nomi-vm`.
 
 - It records the program's exported functions, so a program with an `export fn` and no `fn main` builds too. `nomi-vm` and `nomi run` refuse to run such a program, with `` this program has no `fn main`; it is called through its exported functions ``, and exit 1.
 - It refuses what `nomi build` refuses, with the same text.
@@ -2280,7 +2282,7 @@ A `.nomic` file is a header followed by the program's image:
 | 18 + `n` | 8 | `L`, the image's length, a little-endian u64 |
 | 26 + `n` | `L` | The image, the same bytes `nomi build` appends to `nomi-vm` |
 
-`nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]` writes a copy of the `nomi-vm` that `nomi build` appends programs to, with no program: `nomi-vm` by default, with `.exe` or `.wasm` as the target needs. `--no-network` writes the smaller `nomi-vm` that `nomi build` uses for a program that makes no network or WebAssembly call: it runs any other program, and refuses one that reaches the network or a WebAssembly module before running it. It comes from where `nomi build` gets one, so a release needs no Go toolchain for it. For `js/wasm` it also writes `wasm_exec.js` and `nomi-node.mjs` beside it, as `nomi build` does. For `wasip1/wasm` it writes the command module.
+`nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]` writes a copy of the `nomi-vm` that `nomi build` appends programs to, with no program: `nomi-vm` by default, with `.exe` or `.wasm` as the target needs. `--no-network` writes the smaller `nomi-vm` that `nomi build` uses for a program that makes no network or WebAssembly call: it runs any other program, and refuses one that reaches the network or a WebAssembly module before running it. It comes from where `nomi build` gets one. For `js/wasm` it also writes `wasm_exec.js` and `nomi-node.mjs` beside it, as `nomi build` does. For `wasip1/wasm` it writes the command module.
 
 `nomi build-vm --reactor [--compiler | --no-network] [-o <out>]` writes `nomi-vm-reactor` with no program instead (`nomi-vm-reactor.wasm` by default), which takes its program through `nomi_load` ([Calling exported functions](#calling-exported-functions)). It writes `nomi-wasi.js` and `nomi-wasi.d.ts` beside it, the JavaScript host that runs it in a browser or Node, creating the folder they go in if it does not exist. The reactor exists only for `wasip1/wasm`, so that is its target, and `--target` with any other value is a usage error.
 
@@ -2312,7 +2314,7 @@ Given a path, it reads the `.nomic` file there and passes the words after the pa
 | File | What it is |
 |---|---|
 | `app.wasm` | The `js/wasm` module `--target js/wasm` writes, with its memory capped at 1 GiB. |
-| `nomi.js` | An ES module: the loader and its `run` function, with Go's JS support file `wasm_exec.js` from the Go toolchain that built the js/wasm `nomi-vm` inside it. Each run starts this same file as its module worker. |
+| `nomi.js` | An ES module: the loader and its `run` function, with the js/wasm support file `wasm_exec.js` that its `nomi-vm` needs inside it. Each run starts this same file as its module worker. |
 | `index.html` | A page that runs `main` with an output pane and an input line. |
 | `locales/<tag>.nomil` | For a program that lists its locales, one file per listed locale `[i18n].web_embedded` leaves out: its CLDR data and translations, which the program loads with `Locale.load` ([Locales in the browser](#locales-in-the-browser)). |
 
@@ -2355,9 +2357,9 @@ const { exitCode, fatal } = await run("./app.wasm", {
 
 - Output reaches the callbacks as written, so a prompt written with `io.write` and no newline appears before the program waits for input.
 - Standard input is a string, served and then ended; an async function, asked for one line at a time, with `null` ending the input; or absent, so `io.read_line` returns `Ok(None)` at once.
-- The environment holds what `env` gives plus `NOMI_COLOR=never`, unless `env` sets it, so diagnostics carry no colour codes. Nothing comes from the page's URL or cookies. Arguments and environment together must fit in the 8 KB Go's loader reserves for them.
+- The environment holds what `env` gives plus `NOMI_COLOR=never`, unless `env` sets it, so diagnostics carry no colour codes. Nothing comes from the page's URL or cookies. Arguments and environment together must fit in the 8 KB the loader reserves for them.
 
-The exit code is `nomi run`'s: 0, an `Exit`'s code (spec §15 *Entry callbacks*), or 1 for a `main` returning any other `Err`, a trap or a failed assertion. When the Go runtime stops (an allocation past the 1 GiB cap, a deadlock), the run resolves with exit code 2 and Go's own line, such as `fatal error: out of memory`, as `fatal`.
+The exit code is `nomi run`'s: 0, an `Exit`'s code (spec §15 *Entry callbacks*), or 1 for a `main` returning any other `Err`, a trap or a failed assertion. When the runtime stops (an allocation past the 1 GiB cap, a deadlock), the run resolves with exit code 2 and the runtime's own line, such as `fatal error: out of memory`, as `fatal`.
 
 The browser build's limits apply as under `--target js/wasm`: the program's file system is in memory ([std::fs](/reference/fs/)), a call nests at most 1,000 deep, and no signal arrives. The file system starts with the files `files` gives, by path from its working directory `/work`. The run resolves with `files`, every file in it when the program ended, by the same paths (absolute for a file outside `/work`); a run stopped by `timeoutMs` or `signal` has no `files`. The clock, `std::random`, tasks, channels and `sleep` work. Tasks share the worker's one thread, so a task that never yields starves the others.
 
@@ -2554,7 +2556,7 @@ not take is an error result naming it: `` nomi_load_with has no option
   before the program runs anything, a program that has an effect
   the names do not allow from `main`, the boot or any exported function.
   The error result names each call at the file and line the program was
-  built from, and says how it is reached, in the words `vmhost` uses:
+  built from, and says how it is reached:
 
   ```console
   greeter.nomi:4: this program has the effect std::io, and the host allows no effects
@@ -2603,8 +2605,8 @@ after an earlier call has booted it, they are an error result.
 fn`s are answered by the runner that loads the reactor, through the
 reactor's import `nomi.host_call(key_ptr, key_len, args_ptr, args_len: i32)
 -> i64`, for the keys `nomi_load_with`'s `"host_calls"` lists. A key is the
-one a Go host table registers (spec §19 *`host` declarations and
-embedders*): `greet` in the entry file, `helpers/util.greet` for
+one spec §19 *`host` declarations and embedders* gives each `host fn`:
+`greet` in the entry file, `helpers/util.greet` for
 `helpers/util.nomi`, a dependency's file under the dependency's name. The
 reactor passes the UTF-8 key and the arguments as a JSON array, each
 encoded by its type's `ToJson`, as an exported function's result is. The
@@ -2678,7 +2680,7 @@ have no host to answer them.
 with its TypeScript declarations in `nomi-wasi.d.ts`, and `nomi build
 --target wasip1/wasm` writes both beside a reactor it embeds a program in: the toolchain's
 JavaScript host for this ABI, an ES module that runs in browsers and in Node
-with no WASI library, as Go's `wasm_exec.js` is the host for `js/wasm`. It
+with no WASI library. It
 implements the WASI preview1 imports the reactor needs (no preopened
 directories; an import it does not know returns `ENOSYS`) and
 `nomi.host_call`, and over the ABI
@@ -2730,7 +2732,7 @@ each carried locale's tailoring. The Chinese and Korean tailorings are
 carried only by a program that lists a locale whose collation chain reaches
 them; one that lists no locales sorts Chinese and Korean in the root order.
 
-`std::calendar` embeds Go's `time/tzdata` package (≈ 450 KB) so IANA zone
+`std::calendar` carries the IANA time zone database (≈ 450 KB), so zone
 lookups (`America/New_York`, `Asia/Tokyo`, …) work on every host without
 requiring system-provided tzdata.
 
@@ -2769,8 +2771,7 @@ Setting `NOMI_DEBUG_LOWERING=1` adds the compiler's own reason to each of these 
 
 ## Environment variables
 
-These variables change what `nomi` does. No Go variable changes how
-modules are fetched ([Modules and dependencies](#modules-and-dependencies)).
+These variables change what `nomi` does.
 
 | Variable | What it does |
 |---|---|
@@ -2782,33 +2783,16 @@ modules are fetched ([Modules and dependencies](#modules-and-dependencies)).
 | `NOMI_ALL_CALLS` | Any value prints every call `[effects]` lists refuse, not the first of each name, as `--all-calls` does ([Effects lists](#effects-lists)). |
 | `LISTEN_PID`, `LISTEN_FDS`, `LISTEN_FDNAMES` | systemd's socket activation, which other service managers and restarting parents follow too. When `LISTEN_PID` is the process's id, `net.inherited_listeners` and `udp.inherited_sockets` take the `LISTEN_FDS` sockets passed from descriptor 3 on, named by `LISTEN_FDNAMES`, in a program `nomi run` runs or one `nomi build` wrote. Not on Windows. |
 | `NOMI_HASH_SEED` | Fixes the seed a run keys its hashes by, which it otherwise draws at random when it starts: any text, and the same text gives every run the same `Hashable.hash` of a String, a collection or a struct. `nomi` and a built program both read it. Use it to reproduce a run that printed a hash; a program that keeps a seed fixed lets whoever knows it choose keys that collide. |
-| `NOMI_DEBUG_LOWERING` | For work on the compiler. Any value but `0` adds the compiler's own reason to each "not supported yet" error ([When code cannot run yet](#when-code-cannot-run-yet)). |
-| `NOMI_DEBUG_VERSION` | For work on the compiler. Any value but `0` adds the version of the Go toolchain that built `nomi` to the line `nomi --version` and the REPL print: `nomi 0123456789ab (go1.27.0 darwin/arm64)`. |
-| `NOMI_GO` | The `go` command, or a Go root, that a `nomi` built from source builds a `nomi-vm` with, ahead of the `go` on `PATH` ([Installing Nomi](install.md)). A release `nomi` runs no Go: it needs none to run, check, test, build or fetch. |
-| `NOMI_COMPILER_SOURCE` | For work on the compiler. A checkout of the compiler that a `nomi` built from source builds a `nomi-vm` from, in place of the compiler version it was built from. |
-| `NOMI_RELEASE_BASE_URL` | For tests of the compiler. Where a release `nomi build` downloads the runners it lacks from, in place of the project's GitHub releases. |
+| `NOMI_DEBUG_LOWERING` | Any value but `0` adds the compiler's own reason to each "not supported yet" error ([When code cannot run yet](#when-code-cannot-run-yet)), which helps a report of the gap. |
+| `NOMI_GO` | The `go` command, or a Go root, that a `nomi` built from source builds a `nomi-vm` with, ahead of the `go` on `PATH` ([Installing Nomi](install.md)). |
+| `NOMI_COMPILER_SOURCE` | A checkout of the compiler that a `nomi` built from source builds a `nomi-vm` from, in place of the checkout or the version it was built from ([Installing Nomi](install.md)). |
 | `NOMI_RUNNER_CACHE_ROOT` | The directory that holds the `nomi-vm` runners `nomi build` builds or downloads, in place of `<user cache>/nomi/builds`. The cache is safe to delete. |
 | `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps before it removes the oldest (256 unless set); zero or less keeps every one. |
 | `NOMI_MODULE_CACHE` | The directory, in place of `<user cache>/nomi/modules`, that holds each repository fetched for a project's dependencies, extracted at its tag ([Dependencies](#dependencies)). Its files are read-only. |
 | `NOMI_STD_CACHE_ROOT` | The directory, in place of `<user cache>/nomi`, under which the language server writes the standard library's source for go-to-definition into std. |
 | `NOMI_ARTIFACT_CACHE` | The directory, in place of `<user cache>/nomi/artifacts`, where `nomi` keeps what it compiles once and reads back in later runs: each program `nomi run`, `check`, `test` and `build` compiled ([The artifact cache](#the-artifact-cache)), the machine code of each WebAssembly module a program compiled, which a built program reads and writes too, and for a `nomi` built from source the standard library's interfaces and its lowering, which a release embeds instead. `off` keeps nothing. The cache is safe to delete. |
 | `NOMI_DEBUG_ARTIFACT_CACHE` | `1` reports on stderr whether each command read a kept program, and why not, and whether it kept one. |
-| `NOMI_DEBUG_STD_BUNDLE` | For work on the compiler. `1` reports on stderr why a cached standard library lowering or its cached interfaces were not used. |
-| `NOMI_STD_WHOLE` | For work on the compiler. `1` builds every standard library module when a command starts, as the language server does, rather than only the modules the program imports. |
-| `NOMI_STD_STATE` | For work on the compiler. `off` builds the standard library's base modules instead of reading them back from the state a previous run kept, and keeps none. |
-| `NOMI_STD_PATH` | For work on the compiler. The directory of standard library sources `nomi` reads, in place of the one it finds beside itself or in the checkout it was built from. |
-| `NOMI_CHECK_FROM_INTERFACES` | For work on the compiler. `1` checks every project file again against the interfaces of the files it imports, and fails the program where the two checks differ. |
-| `NOMI_SUBST_VERIFY` | For work on the compiler. Any value holds each type a generic instance's frame carries to the kind the compiler lowers it at, as every test binary does. |
-| `NOMI_CALLEE_LOG` | For work on the compiler. A file that each difference between the function a call lowers to and the one the checker recorded is written to. |
-| `NOMI_LINK_OBJECTS` | For work on the compiler. `1` links every program through objects encoded a module at a time; `perfile` lowers each file on its own and compares it with the whole lowering. |
-| `NOMI_PERFILE_REPORT` | For work on the compiler. With `NOMI_LINK_OBJECTS=perfile`, `1` reports each file's comparison on standard error. |
-| `NOMI_NO_INLINE` | For work on the VM. Any value stops the VM compiling a small function's code into its callers. |
-| `NOMI_NO_INPLACE` | For work on the VM. Any value makes every update copy its value rather than change it in place. |
-| `NOMI_NO_LOOP_JUMP` | For work on the VM. Any value compiles each self tail call as a call rather than a jump. |
-| `NOMI_NO_FAST_READS` | For work on the VM. Any value sends each read the VM answers on a fast path, such as `Vector.get`, through its plain crossing. |
-| `NOMI_NO_FUSED_DEFAULT` | For work on the VM. Any value makes each `Option.with_default` and `Result.with_default` call its intrinsic rather than the fused form. |
 | `NOMI_PROFILE` | `1` profiles a run as `nomi run --profile` does and prints the table on standard error when it ends; a file name also writes the profile there in pprof's format, as `--profile=<file>` does ([`--profile`](#where-the-time-goes---profile)). It works for `nomi run` and for an executable `nomi build` wrote. |
-| `NOMI_CPUPROFILE` | For work on the VM. A file that `nomi run`, and a `nomi build` executable, write a Go CPU profile of the run to, for `go tool pprof <nomi or the executable> <file>`. The frames are the VM's Go functions, not the program's Nomi functions. |
 
 ## Editors and debugger
 
@@ -2857,6 +2841,16 @@ Zed's extension update check ever removes an extension its registry does
 not list has not been checked. An `extensions/installed/nomi` that `nomi`
 did not write, a dev extension's link or a registry install, is left alone
 unless `install` is given `--force`.
+
+Neovim and Helix wrap comments at `nomi fmt`'s 100 columns (`textwidth`
+and `text-width`). A Zed extension cannot set a line length or indent
+guides, so these go in Zed's `settings.json`: `"languages": { "Nomi": {
+"preferred_line_length": 100 } }` for "editor: rewrap", and `"languages":
+{ "Nomi": { "indent_guides": { "enabled": false } } }` to turn indent
+guides off. Zed attaches a language server by language, not by path, so it
+sends every TOML buffer to `nomi lsp`, which answers only a `nomi.toml` and
+a module's phrase catalogs; `"languages": { "TOML": { "language_servers":
+["!nomi", "..."] } }` stops that.
 
 `nomi editor` with no words lists each editor, whether its support is
 installed and from which version, and where it goes. `nomi editor
