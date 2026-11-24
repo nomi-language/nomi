@@ -1493,10 +1493,22 @@
 // module's own function does. The gen reads every record that names a
 // declaration through `ownDecl` where it reads the record: a call's callee
 // (`calleeOf`, `calleeAt`), the declaration whose defaults fill what a
-// call leaves out (`callDefaultsOf`), and the function a name resolves to
-// (`funcDeclAt`, `calleeDecl`). So `compress.encode(Format.Gzip, data)` in
-// a prompt fills `level` from the edited file's `level: Level = .Default`,
-// whose nodes the edited module's analysis records.
+// call leaves out (`callDefaultsOf`), the function a name resolves to
+// (`funcDeclAt`, `calleeDecl`), the interface a declaration is
+// (`ifaceOfDecl`) and the `once` a name reads (`stdOnceOf`). So
+// `compress.encode(Format.Gzip, data)` in a prompt fills `level` from the
+// edited file's `level: Level = .Default`, whose nodes the edited module's
+// analysis records, and `io.stdout` reads the edited file's binding.
+//
+// A shared module checked from edited source is lowered again in the scope
+// the shared lowering gave it (stdedited.go), since its types and
+// interfaces are the process's and the other shared modules link to it.
+// Its twins are its view's (`stdModuleView.twins`), and every gen built
+// from the view carries them (`stdModuleView.genIn`): the module's, its
+// cases' and its generic instances'. Its interfaces adopt the process's
+// defs by name, as its types do (`adoptedStdIface`), and its dispatch
+// symbols are the ones the shared objects dispatch on (`linkImport`), so
+// an impl its cases record answers a dispatch in an edited body.
 //
 // # Lowering one file
 //

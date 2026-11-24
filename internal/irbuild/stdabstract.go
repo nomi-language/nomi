@@ -69,7 +69,7 @@ func StdAbstractBodies(module string) []*ir.Module {
 		}
 	}
 	sort.Slice(templates, func(i, j int) bool { return templates[i].key < templates[j].key })
-	caller := newStdGen(v.module, v.path, v.pkg, v.nodes, v.fa, v.cands, v.settled, v.onces, lib)
+	caller := v.gen(lib)
 	caller.stdInsts, caller.dc = insts, dc
 	for _, f := range templates {
 		tps, ib := insts.stdTemplateParams(f)
