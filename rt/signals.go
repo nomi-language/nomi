@@ -13,12 +13,12 @@ import (
 // SIGINT and SIGTERM are the runtime's (shutdown.go): they drain the
 // supervisors and end the program, and nothing here takes them. The signals
 // that ask a running program to do something and keep running (SIGHUP,
-// SIGUSR1, SIGUSR2) reach a program only through a feed made here
-// (SubscribeSignals): std::signals' receivers are feeds, and any other
-// runtime feature a signal drives subscribes the same way, with the value
-// it sends computed at each arrival, so the process has one signal.Notify
-// registration per signal number and one place that turns an arrival into
-// values on channels.
+// SIGUSR1, SIGUSR2) and the terminal's SIGWINCH reach a program only
+// through a feed made here (SubscribeSignals): std::signals' receivers are
+// feeds, and any other runtime feature a signal drives subscribes the same
+// way, with the value it sends computed at each arrival, so the process has
+// one signal.Notify registration per signal number and one place that turns
+// an arrival into values on channels.
 //
 // # Watches and feeds
 //
@@ -28,8 +28,8 @@ import (
 // subscriber reads, with a port per signal it wants. The first feed that
 // wants a number starts its watch, and the last one to close stops it with
 // signal.Stop, which gives the signal back its default action (SIGHUP,
-// SIGUSR1 and SIGUSR2 end the process) unless something else in the
-// process still catches it.
+// SIGUSR1 and SIGUSR2 end the process, and SIGWINCH is ignored) unless
+// something else in the process still catches it.
 //
 // # Coalescing
 //

@@ -430,9 +430,9 @@ func ReadLink(files rt.FileSystem, path string) rt.Result[string, rt.IOError] {
 	return ok(target)
 }
 
-// SetMode is `fs.set_mode`: the permission bits, 0 to 0o777, of what path
-// names. Any other number is EINVAL, as chmod answers a mode it cannot
-// set.
+// SetMode is `fs.set_mode`: the mode bits, 0 to 0o7777, of what path
+// names, numbered as ModeBits numbers them. Any other number is EINVAL, as
+// chmod answers a mode it cannot set.
 func SetMode(files rt.FileSystem, path string, modeArg rt.Int) rt.Result[rt.Unit, rt.IOError] {
 	b, e := reach(files, path)
 	if e != nil {
@@ -440,7 +440,7 @@ func SetMode(files rt.FileSystem, path string, modeArg rt.Int) rt.Result[rt.Unit
 	}
 	// A mode past int64 saturates, and is out of range as the bound is.
 	mode := modeArg.Saturated()
-	if mode < 0 || mode > 0o777 {
+	if mode < 0 || mode > 0o7777 {
 		return rt.Err[rt.Unit](rt.IOError{Tag: rt.TagIOOther, Operation: "chmod", Path: path, Code: "EINVAL"})
 	}
 	return unit(b.Chmod(path, mode))

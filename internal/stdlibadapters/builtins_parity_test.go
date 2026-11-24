@@ -303,7 +303,7 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 		"fs/host.create_symlink": {{sv(in("link-a")), sv("in.txt")}, {sv(in("link-a")), sv("x")}, {sv(in("no/l")), sv("x")}, {sv(in("l")), sv("")}},
 		"fs/host.link_metadata":  {{sv(in("none"))}},
 		"fs/host.read_link":      {{sv(in("link-a"))}, {sv(existing)}, {sv(in("none"))}},
-		"fs/host.set_mode":       {{sv(in("mode.txt")), iv(0o600)}, {sv(in("mode.txt")), iv(0o1000)}, {sv(in("mode.txt")), iv(-1)}, {sv(in("none")), iv(0o600)}},
+		"fs/host.set_mode":       {{sv(in("mode.txt")), iv(0o600)}, {sv(in("mode.txt")), iv(0o10000)}, {sv(in("mode.txt")), iv(-1)}, {sv(in("none")), iv(0o600)}},
 	}
 	// A Json tree is the one the json.Json.decode adapter builds (held to the
 	// recorded hosts' outcomes in the RtFuncs suite), rebuilt as another

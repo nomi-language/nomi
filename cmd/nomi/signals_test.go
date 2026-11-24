@@ -23,7 +23,13 @@ func signalled(t *testing.T, src string) (*exec.Cmd, func(want string), *bytes.B
 	if err := os.WriteFile(prog, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command(nomiBin, "run", prog)
+	return watched(t, exec.Command(nomiBin, "run", prog))
+}
+
+// watched starts cmd and answers it and a function that waits for its next
+// line of output to be want.
+func watched(t *testing.T, cmd *exec.Cmd) (*exec.Cmd, func(want string), *bytes.Buffer) {
+	t.Helper()
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	stdout, err := cmd.StdoutPipe()
