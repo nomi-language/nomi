@@ -1,14 +1,14 @@
 ---
 title: "Modules & Imports"
-description: "Import from other files, choose what each file makes public, hide a type's contents, and group files into a module."
+description: "Import from other files, choose who can use each declaration, hide a type's contents, and group files into a module."
 ---
 
 Nomi organizes code at two levels:
 
-- A file is one `.nomi` file. An import names a file. `pub` makes a
-  declaration visible to other files.
+- A file is one `.nomi` file. An import names a file.
 - A Nomi module is a directory with a `nomi.toml` file, and everything under
-  it. A module is what you publish as a project or library.
+  it. Its files can use each other's declarations. A module is what you
+  publish as a project or library.
 
 Each file imports the names it uses from other files.
 
@@ -125,7 +125,7 @@ In a real project, the three files would sit side by side in one directory.
 
 ```nomi-run
 // FILE: math.nomi
-pub fn double(n: Int) -> Int
+fn double(n: Int) -> Int
     n * 2
 end
 
@@ -152,11 +152,6 @@ entry_points = ["main"]
 program. A file in the module's `tools/` directory is a
 [tool](/generating-code/), which is an entry point without being listed.
 
-A directory named `internal/` has no rule of its own. A declaration with no
-modifier is already internal: every file of its module sees it, and no other
-module does. A module may still keep its helpers in an `internal/` directory,
-as a habit.
-
 ## Short names and directory imports
 
 A file is used by its short name, the last part of its path: after
@@ -171,17 +166,17 @@ Here two files are both `notifications`, and a function is called `users`:
 
 ```nomi-run
 // FILE: db/notifications.nomi
-pub fn pending() -> Int
+fn pending() -> Int
     3
 end
 
 // FILE: jobs/notifications.nomi
-pub fn pending() -> Int
+fn pending() -> Int
     7
 end
 
 // FILE: views/users.nomi
-pub fn heading() -> String
+fn heading() -> String
     "Users"
 end
 
@@ -229,68 +224,108 @@ Spec: [Short names](/spec/files-modules-and-imports/#short-names),
 
 ## Visibility
 
-A declaration at the top of a file is internal: every file of its module can
-use it. Mark it `pub` to let other modules use it, or `private` to keep it to
-its own file:
+Every file of a module can use the declarations of the others, as
+`main.nomi` used `math.double` above. Sharing between your own files needs
+nothing written. Two words change who can use a declaration:
+
+- `pub` lets other modules use it too. An application rarely writes `pub`.
+  A library writes it on the functions and types that make up its API.
+- `private` keeps it to its own file. It is the exception, for a helper that
+  belongs to the one file that uses it.
+
+This module has all three levels:
 
 ```nomi-run
-// FILE: math.nomi
-pub fn double(n: Int) -> Int
-    n * 2
+// FILE: prices.nomi
+// Public: any module may call it.
+pub fn total(items: List<Decimal>) -> Decimal
+    with_tax(subtotal(items))
 end
 
-// Private: only math.nomi can call this directly.
-private fn helper(n: Int) -> Int
-    n + 1
+// Internal: every file of this module may call it.
+fn subtotal(items: List<Decimal>) -> Decimal
+    Iter.sum(items)
+end
+
+// Private: only prices.nomi may call it.
+private fn with_tax(amount: Decimal) -> Decimal
+    amount * 1.2d
 end
 
 // FILE: main.nomi
 import
     std::io
-    math
+    prices
 end
 
 fn main()
-    io.print(math.double(7))
-
-    // Uncomment to see that main.nomi can't call math.nomi's private
-    // `helper`:
-    // io.print(math.helper(7))
+    items = [2.5d, 4d]
+    io.print(prices.subtotal(items))
+    io.print(prices.total(items))
 end
 
 // FILE: nomi.toml
 [module]
-name = "vis_demo"
+name = "shop"
 entry_points = ["main"]
 ```
 <!-- expect
-14
+6.5
+7.80
 -->
 
-Every kind of declaration can be `pub`: `pub fn`, `pub struct`, `pub enum`,
-`pub interface`, `pub type` and `pub once`.
+Naming a private declaration from another file is an error, whose help says
+what would make it reachable:
 
-`private` is per file, not per module. Two files in the same module can't
-see each other's private declarations, and `math_test.nomi` can't see those
-of `math.nomi`. Test a private function in a `test` block in its own file
-([Testing](/testing/)).
+```nomi-run error
+// FILE: prices.nomi
+private fn with_tax(amount: Decimal) -> Decimal
+    amount * 1.2d
+end
 
-Functions in an `impl Interface for Type` block don't take `pub`. If the
-interface is `pub`, other files can call them. If the interface is private,
-so are they.
+// FILE: main.nomi
+import
+    std::io
+    prices
+end
 
-Other functions take `pub` one by one, like any declaration. A file can't add
-functions to a type declared in another file. To give another file's type new
-behavior, implement an interface for it.
+fn main()
+    io.print(prices.with_tax(10d))
+end
+
+// FILE: nomi.toml
+[module]
+name = "shop"
+entry_points = ["main"]
+```
+<!-- expect
+main.nomi:7:21: `with_tax` is private to `prices.nomi`
+main.nomi:7:21: help: drop `private` to name it from the other files of its module, or write `pub` to name it from any module
+-->
+
+A test file such as `prices_test.nomi` is an ordinary file of its module, so
+it can't call `with_tax` either. Test a private function in a `test` block in
+its own file ([Testing](/testing/)).
+
+`pub` and `private` stand on any top-level declaration (`fn`, `struct`,
+`enum`, `interface`, `type`, `once` and the rest) and on each function in an
+`impl Type` block. A file can't add functions to a type declared in another
+file. To give another file's type new behavior, implement an interface for
+it. Functions in an `impl Interface for Type` block take no level of their
+own: they can be called wherever the interface can be named.
+
+To protect a type's rule, such as an ID that must be positive, reach for
+`opaque`, below, rather than `private` helpers.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A `pub` declaration can't expose a private type. A `pub fn` that returns
-  a private `Secret` is `function return exposes private type Secret`, and
-  the same holds for parameters, fields, `embeds`, aliases and `pub once`.
-  A `pub opaque` type is the exception, since nothing outside reaches its
-  contents.
+- A declaration can't expose a type that fewer files can see. A `pub fn`
+  that returns an internal `Secret` is
+  `function return exposes internal type Secret`, and an internal function
+  can't return a private type. The same holds for parameters, fields,
+  `embeds`, aliases and `once`. An `opaque` type's contents are the
+  exception, since no other file reaches them.
 - A file may still pass its private type to another file's generic
   function. Only its own file can name it.
 - A file qualifier is not a value: `x = io` is `` `io` is a file, not a value ``.
@@ -305,20 +340,22 @@ Spec: [Visibility](/spec/files-modules-and-imports/#visibility),
 
 ## Opaque types
 
-A `pub` type shows its contents to other files: a struct's fields, an enum's
-variants, or the value a distinct type wraps. Other files can build a value,
-take one apart and read its fields.
+A type shows its contents to every file that can name it: a struct's
+fields, an enum's variants, or the value a distinct type wraps. Those files
+can build a value, take one apart and read its fields.
 
 Sometimes you want to stop that. The constructor may check something, such
 as that a number is positive. Or you may want to change the contents later.
-`opaque` makes the type's name public and keeps its contents private:
+`opaque` keeps the type's contents to its own file, whatever the type's
+level. Other files, in its module or another, can use the type's name, but
+only its own file can build a value:
 
 ```nomi-run
 // FILE: ids.nomi
-pub opaque type UserId Int
+opaque type UserId Int
 
 impl UserId
-    pub fn new(n: Int) -> Result<UserId, String>
+    fn new(n: Int) -> Result<UserId, String>
         if n > 0 then
             Ok(UserId(n))
         else
@@ -326,7 +363,7 @@ impl UserId
         end
     end
 
-    pub fn value(id: UserId) -> Int
+    fn value(id: UserId) -> Int
         UserId(n) = id // only ids.nomi can destructure UserId
         n
     end
@@ -366,15 +403,16 @@ error: user IDs must be positive
 
 In `main.nomi`, you can hold a `UserId`, pass it around and store it in a
 list. You can't build one with `UserId(7)`, take one apart with
-`UserId(raw) = id`, or read the `Int` inside. Only `UserId`'s `pub` functions
-can do those things. Since `UserId.new` checks its argument, every `UserId`
-holds a positive number.
+`UserId(raw) = id`, or read the `Int` inside. Only the functions in
+`ids.nomi` can do those things. Since `UserId.new` checks its argument, every
+`UserId` holds a positive number. A library writes `pub opaque type UserId Int`
+and `pub fn new`, so other modules can use them too.
 
 `opaque` works with each of the three kinds of type:
 
-- `pub opaque struct` hides the fields.
-- `pub opaque enum` hides the variants.
-- `pub opaque type Name InnerType` hides the wrapped value, as above.
+- `opaque struct` hides the fields.
+- `opaque enum` hides the variants.
+- `opaque type Name InnerType` hides the wrapped value, as above.
 
 Declarations with no contents to hide can't be `opaque`. These are
 functions, type aliases, interfaces, `once` bindings, and `type` declarations
@@ -383,7 +421,7 @@ that wrap nothing.
 ## Re-exports
 
 `pub import` imports items and makes them public from your file too. Other
-files can then import them from your file. This lets one file gather an API
+files, in any module, can then import them from your file. This lets one file gather an API
 from several files, so its users import from one place:
 
 ```nomi

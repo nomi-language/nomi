@@ -811,7 +811,7 @@ its own file and call that:
 type Balance Int
 
 impl Balance
-    pub fn cents(Balance(n)) -> Int
+    fn cents(Balance(n)) -> Int
         n
     end
 end
@@ -1566,12 +1566,12 @@ Build the application struct's `Context` field in `boot` from
 fields*; tour: [App Fields, Defer & Context](/app-fields/#the-basic-shape)):
 
 ```nomi
-pub struct Config
+struct Config
     port:    Int = 8080
     context: Context
 end
 
-pub fn boot() -> Result<Config, String>
+fn boot() -> Result<Config, String>
     Ok(Config{context: Context.root()})
 end
 ```
@@ -1872,9 +1872,9 @@ end
 
 Put the fakes a project's tests install, and the `Startup` they boot with when
 they need one (spec §17 *Groups*; tour: [Testing](/testing/#groups-and-setup)),
-in a test helper file such as `test_support.nomi`. It exports
-the fake types and, when tests need startup input, `pub fn startup() ->
-Startup`. A group passes `test_support.startup()` to its `boot` line and
+in a test helper file such as `test_support.nomi`. It declares
+the fake types and, when tests need startup input, `fn startup() ->
+Startup`, unmarked, so the module's test files see them (§62). A group passes `test_support.startup()` to its `boot` line and
 installs fakes with `with` lines in `setup`, so every test in the group runs
 against them. Build the Startup with only the fields it sets; the rest default
 to empty:
@@ -1883,11 +1883,11 @@ to empty:
 // test_support.nomi
 import server.Mailer
 
-pub fn startup() -> Startup
+fn startup() -> Startup
     Startup{env: {"SENDER" => "test@example.com"}}
 end
 
-pub type FakeMailer
+type FakeMailer
 
 impl Mailer for FakeMailer
     fn send(_mailer: FakeMailer, to: String) -> Result<Unit, String>
@@ -2480,3 +2480,44 @@ your own that should end at shutdown takes `Sender.close_on_drain`:
 ```nomi
 total = Receiver.iter(inbox) |> Iter.sum()
 ```
+
+## Visibility
+
+### 62. Leave a declaration unmarked unless another module or a file boundary needs a level
+
+A declaration with no modifier is seen by every file of its module (spec §14
+*Visibility*; tour: [Modules & Imports](/modules-and-imports/#visibility)).
+Write that by default. Mark a declaration `pub` when another module needs
+it, and `private` when keeping it to its file is the point:
+
+```nomi
+// The library's API: other modules call it.
+pub fn total(items: List<Decimal>) -> Decimal
+    with_tax(subtotal(items))
+end
+
+// The module's other files call it too.
+fn subtotal(items: List<Decimal>) -> Decimal
+    Iter.sum(items)
+end
+
+// A detail of this file.
+private fn with_tax(amount: Decimal) -> Decimal
+    amount * 1.2d
+end
+```
+
+`pub` is a promise to other modules: they may call the declaration, and a
+change to it can break them. A library's `pub` declarations are its API, so
+choose them one by one. An application, which no other module imports,
+rarely writes `pub`.
+
+To protect a type's rule, make the type `opaque` (§47) rather than surround
+it with `private` helpers. `opaque` keeps every other file from building or
+taking apart a value, so the rule holds however the type's functions are
+marked.
+
+Test a `private` function, or an opaque type's inside, in a `test` block in
+its own file (§39). A test file is an ordinary file of its module: a helper
+it needs from another file stays unmarked, and it uses an opaque type
+through the functions the type offers.

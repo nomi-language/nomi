@@ -81,8 +81,8 @@ The compiler and runtime are written in Go. You don't need Go to write, run
 or ship Nomi.
 
 - A module is a directory tree with a manifest, `nomi.toml`, versioned and
-  used as one unit. Inside a module you import a file, and `pub` controls
-  what other files can see.
+  used as one unit. Inside a module you import a file, and `pub` marks
+  what other modules can use.
 - A library that needs native code, such as the
   [SQLite driver](/databases/), carries it as WebAssembly and runs it
   through [std::wasm](/reference/wasm/).

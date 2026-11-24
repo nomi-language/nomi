@@ -961,10 +961,8 @@ my_project/
 ├── tools/
 │   └── seed.nomi  # a tool, run by nomi tool my_app seed
 ├── math.nomi  # a library file (no fn main)
-├── models/
-│   └── user.nomi
-└── internal/
-    └── impl.nomi  # usable only inside this module
+└── models/
+    └── user.nomi
 ```
 
 ```console
@@ -982,10 +980,9 @@ several, the error names each file and asks for one. A directory with no
 `nomi run: <dir> is a directory; name the program's .nomi file`.
 
 Every entry point, each file listed in `entry_points` and each tool, must
-have exactly one `fn main`, and every other file must have none. A
-directory named `internal/` has no rule of its own: a declaration with no
-modifier is internal to its module wherever its file is (spec §14
-*Visibility*).
+have exactly one `fn main`, and every other file must have none. Every
+file of the module, in any directory, sees the others' declarations that are
+not `private` (spec §14 *Visibility*).
 
 File mode and project mode differ only in where the project root comes
 from: the file's own location, or `nomi.toml`'s.
@@ -3268,7 +3265,7 @@ Hover works inside that MessageFormat 2 too, in a body and in a catalog alike. A
 On a `phrase` whose text has no `.match`, the refactor "Add plural forms for `$count`" is offered for each `Int` parameter, and on a `noun` for its `$count`. It rewrites the text to select on the parameter, with an arm for each plural category the source locale's rules give a whole number and the catch-all, each holding the old text for you to edit:
 
 ```nomi
-pub phrase cart_items(count: Int) `
+phrase cart_items(count: Int) `
     .input {$count :integer}
     .match $count
     one {{{$count} items in your cart}}
