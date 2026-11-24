@@ -32,7 +32,9 @@ import (
 // main), and one with at least one `export fn` is a WASI reactor
 // (nomi-vm-reactor: `_initialize`, nomi_alloc, nomi_call, nomi_free and
 // nomi_main), whose image carries the exported functions as `--web`'s does,
-// with nomi-wasi.js and nomi-wasi.d.ts written beside it.
+// with nomi-wasi.js and nomi-wasi.d.ts written beside it. A js/wasm module
+// gets wasm_exec.js and nomi-node.mjs beside it, which run it under Node
+// (writeNodeLoader).
 //
 // A program the front end rejects, or one the VM would block, is refused with
 // the text `nomi run` prints, and nothing is written.
@@ -273,6 +275,11 @@ func build(b buildArgs, stderr io.Writer) error {
 	}
 	if reactor {
 		if err := writeWasiLoader(filepath.Dir(b.out)); err != nil {
+			return fmt.Errorf("nomi build: %w", err)
+		}
+	}
+	if b.target == jsWasm {
+		if err := writeNodeLoader(filepath.Dir(b.out), runner); err != nil {
 			return fmt.Errorf("nomi build: %w", err)
 		}
 	}
