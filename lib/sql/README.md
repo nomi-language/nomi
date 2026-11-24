@@ -15,9 +15,7 @@ the `Sql"..."` literal, `Value`, `Row`, `sql.Error`, `sql.transaction`).
 Each module is a Nomi module with its own `nomi.toml`, a directory of
 nomi's repository. They are versioned by nomi's release tags, one tag for
 the whole repository: a release `nomi` adds them at its own version, and a
-`nomi` built from source at the latest release. No release is tagged yet,
-so for now a project adds them from a checkout of nomi by their
-directories (`nomi add ../nomi/lib/sql/sqlite`).
+`nomi` built from source at the latest release.
 
 ## Using the modules
 
@@ -26,6 +24,10 @@ nomi add github.com/nomi-language/nomi/lib/sql/sqlite
 nomi add github.com/nomi-language/nomi/lib/sql/migrate
 nomi add github.com/nomi-language/nomi/lib/sql/sqlkit
 ```
+
+A release `nomi` adds them with those commands; before the first release, or
+with a `nomi` built from source, add each by its directory in a checkout of
+the repository: `nomi add ../nomi/lib/sql/sqlite`.
 
 The [Databases](https://nomi-lang.org/databases/) chapter of the Nomi tour
 walks through both.
@@ -41,11 +43,8 @@ at that same tag, since a fetched module's `dir` entry names its
 neighbor in the same repository. So a change to `sqlite` that `sqlkit`
 needs lands in the same commit, and the next release carries both.
 
-nomi's own checks run all of it: `TestLibModules` (`cmd/nomi`) runs
-`nomi test` on `sqlite`, `postgres`, `migrate` and `sqlkit`, `nomi tool sqlkit
-generate --check` and `nomi test .` in `examples/shop`. The postgres and migrate runs start a throwaway server
-with `initdb` and `postgres` from `PATH`, and are skipped where those are
-absent and on Windows. By hand, from the repository root:
+The postgres and migrate tests start a throwaway server with `initdb` and
+`postgres` from `PATH`. From the repository root:
 
 ```sh
 nomi test lib/sql/sqlite
@@ -58,4 +57,5 @@ nomi test lib/sql/examples/shop
 and `nomi tool sqlkit generate --check` in `lib/sql/examples/shop`.
 
 The SQLite driver runs SQLite compiled to WebAssembly on std::wasm, and the
-Postgres driver is Nomi over std::net and std::tls, so neither has Go code.
+Postgres driver is Nomi over std::net and std::tls, so neither needs a C
+compiler or a database client library.
