@@ -106,7 +106,10 @@
 // hides.
 //
 // A generic std function is lowered only as the instances programs ask
-// for (stdinst.go). `StdAbstractBodies` asks for one more of each generic
+// for (stdinst.go). An instance's gen instantiates the module's generic
+// types as a program file's gen does, and builds their impl blocks at those
+// arguments after the body, so a `Streamed<Int, Int>` an instance converts
+// to an `Iter<Int>` has its `each_while`. `StdAbstractBodies` asks for one more of each generic
 // function a shared module declares, its abstract body (abstract.go): the
 // instance at its own type parameters, left open and held as their
 // bounds, through the same instance table a program's calls use, from the
