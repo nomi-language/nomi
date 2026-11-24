@@ -27,7 +27,7 @@ const (
 	ListDeps           = "deps"
 	ListDepsStd        = "deps.std"
 	ListDepsStdInTests = "deps.std_in_tests"
-	ListDepsPackages    = "deps.packages"
+	ListDepsPackages   = "deps.packages"
 )
 
 // EffectChange is one name a list gains or loses from one table to
