@@ -27,7 +27,16 @@ await import(new URL("./wasm_exec.js", import.meta.url).href);
 const go = new globalThis.Go();
 go.argv = process.argv.slice(2);
 go.env = { TMPDIR: os.tmpdir(), ...process.env };
-go.exit = (code) => process.exit(code);
+// The module's exit sets the status and lets Node end on its own, which it
+// does at once when nothing is pending. process.exit is the fallback for a
+// process something still holds open (a read of standard input), a moment
+// later: calling it first can hang for good, since it stops V8's platform
+// threads without tearing the isolate down, and a background compile
+// waiting on a garbage collection then never returns (seen on Node 24).
+go.exit = (code) => {
+  process.exitCode = code;
+  setTimeout(() => process.exit(code), 100).unref();
+};
 const { instance } = await WebAssembly.instantiate(fs.readFileSync(go.argv[0]), go.importObject);
 process.on("exit", (code) => {
   // Node exits when nothing is pending. A module still running then is
