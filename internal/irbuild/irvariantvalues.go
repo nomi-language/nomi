@@ -714,6 +714,33 @@ func (bl *irScalarBuilder) variantValue(at ast.Node, d *typeDef, v *variantDef, 
 	return make.Dst(), k, pure, true
 }
 
+// boolVariant lowers `Bool.True` and `Bool.False`, however the owner is
+// written (`bool.Bool.True` through the module), by the variant the
+// checker resolved the field to. Bool's representation forces the case:
+// the machine's Bool is kindBool, with no enum def for retainedVariant to
+// find, so its variant is a Bool constant rather than a variantValue.
+// ok is false, with nothing lowered, for any other field.
+func (bl *irScalarBuilder) boolVariant(field *ast.FieldAccess) (ir.Temp, kind, bool, bool) {
+	if field.Field == nil {
+		return ir.NoTemp, kindInvalid, false, false
+	}
+	sym := bl.g.checkedRef(field.Field.Line, field.Field.Col)
+	if sym == nil || sym.Kind != analysis.SymbolEnumVariant || bl.g.project(sym.Type) != kindBool {
+		return ir.NoTemp, kindInvalid, false, false
+	}
+	line, col := nodePos(field)
+	return bl.boolConst(line, col, sym.Name == "True")
+}
+
+// boolConst is the Bool constant v at line and col.
+func (bl *irScalarBuilder) boolConst(line, col int, v bool) (ir.Temp, kind, bool, bool) {
+	c := ir.NewBool(bl.g.irPos(line, col), bl.f.NewTemp(), v)
+	bl.b.Append(c)
+	// Mobile, as every constant is: a constant reads no temporary and runs
+	// nothing.
+	return c.Dst(), kindBool, true, true
+}
+
 func (bl *irScalarBuilder) variantBare(field *ast.FieldAccess) (ir.Temp, kind, bool, bool) {
 	d, v, ok := bl.retainedVariant(field)
 	if !ok {

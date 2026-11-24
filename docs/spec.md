@@ -989,6 +989,9 @@ and `Float`.
 `False` as types of their own that `Bool` embeds; imported by those names
 (`import std::bool.{False, True}`), each is still `Bool`'s variant as a
 value, as it is through `std::bool.Bool.{False, True}` and the prelude.
+Written as any enum's variant is, `Bool.True` and `Bool.False` (or
+`bool.Bool.True` through the module) are the same values, in an
+expression and in a pattern.
 
 **`Unit`** is the type of a function with no meaningful result, and has one
 value, `Unit`. A function with no `->` result returns `Unit`. `Unit` works as
