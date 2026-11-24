@@ -1502,7 +1502,7 @@ T
 C presence
 E 0
 N 10
-H 4db7b7cb870f60120c146447a0b1d743d3bbd3d5ef0b5b8a6e8640c1fbfc8ad4
+H 0ff3654837f92848e12aada560fff7944b593bb2fc2340a10f00be6bbbc07bb5
 T ok <root>/std/presence.nomi :: Presence //! test lines 29-40
 T ok <root>/std/presence.nomi :: impl / is_present //! test lines 49-51
 T ok <root>/std/presence.nomi :: impl / is_absent //! test lines 61-63
@@ -1511,8 +1511,8 @@ T ok <root>/std/presence.nomi :: impl / with_default //! test lines 86-92
 T ok <root>/std/presence.nomi :: impl / otherwise //! test lines 103-109
 T ok <root>/std/presence.nomi :: impl / to_option //! test lines 121-123
 T ok <root>/std/presence.nomi :: impl / flatten //! test lines 137-143
-T ok <root>/std/presence.nomi :: impl / to_json //! test lines 160-164
-T ok <root>/std/presence.nomi :: impl / from_json //! test lines 184-189
+T ok <root>/std/presence.nomi :: impl / to_json //! test lines 161-165
+T ok <root>/std/presence.nomi :: impl / from_json //! test lines 188-199
 T test result: ok. 10 passed, 0 failed
 T
 C process
