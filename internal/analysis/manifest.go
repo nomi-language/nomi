@@ -614,7 +614,7 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 	if tooOld := (*pkgcache.NomiVersionError)(nil); errors.As(mfErr, &tooOld) {
 		return nil, tooOld
 	}
-	if err := unknownManifestKey(data, md.Undecoded(), md, sourceLabel, tools); err != nil {
+	if err := unknownManifestKey(data, md.Undecoded(), md, sourceLabel, tools, packageSchema); err != nil {
 		return nil, err
 	}
 	if strings.TrimSpace(raw.Package.Name) == "" {
@@ -640,7 +640,7 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 	if mfErr != nil {
 		var problem *pkgcache.ManifestProblem
 		if errors.As(mfErr, &problem) {
-			return nil, (&ManifestError{Path: sourceLabel, Line: ManifestKeyLine(data, problem.Key...)}).with("%s", problem.Error())
+			return nil, placeManifestProblem(sourceLabel, data, problem)
 		}
 		return nil, fmt.Errorf("parse %s: %w", sourceLabel, mfErr)
 	}

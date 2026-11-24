@@ -10,11 +10,15 @@ import (
 
 	"github.com/BurntSushi/toml"
 
+	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/internal/suggest"
 )
 
-// The keys nomi.toml accepts are manifestFile's: each table is a field with
-// a `toml` tag, and each key a field of that table's struct. A field whose
+// The keys nomi.toml accepts are manifestFile's, and the keys
+// nomi-workspace.toml accepts pkgcache.WorkspaceFile's (manifestSchema):
+// each table is a field with a `toml` tag, each key a field of that
+// table's struct, and a field at the top that is neither is a key outside
+// any table (nomi-workspace.toml's `members`). A field whose
 // type is a struct is a table nested in its own (`[effects.self]`),
 // and a map's keys are free, as `[effects.deps.packages]`'s dependency
 // names are. A table or key the manifest holds and manifestFile does not
@@ -36,9 +40,22 @@ type manifestTable struct {
 	about string
 }
 
-// manifestTables is each table manifestFile declares, by its path joined
-// with ".", read from the struct's tags.
-func manifestTables() map[string]manifestTable {
+// manifestSchema is the keys one kind of file accepts: its name, as an
+// error names the file, and the struct it decodes into (manifestTables).
+type manifestSchema struct {
+	file  string
+	shape reflect.Type
+}
+
+var (
+	packageSchema   = manifestSchema{"nomi.toml", reflect.TypeOf(manifestFile{})}
+	workspaceSchema = manifestSchema{pkgcache.WorkspaceName, reflect.TypeOf(pkgcache.WorkspaceFile{})}
+)
+
+// manifestTables is each table shape declares, by its path joined with
+// ".", read from the struct's tags, and its keys outside any table under
+// "".
+func manifestTables(shape reflect.Type) map[string]manifestTable {
 	out := map[string]manifestTable{}
 	var tables func(prefix string, t reflect.Type)
 	tables = func(prefix string, t reflect.Type) {
@@ -64,6 +81,11 @@ func manifestTables() map[string]manifestTable {
 				continue
 			}
 			if ft.Kind() != reflect.Struct {
+				if prefix == "" {
+					top := out[""]
+					top.keys = append(top.keys, path)
+					out[""] = top
+				}
 				continue
 			}
 			table := manifestTable{about: f.Tag.Get("keys")}
@@ -74,19 +96,20 @@ func manifestTables() map[string]manifestTable {
 			tables(path, ft)
 		}
 	}
-	tables("", reflect.TypeOf(manifestFile{}))
+	tables("", shape)
 	return out
 }
 
 // unknownManifestKey is the error for the first key in undecoded (in the
-// order the manifest writes them) that is not a tool's: a table nomi.toml
-// has none of, or a key its table does not have, at its line, with the
-// nearest known name when one is close in spelling.
-func unknownManifestKey(data []byte, undecoded []toml.Key, md toml.MetaData, sourceLabel string, tools func() []string) error {
+// order the file writes them) that is not a tool's: a key outside any
+// table, or a table, that schema's file has none of, or a key its table
+// does not have, at its line, with the nearest known name when one is
+// close in spelling.
+func unknownManifestKey(data []byte, undecoded []toml.Key, md toml.MetaData, sourceLabel string, tools func() []string, schema manifestSchema) error {
 	if len(undecoded) == 0 {
 		return nil
 	}
-	tables := manifestTables()
+	tables := manifestTables(schema.shape)
 	var toolNames []string
 	asked := false
 	for _, k := range undecoded {
@@ -100,13 +123,19 @@ func unknownManifestKey(data []byte, undecoded []toml.Key, md toml.MetaData, sou
 		}
 		at := &ManifestError{Path: sourceLabel, Line: ManifestKeyLine(data, k...)}
 		if _, known := tables[k[0]]; !known {
-			if len(k) == 1 && md.Type(k...) != "Hash" {
-				return at.with("nomi.toml has no top-level key `%s`; every key is in a table (%s)", k[0], tableList(tables))
+			if top, keyed := tables[""]; len(k) == 1 && md.Type(k...) != "Hash" {
+				switch near := suggest.Closest(k[0], top.keys); {
+				case !keyed:
+					return at.with("%s has no top-level key `%s`; every key is in a table (%s)", schema.file, k[0], tableList(tables))
+				case near != "":
+					return at.with("%s has no key `%s`; did you mean `%s`?", schema.file, k[0], near)
+				}
+				return at.with("%s has no key `%s`; its keys are %s, and its tables %s", schema.file, k[0], keyList(top.keys), tableList(tables))
 			}
 			if near := suggest.Closest(k[0], topTables(tables)); near != "" {
-				return at.with("nomi.toml has no [%s] table; did you mean [%s]?", k[0], near)
+				return at.with("%s has no [%s] table; did you mean [%s]?", schema.file, k[0], near)
 			}
-			return at.with("nomi.toml has no [%s] table; its tables are %s%s", k[0], tableList(tables), toolTableList(tools, toolNames))
+			return at.with("%s has no [%s] table; its tables are %s%s", schema.file, k[0], tableList(tables), toolTableList(tools, toolNames))
 		}
 		// The innermost known table the key is in; a key past its next
 		// part is in a table nested in that one, which it declares none of.
@@ -142,7 +171,7 @@ func unknownManifestKey(data []byte, undecoded []toml.Key, md toml.MetaData, sou
 func topTables(tables map[string]manifestTable) []string {
 	var names []string
 	for name := range tables {
-		if !strings.Contains(name, ".") {
+		if name != "" && !strings.Contains(name, ".") {
 			names = append(names, name)
 		}
 	}
