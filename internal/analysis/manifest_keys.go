@@ -16,7 +16,7 @@ import (
 // The keys nomi.toml accepts are manifestFile's: each table is a field with
 // a `toml` tag, and each key a field of that table's struct. A field whose
 // type is a struct is a table nested in its own (`[effects.self]`),
-// and a map's keys are free, as `[effects.deps.modules]`'s module
+// and a map's keys are free, as `[effects.deps.packages]`'s module
 // paths are. A table or key the manifest holds and manifestFile does not
 // is an error at its line, so a misspelled key is never read as nothing.
 // The error names the nearest key when one is close in spelling, except in

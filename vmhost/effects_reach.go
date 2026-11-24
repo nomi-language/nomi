@@ -26,7 +26,7 @@ type Reach struct {
 	// Project is the project's own module (projectModule), whose own
 	// files [effects.self] holds.
 	Project string
-	// Modules is each dependency an entry under [effects.deps.modules]
+	// Modules is each dependency an entry under [effects.deps.packages]
 	// may name that the programs' code comes from: each module the project
 	// needs whose Nomi files the programs hold (requiredModules), by its name,
 	// sorted.
@@ -164,7 +164,7 @@ func (r *Reach) ModuleOf(c EffectCall) string {
 
 // Tightest is the smallest pair of effects tables the walks pass
 // (tightestLists): with it as nomi.toml's, NotAllowed answers only the
-// calls a dependency's own table refuses. Its [effects.deps.modules]
+// calls a dependency's own table refuses. Its [effects.deps.packages]
 // has an entry for each dependency, and its [effects.self.modules] one
 // for each module of the project when nomi.toml has that table or
 // entries_required under [effects.self], and is left out otherwise:
@@ -179,7 +179,7 @@ func (r *Reach) Tightest() *Effects {
 
 // EntryKeys is the keys an entry of list, one of analysis.EntryLists, may
 // have for the programs' code: OwnModules for [effects.self.modules],
-// Modules for [effects.deps.modules].
+// Modules for [effects.deps.packages].
 func (r *Reach) EntryKeys(list string) []string {
 	if list == analysis.ListSelfModules {
 		return r.OwnModules
@@ -400,14 +400,14 @@ type ModuleReach struct {
 // ModuleReaches is the effects each dependency the programs' code comes
 // from has, sorted by path.
 func (r *Reach) ModuleReaches() []ModuleReach {
-	return r.EntryReaches(analysis.ListDepsModules)
+	return r.EntryReaches(analysis.ListDepsPackages)
 }
 
 // EntryReaches is the effects the code of each key of list, one of
 // analysis.EntryLists, has, sorted by key: each module of the project,
 // by its import path, for [effects.self.modules], and each dependency
 // the programs' code comes from, by its path, for
-// [effects.deps.modules]. An effect no list names (a `dbg`) is not
+// [effects.deps.packages]. An effect no list names (a `dbg`) is not
 // among them.
 func (r *Reach) EntryReaches(list string) []ModuleReach {
 	byPath := map[string]*ModuleReach{}

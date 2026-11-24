@@ -144,7 +144,7 @@
 // [package].name (NamesAt answers either by directory). A consumer's keys
 // never reach a dependency's files. Each module also has one name in the
 // program (Dep.Name), the first segment of its files' keys and the key of
-// its entry under [effects.deps.modules]: the project's key for a module
+// its entry under [effects.deps.packages]: the project's key for a module
 // the project names, else the key of the first module that reaches it,
 // with `~2`, `~3` added when that name is taken by another module or by a
 // file or directory at the project's root (rootNames). A tool of a

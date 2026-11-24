@@ -49,7 +49,7 @@ var explanations = map[string]string{
 		"`[effects.self]` makes every module the program loads have one. `[effects.deps]` holds the calls written in the " +
 		"files of every module the project depends on: `std` is the most effects any dependency may have, with `std_in_tests` for the " +
 		"tests, and under " +
-		"`[effects.deps.modules]` a dependency's entry lists the effects its own files may have. `entries_required = true` " +
+		"`[effects.deps.packages]` a dependency's entry lists the effects its own files may have. `entries_required = true` " +
 		"makes every dependency have an entry, or an `[effects.self]` in its own nomi.toml. A table the project leaves out holds " +
 		"nothing. A dependency whose own nomi.toml has an `[effects.self]` is held to it too; a call over it is " +
 		"`effect-not-declared`. This call has an effect the list the message names does not hold. " +
@@ -59,7 +59,7 @@ var explanations = map[string]string{
 		"ways: add the name to the key the help names; remove the call; or change how the program reaches it, following the chain: a call in a `Display` " +
 		"body, an interface implementation or a function value nothing needs counts, so move it out of the code the program reaches. " +
 		"Args are the name, the list it is over (`self`, " +
-		"`self.modules`, `deps`, `deps.modules`, or `host`), the module whose files hold the call (for `self.modules` the entry's " +
+		"`self.modules`, `deps`, `deps.packages`, or `host`), the module whose files hold the call (for `self.modules` the entry's " +
 		"key), and the names that list allows. A Go program that embeds Nomi can hold it to a list of its own " +
 		"(`vmhost.WithEffects`), which holds the whole program; a call over it says the " +
 		"host allows it, and the fix is the host's. `nomi effects` prints the effects the project's own code and each dependency " +
@@ -68,7 +68,7 @@ var explanations = map[string]string{
 		"`std` is the list of effects the module declares for its own files, an entry under its own `[effects.self.modules]` " +
 		"narrows that for one of its modules. The " +
 		"project's nomi.toml has an `[effects.deps]` table, so the module is held to what it declares, as well as to the " +
-		"project's `[effects.deps]` and its entry for the module under `[effects.deps.modules]`. This call, in the " +
+		"project's `[effects.deps]` and its entry for the module under `[effects.deps.packages]`. This call, in the " +
 		"module's own files, has an effect the module's own `std`, or its entry for the file's module, does not hold: " +
 		"the module declares fewer effects than its code has. The fix is in that module: add the name to " +
 		"`std` or to the entry under `[effects.self]` in its nomi.toml, or remove the call. Nothing in the " +

@@ -114,7 +114,7 @@ end
 // [effects.self] holds the calls in the project's own files and
 // [effects.deps] the calls in a dependency's: each alone holds only
 // what it names. Deps' std is a ceiling over every dependency, an entry
-// under [effects.deps.modules] holds that module's calls, and a call
+// under [effects.deps.packages] holds that module's calls, and a call
 // over both is reported once, over the entry. With no ceiling and no
 // entry a dependency's calls are not held. A callback the program hands a
 // module is the program's.

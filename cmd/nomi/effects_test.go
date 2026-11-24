@@ -109,13 +109,13 @@ func TestEffects_NoTableEnforcesNothing(t *testing.T) {
 }
 
 // The project's own path, its [package].name, is
-// no key under [effects.deps.modules]: check refuses it at its line,
+// no key under [effects.deps.packages]: check refuses it at its line,
 // saying the project's own code is [effects.self]'s.
 func TestEffects_TheProjectsPathIsNoEntry(t *testing.T) {
 	dir, _ := effectProject(t, "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\", \"std::fs\"]\n\n"+
-		"[effects.deps.modules]\n\"app\" = [\"std::io\"]\n")
+		"[effects.deps.packages]\n\"app\" = [\"std::io\"]\n")
 	check := runNomiIn(t, dir, "off", "check", "main.nomi")
-	if check.exit != 1 || !strings.Contains(check.stderr, "[effects.deps.modules] names app, which is this project") ||
+	if check.exit != 1 || !strings.Contains(check.stderr, "[effects.deps.packages] names app, which is this project") ||
 		!strings.Contains(check.stderr, "help: [effects.deps] holds the modules it depends on; its own code is held by [effects.self]") {
 		t.Errorf("nomi check: want the project's path refused as an entry\n%s", check)
 	}
@@ -130,7 +130,7 @@ func TestEffects_TheProjectsPathIsNoEntry(t *testing.T) {
 func TestEffects_ADependencyOverItsOwnList(t *testing.T) {
 	dir := t.TempDir()
 	app := filepath.Join(dir, "app")
-	mustWrite(t, filepath.Join(app, "nomi.toml"), effectAllowsIO+"\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\n\n[effects.deps.modules]\n\"pricing\" = [\"std::fs\"]\n"+"\n[dependencies]\npricing = { dir = \"../pricing\" }\n")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), effectAllowsIO+"\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\n\n[effects.deps.packages]\n\"pricing\" = [\"std::fs\"]\n"+"\n[dependencies]\npricing = { dir = \"../pricing\" }\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"prices.txt\"))\nend\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "nomi.toml"), "[package]\nname = \"pricing\"\n\n[effects.self]\nstd = [\"std::io\"]\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "rules.nomi"), "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n")
@@ -155,7 +155,7 @@ func TestEffects_ADependencyOverItsOwnList(t *testing.T) {
 func TestEffects_ADependencysRefusalNamesTheProjectsCall(t *testing.T) {
 	dir := t.TempDir()
 	app := filepath.Join(dir, "app")
-	mustWrite(t, filepath.Join(app, "nomi.toml"), effectAllowsIO+"\n[effects.deps]\n\n[effects.deps.modules]\n\"pricing\" = []\n"+"\n[dependencies]\npricing = { dir = \"../pricing\" }\n")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), effectAllowsIO+"\n[effects.deps]\n\n[effects.deps.packages]\n\"pricing\" = []\n"+"\n[dependencies]\npricing = { dir = \"../pricing\" }\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"a.txt\"))\n    io.print(rules.load(\"b.txt\"))\nend\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "nomi.toml"), "[package]\nname = \"pricing\"\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "rules.nomi"), "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n")

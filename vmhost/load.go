@@ -127,7 +127,7 @@ func WithHosts(tables ...HostTable) Option {
 // hold it to nomi.toml's lists. The project's own [effects] tables
 // still apply, so the program must satisfy both: neither list widens the
 // other, and an entry under [effects.self.modules] or
-// [effects.deps.modules] still holds that module's calls.
+// [effects.deps.packages] still holds that module's calls.
 //
 // It does not confine what it cannot see:
 //

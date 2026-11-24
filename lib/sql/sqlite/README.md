@@ -207,7 +207,7 @@ open on a machine compiles it, about half a second.
   own `fs.open_dir` opened. Its entry can say so:
 
   ```toml
-  [effects.deps.modules]
+  [effects.deps.packages]
   "sqlite" = ["std::calendar", "std::channels", "std::instant", "std::random", "std::timer", "std::wasm"]
   ```
 

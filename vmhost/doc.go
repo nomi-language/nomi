@@ -131,7 +131,7 @@
 // [effects.deps] holds the files of every module the program's code comes
 // from other than the project: its std, a ceiling when the table sets
 // one, with std_in_tests for the tests, and the project's entry for the
-// module under [effects.deps.modules]. When the project has
+// module under [effects.deps.packages]. When the project has
 // [effects.deps], a dependency's calls are held too to the
 // [effects.self] in its own nomi.toml (moduleAt reads it, once per
 // module), whose std and entries declare its own code. A table the

@@ -136,7 +136,7 @@ func TestEffectHover_InADependencysFile(t *testing.T) {
 	rules := "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n"
 	dir := writeProject(t, map[string]string{
 		"app/nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n" +
-			"[effects.deps.modules]\n\"pricing\" = [\"std::fs\"]\n",
+			"[effects.deps.packages]\n\"pricing\" = [\"std::fs\"]\n",
 		"app/main.nomi":      main,
 		"pricing/nomi.toml":  "[package]\nname = \"pricing\"\n",
 		"pricing/rules.nomi": rules,
@@ -343,7 +343,7 @@ func TestEffectHover_ANameInNomiToml(t *testing.T) {
 	manifest := "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n" +
 		"[effects.self]\nstd = [\"std::io\", \"std::net\"]\n\n" +
 		"[effects.deps]\nstd = [\"std::fs\", \"std::io\"]\n\n" +
-		"[effects.deps.modules]\n\"pricing\" = [\"std::fs\", \"std::instant\"]\n"
+		"[effects.deps.packages]\n\"pricing\" = [\"std::fs\", \"std::instant\"]\n"
 	app := manifestProject(t, manifest)
 	uri := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
 	s := NewServer()

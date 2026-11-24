@@ -92,7 +92,7 @@ type Effects struct {
 	// when the manifest leaves both out, which holds the module's own code
 	// to nothing.
 	Self *SelfEffects
-	// Deps is [effects.deps] with [effects.deps.modules], nil
+	// Deps is [effects.deps] with [effects.deps.packages], nil
 	// when the manifest leaves both out, which holds the dependencies to
 	// nothing.
 	Deps *DepsEffects
@@ -101,9 +101,9 @@ type Effects struct {
 // EntryLists is the lists that hold entries, each a table under
 // [effects] keyed by the code an entry is for:
 // [effects.self.modules] by a module of the project as its own code
-// imports it, and [effects.deps.modules] by a dependency's name as
+// imports it, and [effects.deps.packages] by a dependency's name as
 // [dependencies] names it.
-var EntryLists = []string{ListSelfModules, ListDepsModules}
+var EntryLists = []string{ListSelfModules, ListDepsPackages}
 
 // Entries is the table of entries list names, one of EntryLists: each
 // entry's key and its std names, nil when c leaves the table out.
@@ -111,7 +111,7 @@ func (c *Effects) Entries(list string) map[string][]string {
 	switch {
 	case list == ListSelfModules && c.Self != nil:
 		return c.Self.Modules
-	case list == ListDepsModules && c.Deps != nil:
+	case list == ListDepsPackages && c.Deps != nil:
 		return c.Deps.Modules
 	}
 	return nil
@@ -142,7 +142,7 @@ type SelfEffects struct {
 	Modules map[string][]string
 }
 
-// DepsEffects is [effects.deps] and [effects.deps.modules]:
+// DepsEffects is [effects.deps] and [effects.deps.packages]:
 // the effects the calls written in the files of the modules the project
 // depends on, directly or transitively, may have.
 type DepsEffects struct {
@@ -157,7 +157,7 @@ type DepsEffects struct {
 	// StdInTests is added to Std when the roots are test cases. The table
 	// sets it only beside Std.
 	StdInTests []string
-	// Modules is [effects.deps.modules]: for a module the project
+	// Modules is [effects.deps.packages]: for a module the project
 	// needs, by its name as [dependencies] names it, the std names that
 	// module's own files may have. A dependency with no entry is held by
 	// Std and its own [effects.self] alone.
@@ -325,15 +325,15 @@ type manifestFile struct {
 			EntriesRequired bool                `toml:"entries_required"`
 			Std             []string            `toml:"std"`
 			StdInTests      []string            `toml:"std_in_tests"`
-			Modules         map[string][]string `toml:"modules"`
-		} "toml:\"deps\" keys:\"`std` and `std_in_tests` list the most effects any dependency may have, `entries_required` makes every dependency have an entry, and [effects.deps.modules] holds an entry for each dependency\""
+			Modules         map[string][]string `toml:"packages"`
+		} "toml:\"deps\" keys:\"`std` and `std_in_tests` list the most effects any dependency may have, `entries_required` makes every dependency have an entry, and [effects.deps.packages] holds an entry for each dependency\""
 	} "toml:\"effects\" keys:\"it holds two tables: [effects.self] is the effects this module's own code may have, and [effects.deps] the effects the code of the modules it depends on may have\""
 }
 
 // effectLists checks [effects.self] and [effects.deps]: each
 // std list's names `std::<module>` (effects.NameProblem), each listed
 // once in its list, deps' std_in_tests only beside its std, and each
-// module path under [effects.deps.modules] non-empty. A `host:` name is a
+// module path under [effects.deps.packages] non-empty. A `host:` name is a
 // function an embedding Go program supplies, which a manifest cannot
 // allow.
 func effectLists(raw manifestFile, data []byte, sourceLabel string) (*Effects, error) {
@@ -409,7 +409,7 @@ func effectLists(raw manifestFile, data []byte, sourceLabel string) (*Effects, e
 		if c.Deps.StdInTests, err = check("effects.deps", "std_in_tests", d.StdInTests, "effects", "deps", "std_in_tests"); err != nil {
 			return nil, err
 		}
-		if c.Deps.Modules, err = entries(ListDepsModules, d.Modules, "write a dependency's name as [dependencies] names it"); err != nil {
+		if c.Deps.Modules, err = entries(ListDepsPackages, d.Modules, "write a dependency's name as [dependencies] names it"); err != nil {
 			return nil, err
 		}
 	}

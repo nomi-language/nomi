@@ -120,7 +120,7 @@ func TestModules_AddALocalModule(t *testing.T) {
 	mustWrite(t, filepath.Join(lib, "nomi.toml"), "[package]\nname = \"csvdata\"\n")
 	mustWrite(t, filepath.Join(lib, "csvdata.nomi"), "pub fn rows() -> Int\n    3\nend\n")
 
-	if out := c.must(app, "add", "./csvdata"); out != "added csvdata from ./csvdata (import csvdata)\n\nmodules\n  csvdata\n    not imported yet" {
+	if out := c.must(app, "add", "./csvdata"); out != "added csvdata from ./csvdata (import csvdata)\n\npackages\n  csvdata\n    not imported yet" {
 		t.Fatalf("nomi add ./csvdata printed %q", out)
 	}
 	if manifest := mustRead(t, filepath.Join(app, "nomi.toml")); !strings.HasSuffix(manifest, "\n\n[dependencies]\ncsvdata = { dir = \"./csvdata\" }\n") {
@@ -320,7 +320,7 @@ func TestModules_UpdateWithinALine(t *testing.T) {
 
 	c.host.Tag("example.com/greet", "v1.2.0", greet("v1.2.0"))
 	c.host.Tag("example.com/greet", "v2.0.0", greet("v2.0.0"))
-	if out := c.must(app, "update", "greet"); out != "example.com/greet v1.0.0 -> v1.2.0\n\nmodules\n  greet\n    not imported yet" {
+	if out := c.must(app, "update", "greet"); out != "example.com/greet v1.0.0 -> v1.2.0\n\npackages\n  greet\n    not imported yet" {
 		t.Fatalf("nomi update greet printed %q", out)
 	}
 	if manifest := mustRead(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, "greet = { repo = \"example.com/greet\", version = \"v1.2.0\" }\n") {

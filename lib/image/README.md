@@ -104,7 +104,7 @@ instance through `wasm.run`, which acts on nothing, so the module's
 functions are pure, and an app's effects list gives it no effects:
 
 ```toml
-[effects.deps.modules]
+[effects.deps.packages]
 "image" = []
 ```
 

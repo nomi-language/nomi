@@ -112,7 +112,7 @@ func TestModules_APureNomiDependencyNeedsNoGo(t *testing.T) {
 
 	// The program already imports the module, so add also says what its own
 	// code reaches: nothing.
-	if out := c.must(app, "add", "example.com/strings2"); out != "added strings2, example.com/strings2 v1.2.0 (import strings2)\n\nmodules\n  strings2\n    no effects" {
+	if out := c.must(app, "add", "example.com/strings2"); out != "added strings2, example.com/strings2 v1.2.0 (import strings2)\n\npackages\n  strings2\n    no effects" {
 		t.Fatalf("nomi add printed %q", out)
 	}
 	if out := c.must(app, "run", "main.nomi"); out != "HEYHEY" {

@@ -60,7 +60,7 @@ const effectsReached = `self: app
 deps
   std            std::fs
   std_in_tests   (none)
-  modules
+  packages
     pricing
       std::fs
     pure
@@ -75,16 +75,16 @@ std_in_tests = ["std::instant"]
 [effects.deps]
 std = ["std::fs"]
 
-[effects.deps.modules]
+[effects.deps.packages]
 "pricing" = ["std::fs"]
 "pure" = []
 `
 
 // changeLine is one line of the report's differences, its label padded to
-// the width of `deps.modules "pricing"`, the longest
+// the width of `deps.packages "pricing"`, the longest
 // effectsProject's reports print.
 func changeLine(word, label, name string) string {
-	return fmt.Sprintf("  %-8s %-22s  %s\n", word, label, name)
+	return fmt.Sprintf("  %-8s %-23s  %s\n", word, label, name)
 }
 
 // With no tables, the command prints what the program reaches and says
@@ -136,8 +136,8 @@ func TestEffects_CommandComparesWithTheTable(t *testing.T) {
 	app := effectsProject(t, loose)
 	plain := runNomiIn(t, app, "off", "effects")
 	want := effectsReached + "\nnomi.toml's [effects] tables differ:\n" +
-		changeLine("missing", `deps.modules "pricing"`, "std::fs") +
-		changeLine("missing", `deps.modules "pure"`, "(an empty entry)") +
+		changeLine("missing", `deps.packages "pricing"`, "std::fs") +
+		changeLine("missing", `deps.packages "pure"`, "(an empty entry)") +
 		changeLine("unused", "self.std", "std::net") +
 		changeLine("unused", "self.std_in_tests", "std::process") +
 		changeLine("unused", "deps.std", "std::io") +
@@ -147,8 +147,8 @@ func TestEffects_CommandComparesWithTheTable(t *testing.T) {
 	}
 	write := runNomiIn(t, app, "off", "effects", "--write")
 	if !strings.HasSuffix(write.stdout, effectsTable+"\n"+
-		changeLine("added", `deps.modules "pricing"`, "std::fs")+
-		changeLine("added", `deps.modules "pure"`, "(an empty entry)")+
+		changeLine("added", `deps.packages "pricing"`, "std::fs")+
+		changeLine("added", `deps.packages "pure"`, "(an empty entry)")+
 		changeLine("removed", "self.std", "std::net")+
 		changeLine("removed", "self.std_in_tests", "std::process")+
 		changeLine("removed", "deps.std", "std::io")) {
@@ -187,7 +187,7 @@ func TestEffects_WriteKeepsTheRestOfNomiToml(t *testing.T) {
 		"# What it may reach.\n[effects.self]\nstd = [\"std::io\", \"std::net\"]  # too many\n\n" +
 		"# The tables of the tools.\n[pricing]\nrates = \"rates.csv\"\n\n" +
 		"[effects.deps]\nentries_required = true # every dependency\nstd = []\n\n" +
-		"[effects.deps.modules]\n\"pricing\" = []\n# trailing comment\n"
+		"[effects.deps.packages]\n\"pricing\" = []\n# trailing comment\n"
 	app := effectsProject(t, before)
 	write := runNomiIn(t, app, "off", "effects", "--write")
 	if write.exit != 0 {
@@ -202,7 +202,7 @@ func TestEffects_WriteKeepsTheRestOfNomiToml(t *testing.T) {
 		"# What it may reach.\n[effects.self]\nstd = [\"std::io\"]  # too many\nstd_in_tests = [\"std::instant\"]\n\n" +
 		"# The tables of the tools.\n[pricing]\nrates = \"rates.csv\"\n\n" +
 		"[effects.deps]\nentries_required = true # every dependency\nstd = [\"std::fs\"]\n\n" +
-		"[effects.deps.modules]\n\"pricing\" = [\"std::fs\"]\n\"pure\" = []\n# trailing comment\n"
+		"[effects.deps.packages]\n\"pricing\" = [\"std::fs\"]\n\"pure\" = []\n# trailing comment\n"
 	if string(data) != want {
 		t.Errorf("nomi.toml:\n%s\nwant:\n%s", data, want)
 	}
@@ -243,7 +243,7 @@ entries_required = true
 # no dependency may reach more than this
 std = ["std::fs", "std::http"]
 
-[effects.deps.modules]
+[effects.deps.packages]
 # computes, and has no effects
 "pricing" = []
 # reads and writes files
@@ -302,7 +302,7 @@ func TestEffects_WriteKeepsComments(t *testing.T) {
 	}
 
 	app = annotatedProject(t, false)
-	if r := runNomiIn(t, app, "off", "effects", "--write"); r.exit != 0 || !strings.HasSuffix(r.stdout, "  removed  deps.modules \"reports\"  std::fs\n") {
+	if r := runNomiIn(t, app, "off", "effects", "--write"); r.exit != 0 || !strings.HasSuffix(r.stdout, "  removed  deps.packages \"reports\"  std::fs\n") {
 		t.Errorf("nomi effects --write with reports unused:\n%s", r)
 	}
 	want := strings.Replace(annotatedManifest, "# reads and writes files\n\"reports\" = [\"std::fs\"]\n", "", 1)
@@ -347,8 +347,8 @@ func TestEffects_CommandJSON(t *testing.T) {
 		{Change: "add", List: "self.std_in_tests", Name: "std::instant"},
 		{Change: "add", List: "deps"},
 		{Change: "add", List: "deps.std", Name: "std::fs"},
-		{Change: "add", List: "deps.modules", Module: "pricing", Name: "std::fs"},
-		{Change: "add", List: "deps.modules", Module: "pure"},
+		{Change: "add", List: "deps.packages", Module: "pricing", Name: "std::fs"},
+		{Change: "add", List: "deps.packages", Module: "pure"},
 	}
 	if got.Table == nil || got.Table.Refused != 1 || fmt.Sprint(got.Table.Changes) != fmt.Sprint(wantChanges) {
 		t.Errorf("table: %+v", got.Table)
@@ -386,7 +386,7 @@ func TestEffects_Check(t *testing.T) {
 	// Tables that leave out the dependencies' entries, their ceiling, or
 	// all of [effects.deps], hold them by what is left, which --check
 	// does not count as a difference.
-	listsOnly, _, _ := strings.Cut(effectsTable, "[effects.deps.modules]")
+	listsOnly, _, _ := strings.Cut(effectsTable, "[effects.deps.packages]")
 	selfOnly, _, _ := strings.Cut(effectsTable, "[effects.deps]")
 	for name, tables := range map[string]string{
 		"no entries":    listsOnly,
@@ -445,10 +445,10 @@ func TestEffects_Check(t *testing.T) {
 // dependency, and a missing one is a difference; nomi check fails on it
 // too.
 func TestEffects_CheckWithEntriesRequired(t *testing.T) {
-	listsOnly, _, _ := strings.Cut(effectsTable, "[effects.deps.modules]")
+	listsOnly, _, _ := strings.Cut(effectsTable, "[effects.deps.packages]")
 	app := effectsProject(t, effectsApp+"\n"+strings.Replace(listsOnly, "[effects.deps]\n", "[effects.deps]\nentries_required = true\n", 1))
 	r := runNomiIn(t, app, "off", "effects", "--check")
-	if r.exit != 1 || !strings.Contains(r.stdout, `  missing  deps.modules "pricing"  std::fs`) {
+	if r.exit != 1 || !strings.Contains(r.stdout, `  missing  deps.packages "pricing"  std::fs`) {
 		t.Errorf("--check with entries_required and no entries:\n%s", r)
 	}
 }
@@ -487,7 +487,7 @@ func TestEffects_ListProblems(t *testing.T) {
 
 	// The tightest lists, with no entries, which entries_required asks of
 	// each dependency.
-	listsOnly, _, _ := strings.Cut(effectsTable, "[effects.deps.modules]")
+	listsOnly, _, _ := strings.Cut(effectsTable, "[effects.deps.packages]")
 	mustWrite(t, filepath.Join(app, "nomi.toml"), effectsApp+"\n"+strings.Replace(listsOnly, "[effects.deps]\n", "[effects.deps]\nentries_required = true\n", 1))
 	if check := runNomiIn(t, app, "off", "check", "."); check.exit != 1 || !strings.Contains(check.stdout+check.stderr, "entries_required: pricing has no entry") {
 		t.Fatalf("nomi check with entries_required:\n%s", check)

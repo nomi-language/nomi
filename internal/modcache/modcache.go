@@ -21,7 +21,7 @@ type Dep struct {
 	Module
 	// Name is the module's name in the program: the first segment of each
 	// of its files' keys, and the key of its entry under
-	// [effects.deps.modules]. It is the project's name for the module when
+	// [effects.deps.packages]. It is the project's name for the module when
 	// the project names it, and otherwise the name the first module that
 	// reaches it gives it, with a `~2` suffix (`~3`, ...) when another
 	// module or a file at the project's root already has that name.

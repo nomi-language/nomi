@@ -629,7 +629,7 @@ end
 ```
 
 A project can limit each dependency too. In the project's own `nomi.toml`,
-an entry under `[effects.deps.modules]`, keyed by the dependency's name in
+an entry under `[effects.deps.packages]`, keyed by the dependency's name in
 `[dependencies]`, lists the effects its files may have, and
 `entries_required = true` makes the project write one for every
 dependency; the dependency itself declares nothing. Here `app`
@@ -664,7 +664,7 @@ std = ["std::io"]
 [effects.deps]
 entries_required = true
 
-[effects.deps.modules]
+[effects.deps.packages]
 "prices" = []
 "receipts" = ["std::fs"]
 
@@ -697,9 +697,9 @@ end
 name = "receipts"
 ```
 <!-- expect
-prices/prices.nomi:8:9: prices has the effect std::http, and its entry under [effects.deps.modules] allows it no effects
+prices/prices.nomi:8:9: prices has the effect std::http, and its entry under [effects.deps.packages] allows it no effects
 prices/prices.nomi:8:9: help: reached from `main`; `main` calls `total`
-prices/prices.nomi:8:9: help: add "std::http" to "prices" under [effects.deps.modules] in nomi.toml, or remove the call
+prices/prices.nomi:8:9: help: add "std::http" to "prices" under [effects.deps.packages] in nomi.toml, or remove the call
 app/main.nomi:8:24: note: your code has the effect std::http in prices here: `main` calls `total`
 -->
 

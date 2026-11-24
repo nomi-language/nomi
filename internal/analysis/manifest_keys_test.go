@@ -55,7 +55,7 @@ entries_required = true
 std = ["std::fs", "std::http"]
 std_in_tests = ["std::instant"]
 
-[effects.deps.modules]
+[effects.deps.packages]
 "pricing" = []
 "pg" = ["std::fs"]
 `), "m.toml")
@@ -112,9 +112,9 @@ std_in_tests = ["std::instant"]
 	if err != nil || m.Effects.Deps.Std == nil || len(m.Effects.Deps.Std) != 0 {
 		t.Errorf("deps with std = []: %+v, %v; want a ceiling that allows nothing", m.Effects, err)
 	}
-	m, err = ParseManifestData([]byte("[package]\nname = \"app\"\n[effects.deps.modules]\n\"pg\" = []\n"), "m.toml")
+	m, err = ParseManifestData([]byte("[package]\nname = \"app\"\n[effects.deps.packages]\n\"pg\" = []\n"), "m.toml")
 	if err != nil || m.Effects == nil || m.Effects.Deps == nil || m.Effects.Deps.Modules["pg"] == nil {
-		t.Errorf("deps.modules alone: %+v, %v; want a deps table with the entry", m.Effects, err)
+		t.Errorf("deps.packages alone: %+v, %v; want a deps table with the entry", m.Effects, err)
 	}
 	// [effects.self.modules] is under [effects.self]: alone it
 	// gives a self with no std, and its entries; an empty one is a table
@@ -140,7 +140,7 @@ std_in_tests = ["std::instant"]
 const (
 	capsAbout = "it holds two tables: [effects.self] is the effects this module's own code may have, and [effects.deps] the effects the code of the modules it depends on may have"
 	selfAbout = "`std` lists the effects this module's own code may have, by std module, and `std_in_tests` those its tests may also have, `entries_required` makes every module of the project have an entry, and [effects.self.modules] holds an entry for each of its modules"
-	depsAbout = "`std` and `std_in_tests` list the most effects any dependency may have, `entries_required` makes every dependency have an entry, and [effects.deps.modules] holds an entry for each dependency"
+	depsAbout = "`std` and `std_in_tests` list the most effects any dependency may have, `entries_required` makes every dependency have an entry, and [effects.deps.packages] holds an entry for each dependency"
 )
 
 // An entry of a std list that is not a std module's name in form, a host
@@ -160,14 +160,14 @@ func TestManifest_EffectEntryForms(t *testing.T) {
 			"m.toml:5: [effects.deps] std: \"std::fs/host\" is not a std module; write one as an import does, such as \"std::fs\""},
 		{"a go: name in self's std", "[effects.self]\nstd = [\"go:github.com/jackc/pgx/v5\"]\n",
 			"m.toml:5: [effects.self] std: \"go:github.com/jackc/pgx/v5\" is not a std module; write one as an import does, such as \"std::fs\""},
-		{"a go: name in a module's entry", "[effects.deps.modules]\n\"a\" = [\"go:strings\"]\n",
-			"m.toml:5: [effects.deps.modules] \"a\": \"go:strings\" is not a std module; write one as an import does, such as \"std::fs\""},
+		{"a go: name in a module's entry", "[effects.deps.packages]\n\"a\" = [\"go:strings\"]\n",
+			"m.toml:5: [effects.deps.packages] \"a\": \"go:strings\" is not a std module; write one as an import does, such as \"std::fs\""},
 		{"a name twice in an entry of the project's own", "[effects.self.modules]\n\"pricing\" = [\"std::fs\", \"std::fs\"]\n",
 			"m.toml:5: [effects.self.modules] \"pricing\" lists std::fs twice"},
 		{"an empty key in the project's entries", "[effects.self.modules]\n\"\" = []\n",
 			"m.toml:5: [effects.self.modules] has an empty key; write a module as the project's own code imports it, such as \"pricing\""},
-		{"an empty key in the dependencies' entries", "[effects.deps.modules]\n\"\" = []\n",
-			"m.toml:5: [effects.deps.modules] has an empty key; write a dependency's name as [dependencies] names it"},
+		{"an empty key in the dependencies' entries", "[effects.deps.packages]\n\"\" = []\n",
+			"m.toml:5: [effects.deps.packages] has an empty key; write a dependency's name as [dependencies] names it"},
 		{"twice", "[effects.self]\nstd = [\"std::io\", \"std::io\"]\n",
 			"m.toml:5: [effects.self] std lists std::io twice"},
 		{"go in self", "[effects.self]\nstd = []\ngo = true\n",

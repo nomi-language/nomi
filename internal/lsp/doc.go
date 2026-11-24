@@ -87,7 +87,7 @@
 // Completion in nomi.toml offers std module names inside a list of std
 // names (effects.StdNames), and as a key in a table of entries
 // (analysis.EntryLists: under [effects.self.modules] or
-// [effects.deps.modules]) each module of the project or dependency with
+// [effects.deps.packages]) each module of the project or dependency with
 // its whole entry, the effects its own
 // files have, in the text the fix of a missing entry writes
 // (analysis.ModuleEntryText over vmhost.Reach.Entries), from the effects
@@ -136,7 +136,7 @@
 // that does not check has none.
 //
 // A hover on a key under [effects.self.modules] or
-// [effects.deps.modules] shows the effects the module's own files
+// [effects.deps.packages] shows the effects the module's own files
 // have as `nomi add` prints them (vmhost.Reach.EntryReaches, vmhost.WriteModuleReach),
 // or that no program imports it yet. The error entries_required reports,
 // in either table, for a module with no entry carries its fix from where

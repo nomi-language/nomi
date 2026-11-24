@@ -169,9 +169,9 @@ func TestFunctionReach_ADependencysFunction(t *testing.T) {
 	}{
 		{"no tables", "[package]\nname = \"app\"\nentry_points = [\"main\"]\n", "Has effects: `std::fs`."},
 		{"held by deps and its entry", "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::fs\"]\n\n" +
-			"[effects.deps.modules]\n\"pricing\" = [\"std::fs\"]\n",
+			"[effects.deps.packages]\n\"pricing\" = [\"std::fs\"]\n",
 			"Has effects: `std::fs`, which `nomi.toml` allows in `[effects.deps]` and in the entry for `pricing`."},
-		{"refused by its entry", "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps.modules]\n\"pricing\" = []\n",
+		{"refused by its entry", "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps.packages]\n\"pricing\" = []\n",
 			"Has effects: `std::fs`, which `nomi.toml` does not allow in the entry for `pricing`."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

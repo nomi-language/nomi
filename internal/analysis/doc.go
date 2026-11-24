@@ -125,7 +125,7 @@
 // that one error (NomiVersionCode).
 //
 // One writer edits the [effects.self], [effects.self.modules],
-// [effects.deps] and [effects.deps.modules] tables of a
+// [effects.deps] and [effects.deps.packages] tables of a
 // nomi.toml's text (WriteEffectTables, over ManifestTableLayout):
 // `nomi effects --write`, which writes the tightest tables, and the
 // fix of an effect-not-allowed error (AllowEffects), which adds

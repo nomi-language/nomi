@@ -251,7 +251,7 @@ func TestEffectRoots_ADependencysPublicFunctionsAreNotRoots(t *testing.T) {
 	files := func(call string) map[string]string {
 		return map[string]string{
 			"app/nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n\n" +
-				"[effects.self]\nstd = [\"std::io\"]\n\n[effects.deps.modules]\n\"pricing\" = []\n",
+				"[effects.self]\nstd = [\"std::io\"]\n\n[effects.deps.packages]\n\"pricing\" = []\n",
 			"app/main.nomi": `import
     std::io
     pricing::rules
@@ -276,9 +276,9 @@ end
 	}
 	checkedRootsPass(t, "app/main.nomi", files("rate()"))
 	got, _ := effectDiagnostics(t, "app/main.nomi", files(`load("prices.txt")`))
-	want := "pricing/rules.nomi:8:5: pricing has the effect std::fs, and its entry under [effects.deps.modules] allows it no effects\n" +
+	want := "pricing/rules.nomi:8:5: pricing has the effect std::fs, and its entry under [effects.deps.packages] allows it no effects\n" +
 		"pricing/rules.nomi:8:5: help: reached from `main`; `main` calls `load`\n" +
-		"pricing/rules.nomi:8:5: help: add \"std::fs\" to \"pricing\" under [effects.deps.modules] in nomi.toml, or remove the call\n" +
+		"pricing/rules.nomi:8:5: help: add \"std::fs\" to \"pricing\" under [effects.deps.packages] in nomi.toml, or remove the call\n" +
 		"app/main.nomi:7:14: note: your code has the effect std::fs in pricing here: `main` calls `load`"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)

@@ -49,7 +49,7 @@ func effectFixOf(t *testing.T, path, src string) parser.ParseError {
 
 // The fix of a call nomi.toml's tables do not allow edits nomi.toml, at the
 // key of the table the help names: self's std, or std_in_tests when only a
-// test reaches the call; a dependency's entry under [effects.deps.modules],
+// test reaches the call; a dependency's entry under [effects.deps.packages],
 // with deps' std too when that does not allow it either, in one action; and
 // deps' std or std_in_tests alone. Every other line, comments included, stays, and with the
 // edited file the call is allowed.
@@ -90,10 +90,10 @@ func TestEffectFix_EditsEachList(t *testing.T) {
 	}, {
 		name: "a dependency's entry and deps' std",
 		main: pricingMain,
-		manifest: pricingModule + "[effects.deps]\nstd = [] # all\n\n[effects.deps.modules]\n" +
+		manifest: pricingModule + "[effects.deps]\nstd = [] # all\n\n[effects.deps.packages]\n" +
 			"# prices\n\"pricing\" = []\n",
 		title: "Allow std::fs for pricing in nomi.toml",
-		want: pricingModule + "[effects.deps]\nstd = [\"std::fs\"] # all\n\n[effects.deps.modules]\n" +
+		want: pricingModule + "[effects.deps]\nstd = [\"std::fs\"] # all\n\n[effects.deps.packages]\n" +
 			"# prices\n\"pricing\" = [\"std::fs\"]\n",
 		app:   "app",
 		files: pricing,
