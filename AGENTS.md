@@ -41,7 +41,7 @@ The repository root is the compiler's Go module,
 | `hostadapt/` | Support package for host tables: std's generated adapters and an embedder's own functions. |
 | `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `editors` (`nomi editor`: each editor's Nomi support, written from the files the packages in `editors/` and `tree-sitter-nomi/` embed), `mcp` (`nomi mcp`, the compiler as Model Context Protocol tools), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `format`, `runners` (finding, unpacking, downloading, building and caching the runners `nomi build` appends to), `modcache` and `modfetch` (dependencies), `artifactcache` (what the compiler builds once and reads back: the std bundle), `std*` (Go-backed stdlib adapters), `websocket` (the WebSocket protocol under std/websocket), `mf2` (MessageFormat 2) and `catalog` (phrase catalogs), and the tooling behind them. |
 | `std/` | The standard library's `.nomi` sources, embedded into the binaries. A module that helps test another is nested in that module's directory: `std/fs/testing.nomi` is `std::fs::testing`. |
-| `lib/` | First-party Nomi modules outside std, each with its own `nomi.toml` and a `go.mod` that makes it a module of its own to Go's module proxy and leaves it out of the compiler module's zip (internal/modfetch package doc, "go.mod"): `lib/sql/sqlite` (the SQLite driver: SQLite compiled to WebAssembly in the module, run by std::wasm, its file layer in Nomi over std::fs), `lib/sql/postgres` (the Postgres driver, in Nomi over std::net and std::tls), `lib/sql/migrate` (migrations), `lib/sql/sqlkit` (checked SQL), `lib/sql/examples/shop`, `lib/markdown` (Markdown to std/html's `Html`, in Nomi), `lib/image` (decoding, resizing and encoding JPEG, PNG and WebP: C codecs compiled to WebAssembly in the module, run by std::wasm), `lib/jobs/postgres` (std/jobs's queue in a Postgres table), `lib/jobs/examples/notify`, `lib/storage/s3` (std/storage's backend for S3-protocol servers), `lib/storage/minio` (its tests against a MinIO server). The compiler's module neither contains nor requires them. |
+| `lib/` | First-party Nomi modules outside std, each a directory with its own `nomi.toml`, versioned with the compiler by the repository's one release tag and naming its neighbors by `dir` (internal/modcache package doc): `lib/sql/sqlite` (the SQLite driver: SQLite compiled to WebAssembly in the module, run by std::wasm, its file layer in Nomi over std::fs), `lib/sql/postgres` (the Postgres driver, in Nomi over std::net and std::tls), `lib/sql/migrate` (migrations), `lib/sql/sqlkit` (checked SQL), `lib/sql/examples/shop`, `lib/markdown` (Markdown to std/html's `Html`, in Nomi), `lib/image` (decoding, resizing and encoding JPEG, PNG and WebP: C codecs compiled to WebAssembly in the module, run by std::wasm), `lib/jobs/postgres` (std/jobs's queue in a Postgres table), `lib/jobs/examples/notify`, `lib/storage/s3` (std/storage's backend for S3-protocol servers), `lib/storage/minio` (its tests against a MinIO server). They hold no Go, so the compiler's Go module contains their files and builds none of them. |
 | `rt/` | The runtime library, `github.com/nomi-language/nomi/rt`. The VM runs over it and built executables link it. It may import only the standard library and `github.com/rivo/uniseg` (`TestRuntimeImportsOnlyItsAllowlist`). |
 | `docs/` | The spec, style guide, cheat sheet, tooling reference, feature status, roadmap and install guide. |
 | `tour/` | The Astro Starlight site at nomi-lang.org: the tour and the generated stdlib reference. |
@@ -134,8 +134,9 @@ the same in the background. Details:
   REPL and tour wasm use, and through which a Go program hosts Nomi and
   answers its `host fn` declarations from host tables. Nomi source binds
   no Go code. `internal/modcache` and `internal/modfetch` find the
-  dependencies each `nomi.toml` names and fetch and lock them in
-  `nomi.lock`, with no `go` command. Details:
+  dependencies each `nomi.toml` names, fetch each repository's tag from
+  its host (or through git) into Nomi's module cache and lock them in
+  `nomi.lock`, with no `go` command and no go.mod. Details:
   [embedding](vmhost/doc.go),
   [modules](internal/modcache/doc.go).
 - **`nomi build` and the REPL.** `nomi build` appends a pruned IR image to
@@ -218,9 +219,9 @@ and `TestTestCommand_VMStdlib` run `nomi test tests` and `nomi test std` and
 require no failed or blocked case, and as many passing cases as
 `corpus.expect` and `stdlib.expect` declare. A case is a test, or each row of
 the `subtests` tables a test runs (`rt.CountCases`), so a test of nine rows
-counts nine. The modules under `lib/` hold no Go, and each has a go.mod of
-its own, so root `go test ./...` never reaches them; `TestLibModules`
-(`cmd/nomi`) runs their Nomi tests.
+counts nine. The modules under `lib/` hold no Go, so `go test ./...`
+finds no package there; `TestLibModules` (`cmd/nomi`) runs their Nomi
+tests.
 
 **Harnesses.** Fuzzers and tests hold the implementation to properties.
 Each harness's doc comment, in the file named here, gives its inputs, its
@@ -999,8 +1000,8 @@ Rules enforced by something in the repository:
   command read or kept nothing.
 - The build cache of runners (`internal/runners`) refuses the real user
   cache under `go test`; set
-  `NOMI_RUNNER_CACHE_ROOT`. A module download refuses a `GOMODCACHE`
-  the test did not set.
+  `NOMI_RUNNER_CACHE_ROOT`. The module cache refuses the real user
+  cache under `go test`; set `NOMI_MODULE_CACHE`.
 - The tree-sitter CLI reads a global parser-directories config that may point
   at another checkout; `scripts/tree-sitter.sh` runs it from this checkout's
   `tree-sitter-nomi/`.

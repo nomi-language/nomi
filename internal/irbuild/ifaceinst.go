@@ -127,7 +127,7 @@ func (g *gen) ifaceInstAtTyped(tpl *ast.InterfaceDef, subst map[string]kind, typ
 		g.ifaceInsts = map[ifaceInstKey]*ifaceInst{}
 	}
 	g.ifaceInsts[key] = inst
-	g.pushIfaceSubst(substIfaceImpl, tpl, subst, types)
+	g.pushIfaceSubst(substIface, tpl, subst, types)
 	g.resolveIface(d)
 	g.popIfaceSubst()
 	return inst

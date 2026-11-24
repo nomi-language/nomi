@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"testing"
@@ -376,18 +377,63 @@ func TestRepoDir_EscapesUpperCase(t *testing.T) {
 // subdirectory of another, and differs when a file does.
 func TestFilesHash_IsTheModulesOwnFiles(t *testing.T) {
 	sum := func(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }
-	root := []RepoFile{{"a.nomi", sum("a")}, {"nomi.toml", sum("m")}}
-	nested := []RepoFile{{"README", sum("r")}, {"lib/x/a.nomi", sum("a")}, {"lib/x/nomi.toml", sum("m")}, {"lib/xy/b", sum("b")}}
+	root := []RepoFile{{Path: "a.nomi", Sum: sum("a")}, {Path: "nomi.toml", Sum: sum("m")}}
+	nested := []RepoFile{{Path: "README", Sum: sum("r")}, {Path: "lib/x/a.nomi", Sum: sum("a")}, {Path: "lib/x/nomi.toml", Sum: sum("m")}, {Path: "lib/xy/b", Sum: sum("b")}}
 	if FilesHash(root, "") != FilesHash(nested, "lib/x") {
 		t.Error("a module hashes differently in a subdirectory, or takes in a neighbor whose name shares its prefix")
 	}
-	changed := []RepoFile{{"a.nomi", sum("A")}, {"nomi.toml", sum("m")}}
+	changed := []RepoFile{{Path: "a.nomi", Sum: sum("A")}, {Path: "nomi.toml", Sum: sum("m")}}
 	if FilesHash(root, "") == FilesHash(changed, "") {
 		t.Error("a changed file left the hash as it was")
 	}
 	want := sha256.Sum256([]byte(sum("a") + "  a.nomi\n" + sum("m") + "  nomi.toml\n"))
 	if got := FilesHash(root, ""); got != "sha256:"+hex.EncodeToString(want[:]) {
 		t.Errorf("FilesHash is %s", got)
+	}
+}
+
+// A link the archive held is listed with the repository's files and not
+// hashed: it is in the module whose directory holds it, which LinkIn
+// names, and in no other, and the list reads back as Install wrote it.
+func TestLinkIn_IsTheModulesOwnLinks(t *testing.T) {
+	sum := func(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }
+	files := []RepoFile{
+		{Path: "docs/latest", Link: true},
+		{Path: "lib/x/a.nomi", Sum: sum("a")},
+		{Path: "lib/x/nomi.toml", Sum: sum("m")},
+		{Path: "lib/xy/current", Link: true},
+		{Path: "lib/xy/nomi.toml", Sum: sum("n")},
+	}
+	for _, tc := range []struct{ subdir, want string }{
+		{"lib/x", ""},
+		{"lib/xy", "lib/xy/current"},
+		{"", "docs/latest"},
+	} {
+		if got := LinkIn(files, tc.subdir); got != tc.want {
+			t.Errorf("LinkIn of %q is %q, want %q", tc.subdir, got, tc.want)
+		}
+	}
+	plain := []RepoFile{{Path: "a.nomi", Sum: sum("a")}, {Path: "nomi.toml", Sum: sum("m")}}
+	if FilesHash(files, "lib/x") != FilesHash(plain, "") || FilesHash(files, "lib/xy") != FilesHash([]RepoFile{{Path: "nomi.toml", Sum: sum("n")}}, "") {
+		t.Error("a link changed a module's hash, which covers its regular files alone")
+	}
+
+	cache := t.TempDir()
+	dir := RepoDir(cache, "example.com/links", "v1.0.0")
+	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	tmp, err := os.MkdirTemp(filepath.Dir(dir), ".tmp-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = RemoveTree(cache) })
+	if err := Install(cache, "example.com/links", "v1.0.0", "c0ffee", tmp, files); err != nil {
+		t.Fatal(err)
+	}
+	commit, got, err := ReadRepoFiles(dir)
+	if err != nil || commit != "c0ffee" || !reflect.DeepEqual(got, files) {
+		t.Errorf("the list reads back as %q, %+v, %v, want %+v", commit, got, err, files)
 	}
 }
 

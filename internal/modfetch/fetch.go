@@ -164,7 +164,9 @@ func (f *fetcher) writeLock(g *modcache.Graph) error {
 // materialize answers m's directory in the module cache, fetching its
 // repository first when the cache lacks it, and checks its files against
 // nomi.lock either way. A module is a directory of its repository at the
-// tag that holds a nomi.toml.
+// tag that holds a nomi.toml and no link (modcache.LinkIn): a link is not
+// installed, so the module would be missing it. A neighbor a module names
+// by its directory is materialized the same way.
 func (f *fetcher) materialize(m modcache.Module) (string, error) {
 	if f.cacheErr != nil {
 		return "", f.cacheErr
@@ -195,6 +197,9 @@ func (f *fetcher) materialize(m modcache.Module) (string, error) {
 	}
 	if err := f.verify(m, commit, modcache.FilesHash(files, m.Subdir), false); err != nil {
 		return "", err
+	}
+	if link := modcache.LinkIn(files, m.Subdir); link != "" {
+		return "", fmt.Errorf("%s holds %s, a link: nomi installs only files and directories, so a module's directory may hold no link", m, link)
 	}
 	if info, err := os.Stat(filepath.Join(dir, modcache.ManifestName)); err != nil || info.IsDir() {
 		return "", fmt.Errorf("%s has no nomi.toml, so it is not a Nomi module", m)
@@ -356,8 +361,10 @@ const maxExtracted = 4 << 30
 // extract writes the archive r, a tar, gzipped when gz, into dest, the
 // entries of its one top directory, whatever its name, at their paths
 // below it, and answers each regular file with its SHA-256, sorted by
-// path. A link, a device and a path that escapes are refused: only
-// regular files and directories are installed. Modes are not kept.
+// path. Only regular files and directories are installed: a link,
+// symbolic or hard, is answered as a link and not installed, which is an
+// error only for a module whose directory holds it (materialize), and a
+// device and a path that escapes are refused. Modes are not kept.
 func extract(r io.Reader, gz bool, dest string) ([]modcache.RepoFile, error) {
 	if gz {
 		zr, err := gzip.NewReader(r)
@@ -424,7 +431,7 @@ func extract(r io.Reader, gz bool, dest string) ([]modcache.RepoFile, error) {
 			}
 			files = append(files, modcache.RepoFile{Path: rest, Sum: hex.EncodeToString(h.Sum(nil))})
 		case tar.TypeSymlink, tar.TypeLink:
-			return nil, fmt.Errorf("the archive holds %s, a link, and nomi installs only files and directories", rest)
+			files = append(files, modcache.RepoFile{Path: rest, Link: true})
 		default:
 			return nil, fmt.Errorf("the archive holds %s, which is not a file or a directory", rest)
 		}
