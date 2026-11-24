@@ -20,7 +20,7 @@ import (
 //
 // # Terminology
 //
-// A Nomi MODULE is the nomi.toml + go.mod directory tree: the distribution and
+// A Nomi MODULE is the directory tree under a nomi.toml: the distribution and
 // orphan-rule unit. A FILE is the import-graph node and the VISIBILITY unit.
 // `test_helpers.f(x)` is file-qualified access through an imported file API
 // object and it reaches free functions only — an interface-impl method reached

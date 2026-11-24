@@ -54,9 +54,10 @@
 // there. Each upper-case letter of the name is written `!` and its
 // lower-case letter, so two repositories whose names differ only in case
 // stay apart on a file system that folds case. Beside the directory,
-// `<path>@<tag>+files` lists the commit the tag named and each regular
-// file with its SHA-256 (Install, ReadRepoFiles), so a module's
-// hash is read without reading its files. modfetch extracts into a
+// `<path>@<tag>+files` lists the commit the tag named, each regular file
+// with its SHA-256 and each link the archive held, which is not installed
+// (Install, ReadRepoFiles), so a module's hash, and whether its directory
+// holds a link (LinkIn), are read without reading its files. modfetch extracts into a
 // temporary directory, writes the list, makes the tree read-only and
 // renames it into place, so a directory there is complete (Cached). A
 // resolve that finds a repository marks it used, and Prune removes the

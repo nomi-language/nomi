@@ -481,11 +481,6 @@ func runCheck(path string) error {
 			return fmt.Errorf("nomi check: %w", err)
 		}
 		fmt.Printf("%s %s\n", termcolor.Green("ok"), vmhost.DisplayPath(files[0]))
-		noteUnreadGoFiles(os.Stderr, path)
-		if file, err := goModFailure(path); err != nil {
-			vmhost.WriteFailLine(os.Stderr, vmhost.DisplayPath(file), err)
-			return errCheckFailed
-		}
 		return nil
 	}
 
@@ -519,11 +514,6 @@ func runCheck(path string) error {
 		if ok {
 			fmt.Printf("%s %s (through %s)\n", termcolor.Green("ok"), vmhost.DisplayPath(helper), filepath.Base(importers[0]))
 		}
-	}
-	noteUnreadGoFiles(os.Stderr, path)
-	if file, err := goModFailure(path); err != nil {
-		vmhost.WriteFailLine(os.Stderr, vmhost.DisplayPath(file), err)
-		failed[file] = true
 	}
 	if len(failed) > 0 {
 		return errCheckFailed

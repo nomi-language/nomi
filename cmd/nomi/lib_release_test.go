@@ -134,7 +134,7 @@ func libProject(t *testing.T, dir, lock string) {
 		}
 		rel, _ := filepath.Rel(shop, path)
 		switch rel {
-		case "go.mod", "nomi.toml", "main.nomi", "README.md":
+		case "nomi.toml", "main.nomi", "README.md":
 			return nil
 		}
 		data, err := os.ReadFile(path)
