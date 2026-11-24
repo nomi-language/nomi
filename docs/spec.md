@@ -9616,6 +9616,8 @@ Only std's `Exit` does this. A program's own type named `Exit` is an ordinary er
 
 A boot that returns `Err` ends the program the same way, before `main` runs (*Cleanup and boot failure* below). For a boot declared `-> Result<App, Exit>`, supervised tasks drain and boot's deferred calls run before the program exits with the code, so the message prints after them.
 
+A program that `SIGINT` or `SIGTERM` stops exits with status 130 or 143, the status a shell gives a process the signal ends, after its supervisors drain and boot's deferred calls run (§16 *Flushing and shutdown*). It does so whatever `main` returns, also when `main` returns during the drain.
+
 ### Scoped application fields
 
 Taught in [App Fields, Defer & Context](/app-fields/#the-basic-shape).
