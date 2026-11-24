@@ -65,10 +65,10 @@ dbg line 16: total = 120
 - [`Task.await(task)`](/reference/tasks/#taskawait) waits for the task and
   returns its result.
 
-The compiler checks two rules. You must use each task's handle before the
-block ends, and the handle can't leave the block. `Task.await` is one way to
-use a handle. [`Task.outcome`](#when-a-task-fails), later on this page, is the
-other.
+The compiler checks two rules. You must await or cancel each task before the
+block ends, and the handle can't leave the block. `Task.await` is one way.
+[`Task.outcome`](#when-a-task-fails) and
+[`Task.cancel`](#cancelling-one-task), later on this page, are the others.
 
 `Task.spawn` doesn't name an owner, because the enclosing `concurrent` block
 is the only one it could be. Supervisors
@@ -81,9 +81,9 @@ longer.
 - A `Task.spawn` that can run outside every `concurrent` block is the
   error `spawn outside concurrent block`. A helper that spawns is fine when
   it is called from inside one.
-- A handle that is never awaited is `Task bound to 't' is never awaited`,
-  and one that leaves its block, returned or sent on a channel, is
-  `Task<T> cannot escape its enclosing concurrent block`.
+- A handle nothing awaits or cancels is `Task bound to 't' is never awaited
+  or cancelled`, and one that leaves its block, returned or sent on a
+  channel, is `Task<T> cannot escape its enclosing concurrent block`.
 - `return`, `?`, `break` and `continue` in the block leave the block, as in
   a lambda, not the function around it.
 - A task body is a lambda, so it can't `assert`. An `assert` in the block's
