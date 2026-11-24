@@ -16,6 +16,8 @@ end
 //# workflows; use `String.to_codepoints` when code needs to inspect the scalar
 //# values that make up a string. An ASCII codepoint is written as a literal,
 //# `'a'` or `'\n'`; every other scalar value comes from `Int.to_codepoint`.
+//# The categories and properties the `is_` functions report are those of
+//# Unicode 17.0.0.
 
 /// A Unicode scalar value: an Int from `0` through `0x10FFFF` that is not a
 /// UTF-16 surrogate, `0xD800` through `0xDFFF`, as its rule says. One comes
