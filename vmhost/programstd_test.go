@@ -342,6 +342,43 @@ func TestProgramStd_AnEditedModuleRunsWhereverItsCodeSits(t *testing.T) {
 	}
 }
 
+// TestProgramStd_AnEditedModuleFillsItsOwnDefaults: a std module tested
+// from edited source fills a parameter its `//!` prompt leaves out with the
+// default the edited file declares. The prompt imports the module by its
+// std path, so the checker's record of `compress.encode(Format.Gzip, data)`
+// names the embedded declaration of `encode`, and the builder lowered that
+// declaration's `level: Level = .Default` here, where nothing is recorded
+// about it: every case calling `encode` without a level was blocked at the
+// dot.
+func TestProgramStd_AnEditedModuleFillsItsOwnDefaults(t *testing.T) {
+	embedded, ok := std.ReadFile("compress")
+	if !ok {
+		t.Fatal("no std/compress")
+	}
+	src := string(embedded)
+	for _, holds := range []string{
+		"    level:   Level = .Default,\n",
+		"//! packed = compress.encode(Format.Gzip, data)\n",
+	} {
+		if !strings.Contains(src, holds) {
+			t.Fatalf("std/compress no longer holds %q, which this test exercises", holds)
+		}
+	}
+	edited := strings.Replace(src, "/// A compressed format.", "/// A compressed data format.", 1)
+	if edited == src {
+		t.Fatal("std/compress no longer holds the doc comment this test edits")
+	}
+	want := passingCases(t, "compress embedded", func() (*Program, error) {
+		return LoadStdlib(fileuri.ToPath(std.Load().FileURI("compress")))
+	})
+	got := passingCases(t, "compress edited", func() (*Program, error) {
+		return LoadStdlibSource("compress", edited)
+	})
+	if want == 0 || got != want {
+		t.Errorf("the edited std/compress passes %d cases, the embedded module %d", got, want)
+	}
+}
+
 // passingCases runs every case of the program load answers and counts
 // the passing ones, reporting each case that fails or is blocked.
 func passingCases(t *testing.T, label string, load func() (*Program, error)) int {
