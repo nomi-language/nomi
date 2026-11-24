@@ -183,7 +183,9 @@ func putStack(s *regStack) {
 		fr.c, fr.fn, fr.runtime = nil, nil, nil
 	}
 	clear(s.hostViews)
-	s.rr, s.rty, s.nf, s.hw = nil, nil, 0, 0
+	// No last return: a stack parked after a return in parts would hand
+	// the next activation a retParts with no pack to box it by.
+	s.rr, s.rty, s.rcls, s.nf, s.hw = nil, nil, bankNone, 0, 0
 	clear(s.rpb)
 	clear(s.rpr)
 	s.rpack = nil

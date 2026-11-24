@@ -581,7 +581,9 @@ func LoadStdlib(path string) (*Program, error) {
 		if err := frontend.StdlibErrors(); err != nil {
 			return nil, err
 		}
-		return loadStdlib(module, nil, nil, irbuild.GenerateStdlibTestIR)
+		return loadStdlib(module, func(hooks irbuild.DeclineHooks) (*irbuild.Program, *irbuild.Result, error) {
+			return irbuild.GenerateStdlibTestIR(module, hooks)
+		})
 	}
 	return LoadStdlibSource(module, string(src))
 }
@@ -596,7 +598,10 @@ func LoadStdlibSource(module, src string) (*Program, error) {
 	if err != nil {
 		return nil, err
 	}
-	return loadStdlib(strings.TrimSuffix(strings.TrimPrefix(module, "std/"), ".nomi"), nodes, fa, irbuild.GenerateEditedStdlibTestIR)
+	module = strings.TrimSuffix(strings.TrimPrefix(module, "std/"), ".nomi")
+	return loadStdlib(module, func(hooks irbuild.DeclineHooks) (*irbuild.Program, *irbuild.Result, error) {
+		return irbuild.GenerateEditedStdlibTestIR(module, nodes, fa, hooks)
+	})
 }
 
 // LoadEmbeddedStdlib is LoadStdlib for the embedded stdlib module named
@@ -611,7 +616,9 @@ func LoadEmbeddedStdlib(module string) (*Program, error) {
 	if err := frontend.StdlibErrors(); err != nil {
 		return nil, err
 	}
-	return loadStdlib(module, nil, nil, irbuild.GenerateStdlibTestIR)
+	return loadStdlib(module, func(hooks irbuild.DeclineHooks) (*irbuild.Program, *irbuild.Result, error) {
+		return irbuild.GenerateStdlibTestIR(module, hooks)
+	})
 }
 
 // StdlibReference runs one of the tour's stdlib reference editors: body, with
@@ -644,7 +651,7 @@ func StdlibReference(module, body, context string, out io.Writer) ([]CaseResult,
 	var p *Program
 	if ok {
 		defer restore()
-		p, err = loadStdlib(module, nil, nil, func(_ string, _ []ast.Node, _ *analysis.FileAnalysis, hooks irbuild.DeclineHooks) (*irbuild.Program, *irbuild.Result, error) {
+		p, err = loadStdlib(module, func(hooks irbuild.DeclineHooks) (*irbuild.Program, *irbuild.Result, error) {
 			return irbuild.GenerateStdlibReferenceIR(module, test, fa, hooks)
 		})
 	} else {
@@ -697,8 +704,7 @@ func indentLines(s, prefix string) string {
 	return strings.Join(lines, "\n")
 }
 
-func loadStdlib(module string, nodes []ast.Node, fa *analysis.FileAnalysis,
-	generate func(string, []ast.Node, *analysis.FileAnalysis, irbuild.DeclineHooks) (*irbuild.Program, *irbuild.Result, error)) (*Program, error) {
+func loadStdlib(module string, generate func(irbuild.DeclineHooks) (*irbuild.Program, *irbuild.Result, error)) (*Program, error) {
 	lowering.Lock()
 	declines := map[string]string{}
 	var details []*irbuild.Decline
@@ -710,7 +716,7 @@ func loadStdlib(module string, nodes []ast.Node, fa *analysis.FileAnalysis,
 		// Deferred, as lower's are, so a producer panic does not leave every
 		// later load waiting on the lock.
 		defer lowering.Unlock()
-		return generate(module, nodes, fa, hooks)
+		return generate(hooks)
 	}()
 	if err != nil {
 		return nil, err

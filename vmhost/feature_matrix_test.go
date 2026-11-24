@@ -1836,7 +1836,9 @@ func checkStdLowers(module, src string, from int) (lo lowerOutcome, k CaseResult
 				lo.unresolved = append(lo.unresolved, fmt.Sprintf("std/%s.nomi:%s", module, u))
 			}
 		}
-		lp, err := loadStdlib(module, nodes, fa, irbuild.GenerateEditedStdlibTestIR)
+		lp, err := loadStdlib(module, func(hooks irbuild.DeclineHooks) (*irbuild.Program, *irbuild.Result, error) {
+			return irbuild.GenerateEditedStdlibTestIR(module, nodes, fa, hooks)
+		})
 		if err != nil {
 			var ie *InternalError
 			if errors.As(err, &ie) {

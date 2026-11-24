@@ -210,7 +210,7 @@ end
 ```
 
 This runs eight database queries at a time, then fifty API calls at a time.
-One limit for the whole block couldn't do both. For a source too long to start at once, [`Task.stream`](/reference/tasks/#taskstream) is the lazy form: a pipeline stage that runs at most `max_running` tasks, yields their results in order as they are read, and needs no `concurrent` block of your own.
+One limit for the whole block couldn't do both. For a source too long to start at once, [`Task.stream`](/reference/tasks/#taskstream) is the lazy form: a pipeline stage that runs at most `max_running` tasks, yields their results in order as they are read (or as they finish, with `ordered: False`), and needs no `concurrent` block of your own.
 
 ## Errors cancel siblings
 
