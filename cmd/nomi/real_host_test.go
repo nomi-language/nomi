@@ -34,7 +34,7 @@ func TestRealHost_FetchesTheFixture(t *testing.T) {
 	}
 	const (
 		repo    = "github.com/nomi-language/fetch-test"
-		commit1 = "d9010ecc293a32ce9fca51901964de746395ed59" // v1.0.0
+		commit1 = "c5e63aeebafc197952101b0753a9ce2e289fe9fb" // v1.0.0
 	)
 	var env []string
 	for _, kv := range os.Environ() {
@@ -67,8 +67,8 @@ func TestRealHost_FetchesTheFixture(t *testing.T) {
 	}
 	lock := mustRead(t, filepath.Join(app, "nomi.lock"))
 	for _, want := range []string{
-		repo + " . v1.0.0 " + commit1 + " sha256:3e0785d39c74ba9fba058fe47d635adeae40cdb33585ec4c121069cffa8148e7 direct\n",
-		repo + " words v1.0.0 " + commit1 + " sha256:994631d5e99d61e6d93f008810e424d9370f41527df8b2dd815fa91a96b57f7d direct\n",
+		repo + " . v1.0.0 " + commit1 + " sha256:541ed7927b15b1d6fd59f2c22ba99d2590fe079e8a0d7e6d9cf9d995fc1291da direct\n",
+		repo + " words v1.0.0 " + commit1 + " sha256:a4576d558b742a336a985c902c9135ff216b6ab4d97d1bbf15dea57902e2d55e direct\n",
 	} {
 		if !strings.Contains(lock, want) {
 			t.Errorf("nomi.lock lacks\n%s\nit is\n%s", want, lock)
@@ -85,8 +85,8 @@ func TestRealHost_FetchesTheFixture(t *testing.T) {
 	c.must(app, "add", repo+"@"+commit1)
 	lock = mustRead(t, filepath.Join(app, "nomi.lock"))
 	for _, want := range []string{
-		repo + " . commit " + commit1 + " sha256:3e0785d39c74ba9fba058fe47d635adeae40cdb33585ec4c121069cffa8148e7 direct\n",
-		repo + " words commit " + commit1 + " sha256:994631d5e99d61e6d93f008810e424d9370f41527df8b2dd815fa91a96b57f7d direct\n",
+		repo + " . commit " + commit1 + " sha256:541ed7927b15b1d6fd59f2c22ba99d2590fe079e8a0d7e6d9cf9d995fc1291da direct\n",
+		repo + " words commit " + commit1 + " sha256:a4576d558b742a336a985c902c9135ff216b6ab4d97d1bbf15dea57902e2d55e direct\n",
 	} {
 		if !strings.Contains(lock, want) {
 			t.Errorf("nomi.lock at a commit lacks\n%s\nit is\n%s", want, lock)
