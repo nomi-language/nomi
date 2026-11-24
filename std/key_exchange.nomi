@@ -1,8 +1,8 @@
 //# Key agreement: two parties each make a private key, send each other
 //# its public key, and each computes the same shared secret from its own
 //# private key and the other's public key, which nobody who saw only the
-//# public keys can compute. Elliptic-curve Diffie-Hellman over Go's
-//# crypto/ecdh, on four curves:
+//# public keys can compute. Elliptic-curve Diffie-Hellman (ECDH), on four
+//# curves:
 //#
 //# - `X25519` (RFC 7748): 32-byte keys. Use it when nothing else decides.
 //# - `P256`, `P384` and `P521`, the NIST curves (FIPS 186-5), for formats

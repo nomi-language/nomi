@@ -12,8 +12,8 @@
 //# native program run by `nomi run` or built by `nomi build`, and a
 //# `wasip1/wasm` module, reach the operating system's (under WASI, the
 //# directories the runner opens for it). A `js/wasm` module reaches one in
-//# memory, whose working directory is `/work`: empty under Go's Node
-//# loader, and seeded by `run`'s `files` option in the browser
+//# memory, whose working directory is `/work`: empty under Node.js, and
+//# seeded by `run`'s `files` option in the browser
 //# ([Building](/tooling/building/)). Inside `std::fs::testing.run` a call reaches a sandbox
 //# in memory, so a test checks what a function reads and writes without
 //# touching the disk. Tasks reach the file system of the frame they were
@@ -192,8 +192,8 @@ pub struct Metadata
     /// When the contents or the metadata (the mode, the owner, the times,
     /// the names) last changed.
     changed: Option<Instant> = None
-    /// When the file was made. Linux keeps it, but only `statx` reads it,
-    /// which Go's syscall package does not call.
+    /// When the file was made: on macOS, Windows and in memory, and `None`
+    /// elsewhere. Linux keeps it, but std::fs does not read it there.
     created: Option<Instant> = None
     /// How many names the file has: 1, and more once `fs.create_link`
     /// gives it another.
@@ -1784,9 +1784,9 @@ end
 /// disk: with `up` a link, Windows reads `sub/up/../a.txt` as `sub/a.txt`,
 /// which is `NotFound` when missing, where macOS, Linux and memory follow
 /// `up` first and refuse the path as `InvalidPath` when its `..` then leads
-/// outside. Neither answer leaves the directory. On the disk the directory
-/// is Go's `os.Root`: each name is opened under the one before it,
-/// relative to the open directory, so a symlink swapped in while a call
+/// outside. Neither answer leaves the directory. On the disk each name in
+/// a path is opened under the one before it, relative to the open
+/// directory, so a symlink swapped in while a call
 /// runs cannot lead out, and a `Dir` whose directory is renamed still
 /// reaches it. What is under the directory is reached whatever it is: a
 /// mount point, a device file, a Linux bind mount or `/proc` entry. On
