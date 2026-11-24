@@ -17,9 +17,10 @@ import (
 //
 // The fixture holds module greet at its root (greet.version() is its tag,
 // greet.hello(name)) and module words in words/, which names greet by its
-// directory, tagged v0.1.0, v0.2.0, v1.0.0, v1.1.0-rc.1 and v2.0.0. The
-// test adds greet at v0.1.0, which `nomi update` leaves there, since below
-// v1 it stays within the minor version and there is no v0.1.x past it;
+// directory, tagged v0.0.1, v0.0.2, v0.1.0, v0.2.0, v1.0.0, v1.1.0-rc.1 and
+// v2.0.0. The test adds greet at v0.0.1 and then v0.0.2, each a line of its
+// own that `nomi update` leaves alone and names v2.0.0 beside, then at
+// v0.1.0, which `nomi update` leaves there, since below v1 it stays within the minor version and there is no v0.1.x past it;
 // adds it at v0.2.0, and then at v1.0.0, past which `nomi update` finds
 // nothing either (it skips the prerelease and does not cross a major
 // version); adds words
@@ -49,6 +50,18 @@ func TestRealHost_FetchesTheFixture(t *testing.T) {
 		"fn main()\n    io.print(greet.hello(\"Ada\"))\n    io.print(words.welcome(\"Bo\"))\nend\n")
 	latest := "every repository of the build is at the latest release of its line"
 
+	c.must(app, "add", repo+"@v0.0.1")
+	// Below v0.1.0 each release is a line of its own: update leaves the
+	// project where it is and names the newest release there is.
+	for _, at := range []string{"v0.0.1", "v0.0.2"} {
+		if at != "v0.0.1" {
+			c.must(app, "add", repo+"@"+at)
+		}
+		want := latest + "\n" + repo + " has v2.0.0, past the " + at + " the project takes; below v0.1.0 each release is a line of its own, which nomi update does not leave: `nomi add " + repo + "@v2.0.0` takes it"
+		if out := c.must(app, "update"); out != want {
+			t.Errorf("nomi update at %s printed\n%s\nwant\n%s", at, out, want)
+		}
+	}
 	c.must(app, "add", repo+"@v0.1.0")
 	if out := c.must(app, "update"); out != latest {
 		t.Errorf("nomi update from v0.1.0 printed %q, want %q: v0.2.0 is another 0.x line", out, latest)
