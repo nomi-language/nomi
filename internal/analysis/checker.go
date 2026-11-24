@@ -20588,7 +20588,7 @@ func boundConformanceRecurses(ifaceName string) bool {
 // answer.
 func (c *checker) interfacesDeclaringMethod(typeName, origin, method string) []ifaceIdentity {
 	var out []ifaceIdentity
-	for _, id := range c.interfacesImplementedBy(typeName, origin) {
+	for _, id := range c.fa.interfacesImplementedBy(typeName, origin) {
 		if it := c.visibleInterface(id); it != nil && interfaceMethodFuncType(it, method) != nil {
 			out = append(out, id)
 		}
@@ -20645,7 +20645,7 @@ func (c *checker) interfacesWritingMethod(typeName, origin, method string) []ifa
 		seen[id] = true
 	}
 	qualified := qualifyReceiver(c.fa, typeName, nil, c.fa.Program().entryOrigin())
-	for _, id := range c.interfacesImplementedBy(typeName, origin) {
+	for _, id := range c.fa.interfacesImplementedBy(typeName, origin) {
 		if seen[id] || c.visibleInterface(id) != nil {
 			// interfacesDeclaringMethod asked this one's own declaration.
 			continue
@@ -20721,54 +20721,6 @@ func (c *checker) implementedInterface(typeName string, id ifaceIdentity) *Inter
 		}
 	}
 	return nil
-}
-
-// interfacesImplementedBy returns every interface `typeName` impl,
-// per-file union project-wide, each by its identity: the impls of a name
-// for a receiver name the declarations IfaceOriginByPair records, so a
-// type with `impl a.Show` and `impl b.Show` implements two interfaces.
-// There is NO requirement that the checking file's type registry can
-// resolve the interface.
-//
-// That is the whole difference from interfacesDeclaringMethod above, which
-// filters this list, and it exists because the registry requirement is a
-// false negative rather than a filter: an interface declared in a sibling
-// file the current file never imported is absent from `c.reg` while its impl
-// IS in the project index. Callers that need the interface's own contract
-// read it by its identity (implementedInterface); fromFragmentsRival needs
-// only the (interface, receiver, method) triple, which resolveConcreteImpl
-// answers off the same index.
-//
-// origin is the receiver's declaring origin. An interface counts only when
-// the receiver supplies it by its own declaration (suppliesOrigin), so a
-// program's `type Shout` does not implement what another file's `Shout`
-// does. OriginUnresolved keeps the bare-name answer.
-func (c *checker) interfacesImplementedBy(typeName, origin string) []ifaceIdentity {
-	if c == nil || c.fa == nil {
-		return nil
-	}
-	p := c.fa.Program()
-	seen := map[ifaceIdentity]bool{}
-	var out []ifaceIdentity
-	consider := func(ifaces map[string]bool) {
-		for iface := range ifaces {
-			for _, ifaceOrigin := range p.ImplIndex.implIfaceOrigins(typeName, iface) {
-				id := ifaceIdentity{Origin: ifaceOrigin, Name: iface}
-				if seen[id] {
-					continue
-				}
-				seen[id] = true
-				if p.ImplIndex.suppliesOrigin(origin, typeName, ifaceOrigin, iface, p.unindexed()) {
-					out = append(out, id)
-				}
-			}
-		}
-	}
-	for _, ifaces := range c.fa.implsOf(typeName) {
-		consider(ifaces)
-	}
-	sortIfaceIdentities(out)
-	return out
 }
 
 // sortIfaceIdentities orders ids by name, then by declaring origin.
@@ -22049,7 +22001,7 @@ func (c *checker) fromFragmentsRival(tag string, handler *ast.FuncDef) (fromFrag
 	// `handler`, and the comparison excludes it by identity of declaration
 	// rather than by name. One rule for every interface, and no name string to
 	// get wrong.
-	for _, iface := range c.interfacesImplementedBy(tag, origin) {
+	for _, iface := range c.fa.interfacesImplementedBy(tag, origin) {
 		fd := resolveConcreteImpl(c.fa.Program(), iface.Name, iface.Origin, "from_fragments", c.literalTagType(tag))
 		if fd == nil || (fd.Line == handler.Line && fd.Col == handler.Col) {
 			continue
