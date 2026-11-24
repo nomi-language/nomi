@@ -985,7 +985,10 @@ and `Float`.
   `==`, `Comparable`, `Hashable` and patterns compare by value, so
   `1.50d == 1.5d` and the two are one map key.
 
-**`Bool`** is the enum of `True` and `False`.
+**`Bool`** is the enum of `True` and `False`. std::bool declares `True` and
+`False` as types of their own that `Bool` embeds; imported by those names
+(`import std::bool.{False, True}`), each is still `Bool`'s variant as a
+value, as it is through `std::bool.Bool.{False, True}` and the prelude.
 
 **`Unit`** is the type of a function with no meaningful result, and has one
 value, `Unit`. A function with no `->` result returns `Unit`. `Unit` works as

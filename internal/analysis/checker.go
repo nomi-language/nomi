@@ -5741,6 +5741,15 @@ func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 		c.report(c.undefinedTypeOrVariant(n))
 	}
 
+	if ty == TypeTrue || ty == TypeFalse {
+		// std/bool's host type `True` or `False`, imported by its own name
+		// (`import std::bool.True`) or named in std/bool, names as a value
+		// the Bool variant that embeds it, as `bool.Bool.True` and the
+		// prelude's `True` do: Bool is the enum of `True` and `False`
+		// (spec §4 *Primitive Types*).
+		ty = TypeBool
+	}
+
 	// Still has unsolved (non-caller-scope) TypeParam_s — instantiate them
 	// as fresh inference vars so downstream uses can resolve them.
 	if _, ok := ty.(*EnumType); ok {
