@@ -1322,11 +1322,33 @@ one of the five known hosts refuses a repository's tags or archive with
 instead, and a repository on any other host is always read through `git`:
 `git ls-remote --tags https://<repo>`, then a depth-1 fetch of the tag into
 a temporary repository and `git archive` of it. `git` reads your own
-configuration, so your credential helper answers for the repository, and a
-`url.<base>.insteadOf` rule can send it over SSH. `nomi` runs it with
-`GIT_TERMINAL_PROMPT=0`, so it never asks for a password on the terminal:
-set up the credentials first. `nomi` reads no token variable and no
-`.netrc` of its own, and looks up no vanity path.
+configuration, so your credential helper answers for the repository, and
+your `url.<base>.insteadOf` rules apply. `nomi` runs it with
+`GIT_TERMINAL_PROMPT=0`, so it never asks for a password on the terminal.
+
+When `git` fails over HTTPS because it has no credentials for the host, or
+the host refuses the ones it sent, `nomi` reads the repository over SSH
+instead, as `ssh://git@<repo>`, with your SSH key. Its tags and its files
+then both come over SSH, and so does every other repository on that host
+for the rest of the command, with no HTTPS try first. `nomi` runs ssh with
+`-o BatchMode=yes` added to the command `git` would run (`GIT_SSH_COMMAND`,
+`core.sshCommand`, `GIT_SSH`, else `ssh`), so it never asks for a
+passphrase and never accepts a host key it does not know: load your key
+into the SSH agent, and connect to the host once with `ssh` to record its
+key. When SSH fails too, the error names the repository and gives both of
+`git`'s messages:
+
+```console
+nomi add: fetching github.com/owner/private@v1.0.0: git could not read repository github.com/owner/private over HTTPS or over SSH:
+	git ls-remote --tags https://github.com/owner/private: fatal: could not read Username for 'https://github.com': terminal prompts disabled
+	git ls-remote --tags ssh://git@github.com/owner/private: git@github.com: Permission denied (publickey).
+	    fatal: Could not read from remote repository.
+	    ...
+git reads a private repository over SSH with a key the host accepts, or over HTTPS with a credential helper (`git help credentials`)
+```
+
+`nomi` reads no token variable and no `.netrc` of its own, and looks up no
+vanity path.
 
 With no `git` on `PATH`, such a repository is an error that says it needs
 git: `` repository github.com/owner/private was refused by github.com (404

@@ -30,9 +30,25 @@
 // is on PATH, is read through git: `git ls-remote --tags`, then a depth-1
 // fetch of the tag into a temporary repository and `git archive` of it.
 // git reads the user's configuration, so their credential helpers answer
-// for a private repository, and it never prompts on the terminal. There
-// is no token variable and no lookup of a vanity path. With no git on
-// PATH, such a repository is an error that says it needs git (noGitError).
+// for a private repository and their `insteadOf` rewrites apply, and it
+// never prompts on the terminal. There is no token variable and no lookup
+// of a vanity path. With no git on PATH, such a repository is an error
+// that says it needs git (noGitError).
+//
+// git reads a repository over HTTPS first, and over SSH, as
+// `ssh://git@<repo>`, when HTTPS fails for want of credentials (gitRead):
+// a developer's access to a private repository is often an SSH key with
+// no credential helper for HTTPS. git says it wanted credentials only in
+// its message, so wantsCredentials reads git's English message
+// (LC_ALL=C) for the three ways git words it, and nothing else sends a
+// repository to SSH. ssh runs as git would run it with `-o
+// BatchMode=yes`, so it never prompts and an unknown host key fails with
+// ssh's own message (sshCommand). One fetch reads a repository's tags and
+// its tag's files over the one transport, and reads every repository of a
+// host over SSH once one of them needed it. When both fail, the error
+// holds both of git's messages and says what gives git access
+// (gitAccessError). Tests run git through gitCommand, which a test
+// replaces to answer as git would.
 //
 // `nomi add <repo>/<subdir>` splits its argument at the host's repository
 // depth on a host whose repositories have a fixed number of path elements
