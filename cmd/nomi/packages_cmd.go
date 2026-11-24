@@ -206,6 +206,10 @@ func runAdd(args []string, offline bool) error {
 	for _, name := range added.Moved {
 		fmt.Printf("moved %s to %s with it, since one tag versions %s\n", name, added.Package.Version, added.Package.Repo)
 	}
+	for _, in := range added.MovedIn {
+		fmt.Printf("moved %s in %s to %s with it, since the workspace takes one version of %s\n",
+			joinAnd(in.Names), in.Member, added.Package.Version, added.Package.Repo)
+	}
 	d := &dependencyReach{root: root}
 	d.reachAfter()
 	d.write(os.Stdout, []string{added.Name}, func(r *vmhost.Reach) []string { return addToTable(r, added.Name) })

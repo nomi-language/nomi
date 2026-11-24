@@ -57,6 +57,69 @@ func TestPackages_AWorkspaceSharesOneLock(t *testing.T) {
 	}
 }
 
+// The workspace takes one version of a repository, so `nomi add
+// <repo>@<version>` in a member moves every member's entry of the
+// repository to the version, into another major version too, edits each of
+// those members' nomi.toml, says which, and writes the one lock at the
+// root. `nomi add` of a repository no other member names, and `nomi
+// remove`, change only the member they run in.
+func TestPackages_AddAcrossALineMovesEveryMember(t *testing.T) {
+	c := newModuleCLI(t)
+	for _, v := range []string{"v1.0.0", "v2.0.0"} {
+		c.host.Tag("example.com/kit", v, map[string]string{
+			"nomi.toml": "[package]\nname = \"kit\"\n",
+			"kit.nomi":  "pub fn version() -> String\n    \"" + v + "\"\nend\n",
+		})
+	}
+	c.host.Tag("example.com/extra", "v1.0.0", map[string]string{"nomi.toml": "[package]\nname = \"extra\"\n", "extra.nomi": "pub fn x() -> Int\n    1\nend\n"})
+	root := filepath.Join(t.TempDir(), "ws")
+	mustWrite(t, filepath.Join(root, "nomi-workspace.toml"), "members = [\"billing\", \"docs\", \"shop\"]\n")
+	kit := "kit = { repo = \"example.com/kit\", version = \"v1.0.0\" }\n"
+	for _, name := range []string{"billing", "shop"} {
+		mustWrite(t, filepath.Join(root, name, "nomi.toml"), "[package]\nname = \""+name+"\"\nentry_points = [\"main\"]\n\n[dependencies]\n"+kit)
+		mustWrite(t, filepath.Join(root, name, "main.nomi"), "import\n    std::io\n    kit\nend\n\nfn main()\n    io.print(kit.version())\nend\n")
+	}
+	docs := "[package]\nname = \"docs\"\n"
+	mustWrite(t, filepath.Join(root, "docs", "nomi.toml"), docs)
+	c.must(root, "fetch")
+
+	out := c.must(filepath.Join(root, "billing"), "add", "example.com/kit@v2.0.0")
+	if want := "added kit, example.com/kit v2.0.0 (import kit)\nmoved kit in shop to v2.0.0 with it, since the workspace takes one version of example.com/kit\n"; !strings.HasPrefix(out, want) {
+		t.Errorf("nomi add across a line in a member printed\n%s\nwant it to start\n%s", out, want)
+	}
+	for _, name := range []string{"billing", "shop"} {
+		if got := mustRead(t, filepath.Join(root, name, "nomi.toml")); !strings.Contains(got, "kit = { repo = \"example.com/kit\", version = \"v2.0.0\" }\n") {
+			t.Errorf("%s/nomi.toml after the add:\n%s", name, got)
+		}
+		if _, err := os.Stat(filepath.Join(root, name, "nomi.lock")); err == nil {
+			t.Errorf("nomi add wrote a nomi.lock in %s", name)
+		}
+	}
+	if got := mustRead(t, filepath.Join(root, "docs", "nomi.toml")); got != docs {
+		t.Errorf("docs/nomi.toml, which names no kit, changed:\n%s", got)
+	}
+	if lock := mustRead(t, filepath.Join(root, "nomi.lock")); !strings.Contains(lock, "example.com/kit . v2.0.0 ") || strings.Contains(lock, "v1.0.0") {
+		t.Errorf("the workspace's nomi.lock:\n%s", lock)
+	}
+	if out := c.must(filepath.Join(root, "shop"), "run", "main.nomi"); out != "v2.0.0" {
+		t.Errorf("nomi run in shop printed %q", out)
+	}
+
+	shop := mustRead(t, filepath.Join(root, "shop", "nomi.toml"))
+	if out := c.must(filepath.Join(root, "docs"), "add", "example.com/extra@v1.0.0"); strings.Contains(out, "moved") {
+		t.Errorf("nomi add of a repository no other member names printed\n%s", out)
+	}
+	if out := c.must(filepath.Join(root, "docs"), "remove", "extra"); out != "removed extra (example.com/extra v1.0.0)" {
+		t.Errorf("nomi remove in docs printed %q", out)
+	}
+	if got := mustRead(t, filepath.Join(root, "shop", "nomi.toml")); got != shop {
+		t.Errorf("adding and removing in docs changed shop/nomi.toml:\n%s", got)
+	}
+	if got := mustRead(t, filepath.Join(root, "docs", "nomi.toml")); got != docs {
+		t.Errorf("docs/nomi.toml after add and remove:\n%s", got)
+	}
+}
+
 // rootWorkspace writes a workspace of two members, zeta (an app, named
 // first in members) and libs/alpha (a library zeta names by its
 // directory), and an excluded package, vendor/old, whose code does not
