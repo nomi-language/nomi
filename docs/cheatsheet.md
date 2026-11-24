@@ -448,9 +448,9 @@ test result: ok. 1 passed, 0 failed
 
 ## Modules and imports
 
-- A `.nomi` file is the unit of import. Its top-level declarations are seen
-  by its module, by every module if `pub`, by the file alone if `private`.
-  A private one is tested in its own file.
+- A `.nomi` file is the unit of import. A module's files see each other's
+  declarations. `pub` opens one to other modules, `private` keeps it to its
+  file (test it there), `opaque` keeps a type's inside to its file.
 - A module is the directory tree under a `nomi.toml`. `entry_points` lists the
   files with a `fn main`. An `impl Interface for Type` needs the interface,
   the type or both to be the module's own.
@@ -470,16 +470,16 @@ test result: ok. 1 passed, 0 failed
 
 ```nomi-run
 // FILE: shapes.nomi
-pub struct Box
+struct Box
     side: Int
 end
 
-pub fn area(box: Box) -> Int
+fn area(box: Box) -> Int
     box.side * box.side
 end
 
 // FILE: geo/shapes.nomi
-pub fn area(radius: Int) -> Int
+fn area(radius: Int) -> Int
     3 * radius * radius
 end
 
