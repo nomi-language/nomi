@@ -50,6 +50,13 @@ type Module struct {
 	// generic declarations the file asks for and the earlier lowerings did
 	// not make (session.go).
 	bodies bool
+	// LinesAbove is how many lines of the file its author did not write
+	// above what they did: a REPL session writes imports and declarations
+	// above each input. Every position the module lowers is a line of what
+	// the author wrote (ir.Pos.Below), so a `dbg`, a `todo`, a failed
+	// assertion and a trap name the line the author typed. 0 for a file
+	// read as written.
+	LinesAbove int
 }
 
 // Program is a checked Nomi program. Modules[0] is the entry.

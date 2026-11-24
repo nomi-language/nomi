@@ -118,6 +118,19 @@
 // header of `impl Named for Box<T>` (a generic receiver with no `<T>`
 // clause) being seen without importing its file.
 //
+// Positions. Every position the REPL shows is a line of the input the user
+// typed, counted from its first line. An input is one declaration or
+// statement, so its text sits in its file in one piece under the lines the
+// session writes above it, at the columns it was typed at (a final
+// expression's binding is a line of its own, and a once's initializer
+// keeps its indent). The file's lowering takes those lines off every
+// position it holds (vmhost.Session.LoadFile's linesAbove,
+// irbuild.Module.LinesAbove, ir.Pos.Below), so a `dbg`, a `todo`, a failed
+// assertion and a trap name the input's line, an earlier input's included,
+// and the instances a later input asks of an earlier input's generic
+// function too. A diagnostic's or a decline's position is a line of the
+// file, which replSource.explain maps back through the same layout.
+//
 // Redefinitions. A redefined impl is taken out of its earlier file's text
 // (Session.ReplaceFile, its lines blanked) before the input is checked, so
 // no check sees two, and put back if the input fails. Once the input ran,

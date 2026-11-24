@@ -323,7 +323,7 @@ func TestReplVM_ALazyIterIsKept(t *testing.T) {
 // versioned one a program spells it with.
 func TestReplVM_ErrorsNameOlderDefinitionsByTheUsersName(t *testing.T) {
 	src := &replSource{}
-	got := src.explainText("BLOCKED <repl> [nomi_repl_12_count] not retained: a call to nomi_repl_3_f through nomi_repl_get_4")
+	got := src.explainText("BLOCKED <repl> [nomi_repl_12_count] not retained: a call to nomi_repl_3_f through nomi_repl_get_4", false)
 	want := "BLOCKED <repl> [count] not retained: a call to f through nomi_repl_get_4"
 	if got != want {
 		t.Errorf("got  %q\nwant %q", got, want)
@@ -338,13 +338,44 @@ func TestReplVM_ErrorsNameTheInputsLine(t *testing.T) {
 	}
 }
 
-// A `todo` reached in an input is reported at the input's line, one in an
-// earlier input's function as a fault is, and the session goes on.
+// A `todo` reached in an input is reported at the line of the input it was
+// typed on, one in an earlier input's function as a fault is, and the
+// session goes on. Each input reads k, so its file holds lines the session
+// wrote above what the user typed.
 func TestReplVM_ATodoIsReportedAndTheSessionGoesOn(t *testing.T) {
-	replExpect(t, "n: Int = todo \"now\"\nfn f(n: Int) -> Int\n  todo \"later\"\nend\nf(1)\n2 + 2\n",
+	replExpect(t, "k = 1\nn: Int = begin\n  _ = k\n  todo \"now\"\nend\n"+
+		"fn f(n: Int) -> Int\n  _ = k\n  todo \"later\"\nend\nf(1)\n2 + 2\n",
 		"4\n",
-		"todo reached at repl.nomi:1: now",
-		"todo reached at repl.nomi:2 (an earlier input's declaration): later")
+		"todo reached at repl.nomi:3: now",
+		"todo reached at repl.nomi:3 (an earlier input's declaration): later")
+}
+
+// Every position the REPL shows is a line of what the user typed, counted
+// from the input's first line, though each input's file holds imports and
+// declarations the session wrote above it: a `dbg` in the input and in an
+// earlier input's function, a failed assertion's line, and a diagnostic's
+// line and column, in a one-line and in a multi-line input.
+func TestReplVM_PositionsAreTheLinesTheUserTyped(t *testing.T) {
+	out, errOut := replRun(t, "import std::assertions.AssertionFailure\nk = 1\n"+
+		"dbg k\n"+
+		"m = begin\n  a = k + 1\n  dbg a\nend\n"+
+		"fn traced(n: Int) -> Int\n  t = n + k\n  dbg t\nend\ntraced(5)\n"+
+		"fn checked(n: Int) -> Result<Int, AssertionFailure>\n  _ = k\n  assert n > k\n  Ok(n)\nend\n"+
+		"Result.is_err(checked(0))\n"+
+		"case checked(0)\n  Ok(_) -> 0\n  Err(e) -> e.line\nend\n"+
+		"fn bad() -> Int\n  _ = k\n  missing_name\nend\n"+
+		"k + missing_name\n")
+	if want := "dbg line 1: k = 1\n1\ndbg line 3: a = 2\ndbg line 3: t = 6\n6\nTrue\n3\n"; out != want {
+		t.Errorf("stdout:\n%s\nwant:\n%s\nstderr:\n%s", out, want, errOut)
+	}
+	for _, want := range []string{
+		"line 3, col 3: undefined variable 'missing_name'",
+		"line 1, col 5: undefined variable 'missing_name'",
+	} {
+		if !strings.Contains(errOut, want) {
+			t.Errorf("stderr lacks %q:\n%s", want, errOut)
+		}
+	}
 }
 
 // A session reads to its user as one file: a later input calls an earlier
