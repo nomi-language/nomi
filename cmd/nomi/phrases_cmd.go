@@ -23,7 +23,7 @@ accept marks a locale's translation of a phrase current: it records the
 phrase's text as it is now as the source the translation was made from.
 Run it once the translation says what the current text says. <phrase> is
 the name of a ` + "`phrase`" + ` declaration, or path/to/file:name when two
-files of the module declare one of that name.`
+files of the package declare one of that name.`
 
 // runPhrases runs `nomi phrases`.
 func runPhrases(args []string) error {
@@ -48,7 +48,7 @@ func runPhrases(args []string) error {
 func acceptTranslation(dir, locale, name string) (string, error) {
 	root := moduleRootOf(dir)
 	if root == "" {
-		return "", fmt.Errorf("%s is in no module: there is no nomi.toml above it", dir)
+		return "", fmt.Errorf("%s is in no package: there is no nomi.toml above it", dir)
 	}
 	m, err := analysis.LoadManifest(root)
 	if err != nil {
@@ -96,7 +96,7 @@ func acceptTranslation(dir, locale, name string) (string, error) {
 	})
 	switch len(hits) {
 	case 0:
-		return "", fmt.Errorf("no file of the module declares `phrase %s`", msgName)
+		return "", fmt.Errorf("no file of the package declares `phrase %s`", msgName)
 	case 1:
 	default:
 		var keys []string

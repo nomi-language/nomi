@@ -28,7 +28,7 @@ func TestLoweringDiagnostics_CustomCurrencies(t *testing.T) {
 		t.Fatalf("lowering diagnostics %+v; want two", diags)
 	}
 	lit, call := diags[0], diags[1]
-	if want := "typed literal Currency\"PST:0\": `PST:0` is a custom currency this module does not list: add it to [money].custom_currencies in nomi.toml\nhelp: did you mean `PTS:0`? nomi.toml lists it"; lit.Message != want {
+	if want := "typed literal Currency\"PST:0\": `PST:0` is a custom currency this package does not list: add it to [money].custom_currencies in nomi.toml\nhelp: did you mean `PTS:0`? nomi.toml lists it"; lit.Message != want {
 		t.Errorf("literal message = %q, want %q", lit.Message, want)
 	}
 	if lit.Code == nil || lit.Code.Value != "invalid-literal" || lit.Severity == nil || *lit.Severity != protocol.DiagnosticSeverityError {

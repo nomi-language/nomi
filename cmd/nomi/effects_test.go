@@ -28,7 +28,7 @@ end
 const effectAllowsIO = "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n"
 
 // The headline and help of the refusal of effectProgram's main.
-const effectRefusal = "error: this module's own code has the effect std::fs, and [effects.self] allows it only std::io\n" +
+const effectRefusal = "error: this package's own code has the effect std::fs, and [effects.self] allows it only std::io\n" +
 	" --> main.nomi:8:14\n" +
 	"  |\n" +
 	"8 |     io.print(fs.read_text(\"notes.txt\"))\n" +
@@ -62,12 +62,12 @@ func TestEffects_EachCommandRefuses(t *testing.T) {
 	}
 	check := runNomiIn(t, dir, cache, "check", "main.nomi")
 	if check.exit != 1 || !strings.HasPrefix(check.stderr, effectRefusal) ||
-		!strings.Contains(check.stderr, "error: this module's tests have the effect std::fs, and [effects.self] allows them only std::io\n") {
+		!strings.Contains(check.stderr, "error: this package's tests have the effect std::fs, and [effects.self] allows them only std::io\n") {
 		t.Errorf("nomi check: want exit 1 and both refusals\n%s", check)
 	}
 	test := runNomiIn(t, dir, cache, "test", "main.nomi")
 	if test.exit != 1 || strings.Contains(test.stdout, "ok ") ||
-		!strings.Contains(test.stdout+test.stderr, "this module's tests have the effect std::fs, and [effects.self] allows them only std::io") ||
+		!strings.Contains(test.stdout+test.stderr, "this package's tests have the effect std::fs, and [effects.self] allows them only std::io") ||
 		!strings.Contains(test.stdout+test.stderr, `add "std::fs" to std_in_tests under [effects.self] in nomi.toml, or remove the call`) {
 		t.Errorf("nomi test: want exit 1, no case run and the refusal\n%s", test)
 	}
@@ -80,7 +80,7 @@ func TestEffects_EachCommandRefuses(t *testing.T) {
 		t.Error("nomi build wrote an executable it refused")
 	}
 	json := runNomiIn(t, dir, cache, "check", "--format", "json", "main.nomi")
-	if json.exit != 1 || !strings.Contains(json.stdout, `"code":"effect-not-allowed","args":["std::fs","self","app","std::io"],"message":"this module's own code has the effect std::fs, and [effects.self] allows it only std::io"`) {
+	if json.exit != 1 || !strings.Contains(json.stdout, `"code":"effect-not-allowed","args":["std::fs","self","app","std::io"],"message":"this package's own code has the effect std::fs, and [effects.self] allows it only std::io"`) {
 		t.Errorf("nomi check --format json: want the code and args\n%s", json)
 	}
 	if run.kept() || check.kept() || test.kept() {
@@ -116,7 +116,7 @@ func TestEffects_TheProjectsPathIsNoEntry(t *testing.T) {
 		"[effects.deps.packages]\n\"app\" = [\"std::io\"]\n")
 	check := runNomiIn(t, dir, "off", "check", "main.nomi")
 	if check.exit != 1 || !strings.Contains(check.stderr, "[effects.deps.packages] names app, which is this project") ||
-		!strings.Contains(check.stderr, "help: [effects.deps] holds the modules it depends on; its own code is held by [effects.self]") {
+		!strings.Contains(check.stderr, "help: [effects.deps] holds the packages it depends on; its own code is held by [effects.self]") {
 		t.Errorf("nomi check: want the project's path refused as an entry\n%s", check)
 	}
 }
@@ -228,7 +228,7 @@ derive Display for Point
 
 	mustWrite(t, filepath.Join(dir, "main.nomi"), decls+"fn pair(p: Point) -> String\n    \"${(p, [Job{name: \"a\"}])}\"\nend\n\nfn main()\n    _ = pair(Point{x: 1, y: 2})\nend\n")
 	check := runNomiIn(t, dir, "off", "check", "main.nomi")
-	if check.exit != 1 || !strings.Contains(check.stderr, "this module's own code has the effect std::io, and [effects.self] allows it no effects\n --> main.nomi:9:9\n") {
+	if check.exit != 1 || !strings.Contains(check.stderr, "this package's own code has the effect std::io, and [effects.self] allows it no effects\n --> main.nomi:9:9\n") {
 		t.Errorf("nomi check with Job rendered: want exit 1 and the refusal at its print\n%s", check)
 	}
 }

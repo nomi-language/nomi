@@ -416,7 +416,7 @@ end
 		"child.nomi:39:1: note: the other impl is here\n" +
 		"child.nomi:14:12: duplicate type-owned function: `Box.a` is defined 2 times — a type may define each function at most once\n" +
 		"child.nomi:13:1: duplicate type-owned impl: `impl Box` appears 2 times in file \"child\" — merge its functions into one block\n" +
-		"child.nomi:8:8: orphan impl: `Display` (declared in module \"std\") for `Bool` (declared in module \"std\") cannot be implemented in module \"shop\" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing module\n" +
+		"child.nomi:8:8: orphan impl: `Display` (declared in package \"std\") for `Bool` (declared in package \"std\") cannot be implemented in package \"shop\" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package\n" +
 		"child.nomi:29:1: orphan impl: inherent `impl Thing` in file \"child\" cannot extend `Thing` — inherent impls must be declared in the same file as their receiver type\n"
 	if o := runProcess(t, env, dir, "", nomiBin, "check", "--format", "short", "main.nomi"); o.exit != 1 || o.stderr != wantShort {
 		t.Errorf("nomi check --format short: exit %d\nstderr:\n%s\nwant stderr:\n%s", o.exit, o.stderr, wantShort)
@@ -460,7 +460,7 @@ func TestDiagnostics_AnOrphanImplInAnotherModuleNamesItsFile(t *testing.T) {
 	// The file is printed as a path of the system, the module by its name.
 	file := filepath.Join("fx", "rate.nomi")
 	want := file + ":5:1: duplicate impl: `Display` is implemented for `bool.Bool` by modules fx/rate, std/bool; a type implements an interface once at each set of type arguments\n" +
-		file + ":6:8: orphan impl: `Display` (declared in module \"std\") for `Bool` (declared in module \"std\") cannot be implemented in module \"fx\" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing module\n"
+		file + ":6:8: orphan impl: `Display` (declared in package \"std\") for `Bool` (declared in package \"std\") cannot be implemented in package \"fx\" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package\n"
 	// A path outside the working directory is printed whole. On macOS the
 	// temporary directory is printed resolved (/private/var/...); on Windows
 	// as the test spells it, whose short names (RUNNER~1) EvalSymlinks

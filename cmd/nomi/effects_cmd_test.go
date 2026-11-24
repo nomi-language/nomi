@@ -589,11 +589,11 @@ func TestEffects_RefusalsAreGrouped(t *testing.T) {
 	mustWrite(t, filepath.Join(dir, "main.nomi"), "import std::io\n\nfn main()\n    io.print(\"a\")\n    io.print(\"b\")\n    io.print(\"c\")\nend\n\n"+
 		"test \"prints\"\n    main()\n    assert 1 == 1\nend\n")
 	check := runNomiIn(t, dir, "off", "check", "--format", "short", "main.nomi")
-	want := "main.nomi:4:5: this module's own code has the effect std::io, and [effects.self] allows it no effects\n" +
+	want := "main.nomi:4:5: this package's own code has the effect std::io, and [effects.self] allows it no effects\n" +
 		"main.nomi:4:5: help: reached from `main`\n" +
 		"main.nomi:4:5: help: add \"std::io\" to std under [effects.self] in nomi.toml, or remove the call\n" +
 		"main.nomi:4:5: help: and 2 more calls have the effect std::io; --all-calls lists them\n"
-	if check.exit != 1 || !strings.HasSuffix(check.stderr, want) || strings.Count(check.stderr, "this module's own code has") != 1 {
+	if check.exit != 1 || !strings.HasSuffix(check.stderr, want) || strings.Count(check.stderr, "this package's own code has") != 1 {
 		t.Errorf("nomi check:\n%s\nwant stderr ending:\n%s", check, want)
 	}
 	for _, args := range [][]string{

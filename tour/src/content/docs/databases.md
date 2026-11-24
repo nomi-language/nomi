@@ -756,7 +756,7 @@ import sqlkit::inputs
 
 // Fails when a migration or a query changed after the last
 // `nomi tool sqlkit generate`: run it again. The paths are under the
-// module root, where `nomi test` resolves a test's relative paths.
+// package root, where `nomi test` resolves a test's relative paths.
 test "generated sql is current"
     assert inputs.current("db/migrations", "db/queries")
         == Ok("f406c9dcb238be35141df859729520ba8866db18769571aad145788a6aefa70d")

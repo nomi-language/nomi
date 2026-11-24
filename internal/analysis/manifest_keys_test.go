@@ -138,8 +138,8 @@ std_in_tests = ["std::instant"]
 // capsAbout is what the unknown-key error says each key of an effect
 // table holds.
 const (
-	capsAbout = "it holds two tables: [effects.self] is the effects this module's own code may have, and [effects.deps] the effects the code of the modules it depends on may have"
-	selfAbout = "`std` lists the effects this module's own code may have, by std module, and `std_in_tests` those its tests may also have, `entries_required` makes every module of the project have an entry, and [effects.self.modules] holds an entry for each of its modules"
+	capsAbout = "it holds two tables: [effects.self] is the effects this package's own code may have, and [effects.deps] the effects the code of the packages it depends on may have"
+	selfAbout = "`std` lists the effects this package's own code may have, by std module, and `std_in_tests` those its tests may also have, `entries_required` makes every module of the project have an entry, and [effects.self.modules] holds an entry for each of its modules"
 	depsAbout = "`std` and `std_in_tests` list the most effects any dependency may have, `entries_required` makes every dependency have an entry, and [effects.deps.packages] holds an entry for each dependency"
 )
 

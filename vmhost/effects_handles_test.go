@@ -52,7 +52,7 @@ end
 `
 	checkedRootsPass(t, "app/main.nomi", handleFiles(`["std::io", "std::storage"]`, main, keepSaves))
 	got, _ := effectDiagnostics(t, "app/main.nomi", handleFiles(`["std::io"]`, main, keepSaves))
-	want := "app/main.nomi:8:24: this module's own code has the effect std::storage, and [effects.self] allows it only std::io\n" +
+	want := "app/main.nomi:8:24: this package's own code has the effect std::storage, and [effects.self] allows it only std::io\n" +
 		"app/main.nomi:8:24: help: reached from `main`\n" +
 		"app/main.nomi:8:24: help: add \"std::storage\" to std under [effects.self] in nomi.toml, or remove the call"
 	if got != want {

@@ -30,7 +30,7 @@ func TestCheckProjectDiagnosticsArePinned(t *testing.T) {
 				"private fn secret(w: Widget) -> String\n  \"secret \" + w.name\nend\n\n" +
 				"pub fn make(name: String) -> Widget\n  Widget{name:}\nend\n",
 		},
-		want: []string{"1:19 `secret` is private to `api.nomi`\nhelp: drop `private` to name it from the other files of its module, or write `pub` to name it from any module"},
+		want: []string{"1:19 `secret` is private to `api.nomi`\nhelp: drop `private` to name it from the other files of its package, or write `pub` to name it from any package"},
 	}, {
 		name:     "a manifest produces the entry-point diagnostics, both directions",
 		entry:    "main",
@@ -81,7 +81,7 @@ func TestCheckProjectDiagnosticsArePinned(t *testing.T) {
 				"private fn secret(w: Widget) -> String\n  \"secret \" + w.name\nend\n\n" +
 				"pub fn make(name: String) -> Widget\n  Widget{name:}\nend\n",
 		},
-		want: []string{"1:19 `secret` is private to `api.nomi`\nhelp: drop `private` to name it from the other files of its module, or write `pub` to name it from any module"},
+		want: []string{"1:19 `secret` is private to `api.nomi`\nhelp: drop `private` to name it from the other files of its package, or write `pub` to name it from any package"},
 	}, {
 		name:  "a single-file project checks against the standard library",
 		entry: "main",

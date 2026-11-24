@@ -98,11 +98,11 @@ func toolFile(root, module, name string) (string, error) {
 		return "", err
 	}
 	if modRoot == "" {
-		return "", fmt.Errorf("no module %s: it is neither this module nor a dependency its nomi.toml names", module)
+		return "", fmt.Errorf("no package %s: it is neither this package nor a dependency its nomi.toml names", module)
 	}
 	path := filepath.Join(modRoot, "tools", filepath.FromSlash(name)+".nomi")
 	if _, err := os.Stat(path); err != nil {
-		return "", fmt.Errorf("module %s has no tool %s: there is no tools/%s.nomi", module, name, name)
+		return "", fmt.Errorf("package %s has no tool %s: there is no tools/%s.nomi", module, name, name)
 	}
 	return path, nil
 }

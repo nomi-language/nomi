@@ -434,7 +434,7 @@ func neededBy(r *vmhost.Reach, list, module, name string) []vmhost.WhyCall {
 func nothingReaches(list, module, name string) string {
 	switch list {
 	case analysis.ListSelfStd, analysis.ListSelfStdInTests:
-		return fmt.Sprintf("nothing in this module's own code has the effect %s", name)
+		return fmt.Sprintf("nothing in this package's own code has the effect %s", name)
 	case analysis.ListSelfModules, analysis.ListDepsPackages:
 		return fmt.Sprintf("nothing in %s has the effect %s", module, name)
 	}

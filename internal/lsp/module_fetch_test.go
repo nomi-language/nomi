@@ -49,7 +49,7 @@ func TestModules_TheServerReportsAMissingModuleAndNeverDownloads(t *testing.T) {
 	found := false
 	for _, d := range diags {
 		if strings.Contains(d.Message, "no module `greet`") &&
-			strings.Contains(d.Message, "example.com/greet v0.1.0, which is not in the module cache; run `nomi fetch`") {
+			strings.Contains(d.Message, "example.com/greet v0.1.0, which is not in the package cache; run `nomi fetch`") {
 			found = true
 		}
 	}

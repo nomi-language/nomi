@@ -28,11 +28,11 @@ func Root() (string, error) {
 		return v, nil
 	}
 	if testing.Testing() {
-		return "", errors.New(CacheEnv + " is unset under `go test`; set it to a t.TempDir(): a test must never read or write the real module cache")
+		return "", errors.New(CacheEnv + " is unset under `go test`; set it to a t.TempDir(): a test must never read or write the real package cache")
 	}
 	dir, err := os.UserCacheDir()
 	if err != nil {
-		return "", fmt.Errorf("no module cache: %s is unset and %v", CacheEnv, err)
+		return "", fmt.Errorf("no package cache: %s is unset and %v", CacheEnv, err)
 	}
 	return filepath.Join(dir, "nomi", "packages"), nil
 }

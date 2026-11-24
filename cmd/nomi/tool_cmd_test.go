@@ -29,11 +29,11 @@ func TestToolCommand_RunsAModulesTool(t *testing.T) {
 		t.Errorf("nomi tool printed:\n%s\nwant:\n%s", out, want)
 	}
 	out, err = runNomiInDir(t, t.TempDir(), rates, "", "tool", "csvdata", "nope")
-	if err == nil || !strings.Contains(out, "module csvdata has no tool nope: there is no tools/nope.nomi in") {
+	if err == nil || !strings.Contains(out, "package csvdata has no tool nope: there is no tools/nope.nomi in") {
 		t.Errorf("an unknown tool: %v\n%s", err, out)
 	}
 	out, err = runNomiInDir(t, t.TempDir(), rates, "", "tool", "nomodule", "rows")
-	if err == nil || !strings.Contains(out, "no module nomodule: it is neither this module nor a dependency its nomi.toml names") {
+	if err == nil || !strings.Contains(out, "no package nomodule: it is neither this package nor a dependency its nomi.toml names") {
 		t.Errorf("an unknown module: %v\n%s", err, out)
 	}
 }

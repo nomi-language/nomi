@@ -134,7 +134,7 @@ func runFetch(args []string, offline bool) error {
 			}
 		}
 	}
-	fmt.Printf("%d module%s in the module cache for %s\n", n, plural(n), vmDisplay(root))
+	fmt.Printf("%d package%s in the package cache for %s\n", n, plural(n), vmDisplay(root))
 	return nil
 }
 
@@ -393,7 +393,7 @@ func runUpdate(args []string) error {
 		ids[i] = c.ID
 		switch {
 		case c.From == "":
-			fmt.Printf("%s %s (added: an updated module requires it)\n", c.ID, c.To)
+			fmt.Printf("%s %s (added: an updated package requires it)\n", c.ID, c.To)
 			continue
 		case c.To == "":
 			fmt.Printf("%s %s (removed: nothing needs it any more)\n", c.ID, c.From)
@@ -550,7 +550,7 @@ func agentsText(name string) string {
 		"- `nomi add <repository>` adds a dependency to `nomi.toml` and `nomi.lock`, such as `nomi add github.com/owner/name`.\n" +
 		"- `nomi mcp` serves the compiler to a coding agent over the Model Context Protocol: check, types, definitions, std search, tests and formatting.\n\n" +
 		"## Layout\n\n" +
-		"- `nomi.toml` names the module, lists its entry points, the files with a `fn main`, and names its dependencies.\n" +
+		"- `nomi.toml` names the package, lists its entry points, the files with a `fn main`, and names its dependencies.\n" +
 		"- `main.nomi` is the program's entry point.\n" +
 		"- Tests sit beside the code they test, in `test \"name\"` blocks closed by `end`.\n"
 }

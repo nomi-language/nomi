@@ -38,7 +38,7 @@ func TestModules_AReleaseRefusesAModuleThatNeedsALaterNomi(t *testing.T) {
 	}
 
 	_, stderr, err := c.run(app, "add", "example.com/later")
-	want := "nomi add: module example.com/later v1.0.0 needs nomi " + later + " or later, and this nomi is " + releaseTestVersion + "; install a newer nomi"
+	want := "nomi add: package example.com/later v1.0.0 needs nomi " + later + " or later, and this nomi is " + releaseTestVersion + "; install a newer nomi"
 	if err == nil || !strings.HasSuffix(stderr, "\n"+want) {
 		t.Errorf("nomi add of a module that needs a later nomi: %v\n%s\nwant %s", err, stderr, want)
 	}
@@ -53,13 +53,13 @@ func TestModules_AReleaseRefusesAModuleThatNeedsALaterNomi(t *testing.T) {
 
 	out, _, err := c.run(app, "check", "--format", "json", "main.nomi")
 	if err == nil || strings.Count(out, `"type":"diagnostic"`) != 1 || !strings.Contains(out, `"code":"nomi-version"`) ||
-		!strings.Contains(out, "module example.com/later v1.0.0 needs nomi "+later+" or later") {
+		!strings.Contains(out, "package example.com/later v1.0.0 needs nomi "+later+" or later") {
 		t.Errorf("nomi check of a project whose dependency needs a later nomi: %v\n%s", err, out)
 	}
 
 	mustWrite(t, filepath.Join(app, "nomi.toml"), strings.Replace(manifest, releaseTestVersion, later, 1)+"\n[unknown_to_this_nomi]\nkey = 1\n")
 	_, stderr, err = c.run(app, "check", "main.nomi")
-	if want := "error: module app (this project) needs nomi " + later + " or later, and this nomi is " + releaseTestVersion + "; install a newer nomi"; err == nil ||
+	if want := "error: package app (this project) needs nomi " + later + " or later, and this nomi is " + releaseTestVersion + "; install a newer nomi"; err == nil ||
 		!strings.HasPrefix(stderr, want) || strings.Count(stderr, "error:") != 1 {
 		t.Errorf("nomi check of a project that needs a later nomi: %v\n%s\nwant one error, %s", err, stderr, want)
 	}

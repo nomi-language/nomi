@@ -81,7 +81,7 @@ func TestWasm_OnlyAnInstanceIsAnEffect(t *testing.T) {
 	}
 	mustWrite(t, filepath.Join(dir, "main.nomi"), program("    _ = shout(\"hi\")\n    _ = size()\n"))
 	r := runNomiIn(t, dir, cache, "check", ".")
-	if r.exit != 1 || !strings.Contains(r.stdout+r.stderr, "this module's own code has the effect std::wasm, and [effects.self] allows it no effects") ||
+	if r.exit != 1 || !strings.Contains(r.stdout+r.stderr, "this package's own code has the effect std::wasm, and [effects.self] allows it no effects") ||
 		!strings.Contains(r.stdout+r.stderr, "instance = wasm.instantiate(upper)!") {
 		t.Errorf("a program that makes an instance, with no effects allowed:\n%s", r)
 	}

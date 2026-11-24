@@ -268,7 +268,7 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 	// The release the module needs is read first: a module written for a
 	// later nomi may write the rest in a form this one does not read.
 	if err := NomiNeeded(raw.Package.Nomi); err != nil {
-		err.Module = "module " + cmp.Or(raw.Package.Name, "with no name")
+		err.Module = "package " + cmp.Or(raw.Package.Name, "with no name")
 		return nil, err
 	}
 	if raw.Package.Nomi != "" && !IsVersion(raw.Package.Nomi) {
@@ -296,7 +296,7 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 		case name == "std":
 			return nil, at("", "std is the standard library's name; name the dependency another way")
 		case name == f.Name:
-			return nil, at("", "%s is this module's own name; name the dependency another way", name)
+			return nil, at("", "%s is this package's own name; name the dependency another way", name)
 		case e.Repo == "" && e.Subdir != "":
 			return nil, at("subdir", "%s has a `subdir` but no `repo`", name)
 		case e.Repo == "" && e.Version != "":
@@ -414,7 +414,7 @@ func neighbor(m Module, r Requirement) (Requirement, bool, error) {
 	dir := filepath.ToSlash(r.Dir)
 	joined := path.Join(m.Subdir, dir)
 	if filepath.IsAbs(r.Dir) || path.IsAbs(dir) || strings.Contains(dir, ":") || joined == ".." || strings.HasPrefix(joined, "../") {
-		return Requirement{}, false, fmt.Errorf("%s: %s: [dependencies] %s: dir %q leaves the repository; a fetched module names a module of another repository by `repo` and `version`",
+		return Requirement{}, false, fmt.Errorf("%s: %s: [dependencies] %s: dir %q leaves the repository; a fetched package names a package of another repository by `repo` and `version`",
 			m, ManifestName, r.Name, r.Dir)
 	}
 	if joined == "." {

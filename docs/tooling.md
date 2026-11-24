@@ -29,7 +29,7 @@ usage, and `nomi help` lists them all:
 | `nomi build-vm` | Write `nomi-vm`, or with `--reactor` the WASI reactor, with no program ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
 | `nomi new`, `nomi init` | Start a project ([Starting a project](#starting-a-project-nomi-new-and-nomi-init)). |
 | `nomi add`, `nomi remove`, `nomi update`, `nomi fetch`, `nomi outdated` | Change, fetch and list dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
-| `nomi tool <module> <name>` | Run a module's tool ([Tools](#tools-nomi-tool)). |
+| `nomi tool <package> <name>` | Run a package's tool ([Tools](#tools-nomi-tool)). |
 | `nomi types <paths>` | Write TypeScript declarations of the JSON a backend's types cross as ([TypeScript types](#typescript-types-nomi-types)). |
 | `nomi phrases accept <locale> <phrase>` | Mark a translation current ([`[i18n]`](#i18n)). |
 | `nomi editor install <editor>` | Set up Helix, Neovim, VS Code or Zed from the files `nomi` carries ([Setting up an editor](#setting-up-an-editor-nomi-editor)). |
@@ -468,12 +468,12 @@ chain in words.
 
 ### Tools: `nomi tool`
 
-`nomi tool <module> <name> [args]` runs a module's tool: the program
-`tools/<name>.nomi` at the module's root, with the arguments after its
+`nomi tool <package> <name> [args]` runs a package's tool: the program
+`tools/<name>.nomi` at the package's root, with the arguments after its
 name. A tool is an entry point without being listed in `entry_points`. It
 is an ordinary program, run in the current directory with the same access to files, the network and output
 that `nomi run` gives a program, and runs only when someone runs it.
-`<module>` is the current module's own `[package].name` or the name its
+`<package>` is the current package's own `[package].name` or the name its
 `nomi.toml`'s `[dependencies]` gives a dependency. A dependency's tool runs
 in the current project's build: its modules at the versions the project
 selects, and the project's `dir` entries. The tool's own `[dependencies]` say which modules it needs,
@@ -636,7 +636,7 @@ argument:
 
 ```console
 $ nomi new github.com/you/hello
-nomi new: "github.com/you/hello" is not a module name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world; a module names no repository: a project that depends on it names the repository it is published in
+nomi new: "github.com/you/hello" is not a package name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world; a package names no repository: a project that depends on it names the repository it is published in
 ```
 
 `nomi new` refuses a name it could not write in `nomi.toml`, and a
@@ -912,7 +912,7 @@ In `reports`, `write_daily(dir: Dir)` writes with `Dir.write_text(dir, "daily.cs
 The check walks what the program can reach, as `nomi build` does to choose what a build keeps, and counts every call it can reach whether or not a run takes it: a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface, outside std, and std's for a type whose values code outside std makes ([What counts as an effect](#what-counts-as-an-effect)); the `Display`, `Debug`, `Equatable` and `Hashable` bodies of each type a value the program displays, inspects, compares or hashes may be or hold, at any depth, and every such body where the value's type does not say what it holds, as an interface value's does not; every hand-written `Debug` body from a test's assertion, whose failure report shows its values; a `once`'s initializer when the program reads it; the boot; and every public function of the project's own files, with the `impl` bodies of each type its code makes ([When it is checked](#when-it-is-checked)). The diagnostic's help line gives the chain from a root, each step in those words.
 
 ```console
-error: this module's own code has the effect std::http, and [effects.self] allows it only std::io, std::fs
+error: this package's own code has the effect std::http, and [effects.self] allows it only std::io, std::fs
  --> main.nomi:8:10
   |
 8 |     case http.get(Url"https://rates.example.com/today")
@@ -927,7 +927,7 @@ A call that cannot happen still counts. Allow its name, or move the call out of 
 
 Each refusal names the module and the table whose list does not allow the call, and its help names the key to add to:
 
-- A call in the project's own files over `[effects.self]`: `this module's own code has the effect std::http, and [effects.self] allows it only std::io, std::fs`, and `add "std::http" to std under [effects.self] in nomi.toml`. A test's call is `this module's tests have the effect ...`, and the help names `std_in_tests`. A list with no names says `allows it no effects`.
+- A call in the project's own files over `[effects.self]`: `this package's own code has the effect std::http, and [effects.self] allows it only std::io, std::fs`, and `add "std::http" to std under [effects.self] in nomi.toml`. A test's call is `this package's tests have the effect ...`, and the help names `std_in_tests`. A list with no names says `allows it no effects`.
 - A call in one of the project's modules over its entry: `` `pricing` has the effect std::http, and its entry under [effects.self.modules] allows it no effects ``, and `add "std::http" to "pricing" under [effects.self.modules] in nomi.toml`. When `[effects.self]`' `std` does not allow it either, a help line says `std under [effects.self] does not allow std::http either`, and the help adds `and to std under [effects.self]`.
 - A call in a dependency's files over its entry: `reports has the effect std::http, and its entry under [effects.deps.packages] allows it only std::fs`, and `add "std::http" to "reports" under [effects.deps.packages] in nomi.toml`. When the ceiling does not allow it either, a help line says `std under [effects.deps] does not allow std::http either`, and the help adds `and to std under [effects.deps]`.
 - A call in a dependency's files over the ceiling: `fetch has the effect std::net, and [effects.deps] allows dependencies only std::fs, std::http`, and `add "std::net" to std under [effects.deps] in nomi.toml`, or `std_in_tests` for a test's call.
@@ -936,7 +936,7 @@ A refused call in a dependency's files is one error, at the call, and it ends wi
 
 `nomi check --format json` gives each such diagnostic the code `effect-not-allowed` and its `args`: the name; the list it is over, `self`, `self.modules`, `deps` or `deps.packages`; the module whose files hold the call, the project's own `[package].name` (else its entry's name) for its own files, a dependency's name in the program for a dependency's, and the entry's key for `self.modules`; then what that list allows: `"args":["std::http","self","app","std::io","std::fs"]`. Its `fix` adds what the help says to add to each list the call is over, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
 
-A call over the `[effects.self]` a dependency declares in its own `nomi.toml` has the code `effect-not-declared`, with the same `args` and the list `self`: the name, `self`, the module, then each name its own `std` holds. Over its own entry for the file's module under its `[effects.self.modules]`, the list is `self.modules` and the names are the entry's, and the headline names the entry: `` pricing's `calc` has the effect std::fs, and its entry under the module's own [effects.self.modules] allows it no effects ``. The module declares fewer effects than its code has, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then `[effects.deps]`, and the help names the others it is over.
+A call over the `[effects.self]` a dependency declares in its own `nomi.toml` has the code `effect-not-declared`, with the same `args` and the list `self`: the name, `self`, the package, then each name its own `std` holds. Over its own entry for the file's module under its `[effects.self.modules]`, the list is `self.modules` and the names are the entry's, and the headline names the entry: `` pricing's `calc` has the effect std::fs, and its entry under the package's own [effects.self.modules] allows it no effects ``. The module declares fewer effects than its code has, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then `[effects.deps]`, and the help names the others it is over.
 
 ```console
 error: pricing has the effect std::fs, and its own [effects.self] allows it only std::io
@@ -946,7 +946,7 @@ error: pricing has the effect std::fs, and its own [effects.self] allows it only
   |         ^^
   = help: reached from `main`; `main` calls `total`
   = help: the project's nomi.toml does not allow std::fs to it either; to allow it there, add "std::fs" to "pricing" under [effects.deps.packages]
-  = help: pricing declares fewer effects than its code has, and the fix is in that module: add "std::fs" to std under [effects.self] in /work/pricing/nomi.toml, or remove the call
+  = help: pricing declares fewer effects than its code has, and the fix is in that package: add "std::fs" to std under [effects.self] in /work/pricing/nomi.toml, or remove the call
   = note: your code has the effect std::fs in pricing here: `main` calls `total`: main.nomi:11:20
 ```
 
@@ -969,7 +969,7 @@ A Nomi module is a directory containing a `nomi.toml`, and it is the
 project root of every file under it. `nomi.toml`'s
 `entry_points` lists the files that contain `fn main`, other than the module's tools. Every `.nomi`
 file under the module's `tools/` directory is a tool, which `nomi tool
-<module> <name>` runs, and an entry point without being listed. Test files
+<package> <name>` runs, and an entry point without being listed. Test files
 there are not tools, and neither is a file in an `internal/` directory
 there, which is where a tool's helpers go. Listing a tool in `entry_points`
 is allowed and changes nothing.
@@ -1135,7 +1135,7 @@ dependency.
   `<name>` when given, else the name an entry already gives that module,
   else the module's own `[package].name`. A directory with no `nomi.toml`
   at that tag is refused: `github.com/owner/kit v1.0.0 has no nomi.toml,
-  so it is not a Nomi module`. A short version is refused with the full one
+  so it is not a Nomi package`. A short version is refused with the full one
   (`write the full version, v0.1.0`), and so is a branch name, since a
   version is a tag. One tag versions a whole repository, so with no
   version given, a module of a repository the project already takes at a
@@ -1214,7 +1214,7 @@ dependency.
   it is and says so: `fix is at commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13, which nomi update
   leaves as it is`. It writes `nomi.lock` and prints each
   module of the build list that changed, such as
-  `github.com/owner/strutil v1.1.0 (added: an updated module requires it)`
+  `github.com/owner/strutil v1.1.0 (added: an updated package requires it)`
   or `github.com/owner/strutil v1.0.0 (removed: nothing needs it any
   more)`, or `every repository of the build is at the latest release of its line` when nothing
   moved. A first-party library moves to the version of the release `nomi`
@@ -1238,7 +1238,7 @@ dependency.
       no change
   ```
 - `nomi fetch [dir]`: fetch the modules the project needs and write
-  `nomi.lock`. It prints `2 modules in the module cache for .`. A later
+  `nomi.lock`. It prints `2 packages in the package cache for .`. A later
   command with `--offline` then needs no network.
 - `nomi outdated [dir]`: list each repository of the build, as
   `nomi.lock` locks it, that has a later release than the one it is
@@ -1476,7 +1476,7 @@ its repository, directory and version:
 
 ```console
 $ nomi check main.nomi
-error: module github.com/owner/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi
+error: package github.com/owner/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi
  --> main.nomi:1:1
   |
 1 | import std::io
@@ -1666,7 +1666,7 @@ error: no module `greet::greeting`: no file greeting.nomi in greet/
   |
 2 | import greet::greeting
   |        ^^^^^^^^^^^^^^^
-  = help: the project needs module github.com/owner/strutil v1.1.0, which is not in the module cache; run `nomi fetch` to download it
+  = help: the project needs package github.com/owner/strutil v1.1.0, which is not in the package cache; run `nomi fetch` to download it
 ```
 
 Files whose hash differs from their line fail with `checksum mismatch`

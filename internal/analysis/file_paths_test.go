@@ -167,7 +167,7 @@ fn main()
 end
 `,
 		"5:5: `std::nosuch` names no file: std has no nosuch.nomi; std holds `std::actors`, `std::add`, `std::assertions`, `std::averageable`, `std::base64`, `std::bits` and more",
-		"4:29: `variant_name` is internal to module `std`; `variant_name` is not part of std's public surface")
+		"4:29: `variant_name` is internal to package `std`; `variant_name` is not part of std's public surface")
 }
 
 // What `std` holds, for its listing and for did-you-mean, includes the
@@ -291,14 +291,14 @@ fn main()
     _ = billing::pay.amount()
 end
 `,
-		"1:8: `plugins::billing` is another module's directory: it holds a nomi.toml; a module is reached by its own name: run `nomi add ./plugins/billing` and import it by that name")
+		"1:8: `plugins::billing` is another package's directory: it holds a nomi.toml; a package is reached by its own name: run `nomi add ./plugins/billing` and import it by that name")
 	rejects(t, `import plugins
 
 fn main()
     _ = plugins::billing::pay.amount()
 end
 `,
-		"4:9: `plugins::billing::pay` is in another module's directory: plugins/billing/ holds a nomi.toml")
+		"4:9: `plugins::billing::pay` is in another package's directory: plugins/billing/ holds a nomi.toml")
 }
 
 // A local or a parameter named like a directory import's name wins in its

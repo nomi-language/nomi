@@ -354,7 +354,7 @@ func TestEffectHover_ANameInNomiToml(t *testing.T) {
 		want   string
 	}{
 		{"a call the project's own code makes", 6, `"std::io"`, "```text\n1 call has the effect std::io:\n  main.nomi:7:5\n    reached from `main`\n```"},
-		{"nothing in the project's own code", 6, `"std::net"`, "Nothing in this module's own code has the effect std::net."},
+		{"nothing in the project's own code", 6, `"std::net"`, "Nothing in this package's own code has the effect std::net."},
 		{"a dependency's call", 9, `"std::fs"`, "```text\n1 call has the effect std::fs:\n  rules.nomi:4:5 in pricing\n    reached from `main`; `main` calls `load`\n```"},
 		{"no dependency's call", 9, `"std::io"`, "No dependency has the effect std::io."},
 		{"in the module's entry", 12, `"std::fs"`, "```text\n1 call has the effect std::fs:\n  rules.nomi:4:5 in pricing\n    reached from `main`; `main` calls `load`\n```"},
@@ -391,7 +391,7 @@ func TestEffectHover_ANameInNomiToml(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.reaches.changed()
-	if got, want := manifestHoverText(t, s, uri, manifestAt(t, manifest, 6, `"std::io"`)), "Nothing in this module's own code has the effect std::io."; got != want {
+	if got, want := manifestHoverText(t, s, uri, manifestAt(t, manifest, 6, `"std::io"`)), "Nothing in this package's own code has the effect std::io."; got != want {
 		t.Errorf("after main stops printing, hover on std::io says %q; want %q", got, want)
 	}
 }

@@ -47,7 +47,7 @@ func TestPhrasesAccept_MakesAStaleTranslationCurrent(t *testing.T) {
 	if err := check(); err != nil {
 		t.Fatalf("still refused: %v", err)
 	}
-	if _, err := acceptTranslation(dir, "pl", "farewell"); err == nil || err.Error() != "no file of the module declares `phrase farewell`" {
+	if _, err := acceptTranslation(dir, "pl", "farewell"); err == nil || err.Error() != "no file of the package declares `phrase farewell`" {
 		t.Errorf("an unknown phrase: %v", err)
 	}
 	if _, err := acceptTranslation(dir, "fr", "greeting"); err == nil || err.Error() != "[i18n] lists no locale fr" {

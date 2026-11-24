@@ -64,13 +64,13 @@ func TestModules_InitMakesTheDirectoryAProject(t *testing.T) {
 	// is written.
 	bare := t.TempDir()
 	_, stderr, err = c.run(bare, "init")
-	if err == nil || stderr != "nomi init: give the module's name, such as `nomi init hello`" {
+	if err == nil || stderr != "nomi init: give the package's name, such as `nomi init hello`" {
 		t.Errorf("nomi init with no name: %v\n%s", err, stderr)
 	}
 	for _, tc := range []struct{ arg, want string }{
-		{"not a name", `nomi init: "not a name" is not a module name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world`},
-		{"github.com/you/hello", `nomi init: "github.com/you/hello" is not a module name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world; ` +
-			"a module names no repository: a project that depends on it names the repository it is published in"},
+		{"not a name", `nomi init: "not a name" is not a package name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world`},
+		{"github.com/you/hello", `nomi init: "github.com/you/hello" is not a package name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world; ` +
+			"a package names no repository: a project that depends on it names the repository it is published in"},
 		{"std", "nomi init: std is the standard library's name; choose another"},
 	} {
 		_, stderr, err = c.run(bare, "init", tc.arg)

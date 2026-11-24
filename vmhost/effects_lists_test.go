@@ -63,7 +63,7 @@ pricing = { dir = "../pricing" }
 		"nomi.toml:7: [effects.self] std_in_tests names std::list, which is not a std module",
 		`nomi.toml:7: help: did you mean "std::lists"?`,
 		"nomi.toml:12: [effects.deps.packages] names app, which is this project",
-		"nomi.toml:12: help: [effects.deps] holds the modules it depends on; its own code is held by [effects.self]",
+		"nomi.toml:12: help: [effects.deps] holds the packages it depends on; its own code is held by [effects.self]",
 		"nomi.toml:13: [effects.deps.packages] names missing, which is not a dependency of this project",
 		"nomi.toml:13: help: its dependencies are pricing",
 		`nomi.toml:14: [effects.deps.packages] "pricing" names std::nope, which is not a std module`,

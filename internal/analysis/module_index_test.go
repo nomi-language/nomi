@@ -186,7 +186,7 @@ func TestLoadManifest_DependencyEntries(t *testing.T) {
 	for _, tc := range []struct{ body, want string }{
 		{"a = { repo = \"example.com/a\", version = \"v1.0.0\" }\nb = { repo = \"example.com/a\", version = \"v1.1.0\" }\n",
 			"nomi.toml:7: [dependencies] a and b both name example.com/a; keep one"},
-		{"shop = { dir = \"../x\" }\n", "nomi.toml:6: [dependencies] shop is this module's own name; name the dependency another way"},
+		{"shop = { dir = \"../x\" }\n", "nomi.toml:6: [dependencies] shop is this package's own name; name the dependency another way"},
 		{"a = { repo = \"example.com/a\", version = \"v1.2\" }\n", "nomi.toml:6: [dependencies] a: \"v1.2\" is not a version a tag names, such as v1.2.3"},
 		{"a = { repo = \"https://example.com/a\", version = \"v1.0.0\" }\n", "nomi.toml:6: [dependencies] a: \"https://example.com/a\" is not a repository: write it with no scheme"},
 		{"a = { repo = \"example.com/a\", subdir = \"../b\", version = \"v1.0.0\" }\n", "nomi.toml:6: [dependencies] a: \"../b\" is not a directory in a repository"},

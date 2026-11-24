@@ -79,13 +79,13 @@ func TestEffectFix_EditsEachList(t *testing.T) {
 		name:     "self's std",
 		main:     effectMain,
 		manifest: module + "[effects.self]\n# what main prints\nstd = [\"std::io\"]  # output\n",
-		title:    "Allow std::fs for this module in nomi.toml",
+		title:    "Allow std::fs for this package in nomi.toml",
 		want:     module + "[effects.self]\n# what main prints\nstd = [\"std::io\", \"std::fs\"]  # output\n",
 	}, {
 		name:     "self's std_in_tests",
 		main:     testsMain,
 		manifest: module + "[effects.self]\nstd = [\"std::io\"]\n\n# tests\nstd_in_tests = []\n",
-		title:    "Allow std::fs for this module's tests in nomi.toml",
+		title:    "Allow std::fs for this package's tests in nomi.toml",
 		want:     module + "[effects.self]\nstd = [\"std::io\"]\n\n# tests\nstd_in_tests = [\"std::fs\"]\n",
 	}, {
 		name: "a dependency's entry and deps' std",
@@ -226,7 +226,7 @@ func TestEffectFix_CodeActionClearsTheDiagnostic(t *testing.T) {
 	actions := c.codeActions(uri, diag)
 	var fix *protocol.CodeAction
 	for i, a := range actions {
-		if a.Title == "Allow std::fs for this module in nomi.toml" {
+		if a.Title == "Allow std::fs for this package in nomi.toml" {
 			fix = &actions[i]
 		}
 	}

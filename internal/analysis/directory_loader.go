@@ -34,7 +34,7 @@ type DirectoryError struct {
 
 func (e *DirectoryError) Error() string {
 	if e.Module {
-		return "a directory holding another module"
+		return "a directory holding another package"
 	}
 	return "a directory, not a file"
 }

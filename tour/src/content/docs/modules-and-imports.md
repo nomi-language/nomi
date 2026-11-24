@@ -300,7 +300,7 @@ entry_points = ["main"]
 ```
 <!-- expect
 main.nomi:7:21: `with_tax` is private to `prices.nomi`
-main.nomi:7:21: help: drop `private` to name it from the other files of its module, or write `pub` to name it from any module
+main.nomi:7:21: help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 -->
 
 A test file such as `prices_test.nomi` is an ordinary file of its module, so

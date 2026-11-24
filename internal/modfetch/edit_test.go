@@ -65,7 +65,7 @@ func TestAddLocal_RefusesADirectoryThatIsNotANomiModule(t *testing.T) {
 	noManifest := filepath.Join(app, "gocode")
 	writeFile(t, filepath.Join(noManifest, "go.mod"), "module example.com/gocode\n\ngo 1.27.0\n")
 	_, err := AddLocal(app, "", noManifest, Options{})
-	if err == nil || !strings.Contains(err.Error(), "has no nomi.toml, so it is not a Nomi module") {
+	if err == nil || !strings.Contains(err.Error(), "has no nomi.toml, so it is not a Nomi package") {
 		t.Errorf("AddLocal of a directory with no nomi.toml: %v", err)
 	}
 
@@ -504,7 +504,7 @@ func TestFetch_AReleaseTakesTheCompilersRepositoryAtItsVersion(t *testing.T) {
 
 	_, err = Fetch(project(markdown("v0.0.4")+later), Options{Update: true})
 	var tooOld *modcache.NomiVersionError
-	want := "module example.com/later v1.0.0 needs nomi v0.0.5 or later, and this nomi is v0.0.4; install a newer nomi"
+	want := "package example.com/later v1.0.0 needs nomi v0.0.5 or later, and this nomi is v0.0.4; install a newer nomi"
 	if !errors.As(err, &tooOld) || err.Error() != want {
 		t.Errorf("a release fetching a module that needs a later nomi: %v\nwant %s", err, want)
 	}

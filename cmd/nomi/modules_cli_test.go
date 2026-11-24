@@ -137,7 +137,7 @@ func TestModules_APureNomiDependencyNeedsNoGo(t *testing.T) {
 			t.Errorf("nomi run --offline with a cold cache does not say %q:\n%s", want, stderr)
 		}
 	}
-	if out := c.must(app, "fetch"); !strings.Contains(out, "1 module in the module cache") {
+	if out := c.must(app, "fetch"); !strings.Contains(out, "1 package in the package cache") {
 		t.Fatalf("nomi fetch printed %q", out)
 	}
 	if out := c.must(app, "run", "--offline", "main.nomi"); out != "HEYHEY" {

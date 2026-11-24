@@ -387,7 +387,7 @@ func (b *builder) reachAccessError(full []string, spelled string) string {
 	}
 	for end := 1; end < len(rel); end++ {
 		if isModuleRoot(filepath.Join(append([]string{root}, rel[:end]...)...)) {
-			return fmt.Sprintf("`%s` is in another module's directory: %s/ holds a nomi.toml", spelled, strings.Join(rel[:end], "/"))
+			return fmt.Sprintf("`%s` is in another package's directory: %s/ holds a nomi.toml", spelled, strings.Join(rel[:end], "/"))
 		}
 	}
 	return ""
@@ -402,8 +402,8 @@ func (b *builder) reachError(dirSym *Symbol, segs, full []string, miss *importMi
 	}
 	written := spell(segs...)
 	if miss.dir != nil && miss.dir.Module {
-		return TypeError{Message: fmt.Sprintf("`%s` is another module's directory: it holds a nomi.toml", written)}.
-			WithHint("a module is reached by its own name: add it with `nomi add` and import it by that name")
+		return TypeError{Message: fmt.Sprintf("`%s` is another package's directory: it holds a nomi.toml", written)}.
+			WithHint("a package is reached by its own name: add it with `nomi add` and import it by that name")
 	}
 	if miss.dir != nil {
 		e := TypeError{Message: fmt.Sprintf("`%s` is a directory, not a file", written)}

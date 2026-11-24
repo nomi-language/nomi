@@ -162,7 +162,7 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	}
 	file, err := modcache.ReadModuleFile(dir)
 	if tooOld := (*modcache.NomiVersionError)(nil); errors.As(err, &tooOld) {
-		tooOld.Module = "module " + m.String()
+		tooOld.Module = "package " + m.String()
 	}
 	if err != nil {
 		return Added{}, err
@@ -357,7 +357,7 @@ func AddLocal(root, name, dir string, opts Options) (Added, error) {
 		return Added{}, err
 	}
 	if file == nil {
-		return Added{}, fmt.Errorf("%s has no nomi.toml, so it is not a Nomi module", dir)
+		return Added{}, fmt.Errorf("%s has no nomi.toml, so it is not a Nomi package", dir)
 	}
 	rel, err := filepath.Rel(root, abs)
 	if err != nil {

@@ -214,9 +214,9 @@ end
 		got = append(got, fmt.Sprintf("%d:%d %s | %s", d.Line, d.Col, d.Message, d.Hints[len(d.Hints)-1]))
 	}
 	want := []string{
-		"7:5 this module's own code has the effect std::io, and [effects.self] allows it no effects | and 3 more calls have the effect std::io; --all-calls lists them",
-		"10:14 this module's own code has the effect std::fs, and [effects.self] allows it no effects | add \"std::fs\" to std under [effects.self] in nomi.toml, or remove the call",
-		"14:5 this module's tests have the effect std::io, and [effects.self] allows them no effects | and 1 more call has the effect std::io; --all-calls lists it",
+		"7:5 this package's own code has the effect std::io, and [effects.self] allows it no effects | and 3 more calls have the effect std::io; --all-calls lists them",
+		"10:14 this package's own code has the effect std::fs, and [effects.self] allows it no effects | add \"std::fs\" to std under [effects.self] in nomi.toml, or remove the call",
+		"14:5 this package's tests have the effect std::io, and [effects.self] allows them no effects | and 1 more call has the effect std::io; --all-calls lists it",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("shown:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

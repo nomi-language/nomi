@@ -50,8 +50,8 @@ func (b *builder) reportMissingModule(n *ast.ImportStmt, segs []ast.Node, miss *
 	if miss.dir != nil && miss.dir.Module {
 		dir := "./" + strings.Join(miss.path, "/")
 		b.file.TypeErrors = append(b.file.TypeErrors, importPathError(n, segs,
-			fmt.Sprintf("`%s` is another module's directory: it holds a nomi.toml", name)).
-			WithHint(fmt.Sprintf("a module is reached by its own name: run `nomi add %s` and import it by that name", dir)))
+			fmt.Sprintf("`%s` is another package's directory: it holds a nomi.toml", name)).
+			WithHint(fmt.Sprintf("a package is reached by its own name: run `nomi add %s` and import it by that name", dir)))
 		return
 	}
 	leaf := miss.path[len(miss.path)-1]
@@ -68,7 +68,7 @@ func (b *builder) reportMissingModule(n *ast.ImportStmt, segs []ast.Node, miss *
 		dir := filepath.Join(append([]string{miss.root}, miss.path[:len(miss.path)-1]...)...)
 		switch {
 		case miss.dep != "":
-			msg = fmt.Sprintf("no module `%s`: module `%s` has no file %s", name, miss.dep,
+			msg = fmt.Sprintf("no module `%s`: package `%s` has no file %s", name, miss.dep,
 				filepath.ToSlash(filepath.Join(append(miss.path[:len(miss.path)-1:len(miss.path)-1], file)...)))
 		case miss.root == "":
 			msg = fmt.Sprintf("no module `%s`: no file %s", name, file)
@@ -135,7 +135,7 @@ func importPathError(n *ast.ImportStmt, segs []ast.Node, msg string) TypeError {
 // that is a file in that module, the hint spells the file import: `std.io`
 // is `std::io`.
 func (b *builder) moduleRootImport(n *ast.ImportStmt, name string, miss *importMiss) (string, string) {
-	msg := fmt.Sprintf("`%s` is a module, not a file; an import names a file in it", name)
+	msg := fmt.Sprintf("`%s` is a package, not a file; an import names a file in it", name)
 	if len(n.Names) == 0 {
 		return msg, fmt.Sprintf("import a file in it, such as `%s::%s`", name, b.exampleFile(miss))
 	}

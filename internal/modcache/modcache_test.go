@@ -618,13 +618,13 @@ func TestWalk_AModuleThatNeedsALaterNomiIsRefused(t *testing.T) {
 
 	for _, tc := range []struct{ release, needs, deps, want string }{
 		{"v0.5.0", "nomi = \"v0.6.0\"\n", "bad = { repo = \"no scheme://x\" }\n",
-			"module app (this project) needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"},
+			"package app (this project) needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"},
 		{"v0.5.0", "", kit,
-			"module example.com/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"},
+			"package example.com/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"},
 		{"v0.6.0", "", helpers,
-			"the module in ./helpers needs nomi v0.7.0 or later, and this nomi is v0.6.0; install a newer nomi"},
+			"the package in ./helpers needs nomi v0.7.0 or later, and this nomi is v0.6.0; install a newer nomi"},
 		{"v0.6.0-rc.1", "", kit,
-			"module example.com/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.6.0-rc.1; install a newer nomi"},
+			"package example.com/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.6.0-rc.1; install a newer nomi"},
 	} {
 		asRelease(t, tc.release)
 		project(tc.needs, tc.deps)

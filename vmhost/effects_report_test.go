@@ -54,7 +54,7 @@ end
 fn main()
     io.print(fs.read_text("notes.txt"))
 end
-`, `main.nomi:7:14: this module's own code has the effect std::fs, and [effects.self] allows it only std::io
+`, `main.nomi:7:14: this package's own code has the effect std::fs, and [effects.self] allows it only std::io
 main.nomi:7:14: help: reached from ` + "`main`" + `
 main.nomi:7:14: help: add "std::fs" to std under [effects.self] in nomi.toml, or remove the call`},
 		{"a function passed as a value", `import
@@ -73,7 +73,7 @@ end
 fn main()
     io.print(ignore(ls))
 end
-`, "main.nomi:7:8: this module's own code has the effect std::process, and [effects.self] allows it only std::io\n" +
+`, "main.nomi:7:8: this package's own code has the effect std::process, and [effects.self] allows it only std::io\n" +
 			"main.nomi:7:8: help: reached from `main`; `main` uses `ls` as a value, which counts whether or not it is called\n" +
 			"main.nomi:7:8: help: add \"std::process\" to std under [effects.self] in nomi.toml, or remove the call"},
 		{"an interface dispatch", `import
@@ -112,7 +112,7 @@ end
 fn main()
     io.print(use(Harmless{x: 1}))
 end
-`, "main.nomi:26:12: this module's own code has the effect std::process, and [effects.self] allows it only std::io\n" +
+`, "main.nomi:26:12: this package's own code has the effect std::process, and [effects.self] allows it only std::io\n" +
 			"main.nomi:26:12: help: reached from `main`; `main` calls `use`; `use` calls `go` through an interface, and any implementation of it counts, including `Runner.go for Shell`\n" +
 			"main.nomi:26:12: help: add \"std::process\" to std under [effects.self] in nomi.toml, or remove the call"},
 		{"a Display body", `import
@@ -137,7 +137,7 @@ end
 fn show(d: Display) -> String
     "${d}"
 end
-`, "main.nomi:12:12: this module's own code has the effect std::process, and [effects.self] allows it only std::io\n" +
+`, "main.nomi:12:12: this package's own code has the effect std::process, and [effects.self] allows it only std::io\n" +
 			"main.nomi:12:12: help: reached from `main`; `main` calls `show`; `show` displays a value that may be or hold a `Job`, so `impl Display for Job` counts\n" +
 			"main.nomi:12:12: help: add \"std::process\" to std under [effects.self] in nomi.toml, or remove the call"},
 		{"a once", `import
@@ -154,7 +154,7 @@ once config = load()
 fn main()
     io.print(config)
 end
-`, "main.nomi:7:5: this module's own code has the effect std::fs, and [effects.self] allows it only std::io\n" +
+`, "main.nomi:7:5: this package's own code has the effect std::fs, and [effects.self] allows it only std::io\n" +
 			"main.nomi:7:5: help: reached from `main`; `main` reads `once config`, so its initializer counts; `once config` calls `load`\n" +
 			"main.nomi:7:5: help: add \"std::fs\" to std under [effects.self] in nomi.toml, or remove the call"},
 		{"a boot that takes a Startup", `import std::io
@@ -170,7 +170,7 @@ end
 fn main()
     io.print(App.name)
 end
-`, "main.nomi:7:4: this module's own code has the effect std::startup, and [effects.self] allows it only std::io\n" +
+`, "main.nomi:7:4: this package's own code has the effect std::startup, and [effects.self] allows it only std::io\n" +
 			"main.nomi:7:4: help: reached from the boot `boot`\n" +
 			"main.nomi:7:4: help: add \"std::startup\" to std under [effects.self] in nomi.toml, or have the boot take no Startup"},
 	}
@@ -253,7 +253,7 @@ test "runs"
 end
 `,
 	})
-	want := "main.nomi:11:9: this module's tests have the effect std::process, and [effects.self] allows them only std::io, std::fs\n" +
+	want := "main.nomi:11:9: this package's tests have the effect std::process, and [effects.self] allows them only std::io, std::fs\n" +
 		"main.nomi:11:9: help: reached from test \"runs\"\n" +
 		"main.nomi:11:9: help: add \"std::process\" to std_in_tests under [effects.self] in nomi.toml, or remove the call"
 	if got != want {
@@ -297,7 +297,7 @@ func TestEffectDiagnostic_ADependencyOverItsOwnList(t *testing.T) {
 	deps := "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\n"
 	own := "pricing/rules.nomi:4:5: pricing has the effect std::fs, and its own [effects.self] allows it only std::io\n" +
 		"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n"
-	fix := "pricing/rules.nomi:4:5: help: pricing declares fewer effects than its code has, and the fix is in that module: add \"std::fs\" to std under [effects.self] in pricing/nomi.toml, or remove the call" +
+	fix := "pricing/rules.nomi:4:5: help: pricing declares fewer effects than its code has, and the fix is in that package: add \"std::fs\" to std under [effects.self] in pricing/nomi.toml, or remove the call" +
 		"\napp/main.nomi:7:14: note: your code has the effect std::fs in pricing here: `main` calls `load`"
 	cases := []struct {
 		name, app, want string

@@ -70,7 +70,7 @@ func TestLoweringDiagnostics_EffectNotAllowed(t *testing.T) {
 		t.Fatalf("lowering diagnostics %s; want one", renderDiagnostics(diags))
 	}
 	d := diags[0]
-	want := "this module's own code has the effect std::fs, and [effects.self] allows it only std::io\nhelp: reached from `main`\n" +
+	want := "this package's own code has the effect std::fs, and [effects.self] allows it only std::io\nhelp: reached from `main`\n" +
 		"help: add \"std::fs\" to std under [effects.self] in nomi.toml, or remove the call"
 	if d.Message != want {
 		t.Errorf("message = %q, want %q", d.Message, want)
@@ -89,7 +89,7 @@ func TestLoweringDiagnostics_EffectNotAllowed(t *testing.T) {
 	s.lowering.delay = 50 * time.Millisecond
 	c := startRPC(t, s, dir)
 	c.open(uri, effectMain)
-	c.waitMessage(uri, "this module's own code has the effect std::fs, and [effects.self] allows it only std::io")
+	c.waitMessage(uri, "this package's own code has the effect std::fs, and [effects.self] allows it only std::io")
 	before := s.lowering.lowered.Load()
 	if got := s.lowering.diagnostics(uri); len(got) != 1 || got[0].Code == nil || got[0].Code.Value != "effect-not-allowed" {
 		t.Fatalf("the server holds %s; want the effect diagnostic", renderDiagnostics(got))

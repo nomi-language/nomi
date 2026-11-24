@@ -248,7 +248,7 @@ end
 
 fn main() end
 `),
-			want: []string{"orphan impl: `Multiply`", "`Rate` is declared in this module but does not head the type argument `List<Rate>`"},
+			want: []string{"orphan impl: `Multiply`", "`Rate` is declared in this package but does not head the type argument `List<Rate>`"},
 		},
 		{
 			name: "std's generic impl covers the instantiation",
@@ -301,7 +301,7 @@ end
 
 fn main() end
 `, "fx"), "fx", "rate", fxRate),
-			want: []string{"orphan impl: `Add` (declared in module \"std\") for `Decimal` (declared in module \"std\") cannot be implemented in module \"app\"",
+			want: []string{"orphan impl: `Add` (declared in package \"std\") for `Decimal` (declared in package \"std\") cannot be implemented in package \"app\"",
 				"the interface, the implementing type, or a type heading a type argument"},
 		},
 		{
@@ -315,7 +315,7 @@ end
 
 fn main() end
 `),
-			want: []string{"orphan impl: `Display` (declared in module \"std\") for `Int` (declared in module \"std\")"},
+			want: []string{"orphan impl: `Display` (declared in package \"std\") for `Int` (declared in package \"std\")"},
 		},
 		{
 			name: "a std type argument",
@@ -327,7 +327,7 @@ end
 
 fn main() end
 `),
-			want: []string{"orphan impl: `Contains` (declared in module \"std\") for `String` (declared in module \"std\")"},
+			want: []string{"orphan impl: `Contains` (declared in package \"std\") for `String` (declared in package \"std\")"},
 		},
 	}
 	for _, c := range cases {
@@ -355,5 +355,5 @@ impl Multiply<Decimal, Rate> for Decimal
     end
 end
 `)
-	expectRejected(t, buildModules(t, files), "orphan impl: `Multiply`", "cannot be implemented in module \"fx\"", "which only results name")
+	expectRejected(t, buildModules(t, files), "orphan impl: `Multiply`", "cannot be implemented in package \"fx\"", "which only results name")
 }

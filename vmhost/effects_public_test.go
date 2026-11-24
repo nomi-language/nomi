@@ -43,7 +43,7 @@ end
 // tests; and allowed once std names std::fs.
 func TestEffectRoots_ALibrarysPublicFunctionsAreRoots(t *testing.T) {
 	got, ds := effectDiagnostics(t, "libroots.nomi", libraryFiles("[]", nil))
-	want := "libroots.nomi:4:5: this module's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
+	want := "libroots.nomi:4:5: this package's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
 		"libroots.nomi:4:5: help: reached from `load`\n" +
 		"libroots.nomi:4:5: help: add \"std::fs\" to std under [effects.self] in nomi.toml, or remove the call"
 	if got != want {
@@ -100,7 +100,7 @@ end
 `,
 	}
 	got, _ := effectDiagnostics(t, "libroots.nomi", libraryFiles("[]", through))
-	want := "libroots.nomi:8:5: this module's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
+	want := "libroots.nomi:8:5: this package's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
 		"libroots.nomi:8:5: help: reached from `size`; `size` calls `read`\n" +
 		"libroots.nomi:8:5: help: add \"std::fs\" to std under [effects.self] in nomi.toml, or remove the call"
 	if got != want {
@@ -165,10 +165,10 @@ end
 `,
 	}
 	got, _ := effectDiagnostics(t, "libroots.nomi", libraryFiles("[]", impls))
-	want := "internal/loud.nomi:13:9: this module's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
+	want := "internal/loud.nomi:13:9: this package's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
 		"internal/loud.nomi:13:9: help: reached from `Display.to_string for Loud`\n" +
 		"internal/loud.nomi:13:9: help: add \"std::fs\" to std under [effects.self] in nomi.toml, or remove the call\n" +
-		"libroots.nomi:12:9: this module's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
+		"libroots.nomi:12:9: this package's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
 		"libroots.nomi:12:9: help: reached from `Display.to_string for Note`\n" +
 		"libroots.nomi:12:9: help: add \"std::fs\" to std under [effects.self] in nomi.toml, or remove the call"
 	if got != want {
@@ -196,7 +196,7 @@ end
 `,
 	}
 	got, _ := effectDiagnostics(t, "libroots.nomi", libraryFiles("[]", impls))
-	want := "libroots.nomi:9:9: this module's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
+	want := "libroots.nomi:9:9: this package's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
 		"libroots.nomi:9:9: help: reached from `Display.to_string for Store`\n" +
 		"libroots.nomi:9:9: help: add \"std::fs\" to std under [effects.self] in nomi.toml, or remove the call"
 	if got != want {
@@ -234,7 +234,7 @@ end
 	}
 	checkedRootsPass(t, "main.nomi", app(`["std::io", "std::fs"]`))
 	got, _ := effectDiagnostics(t, "main.nomi", app(`["std::io"]`))
-	want := "notes.nomi:8:5: this module's own code has the effect std::fs, and [effects.self] allows it only std::io\n" +
+	want := "notes.nomi:8:5: this package's own code has the effect std::fs, and [effects.self] allows it only std::io\n" +
 		"notes.nomi:8:5: help: reached from `load`\n" +
 		"notes.nomi:8:5: help: add \"std::fs\" to std under [effects.self] in nomi.toml, or remove the call"
 	if got != want {

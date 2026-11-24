@@ -662,9 +662,9 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool, fixes map[strin
 		list = "host"
 		message = effects.Message("this program has", n.Name, "the host", "", n.Allowed)
 	case n.List == OverSelf && tests:
-		message = effects.Message("this module's tests have", n.Name, "[effects.self]", " them", n.Allowed)
+		message = effects.Message("this package's tests have", n.Name, "[effects.self]", " them", n.Allowed)
 	case n.List == OverSelf:
-		message = effects.Message("this module's own code has", n.Name, "[effects.self]", " it", n.Allowed)
+		message = effects.Message("this package's own code has", n.Name, "[effects.self]", " it", n.Allowed)
 	case n.List == OverSelfEntry:
 		module = n.Entry
 		message = effects.Message(fmt.Sprintf("`%s` has", n.Entry), n.Name, "its entry under [effects.self.modules]", " it", n.Allowed)
@@ -674,7 +674,7 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool, fixes map[strin
 		message = effects.Message(n.Module+" has", n.Name, "its entry under [effects.deps.packages]", " it", n.Allowed)
 	case n.Entry != "":
 		list = string(OverSelfEntry)
-		message = effects.Message(fmt.Sprintf("%s's `%s` has", n.Module, n.Entry), n.Name, "its entry under the module's own [effects.self.modules]", " it", n.Allowed)
+		message = effects.Message(fmt.Sprintf("%s's `%s` has", n.Module, n.Entry), n.Name, "its entry under the package's own [effects.self.modules]", " it", n.Allowed)
 	default:
 		list = string(OverSelf)
 		message = effects.Message(n.Module+" has", n.Name, "its own [effects.self]", " it", n.Allowed)
@@ -786,7 +786,7 @@ func (p *Program) notAllowedHelp(n NotAllowed, tests bool) []string {
 		case n.Entry != "":
 			own = fmt.Sprintf("add %q to %q under [effects.self.modules]", n.Name, n.Entry)
 		}
-		return append(hints, fmt.Sprintf("%s declares fewer effects than its code has, and the fix is in that module: %s in %s%s",
+		return append(hints, fmt.Sprintf("%s declares fewer effects than its code has, and the fix is in that package: %s in %s%s",
 			n.Module, own, toml, remove))
 	}
 	var hints []string
@@ -824,9 +824,9 @@ func (p *Program) allowFix(n NotAllowed, tests bool, fixes map[string]*parser.Fi
 	switch {
 	case n.List == OverSelf:
 		adds = []analysis.EffectAdd{{List: selfStd, Name: n.Name}}
-		title = fmt.Sprintf("Allow %s for this module in nomi.toml", n.Name)
+		title = fmt.Sprintf("Allow %s for this package in nomi.toml", n.Name)
 		if tests {
-			title = fmt.Sprintf("Allow %s for this module's tests in nomi.toml", n.Name)
+			title = fmt.Sprintf("Allow %s for this package's tests in nomi.toml", n.Name)
 		}
 	case n.List == OverSelfEntry:
 		adds = []analysis.EffectAdd{{List: analysis.ListSelfModules, Module: n.Entry, Name: n.Name}}

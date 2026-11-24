@@ -226,7 +226,7 @@ end
 		t.Errorf("the host narrows what nomi.toml allows: %v", err)
 	}
 	err = load(`"std::io"`, vmhost.WithEffects("std::io", "std::fs"))
-	if err == nil || firstLine(err) != "main.nomi:7:14: this module's own code has the effect std::fs, and [effects.self] allows it only std::io" {
+	if err == nil || firstLine(err) != "main.nomi:7:14: this package's own code has the effect std::fs, and [effects.self] allows it only std::io" {
 		t.Errorf("nomi.toml narrows what the host allows: %v", err)
 	}
 }

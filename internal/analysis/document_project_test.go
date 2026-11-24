@@ -295,7 +295,7 @@ func TestDocumentManager_AModuleThatNeedsALaterNomiIsOneError(t *testing.T) {
 		t.Fatal("expected analysis to be populated")
 	}
 	errs := doc.Analysis.TypeErrors
-	want := "module app (this project) needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"
+	want := "package app (this project) needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"
 	if len(errs) != 1 || errs[0].Code != analysis.NomiVersionCode || errs[0].Message != want {
 		t.Fatalf("the document's errors are %+v, want one: %s", errs, want)
 	}

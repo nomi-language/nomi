@@ -144,7 +144,7 @@ func TestShortNameImport_FromTheModuleCacheAndMissingFromIt(t *testing.T) {
 	if len(errs) == 0 {
 		t.Fatal("the front end admits an import of a module the cache does not hold")
 	}
-	hint := "the project needs module example.com/greet v0.1.0, which is not in the module cache; run `nomi fetch` to download it"
+	hint := "the project needs package example.com/greet v0.1.0, which is not in the package cache; run `nomi fetch` to download it"
 	if !strings.Contains(errs[0], "no module `greet`") || !strings.Contains(errs[0], hint) {
 		t.Errorf("the missing module's error:\n  %s\nwant one with the hint %q", strings.Join(errs, "\n  "), hint)
 	}

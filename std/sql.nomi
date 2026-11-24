@@ -12,7 +12,7 @@
 //# failed close should be reported.
 //#
 //# std holds no driver. The first-party drivers and the checked-SQL library
-//# sqlkit are modules of their own in the nomi repository, under `lib/sql/`,
+//# sqlkit are packages of their own in the nomi repository, under `lib/sql/`,
 //# which a project adds with `nomi add`:
 //# `github.com/nomi-language/nomi/lib/sql/sqlite`,
 //# `github.com/nomi-language/nomi/lib/sql/postgres` and

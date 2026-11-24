@@ -90,12 +90,12 @@ func TestNew_ARefusedNewWritesNothing(t *testing.T) {
 	c := newModuleCLI(t)
 	work := t.TempDir()
 	for _, tc := range []struct{ arg, want string }{
-		{"not a name", `nomi new: "not a name" is not a module name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world`},
-		{"Hello", `nomi new: "Hello" is not a module name`},
-		{"hello-world", `nomi new: "hello-world" is not a module name`},
-		{"2fast", `nomi new: "2fast" is not a module name`},
-		{"github.com/you/hello", `nomi new: "github.com/you/hello" is not a module name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world; ` +
-			"a module names no repository: a project that depends on it names the repository it is published in"},
+		{"not a name", `nomi new: "not a name" is not a package name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world`},
+		{"Hello", `nomi new: "Hello" is not a package name`},
+		{"hello-world", `nomi new: "hello-world" is not a package name`},
+		{"2fast", `nomi new: "2fast" is not a package name`},
+		{"github.com/you/hello", `nomi new: "github.com/you/hello" is not a package name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world; ` +
+			"a package names no repository: a project that depends on it names the repository it is published in"},
 		{"std", "nomi new: std is the standard library's name; choose another"},
 	} {
 		_, stderr, err := c.run(work, "new", tc.arg)
@@ -143,7 +143,7 @@ func TestModules_AddALocalModule(t *testing.T) {
 	plain := filepath.Join(app, "plain")
 	mustWrite(t, filepath.Join(plain, "go.mod"), "module example.com/plain\n\ngo 1.27.0\n")
 	_, stderr, err := c.run(app, "add", "./plain")
-	if err == nil || stderr != "nomi add: ./plain has no nomi.toml, so it is not a Nomi module" {
+	if err == nil || stderr != "nomi add: ./plain has no nomi.toml, so it is not a Nomi package" {
 		t.Errorf("nomi add of a directory with no nomi.toml: %v\n%s", err, stderr)
 	}
 }
@@ -171,7 +171,7 @@ func TestModules_ADirectoryModuleBringsItsDirectoryDependencies(t *testing.T) {
 	if out := c.must(app, "run", "main.nomi"); out != "42" {
 		t.Fatalf("the program printed %q, want 42", out)
 	}
-	if out := c.must(app, "fetch"); out != "0 modules in the module cache for ." {
+	if out := c.must(app, "fetch"); out != "0 packages in the package cache for ." {
 		t.Errorf("nomi fetch printed %q", out)
 	}
 	if _, err := os.Stat(filepath.Join(app, "nomi.lock")); err == nil {

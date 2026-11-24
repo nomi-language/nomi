@@ -226,7 +226,7 @@ func TestFetch_AFetchedModulesDirOutsideItsRepositoryIsAnError(t *testing.T) {
 	app, _ := setup(t)
 	before := readFile(t, filepath.Join(app, "nomi.toml"))
 	_, err := Add(app, "", "example.com/leaky", Options{})
-	want := `example.com/leaky v1.0.0: nomi.toml: [dependencies] home: dir "../elsewhere" leaves the repository; a fetched module names a module of another repository by ` + "`repo` and `version`"
+	want := `example.com/leaky v1.0.0: nomi.toml: [dependencies] home: dir "../elsewhere" leaves the repository; a fetched package names a package of another repository by ` + "`repo` and `version`"
 	if err == nil || err.Error() != want {
 		t.Fatalf("Add of a module whose dir leaves its repository: %v\nwant %s", err, want)
 	}
@@ -451,7 +451,7 @@ func TestFetch_ACurrentLockAndACachedModuleMakeNoRequest(t *testing.T) {
 
 	modfetchtest.Cache(t)
 	_, err := Fetch(app, Options{Offline: true})
-	if err == nil || err.Error() != "module example.com/greet v0.1.0 is not in the module cache, and --offline forbids fetching it" {
+	if err == nil || err.Error() != "module example.com/greet v0.1.0 is not in the package cache, and --offline forbids fetching it" {
 		t.Fatalf("an offline fetch into an empty cache: %v", err)
 	}
 
@@ -488,7 +488,7 @@ func TestAdd_ADirectoryWithNoNomiTomlIsNotAModule(t *testing.T) {
 	s.Tag("example.com/gokit", "v1.0.0", map[string]string{"go.mod": "module example.com/gokit\n", "kit.go": "package gokit\n"})
 	app, _ := setup(t)
 	_, err := Add(app, "", "example.com/gokit", Options{})
-	if err == nil || err.Error() != "example.com/gokit v1.0.0 has no nomi.toml, so it is not a Nomi module" {
+	if err == nil || err.Error() != "example.com/gokit v1.0.0 has no nomi.toml, so it is not a Nomi package" {
 		t.Errorf("Add of a repository with no nomi.toml: %v", err)
 	}
 }
@@ -552,7 +552,7 @@ func TestFetch_ALinkOutsideTheModuleIsNotInstalled(t *testing.T) {
 // directory is the whole repository. The repository is installed, since
 // its other modules may hold no link, and nomi.toml is left as it was.
 func TestFetch_ALinkInTheModulesDirectoryIsAnError(t *testing.T) {
-	const why = ", a link: nomi installs only files and directories, so a module's directory may hold no link"
+	const why = ", a link: nomi installs only files and directories, so a package's directory may hold no link"
 	for _, tc := range []struct {
 		name, repo, add string
 		files           map[string]string

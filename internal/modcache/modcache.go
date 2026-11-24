@@ -254,7 +254,7 @@ func localModules(root string, mf *ModuleFile) (top map[string]*local, byID map[
 		}
 		file, err := ReadModuleFile(dir)
 		if tooOld := (*NomiVersionError)(nil); errors.As(err, &tooOld) {
-			tooOld.Module = "the module in " + r.Dir
+			tooOld.Module = "the package in " + r.Dir
 		}
 		if err != nil {
 			return nil, err
@@ -462,7 +462,7 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 				g.Missing = append(g.Missing, dep.Module)
 			} else if file, err = ReadModuleFile(dir); err != nil {
 				if tooOld := (*NomiVersionError)(nil); errors.As(err, &tooOld) {
-					tooOld.Module = "module " + dep.Module.String()
+					tooOld.Module = "package " + dep.Module.String()
 				}
 				return nil, nil, nil, err
 			}
@@ -628,10 +628,10 @@ func MissingHint(root string) string {
 		names = append(names, m.String())
 	}
 	if len(names) == 1 {
-		return "the project needs module " + names[0] + ", which is not in the module cache; run `nomi fetch` to download it"
+		return "the project needs package " + names[0] + ", which is not in the package cache; run `nomi fetch` to download it"
 	}
-	return "the project needs modules " + strings.Join(names, ", ") +
-		", which are not in the module cache; run `nomi fetch` to download them"
+	return "the project needs packages " + strings.Join(names, ", ") +
+		", which are not in the package cache; run `nomi fetch` to download them"
 }
 
 // ImportProblem says what the project at root lacks for an import whose
@@ -651,17 +651,17 @@ func ImportProblem(root, name string) (problem, hint string, unlisted bool) {
 		if d.Dir == "" || d.Nomi {
 			return "", "", false
 		}
-		hint = fmt.Sprintf("a Nomi module's root holds a nomi.toml naming it: `[package]`, then `name = %q`", name)
+		hint = fmt.Sprintf("a Nomi package's root holds a nomi.toml naming it: `[package]`, then `name = %q`", name)
 		if d.Local {
 			return fmt.Sprintf("[dependencies] %s is the directory %s, which has no nomi.toml", name, AddArg(relTo(root, d.Dir))), hint, false
 		}
-		return fmt.Sprintf("module `%s` has no nomi.toml, so it is not a Nomi module", d.ID), hint, false
+		return fmt.Sprintf("package `%s` has no nomi.toml, so it is not a Nomi package", d.ID), hint, false
 	}
 	problem = fmt.Sprintf("nomi.toml has no dependency named `%s`", name)
 	if dir := findLocalModule(root, name); dir != "" {
-		return problem, fmt.Sprintf("run `nomi add %s` to add the module in that directory", dir), true
+		return problem, fmt.Sprintf("run `nomi add %s` to add the package in that directory", dir), true
 	}
-	return problem, "run `nomi add <repository>` to add a published module, such as `nomi add github.com/owner/name`, or `nomi add <directory>` for one on disk", true
+	return problem, "run `nomi add <repository>` to add a published package, such as `nomi add github.com/owner/name`, or `nomi add <directory>` for one on disk", true
 }
 
 func relTo(root, dir string) string {

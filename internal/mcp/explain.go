@@ -47,7 +47,7 @@ var explanations = map[string]string{
 		"of the project's modules, keyed by the module as its own code imports it (`pricing`, `reports::daily`), lists the std " +
 		"modules whose effects that module's files may have within `std`; an empty entry allows no effects, and `entries_required = true` under " +
 		"`[effects.self]` makes every module the program loads have one. `[effects.deps]` holds the calls written in the " +
-		"files of every module the project depends on: `std` is the most effects any dependency may have, with `std_in_tests` for the " +
+		"files of every package the project depends on: `std` is the most effects any dependency may have, with `std_in_tests` for the " +
 		"tests, and under " +
 		"`[effects.deps.packages]` a dependency's entry lists the effects its own files may have. `entries_required = true` " +
 		"makes every dependency have an entry, or an `[effects.self]` in its own nomi.toml. A table the project leaves out holds " +
@@ -59,24 +59,24 @@ var explanations = map[string]string{
 		"ways: add the name to the key the help names; remove the call; or change how the program reaches it, following the chain: a call in a `Display` " +
 		"body, an interface implementation or a function value nothing needs counts, so move it out of the code the program reaches. " +
 		"Args are the name, the list it is over (`self`, " +
-		"`self.modules`, `deps`, `deps.packages`, or `host`), the module whose files hold the call (for `self.modules` the entry's " +
+		"`self.modules`, `deps`, `deps.packages`, or `host`), the package whose files hold the call (for `self.modules` the entry's " +
 		"key), and the names that list allows. A Go program that embeds Nomi can hold it to a list of its own " +
 		"(`vmhost.WithEffects`), which holds the whole program; a call over it says the " +
 		"host allows it, and the fix is the host's. `nomi effects` prints the effects the project's own code and each dependency " +
 		"have, `--why <name>` each call that has an effect, and `--write` writes the tightest tables the program passes.",
-	"effect-not-declared": "A module this project depends on has an `[effects.self]` table in its own nomi.toml: its " +
-		"`std` is the list of effects the module declares for its own files, an entry under its own `[effects.self.modules]` " +
+	"effect-not-declared": "A package this project depends on has an `[effects.self]` table in its own nomi.toml: its " +
+		"`std` is the list of effects the package declares for its own files, an entry under its own `[effects.self.modules]` " +
 		"narrows that for one of its modules. The " +
-		"project's nomi.toml has an `[effects.deps]` table, so the module is held to what it declares, as well as to the " +
-		"project's `[effects.deps]` and its entry for the module under `[effects.deps.packages]`. This call, in the " +
-		"module's own files, has an effect the module's own `std`, or its entry for the file's module, does not hold: " +
-		"the module declares fewer effects than its code has. The fix is in that module: add the name to " +
+		"project's nomi.toml has an `[effects.deps]` table, so the package is held to what it declares, as well as to the " +
+		"project's `[effects.deps]` and its entry for the package under `[effects.deps.packages]`. This call, in the " +
+		"package's own files, has an effect the package's own `std`, or its entry for the file's module, does not hold: " +
+		"the package declares fewer effects than its code has. The fix is in that package: add the name to " +
 		"`std` or to the entry under `[effects.self]` in its nomi.toml, or remove the call. Nothing in the " +
 		"project's own tables can allow it. When the project's tables do not allow the call either, the help says which. " +
-		"Only the module's own `std` and its " +
+		"Only the package's own `std` and its " +
 		"entries are read; its `std_in_tests`, `entries_required` and `[effects.deps]` are for its own " +
 		"builds. The call counts by the same rules as `effect-not-allowed`: anything that can reach it, even if it never runs. " +
-		"Args are the name, `self` (or `self.modules` over its entry), the module, and the names that list holds.",
+		"Args are the name, `self` (or `self.modules` over its entry), the package, and the names that list holds.",
 	"effects-not-determined": "The project's nomi.toml has an `[effects.self]` table, which holds the project's own code, " +
 		"its public functions among it, to the effects it lists. A public generic function runs at whatever types its callers " +
 		"give it, so `nomi check` reads its body with each type parameter held as its bounds: a call through a " +
@@ -87,11 +87,11 @@ var explanations = map[string]string{
 		"function a parameter of interface type in place of the type parameter, or by making it private when no other " +
 		"module needs it. " +
 		"Args are the function's name and `self`.",
-	"nomi-version": "A module's nomi.toml says, as `[package]`'s `nomi = \"v0.6.0\"`, the lowest nomi release its source needs, and " +
-		"the running nomi is an older release. The module is the project itself or one it depends on, named by its repository, " +
-		"directory and version. Nomi makes no compatibility promise yet, so nothing else is checked: a newer module's files may " +
-		"not mean to this nomi what they say. Install a newer nomi. A nomi built from source refuses no module. " +
-		"Args are the module as the message names it, the release it needs and the running release.",
+	"nomi-version": "A package's nomi.toml says, as `[package]`'s `nomi = \"v0.6.0\"`, the lowest nomi release its source needs, and " +
+		"the running nomi is an older release. The package is the project itself or one it depends on, named by its repository, " +
+		"directory and version. Nomi makes no compatibility promise yet, so nothing else is checked: a newer package's files may " +
+		"not mean to this nomi what they say. Install a newer nomi. A nomi built from source refuses no package. " +
+		"Args are the package as the message names it, the release it needs and the running release.",
 	"unused-import": "An import names a module or item nothing in the file uses. " +
 		"Unused imports are errors in Nomi. Remove the import, or the unused names from its `{...}` list.",
 	"path-at-use": "A use names a file by its path (`db::posts.find(1)`) after the file was imported " +
@@ -134,14 +134,14 @@ var explanations = map[string]string{
 		"deferred discard throws the output away. Call `Writer.close(w)?` before each success return; error exits need nothing.",
 	"private-declaration": "Code names a `private` declaration of another file. A private declaration is seen only by its own file: " +
 		"no other file sees it, a test file beside it included, so a test of it is a `test` block in the same file. Drop `private` " +
-		"so every file of the module sees it, write `pub` so every module does, or move the code into the declaring file.",
+		"so every file of the package sees it, write `pub` so every package does, or move the code into the declaring file.",
 	"derive-outside-types-file": "A `derive` names a type another file declares. A derive is written in the file that declares " +
 		"its type, and in no other file, a test file beside it included. Move the derive beside the type's declaration, or write an `impl` " +
-		"of the interface in this file when the module's orphan rule allows it.",
-	"internal-declaration": "Code names a declaration of another module that has no modifier. Such a declaration is internal: " +
-		"every file of its own module sees it, and no file of another module. Write `pub` on the declaration to name it from " +
-		"another module, or call a public function of that module instead. A fetched dependency's files are in the module " +
-		"cache and are not yours to edit, so use what that module makes public. A std declaration is not part of std's public " +
+		"of the interface in this file when the package's orphan rule allows it.",
+	"internal-declaration": "Code names a declaration of another package that has no modifier. Such a declaration is internal: " +
+		"every file of its own package sees it, and no file of another package. Write `pub` on the declaration to name it from " +
+		"another package, or call a public function of that package instead. A fetched dependency's files are in the package " +
+		"cache and are not yours to edit, so use what that package makes public. A std declaration is not part of std's public " +
 		"surface, and no program can make it so: use what the module's reference page lists.",
 	"reexport-not-public": "A `pub import` re-exports an item that is not public. A re-export puts the item on the file's public " +
 		"surface, so it may not widen an internal or private declaration. Write `pub` on the declaration, or import it without `pub`.",
@@ -184,7 +184,7 @@ var explanations = map[string]string{
 	"invalid-literal": "A typed literal checked at compile time does not parse as its type, and the message says why: " +
 		"a backtick literal (``Regex`...` ``, ``Locale`...` ``), or a checked literal in any quotes (`Url\"...\"`), " +
 		"whose error points at the character or slot its type refused. Fix the literal's text.",
-	"unlisted-currency": "A `Currency.custom` call names a currency its module's `nomi.toml` does not list. " +
+	"unlisted-currency": "A `Currency.custom` call names a currency its package's `nomi.toml` does not list. " +
 		"List it, or use the currency's literal.",
 	"custom-currency-call": "A `Currency.custom` call with a literal code and digits writes a currency " +
 		"a ``Currency`...` `` literal already names; the literal is checked at compile time.",

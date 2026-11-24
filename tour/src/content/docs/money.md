@@ -246,7 +246,7 @@ the program is checked, and it suggests a listed one that is close. With
 `PTS:0` listed, `Money"5 PST:0"` is:
 
 ```console
-error: typed literal Money"5 PST:0": `PST:0` is a custom currency this module does not list: add it to [money].custom_currencies in nomi.toml
+error: typed literal Money"5 PST:0": `PST:0` is a custom currency this package does not list: add it to [money].custom_currencies in nomi.toml
  --> main.nomi:7:14
   |
 7 |     io.print(Money"5 PST:0")

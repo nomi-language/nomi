@@ -6,7 +6,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// The orphan rule's second way in: a type argument the module declares.
+// The orphan rule's second way in: a type argument the package declares.
 //
 // `impl Multiply<Rate, Decimal> for Decimal` names std's interface and std's
 // receiver, so neither side is the module's own, yet the module that declares
@@ -80,11 +80,11 @@ func (r *orphanFacts) verdict(fn *ast.FuncDef, iface, recv, implMod string) (adm
 		case ContainsTypeParam(arg):
 			why = fmt.Sprintf("the impl is generic in `%s`'s type parameter `%s` (`%s`); an impl admitted by a local type argument names one concrete type there", iface, param, arg.String())
 		case isBareTypeParam(info.Receiver):
-			why = fmt.Sprintf("its receiver is the bare type parameter `%s`, which stands for every type, so the impl would claim std's types too; a type argument the module declares admits an impl only for a receiver that is a type", info.Receiver.String())
+			why = fmt.Sprintf("its receiver is the bare type parameter `%s`, which stands for every type, so the impl would claim std's types too; a type argument the package declares admits an impl only for a receiver that is a type", info.Receiver.String())
 		default:
 			for j := 0; j < k; j++ {
 				if isBareTypeParam(info.Args[j]) {
-					why = fmt.Sprintf("`%s`'s type parameter `%s`, before `%s`, is the bare type parameter `%s`, which stands for every type, so the impl would claim impls other modules may write; a type argument the module declares admits an impl only when no earlier type argument is a bare type parameter", iface, it.TypeParams[j], typeArgName(arg), info.Args[j].String())
+					why = fmt.Sprintf("`%s`'s type parameter `%s`, before `%s`, is the bare type parameter `%s`, which stands for every type, so the impl would claim impls other packages may write; a type argument the package declares admits an impl only when no earlier type argument is a bare type parameter", iface, it.TypeParams[j], typeArgName(arg), info.Args[j].String())
 					break
 				}
 			}
@@ -101,7 +101,7 @@ func (r *orphanFacts) verdict(fn *ast.FuncDef, iface, recv, implMod string) (adm
 	}
 	for _, arg := range info.Args {
 		if name, ok := nestedLocalType(arg, local); ok {
-			return false, fmt.Sprintf("`%s` is declared in this module but does not head the type argument `%s`; only a type argument the module's own type heads admits the impl", name, arg.String())
+			return false, fmt.Sprintf("`%s` is declared in this package but does not head the type argument `%s`; only a type argument the package's own type heads admits the impl", name, arg.String())
 		}
 	}
 	return false, ""

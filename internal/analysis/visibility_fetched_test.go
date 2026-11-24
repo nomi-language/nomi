@@ -69,10 +69,10 @@ func TestVisibilityHelp_OnlyForAModuleTheReaderCanEdit(t *testing.T) {
 	for _, c := range []struct {
 		fn, code, message, hint string
 	}{
-		{"secret", analysis.InternalDeclarationCode, "`secret` is internal to module `vault`",
-			"write `pub` on its declaration to name it from another module"},
+		{"secret", analysis.InternalDeclarationCode, "`secret` is internal to package `vault`",
+			"write `pub` on its declaration to name it from another package"},
 		{"hidden", analysis.PrivateDeclarationCode, "`hidden` is private to `vault.nomi`",
-			"drop `private` to name it from the other files of its module, or write `pub` to name it from any module"},
+			"drop `private` to name it from the other files of its package, or write `pub` to name it from any package"},
 	} {
 		for _, where := range []struct {
 			name, dir string

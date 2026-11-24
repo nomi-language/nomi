@@ -221,7 +221,7 @@ func (p *Program) dependencyProblem(module string) (problem, hint string) {
 	case slices.Contains(required, module):
 		return "", ""
 	case module == p.projectModule() || module == p.ownName():
-		return "which is this project", "[effects.deps] holds the modules it depends on; its own code is held by [effects.self]"
+		return "which is this project", "[effects.deps] holds the packages it depends on; its own code is held by [effects.self]"
 	case len(required) == 0:
 		return "which is not a dependency of this project", "the project has no dependencies"
 	}

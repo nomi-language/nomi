@@ -390,7 +390,7 @@ entry_points = ["main"]
 std = ["std::io"]
 ```
 <!-- expect
-main.nomi:12:8: this module's own code has the effect std::fs, and [effects.self] allows it only std::io
+main.nomi:12:8: this package's own code has the effect std::fs, and [effects.self] allows it only std::io
 main.nomi:12:8: help: reached from `main`; `main` calls `saved_rate`
 main.nomi:12:8: help: add "std::fs" to std under [effects.self] in nomi.toml, or remove the call
 -->
