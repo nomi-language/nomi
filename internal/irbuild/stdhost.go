@@ -135,10 +135,11 @@ type stdHostSpec struct {
 	// TestStdHostHandleRowsMatchTheBindingsTypeTable asserts both
 	// directions against it.
 	//
-	// What the bit decides here is the `values:` RENDERING: a handle renders
-	// as `"<" + short type name + ">"`, so a row's operand renders
-	// `<Regex>`. Every other row in this table is a type std
-	// writes its own `impl Debug` for.
+	// The handle's TypeName is the type's symbol name (`regex.Regex`,
+	// irTypeSymName), which is what the registry names it, so a table of
+	// impls keyed by type name finds a handle's: a hand-written `impl Debug`
+	// renders it in a `values:` row as `dbg` does (irRecordStdWritten), and
+	// one with none reads `<Regex>`.
 	handle bool
 	// phantom names the declaration's type parameters when every one is
 	// PHANTOM: no value of the type stores anything of it, so the
@@ -299,8 +300,9 @@ var stdHostSpecs = []stdHostSpec{
 	//
 	// `handle: true`, which is not readable from the declaration. It is
 	// registered as an extern type (`regex.Regex` in internal/stdlibbindings'
-	// Types()), which is what makes its value a host handle and its `values:`
-	// operand `<Regex>`. TestStdHostHandleRowsMatchTheBindingsTypeTable asserts
+	// Types()), which is what makes its value a host handle; its `values:`
+	// operand reads as its `impl Debug` renders it, ``Regex`\d+` ``.
+	// TestStdHostHandleRowsMatchTheBindingsTypeTable asserts
 	// that correspondence in both directions.
 	{origin: "std/regex", nomi: "Regex", goType: reflect.TypeFor[rt.Regex](), handle: true, phantom: []string{"C"}},
 	// `Reader` and `Writer`, std/io's streams, origin-identified for the
