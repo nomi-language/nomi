@@ -140,7 +140,8 @@ var explanations = map[string]string{
 		"of the interface in this file when the module's orphan rule allows it.",
 	"internal-declaration": "Code names a declaration of another module that has no modifier. Such a declaration is internal: " +
 		"every file of its own module sees it, and no file of another module. Write `pub` on the declaration to name it from " +
-		"another module, or call a public function of that module instead.",
+		"another module, or call a public function of that module instead. A std declaration is not part of std's public " +
+		"surface, and no program can make it so: use what the module's reference page lists.",
 	"reexport-not-public": "A `pub import` re-exports an item that is not public. A re-export puts the item on the file's public " +
 		"surface, so it may not widen an internal or private declaration. Write `pub` on the declaration, or import it without `pub`.",
 	"exposes-type": "A declaration's signature names a type fewer files see than see the declaration: a `pub` declaration " +

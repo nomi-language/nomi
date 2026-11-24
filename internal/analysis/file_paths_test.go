@@ -167,7 +167,7 @@ fn main()
 end
 `,
 		"5:5: `std::nosuch` names no file: std has no nosuch.nomi; std holds `std::actors`, `std::add`, `std::assertions`, `std::averageable`, `std::base64`, `std::bits` and more",
-		"4:29: `variant_name` is internal to module `std`; write `pub` on its declaration to name it from another module")
+		"4:29: `variant_name` is internal to module `std`; `variant_name` is not part of std's public surface")
 }
 
 // What `std` holds, for its listing and for did-you-mean, includes the
