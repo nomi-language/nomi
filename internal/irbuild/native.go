@@ -747,6 +747,11 @@ type gen struct {
 	// interface, so a lookup there never answers one of several; a call
 	// selects among these (instimpl.go).
 	instImpls map[string]map[kind][]*implDef
+	// pendingImpls is the blocks of a generic interface filed for each of
+	// this gen's generic instances (or mirrors of another file's) and
+	// registered when an impl of the instance is first asked for
+	// (impltables.go).
+	pendingImpls map[*typeDef][]pendingBlock
 	// erasedInstances are the generic struct instances this unit holds as
 	// an interface's existential (irErases), whose per-instance impls
 	// irInstanceImpls records for the VM's dispatch.
