@@ -140,7 +140,7 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "myproject"
 entry_points = ["main"]
 ```
@@ -198,7 +198,7 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "app"
 entry_points = ["main"]
 ```
@@ -265,7 +265,7 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "shop"
 entry_points = ["main"]
 ```
@@ -294,7 +294,7 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "shop"
 entry_points = ["main"]
 ```
@@ -392,7 +392,7 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "ids_demo"
 entry_points = ["main"]
 ```
@@ -513,7 +513,7 @@ fn main()
 end
 
 // FILE: app/nomi.toml
-[module]
+[package]
 name = "app"
 entry_points = ["main"]
 
@@ -527,7 +527,7 @@ pub fn greet(name: String) -> String
 end
 
 // FILE: shared/nomi.toml
-[module]
+[package]
 name = "shared"
 ```
 <!-- expect
@@ -565,7 +565,7 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "shop"
 entry_points = ["main"]
 
@@ -596,7 +596,7 @@ end
 Buy milk.
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "notes"
 entry_points = ["main"]
 
@@ -650,7 +650,7 @@ fn main()
 end
 
 // FILE: app/nomi.toml
-[module]
+[package]
 name = "app"
 entry_points = ["main"]
 
@@ -681,7 +681,7 @@ pub fn total(count: Decimal) -> Decimal
 end
 
 // FILE: prices/nomi.toml
-[module]
+[package]
 name = "prices"
 
 // FILE: receipts/receipts.nomi
@@ -693,7 +693,7 @@ pub fn footer() -> String
 end
 
 // FILE: receipts/nomi.toml
-[module]
+[package]
 name = "receipts"
 ```
 <!-- expect

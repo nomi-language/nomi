@@ -770,7 +770,7 @@ test "generated sql is from the running sqlkit"
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "shop"
 entry_points = ["main"]
 ```

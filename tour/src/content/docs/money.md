@@ -221,7 +221,7 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "shop"
 entry_points = ["main"]
 

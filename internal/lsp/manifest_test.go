@@ -21,7 +21,7 @@ func manifestProject(t *testing.T, manifest string) string {
 	dir := writeProject(t, map[string]string{
 		"app/nomi.toml":      manifest + "\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
 		"app/main.nomi":      "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"prices.txt\"))\nend\n",
-		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n",
+		"pricing/nomi.toml":  "[package]\nname = \"pricing\"\n",
 		"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
 	})
 	return filepath.Join(dir, "app")
@@ -43,7 +43,7 @@ func TestManifestDocument_Diagnostics(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	const module = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n"
+	const module = "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n"
 	const head = module + "[effects.self]\n"
 	const clean = head + "std = [\"std::io\", \"std::fs\"]\n"
 	app := manifestProject(t, clean)
@@ -118,11 +118,11 @@ func completionProject(t *testing.T, manifest string) string {
 	dir := writeProject(t, map[string]string{
 		"app/nomi.toml":      manifest + "\n[dependencies]\npricing = { dir = \"../pricing\" }\ntextkit = { dir = \"../textkit\" }\nother = { dir = \"../other\" }\n",
 		"app/main.nomi":      "import\n    std::io\n    pricing::rules\n    textkit::loud\nend\n\nfn main()\n    io.print(loud.shout(rules.load(\"prices.txt\")))\nend\n",
-		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n",
+		"pricing/nomi.toml":  "[package]\nname = \"pricing\"\n",
 		"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
-		"textkit/nomi.toml":  "[module]\nname = \"textkit\"\n",
+		"textkit/nomi.toml":  "[package]\nname = \"textkit\"\n",
 		"textkit/loud.nomi":  "pub fn shout(s: String) -> String\n    String.uppercase(s)\nend\n",
-		"other/nomi.toml":    "[module]\nname = \"other\"\n",
+		"other/nomi.toml":    "[package]\nname = \"other\"\n",
 	})
 	return filepath.Join(dir, "app")
 }
@@ -138,7 +138,7 @@ func TestManifestCompletion(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	text := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n[effects.self]\nstd = [\"std::io\", ]\nstd_in_tests = [\"std::f\"]\n\n" +
+	text := "[package]\nname = \"app\"\nentry_points = [\"main\"]\n[effects.self]\nstd = [\"std::io\", ]\nstd_in_tests = [\"std::f\"]\n\n" +
 		"[effects.deps]\nstd = []\nentries_required = false\n# not a list: \"textkit\", \n\n[effects.deps.modules]\n\"pricing\" = []\n\n"
 	app := completionProject(t, text)
 	uri := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
@@ -214,7 +214,7 @@ func TestManifestDocument_UnusedNames(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n" +
+	manifest := "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n" +
 		"[effects.self]\n# what the app does\nstd = [\"std::io\", \"std::net\", \"std::instant\"]\nstd_in_tests = [\"std::io\"]\n\n" +
 		"[effects.deps]\nstd = [\"std::fs\", \"std::http\"]\n\n" +
 		"[effects.deps.modules]\n\"pricing\" = [\"std::fs\", \"std::instant\"]\n"
@@ -324,7 +324,7 @@ func TestManifestDocument_NoUnusedNamesWhileAProgramDoesNotCheck(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\", \"std::net\"]\n"
+	manifest := "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\", \"std::net\"]\n"
 	app := manifestProject(t, manifest)
 	main := filepath.Join(app, "main.nomi")
 	good, err := os.ReadFile(main)
@@ -359,7 +359,7 @@ func TestManifestDocument_ModuleHover(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\n\n" +
+	manifest := "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\n\n" +
 		"[effects.deps.modules]\n\"pricing\" = [\"std::fs\"]\n"
 	app := manifestProject(t, manifest)
 	uri := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
@@ -380,7 +380,7 @@ func TestManifestDocument_MissingEntryFix(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n\n" +
+	manifest := "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n\n" +
 		"[effects.deps]\n# every dependency is listed\nentries_required = true\nstd = [\"std::fs\"]\n"
 	app := manifestProject(t, manifest)
 	uri := fileuri.FromPath(filepath.Join(app, "main.nomi"))

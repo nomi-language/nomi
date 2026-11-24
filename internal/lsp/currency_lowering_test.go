@@ -21,7 +21,7 @@ func TestLoweringDiagnostics_CustomCurrencies(t *testing.T) {
 		"    io.print(Debug.inspect(Currency.custom(\"PTS\", 0)))\nend\n"
 	dir := writeProject(t, map[string]string{
 		"main.nomi": src,
-		"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[money]\ncustom_currencies = [\"PTS:0\"]\n",
+		"nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[money]\ncustom_currencies = [\"PTS:0\"]\n",
 	})
 	diags := loweringDiagnostics(filepath.Join(dir, "main.nomi"), src, nil)
 	if len(diags) != 2 {

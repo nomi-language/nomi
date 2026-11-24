@@ -385,13 +385,13 @@ func writeCratePackagingExample(t *testing.T, todoMain string, stringkitPad stri
 		}
 	}
 	// stringkit module
-	mustWrite(filepath.Join(stringkitRoot, "nomi.toml"), `[module]
+	mustWrite(filepath.Join(stringkitRoot, "nomi.toml"), `[package]
 name = "stringkit"
 `)
 	mustWrite(filepath.Join(stringkitRoot, "pad.nomi"), stringkitPad)
 
 	// todo module
-	mustWrite(filepath.Join(todoRoot, "nomi.toml"), `[module]
+	mustWrite(filepath.Join(todoRoot, "nomi.toml"), `[package]
 name = "todo"
 entry_points = ["main"]
 

@@ -154,7 +154,7 @@ func libProject(t *testing.T, dir, lock string) {
 	}
 	mustWrite(t, filepath.Join(dir, "gradient.png"), string(png))
 	var manifest strings.Builder
-	manifest.WriteString("[module]\nname = \"shop\"\nentry_points = [\"main\"]\n\n[dependencies]\n")
+	manifest.WriteString("[package]\nname = \"shop\"\nentry_points = [\"main\"]\n\n[dependencies]\n")
 	for _, m := range libTestModules {
 		fmt.Fprintf(&manifest, "%s = { repo = \"github.com/nomi-language/nomi\", subdir = %q, version = %q }\n", path.Base(m), m, libTestVersion)
 	}

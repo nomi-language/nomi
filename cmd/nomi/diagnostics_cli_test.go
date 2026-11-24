@@ -99,7 +99,7 @@ func TestDiagnostics_ImportedFileBuildErrors(t *testing.T) {
 	}
 	// The short form, which names each file on each line.
 	env := append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+t.TempDir(), "NOMI_DIAGNOSTICS=short")
-	const manifest = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n"
+	const manifest = "[package]\nname = \"app\"\nentry_points = [\"main\"]\n"
 	const main = "import std::io\nimport helper\n\nfn main()\n  io.print(helper.greet())\nend\n"
 	const test = "import helper\n\ntest \"greet\"\n  assert helper.greet() == \"hi\"\nend\n"
 	for _, tc := range []struct {
@@ -184,7 +184,7 @@ func TestDiagnostics_MissingImportIsAnErrorAtTheImport(t *testing.T) {
 		{
 			name: "project, imported file, misspelled",
 			files: map[string]string{
-				"nomi.toml":          "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+				"nomi.toml":          "[package]\nname = \"app\"\nentry_points = [\"main\"]\n",
 				"main.nomi":          "import std::io\nimport shared::helper\n\nfn main()\n  io.print(helper.greet())\nend\n",
 				"shared/helper.nomi": "import app::utlis\n\npub fn greet() -> String\n  utlis.name()\nend\n",
 				"utils.nomi":         "pub fn name() -> String\n  \"hi\"\nend\n",
@@ -339,7 +339,7 @@ func TestDiagnostics_ProgramErrorsNameTheirFile(t *testing.T) {
 	}
 	env := append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+t.TempDir(), "NOMI_COLOR=never", "NOMI_DIAGNOSTICS=")
 	dir := t.TempDir()
-	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[module]\nname = \"shop\"\n")
+	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[package]\nname = \"shop\"\n")
 	mustWrite(t, filepath.Join(dir, "main.nomi"), `import
     std::io
     child.Box
@@ -452,9 +452,9 @@ func TestDiagnostics_AnOrphanImplInAnotherModuleNamesItsFile(t *testing.T) {
 	}
 	env := append(os.Environ(), "NOMI_RUNNER_CACHE_ROOT="+t.TempDir(), "NOMI_DIAGNOSTICS=short")
 	dir := t.TempDir()
-	mustWrite(t, filepath.Join(dir, "app", "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\nfx = { dir = \"../fx\" }\n")
+	mustWrite(t, filepath.Join(dir, "app", "nomi.toml"), "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\nfx = { dir = \"../fx\" }\n")
 	mustWrite(t, filepath.Join(dir, "app", "main.nomi"), "import\n    std::io\n    fx::rate.Rate\nend\n\nfn main()\n    io.inspect(Rate{per_unit: 4})\nend\n")
-	mustWrite(t, filepath.Join(dir, "fx", "nomi.toml"), "[module]\nname = \"fx\"\n")
+	mustWrite(t, filepath.Join(dir, "fx", "nomi.toml"), "[package]\nname = \"fx\"\n")
 	mustWrite(t, filepath.Join(dir, "fx", "rate.nomi"), "pub struct Rate\n    per_unit: Int\nend\n\nimpl Display for Bool\n    fn to_string(_b: Bool) -> String\n        \"b\"\n    end\nend\n")
 
 	// The file is printed as a path of the system, the module by its name.

@@ -18,7 +18,7 @@ import (
 func TestTestFile_LeavesAnInternalFunctionsDefaultOut(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
-		"nomi.toml": "[module]\nname = \"gap\"\n",
+		"nomi.toml": "[package]\nname = \"gap\"\n",
 		"gap.nomi": `fn enc(text: String, keep: Bool = False) -> String
     text |> Iter.map(fn c -> if keep and c == "/" then c else "x") |> String.join("")
 end

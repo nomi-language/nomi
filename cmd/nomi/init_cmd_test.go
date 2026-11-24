@@ -19,7 +19,7 @@ func TestModules_InitMakesTheDirectoryAProject(t *testing.T) {
 	if out := c.must(empty, "init", "hello_world"); out != "wrote nomi.toml" {
 		t.Errorf("nomi init in an empty directory printed\n%s", out)
 	}
-	if got := mustRead(t, filepath.Join(empty, "nomi.toml")); got != "[module]\nname = \"hello_world\"\nentry_points = [\"main\"]\n" {
+	if got := mustRead(t, filepath.Join(empty, "nomi.toml")); got != "[package]\nname = \"hello_world\"\nentry_points = [\"main\"]\n" {
 		t.Errorf("nomi.toml is\n%s", got)
 	}
 	for _, name := range []string{"main.nomi", "go.mod"} {
@@ -42,7 +42,7 @@ func TestModules_InitMakesTheDirectoryAProject(t *testing.T) {
 	if out := c.must(tools, "init", "tools"); out != "wrote nomi.toml\nnext: nomi run cmd/seed.nomi" {
 		t.Errorf("nomi init beside two entries printed\n%s", out)
 	}
-	if got := mustRead(t, filepath.Join(tools, "nomi.toml")); got != "[module]\nname = \"tools\"\nentry_points = [\"cmd/seed\", \"main\"]\n" {
+	if got := mustRead(t, filepath.Join(tools, "nomi.toml")); got != "[package]\nname = \"tools\"\nentry_points = [\"cmd/seed\", \"main\"]\n" {
 		t.Errorf("nomi.toml is\n%s", got)
 	}
 	if out := c.must(tools, "check", "main.nomi"); out != "ok main.nomi" {

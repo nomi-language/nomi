@@ -81,7 +81,7 @@ func ToolMarked(src, dir, module, name string, out io.Writer, opts ...Option) (m
 
 // ToolModuleEnv names the environment variable a tool runs with, set to
 // the name the project gives the tool's module: the <module> of `nomi tool
-// <module> <name>`, the project's own [module].name or the key its
+// <module> <name>`, the project's own [package].name or the key its
 // [dependencies] gives the module. A tool reads its table in the project's
 // nomi.toml by that name, and imports the module by it in the code it
 // generates, so a project may name a module that has tools as it likes.

@@ -23,7 +23,7 @@ func SetRelease(v string) {
 }
 
 // Release is the release of the running nomi (SetRelease), or "" for one
-// built from source. A release refuses a module whose [module].nomi names
+// built from source. A release refuses a module whose [package].nomi names
 // a later release (NomiNeeded) and takes the compiler's repository at its
 // own version (Pinned); a nomi built from source does neither.
 func Release() string {
@@ -57,13 +57,13 @@ func Takes(repo, v string) string {
 	return v
 }
 
-// NomiVersionError is a module whose nomi.toml's [module].nomi names a
+// NomiVersionError is a module whose nomi.toml's [package].nomi names a
 // later release than the running nomi.
 type NomiVersionError struct {
 	// Module names the module as the error does: `this project (app)`,
 	// or `module github.com/owner/kit/table v0.3.0`.
 	Module string
-	// Needs is the release [module].nomi names, and Running the running
+	// Needs is the release [package].nomi names, and Running the running
 	// nomi's.
 	Needs, Running string
 }
@@ -72,7 +72,7 @@ func (e *NomiVersionError) Error() string {
 	return fmt.Sprintf("%s needs nomi %s or later, and this nomi is %s; install a newer nomi", e.Module, e.Needs, e.Running)
 }
 
-// NomiNeeded is the error for a module whose [module].nomi is needs, when
+// NomiNeeded is the error for a module whose [package].nomi is needs, when
 // the running nomi is a release older than it, or nil. A nomi built from
 // source has no release and refuses nothing, and a module that names no
 // release, or a value that is not one, is never refused here; Module is

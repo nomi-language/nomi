@@ -266,7 +266,7 @@ end
 }
 
 // TestDocumentManager_AModuleThatNeedsALaterNomiIsOneError: in the
-// language server, a project whose [module].nomi names a later release
+// language server, a project whose [package].nomi names a later release
 // than the running one gets one error, with its code, and nothing of its
 // files is checked: the import of a module nomi.toml lacks and the call
 // of an undefined function report nothing.
@@ -282,7 +282,7 @@ func TestDocumentManager_AModuleThatNeedsALaterNomiIsOneError(t *testing.T) {
 		}
 		return full
 	}
-	write("nomi.toml", "[module]\nname = \"app\"\nnomi = \"v0.6.0\"\nentry_points = [\"main\"]\n")
+	write("nomi.toml", "[package]\nname = \"app\"\nnomi = \"v0.6.0\"\nentry_points = [\"main\"]\n")
 	main := write("main.nomi", "import later\n\nfn main()\n    undefined_here()\nend\n")
 
 	lib := loadStd()

@@ -15,7 +15,7 @@ import (
 // The files of module app, for the rules of short names, directory imports
 // and paths at a use (spec §14 *Short names*, *Directory imports*).
 var directoryImportFiles = map[string]string{
-	"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+	"nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n",
 	"db/schema.nomi": "pub struct Post\n    id: Int\nend\n\npub enum Kind\n    Draft\n    Shown(Int)\nend\n\n" +
 		"pub fn post(id: Int) -> Post\n    Post{id:}\nend\n\nimpl Post\n    pub fn blank() -> Post\n        Post{id: 0}\n    end\nend\n",
 	"db/notifications.nomi":           "pub fn count() -> Int\n    1\nend\n",
@@ -25,7 +25,7 @@ var directoryImportFiles = map[string]string{
 	"views/admin/internal/keys.nomi":  "pub fn key() -> Int\n    4\nend\n",
 	"pages.nomi":                      "pub fn title() -> String\n    \"pages\"\nend\n",
 	"pages/about.nomi":                "pub fn text() -> String\n    \"about\"\nend\n",
-	"plugins/billing/nomi.toml":       "[module]\nname = \"billing\"\n",
+	"plugins/billing/nomi.toml":       "[package]\nname = \"billing\"\n",
 	"plugins/billing/pay.nomi":        "pub fn amount() -> Int\n    5\nend\n",
 	"users.nomi":                      "pub fn count() -> Int\n    6\nend\n",
 	"views/admin/reports/weekly.nomi": "pub fn total() -> Int\n    7\nend\n",

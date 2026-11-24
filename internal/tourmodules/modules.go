@@ -82,7 +82,7 @@ func Source(src string) string {
 		b.Reset()
 		b.WriteString(text)
 	} else {
-		b.WriteString("\n// FILE: nomi.toml\n[module]\nname = \"tour\"\nentry_points = [\"" + project.EntryName + "\"]\n\n" + deps)
+		b.WriteString("\n// FILE: nomi.toml\n[package]\nname = \"tour\"\nentry_points = [\"" + project.EntryName + "\"]\n\n" + deps)
 	}
 	for _, m := range used {
 		dir := ModulesDir + "/" + m.Name

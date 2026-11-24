@@ -16,12 +16,12 @@ func publishIndirect(t *testing.T) {
 	s := serve(t)
 	publishGreet(s, "v0.1.0")
 	s.Tag("example.com/strutil", "v1.1.0", map[string]string{
-		"nomi.toml":    "[module]\nname = \"strutil\"\n\n[dependencies]\nwords = { repo = \"example.com/words\", version = \"v1.0.0\" }\n",
+		"nomi.toml":    "[package]\nname = \"strutil\"\n\n[dependencies]\nwords = { repo = \"example.com/words\", version = \"v1.0.0\" }\n",
 		"strutil.nomi": "pub fn twice(s: String) -> String\n    s + s\nend\n",
 	})
 	s.Tag("example.com/strutil", "v2.0.0", strutilFiles)
 	for _, v := range []string{"v1.0.0", "v1.3.0"} {
-		s.Tag("example.com/words", v, map[string]string{"nomi.toml": "[module]\nname = \"words\"\n"})
+		s.Tag("example.com/words", v, map[string]string{"nomi.toml": "[package]\nname = \"words\"\n"})
 	}
 }
 
@@ -99,7 +99,7 @@ func TestUpdate_RaisesTheRepositoriesOnlyADependencyNames(t *testing.T) {
 func TestFetch_AFloorIsARequirementOnAReachedRepository(t *testing.T) {
 	publishIndirect(t)
 	app, _ := setup(t)
-	writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\n\n[dependencies]\n"+
+	writeFile(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\n\n[dependencies]\n"+
 		"greet = { repo = \"example.com/greet\", version = \"v0.1.0\" }\n\n[indirect]\n"+
 		"\"example.com/strutil\" = \"v1.1.0\"\n\"example.com/unused\" = \"v1.0.0\"\n")
 	g, err := Fetch(app, Options{Update: true})
@@ -112,7 +112,7 @@ func TestFetch_AFloorIsARequirementOnAReachedRepository(t *testing.T) {
 	if _, ok := g.Find(modcache.ID{Repo: "example.com/unused"}); ok {
 		t.Error("a floor of a repository nothing requires put it in the build")
 	}
-	writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\n\n[dependencies]\n"+
+	writeFile(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\n\n[dependencies]\n"+
 		"greet = { repo = \"example.com/greet\", version = \"v0.1.0\" }\n\n[indirect]\n\"example.com/strutil\" = \"v2.0.0\"\n")
 	_, err = Fetch(app, Options{Update: true})
 	want := "example.com/greet v0.1.0 requires example.com/strutil v1.0.0 and app requires example.com/strutil v2.0.0: one tag versions a whole repository"

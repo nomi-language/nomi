@@ -44,7 +44,7 @@ func TestRealHost_FetchesTheFixture(t *testing.T) {
 	}
 	c := &moduleCLI{t: t, bin: nomiBin, env: append(env, "NOMI_COLOR=never", "NOMI_MODULE_CACHE="+modfetchtest.CacheDir(t))}
 	app := t.TempDir()
-	mustWrite(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\nentry_points = [\"main\"]\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    greet\n    std::io\n    words\nend\n\n"+
 		"fn main()\n    io.print(greet.hello(\"Ada\"))\n    io.print(words.welcome(\"Bo\"))\nend\n")
 	latest := "every repository of the build is at the latest release of its line"

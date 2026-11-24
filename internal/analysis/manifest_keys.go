@@ -167,7 +167,7 @@ func keyList(keys []string) string {
 }
 
 // toolTables is the names of the tables in data, a manifest's text, that
-// belong to a module's tools: the module's own `[module].name` and each key
+// belong to a module's tools: the module's own `[package].name` and each key
 // of its [dependencies], the name the project gives a module, which `nomi
 // tool` runs its tools under and they read their table by. They are read
 // from the text itself, so a table is a tool's in the text that names its
@@ -175,17 +175,17 @@ func keyList(keys []string) string {
 // module graph.
 func toolTables(data []byte) []string {
 	var raw struct {
-		Module struct {
+		Package struct {
 			Name string `toml:"name"`
-		} `toml:"module"`
+		} `toml:"package"`
 		Dependencies map[string]toml.Primitive `toml:"dependencies"`
 	}
 	if _, err := toml.Decode(string(data), &raw); err != nil {
 		return nil
 	}
 	var names []string
-	if raw.Module.Name != "" {
-		names = append(names, raw.Module.Name)
+	if raw.Package.Name != "" {
+		names = append(names, raw.Package.Name)
 	}
 	for name := range raw.Dependencies {
 		names = append(names, name)

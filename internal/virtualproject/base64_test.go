@@ -26,7 +26,7 @@ func TestFromMarkedSourceDecodesABase64Section(t *testing.T) {
 	if got := single.DataFiles["notes.txt"]; got != "hi\n" {
 		t.Errorf("the text file after it is %q", got)
 	}
-	modules, err := FromMarkedSource("// FILE: main.nomi\nfn main() end\n\n// FILE: nomi.toml\n[module]\nname = \"a\"\n\n[dependencies]\n\n// FILE: engine/x.wasm  (base64)\n" + body)
+	modules, err := FromMarkedSource("// FILE: main.nomi\nfn main() end\n\n// FILE: nomi.toml\n[package]\nname = \"a\"\n\n[dependencies]\n\n// FILE: engine/x.wasm  (base64)\n" + body)
 	if err != nil {
 		t.Fatal(err)
 	}

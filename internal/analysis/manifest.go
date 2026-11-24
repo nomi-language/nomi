@@ -25,19 +25,19 @@ var ErrManifestMissing = errors.New("nomi.toml not found")
 // Manifest is the in-memory representation of nomi.toml. Fields
 // mirror the design doc's TOML schema:
 //
-//	[module]
+//	[package]
 //	name = "..."
 //	entry_points = [...]
 //
 //	[dependencies]
 //	name = { repo = "...", version = "..." }
 type Manifest struct {
-	Name string // [module].name
+	Name string // [package].name
 	// Dependencies is the [dependencies] table as modcache.ParseModuleFile
 	// reads it, sorted by name: each module the module's files import, by
 	// the name they import it by.
 	Dependencies []modcache.Requirement
-	// EntryPoints is [module].entry_points: paths under the module root,
+	// EntryPoints is [package].entry_points: paths under the module root,
 	// .nomi implicit. The module's tools are entry points too without being
 	// listed (IsEntry, Entries).
 	EntryPoints []string
@@ -294,11 +294,11 @@ const (
 // manifestFile is the TOML decoding shape. Separate from Manifest so
 // the exported type doesn't expose nested anonymous structs.
 type manifestFile struct {
-	Module struct {
+	Package struct {
 		Name        string   `toml:"name"`
 		Nomi        string   `toml:"nomi"`
 		EntryPoints []string `toml:"entry_points"`
-	} `toml:"module"`
+	} `toml:"package"`
 	Dependencies map[string]modcache.DependencyEntry `toml:"dependencies"`
 	// Indirect is [indirect], which modcache.ParseModuleFile checks: a
 	// repository's key, quoted, and the lowest version the build takes it
@@ -585,10 +585,10 @@ func ParseManifestIn(dir string, data []byte) (*Manifest, error) {
 //
 // Validation rules:
 //
-//   - [module].name is required and must not be whitespace-only.
-//   - [module].name must not be "std" (reserved for the standard library).
-//   - [module].entry_points entries must be non-empty strings.
-//   - [module].entry_points must not contain duplicates.
+//   - [package].name is required and must not be whitespace-only.
+//   - [package].name must not be "std" (reserved for the standard library).
+//   - [package].entry_points entries must be non-empty strings.
+//   - [package].entry_points must not contain duplicates.
 //   - Every table and key is one manifestFile declares (unknownManifestKey),
 //     except a top-level table named for a module the project requires,
 //     which belongs to that module's tools; a manifest given as bytes has
@@ -606,7 +606,7 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 	if err != nil {
 		return nil, fmt.Errorf("parse %s: %w", sourceLabel, err)
 	}
-	// The module's [module] and [dependencies], as the module graph reads
+	// The module's [package] and [dependencies], as the module graph reads
 	// them. A module that needs a later nomi is refused before anything
 	// else is checked, since it may write the rest in a form this nomi
 	// does not read; any other problem there is reported in its turn.
@@ -617,14 +617,14 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 	if err := unknownManifestKey(data, md.Undecoded(), md, sourceLabel, tools); err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(raw.Module.Name) == "" {
-		return nil, fmt.Errorf("%s: [module] name is required (non-empty, non-whitespace)", sourceLabel)
+	if strings.TrimSpace(raw.Package.Name) == "" {
+		return nil, fmt.Errorf("%s: [package] name is required (non-empty, non-whitespace)", sourceLabel)
 	}
-	if raw.Module.Name == "std" && !allowStdName {
-		return nil, fmt.Errorf("%s: [module] name %q is reserved for the standard library; choose a different name", sourceLabel, raw.Module.Name)
+	if raw.Package.Name == "std" && !allowStdName {
+		return nil, fmt.Errorf("%s: [package] name %q is reserved for the standard library; choose a different name", sourceLabel, raw.Package.Name)
 	}
 	seen := map[string]bool{}
-	for _, e := range raw.Module.EntryPoints {
+	for _, e := range raw.Package.EntryPoints {
 		if e == "" {
 			return nil, fmt.Errorf("%s: entry_points contains an empty string — every entry must name a file", sourceLabel)
 		}
@@ -645,10 +645,10 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 		return nil, fmt.Errorf("parse %s: %w", sourceLabel, mfErr)
 	}
 	m := &Manifest{
-		Name:         raw.Module.Name,
+		Name:         raw.Package.Name,
 		Dependencies: mf.Requires,
 
-		EntryPoints:  append([]string(nil), raw.Module.EntryPoints...),
+		EntryPoints:  append([]string(nil), raw.Package.EntryPoints...),
 		Locales:      locales,
 		SourceLocale: DefaultSourceLocale,
 		Catalogs:     DefaultCatalogs,
@@ -677,7 +677,7 @@ func IsForeignStdlibDir(dir string) bool {
 	if err := toml.Unmarshal(data, &raw); err != nil {
 		return false
 	}
-	return raw.Module.Name == "std" && !isStdlibManifestDir(dir)
+	return raw.Package.Name == "std" && !isStdlibManifestDir(dir)
 }
 
 func isStdlibManifestDir(dir string) bool {

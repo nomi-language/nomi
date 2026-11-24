@@ -20,7 +20,7 @@ import (
 // scan covers. Modules come in chains of ten: module i imports module i-1
 // and calls it unless i is a multiple of ten.
 func generatedWorkspace(t testing.TB, projects, perProject int) (string, int) {
-	files := map[string]string{"nomi.toml": "[module]\nname = \"ws\"\n"}
+	files := map[string]string{"nomi.toml": "[package]\nname = \"ws\"\n"}
 	module := func(i int) string {
 		var b strings.Builder
 		chained := i%10 > 0
@@ -41,7 +41,7 @@ func generatedWorkspace(t testing.TB, projects, perProject int) (string, int) {
 	covered := 0
 	for p := range projects {
 		dir := fmt.Sprintf("project%d", p)
-		files[dir+"/nomi.toml"] = fmt.Sprintf("[module]\nname = \"p%d\"\n", p)
+		files[dir+"/nomi.toml"] = fmt.Sprintf("[package]\nname = \"p%d\"\n", p)
 		for i := range perProject {
 			files[fmt.Sprintf("%s/mod%d.nomi", dir, i)] = module(i)
 			covered++

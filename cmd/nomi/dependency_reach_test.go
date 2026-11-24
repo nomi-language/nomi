@@ -12,7 +12,7 @@ func reachModules(t *testing.T, work string) {
 	t.Helper()
 	module := func(name, src string) {
 		dir := filepath.Join(work, name)
-		mustWrite(t, filepath.Join(dir, "nomi.toml"), "[module]\nname = \""+name+"\"\n")
+		mustWrite(t, filepath.Join(dir, "nomi.toml"), "[package]\nname = \""+name+"\"\n")
 		mustWrite(t, filepath.Join(dir, name+".nomi"), src)
 	}
 	module("fetch", "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n")
@@ -87,7 +87,7 @@ func TestModules_AddWritesTheModulesEntry(t *testing.T) {
 	c.must(work, "new", "app")
 	app := filepath.Join(work, "app")
 	reachModules(t, work)
-	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n" +
+	manifest := "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n" +
 		"[effects.self]\nstd = [\"std::io\"]\n\n" +
 		"[effects.deps]\nentries_required = true\nstd = [\"std::fs\"]\n"
 	mustWrite(t, filepath.Join(app, "nomi.toml"), manifest)
@@ -125,13 +125,13 @@ func TestModules_UpdateSaysWhatChangedInTheReach(t *testing.T) {
 	c := newModuleCLI(t)
 	greet := func(src string) map[string]string {
 		return map[string]string{
-			"nomi.toml":  "[module]\nname = \"greet\"\n",
+			"nomi.toml":  "[package]\nname = \"greet\"\n",
 			"greet.nomi": src,
 		}
 	}
 	idle := func(v string) map[string]string {
 		return map[string]string{
-			"nomi.toml": "[module]\nname = \"idle\"\n",
+			"nomi.toml": "[package]\nname = \"idle\"\n",
 			"idle.nomi": "pub fn version() -> String\n    \"" + v + "\"\nend\n",
 		}
 	}

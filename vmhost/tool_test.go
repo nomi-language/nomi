@@ -42,7 +42,7 @@ fn main() -> Result<Unit, String>
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "demo"
 entry_points = ["main", "tools/bump"]
 
@@ -99,7 +99,7 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "demo"
 `
 	var out bytes.Buffer

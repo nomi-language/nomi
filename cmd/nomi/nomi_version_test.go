@@ -7,9 +7,9 @@ import (
 )
 
 // TestModules_AReleaseRefusesAModuleThatNeedsALaterNomi: `nomi new` on a
-// release writes its release as [module].nomi, and one built from source
+// release writes its release as [package].nomi, and one built from source
 // writes none. A release refuses a project, or a dependency, whose
-// [module].nomi names a later release: `nomi add` leaves nomi.toml as it
+// [package].nomi names a later release: `nomi add` leaves nomi.toml as it
 // was, and `nomi check` reports one error, with its code, and checks
 // nothing else. A `nomi` built from source refuses neither and prints
 // nothing about it.
@@ -19,7 +19,7 @@ func TestModules_AReleaseRefusesAModuleThatNeedsALaterNomi(t *testing.T) {
 	c.env = append(c.env, "NOMI_RELEASE_BASE_URL="+unreachableRelease)
 	const later = "v0.0.1"
 	c.host.Tag("example.com/later", "v1.0.0", map[string]string{
-		"nomi.toml":  "[module]\nname = \"later\"\nnomi = \"" + later + "\"\n",
+		"nomi.toml":  "[package]\nname = \"later\"\nnomi = \"" + later + "\"\n",
 		"later.nomi": "pub fn one() -> Int\n    1\nend\n",
 	})
 
@@ -27,7 +27,7 @@ func TestModules_AReleaseRefusesAModuleThatNeedsALaterNomi(t *testing.T) {
 	c.must(work, "new", "app")
 	app := filepath.Join(work, "app")
 	manifest := mustRead(t, filepath.Join(app, "nomi.toml"))
-	if want := "[module]\nname = \"app\"\nnomi = \"" + releaseTestVersion + "\"\nentry_points = [\"main\"]\n"; manifest != want {
+	if want := "[package]\nname = \"app\"\nnomi = \"" + releaseTestVersion + "\"\nentry_points = [\"main\"]\n"; manifest != want {
 		t.Errorf("a release's nomi new wrote\n%s\nwant\n%s", manifest, want)
 	}
 	source := *c

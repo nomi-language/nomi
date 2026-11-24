@@ -96,12 +96,12 @@ func mustRead(t *testing.T, path string) string {
 func TestModules_APureNomiDependencyNeedsNoGo(t *testing.T) {
 	c := newModuleCLI(t)
 	c.host.Tag("example.com/strings2", "v1.2.0", map[string]string{
-		"nomi.toml":     "[module]\nname = \"strings2\"\n",
+		"nomi.toml":     "[package]\nname = \"strings2\"\n",
 		"strings2.nomi": "import strings2::twice\n\npub fn shout(s: String) -> String\n    twice.twice(String.uppercase(s))\nend\n",
 		"twice.nomi":    "pub fn twice(s: String) -> String\n    \"${s}${s}\"\nend\n",
 	})
 	app := filepath.Join(t.TempDir(), "app")
-	mustWrite(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\nentry_points = [\"main\"]\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::io\n    strings2\nend\n\nfn main()\n    io.print(strings2.shout(\"hey\"))\nend\n")
 
 	// Offline with nothing cached: refused, naming the repository.

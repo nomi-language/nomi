@@ -23,7 +23,7 @@ func TestPhrasesAccept_MakesAStaleTranslationCurrent(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("nomi.toml", "[module]\nname = \"shop\"\n\n[i18n]\nlocales = [\"en\", \"pl\"]\n")
+	write("nomi.toml", "[package]\nname = \"shop\"\n\n[i18n]\nlocales = [\"en\", \"pl\"]\n")
 	write("cart.nomi", "pub phrase greeting(name: String) `Hello, {$name}!`\n")
 	write("locales/pl/cart.toml", "[greeting]\nsource = '''Hi, {$name}!'''\ntext = '''Cześć, {$name}!'''\n")
 	check := func() error {

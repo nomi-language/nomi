@@ -119,7 +119,7 @@
 // the program as one with no manifest: the walk of its imports still
 // runs (discoverProjectStd), so std's modules come from the shared
 // stdlib and report nothing. The one exception is a module, the project
-// or one it depends on, whose [module].nomi names a later release than the
+// or one it depends on, whose [package].nomi names a later release than the
 // running nomi (modcache.NomiVersionError): its files are written for that
 // release, so the build reads and checks nothing and the entry answers
 // that one error (NomiVersionCode).
@@ -141,7 +141,7 @@
 // layout rules, over ManifestTableLayout, one writer for both tables of
 // entries (writeEntries), keeping every line outside them, and checks only
 // those tables, so an error elsewhere in the file never blocks the edit. A
-// top-level table named by the text's own [module].name or a key of its
+// top-level table named by the text's own [package].name or a key of its
 // own [dependencies] is a tool's (toolTables), read from the text and not
 // from a module graph, so the edit that adds a dependency is the one that
 // makes its tool's table valid.

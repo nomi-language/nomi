@@ -118,7 +118,7 @@
 // take it at one version: the highest they name (versions), to which Add
 // and Update move them together (moveTo). Add names a module that holds a
 // nomi.toml under the name given, else the name an entry already gives
-// it, else the module's own [module].name. With no version written after
+// it, else the module's own [package].name. With no version written after
 // `@`, it takes the version the project's entries already take the
 // repository at (Added.Held), else the repository's latest release; a
 // version written, `latest` among them, or a commit, which the entry

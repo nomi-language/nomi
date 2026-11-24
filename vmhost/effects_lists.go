@@ -227,7 +227,7 @@ func (p *Program) dependencyProblem(module string) (problem, hint string) {
 	}
 	// A dependency is named by its name in the program, the key the
 	// project's [dependencies] gives it, never by its repository or its
-	// own [module].name.
+	// own [package].name.
 	if g, err := modcache.Load(p.prog.Root); err == nil && g != nil {
 		for _, d := range g.Deps {
 			if d.Name != module && (!d.ID.IsZero() && d.ID.String() == module || d.Self == module) {
@@ -242,7 +242,7 @@ func (p *Program) dependencyProblem(module string) (problem, hint string) {
 	return "which is not a dependency of this project", "its dependencies are " + strings.Join(required, ", ")
 }
 
-// ownName is the project's [module].name, or "".
+// ownName is the project's [package].name, or "".
 func (p *Program) ownName() string {
 	if m := programManifest(p.prog.Root, p.cfg.manifest); m != nil {
 		return m.Name

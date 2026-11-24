@@ -113,7 +113,7 @@ can be split into two groups of tabs, and the output can move below the code.
 A block that is a solution and its test opens the first time, in a large view
 at least 1100px wide, with the two side by side. A file is editable only when
 an edit can change what the block prints (`readOnlyReason`): a
-`nomi.toml` whose only table is `[module]`, data
+`nomi.toml` whose only table is `[package]`, data
 files a `read-only:` word marks, and binary files are locked. A binary
 file is a `// FILE: <path> (base64)` section: its tab shows one line with
 its size, the run sends the section's base64 as the block holds it, and

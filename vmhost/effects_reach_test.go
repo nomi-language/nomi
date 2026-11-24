@@ -18,10 +18,10 @@ var reachFixtures = []struct {
 	want        string
 }{
 	{"a dependency that reads a file for main", "app/main.nomi",
-		dependencyFiles("[module]\nname = \"app\"\nentry_points = [\"main\"]\n", ""),
+		dependencyFiles("[package]\nname = \"app\"\nentry_points = [\"main\"]\n", ""),
 		"self.std=[std::io] self.std_in_tests=[] deps.std=[std::fs] deps.std_in_tests=[] pricing=[std::fs]"},
 	{"effect calls only in tests, and a dependency that reaches nothing", "app/main.nomi", map[string]string{
-		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npure = { dir = \"../pure\" }\n",
+		"app/nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npure = { dir = \"../pure\" }\n",
 		"app/main.nomi": `import
     std::fs
     pure::calc
@@ -36,12 +36,12 @@ test "reads"
     assert calc.double(1) == 2
 end
 `,
-		"pure/nomi.toml":  "[module]\nname = \"pure\"\n",
+		"pure/nomi.toml":  "[package]\nname = \"pure\"\n",
 		"pure/calc.nomi":  "pub fn double(n: Int) -> Int\n    n * 2\nend\n",
 		"pure/other.nomi": "import std::io\n\npub fn say()\n    io.print(\"never called\")\nend\n",
 	}, "self.std=[] self.std_in_tests=[std::fs] deps.std=[] deps.std_in_tests=[] pure=[]"},
 	{"a dependency reached only from tests", "app/main.nomi", map[string]string{
-		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
+		"app/nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
 		"app/main.nomi": `import
     std::io
     pricing::rules
@@ -55,7 +55,7 @@ test "loads"
     assert rules.load("x") == ""
 end
 `,
-		"pricing/nomi.toml": "[module]\nname = \"pricing\"\n",
+		"pricing/nomi.toml": "[package]\nname = \"pricing\"\n",
 		"pricing/rules.nomi": `import std::fs
 
 pub fn load(path: String) -> String
@@ -179,7 +179,7 @@ func TestTightestLists_PassAndEveryNameIsNeeded(t *testing.T) {
 // text gives every call.
 func TestEffectError_GroupsCallsByNameAndList(t *testing.T) {
 	dir := writeProject(t, map[string]string{
-		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\n",
+		"app/nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\n",
 		"app/main.nomi": `import
     std::fs
     std::io

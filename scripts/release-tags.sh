@@ -13,7 +13,7 @@
 # Before tagging, the script checks the libraries, every directory under
 # lib/ that holds a nomi.toml:
 #
-#   - each nomi.toml's [module] gives the module a name;
+#   - each nomi.toml's [package] gives the package a name;
 #   - no [dependencies] entry names this repository. A library names
 #     another by `dir` alone (`sqlite = { dir = "../sqlite" }`), which a
 #     project that fetches it reads as the neighbor at the same tag. An
@@ -66,34 +66,34 @@ if ! [[ "$version" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A
 	exit 2
 fi
 
-modules=()
+packages=()
 while IFS= read -r manifest; do
-	modules+=("$(dirname "${manifest#"$repo_root"/}")")
+	packages+=("$(dirname "${manifest#"$repo_root"/}")")
 done < <(find "$repo_root/lib" \( -name testdata -o -name node_modules -o -name '.*' \) -prune -o -name nomi.toml -print | LC_ALL=C sort)
 
-if [ "${#modules[@]}" -eq 0 ]; then
-	echo "release-tags.sh: found no module under lib/" >&2
+if [ "${#packages[@]}" -eq 0 ]; then
+	echo "release-tags.sh: found no package under lib/" >&2
 	exit 1
 fi
 
 problems=0
-for m in "${modules[@]}"; do
+for m in "${packages[@]}"; do
 	while IFS= read -r line; do
 		echo "release-tags.sh: $line" >&2
 		problems=$((problems + 1))
 	done < <(awk -v file="$m/nomi.toml" -v repo="$this_repo" '
 		/^[[:space:]]*\[/ {
-			module = ($0 ~ /^[[:space:]]*\[module\][[:space:]]*(#.*)?$/)
+			package = ($0 ~ /^[[:space:]]*\[package\][[:space:]]*(#.*)?$/)
 			deps = ($0 ~ /^[[:space:]]*\[dependencies(\.[^]]*)?\][[:space:]]*(#.*)?$/)
 			next
 		}
-		module && $0 ~ /^[[:space:]]*name[[:space:]]*=[[:space:]]*"[^"]+"/ { named = 1 }
+		package && $0 ~ /^[[:space:]]*name[[:space:]]*=[[:space:]]*"[^"]+"/ { named = 1 }
 		deps && index($0, "\"" repo "\"") > 0 {
 			name = $1; sub(/[[:space:]]*=.*/, "", name)
 			printf "%s:%d: %s names %s by version; a library names another by dir alone\n", file, NR, name, repo
 		}
 		END {
-			if (!named) printf "%s: [module] gives no name\n", file
+			if (!named) printf "%s: [package] gives no name\n", file
 		}
 	' "$repo_root/$m/nomi.toml")
 done

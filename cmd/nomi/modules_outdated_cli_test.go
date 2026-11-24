@@ -14,7 +14,7 @@ func TestModules_OutdatedAndUpdateCoverTheGraph(t *testing.T) {
 	c := newModuleCLI(t)
 	strutil := func(v string) map[string]string {
 		return map[string]string{
-			"nomi.toml":    "[module]\nname = \"strutil\"\n",
+			"nomi.toml":    "[package]\nname = \"strutil\"\n",
 			"strutil.nomi": "pub fn v() -> String\n    \"" + v + "\"\nend\n",
 		}
 	}
@@ -22,7 +22,7 @@ func TestModules_OutdatedAndUpdateCoverTheGraph(t *testing.T) {
 		c.host.Tag("example.com/strutil", v, strutil(v))
 	}
 	c.host.Tag("example.com/greet", "v0.1.0", map[string]string{
-		"nomi.toml":  "[module]\nname = \"greet\"\n\n[dependencies]\nstrutil = { repo = \"example.com/strutil\", version = \"v1.0.0\" }\n",
+		"nomi.toml":  "[package]\nname = \"greet\"\n\n[dependencies]\nstrutil = { repo = \"example.com/strutil\", version = \"v1.0.0\" }\n",
 		"greet.nomi": "pub fn hello() -> String\n    \"hi\"\nend\n",
 	})
 	work := t.TempDir()

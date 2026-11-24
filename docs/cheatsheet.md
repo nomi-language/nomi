@@ -498,7 +498,7 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "demo"
 entry_points = ["main"]
 ```

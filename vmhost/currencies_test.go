@@ -12,7 +12,7 @@ import (
 )
 
 // pointsToml is a module that lists two custom currencies.
-const pointsToml = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[money]\ncustom_currencies = [\"PTS:0\", \"BTC:8\"]\n"
+const pointsToml = "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[money]\ncustom_currencies = [\"PTS:0\", \"BTC:8\"]\n"
 
 // currencyProgram prints each of exprs, each a Currency.
 func currencyProgram(exprs ...string) string {
@@ -95,8 +95,8 @@ func TestCurrencyLiteral_UnlistedIsACompileError(t *testing.T) {
 func TestCurrencyLiteral_NoListAndNoModule(t *testing.T) {
 	src := currencyProgram("Currency\"PTS:0\"")
 	for _, toml := range []string{
-		"[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
-		"[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[money]\ncustom_currencies = []\n",
+		"[package]\nname = \"app\"\nentry_points = [\"main\"]\n",
+		"[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[money]\ncustom_currencies = []\n",
 	} {
 		if _, err := loadManifest(t, src, toml); err == nil || !strings.Contains(err.Error(), "`PTS:0` is a custom currency this module does not list") {
 			t.Errorf("under %q: %v; want the literal unlisted", toml, err)
@@ -220,7 +220,7 @@ fn main()
     io.print(Debug.inspect(shop.gems))
 end
 // FILE: app/nomi.toml
-[module]
+[package]
 name = "app"
 entry_points = ["main"]
 
@@ -234,7 +234,7 @@ import std::currency.Currency
 
 pub once gems = Currency"GEMS:2"
 // FILE: gems/nomi.toml
-[module]
+[package]
 name = "gems"
 
 [money]

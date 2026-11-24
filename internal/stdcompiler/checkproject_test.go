@@ -34,7 +34,7 @@ func TestCheckProjectDiagnosticsArePinned(t *testing.T) {
 	}, {
 		name:     "a manifest produces the entry-point diagnostics, both directions",
 		entry:    "main",
-		manifest: "[module]\nname = \"demo\"\nentry_points = [\"other\"]\n",
+		manifest: "[package]\nname = \"demo\"\nentry_points = [\"other\"]\n",
 		files: map[string]string{
 			"main":  "import other\n\nfn main()\n  other.helper()\n  Unit\nend\n",
 			"other": "pub fn helper() -> Unit\n  Unit\nend\n",
@@ -112,12 +112,12 @@ func TestCheckProjectDiagnosticsArePinned(t *testing.T) {
 	// indistinguishable and silently give `Some("")` None's behaviour.
 	//
 	// An empty manifest is not a manifest with no sections, it is INVALID —
-	// `[module] name is required (non-empty, non-whitespace)` — so Some
+	// `[package] name is required (non-empty, non-whitespace)` — so Some
 	// answers that one diagnostic where None is clean.
 	t.Run("an EMPTY manifest is Some, not None", func(t *testing.T) {
 		files := map[string]string{"main": "fn main()\n  Unit\nend\n"}
 		got := stdcompiler.ProjectSpecDiagnostics(specOf("main", files, new("")), "")
-		want := "0:0 <compiler.Project manifest>: [module] name is required (non-empty, non-whitespace)"
+		want := "0:0 <compiler.Project manifest>: [package] name is required (non-empty, non-whitespace)"
 		if len(got) != 1 || diagText(got[0]) != want {
 			t.Errorf("Some(\"\") answered %v, want the one diagnostic %q", got, want)
 		}

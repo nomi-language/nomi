@@ -11,10 +11,10 @@ import (
 // allows std.
 func handleFiles(std, main, keep string) map[string]string {
 	return map[string]string{
-		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\nkeep = { dir = \"../keep\" }\n\n" +
+		"app/nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\nkeep = { dir = \"../keep\" }\n\n" +
 			"[effects.self]\nstd = " + std + "\n\n[effects.deps.modules]\n\"keep\" = []\n",
 		"app/main.nomi":  main,
-		"keep/nomi.toml": "[module]\nname = \"keep\"\n",
+		"keep/nomi.toml": "[package]\nname = \"keep\"\n",
 		"keep/keep.nomi": keep,
 	}
 }

@@ -12,7 +12,7 @@ import (
 func TestModules_AddAtACommit(t *testing.T) {
 	c := newModuleCLI(t)
 	commit := c.host.Commit("example.com/greet", map[string]string{
-		"nomi.toml":  "[module]\nname = \"greet\"\n",
+		"nomi.toml":  "[package]\nname = \"greet\"\n",
 		"greet.nomi": "pub fn hello() -> String\n    \"dev\"\nend\n",
 	})
 	work := t.TempDir()

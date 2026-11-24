@@ -81,7 +81,7 @@ func TestFetch_ADependencysCommitEntryIsHonored(t *testing.T) {
 	strutil := s.Commit("example.com/strutil", strutilFiles)
 	s.Tag("example.com/strutil", "v1.0.0", strutilFiles)
 	s.Tag("example.com/loud", "v1.0.0", map[string]string{
-		"nomi.toml": "[module]\nname = \"loud\"\n\n[dependencies]\n" +
+		"nomi.toml": "[package]\nname = \"loud\"\n\n[dependencies]\n" +
 			"strutil = { repo = \"example.com/strutil\", commit = \"" + strutil + "\" }\n",
 		"loud.nomi": "pub fn one() -> Int\n    1\nend\n",
 	})
@@ -122,7 +122,7 @@ func TestAdd_AtACommitThroughGit(t *testing.T) {
 		return strings.TrimSpace(string(out))
 	}
 	first := map[string]string{
-		"nomi.toml": "[module]\nname = \"tools\"\n",
+		"nomi.toml": "[package]\nname = \"tools\"\n",
 		"kit.nomi":  "pub fn one() -> Int\n    1\nend\n",
 	}
 	for name, text := range first {

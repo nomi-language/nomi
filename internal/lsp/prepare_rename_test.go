@@ -53,7 +53,7 @@ func prepareRenameServer(t *testing.T) (*Server, string) {
 			t.Fatal(err)
 		}
 	}
-	write("nomi.toml", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n")
+	write("nomi.toml", "[package]\nname = \"app\"\nentry_points = [\"main\"]\n")
 	write("models/users.nomi", "pub fn make() -> Int\n    1\nend\n\npub struct User\n    name: String\nend\n")
 	write("main.nomi", prepareRenameMain)
 	s := NewServer()

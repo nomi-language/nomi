@@ -87,7 +87,7 @@ var explanations = map[string]string{
 		"function a parameter of interface type in place of the type parameter, or by making it private when no other " +
 		"module needs it. " +
 		"Args are the function's name and `self`.",
-	"nomi-version": "A module's nomi.toml says, as `[module]`'s `nomi = \"v0.6.0\"`, the lowest nomi release its source needs, and " +
+	"nomi-version": "A module's nomi.toml says, as `[package]`'s `nomi = \"v0.6.0\"`, the lowest nomi release its source needs, and " +
 		"the running nomi is an older release. The module is the project itself or one it depends on, named by its repository, " +
 		"directory and version. Nomi makes no compatibility promise yet, so nothing else is checked: a newer module's files may " +
 		"not mean to this nomi what they say. Install a newer nomi. A nomi built from source refuses no module. " +

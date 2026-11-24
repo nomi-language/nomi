@@ -382,7 +382,7 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "pricing"
 entry_points = ["main"]
 

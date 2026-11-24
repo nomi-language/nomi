@@ -11,7 +11,7 @@ import (
 // allows std, holding src.
 func genericLibrary(std, src string) map[string]string {
 	return map[string]string{
-		"nomi.toml":   "[module]\nname = \"genlib\"\n\n[effects.self]\nstd = " + std + "\n",
+		"nomi.toml":   "[package]\nname = \"genlib\"\n\n[effects.self]\nstd = " + std + "\n",
 		"genlib.nomi": src,
 	}
 }
@@ -148,7 +148,7 @@ fn main()
 end
 `
 	dir := writeProject(t, map[string]string{
-		"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n",
+		"nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n",
 		"main.nomi": src,
 	})
 	entry := filepath.Join(dir, "main.nomi")

@@ -23,7 +23,7 @@ func checkedRootsPass(t *testing.T, entry string, files map[string]string) {
 // [effects.self] allows std, with its files and more added.
 func libraryFiles(std string, more map[string]string) map[string]string {
 	files := map[string]string{
-		"nomi.toml": "[module]\nname = \"libroots\"\n\n[effects.self]\nstd = " + std + "\n",
+		"nomi.toml": "[package]\nname = \"libroots\"\n\n[effects.self]\nstd = " + std + "\n",
 		"libroots.nomi": `import std::fs
 
 pub fn load(path: String) -> Result<String, fs.Error>
@@ -210,7 +210,7 @@ end
 func TestEffectRoots_AnAppsUnreachedPublicFunction(t *testing.T) {
 	app := func(std string) map[string]string {
 		return map[string]string{
-			"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = " + std + "\n",
+			"nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = " + std + "\n",
 			"main.nomi": `import
     std::io
     notes
@@ -250,7 +250,7 @@ end
 func TestEffectRoots_ADependencysPublicFunctionsAreNotRoots(t *testing.T) {
 	files := func(call string) map[string]string {
 		return map[string]string{
-			"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n\n" +
+			"app/nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n\n" +
 				"[effects.self]\nstd = [\"std::io\"]\n\n[effects.deps.modules]\n\"pricing\" = []\n",
 			"app/main.nomi": `import
     std::io
@@ -261,7 +261,7 @@ fn main()
     io.print(rules.` + call + `)
 end
 `,
-			"pricing/nomi.toml": "[module]\nname = \"pricing\"\n",
+			"pricing/nomi.toml": "[package]\nname = \"pricing\"\n",
 			"pricing/rules.nomi": `import std::fs
 
 pub fn rate() -> String

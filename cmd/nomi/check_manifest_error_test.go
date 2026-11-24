@@ -24,7 +24,7 @@ fn main()
 end
 `)
 	manifest := filepath.Join(dir, "nomi.toml")
-	mustWrite(t, manifest, "[module]\nname = \"api\"\nentry_points = [\"api\"]\n")
+	mustWrite(t, manifest, "[package]\nname = \"api\"\nentry_points = [\"api\"]\n")
 	if good := runNomiIn(t, dir, "off", "check", entry); good.exit != 0 {
 		t.Fatalf("nomi check under a good manifest: %v", good)
 	}

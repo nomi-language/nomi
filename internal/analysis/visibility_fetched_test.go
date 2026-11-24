@@ -16,7 +16,7 @@ import (
 // vaultFiles is module example.com/vault: one public, one internal and one
 // private function.
 var vaultFiles = map[string]string{
-	"nomi.toml": "[module]\nname = \"vault\"\n",
+	"nomi.toml": "[package]\nname = \"vault\"\n",
 	"vault.nomi": `pub fn open() -> Int
     secret() + hidden()
 end
@@ -41,7 +41,7 @@ func vaultUseErrors(t *testing.T, fn, dir string) []analysis.TypeError {
 	if dir != "" {
 		dep = "vault = { dir = \"" + filepath.ToSlash(dir) + "\" }\n"
 	}
-	writeTestFile(t, filepath.Join(root, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\n"+dep)
+	writeTestFile(t, filepath.Join(root, "nomi.toml"), "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\n"+dep)
 	src := "import vault\n\nfn main()\n    _ = vault." + fn + "()\nend\n"
 	writeTestFile(t, filepath.Join(root, "main.nomi"), src)
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))

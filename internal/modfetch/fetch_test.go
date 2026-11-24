@@ -37,7 +37,7 @@ func setup(t *testing.T) (app, cache string) {
 	t.Helper()
 	cache = modfetchtest.Cache(t)
 	app = t.TempDir()
-	writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\n")
+	writeFile(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\n")
 	return app, cache
 }
 
@@ -62,7 +62,7 @@ func readFile(t *testing.T, path string) string {
 
 // strutilFiles is example.com/strutil's files.
 var strutilFiles = map[string]string{
-	"nomi.toml":    "[module]\nname = \"strutil\"\n",
+	"nomi.toml":    "[package]\nname = \"strutil\"\n",
 	"strutil.nomi": "pub fn twice(s: String) -> String\n    s + s\nend\n",
 }
 
@@ -70,7 +70,7 @@ var strutilFiles = map[string]string{
 // name strutil.
 func greetFiles(v, says string) map[string]string {
 	return map[string]string{
-		"nomi.toml": "[module]\nname = \"greet\"\n\n[dependencies]\n" +
+		"nomi.toml": "[package]\nname = \"greet\"\n\n[dependencies]\n" +
 			"strutil = { repo = \"example.com/strutil\", version = \"v1.0.0\" }\n",
 		"greet.nomi": "pub fn hello(name: String) -> String\n    \"" + says + "\"\nend\n",
 	}
@@ -166,11 +166,11 @@ func TestAdd_UnderAName(t *testing.T) {
 // neighbor lib/b by its directory, and the root is a module too.
 func monoFiles(v string) map[string]string {
 	return map[string]string{
-		"nomi.toml":       "[module]\nname = \"mono\"\n",
+		"nomi.toml":       "[package]\nname = \"mono\"\n",
 		"mono.nomi":       "pub fn v() -> String\n    \"" + v + "\"\nend\n",
-		"lib/a/nomi.toml": "[module]\nname = \"a\"\n\n[dependencies]\nb = { dir = \"../b\" }\ntop = { dir = \"../..\" }\n",
+		"lib/a/nomi.toml": "[package]\nname = \"a\"\n\n[dependencies]\nb = { dir = \"../b\" }\ntop = { dir = \"../..\" }\n",
 		"lib/a/a.nomi":    "pub fn one() -> Int\n    1\nend\n",
-		"lib/b/nomi.toml": "[module]\nname = \"b\"\n",
+		"lib/b/nomi.toml": "[package]\nname = \"b\"\n",
 		"lib/b/b.nomi":    "pub fn two() -> Int\n    2\nend\n",
 		"README.md":       "not a module file of lib/a\n",
 	}
@@ -221,7 +221,7 @@ func TestAdd_ASubdirectoryOfARepository(t *testing.T) {
 func TestFetch_AFetchedModulesDirOutsideItsRepositoryIsAnError(t *testing.T) {
 	s := serve(t)
 	s.Tag("example.com/leaky", "v1.0.0", map[string]string{
-		"nomi.toml": "[module]\nname = \"leaky\"\n\n[dependencies]\nhome = { dir = \"../elsewhere\" }\n",
+		"nomi.toml": "[package]\nname = \"leaky\"\n\n[dependencies]\nhome = { dir = \"../elsewhere\" }\n",
 	})
 	app, _ := setup(t)
 	before := readFile(t, filepath.Join(app, "nomi.toml"))
@@ -242,7 +242,7 @@ func TestFetch_OneTagVersionsTheWholeRepository(t *testing.T) {
 	s.Tag("example.com/mono", "v1.0.0", monoFiles("v1.0.0"))
 	s.Tag("example.com/mono", "v1.1.0", monoFiles("v1.1.0"))
 	app, _ := setup(t)
-	writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\n\n[dependencies]\n"+
+	writeFile(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\n\n[dependencies]\n"+
 		"a = { repo = \"example.com/mono\", subdir = \"lib/a\", version = \"v1.0.0\" }\n"+
 		"b = { repo = \"example.com/mono\", subdir = \"lib/b\", version = \"v1.1.0\" }\n")
 	g, err := Fetch(app, Options{Update: true})
@@ -279,10 +279,10 @@ func TestFetch_TwoLinesOfOneRepositoryAreAnError(t *testing.T) {
 	} {
 		user := "example.com/user-" + strings.ReplaceAll(tc.user, ".", "-")
 		s.Tag(user, "v1.0.0", map[string]string{
-			"nomi.toml": "[module]\nname = \"user\"\n\n[dependencies]\nb = { repo = \"example.com/mono\", subdir = \"lib/b\", version = \"" + tc.user + "\" }\n",
+			"nomi.toml": "[package]\nname = \"user\"\n\n[dependencies]\nb = { repo = \"example.com/mono\", subdir = \"lib/b\", version = \"" + tc.user + "\" }\n",
 		})
 		app, _ := setup(t)
-		writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\n\n[dependencies]\n"+
+		writeFile(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\n\n[dependencies]\n"+
 			"a = { repo = \"example.com/mono\", subdir = \"lib/a\", version = \""+tc.project+"\" }\n"+
 			"user = { repo = \""+user+"\", version = \"v1.0.0\" }\n")
 		g, err := Fetch(app, Options{Update: true})
@@ -378,7 +378,7 @@ func TestFetch_RefusesAModuleTheLockDoesNotHoldUnlessItMayUpdate(t *testing.T) {
 	s := serve(t)
 	commits := publishGreet(s, "v0.1.0")
 	app, cache := setup(t)
-	writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\n\n[dependencies]\n"+
+	writeFile(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\n\n[dependencies]\n"+
 		"greet = { repo = \"example.com/greet\", version = \"v0.1.0\" }\n")
 
 	_, err := Fetch(app, Options{})
@@ -408,11 +408,11 @@ func TestFetch_SelectsTheHighestRequiredVersion(t *testing.T) {
 	s := serve(t)
 	publishGreet(s, "v0.1.0")
 	s.Tag("example.com/strutil", "v1.2.0", map[string]string{
-		"nomi.toml":    "[module]\nname = \"strutil\"\n",
+		"nomi.toml":    "[package]\nname = \"strutil\"\n",
 		"strutil.nomi": "pub fn twice(s: String) -> String\n    s + s + s\nend\n",
 	})
 	s.Tag("example.com/loud", "v1.0.0", map[string]string{
-		"nomi.toml": "[module]\nname = \"loud\"\n\n[dependencies]\n" +
+		"nomi.toml": "[package]\nname = \"loud\"\n\n[dependencies]\n" +
 			"text = { repo = \"example.com/strutil\", version = \"v1.2.0\" }\n",
 		"loud.nomi": "pub fn one() -> Int\n    1\nend\n",
 	})
@@ -498,9 +498,9 @@ func TestAdd_ADirectoryWithNoNomiTomlIsNotAModule(t *testing.T) {
 func linkFiles() map[string]string {
 	return map[string]string{
 		"README.md":       "a repository with links\n",
-		"lib/a/nomi.toml": "[module]\nname = \"a\"\n\n[dependencies]\nb = { dir = \"../b\" }\n",
+		"lib/a/nomi.toml": "[package]\nname = \"a\"\n\n[dependencies]\nb = { dir = \"../b\" }\n",
 		"lib/a/a.nomi":    "pub fn one() -> Int\n    1\nend\n",
-		"lib/b/nomi.toml": "[module]\nname = \"b\"\n",
+		"lib/b/nomi.toml": "[package]\nname = \"b\"\n",
 		"lib/b/b.nomi":    "pub fn two() -> Int\n    2\nend\n",
 	}
 }
@@ -566,7 +566,7 @@ func TestFetch_ALinkInTheModulesDirectoryIsAnError(t *testing.T) {
 			map[string]string{"lib/b/current": "b.nomi"},
 			"example.com/links/lib/b v1.0.0 holds lib/b/current" + why},
 		{"the root module", "example.com/linky", "example.com/linky",
-			map[string]string{"nomi.toml": "[module]\nname = \"linky\"\n"},
+			map[string]string{"nomi.toml": "[package]\nname = \"linky\"\n"},
 			map[string]string{"docs/secret": "/etc/passwd"},
 			"example.com/linky v1.0.0 holds docs/secret" + why},
 	} {
@@ -578,7 +578,7 @@ func TestFetch_ALinkInTheModulesDirectoryIsAnError(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("Add of %s: %v, want an error holding %q", tc.add, err, tc.want)
 			}
-			if manifest := readFile(t, filepath.Join(app, "nomi.toml")); manifest != "[module]\nname = \"app\"\n" {
+			if manifest := readFile(t, filepath.Join(app, "nomi.toml")); manifest != "[package]\nname = \"app\"\n" {
 				t.Errorf("a refused Add left nomi.toml as\n%s", manifest)
 			}
 			if _, err := os.Stat(modcache.RepoDir(cache, tc.repo, "v1.0.0")); err != nil {

@@ -20,7 +20,7 @@ type ModuleIndex struct {
 	// Names is, by the key name of the module whose files write them (""
 	// for the program's own module), each name those files import a module
 	// by, and that module's key name: "" for the program's own module. A
-	// dependency's own [module].name is one of its names.
+	// dependency's own [package].name is one of its names.
 	Names map[string]map[string]string
 	// Own is the root of the program's own module, which a dependency's
 	// file reaches by a name that names it; "" for a program held in
@@ -241,7 +241,7 @@ func BuildModuleIndex(projectRoot string) (ModuleIndex, error) {
 
 // ModuleRoot is the root of the module the project at root names name, as
 // `nomi tool <module>` names one: the project itself when its own
-// [module].name is name, else the dependency its nomi.toml names name; ""
+// [package].name is name, else the dependency its nomi.toml names name; ""
 // when it is neither.
 func ModuleRoot(root, name string) (string, error) {
 	if m, err := LoadManifest(root); err == nil && m.Name == name {

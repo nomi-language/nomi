@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-const embedManifest = "[module]\nname = \"site\"\nentry_points = [\"main\"]\n"
+const embedManifest = "[package]\nname = \"site\"\nentry_points = [\"main\"]\n"
 
 // embedFiles is a project whose main.nomi holds decl, beside a static
 // folder, a hidden file, a nested module and a template.
@@ -21,7 +21,7 @@ func embedFiles(decl string) map[string]string {
 		"static/.keep":        "",
 		"static/_draft.html":  "draft\n",
 		"empty/.keep":         "",
-		"tools/nomi.toml":     "[module]\nname = \"tools\"\n",
+		"tools/nomi.toml":     "[package]\nname = \"tools\"\n",
 		"tools/gen.nomi":      "fn main() end\n",
 		"page.html":           "<p>page</p>\n",
 	}

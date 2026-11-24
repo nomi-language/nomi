@@ -16,7 +16,7 @@ const embedMain = "import std::embed.Files\n\n/// The site.\nembed site `static 
 
 func embedProject() map[string]string {
 	return map[string]string{
-		"nomi.toml":           "[module]\nname = \"site\"\nentry_points = [\"main\"]\n",
+		"nomi.toml":           "[package]\nname = \"site\"\nentry_points = [\"main\"]\n",
 		"main.nomi":           embedMain,
 		"static/index.html":   "<h1>hi</h1>\n",
 		"static/css/site.css": "body {}\n",

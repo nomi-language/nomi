@@ -473,7 +473,7 @@ chain in words.
 name. A tool is an entry point without being listed in `entry_points`. It
 is an ordinary program, run in the current directory with the same access to files, the network and output
 that `nomi run` gives a program, and runs only when someone runs it.
-`<module>` is the current module's own `[module].name` or the name its
+`<module>` is the current module's own `[package].name` or the name its
 `nomi.toml`'s `[dependencies]` gives a dependency. A dependency's tool runs
 in the current project's build: its modules at the versions the project
 selects, and the project's `dir` entries. The tool's own `[dependencies]` say which modules it needs,
@@ -663,7 +663,7 @@ a project commits both.
 
 ```toml
 # nomi.toml
-[module]
+[package]
 name = "shop"
 nomi = "v0.4.0"
 entry_points = ["main"]
@@ -674,12 +674,12 @@ sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", ve
 helpers = { dir = "../helpers" }
 ```
 
-- `[module].name` is the module's own name: what its own files may start
+- `[package].name` is the module's own name: what its own files may start
   an import path with (`import shop::orders`), and the name `nomi add`
   gives the module by default in a project that adds it.
-- `[module].nomi` is the lowest `nomi` release the module's source needs
+- `[package].nomi` is the lowest `nomi` release the module's source needs
   ([The nomi a module needs](#the-nomi-a-module-needs)). It is optional.
-- `[module].entry_points` lists the files with a `fn main` other than the
+- `[package].entry_points` lists the files with a `fn main` other than the
   module's tools; every file under `tools/` is an entry point without
   being listed ([Project mode](#project-mode)).
 - `[dependencies]` names each module the module's files import. The key is
@@ -699,9 +699,9 @@ Every key `nomi.toml` accepts:
 
 | Table | Key | What it holds |
 |---|---|---|
-| `[module]` | `name` | The module's own name, which its own files' import paths may start with and which `nomi add` gives it by default. |
-| `[module]` | `nomi` | The lowest `nomi` release the module's source needs ([The nomi a module needs](#the-nomi-a-module-needs)). |
-| `[module]` | `entry_points` | The files with a `fn main`, other than tools ([Project mode](#project-mode)). |
+| `[package]` | `name` | The module's own name, which its own files' import paths may start with and which `nomi add` gives it by default. |
+| `[package]` | `nomi` | The lowest `nomi` release the module's source needs ([The nomi a module needs](#the-nomi-a-module-needs)). |
+| `[package]` | `entry_points` | The files with a `fn main`, other than tools ([Project mode](#project-mode)). |
 | `[dependencies]` | a dependency's name, as its imports write it | `repo`, `subdir` and `version` or `commit`, `dir`, or all of them ([Dependencies](#dependencies)). |
 | `[indirect]` | a repository only a dependency names, quoted | The lowest version the build takes it at, which `nomi update` writes ([Dependencies](#dependencies)). |
 | `[i18n]` | `locales` | The locales every phrase is translated into, and whose CLDR data the program carries ([`[i18n]`](#i18n)). |
@@ -719,7 +719,7 @@ Every key `nomi.toml` accepts:
 | `[effects.deps]` | `entries_required` | Whether this file must hold an entry for every dependency. A dependency's own nomi.toml needs none. |
 | `[effects.deps.modules]` | a dependency's name, as `[dependencies]` gives it | The effects that dependency's own files may have. |
 
-Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In the `[effects]` tables it says what each key holds instead, and a key directly under `[effects]` is an error that names the two tables. The exception is a top-level table named for the module itself or by a key of its `[dependencies]`, which belongs to that module's tools: `nomi tool` runs them under that name, and they read the table by it ([Tools](#tools-nomi-tool)). A dependency's own `[module].name` names no table unless the project's key for it is the same.
+Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In the `[effects]` tables it says what each key holds instead, and a key directly under `[effects]` is an error that names the two tables. The exception is a top-level table named for the module itself or by a key of its `[dependencies]`, which belongs to that module's tools: `nomi tool` runs them under that name, and they read the table by it ([Tools](#tools-nomi-tool)). A dependency's own `[package].name` names no table unless the project's key for it is the same.
 
 ### Effects lists
 
@@ -727,7 +727,7 @@ A function is pure, or it has effects. A project can list the effects its progra
 
 **Starting.** Run `nomi effects --write` in the project ([The effects a program has](#the-effects-a-program-has-nomi-effects)). It writes the tightest tables the program passes, from the effects it has today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. To keep a module from obtaining access to anything, give it an empty entry under `[effects.self.modules]`, such as `"pricing" = []`: a call in its files that has an effect a list names is then an error, and the module acts only through the handles it is passed. Once the file has that table, `--write` writes an entry for each of the project's modules. Later, `nomi effects` says how the tables and the program differ, and `--why <name>` says which calls have an effect. In the editor, a call the tables do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments, a hover on a name in `nomi.toml` shows the calls that need it, and a name nothing needs is a hint with a fix that takes it out. A hover on a call, or on a function of the program and its calls, says the effects it has and whether the tables allow them, and the editor draws bold each call that can act ([The language server](#the-language-server)).
 
-These tables are for a project whose `[module].name` is `app` and whose `[dependencies]` names four modules, `pricing`, `reports`, `fetch` and `pg`, and whose own code is in `main.nomi`, `totals.nomi` and the test file `main_test.nomi`:
+These tables are for a project whose `[package].name` is `app` and whose `[dependencies]` names four modules, `pricing`, `reports`, `fetch` and `pg`, and whose own code is in `main.nomi`, `totals.nomi` and the test file `main_test.nomi`:
 
 ```toml
 [effects.self]
@@ -804,7 +804,7 @@ A module the project needs can declare the effects its own code has, in an `[eff
 
 ```toml
 # the nomi.toml of pg
-[module]
+[package]
 name = "pg"
 
 [effects.self]
@@ -820,7 +820,7 @@ A module with no `[effects.self]` and no entry in the project is held by the pro
 
 #### Names
 
-A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `host:` name (which only a program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a key under `[effects.self.modules]` that is no module of the project (naming the nearest), and, as a key under `[effects.deps.modules]`, a name that names no module the project needs, or the project's own name. A dependency is named by the key the project's `[dependencies]` gives it, so its repository or its own `[module].name` there is an error whose help names that key (`did you mean "pg"?`). A name that is allowed and that nothing has is not an error, and neither is a std module whose functions have no effects, which allows nothing. A dependency's own `std` and entries are held to the same rules, and an error in them is reported at its line in the dependency's `nomi.toml`. A key directly under `[effects]` is an error that names the two tables.
+A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `host:` name (which only a program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a key under `[effects.self.modules]` that is no module of the project (naming the nearest), and, as a key under `[effects.deps.modules]`, a name that names no module the project needs, or the project's own name. A dependency is named by the key the project's `[dependencies]` gives it, so its repository or its own `[package].name` there is an error whose help names that key (`did you mean "pg"?`). A name that is allowed and that nothing has is not an error, and neither is a std module whose functions have no effects, which allows nothing. A dependency's own `std` and entries are held to the same rules, and an error in them is reported at its line in the dependency's `nomi.toml`. A key directly under `[effects]` is an error that names the two tables.
 
 #### What counts as an effect
 
@@ -934,7 +934,7 @@ Each refusal names the module and the table whose list does not allow the call, 
 
 A refused call in a dependency's files is one error, at the call, and it ends with a note at the place in the project's own code that leads there: the last step out of the project's files on the way, a call, a function used as a value, a call through an interface or a value displayed, in the words the help's chain uses. When several places lead there, the note names the first and counts the rest; `--all-calls`, `--format json`'s `related` and the editor give each. The editor marks each place in the project's file with the refusal and offers the same quick fix there, and the mark's related location is the dependency's call.
 
-`nomi check --format json` gives each such diagnostic the code `effect-not-allowed` and its `args`: the name; the list it is over, `self`, `self.modules`, `deps` or `deps.modules`; the module whose files hold the call, the project's own `[module].name` (else its entry's name) for its own files, a dependency's name in the program for a dependency's, and the entry's key for `self.modules`; then what that list allows: `"args":["std::http","self","app","std::io","std::fs"]`. Its `fix` adds what the help says to add to each list the call is over, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
+`nomi check --format json` gives each such diagnostic the code `effect-not-allowed` and its `args`: the name; the list it is over, `self`, `self.modules`, `deps` or `deps.modules`; the module whose files hold the call, the project's own `[package].name` (else its entry's name) for its own files, a dependency's name in the program for a dependency's, and the entry's key for `self.modules`; then what that list allows: `"args":["std::http","self","app","std::io","std::fs"]`. Its `fix` adds what the help says to add to each list the call is over, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
 
 A call over the `[effects.self]` a dependency declares in its own `nomi.toml` has the code `effect-not-declared`, with the same `args` and the list `self`: the name, `self`, the module, then each name its own `std` holds. Over its own entry for the file's module under its `[effects.self.modules]`, the list is `self.modules` and the names are the entry's, and the headline names the entry: `` pricing's `calc` has the effect std::fs, and its entry under the module's own [effects.self.modules] allows it no effects ``. The module declares fewer effects than its code has, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then `[effects.deps]`, and the help names the others it is over.
 
@@ -1117,7 +1117,7 @@ They write `nomi.toml`'s `[dependencies]` and `nomi.lock`,
 which the project commits. An edit keeps the file's comments, blank lines
 and other tables: an entry that changes keeps its comment, a new entry goes
 at the end of `[dependencies]`, and a file with no such table gets one
-after `[module]`. They check only `[dependencies]`: an error elsewhere in
+after `[package]`. They check only `[dependencies]`: an error elsewhere in
 `nomi.toml` is `nomi check`'s to report, so `nomi add sqlkit=<dir>` works
 in a project whose `[sqlkit]` table is an error until `sqlkit` is a
 dependency.
@@ -1133,7 +1133,7 @@ dependency.
   path elements after the host; elsewhere `nomi add` takes the longest
   prefix of the path whose host answers for its tags. The entry's name is
   `<name>` when given, else the name an entry already gives that module,
-  else the module's own `[module].name`. A directory with no `nomi.toml`
+  else the module's own `[package].name`. A directory with no `nomi.toml`
   at that tag is refused: `github.com/owner/kit v1.0.0 has no nomi.toml,
   so it is not a Nomi module`. A short version is refused with the full one
   (`write the full version, v0.1.0`), and so is a branch name, since a
@@ -1335,7 +1335,7 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
   import the dependency by (`import sqlite::driver`). Each module's files
   import through that module's own `[dependencies]`: a dependency's files
   use the names its `nomi.toml` gives, never its consumer's. A
-  dependency's own `[module].name` is only the name `nomi add` gives it by
+  dependency's own `[package].name` is only the name `nomi add` gives it by
   default, so two dependencies with the same own name are both usable
   under different keys.
 - **`dir` is read where the directory is.** A `dir` applies in the module
@@ -1411,7 +1411,7 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
   resolves to that version and never conflicts with another. A version an
   entry names for a library is advisory under a release, and `nomi.lock`
   records the version taken. A module that needs a newer compiler says so
-  with its `[module].nomi` ([The nomi a module needs](#the-nomi-a-module-needs)),
+  with its `[package].nomi` ([The nomi a module needs](#the-nomi-a-module-needs)),
   so a module written for v0.0.5's libraries, fetched by v0.0.4, fails
   with that error and not with a version conflict. A `commit` entry for a
   library is taken at that commit, and beside a version entry for the
@@ -1459,10 +1459,10 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
 
 Nomi makes no compatibility promise yet, so a module written for a later
 `nomi` can fail on an earlier one with errors that have nothing to do with
-the cause. A module says which release it needs in `[module]`:
+the cause. A module says which release it needs in `[package]`:
 
 ```toml
-[module]
+[package]
 name = "kit"
 nomi = "v0.6.0"
 ```

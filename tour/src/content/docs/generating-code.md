@@ -151,7 +151,7 @@ fn is_snake_case(word: String) -> Bool
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "cafe"
 entry_points = ["main"]
 ```

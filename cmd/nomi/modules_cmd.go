@@ -155,7 +155,7 @@ func isLocalPath(arg string) bool {
 // project already takes the repository at, else its latest release),
 // fetch it and what the project then needs, and write nomi.lock. `nomi add <directory>` names the Nomi module in that
 // directory with a dir entry. The entry's name, the name imports use, is
-// the module's own [module].name, or the name before `=` (`nomi add
+// the module's own [package].name, or the name before `=` (`nomi add
 // db=github.com/owner/sqlite`).
 // Then it prints what the module's own files reach, and what nomi.toml's
 // [effects.deps] table needs for it (dependencyReach).

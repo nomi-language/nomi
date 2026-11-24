@@ -38,14 +38,14 @@ test "the clock moves"
     assert 1 == 1
 end
 `)
-	mustWrite(t, filepath.Join(dir, "pricing", "nomi.toml"), "[module]\nname = \"pricing\"\n")
+	mustWrite(t, filepath.Join(dir, "pricing", "nomi.toml"), "[package]\nname = \"pricing\"\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "rules.nomi"), "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n")
-	mustWrite(t, filepath.Join(dir, "pure", "nomi.toml"), "[module]\nname = \"pure\"\n")
+	mustWrite(t, filepath.Join(dir, "pure", "nomi.toml"), "[package]\nname = \"pure\"\n")
 	mustWrite(t, filepath.Join(dir, "pure", "calc.nomi"), "pub fn double(n: Int) -> Int\n    n * 2\nend\n")
 	return app
 }
 
-const effectsModule = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n"
+const effectsModule = "[package]\nname = \"app\"\nentry_points = [\"main\"]\n"
 
 // effectsApp is effectsProject's nomi.toml with no [effects] tables: the
 // module, and its two dependencies.
@@ -182,7 +182,7 @@ func TestEffects_CommandComparesWithTheTable(t *testing.T) {
 // and the comment on its line; a key the file lacks goes after the keys it
 // has.
 func TestEffects_WriteKeepsTheRestOfNomiToml(t *testing.T) {
-	before := "# The app.\n[module]\nname = \"app\"   # its name\nentry_points = [\"main\"]\n\n" +
+	before := "# The app.\n[package]\nname = \"app\"   # its name\nentry_points = [\"main\"]\n\n" +
 		"[dependencies]\npricing = { dir = \"../pricing\" }\npure = { dir = \"../pure\" }\n\n" +
 		"# What it may reach.\n[effects.self]\nstd = [\"std::io\", \"std::net\"]  # too many\n\n" +
 		"# The tables of the tools.\n[pricing]\nrates = \"rates.csv\"\n\n" +
@@ -197,7 +197,7 @@ func TestEffects_WriteKeepsTheRestOfNomiToml(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "# The app.\n[module]\nname = \"app\"   # its name\nentry_points = [\"main\"]\n\n" +
+	want := "# The app.\n[package]\nname = \"app\"   # its name\nentry_points = [\"main\"]\n\n" +
 		"[dependencies]\npricing = { dir = \"../pricing\" }\npure = { dir = \"../pure\" }\n\n" +
 		"# What it may reach.\n[effects.self]\nstd = [\"std::io\"]  # too many\nstd_in_tests = [\"std::instant\"]\n\n" +
 		"# The tables of the tools.\n[pricing]\nrates = \"rates.csv\"\n\n" +
@@ -213,7 +213,7 @@ func TestEffects_WriteKeepsTheRestOfNomiToml(t *testing.T) {
 
 // annotatedManifest is the tooling reference's example of the tables with
 // a comment on each key, for annotatedProject.
-const annotatedManifest = `[module]
+const annotatedManifest = `[package]
 name = "app"
 entry_points = ["main"]
 
@@ -264,7 +264,7 @@ func annotatedProject(t *testing.T, reports bool) string {
 	app := filepath.Join(dir, "app")
 	deps := []string{"fetch", "pg", "pricing", "reports"}
 	for _, d := range deps {
-		mustWrite(t, filepath.Join(dir, d, "nomi.toml"), "[module]\nname = \""+d+"\"\n")
+		mustWrite(t, filepath.Join(dir, d, "nomi.toml"), "[package]\nname = \""+d+"\"\n")
 	}
 	mustWrite(t, filepath.Join(app, "nomi.toml"), annotatedManifest)
 	save, use := "", ""

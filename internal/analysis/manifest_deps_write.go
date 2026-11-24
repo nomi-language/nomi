@@ -12,7 +12,7 @@ import (
 // WriteRequirements is data, a nomi.toml's text, with its [dependencies]
 // table written as deps and its [indirect] table as floors (`nomi add`,
 // `remove` and `update`), each table by writeEntries' rules. A new
-// [dependencies] goes after [module], and a new [indirect] after
+// [dependencies] goes after [package], and a new [indirect] after
 // [dependencies]. The edited text must parse back to deps and floors, or
 // nothing is written.
 //
@@ -40,11 +40,11 @@ func WriteRequirements(data []byte, deps []modcache.Requirement, floors []modcac
 		}
 		return out
 	}
-	edited, err := writeEntries(data, "dependencies", "dependency", []string{"module"}, depEntries(deps), depEntries(was.Requires))
+	edited, err := writeEntries(data, "dependencies", "dependency", []string{"package"}, depEntries(deps), depEntries(was.Requires))
 	if err != nil {
 		return nil, err
 	}
-	if edited, err = writeEntries(edited, "indirect", "repository", []string{"dependencies", "module"}, floorEntries(floors), floorEntries(was.Indirect)); err != nil {
+	if edited, err = writeEntries(edited, "indirect", "repository", []string{"dependencies", "package"}, floorEntries(floors), floorEntries(was.Indirect)); err != nil {
 		return nil, err
 	}
 	m, err := modcache.ParseModuleFile(edited)

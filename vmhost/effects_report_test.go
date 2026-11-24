@@ -37,7 +37,7 @@ func inProject(text, dir string) string {
 	return filepath.ToSlash(strings.ReplaceAll(text, dir+string(filepath.Separator), ""))
 }
 
-const effectManifest = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n"
+const effectManifest = "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n"
 
 // Each kind of edge that makes a call count is one exact diagnostic: at
 // the call, the headline naming who reaches what and what the list
@@ -276,7 +276,7 @@ fn main()
     io.print(rules.load("prices.txt"))
 end
 `,
-		"pricing/nomi.toml": "[module]\nname = \"pricing\"\n" + table,
+		"pricing/nomi.toml": "[package]\nname = \"pricing\"\n" + table,
 		"pricing/rules.nomi": `import std::fs
 
 pub fn load(path: String) -> String
@@ -294,7 +294,7 @@ end
 // the help says which. Its own [effects.deps] does not widen it.
 func TestEffectDiagnostic_ADependencyOverItsOwnList(t *testing.T) {
 	ownTable := "\n[effects.self]\nstd = [\"std::io\"]\n"
-	deps := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\n"
+	deps := "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\n"
 	own := "pricing/rules.nomi:4:5: pricing has the effect std::fs, and its own [effects.self] allows it only std::io\n" +
 		"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n"
 	fix := "pricing/rules.nomi:4:5: help: pricing declares fewer effects than its code has, and the fix is in that module: add \"std::fs\" to std under [effects.self] in pricing/nomi.toml, or remove the call" +
@@ -355,7 +355,7 @@ func TestEffectLists_ADependencysOwnEntries(t *testing.T) {
 	if got != want {
 		t.Errorf("problems:\n%s\nwant:\n%s", got, want)
 	}
-	for _, app := range []string{"[module]\nname = \"app\"\nentry_points = [\"main\"]\n", effectManifest} {
+	for _, app := range []string{"[package]\nname = \"app\"\nentry_points = [\"main\"]\n", effectManifest} {
 		if got := listProblems(t, dependencyFiles(app, table)); got != "" {
 			t.Errorf("with no project [effects.deps], problems:\n%s\nwant none", got)
 		}
@@ -369,7 +369,7 @@ func TestEffectLists_ADependencysOwnEntries(t *testing.T) {
 // [effects.deps] does not, and the key false or absent requires
 // nothing.
 func TestEffectLists_EntriesRequired(t *testing.T) {
-	app := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\nentries_required = true\n"
+	app := "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\nentries_required = true\n"
 	want := "app/nomi.toml:7: [effects.deps] entries_required: pricing has no entry\n" +
 		"app/nomi.toml:7: help: add \"pricing\" under [effects.deps.modules] in nomi.toml, or give pricing an [effects.self] table in its own nomi.toml"
 	for _, table := range []string{"", "\n[effects.deps]\nstd = [\"std::fs\"]\n"} {

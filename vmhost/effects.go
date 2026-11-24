@@ -1052,7 +1052,7 @@ func (p *Program) projectModules() []string {
 }
 
 // projectModule is the name of the project whose own files [effects.self]
-// holds, as `nomi effects` reports it: its nomi.toml's `[module].name`;
+// holds, as `nomi effects` reports it: its nomi.toml's `[package].name`;
 // without one, its entry's module name, which is the name LoadSource is
 // given (`LoadSource("rule", ...)` is `rule`) and a lone file's name
 // without `.nomi`.
@@ -1073,7 +1073,7 @@ func (p *Program) projectModule() string {
 type requiredModule struct {
 	// path is its name in the program (modcache.Dep.Name): the name the
 	// project's nomi.toml gives it, which keys its entry under
-	// [effects.deps.modules]; its `[module].name` when the module graph does not hold its directory,
+	// [effects.deps.modules]; its `[package].name` when the module graph does not hold its directory,
 	// or its directory when it has neither.
 	path string
 	// root is its directory, the one holding its nomi.toml.

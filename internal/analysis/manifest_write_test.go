@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// writeTestModule is the [module] table the tables are written after.
-const writeTestModule = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n"
+// writeTestModule is the [package] table the tables are written after.
+const writeTestModule = "[package]\nname = \"app\"\nentry_points = [\"main\"]\n"
 
 // WriteEffectTables keeps each comment that belongs to a key it
 // keeps, and drops one that belongs to a key it removes: a comment line
@@ -94,8 +94,8 @@ func TestWriteEffectTables_RulesForComments(t *testing.T) {
 		c:      &Effects{Self: tight().Self},
 	}, {
 		name:   "CRLF line endings",
-		before: "# app\r\n[module]\r\nname = \"app\"\r\n\r\n[effects.self]\r\n# all\r\nstd = [\"std::io\"]\r\n\r\n[effects.deps.modules]\r\n\"pure\" = [] # none\r\n",
-		after: "# app\r\n[module]\r\nname = \"app\"\r\n\r\n[effects.self]\r\n# all\r\nstd = [\"std::io\", \"std::fs\"]\r\nstd_in_tests = [\"std::instant\"]\r\n\r\n" +
+		before: "# app\r\n[package]\r\nname = \"app\"\r\n\r\n[effects.self]\r\n# all\r\nstd = [\"std::io\"]\r\n\r\n[effects.deps.modules]\r\n\"pure\" = [] # none\r\n",
+		after: "# app\r\n[package]\r\nname = \"app\"\r\n\r\n[effects.self]\r\n# all\r\nstd = [\"std::io\", \"std::fs\"]\r\nstd_in_tests = [\"std::instant\"]\r\n\r\n" +
 			"[effects.deps]\r\nstd = [\"std::fs\"]\r\n\r\n" +
 			"[effects.deps.modules]\r\n\"pure\" = [] # none\r\n\"pricing\" = [\"std::fs\"]\r\n",
 		c: tight(),

@@ -40,12 +40,12 @@ type Dep struct {
 	// Via is the Name of the module whose [dependencies] first reached
 	// this one, "" for a module the project names.
 	Via string
-	// Self is the module's own [module].name, which names it in the
+	// Self is the module's own [package].name, which names it in the
 	// project only when the project's key for it is the same: an effects
 	// list that writes it is told the key (Name).
 	Self string
 	// Names is each name the module's own files import a module by, its
-	// own [module].name (Self) among them, and that module's Name.
+	// own [package].name (Self) among them, and that module's Name.
 	Names map[string]string
 }
 
@@ -651,7 +651,7 @@ func ImportProblem(root, name string) (problem, hint string, unlisted bool) {
 		if d.Dir == "" || d.Nomi {
 			return "", "", false
 		}
-		hint = fmt.Sprintf("a Nomi module's root holds a nomi.toml naming it: `[module]`, then `name = %q`", name)
+		hint = fmt.Sprintf("a Nomi module's root holds a nomi.toml naming it: `[package]`, then `name = %q`", name)
 		if d.Local {
 			return fmt.Sprintf("[dependencies] %s is the directory %s, which has no nomi.toml", name, AddArg(relTo(root, d.Dir))), hint, false
 		}
@@ -683,7 +683,7 @@ func AddArg(dir string) string {
 }
 
 // findLocalModule answers, relative to root, a directory near root that
-// holds a Nomi module of that name (a nomi.toml whose [module] name is
+// holds a Nomi module of that name (a nomi.toml whose [package] name is
 // name): one under root, at most three levels
 // down, or a sibling of root. "" when there is none or several.
 func findLocalModule(root, name string) string {

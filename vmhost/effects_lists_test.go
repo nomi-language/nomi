@@ -30,7 +30,7 @@ func writeProject(t *testing.T, files map[string]string) string {
 // name nothing reaches is not one.
 func TestEffectLists_EntriesThatNameNothing(t *testing.T) {
 	dir := writeProject(t, map[string]string{
-		"app/nomi.toml": `[module]
+		"app/nomi.toml": `[package]
 name = "app"
 entry_points = ["main"]
 
@@ -49,7 +49,7 @@ std_in_tests = ["std::list"]
 pricing = { dir = "../pricing" }
 `,
 		"app/main.nomi":      "import std::io\n\nfn main()\n    io.print(\"hi\")\nend\n",
-		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n",
+		"pricing/nomi.toml":  "[package]\nname = \"pricing\"\n",
 		"pricing/rules.nomi": "pub fn add(a: Int, b: Int) -> Int\n    a + b\nend\n",
 	})
 	p, err := Load(filepath.Join(dir, "app", "main.nomi"))
@@ -76,11 +76,11 @@ pricing = { dir = "../pricing" }
 
 // A dependency's entry is keyed by its name in the program, the key the
 // project's [dependencies] gives it. An entry keyed by the module's path,
-// or by its own [module].name when that differs, is an error at its line
+// or by its own [package].name when that differs, is an error at its line
 // whose help names the key to write.
 func TestEffectLists_AnEntryKeyedByAModulePath(t *testing.T) {
 	dir := writeProject(t, map[string]string{
-		"app/nomi.toml": `[module]
+		"app/nomi.toml": `[package]
 name = "app"
 entry_points = ["main"]
 
@@ -93,7 +93,7 @@ entry_points = ["main"]
 prices = { repo = "example.com/pricing", version = "v1.0.0", dir = "../pricing" }
 `,
 		"app/main.nomi":      "import std::io\n\nfn main()\n    io.print(\"hi\")\nend\n",
-		"pricing/nomi.toml":  "[module]\nname = \"rules\"\n",
+		"pricing/nomi.toml":  "[package]\nname = \"rules\"\n",
 		"pricing/rules.nomi": "pub fn add(a: Int, b: Int) -> Int\n    a + b\nend\n",
 	})
 	p, err := Load(filepath.Join(dir, "app", "main.nomi"))

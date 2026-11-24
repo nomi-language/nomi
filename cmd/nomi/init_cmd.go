@@ -31,7 +31,7 @@ func manifestText(name, release string, entries []string) string {
 	if release != "" {
 		needs = fmt.Sprintf("nomi = %q\n", release)
 	}
-	return fmt.Sprintf("[module]\nname = %q\n%sentry_points = [%s]\n", name, needs, strings.Join(quoted, ", "))
+	return fmt.Sprintf("[package]\nname = %q\n%sentry_points = [%s]\n", name, needs, strings.Join(quoted, ", "))
 }
 
 // moduleArg reads the argument of `nomi new` and `nomi init`, before

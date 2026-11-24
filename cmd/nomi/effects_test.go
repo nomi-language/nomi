@@ -25,7 +25,7 @@ test "reads"
 end
 `
 
-const effectAllowsIO = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n"
+const effectAllowsIO = "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n"
 
 // The headline and help of the refusal of effectProgram's main.
 const effectRefusal = "error: this module's own code has the effect std::fs, and [effects.self] allows it only std::io\n" +
@@ -100,7 +100,7 @@ func TestEffects_EachCommandRefuses(t *testing.T) {
 
 // A program with no [effects] tables is held to nothing.
 func TestEffects_NoTableEnforcesNothing(t *testing.T) {
-	dir, _ := effectProject(t, "[module]\nname = \"app\"\nentry_points = [\"main\"]\n")
+	dir, _ := effectProject(t, "[package]\nname = \"app\"\nentry_points = [\"main\"]\n")
 	mustWrite(t, filepath.Join(dir, "notes.txt"), "hello")
 	run := runNomiIn(t, dir, "off", "run", "main.nomi")
 	if run.exit != 0 || run.stdout != "started\nOk(hello)\n" {
@@ -108,11 +108,11 @@ func TestEffects_NoTableEnforcesNothing(t *testing.T) {
 	}
 }
 
-// The project's own path, its [module].name, is
+// The project's own path, its [package].name, is
 // no key under [effects.deps.modules]: check refuses it at its line,
 // saying the project's own code is [effects.self]'s.
 func TestEffects_TheProjectsPathIsNoEntry(t *testing.T) {
-	dir, _ := effectProject(t, "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\", \"std::fs\"]\n\n"+
+	dir, _ := effectProject(t, "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\", \"std::fs\"]\n\n"+
 		"[effects.deps.modules]\n\"app\" = [\"std::io\"]\n")
 	check := runNomiIn(t, dir, "off", "check", "main.nomi")
 	if check.exit != 1 || !strings.Contains(check.stderr, "[effects.deps.modules] names app, which is this project") ||
@@ -132,7 +132,7 @@ func TestEffects_ADependencyOverItsOwnList(t *testing.T) {
 	app := filepath.Join(dir, "app")
 	mustWrite(t, filepath.Join(app, "nomi.toml"), effectAllowsIO+"\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\n\n[effects.deps.modules]\n\"pricing\" = [\"std::fs\"]\n"+"\n[dependencies]\npricing = { dir = \"../pricing\" }\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"prices.txt\"))\nend\n")
-	mustWrite(t, filepath.Join(dir, "pricing", "nomi.toml"), "[module]\nname = \"pricing\"\n\n[effects.self]\nstd = [\"std::io\"]\n")
+	mustWrite(t, filepath.Join(dir, "pricing", "nomi.toml"), "[package]\nname = \"pricing\"\n\n[effects.self]\nstd = [\"std::io\"]\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "rules.nomi"), "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n")
 
 	json := runNomiIn(t, app, "off", "check", "--format", "json", "main.nomi")
@@ -140,7 +140,7 @@ func TestEffects_ADependencyOverItsOwnList(t *testing.T) {
 		t.Errorf("nomi check --format json: want the dependency's own list refused\n%s", json)
 	}
 
-	for _, manifest := range []string{"[module]\nname = \"app\"\nentry_points = [\"main\"]\n", effectAllowsIO} {
+	for _, manifest := range []string{"[package]\nname = \"app\"\nentry_points = [\"main\"]\n", effectAllowsIO} {
 		mustWrite(t, filepath.Join(app, "nomi.toml"), manifest+"\n[dependencies]\npricing = { dir = \"../pricing\" }\n")
 		if check := runNomiIn(t, app, "off", "check", "main.nomi"); check.exit != 0 {
 			t.Errorf("nomi check with no project [effects.deps]:\n%s", check)
@@ -157,7 +157,7 @@ func TestEffects_ADependencysRefusalNamesTheProjectsCall(t *testing.T) {
 	app := filepath.Join(dir, "app")
 	mustWrite(t, filepath.Join(app, "nomi.toml"), effectAllowsIO+"\n[effects.deps]\n\n[effects.deps.modules]\n\"pricing\" = []\n"+"\n[dependencies]\npricing = { dir = \"../pricing\" }\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"a.txt\"))\n    io.print(rules.load(\"b.txt\"))\nend\n")
-	mustWrite(t, filepath.Join(dir, "pricing", "nomi.toml"), "[module]\nname = \"pricing\"\n")
+	mustWrite(t, filepath.Join(dir, "pricing", "nomi.toml"), "[package]\nname = \"pricing\"\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "rules.nomi"), "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n")
 
 	check := runNomiIn(t, app, "off", "check", "main.nomi")
@@ -220,7 +220,7 @@ derive Display for Point
 
 `
 	dir := t.TempDir()
-	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = []\n")
+	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = []\n")
 	mustWrite(t, filepath.Join(dir, "main.nomi"), decls+"fn pair(p: Point) -> String\n    \"${(p, [p])}\"\nend\n\nfn main()\n    _ = pair(Point{x: 1, y: 2})\nend\n")
 	if check := runNomiIn(t, dir, "off", "check", "main.nomi"); check.exit != 0 {
 		t.Errorf("nomi check with Job never rendered: want exit 0\n%s", check)

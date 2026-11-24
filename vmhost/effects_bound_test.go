@@ -202,7 +202,7 @@ func TestAbstractBodies_HoldACallThroughTheBound(t *testing.T) {
 // allows nothing.
 func consumerFiles(appSelf string) map[string]string {
 	return map[string]string{
-		"genlib/nomi.toml": "[module]\nname = \"genlib\"\n\n[effects.self]\nstd = []\n",
+		"genlib/nomi.toml": "[package]\nname = \"genlib\"\n\n[effects.self]\nstd = []\n",
 		"genlib/genlib.nomi": `pub interface Make
     fn make() -> self
 end
@@ -212,7 +212,7 @@ where T: Make
     T.make()
 end
 `,
-		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\ngenlib = { dir = \"../genlib\" }\n\n[effects.self]\nstd = " +
+		"app/nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\ngenlib = { dir = \"../genlib\" }\n\n[effects.self]\nstd = " +
 			appSelf + "\n\n[effects.deps]\nstd = []\n",
 		"app/main.nomi": `import
     std::fs

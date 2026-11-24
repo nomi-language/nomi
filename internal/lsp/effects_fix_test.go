@@ -57,7 +57,7 @@ func TestEffectFix_EditsEachList(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	const module = "# The app.\n[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n"
+	const module = "# The app.\n[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n"
 	// pricingModule is module naming the dependency the case's files hold.
 	const pricingModule = module + "[dependencies]\npricing = { dir = \"../pricing\" }\n\n"
 	const testsMain = "import\n    std::fs\n    std::io\nend\n\nfn main()\n    io.print(\"hi\")\nend\n\n" +
@@ -66,7 +66,7 @@ func TestEffectFix_EditsEachList(t *testing.T) {
 	const pricingTestMain = "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(\"hi\")\nend\n\n" +
 		"test \"loads\"\n    assert rules.load(\"x\") == \"\"\nend\n"
 	pricing := map[string]string{
-		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n",
+		"pricing/nomi.toml":  "[package]\nname = \"pricing\"\n",
 		"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
 	}
 	cases := []struct {
@@ -148,9 +148,9 @@ func TestEffectFix_NoneForADependencysOwnList(t *testing.T) {
 	}
 	main := "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"prices.txt\"))\nend\n"
 	dir := writeProject(t, map[string]string{
-		"app/nomi.toml":      "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n\n[effects.deps]\nstd = [\"std::io\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
+		"app/nomi.toml":      "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n\n[effects.deps]\nstd = [\"std::io\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
 		"app/main.nomi":      main,
-		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n\n[effects.self]\nstd = [\"std::io\"]\n",
+		"pricing/nomi.toml":  "[package]\nname = \"pricing\"\n\n[effects.self]\nstd = [\"std::io\"]\n",
 		"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
 	})
 	path := filepath.Join(dir, "app", "main.nomi")
@@ -208,7 +208,7 @@ func TestEffectFix_CodeActionClearsTheDiagnostic(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\n# printing\nstd = [\"std::io\"]\n"
+	manifest := "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\n# printing\nstd = [\"std::io\"]\n"
 	dir := writeProject(t, map[string]string{"main.nomi": effectMain, "nomi.toml": manifest})
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 	manifestPath := filepath.Join(dir, "nomi.toml")

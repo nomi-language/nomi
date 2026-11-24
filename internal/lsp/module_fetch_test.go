@@ -18,7 +18,7 @@ import (
 // go-to-definition on `import greet` opens the module's root file greet.nomi.
 func TestModules_TheServerReportsAMissingModuleAndNeverDownloads(t *testing.T) {
 	host := modfetchtest.New(t)
-	host.Tag("example.com/greet", "v0.1.0", map[string]string{"nomi.toml": "[module]\nname = \"greet\"\n"})
+	host.Tag("example.com/greet", "v0.1.0", map[string]string{"nomi.toml": "[package]\nname = \"greet\"\n"})
 	t.Setenv("NOMI_TEST_MODULE_HOSTS", host.Env("example.com"))
 	cache := modfetchtest.CacheDir(t)
 	t.Setenv(modcache.CacheEnv, cache)
@@ -33,7 +33,7 @@ func TestModules_TheServerReportsAMissingModuleAndNeverDownloads(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write(filepath.Join(dir, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\n"+
+	write(filepath.Join(dir, "nomi.toml"), "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\n"+
 		"greet = { repo = \"example.com/greet\", version = \"v0.1.0\" }\n")
 	src := "import\n    greet\n    std::io\nend\n\nfn main()\n    io.print(greet.hello(\"you\"))\nend\n"
 	path := filepath.Join(dir, "main.nomi")
@@ -66,7 +66,7 @@ func TestModules_TheServerReportsAMissingModuleAndNeverDownloads(t *testing.T) {
 
 	// `nomi fetch` (here, by hand) puts the module in the cache.
 	modfetchtest.CacheRepo(t, cache, "example.com/greet", "v0.1.0", map[string]string{
-		"nomi.toml":  "[module]\nname = \"greet\"\n",
+		"nomi.toml":  "[package]\nname = \"greet\"\n",
 		"greet.nomi": "pub fn hello(name: String) -> String\n    \"hello, ${name}\"\nend\n",
 	})
 	mod := modcache.RepoDir(cache, "example.com/greet", "v0.1.0")

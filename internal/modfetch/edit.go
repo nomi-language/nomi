@@ -108,7 +108,7 @@ func put(deps []modcache.Requirement, r modcache.Requirement) ([]modcache.Requir
 // the entry's `commit`) in the project at root's [dependencies], under
 // name, or when name is ""
 // under the name an entry already gives the module, else the module's own
-// [module].name. One tag versions a repository, so with no version Add
+// [package].name. One tag versions a repository, so with no version Add
 // takes the version the project's entries already take the repository at
 // (versions), and with none, the latest release; `@latest` is the latest
 // release. A release `nomi` takes the compiler's repository at its own
@@ -337,7 +337,7 @@ func (e *releaseTagError) Error() string {
 // AddLocal names the Nomi module in directory dir (absolute, or relative to
 // the working directory) in the project at root's [dependencies] with a dir
 // entry, dir relative to root, under name, or when name is "" under the
-// module's own [module].name. An entry of that name that names a
+// module's own [package].name. An entry of that name that names a
 // repository keeps it and its version and gains the dir, which then
 // stands for that module. It then fetches what the module needs and
 // writes nomi.lock.
