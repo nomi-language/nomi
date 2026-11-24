@@ -504,12 +504,12 @@ outside the actor's task can reach it. One task reads the inbox, so it
 handles messages one at a time, in the order they were sent, and no locks
 are needed.
 
-`Actor.cast` returns as soon as its message is queued. `Actor.call` builds
-its message around a new `Reply`, which the handler replies to with
-`Reply.send`, and waits for the reply up to a timeout, five seconds unless
-the call gives another (`timeout: Duration.seconds(1)`). Each call has its
-own `Reply`, so two callers can't get each other's replies, and a call that
-gets none returns `Err(CallError.TimedOut)`.
+`Actor.cast` returns once its message is queued. `Actor.call` builds its
+message around a new `Reply`, which the handler answers with `Reply.send`,
+and waits for it up to a timeout, five seconds unless the call gives another
+(`timeout: Duration.seconds(1)`). Each call has its own `Reply`, so callers
+can't get each other's replies. A call gets `Err(CallError.Crashed)` at once
+if the handler traps, and `Err(CallError.TimedOut)` if it never replies.
 
 Each read costs two channel operations and a switch between tasks. If the
 state is mostly read, ask whether it needs to live in the program and change
