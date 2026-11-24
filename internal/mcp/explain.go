@@ -92,6 +92,10 @@ var explanations = map[string]string{
 		"directory and version. Nomi makes no compatibility promise yet, so nothing else is checked: a newer package's files may " +
 		"not mean to this nomi what they say. Install a newer nomi. A nomi built from source refuses no package. " +
 		"Args are the package as the message names it, the release it needs and the running release.",
+	"manifest": "A nomi.toml the program is built from cannot be read: the project's own, or that of a package it depends on, " +
+		"has a syntax error, a table or key nomi.toml does not have, a missing or invalid `[package]` name, or another problem " +
+		"the message names, with the file and its line. An import by a package's name and every dependency resolve through " +
+		"these files, so nothing else is checked until the problem is fixed: any other error would follow from it.",
 	"unused-import": "An import names a module or item nothing in the file uses. " +
 		"Unused imports are errors in Nomi. Remove the import, or the unused names from its `{...}` list.",
 	"path-at-use": "A use names a file by its path (`db::posts.find(1)`) after the file was imported " +

@@ -1634,8 +1634,12 @@ func refreshReceiverMembers(fa *FileAnalysis) {
 	}
 }
 
-// CheckTypes walks all function bodies and validates type consistency.
+// CheckTypes walks all function bodies and validates type consistency. It
+// checks nothing of a file whose build its packages stopped (buildStopped).
 func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
+	if buildStopped(fa) {
+		return nil
+	}
 	noteBodyCheck(fa)
 	// Every unannotated `once` of the program gets its type before the first
 	// file is checked (OnceTable).
