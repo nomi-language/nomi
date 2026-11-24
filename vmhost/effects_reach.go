@@ -364,7 +364,7 @@ func HeldChanges(changes []analysis.EffectChange, lists *Effects) []analysis.Eff
 		case self && lists.Self == nil:
 		case !self && lists.Deps == nil:
 		case (c.List == analysis.ListDepsStd || c.List == analysis.ListDepsStdInTests) && lists.Deps.Std == nil:
-		case slices.Contains(analysis.EntryLists, c.List) && c.Change == "add" && !entriesRequired(lists, c.List) && !hasEntry(lists, c.List, c.Module):
+		case slices.Contains(analysis.EntryLists, c.List) && c.Change == "add" && !entriesRequired(lists, c.List) && !hasEntry(lists, c.List, c.Key):
 		default:
 			out = append(out, c)
 		}

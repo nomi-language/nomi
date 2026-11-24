@@ -134,7 +134,7 @@ func TestShortNameImport_AModuleWithoutARootFileIsItsRootDirectory(t *testing.T)
 // A package in the package cache resolves as a local replace does, and one the
 // cache lacks is an import error whose hint says to run `nomi fetch`. Nothing
 // is downloaded: the analysis never fetches.
-func TestShortNameImport_FromTheModuleCacheAndMissingFromIt(t *testing.T) {
+func TestShortNameImport_FromThePackageCacheAndMissingFromIt(t *testing.T) {
 	cache := pkgfetchtest.CacheDir(t)
 	t.Setenv(pkgcache.CacheEnv, cache)
 	src := "import\n    greet\n    std::io\nend\n\nfn main()\n    io.print(greet.hello(\"you\"))\nend\n"

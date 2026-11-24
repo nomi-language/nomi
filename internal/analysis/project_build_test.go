@@ -554,8 +554,8 @@ end
 //
 // Drives BuildProjectWithCache through the same writeCratePackagingExample
 // helper the cross-module import tests use, so the assertion exercises
-// the full wiring: discovery → declaringModuleIndex over filesByKey →
-// implModuleOf via moduleNameFromKey → detectOrphanImpls.
+// the full wiring: discovery → declaringPackageIndex over filesByKey →
+// implPackageOf via packageNameFromKey → detectOrphanImpls.
 func TestOrphanImpl_CrossModuleRejected(t *testing.T) {
 	stringkitPad := `pub struct Pad
   width: Int
@@ -584,7 +584,7 @@ end
 	// Production-style loader: serves stdlib from the embedded FS first,
 	// disk under projectRoot for everything else. Post-stdlib-as-package,
 	// the orphan-rule check derives stdlib name buckets from
-	// declaringModuleIndex's walk of discovery-loaded stdlib files (not
+	// declaringPackageIndex's walk of discovery-loaded stdlib files (not
 	// from package globals anymore), so a disk-only loader would leave
 	// `Display` unresolved and silently skip the orphan diagnostic.
 	loader := std.MakeLoader()
@@ -944,7 +944,7 @@ end
 // This test deletes the explicit `import std::display.{Display}` and
 // uses `Display` purely via the prelude. The entry FA's orphan
 // diagnostic must still fire — proof that the cache-side fold makes
-// declaringModuleIndex see Display even when the user never wrote a
+// declaringPackageIndex see Display even when the user never wrote a
 // `std/display` import.
 //
 // The test passes `nil, nil` for `primitives, modules` to force the

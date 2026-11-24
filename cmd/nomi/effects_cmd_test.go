@@ -347,8 +347,8 @@ func TestEffects_CommandJSON(t *testing.T) {
 		{Change: "add", List: "self.std_in_tests", Name: "std::instant"},
 		{Change: "add", List: "deps"},
 		{Change: "add", List: "deps.std", Name: "std::fs"},
-		{Change: "add", List: "deps.packages", Module: "pricing", Name: "std::fs"},
-		{Change: "add", List: "deps.packages", Module: "pure"},
+		{Change: "add", List: "deps.packages", Key: "pricing", Name: "std::fs"},
+		{Change: "add", List: "deps.packages", Key: "pure"},
 	}
 	if got.Table == nil || got.Table.Refused != 1 || fmt.Sprint(got.Table.Changes) != fmt.Sprint(wantChanges) {
 		t.Errorf("table: %+v", got.Table)

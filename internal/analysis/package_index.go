@@ -8,13 +8,13 @@ import (
 	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
-// ModuleIndex is the packages a program's files import by name, read from
+// PackageIndex is the packages a program's files import by name, read from
 // the package graph (pkgcache). Each package other than the program's own
 // has a key name, the first segment of each of its files' keys: "std" for
 // the standard library, and a dependency's pkgcache.Dep.Name. Name
 // resolution is per package: a file imports another package by a name its
 // own package's nomi.toml gives it, never by one the program gives it.
-type ModuleIndex struct {
+type PackageIndex struct {
 	// Roots is each package's root directory by its key name.
 	Roots map[string]string
 	// Names is, by the key name of the package whose files write them (""
@@ -36,21 +36,21 @@ type ModuleIndex struct {
 	Fetched map[string]bool
 }
 
-// newModuleIndex is an index of no dependencies.
-func newModuleIndex() ModuleIndex {
-	return ModuleIndex{Roots: map[string]string{}, Names: map[string]map[string]string{}, Fetched: map[string]bool{}}
+// newPackageIndex is an index of no dependencies.
+func newPackageIndex() PackageIndex {
+	return PackageIndex{Roots: map[string]string{}, Names: map[string]map[string]string{}, Fetched: map[string]bool{}}
 }
 
-// HasModule reports whether name is a key name of the index: "std", or a
+// HasPackage reports whether name is a key name of the index: "std", or a
 // dependency's.
-func (ix ModuleIndex) HasModule(name string) bool {
+func (ix PackageIndex) HasPackage(name string) bool {
 	_, ok := ix.Roots[name]
 	return ok
 }
 
 // Dependency answers the root of the dependency the program's own files
 // import as name, as `nomi tool <package>` names one.
-func (ix ModuleIndex) Dependency(name string) (string, bool) {
+func (ix PackageIndex) Dependency(name string) (string, bool) {
 	key, ok := ix.Names[""][name]
 	if !ok || key == "" {
 		return "", false
@@ -64,7 +64,7 @@ func (ix ModuleIndex) Dependency(name string) (string, bool) {
 type importDest struct {
 	// package is the key name of the package the file is in: "" for the
 	// program's own, "std", or a dependency's.
-	module string
+	pkg string
 	// root is that package's root directory: projectRoot for the
 	// program's own.
 	root string
@@ -85,7 +85,7 @@ type importDest struct {
 // under StdFilesDir.
 func (t importDest) file() string {
 	root := t.root
-	if t.module == "std" {
+	if t.pkg == "std" {
 		root = StdFilesDir(root)
 	}
 	return ResolveModulePath(root, t.rest)
@@ -100,8 +100,8 @@ func (t importDest) file() string {
 // otherwise its root directory (spec §14 *Modules and packages*). `std`
 // always names the standard library, whose files QualifyIntraStdlibImport
 // spells in full.
-func (ix ModuleIndex) target(in, self, projectRoot string, path []string) importDest {
-	t := importDest{module: in, root: ix.rootOf(in, projectRoot), rest: path}
+func (ix PackageIndex) target(in, self, projectRoot string, path []string) importDest {
+	t := importDest{pkg: in, root: ix.rootOf(in, projectRoot), rest: path}
 	if len(path) > 0 {
 		key, named := "", false
 		switch {
@@ -113,7 +113,7 @@ func (ix ModuleIndex) target(in, self, projectRoot string, path []string) import
 			key, named = ix.Names[in][path[0]]
 		}
 		if named {
-			t.module, t.root, t.named = key, ix.rootOf(key, projectRoot), true
+			t.pkg, t.root, t.named = key, ix.rootOf(key, projectRoot), true
 			t.rest = path[1:]
 			switch {
 			case len(path) != 1 || key == "std":
@@ -130,14 +130,14 @@ func (ix ModuleIndex) target(in, self, projectRoot string, path []string) import
 		}
 	}
 	t.key = strings.Join(t.rest, "/")
-	if t.module != "" {
-		t.key = strings.Join(append([]string{t.module}, t.rest...), "/")
+	if t.pkg != "" {
+		t.key = strings.Join(append([]string{t.pkg}, t.rest...), "/")
 	}
 	return t
 }
 
 // rootOf is the root of the package keyed module.
-func (ix ModuleIndex) rootOf(module, projectRoot string) string {
+func (ix PackageIndex) rootOf(module, projectRoot string) string {
 	switch {
 	case module != "":
 		return ix.Roots[module]
@@ -147,12 +147,12 @@ func (ix ModuleIndex) rootOf(module, projectRoot string) string {
 	return projectRoot
 }
 
-// moduleOfKey is the key name of the package the file keyed key is in: the
+// packageOfKey is the key name of the package the file keyed key is in: the
 // key's first segment when that is a package's key name, else "" for the
 // program's own package.
-func (ix ModuleIndex) moduleOfKey(key string) string {
+func (ix PackageIndex) packageOfKey(key string) string {
 	head, _, _ := strings.Cut(key, "/")
-	if ix.HasModule(head) && head != key {
+	if ix.HasPackage(head) && head != key {
 		return head
 	}
 	return ""
@@ -160,7 +160,7 @@ func (ix ModuleIndex) moduleOfKey(key string) string {
 
 // selfName is the name the files of the package keyed module write for
 // their own package, or "".
-func (ix ModuleIndex) selfName(module, self string) string {
+func (ix PackageIndex) selfName(module, self string) string {
 	if module == "" {
 		return self
 	}
@@ -172,7 +172,7 @@ func (ix ModuleIndex) selfName(module, self string) string {
 	return ""
 }
 
-// BuildModuleIndex reads the package graph of the program rooted at
+// BuildPackageIndex reads the package graph of the program rooted at
 // projectRoot (pkgcache.Load) and indexes every package it needs: one
 // the project's nomi.toml names with a directory, or one in the package
 // cache (Fetched), by its pkgcache.Dep.Name, with the names each package's
@@ -191,12 +191,12 @@ func (ix ModuleIndex) selfName(module, self string) string {
 // single-file `nomi run` mode stays valid. A needed package with no
 // nomi.toml is not indexed, and a dependency directory that does not
 // exist, or is not a directory, is an error.
-func BuildModuleIndex(projectRoot string) (ModuleIndex, error) {
-	index := newModuleIndex()
+func BuildPackageIndex(projectRoot string) (PackageIndex, error) {
+	index := newPackageIndex()
 	index.Own = projectRoot
 	g, err := pkgcache.Load(projectRoot)
 	if err != nil {
-		return ModuleIndex{}, err
+		return PackageIndex{}, err
 	}
 	if g == nil {
 		return index, nil
@@ -239,15 +239,15 @@ func BuildModuleIndex(projectRoot string) (ModuleIndex, error) {
 	return index, nil
 }
 
-// ModuleRoot is the root of the package the project at root names name, as
+// PackageRoot is the root of the package the project at root names name, as
 // `nomi tool <package>` names one: the project itself when its own
 // [package].name is name, else the dependency its nomi.toml names name; ""
 // when it is neither.
-func ModuleRoot(root, name string) (string, error) {
+func PackageRoot(root, name string) (string, error) {
 	if m, err := LoadManifest(root); err == nil && m.Name == name {
 		return root, nil
 	}
-	index, err := BuildModuleIndex(root)
+	index, err := BuildPackageIndex(root)
 	if err != nil {
 		return "", err
 	}

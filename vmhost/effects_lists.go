@@ -137,7 +137,7 @@ func (p *Program) effectListProblems() Diagnostics {
 			}
 			continue
 		}
-		if _, listed := d.Modules[m.path]; d.EntriesRequired && !listed {
+		if _, listed := d.Packages[m.path]; d.EntriesRequired && !listed {
 			required("deps", analysis.ListDepsPackages, m.path,
 				fmt.Sprintf("add %q under [effects.deps.packages] in nomi.toml, or give %s an [effects.self] table in its own nomi.toml", m.path, m.path))
 		}

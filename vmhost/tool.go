@@ -93,7 +93,7 @@ func toolFile(root, module, name string) (string, error) {
 	if name == "" || strings.Contains(name, "..") || strings.ContainsAny(name, `\`) || filepath.IsAbs(name) {
 		return "", fmt.Errorf("%q is not a tool name", name)
 	}
-	modRoot, err := analysis.ModuleRoot(root, module)
+	modRoot, err := analysis.PackageRoot(root, module)
 	if err != nil {
 		return "", err
 	}

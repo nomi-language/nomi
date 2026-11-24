@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// declaringModuleIndex returns base-name → short-package-name for every
+// declaringPackageIndex returns base-name → short-package-name for every
 // interface, struct, enum, distinct type, and type alias declared in a
 // project build (entry file + siblings + stdlib). The orphan check
 // (`impl Iface for T` block requires Iface or T to be declared in the
@@ -17,21 +17,21 @@ import (
 //
 //   - files: per-file FileAnalysis keyed by module key. "" is the
 //     entry file; non-empty keys are siblings or cross-package deps.
-//   - entryModuleName: the entry package's short name, read from
+//   - entryPackageName: the entry package's short name, read from
 //     nomi.toml's [package].name.
-//   - crossModuleSegments: the set of first-segment short names that
+//   - crossPackageSegments: the set of first-segment short names that
 //     identify cross-package dependencies (versus intra-package
 //     siblings). Built by the caller from the project's package index.
 //
 // Package-name-from-key rule:
 //
-//	""                → entryModuleName
+//	""                → entryPackageName
 //	"std/strings"      → "std"   (first segment "std" — matches the
 //	                             bucket stdlib-declared names land in)
-//	"foo"             → "foo"   (if "foo" ∈ crossModuleSegments)
-//	"sub/log"         → entryModuleName   (intra-package sibling; "sub"
-//	                                       is not in crossModuleSegments)
-//	"stringkit/pad"   → "stringkit"   ("stringkit" ∈ crossModuleSegments)
+//	"foo"             → "foo"   (if "foo" ∈ crossPackageSegments)
+//	"sub/log"         → entryPackageName   (intra-package sibling; "sub"
+//	                                       is not in crossPackageSegments)
+//	"stringkit/pad"   → "stringkit"   ("stringkit" ∈ crossPackageSegments)
 //
 // Precedence on collision: project wins. If a name appears in both
 // stdlib and a project file, the project file's package wins the
@@ -61,10 +61,10 @@ import (
 // underlying SymbolStruct/SymbolEnum/SymbolType kind.
 //
 // Pure: no mutation of inputs, no I/O. Safe to call from BuildProject.
-func declaringModuleIndex(
+func declaringPackageIndex(
 	files map[string]*FileAnalysis,
-	entryModuleName string,
-	crossModuleSegments map[string]bool,
+	entryPackageName string,
+	crossPackageSegments map[string]bool,
 ) map[string][]string {
 	idx := make(map[string][]string)
 
@@ -77,7 +77,7 @@ func declaringModuleIndex(
 	writeDecls := func(stdlib bool) {
 		seen := map[*Scope]bool{}
 		// In key order, so the package named last for a name two packages
-		// declare (declaringModuleOf, the orphan-impl error) is the same
+		// declare (declaringPackageOf, the orphan-impl error) is the same
 		// on every run.
 		for _, key := range slices.Sorted(maps.Keys(files)) {
 			fa := files[key]
@@ -88,8 +88,8 @@ func declaringModuleIndex(
 				continue
 			}
 			noteStdlibWork(key)
-			mod := moduleNameFromKey(key, entryModuleName, crossModuleSegments)
-			writeDeclsFromScope(fa.ModuleScope, mod, idx, seen)
+			pkg := packageNameFromKey(key, entryPackageName, crossPackageSegments)
+			writeDeclsFromScope(fa.ModuleScope, pkg, idx, seen)
 		}
 	}
 	writeDecls(true)  // stdlib first
@@ -98,7 +98,7 @@ func declaringModuleIndex(
 	return idx
 }
 
-func writeDeclsFromScope(scope *Scope, mod string, idx map[string][]string, seen map[*Scope]bool) {
+func writeDeclsFromScope(scope *Scope, pkg string, idx map[string][]string, seen map[*Scope]bool) {
 	if scope == nil {
 		return
 	}
@@ -111,7 +111,7 @@ func writeDeclsFromScope(scope *Scope, mod string, idx map[string][]string, seen
 			continue // imported, not declared here
 		}
 		if isDeclaringKind(sym.Kind) {
-			idx[name] = appendDeclaringModule(idx[name], mod)
+			idx[name] = appendDeclaringPackage(idx[name], pkg)
 		}
 	}
 }
@@ -128,39 +128,39 @@ func isDeclaringKind(k SymbolKind) bool {
 	return false
 }
 
-// orphanRuleModule is the name the orphan rule gives the program's own
+// orphanRulePackage is the name the orphan rule gives the program's own
 // package. A project's is its manifest's `[package].name`. A program with no
 // `nomi.toml` is its project root's tree, as a script alone in a directory
 // is its own project (spec §15 *Entry point*), so it is named by that directory: an
 // absolute path, which no package short name and not "std" can equal. A
 // program with no root on disk (a source handed in memory) is named
-// fileModeModule. The package is never "", which the rule skips as
+// fileModePackage. The package is never "", which the rule skips as
 // unkeyable, so a file outside any project is held to the rule too.
-func orphanRuleModule(manifestName string, proj *Project) string {
+func orphanRulePackage(manifestName string, proj *Project) string {
 	if manifestName != "" {
 		return manifestName
 	}
 	if proj != nil && proj.ProjectRoot != "" {
 		return proj.ProjectRoot
 	}
-	return fileModeModule
+	return fileModePackage
 }
 
-// fileModeModule names the package of a program with neither a manifest nor
+// fileModePackage names the package of a program with neither a manifest nor
 // a project root.
-const fileModeModule = "<program>"
+const fileModePackage = "<program>"
 
-// moduleNameFromKey maps a FileAnalysis module key to the short
+// packageNameFromKey maps a FileAnalysis module key to the short
 // package name that owns the declarations in that file. See the
-// declaringModuleIndex doc-comment for the full rule table.
+// declaringPackageIndex doc-comment for the full rule table.
 //
 // Stdlib keys (first segment "std", e.g. "std/strings") always map to
 // the std package. Some analysis paths have a populated package index and
 // some run from sparse fixtures/test-program harnesses; the stdlib's
-// ownership cannot depend on crossModuleSegments being present.
-func moduleNameFromKey(key, entryModuleName string, crossModuleSegments map[string]bool) string {
+// ownership cannot depend on crossPackageSegments being present.
+func packageNameFromKey(key, entryPackageName string, crossPackageSegments map[string]bool) string {
 	if key == "" {
-		return entryModuleName
+		return entryPackageName
 	}
 	if IsStdlibKey(key) {
 		return "std"
@@ -169,13 +169,13 @@ func moduleNameFromKey(key, entryModuleName string, crossModuleSegments map[stri
 	if i := strings.IndexByte(key, '/'); i >= 0 {
 		first = key[:i]
 	}
-	if crossModuleSegments[first] {
+	if crossPackageSegments[first] {
 		return first
 	}
-	return entryModuleName
+	return entryPackageName
 }
 
-// appendDeclaringModule records mod as declaring a name, keeping the
+// appendDeclaringPackage records pkg as declaring a name, keeping the
 // list free of duplicates and preserving insertion order.
 //
 // The index is multi-valued because one base name can genuinely be
@@ -186,35 +186,35 @@ func moduleNameFromKey(key, entryModuleName string, crossModuleSegments map[stri
 // in package M?" rather than "which package declares it?".
 //
 // Order still matters for diagnostics: stdlib is written first and
-// project packages append after, so declaringModuleOf reports the
+// project packages append after, so declaringPackageOf reports the
 // project package on a collision — the same name the previous
 // project-wins overwrite produced.
-func appendDeclaringModule(mods []string, mod string) []string {
-	for _, existing := range mods {
-		if existing == mod {
-			return mods
+func appendDeclaringPackage(pkgs []string, pkg string) []string {
+	for _, existing := range pkgs {
+		if existing == pkg {
+			return pkgs
 		}
 	}
-	return append(mods, mod)
+	return append(pkgs, pkg)
 }
 
-// declaredInModule reports whether `name` is declared by `mod`.
-func declaredInModule(idx map[string][]string, name, mod string) bool {
+// declaredInPackage reports whether `name` is declared by `pkg`.
+func declaredInPackage(idx map[string][]string, name, pkg string) bool {
 	for _, candidate := range idx[name] {
-		if candidate == mod {
+		if candidate == pkg {
 			return true
 		}
 	}
 	return false
 }
 
-// declaringModuleOf names a package that declares `name`, preferring the
+// declaringPackageOf names a package that declares `name`, preferring the
 // last recorded (a project package over stdlib). Reports false when the
 // name is not declared anywhere reachable.
-func declaringModuleOf(idx map[string][]string, name string) (string, bool) {
-	mods := idx[name]
-	if len(mods) == 0 {
+func declaringPackageOf(idx map[string][]string, name string) (string, bool) {
+	pkgs := idx[name]
+	if len(pkgs) == 0 {
 		return "", false
 	}
-	return mods[len(mods)-1], true
+	return pkgs[len(pkgs)-1], true
 }

@@ -815,7 +815,7 @@ func standingsOf(calls []EffectCall, tests bool, lists *Effects, declared map[st
 			d := lists.Deps
 			ceiling = d.StdFor(tests)
 			ceilingHolds = ceiling != nil
-			entries, key, table, ceilingList, entryList = d.Modules, c.Module, depsTable, OverDeps, OverEntry
+			entries, key, table, ceilingList, entryList = d.Packages, c.Module, depsTable, OverDeps, OverEntry
 			own = declared[c.Module]
 		default:
 			out = append(out, s)
@@ -903,9 +903,9 @@ type Walk struct {
 // their import paths, and is nil for nil own.
 func tightestLists(walks []Walk, deps, own []string) *Effects {
 	self := &analysis.SelfEffects{Std: []string{}}
-	d := &analysis.DepsEffects{Std: []string{}, Modules: map[string][]string{}}
+	d := &analysis.DepsEffects{Std: []string{}, Packages: map[string][]string{}}
 	for _, m := range deps {
-		d.Modules[m] = []string{}
+		d.Packages[m] = []string{}
 	}
 	if own != nil {
 		self.Modules = map[string][]string{}
@@ -942,7 +942,7 @@ func tightestLists(walks []Walk, deps, own []string) *Effects {
 				} else {
 					add(&d.Std, c.Name)
 				}
-				addTo(d.Modules, c.Module, c.Name)
+				addTo(d.Packages, c.Module, c.Name)
 			}
 		}
 	}
@@ -951,7 +951,7 @@ func tightestLists(walks []Walk, deps, own []string) *Effects {
 	for _, list := range [][]string{self.Std, self.StdInTests, d.Std, d.StdInTests} {
 		slices.Sort(list)
 	}
-	for _, entries := range []map[string][]string{self.Modules, d.Modules} {
+	for _, entries := range []map[string][]string{self.Modules, d.Packages} {
 		for _, entry := range entries {
 			slices.Sort(entry)
 		}

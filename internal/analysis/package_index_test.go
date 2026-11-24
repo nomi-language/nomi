@@ -33,19 +33,19 @@ func sameDirs(t *testing.T, what, got, want string) {
 	}
 }
 
-// TestBuildModuleIndex_ADirDependency: a `todo` project names a sibling
-// module with a dir entry. The index holds it by the name todo's
+// TestBuildPackageIndex_ADirDependency: a `todo` project names a sibling
+// package with a dir entry. The index holds it by the name todo's
 // [dependencies] gives it, at its directory.
-func TestBuildModuleIndex_ADirDependency(t *testing.T) {
+func TestBuildPackageIndex_ADirDependency(t *testing.T) {
 	tmp := t.TempDir()
 	todo := filepath.Join(tmp, "todo")
 	stringkit := filepath.Join(tmp, "stringkit")
 	writeFile(t, filepath.Join(todo, "nomi.toml"), "[package]\nname = \"todo\"\n\n[dependencies]\nstringkit = { dir = \"../stringkit\" }\n")
 	writeFile(t, filepath.Join(stringkit, "nomi.toml"), "[package]\nname = \"stringkit\"\n")
 
-	idx, err := BuildModuleIndex(todo)
+	idx, err := BuildPackageIndex(todo)
 	if err != nil {
-		t.Fatalf("BuildModuleIndex: %v", err)
+		t.Fatalf("BuildPackageIndex: %v", err)
 	}
 	if len(idx.Roots) != 1 || idx.Names[""]["stringkit"] != "stringkit" {
 		t.Fatalf("index = %#v, want stringkit alone", idx)
@@ -56,72 +56,72 @@ func TestBuildModuleIndex_ADirDependency(t *testing.T) {
 	}
 }
 
-// TestBuildModuleIndex_NoManifest: a directory without a nomi.toml is an
+// TestBuildPackageIndex_NoManifest: a directory without a nomi.toml is an
 // empty index, no error, which keeps single-file `nomi run` valid.
-func TestBuildModuleIndex_NoManifest(t *testing.T) {
-	idx, err := BuildModuleIndex(t.TempDir())
+func TestBuildPackageIndex_NoManifest(t *testing.T) {
+	idx, err := BuildPackageIndex(t.TempDir())
 	if err != nil {
-		t.Fatalf("BuildModuleIndex on a directory without nomi.toml: %v", err)
+		t.Fatalf("BuildPackageIndex on a directory without nomi.toml: %v", err)
 	}
 	if len(idx.Roots) != 0 || len(idx.Names[""]) != 0 {
 		t.Fatalf("expected an empty index, got %#v", idx)
 	}
 }
 
-// TestBuildModuleIndex_NotInTheModuleCache: a dependency the package cache
+// TestBuildPackageIndex_NotInThePackageCache: a dependency the package cache
 // does not hold is left out of the index, not an error, since the analysis
 // never downloads; an import of it reports it missing
-// (TestShortNameImport_FromTheModuleCacheAndMissingFromIt).
-func TestBuildModuleIndex_NotInTheModuleCache(t *testing.T) {
+// (TestShortNameImport_FromThePackageCacheAndMissingFromIt).
+func TestBuildPackageIndex_NotInThePackageCache(t *testing.T) {
 	pkgfetchtest.Cache(t)
 	tmp := t.TempDir()
 	writeFile(t, filepath.Join(tmp, "nomi.toml"),
 		"[package]\nname = \"todo\"\n\n[dependencies]\nremote = { repo = \"example.com/remote\", version = \"v1.2.3\" }\n")
-	idx, err := BuildModuleIndex(tmp)
+	idx, err := BuildPackageIndex(tmp)
 	if err != nil {
-		t.Fatalf("BuildModuleIndex: %v", err)
+		t.Fatalf("BuildPackageIndex: %v", err)
 	}
 	if len(idx.Roots) != 0 {
 		t.Fatalf("expected an empty index, got %#v", idx)
 	}
 }
 
-// TestBuildModuleIndex_MissingDir: a dir entry naming a directory that does
+// TestBuildPackageIndex_MissingDir: a dir entry naming a directory that does
 // not exist is an error that names the directory.
-func TestBuildModuleIndex_MissingDir(t *testing.T) {
+func TestBuildPackageIndex_MissingDir(t *testing.T) {
 	tmp := t.TempDir()
 	writeFile(t, filepath.Join(tmp, "nomi.toml"),
 		"[package]\nname = \"todo\"\n\n[dependencies]\nstringkit = { dir = \"../does-not-exist\" }\n")
-	_, err := BuildModuleIndex(tmp)
+	_, err := BuildPackageIndex(tmp)
 	if err == nil {
-		t.Fatalf("BuildModuleIndex admits a dir entry whose directory does not exist")
+		t.Fatalf("BuildPackageIndex admits a dir entry whose directory does not exist")
 	}
 	if want := "[dependencies] stringkit: directory ../does-not-exist does not exist"; !strings.Contains(err.Error(), want) {
 		t.Fatalf("error %q, want one with %q", err, want)
 	}
 }
 
-// TestBuildModuleIndex_NotANomiModule: a dependency whose directory holds
+// TestBuildPackageIndex_NotANomiPackage: a dependency whose directory holds
 // no nomi.toml is not indexed.
-func TestBuildModuleIndex_NotANomiModule(t *testing.T) {
+func TestBuildPackageIndex_NotANomiPackage(t *testing.T) {
 	tmp := t.TempDir()
 	todo := filepath.Join(tmp, "todo")
 	writeFile(t, filepath.Join(todo, "nomi.toml"), "[package]\nname = \"todo\"\n\n[dependencies]\ngokit = { dir = \"../gokit\" }\n")
 	writeFile(t, filepath.Join(tmp, "gokit", "kit.go"), "package gokit\n")
-	idx, err := BuildModuleIndex(todo)
+	idx, err := BuildPackageIndex(todo)
 	if err != nil {
-		t.Fatalf("BuildModuleIndex: %v", err)
+		t.Fatalf("BuildPackageIndex: %v", err)
 	}
 	if len(idx.Roots) != 0 || len(idx.Names[""]) != 0 {
 		t.Fatalf("expected an empty index, got %#v", idx)
 	}
 }
 
-// TestBuildModuleIndex_TwoModulesWithOneOwnName: two dependencies whose
+// TestBuildPackageIndex_TwoPackagesWithOneOwnName: two dependencies whose
 // own nomi.toml give them the same [package].name are two packages, each
 // under the name the project gives it. A package's own name is only the
 // name `nomi add` gives it.
-func TestBuildModuleIndex_TwoModulesWithOneOwnName(t *testing.T) {
+func TestBuildPackageIndex_TwoPackagesWithOneOwnName(t *testing.T) {
 	tmp := t.TempDir()
 	todo := filepath.Join(tmp, "todo")
 	writeFile(t, filepath.Join(todo, "nomi.toml"),
@@ -129,7 +129,7 @@ func TestBuildModuleIndex_TwoModulesWithOneOwnName(t *testing.T) {
 	writeFile(t, filepath.Join(tmp, "lib-a", "nomi.toml"), "[package]\nname = \"shared\"\n")
 	writeFile(t, filepath.Join(tmp, "lib-b", "nomi.toml"), "[package]\nname = \"shared\"\n")
 
-	idx, err := BuildModuleIndex(todo)
+	idx, err := BuildPackageIndex(todo)
 	if err != nil {
 		t.Fatalf("two dependencies with one own name: %v", err)
 	}
@@ -137,16 +137,16 @@ func TestBuildModuleIndex_TwoModulesWithOneOwnName(t *testing.T) {
 	sameDirs(t, "audit", idx.Roots[idx.Names[""]["audit"]], filepath.Join(tmp, "lib-b"))
 	// Each package's own name names itself in its own files.
 	if idx.Names["audit"]["shared"] != "audit" || idx.Names["shared"]["shared"] != "shared" {
-		t.Errorf("each module's own name: %#v", idx.Names)
+		t.Errorf("each package's own name: %#v", idx.Names)
 	}
 }
 
-// TestBuildModuleIndex_NamesArePerModule: a dependency's imports resolve
+// TestBuildPackageIndex_NamesArePerPackage: a dependency's imports resolve
 // through its own [dependencies], never the project's. app names kit's
-// dependency `text` as `words`; kit names it `text`. A module only kit
-// names takes kit's name for it in the program. Only the module the cache
+// dependency `text` as `words`; kit names it `text`. A package only kit
+// names takes kit's name for it in the program. Only the package the cache
 // supplied is Fetched.
-func TestBuildModuleIndex_NamesArePerModule(t *testing.T) {
+func TestBuildPackageIndex_NamesArePerPackage(t *testing.T) {
 	tmp := t.TempDir()
 	app := filepath.Join(tmp, "app")
 	writeFile(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\n\n[dependencies]\n"+
@@ -159,9 +159,9 @@ func TestBuildModuleIndex_NamesArePerModule(t *testing.T) {
 	cache := pkgfetchtest.Cache(t)
 	pkgfetchtest.CacheRepo(t, cache, "example.com/pad", "v0.1.0", map[string]string{"nomi.toml": "[package]\nname = \"pad\"\n"})
 
-	idx, err := BuildModuleIndex(app)
+	idx, err := BuildPackageIndex(app)
 	if err != nil {
-		t.Fatalf("BuildModuleIndex: %v", err)
+		t.Fatalf("BuildPackageIndex: %v", err)
 	}
 	if got := idx.Names[""]; len(got) != 2 || got["kit"] != "kit" || got["words"] != "words" {
 		t.Errorf("app's names are %v, want kit and words", got)
@@ -176,7 +176,7 @@ func TestBuildModuleIndex_NamesArePerModule(t *testing.T) {
 	sameDirs(t, "pad", idx.Roots["pad"], pkgcache.RepoDir(cache, "example.com/pad", "v0.1.0"))
 	// pad came from the package cache; kit and words from their directories.
 	if len(idx.Fetched) != 1 || !idx.Fetched["pad"] {
-		t.Errorf("fetched modules are %v, want pad alone", idx.Fetched)
+		t.Errorf("fetched packages are %v, want pad alone", idx.Fetched)
 	}
 }
 

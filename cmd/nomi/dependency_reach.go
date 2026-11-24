@@ -162,10 +162,10 @@ func addToTable(r *vmhost.Reach, module string) []string {
 	deps := edited.Deps
 	var lines []string
 	loaded := slices.Contains(r.Modules, module)
-	if _, has := deps.Modules[module]; deps.EntriesRequired && !has {
+	if _, has := deps.Packages[module]; deps.EntriesRequired && !has {
 		if loaded {
-			entry := tight.Modules[module]
-			deps.Modules[module] = entry
+			entry := tight.Packages[module]
+			deps.Packages[module] = entry
 			quoted := make([]string, len(entry))
 			for i, n := range entry {
 				quoted[i] = fmt.Sprintf("%q", n)

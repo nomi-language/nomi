@@ -112,7 +112,7 @@ func (c *Effects) Entries(list string) map[string][]string {
 	case list == ListSelfModules && c.Self != nil:
 		return c.Self.Modules
 	case list == ListDepsPackages && c.Deps != nil:
-		return c.Deps.Modules
+		return c.Deps.Packages
 	}
 	return nil
 }
@@ -147,7 +147,7 @@ type SelfEffects struct {
 // depends on, directly or transitively, may have.
 type DepsEffects struct {
 	// EntriesRequired is entries_required: every dependency whose Nomi
-	// files the program loads must have an entry under Modules or an
+	// files the program loads must have an entry under Packages or an
 	// [effects.self] of its own.
 	EntriesRequired bool
 	// Std is the most any dependency's files may have, a ceiling over
@@ -157,11 +157,11 @@ type DepsEffects struct {
 	// StdInTests is added to Std when the roots are test cases. The table
 	// sets it only beside Std.
 	StdInTests []string
-	// Modules is [effects.deps.packages]: for a package the project
+	// Packages is [effects.deps.packages]: for a package the project
 	// needs, by its name as [dependencies] names it, the std names that
 	// package's own files may have. A dependency with no entry is held by
 	// Std and its own [effects.self] alone.
-	Modules map[string][]string
+	Packages map[string][]string
 }
 
 // StdFor is the std names s allows its own files, with StdInTests when
@@ -325,7 +325,7 @@ type manifestFile struct {
 			EntriesRequired bool                `toml:"entries_required"`
 			Std             []string            `toml:"std"`
 			StdInTests      []string            `toml:"std_in_tests"`
-			Modules         map[string][]string `toml:"packages"`
+			Packages        map[string][]string `toml:"packages"`
 		} "toml:\"deps\" keys:\"`std` and `std_in_tests` list the most effects any dependency may have, `entries_required` makes every dependency have an entry, and [effects.deps.packages] holds an entry for each dependency\""
 	} "toml:\"effects\" keys:\"it holds two tables: [effects.self] is the effects this package's own code may have, and [effects.deps] the effects the code of the packages it depends on may have\""
 }
@@ -409,7 +409,7 @@ func effectLists(raw manifestFile, data []byte, sourceLabel string) (*Effects, e
 		if c.Deps.StdInTests, err = check("effects.deps", "std_in_tests", d.StdInTests, "effects", "deps", "std_in_tests"); err != nil {
 			return nil, err
 		}
-		if c.Deps.Modules, err = entries(ListDepsPackages, d.Modules, "write a dependency's name as [dependencies] names it"); err != nil {
+		if c.Deps.Packages, err = entries(ListDepsPackages, d.Packages, "write a dependency's name as [dependencies] names it"); err != nil {
 			return nil, err
 		}
 	}

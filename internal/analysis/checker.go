@@ -2974,7 +2974,7 @@ func (c *checker) checkModuleMemberVisibility(obj ast.Node, member *ast.Ident, s
 	if real == nil || c.fa.Sees(real) || isHiddenImportAlias(moduleObjectName(obj)) {
 		return
 	}
-	c.report(c.fa.unseen(c.fa.Program().Modules, real, member.Name, member.Line, member.Col))
+	c.report(c.fa.unseen(c.fa.Program().Packages, real, member.Name, member.Line, member.Col))
 }
 
 // reportMissingFileMember reports `file.member` when the object is a file API
@@ -3270,7 +3270,7 @@ func (c *checker) checkImportVisibility(n *ast.ImportStmt) {
 		}
 		if !c.fa.Sees(real) {
 			nameLine, nameCol := nodeLineCol(nameNode)
-			c.report(c.fa.unseen(c.fa.Program().Modules, real, origName, nameLine, nameCol).Spanning(nameNode))
+			c.report(c.fa.unseen(c.fa.Program().Packages, real, origName, nameLine, nameCol).Spanning(nameNode))
 			continue
 		}
 		// A re-export publishes the item under this file's name, so the
@@ -3278,12 +3278,12 @@ func (c *checker) checkImportVisibility(n *ast.ImportStmt) {
 		// internal or private declaration (spec §14 *Re-exporting
 		// imported names*).
 		// The help edits the declaration, so it is left off for a fetched
-		// module's declaration (ModuleIndex.Fetched), as unseen leaves it.
+		// module's declaration (PackageIndex.Fetched), as unseen leaves it.
 		if n.Pub && real.Visibility != ast.Public {
 			e := errAt(nameNode, fmt.Sprintf(
 				"`%s` is %s, and `pub import` re-exports public items only", origName, real.Visibility)).
 				coded(ReexportNotPublicCode, origName, real.Visibility.String())
-			if !c.fa.Program().Modules.Fetched[real.Module] {
+			if !c.fa.Program().Packages.Fetched[real.Package] {
 				e = e.WithHint("write `pub` on its declaration, or import it without `pub`")
 			}
 			c.report(e)
@@ -15059,7 +15059,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 				return nil
 			}
 			if hidden := c.fa.unseenTypeMethod(tqTypeName, n.Field.Name); hidden != nil {
-				c.report(c.fa.unseen(c.fa.Program().Modules, hidden, tqTypeName+"."+n.Field.Name, fieldPos.Line, fieldPos.Col))
+				c.report(c.fa.unseen(c.fa.Program().Packages, hidden, tqTypeName+"."+n.Field.Name, fieldPos.Line, fieldPos.Col))
 				return nil
 			}
 			hint := emptyCollectionLiteralHint(c.reg.Lookup(tqTypeName), n.Field.Name)

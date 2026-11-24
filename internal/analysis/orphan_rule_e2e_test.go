@@ -140,11 +140,11 @@ func TestOrphanRule_RejectsForeignIfaceForNonPreludeStdlibType_E2E(t *testing.T)
 // short-circuit (added with the primitives-move, when the prelude began
 // pulling std/int into every build closure).
 //
-// Failure mode it pins: declaringModuleIndex collapses declarations by BASE
+// Failure mode it pins: declaringPackageIndex collapses declarations by BASE
 // name with project-wins precedence. A project type sharing a base name with
 // a NON-prelude stdlib type (here `PosCount`, also declared in
 // std/int.nomi — non-prelude names are legal to redeclare) steals the
-// stdlib name's mapping, so declModule["PosCount"] points at the project
+// stdlib name's mapping, so declPackage["PosCount"] points at the project
 // module. std/int.nomi's own `PosCount` type-body functions then compare
 // receiver-module ("the project") against implementing-module ("std") and —
 // without the declaredLocally short-circuit — are falsely

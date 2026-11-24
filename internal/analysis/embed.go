@@ -487,7 +487,7 @@ func (r *embedResolver) pattern(i int, p ast.EmbedPattern) []ast.EmbeddedFile {
 	}
 	names := strings.Split(text, "/")
 	current := []string{"."}
-	var anotherModule string
+	var anotherPackage string
 	for depth, name := range names {
 		var next []string
 		for _, at := range current {
@@ -504,8 +504,8 @@ func (r *embedResolver) pattern(i int, p ast.EmbedPattern) []ast.EmbeddedFile {
 					if !e.IsDir() {
 						continue
 					}
-					if r.otherModule(rel) {
-						anotherModule = rel
+					if r.otherPackage(rel) {
+						anotherPackage = rel
 						continue
 					}
 				}
@@ -518,8 +518,8 @@ func (r *embedResolver) pattern(i int, p ast.EmbedPattern) []ast.EmbeddedFile {
 		current = next
 	}
 	if len(current) == 0 {
-		if anotherModule != "" {
-			r.fail(p, fmt.Sprintf("cannot embed files under `%s`: it is another package, with its own nomi.toml", anotherModule))
+		if anotherPackage != "" {
+			r.fail(p, fmt.Sprintf("cannot embed files under `%s`: it is another package, with its own nomi.toml", anotherPackage))
 			return nil
 		}
 		// A base that does not exist is one the program has not made yet
@@ -557,7 +557,7 @@ func (r *embedResolver) match(p ast.EmbedPattern, rel string, all bool) ([]ast.E
 		r.fail(p, fmt.Sprintf("cannot embed `%s`: it is a symbolic link", rel), "an `embed` holds regular files only; name the file the link points to")
 		return nil, false
 	case entry.IsDir():
-		if r.otherModule(rel) {
+		if r.otherPackage(rel) {
 			r.fail(p, fmt.Sprintf("cannot embed `%s`: it is another package, with its own nomi.toml", rel))
 			return nil, false
 		}
@@ -602,7 +602,7 @@ func (r *embedResolver) walk(p ast.EmbedPattern, dir string, all bool, out *[]as
 			r.fail(p, fmt.Sprintf("cannot embed `%s`: it is a symbolic link", rel), "an `embed` holds regular files only; name the file the link points to")
 			return false
 		case e.IsDir():
-			if r.otherModule(rel) {
+			if r.otherPackage(rel) {
 				continue
 			}
 			if !r.walk(p, rel, all, out, skipped) {
@@ -652,9 +652,9 @@ func (r *embedResolver) entry(rel string) (fs.DirEntry, bool) {
 	return nil, false
 }
 
-// otherModule reports whether the directory rel holds a nomi.toml of its
+// otherPackage reports whether the directory rel holds a nomi.toml of its
 // own, which makes it another package's.
-func (r *embedResolver) otherModule(rel string) bool {
+func (r *embedResolver) otherPackage(rel string) bool {
 	entries, err := r.site.Embed.ReadDir(rel)
 	if err != nil {
 		return false

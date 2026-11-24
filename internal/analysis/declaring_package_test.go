@@ -3,7 +3,7 @@ package analysis
 import "testing"
 
 // faWith builds a FileAnalysis whose ModuleScope holds the supplied
-// symbols — the shape declaringModuleIndex consumes. Tests use this
+// symbols — the shape declaringPackageIndex consumes. Tests use this
 // instead of stuffing maps directly into FileAnalysis fields because
 // declared names live in ModuleScope.Symbols (no Interfaces / TypeDefs
 // fields exist on FileAnalysis).
@@ -15,9 +15,9 @@ func faWith(syms ...*Symbol) *FileAnalysis {
 	return &FileAnalysis{ModuleScope: scope}
 }
 
-// TestDeclaringModuleIndex_BuildsExpectedMap verifies the helper folds
+// TestDeclaringPackageIndex_BuildsExpectedMap verifies the helper folds
 // the files of a project and the stdlib into a single name→module map.
-func TestDeclaringModuleIndex_BuildsExpectedMap(t *testing.T) {
+func TestDeclaringPackageIndex_BuildsExpectedMap(t *testing.T) {
 	// entry declares interface greeter + struct Dog. Sibling "foo"
 	// declares struct Tag. std/display declares Display.
 	entry := faWith(
@@ -28,10 +28,10 @@ func TestDeclaringModuleIndex_BuildsExpectedMap(t *testing.T) {
 	display := faWith(&Symbol{Name: "Display", Kind: SymbolInterface})
 	files := map[string]*FileAnalysis{"": entry, "foo": foo, "std/display": display}
 
-	entryModuleName := "myapp"
-	crossModuleSegments := map[string]bool{"foo": true}
+	entryPackageName := "myapp"
+	crossPackageSegments := map[string]bool{"foo": true}
 
-	idx := declaringModuleIndex(files, entryModuleName, crossModuleSegments)
+	idx := declaringPackageIndex(files, entryPackageName, crossPackageSegments)
 
 	want := map[string]string{
 		"greeter": "myapp",
@@ -40,7 +40,7 @@ func TestDeclaringModuleIndex_BuildsExpectedMap(t *testing.T) {
 		"Display": "std",
 	}
 	for name, mod := range want {
-		if got := declaringModuleOfForTest(idx, name); got != mod {
+		if got := declaringPackageOfForTest(idx, name); got != mod {
 			t.Errorf("idx[%q] = %q; want %q", name, got, mod)
 		}
 	}
@@ -49,8 +49,8 @@ func TestDeclaringModuleIndex_BuildsExpectedMap(t *testing.T) {
 	}
 }
 
-func TestDeclaringModuleIndex_EntryOnly(t *testing.T) {
-	// No siblings, no stdlib — all names map to entryModuleName.
+func TestDeclaringPackageIndex_EntryOnly(t *testing.T) {
+	// No siblings, no stdlib — all names map to entryPackageName.
 	entry := faWith(
 		&Symbol{Name: "greeter", Kind: SymbolInterface},
 		&Symbol{Name: "Dog", Kind: SymbolStruct},
@@ -60,76 +60,76 @@ func TestDeclaringModuleIndex_EntryOnly(t *testing.T) {
 	)
 	files := map[string]*FileAnalysis{"": entry}
 
-	idx := declaringModuleIndex(files, "myapp", nil)
+	idx := declaringPackageIndex(files, "myapp", nil)
 
 	for _, name := range []string{"greeter", "Dog", "Color", "Id", "Alias"} {
-		if got := declaringModuleOfForTest(idx, name); got != "myapp" {
+		if got := declaringPackageOfForTest(idx, name); got != "myapp" {
 			t.Errorf("idx[%q] = %q; want %q", name, got, "myapp")
 		}
 	}
 }
 
-func TestDeclaringModuleIndex_CrossModuleDep(t *testing.T) {
-	// Sibling key "stringkit/pad" with stringkit in crossModuleSegments
-	// — names map to "stringkit", not entryModuleName.
+func TestDeclaringPackageIndex_CrossPackageDep(t *testing.T) {
+	// Sibling key "stringkit/pad" with stringkit in crossPackageSegments
+	// — names map to "stringkit", not entryPackageName.
 	dep := faWith(&Symbol{Name: "Padded", Kind: SymbolStruct})
 	files := map[string]*FileAnalysis{"stringkit/pad": dep}
-	crossModuleSegments := map[string]bool{"stringkit": true}
+	crossPackageSegments := map[string]bool{"stringkit": true}
 
-	idx := declaringModuleIndex(files, "myapp", crossModuleSegments)
+	idx := declaringPackageIndex(files, "myapp", crossPackageSegments)
 
-	if got := declaringModuleOfForTest(idx, "Padded"); got != "stringkit" {
+	if got := declaringPackageOfForTest(idx, "Padded"); got != "stringkit" {
 		t.Errorf("idx[\"Padded\"] = %q; want %q", got, "stringkit")
 	}
 }
 
-func TestDeclaringModuleIndex_IntraModuleSibling(t *testing.T) {
+func TestDeclaringPackageIndex_IntraPackageSibling(t *testing.T) {
 	// Sibling key "sub/log" — first segment "sub" is NOT in
-	// crossModuleSegments, so names map to entryModuleName (sibling of
-	// the entry, not a cross-module dep).
+	// crossPackageSegments, so names map to entryPackageName (sibling of
+	// the entry, not a cross-package dep).
 	sibling := faWith(&Symbol{Name: "Logger", Kind: SymbolInterface})
 	files := map[string]*FileAnalysis{"sub/log": sibling}
 
-	idx := declaringModuleIndex(files, "myapp", nil)
+	idx := declaringPackageIndex(files, "myapp", nil)
 
-	if got := declaringModuleOfForTest(idx, "Logger"); got != "myapp" {
+	if got := declaringPackageOfForTest(idx, "Logger"); got != "myapp" {
 		t.Errorf("idx[\"Logger\"] = %q; want %q", got, "myapp")
 	}
 }
 
-func TestDeclaringModuleIndex_EmptyStdlib(t *testing.T) {
+func TestDeclaringPackageIndex_EmptyStdlib(t *testing.T) {
 	// No stdlib file: no entry is synthesized.
 	entry := faWith(&Symbol{Name: "X", Kind: SymbolStruct})
 	files := map[string]*FileAnalysis{"": entry}
 
-	idx := declaringModuleIndex(files, "myapp", nil)
+	idx := declaringPackageIndex(files, "myapp", nil)
 
-	if len(idx) != 1 || declaringModuleOfForTest(idx, "X") != "myapp" {
+	if len(idx) != 1 || declaringPackageOfForTest(idx, "X") != "myapp" {
 		t.Errorf("idx = %v; want {X:myapp}", idx)
 	}
 }
 
-// TestDeclaringModuleIndex_ProjectWinsOverStdlibViaFiles pins DETERMINISTIC
+// TestDeclaringPackageIndex_ProjectWinsOverStdlibViaFiles pins DETERMINISTIC
 // project-wins when the stdlib declaration arrives through `files` as a
 // "std/…"-keyed FA. A single map-iteration pass over `files` would
 // let stdlib or project win at RANDOM when both declared a name (e.g. a user
 // `struct Task` vs `std/tasks.Task`), surfacing intermittently as a
 // spurious orphan error. The loop defeats map-order flakiness — every
-// iteration must give the project module.
-func TestDeclaringModuleIndex_ProjectWinsOverStdlibViaFiles(t *testing.T) {
+// iteration must give the project package.
+func TestDeclaringPackageIndex_ProjectWinsOverStdlibViaFiles(t *testing.T) {
 	for i := 0; i < 50; i++ {
 		files := map[string]*FileAnalysis{
 			"std/tasks": faWith(&Symbol{Name: "Task", Kind: SymbolStruct}),
 			"":          faWith(&Symbol{Name: "Task", Kind: SymbolStruct}),
 		}
-		idx := declaringModuleIndex(files, "todo", nil)
-		if got := declaringModuleOfForTest(idx, "Task"); got != "todo" {
+		idx := declaringPackageIndex(files, "todo", nil)
+		if got := declaringPackageOfForTest(idx, "Task"); got != "todo" {
 			t.Fatalf("iter %d: idx[\"Task\"] = %q; want %q (project must win over stdlib deterministically)", i, got, "todo")
 		}
 	}
 }
 
-func TestDeclaringModuleIndex_EnumVariantsExcluded(t *testing.T) {
+func TestDeclaringPackageIndex_EnumVariantsExcluded(t *testing.T) {
 	// Enum variants land in ModuleScope.Symbols as siblings to the
 	// enum itself (SymbolEnumVariant), but they aren't impl receiver
 	// types — must not appear in the index.
@@ -140,20 +140,20 @@ func TestDeclaringModuleIndex_EnumVariantsExcluded(t *testing.T) {
 	)
 	files := map[string]*FileAnalysis{"": entry}
 
-	idx := declaringModuleIndex(files, "myapp", nil)
+	idx := declaringPackageIndex(files, "myapp", nil)
 
-	if _, ok := declaringModuleOf(idx, "Red"); ok {
+	if _, ok := declaringPackageOf(idx, "Red"); ok {
 		t.Errorf("enum variant Red leaked into index: %v", idx)
 	}
-	if _, ok := declaringModuleOf(idx, "Green"); ok {
+	if _, ok := declaringPackageOf(idx, "Green"); ok {
 		t.Errorf("enum variant Green leaked into index: %v", idx)
 	}
-	if got := declaringModuleOfForTest(idx, "Color"); got != "myapp" {
+	if got := declaringPackageOfForTest(idx, "Color"); got != "myapp" {
 		t.Errorf("idx[\"Color\"] = %q; want %q", got, "myapp")
 	}
 }
 
-func TestDeclaringModuleIndex_ImportsExcluded(t *testing.T) {
+func TestDeclaringPackageIndex_ImportsExcluded(t *testing.T) {
 	// Imported symbols land in ModuleScope.Symbols with Resolved set
 	// to the source-module symbol. They aren't declarations of THIS
 	// module — skip them.
@@ -165,17 +165,17 @@ func TestDeclaringModuleIndex_ImportsExcluded(t *testing.T) {
 	)
 	files := map[string]*FileAnalysis{"": entry}
 
-	idx := declaringModuleIndex(files, "myapp", nil)
+	idx := declaringPackageIndex(files, "myapp", nil)
 
-	if _, ok := declaringModuleOf(idx, "Display"); ok {
+	if _, ok := declaringPackageOf(idx, "Display"); ok {
 		t.Errorf("imported symbol Display leaked into index: %v", idx)
 	}
-	if got := declaringModuleOfForTest(idx, "Local"); got != "myapp" {
+	if got := declaringPackageOfForTest(idx, "Local"); got != "myapp" {
 		t.Errorf("idx[\"Local\"] = %q; want %q", got, "myapp")
 	}
 }
 
-func TestDeclaringModuleIndex_OpaqueTypesIncluded(t *testing.T) {
+func TestDeclaringPackageIndex_OpaqueTypesIncluded(t *testing.T) {
 	// Opaque is a flag, not a kind — opaque types appear with their
 	// underlying SymbolStruct/SymbolEnum/SymbolType kind and must be
 	// indexed exactly like their non-opaque counterparts.
@@ -186,48 +186,48 @@ func TestDeclaringModuleIndex_OpaqueTypesIncluded(t *testing.T) {
 	)
 	files := map[string]*FileAnalysis{"": entry}
 
-	idx := declaringModuleIndex(files, "myapp", nil)
+	idx := declaringPackageIndex(files, "myapp", nil)
 
 	for _, name := range []string{"Handle", "State", "Id"} {
-		if got := declaringModuleOfForTest(idx, name); got != "myapp" {
+		if got := declaringPackageOfForTest(idx, name); got != "myapp" {
 			t.Errorf("idx[%q] = %q; want %q", name, got, "myapp")
 		}
 	}
 }
 
-// TestModuleNameFromKey pins the four branches of moduleNameFromKey
-// directly, so a regression in the key→module rule fails here even if
-// declaringModuleIndex's higher-level tests still pass. Post-stdlib-as-
-// module: "std" is just another crossModuleSegment (the resolver
-// injects proj.ModuleIndex["std"] = <bundled-path>), so the dedicated
+// TestPackageNameFromKey pins the four branches of packageNameFromKey
+// directly, so a regression in the key→package rule fails here even if
+// declaringPackageIndex's higher-level tests still pass. Post-stdlib-as-
+// module: "std" is just another crossPackageSegment (the resolver
+// injects proj.PackageIndex["std"] = <bundled-path>), so the dedicated
 // stdlib short-circuit the pre-cutover helper carried is gone — stdlib
-// keys route through the same crossModuleSegments branch as
+// keys route through the same crossPackageSegments branch as
 // "stringkit", "todo", etc.
-func TestModuleNameFromKey(t *testing.T) {
-	entryModuleName := "myapp"
+func TestPackageNameFromKey(t *testing.T) {
+	entryPackageName := "myapp"
 	// "std" appears here because BuildProjectWithCache folds every
-	// proj.ModuleIndex entry into crossModuleSegments — including the
+	// proj.PackageIndex entry into crossPackageSegments — including the
 	// virtually-injected stdlib path.
-	crossModuleSegments := map[string]bool{"stringkit": true, "std": true}
+	crossPackageSegments := map[string]bool{"stringkit": true, "std": true}
 
 	cases := []struct {
 		key  string
 		want string
 	}{
 		{"", "myapp"},                  // entry file
-		{"std/strings", "std"},         // stdlib via crossModuleSegments
-		{"std", "std"},                 // stdlib via crossModuleSegments (no slash)
-		{"stringkit/pad", "stringkit"}, // cross-module dep
-		{"sub/log", "myapp"},           // intra-module sibling
+		{"std/strings", "std"},         // stdlib via crossPackageSegments
+		{"std", "std"},                 // stdlib via crossPackageSegments (no slash)
+		{"stringkit/pad", "stringkit"}, // cross-package dep
+		{"sub/log", "myapp"},           // intra-package sibling
 	}
 	for _, tc := range cases {
-		if got := moduleNameFromKey(tc.key, entryModuleName, crossModuleSegments); got != tc.want {
-			t.Errorf("moduleNameFromKey(%q) = %q; want %q", tc.key, got, tc.want)
+		if got := packageNameFromKey(tc.key, entryPackageName, crossPackageSegments); got != tc.want {
+			t.Errorf("packageNameFromKey(%q) = %q; want %q", tc.key, got, tc.want)
 		}
 	}
 }
 
-func TestDeclaringModuleIndex_NonTypeKindsExcluded(t *testing.T) {
+func TestDeclaringPackageIndex_NonTypeKindsExcluded(t *testing.T) {
 	// Functions, bindings, once, params — not types or interfaces, so
 	// they aren't impl receivers and must not appear in the index.
 	entry := faWith(
@@ -239,12 +239,12 @@ func TestDeclaringModuleIndex_NonTypeKindsExcluded(t *testing.T) {
 	)
 	files := map[string]*FileAnalysis{"": entry}
 
-	idx := declaringModuleIndex(files, "myapp", nil)
+	idx := declaringPackageIndex(files, "myapp", nil)
 
 	if len(idx) != 1 {
 		t.Errorf("idx has %d entries, want 1: %v", len(idx), idx)
 	}
-	if declaringModuleOfForTest(idx, "Iface") != "myapp" {
+	if declaringPackageOfForTest(idx, "Iface") != "myapp" {
 		t.Errorf("idx[\"Iface\"] = %q; want %q", idx["Iface"], "myapp")
 	}
 }

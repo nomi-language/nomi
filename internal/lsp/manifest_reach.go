@@ -141,7 +141,7 @@ func unusedHints(r *vmhost.Reach, path, text string) ([]protocol.Diagnostic, []p
 		}
 		key := append([]string{"effects"}, strings.Split(c.List, ".")...)
 		if slices.Contains(analysis.EntryLists, c.List) {
-			key = analysis.EntryKeyPath(c.List, c.Module)
+			key = analysis.EntryKeyPath(c.List, c.Key)
 		}
 		line := analysis.ManifestEntryLine(data, c.Name, key...)
 		if line == 0 {
@@ -174,7 +174,7 @@ func unusedName(lists, tight *vmhost.Effects, c analysis.EffectChange) (message,
 	without := func(names []string) []string {
 		return slices.DeleteFunc(slices.Clone(names), func(n string) bool { return n == c.Name })
 	}
-	message = nothingReaches(c.List, c.Module, c.Name)
+	message = nothingReaches(c.List, c.Key, c.Name)
 	_, key, _ := strings.Cut(c.List, ".")
 	title = fmt.Sprintf("Remove %s from %s", c.Name, key)
 	// std and std_in_tests of the table c is in, as lists has and tight
@@ -187,8 +187,8 @@ func unusedName(lists, tight *vmhost.Effects, c analysis.EffectChange) (message,
 	case analysis.ListDepsStd, analysis.ListDepsStdInTests:
 		std, inTests, tightStd, tightInTests = &to.Deps.Std, &to.Deps.StdInTests, tight.Deps.Std, tight.Deps.StdInTests
 	default:
-		to.SetEntry(c.List, c.Module, without(to.Entries(c.List)[c.Module]))
-		return message, fmt.Sprintf("Remove %s from the entry for %s", c.Name, c.Module), to
+		to.SetEntry(c.List, c.Key, without(to.Entries(c.List)[c.Key]))
+		return message, fmt.Sprintf("Remove %s from the entry for %s", c.Name, c.Key), to
 	}
 	switch {
 	case strings.HasSuffix(c.List, "_in_tests"):

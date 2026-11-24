@@ -34,7 +34,7 @@ func toolPath(dir, module, name string) (path, root string, err error) {
 	if root == "" {
 		return "", "", fmt.Errorf("%s is in no package: there is no nomi.toml above it", dir)
 	}
-	modRoot, err := analysis.ModuleRoot(root, module)
+	modRoot, err := analysis.PackageRoot(root, module)
 	if err != nil {
 		return "", "", err
 	}
