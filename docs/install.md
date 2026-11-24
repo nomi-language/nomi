@@ -5,24 +5,59 @@ editor with it, and run a program. `nomi` is one file. It is the compiler,
 the test runner, the formatter, the language server (`nomi lsp`) and the
 debugger (`nomi dap`).
 
-Nomi is pre-release. No version is tagged and no release is published yet,
-so today you build `nomi` from source. "From a release" below describes
-the install from the first release on.
+Nomi is pre-release. The first release, v0.0.1, is not published yet, so
+the commands under "From a release" fail until it is; build `nomi` from
+source until then.
 
 ## Install `nomi`
 
 ### From a release
 
-A release is one archive per platform, holding `nomi` alone:
-`nomi_<version>_<os>_<arch>.tar.gz`, or `.zip` for Windows, with
-`nomi_<version>_checksums.txt` beside them. Unpack the archive for your
-platform and move `nomi` to a directory on your `PATH`:
+On macOS and Linux, on amd64 or arm64:
 
 ```console
-$ tar -xzf nomi_v0.1.0_darwin_arm64.tar.gz
+$ curl -fsSL https://nomi-lang.org/install.sh | sh
+```
+
+The script downloads the release archive for your machine, checks its
+SHA-256 against the release's checksums, and puts `nomi` in `~/.nomi/bin`.
+It changes no shell profile: when that directory is not on your `PATH`, it
+prints the line to add. `NOMI_VERSION=v0.0.1` installs that release in
+place of the latest, and `NOMI_INSTALL_DIR` names another directory. Run it
+again to update.
+
+With Homebrew, on macOS or Linux:
+
+```console
+$ brew install nomi-language/nomi/nomi
+```
+
+`brew upgrade nomi` updates it.
+
+To install by hand, download the archive for your platform from the
+[release page](https://github.com/nomi-language/nomi/releases). A release
+is one archive per platform, holding `nomi` alone:
+`nomi_<version>_<os>_<arch>.tar.gz`, or `.zip` for Windows, with
+`nomi_<version>_checksums.txt` beside them. Check the archive against its
+line in the checksums file, unpack it and move `nomi` to a directory on
+your `PATH`:
+
+```console
+$ shasum -a 256 nomi_v0.0.1_darwin_arm64.tar.gz
+$ tar -xzf nomi_v0.0.1_darwin_arm64.tar.gz
 $ mv nomi ~/.local/bin/
 $ nomi --version
+nomi v0.0.1 (0123456789ab, darwin/arm64)
 ```
+
+The binaries are not signed. On macOS, Gatekeeper quarantines a file
+downloaded with a browser and refuses to run the unsigned `nomi` from it;
+`xattr -d com.apple.quarantine nomi` clears it. The script and Homebrew
+download with tools that set no quarantine.
+
+On Windows, download `nomi_<version>_windows_amd64.zip` from the release
+page and unzip `nomi.exe` into a directory on your `PATH`. Windows is
+exercised by automated tests only ("Windows" below).
 
 A release `nomi` needs nothing else installed.
 
@@ -164,8 +199,10 @@ $ CGO_ENABLED=1 go install -C nomi -ldflags=-linkmode=external ./cmd/nomi
 
 Nomi builds for Windows (amd64), and CI runs the compiler's Go tests there
 on every push to `main`; the js/wasm, tour and editor checks run on Linux
-only. The commands above are the same in PowerShell, and `go install` writes
-`nomi.exe` to `%USERPROFILE%\go\bin`. Set Git's `core.autocrlf` to `false`
+only. That is all the testing Windows gets. A release installs from its zip
+("From a release" above), as the install script and Homebrew are for macOS
+and Linux. The source commands above are the same in PowerShell, and
+`go install` writes `nomi.exe` to `%USERPROFILE%\go\bin`. Set Git's `core.autocrlf` to `false`
 before cloning if you will run the tests, since their recorded output has
 LF line ends; Nomi itself reads source with either.
 
