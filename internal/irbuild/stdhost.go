@@ -168,7 +168,7 @@ type stdHostSpec struct {
 // affect the representation and it refuses at its own position — see
 // stdStructSpec.mismatch.
 func (s *stdHostSpec) declaredHostType(decl *ast.ExternType) bool {
-	if decl.Name != s.nomi || !decl.Public || len(decl.TypeParams) != len(s.phantom) || len(decl.WhereClauses) > 0 {
+	if decl.Name != s.nomi || decl.Visibility != ast.Public || len(decl.TypeParams) != len(s.phantom) || len(decl.WhereClauses) > 0 {
 		return false
 	}
 	for i, tp := range decl.TypeParams {

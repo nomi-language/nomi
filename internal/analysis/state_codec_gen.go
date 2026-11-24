@@ -8772,7 +8772,7 @@ func (e *stateEncoder) stSymbol(x *Symbol) {
 	e.str(string(x.Name))
 	e.w.Int(int64(x.Kind))
 	e.stPos(&x.Pos)
-	e.w.Bool(x.Public)
+	e.w.Uint(uint64(x.Visibility))
 	e.w.Bool(x.Opaque)
 	e.str(string(x.Doc))
 	e.stast_Node(x.Node)
@@ -8818,7 +8818,7 @@ func (d *stateDecoder) stSymbol(x *Symbol) {
 	x.Name = string(d.str())
 	x.Kind = SymbolKind(d.w.Int())
 	d.stPos(&x.Pos)
-	x.Public = bool(d.w.Bool())
+	x.Visibility = ast.Visibility(d.w.Uint())
 	x.Opaque = bool(d.w.Bool())
 	x.Doc = string(d.str())
 	x.Node = d.stast_Node()
@@ -9902,4 +9902,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "4f864fc18142d9b0"
+const stateCodecDigest = "fca0fb6e40e91350"

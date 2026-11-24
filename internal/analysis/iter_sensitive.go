@@ -312,7 +312,7 @@ func (s *iterSensitivity) validate(nodes []ast.Node) {
 	used := s.checkUses(nodes)
 	for _, fsym := range s.funcSyms {
 		fd := s.funcBody[fsym]
-		if !s.sensitive[fsym] || fd.Public || used[fd] {
+		if !s.sensitive[fsym] || fd.Visibility == ast.Public || used[fd] {
 			continue
 		}
 		// Nothing can run this function's break or continue where an

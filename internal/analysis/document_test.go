@@ -242,9 +242,9 @@ func TestDocumentManager_IndexWorkspace(t *testing.T) {
 		t.Error("indexing must not open or analyze a file")
 	}
 	decls := dm.FileDecls(filepath.Join(dir, "math.nomi"))
-	if len(decls) != 2 || decls[0].Name != "double" || !decls[0].Public || decls[0].Kind != SymbolFunction ||
+	if len(decls) != 2 || decls[0].Name != "double" || decls[0].Visibility != ast.Public || decls[0].Kind != SymbolFunction ||
 		decls[0].Pos != (Pos{Line: 2, Col: 8}) || decls[0].Doc != "Doubles." || len(decls[0].Params) != 1 ||
-		decls[1].Name != "Hidden" || decls[1].Public || decls[1].Kind != SymbolStruct {
+		decls[1].Name != "Hidden" || decls[1].Visibility == ast.Public || decls[1].Kind != SymbolStruct {
 		t.Errorf("unexpected decls %+v", decls)
 	}
 	deps := dm.ReverseDeps(mathURI)

@@ -118,18 +118,18 @@ func (w *Writer) declOf(p *Program, m Module, n ast.Node) *decl {
 	var public, alias bool
 	switch d := n.(type) {
 	case *ast.StructDef:
-		name, public = d.Name, d.Public
+		name, public = d.Name, d.Visibility == ast.Public
 	case *ast.EnumDef:
-		name, public = d.Name, d.Public
+		name, public = d.Name, d.Visibility == ast.Public
 	case *ast.TypeDef:
-		name, public = d.Name, d.Public
+		name, public = d.Name, d.Visibility == ast.Public
 	case *ast.ExternType:
-		name, public = d.Name, d.Public
+		name, public = d.Name, d.Visibility == ast.Public
 	case *ast.TypeAlias:
 		if d.TargetTypeExpr == nil {
 			return nil
 		}
-		name, public, alias = d.Name, d.Public, true
+		name, public, alias = d.Name, d.Visibility == ast.Public, true
 	default:
 		return nil
 	}

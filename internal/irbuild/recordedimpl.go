@@ -360,7 +360,7 @@ func (bl *irScalarBuilder) recordedWithheldPlan(t *ast.Call, args irQualArgs, re
 	private := false
 	switch fn := decl.(type) {
 	case *ast.FuncDef:
-		name, private = fn.Name, !fn.Public
+		name, private = fn.Name, fn.Visibility != ast.Public
 		holds = func(og *gen, ib *ast.ImplBlock) bool { return blockWrites(ib, og.ownFunc(fn)) }
 	case *ast.InterfaceMethod:
 		if block == nil {

@@ -102,7 +102,7 @@ func (r *completionRequest) autoImportCandidates(types, values bool) []candidate
 			continue
 		}
 		for name, sym := range src.scope.Symbols {
-			if !r.reads(sym.Public, sym.SourceFile) || sym.Resolved != nil {
+			if !r.reads(sym.Visibility == ast.Public, sym.SourceFile) || sym.Resolved != nil {
 				continue
 			}
 			switch {
@@ -146,7 +146,7 @@ func (r *completionRequest) autoImportCandidates(types, values bool) []candidate
 func (r *completionRequest) indexedImportCandidates(src importSource, types, values bool, bound *analysis.Symbol, imported bool) []candidate {
 	var out []candidate
 	for _, d := range src.decls {
-		if !d.Public {
+		if d.Visibility != ast.Public {
 			continue
 		}
 		switch {

@@ -158,7 +158,7 @@ func indexStdlibScopeTypes(idx map[string][]string, scope *Scope, modulePath str
 	}
 	seen[scope] = true
 	for name, sym := range scope.Symbols {
-		if sym == nil || sym.Resolved != nil || !sym.Public {
+		if sym == nil || sym.Resolved != nil || sym.Visibility != ast.Public {
 			continue
 		}
 		if isTypeKind(sym.Kind) {

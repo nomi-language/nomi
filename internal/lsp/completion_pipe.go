@@ -101,7 +101,7 @@ func (r *completionRequest) pipeCandidates() []candidate {
 			}
 		case real.Kind == analysis.SymbolModule && real.ModuleScope != nil:
 			for _, fn := range sortedSymbols(real.ModuleScope.Symbols) {
-				if fn.Public && fn.Kind == analysis.SymbolFunction && valueSymbol(fn) && r.firstParamAccepts(fn, lhs) {
+				if fn.Visibility == ast.Public && fn.Kind == analysis.SymbolFunction && valueSymbol(fn) && r.firstParamAccepts(fn, lhs) {
 					add(sym.Name, fn, 2, nil)
 				}
 			}
@@ -148,7 +148,7 @@ func (r *completionRequest) interfaceSymbol(name string) *analysis.Symbol {
 		if src.scope == nil {
 			continue // a closed file's index entry holds no symbols
 		}
-		if sym := src.scope.LookupLocal(name); sym != nil && sym.Public && sym.Kind == analysis.SymbolInterface {
+		if sym := src.scope.LookupLocal(name); sym != nil && sym.Visibility == ast.Public && sym.Kind == analysis.SymbolInterface {
 			return sym
 		}
 	}
@@ -181,10 +181,10 @@ func (r *completionRequest) ownerReach(owner string) (*analysis.MissingImport, b
 func (src importSource) exportsType(name string) bool {
 	if src.scope != nil {
 		sym := src.scope.LookupLocal(name)
-		return sym != nil && sym.Public && sym.Resolved == nil && typeSymbol(sym)
+		return sym != nil && sym.Visibility == ast.Public && sym.Resolved == nil && typeSymbol(sym)
 	}
 	for _, d := range src.decls {
-		if d.Name == name && d.Public && declIsType(d.Kind) {
+		if d.Name == name && d.Visibility == ast.Public && declIsType(d.Kind) {
 			return true
 		}
 	}

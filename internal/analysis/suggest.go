@@ -121,7 +121,7 @@ func (c *checker) typeMemberNames(typeName string) []string {
 		}
 		if idx := c.fa.Program().ImplIndex; idx != nil {
 			for name, sym := range idx.TypeMethods[typeName] {
-				if sym != nil && sym.Public {
+				if sym != nil && sym.Visibility == ast.Public {
 					fns[name] = sym
 				}
 			}
@@ -149,7 +149,7 @@ func publicNames(scope *Scope) []string {
 	}
 	var names []string
 	for name, sym := range scope.Symbols {
-		if sym != nil && sym.Public {
+		if sym != nil && sym.Visibility == ast.Public {
 			names = append(names, name)
 		}
 	}

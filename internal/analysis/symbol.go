@@ -169,10 +169,10 @@ type ImplInfo struct {
 
 // Symbol represents a named definition in the source.
 type Symbol struct {
-	Name   string
-	Kind   SymbolKind
-	Pos    Pos
-	Public bool
+	Name       string
+	Kind       SymbolKind
+	Pos        Pos
+	Visibility ast.Visibility
 	// Opaque is true when a distinct type was declared with the inline
 	// `pub opaque type` (or bare `opaque type`) qualifier. The type name
 	// is visible outside the owning module but the construction surface

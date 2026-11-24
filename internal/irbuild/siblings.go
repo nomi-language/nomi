@@ -373,7 +373,7 @@ func fileFuncShell(reg *typeRegistry, fd *ast.FuncDef, inStd bool) *fileFunc {
 	// A private function lowers in its own file, and the only other file
 	// that may call it is that file's partner test, which the call site asks
 	// (gen.siblingPrivate).
-	f.private = !fd.Public && !inStd
+	f.private = fd.Visibility != ast.Public && !inStd
 	if len(fd.TypeParams) > 0 || len(fd.WhereClauses) > 0 {
 		// No monomorphic signature exists to type or call. A call site
 		// instantiates the declaration in its own file's gen at the call's

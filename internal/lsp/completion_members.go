@@ -71,7 +71,7 @@ func scopeMemberCandidates(scope *analysis.Scope, keep func(*analysis.Symbol) bo
 	}
 	var out []candidate
 	for name, sym := range scope.Symbols {
-		if !sym.Public || !keep(sym) {
+		if sym.Visibility != ast.Public || !keep(sym) {
 			continue
 		}
 		out = append(out, candidate{
@@ -133,7 +133,7 @@ func (r *completionRequest) ownerFunctions(owner string) map[string]*analysis.Sy
 	out := r.fa.TypeDefaultFunctions(owner)
 	if r.fa.Program().ImplIndex != nil {
 		for name, sym := range r.fa.Program().ImplIndex.TypeMethods[owner] {
-			if sym != nil && (sym.Public || sym.ImplInterface != "") {
+			if sym != nil && (sym.Visibility == ast.Public || sym.ImplInterface != "") {
 				out[name] = sym
 			}
 		}

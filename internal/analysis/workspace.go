@@ -42,9 +42,9 @@ type IndexedFile struct {
 
 // IndexedDecl is one top-level declaration of an indexed file.
 type IndexedDecl struct {
-	Name   string
-	Kind   SymbolKind
-	Public bool
+	Name       string
+	Kind       SymbolKind
+	Visibility ast.Visibility
 	// Pos is the declaration's name, the position its symbol's Pos holds.
 	Pos Pos
 	Doc string
@@ -161,25 +161,25 @@ func TopLevelDecls(nodes []ast.Node) []IndexedDecl {
 		var d IndexedDecl
 		switch n := n.(type) {
 		case *ast.FuncDef:
-			d = IndexedDecl{Name: n.Name, Kind: SymbolFunction, Public: n.Public, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc,
+			d = IndexedDecl{Name: n.Name, Kind: SymbolFunction, Visibility: n.Visibility, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc,
 				TypeParams: n.TypeParams, Params: n.Params, Return: n.ReturnTypeExpr}
 		case *ast.ExternFunc:
-			d = IndexedDecl{Name: n.Name, Kind: SymbolFunction, Public: n.Public, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc,
+			d = IndexedDecl{Name: n.Name, Kind: SymbolFunction, Visibility: n.Visibility, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc,
 				TypeParams: n.TypeParams, Params: n.Params, Return: n.ReturnTypeExpr}
 		case *ast.StructDef:
-			d = IndexedDecl{Name: n.Name, Kind: SymbolStruct, Public: n.Public, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc}
+			d = IndexedDecl{Name: n.Name, Kind: SymbolStruct, Visibility: n.Visibility, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc}
 		case *ast.EnumDef:
-			d = IndexedDecl{Name: n.Name, Kind: SymbolEnum, Public: n.Public, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc}
+			d = IndexedDecl{Name: n.Name, Kind: SymbolEnum, Visibility: n.Visibility, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc}
 		case *ast.TypeDef:
-			d = IndexedDecl{Name: n.Name, Kind: SymbolType, Public: n.Public, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc}
+			d = IndexedDecl{Name: n.Name, Kind: SymbolType, Visibility: n.Visibility, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc}
 		case *ast.ExternType:
-			d = IndexedDecl{Name: n.Name, Kind: SymbolType, Public: n.Public, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc}
+			d = IndexedDecl{Name: n.Name, Kind: SymbolType, Visibility: n.Visibility, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc}
 		case *ast.TypeAlias:
-			d = IndexedDecl{Name: n.Name, Kind: SymbolTypeAlias, Public: n.Public, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc}
+			d = IndexedDecl{Name: n.Name, Kind: SymbolTypeAlias, Visibility: n.Visibility, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc}
 		case *ast.InterfaceDef:
-			d = IndexedDecl{Name: n.Name, Kind: SymbolInterface, Public: n.Public, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc}
+			d = IndexedDecl{Name: n.Name, Kind: SymbolInterface, Visibility: n.Visibility, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc}
 		case *ast.OnceBinding:
-			d = IndexedDecl{Name: n.Name, Kind: SymbolOnce, Public: n.Public, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc}
+			d = IndexedDecl{Name: n.Name, Kind: SymbolOnce, Visibility: n.Visibility, Pos: Pos{Line: n.Line, Col: n.Col}, Doc: n.Doc}
 		default:
 			continue
 		}

@@ -84,7 +84,7 @@ func (g *gen) unitGen(to int) *gen {
 // Called from funcDecl, so an instance of a generic template gets its own
 // with the template's type arguments in scope.
 func (g *gen) irFileSlotDefaults(fd *ast.FuncDef, sig *fnSig) {
-	if g.irMod == nil || g.files == nil || sig == nil || (!fd.Public && !g.hasPartnerTest()) ||
+	if g.irMod == nil || g.files == nil || sig == nil || (fd.Visibility != ast.Public && !g.hasPartnerTest()) ||
 		len(sig.params) != len(fd.Params) || sig.dict != nil || sig.tps != nil {
 		return
 	}
@@ -106,7 +106,7 @@ func (g *gen) irFileSlotDefaults(fd *ast.FuncDef, sig *fnSig) {
 func (g *gen) irImplSlotDefaults(d *implDef, it *implItem) {
 	fd := it.decl
 	if g.irMod == nil || g.files == nil || d.iface != nil || d.ifaceName != "" || it.inherited ||
-		fd == nil || !fd.Public || len(it.params) != len(fd.Params) || !it.lowerable {
+		fd == nil || fd.Visibility != ast.Public || len(it.params) != len(fd.Params) || !it.lowerable {
 		return
 	}
 	// A member with type parameters of its own is lowered per instance, and
@@ -136,7 +136,7 @@ func (g *gen) irImplSlotDefaults(d *implDef, it *implItem) {
 func (site *implMemberSite) accessorDefaults() bool {
 	it := site.item
 	return site.iface == "" && !site.synth && site.withheld == nil && it != nil && !it.inherited &&
-		it.decl != nil && it.decl.Public
+		it.decl != nil && it.decl.Visibility == ast.Public
 }
 
 // irFileSlotRetain builds the accessor for one defaulted parameter: the

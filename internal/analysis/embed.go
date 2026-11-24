@@ -372,7 +372,7 @@ func expandEmbed(d *ast.EmbedDecl, site *ExpansionSite, slot int) *ast.OnceBindi
 	uniquifyPositions(carrier, slot)
 	once := &ast.OnceBinding{
 		Name:           d.Name,
-		Public:         d.Public,
+		Visibility:     d.Visibility,
 		TypeAnnotation: typ,
 		Value:          call,
 		Doc:            d.Doc,

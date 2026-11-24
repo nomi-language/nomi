@@ -168,7 +168,7 @@ func (x *fileIndex) resolveImplMembers(gens []*gen) {
 					continue
 				}
 				f := &fileFunc{name: method, params0: w.params, generic: true, why: "generic impl function"}
-				if w.decl != nil && fileOwnFunc(d, w.decl.Public) {
+				if w.decl != nil && fileOwnFunc(d, w.decl.Visibility == ast.Public) {
 					f.why = "private sibling file impl function"
 				}
 				k := implMemberKey{recv: d.recv.def.decl, method: method}
@@ -218,7 +218,7 @@ func (x *fileIndex) resolveOwnerMembers(gens []*gen) {
 						continue
 					}
 					f := &fileFunc{name: method, params0: w.params, generic: true, why: "generic impl function"}
-					if w.decl != nil && fileOwnFunc(d, w.decl.Public) {
+					if w.decl != nil && fileOwnFunc(d, w.decl.Visibility == ast.Public) {
 						f.why = "private sibling file impl function"
 					}
 					k := implMemberKey{recv: decl, method: method}

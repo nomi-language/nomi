@@ -144,7 +144,7 @@ func interfaceValueCandidates(fa *FileAnalysis, fn *ast.FuncDef, block *ast.Impl
 	}
 	var out []ivCandidate
 	for _, tp := range fn.TypeParams {
-		if c, ok := interfaceValueCandidate(fa, fn, ft, tp, names, block == nil && fn.Public); ok {
+		if c, ok := interfaceValueCandidate(fa, fn, ft, tp, names, block == nil && fn.Visibility == ast.Public); ok {
 			out = append(out, c)
 		}
 	}
@@ -419,7 +419,7 @@ func namesPrivateType(fa *FileAnalysis, t ast.TypeExpr) bool {
 		default:
 			return true
 		}
-		if top := fa.ModuleScope.LookupLocal(name); top != nil && top.Resolved == nil && isTypeSymbolKind(top.Kind) && !top.Public {
+		if top := fa.ModuleScope.LookupLocal(name); top != nil && top.Resolved == nil && isTypeSymbolKind(top.Kind) && top.Visibility != ast.Public {
 			private = true
 		}
 		return true

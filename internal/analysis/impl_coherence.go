@@ -457,9 +457,8 @@ func buildProjectImplIndex(filesByKey map[string]*FileAnalysis, own *implTables,
 				// Interface impl methods do not spell `pub`: their exported
 				// surface is governed by the public interface contract. Derived
 				// impl methods follow the same rule, so include impl methods in
-				// the project type-method table even though their Symbol.Public
-				// flag is false.
-				if sym == nil || (!sym.Public && !sym.IsImplMethod) {
+				// the project type-method table whatever their own Visibility.
+				if sym == nil || (sym.Visibility != ast.Public && !sym.IsImplMethod) {
 					continue
 				}
 				if idx.TypeMethods[typeName] == nil {
@@ -989,7 +988,7 @@ func PopulateProjectTypeMethodSymbols(idx *ProjectImplIndex, filesByKey map[stri
 		}
 		for typeName, byMethod := range fa.TypeMethods {
 			for methodName, sym := range byMethod {
-				if sym == nil || (!sym.Public && !sym.IsImplMethod) {
+				if sym == nil || (sym.Visibility != ast.Public && !sym.IsImplMethod) {
 					continue
 				}
 				if idx.TypeMethods[typeName] == nil {

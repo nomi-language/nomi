@@ -1091,7 +1091,7 @@ func (g *gen) implItemSig(d *implDef, fd *ast.FuncDef) (*implItem, implGap) {
 		body:      fd.Body,
 		line:      fd.Line,
 		result:    kindUnit,
-		public:    fd.Public,
+		public:    fd.Visibility == ast.Public,
 		lowerable: true,
 	}
 	for i := range fd.Params {

@@ -146,23 +146,23 @@ func publicDecls(nodes []ast.Node, private bool) []publicDecl {
 	for _, n := range nodes {
 		switch d := n.(type) {
 		case *ast.FuncDef:
-			add(d.Public, d.Name, protocol.CompletionItemKindFunction)
+			add(d.Visibility == ast.Public, d.Name, protocol.CompletionItemKindFunction)
 		case *ast.ExternFunc:
-			add(d.Public, d.Name, protocol.CompletionItemKindFunction)
+			add(d.Visibility == ast.Public, d.Name, protocol.CompletionItemKindFunction)
 		case *ast.StructDef:
-			add(d.Public, d.Name, protocol.CompletionItemKindStruct)
+			add(d.Visibility == ast.Public, d.Name, protocol.CompletionItemKindStruct)
 		case *ast.EnumDef:
-			add(d.Public, d.Name, protocol.CompletionItemKindEnum)
+			add(d.Visibility == ast.Public, d.Name, protocol.CompletionItemKindEnum)
 		case *ast.TypeDef:
-			add(d.Public, d.Name, protocol.CompletionItemKindClass)
+			add(d.Visibility == ast.Public, d.Name, protocol.CompletionItemKindClass)
 		case *ast.ExternType:
-			add(d.Public, d.Name, protocol.CompletionItemKindClass)
+			add(d.Visibility == ast.Public, d.Name, protocol.CompletionItemKindClass)
 		case *ast.TypeAlias:
-			add(d.Public, d.Name, protocol.CompletionItemKindClass)
+			add(d.Visibility == ast.Public, d.Name, protocol.CompletionItemKindClass)
 		case *ast.InterfaceDef:
-			add(d.Public, d.Name, protocol.CompletionItemKindInterface)
+			add(d.Visibility == ast.Public, d.Name, protocol.CompletionItemKindInterface)
 		case *ast.OnceBinding:
-			add(d.Public, d.Name, protocol.CompletionItemKindConstant)
+			add(d.Visibility == ast.Public, d.Name, protocol.CompletionItemKindConstant)
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].name < out[j].name })

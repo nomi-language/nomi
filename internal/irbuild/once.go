@@ -118,7 +118,7 @@ func (g *gen) declareOnce(ob *ast.OnceBinding, owner string) {
 	d := &onceDef{
 		nomi: name,
 		decl: ob,
-		pub:  ob.Public,
+		pub:  ob.Visibility == ast.Public,
 	}
 	switch {
 	case ob.Value == nil:

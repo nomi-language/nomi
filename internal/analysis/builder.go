@@ -559,7 +559,7 @@ func (fa *FileAnalysis) lookupVisibleTypeMethod(typeName, methodName string, mod
 // `typeName.methodName` in the module file declares: a public one, or any
 // one when fa is file's partner test.
 func (fa *FileAnalysis) importedTypeMethod(file *FileAnalysis, typeName, methodName string) *Symbol {
-	if sym := file.LookupTypeMethod(typeName, methodName); sym != nil && (sym.Public || fa.readsPrivateOf(sym)) {
+	if sym := file.LookupTypeMethod(typeName, methodName); sym != nil && (sym.Visibility == ast.Public || fa.readsPrivateOf(sym)) {
 		return sym
 	}
 	return nil
@@ -583,7 +583,7 @@ func (fa *FileAnalysis) VisibleTypeMethods(typeName string) map[string]*Symbol {
 			continue
 		}
 		for name, sym := range file.TypeMethods[typeName] {
-			if _, present := out[name]; !present && sym != nil && (sym.Public || fa.readsPrivateOf(sym)) {
+			if _, present := out[name]; !present && sym != nil && (sym.Visibility == ast.Public || fa.readsPrivateOf(sym)) {
 				out[name] = sym
 			}
 		}
@@ -2138,7 +2138,7 @@ func (b *builder) defineInterfaceMethodSymbols(n *ast.InterfaceDef, iface *Symbo
 			Kind:            SymbolInterfaceMethod,
 			Pos:             Pos{Line: m.Line, Col: m.Col},
 			Doc:             m.Doc,
-			Public:          n.Public,
+			Visibility:      n.Visibility,
 			Node:            m,
 			OwningInterface: n.Name,
 		}
@@ -2174,13 +2174,13 @@ func (b *builder) defineInterface(n *ast.InterfaceDef, scope *Scope) *Scope {
 	if _, alreadyDefined := b.file.Definitions[pos]; !alreadyDefined {
 		b.checkReservedTypeName(n.Name, "interface", n.Line, n.Col)
 		sym := &Symbol{
-			Name:    n.Name,
-			Kind:    SymbolInterface,
-			Pos:     pos,
-			Public:  n.Public,
-			Doc:     n.Doc,
-			Node:    n,
-			Members: make(map[string]*Symbol),
+			Name:       n.Name,
+			Kind:       SymbolInterface,
+			Pos:        pos,
+			Visibility: n.Visibility,
+			Doc:        n.Doc,
+			Node:       n,
+			Members:    make(map[string]*Symbol),
 		}
 		b.defineInterfaceMethodSymbols(n, sym)
 		if !b.checkRedeclareInScope(scope, n.Name, n.Line, n.Col) {
@@ -2229,12 +2229,12 @@ func (b *builder) defineTypeDef(n *ast.TypeDef, scope *Scope) {
 	if _, alreadyDefined := b.file.Definitions[pos]; !alreadyDefined {
 		b.checkReservedTypeName(n.Name, "distinct type", n.Line, n.Col)
 		sym := &Symbol{
-			Name:   n.Name,
-			Kind:   SymbolType,
-			Pos:    pos,
-			Public: n.Public,
-			Doc:    n.Doc,
-			Node:   n,
+			Name:       n.Name,
+			Kind:       SymbolType,
+			Pos:        pos,
+			Visibility: n.Visibility,
+			Doc:        n.Doc,
+			Node:       n,
 		}
 		if !b.checkRedeclareInScope(scope, n.Name, n.Line, n.Col) {
 			scope.Define(sym)
@@ -2255,12 +2255,12 @@ func (b *builder) defineTypeAlias(n *ast.TypeAlias, scope *Scope) {
 	if _, alreadyDefined := b.file.Definitions[pos]; !alreadyDefined {
 		b.checkReservedTypeName(n.Name, "typealias", n.Line, n.Col)
 		sym := &Symbol{
-			Name:   n.Name,
-			Kind:   SymbolTypeAlias,
-			Pos:    pos,
-			Public: n.Public,
-			Doc:    n.Doc,
-			Node:   n,
+			Name:       n.Name,
+			Kind:       SymbolTypeAlias,
+			Pos:        pos,
+			Visibility: n.Visibility,
+			Doc:        n.Doc,
+			Node:       n,
 		}
 		if !b.checkRedeclareInScope(scope, n.Name, n.Line, n.Col) {
 			scope.Define(sym)
@@ -2291,13 +2291,13 @@ func (b *builder) defineEnum(n *ast.EnumDef, scope *Scope) {
 	if enumSym == nil {
 		b.checkReservedTypeName(n.Name, "enum", n.Line, n.Col)
 		enumSym = &Symbol{
-			Name:    n.Name,
-			Kind:    SymbolEnum,
-			Pos:     pos,
-			Public:  n.Public,
-			Doc:     n.Doc,
-			Node:    n,
-			Members: make(map[string]*Symbol),
+			Name:       n.Name,
+			Kind:       SymbolEnum,
+			Pos:        pos,
+			Visibility: n.Visibility,
+			Doc:        n.Doc,
+			Node:       n,
+			Members:    make(map[string]*Symbol),
 		}
 		if !b.checkRedeclareInScope(scope, n.Name, n.Line, n.Col) {
 			scope.Define(enumSym)
@@ -2321,12 +2321,12 @@ func (b *builder) defineEnum(n *ast.EnumDef, scope *Scope) {
 
 		if _, alreadyDefined := b.file.Definitions[vpos]; !alreadyDefined {
 			vsym := &Symbol{
-				Name:   v.Name,
-				Kind:   SymbolEnumVariant,
-				Pos:    vpos,
-				Public: n.Public,
-				Doc:    n.Doc,
-				Node:   n,
+				Name:       v.Name,
+				Kind:       SymbolEnumVariant,
+				Pos:        vpos,
+				Visibility: n.Visibility,
+				Doc:        n.Doc,
+				Node:       n,
 			}
 			if len(v.Fields) > 0 {
 				vsym.Members = make(map[string]*Symbol)
@@ -2381,13 +2381,13 @@ func (b *builder) defineStruct(n *ast.StructDef, scope *Scope) {
 	if _, alreadyDefined := b.file.Definitions[pos]; !alreadyDefined {
 		b.checkReservedTypeName(n.Name, "struct", n.Line, n.Col)
 		sym := &Symbol{
-			Name:    n.Name,
-			Kind:    SymbolStruct,
-			Pos:     pos,
-			Public:  n.Public,
-			Doc:     n.Doc,
-			Node:    n,
-			Members: make(map[string]*Symbol),
+			Name:       n.Name,
+			Kind:       SymbolStruct,
+			Pos:        pos,
+			Visibility: n.Visibility,
+			Doc:        n.Doc,
+			Node:       n,
+			Members:    make(map[string]*Symbol),
 		}
 		for _, f := range n.Fields {
 			fieldSym := &Symbol{
@@ -2414,25 +2414,25 @@ func (b *builder) defineStruct(n *ast.StructDef, scope *Scope) {
 }
 
 // defineOnce registers a OnceBinding's symbol and marks it public when
-// the parser set n.Public from an inline `pub` modifier.
+// the parser set n.Visibility from an inline `pub` or `private` modifier.
 func (b *builder) defineOnce(n *ast.OnceBinding, scope *Scope) {
 	pos := Pos{Line: n.Line, Col: n.Col}
 	if _, alreadyDefined := b.file.Definitions[pos]; alreadyDefined {
 		return
 	}
 	sym := &Symbol{
-		Name:   n.Name,
-		Kind:   SymbolOnce,
-		Pos:    pos,
-		Public: n.Public,
-		Doc:    n.Doc,
-		Node:   n,
+		Name:       n.Name,
+		Kind:       SymbolOnce,
+		Pos:        pos,
+		Visibility: n.Visibility,
+		Doc:        n.Doc,
+		Node:       n,
 	}
 	b.collidesWithImportedModule(scope, n.Name, "once binding", n.Line)
 	if !b.checkRedeclareInScope(scope, n.Name, n.Line, n.Col) {
 		scope.Define(sym)
 	}
-	if n.Public {
+	if n.Visibility == ast.Public {
 		b.defineInterfaceModuleMethods(sym, scope)
 	}
 	b.define(pos, sym)
@@ -2449,12 +2449,12 @@ func (b *builder) defineFunc(n *ast.FuncDef, scope *Scope) *Scope {
 	pos := Pos{Line: n.Line, Col: n.Col}
 	if _, alreadyDefined := b.file.Definitions[pos]; !alreadyDefined {
 		sym := &Symbol{
-			Name:   n.Name,
-			Kind:   SymbolFunction,
-			Pos:    pos,
-			Public: n.Public,
-			Doc:    n.Doc,
-			Node:   n,
+			Name:       n.Name,
+			Kind:       SymbolFunction,
+			Pos:        pos,
+			Visibility: n.Visibility,
+			Doc:        n.Doc,
+			Node:       n,
 		}
 		if !b.checkRedeclareInScope(scope, n.Name, n.Line, n.Col) {
 			scope.Define(sym)
@@ -2512,12 +2512,12 @@ func (b *builder) defineSymbolStub(node ast.Node, scope *Scope) {
 
 	case *ast.ExternFunc:
 		sym := &Symbol{
-			Name:   n.Name,
-			Kind:   SymbolFunction,
-			Pos:    Pos{Line: n.Line, Col: n.Col},
-			Public: n.Public,
-			Doc:    n.Doc,
-			Node:   n,
+			Name:       n.Name,
+			Kind:       SymbolFunction,
+			Pos:        Pos{Line: n.Line, Col: n.Col},
+			Visibility: n.Visibility,
+			Doc:        n.Doc,
+			Node:       n,
 		}
 		applyNodeDefinitionOverride(sym, n)
 		if !b.checkRedeclareInScope(scope, n.Name, n.Line, n.Col) {
@@ -2527,13 +2527,13 @@ func (b *builder) defineSymbolStub(node ast.Node, scope *Scope) {
 
 	case *ast.ExternType:
 		sym := &Symbol{
-			Name:    n.Name,
-			Kind:    SymbolType,
-			Pos:     Pos{Line: n.Line, Col: n.Col},
-			Public:  n.Public,
-			Doc:     n.Doc,
-			Node:    n,
-			Members: make(map[string]*Symbol),
+			Name:       n.Name,
+			Kind:       SymbolType,
+			Pos:        Pos{Line: n.Line, Col: n.Col},
+			Visibility: n.Visibility,
+			Doc:        n.Doc,
+			Node:       n,
+			Members:    make(map[string]*Symbol),
 		}
 		applyNodeDefinitionOverride(sym, n)
 		if !b.checkRedeclareInScope(scope, n.Name, n.Line, n.Col) {
@@ -2667,12 +2667,12 @@ func (b *builder) defineFuncStub(n *ast.FuncDef, scope *Scope) {
 	// methods live inside `impl` blocks (defineImplBlock), not here — so it
 	// is never an impl method and takes the ordinary redeclare check.
 	sym := &Symbol{
-		Name:   n.Name,
-		Kind:   SymbolFunction,
-		Pos:    pos,
-		Public: n.Public,
-		Doc:    n.Doc,
-		Node:   n,
+		Name:       n.Name,
+		Kind:       SymbolFunction,
+		Pos:        pos,
+		Visibility: n.Visibility,
+		Doc:        n.Doc,
+		Node:       n,
 	}
 	b.collidesWithImportedModule(scope, n.Name, "function", n.Line)
 	if !b.checkRedeclareInScope(scope, n.Name, n.Line, n.Col) {
@@ -2740,7 +2740,7 @@ func (b *builder) defineStructStub(n *ast.StructDef, scope *Scope) {
 		Name:       n.Name,
 		Kind:       SymbolStruct,
 		Pos:        pos,
-		Public:     n.Public,
+		Visibility: n.Visibility,
 		Opaque:     n.Opaque,
 		Doc:        n.Doc,
 		Node:       n,
@@ -2819,7 +2819,7 @@ func (b *builder) defineEnumStub(n *ast.EnumDef, scope *Scope) {
 			Name:       n.Name,
 			Kind:       SymbolEnum,
 			Pos:        pos,
-			Public:     n.Public,
+			Visibility: n.Visibility,
 			Opaque:     n.Opaque,
 			Doc:        n.Doc,
 			Node:       n,
@@ -2844,12 +2844,12 @@ func (b *builder) defineEnumStub(n *ast.EnumDef, scope *Scope) {
 			continue
 		}
 		vsym := &Symbol{
-			Name:   v.Name,
-			Kind:   SymbolEnumVariant,
-			Pos:    vpos,
-			Public: n.Public,
-			Doc:    n.Doc,
-			Node:   n,
+			Name:       v.Name,
+			Kind:       SymbolEnumVariant,
+			Pos:        vpos,
+			Visibility: n.Visibility,
+			Doc:        n.Doc,
+			Node:       n,
 		}
 		if len(v.Fields) > 0 {
 			vsym.Members = make(map[string]*Symbol)
@@ -2936,7 +2936,7 @@ func (b *builder) defineTypeDefStub(n *ast.TypeDef, scope *Scope) {
 		Name:       n.Name,
 		Kind:       SymbolType,
 		Pos:        pos,
-		Public:     n.Public,
+		Visibility: n.Visibility,
 		Opaque:     n.Opaque,
 		Doc:        n.Doc,
 		Node:       n,
@@ -2960,12 +2960,12 @@ func (b *builder) defineTypeAliasStub(n *ast.TypeAlias, scope *Scope) {
 	}
 	b.checkReservedTypeName(n.Name, "typealias", n.Line, n.Col)
 	sym := &Symbol{
-		Name:   n.Name,
-		Kind:   SymbolTypeAlias,
-		Pos:    pos,
-		Public: n.Public,
-		Doc:    n.Doc,
-		Node:   n,
+		Name:       n.Name,
+		Kind:       SymbolTypeAlias,
+		Pos:        pos,
+		Visibility: n.Visibility,
+		Doc:        n.Doc,
+		Node:       n,
 	}
 	b.collidesWithImportedModule(scope, n.Name, "type alias", n.Line)
 	if !b.checkRedeclareInScope(scope, n.Name, n.Line, n.Col) {
@@ -2994,20 +2994,20 @@ func (b *builder) defineInterfaceStub(n *ast.InterfaceDef, scope *Scope) {
 	}
 	b.checkReservedTypeName(n.Name, "interface", n.Line, n.Col)
 	sym := &Symbol{
-		Name:    n.Name,
-		Kind:    SymbolInterface,
-		Pos:     pos,
-		Public:  n.Public,
-		Doc:     n.Doc,
-		Node:    n,
-		Members: make(map[string]*Symbol),
+		Name:       n.Name,
+		Kind:       SymbolInterface,
+		Pos:        pos,
+		Visibility: n.Visibility,
+		Doc:        n.Doc,
+		Node:       n,
+		Members:    make(map[string]*Symbol),
 	}
 	b.defineInterfaceMethodSymbols(n, sym)
 	b.collidesWithImportedModule(scope, n.Name, "interface", n.Line)
 	if !b.checkRedeclareInScope(scope, n.Name, n.Line, n.Col) {
 		scope.Define(sym)
 	}
-	if n.Public {
+	if n.Visibility == ast.Public {
 		b.defineInterfaceModuleMethods(sym, scope)
 	}
 	b.define(pos, sym)
@@ -3139,17 +3139,17 @@ func (b *builder) defineImplBlockStub(n *ast.ImplBlock, scope *Scope) {
 	for _, item := range n.Items {
 		var name string
 		var pos Pos
-		var public bool
+		var vis ast.Visibility
 		var doc string
 		var node ast.Node
 		var kind SymbolKind = SymbolFunction
 		switch it := item.(type) {
 		case *ast.FuncDef:
-			name, pos, public, doc, node = it.Name, Pos{Line: it.Line, Col: it.Col}, it.Public, it.Doc, it
+			name, pos, vis, doc, node = it.Name, Pos{Line: it.Line, Col: it.Col}, it.Visibility, it.Doc, it
 		case *ast.ExternFunc:
-			name, pos, public, doc, node = it.Name, Pos{Line: it.Line, Col: it.Col}, it.Public, it.Doc, it
+			name, pos, vis, doc, node = it.Name, Pos{Line: it.Line, Col: it.Col}, it.Visibility, it.Doc, it
 		case *ast.OnceBinding:
-			name, pos, public, doc, node = it.Name, Pos{Line: it.Line, Col: it.Col}, it.Public, it.Doc, it
+			name, pos, vis, doc, node = it.Name, Pos{Line: it.Line, Col: it.Col}, it.Visibility, it.Doc, it
 			kind = SymbolOnce
 		default:
 			continue
@@ -3160,7 +3160,7 @@ func (b *builder) defineImplBlockStub(n *ast.ImplBlock, scope *Scope) {
 				Name:       name,
 				Kind:       kind,
 				Pos:        pos,
-				Public:     public,
+				Visibility: vis,
 				Doc:        doc,
 				Node:       node,
 				OwningType: recv,
@@ -3202,7 +3202,7 @@ func (b *builder) defineImplBlockStub(n *ast.ImplBlock, scope *Scope) {
 				}
 			}
 		}
-		if ownerSym != nil && public {
+		if ownerSym != nil && vis == ast.Public {
 			if ownerSym.Members == nil {
 				ownerSym.Members = make(map[string]*Symbol)
 			}
@@ -3417,7 +3417,7 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 	//
 	// All five protocols are `pub interface`s; with no scope symbol to read
 	// visibility from, methods are stamped public directly.
-	ifacePublic := true
+	ifaceVis := ast.Public
 	if ifaceSym == nil {
 		if !(IsSynthesizedLine(n.Line) && (ifaceName == "Debug" || deriveSupported[ifaceName])) {
 			b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
@@ -3438,7 +3438,7 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 			})
 			return
 		}
-		ifacePublic = ifaceReal.Public
+		ifaceVis = ifaceReal.Visibility
 	}
 
 	// Record the (T, Iface) pair even for bodyless impls. Passing
@@ -3454,12 +3454,12 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 		var name string
 		var pos Pos
 		var explicitIface ast.TypeExpr
-		var public bool
+		var vis ast.Visibility
 		switch it := item.(type) {
 		case *ast.FuncDef:
-			name, pos, explicitIface, public = it.Name, Pos{Line: it.Line, Col: it.Col}, it.ImplIface, it.Public
+			name, pos, explicitIface, vis = it.Name, Pos{Line: it.Line, Col: it.Col}, it.ImplIface, it.Visibility
 		case *ast.ExternFunc:
-			name, pos, explicitIface, public = it.Name, Pos{Line: it.Line, Col: it.Col}, it.ImplIface, it.Public
+			name, pos, explicitIface, vis = it.Name, Pos{Line: it.Line, Col: it.Col}, it.ImplIface, it.Visibility
 		default:
 			continue
 		}
@@ -3479,18 +3479,18 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 		}
 		// Record each method into the override map so registerImplDefaults
 		// knows which interface defaults are met.
-		if public {
+		if word := vis.Keyword(); word != "" {
 			b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 				Line: pos.Line, Col: pos.Col,
-				Message: fmt.Sprintf("`pub` is not allowed on implementation function `%s`; visibility comes from `%s`", name, ifaceName),
+				Message: fmt.Sprintf("`%s` is not allowed on implementation function `%s`; visibility comes from `%s`", word, name, ifaceName),
 			})
 		}
 		b.recordInterfaceImpl(recv, ifaceName, name)
 		b.file.DispatchNames[name] = true
 		// Visibility inheritance (spec §14 *Visibility*): stamp the method symbol's
-		// Public from the interface.
+		// visibility from the interface.
 		if sym := b.file.Definitions[pos]; sym != nil {
-			sym.Public = ifacePublic
+			sym.Visibility = ifaceVis
 			sym.IsImplMethod = true
 			sym.ImplInterface = ifaceName
 			// Keep the type-method-table entry's visibility in sync when it is
@@ -3500,7 +3500,7 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 			// that representative with another method's interface.
 			if tm := b.file.TypeMethods[recv]; tm != nil {
 				if tmSym := tm[name]; tmSym == sym {
-					tmSym.Public = ifacePublic
+					tmSym.Visibility = ifaceVis
 					tmSym.IsImplMethod = true
 					tmSym.ImplInterface = ifaceName
 				}
@@ -4090,7 +4090,7 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 				}
 			}
 			b.file.References[Pos{Line: seg.LineNum(), Col: b.nodeCol(seg)}] = ownerSym
-			if !ownerSym.Public && !b.file.readsPrivateOf(ownerSym) {
+			if ownerSym.Visibility != ast.Public && !b.file.readsPrivateOf(ownerSym) {
 				b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 					Line:    seg.LineNum(),
 					Col:     b.nodeCol(seg),
@@ -4236,7 +4236,7 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			// item public under its local name (the alias when there is
 			// one), so importers of this file see the same name.
 			if n.Pub {
-				sym.Public = true
+				sym.Visibility = ast.Public
 			}
 
 			// A user-written selective import and a local DECLARATION of the
@@ -4388,7 +4388,7 @@ func (b *builder) defineDottedImportsForOwner(scope, modScope *Scope, sourceOwne
 	}
 	prefix := sourceOwner + "."
 	for name, member := range modScope.Symbols {
-		if !strings.HasPrefix(name, prefix) || (!member.Public && !b.file.readsPrivateOf(member)) {
+		if !strings.HasPrefix(name, prefix) || (member.Visibility != ast.Public && !b.file.readsPrivateOf(member)) {
 			continue
 		}
 		dotted := bindOwner + strings.TrimPrefix(name, sourceOwner)

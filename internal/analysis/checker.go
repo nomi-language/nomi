@@ -1890,14 +1890,14 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 			continue
 		}
 		existing, exists := c.fileTypeSymbols[sym.Name]
-		if !exists || (sym.Public && !existing.Public) {
+		if !exists || (sym.Visibility == ast.Public && existing.Visibility != ast.Public) {
 			c.fileTypeSymbols[sym.Name] = sym
 		}
 	}
 	for _, node := range nodes {
 		switch n := node.(type) {
 		case *ast.FuncDef:
-			if !n.Public {
+			if n.Visibility != ast.Public {
 				continue
 			}
 			for _, p := range n.Params {
@@ -1905,7 +1905,7 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 			}
 			c.checkPublicTypeExpr(n.ReturnTypeExpr, "function return")
 		case *ast.ExternFunc:
-			if !n.Public {
+			if n.Visibility != ast.Public {
 				continue
 			}
 			for _, p := range n.Params {
@@ -1913,7 +1913,7 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 			}
 			c.checkPublicTypeExpr(n.ReturnTypeExpr, "host function return")
 		case *ast.StructDef:
-			if !n.Public {
+			if n.Visibility != ast.Public {
 				continue
 			}
 			// Opaque types may have private internals — outside callers
@@ -1932,7 +1932,7 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 				c.checkPublicTypeExpr(f.TypeAnnotation, "public struct field")
 			}
 		case *ast.EnumDef:
-			if !n.Public {
+			if n.Visibility != ast.Public {
 				continue
 			}
 			if c.symbolIsOpaque(n.Name) {
@@ -1952,7 +1952,7 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 				}
 			}
 		case *ast.InterfaceDef:
-			if !n.Public {
+			if n.Visibility != ast.Public {
 				continue
 			}
 			for _, m := range n.Methods {
@@ -1962,12 +1962,12 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 				c.checkPublicTypeExpr(m.ReturnTypeExpr, "public interface function return")
 			}
 		case *ast.TypeAlias:
-			if !n.Public {
+			if n.Visibility != ast.Public {
 				continue
 			}
 			c.checkPublicTypeExpr(n.TargetTypeExpr, "public type alias")
 		case *ast.TypeDef:
-			if !n.Public {
+			if n.Visibility != ast.Public {
 				continue
 			}
 			if c.symbolIsOpaque(n.Name) {
@@ -1978,7 +1978,7 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 				c.checkPublicTypeExpr(parent, "public refinement parent")
 			}
 		case *ast.OnceBinding:
-			if !n.Public {
+			if n.Visibility != ast.Public {
 				continue
 			}
 			if n.TypeAnnotation != nil {
@@ -2054,7 +2054,7 @@ func (c *checker) checkPublicTypeOf(t Type, subject string, line, col int) {
 		top := c.fa.ModuleScope.LookupLocal(name)
 		switch {
 		case origin == c.fa.Origin && top != nil && top.Resolved == nil && isTypeSymbolKind(top.Kind):
-			if top.Public {
+			if top.Visibility == ast.Public {
 				return
 			}
 			c.addError(line, col, fmt.Sprintf("%s exposes private type %s", subject, name))
@@ -2415,7 +2415,7 @@ func (c *checker) flagIfPrivate(pos Pos, name, context string) {
 	if !ok || sym == nil {
 		return // imported / primitive / unknown — not file-local.
 	}
-	if sym.Public {
+	if sym.Visibility == ast.Public {
 		return
 	}
 	c.addError(pos.Line, pos.Col, fmt.Sprintf(
@@ -2879,7 +2879,7 @@ func (c *checker) checkModuleMemberVisibility(obj ast.Node, member *ast.Ident, s
 	if real.Resolved != nil {
 		real = real.Resolved
 	}
-	if real == nil || real.Public || c.fa.readsPrivateOf(real) {
+	if real == nil || real.Visibility == ast.Public || c.fa.readsPrivateOf(real) {
 		return
 	}
 	moduleName := moduleObjectName(obj)
@@ -3188,7 +3188,7 @@ func (c *checker) checkImportVisibility(n *ast.ImportStmt) {
 				origName, strings.Join(parts, ast.PathSeparator), origName))
 			continue
 		}
-		if !real.Public && !c.fa.readsPrivateOf(real) {
+		if real.Visibility != ast.Public && !c.fa.readsPrivateOf(real) {
 			if std, ok := c.stdModuleOfImport(n); ok {
 				if !IsStdlibKey(c.fa.Origin) {
 					nameLine, nameCol := nodeLineCol(nameNode)

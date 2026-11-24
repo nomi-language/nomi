@@ -1235,7 +1235,7 @@ func KeywordPurpose(word string) (purpose, instead string, ok bool) {
 // list to the lexemes the parser compares against.
 var contextualWords = []string{
 	"boot", "clock", "concurrent", "derive", "embed", "embeds", "error", "group",
-	"host", "noun", "on", "open", "phrase", "setup", "subtests", "todo",
+	"host", "noun", "on", "open", "phrase", "private", "setup", "subtests", "todo",
 }
 
 // ReservedWords returns the reserved words, which the lexer turns into

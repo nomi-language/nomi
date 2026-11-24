@@ -126,17 +126,17 @@ func buildStdExportIndex(exports map[string]StdModuleExport) *stdExportIndex {
 func stdExportedType(n ast.Node) (string, bool) {
 	switch d := n.(type) {
 	case *ast.StructDef:
-		return d.Name, d.Public
+		return d.Name, d.Visibility == ast.Public
 	case *ast.EnumDef:
-		return d.Name, d.Public
+		return d.Name, d.Visibility == ast.Public
 	case *ast.TypeDef:
-		return d.Name, d.Public
+		return d.Name, d.Visibility == ast.Public
 	case *ast.TypeAlias:
-		return d.Name, d.Public
+		return d.Name, d.Visibility == ast.Public
 	case *ast.InterfaceDef:
-		return d.Name, d.Public
+		return d.Name, d.Visibility == ast.Public
 	case *ast.ExternType:
-		return d.Name, d.Public
+		return d.Name, d.Visibility == ast.Public
 	}
 	return "", false
 }
@@ -146,11 +146,11 @@ func stdExportedType(n ast.Node) (string, bool) {
 func stdNodePublic(n ast.Node) bool {
 	switch d := n.(type) {
 	case *ast.FuncDef:
-		return d.Public
+		return d.Visibility == ast.Public
 	case *ast.ExternFunc:
-		return d.Public
+		return d.Visibility == ast.Public
 	case *ast.OnceBinding:
-		return d.Public
+		return d.Visibility == ast.Public
 	}
 	return false
 }

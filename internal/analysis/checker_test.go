@@ -3827,8 +3827,8 @@ end`
 }
 
 // Inline-pub variants of the visibility-consistency checks above. The
-// check reads `n.Public` from each AST node (set by the parser for
-// inline `pub`) and `sym.Public` from the type-symbol map (set by the
+// check reads `n.Visibility` from each AST node (set by the parser for
+// inline `pub`) and `sym.Visibility` from the type-symbol map (set by the
 // builder via the dual-source rule). With no `export` block in sight,
 // the same diagnostics must still fire.
 
