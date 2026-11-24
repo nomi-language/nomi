@@ -4441,7 +4441,12 @@ anything else after `fn` starts a lambda. `|x| x + 1` is not a lambda
 (`` unexpected `|` ``).
 
 A body on the `->`'s line is one expression, and runs to the end of the
-enclosing expression. A `->` that ends its line takes the lines below as the
+enclosing expression. It may also be a discard of one,
+`fn i -> _ = Sender.send(out, i)`, which is the body below the `->` that
+holds that one statement, and has type `Unit`
+(§9 *Statements and the Unit rule*). No other statement stands on the
+`->`'s line: a binding of a name, a destructure, `return` and `break` go in
+a body below it. A `->` that ends its line takes the lines below as the
 body, closed by `end`, and `fn -> end` is the empty body:
 
 ```nomi
