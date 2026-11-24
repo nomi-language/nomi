@@ -64,9 +64,14 @@ type fetcher struct {
 	// hold, with its commit and hash, which an updating fetch locks.
 	found map[modcache.Module]modcache.Locked
 	// tags is each repository's version tags and their commits, as its host
-	// answered them, and viaGit the repositories read through git.
-	tags   map[string]map[string]string
-	viaGit map[string]bool
+	// answered them, and viaGit the repositories read through git, each
+	// with the transport git read it over. hostVia is overSSH for a host
+	// one of whose repositories git read over SSH (gitRead), and ssh is the
+	// SSH command once worked out (sshCommand).
+	tags    map[string]map[string]string
+	viaGit  map[string]transport
+	hostVia map[string]transport
+	ssh     string
 }
 
 func newFetcher(root string, opts Options) (*fetcher, error) {
@@ -86,7 +91,8 @@ func newFetcher(root string, opts Options) (*fetcher, error) {
 		lock:     lock,
 		found:    map[modcache.Module]modcache.Locked{},
 		tags:     map[string]map[string]string{},
-		viaGit:   map[string]bool{},
+		viaGit:   map[string]transport{},
+		hostVia:  map[string]transport{},
 	}, nil
 }
 
@@ -260,14 +266,12 @@ func (f *fetcher) tagsOf(repo string) (map[string]string, error) {
 			if !hasGit() {
 				return nil, refusedError(repo, name, err)
 			}
-			refs, err = gitRefs(repo)
-			f.viaGit[repo] = true
+			refs, err = f.gitRefs(repo)
 		}
 	case !hasGit():
 		return nil, &noGitError{repo: repo, why: "is on " + name + ", a host nomi reads only through git"}
 	default:
-		refs, err = gitRefs(repo)
-		f.viaGit[repo] = true
+		refs, err = f.gitRefs(repo)
 	}
 	if err != nil {
 		return nil, err
@@ -282,7 +286,7 @@ func (f *fetcher) tagsOf(repo string) (map[string]string, error) {
 // a known host that refuses.
 func (f *fetcher) archive(repo, tag string) (io.ReadCloser, bool, error) {
 	name, h, known := hostOf(repo)
-	if known && !h.git && !f.viaGit[repo] {
+	if _, read := f.viaGit[repo]; known && !h.git && !read {
 		body, err := get(h.archive(h.base, repoPath(repo), tag))
 		if err == nil {
 			return body, true, nil
@@ -297,7 +301,7 @@ func (f *fetcher) archive(repo, tag string) (io.ReadCloser, bool, error) {
 	if !hasGit() {
 		return nil, false, &noGitError{repo: repo, why: "is on " + name + ", a host nomi reads only through git"}
 	}
-	r, err := gitArchive(repo, tag)
+	r, err := f.gitArchive(repo, tag)
 	return r, false, err
 }
 

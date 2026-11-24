@@ -172,9 +172,10 @@ func isLocalPath(arg string) bool {
 }
 
 // runAdd is `nomi add <repository>[/<subdir>][@version]`: name the module
-// in nomi.toml's [dependencies] at that version (its repository's latest
-// release without one), fetch it and what the project then needs, and
-// write nomi.lock. `nomi add <directory>` names the Nomi module in that
+// in nomi.toml's [dependencies] at that version, moving the project's
+// other entries of the repository with it (without one, at the version the
+// project already takes the repository at, else its latest release),
+// fetch it and what the project then needs, and write nomi.lock. `nomi add <directory>` names the Nomi module in that
 // directory with a dir entry. The entry's name, the name imports use, is
 // the module's own [module].name, or the name before `=` (`nomi add
 // db=github.com/owner/sqlite`).
@@ -209,10 +210,16 @@ func runAdd(args []string, offline bool) error {
 	if err != nil {
 		return fmt.Errorf("nomi add: %w", err)
 	}
-	if added.Local != "" {
+	switch {
+	case added.Local != "":
 		fmt.Printf("added %s from %s (import %s)\n", added.Name, added.Local, added.Name)
-	} else {
+	case added.Held:
+		fmt.Printf("added %s, %s (import %s), at the version the project already takes %s at\n", added.Name, added.Module, added.Name, added.Module.Repo)
+	default:
 		fmt.Printf("added %s, %s (import %s)\n", added.Name, added.Module, added.Name)
+	}
+	for _, name := range added.Moved {
+		fmt.Printf("moved %s to %s with it, since one tag versions %s\n", name, added.Module.Version, added.Module.Repo)
 	}
 	d := &dependencyReach{root: root}
 	d.reachAfter()

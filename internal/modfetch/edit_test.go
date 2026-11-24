@@ -224,6 +224,79 @@ func TestUpdate_MovesEveryEntryOfARepository(t *testing.T) {
 	}
 }
 
+// One tag versions a repository, so another module of a repository the
+// project takes at a version is added at that version, not at the latest
+// release, which is in another major version here and would conflict.
+func TestAdd_AnotherModuleOfARepositoryTakesTheProjectsVersion(t *testing.T) {
+	s := serve(t)
+	for _, v := range []string{"v1.0.0", "v1.1.0", "v2.0.0"} {
+		s.Tag("example.com/mono", v, monoFiles(v))
+	}
+	app, _ := setup(t)
+	if added, err := Add(app, "", "example.com/mono/lib/a@v1.0.0", Options{}); err != nil || added.Held {
+		t.Fatalf("Add of a version named answered %+v, %v", added, err)
+	}
+	added, err := Add(app, "", "example.com/mono/lib/b", Options{})
+	if err != nil {
+		t.Fatalf("Add of another module of the repository: %v", err)
+	}
+	if added.Module.Version != "v1.0.0" || !added.Held || len(added.Moved) != 0 {
+		t.Errorf("Add answered %+v, want b held at the project's v1.0.0", added)
+	}
+	manifest := readFile(t, filepath.Join(app, "nomi.toml"))
+	for _, want := range []string{
+		"a = { repo = \"example.com/mono\", subdir = \"lib/a\", version = \"v1.0.0\" }",
+		"b = { repo = \"example.com/mono\", subdir = \"lib/b\", version = \"v1.0.0\" }",
+	} {
+		if !strings.Contains(manifest, want) {
+			t.Errorf("nomi.toml lacks %q:\n%s", want, manifest)
+		}
+	}
+	if lock := readFile(t, filepath.Join(app, "nomi.lock")); strings.Contains(lock, "v1.1.0") || strings.Contains(lock, "v2.0.0") {
+		t.Errorf("nomi.lock holds a version the project does not take:\n%s", lock)
+	}
+}
+
+// A version named moves every entry of the repository to it, as Update
+// moves them together: up across a major version, and down too.
+func TestAdd_AVersionNamedMovesEveryEntryOfTheRepository(t *testing.T) {
+	s := serve(t)
+	for _, v := range []string{"v1.0.0", "v2.0.0"} {
+		s.Tag("example.com/mono", v, monoFiles(v))
+	}
+	app, _ := setup(t)
+	for _, arg := range []string{"example.com/mono/lib/a@v1.0.0", "example.com/mono/lib/b"} {
+		if _, err := Add(app, "", arg, Options{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, step := range []struct{ arg, version, moved string }{
+		{"example.com/mono/lib/a@v2.0.0", "v2.0.0", "b"},
+		{"example.com/mono/lib/b@v1.0.0", "v1.0.0", "a"},
+	} {
+		added, err := Add(app, "", step.arg, Options{})
+		if err != nil {
+			t.Fatalf("Add %s: %v", step.arg, err)
+		}
+		if added.Module.Version != step.version || added.Held || len(added.Moved) != 1 || added.Moved[0] != step.moved {
+			t.Errorf("Add %s answered %+v, want %s moved to %s with it", step.arg, added, step.moved, step.version)
+		}
+		manifest := readFile(t, filepath.Join(app, "nomi.toml"))
+		for _, want := range []string{
+			"a = { repo = \"example.com/mono\", subdir = \"lib/a\", version = \"" + step.version + "\" }",
+			"b = { repo = \"example.com/mono\", subdir = \"lib/b\", version = \"" + step.version + "\" }",
+		} {
+			if !strings.Contains(manifest, want) {
+				t.Errorf("nomi.toml after Add %s lacks %q:\n%s", step.arg, want, manifest)
+			}
+		}
+		lock := readFile(t, filepath.Join(app, "nomi.lock"))
+		if n := strings.Count(lock, " "+step.version+" "); n != 3 {
+			t.Errorf("nomi.lock after Add %s holds %d modules at %s, want the root, a and b:\n%s", step.arg, n, step.version, lock)
+		}
+	}
+}
+
 // libFiles is the first-party libraries' repository at version v.
 func libFiles(v string) map[string]string {
 	return map[string]string{
@@ -254,8 +327,9 @@ const (
 )
 
 // A release `nomi` adds a first-party library at its own version, not at
-// the latest release; a version on the command line wins; and a release
-// whose tag the repository lacks says so and adds nothing.
+// the latest release; a version on the command line wins; a project that
+// takes the libraries at a version already adds another there; and a
+// release whose tag the repository lacks says so and adds nothing.
 func TestAdd_AReleaseTakesALibraryAtItsOwnVersion(t *testing.T) {
 	serveLib(t, "v0.5.0", "v0.5.1")
 	app, _ := setup(t)
@@ -272,6 +346,13 @@ func TestAdd_AReleaseTakesALibraryAtItsOwnVersion(t *testing.T) {
 		t.Fatalf("Add markdown@v0.5.1 answered %+v, %v; want the version named", added.Module, err)
 	}
 
+	// The project takes the repository at v0.5.1, so another library of it
+	// is added there, whatever the release.
+	if added, err := Add(app, "", libSqlkit, Options{Release: "v0.6.0"}); err != nil || added.Module.Version != "v0.5.1" || !added.Held {
+		t.Fatalf("Add sqlkit to a project that takes the libraries at v0.5.1 answered %+v, %v", added, err)
+	}
+
+	app, _ = setup(t)
 	before := readFile(t, filepath.Join(app, "nomi.toml"))
 	_, err = Add(app, "", libSqlkit, Options{Release: "v0.6.0"})
 	want := "this nomi is release v0.6.0, which takes the first-party libraries at v0.6.0, and github.com/nomi-language/nomi has no tag v0.6.0: " +

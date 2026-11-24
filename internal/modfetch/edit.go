@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -29,6 +30,12 @@ type Added struct {
 	// Local is the dir AddLocal wrote, relative to the project root; ""
 	// for a fetched module.
 	Local string
+	// Held is set when no version was named and Add took the version the
+	// project already takes the module's repository at.
+	Held bool
+	// Moved are the names of the project's other entries of the module's
+	// repository that Add moved to the version named with it.
+	Moved []string
 }
 
 // editDependencies writes the project at root's [dependencies] table as
@@ -85,12 +92,16 @@ func put(deps []modcache.Requirement, r modcache.Requirement) ([]modcache.Requir
 // release `nomi` takes them at its own version.
 const nomiRepo = "github.com/nomi-language/nomi"
 
-// Add names the module arg (`repo[/subdir]` or `repo[/subdir]@version`;
-// no version, or `@latest`, is the latest release, and no version of a
-// first-party library is a release `nomi`'s own, Options.Release) in the
-// project at root's [dependencies], under name, or when name is "" under
-// the name an entry already gives the module, else the module's own
-// [module].name. It fetches what the project then needs and writes
+// Add names the module arg (`repo[/subdir]` or `repo[/subdir]@version`)
+// in the project at root's [dependencies], under name, or when name is ""
+// under the name an entry already gives the module, else the module's own
+// [module].name. One tag versions a repository, so with no version Add
+// takes the version the project's entries already take the repository at
+// (versions), and with none, the latest release, or a release `nomi`'s own
+// for a first-party library (Options.Release); `@latest` is the latest
+// release. A version named, `@latest` among them, moves every entry of
+// the repository with no dir to it, as Update moves them together, across
+// a major version too. It fetches what the project then needs and writes
 // nomi.lock. The module must hold a nomi.toml. When the fetch fails,
 // nomi.toml is left as it was.
 func Add(root, name, arg string, opts Options) (Added, error) {
@@ -114,9 +125,19 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	if err != nil {
 		return Added{}, err
 	}
-	version, err := f.version(id, query)
+	own, err := modcache.ReadModuleFile(root)
 	if err != nil {
 		return Added{}, err
+	}
+	if own == nil {
+		return Added{}, fmt.Errorf("no nomi.toml in %s", root)
+	}
+	version, held := versions(own.Requires)[id.Repo], query == ""
+	if !held || version == "" {
+		held = false
+		if version, err = f.version(id, query); err != nil {
+			return Added{}, err
+		}
 	}
 	m := modcache.Module{ID: id, Version: version}
 	dir, err := f.materialize(m)
@@ -127,10 +148,6 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	if err != nil {
 		return Added{}, err
 	}
-	own, err := modcache.ReadModuleFile(root)
-	if err != nil {
-		return Added{}, err
-	}
 	var kept modcache.Requirement
 	for _, d := range own.Requires {
 		if d.ID == id && (name == "" || name == d.Name) {
@@ -138,8 +155,14 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 		}
 	}
 	name = cmp.Or(name, kept.Name, file.Name)
+	var moved []string
 	old, err := editDependencies(root, func(deps []modcache.Requirement) ([]modcache.Requirement, error) {
-		return put(deps, modcache.Requirement{Name: name, ID: id, Version: version, Dir: kept.Dir})
+		deps, err := put(deps, modcache.Requirement{Name: name, ID: id, Version: version, Dir: kept.Dir})
+		if err != nil {
+			return nil, err
+		}
+		moved = moveTo(deps, map[string]string{id.Repo: version})
+		return deps, nil
 	})
 	if err != nil {
 		return Added{}, err
@@ -148,13 +171,40 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	if err != nil {
 		return Added{}, restore(root, old, err)
 	}
-	added := Added{Name: name, Module: m}
+	added := Added{Name: name, Module: m, Held: held, Moved: moved}
 	if g != nil {
 		if d, ok := g.Find(id); ok {
 			added.Module, added.Dir = d.Module, d.Dir
 		}
 	}
 	return added, nil
+}
+
+// versions is the version the entries reqs take each repository at: the
+// highest an entry with no dir names. One tag versions a repository, so
+// Add takes another of its modules there, and Update moves them together
+// (moveTo).
+func versions(reqs []modcache.Requirement) map[string]string {
+	out := map[string]string{}
+	for _, r := range reqs {
+		if r.Dir == "" && !r.ID.IsZero() && semver.Compare(r.Version, out[r.Repo]) > 0 {
+			out[r.Repo] = r.Version
+		}
+	}
+	return out
+}
+
+// moveTo sets each entry of deps with no dir whose repository to holds to
+// the version to gives it, and answers the names of those it changed.
+func moveTo(deps []modcache.Requirement, to map[string]string) []string {
+	var moved []string
+	for i, d := range deps {
+		if v, ok := to[d.Repo]; ok && d.Dir == "" && !d.ID.IsZero() && d.Version != v {
+			deps[i].Version = v
+			moved = append(moved, d.Name)
+		}
+	}
+	return moved
 }
 
 // locate answers the module target names, `repo[/subdir]`: on a known host
@@ -402,16 +452,10 @@ func Update(root, only string, opts Options) ([]Change, error) {
 	if only != "" && !found {
 		return nil, fmt.Errorf("nomi.toml has no dependency %s", only)
 	}
-	// current is the version each repository is at: the highest its
-	// entries name.
-	current := map[string]string{}
-	for _, r := range own.Requires {
-		if repos[r.Repo] && r.Dir == "" && semver.Compare(r.Version, current[r.Repo]) > 0 {
-			current[r.Repo] = r.Version
-		}
-	}
+	current := versions(own.Requires)
 	to := map[string]string{}
-	for repo, v := range current {
+	for repo := range repos {
+		v := current[repo]
 		tags, err := f.tagsOf(repo)
 		if err != nil {
 			return nil, fmt.Errorf("finding the latest version of %s: %w", repo, err)
@@ -428,20 +472,11 @@ func Update(root, only string, opts Options) ([]Change, error) {
 			to[repo] = v
 		}
 	}
-	moves := false
-	for _, r := range own.Requires {
-		if v, ok := to[r.Repo]; ok && r.Dir == "" && r.Version != v {
-			moves = true
-		}
-	}
+	moves := len(moveTo(slices.Clone(own.Requires), to)) > 0
 	var old []byte
 	if moves {
 		if old, err = editDependencies(root, func(deps []modcache.Requirement) ([]modcache.Requirement, error) {
-			for i, d := range deps {
-				if v, ok := to[d.Repo]; ok && d.Dir == "" {
-					deps[i].Version = v
-				}
-			}
+			moveTo(deps, to)
 			return deps, nil
 		}); err != nil {
 			return nil, err
