@@ -262,7 +262,8 @@ func (c *config) frontendConfig() (frontend.Config, error) {
 			return keys[key] || (c.session != nil && sessionKey(key)) || c.loaderHosts
 		},
 		HostTypesAreHandles: true,
-		UnmetHint:           "answer them from a host table passed with vmhost.WithHosts.",
+		UnmetHint: "`nomi` answers only the standard library's `host` declarations; " +
+			"a Go program that embeds Nomi answers its own from a host table passed with vmhost.WithHosts.",
 		AllowUnusedImports:  c.session != nil,
 		AllowUnusedBindings: c.allowUnusedBindings,
 		StandaloneEntry:     c.standalone,
