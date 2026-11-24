@@ -531,7 +531,7 @@ func implementedInterfaceNames(sym *analysis.Symbol, fa *analysis.FileAnalysis) 
 	}
 	typeName := sym.Name
 	seen := make(map[string]bool)
-	for _, iface := range fa.ImplementedInterfaces(typeName) {
+	for _, iface := range fa.ImplementedInterfaces(sym.Type) {
 		seen[iface] = true
 	}
 	if seen["Debug"] && !hasExplicitDebugImpl(typeName, fa) {
