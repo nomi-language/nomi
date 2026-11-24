@@ -847,7 +847,7 @@ A call to one of these public std functions has the effect its row names, the na
 | `std::tasks` | `Task.race`, `Task.spawn`, `Task.spawn_all`, `Task.stream`, `Task.try_await_all`, `Task.within` |
 | `std::terminal` | `RawMode.release`, `RawMode.restore`, `terminal.raw_mode`, `terminal.read_key`, `terminal.read_key_within`, `terminal.read_password`, `terminal.size`, `terminal.size_of`, `terminal.supports_color` |
 | `std::timer` | `timer.every`, `timer.sleep` |
-| `std::tls` | `Certificate.load`, `ClientConfig.host`, `ServerConfig.host`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |
+| `std::tls` | `Certificate.load`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |
 | `std::udp` | `udp.bind`, `udp.bind_unix`, `udp.dial`, `udp.dial_unix`, `udp.inherited_sockets`, `udp.serve` |
 | `std::uuid` | `Uuid.v4`, `Uuid.v7` |
 | `std::wasm` | `wasm.instantiate` |
