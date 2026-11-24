@@ -121,7 +121,6 @@ func TestARecordIsReadUntilAFileItReadChanges(t *testing.T) {
 		{"the manifest edited", func() { write(t, filepath.Join(root, "nomi.toml"), "[module]\nname = \"other\"\n") }},
 		{"a catalog added", func() { write(t, filepath.Join(root, "messages", "fr", "main.toml"), "") }},
 		{"a nomi.lock added", func() { write(t, filepath.Join(root, "nomi.lock"), "# locked\n") }},
-
 		{"a manifest above the root", func() { write(t, filepath.Join(filepath.Dir(root), "nomi.toml"), "") }},
 		{"the manifest above the root removed", func() { os.Remove(filepath.Join(filepath.Dir(root), "nomi.toml")) }},
 	} {

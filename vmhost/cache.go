@@ -78,7 +78,6 @@ func OpenCacheFor(path, kind string) *Cache {
 // program's own files, which the record names on their own (inputs), and
 // the text of every other file a build can read there (manifests,
 // catalogs, nomi.lock). A source the program does not load changes it only
-
 // by coming or going, which can change what an import names: a file
 // import where a directory import was (spec §14 *Directory imports*).
 func sourceTree(dir string) progcache.Tree {

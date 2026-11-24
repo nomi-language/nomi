@@ -104,13 +104,6 @@
 // LibOffRelease answers the libraries nomi.lock locks at another version,
 // which cmd/nomi notes before `run`, `test`, `check` and `build` fetch.
 //
-// # go.mod
-//
-// nomi reads no go.mod and writes none for a Nomi module. UnreadGoFiles
-// (gomod.go) names a go.mod or go.sum beside a nomi.toml in a directory
-// that holds no Go code, which cmd/nomi's check and module commands note
-// can be deleted.
-//
 // # Tests
 //
 // Under `go test` the cache is an error unless NOMI_MODULE_CACHE is set
