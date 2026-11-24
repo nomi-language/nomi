@@ -1,69 +1,76 @@
-// Package modfetch puts the modules a Nomi project needs into the Go module
-// cache, through the module proxy protocol and the checksum database, with
-// golang.org/x/mod and without the go command (docs/tooling.md, *Modules
-// and dependencies*). A pure-Nomi dependency therefore needs no Go
-// toolchain. internal/modcache decides which modules a project needs and
-// reads them; this package downloads, verifies and extracts the ones the
-// cache lacks (fetch.go), writes nomi.lock, and edits nomi.toml's
-// [dependencies] for `nomi add`, `nomi remove` and `nomi update` (edit.go),
-// and keeps the module's go.mod (gomod.go). `nomi new` and `nomi init`
-// write the first nomi.toml (cmd/nomi/init_cmd.go).
+// Package modfetch puts the modules a Nomi project needs into the module
+// cache, fetched from their repositories' hosts over HTTPS, with no Go
+// toolchain and no Go variable read (docs/tooling.md, *Modules and
+// dependencies*). internal/modcache decides which modules a project needs
+// and reads them; this package fetches, verifies and extracts the
+// repositories the cache lacks (fetch.go, host.go), writes nomi.lock, and
+// edits nomi.toml's [dependencies] for `nomi add`, `nomi remove` and
+// `nomi update` (edit.go). `nomi new` and `nomi init` write the first
+// nomi.toml (cmd/nomi/init_cmd.go).
+//
+// # Hosts
+//
+// A repository is read in two requests, with no git. Its tags come from
+// git's smart HTTP advertisement, `GET
+// https://<repo>.git/info/refs?service=git-upload-pack` (sourcehut's
+// without `.git`), sent with no Git-Protocol header so every server
+// answers version 0: pkt-lines naming each ref and its object, from which
+// each `refs/tags/vX.Y.Z` tag is taken with the commit it peels to
+// (parseAdvertisement, tagCommits). A tag's files come from the host's
+// archive of it, a tar.gz with one top directory, whatever its name, that
+// extraction strips. knownHosts holds each host's archive URL:
+//
+//   - github.com: https://github.com/{owner}/{repo}/archive/refs/tags/{tag}.tar.gz
+//   - gitlab.com: https://gitlab.com/{path}/-/archive/{tag}/{base}-{tag}.tar.gz
+//   - codeberg.org: https://codeberg.org/{owner}/{repo}/archive/{tag}.tar.gz
+//   - bitbucket.org: https://bitbucket.org/{owner}/{repo}/get/{tag}.tar.gz
+//   - git.sr.ht: https://git.sr.ht/~{user}/{repo}/archive/{tag}.tar.gz
+//
+// Any other host, and a known host that answers 401, 403 or 404 when git
+// is on PATH, is read through git: `git ls-remote --tags`, then a depth-1
+// fetch of the tag into a temporary repository and `git archive` of it.
+// git reads the user's configuration, so their credential helpers answer
+// for a private repository, and it never prompts on the terminal. There
+// is no token variable and no lookup of a vanity path. With no git on
+// PATH, such a repository is an error that says it needs git (noGitError).
+//
+// `nomi add <repo>/<subdir>` splits its argument at the host's repository
+// depth on a host whose repositories have a fixed number of path elements
+// (two on GitHub, Codeberg, Bitbucket and sourcehut). Elsewhere it asks
+// for the tags of ever-shorter prefixes of the argument and takes the
+// longest a host answers (locate).
+//
+// # Extracting
+//
+// An archive is extracted into a temporary directory beside the cache
+// entry (extract): only regular files and directories are installed, and
+// a link, a device or a path that escapes is refused. Each file's SHA-256
+// is taken as it is written. Every module of the repository at that tag
+// that nomi.lock holds is checked against its hash before anything is
+// installed; then the tree is made read-only, the list of its files is
+// written beside it, and it is renamed into place (download). A process
+// that loses the race to rename keeps the other's copy. A fetch prunes the
+// cache at most once a day (modcache.Prune).
 //
 // # Verifying and locking
 //
-// Every module zip, downloaded or already in the cache, is checked against
-// the h1: hash nomi.lock holds for its version, and a different hash is a
-// SECURITY ERROR that installs nothing. A zip nomi.lock does not hold is
-// checked against the checksum database (GOSUMDB, unless GONOSUMDB,
-// GOPRIVATE or GOSUMDB=off exempts it) when the fetch may update the lock
-// (Options.Update: `nomi fetch`, `add`, `remove` and `update`, and
-// GOFLAGS=-mod=mod), and kept for it; otherwise it is an error that says to
-// run `nomi fetch`, as the go command's -mod=readonly default refuses a
-// missing go.sum line. A downloaded go.mod is checked against the checksum
-// database when the fetch may update; nomi.lock holds no go.mod hash.
+// Every module, fetched or already in the cache, is checked against the
+// commit and hash nomi.lock holds for its version (verify): a different
+// hash, or a tag that names another commit, is a SECURITY ERROR, and a
+// fetch that finds one installs nothing. A module nomi.lock does not hold
+// is an error that says to run `nomi fetch`, unless the fetch may update
+// the lock (Options.Update: `nomi fetch`, `add`, `remove` and `update`),
+// which then locks its commit and hash. A cache hit makes no network
+// request, so a run whose lock is current and whose modules are cached
+// makes none. Offline (`--offline`, Options.Offline) a module the cache
+// lacks is an error that names it.
 //
 // A plain fetch walks with the lock (modcache.Walk), so a run reads the
 // locked versions. An updating one selects versions from the requirements
 // alone (modcache.Resolve) and writes nomi.lock as that build list: each
-// module from the proxy at its selected version with its verified hash,
-// marked `direct` when the project names it. A file with the same text is
-// not written again.
-//
-// # Proxies, credentials and direct
-//
-// A proxy is an http(s) server or a file:// directory (readURL). The user
-// info of an http(s) proxy's URL in GOPROXY is its credentials, sent as
-// basic authentication; nomi reads no .netrc and no GOAUTH, and an error
-// names a URL with its password left out (url.URL.Redacted).
-//
-// nomi reads no version control repository. A module GOPROXY sends
-// `direct` (GONOPROXY or GOPRIVATE names it, or the proxies before
-// `direct` do not have it; directError) is downloaded by the go command
-// when one is on PATH, and its hash is then checked against nomi.lock as
-// any download's. With no `go` on PATH it is an error that names the
-// module, says why it went `direct` and what to set to serve it from a
-// proxy (directError.noGo).
-//
-// # go.mod
-//
-// Go's module proxy reads a module's path from its go.mod: it serves a
-// module in a subdirectory of its repository, or at a /vN path, only with a
-// go.mod there that names it, and leaves a directory with a go.mod out of
-// the zip of the module around it. So a module whose nomi.toml has a
-// [module].path keeps a go.mod beside it that holds only a header comment
-// and its module line (gomod.go, GoModText), and nomi reads nothing from
-// it. WriteGoMod writes it when the file there is missing or differs; a
-// fetch that writes nomi.lock calls it, and so do `nomi new` and `nomi
-// init` (cmd/nomi). GoModProblem says what is wrong with the file, which
-// `nomi check` fails with, naming `nomi fetch`. A Nomi module holds no Go
-// code, so a go.mod there that says more than its module line is nomi's
-// too, and is rewritten. A directory that holds Go code is a Go module's
-// (an embedding program's, or this repository's root), so its go.mod is
-// kept as written and nothing is said about it (goModPlan, holdsGo); a
-// module with no path gets none. In a directory with no Go code, a go.sum,
-// and a go.mod beside a nomi.toml with no path, are read by nothing
-// (UnreadGoFiles): cmd/nomi's check and module commands say so in a note,
-// and nomi deletes neither.
+// fetched module at its selected version with its commit and hash, marked
+// `direct` when the project names it. A file with the same text is not
+// written again.
 //
 // # Editing [dependencies]
 //
@@ -71,35 +78,47 @@
 // the table back through analysis.WriteDependencies, which keeps the
 // file's comments, blank lines and other tables, keeps an entry's comment
 // when the entry changes, and puts a new entry at the end of the table.
-// Each then fetches with Update, so nomi.lock follows. Add names a module
-// that holds a nomi.toml, under the name given, else the name an entry
-// already gives its path, else the module's own [module].name; AddLocal
-// writes a dir entry. Remove answers the modules nomi.lock held that the
-// build no longer needs. Update moves entries with a version and no dir to
-// their latest release and answers each change of the build list from the
-// lock it read.
+// Each then fetches with Update, so nomi.lock follows, and puts nomi.toml
+// back as it was when that fetch fails (restore). Add names a module that
+// holds a nomi.toml at the repository's latest release, or at the version
+// written after `@`, under the name given, else the name an entry already
+// gives it, else the module's own [module].name; AddLocal writes a dir
+// entry, which keeps the repository and version of an entry of that name.
+// Remove answers the modules nomi.lock held that the build no longer
+// needs. Update moves entries with a version and no dir to their
+// repository's highest release in the same major version, every entry of
+// one repository together, and answers each change of the build list from
+// the lock it read; `nomi add <repo>@vN.0.0` is how a project crosses a
+// major version.
 //
-// Every edit keeps the first-party lib/ entries on one version
-// (alignLib): they are versioned by nomi's commits and tested together.
-// That version is the compiler's. cmd/nomi passes a release `nomi`'s own
-// version in Options.Release (internal/runners.ReleaseVersion, when it is a
-// release's semantic version). Add of a lib/ module with no version then
-// takes it at that version, and Update moves a lib/ entry it updates to
-// it, from a later commit too, and the other lib/ entries with it
-// (atRelease). scripts/release-tags.sh lists
-// the tags a release makes for that, `lib/<dir>/<version>` per module. A
-// proxy that lacks the version is a missingTagError naming the tag, never a
-// fall back to the latest commit: proxyGet's error says when every proxy
-// answered not found (missingVersion). A version on the command line is
-// taken as written. From a `nomi` built from source (Release empty), Add
-// and Update take the latest commit. LibOffRelease answers the lib/ modules
-// nomi.lock locks at another version, which cmd/nomi notes before `run`,
-// `test`, `check` and `build` fetch.
+// The first-party libraries are directories of one repository,
+// github.com/nomi-language/nomi (nomiRepo), versioned by its release tags,
+// and they name each other by dir entries, which need no version. A
+// release `nomi` passes its own version in Options.Release (cmd/nomi's
+// libRelease, from internal/runners.ReleaseVersion when it is a tag's
+// version): Add of a library with no version takes it at that version,
+// and Update moves the libraries to it, down from a later tag too. A
+// repository without that tag is a releaseTagError naming the tag. A
+// version on the command line is taken as written. A `nomi` built from
+// source takes the latest release, and says so when there is none.
+// LibOffRelease answers the libraries nomi.lock locks at another version,
+// which cmd/nomi notes before `run`, `test`, `check` and `build` fetch.
+//
+// # go.mod
+//
+// nomi reads no go.mod and writes none for a Nomi module. UnreadGoFiles
+// (gomod.go) names a go.mod or go.sum beside a nomi.toml in a directory
+// that holds no Go code, which cmd/nomi's check and module commands note
+// can be deleted.
 //
 // # Tests
 //
-// Under `go test` a download refuses unless GOMODCACHE is set, so no test
-// writes the real module cache. Tests serve modules from a file:// GOPROXY
-// and a test checksum database (fetch_test.go) or GOSUMDB=off, never the
-// network.
+// Under `go test` the cache is an error unless NOMI_MODULE_CACHE is set
+// (modcache.Root), so no test writes the real cache. Tests serve
+// repositories from an in-process HTTP server that answers the tag
+// advertisement and GitHub's archive form (testhost_test.go): a Go test
+// replaces hostTable, and a `nomi` a test starts reaches the server
+// through NOMI_TEST_MODULE_HOSTS (testHostsEnv), host=URL pairs, which
+// nothing else sets. Only the tests of the git fallback need git on PATH,
+// and they skip without it. No test reads the network.
 package modfetch

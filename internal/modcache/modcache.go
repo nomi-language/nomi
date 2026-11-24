@@ -1,7 +1,6 @@
 package modcache
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,17 +9,15 @@ import (
 	"strings"
 	"sync"
 
-	"golang.org/x/mod/module"
 	"golang.org/x/mod/semver"
 )
 
 // Dep is one module the project needs.
 type Dep struct {
-	// Version is the module's path and the version selected for it. A
-	// local module's Version is the one its entry writes, which may be
-	// empty, and a local module whose nomi.toml gives no path has no
-	// Path.
-	module.Version
+	// Module is the module's repository, subdirectory and the version
+	// selected for it. A module loaded from a directory has the ID and
+	// version its entry writes, which may be none.
+	Module
 	// Name is the module's name in the program: the first segment of each
 	// of its files' keys, and the key of its entry under
 	// [effects.deps.modules]. It is the project's name for the module when
@@ -28,8 +25,8 @@ type Dep struct {
 	// reaches it gives it, with a `~2` suffix (`~3`, ...) when another
 	// module or a file at the project's root already has that name.
 	Name string
-	// Dir is the module's root directory: the local directory, or the
-	// extracted copy in the module cache. Empty when the module is Missing.
+	// Dir is the module's root directory: the local directory, or its
+	// directory in the module cache. Empty when the module is Missing.
 	Dir string
 	// Local is set for a module loaded from a directory: one a dir entry
 	// of the project names, or a dir entry of another module loaded from a
@@ -63,13 +60,13 @@ type Graph struct {
 	Deps []Dep
 	// Missing are the needed modules that are not in the module cache, at
 	// the versions selected for them.
-	Missing []module.Version
+	Missing []Module
 }
 
-// Find answers the dependency with module path path, or false.
-func (g *Graph) Find(path string) (Dep, bool) {
+// Find answers the dependency id, or false.
+func (g *Graph) Find(id ID) (Dep, bool) {
 	for _, d := range g.Deps {
-		if d.Path == path && path != "" {
+		if d.ID == id && !id.IsZero() {
 			return d, true
 		}
 	}
@@ -98,15 +95,14 @@ func (g *Graph) At(dir string) (Dep, bool) {
 
 // Materialize answers the root directory of m's files in the module cache,
 // or "" when it is not there. Load's cache-only answer reads the cache;
-// a fetcher's downloads first.
-type Materialize func(m module.Version) (string, error)
+// a fetcher's fetches first.
+type Materialize func(m Module) (string, error)
 
 // MainModuleEnv names the environment variable `nomi tool` sets to the
-// project's directory, the main module a tool runs in. A downloaded
-// module's dir entries are not read, and a dependency's tool runs in the
-// project's build, so the nomi.toml at the tool's own root,
-// whose dir entries name sibling directories of its checkout that a
-// module cache copy does not hold, is not read as the main module's: the
+// project's directory, the main module a tool runs in. A dependency's
+// tool runs in the project's build, so the nomi.toml at the tool's own
+// root, which may be a module cache copy whose dir entries name its
+// neighbors in its repository, is not read as the main module's: the
 // tool's graph is the project's (MainModule). It is an environment
 // variable so that a process the run starts reads the same graph.
 const MainModuleEnv = "NOMI_MAIN_MODULE"
@@ -132,15 +128,18 @@ func MainModule(root string) string {
 
 // Walk reads the nomi.toml of root's main module (MainModule) and the
 // nomi.toml of each module it needs, and answers the graph, with each
-// module from the proxy in the directory materialize answers. A missing
+// fetched module in the directory materialize answers. A missing
 // nomi.toml answers a nil graph and no error.
 //
-// A version is selected for each module path the walk reaches: the
-// highest of the version the main module's nomi.lock locks it at and the
-// versions any reached module's [dependencies] asks for. The walk reads the
-// requirements of the selected versions only, and repeats until no reached
-// module asks for a higher one. With the lock current, that is the lock's
-// build list, read without a version the lock does not hold.
+// A version is selected for each repository the walk reaches, since one
+// tag versions a whole repository: the highest of the version the main
+// module's nomi.lock locks it at and the versions any reached module's
+// [dependencies] asks for, and every module of that repository is taken
+// at it. The walk reads the requirements of the selected versions only,
+// and repeats until no reached module asks for a higher one. With the lock
+// current, that is the lock's build list, read without a version the lock
+// does not hold. Two requirements on one repository in different major
+// versions are an error that names both requirers.
 func Walk(root string, materialize Materialize) (*Graph, error) {
 	return walk(MainModule(root), materialize, true)
 }
@@ -163,22 +162,27 @@ func walk(root string, materialize Materialize, locked bool) (*Graph, error) {
 			return nil, err
 		}
 		for _, m := range lock.Modules {
-			selected[m.Path] = m.Version.Version
+			if semver.Compare(m.Version, selected[m.Repo]) > 0 {
+				selected[m.Repo] = m.Version
+			}
 		}
 	}
 	for {
-		g, want, err := explore(root, mf, selected, materialize)
+		g, want, conflict, err := explore(root, mf, selected, materialize)
 		if err != nil {
 			return nil, err
 		}
 		raised := false
-		for path, v := range want {
-			if semver.Compare(v, selected[path]) > 0 {
-				selected[path] = v
+		for repo, v := range want {
+			if semver.Compare(v, selected[repo]) > 0 {
+				selected[repo] = v
 				raised = true
 			}
 		}
 		if !raised {
+			if conflict != nil {
+				return nil, conflict
+			}
 			return g, nil
 		}
 	}
@@ -192,7 +196,7 @@ type local struct {
 	req  Requirement
 	// requires is file's [dependencies] as the walk reads them, and dirs
 	// the module each of its dir entries is, by the entry's name. An entry
-	// dirs lacks is read by its module path and version.
+	// dirs lacks is read by its ID and version.
 	requires []Requirement
 	dirs     map[string]*local
 }
@@ -201,111 +205,108 @@ type local struct {
 // module's dir entries name, then those the dir entries of each module so
 // loaded name, each relative to the directory of the nomi.toml that writes
 // it, since that directory is on disk. It answers the main module's, by
-// entry name, and the module each module path stands for.
+// entry name, and the module each ID stands for: a dir entry that also
+// names a repository stands for that module wherever the graph reaches it.
 //
-// The main module's entry for a module path wins: a dependency's dir entry
-// for a path the main module names, by a dir or a version, is read by its
-// path. Otherwise the first directory reached for a path stands for it. A
+// The main module's entry for a module wins: a dependency's dir entry for
+// a module the main module names, by a dir or a version, is read by its
+// ID. Otherwise the first directory reached for an ID stands for it. A
 // directory reached again is the module read before, so a cycle of
 // directories ends, and a dir entry for the main module's own directory is
-// not read. A downloaded module's dir entries are never read: its
-// directory is a module cache copy, and they name its author's disk.
-func localModules(root string, mf *ModuleFile) (top, byPath map[string]*local, err error) {
-	named := map[string]bool{}
+// not read. A fetched module's dir entries are read as its neighbors in
+// its repository (neighbor), never as directories on this disk.
+func localModules(root string, mf *ModuleFile) (top map[string]*local, byID map[ID]*local, err error) {
+	named := map[ID]bool{}
 	for _, r := range mf.Requires {
-		if r.Module != "" {
-			named[r.Module] = true
+		if !r.ID.IsZero() {
+			named[r.ID] = true
 		}
 	}
 	byDir := map[string]*local{}
-	byPath = map[string]*local{}
+	byID = map[ID]*local{}
 	var queue []*local
-	read := func(owner string, r Requirement) (*local, string, error) {
+	read := func(owner string, r Requirement) (*local, error) {
 		dir := r.LocalDir(owner)
 		key := dir
 		if real, err := filepath.EvalSymlinks(dir); err == nil {
 			key = real
 		}
-		l, ok := byDir[key]
-		if !ok {
-			info, err := os.Stat(dir)
-			switch {
-			case err != nil:
-				return nil, "", fmt.Errorf("%s: [dependencies] %s: directory %s does not exist", filepath.Join(owner, ManifestName), r.Name, r.Dir)
-			case !info.IsDir():
-				return nil, "", fmt.Errorf("%s: [dependencies] %s: %s is not a directory", filepath.Join(owner, ManifestName), r.Name, r.Dir)
-			}
-			file, err := ReadModuleFile(dir)
-			if err != nil {
-				return nil, "", err
-			}
-			l = &local{dir: dir, file: file, req: r, dirs: map[string]*local{}}
-			if file != nil {
-				l.requires = file.Requires
-			}
-			byDir[key] = l
-			queue = append(queue, l)
+		if l, ok := byDir[key]; ok {
+			return l, nil
 		}
-		path := r.Module
-		if path == "" && l.file != nil {
-			path = l.file.Path
+		info, err := os.Stat(dir)
+		switch {
+		case err != nil:
+			return nil, fmt.Errorf("%s: [dependencies] %s: directory %s does not exist", filepath.Join(owner, ManifestName), r.Name, r.Dir)
+		case !info.IsDir():
+			return nil, fmt.Errorf("%s: [dependencies] %s: %s is not a directory", filepath.Join(owner, ManifestName), r.Name, r.Dir)
 		}
-		return l, path, nil
+		file, err := ReadModuleFile(dir)
+		if err != nil {
+			return nil, err
+		}
+		l := &local{dir: dir, file: file, req: r, dirs: map[string]*local{}}
+		if file != nil {
+			l.requires = file.Requires
+		}
+		byDir[key] = l
+		queue = append(queue, l)
+		return l, nil
 	}
 	top = map[string]*local{}
 	for _, r := range mf.Requires {
 		if r.Dir == "" {
 			continue
 		}
-		l, path, err := read(root, r)
+		l, err := read(root, r)
 		if err != nil {
 			return nil, nil, err
 		}
-		if path != "" {
-			byPath[path] = l
+		if !r.ID.IsZero() {
+			byID[r.ID] = l
 		}
 		top[r.Name] = l
 	}
 	for len(queue) > 0 {
 		owner := queue[0]
 		queue = queue[1:]
-		requires := slices.Clone(owner.requires)
-		for i, r := range requires {
-			if r.Dir == "" || named[r.Module] || sameDir(r.LocalDir(owner.dir), root) {
+		for _, r := range slices.Clone(owner.requires) {
+			if r.Dir == "" || !r.ID.IsZero() && named[r.ID] || sameDir(r.LocalDir(owner.dir), root) {
 				continue
 			}
-			l, path, err := read(owner.dir, r)
+			l, err := read(owner.dir, r)
 			if err != nil {
 				return nil, nil, err
 			}
-			switch bound, ok := byPath[path]; {
-			case named[path]:
-				// An entry with only a dir, whose directory holds a module
-				// path the main module names: it is read by that path.
-				requires[i].Module, requires[i].Dir = path, ""
-				continue
-			case ok:
-				l = bound
-			case path != "":
-				byPath[path] = l
+			if !r.ID.IsZero() {
+				if bound, ok := byID[r.ID]; ok {
+					l = bound
+				} else {
+					byID[r.ID] = l
+				}
 			}
 			owner.dirs[r.Name] = l
 		}
-		owner.requires = requires
 	}
-	return top, byPath, nil
+	return top, byID, nil
 }
 
+// ask is a requirement on a repository at a version, and who asked.
+type ask struct{ version, by string }
+
 // explore is one pass of walk: the modules reached from root's
-// requirements through the requirements of each reached module, each from
-// the proxy at selected's version when that is higher than the one asked
-// for, and the highest version each module path is asked for.
-func explore(root string, mf *ModuleFile, selected map[string]string, materialize Materialize) (*Graph, map[string]string, error) {
-	g := &Graph{Root: root, Module: mf, Names: map[string]string{}}
-	want := map[string]string{}
+// requirements through the requirements of each reached module, each
+// fetched at selected's version for its repository when that is higher
+// than the one asked for, and the highest version each repository is
+// asked for. conflict is the error for two requirements on one repository
+// in different major versions, which walk answers when the pass is its
+// last.
+func explore(root string, mf *ModuleFile, selected map[string]string, materialize Materialize) (g *Graph, want map[string]string, conflict, err error) {
+	g = &Graph{Root: root, Module: mf, Names: map[string]string{}}
+	want = map[string]string{}
 	localOf, locals, err := localModules(root, mf)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	taken := rootNames(root, mf)
 	unique := func(name string) string {
@@ -324,48 +325,60 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 		req   Requirement
 		l     *local
 		root  bool
+		// by names the module whose nomi.toml writes req, and is "" for
+		// a neighbor a fetched module names by its directory, which is at
+		// that module's own tag and asks for no version of its own.
+		by string
+	}
+	project := "this project"
+	if mf.Name != "" {
+		project = mf.Name
 	}
 	var queue []item
 	for _, r := range mf.Requires {
-		queue = append(queue, item{owner: g.Names, req: r, l: localOf[r.Name], root: true})
+		queue = append(queue, item{owner: g.Names, req: r, l: localOf[r.Name], root: true, by: project})
 	}
-	byID := map[string]int{}
+	type depKey struct {
+		dir string
+		id  ID
+	}
+	byKey := map[depKey]int{}
+	asked := map[string]ask{}
 	for len(queue) > 0 {
 		it := queue[0]
 		queue = queue[1:]
 		r := it.req
 		l := it.l
-		version := ""
 		if l == nil {
-			if r.Module == "" {
-				// A downloaded module's entry with only a dir names its
-				// author's disk, and is not read.
+			if r.ID.IsZero() {
+				// A dir entry for the main module's own directory.
 				continue
 			}
-			l = locals[r.Module]
-			if l == nil && r.Version == "" {
-				// An entry with no version, for a path the main module
-				// names, is the main module's: its queue items come first.
-				if i, seen := byID[r.Module]; seen {
-					it.owner[r.Name] = g.Deps[i].Name
-				}
-				continue
-			}
+			l = locals[r.ID]
 		}
-		id := ""
+		var key depKey
+		version := ""
 		if l != nil {
-			id = "dir:" + l.dir
+			key = depKey{dir: l.dir}
 		} else {
-			id = r.Module
-			if semver.Compare(r.Version, want[r.Module]) > 0 {
-				want[r.Module] = r.Version
+			key = depKey{id: r.ID}
+			if it.by != "" {
+				if first, ok := asked[r.Repo]; !ok {
+					asked[r.Repo] = ask{r.Version, it.by}
+				} else if conflict == nil && semver.Major(first.version) != semver.Major(r.Version) {
+					conflict = fmt.Errorf("%s requires %s %s and %s requires %s %s: one tag versions a whole repository, so every requirement on it must be in one major version",
+						first.by, r.Repo, first.version, it.by, r.Repo, r.Version)
+				}
+				if semver.Compare(r.Version, want[r.Repo]) > 0 {
+					want[r.Repo] = r.Version
+				}
 			}
 			version = r.Version
-			if semver.Compare(selected[r.Module], version) > 0 {
-				version = selected[r.Module]
+			if semver.Compare(selected[r.Repo], version) > 0 {
+				version = selected[r.Repo]
 			}
 		}
-		if i, seen := byID[id]; seen {
+		if i, seen := byKey[key]; seen {
 			it.owner[r.Name] = g.Deps[i].Name
 			continue
 		}
@@ -378,25 +391,22 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 		dep := Dep{Name: name, Direct: it.root, Names: map[string]string{}}
 		var file *ModuleFile
 		if l != nil {
-			dep.Version = module.Version{Path: l.req.Module, Version: l.req.Version}
-			if dep.Path == "" && l.file != nil {
-				dep.Path = l.file.Path
-			}
+			dep.Module = Module{ID: l.req.ID, Version: l.req.Version}
 			dep.Dir, dep.Local, file = l.dir, true, l.file
 		} else {
-			dep.Version = module.Version{Path: r.Module, Version: version}
-			dir, err := materialize(dep.Version)
+			dep.Module = Module{ID: r.ID, Version: version}
+			dir, err := materialize(dep.Module)
 			if err != nil {
-				return nil, nil, err
+				return nil, nil, nil, err
 			}
 			if dir == "" {
-				g.Missing = append(g.Missing, dep.Version)
+				g.Missing = append(g.Missing, dep.Module)
 			} else if file, err = ReadModuleFile(dir); err != nil {
-				return nil, nil, err
+				return nil, nil, nil, err
 			}
 			dep.Dir = dir
 		}
-		byID[id] = len(g.Deps)
+		byKey[key] = len(g.Deps)
 		it.owner[r.Name] = name
 		dep.Nomi = file != nil
 		if file != nil {
@@ -404,17 +414,32 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 			if file.Name != "" {
 				dep.Names[file.Name] = name
 			}
+			by := dep.Module.String()
+			if dep.Local {
+				by = dep.Dir
+			}
 			requires, dirs := file.Requires, map[string]*local(nil)
 			if l != nil {
 				requires, dirs = l.requires, l.dirs
 			}
 			for _, sub := range requires {
-				queue = append(queue, item{owner: dep.Names, req: sub, l: dirs[sub.Name]})
+				subBy := by
+				if l == nil && sub.Dir != "" {
+					var ok bool
+					if sub, ok, err = neighbor(dep.Module, sub); err != nil {
+						return nil, nil, nil, err
+					} else if !ok {
+						continue
+					}
+					subBy = ""
+				}
+				queue = append(queue, item{owner: dep.Names, req: sub, l: dirs[sub.Name], by: subBy})
 			}
+
 		}
 		g.Deps = append(g.Deps, dep)
 	}
-	return g, want, nil
+	return g, want, conflict, nil
 }
 
 // rootNames are the names a module the project does not name may not take
@@ -451,83 +476,8 @@ func (g *Graph) NamesAt(dir string) map[string]string {
 	return nil
 }
 
-// Root is the Go module cache: GOMODCACHE, else pkg/mod in the first GOPATH
-// entry, else $HOME/go/pkg/mod, as the go command decides it.
-func Root() (string, error) {
-	if v := os.Getenv("GOMODCACHE"); v != "" {
-		return v, nil
-	}
-	if gp := os.Getenv("GOPATH"); gp != "" {
-		first := filepath.SplitList(gp)[0]
-		if first != "" {
-			return filepath.Join(first, "pkg", "mod"), nil
-		}
-	}
-	home, err := os.UserHomeDir()
-	if err != nil || home == "" {
-		return "", errors.New("no module cache: GOMODCACHE, GOPATH and the home directory are all unset")
-	}
-	return filepath.Join(home, "go", "pkg", "mod"), nil
-}
-
-// ExtractedDir is where the module cache holds m's extracted files.
-func ExtractedDir(cache string, m module.Version) (string, error) {
-	enc, err := module.EscapePath(m.Path)
-	if err != nil {
-		return "", err
-	}
-	ev, err := module.EscapeVersion(m.Version)
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(cache, filepath.FromSlash(enc)+"@"+ev), nil
-}
-
-// DownloadDir is the module cache's directory of m.Path's downloaded files:
-// `<v>.mod`, `<v>.info`, `<v>.zip` and `<v>.ziphash`.
-func DownloadDir(cache, path string) (string, error) {
-	enc, err := module.EscapePath(path)
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(cache, "cache", "download", filepath.FromSlash(enc), "@v"), nil
-}
-
-// VersionFile is the downloaded file of m with suffix (".mod", ".zip",
-// ".ziphash", ".info").
-func VersionFile(cache string, m module.Version, suffix string) (string, error) {
-	dir, err := DownloadDir(cache, m.Path)
-	if err != nil {
-		return "", err
-	}
-	ev, err := module.EscapeVersion(m.Version)
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(dir, ev+suffix), nil
-}
-
-// Cached answers m's extracted directory when the cache holds all of it: the
-// directory, and its .ziphash, which the go command writes before it
-// extracts and nomi writes the same way, so a directory without one is a
-// partial extraction.
-func Cached(cache string, m module.Version) string {
-	dir, err := ExtractedDir(cache, m)
-	if err != nil || !isDir(dir) {
-		return ""
-	}
-	hash, err := VersionFile(cache, m, ".ziphash")
-	if err != nil || !isFile(hash) {
-		return ""
-	}
-	if partial, err := VersionFile(cache, m, ".partial"); err == nil && isFile(partial) {
-		return ""
-	}
-	return dir
-}
-
 // cacheOnly materializes from the module cache alone.
-func cacheOnly(m module.Version) (string, error) {
+func cacheOnly(m Module) (string, error) {
 	cache, err := Root()
 	if err != nil {
 		return "", nil
@@ -536,8 +486,8 @@ func cacheOnly(m module.Version) (string, error) {
 }
 
 // CacheOnly is the Materialize that reads the module cache and never
-// downloads.
-func CacheOnly(m module.Version) (string, error) { return cacheOnly(m) }
+// fetches.
+func CacheOnly(m Module) (string, error) { return cacheOnly(m) }
 
 var (
 	fetchMu sync.Mutex
@@ -547,8 +497,8 @@ var (
 
 // SetFetcher installs fetch, which puts the modules a project at root needs
 // into the module cache before Load reads it. It runs once per root per
-// process, for a root that holds a nomi.toml. Only a process that may download installs one: the `nomi` CLI
-// does, the language server never does.
+// process, for a root that holds a nomi.toml. Only a process that may
+// fetch installs one: the `nomi` CLI does, the language server never does.
 func SetFetcher(fetch func(root string) error) {
 	fetchMu.Lock()
 	defer fetchMu.Unlock()
@@ -588,7 +538,7 @@ func fetchOnce(root string) error {
 
 // MissingHint is the hint a diagnostic about an import that names no file
 // gives when the project needs modules the module cache does not hold, or
-// "" when it holds them all. It never downloads.
+// "" when it holds them all. It never fetches.
 func MissingHint(root string) string {
 	g, err := Walk(root, cacheOnly)
 	if err != nil || g == nil || len(g.Missing) == 0 {
@@ -596,7 +546,7 @@ func MissingHint(root string) string {
 	}
 	names := make([]string, 0, len(g.Missing))
 	for _, m := range g.Missing {
-		names = append(names, m.Path+" "+m.Version)
+		names = append(names, m.String())
 	}
 	if len(names) == 1 {
 		return "the project needs module " + names[0] + ", which is not in the module cache; run `nomi fetch` to download it"
@@ -611,7 +561,7 @@ func MissingHint(root string) string {
 // Nomi module the project depends on. A dependency whose directory holds
 // no nomi.toml is that problem; unlisted is set when no dependency has the
 // name at all, which a project file the import meant would also explain.
-// It never downloads.
+// It never fetches.
 func ImportProblem(root, name string) (problem, hint string, unlisted bool) {
 	g, err := Walk(root, cacheOnly)
 	if err != nil || g == nil {
@@ -626,13 +576,13 @@ func ImportProblem(root, name string) (problem, hint string, unlisted bool) {
 		if d.Local {
 			return fmt.Sprintf("[dependencies] %s is the directory %s, which has no nomi.toml", name, AddArg(relTo(root, d.Dir))), hint, false
 		}
-		return fmt.Sprintf("module `%s` has no nomi.toml, so it is not a Nomi module", d.Path), hint, false
+		return fmt.Sprintf("module `%s` has no nomi.toml, so it is not a Nomi module", d.ID), hint, false
 	}
 	problem = fmt.Sprintf("nomi.toml has no dependency named `%s`", name)
 	if dir := findLocalModule(root, name); dir != "" {
 		return problem, fmt.Sprintf("run `nomi add %s` to add the module in that directory", dir), true
 	}
-	return problem, "run `nomi add <module path>` to add a published module, or `nomi add <directory>` for one on disk", true
+	return problem, "run `nomi add <repository>` to add a published module, such as `nomi add github.com/owner/name`, or `nomi add <directory>` for one on disk", true
 }
 
 func relTo(root, dir string) string {
@@ -644,7 +594,7 @@ func relTo(root, dir string) string {
 
 // AddArg spells a directory, relative to the project root, as `nomi add`
 // takes it: a local path starts with ./ or ../, so it is not read as a
-// module path.
+// repository.
 func AddArg(dir string) string {
 	dir = filepath.ToSlash(dir)
 	if filepath.IsAbs(dir) || dir == "." || dir == ".." || strings.HasPrefix(dir, "./") || strings.HasPrefix(dir, "../") {
@@ -655,7 +605,7 @@ func AddArg(dir string) string {
 
 // findLocalModule answers, relative to root, a directory near root that
 // holds a Nomi module of that name (a nomi.toml whose [module] name is
-// name, or whose path ends in it): one under root, at most three levels
+// name): one under root, at most three levels
 // down, or a sibling of root. "" when there is none or several.
 func findLocalModule(root, name string) string {
 	var found []string
@@ -667,7 +617,7 @@ func findLocalModule(root, name string) string {
 		if err != nil || mf == nil {
 			return
 		}
-		if mf.Name == name || mf.Path != "" && PathBase(mf.Path) == name {
+		if mf.Name == name {
 			found = append(found, dir)
 		}
 	}
@@ -713,18 +663,6 @@ func sameDir(a, b string) bool {
 	ai, errA := os.Stat(a)
 	bi, errB := os.Stat(b)
 	return errA == nil && errB == nil && os.SameFile(ai, bi)
-}
-
-// PathBase is the last element of a module path, without a /vN major
-// version suffix: `project` for github.com/you/project/v2.
-func PathBase(p string) string {
-	if prefix, _, ok := module.SplitPathVersion(p); ok && prefix != "" {
-		p = prefix
-	}
-	if i := strings.LastIndex(p, "/"); i >= 0 {
-		return p[i+1:]
-	}
-	return p
 }
 
 func isFile(path string) bool {
