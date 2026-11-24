@@ -339,7 +339,7 @@ func TestVMDbg_ColourFollowsTheDestination(t *testing.T) {
 // fails if it does — so the producer's `dbgKey` and this engine's are two
 // string literals in two packages. Nothing but a real lowering can show they
 // agree, and the failure mode if they do not is not subtle: every `dbg`
-// reports "is a host function, and this machine binds no implementation for it".
+// reports "is a host function, and the VM has no implementation for it".
 //
 // It is asserted here rather than left to the record comparison because the
 // comparison would report it as five wrong transcripts rather than as one

@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/nomi-language/nomi/internal/osreach"
-	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -190,7 +189,7 @@ func UDPReceive(fr *rt.Frame, c rt.NetConn, maxArg rt.Int) (rt.Bytes, bool, *rt.
 			sender = []string{"Unix", ""}
 		}
 		switch {
-		case err != nil && stdio.Errno(err) == syscall.EMSGSIZE, err == nil && int64(n) > limit:
+		case err != nil && rt.Errno(err) == syscall.EMSGSIZE, err == nil && int64(n) > limit:
 			return "", false, listOf([]string{"Truncated", addrString(from), strconv.FormatInt(limit, 10)})
 		case err != nil:
 			return "", false, netErr("receive", local, err)

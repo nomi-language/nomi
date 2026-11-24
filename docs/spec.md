@@ -9839,6 +9839,8 @@ end
 
 The context is a field rather than an ambient value so that each `with` line is the one place a deadline is fixed: the runtime derives one wait context there for every blocking operation in its extent, not one per read. An embedder's cancellation and an inherited deadline stay in force when a program replaces its context field.
 
+A deadline is a timeout or a moment. `Context.with_timeout(c, d)` ends `d` of elapsed time after it is made, counted on the monotonic clock, so setting the system clock (by NTP, a resumed laptop or a user) neither ends it early nor holds it late. `Context.with_deadline(c, at)` ends when the wall clock reads `at`, and it is measured against the wall clock each time it is read, so setting the system clock moves it as it moves that moment. The deadline with the least time left anywhere along the chain is in force. `Context.deadline_remaining` is that time, and `Context.deadline` the `Instant` it ends at: the one named, or for a timeout the wall clock's reading plus the time left. The `with` line turns the deadline into time left, and the waits in its extent count that time down on the monotonic clock.
+
 #### Context values
 
 A context value is metadata that follows the current unit of work: a trace ID, an auth subject, a request ID. It is not how a program passes dependencies (use application fields such as `App.store`) or a locale (pass a `Locale`, [std::locale](/reference/locale/#how-code-gets-a-locale)).
@@ -10328,7 +10330,7 @@ When a `?` exits a test early, the report shows the `?`'s source and the value i
 
 ### Failure reports
 
-A failed assertion's report shows the assertion and, under `values:`, each operand it compared with its value. A value reads structurally: a `String` is quoted, a struct's fields are sorted by name, and a type's `impl Display` is not used. A type with a hand-written `impl Debug` reads as that impl renders it, at any depth, as `dbg` prints it; a derived or universal `Debug` changes nothing. A literal operand has no row, nor does a function named by its own name. A name bound to a function keeps its row (`g = <func: double>`). A test that a `?` ends early, or whose group's `boot` returns `Err`, reports that line and, under `returned:`, the `Err` or `None` it returned, rendered as a row is.
+A failed assertion's report shows the assertion and, under `values:`, each operand it compared with its value. A value reads structurally: a `String` is quoted, a struct's fields are sorted by name, a host value with no `impl Debug` reads as its type's name, as `dbg` prints it, and a type's `impl Display` is not used. A type with a hand-written `impl Debug` reads as that impl renders it, at any depth, as `dbg` prints it; a derived or universal `Debug` changes nothing. A literal operand has no row, nor does a function named by its own name. A name bound to a function keeps its row (`g = <func: double>`). A test that a `?` ends early, or whose group's `boot` returns `Err`, reports that line and, under `returned:`, the `Err` or `None` it returned, rendered as a row is.
 
 **Line diffs.** When `assert a == b` fails and both operands are Strings, at least one with a line break, the report shows a line diff in place of their two rows, the left operand as the actual value and the right as the expected. The [tooling reference](/tooling/running-tests/#line-diffs) shows its layout.
 

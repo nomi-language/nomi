@@ -609,3 +609,45 @@ func TestUpdate_AReleaseKeepsTheLibrariesAtItsVersion(t *testing.T) {
 		t.Errorf("Update to a release the repository lacks: %v", err)
 	}
 }
+
+// An [indirect] floor on the compiler's repository, as a `nomi` built from
+// source writes it, states the release's version once a release's Update
+// or Add writes nomi.toml, as an entry in [dependencies] does: the build
+// takes the repository at that version whatever the floor names. A `nomi`
+// built from source leaves the floor as written.
+func TestEdit_AReleaseWritesItsVersionIntoAnIndirectFloor(t *testing.T) {
+	s := serveLib(t, "v0.5.0", "v0.5.1")
+	useHosts(t, map[string]host{
+		"github.com":  {base: s.URL, archive: knownHosts["github.com"].archive, depth: 2},
+		"example.com": {base: s.URL, archive: knownHosts["github.com"].archive},
+	})
+	s.Tag("example.com/kit", "v1.0.0", map[string]string{"nomi.toml": "[module]\nname = \"kit\"\n\n[dependencies]\n" +
+		"markdown = { repo = \"" + modcache.CompilerRepo + "\", subdir = \"lib/markdown\", version = \"v0.5.0\" }\n"})
+	s.Tag("example.com/other", "v1.0.0", map[string]string{"nomi.toml": "[module]\nname = \"other\"\n"})
+	floor := func(v string) string { return "\n[indirect]\n\"" + modcache.CompilerRepo + "\" = \"" + v + "\"\n" }
+	project := func() string {
+		app, _ := setup(t)
+		writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\n\n[dependencies]\n"+
+			"kit = { repo = \"example.com/kit\", version = \"v1.0.0\" }\n"+floor("v0.5.1"))
+		return app
+	}
+	edits := []struct {
+		name string
+		run  func(app string) error
+	}{
+		{"Update", func(app string) error { _, err := Update(app, "", Options{}); return err }},
+		{"Add", func(app string) error { _, err := Add(app, "", "example.com/other@v1.0.0", Options{}); return err }},
+	}
+	for _, release := range []struct{ version, floor string }{{"v0.5.0", "v0.5.0"}, {"", "v0.5.1"}} {
+		asRelease(t, release.version)
+		for _, edit := range edits {
+			app := project()
+			if err := edit.run(app); err != nil {
+				t.Fatalf("%s by release %q: %v", edit.name, release.version, err)
+			}
+			if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.HasSuffix(manifest, floor(release.floor)) {
+				t.Errorf("%s by release %q wrote\n%s\nwant the floor at %s", edit.name, release.version, manifest, release.floor)
+			}
+		}
+	}
+}

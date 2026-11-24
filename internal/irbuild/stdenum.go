@@ -654,6 +654,7 @@ var stdEnumSpecs = []stdEnumSpec{{
 		bareVariant("TooManyOpen"),
 		bareVariant("Closed"),
 		bareVariant("BrokenPipe"),
+		structScalarVariant("Reset", "path", "Path", kindString),
 		bareVariant("TimedOut"),
 		structFieldsVariant("Unsupported",
 			scalarField("operation", "Operation", kindString, nil),
@@ -1504,7 +1505,7 @@ func (g *gen) compareResolves(at ast.Node, k, ord kind) bool {
 		// serve it; lists.go resolves it from the element kind instead.
 		return g.listOrders(k, at)
 	}
-	if impl := g.implsByIface[stdIfaceImplKey(stdComparable)][k]; impl != nil {
+	if impl := g.implAt(stdIfaceImplKey(stdComparable), k); impl != nil {
 		if !impl.lowerable {
 			return false
 		}

@@ -47,7 +47,7 @@ func TestModules_OutdatedAndUpdateCoverTheGraph(t *testing.T) {
 		t.Errorf("nomi outdated after nomi update printed\n%s\nwant\n%s", out, want)
 	}
 	_, stderr, err := c.run(app, "outdated", "--offline")
-	if err == nil || !strings.Contains(stderr, "needs the network") {
+	if err == nil || !strings.Contains(stderr, `nomi outdated: unknown flag "--offline"`) {
 		t.Errorf("nomi outdated --offline: %v\n%s", err, stderr)
 	}
 	if out := c.must(app, "check", "."); !strings.Contains(out, "ok") {
