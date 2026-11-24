@@ -24,17 +24,13 @@
 // lib/sql/sqlkit, lib/jobs/postgres and lib/storage/s3, which are Nomi
 // alone over std and the drivers. No lib module binds Go.
 //
-// Each lib module is its own module with its own nomi.toml and the go.mod
-// nomi writes for its path, nested in this repository, so the compiler's
-// module excludes it. It is versioned with nomi's commits, with no tags. A
-// module that depends on a sibling names it in [dependencies] by its path,
-// a published commit as a floor, and the sibling's directory (`dir`).
-// `nomi add` and `nomi update` keep every
-// github.com/nomi-language/nomi/lib/... module a project depends on at one
-// commit, the one added or the newest, so a sibling's version never needs
-// moving when a batch is pushed. When a module comes to need a newer
-// sibling, `nomi add github.com/nomi-language/nomi/lib/<sibling>@<commit>`
-// in the module moves its floor to a pushed commit.
+// Each lib module is a directory of this repository with its own
+// nomi.toml, and holds no Go. One release tag versions the repository, so
+// every lib module a project depends on is taken at that one tag. A module
+// that depends on a sibling names it in [dependencies] by the sibling's
+// directory alone (`sqlite = { dir = "../sqlite" }`), which a project that
+// fetches the module reads as the sibling at the same tag (internal/modcache
+// package doc), so a sibling's entry never needs a version.
 //
 // TestLibModules in cmd/nomi runs their Nomi tests, the shop example's
 // generated-code check and `nomi effects --check` on each. Its postgres
@@ -63,7 +59,7 @@
 //     their binary size on the programs that ask for them. std/calendar is
 //     why a hello-world artifact contains no `time/tzdata`. The stdlib is
 //     one Nomi module, so such a package is not separately distributable
-//     and carries neither nomi.toml nor go.mod.
+//     and carries no nomi.toml.
 //
 // # Modules written only in Nomi
 //
