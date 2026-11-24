@@ -33,10 +33,12 @@ package vm
 //
 // Where it waits cannot come from an unwind, since nothing unwinds. A
 // bubbled case's view notes each call into Go (an adapter, the only code
-// that can wait outside the program) on the limit's crossings while it
-// runs: the activation that made it and the call's position. The calls
-// still open when the bubble is given up on are where the case waits, the
-// innermost Nomi frame of each goroutine that waits.
+// that can wait outside the program) on the calling task's record in rt's
+// task registry while it runs (rt.EnterGo): the activation that made it
+// and the call's position, the record a task's wait inside the program
+// also keeps its place in (rt's package doc, "Deadlock"). The calls still
+// open when the bubble is given up on are where the case waits, the
+// innermost Nomi frame of each task that waits (rt.CaseStillRunning).
 //
 // # The stack, paid for only by a case that is stopped
 //
@@ -53,7 +55,6 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -79,24 +80,19 @@ type caseLimit struct {
 	timedOut atomic.Bool
 	// expired closes when the timer fires (rt.Test.Stop).
 	expired chan struct{}
-	// crossings are the calls into Go the case is in, noted for a case
-	// under a virtual clock and nil for any other.
-	crossings *crossings
+	// virtual says the case runs under a virtual clock, so its view notes
+	// each call into Go on the calling task's record (Machine.noteGo).
+	virtual bool
 	// fileName is the machine's (WithFileNames).
 	fileName func(string) string
 }
 
-// newCaseLimit is the limit of one case on m, or nil when m has none. A
-// case under a virtual clock notes its crossings.
+// newCaseLimit is the limit of one case on m, or nil when m has none.
 func (m *Machine) newCaseLimit(virtual bool) *caseLimit {
 	if m.caseLimit <= 0 || m.dbg != nil {
 		return nil
 	}
-	l := &caseLimit{d: m.caseLimit, fuel: &fuel{watch: true, outer: m.fuel}, expired: make(chan struct{}), fileName: m.fileName}
-	if virtual {
-		l.crossings = &crossings{open: map[uint64]openCall{}}
-	}
-	return l
+	return &caseLimit{d: m.caseLimit, fuel: &fuel{watch: true, outer: m.fuel}, expired: make(chan struct{}), virtual: virtual, fileName: m.fileName}
 }
 
 // arm starts the case's clock, which also calls cancel, when not nil, as it
@@ -113,49 +109,26 @@ func (l *caseLimit) arm(cancel func()) (disarm func()) {
 	return func() { t.Stop() }
 }
 
-// crossings are the calls into Go a case's goroutines are in.
-type crossings struct {
-	mu   sync.Mutex
-	next uint64
-	open map[uint64]openCall
-}
-
-// openCall is one call into Go: the activation that made it and where.
-type openCall struct {
-	fn  *ir.Func
-	pos ir.Pos
-}
-
-// enter notes that fn's activation is in a call into Go at pos, until
-// leave is called with the answer.
-func (c *crossings) enter(fn *ir.Func, pos ir.Pos) uint64 {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.next++
-	c.open[c.next] = openCall{fn, pos}
-	return c.next
-}
-
-func (c *crossings) leave(id uint64) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	delete(c.open, id)
-}
-
-// frames are the calls still open, the latest first.
-func (c *crossings) frames() []StackFrame {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	ids := make([]uint64, 0, len(c.open))
-	for id := range c.open {
-		ids = append(ids, id)
+// siteOf is where an activation of fn is at pos, as rt records a wait or a
+// call into Go: fn may be nil when the caller does not know the function.
+func siteOf(fn *ir.Func, pos ir.Pos) rt.Site {
+	s := rt.Site{File: pos.File(), Line: pos.Line(), Stdlib: pos.Stdlib()}
+	if fn != nil {
+		s.Fn = frameName(fn)
 	}
-	sort.Slice(ids, func(i, j int) bool { return ids[i] > ids[j] })
-	out := make([]StackFrame, len(ids))
-	for i, id := range ids {
-		out[i] = StackFrame{Name: frameName(c.open[id].fn), Pos: c.open[id].pos}
+	return s
+}
+
+// siteFrame is s as a stack frame of a report.
+func siteFrame(s rt.Site) StackFrame {
+	f := StackFrame{Name: s.Fn}
+	if s.File != "" && s.Line > 0 {
+		f.Pos = ir.At(s.File, s.Line, 1)
+		if s.Stdlib {
+			f.Pos = f.Pos.WithStdlib()
+		}
 	}
-	return out
+	return f
 }
 
 // bubble is vclock.RunCase with the case's clock running around the
@@ -237,11 +210,12 @@ func (l *caseLimit) failure(fn *ir.Func, err error) *TimedOut {
 }
 
 // waiting is the failure of the case fn, whose bubble rt.RunBubbled gave
-// up on: the calls into Go it is still in are where it waits.
-func (l *caseLimit) waiting(fn *ir.Func) *TimedOut {
-	var stack []StackFrame
-	if l.crossings != nil {
-		stack = l.crossings.frames()
+// up on: the calls into Go its tasks are still in (rt.CaseStillRunning)
+// are where it waits.
+func (l *caseLimit) waiting(fn *ir.Func, inGo []rt.Site) *TimedOut {
+	stack := make([]StackFrame, len(inGo))
+	for i, s := range inGo {
+		stack[i] = siteFrame(s)
 	}
 	return l.timedOutAt(fn, stack, true)
 }

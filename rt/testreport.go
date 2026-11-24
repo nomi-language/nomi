@@ -833,12 +833,17 @@ func RunTestCases(ctx context.Context, tests []Test) (failures []error, outputs 
 // dereferences the zero-value testing.T's nil internals and kills the process
 // (layer 2's reason). A readable failure beats a segfault, and neither is a
 // state a correct program reaches.
+//
+// The case is a main line of the task registry (MainLine): a deadlock among
+// its tasks fails it at once with the report.
 func runTest(fr *Frame, t Test) (output string, rows int, err error) {
 	fr, c := EnterTestCapture(NewFrame(fr.ctx))
 	if t.Live != nil {
 		c.Stream(t.Live)
 	}
+	end := MainLine(fr, "the test")
 	err = runTestCase(fr, t)
+	end()
 	return c.Close().Output, c.subtestRows(), err
 }
 
@@ -857,7 +862,13 @@ func runTestCase(fr *Frame, t Test) error {
 	// supervisor still holding a goroutine when the bubble closes is a hard
 	// error — synctest reports "main bubble goroutine has exited but blocked
 	// goroutines remain".
-	return RunBubbled(t.Bubble, func() error { return runTestBody(fr, t) }, t.Stop)
+	err := RunBubbled(t.Bubble, func() error { return runTestBody(fr, t) }, t.Stop)
+	if errors.Is(err, ErrCaseStillRunning) {
+		// Where its tasks wait outside the program, as their machine noted
+		// it: the case's report names each.
+		return &CaseStillRunning{InGo: tasks.inGo(fr.task)}
+	}
+	return err
 }
 
 // runTestBody converts a Nomi fault into the test's error: the case fails, its text is reported, and the run continues

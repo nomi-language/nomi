@@ -620,8 +620,8 @@ There are two ways to make a channel:
 
 With an unbuffered channel, the producer runs only as fast as the consumer.
 That makes deadlock easy: a task that sends and then receives on the same
-channel waits forever. Use `buffered` by default. Use `unbuffered` when you
-want the sender to wait for the hand-off.
+channel waits forever, and once every task waits, the program stops with a
+report of each wait. Use `buffered` by default, `unbuffered` for a hand-off.
 
 ### Waiting on more than one channel
 

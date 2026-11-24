@@ -175,7 +175,7 @@ func TestEnterScope_InheritsDeadline(t *testing.T) {
 
 	block := EnterScope(fr)
 	err := recoverFault(func() {
-		defer ScopeExit(block)
+		defer ScopeExit(block, Site{})
 		CancelIfDone(block)
 	})
 	if err == nil {
@@ -197,14 +197,14 @@ func TestEnterScope_ACancelledTaskUnderALiveDeadlineIsNotTheDeadline(t *testing.
 
 	block := EnterScope(fr)
 	err := recoverFault(func() {
-		defer ScopeExit(block)
-		h := TaskSpawn[Unit](block, func(tf *Frame) Unit {
+		defer ScopeExit(block, Site{})
+		h := TaskSpawn[Unit](block, Site{}, func(tf *Frame) Unit {
 			<-tf.Context().Done()
 			CancelIfDone(tf)
 			return Unit{}
 		})
 		TaskCancel(h)
-		TaskAwait(block, h)
+		TaskAwait(block, Site{}, h)
 	})
 	if err == nil {
 		t.Fatal("awaiting a cancelled task on the main line returned normally")

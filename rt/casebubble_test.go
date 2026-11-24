@@ -34,7 +34,7 @@ func TestRunBubbled_AHookRegisteredAfterTheCleanupStaysInItsCase(t *testing.T) {
 	err := RunBubbled(bubbleThen(func() {
 		late := ChannelBuffered[Int](1)
 		SenderCloseOnDrain(late.Sender)
-		lateClosed = ReceiverReceive(NewFrame(context.Background()), late.Receiver).Tag == TagNone
+		lateClosed = ReceiverReceive(NewFrame(context.Background()), Site{}, late.Receiver).Tag == TagNone
 	}), func() error { return nil }, nil)
 	if err != nil {
 		t.Fatalf("the first case: %v", err)
