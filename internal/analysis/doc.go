@@ -527,12 +527,18 @@
 // derive does not state is the error at the part that says to write it on
 // the derive. A body a derive writes (Comparable's, ToJson's, FromJson's)
 // calls the interface at the same parts, and those calls record no demand
-// of their own (derivedBodyCall), so each cause is one error. In a std
-// file, whose demands DetectMissingImpls leaves out, the checker reports a
-// part's missing impl itself (reportStdDeriveGaps). CheckDeriveBounds keeps
-// only the JSON gates the recorder does not ask: a tuple and a Map not
-// keyed by String, which std's JSON impls do not cover though the impls'
-// names match, and FromJson's field typed only by its default.
+// of their own (derivedBodyCall), so each cause is one error.
+// CheckDeriveBounds keeps only the JSON gates the recorder does not ask: a
+// tuple and a Map not keyed by String, which std's JSON impls do not cover
+// though the impls' names match, and FromJson's field typed only by its
+// default.
+//
+// A program's missing-impl check reads only the demands made outside std
+// (programDemands.wants). A std file's demands, of every kind (a derive's
+// part, an operator, a qualified call, an argument), are std's own check's:
+// the checker runs the same check over them at the end of the file
+// (stdMissingImpls), so std reports a gap once, where std is checked, and
+// the builder never meets a std body whose impl is missing.
 //
 // `==` asks no impl of the type it compares, and neither does a key, which
 // the machine finds by `==` and its hash (RecordingKindEqualityOperator): a

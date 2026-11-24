@@ -33,6 +33,8 @@ func TestRequiredClause_NamesWhatTheProgramWrote(t *testing.T) {
 		{Recording{Kind: RecordingKindArgument, Callee: "log.any", Param: "value", Arg: 2}, "required by parameter `value` of `log.any`"},
 		{Recording{Kind: RecordingKindArgument, Callee: "f", Arg: 1}, "required by argument 1 of `f`"},
 		{Recording{Kind: RecordingKindTypedLiteralSlot, Tag: "Sql"}, "required by this `Sql` slot"},
+		{Recording{Kind: RecordingKindCallSite, Callee: "b.Show.show"}, "required by the call `b.Show.show`"},
+		{Recording{Kind: RecordingKindCallSite, Tag: "Url"}, "required by this `Url` literal"},
 		{Recording{Kind: RecordingKindInterpolation}, "required to interpolate it"},
 	} {
 		if got := requiredClause(c.rec); got != c.want {

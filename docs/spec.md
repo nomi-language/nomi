@@ -3165,7 +3165,7 @@ representation included.
 An interface's identity is its declaring file and its name too. Two files
 may each declare a `Show`, and an impl of one is no impl of the other. With
 only `impl a.Show for User`, the call `b.Show.show(u)` is the error
-``no impl of `b.Show` for `User` (required via call site)``, and a bound
+``no impl of `b.Show` for `User` (required by the call `b.Show.show`)``, and a bound
 `where T: b.Show` or a value `s: b.Show = u` is rejected the same way. A
 call, a bound and a value find only impls of the interface they name,
 however the program spells it. An impl is likewise of the interface its

@@ -90,7 +90,7 @@ func TestEqualityBoundRefusesATypeWithoutEquality(t *testing.T) {
 		"Hashable.hash of an Option": {"Hashable.hash(Some(fn x: Int -> x)) == 0",
 			"Option<(Int) -> Int> does not implement Hashable (required by `Hashable.hash`) | `Option<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality"},
 		"Hashable.hash of an Option of a declared type": {"Hashable.hash(Some(Op{f: fn x -> x})) == 0",
-			"no impl of `Hashable` for `Op` (required via call site) | `Op` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Hashable for Op` block that leaves it out"},
+			"no impl of `Hashable` for `Op` (required by the call `Hashable.hash`) | `Op` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Hashable for Op` block that leaves it out"},
 		"Hashable.hash of a tuple": {"Hashable.hash((1, fn x: Int -> x)) == 0",
 			"(Int, (Int) -> Int) does not implement Hashable (required by `Hashable.hash`) | `(Int, (Int) -> Int)` holds `(Int) -> Int`, and a function value has no equality"},
 		"Equatable.equal of a list": {"Equatable.equal([fn x: Int -> x], [])",
