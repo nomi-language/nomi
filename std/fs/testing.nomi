@@ -898,17 +898,23 @@ end
 
 fn rule_set_mode(dir: String) -> Option<String>
     p = path.join(dir, "m.sh")
-    mode = fn -> Result.map(fs.metadata(p), fn m -> m.mode)
+    sub = path.join(dir, "shared")
+    mode = fn at: String -> Result.map(fs.metadata(at), fn m -> m.mode)
+    // Windows ignores the setuid, setgid and sticky bits.
+    sticky = if on_a_windows_disk() then 0o777 else 0o1777
 
     first([
-        check("write",         fs.write_text(p, ""),  Ok(Unit)),
-        check("set 0o444",     fs.set_mode(p, 0o444), Ok(Unit)),
-        check("read it",       mode(),                Ok(0o444)),
-        check("set 0o666",     fs.set_mode(p, 0o666), Ok(Unit)),
-        check("read it again", mode(),                Ok(0o666)),
+        check("write",               fs.write_text(p, ""),     Ok(Unit)),
+        check("set 0o444",           fs.set_mode(p, 0o444),    Ok(Unit)),
+        check("read it",             mode(p),                  Ok(0o444)),
+        check("set 0o666",           fs.set_mode(p, 0o666),    Ok(Unit)),
+        check("read it again",       mode(p),                  Ok(0o666)),
+        check("make a directory",    fs.create_dir(sub),       Ok(Unit)),
+        check("set the sticky bit",  fs.set_mode(sub, 0o1777), Ok(Unit)),
+        check("read the sticky bit", mode(sub),                Ok(sticky)),
         check(
             "a mode out of range",
-            fs.set_mode(p, 0o1000),
+            fs.set_mode(p, 0o10000),
             Err(Error.Other{operation: "chmod", path: p, code: "EINVAL"}),
         ),
         check(

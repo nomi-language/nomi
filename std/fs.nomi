@@ -1400,11 +1400,16 @@ pub fn read_link(path: String) -> Result<String, Error>
     Dir.read_link(Dir{files: host.here()}, path)
 end
 
-/// Sets the permission bits of what `path` names, following a symlink:
-/// `0o644`, `0o755`, from 0 to `0o777`; any other mode is `Other` with the
-/// code `EINVAL`. Windows keeps only the owner's write bit, so a file reads
-/// back as `0o666` or `0o444`. In memory (the browser, a sandbox) the bits
-/// are kept and returned by `fs.metadata`, but nothing is refused for them.
+/// Sets the mode of what `path` names, following a symlink: `0o644`,
+/// `0o755`, from 0 to `0o7777`. The permission bits are the low nine, and
+/// `0o4000`, `0o2000` and `0o1000` are the setuid, setgid and sticky bits,
+/// numbered as `Metadata.mode` reads them back. Any other mode is `Other`
+/// with the code `EINVAL`. A system may clear a bit the program's user may
+/// not set, as Linux clears the setgid bit of a file whose group the user is
+/// not in. Windows keeps only the owner's write bit, so a file reads back as
+/// `0o666` or `0o444`, and ignores the setuid, setgid and sticky bits. In
+/// memory (the browser, a sandbox) the bits are kept and returned by
+/// `fs.metadata`, but nothing is refused for them.
 ///
 /// ```nomi
 /// fs.set_mode("deploy.sh", 0o755)?

@@ -108,7 +108,7 @@
 // status change time and owns files by SID, so it answers no owner and
 // `set_owner` is Unsupported there (ownerTarget), as it is on wasip1. The
 // mode carries the setuid, setgid and sticky bits as Unix numbers them
-// (ModeBits). Memory keeps every time, numbers each node (its inode on
+// (ModeBits), and `set_mode` takes them numbered so (FileMode). Memory keeps every time, numbers each node (its inode on
 // device 0), counts a node's names once it has a second (linksOf), and has
 // an owner only once `set_owner` gives one.
 //
