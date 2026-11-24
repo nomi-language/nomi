@@ -94,6 +94,7 @@ const usage = `usage:
                                         add a dependency to nomi.toml's [dependencies],
                                         such as nomi add github.com/owner/name: its
                                         latest release tag when no version is given,
+                                        or a commit's 40 hex digits after @,
                                         fetched and locked in nomi.lock; prints the
                                         effects its code has
   nomi add [<name>=]<directory>         add the Nomi module in a directory, such as

@@ -665,7 +665,7 @@ helpers = { dir = "../helpers" }
   name `driver.nomi` at that module's root (spec §14 *Files and modules*).
   A key is lowercase letters, digits and `_`, and may not be `std` or the
   module's own name, and two keys may not name one module.
-- An entry holds `repo` and `version`, with `subdir` for a module that is
+- An entry holds `repo` and `version`, or `repo` and `commit`, with `subdir` for a module that is
   not at the repository's root; or `dir`, a directory relative to this
   `nomi.toml`'s that holds the module; or all of them
   ([Dependencies](#dependencies)).
@@ -677,7 +677,7 @@ Every key `nomi.toml` accepts:
 | `[module]` | `name` | The module's own name, which its own files' import paths may start with and which `nomi add` gives it by default. |
 | `[module]` | `nomi` | The lowest `nomi` release the module's source needs ([The nomi a module needs](#the-nomi-a-module-needs)). |
 | `[module]` | `entry_points` | The files with a `fn main`, other than tools ([Project mode](#project-mode)). |
-| `[dependencies]` | a dependency's name, as its imports write it | `repo`, `subdir` and `version`, `dir`, or all of them ([Dependencies](#dependencies)). |
+| `[dependencies]` | a dependency's name, as its imports write it | `repo`, `subdir` and `version` or `commit`, `dir`, or all of them ([Dependencies](#dependencies)). |
 | `[i18n]` | `locales` | The locales every phrase is translated into, and whose CLDR data the program carries ([`[i18n]`](#i18n)). |
 | `[i18n]` | `partial_locales` | Locales whose catalogs may leave a phrase out. |
 | `[i18n]` | `source_locale` | The language of `phrase` declarations' own text; `en` when left out. |
@@ -1141,6 +1141,13 @@ dependency.
 
   That wrote `table = { repo = "github.com/owner/kit", subdir = "table",
   version = "v0.3.0" }`.
+- `nomi add [<name>=]<repository>[/<subdir>]@<commit>`, with a commit's
+  40 hex digits: name the module at that commit, written as the entry's
+  `commit` (`fix = { repo = "github.com/owner/fix", commit = "..." }`),
+  and move the project's other entries of the repository to it, as a
+  version named does. A short commit is refused: `` nomi add:
+  github.com/owner/fix@4f1c0b7e9d2a: "4f1c0b7e9d2a" is a short commit:
+  write all 40 hex digits of it ``.
 - `nomi add [<name>=]<directory>`, for an argument that starts with `./`,
   `../` or `/`: name the Nomi module in that directory with a `dir` entry,
   relative to the project root (`csvdata = { dir = "../csvdata" }`). An
@@ -1166,7 +1173,9 @@ dependency.
   whole repository, so the entries of one repository move together. A
   module the project does not name moves only as the modules that need it
   ask. `nomi add <repository>@<version>` is how a project crosses a line.
-  It writes `nomi.lock` and prints each
+  An entry at a commit has no later release, so `nomi update` leaves it as
+  it is and says so: `fix is at commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13, which nomi update
+  leaves as it is`. It writes `nomi.lock` and prints each
   module of the build list that changed, such as
   `github.com/owner/strutil v1.1.0 (added: an updated module requires it)`
   or `github.com/owner/strutil v1.0.0 (removed: nothing needs it any
@@ -1234,9 +1243,9 @@ the add or update stands.
 
 ### Dependencies
 
-An entry of `[dependencies]` names a module by `repo` and `version`, with
-`subdir` for a module that is not at the repository's root; by `dir`; or by
-all of them:
+An entry of `[dependencies]` names a module by `repo` and `version`, or
+`repo` and `commit`, with `subdir` for a module that is not at the
+repository's root; by `dir`; or by all of them:
 
 ```toml
 [dependencies]
@@ -1244,6 +1253,7 @@ markdown = { repo = "github.com/owner/markdown", version = "v0.3.0" }
 sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.4.0" }
 helpers = { dir = "../helpers" }
 kit = { repo = "example.com/kit", version = "v1.2.0", dir = "../kit" }
+fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13" }
 ```
 
 - **A module is a repository and a directory.** `repo` is a host and a
@@ -1252,6 +1262,21 @@ kit = { repo = "example.com/kit", version = "v1.2.0", dir = "../kit" }
   the repository: `vX.Y.Z`, or a prerelease `vX.Y.Z-...`. The module is
   that directory of the repository at that tag, and it must hold a
   `nomi.toml`.
+- **A module at a commit.** `commit` in place of `version` takes the
+  module at that commit, all 40 hex digits of it: a short commit is an
+  error that says to write all 40, and an entry with both `version` and
+  `commit` is an error. A build takes a repository at one point, so a
+  requirement on a repository at a commit and one on it at a tag,
+  anywhere in the graph, are an error that names both requirers, as two
+  lines are, and so are two different commits: `` app requires
+  github.com/owner/fix v1.0.0 and github.com/owner/kit v1.0.0 requires
+  github.com/owner/fix at commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13: a build takes a repository at one point, so its
+  requirements are all at tags or all at one commit ``. Two requirements
+  at the same commit are one. A fetched module's own entries at a commit
+  are read the same way. A commit is fetched by its id: from the host's
+  archive of the commit on the five known hosts
+  ([Distribution](#distribution)), and through `git` otherwise
+  ([Private modules](#private-modules)).
 - **Names are the importer's.** The key is the name the module's own files
   import the dependency by (`import sqlite::driver`). Each module's files
   import through that module's own `[dependencies]`: a dependency's files
@@ -1383,7 +1408,14 @@ one of the five known hosts refuses a repository's tags or archive with
 401, 403, 404 or 410, as it refuses a private repository, `nomi` asks `git`
 instead, and a repository on any other host is always read through `git`:
 `git ls-remote --tags https://<repo>`, then a depth-1 fetch of the tag into
-a temporary repository and `git archive` of it. `git` reads your own
+a temporary repository and `git archive` of it. A module at a commit needs
+no tag listing: `git` fetches the commit by its id at depth 1. A server
+serves a commit by its id when a branch or tag reaches it and it speaks
+git's protocol version 2, which `git` asks for and current servers speak,
+or sets `uploadpack.allowReachableSHA1InWant`. One that does not, or a
+commit the repository lacks, is an error that says so, with `git`'s own
+message: `` the server of git.example.com/team/kit does not serve commit
+... ``; push a branch or tag that reaches the commit, or take a tag. `git` reads your own
 configuration, so your credential helper answers for the repository, and
 your `url.<base>.insteadOf` rules apply. `nomi` runs it with
 `GIT_TERMINAL_PROMPT=0`, so it never asks for a password on the terminal.
@@ -1437,16 +1469,17 @@ They name each other by `dir` entries, which need no version
 A host must serve two things over HTTPS: the tag advertisement of git's
 smart HTTP protocol, at `https://<repo>.git/info/refs?service=git-upload-pack`
 (sourcehut's without `.git`), which every git host serves, and an archive
-of a tag, a `.tar.gz` with one top directory. `nomi` knows the archive URL
-of five hosts:
+of a tag or a commit, a `.tar.gz` with one top directory. `nomi` knows
+the archive URL of five hosts, each with `<ref>` the tag, or for a module
+at a commit the commit's 40 hex digits:
 
-| Host | Archive of a tag |
+| Host | Archive of a tag or a commit |
 |---|---|
-| `github.com` | `https://github.com/<owner>/<repo>/archive/refs/tags/<tag>.tar.gz` |
-| `gitlab.com` | `https://gitlab.com/<path>/-/archive/<tag>/<name>-<tag>.tar.gz`, `<name>` the last element of `<path>` |
-| `codeberg.org` | `https://codeberg.org/<owner>/<repo>/archive/<tag>.tar.gz` |
-| `bitbucket.org` | `https://bitbucket.org/<owner>/<repo>/get/<tag>.tar.gz` |
-| `git.sr.ht` | `https://git.sr.ht/~<user>/<repo>/archive/<tag>.tar.gz` |
+| `github.com` | `https://github.com/<owner>/<repo>/archive/refs/tags/<tag>.tar.gz`, and `https://github.com/<owner>/<repo>/archive/<commit>.tar.gz` for a commit |
+| `gitlab.com` | `https://gitlab.com/<path>/-/archive/<ref>/<name>-<ref>.tar.gz`, `<name>` the last element of `<path>` |
+| `codeberg.org` | `https://codeberg.org/<owner>/<repo>/archive/<ref>.tar.gz` |
+| `bitbucket.org` | `https://bitbucket.org/<owner>/<repo>/get/<ref>.tar.gz` |
+| `git.sr.ht` | `https://git.sr.ht/~<user>/<repo>/archive/<ref>.tar.gz` |
 
 A repository on any other host, a self-hosted Gitea or GitLab among them,
 is read through `git` ([Private modules](#private-modules)), so a module
@@ -1494,7 +1527,9 @@ There is no Nomi-specific registry, and none is planned.
 `nomi.lock` beside `nomi.toml` locks the build: one line per fetched
 module the project needs, with its repository, its directory there (`.`
 for the root), its selected version, the commit the tag named, the hash of
-its files, and `direct` when the project's `nomi.toml` names it. The hash
+its files, and `direct` when the project's `nomi.toml` names it. A module
+taken at a commit has the word `commit` as its version, which no tag can
+be since a tag is a version `vX.Y.Z`, and the commit beside it. The hash
 is `sha256:` and the SHA-256 of a line `<sum>  <path>` per regular file in
 the module's directory at that tag, as `sha256sum` prints them, sorted by
 path, each path from the module's directory. The repository and the
@@ -1506,8 +1541,10 @@ one already there is written with no lines. The project commits it.
 
 ```text
 # nomi.lock locks each module this project fetches: its repository, its
-# directory there (. for the root), the tag, the tag's commit and the hash
-# of its files. nomi fetch, add, remove and update write it; commit it.
+# directory there (. for the root), the tag (or `commit` for a module taken
+# at a commit), the commit and the hash of its files. nomi fetch, add,
+# remove and update write it; commit it.
+github.com/owner/fix . commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13 sha256:5d1e6a0f3c9b8e7d2a4f6c1b0e9d8a7f3c2b1a0e9f8d7c6b5a4f3e2d1c0b9a87 direct
 github.com/owner/greet . v0.2.0 b59dd9377cf60b87eaf6825df22d7e32875e2d23 sha256:c02f53f71111860cd71831c5b9871bdb5d96af575fb40c3733eadec79e03ff10 direct
 github.com/owner/kit csv v0.3.0 ecfeb371a6f410df58c279acc94dd013d841c73c sha256:fe3e9fed62198abf1023eb6a167b4388179529bd39358a0d4b5a2019212dde32
 github.com/owner/kit table v0.3.0 ecfeb371a6f410df58c279acc94dd013d841c73c sha256:cc7cf8a18fb19398707c83c76b239ee7e02b5ad9ae899c6e63f1186d04872e30 direct

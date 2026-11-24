@@ -143,12 +143,16 @@ func TestLock_ReadsBackAsWritten(t *testing.T) {
 	text := lockHeader +
 		"example.com/a . v1.0.0 " + c + " " + h + " direct\n" +
 		"example.com/a lib/b v1.0.0 " + c + " " + h + "\n" +
-		"example.com/b . v0.2.0-rc.1 " + c + " " + h + "\n"
+		"example.com/b . v0.2.0-rc.1 " + c + " " + h + "\n" +
+		"example.com/c x commit " + c + " " + h + " direct\n"
 	l, err := ParseLock([]byte(text))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(l.Modules) != 3 || !l.Modules[0].Direct || l.Modules[1].Direct || l.Modules[1].Subdir != "lib/b" || l.Modules[0].Subdir != "" {
+	if m := l.Modules[3]; m.Version != c || m.Commit != c || m.Subdir != "x" {
+		t.Errorf("a module at a commit reads as %+v, want its version the commit", m)
+	}
+	if len(l.Modules) != 4 || !l.Modules[0].Direct || l.Modules[1].Direct || l.Modules[1].Subdir != "lib/b" || l.Modules[0].Subdir != "" {
 		t.Fatalf("ParseLock answered %+v", l.Modules)
 	}
 	l.Modules[0], l.Modules[2] = l.Modules[2], l.Modules[0]
@@ -160,6 +164,7 @@ func TestLock_ReadsBackAsWritten(t *testing.T) {
 		{"example.com/a . v1.0.0 " + c + " " + h + " indirect\n", "1: a line is a repository"},
 		{"# c\nexample.com/a . v1 " + c + " " + h + "\n", `2: example.com/a: "v1" is not a version`},
 		{"example.com/a . v1.0.0 abc " + h + "\n", `1: example.com/a v1.0.0: "abc" is not a commit`},
+		{"example.com/a . commit " + strings.Repeat("c", 64) + " " + h + "\n", `1: example.com/a at a commit: "` + strings.Repeat("c", 64) + `" is not a commit's 40 hex digits`},
 		{"example.com/a . v1.0.0 " + c + " h1:a=\n", `1: example.com/a v1.0.0: "h1:a=" is not a sha256: hash`},
 		{"example.com/a ../x v1.0.0 " + c + " " + h + "\n", `1: "../x" is not a directory in a repository`},
 		{"example.com/a . v1.0.0 " + c + " " + h + "\nexample.com/a . v1.1.0 " + c + " " + h + "\n", "2: example.com/a is listed twice"},
@@ -203,7 +208,12 @@ func TestParseModuleFile_Entries(t *testing.T) {
 		{`{ repo = "github.com/o/r", subdir = ".", version = "v1.0.0" }`, `[dependencies] a: "." is not a directory in a repository`},
 		{`{ repo = "github.com/o/r", version = "v1.2" }`, `[dependencies] a: "v1.2" is not a version a tag names, such as v1.2.3`},
 		{`{ repo = "github.com/o/r", version = "v1.2.3+meta" }`, `[dependencies] a: "v1.2.3+meta" is not a version a tag names`},
-		{`{ repo = "github.com/o/r" }`, "[dependencies] a needs a `version`"},
+		{`{ repo = "github.com/o/r" }`, "[dependencies] a needs a `version` or a `commit`"},
+		{`{ repo = "github.com/o/r", version = "v1.0.0", commit = "` + strings.Repeat("a", 40) + `" }`, "[dependencies] a has a `version` and a `commit`; keep one"},
+		{`{ repo = "github.com/o/r", commit = "abc1234" }`, `[dependencies] a: "abc1234" is a short commit: write all 40 hex digits of it`},
+		{`{ repo = "github.com/o/r", commit = "` + strings.Repeat("A", 40) + `" }`, "[dependencies] a: write the commit in lowercase, " + strings.Repeat("a", 40)},
+		{`{ repo = "github.com/o/r", commit = "main" }`, `[dependencies] a: "main" is not a commit: a commit is its 40 hex digits`},
+		{`{ commit = "` + strings.Repeat("a", 40) + `", dir = "../x" }`, "[dependencies] a has a commit but no `repo`"},
 		{`{ subdir = "lib", dir = "../x" }`, "[dependencies] a has a `subdir` but no `repo`"},
 		{`{ version = "v1.0.0", dir = "../x" }`, "[dependencies] a has a version but no `repo`"},
 		{`{ module = "example.com/a" }`, "[dependencies] a needs `repo` and `version`, or `dir`"},
@@ -216,6 +226,59 @@ func TestParseModuleFile_Entries(t *testing.T) {
 	_, err = ParseModuleFile([]byte("[dependencies]\na = { repo = \"github.com/o/r\", version = \"v1.0.0\" }\nb = { repo = \"github.com/o/r\", version = \"v1.1.0\" }\n"))
 	if err == nil || err.Error() != "[dependencies] a and b both name github.com/o/r; keep one" {
 		t.Errorf("two entries for one module: %v", err)
+	}
+	c := strings.Repeat("0123456789", 4)
+	f, err = ParseModuleFile([]byte("[dependencies]\na = { repo = \"github.com/o/r\", subdir = \"x\", commit = \"" + c + "\" }\n"))
+	if err != nil || len(f.Requires) != 1 || f.Requires[0] != (Requirement{Name: "a", ID: ID{Repo: "github.com/o/r", Subdir: "x"}, Version: c}) {
+		t.Errorf("an entry at a commit: %+v, %v", f, err)
+	}
+}
+
+// A repository is taken at one point in a build: two requirements at the
+// same commit are one, and a commit and a tag, or two commits, are an
+// error that names both requirers, as two lines are. A commit is taken as
+// it is named, whatever the lock holds.
+func TestWalk_ARepositoryAtACommitIsAtThatCommitEverywhere(t *testing.T) {
+	cache := useCache(t)
+	c1, c2 := strings.Repeat("1", 40), strings.Repeat("2", 40)
+	for _, v := range []string{c1, c2, "v1.0.0"} {
+		cached(t, cache, "example.com/mono", v, map[string]string{
+			"a/" + ManifestName: "[module]\nname = \"a\"\n",
+			"b/" + ManifestName: "[module]\nname = \"b\"\n",
+		})
+	}
+	app := t.TempDir()
+	entry := func(name, at string) string {
+		key := "version"
+		if IsCommit(at) {
+			key = "commit"
+		}
+		return name + " = { repo = \"example.com/mono\", subdir = \"" + name + "\", " + key + " = \"" + at + "\" }\n"
+	}
+	write := func(a, b string) {
+		writeFile(t, filepath.Join(app, ManifestName), "[module]\nname = \"app\"\n\n[dependencies]\n"+entry("a", a)+entry("b", b))
+	}
+	write(c1, c1)
+	writeFile(t, filepath.Join(app, LockName), lockHeader+"example.com/mono a v1.0.0 "+c2+" sha256:"+strings.Repeat("0", 64)+" direct\n")
+	g, err := Walk(app, cacheOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range g.Deps {
+		if d.Version != c1 {
+			t.Errorf("%s is at %s, want commit %s", d.ID, d.Version, c1)
+		}
+	}
+	for _, tc := range []struct{ a, b, want string }{
+		{c1, "v1.0.0", "app requires example.com/mono at commit " + c1 + " and app requires example.com/mono v1.0.0: " +
+			"a build takes a repository at one point, so its requirements are all at tags or all at one commit"},
+		{c1, c2, "app requires example.com/mono at commit " + c1 + " and app requires example.com/mono at commit " + c2 + ": " +
+			"a build takes a repository at one point, so every requirement on it at a commit names the same commit"},
+	} {
+		write(tc.a, tc.b)
+		if _, err := Walk(app, cacheOnly); err == nil || err.Error() != tc.want {
+			t.Errorf("%s and %s of one repository: %v\nwant %s", tc.a, tc.b, err, tc.want)
+		}
 	}
 }
 

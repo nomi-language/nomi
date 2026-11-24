@@ -19,13 +19,16 @@ import (
 )
 
 // host is how nomi reads the repositories of one host: the URL of its
-// root, the form of a tag's archive URL, and how many elements a
-// repository's path there has.
+// root, the form of the archive URL of a tag or a commit, and how many
+// elements a repository's path there has.
 type host struct {
 	// base is the host's root URL, `https://github.com`.
 	base string
-	// archive is the URL of the tar.gz of repository path p at tag.
-	archive func(base, p, tag string) string
+	// archive is the URL of the tar.gz of repository path p at ref, a tag
+	// or a commit (modcache.IsCommit). Each host's answered for a public
+	// repository's tag and for its commit (internal/modfetch package doc,
+	// "Hosts").
+	archive func(base, p, ref string) string
 	// depth is the number of path elements of a repository on the host,
 	// or 0 when it varies (GitLab's groups) and `nomi add` finds the
 	// repository by asking for ever-shorter prefixes.
@@ -40,20 +43,23 @@ type host struct {
 // advertisement and their archive of a tag. Any other host is read through
 // git.
 var knownHosts = map[string]host{
-	"github.com": {base: "https://github.com", depth: 2, archive: func(base, p, tag string) string {
-		return base + "/" + p + "/archive/refs/tags/" + tag + ".tar.gz"
+	"github.com": {base: "https://github.com", depth: 2, archive: func(base, p, ref string) string {
+		if modcache.IsCommit(ref) {
+			return base + "/" + p + "/archive/" + ref + ".tar.gz"
+		}
+		return base + "/" + p + "/archive/refs/tags/" + ref + ".tar.gz"
 	}},
-	"gitlab.com": {base: "https://gitlab.com", archive: func(base, p, tag string) string {
-		return base + "/" + p + "/-/archive/" + tag + "/" + path.Base(p) + "-" + tag + ".tar.gz"
+	"gitlab.com": {base: "https://gitlab.com", archive: func(base, p, ref string) string {
+		return base + "/" + p + "/-/archive/" + ref + "/" + path.Base(p) + "-" + ref + ".tar.gz"
 	}},
-	"codeberg.org": {base: "https://codeberg.org", depth: 2, archive: func(base, p, tag string) string {
-		return base + "/" + p + "/archive/" + tag + ".tar.gz"
+	"codeberg.org": {base: "https://codeberg.org", depth: 2, archive: func(base, p, ref string) string {
+		return base + "/" + p + "/archive/" + ref + ".tar.gz"
 	}},
-	"bitbucket.org": {base: "https://bitbucket.org", depth: 2, archive: func(base, p, tag string) string {
-		return base + "/" + p + "/get/" + tag + ".tar.gz"
+	"bitbucket.org": {base: "https://bitbucket.org", depth: 2, archive: func(base, p, ref string) string {
+		return base + "/" + p + "/get/" + ref + ".tar.gz"
 	}},
-	"git.sr.ht": {base: "https://git.sr.ht", depth: 2, bare: true, archive: func(base, p, tag string) string {
-		return base + "/" + p + "/archive/" + tag + ".tar.gz"
+	"git.sr.ht": {base: "https://git.sr.ht", depth: 2, bare: true, archive: func(base, p, ref string) string {
+		return base + "/" + p + "/archive/" + ref + ".tar.gz"
 	}},
 }
 
@@ -365,6 +371,38 @@ var gitCommand = func(dir string, env []string, args ...string) ([]byte, error) 
 	return stdout.Bytes(), nil
 }
 
+// refusesCommit reports whether err is git failing to fetch a commit by
+// its id because the server does not serve one no ref names, or names no
+// such commit: git says so only in its message, which runs in English
+// (gitEnv), as `not our ref` from a server of protocol version 0 and
+// `unadvertised object` or `not our ref` from git itself.
+func refusesCommit(err error) bool {
+	var g *gitError
+	if !errors.As(err, &g) {
+		return false
+	}
+	for _, s := range []string{"not our ref", "unadvertised object", "couldn't find remote ref", "no such remote ref"} {
+		if strings.Contains(g.detail, s) {
+			return true
+		}
+	}
+	return false
+}
+
+// commitRefusedError is a commit git could not fetch by its id.
+type commitRefusedError struct {
+	repo, commit string
+	err          error
+}
+
+func (e *commitRefusedError) Error() string {
+	return fmt.Sprintf("the server of %s does not serve commit %s: the commit is not in the repository, or the server serves a commit by its id "+
+		"only when a branch or tag names it, so it needs git's protocol version 2 or uploadpack.allowReachableSHA1InWant; "+
+		"push a branch or tag that reaches the commit, or take a tag instead (%v)", e.repo, e.commit, e.err)
+}
+
+func (e *commitRefusedError) Unwrap() error { return e.err }
+
 // hasGit reports whether git is on PATH.
 func hasGit() bool {
 	_, err := exec.LookPath("git")
@@ -447,10 +485,14 @@ func (f *fetcher) gitRefs(repo string) ([]ref, error) {
 	return refs, nil
 }
 
-// gitArchive fetches tag of repo at depth 1 into a temporary repository
-// and answers `git archive` of it, a tar whose one top directory is
-// `tag/`. The caller closes the reader.
-func (f *fetcher) gitArchive(repo, tag string) (io.ReadCloser, error) {
+// gitArchive fetches ref of repo, a tag or a commit, at depth 1 into a
+// temporary repository and answers `git archive` of it, a tar whose one
+// top directory is `ref/`. The caller closes the reader. A commit is
+// fetched by its id, which a server allows for a commit a branch or tag
+// reaches when it speaks git's protocol version 2, as git asks by
+// default, or sets uploadpack.allowReachableSHA1InWant; one that refuses
+// is a commitRefusedError.
+func (f *fetcher) gitArchive(repo, ref string) (io.ReadCloser, error) {
 	tmp, err := os.MkdirTemp("", "nomi-git-")
 	if err != nil {
 		return nil, err
@@ -459,12 +501,19 @@ func (f *fetcher) gitArchive(repo, tag string) (io.ReadCloser, error) {
 	if _, err := gitCommand(tmp, gitEnv, "init", "-q"); err != nil {
 		return nil, err
 	}
+	want := "refs/tags/" + ref
+	if modcache.IsCommit(ref) {
+		want = ref
+	}
 	if _, err := f.gitRead(repo, tmp, func(url string) []string {
-		return []string{"fetch", "-q", "--depth", "1", url, "refs/tags/" + tag}
+		return []string{"fetch", "-q", "--depth", "1", url, want}
 	}); err != nil {
+		if modcache.IsCommit(ref) && refusesCommit(err) {
+			return nil, &commitRefusedError{repo: repo, commit: ref, err: err}
+		}
 		return nil, err
 	}
-	out, err := gitCommand(tmp, gitEnv, "archive", "--format=tar", "--prefix="+tag+"/", "FETCH_HEAD")
+	out, err := gitCommand(tmp, gitEnv, "archive", "--format=tar", "--prefix="+ref+"/", "FETCH_HEAD")
 	if err != nil {
 		return nil, err
 	}

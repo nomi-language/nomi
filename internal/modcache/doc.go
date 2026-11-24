@@ -13,10 +13,13 @@
 //
 // A module's nomi.toml is the one file it states its dependencies in
 // (manifest.go). ParseModuleFile reads its [module].name, its
-// [module].nomi and its [dependencies] table, whose entries (DependencyEntry, the type
-// analysis's manifest declares the table with) hold `repo` and `version`
-// with an optional `subdir`, or `dir`, or all of them. The key of an entry
-// is the name the module's own files import the dependency by.
+// [module].nomi and its [dependencies] table, whose entries
+// (DependencyEntry, the type analysis's manifest declares the table with)
+// hold `repo` and `version` or `commit` with an optional `subdir`, or
+// `dir`, or all of them. The key of an entry is the name the module's own
+// files import the dependency by. A `commit` is all 40 hex digits of one
+// (IsCommit, CommitProblem), and a Requirement's and a Module's Version
+// is then the commit, which no tag can be.
 // ManifestProblem places an error in the table at its key, so analysis
 // can report it at its line.
 //
@@ -52,7 +55,9 @@
 // one line per fetched module, its repository, its subdir (`.` for the
 // root), its version, the commit the tag named, the hash of its files and
 // `direct` for a module the project names, sorted by repository and
-// subdir. The hash is `sha256:` and the hex SHA-256 of a line `<sum>
+// subdir. A module taken at a commit has the word `commit` as its version
+// and the commit beside it: a tag is a version, so no tag is that word.
+// The hash is `sha256:` and the hex SHA-256 of a line `<sum>
 // <path>` per regular file of the module's directory at the tag, sorted by
 // path, each sum the file's own SHA-256 and each path from the module's
 // directory, so it carries no repository or version (FilesHash). A file's
@@ -96,7 +101,13 @@
 // version below v1, since each 0.x line may break the one before) are an
 // error that names both requirers: one tag is taken, and it would be in a
 // line one requirer did not ask for. `nomi update` moves within a line by
-// the same Line, so selection and update agree on what may break.
+// the same Line, so selection and update agree on what may break. A
+// requirement at a commit takes its repository at that commit, whatever
+// the lock or another tag holds: a build takes a repository at one point,
+// so a commit and a tag on one repository anywhere in the graph, or two
+// different commits, are an error naming both requirers, and two
+// requirements at one commit are one (clash, which holds all three
+// rules).
 // Resolve is the same walk without the lock: the versions the requirements
 // alone select, which `nomi fetch`, `add`, `remove` and `update` lock.
 // Missing lists the selected modules the cache lacks.

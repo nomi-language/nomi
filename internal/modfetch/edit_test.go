@@ -170,12 +170,12 @@ func TestUpdate_StaysWithinTheLine(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	changes, err := Update(app, "greet", Options{})
+	updated, err := Update(app, "greet", Options{})
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
-	if len(changes) != 1 || changes[0] != (Change{ID: modcache.ID{Repo: "example.com/greet"}, From: "v0.1.0", To: "v0.1.1"}) {
-		t.Fatalf("Update of one dependency answered %+v", changes)
+	if changes := updated.Changes; len(changes) != 1 || changes[0] != (Change{ID: modcache.ID{Repo: "example.com/greet"}, From: "v0.1.0", To: "v0.1.1"}) {
+		t.Fatalf("Update of one dependency answered %+v", updated)
 	}
 	lock := readFile(t, filepath.Join(app, "nomi.lock"))
 	if strings.Contains(lock, "example.com/greet . v0.1.0 ") || !strings.Contains(lock, "example.com/greet . v0.1.1 ") {
@@ -184,8 +184,8 @@ func TestUpdate_StaysWithinTheLine(t *testing.T) {
 
 	// strutil, which greet needs at v1.0.0, is not one of the project's
 	// entries, so a newer release of it does not move it.
-	if changes, err := Update(app, "", Options{}); err != nil || len(changes) != 0 {
-		t.Errorf("a second Update answered %+v, %v", changes, err)
+	if updated, err := Update(app, "", Options{}); err != nil || len(updated.Changes) != 0 {
+		t.Errorf("a second Update answered %+v, %v", updated, err)
 	}
 	if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, "greet = { repo = \"example.com/greet\", version = \"v0.1.1\" }") {
 		t.Errorf("nomi.toml after Update:\n%s", manifest)
@@ -421,10 +421,11 @@ func TestUpdate_AReleaseKeepsTheLibrariesAtItsVersion(t *testing.T) {
 		}
 	}
 	asRelease(t, "v0.5.0")
-	changes, err := Update(app, "", Options{})
+	updated, err := Update(app, "", Options{})
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
+	changes := updated.Changes
 	want := []Change{
 		{ID: modcache.ID{Repo: nomiRepo, Subdir: "lib/markdown"}, From: "v0.5.1", To: "v0.5.0"},
 		{ID: modcache.ID{Repo: nomiRepo, Subdir: "lib/sql/sqlite"}, From: "v0.5.1", To: "v0.5.0"},
@@ -438,8 +439,8 @@ func TestUpdate_AReleaseKeepsTheLibrariesAtItsVersion(t *testing.T) {
 			t.Fatalf("Update answered %+v, want %+v", changes, want)
 		}
 	}
-	if changes, err := Update(app, "", Options{}); err != nil || len(changes) != 0 {
-		t.Errorf("a second Update answered %+v, %v; want no change", changes, err)
+	if updated, err := Update(app, "", Options{}); err != nil || len(updated.Changes) != 0 {
+		t.Errorf("a second Update answered %+v, %v; want no change", updated, err)
 	}
 	if off, err := LibOffRelease(app, "v0.5.0"); err != nil || len(off) != 0 {
 		t.Errorf("LibOffRelease after Update answered %v, %v", off, err)

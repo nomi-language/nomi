@@ -92,8 +92,10 @@ func put(deps []modcache.Requirement, r modcache.Requirement) ([]modcache.Requir
 // release `nomi` takes them at its own version.
 const nomiRepo = "github.com/nomi-language/nomi"
 
-// Add names the module arg (`repo[/subdir]` or `repo[/subdir]@version`)
-// in the project at root's [dependencies], under name, or when name is ""
+// Add names the module arg (`repo[/subdir]`, `repo[/subdir]@version` or
+// `repo[/subdir]@<commit>`, a commit's 40 hex digits, which it writes as
+// the entry's `commit`) in the project at root's [dependencies], under
+// name, or when name is ""
 // under the name an entry already gives the module, else the module's own
 // [module].name. One tag versions a repository, so with no version Add
 // takes the version the project's entries already take the repository at
@@ -112,11 +114,13 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	}
 	target, query, _ := strings.Cut(arg, "@")
 	switch {
-	case query == "" || query == "latest" || modcache.IsVersion(query):
+	case query == "" || query == "latest" || modcache.IsVersion(query) || modcache.IsCommit(query):
 	case semver.IsValid(query):
 		return Added{}, fmt.Errorf("%s: write the full version, %s", arg, semver.Canonical(query))
+	case query[0] != 'v' && len(query) >= 4 && strings.Trim(strings.ToLower(query), "0123456789abcdef") == "":
+		return Added{}, fmt.Errorf("%s: %s", arg, modcache.CommitProblem(query))
 	default:
-		return Added{}, fmt.Errorf("%s: a version is `latest` or a tag such as v1.2.3", arg)
+		return Added{}, fmt.Errorf("%s: a version is `latest`, a tag such as v1.2.3, or a commit's 40 hex digits", arg)
 	}
 	if err := modcache.CheckRepo(target); err != nil {
 		return Added{}, err
@@ -184,13 +188,15 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 }
 
 // versions is the version the entries reqs take each repository at: the
-// highest an entry with no dir names. One tag versions a repository, so
-// Add takes another of its modules there, and Update moves them together
-// (moveTo).
+// commit an entry with no dir names, else the highest tag one names. A
+// build takes a repository at one point, so Add takes another of its
+// modules there, and Update moves them together (moveTo).
 func versions(reqs []modcache.Requirement) map[string]string {
 	out := map[string]string{}
 	for _, r := range reqs {
-		if r.Dir == "" && !r.ID.IsZero() && semver.Compare(r.Version, out[r.Repo]) > 0 {
+		switch {
+		case r.Dir != "" || r.ID.IsZero() || modcache.IsCommit(out[r.Repo]):
+		case modcache.IsCommit(r.Version) || semver.Compare(r.Version, out[r.Repo]) > 0:
 			out[r.Repo] = r.Version
 		}
 	}
@@ -241,9 +247,9 @@ func (f *fetcher) locate(target string) (modcache.ID, error) {
 	return modcache.ID{}, first
 }
 
-// version answers the version Add takes id at for query: the version
-// named, else a release `nomi`'s own for a first-party library, else the
-// repository's latest release.
+// version answers the version Add takes id at for query: the version or
+// commit named, else a release `nomi`'s own for a first-party library,
+// else the repository's latest release.
 func (f *fetcher) version(id modcache.ID, query string) (string, error) {
 	if query != "" && query != "latest" {
 		return query, nil
@@ -412,6 +418,16 @@ type Change struct {
 	From, To string
 }
 
+// Updated is what Update did.
+type Updated struct {
+	// Changes are the modules of the build list that moved, sorted by
+	// module.
+	Changes []Change
+	// AtCommit are the entries Update was asked to move that name a
+	// commit, which it leaves as they are: a commit has no later release.
+	AtCommit []modcache.Requirement
+}
+
 // Update moves the entry named only, or with only "" every entry the
 // project at root's [dependencies] names with a version and no dir, to its
 // repository's latest release in the same line (modcache.Line: the major
@@ -422,22 +438,24 @@ type Change struct {
 // versions a whole repository, so every entry of a repository that moves
 // moves with it. The first-party libraries move to a release `nomi`'s own
 // version (modcache.Release), up or down. An entry with a dir has no
-// releases to move to. It fetches what the project then needs, writes
+// releases to move to, and an entry at a commit is left as it is
+// (Updated.AtCommit). It fetches what the project then needs, writes
 // nomi.lock, and answers each module of the build list that changed from
 // the one nomi.lock held. When the fetch fails, nomi.toml is left as it
 // was.
-func Update(root, only string, opts Options) ([]Change, error) {
+func Update(root, only string, opts Options) (Updated, error) {
 	opts.Update = true
+	var out Updated
 	f, err := newFetcher(root, opts)
 	if err != nil {
-		return nil, err
+		return out, err
 	}
 	own, err := modcache.ReadModuleFile(root)
 	if err != nil {
-		return nil, err
+		return out, err
 	}
 	if own == nil {
-		return nil, fmt.Errorf("no nomi.toml in %s", root)
+		return out, fmt.Errorf("no nomi.toml in %s", root)
 	}
 	repos := map[string]bool{}
 	found := false
@@ -446,16 +464,19 @@ func Update(root, only string, opts Options) ([]Change, error) {
 			continue
 		}
 		found = true
-		if r.Dir != "" || r.ID.IsZero() {
+		switch {
+		case r.Dir != "" || r.ID.IsZero():
 			if only != "" {
-				return nil, fmt.Errorf("%s is the directory %s, which has no releases to update to", only, r.Dir)
+				return out, fmt.Errorf("%s is the directory %s, which has no releases to update to", only, r.Dir)
 			}
-			continue
+		case modcache.IsCommit(r.Version):
+			out.AtCommit = append(out.AtCommit, r)
+		default:
+			repos[r.Repo] = true
 		}
-		repos[r.Repo] = true
 	}
 	if only != "" && !found {
-		return nil, fmt.Errorf("nomi.toml has no dependency %s", only)
+		return out, fmt.Errorf("nomi.toml has no dependency %s", only)
 	}
 	current := versions(own.Requires)
 	to := map[string]string{}
@@ -463,12 +484,12 @@ func Update(root, only string, opts Options) ([]Change, error) {
 		v := current[repo]
 		tags, err := f.tagsOf(repo)
 		if err != nil {
-			return nil, fmt.Errorf("finding the latest version of %s: %w", repo, err)
+			return out, fmt.Errorf("finding the latest version of %s: %w", repo, err)
 		}
 		switch best := highest(tags, modcache.Line(v)); {
 		case repo == nomiRepo && f.release != "":
 			if _, ok := tags[f.release]; !ok {
-				return nil, &releaseTagError{release: f.release, id: modcache.ID{Repo: repo}}
+				return out, &releaseTagError{release: f.release, id: modcache.ID{Repo: repo}}
 			}
 			to[repo] = f.release
 		case semver.Compare(best, v) > 0:
@@ -484,43 +505,43 @@ func Update(root, only string, opts Options) ([]Change, error) {
 			moveTo(deps, to)
 			return deps, nil
 		}); err != nil {
-			return nil, err
+			return out, err
 		}
 	}
 	g, err := f.fetch(root)
 	if err != nil {
 		if moves {
-			return nil, restore(root, old, err)
+			return out, restore(root, old, err)
 		}
-		return nil, err
+		return out, err
 	}
 	was := map[modcache.ID]string{}
 	for _, m := range f.lock.Modules {
 		was[m.ID] = m.Version
 	}
-	var changes []Change
 	if g != nil {
 		for _, d := range g.Deps {
 			if d.Local || d.ID.IsZero() {
 				continue
 			}
 			if old := was[d.ID]; old != d.Version {
-				changes = append(changes, Change{ID: d.ID, From: old, To: d.Version})
+				out.Changes = append(out.Changes, Change{ID: d.ID, From: old, To: d.Version})
 			}
 			delete(was, d.ID)
 		}
 	}
 	for id, old := range was {
-		changes = append(changes, Change{ID: id, From: old})
+		out.Changes = append(out.Changes, Change{ID: id, From: old})
 	}
-	sort.Slice(changes, func(i, j int) bool { return changes[i].ID.String() < changes[j].ID.String() })
-	return changes, nil
+	sort.Slice(out.Changes, func(i, j int) bool { return out.Changes[i].ID.String() < out.Changes[j].ID.String() })
+	return out, nil
 }
 
 // LibOffRelease answers the first-party libraries nomi.lock at root locks
 // at a version other than release, in the lock's order: what a release
 // `nomi` would move with Update. A module loaded from a directory has no
-// lock line, so it is never among them.
+// lock line, and Update leaves one at a commit as it is, so neither is
+// ever among them.
 func LibOffRelease(root, release string) ([]modcache.Module, error) {
 	lock, err := modcache.ReadLock(root)
 	if err != nil {
@@ -528,7 +549,7 @@ func LibOffRelease(root, release string) ([]modcache.Module, error) {
 	}
 	var off []modcache.Module
 	for _, m := range lock.Modules {
-		if m.Repo == nomiRepo && m.Version != release {
+		if m.Repo == nomiRepo && m.Version != release && !modcache.IsCommit(m.Version) {
 			off = append(off, m.Module)
 		}
 	}

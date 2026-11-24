@@ -299,15 +299,45 @@ func localModules(root string, mf *ModuleFile) (top map[string]*local, byID map[
 	return top, byID, nil
 }
 
-// ask is a requirement on a repository at a version, and who asked.
+// ask is a requirement on a repository at a version, a tag or a commit,
+// and who asked.
 type ask struct{ version, by string }
+
+// atText is v as an error names a requirement at it: its tag, or `at commit`
+// and the commit.
+func atText(v string) string {
+	if IsCommit(v) {
+		return "at commit " + v
+	}
+	return v
+}
+
+// clash is the error for asks a and b on repo, which one build cannot take
+// together, or nil. A build takes a repository at one point: one tag, so
+// every requirement on it is in one line (Line), or one commit, which
+// every requirement on it names.
+func clash(repo string, a, b ask) error {
+	var why string
+	switch ca, cb := IsCommit(a.version), IsCommit(b.version); {
+	case ca != cb:
+		why = "a build takes a repository at one point, so its requirements are all at tags or all at one commit"
+	case ca && a.version != b.version:
+		why = "a build takes a repository at one point, so every requirement on it at a commit names the same commit"
+	case !ca && Line(a.version) != Line(b.version):
+		why = "one tag versions a whole repository, so every requirement on it must be in one line, a major version from v1 on and a minor version below v1"
+	default:
+		return nil
+	}
+	return fmt.Errorf("%s requires %s %s and %s requires %s %s: %s", a.by, repo, atText(a.version), b.by, repo, atText(b.version), why)
+}
 
 // explore is one pass of walk: the modules reached from root's
 // requirements through the requirements of each reached module, each
 // fetched at selected's version for its repository when that is higher
 // than the one asked for, and the highest version each repository is
-// asked for. conflict is the error for two requirements on one repository
-// in different lines (Line), which walk answers when the pass is its
+// asked for, of the tags asked for. conflict is the error for two
+// requirements on one repository that one build cannot take together
+// (clash), which walk answers when the pass is its
 // last.
 func explore(root string, mf *ModuleFile, selected map[string]string, materialize Materialize) (g *Graph, want map[string]string, conflict, err error) {
 	g = &Graph{Root: root, Module: mf, Names: map[string]string{}}
@@ -373,17 +403,17 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 			if it.by != "" {
 				if first, ok := asked[r.Repo]; !ok {
 					asked[r.Repo] = ask{r.Version, it.by}
-				} else if conflict == nil && Line(first.version) != Line(r.Version) {
-					conflict = fmt.Errorf("%s requires %s %s and %s requires %s %s: one tag versions a whole repository, so every requirement on it must be in one line, "+
-						"a major version from v1 on and a minor version below v1",
-						first.by, r.Repo, first.version, it.by, r.Repo, r.Version)
+				} else if conflict == nil {
+					conflict = clash(r.Repo, first, ask{r.Version, it.by})
 				}
 				if semver.Compare(r.Version, want[r.Repo]) > 0 {
 					want[r.Repo] = r.Version
 				}
 			}
+			// A commit is taken as it is named; a tag at the version
+			// selected for its repository when that is higher.
 			version = r.Version
-			if semver.Compare(selected[r.Repo], version) > 0 {
+			if !IsCommit(version) && semver.Compare(selected[r.Repo], version) > 0 {
 				version = selected[r.Repo]
 			}
 		}

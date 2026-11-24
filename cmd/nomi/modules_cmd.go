@@ -164,7 +164,7 @@ func runFetch(args []string, offline bool) error {
 	return nil
 }
 
-const addUsage = "usage: nomi add [--offline] [<name>=]<repository>[/<subdir>][@version] | [<name>=]<directory>"
+const addUsage = "usage: nomi add [--offline] [<name>=]<repository>[/<subdir>][@<version>|@<commit>] | [<name>=]<directory>"
 
 // isLocalPath reports whether `nomi add`'s argument names a directory rather
 // than a repository: a repository never starts with a dot or a slash.
@@ -175,7 +175,8 @@ func isLocalPath(arg string) bool {
 }
 
 // runAdd is `nomi add <repository>[/<subdir>][@version]`: name the module
-// in nomi.toml's [dependencies] at that version, moving the project's
+// in nomi.toml's [dependencies] at that version, or with `@<commit>`, a
+// commit's 40 hex digits, at that commit, moving the project's
 // other entries of the repository with it (without one, at the version the
 // project already takes the repository at, else its latest release),
 // fetch it and what the project then needs, and write nomi.lock. `nomi add <directory>` names the Nomi module in that
@@ -388,11 +389,18 @@ func runUpdate(args []string) error {
 	// whether or not the project checks.
 	d := &dependencyReach{root: root}
 	d.before, _ = reachOf(root, nil)
-	changes, err := modfetch.Update(root, only, modfetch.Options{Log: os.Stderr})
+	updated, err := modfetch.Update(root, only, modfetch.Options{Log: os.Stderr})
 	if err != nil {
 		return fmt.Errorf("nomi update: %w", err)
 	}
+	for _, r := range updated.AtCommit {
+		fmt.Printf("%s is at commit %s, which nomi update leaves as it is\n", r.Name, r.Version)
+	}
+	changes := updated.Changes
 	if len(changes) == 0 {
+		if only != "" && len(updated.AtCommit) > 0 {
+			return nil
+		}
 		if only != "" {
 			fmt.Printf("%s is at the latest release of its line\n", only)
 		} else {

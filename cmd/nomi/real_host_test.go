@@ -24,9 +24,10 @@ import (
 // nothing either (it skips the prerelease and does not cross a major
 // version); adds words
 // with no version, at the v1.0.0 the project takes the repository at;
-// checks the lock against the v1.0.0 commit and the modules' hashes; and
-// runs the program, then runs it again --offline with no git and every
-// HTTP request sent to a closed port.
+// checks the lock against the v1.0.0 commit and the modules' hashes; runs
+// the program; adds the repository at v1.0.0's commit, which git fetches
+// by its id, and checks the lock again; and runs the program again
+// --offline with no git and every HTTP request sent to a closed port.
 func TestRealHost_FetchesTheFixture(t *testing.T) {
 	if os.Getenv("NOMI_REAL_HOST_TESTS") != "1" {
 		t.Skip("reads github.com/nomi-language/fetch-test; set NOMI_REAL_HOST_TESTS=1 to run it")
@@ -77,6 +78,22 @@ func TestRealHost_FetchesTheFixture(t *testing.T) {
 	want := "welcome, Ada\nwelcome, Bo (greet v1.0.0)"
 	if out := c.must(app, "run", "main.nomi"); out != want {
 		t.Errorf("nomi run printed %q, want %q", out, want)
+	}
+
+	// The same files at v1.0.0's commit, which git fetches by its id: both
+	// entries move to it, and the lock holds `commit` and the same hashes.
+	c.must(app, "add", repo+"@"+commit1)
+	lock = mustRead(t, filepath.Join(app, "nomi.lock"))
+	for _, want := range []string{
+		repo + " . commit " + commit1 + " sha256:3e0785d39c74ba9fba058fe47d635adeae40cdb33585ec4c121069cffa8148e7 direct\n",
+		repo + " words commit " + commit1 + " sha256:994631d5e99d61e6d93f008810e424d9370f41527df8b2dd815fa91a96b57f7d direct\n",
+	} {
+		if !strings.Contains(lock, want) {
+			t.Errorf("nomi.lock at a commit lacks\n%s\nit is\n%s", want, lock)
+		}
+	}
+	if out := c.must(app, "run", "main.nomi"); out != want {
+		t.Errorf("nomi run at a commit printed %q, want %q", out, want)
 	}
 	c.setEnv("PATH", t.TempDir())
 	for _, proxy := range []string{"HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_proxy"} {

@@ -19,8 +19,8 @@ import (
 const ManifestName = "nomi.toml"
 
 // DependencyEntry is one entry of nomi.toml's [dependencies] table as it
-// decodes: `repo`, `version` and an optional `subdir` name a module
-// fetched from its repository, and `dir` a directory that holds the
+// decodes: `repo`, `version` or `commit`, and an optional `subdir` name a
+// module fetched from its repository, and `dir` a directory that holds the
 // module, relative to the manifest's directory. analysis's manifest
 // declares the table with this type, so the keys it checks are the ones
 // this package reads.
@@ -28,6 +28,7 @@ type DependencyEntry struct {
 	Repo    string `toml:"repo"`
 	Subdir  string `toml:"subdir"`
 	Version string `toml:"version"`
+	Commit  string `toml:"commit"`
 	Dir     string `toml:"dir"`
 }
 
@@ -50,7 +51,9 @@ func (id ID) String() string {
 // directory whose entry names none.
 func (id ID) IsZero() bool { return id.Repo == "" }
 
-// Module is a module at a version: a tag of its repository, vX.Y.Z.
+// Module is a module at a version: a tag of its repository, vX.Y.Z, or
+// for a module taken at a commit, the commit's 40 hex digits (IsCommit),
+// which no tag can be.
 type Module struct {
 	ID
 	Version string
@@ -68,7 +71,8 @@ type Requirement struct {
 	// with only a dir.
 	ID
 	// Version is the tag a consumer of this module takes the dependency at,
-	// "" for an entry with only a dir.
+	// or the commit for an entry with a `commit` (IsCommit), "" for an
+	// entry with only a dir.
 	Version string
 	// Dir is the dependency's directory as the entry writes it, or "". In
 	// a module on disk it is a path from the manifest's directory, and it
@@ -177,6 +181,32 @@ func checkElements(elems []string) error {
 // prerelease vX.Y.Z-..., with no build suffix.
 func IsVersion(v string) bool { return semver.IsValid(v) && semver.Canonical(v) == v }
 
+// fullCommit is a commit as an entry writes it: all 40 hex digits of its
+// SHA-1, lowercase.
+var fullCommit = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
+// IsCommit reports whether v names a commit, as an entry's `commit` does:
+// 40 lowercase hex digits. A tag starts with v, so no version is one.
+func IsCommit(v string) bool { return fullCommit.MatchString(v) }
+
+// shortCommit is the start of a commit's hex digits, as git abbreviates
+// them.
+var shortCommit = regexp.MustCompile(`^[0-9a-fA-F]{4,39}$`)
+
+// CommitProblem says what is wrong with c as a commit an entry or `nomi
+// add` names, or "" when it is one.
+func CommitProblem(c string) string {
+	switch {
+	case IsCommit(c):
+		return ""
+	case shortCommit.MatchString(c):
+		return fmt.Sprintf("%q is a short commit: write all 40 hex digits of it", c)
+	case fullCommit.MatchString(strings.ToLower(c)):
+		return fmt.Sprintf("write the commit in lowercase, %s", strings.ToLower(c))
+	}
+	return fmt.Sprintf("%q is not a commit: a commit is its 40 hex digits", c)
+}
+
 // Line is the compatible line of the version v: its major version from v1
 // on (v1, v2), and below v1 its minor version (v0.1, v0.2), since by
 // convention each 0.x line may break the one before it. A prerelease is in
@@ -243,10 +273,14 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 			return nil, at("subdir", "%s has a `subdir` but no `repo`", name)
 		case e.Repo == "" && e.Version != "":
 			return nil, at("version", "%s has a version but no `repo`", name)
+		case e.Repo == "" && e.Commit != "":
+			return nil, at("commit", "%s has a commit but no `repo`", name)
 		case e.Repo == "" && e.Dir == "":
 			return nil, at("", "%s needs `repo` and `version`, or `dir`", name)
-		case e.Repo != "" && e.Version == "":
-			return nil, at("", "%s needs a `version`", name)
+		case e.Version != "" && e.Commit != "":
+			return nil, at("commit", "%s has a `version` and a `commit`; keep one", name)
+		case e.Repo != "" && e.Version == "" && e.Commit == "":
+			return nil, at("", "%s needs a `version` or a `commit`", name)
 		}
 		id := ID{Repo: e.Repo, Subdir: e.Subdir}
 		if e.Repo != "" {
@@ -258,7 +292,13 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 					return nil, at("subdir", "%s: %v", name, err)
 				}
 			}
-			if !IsVersion(e.Version) {
+			switch {
+			case e.Commit != "":
+				if problem := CommitProblem(e.Commit); problem != "" {
+					return nil, at("commit", "%s: %s", name, problem)
+				}
+				e.Version = e.Commit
+			case !IsVersion(e.Version):
 				return nil, at("version", "%s: %q is not a version a tag names, such as v1.2.3", name, e.Version)
 			}
 			if other, taken := byID[id]; taken {
