@@ -1234,6 +1234,7 @@
 "system/host.home_dir#0()"	"value results.Result/4.Ok{0=String}"
 "system/host.hostname#0()"	"value results.Result/4.Ok{0=String}"
 "system/host.memory#0()"	"value /3{0=Int, 1=Int}"
+"system/host.nomi_release#0()"	"value option.Option/4.None{}"
 "system/host.os#0()"	"value String"
 "system/host.runtime#0()"	"value /3{0=Int, 1=Int, 2=Int, 3=Int, 4=Int}"
 "system/host.user#0()"	"value results.Result/4.Ok{0=[String, String]}"
