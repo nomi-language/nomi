@@ -747,7 +747,7 @@ Two types with the same name in different files are different types. So a
 `Display` impl for one file's `Date` doesn't clash with a `Display` impl for
 another file's `Date`.
 
-Where an impl may be written is the orphan rule: it must be in the module that
+Where an impl may be written is the orphan rule: it must be in the package that
 declares the interface or the type, with one exception for type arguments.
 [Modules & Imports](/modules-and-imports/#the-orphan-rule) explains it.
 

@@ -144,14 +144,14 @@ writes needs nothing installed where it runs.
 
 To run, check, test and format a project, nothing, whichever way `nomi` was
 installed. That includes the project's dependencies: `nomi` fetches the
-modules `nomi.toml` names from their repositories' hosts itself (`nomi
+packages `nomi.toml` names from their repositories' hosts itself (`nomi
 add`, `nomi fetch`), and writes the project's `nomi.toml` dependencies and
-`nomi.lock`. A module in a private repository, or on a host other than
+`nomi.lock`. A package in a private repository, or on a host other than
 GitHub, GitLab, Codeberg, Bitbucket and sourcehut, needs `git` on `PATH`
-(the tooling reference's "Private modules").
+(the tooling reference's "Private packages").
 
-The editor's language server never downloads modules. Run `nomi fetch` in
-the project once, which downloads every module the project needs, so the
+The editor's language server never downloads packages. Run `nomi fetch` in
+the project once, which downloads every package the project needs, so the
 editor finds them and `--offline` commands need no network.
 
 `nomi build` is where a release and a source build differ.
@@ -166,8 +166,8 @@ executable needs nothing else and no network. For another platform
 against the release's checksums.
 
 A release is also one git tag of the compiler's repository (`v0.5.0`),
-which versions the `lib/` modules in it too. A release `nomi` takes the
-`lib/` modules at its own version, so `nomi add` of a library fails and
+which versions the `lib/` packages in it too. A release `nomi` takes the
+`lib/` packages at its own version, so `nomi add` of a library fails and
 names the tag when the repository lacks its release's tag.
 
 ### What a source build needs

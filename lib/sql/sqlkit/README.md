@@ -34,13 +34,13 @@ changing a migration or a query, and after upgrading Nomi. `generate
 --check` in CI fails when a generated file is not what `generate` would
 write. The generated tests fail `nomi test` when a migration or query
 changed since, wherever `nomi test` runs, since a test reads relative paths
-under its module root, and when a release other than the one that wrote
+under its package root, and when a release other than the one that wrote
 the files is running. That test's failure names both releases. Code
 `unreleased` wrote passes under any release, and a `nomi` built from
 source passes code any release wrote.
 
 The generated declarations carry no `pub`: they are internal to your
-module, so every file of it may use them and no other module sees them.
+package, so every file of it may use them and no other package sees them.
 So a `pub fn` of yours cannot take or return a row struct or a schema
 enum: that is the error `function return exposes internal type User`.
 
@@ -73,7 +73,7 @@ dev_url_env = "DATABASE_URL"   # postgres: the variable naming a development ser
 people = "Person"              # a table's row struct, when the rule misses
 ```
 
-Every key may be left out; those are the defaults. A module with no
+Every key may be left out; those are the defaults. A package with no
 `[sqlkit.database]` table has one database, `main`, with the defaults.
 With several databases, give each its own `queries` and `out` or `schema`,
 so no two write one file. The migrations and the query files are the `.sql`
@@ -386,7 +386,7 @@ Every generated function takes the `Conn` first, so one function runs on a
 connection, a transaction (`sql.transaction`) or a test's.
 
 `sqlkit.migrate(conn, schema.migrations)` brings a database up to date
-through the [migrate](../migrate) module: under a lock (on Postgres an
+through the [migrate](../migrate) package: under a lock (on Postgres an
 advisory lock, on SQLite the write lock), it runs each generated migration
 the database has not run, in order, each in a savepoint with its record.
 The records are the table `nomi_migrations` (`version`, the migration's
@@ -398,7 +398,7 @@ anything runs, with `sql.Error.Database` coded `migrate` naming the file:
 write the change as a new migration. A migration that fails answers its
 own error; the ones before it stay applied.
 
-The migrations directory is read as the migrate module reads it: the
+The migrations directory is read as the migrate package reads it: the
 `.sql` files directly in it, in name order, without `.down.sql` files, so
 a directory golang-migrate keeps (`000001_x.up.sql`, `000001_x.down.sql`)
 describes the schema its `.up.sql` files build.

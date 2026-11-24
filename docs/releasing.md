@@ -45,10 +45,10 @@ the same way and keeps the archives as a workflow artifact.
 
 Versions follow semantic versioning, with one rule for `0.0.x`: every
 `0.0.x` release may break the one before, as every `0.x` minor release and
-every major release may. The tooling reference's "Modules and dependencies"
+every major release may. The tooling reference's "Packages and dependencies"
 says how `nomi` reads versions. The one tag also versions every first-party
-module under `lib/`: a release `nomi` takes them at its own version, so
-`lib/` modules are never tagged apart.
+package under `lib/`: a release `nomi` takes them at its own version, so
+`lib/` packages are never tagged apart.
 
 ## Cutting a release
 
@@ -73,7 +73,7 @@ module under `lib/`: a release `nomi` takes them at its own version, so
    $ git push origin v0.0.1
    ```
 
-   The first command checks that every `lib/` module names itself and names
+   The first command checks that every `lib/` package names itself and names
    its neighbors by `dir` alone; the second makes the annotated tag at
    HEAD; the push is by hand. The pre-push hook lets a tag through.
 4. **The archives and checksums.** Pushing the tag runs
