@@ -227,12 +227,19 @@ func EnterBoot(parent *Frame) *Frame {
 // structural context it was already under. ContextWithFloor guarantees the
 // stored value can only be tighter than what was in force, so the value read
 // here is already the effective one.
+//
+// The Go deadline is now plus the time left (deadlineBound.inForce), so it
+// carries the monotonic reading time.Now does, and Go's timer counts the time
+// left on the monotonic clock: a timeout's and a named deadline's alike, each
+// as it stood when this line ran.
 func EnterDeadline(parent *Frame, next Context) (*Frame, func()) {
-	ns, ok := contextEffectiveDeadline(next)
-	if !ok {
+	b := chainBound(next)
+	if !b.set() {
 		return parent, func() {}
 	}
-	ctx, cancel := context.WithDeadline(parent.ctx, time.Unix(0, ns))
+	now := time.Now()
+	left, _ := b.inForce(readingOf(now))
+	ctx, cancel := context.WithDeadline(parent.ctx, now.Add(time.Duration(left)))
 	child := *parent
 	child.ctx = ctx
 	child.underDeadline = true
