@@ -120,24 +120,11 @@ type Target struct {
 	GOOS, GOARCH string
 }
 
-// ResolveTarget fills an empty half of a target from GOOS/GOARCH in the
-// environment and then from this process's own platform, which is what
-// `go build` would build for.
-func ResolveTarget(goos, goarch string) Target {
-	if goos == "" {
-		goos = os.Getenv("GOOS")
-	}
-	if goos == "" {
-		goos = runtime.GOOS
-	}
-	if goarch == "" {
-		goarch = os.Getenv("GOARCH")
-	}
-	if goarch == "" {
-		goarch = runtime.GOARCH
-	}
-	return Target{GOOS: goos, GOARCH: goarch}
-}
+// HostTarget is the platform this process runs on, which a build is for
+// when its command names no --target. No environment variable changes it:
+// GOOS and GOARCH are set only in the environment of the `go build` that
+// cross-builds a runner from source (sourceRunner).
+func HostTarget() Target { return Target{GOOS: runtime.GOOS, GOARCH: runtime.GOARCH} }
 
 func (t Target) String() string { return t.GOOS + "/" + t.GOARCH }
 

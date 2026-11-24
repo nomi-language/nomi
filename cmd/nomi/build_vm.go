@@ -21,7 +21,7 @@ import (
 // built without the network and WebAssembly modules, whose crossings of
 // those answer an error.
 
-const buildVMUsage = "usage: nomi build-vm [--target <goos>/<goarch>] [--compiler | --no-network] [-o <out>]\n" +
+const buildVMUsage = "usage: nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]\n" +
 	"       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]"
 
 // wasiLoaderJS and wasiLoaderDTS are nomi-wasi.js and its types, which
@@ -49,7 +49,7 @@ type buildVMArgs struct {
 
 func parseBuildVMArgs(args []string) (buildVMArgs, error) {
 	var v buildVMArgs
-	var goos, goarch string
+	var target runners.Target
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		value := func() (string, error) {
@@ -73,9 +73,8 @@ func parseBuildVMArgs(args []string) (buildVMArgs, error) {
 			if err != nil {
 				return v, err
 			}
-			var ok bool
-			if goos, goarch, ok = strings.Cut(t, "/"); !ok || goos == "" || goarch == "" {
-				return v, fmt.Errorf("nomi build-vm: --target takes <goos>/<goarch>, such as linux/amd64; got %q", t)
+			if target, err = parseTarget("nomi build-vm", t); err != nil {
+				return v, err
 			}
 		case arg == "--compiler":
 			v.compiler = true
@@ -97,9 +96,9 @@ func parseBuildVMArgs(args []string) (buildVMArgs, error) {
 	}
 	if v.reactor {
 		// Only wasip1 has a reactor, so it is the target without --target.
-		if goos != "" && (goos != wasip1.GOOS || goarch != wasip1.GOARCH) {
+		if target != (runners.Target{}) && target != wasip1 {
 			return v, fmt.Errorf("nomi build-vm --reactor: the reactor is a WASI module, so it builds for "+
-				"wasip1/wasm, not %s/%s\n%s", goos, goarch, buildVMUsage)
+				"wasip1/wasm, not %s\n%s", target, buildVMUsage)
 		}
 		v.target = wasip1
 		if v.out == "" {
@@ -107,7 +106,7 @@ func parseBuildVMArgs(args []string) (buildVMArgs, error) {
 		}
 		return v, nil
 	}
-	v.target = runners.ResolveTarget(goos, goarch)
+	v.target = targetOrHost(target)
 	if v.out == "" {
 		v.out = defaultExecutableName("nomi-vm", v.target)
 	}

@@ -2031,7 +2031,7 @@ the line its `|>` is on.
 
 ### Executables
 
-`nomi build <file> [-o <out>] [--target <goos>/<goarch>]` writes one executable: the `nomi-vm` binary with the compiled program appended to it, the way `deno compile` and `bun build --compile` work. At startup `nomi-vm` reads the program from its own file and runs `main` exactly as `nomi run` does: the same arguments, standard input, signal handling, output and exit status. It skips the front end, so a hello-world program starts in a few milliseconds, and then runs on the same VM at `nomi run` speed. It is not native code.
+`nomi build <file> [-o <out>] [--target <os>/<arch>]` writes one executable: the `nomi-vm` binary with the compiled program appended to it, the way `deno compile` and `bun build --compile` work. At startup `nomi-vm` reads the program from its own file and runs `main` exactly as `nomi run` does: the same arguments, standard input, signal handling, output and exit status. It skips the front end, so a hello-world program starts in a few milliseconds, and then runs on the same VM at `nomi run` speed. It is not native code.
 
 The executable goes in the working directory, named after the file without `.nomi`, unless `-o` names it. `nomi build <dir>` builds the one entry point of a module's directory ([Project mode](#project-mode)) and names the executable after the directory, as `go build` does. Beside the directory that name is the directory's own, so `nomi build` refuses it there and `-o` names another file.
 
@@ -2047,7 +2047,7 @@ nomi build: 1 todo and 2 dbgs remain:
   main.nomi:8:18 |> dbg
 ```
 
-`--target`, or `GOOS`/`GOARCH` in the environment, picks the platform. `nomi-vm` comes in two builds: the full one, and a lean one without the network and WebAssembly modules that `nomi build` uses for a program that reaches neither. It comes from, in order:
+`--target <os>/<arch>` picks the platform, such as `linux/amd64`, `windows/amd64`, `js/wasm` or `wasip1/wasm`; without it the executable is for the platform `nomi` runs on. `nomi-vm` comes in two builds: the full one, and a lean one without the network and WebAssembly modules that `nomi build` uses for a program that reaches neither. It comes from, in order:
 
 1. For its own platform, a release `nomi` carries both builds, compressed, and unpacks the one a build needs into its cache the first time.
 2. `nomi-vm` beside `nomi` (or beside the file a symlinked `nomi` resolves to), built for the target.
@@ -2144,7 +2144,7 @@ A `.nomic` file is a header followed by the program's image:
 | 18 + `n` | 8 | `L`, the image's length, a little-endian u64 |
 | 26 + `n` | `L` | The image, the same bytes `nomi build` appends to `nomi-vm` |
 
-`nomi build-vm [--target <goos>/<goarch>] [--compiler | --no-network] [-o <out>]` writes a copy of the `nomi-vm` that `nomi build` appends programs to, with no program: `nomi-vm` by default, with `.exe` or `.wasm` as the target needs. `--no-network` writes the smaller `nomi-vm` that `nomi build` uses for a program that never uses std::http, std::net, std::tls, std::udp or std::wasm: it runs any other program, and refuses one that reaches the network or a WebAssembly module before running it. It comes from where `nomi build` gets one, so a release needs no Go toolchain for it. For `js/wasm` it also writes the matching `wasm_exec.js` beside it. For `wasip1/wasm` it writes the command module.
+`nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]` writes a copy of the `nomi-vm` that `nomi build` appends programs to, with no program: `nomi-vm` by default, with `.exe` or `.wasm` as the target needs. `--no-network` writes the smaller `nomi-vm` that `nomi build` uses for a program that never uses std::http, std::net, std::tls, std::udp or std::wasm: it runs any other program, and refuses one that reaches the network or a WebAssembly module before running it. It comes from where `nomi build` gets one, so a release needs no Go toolchain for it. For `js/wasm` it also writes the matching `wasm_exec.js` beside it. For `wasip1/wasm` it writes the command module.
 
 `nomi build-vm --reactor [--compiler | --no-network] [-o <out>]` writes `nomi-vm-reactor` with no program instead (`nomi-vm-reactor.wasm` by default), which takes its program through `nomi_load` ([Calling exported functions](#calling-exported-functions)). It writes `nomi-wasi.js` and `nomi-wasi.d.ts` beside it, the JavaScript host that runs it in a browser or Node, creating the folder they go in if it does not exist. The reactor exists only for `wasip1/wasm`, so that is its target, and `--target` with any other value is a usage error.
 
@@ -2634,8 +2634,7 @@ Setting `NOMI_DEBUG_LOWERING=1` adds the compiler's own reason to each of these 
 ## Environment variables
 
 These variables change what `nomi` does. No Go variable changes how
-modules are fetched ([Modules and dependencies](#modules-and-dependencies)),
-and `GOOS` and `GOARCH` pick a build's target as `--target` does.
+modules are fetched ([Modules and dependencies](#modules-and-dependencies)).
 
 | Variable | What it does |
 |---|---|

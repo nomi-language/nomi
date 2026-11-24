@@ -110,7 +110,7 @@ const usage = `usage:
   --all-calls                           on run, test, check and build: print every call
                                         nomi.toml's [effects] lists refuse, not
                                         the first of each name
-  nomi build <file> [-o <out>] [--target <goos>/<goarch>] [--allow-unsupported <class>]
+  nomi build <file> [-o <out>] [--target <os>/<arch>] [--allow-unsupported <class>]
                                         build a single executable: nomi-vm with the
                                         program's IR appended (runs at nomi run speed);
                                         a project directory builds its one entry point;
@@ -124,7 +124,7 @@ const usage = `usage:
                                         build a folder that runs the program in a browser,
                                         with the files of its web/ folder (or --static's)
                                         copied in
-  nomi build-vm [--target <goos>/<goarch>] [--compiler | --no-network] [-o <out>]
+  nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
                                         write nomi-vm itself, with no program (default nomi-vm);
                                         --no-network writes the smaller one for programs
                                         that never use std::http, std::net, std::tls or std::wasm

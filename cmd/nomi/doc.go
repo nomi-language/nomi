@@ -27,7 +27,7 @@
 //
 // `nomi build` writes one executable: the nomi-vm binary with the program's
 // linked IR image appended (build.go). It is not native code; it skips the
-// front end at startup. `--target goos/goarch` cross-compiles. What a runner
+// front end at startup. `--target <os>/<arch>` cross-compiles. What a runner
 // does with the image, the runner variants without the network, the image's
 // layout and embedded files, the WebAssembly forms, the wasip1 reactor,
 // .nomic files and runners from a release are in the vmrunner package doc.
