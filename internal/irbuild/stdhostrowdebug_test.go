@@ -18,24 +18,17 @@ var hostRowValues = map[string]struct{ imports, bind string }{
 	"Bytes":   {bind: "a: Byte = 97\n    b: Byte = 98\n    v = Bytes.from_list([a, b])"},
 	"Context": {bind: "v = Context.root()"},
 	"Decimal": {bind: "v = 1.50d"},
+	"Dynamic": {imports: "import std::json.Json\n", bind: "v = Json.to_dynamic(Json.String(\"hello\"))"},
 	"Regex":   {imports: "import std::regex.Regex\n", bind: "v = Regex`\\d+`"},
-}
-
-// hostRowDisagreements are the std host types with a hand-written `impl
-// Debug` whose `values:` row is not that impl's rendering, each with its
-// reason (rt/render.go, "Nomi's three renderings").
-var hostRowDisagreements = map[string]string{
-	"Decimal": "a row reads its digits, `1.50`, and its Debug adds the `d`",
-	"Dynamic": "a row names the kind it holds, `<dynamic: string>`, and its Debug renders the value",
 }
 
 // TestStdHostTypeRowsRenderAsDebug: a value of every std host type with a
 // hand-written `impl Debug` (stdHostSpecs, each row whose type std writes
 // an `impl Debug` for in Nomi or as a host fn) reads in a failed
 // assertion's `values:` row and in a subtest's row, at the top and in a
-// tuple, as `Debug.inspect` renders it (spec §17 *Failure reports*),
-// except the types hostRowDisagreements names. A Regex reads as the
-// typed literal that builds it, not `<Regex>`. A new host type with an
+// tuple, as `Debug.inspect` renders it (spec §17 *Failure reports*): a
+// Regex as the typed literal that builds it, not `<Regex>`, a Decimal as
+// `1.50d` and a Dynamic as the value it holds. A new host type with an
 // `impl Debug` fails here until hostRowValues can build one.
 func TestStdHostTypeRowsRenderAsDebug(t *testing.T) {
 	written := map[string]bool{}
@@ -54,19 +47,11 @@ func TestStdHostTypeRowsRenderAsDebug(t *testing.T) {
 	}
 	var names []string
 	for name := range written {
-		if _, skip := hostRowDisagreements[name]; skip {
-			continue
-		}
 		if _, ok := hostRowValues[name]; !ok {
 			t.Errorf("std host type %s has a hand-written impl Debug and hostRowValues builds no value of it", name)
 			continue
 		}
 		names = append(names, name)
-	}
-	for name := range hostRowDisagreements {
-		if !written[name] {
-			t.Errorf("hostRowDisagreements names %s, which is no std host type with a hand-written impl Debug", name)
-		}
 	}
 	for name := range hostRowValues {
 		if !written[name] {
@@ -129,5 +114,5 @@ func TestStdHostTypeRowsRenderAsDebug(t *testing.T) {
 			t.Errorf("%s: its subtest row reads %s, want %s", name, header, want)
 		}
 	}
-	t.Logf("%d std host types with a hand-written impl Debug: %v; %d disagree on purpose", len(names), names, len(hostRowDisagreements))
+	t.Logf("%d std host types with a hand-written impl Debug: %v", len(names), names)
 }

@@ -216,8 +216,8 @@ func captureRtDbg(t *testing.T, f func()) string {
 	return out
 }
 
-// TestVMDbg_TheDebugRenderingMatchesStdDebug pins the four operand
-// kinds `bl.dbg` admits against literal Debug renderings.
+// TestVMDbg_TheDebugRenderingMatchesStdDebug pins scalar operands against
+// literal Debug renderings: a Decimal's is its digits and a `d`, `1.50d`.
 //
 // THE STRING ROW IS THE ONE THAT DISCRIMINATES. std's `impl Debug for String`
 // is `String.to_literal` (rt.StringLiteral): a backslash, a double quote, a
@@ -235,6 +235,7 @@ func TestVMDbg_TheDebugRenderingMatchesStdDebug(t *testing.T) {
 		{"Bool True", func(p ir.Pos, d ir.Temp) ir.Instr { return ir.NewBool(p, d, true) }, "True"},
 		{"Bool False", func(p ir.Pos, d ir.Temp) ir.Instr { return ir.NewBool(p, d, false) }, "False"},
 		{"Unit", func(p ir.Pos, d ir.Temp) ir.Instr { return ir.NewUnit(p, d) }, "Unit"},
+		{"Decimal", func(p ir.Pos, d ir.Temp) ir.Instr { return ir.NewDecimal(p, d, "1.50") }, "1.50d"},
 		{"String, plain", func(p ir.Pos, d ir.Temp) ir.Instr { return ir.NewString(p, d, "hi") }, `"hi"`},
 		{
 			name: "String, with a quote, a backslash, a TAB, a newline, ${ and NUL",
@@ -251,39 +252,6 @@ func TestVMDbg_TheDebugRenderingMatchesStdDebug(t *testing.T) {
 				t.Fatalf("\n want %q\n  got %q", want, got)
 			}
 		})
-	}
-}
-
-// TestVMDbg_TheRowDisciplineWouldHaveBeenAWrongStringAndItIsReachable is the
-// plant for the choice of DISCIPLINE, which no layout test can make.
-//
-// `internal/irbuild`'s `debugRendering` header records reaching for the
-// assertion row's renderer as its MUTANT 1, and `internal/ir/render.go` lists
-// the measured disagreements between the three disciplines. `rt.RowText` is
-// the row, it is one call away in the package this engine renders with, and
-// it AGREES with Debug on a String (both write its literal) — so a test whose
-// operands are all Strings would pass for the wrong renderer.
-//
-// So the rival is run side by side and required to DIFFER on a Decimal, which
-// the row writes `1.50` and Debug `1.50d`. Without this the whole rendering
-// table above is satisfiable by the wrong implementation.
-func TestVMDbg_TheRowDisciplineWouldHaveBeenAWrongStringAndItIsReachable(t *testing.T) {
-	debug := dbgRun(t, 7, "x", func(p ir.Pos, d ir.Temp) ir.Instr {
-		return ir.NewDecimal(p, d, "1.50")
-	})
-	dec, err := rt.ParseDecimal("1.50")
-	if err != nil {
-		t.Fatal(err)
-	}
-	row := "dbg line 7: x = " + rt.RowText(dec) + "\n"
-	if debug == row {
-		t.Fatal("the Debug rendering and the assertion ROW rendering produced the same " +
-			"string for a Decimal, so this engine cannot be shown to have chosen the right one")
-	}
-	// AND THE DEBUG ANSWER IS THE SUFFIXED ONE, which is the half that says
-	// which of the two differing answers this engine gave.
-	if want := "dbg line 7: x = 1.50d\n"; debug != want {
-		t.Fatalf("\n want %q\n  got %q", want, debug)
 	}
 }
 
