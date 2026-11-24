@@ -327,9 +327,11 @@ type RecordingKind int
 
 const (
 	// RecordingKindCallSite is the catch-all for a demand no other kind
-	// names: a qualified interface call (`Display.to_string(m)`), `dbg`, a
-	// collection literal's element. The Recording's Pos is the site's
-	// source position.
+	// names: a qualified call (`Display.to_string(m)`, `Option.hash(x)`),
+	// whose Callee is the function as the call writes it (callSiteOf), a
+	// typed literal's demand of its handler, whose Tag is the literal's
+	// (literalSite), `dbg`, a collection literal's element. The Recording's
+	// Pos is the site's source position.
 	RecordingKindCallSite RecordingKind = iota
 	// RecordingKindTypedLiteralSlot marks a recording produced inside
 	// a `<tag>"..."` Dynamic slot's conformance check against the tag
@@ -481,12 +483,15 @@ type Recording struct {
 	// (RecordingKindArgument): the function as the call writes it
 	// (`shown`, `log.any`), the parameter the argument fills by its
 	// declared name, or "" for a parameter with none, and the parameter's
-	// 1-based position.
+	// 1-based position. A call's own demand (RecordingKindCallSite) names
+	// its function in Callee alone.
 	Callee string
 	Param  string
 	Arg    int
 	// Tag is the tag of the typed literal whose slot holds the value, as
-	// the literal writes it (`Sql`, `Html`) (RecordingKindTypedLiteralSlot).
+	// the literal writes it (`Sql`, `Html`) (RecordingKindTypedLiteralSlot),
+	// or of the typed literal whose handler is demanded
+	// (RecordingKindCallSite).
 	Tag string
 	// Bound is the where bound of an impl that asked this demand of a part
 	// of the value the site holds (recordImplReceiverBoundConformances):

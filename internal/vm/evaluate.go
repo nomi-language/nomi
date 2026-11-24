@@ -63,13 +63,15 @@ type fuel struct {
 	// was set: a test case's time limit (caselimit.go), whose timer sets it.
 	// A step then costs one atomic load, which no task contends for. outer
 	// is the fuel of the machine the case runs on, StopOn's, still burned.
-	// A watching fuel with a bound (an activation's deadline in Unix
-	// nanoseconds, within.go; 0 for none) also reads the clock every 1024
-	// steps and, past it, sets stopped and calls onStop. The bound is
-	// cleared when the activation ends, since a task it started may run on.
+	// A watching fuel with a bound (an activation's deadline, within.go;
+	// nil for none) also reads the clock every 1024 steps and, past it,
+	// sets stopped and calls onStop. The deadline keeps its monotonic
+	// reading, so a step of the wall clock neither fires the bound early
+	// nor holds it off. The bound is cleared when the activation ends,
+	// since a task it started may run on.
 	watch  bool
 	outer  *fuel
-	bound  atomic.Int64
+	bound  atomic.Pointer[time.Time]
 	onStop func()
 	// prof is the profiler a profiling machine's watching fuel samples for
 	// (profile.go): burn takes its pending ticks at the frame it is given.
@@ -93,7 +95,7 @@ func (f *fuel) burn(fr *frame, pc int) error {
 		if f.stopped.Load() {
 			return ErrStopped
 		}
-		if d := f.bound.Load(); d != 0 && f.ticks.Add(1)&1023 == 0 && time.Now().UnixNano() > d {
+		if d := f.bound.Load(); d != nil && f.ticks.Add(1)&1023 == 0 && time.Now().After(*d) {
 			// A bound's own deadline (within.go), read here because the
 			// timer that would set stopped may never run.
 			f.stopped.Store(true)

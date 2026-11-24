@@ -1369,7 +1369,8 @@ func (c *checker) recPos(line, col int) Pos {
 // site is the demand site of the kind kind at (line, col): the Recording a
 // check of an interface at a type is made with, which every demand it
 // records starts from. A site that names more (an argument's parameter, a
-// typed literal's tag) is argSite's or slotSite's.
+// typed literal's slot, a call, a typed literal) is argSite's, slotSite's,
+// callSiteOf's or literalSite's.
 func (c *checker) site(line, col int, kind RecordingKind) Recording {
 	return Recording{Pos: c.recPos(line, col), Kind: kind}
 }
@@ -1395,6 +1396,24 @@ func (c *checker) argSite(n *ast.Call, slot int, arg ast.Node, line, col int) Re
 // typed literal whose tag the literal writes as tag.
 func (c *checker) slotSite(tag string, line, col int) Recording {
 	rec := c.site(line, col, RecordingKindTypedLiteralSlot)
+	rec.Tag = tag
+	return rec
+}
+
+// callSiteOf is the demand site of the call n at (line, col), which the
+// call makes of the value it names its interface at: the function as the
+// call writes it (`b.Show.show`, `Option.hash`).
+func (c *checker) callSiteOf(n *ast.Call, line, col int) Recording {
+	rec := c.site(line, col, RecordingKindCallSite)
+	rec.Callee = elabCalleeText(ungroupExpr(n.Func))
+	return rec
+}
+
+// literalSite is the demand site of a typed literal at (line, col), its
+// tag, of the interface whose impl handles it: the literal by its tag as
+// written (`Url`).
+func (c *checker) literalSite(tag string, line, col int) Recording {
+	rec := c.site(line, col, RecordingKindCallSite)
 	rec.Tag = tag
 	return rec
 }
@@ -1717,6 +1736,9 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.recordCoercions(bodies)
 	// The application-field roots and the file's boot errors are reported
 	// by CheckAppRoots, once the program's files are checked.
+	if c.stdFile() {
+		c.errors = append(c.errors, stdMissingImpls(c.fa)...)
+	}
 
 	c.repointSynthDiagnostics(bodies)
 	return slices.DeleteFunc(c.errors, c.atPathError)
@@ -9548,9 +9570,9 @@ func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInter
 			WithHint(c.setAddHint(n.Func, rhsExpected, right)).WithHint(c.mismatchHint(rhsExpected, right)))
 	}
 	if name := interfaceImplName(resolveTypeVar(left)); name != "" {
-		c.fa.RecordManifest(name, opIface.Interface,
-			Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindCallSite})
-		c.recordImplReceiverBoundConformances(left, opIface.Interface, Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindCallSite})
+		rec := c.callSiteOf(n, n.Line, n.Col)
+		c.fa.RecordManifest(name, opIface.Interface, rec)
+		c.recordImplReceiverBoundConformances(left, opIface.Interface, rec)
 	}
 	if fa, ok := n.Func.(*ast.FieldAccess); ok {
 		c.attachDispatchImplForInterfaceKey(fa, opIface.Interface, fmt.Sprintf("%s<%s, %s>", opIface.Interface, rhsExpected, result), left)
@@ -11711,7 +11733,8 @@ func isPlaceholderArg(arg ast.Node) bool {
 // Contains for List<T> where T: Equatable`) is reported as the test's.
 func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *InterfaceType, concrete Type, site callSite) bool {
 	errored := c.enforceStructConformance(iface.Name, concrete, fa.Field.Name, site.line, 1)
-	rec := Recording{Pos: c.recPos(site.line, site.col), Kind: RecordingKindCallSite, IfaceOrigin: iface.Origin}
+	rec := c.callSiteOf(n, site.line, site.col)
+	rec.IfaceOrigin = iface.Origin
 	if _, member := c.memberships[n]; member {
 		if c.reportCollectionWithoutImpl(n, iface, concrete) {
 			return true
@@ -21697,7 +21720,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString, target Type) Type {
 		if !isFn {
 			return nil
 		}
-		c.fa.RecordManifest(n.Tag, "CheckedLiteral", Recording{Pos: tagPos, Kind: RecordingKindCallSite})
+		c.fa.RecordManifest(n.Tag, "CheckedLiteral", c.literalSite(n.Tag, tagPos.Line, tagPos.Col))
 		return c.checkTaggedStringHandler(n, f, target, true, tagCol, slotTypes)
 	}
 	interpSym, ok := c.fa.References[tagPos]
@@ -21765,7 +21788,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString, target Type) Type {
 		// Record the (Literal, Tag) impl demand so coherence / orphan
 		// / the runtime manifest bridge force-load the handler's module, and
 		// point the tag reference at the impl for go-to-def.
-		c.fa.RecordManifest(n.Tag, handlerIface, Recording{Pos: tagPos, Kind: RecordingKindCallSite})
+		c.fa.RecordManifest(n.Tag, handlerIface, c.literalSite(n.Tag, tagPos.Line, tagPos.Col))
 		proxy := *interpSym
 		proxy.DispatchImpl = impl
 		proxy.DispatchReceiver = tagType

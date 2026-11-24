@@ -1758,40 +1758,6 @@ func declaringFile(fa *FileAnalysis, fileOf declFiles, sym *Symbol) (*FileAnalys
 	return fa, false
 }
 
-// stdDeriveGap is the error for a derive in a std file whose component
-// rec names has no impl of iface. DetectMissingImpls leaves out a demand
-// every recording of which is the stdlib's (its hands-off rule), so a std
-// derive over such a component would pass the front end, and the builder
-// would then decline the derived body. A program never declares std's
-// derives, so the error is reported here, where std's own analysis sees it.
-func stdDeriveGap(fa *FileAnalysis, impls *ProjectImplIndex, baseName, iface string, rec Recording) []TypeError {
-	if !missingImplsChecked(iface) || !isStdlibRecording(rec) || hasInterfaceImpl(fa, impls, baseName, iface) {
-		return nil
-	}
-	return []TypeError{TypeError{
-		File: rec.Pos.File, Line: rec.Pos.Line, Col: rec.Pos.Col,
-		Message: fmt.Sprintf("no impl of `%s` for `%s` (%s)", iface, baseName, requiredClause(rec)),
-	}.WithHint(missingImplHelp(iface, rec.IfaceTypeParams, rec.IfaceOrigin, baseName, rec.TypeOrigin, []Recording{rec}))}
-}
-
-// hasInterfaceImpl reports whether the named type has an Iface impl
-// visible from this file's analysis, by name: in fa.Impls, the file's own
-// impl table, which holds its derives' blocks, or in impls.Impls, the
-// project's impl index (std's and every file's impls).
-func hasInterfaceImpl(fa *FileAnalysis, impls *ProjectImplIndex, typeName, ifaceName string) bool {
-	if fa != nil && fa.Impls != nil {
-		if ifaces, ok := fa.Impls[typeName]; ok && ifaces[ifaceName] {
-			return true
-		}
-	}
-	if impls != nil {
-		if ifaces, ok := impls.Impls[typeName]; ok && ifaces[ifaceName] {
-			return true
-		}
-	}
-	return false
-}
-
 // boundedTypeParams mirrors the source type's TypeParams onto a synthesized
 // FuncDef, attaching the named interface as a bound on each. Spec §12 *Derive*:
 // `@derive Iface struct Box<T>` synthesizes `fn equal(a: Box<T>, b: Box<T>):

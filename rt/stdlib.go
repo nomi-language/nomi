@@ -252,7 +252,7 @@ func IntBitLength(n Int) int64 {
 // maxShift bounds Int.shift_left's count and Int.pow's result: an Int of more
 // bits than this does not fit in memory a program can have, so a request for
 // one faults with a reason rather than running out of memory.
-const maxShift = 1 << 34
+const maxShift int64 = 1 << 34
 
 // IntPow is `Int.pow`: n multiplied by itself exp times, exact. exp is a
 // NonNegativeInt in Nomi; a negative one, which only rt's own callers could

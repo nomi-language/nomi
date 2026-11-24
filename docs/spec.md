@@ -3165,7 +3165,7 @@ representation included.
 An interface's identity is its declaring file and its name too. Two files
 may each declare a `Show`, and an impl of one is no impl of the other. With
 only `impl a.Show for User`, the call `b.Show.show(u)` is the error
-``no impl of `b.Show` for `User` (required via call site)``, and a bound
+``no impl of `b.Show` for `User` (required by the call `b.Show.show`)``, and a bound
 `where T: b.Show` or a value `s: b.Show = u` is rejected the same way. A
 call, a bound and a value find only impls of the interface they name,
 however the program spells it. An impl is likewise of the interface its
@@ -9616,6 +9616,8 @@ Only std's `Exit` does this. A program's own type named `Exit` is an ordinary er
 
 A boot that returns `Err` ends the program the same way, before `main` runs (*Cleanup and boot failure* below). For a boot declared `-> Result<App, Exit>`, supervised tasks drain and boot's deferred calls run before the program exits with the code, so the message prints after them.
 
+A program that `SIGINT` or `SIGTERM` stops exits with status 130 or 143, the status a shell gives a process the signal ends, after its supervisors drain and boot's deferred calls run (§16 *Flushing and shutdown*). It does so whatever `main` returns, also when `main` returns during the drain.
+
 ### Scoped application fields
 
 Taught in [App Fields, Defer & Context](/app-fields/#the-basic-shape).
@@ -10054,7 +10056,7 @@ A supervised task may open its own `concurrent` block; the block owns the tasks 
 
 The program drains every supervisor when `main` returns or the process receives `SIGINT` or `SIGTERM`. Supervisors drain at the same time, each within its own `shutdown_timeout`; when a budget runs out, the remaining work is cancelled, and shutdown waits up to one second for it to unwind and run its deferred calls before abandoning it. Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second interrupt exits at once. When the drain starts, a terminal std::terminal holds in raw mode, or with echo off for a password, is put back in the mode it had before, so a program interrupted there leaves the terminal as it found it ([std::terminal](/reference/terminal/)).
 
-`SIGINT` and `SIGTERM` belong to the runtime: no program can catch, delay or ignore them, so a program always stops when asked, and one that needs longer to finish gives its supervisors a longer `shutdown_timeout`. `SIGHUP`, `SIGUSR1` and `SIGUSR2`, which ask a running program to do something and keep running, end the program until it subscribes to them; [std::signals](/reference/signals/)'s `signals.receiver` makes each arrival a value on a channel instead. The drain closes those channels as it closes a listener, and a signal that arrives during it is dropped.
+`SIGINT` and `SIGTERM` belong to the runtime: no program can catch, delay or ignore them, so a program always stops when asked, and one that needs longer to finish gives its supervisors a longer `shutdown_timeout`. `SIGHUP`, `SIGUSR1` and `SIGUSR2`, which ask a running program to do something and keep running, end the program until it subscribes to them; [std::signals](/reference/signals/)'s `signals.receiver` makes each arrival a value on a channel instead. `SIGWINCH`, a change in the terminal's size, is ignored until a program subscribes to it, and is then a value the same way. The drain closes those channels as it closes a listener, and a signal that arrives during it is dropped.
 
 #### Failures and restarts
 

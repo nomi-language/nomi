@@ -1287,7 +1287,7 @@
 "fs/host.rename#1(\"<dir>/none\", \"<dir>/x\")"	"value results.Result/4.Err{0=io.Error/4.NotFound{path=String(\"<dir>/none\")}}"
 "fs/host.rename#2(\"<dir>/in.txt\", \"<dir>/no/dir/x\")"	"value results.Result/4.Err{0=io.Error/4.NotFound{path=String(\"<dir>/no/dir\")}}"
 "fs/host.set_mode#0(\"<dir>/mode.txt\", 384)"	"value results.Result/4.Ok{0=Unit}"
-"fs/host.set_mode#1(\"<dir>/mode.txt\", 512)"	"value results.Result/4.Err{0=io.Error/4.Other{code=String(\"EINVAL\"), operation=String(\"chmod\"), path=String(\"<dir>/mode.txt\")}}"
+"fs/host.set_mode#1(\"<dir>/mode.txt\", 4096)"	"value results.Result/4.Err{0=io.Error/4.Other{code=String(\"EINVAL\"), operation=String(\"chmod\"), path=String(\"<dir>/mode.txt\")}}"
 "fs/host.set_mode#2(\"<dir>/mode.txt\", -1)"	"value results.Result/4.Err{0=io.Error/4.Other{code=String(\"EINVAL\"), operation=String(\"chmod\"), path=String(\"<dir>/mode.txt\")}}"
 "fs/host.set_mode#3(\"<dir>/none\", 384)"	"value results.Result/4.Err{0=io.Error/4.NotFound{path=String(\"<dir>/none\")}}"
 "fs/host.write#0(\"<dir>/out.txt\", <<119, 114, 105, 116, 116, 101, 110>>, 0)"	"value results.Result/4.Ok{0=Unit}"

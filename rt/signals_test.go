@@ -171,7 +171,7 @@ func TestSignals_AFeedMadeDuringTheDrainIsClosed(t *testing.T) {
 
 // A system with these signals names each, and refuses a name it has not.
 func TestSignals_NamesAreTheSystems(t *testing.T) {
-	for name, want := range map[string]os.Signal{"SIGHUP": syscall.SIGHUP, "SIGUSR1": syscall.SIGUSR1, "SIGUSR2": syscall.SIGUSR2} {
+	for name, want := range map[string]os.Signal{"SIGHUP": syscall.SIGHUP, "SIGUSR1": syscall.SIGUSR1, "SIGUSR2": syscall.SIGUSR2, "SIGWINCH": syscall.SIGWINCH} {
 		if got, why := SignalNamed(name); got != want || why != "" {
 			t.Errorf("%s is %v (%q)", name, got, why)
 		}
@@ -188,5 +188,21 @@ func TestSignals_AFeedOfNoSignalIsClosed(t *testing.T) {
 	SubscribeSignals(fr, ch.Sender, map[os.Signal]func() string{})
 	if got := within(fr, ch.Receiver, 10*time.Second); got != "closed" {
 		t.Fatalf("a feed of no signal answered %q", got)
+	}
+}
+
+// A terminal resize, SIGWINCH by its name, is a value on a feed as the other
+// signals are.
+func TestSignals_AWindowChangeIsAValue(t *testing.T) {
+	sig, why := SignalNamed("SIGWINCH")
+	if why != "" {
+		t.Fatalf("SIGWINCH is not a signal a program receives: %s", why)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	fr, r := feed(t, ctx, sig, "winch")
+	raise(t, syscall.SIGWINCH)
+	if got := within(fr, r, 10*time.Second); got != "winch" {
+		t.Fatalf("a SIGWINCH answered %q", got)
 	}
 }

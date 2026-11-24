@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/frontend"
@@ -220,8 +219,7 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 		if found := m.Unretained([]*ir.Func{site.Build}, nil); len(found) > 0 {
 			return unrunnable(found)
 		}
-		lim := vm.Limits{Steps: literalSteps, Deadline: time.Now().Add(literalTime)}
-		rec, err := m.Evaluate(context.Background(), site.Build, nil, lim)
+		rec, err := m.Evaluate(context.Background(), site.Build, nil, vm.Limits{Steps: literalSteps})
 		if err != nil {
 			failure, _ := programFailure(err)
 			var internal *InternalError
@@ -275,9 +273,8 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 				site.Text, analysis.ArticleFor(step.Type), step.Type, step.Rule, strings.Join(found.Seeded, "; ")),
 				seededHashHint)
 		}
-		lim := vm.Limits{Steps: literalSteps, Deadline: time.Now().Add(literalTime)}
-		v, err := m.Evaluate(context.Background(), f, args, lim)
-		if errors.Is(err, vm.ErrLimit) || errors.Is(err, vm.ErrDeadline) {
+		v, err := m.Evaluate(context.Background(), f, args, vm.Limits{Steps: literalSteps})
+		if errors.Is(err, vm.ErrLimit) {
 			return fail(fmt.Sprintf("%s cannot be checked as %s %s when the program is compiled: its rule `%s` did not finish within %d steps",
 				site.Text, analysis.ArticleFor(step.Type), step.Type, step.Rule, literalSteps))
 		}

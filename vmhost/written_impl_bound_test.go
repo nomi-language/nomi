@@ -170,13 +170,13 @@ end
 		name, decls, body, want string
 	}{
 		{"the where clause unmet", measure, `io.print(Display.to_string(Measure{amount: 3, unit: Bare{n: 0}}))`,
-			"no impl of `Unit2` for `Bare` (required via call site)"},
+			"no impl of `Unit2` for `Bare` (required by the call `Display.to_string`)"},
 		{"the where clause unmet in a List", measure, `io.print("${[Measure{amount: 3, unit: Bare{n: 0}}]}")`,
 			"no impl of `Unit2` for `Bare` (required to interpolate it)"},
 		{"a derived Display's part", measure + "\nderive Display for Box<T>\n", `io.print("${Box{value: Feet{n: 0}}}")`,
 			"no impl of `Display` for `Feet` (required to interpolate it)"},
 		{"no impl's part", measure, `io.print(Display.to_string(Box{value: Feet{n: 0}}))`,
-			"no impl of `Display` for `Feet` (required via call site)"},
+			"no impl of `Display` for `Feet` (required by the call `Display.to_string`)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := writtenBoundUnit + tc.decls + "\nfn main()\n    " + tc.body + "\nend\n"

@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -34,7 +35,22 @@ func MissingImpls(p *Program, demanders []*FileAnalysis) []TypeError {
 	if p == nil || p.ImplIndex == nil {
 		return nil
 	}
-	return newProgramDemands(p, nil, demanders).diagnostics()
+	return newProgramDemands(p, nil, demanders, false).diagnostics()
+}
+
+// stdMissingImpls is the missing-impl check a std module fa makes of its
+// own demands, which a program's check leaves to it (programDemands.wants):
+// each pair a body, a derive or a `//!` prompt of fa demands and no impl
+// supplies, reported as a program's check reports one of the program's
+// own. The checker runs it at the end of a std file's check, so std's
+// analysis reports a std body's `a <= b` on a type with no Comparable
+// where std is checked, and the builder never meets the body.
+func stdMissingImpls(fa *FileAnalysis) []TypeError {
+	p := fa.Program()
+	if p == nil || p.ImplIndex == nil {
+		return nil
+	}
+	return newProgramDemands(p, nil, []*FileAnalysis{fa}, true).diagnostics()
 }
 
 // sortRecordings orders recordings by source location, (Pos.File, Pos.Line,
@@ -62,22 +78,17 @@ func sortRecordings(recs []Recording) {
 // build time so the user sees a precise demand-site location instead of
 // a runtime stack trace.
 //
-// Stdlib hands-off rule: if every Recording for a pair has a stdlib
-// Pos.File, the pair is suppressed. The stdlib's own (Iface, T) coverage
-// is pinned by stdlib load/tests — emitting a "missing impl" at every
-// user build for a stdlib-internal demand would surface the same issue
-// at every site rather than once at the stdlib coverage test.
-// The rule suppresses based on the recording side alone. Tightening it
-// with a "T is a stdlib type" check needs a typeDecls input this
-// function does not have. The false negative it allows (a stdlib call
-// site demanding a user-defined T) is unusual and benign.
+// Stdlib hands-off rule: a pair every Recording of which has a stdlib
+// Pos.File is a program's check's to leave out, as programDemands.wants
+// leaves it out: std's own check reports it (stdMissingImpls), once,
+// rather than every program that loads the module.
 //
 // Primary error site: the first user-project Recording (non-stdlib
 // Pos.File), falling back to the first Recording overall if all are
-// stdlib (only reachable when the suppression rule above is bypassed
-// by some yet-unmodeled case; defensive). The message names how the
+// stdlib (std's own check). The message names how the
 // primary site demands the impl, never its position, which the diagnostic
-// itself carries; the remaining non-stdlib Recordings are related locations. DeriveCtx
+// itself carries; the remaining Recordings the author can change are
+// related locations (missingImplError). DeriveCtx
 // info on each derive-sourced Recording is unpacked into the "via"
 // clause so the diagnostic names the @derive site and the offending
 // component.
@@ -112,7 +123,11 @@ func DetectMissingImpls(idx *ProjectImplIndex, typeDecls map[string]Pos) []TypeE
 		sort.Strings(typeNames)
 
 		for _, typeName := range typeNames {
-			if e, ok := idx.missingImpl(iface, typeName, byType[typeName], typeDecls); ok {
+			recs := byType[typeName]
+			if !slices.ContainsFunc(recs, func(rec Recording) bool { return !isStdlibRecording(rec) }) {
+				continue
+			}
+			if e, ok := idx.missingImpl(iface, typeName, recs, typeDecls); ok {
 				errs = append(errs, e)
 			}
 		}
@@ -178,17 +193,6 @@ func (idx *ProjectImplIndex) missingImpl(iface, typeName string, recs []Recordin
 			}
 			borrowed = true
 		}
-	}
-	// Stdlib hands-off: every Recording is stdlib-internal.
-	allStdlib := true
-	for _, rec := range recs {
-		if !isStdlibRecording(rec) {
-			allStdlib = false
-			break
-		}
-	}
-	if allStdlib {
-		return TypeError{}, false
 	}
 	// Equality-operator demands are weak — see
 	// RecordingKindEqualityOperator. `==` / `!=` on a concrete
@@ -266,13 +270,15 @@ func (idx *ProjectImplIndex) missingImplError(iface, typeName string, recs []Rec
 		File:    primary.Pos.File,
 	}.WithHint(implBoundNote(primary))
 
-	// Every other Recording in the program's own code is a related
-	// location. A std one is not: it is a site inside std's own bodies or
-	// doc prompts (`std/json.nomi:82:39` for a program's `Error`, which
-	// shares its bare name with std's), which the author can neither read
-	// as their code nor change.
+	// Every other Recording in the code the report is for is a related
+	// location. In a program's report a std one is not: it is a site inside
+	// std's own bodies or doc prompts (`std/json.nomi:82:39` for a
+	// program's `Error`, which shares its bare name with std's), which the
+	// author can neither read as their code nor change. Std's own report
+	// (stdMissingImpls), whose primary is std's, names them all.
+	stdOwn := isStdlibRecording(primary)
 	for i, rec := range recs {
-		if i == primaryIdx || isStdlibRecording(rec) {
+		if i == primaryIdx || (isStdlibRecording(rec) && !stdOwn) {
 			continue
 		}
 		e = e.WithRelated(RelatedInfo{File: rec.Pos.File, Line: rec.Pos.Line, Col: rec.Pos.Col,
@@ -296,10 +302,10 @@ func (idx *ProjectImplIndex) missingImplError(iface, typeName string, recs []Rec
 		// interface has one declaration, so the fix is an impl block of
 		// the interface the demand names.
 		return e.WithHint(implBlockHelp(withTypeParams(shownIface, primary.IfaceTypeParams), shown))
-	case IsStdlibKey(primary.TypeOrigin) || (builtinPrimitive(primary.TypeOrigin, typeName) && stdOnlyInterface(iface)):
+	case !stdOwn && (IsStdlibKey(primary.TypeOrigin) || (builtinPrimitive(primary.TypeOrigin, typeName) && stdOnlyInterface(iface))):
 		// A std or built-in type missing a std interface: the program
 		// cannot derive or implement it, so the help says what to do
-		// instead.
+		// instead. Std, whose own demand it is, can.
 		return e.WithHint(stdTypeHelp(iface, typeName, primary.TypeOrigin, nil))
 	}
 	return e.WithHint(missingImplHelp(iface, primary.IfaceTypeParams, primary.IfaceOrigin, shown, primary.TypeOrigin, recs))
@@ -777,6 +783,12 @@ func requiredClause(rec Recording) string {
 func requiredBy(rec Recording) string {
 	switch rec.Kind {
 	case RecordingKindCallSite:
+		switch {
+		case rec.Callee != "":
+			return fmt.Sprintf("by the call `%s`", rec.Callee)
+		case rec.Tag != "":
+			return fmt.Sprintf("by this `%s` literal", rec.Tag)
+		}
 		return "via call site"
 	case RecordingKindInterpolation:
 		return "to interpolate it"

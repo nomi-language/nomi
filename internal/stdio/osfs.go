@@ -427,7 +427,7 @@ func (d *disk) Chmod(p string, mode int64) *rt.IOError {
 	if e != nil {
 		return e
 	}
-	if err := d.ops.Chmod(n, fs.FileMode(mode)); err != nil {
+	if err := d.ops.Chmod(n, FileMode(mode)); err != nil {
 		return d.classify("chmod", p, err)
 	}
 	return nil
