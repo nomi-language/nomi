@@ -539,8 +539,8 @@ A type maps to the JSON its `ToJson` writes, and a type that derives
 | an enum | a union: a bare variant's name as a string, `{ Variant: payload }` for the others, a tuple payload as `[A, B]` |
 | a distinct type | a `type` of its inner type |
 | `typealias A B` | `type A = B` |
-| a generic type | a generic `interface` or `type`: `Page<T>`, referred to as `Page<User>` |
-| a type whose `ToJson` is written by hand | `unknown`, with a comment that says so |
+| a generic type | a generic `interface` or `type`: `Page<T>`, referred to as `Page<User>`. A field of type `T` is optional (`value?: T`) when some use of the type puts a `Presence` at `T`, in a type with `ToJson` |
+| a type whose `ToJson` is written by hand, in any file | `unknown`, with a comment that says so |
 
 An `Int` is a `number` because `JSON.parse` reads every JSON number as one,
 so an Int past 2^53 loses precision in JavaScript. An app that sends such
@@ -553,6 +553,14 @@ with a default is optional in a type that only `FromJson` reads. A type
 with `ToJson` is declared as its `ToJson` writes it, so there an `Option`
 field is always present, even when the type derives `FromJson` too. A type
 only `FromJson` reads says so in its JSDoc comment.
+
+A generic type is declared once for every use, so a field whose type is a
+type parameter cannot follow the argument. When some use the command
+reaches puts a `Presence` at that parameter, directly (`Slot<Presence<String>>`)
+or through another generic type, the property is optional in a type with
+`ToJson`, which leaves the key out for `Absent`. In a type only `FromJson`
+reads it stays required: each use's `FromJson` takes the key, and a
+`Presence` there reads `null` as `Absent`.
 
 A declaration takes its Nomi name. When two files each declare a type of one
 name, each is named with its file's name before it (`ModelsUser`,
