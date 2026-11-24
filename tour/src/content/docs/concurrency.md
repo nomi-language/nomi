@@ -19,10 +19,10 @@ One function can use both. A request handler might compute its response in
 a `concurrent` block, then give an audit write to a supervisor. The response
 goes back without waiting for the audit.
 
-Each task runs as a Go goroutine, so tasks are cheap to start. When you limit
-how many tasks run at once, the reason is usually what the work talks to: a
-database pool, an API's rate limit, a single worker, or the number of CPU
-cores.
+A task is cheap to start, since it is not an operating system thread. When
+you limit how many tasks run at once, the reason is usually what the work
+talks to: a database pool, an API's rate limit, a single worker, or the
+number of CPU cores.
 
 Most concurrent code needs only the task functions on this page: run a few
 things at once, run a batch, stop at the first error, take the first answer,
@@ -284,8 +284,8 @@ They wait for a whole batch, so a failure in any task of the batch, or for
   next safe point, running its deferred calls on the way out.
 - Safe points are every function call, every loop round and every
   operation that waits, so pure computation stops too.
-- A single call into Go isn't interrupted. The task stops at the first safe
-  point after the call returns.
+- A call to a std function the runtime implements, such as `String.repeat`,
+  isn't interrupted. The task stops at the first safe point after it returns.
 - A task that returns `Err` completed: its outcome is `Completed(Err(e))`.
   `Failed` means it trapped.
 
@@ -551,8 +551,8 @@ Use one for a stream of events: signals, file changes, messages from a
 websocket, or values one task makes and another reads as they come. Use
 `Channel.select` to wait on several different things at once.
 
-A [`Channel`](/reference/channels/) passes values between tasks, much like a
-Go channel. It has two halves. Producers send on the
+A [`Channel`](/reference/channels/) passes values between tasks. It has
+two halves. Producers send on the
 [`Sender`](/reference/channels/#type-sender). A consumer receives on the
 [`Receiver`](/reference/channels/#type-receiver) until the channel is
 closed.
