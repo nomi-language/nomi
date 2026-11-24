@@ -522,6 +522,9 @@ type gen struct {
 	// a copy of a written call (callDefaultsOf).
 	callDefaultsFA *analysis.FileAnalysis
 	callDefaultsAt map[analysis.Pos]*analysis.DefaultedCall
+	// ownDefaultsOf holds each CallDefaults record as this gen's module
+	// declares what it names (ownDefaults).
+	ownDefaultsOf map[*analysis.DefaultedCall]*analysis.DefaultedCall
 	// resolvedCallsAt indexes resolvedCallsFA's Calls by position, for a
 	// copy of a written call (resolvedCallOf).
 	resolvedCallsFA *analysis.FileAnalysis

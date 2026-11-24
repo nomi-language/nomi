@@ -1490,7 +1490,13 @@
 // never a sibling (`lookupQualifier` answers only another file), and the
 // function it names is the module's own (`ownDecl`), so `sessions.write(r,
 // s)`, the bare `write(r, s)` and the value `sessions.write` lower as the
-// module's own function does.
+// module's own function does. The gen reads every record that names a
+// declaration through `ownDecl` where it reads the record: a call's callee
+// (`calleeOf`, `calleeAt`), the declaration whose defaults fill what a
+// call leaves out (`callDefaultsOf`), and the function a name resolves to
+// (`funcDeclAt`, `calleeDecl`). So `compress.encode(Format.Gzip, data)` in
+// a prompt fills `level` from the edited file's `level: Level = .Default`,
+// whose nodes the edited module's analysis records.
 //
 // # Lowering one file
 //

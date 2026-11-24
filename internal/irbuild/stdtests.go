@@ -393,14 +393,15 @@ func importPathString(n *ast.ImportStmt) string {
 // (stdSiblingDecls) keeps stdOwnFileQualifier's route. In a std module
 // checked from edited source, a `//!` prompt's `import std::<module>`
 // binds the shared analysis's copy of the module, which is this file all
-// the same (namesOwnFile), and its function is this gen's (ownDecl).
+// the same (namesOwnFile), and its function is this gen's (funcDeclAt
+// reads it through ownDecl).
 func (bl *irScalarBuilder) ownModuleCall(t *ast.Call, fa *ast.FieldAccess) (*ast.Call, bool) {
 	g := bl.g
 	obj, isIdent := ast.QualifierIdent(fa.Object)
 	if !isIdent || fa.Field == nil || bl.namesLocal(obj) || !g.namesOwnFile(obj) {
 		return nil, false
 	}
-	if decl := g.ownDecl(g.funcDeclAt(fa.Field.Line, fa.Field.Col)); g.sigByDecl[decl] == nil || g.stdSiblingDecls[decl] != nil {
+	if decl := g.funcDeclAt(fa.Field.Line, fa.Field.Col); g.sigByDecl[decl] == nil || g.stdSiblingDecls[decl] != nil {
 		return nil, false
 	}
 	// The bare callee stands at the field, whose reference is the

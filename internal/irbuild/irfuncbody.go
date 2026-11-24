@@ -1227,9 +1227,8 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	}
 	// `import std::calendar.Date.parse` puts a stdlib type's method in this
 	// file's scope; the bare call reaches the same route the qualified
-	// spelling reaches. A std module checked from edited source declares
-	// the function the shared analysis's copy names (ownDecl).
-	sig := bl.g.sigByDecl[bl.g.ownDecl(target.Decl)]
+	// spelling reaches.
+	sig := bl.g.sigByDecl[target.Decl]
 	if sig == nil && !hasNamed {
 		if v, k, mobile, ok, handled := bl.bareStdMethodCall(t); handled {
 			return v, k, mobile, ok
