@@ -1152,7 +1152,7 @@ func (m *Machine) crossOver(fr *frame, n *ir.Call, name string, args []any) (any
 	if fn != nil {
 		return callAdapter(fn, fr.runtime, args)
 	}
-	return nil, fmt.Errorf("vm: %s: %s crosses into Go and this machine binds no "+
+	return nil, fmt.Errorf("vm: %s: %s is a host function, and this machine binds no "+
 		"implementation for it", fr.fn.Name(), hostadapt.DisplayName(name))
 }
 

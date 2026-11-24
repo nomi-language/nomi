@@ -103,12 +103,13 @@ A function's self time is spent in its own code, and its total time adds
 what the functions it calls spent. A second table, after the functions,
 names the lines the time was spent at. A lambda is `<lambda>` at its line and
 column. A std function written in Nomi is marked `std`, and a function
-implemented in Go, such as `Map.get` or `String.join`, is marked `(host)`.
-`--profile=<file>` also writes the profile to `<file>` in pprof's format,
-which `go tool pprof -http=: <file>` shows as a call graph and a flame graph.
+the runtime implements, such as `Map.get` or `String.join`, is marked
+`(host)`. `--profile=<file>` also writes the profile to `<file>` in
+pprof's format, a gzipped `profile.proto`, which any pprof viewer reads:
+`pprof -http=: <file>` shows it as a call graph and a flame graph.
 
 The VM samples the program every millisecond, at its next call or loop
-iteration, and when a call into Go returns, so a profile measures wall time:
+iteration, and when a host function returns, so a profile measures wall time:
 a call that waits for input, a timer or a task is charged with its wait. A
 function that ends in a tail call is replaced by the function it calls, as a
 tail call does, and drops out of the stack, except that a call into a std

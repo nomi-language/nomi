@@ -255,8 +255,8 @@ func (t Target) NeedsWasmExec() bool { return t.GOOS == "js" && t.GOARCH == "was
 func WasmExec(runner string) (string, error) {
 	path := filepath.Join(filepath.Dir(runner), WasmExecName)
 	if !fileExists(path) {
-		return "", fmt.Errorf("the js/wasm nomi-vm at %s has no %s beside it, and it must come from the Go "+
-			"toolchain that built it. Delete that nomi-vm so `nomi build` fetches or builds it again",
+		return "", fmt.Errorf("the js/wasm nomi-vm at %s has no %s beside it. "+
+			"Delete that nomi-vm so `nomi build` fetches or builds it again",
 			runner, WasmExecName)
 	}
 	return path, nil
