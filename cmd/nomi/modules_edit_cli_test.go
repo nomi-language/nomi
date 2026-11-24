@@ -339,6 +339,40 @@ func TestModules_UpdateWithinAMajorVersion(t *testing.T) {
 	}
 }
 
+// One tag versions a repository: `nomi add` of another module of a
+// repository the project takes at a version adds it there and says so,
+// and a version named moves the repository's other entries with it.
+func TestModules_AddAnotherModuleOfARepository(t *testing.T) {
+	c := newModuleCLI(t)
+	mono := func(v string) map[string]string {
+		return map[string]string{
+			"nomi.toml":       "[module]\nname = \"mono\"\n",
+			"lib/a/nomi.toml": "[module]\nname = \"a\"\n",
+			"lib/a/a.nomi":    "pub fn v() -> String\n    \"" + v + "\"\nend\n",
+			"lib/b/nomi.toml": "[module]\nname = \"b\"\n",
+			"lib/b/b.nomi":    "pub fn v() -> String\n    \"" + v + "\"\nend\n",
+		}
+	}
+	c.host.Tag("example.com/mono", "v1.0.0", mono("v1.0.0"))
+	c.host.Tag("example.com/mono", "v2.0.0", mono("v2.0.0"))
+	work := t.TempDir()
+	c.must(work, "new", "app")
+	app := filepath.Join(work, "app")
+	c.must(app, "add", "example.com/mono/lib/a@v1.0.0")
+
+	out := c.must(app, "add", "example.com/mono/lib/b")
+	if want := "added b, example.com/mono/lib/b v1.0.0 (import b), at the version the project already takes example.com/mono at\n"; !strings.HasPrefix(out, want) {
+		t.Errorf("nomi add of another module of the repository printed\n%s\nwant it to start\n%s", out, want)
+	}
+	out = c.must(app, "add", "example.com/mono/lib/a@v2.0.0")
+	if want := "added a, example.com/mono/lib/a v2.0.0 (import a)\nmoved b to v2.0.0 with it, since one tag versions example.com/mono\n"; !strings.HasPrefix(out, want) {
+		t.Errorf("nomi add of a new major version printed\n%s\nwant it to start\n%s", out, want)
+	}
+	if manifest := mustRead(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, "b = { repo = \"example.com/mono\", subdir = \"lib/b\", version = \"v2.0.0\" }\n") {
+		t.Errorf("nomi.toml after adding a@v2.0.0:\n%s", manifest)
+	}
+}
+
 // With no nomi.toml, the module commands say to start a project with nomi
 // new.
 func TestModules_CommandsWithNoManifestNameNomiNew(t *testing.T) {

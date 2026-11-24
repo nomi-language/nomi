@@ -2,6 +2,7 @@ package modfetch
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -228,10 +230,27 @@ func tagCommits(refs []ref) map[string]string {
 	return out
 }
 
-// gitURL is the URL git reads repo from: under its host's root for a host
-// in the table, which is https://<repo> for each known host, else
-// https://<repo>.
-func gitURL(repo string) string {
+// transport is how git reaches a repository: over HTTPS, the URL a
+// repository's name stands for, or over SSH, which a host's private
+// repositories often need, since a developer's access to them is often an
+// SSH key with no credential helper for HTTPS.
+type transport int
+
+const (
+	overHTTPS transport = iota
+	overSSH
+)
+
+// url is the URL git reads repo from over t. Over HTTPS it is under its
+// host's root for a host in the table, which is https://<repo> for each
+// known host, else https://<repo>. Over SSH it is ssh://git@<repo>: the
+// URL form rather than git's `git@host:path`, so the transport is named
+// and nothing in it reads as a local path; `git` is the user every forge
+// serves repositories to over SSH.
+func (t transport) url(repo string) string {
+	if t == overSSH {
+		return "ssh://git@" + repo
+	}
 	if _, h, ok := hostOf(repo); ok {
 		return h.base + "/" + repoPath(repo)
 	}
@@ -262,23 +281,73 @@ func refusedError(repo, host string, err error) error {
 
 }
 
-// gitError is a git command that failed, with what it said.
-type gitError struct{ args, detail string }
+// gitError is a git command that failed: what it said and its exit
+// status.
+type gitError struct {
+	args, detail string
+	code         int
+}
 
 func (e *gitError) Error() string { return "git " + e.args + ": " + e.detail }
 
-// git runs git with args and answers its standard output. git reads the
-// user's configuration, so their credential helpers answer for a private
-// repository; it never prompts on the terminal, so a probe of a path that
-// is no repository fails instead of waiting.
-func git(dir string, args ...string) ([]byte, error) {
+// gitAccessError is a repository git read neither over HTTPS, for want of
+// credentials, nor over SSH.
+type gitAccessError struct {
+	repo       string
+	https, ssh error
+}
+
+func (e *gitAccessError) Error() string {
+	indent := func(err error) string { return strings.ReplaceAll(err.Error(), "\n", "\n\t    ") }
+	return fmt.Sprintf("git could not read repository %s over HTTPS or over SSH:\n\t%s\n\t%s\n"+
+		"git reads a private repository over SSH with a key the host accepts, or over HTTPS with a credential helper (`git help credentials`)",
+		e.repo, indent(e.https), indent(e.ssh))
+}
+
+func (e *gitAccessError) Unwrap() []error { return []error{e.https, e.ssh} }
+
+// wantsCredentials reports whether err is git failing over HTTPS for want
+// of credentials: it had none to send, since it may not prompt and no
+// credential helper answered, or the host refused the ones it sent. git
+// says so only in its message, exiting 128 as for every fatal error, so
+// this reads git's message, which the git command runs in English
+// (gitEnv), and as narrowly as git words it: a repository that is not
+// there, or a host git cannot reach, is not this, and SSH would fail too.
+func wantsCredentials(err error) bool {
+	var g *gitError
+	if !errors.As(err, &g) || g.code != 128 {
+		return false
+	}
+	for _, s := range []string{
+		"fatal: could not read Username for '", // no credentials, GIT_TERMINAL_PROMPT=0
+		"fatal: could not read Password for '",
+		"fatal: Authentication failed for '", // credentials the host refused
+	} {
+		if strings.Contains(g.detail, s) {
+			return true
+		}
+	}
+	return false
+}
+
+// gitEnv is the environment each git command runs with, after the
+// process's own: it never prompts on the terminal, so a probe of a path
+// that is no repository fails instead of waiting, and its messages are
+// its own English, which wantsCredentials reads.
+var gitEnv = []string{"GIT_TERMINAL_PROMPT=0", "LC_ALL=C"}
+
+// gitCommand runs git with args in dir, with the process's environment
+// and env after it, and answers its standard output, or a *gitError. git
+// reads the user's configuration, so their credential helpers and their
+// `insteadOf` rewrites apply. A test replaces it to answer as git would.
+var gitCommand = func(dir string, env []string, args ...string) ([]byte, error) {
 	bin, err := exec.LookPath("git")
 	if err != nil {
 		return nil, err
 	}
 	cmd := exec.Command(bin, args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	cmd.Env = append(os.Environ(), env...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
@@ -286,14 +355,86 @@ func git(dir string, args ...string) ([]byte, error) {
 		if detail == "" {
 			detail = err.Error()
 		}
-		return nil, &gitError{args: strings.Join(args, " "), detail: detail}
+		code := -1
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			code = exit.ExitCode()
+		}
+		return nil, &gitError{args: strings.Join(args, " "), detail: detail, code: code}
 	}
 	return stdout.Bytes(), nil
 }
 
+// hasGit reports whether git is on PATH.
+func hasGit() bool {
+	_, err := exec.LookPath("git")
+	return err == nil
+}
+
+// gitRead runs git for repo in dir with the arguments args makes of the
+// repository's URL, over the transport this run reads repo by, so its tag
+// listing and its tag's fetch go the same way. A repository not read yet
+// is tried over HTTPS, and when that fails for want of credentials
+// (wantsCredentials), over SSH; a host one of whose repositories was read
+// over SSH is read over SSH for the rest of the run, so each of its
+// repositories pays no failed HTTPS try. A user's `insteadOf` rewrite of
+// the HTTPS URL applies to the first try, as git applies it.
+func (f *fetcher) gitRead(repo, dir string, args func(url string) []string) ([]byte, error) {
+	host, _, _ := strings.Cut(repo, "/")
+	t, read := f.viaGit[repo]
+	if !read {
+		t = f.hostVia[host]
+	}
+	out, err := f.git(dir, t, args(t.url(repo)))
+	if err != nil && !read && t == overHTTPS && wantsCredentials(err) {
+		var sshErr error
+		if out, sshErr = f.git(dir, overSSH, args(overSSH.url(repo))); sshErr != nil {
+			return nil, &gitAccessError{repo: repo, https: err, ssh: sshErr}
+		}
+		t, err = overSSH, nil
+		f.hostVia[host] = overSSH
+	}
+	if err != nil {
+		return nil, err
+	}
+	f.viaGit[repo] = t
+	return out, nil
+}
+
+// git runs git with args in dir over t: over SSH with sshCommand.
+func (f *fetcher) git(dir string, t transport, args []string) ([]byte, error) {
+	env := gitEnv
+	if t == overSSH {
+		env = append(slices.Clip(gitEnv), "GIT_SSH_COMMAND="+f.sshCommand())
+	}
+	return gitCommand(dir, env, args...)
+}
+
+// sshCommand is the GIT_SSH_COMMAND git reads a repository over SSH with:
+// the command git itself would run (GIT_SSH_COMMAND, core.sshCommand,
+// GIT_SSH, else ssh) with `-o BatchMode=yes`, so ssh asks for no
+// passphrase, no password and no confirmation of a host key: a key no
+// agent holds, or a host known_hosts lacks, fails with ssh's own message.
+func (f *fetcher) sshCommand() string {
+	if f.ssh != "" {
+		return f.ssh
+	}
+	base := os.Getenv("GIT_SSH_COMMAND")
+	if base == "" {
+		if out, err := gitCommand("", gitEnv, "config", "--get", "core.sshCommand"); err == nil {
+			base = strings.TrimSpace(string(out))
+		}
+	}
+	if p := os.Getenv("GIT_SSH"); base == "" && p != "" {
+		base = "'" + strings.ReplaceAll(p, "'", `'\''`) + "'"
+	}
+	f.ssh = cmp.Or(base, "ssh") + " -o BatchMode=yes"
+	return f.ssh
+}
+
 // gitRefs reads repo's tags with `git ls-remote --tags`.
-func gitRefs(repo string) ([]ref, error) {
-	out, err := git("", "ls-remote", "--tags", gitURL(repo))
+func (f *fetcher) gitRefs(repo string) ([]ref, error) {
+	out, err := f.gitRead(repo, "", func(url string) []string { return []string{"ls-remote", "--tags", url} })
 	if err != nil {
 		return nil, err
 	}
@@ -306,32 +447,24 @@ func gitRefs(repo string) ([]ref, error) {
 	return refs, nil
 }
 
-// hasGit reports whether git is on PATH.
-func hasGit() bool {
-	_, err := exec.LookPath("git")
-	return err == nil
-}
-
 // gitArchive fetches tag of repo at depth 1 into a temporary repository
 // and answers `git archive` of it, a tar whose one top directory is
-// `tag/`. The caller closes the reader, which removes the repository.
-func gitArchive(repo, tag string) (io.ReadCloser, error) {
+// `tag/`. The caller closes the reader.
+func (f *fetcher) gitArchive(repo, tag string) (io.ReadCloser, error) {
 	tmp, err := os.MkdirTemp("", "nomi-git-")
 	if err != nil {
 		return nil, err
 	}
-	steps := [][]string{
-		{"init", "-q"},
-		{"fetch", "-q", "--depth", "1", gitURL(repo), "refs/tags/" + tag},
+	defer os.RemoveAll(tmp)
+	if _, err := gitCommand(tmp, gitEnv, "init", "-q"); err != nil {
+		return nil, err
 	}
-	for _, args := range steps {
-		if _, err := git(tmp, args...); err != nil {
-			os.RemoveAll(tmp)
-			return nil, err
-		}
+	if _, err := f.gitRead(repo, tmp, func(url string) []string {
+		return []string{"fetch", "-q", "--depth", "1", url, "refs/tags/" + tag}
+	}); err != nil {
+		return nil, err
 	}
-	out, err := git(tmp, "archive", "--format=tar", "--prefix="+tag+"/", "FETCH_HEAD")
-	os.RemoveAll(tmp)
+	out, err := gitCommand(tmp, gitEnv, "archive", "--format=tar", "--prefix="+tag+"/", "FETCH_HEAD")
 	if err != nil {
 		return nil, err
 	}
