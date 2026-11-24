@@ -499,7 +499,9 @@
 // rowText, which runs the hand-written Debug body of each declared type
 // the value is or holds, found and called by renderHook as a Debug
 // rendering's held bodies are (a box selects the body by its name and
-// passes the value inside): an assertion's `values:` rows, a subtest's row,
+// passes the value inside, and a host handle, a Regex, by its TypeName,
+// which is its type's symbol name): an assertion's `values:` rows, a
+// subtest's row,
 // and the `returned:` block of a case a `?` or its group's boot ended
 // early (returnedText, on a frame detached from the case's activation).
 // So an assertion reaches the hand-written Debug bodies of the declared

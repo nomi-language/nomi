@@ -2933,21 +2933,26 @@ func irMuteObservers() func() {
 // irRecordStdWritten records a std hand-written `impl Equatable` or `impl
 // Hashable` body of a declared record type (OffsetDateTime's instant-only
 // equality), as irRecordKeyImpls does for a program's own, and a
-// hand-written `impl Debug` body of a non-generic one, which an assertion's
-// `values:` rows render its values through, as irRecordRowDebugImpls does
-// for a program's own: `Duration` reads `1s`, and a key type's impl keeps
-// its secret out of the report (`SessionKey(<hidden>)`).
+// hand-written `impl Debug` body of a non-generic one or of a host handle
+// (Regex), which an assertion's `values:` rows render its values through,
+// as irRecordRowDebugImpls does for a program's own: `Duration` reads `1s`,
+// a key type's impl keeps its secret out of the report
+// (`SessionKey(<hidden>)`), and a Regex reads as the literal that builds it.
+// Each is recorded under the type's symbol name, which a record's
+// descriptor and a host handle's TypeName carry, so the machine's row hook
+// finds it by the value's own name.
 func (g *gen) irRecordStdWritten(f *stdFunc) {
-	if f.irBody == nil || len(f.params) == 0 || !irKeyImplRecv(f.params[0]) {
+	if f.irBody == nil || len(f.params) == 0 {
 		return
 	}
 	k := f.params[0]
 	switch {
-	case f.iface == stdEquatable && f.name == "equal" && len(f.params) == 2:
+	case f.iface == stdEquatable && f.name == "equal" && len(f.params) == 2 && irKeyImplRecv(k):
 		g.irMod.ImplementEquatable(g.irTypeSym(k.def), f.irBody.Sym())
-	case f.iface == stdHashable && f.name == "hash" && len(f.params) == 1:
+	case f.iface == stdHashable && f.name == "hash" && len(f.params) == 1 && irKeyImplRecv(k):
 		g.irMod.ImplementHashable(g.irTypeSym(k.def), f.irBody.Sym())
-	case f.iface == stdDebug && f.name == "inspect" && len(f.params) == 1 && k.def.genericOf == nil:
+	case f.iface == stdDebug && f.name == "inspect" && len(f.params) == 1 &&
+		(irKeyImplRecv(k) || irHostHandleKind(k)) && k.def.genericOf == nil:
 		g.irMod.ImplementRowDebug(g.irTypeSym(k.def), f.irBody.Sym())
 	}
 }
