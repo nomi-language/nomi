@@ -9,7 +9,7 @@ import (
 // the same directory named as src with `_test` before `.nomi`
 // (`coffee_test.nomi` for `coffee.nomi`). The name decides, whether or not
 // the file declares tests. A partner test reads src's private declarations
-// as if they were `pub`, and is inside the boundary of src's opaque types,
+// as src does, and is inside the boundary of src's opaque types,
 // as a Go test in the same package or a Rust test module is (spec §14
 // *Visibility*). Nothing else gains access, and the test file re-exports
 // none of what it reads. It may also derive for src's types, impls of its
@@ -33,12 +33,6 @@ func IsPartnerTestPath(test, src string) bool {
 // rule IsPartnerTestPath states, over each file's partnerPath.
 func (fa *FileAnalysis) PartnerTestOf(src *FileAnalysis) bool {
 	return fa != nil && src != nil && IsPartnerTestPath(fa.partnerPath(), src.partnerPath())
-}
-
-// readsPrivateOf reports whether this file may read sym although sym is
-// not `pub`: sym is declared in the file this file is the partner test of.
-func (fa *FileAnalysis) readsPrivateOf(sym *Symbol) bool {
-	return fa != nil && sym != nil && IsPartnerTestPath(fa.partnerPath(), sym.SourceFile)
 }
 
 // inside reports whether this file is within the private boundary of the

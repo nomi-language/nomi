@@ -9,19 +9,19 @@ import (
 
 // shapesSource declares a private function, type and enum, and an opaque
 // type, for the partner-test visibility tests.
-const shapesSource = `enum Kind
+const shapesSource = `private enum Kind
     Round
     Square
 end
 
-struct Shape
+private struct Shape
     kind: Kind
     size: Int
 end
 
 pub opaque type Area Int
 
-fn area(shape: Shape) -> Area
+private fn area(shape: Shape) -> Area
     case shape.kind
         .Round -> Area(shape.size * 3)
         .Square -> Area(shape.size)
@@ -69,7 +69,7 @@ func TestPartnerTestFile_NoOtherFileReadsPrivateDeclarations(t *testing.T) {
 			if err == nil {
 				t.Fatalf("%s reads shapes.nomi's private declarations, though it is not its partner test", entry)
 			}
-			for _, want := range []string{"'area' is private and cannot be imported", "'Shape' is private and cannot be imported"} {
+			for _, want := range []string{"`area` is private to `shapes.nomi`", "`Shape` is private to `shapes.nomi`"} {
 				if !strings.Contains(err.Error(), want) {
 					t.Errorf("error does not say %q:\n%v", want, err)
 				}

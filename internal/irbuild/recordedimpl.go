@@ -356,11 +356,11 @@ func (bl *irScalarBuilder) recordedImplPlan(t *ast.Call, args irQualArgs, key st
 func (bl *irScalarBuilder) recordedWithheldPlan(t *ast.Call, args irQualArgs, recvs []kind, decl ast.Node, block *ast.ImplBlock, key string) *irQualPlan {
 	g := bl.g
 	var name string
+	var vis ast.Visibility
 	var holds func(og *gen, ib *ast.ImplBlock) bool
-	private := false
 	switch fn := decl.(type) {
 	case *ast.FuncDef:
-		name, private = fn.Name, fn.Visibility != ast.Public
+		name, vis = fn.Name, fn.Visibility
 		holds = func(og *gen, ib *ast.ImplBlock) bool { return blockWrites(ib, og.ownFunc(fn)) }
 	case *ast.InterfaceMethod:
 		if block == nil {
@@ -379,7 +379,7 @@ func (bl *irScalarBuilder) recordedWithheldPlan(t *ast.Call, args irQualArgs, re
 			return nil
 		}
 		if og != g {
-			if fileOwnFunc(d, !private) {
+			if fileOwnFunc(d, vis) {
 				return nil
 			}
 			return bl.siblingMethodPlan(t, args, og, d, name)

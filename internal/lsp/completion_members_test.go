@@ -145,7 +145,7 @@ func TestCompletion_ValueMembersAreFieldsOnly(t *testing.T) {
 
 func TestCompletion_UserFileMembersAndImports(t *testing.T) {
 	dir := writeProject(t, map[string]string{
-		"server.nomi":   "pub struct Config\n    port: Int\nend\n\npub fn start(c: Config) -> Int\n    c.port\nend\n\nfn hidden() -> Int\n    1\nend\n",
+		"server.nomi":   "pub struct Config\n    port: Int\nend\n\npub fn start(c: Config) -> Int\n    c.port\nend\n\nprivate fn hidden() -> Int\n    1\nend\n",
 		"lib/text.nomi": "pub fn shout(s: String) -> String\n    s\nend\n",
 		"main.nomi":     "fn main() end\n",
 	})

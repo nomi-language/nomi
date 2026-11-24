@@ -254,13 +254,13 @@ pub fn make(name: String) -> Widget
   Widget{name:}
 end
 
-fn secret(w: Widget) -> String
+private fn secret(w: Widget) -> String
   w.name
 end
 `,
 	})
 
-	assertErrorContains(t, errs, "file 'api' has no member 'secret'")
+	assertErrorContains(t, errs, "`secret` is private to `api.nomi`")
 }
 
 func hasTypeErrorContaining(errs []analysis.TypeError, substrs ...string) bool {

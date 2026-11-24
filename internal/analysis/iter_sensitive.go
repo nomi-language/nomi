@@ -306,18 +306,18 @@ func callbackShape(fd *ast.FuncDef, name, in string) string {
 }
 
 // validate reports every use of an iter-sensitive function that is not an
-// iteration callback itself, an iter-sensitive function of this file that
-// nothing uses, and every `break` or `continue` with no iteration to act on.
+// iteration callback itself, a private iter-sensitive function of this
+// file that nothing uses, and every `break` or `continue` with no iteration to act on.
 func (s *iterSensitivity) validate(nodes []ast.Node) {
 	used := s.checkUses(nodes)
 	for _, fsym := range s.funcSyms {
 		fd := s.funcBody[fsym]
-		if !s.sensitive[fsym] || fd.Visibility == ast.Public || used[fd] {
+		if !s.sensitive[fsym] || fd.Visibility != ast.Private || used[fd] {
 			continue
 		}
 		// Nothing can run this function's break or continue where an
-		// iteration catches it. A `pub` one's uses may be in other files,
-		// each of which checks its own.
+		// iteration catches it. One that is not private may be used in other
+		// files, each of which checks its own.
 		s.reportNoCallSites(fsym)
 	}
 	s.reportStrayBreaks(nodes)

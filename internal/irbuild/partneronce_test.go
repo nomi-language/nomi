@@ -12,7 +12,7 @@ import (
 var privateOnces = map[string]string{
 	"nomi.toml": "[module]\nname = \"m\"\n",
 	"x.txt":     "hello\n",
-	"eng.nomi": "import std::embed.Files\n\nonce v: Int = 3\n\nembed data `x.txt`\n\n" +
+	"eng.nomi": "import std::embed.Files\n\nprivate once v: Int = 3\n\nprivate embed data `x.txt`\n\n" +
 		"pub fn size() -> Int\n    Files.read(data, \"x.txt\") |> Result.map(fn b -> Bytes.length(b)) |> Result.with_default(0)\nend\n",
 }
 
@@ -48,7 +48,7 @@ func TestIRPartnerTest_AnotherFileCannotReadAPrivateOnce(t *testing.T) {
 	if err == nil {
 		t.Fatal("the front end admits another file's read of a private once")
 	}
-	if !strings.Contains(err.Error(), "file 'eng' has no member 'v'") || strings.Count(err.Error(), "\n") > 0 {
+	if !strings.Contains(err.Error(), "`v` is private to `eng.nomi`") || strings.Count(err.Error(), "\n") > 1 { // the one error and its help
 		t.Fatalf("the front end rejects the read for another reason: %v", err)
 	}
 }

@@ -40,7 +40,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `"#{x}"` | `"${x}"` |
 | `Decimal.new("1.50")` from the `decimal` package | `1.50d`, a `Decimal` literal, in the language: `0.1d + 0.2d == 0.3d`. See [Exact arithmetic with `Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal). |
 | `when` guards | `when` guards, the same |
-| `defp` | A declaration without `pub` |
+| `defp` | A `private` declaration |
 | `defprotocol Speak`, `defimpl Speak, for: Dog` | `interface Speak`, `impl Speak for Dog` |
 | `alias MyApp.Db.Posts`, then `Posts.find(1)` | `import db::posts`, then `posts.find(1)`: a file is used by its path's last part. `import db` imports the directory, and `db::posts.find(1)` reaches the file through it. |
 | `Supervisor` | `Supervisor.new` in `boot` |

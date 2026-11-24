@@ -27,10 +27,10 @@ func TestCheckProjectDiagnosticsArePinned(t *testing.T) {
 		files: map[string]string{
 			"main": "import api.{make, secret}\n\nfn main()\n  w = make(\"Ada\")\n  _ = secret(w)\nend\n",
 			"api": "pub struct Widget\n  name: String\nend\n\npub fn label(w: Widget) -> String\n  w.name\nend\n\n" +
-				"fn secret(w: Widget) -> String\n  \"secret \" + w.name\nend\n\n" +
+				"private fn secret(w: Widget) -> String\n  \"secret \" + w.name\nend\n\n" +
 				"pub fn make(name: String) -> Widget\n  Widget{name:}\nend\n",
 		},
-		want: []string{"1:19 'secret' is private and cannot be imported"},
+		want: []string{"1:19 `secret` is private to `api.nomi`\nhelp: drop `private` to name it from the other files of its module, or write `pub` to name it from any module"},
 	}, {
 		name:     "a manifest produces the entry-point diagnostics, both directions",
 		entry:    "main",
@@ -78,10 +78,10 @@ func TestCheckProjectDiagnosticsArePinned(t *testing.T) {
 		files: map[string]string{
 			"main.nomi": "import api.{make, secret}\n\nfn main()\n  w = make(\"Ada\")\n  _ = secret(w)\nend\n",
 			"api.nomi": "pub struct Widget\n  name: String\nend\n\n" +
-				"fn secret(w: Widget) -> String\n  \"secret \" + w.name\nend\n\n" +
+				"private fn secret(w: Widget) -> String\n  \"secret \" + w.name\nend\n\n" +
 				"pub fn make(name: String) -> Widget\n  Widget{name:}\nend\n",
 		},
-		want: []string{"1:19 'secret' is private and cannot be imported"},
+		want: []string{"1:19 `secret` is private to `api.nomi`\nhelp: drop `private` to name it from the other files of its module, or write `pub` to name it from any module"},
 	}, {
 		name:  "a single-file project checks against the standard library",
 		entry: "main",

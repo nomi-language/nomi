@@ -99,7 +99,7 @@ type fileFunc struct {
 	// monomorphic signature exists to call; a call site builds an instance
 	// in the declaring file instead (siblinggeneric.go).
 	generic bool
-	// private marks a non-`pub` declaration: callable across files only from
+	// private marks a `private` declaration: callable across files only from
 	// its file's partner test (`shapes_test.nomi` for `shapes.nomi`, spec §14
 	// *Visibility*). Every other caller refuses it as a private sibling file
 	// function, so a builder that resolves names across the program never
@@ -132,16 +132,18 @@ func (g *gen) partnerTestOf(to int) bool {
 	return x.units[g.fileUnit].fa.PartnerTestOf(x.units[to].fa)
 }
 
-// hasPartnerTest reports whether g's file has its partner test in the
-// program, the one other file that may call its private functions.
-func (g *gen) hasPartnerTest() bool {
+// anotherFileSees reports whether a file of the program other than g's
+// sees a declaration of level vis in g's file (analysis.FileAnalysis.Sees):
+// a file of its module for an internal one, its partner test for a private
+// one. Only such a file can call the declaration.
+func (g *gen) anotherFileSees(vis ast.Visibility) bool {
 	x := g.files
 	if x == nil || g.fileUnit < 0 || g.fileUnit >= len(x.units) {
 		return false
 	}
 	src := x.units[g.fileUnit].fa
-	for _, u := range x.units {
-		if u != nil && u.fa.PartnerTestOf(src) {
+	for i, u := range x.units {
+		if i != g.fileUnit && u != nil && u.fa != nil && u.fa.SeesDeclarationIn(vis, src) {
 			return true
 		}
 	}
@@ -348,12 +350,13 @@ func (x *fileIndex) resolveSignatures(gens []*gen) {
 // are filled in by typeFileFunc.
 //
 // The visibility check is the load-bearing one and it is NOT redundant with
-// the analyzer's. `pub` controls cross-file visibility, so a non-`pub`
-// top-level declaration is FILE-PRIVATE — but every lowered function links by
-// symbol across the program's modules, so a sibling file's private function
-// is reachable purely because both files landed in one program, and a builder
-// that resolved names without checking `pub` would lower a program the
-// language REJECTS. That is invisible to any output comparison: such a program
+// the analyzer's. A `private` top-level declaration is FILE-PRIVATE, but
+// every lowered function links by symbol across the program's modules, so a
+// sibling file's private function is reachable purely because both files
+// landed in one program, and a builder that resolved names without checking
+// `private` would lower a program the language REJECTS. An internal one,
+// with no modifier, is any file of its module's to call, and the analyzer
+// refuses a call from another module before anything lowers. That is invisible to any output comparison: such a program
 // has no recorded output, so there is no second observation to disagree with.
 // It is a divergence in the ANALYZER's direction, and a named refusal is the
 // only thing that catches it.
@@ -373,7 +376,7 @@ func fileFuncShell(reg *typeRegistry, fd *ast.FuncDef, inStd bool) *fileFunc {
 	// A private function lowers in its own file, and the only other file
 	// that may call it is that file's partner test, which the call site asks
 	// (gen.siblingPrivate).
-	f.private = fd.Visibility != ast.Public && !inStd
+	f.private = fd.Visibility == ast.Private && !inStd
 	if len(fd.TypeParams) > 0 || len(fd.WhereClauses) > 0 {
 		// No monomorphic signature exists to type or call. A call site
 		// instantiates the declaration in its own file's gen at the call's

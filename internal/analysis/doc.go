@@ -1238,6 +1238,40 @@
 // elsewhere, since they change the meaning: `&(f(&1))` is no partial and
 // `&f(&1)` is one.
 //
+// # Visibility
+//
+// A declaration has one of three levels, ast.Visibility on its node and
+// Symbol.Visibility on its symbol (spec §14 *Visibility*): public (`pub`),
+// internal (no modifier) and private (`private`). FileAnalysis.Sees is the
+// one answer to "may this file name that declaration": a public one from
+// every file, an internal one from every file of its module, a private one
+// from its own file and its partner test (IsPartnerTestPath).
+// SeesDeclaration is the same rule for a declaration the language server
+// knows from a parse. Every place that reaches another file's declaration
+// asks it: a file qualifier (checkModuleMemberVisibility,
+// checkQualifiedTypeMember), an import by name and a re-export
+// (checkImportVisibility, the drill-through owners of defineImport), a
+// type's functions from an imported file (importedTypeMethod,
+// unseenTypeMethod), the "did you mean" lists, and completion and
+// auto-import in package lsp.
+//
+// A file's module is FileAnalysis.Module, the key name ModuleIndex gives
+// it ("" for the program's own, "std", or a dependency's), set where its
+// builder is made; define writes it onto each symbol the file declares
+// (Symbol.Module), as it writes SourceFile, so the comparison needs no
+// path arithmetic. A std symbol, which has no SourceFile, is in a file when
+// that file defines it at its position.
+//
+// A use Sees refuses is PrivateDeclarationCode or InternalDeclarationCode,
+// naming the level and what would make the declaration reachable; a std
+// one keeps internalToStd's message. A `pub import` of an item that is not
+// public is ReexportNotPublicCode: a re-export never widens. Visibility
+// consistency (checkVisibilityConsistency) ranks the levels and refuses,
+// as ExposesTypeCode, a signature that names a type fewer files see than
+// see the declaration, the type's level read from its declaration in this
+// file, through an import or a qualifier, or, for an inferred type, in the
+// file its origin names.
+//
 // # Diagnostic codes
 //
 // A diagnostic is a TypeError: a position, a Message, help lines (Hints),

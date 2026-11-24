@@ -132,6 +132,18 @@ var explanations = map[string]string{
 		"can release it. Bind it to a name and `defer` its release, or do not acquire it.",
 	"uncommitted-resource": "A writer's discard is deferred, and a path returns normally without committing it, so the " +
 		"deferred discard throws the output away. Call `Writer.close(w)?` before each success return; error exits need nothing.",
+	"private-declaration": "Code names a `private` declaration of another file. A private declaration is seen only by its own file and that " +
+		"file's partner test (`shapes_test.nomi` for `shapes.nomi`). Drop `private` so every file of the module sees it, write " +
+		"`pub` so every module does, or move the code into the declaring file.",
+	"internal-declaration": "Code names a declaration of another module that has no modifier. Such a declaration is internal: " +
+		"every file of its own module sees it, and no file of another module. Write `pub` on the declaration to name it from " +
+		"another module, or call a public function of that module instead.",
+	"reexport-not-public": "A `pub import` re-exports an item that is not public. A re-export puts the item on the file's public " +
+		"surface, so it may not widen an internal or private declaration. Write `pub` on the declaration, or import it without `pub`.",
+	"exposes-type": "A declaration's signature names a type fewer files see than see the declaration: a `pub` declaration " +
+		"names an internal or private type, or an internal one a private type. A file that may name the declaration could not " +
+		"name the type it takes or returns. Raise the type's visibility, lower the declaration's, or make the type `opaque` " +
+		"where only its representation names the narrower type.",
 	"once-shadow": "A name in a pattern names a `once` in scope. A pattern name always binds a new name, " +
 		"so it matches every value instead of comparing with the `once`. Bind another name and compare in a guard " +
 		"(`x when x == limit ->`), or rename the binding if no comparison was meant.",

@@ -121,7 +121,7 @@ func (c *checker) typeMemberNames(typeName string) []string {
 		}
 		if idx := c.fa.Program().ImplIndex; idx != nil {
 			for name, sym := range idx.TypeMethods[typeName] {
-				if sym != nil && sym.Visibility == ast.Public {
+				if sym != nil && c.fa.Sees(sym) {
 					fns[name] = sym
 				}
 			}
@@ -134,22 +134,23 @@ func (c *checker) typeMemberNames(typeName string) []string {
 }
 
 // importSuggestion is the "did you mean" for an import item the file does
-// not export: its public names, when the item is a top-level name.
-func importSuggestion(name string, modScope *Scope, ownerSegments []string) string {
+// not export: the names in it the importer fa sees, when the item is a
+// top-level name.
+func importSuggestion(fa *FileAnalysis, name string, modScope *Scope, ownerSegments []string) string {
 	if len(ownerSegments) > 0 {
 		return ""
 	}
-	return didYouMean(name, publicNames(modScope))
+	return didYouMean(name, seenNames(fa, modScope))
 }
 
-// publicNames are the names scope declares publicly.
-func publicNames(scope *Scope) []string {
+// seenNames are the names scope declares that fa sees (FileAnalysis.Sees).
+func seenNames(fa *FileAnalysis, scope *Scope) []string {
 	if scope == nil {
 		return nil
 	}
 	var names []string
 	for name, sym := range scope.Symbols {
-		if sym != nil && sym.Visibility == ast.Public {
+		if sym != nil && fa.Sees(sym) {
 			names = append(names, name)
 		}
 	}

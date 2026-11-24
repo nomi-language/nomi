@@ -229,9 +229,9 @@ Spec: [Short names](/spec/files-modules-and-imports/#short-names),
 
 ## Visibility
 
-A declaration at the top of a file is private unless you mark it `pub`. Only
-its own file can use a private declaration. Mark it `pub` to let other files
-use it:
+A declaration at the top of a file is internal: every file of its module can
+use it. Mark it `pub` to let other modules use it, or `private` to keep it to
+its own file:
 
 ```nomi-run
 // FILE: math.nomi
@@ -240,7 +240,7 @@ pub fn double(n: Int) -> Int
 end
 
 // Private: only math.nomi can call this directly.
-fn helper(n: Int) -> Int
+private fn helper(n: Int) -> Int
     n + 1
 end
 
@@ -270,7 +270,7 @@ entry_points = ["main"]
 Every kind of declaration can be `pub`: `pub fn`, `pub struct`, `pub enum`,
 `pub interface`, `pub type` and `pub once`.
 
-Privacy is per file, not per module. Two files in the same module still can't
+`private` is per file, not per module. Two files in the same module can't
 see each other's private declarations. The one exception is a file's partner
 test, `math_test.nomi` for `math.nomi`, which can use them
 ([Testing](/testing/)).

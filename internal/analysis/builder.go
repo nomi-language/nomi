@@ -556,11 +556,29 @@ func (fa *FileAnalysis) lookupVisibleTypeMethod(typeName, methodName string, mod
 }
 
 // importedTypeMethod is the function the importer fa reaches as
-// `typeName.methodName` in the module file declares: a public one, or any
-// one when fa is file's partner test.
+// `typeName.methodName` in the module file declares: one fa sees (Sees).
 func (fa *FileAnalysis) importedTypeMethod(file *FileAnalysis, typeName, methodName string) *Symbol {
-	if sym := file.LookupTypeMethod(typeName, methodName); sym != nil && (sym.Visibility == ast.Public || fa.readsPrivateOf(sym)) {
+	if sym := file.LookupTypeMethod(typeName, methodName); sym != nil && fa.Sees(sym) {
 		return sym
+	}
+	return nil
+}
+
+// unseenTypeMethod is the function `typeName.methodName` names in a user
+// file this file imports when this file does not see it (Sees), so the
+// error for the name can say its level; nil when there is none.
+func (fa *FileAnalysis) unseenTypeMethod(typeName, methodName string) *Symbol {
+	if fa == nil {
+		return nil
+	}
+	for _, key := range fa.ImportedModules {
+		file := fa.Program().File(key)
+		if file == nil {
+			continue
+		}
+		if sym := file.LookupTypeMethod(typeName, methodName); sym != nil && !fa.Sees(sym) {
+			return sym
+		}
 	}
 	return nil
 }
@@ -583,7 +601,7 @@ func (fa *FileAnalysis) VisibleTypeMethods(typeName string) map[string]*Symbol {
 			continue
 		}
 		for name, sym := range file.TypeMethods[typeName] {
-			if _, present := out[name]; !present && sym != nil && (sym.Visibility == ast.Public || fa.readsPrivateOf(sym)) {
+			if _, present := out[name]; !present && sym != nil && fa.Sees(sym) {
 				out[name] = sym
 			}
 		}
@@ -980,6 +998,7 @@ func buildFileWithStdlibAtPath(nodes []ast.Node, primitives *Scope, modules map[
 			ModuleScope: moduleScope,
 			FilePath:    filePath,
 			Origin:      originForStandalonePath(filePath),
+			Module:      fileModule(originForStandalonePath(filePath), ""),
 			References:  make(map[Pos]*Symbol),
 			Definitions: make(map[Pos]*Symbol),
 		},
@@ -1242,6 +1261,7 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 			Definitions: make(map[Pos]*Symbol),
 			FilePath:    filePath,
 			Origin:      originForKey(cacheKey),
+			Module:      fileModule(originForKey(cacheKey), t.module),
 		},
 		modules:           make(map[string]*Scope),
 		moduleSyms:        make(map[string]*Symbol),
@@ -3799,11 +3819,11 @@ func (b *builder) registerStructLitFieldRefs(n *ast.StructLit, scope *Scope) {
 }
 
 // define records sym as the symbol this file defines at pos, and records
-// the file as the one that declares it (SourceFile), where sym names none
-// yet. Cross-file go-to-definition, related-information locations and the
-// module-private checks read SourceFile. Only the owning file writes it, so
-// a symbol says where it is declared whichever files import it and in
-// whatever order they are built.
+// the file as the one that declares it (SourceFile) and its module
+// (Module), where sym names none yet. Cross-file go-to-definition,
+// related-information locations and the visibility checks (Sees) read
+// them. Only the owning file writes them, so a symbol says where it is
+// declared whichever files import it and in whatever order they are built.
 //
 // A symbol a stdlib file defines keeps an empty SourceFile. Its symbols
 // belong to the process's one stdlib analysis (std.Shared), which every
@@ -3812,9 +3832,24 @@ func (b *builder) registerStructLitFieldRefs(n *ast.StructLit, scope *Scope) {
 // path (an in-memory entry).
 func (b *builder) define(pos Pos, sym *Symbol) {
 	b.file.Definitions[pos] = sym
-	if sym != nil && sym.SourceFile == "" && b.stampsSourceFile() {
+	if sym == nil {
+		return
+	}
+	if sym.Module == "" {
+		sym.Module = b.file.Module
+	}
+	if sym.SourceFile == "" && b.stampsSourceFile() {
 		sym.SourceFile = b.file.FilePath
 	}
+}
+
+// fileModule is the module a file whose origin is origin is in, when it is
+// built in the module keyed in: a std file is in std whatever builds it.
+func fileModule(origin, in string) string {
+	if IsStdlibKey(origin) {
+		return "std"
+	}
+	return in
 }
 
 // stampsSourceFile reports whether the symbols this builder's file defines
@@ -4090,12 +4125,8 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 				}
 			}
 			b.file.References[Pos{Line: seg.LineNum(), Col: b.nodeCol(seg)}] = ownerSym
-			if ownerSym.Visibility != ast.Public && !b.file.readsPrivateOf(ownerSym) {
-				b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
-					Line:    seg.LineNum(),
-					Col:     b.nodeCol(seg),
-					Message: fmt.Sprintf("'%s' is private and cannot be imported through", ownerSym.Name),
-				})
+			if !b.file.Sees(ownerSym) {
+				b.file.TypeErrors = append(b.file.TypeErrors, b.file.unseen(ownerSym, ownerSym.Name, seg.LineNum(), b.nodeCol(seg)))
 			}
 			if ownerSym.ModuleScope != nil {
 				ownerScope = ownerSym.ModuleScope
@@ -4229,7 +4260,7 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 					Line:    nameNode.LineNum(),
 					Col:     b.nodeCol(nameNode),
 					Message: fmt.Sprintf("file '%s' has no exported name '%s'", modName, origName),
-				}.Spanning(nameNode).WithHint(importSuggestion(origName, modScope, ownerSegments)))
+				}.Spanning(nameNode).WithHint(importSuggestion(b.file, origName, modScope, ownerSegments)))
 			}
 
 			// A re-export, `pub import mod.{a, b}`, makes each selected
@@ -4388,7 +4419,7 @@ func (b *builder) defineDottedImportsForOwner(scope, modScope *Scope, sourceOwne
 	}
 	prefix := sourceOwner + "."
 	for name, member := range modScope.Symbols {
-		if !strings.HasPrefix(name, prefix) || (member.Visibility != ast.Public && !b.file.readsPrivateOf(member)) {
+		if !strings.HasPrefix(name, prefix) || !b.file.Sees(member) {
 			continue
 		}
 		dotted := bindOwner + strings.TrimPrefix(name, sourceOwner)

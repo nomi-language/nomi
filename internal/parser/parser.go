@@ -496,7 +496,7 @@ func attachTrivia(h ast.HasTrivia, leading, trailing []ast.Trivia) {
 
 func (p *Parser) synchronize() {
 	for !p.atEnd() {
-		if p.atGroupStart() || isVisibilityModifier(p.peek(), p.peekAt(1)) {
+		if p.atGroupStart() || IsVisibilityModifier(p.peek(), p.peekAt(1)) {
 			return
 		}
 		switch p.peek().Type {
@@ -745,7 +745,7 @@ func (p *Parser) blockClosedByColumnOneDecl() bool {
 		token.EXPORT, token.ONCE, token.TEST:
 		return true
 	}
-	return p.atGroupStart() || isVisibilityModifier(tok, p.peekAt(1))
+	return p.atGroupStart() || IsVisibilityModifier(tok, p.peekAt(1))
 }
 
 // resilientBlockEnd supplies the end position for a block whose closing
@@ -904,7 +904,7 @@ func (p *Parser) collectAttachedTestBodyTokens(openTok token.Token) ([]token.Tok
 			}
 			if tk.Line != prompt.Line &&
 				tk.Line > coveredThroughLine &&
-				(isAttachedTestPostludeStart(tk.Type) || isVisibilityModifier(tk, p.peekAt(1)) || isGroupStart(tk, p.peekAt(1)) || (isHostToken(tk) && (p.peekAt(1).Type == token.FN || p.peekAt(1).Type == token.TYPE))) {
+				(isAttachedTestPostludeStart(tk.Type) || IsVisibilityModifier(tk, p.peekAt(1)) || isGroupStart(tk, p.peekAt(1)) || (isHostToken(tk) && (p.peekAt(1).Type == token.FN || p.peekAt(1).Type == token.TYPE))) {
 				if !promptHadBody {
 					pendingBlankPrompts++
 				}
@@ -6964,7 +6964,7 @@ func (p *Parser) parseEnumBody(vis ast.Visibility, opaque bool, name string, typ
 
 		tk := p.peek()
 		switch {
-		case tk.Type == token.FN || isVisibilityModifier(tk, p.peekAt(1)) || p.startsHostDecl() || tk.Type == token.ONCE:
+		case tk.Type == token.FN || IsVisibilityModifier(tk, p.peekAt(1)) || p.startsHostDecl() || tk.Type == token.ONCE:
 			return nil, p.typeBodyItemError()
 		case tk.Type == token.IDENT && tk.Lexeme == "embeds" || tk.Type == token.TYPE_IDENT:
 			if err := rejectAttachedTestsOnNonDeclaration(attachedTests, "an enum variant"); err != nil {
@@ -7968,7 +7968,7 @@ func (p *Parser) parseStructBody(vis ast.Visibility, opaque bool, name string, t
 			continue
 		}
 		switch {
-		case tk.Type == token.FN || isVisibilityModifier(tk, p.peekAt(1)) || p.startsHostDecl() || tk.Type == token.ONCE:
+		case tk.Type == token.FN || IsVisibilityModifier(tk, p.peekAt(1)) || p.startsHostDecl() || tk.Type == token.ONCE:
 			return nil, p.typeBodyItemError()
 		case tk.Type == token.TEST || p.atGroupStart() || p.startsConformanceLine():
 			return nil, p.typeBodyItemError()
@@ -9451,7 +9451,7 @@ func (p *Parser) parseInterfaceDef(vis ast.Visibility) (ast.Node, error) {
 			method.Trailing = p.collectCommentOnLine(p.prevLine())
 			method.Doc = doc
 			methods = append(methods, method)
-		case isVisibilityModifier(p.peek(), p.peekAt(1)):
+		case IsVisibilityModifier(p.peek(), p.peekAt(1)):
 			// A visibility modifier is not an interface-item modifier: a
 			// method's visibility is the interface's.
 			word := p.peek().Lexeme
@@ -9621,7 +9621,7 @@ func (p *Parser) parseImplBlockBody(blockNoun string, allowPub bool) ([]ast.Node
 			return nil, nil, closeTok, errorAt(tk.Line, tk.Col, "an %s holds no nested conformance line", blockNoun)
 		case tk.Type == token.TEST || p.atGroupStart():
 			return nil, nil, closeTok, errorAt(tk.Line, tk.Col, "tests are declarations outside impl blocks")
-		case tk.Type == token.ONCE || (isVisibilityModifier(tk, p.peekAt(1)) && p.peekAt(1).Type == token.ONCE):
+		case tk.Type == token.ONCE || (IsVisibilityModifier(tk, p.peekAt(1)) && p.peekAt(1).Type == token.ONCE):
 			if !allowPub {
 				return nil, nil, closeTok, errorAt(tk.Line, tk.Col, "interface impl blocks hold only `fn` / `host fn` implementation items; write `once` as a file or inherent impl declaration")
 			}
@@ -9644,7 +9644,7 @@ func (p *Parser) parseImplBlockBody(blockNoun string, allowPub bool) ([]ast.Node
 			items = append(items, item)
 		case tk.Type == token.EXPORT:
 			return nil, nil, closeTok, errorAt(tk.Line, tk.Col, "a function in an %s cannot be exported: `export fn` declares a top-level function", blockNoun)
-		case tk.Type == token.FN || isVisibilityModifier(tk, p.peekAt(1)) || p.startsHostFuncDecl():
+		case tk.Type == token.FN || IsVisibilityModifier(tk, p.peekAt(1)) || p.startsHostFuncDecl():
 			item, err := p.parseImplBlockItem(allowPub, blockNoun)
 			if err != nil {
 				return nil, nil, closeTok, err
@@ -9713,16 +9713,16 @@ func (p *Parser) typeBodyItemError() error {
 		}
 		return errorAt(tk.Line, tk.Col, "derive declarations are written outside the type body as `derive Iface for Type`")
 	}
-	if isVisibilityModifier(tk, p.peekAt(1)) && p.peekAt(1).Type == token.IMPL {
+	if IsVisibilityModifier(tk, p.peekAt(1)) && p.peekAt(1).Type == token.IMPL {
 		return errorAt(tk.Line, tk.Col, "implementation functions do not take `%s` — visibility comes from the implemented interface", tk.Lexeme)
 	}
 	if tk.Type == token.TEST || p.atGroupStart() {
 		return errorAt(tk.Line, tk.Col, "tests are declarations outside type bodies")
 	}
-	if tk.Type == token.ONCE || (isVisibilityModifier(tk, p.peekAt(1)) && p.peekAt(1).Type == token.ONCE) {
+	if tk.Type == token.ONCE || (IsVisibilityModifier(tk, p.peekAt(1)) && p.peekAt(1).Type == token.ONCE) {
 		return errorAt(tk.Line, tk.Col, "once bindings are declarations outside type bodies")
 	}
-	if tk.Type == token.FN || p.startsHostDecl() || isVisibilityModifier(tk, p.peekAt(1)) {
+	if tk.Type == token.FN || p.startsHostDecl() || IsVisibilityModifier(tk, p.peekAt(1)) {
 		return errorAt(tk.Line, tk.Col, "functions are declarations outside type bodies")
 	}
 	return errorAt(tk.Line, tk.Col, "type bodies hold only shape items")
@@ -10244,7 +10244,7 @@ func (p *Parser) blankOrdinaryCommentSeparatesDocBoundary() bool {
 }
 
 func isDocBoundaryStart(tok, next token.Token) bool {
-	if isVisibilityModifier(tok, next) {
+	if IsVisibilityModifier(tok, next) {
 		return true
 	}
 	switch tok.Type {
@@ -10536,10 +10536,10 @@ func (p *Parser) startsHostDecl() bool {
 }
 
 // visibilityModifier reports the visibility modifier at the cursor, by
-// isVisibilityModifier.
+// IsVisibilityModifier.
 func (p *Parser) visibilityModifier() (ast.Visibility, bool) {
 	t := p.peek()
-	if !isVisibilityModifier(t, p.peekAt(1)) {
+	if !IsVisibilityModifier(t, p.peekAt(1)) {
 		return ast.Internal, false
 	}
 	if t.Type == token.PUB {
@@ -10548,11 +10548,11 @@ func (p *Parser) visibilityModifier() (ast.Visibility, bool) {
 	return ast.Private, true
 }
 
-// isVisibilityModifier reports whether t, followed by next, is a visibility
+// IsVisibilityModifier reports whether t, followed by next, is a visibility
 // modifier: `pub`, or the contextual word `private` where a declaration's
 // keyword, a name (a `host` or keyword declaration) or another modifier
 // follows it on its line. `private` anywhere else is a name.
-func isVisibilityModifier(t, next token.Token) bool {
+func IsVisibilityModifier(t, next token.Token) bool {
 	if t.Type == token.PUB {
 		return true
 	}
