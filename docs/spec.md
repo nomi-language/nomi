@@ -989,6 +989,9 @@ and `Float`.
 `False` as types of their own that `Bool` embeds; imported by those names
 (`import std::bool.{False, True}`), each is still `Bool`'s variant as a
 value, as it is through `std::bool.Bool.{False, True}` and the prelude.
+Written as any enum's variant is, `Bool.True` and `Bool.False` (or
+`bool.Bool.True` through the module) are the same values, in an
+expression and in a pattern.
 
 **`Unit`** is the type of a function with no meaningful result, and has one
 value, `Unit`. A function with no `->` result returns `Unit`. `Unit` works as
@@ -3131,6 +3134,36 @@ The error is
 
 Recursion at the same type parameters, at a concrete type, or with the
 parameters permuted is allowed.
+
+A generic type is laid out for each tuple of type arguments it is used at.
+A generic struct, enum, distinct type or refinement that holds itself, in
+a field, a variant's payload or its inner type, directly or through other
+types, at a type argument that strictly contains one of its own type
+parameters needs infinitely many instances, and is an error at the type of
+the part that grows the argument:
+
+```nomi
+struct Nested<T>
+    value: T
+    inner: Option<Nested<List<T>>> // T = List<T>: an error
+end
+```
+
+The error is
+`` `Nested` holds itself at `T = List<T>` in `inner`, so the argument grows at every level and `Nested` needs infinitely many instances (polymorphic recursion); each generic type is laid out per type argument, so this is rejected: hold it at its own type parameters, or at arguments that do not grow ``.
+Through another declaration the error also names the path back:
+`struct Right<U>` holding `Option<Left<List<U>>>`, where `struct Left<T>`
+holds `Option<Right<T>>`, is an error at `Right`'s field that says
+`` `Left` holds `Right` again (Right → Left → Right) ``. A typealias is
+its target, so a part written as an alias is read as the target. The rule
+holds where a finite value exists, as for `enum Perfect<T>` with `Leaf(T)`
+and `Node(Perfect<(T, T)>)`: `Perfect<Int>` is laid out with
+`Perfect<(Int, Int)>` inside it, and so on without end. A type may hold
+itself at its own type parameters (`Tree<T>` holding `List<Tree<T>>`), at
+a concrete type (`Option<Tagged<Int>>` in `Tagged<T>`), or with its
+parameters permuted (`Pair<A, B>` holding `Option<Pair<B, A>>`), and may
+hold a larger instance of a type that does not hold it back
+(`Option<Box<List<T>>>`).
 
 ### Type witnesses
 
