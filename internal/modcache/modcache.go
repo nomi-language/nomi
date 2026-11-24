@@ -143,8 +143,8 @@ func MainModule(root string) string {
 // and repeats until no reached module asks for a higher one. With the lock
 // current, that is the lock's build list, read without a version the lock
 // does not hold. Two requirements on one repository in different lines
-// (Line: a major version from v1 on, a minor version below it) are an
-// error that names both requirers.
+// (Line: a major version from v1 on, a minor version from v0.1 on, one
+// release below v0.1) are an error that names both requirers.
 func Walk(root string, materialize Materialize) (*Graph, error) {
 	return walk(MainModule(root), materialize, true)
 }
@@ -327,7 +327,7 @@ func clash(repo string, a, b ask) error {
 	case ca && a.version != b.version:
 		why = "a build takes a repository at one point, so every requirement on it at a commit names the same commit"
 	case !ca && Line(a.version) != Line(b.version):
-		why = "one tag versions a whole repository, so every requirement on it must be in one line, a major version from v1 on and a minor version below v1"
+		why = "one tag versions a whole repository, so every requirement on it must be in one line: a major version from v1 on, a minor version from v0.1 on, and below v0.1 one release"
 	default:
 		return nil
 	}

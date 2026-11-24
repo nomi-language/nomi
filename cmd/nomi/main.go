@@ -118,8 +118,10 @@ const usage = `usage:
   nomi remove <name>                    remove a dependency no file imports any more
   nomi update [name]                    move one dependency, or all of them, to its
                                         repository's latest release of the same line:
-                                        the same major version, or below v1 the same
-                                        minor version; with no name, raise every
+                                        the same major version, or from v0.1 to v1 the
+                                        same minor version; a 0.0.x release is a line
+                                        of its own, so it stays, and a later release
+                                        is named; with no name, raise every
                                         repository only a dependency names too,
                                         recorded under [indirect]
   nomi outdated [dir]                   list each repository of the build with a

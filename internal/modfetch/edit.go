@@ -437,6 +437,21 @@ type Updated struct {
 	// Indirect are the repositories only the project's dependencies name
 	// that Update raised, each at the version [indirect] now holds for it.
 	Indirect []modcache.Floor
+	// Later are the repositories Update was asked to move whose version is
+	// a line of its own (modcache.OwnLine, a 0.0.x release) and that have
+	// a later release, which Update does not take and `nomi add` does,
+	// sorted by repository.
+	Later []Later
+}
+
+// Later is a repository at a version that is a line of its own, and the
+// latest release of it (Updated.Later).
+type Later struct {
+	// Entry is the project's first entry of the repository, at the version
+	// Update leaves it at: its module is the one `nomi add
+	// <module>@<version>` names to move every entry of the repository.
+	Entry  modcache.Requirement
+	Newest string
 }
 
 // Update moves the entry named only, or with only "" every entry the
@@ -444,7 +459,9 @@ type Updated struct {
 // repository's latest release in the same line (newest). One tag versions
 // a whole repository, so every entry of a repository that moves moves
 // with it. An entry with a dir has no releases to move to, and an entry at
-// a commit is left as it is (Updated.AtCommit). With only "", it then
+// a commit is left as it is (Updated.AtCommit). A 0.0.x version is a line
+// of its own, so Update never moves it on, and answers the later release
+// it leaves (Updated.Later). With only "", it then
 // raises each repository the build reaches only through its dependencies
 // to its latest release in its line as well, recording each in the
 // project's [indirect] table (Updated.Indirect), until none rises; a floor
@@ -466,22 +483,22 @@ func Update(root, only string, opts Options) (Updated, error) {
 	if own == nil {
 		return out, fmt.Errorf("no nomi.toml in %s", root)
 	}
-	repos := map[string]bool{}
+	repos := map[string]modcache.Requirement{}
 	found := false
 	for _, r := range own.Requires {
 		if only != "" && r.Name != only {
 			continue
 		}
 		found = true
-		switch {
+		switch _, seen := repos[r.Repo]; {
 		case r.Dir != "" || r.ID.IsZero():
 			if only != "" {
 				return out, fmt.Errorf("%s is the directory %s, which has no releases to update to", only, r.Dir)
 			}
 		case modcache.IsCommit(r.Version):
 			out.AtCommit = append(out.AtCommit, r)
-		default:
-			repos[r.Repo] = true
+		case !seen:
+			repos[r.Repo] = r
 		}
 	}
 	if only != "" && !found {
@@ -489,11 +506,16 @@ func Update(root, only string, opts Options) (Updated, error) {
 	}
 	current := versions(own.Requires)
 	to := map[string]string{}
-	for repo := range repos {
+	for repo, entry := range repos {
 		if to[repo], err = f.newest(repo, current[repo], true); err != nil {
 			return out, err
 		}
+		if newest := highest(f.tags[repo], ""); modcache.OwnLine(to[repo]) && semver.Compare(newest, to[repo]) > 0 {
+			entry.Version = to[repo]
+			out.Later = append(out.Later, Later{Entry: entry, Newest: newest})
+		}
 	}
+	slices.SortFunc(out.Later, func(a, b Later) int { return strings.Compare(a.Entry.Repo, b.Entry.Repo) })
 	var old []byte
 	edit := func(e func([]modcache.Requirement, []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error)) error {
 		was, err := editDependencies(root, e)
@@ -602,9 +624,10 @@ func Update(root, only string, opts Options) (Updated, error) {
 
 // newest is the version Update takes repo at from v: its repository's
 // highest release in v's line (modcache.Line: the major version from v1
-// on, the minor version below v1), not a prerelease, so a new major
-// version, or a new 0.x line, is never taken, and a prerelease only when
-// v is already a later one. For a direct entry of the first-party
+// on, the minor version from v0.1 on, the release below v0.1), not a
+// prerelease, so a new major version, a new 0.x line or a new 0.0.x
+// release is never taken, and a prerelease only when v is already a later
+// one. For a direct entry of the first-party
 // libraries' repository, a release `nomi` takes its own version
 // (modcache.Release), up or down; a floor only ever rises.
 func (f *fetcher) newest(repo, v string, direct bool) (string, error) {

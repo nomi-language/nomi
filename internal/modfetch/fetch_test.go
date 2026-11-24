@@ -260,18 +260,22 @@ func TestFetch_OneTagVersionsTheWholeRepository(t *testing.T) {
 }
 
 // Two requirements on one repository in different lines, two major
-// versions or, below v1, two minor versions, are an error that names both
-// requirers. Two in one 0.x line take the higher.
+// versions, from v0.1 to v1 two minor versions, or below v0.1 two
+// releases, are an error that names both requirers. Two in one line take
+// the higher, and a prerelease is in its release's line.
 func TestFetch_TwoLinesOfOneRepositoryAreAnError(t *testing.T) {
 	s := serve(t)
-	for _, v := range []string{"v0.1.0", "v0.1.2", "v0.2.0", "v1.0.0", "v2.0.0"} {
+	for _, v := range []string{"v0.0.3", "v0.0.4-rc.1", "v0.0.4", "v0.1.0", "v0.1.2", "v0.2.0", "v1.0.0", "v2.0.0"} {
 		s.Tag("example.com/mono", v, monoFiles(v))
 	}
 	for _, tc := range []struct{ project, user, want string }{
 		{"v1.0.0", "v2.0.0", "v2.0.0"},
 		{"v0.1.0", "v0.2.0", "v0.2.0"},
 		{"v0.2.0", "v1.0.0", "v1.0.0"},
+		{"v0.0.3", "v0.0.4", "v0.0.4"},
+		{"v0.0.4", "v0.1.0", "v0.1.0"},
 		{"v0.1.0", "v0.1.2", ""},
+		{"v0.0.4-rc.1", "v0.0.4", ""},
 	} {
 		user := "example.com/user-" + strings.ReplaceAll(tc.user, ".", "-")
 		s.Tag(user, "v1.0.0", map[string]string{
@@ -284,15 +288,15 @@ func TestFetch_TwoLinesOfOneRepositoryAreAnError(t *testing.T) {
 		g, err := Fetch(app, Options{Update: true})
 		if tc.want == "" {
 			if err != nil {
-				t.Fatalf("%s and %s of one 0.x line: %v", tc.project, tc.user, err)
+				t.Fatalf("%s and %s of one line: %v", tc.project, tc.user, err)
 			}
 			if d, _ := g.Find(modcache.ID{Repo: "example.com/mono", Subdir: "lib/a"}); d.Version != tc.user {
-				t.Errorf("%s and %s of one 0.x line selected %s, want the higher", tc.project, tc.user, d.Version)
+				t.Errorf("%s and %s of one line selected %s, want the higher", tc.project, tc.user, d.Version)
 			}
 			continue
 		}
 		want := "app requires example.com/mono " + tc.project + " and " + user + " v1.0.0 requires example.com/mono " + tc.want + ": " +
-			"one tag versions a whole repository, so every requirement on it must be in one line, a major version from v1 on and a minor version below v1"
+			"one tag versions a whole repository, so every requirement on it must be in one line: a major version from v1 on, a minor version from v0.1 on, and below v0.1 one release"
 		if err == nil || err.Error() != want {
 			t.Errorf("%s and %s of one repository: %v\nwant %s", tc.project, tc.user, err, want)
 		}

@@ -1169,12 +1169,18 @@ dependency.
   each module that went with it.
 - `nomi update [name]`: move one entry, named by its name or its module, or
   every entry with a version and no `dir`, to its repository's highest
-  release in the same line: from v1 on the same major version, and below
-  v1 the same minor version, so from `v0.1.0` it takes the highest
-  `v0.1.x` and not `v0.2.0`, and from `v1.0.0` the highest `v1.x.y` and
-  not `v2.0.0`. It never takes a prerelease, so an entry that names a
-  prerelease later than every release stays at it. One tag versions a
-  whole repository, so the entries of one repository move together. With
+  release in the same line ([Dependencies](#dependencies)): from `v1.0.0`
+  it takes the highest `v1.x.y` and not `v2.0.0`, from `v0.1.0` the
+  highest `v0.1.x` and not `v0.2.0`, and from `v0.0.3` nothing, since each
+  0.0.x release is a line of its own. It never takes a prerelease, so an
+  entry that names a prerelease later than every release stays at it, and
+  one at `v0.0.4-rc.1` moves to `v0.0.4` once that is out. One tag
+  versions a whole repository, so the entries of one repository move
+  together. A repository the project names at a 0.0.x release with a
+  later release gets one line that names it and the command that takes
+  it: `` github.com/owner/kit has v0.0.5, past the v0.0.3 the project
+  takes; below v0.1.0 each release is a line of its own, which nomi update
+  does not leave: `nomi add github.com/owner/kit@v0.0.5` takes it ``. With
   no name, it then covers the whole build: each repository only a
   dependency names rises to its highest release in its line too, as each
   one that version then needs does, and each is recorded in the project's
@@ -1335,19 +1341,23 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
   read, and the selection repeats until no module asks for a higher
   version. With `nomi.lock` current, that is the lock's list.
 - **One line per repository.** A repository's line is its major version
-  from v1 on (`v1`, `v2`), and below v1 its minor version (`v0.1`,
-  `v0.2`), since by convention each 0.x line may break the one before, as
-  each major version may. Two requirements on one repository in different
+  from v1 on (`v1`, `v2`); from v0.1 to v1 its minor version (`v0.1`,
+  `v0.2`), since each 0.x line may break the one before, as each major
+  version may; and below v0.1 the release itself (`v0.0.3`), since every
+  0.0.x release may break the one before. A prerelease is in the line of
+  its release: `v0.0.4-rc.1` in `v0.0.4`'s, `v0.2.0-rc.1` in `v0.2`,
+  `v2.0.0-rc.1` in `v2`. Two requirements on one repository in different
   lines are an error that names both, as `nomi update` never moves a
   repository into another line: `` hello requires github.com/owner/strutil
   v2.0.0 and github.com/owner/greet v0.2.0 requires github.com/owner/strutil
   v1.1.0: one tag versions a whole repository, so every requirement on it
-  must be in one line, a major version from v1 on and a minor version below
-  v1 ``. So `v0.1.0` and `v0.2.0` of one repository are an error, and
-  `v0.1.0` and `v0.1.3` take `v0.1.3`. A project whose dependency asks for
-  another 0.x line of a repository than the project does builds once one
-  of them moves to the other's line, by `nomi add <repository>@<version>`
-  or by a release of the dependency.
+  must be in one line: a major version from v1 on, a minor version from
+  v0.1 on, and below v0.1 one release ``. So `v0.1.0` and `v0.2.0` of one
+  repository are an error, `v0.1.0` and `v0.1.3` take `v0.1.3`, and
+  `v0.0.3` and `v0.0.4` are an error. A project whose dependency asks for
+  another line of a repository than the project does builds once one of
+  them moves to the other's line, by `nomi add <repository>@<version>` or
+  by a release of the dependency.
 - **Repositories only a dependency names.** A repository the project
   reaches only through its dependencies is taken at the highest version
   they ask for, so it rises only when one of them asks for more. The
@@ -1509,7 +1519,10 @@ repository, each a directory with its own `nomi.toml`, and every one of
 them is at the tag the repository is at: there are no tags per directory.
 They name each other by `dir` entries, which need no version
 ([Dependencies](#dependencies)). A new major version is a tag such as
-`v2.0.0` of the same repository.
+`v2.0.0` of the same repository. Below v1 a new minor version such as
+`v0.2.0` starts a new line too, and below v0.1 every release does, so a
+project takes `v0.0.4` after `v0.0.3` with `nomi add
+<repository>@v0.0.4`, never with `nomi update`.
 
 A host must serve two things over HTTPS: the tag advertisement of git's
 smart HTTP protocol, at `https://<repo>.git/info/refs?service=git-upload-pack`

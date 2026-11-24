@@ -129,10 +129,14 @@
 // no longer needs. Update moves entries with a version and no dir to their
 // repository's highest release in the same line (modcache.Line, the line
 // selection holds every requirement to: the major version from v1 on, the
-// minor version below v1) and answers each change of the build list from
-// the lock it read; `nomi add <repo>@<version>` is how a project crosses
-// a line. An entry at a commit has no later release: Update leaves it as
-// it is and answers it (Updated.AtCommit). With no entry named, Update
+// minor version from v0.1 on, the release itself below v0.1) and answers
+// each change of the build list from the lock it read; `nomi add
+// <repo>@<version>` is how a project crosses a line. A 0.0.x version is a
+// line of its own (modcache.OwnLine), so Update never moves it, and
+// answers the repository's later release with the entry it would name
+// (Updated.Later). An entry at a commit has no later release: Update
+// leaves it as it is and answers it (Updated.AtCommit). With no entry
+// named, Update
 // then covers the whole build: it resolves it, raises each repository
 // only a dependency names to its latest release in its line (newest, the
 // rule the entries move by), writes each into the project's [indirect]

@@ -206,6 +206,60 @@ func TestUpdate_StaysWithinTheLine(t *testing.T) {
 	}
 }
 
+// Below v0.1 each release is a line of its own: Update does not move
+// v0.0.3 to v0.0.5, and answers v0.0.5 with the entry `nomi add` names to
+// take it. A prerelease moves to its release, and then answers the later
+// one. A repository with nothing past its release answers nothing.
+func TestUpdate_A000ReleaseIsALineOfItsOwn(t *testing.T) {
+	s := serve(t)
+	for _, v := range []string{"v0.0.3", "v0.0.4-rc.1", "v0.0.4", "v0.0.5"} {
+		s.Tag("example.com/mono", v, monoFiles(v))
+	}
+	app, _ := setup(t)
+	for _, arg := range []string{"example.com/mono/lib/a@v0.0.3", "example.com/mono/lib/b"} {
+		if _, err := Add(app, "", arg, Options{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a := modcache.ID{Repo: "example.com/mono", Subdir: "lib/a"}
+	updated, err := Update(app, "", Options{})
+	if err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	if len(updated.Changes) != 0 || len(updated.Later) != 1 || updated.Later[0].Entry.ID != a ||
+		updated.Later[0].Entry.Version != "v0.0.3" || updated.Later[0].Newest != "v0.0.5" {
+		t.Fatalf("Update at v0.0.3 answered %+v; want no change and v0.0.5 named for lib/a", updated)
+	}
+	if manifest := readFile(t, filepath.Join(app, "nomi.toml")); strings.Count(manifest, `version = "v0.0.3"`) != 2 {
+		t.Errorf("Update moved a 0.0.x entry:\n%s", manifest)
+	}
+
+	if _, err := Add(app, "", "example.com/mono/lib/a@v0.0.4-rc.1", Options{}); err != nil {
+		t.Fatal(err)
+	}
+	updated, err = Update(app, "a", Options{})
+	if err != nil {
+		t.Fatalf("Update from a prerelease: %v", err)
+	}
+	// lib/a names its repository's root and lib/b by directory, so the
+	// build holds three modules of it.
+	if len(updated.Changes) != 3 || len(updated.Later) != 1 || updated.Later[0].Entry.Version != "v0.0.4" || updated.Later[0].Newest != "v0.0.5" {
+		t.Fatalf("Update from v0.0.4-rc.1 answered %+v; want three modules at v0.0.4 and v0.0.5 named", updated)
+	}
+	for _, c := range updated.Changes {
+		if c.From != "v0.0.4-rc.1" || c.To != "v0.0.4" {
+			t.Errorf("Update from v0.0.4-rc.1 answered the change %+v, want v0.0.4-rc.1 -> v0.0.4", c)
+		}
+	}
+
+	if _, err := Add(app, "", "example.com/mono/lib/a@v0.0.5", Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if updated, err := Update(app, "", Options{}); err != nil || len(updated.Changes) != 0 || len(updated.Later) != 0 {
+		t.Errorf("Update at the latest release answered %+v, %v; want nothing", updated, err)
+	}
+}
+
 // One tag versions a whole repository, so updating one of its modules
 // moves every entry of the repository with it.
 func TestUpdate_MovesEveryEntryOfARepository(t *testing.T) {
