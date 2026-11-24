@@ -47,7 +47,10 @@ pub struct Connection
 end
 
 impl Connection
-    /// What the peer sends, as a stream. The same reader each call.
+    /// What the peer sends, as a stream. The same reader each call. A read
+    /// or write fails with `io.Error.Reset` when the peer resets the
+    /// connection or, over TLS, sends an alert, and with `Corrupt` when a
+    /// TLS record does not decode or authenticate.
     pub fn reader(conn: Connection) -> Reader
         http_host.conn_reader(conn.handle)
     end

@@ -413,7 +413,7 @@ fn try_await_each<U, E>(tasks: List<Task<Result<U, E>>>, size: PositiveInt) -> R
 
             Err(e) ->
                 stop_all(tasks)
-                stop_all(watchers)
+                Iter.each(watchers, Task.cancel)
                 Err(e)
         end
     end

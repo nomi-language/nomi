@@ -124,8 +124,7 @@ func TestFetch_AFloorIsARequirementOnAReachedRepository(t *testing.T) {
 // Outdated lists each repository of the build with a later release: the
 // version the lock takes it at, the latest in its line, the latest of all,
 // and the modules that reach it, or none for one the project names. A
-// repository at its latest release is not listed. Offline it says it
-// needs the network.
+// repository at its latest release is not listed.
 func TestOutdated_ListsWhatIsBehind(t *testing.T) {
 	publishIndirect(t)
 	app, _ := setup(t)
@@ -139,8 +138,5 @@ func TestOutdated_ListsWhatIsBehind(t *testing.T) {
 	want := []Behind{{Repo: "example.com/strutil", Version: "v1.0.0", Line: "v1.1.0", Newest: "v2.0.0", Via: []string{"greet"}}}
 	if !reflect.DeepEqual(behind, want) {
 		t.Errorf("Outdated answered %+v, want %+v", behind, want)
-	}
-	if _, err := Outdated(app, Options{Offline: true}); err == nil || !strings.Contains(err.Error(), "needs the network") {
-		t.Errorf("Outdated offline: %v", err)
 	}
 }

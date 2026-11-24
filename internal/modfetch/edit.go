@@ -47,7 +47,10 @@ type Added struct {
 // (analysis.WriteRequirements, which keeps the file's other lines and its
 // layout), and answers the file's text before, which restore puts back
 // when what follows the edit fails. A floor of a repository an entry with
-// no dir then names goes: the entry gives the repository its version.
+// no dir then names goes: the entry gives the repository its version. A
+// floor of a repository a release takes at its own version states that
+// version (modcache.Takes), as Add and Update write it into an entry, so
+// nomi.toml says what the build uses.
 func editDependencies(root string, edit func([]modcache.Requirement, []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error)) ([]byte, error) {
 	path := filepath.Join(root, modcache.ManifestName)
 	data, err := os.ReadFile(path)
@@ -64,6 +67,9 @@ func editDependencies(root string, edit func([]modcache.Requirement, []modcache.
 	}
 	named := versions(deps)
 	floors = slices.DeleteFunc(slices.Clone(floors), func(f modcache.Floor) bool { return named[f.Repo] != "" })
+	for i, fl := range floors {
+		floors[i].Version = modcache.Takes(fl.Repo, fl.Version)
+	}
 	out, err := analysis.WriteRequirements(data, deps, floors)
 	if err != nil {
 		return nil, fmt.Errorf("writing %s: %w", path, err)
@@ -680,12 +686,10 @@ type Behind struct {
 // a tag that has a later release, sorted by repository: the build as
 // nomi.lock locks it, fetched as a plain fetch fetches it, and each
 // repository's tags as its host answers them now. It writes nothing. A
-// repository taken at a commit has no release to be behind. Offline it is
-// an error: nomi keeps no list of a repository's tags.
+// repository taken at a commit has no release to be behind. It reads the
+// tags each time, and nomi keeps no list of them, so `nomi outdated` takes
+// no --offline.
 func Outdated(root string, opts Options) ([]Behind, error) {
-	if opts.Offline {
-		return nil, errors.New("reading each repository's releases needs the network, and nomi keeps no list of them; run it without --offline")
-	}
 	opts.Update = false
 	f, err := newFetcher(root, opts)
 	if err != nil {

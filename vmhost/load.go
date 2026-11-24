@@ -583,22 +583,20 @@ func LoadStdlib(path string) (*Program, error) {
 		}
 		return loadStdlib(module, nil, nil, irbuild.GenerateStdlibTestIR)
 	}
-	nodes, fa, err := checkStdlibSource(frontend.Config{}, module, string(src), frontend.Mode{Tests: true})
-	if err != nil {
-		return nil, err
-	}
-	return loadStdlib(module, nodes, fa, irbuild.GenerateEditedStdlibTestIR)
+	return LoadStdlibSource(module, string(src))
 }
 
-// LoadStdlibSource is LoadStdlib for a stdlib module's source as edited: the
-// tour's reference editors append one `test` to the module and run it. The
-// source is checked as `nomi test` checks a stdlib file.
+// LoadStdlibSource is LoadStdlib for a stdlib module's source as edited, as
+// `nomi test` runs an edited stdlib file: the source is checked, the
+// module's own bodies are lowered from it, and its cases call those
+// (irbuild.GenerateEditedStdlibTestIR). A reference editor whose edit is
+// more than one test runs through here (StdlibReference).
 func LoadStdlibSource(module, src string) (*Program, error) {
 	nodes, fa, err := checkStdlibSource(frontend.Config{}, module, src, frontend.Mode{Tests: true})
 	if err != nil {
 		return nil, err
 	}
-	return loadStdlib(strings.TrimSuffix(strings.TrimPrefix(module, "std/"), ".nomi"), nodes, fa, irbuild.GenerateStdlibTestIR)
+	return loadStdlib(strings.TrimSuffix(strings.TrimPrefix(module, "std/"), ".nomi"), nodes, fa, irbuild.GenerateEditedStdlibTestIR)
 }
 
 // LoadEmbeddedStdlib is LoadStdlib for the embedded stdlib module named

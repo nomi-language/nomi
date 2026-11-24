@@ -430,8 +430,9 @@ const outdatedUsage = "usage: nomi outdated [dir]"
 // it at, with the latest release in its line (what `nomi update` takes),
 // the latest of all, and whether the project names it or which modules
 // reach it (modfetch.Outdated). It changes nothing, and exits 0 whether or
-// not anything is behind.
-func runOutdated(args []string, offline bool) error {
+// not anything is behind. It takes no --offline: a repository's tags are
+// read from its host each time, and nomi keeps no list of them.
+func runOutdated(args []string, _ bool) error {
 	dir := "."
 	for _, arg := range args {
 		if isFlag(arg) {
@@ -446,7 +447,7 @@ func runOutdated(args []string, offline bool) error {
 	if err != nil {
 		return err
 	}
-	behind, err := modfetch.Outdated(root, modfetch.Options{Offline: offline, Log: os.Stderr})
+	behind, err := modfetch.Outdated(root, modfetch.Options{Log: os.Stderr})
 	if err != nil {
 		return fmt.Errorf("nomi outdated: %w", err)
 	}
