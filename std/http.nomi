@@ -1210,9 +1210,9 @@ pub struct Response
     write_timeout: Option<Duration> = None
     /// Lets the handler read the request body while it writes the
     /// response. Without it, an HTTP/1 server discards what is left of the
-    /// body once the response starts, and a later read fails; a body of
-    /// known length with 256 KiB or more left is kept, and the connection
-    /// closes after the response.
+    /// body once the response starts, and a later read returns
+    /// `io.Error.Closed`; a body of known length with 256 KiB or more left
+    /// is kept, and the connection closes after the response.
     full_duplex: Bool = False
     /// Set by `Response.upgrade`: the server responds, then hands the
     /// connection to this function.
