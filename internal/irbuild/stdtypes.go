@@ -372,12 +372,14 @@ func stdTypeWhy(key stdTypeKey) string {
 }
 
 // adoptedStdIface is the process-wide def this shared std module's
-// declaration of interface id adopts, or nil (adoptedStdTypeDef's rule).
+// declaration of interface id adopts, or nil: adoptedStdTypeDef's rule, by
+// the module and the name, so the module checked from edited source
+// adopts the def of its shared copy's declaration, as its types do.
 func (g *gen) adoptedStdIface(id *ast.InterfaceDef) *ifaceDef {
 	if g.stdModule == "" || g.stdTypesBuild || g.fa == nil || isProgramStd(g.stdModule) {
 		return nil
 	}
-	if d := g.stdDeclaredIface(g.fa.Origin, id.Name); d != nil && d.decl == id {
+	if d := g.stdDeclaredIface(g.fa.Origin, id.Name); d != nil {
 		return d
 	}
 	return nil
