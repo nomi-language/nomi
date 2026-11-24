@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -376,6 +377,47 @@ func TestProgramStd_AnEditedModuleFillsItsOwnDefaults(t *testing.T) {
 	})
 	if want == 0 || got != want {
 		t.Errorf("the edited std/compress passes %d cases, the embedded module %d", got, want)
+	}
+}
+
+// TestProgramStd_AnEditedModuleRunsEveryCase: `nomi test` of a std
+// module's file that differs from the embedded one by a word of a doc
+// comment runs every case the embedded module runs. The file is under a
+// standard library directory NOMI_STD_PATH names, so the edit touches no
+// tracked file. Each row is a module that is not listed with each program,
+// whose `//!` prompts name the shared copy's declarations (an import by
+// its std path, a `once`, an interface default, an operator impl, a
+// dispatch); each blocked cases when the edited module's lowering read
+// those records as they stood.
+func TestProgramStd_AnEditedModuleRunsEveryCase(t *testing.T) {
+	stdPath := t.TempDir()
+	t.Setenv("NOMI_STD_PATH", stdPath)
+	for _, module := range []string{"io", "json", "decimal", "bytes", "comparable", "plural"} {
+		t.Run(module, func(t *testing.T) {
+			embedded, ok := std.ReadFile(module)
+			if !ok {
+				t.Fatalf("no std/%s", module)
+			}
+			src := string(embedded)
+			at := strings.Index(src, "\n/// ")
+			if at < 0 {
+				t.Fatalf("std/%s has no doc comment to edit", module)
+			}
+			at += len("\n/// ")
+			path := filepath.Join(stdPath, module+".nomi")
+			if err := os.WriteFile(path, []byte(src[:at]+"edited "+src[at:]), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			want := passingCases(t, module+" embedded", func() (*Program, error) {
+				return LoadEmbeddedStdlib(module)
+			})
+			got := passingCases(t, module+" edited", func() (*Program, error) {
+				return LoadStdlib(path)
+			})
+			if want == 0 || got != want {
+				t.Errorf("the edited std/%s passes %d cases, the embedded module %d", module, got, want)
+			}
+		})
 	}
 }
 

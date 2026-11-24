@@ -337,9 +337,11 @@ func (g *gen) linkImport(link string) *ir.Symbol {
 			return s
 		}
 	}
-	if g.stdProgBuilds() {
+	if g.stdProgBuilds() || g.twins != nil {
 		// A gen that records dispatch entries for a program records them
-		// on the symbol the process's shared objects dispatch on.
+		// on the symbol the process's shared objects dispatch on, and a
+		// std module checked from edited source, lowered beside those
+		// objects, dispatches on it.
 		return stdBundleState.objects.undefined(link)
 	}
 	return nil

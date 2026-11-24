@@ -535,8 +535,8 @@ func (g *gen) itemKinds(og *gen, it *implItem) (params []kind, result kind, ok b
 // recordedOperatorImpl is the function the checker recorded for the
 // operator t (analysis.OperatorUse.Impl.Method), a binary operator or a
 // prefix `~~~`, whose operand implementing it (the left one of two) is of
-// kind lk: a program's impl item and its gen, or a std function. All are
-// nil when the record names no impl.
+// kind lk: a program's impl item and its gen, or a std function
+// (operatorImplStd). All are nil when the record names no impl.
 func (bl *irScalarBuilder) recordedOperatorImpl(t ast.Node, lk kind) (og *gen, it *implItem, f *stdFunc) {
 	use := bl.g.operatorUse(t)
 	if use == nil || use.Form != analysis.OperatorByImpl || use.Impl == nil || isNilNode(use.Impl.Method) {
@@ -545,7 +545,7 @@ func (bl *irScalarBuilder) recordedOperatorImpl(t ast.Node, lk kind) (og *gen, i
 	if og, it := bl.g.recordedImplItem(use.Impl.Method, nil, lk); it != nil {
 		return og, it, nil
 	}
-	return nil, nil, bl.g.stdFuncByID(bl.g.srcFA().StdFuncOf(use.Impl.Method))
+	return nil, nil, bl.g.stdFuncByID(bl.g.operatorImplStd(use.Impl))
 }
 
 // operatorCall is the call the binary operator t means, `Iface.method(a,

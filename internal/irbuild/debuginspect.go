@@ -7,9 +7,10 @@ import "github.com/nomi-language/nomi/internal/analysis"
 // `Debug.inspect` is a real interface method: it dispatches and honours a
 // hand-written `impl Debug`. It is not the rendering of an assertion's
 // `values:` row, which is `rt.RowText` (rt/render.go), a structural rendering
-// with no Nomi dispatch in it. The two disagree for shapes the corpus
-// contains: a Decimal's row is `1.50` and its Debug is `1.50d`. So a Debug
-// rendering is not built out of the row's renderer.
+// that honours only a hand-written `impl Debug`. The two disagree for shapes
+// the corpus contains: a struct's row sorts its fields by name and its Debug
+// keeps declaration order. So a Debug rendering is not built out of the
+// row's renderer.
 //
 // Each predicate here answers for the function `Debug.inspect(x)` lowers to:
 // std's own `Debug.inspect` at a scalar receiver kind (stdRenderResolves,

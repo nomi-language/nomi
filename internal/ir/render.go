@@ -14,17 +14,18 @@ package ir
 // The disagreements are observable in the output, which is what makes the
 // discriminator load-bearing rather than a taxonomy:
 //
-//	a Decimal        Row `1.50`        Display `1.50`   Debug `1.50d`
-//	a Dynamic        Row `<dynamic: string>`            Debug `"hello"`
+//	a Decimal        Row `1.50d`       Display `1.50`   Debug `1.50d`
 //	a String         Row `"f.txt"`     Display `f.txt`  Debug `"f.txt"`
 //	a struct         Row SORTED fields          Debug DECLARATION order
-//	a record         Row Inspect leaves         Debug Debug leaves (both NAME sort)
+//	a host value     Row `<Handle>`             Debug `Handle`, with no
+//	                                            written `impl Debug`
 //	a hand impl      Row HONOURS a user's       Debug HONOURS it
 //	                 (Module.ImplementRowDebug)
 //	a derived impl   Row IGNORES it             Debug HONOURS it
 //
-// `internal/irbuild/debuginspect.go` records the Decimal row. Getting
-// any of these wrong produces a silent wrong string: a passing
+// A row's leaves are Debug's: a Decimal and a Dynamic read as their written
+// `impl Debug` renders them, at any depth (spec §17 *Failure reports*).
+// Getting any of these wrong produces a silent wrong string: a passing
 // assertion renders no operand, so only a deliberately failing fixture sees
 // one.
 //
@@ -56,8 +57,9 @@ type RenderKind uint8
 
 const (
 	// RenderRow is the assertion report's `values:` row: `rt.RowText`,
-	// a STRUCTURAL walk with no dispatch in it. A user's `impl Display` or
-	// `impl Debug` does not change a failure report.
+	// a STRUCTURAL walk whose leaves are Debug's. A user's `impl Display`
+	// does not change a failure report, and a hand-written `impl Debug`
+	// does, through the impls the module names (Module.ImplementRowDebug).
 	//
 	// The largest population.
 	RenderRow RenderKind = iota + 1

@@ -2775,19 +2775,19 @@ T
 C learn/types.md:L77
 E 1
 N 1
-H 89b7d6b12d7eaf9902bf2439d7598007d059e77271288257566481572dfd98f5
+H af8998bc3e75708115fbb018a7d1890c8223ecaf51c18767c53e942f83e58a11
 T FAIL halfway between 3 and 4 is 3.5
 T   line 7: assertion failed
 T     assert midpoint(3d, 4d) == 3.5d
 T     values:
 T       midpoint(3d, 4d)
-T         = 7
+T         = 7d
 T FAIL halfway between 1.25 and 1.75 is 1.5
 T   line 11: assertion failed
 T     assert midpoint(1.25d, 1.75d) == 1.5d
 T     values:
 T       midpoint(1.25d, 1.75d)
-T         = 3.00
+T         = 3.00d
 T test result: FAILED. 0 passed, 2 failed
 T
 C learn/values.md:L15
