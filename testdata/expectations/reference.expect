@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 97
-declared-cases 1465
+declared-cases 1471
 failing 0
 C actors
 E 0
@@ -269,8 +269,8 @@ T ok type TimePattern
 T ok type DateTimePattern
 C channels
 E 0
-N 14
-H a926e6d5688ae47385eff24860d39718802d0f4937ad3612f338331be18e08cb
+N 15
+H 56414fcd928cd51dd00d10f3e59399ce9bd15c1a37a0097dc18a40c7e4a1accd
 T ok Channel.buffered
 T ok Channel.unbuffered
 T ok Channel.select
@@ -280,6 +280,7 @@ T ok Sender.close_on_drain
 T ok Sender.inspect (impl Debug for Sender<T>)
 T ok Receiver.receive
 T ok Receiver.receive_within
+T ok Receiver.iter
 T ok Receiver.inspect (impl Debug for Receiver<T>)
 T ok Arm.receive
 T ok Arm.send
@@ -1657,12 +1658,16 @@ T ok system.memory
 T ok system.runtime
 C tasks
 E 0
-N 6
-H 5fd7adebcbc1c09350ba28519c065411142f3c308843ffbf5f755f527c801be5
+N 10
+H 51ff0ea2a1318bde0c2711cd0821722a67c836ebd03bc38e970fa0bfcd06c807
 T ok Task.spawn
 T ok Task.await
 T ok Task.spawn_all
 T ok Task.await_all
+T ok Task.try_await_all
+T ok Task.race
+T ok Task.within
+T ok Task.stream
 T ok Task.outcome
 T ok Task.inspect (impl Debug for Task<T>)
 C terminal
@@ -1684,9 +1689,10 @@ H 6398852afff1a9f28089291a1efc524b98c389acc9dc39228bc270b4fb7929f2
 T ok testing.check
 C timer
 E 0
-N 1
-H d32ee0ffb81943e76ef7703be67e41e793ba900ec933672de8b19741ddfeb05f
+N 2
+H 772936954fc7749f3b81fbcc65ca15ef3b1ec6dc521d3baa6890758365706329
 T ok timer.sleep
+T ok timer.every
 C tls
 E 0
 N 7

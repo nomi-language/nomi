@@ -12,7 +12,7 @@
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
 records 426
-declared-cases 203
+declared-cases 204
 failing 16
 C app-fields.md:L105
 E 0
@@ -92,22 +92,22 @@ T dbg line 43: handle_order(1) = "order 1 accepted"
 T dbg line 44: handle_order(2) = "order 2 accepted"
 T dbg line 48: audited_total() = 3
 T
-C background-work.md:L440
+C background-work.md:L443
 E 0
 N 1
-H ddd98c693bb3466050638c85c8d1865af29c49d1edffbeebafef20b6255218a3
-T count: Ok(2)
-T ok a counter actor / messages accumulate into state a caller can read back
+H 10f15728c6705652ce996328ebb399c6e62d7efd6f8b44c45f781ba0eb94ac8e
+T hits: Ok(2)
+T ok a hit counter / changes run in order, and a read sees every one sent before it
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L542
+C background-work.md:L578
 E 0
 N 1
 H 10d6b786d27bbc303bc4d0615d5d71c534fc08ed3b71cfbb4fee9f35ac88e5c9
 T ok a receipt job runs once it is enqueued
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L585
+C background-work.md:L621
 E 0
 N 1
 H 10e6aafdfa1dd5e1fecbb29908ea72d07f631b2e5642f8f83fc0c359ab079271
@@ -387,56 +387,59 @@ T   |> Iter.map(fn n -> n * n)
 T   |> Iter.sum()
 T   = 50
 T
-C concurrency.md:L176
+C concurrency.md:L122
 E 0
 N 0
-H f606de83b4aab4f769c0742ea8f51d551726a677e08eddf129765ae46747c4af
-T dbg line 25: answer = "failed: 503"
+H 3bc2debc31db8e9e09000e023a052459cb007beaaf297a63f033111b741706ca
+T dbg line 26: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
+T dbg line 35: all_or_nothing = Err(NotFound{path: "missing.txt"})
 T
-C concurrency.md:L239
+C concurrency.md:L222
 E 0
 N 0
 H 7fd6c4fb050ee2790305f72ed0b528e428fe4d9729d6badecb51205a9a5b76dd
 T dbg line 27: outcome = Err("boom")
 T
-C concurrency.md:L31
-E 0
-N 0
-H 95f626521c3d16ba7a1fe1ea09710784778085fdedb2f2e995d05f0a5a9f5a3c
-T dbg line 16: total = 120
-T
-C concurrency.md:L337
-E 0
-N 0
-H 53695832f6a7b7ce793d40403f20e3f08d7db0027aa34f34a49ff9afeffefde2
-T dbg line 24: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
-T
-C concurrency.md:L437
+C concurrency.md:L303
 E 0
 N 0
 H 400fbb45b606708f4c377d90b8fe23d6df0656c0d476838432651063459a77ba
 T dbg line 23: outcome = Cancelled
 T
-C concurrency.md:L553
+C concurrency.md:L349
+E 0
+N 1
+H 04800e810e99a44b0288987d0911d58034ff02924b6c3f12d071fd7af81c5168
+T ok the first to answer / race answers with the fastest and cancels the rest
+T ok the first to answer / within gives up on an answer that takes too long
+T test result: ok. 2 passed, 0 failed
+T
+C concurrency.md:L37
 E 0
 N 0
-H ec2d49035faba55900e7d32b6e5cae62d08cec9aee89e7498a11e58c50178c76
-T dbg line 41: result = "timed out, falling back"
+H 95f626521c3d16ba7a1fe1ea09710784778085fdedb2f2e995d05f0a5a9f5a3c
+T dbg line 16: total = 120
 T
-C concurrency.md:L98
+C concurrency.md:L560
 E 0
 N 0
-H 49715766664843be8fbbd937694ee7245e941c634395e517b27354c27e4019f0
-T dbg line 41: total = 60
+H 98a2aa5e71fe8c6cd2b207c6d34ff1f16eeb051730e4498470dbb7e57ee382b9
+T dbg line 32: total = 60
 T
-C databases.md:L104
+C concurrency.md:L632
+E 0
+N 0
+H f606de83b4aab4f769c0742ea8f51d551726a677e08eddf129765ae46747c4af
+T dbg line 25: answer = "failed: 503"
+T
+C databases.md:L105
 E 0
 N 0
 H ad7644bb362150d94e26cb30eeb2479a10d122c43b2dcc91b052506f66c92bb2
 T dbg line 7: "${statement}" = "SELECT id, name FROM users WHERE email = ?1"
 T dbg line 8: statement.params = [Text("x' OR '1'='1")]
 T
-C databases.md:L137
+C databases.md:L138
 E 0
 N 0
 H 3b43a9a112a6a9538ce3bdcb795fb814c1ba4c37474310a1d92d3e76698c8b1b
@@ -444,7 +447,7 @@ T dbg line 31: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORD
 T dbg line 32: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
 T dbg line 33: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
 T
-C databases.md:L193
+C databases.md:L194
 E 0
 N 0
 H 9bc15f3a7f1587e5c9c37c61c1b1df29bccc3027900a6c91d25a1ec77a75d273
@@ -453,14 +456,7 @@ T dbg line 36: transfer(db, "ada", "bob", 30) = Err(Constraint{kind: Check, name
 T ada: 20
 T bob: 30
 T
-C databases.md:L43
-E 0
-N 0
-H 59edbd9e54b7a922a4fde1a3540f59d8881f03d636dbd1bae2ea8e948cd4ff9c
-T 1: buy milk
-T 2: call Ada
-T
-C databases.md:L430
+C databases.md:L431
 E 0
 N 1
 H b15ba2af64a66d291feb271cc348563a99511043832aa7f3c9bd05488c4053a7
@@ -472,6 +468,13 @@ T ok the shop / a user reads back as its row
 T ok the shop / a second user with the same email breaks the unique constraint
 T ok generated sql is current
 T test result: ok. 3 passed, 0 failed
+T
+C databases.md:L44
+E 0
+N 0
+H 59edbd9e54b7a922a4fde1a3540f59d8881f03d636dbd1bae2ea8e948cd4ff9c
+T 1: buy milk
+T 2: call Ada
 T
 C dates-and-times.md:L109
 E 0
@@ -1858,14 +1861,14 @@ H 9a99ee5f06ecd57afeda01cb5386e5896ef9825352f6cc02294aa484dfe8175c
 T no settings.toml, so the defaults
 T logs: not found
 T
-C from-elixir.md:L69
+C from-elixir.md:L73
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-go.md:L74
+C from-go.md:L78
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
@@ -1879,7 +1882,7 @@ H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-python.md:L64
+C from-python.md:L66
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
@@ -1893,7 +1896,7 @@ H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-rust.md:L86
+C from-rust.md:L87
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
@@ -1907,7 +1910,7 @@ H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-typescript.md:L73
+C from-typescript.md:L75
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4

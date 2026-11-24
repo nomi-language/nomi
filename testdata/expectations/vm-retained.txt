@@ -1537,6 +1537,11 @@
 16-concurrency/actor/counter_actor.nomi:get	ran
 16-concurrency/actor/counter_actor.nomi:handle	ran
 16-concurrency/actor/counter_actor.nomi:main	ran
+16-concurrency/actor/counter_agent.nomi:boot	ran
+16-concurrency/actor/counter_agent.nomi:boot failure	ran
+16-concurrency/actor/counter_agent.nomi:count	ran
+16-concurrency/actor/counter_agent.nomi:main	ran
+16-concurrency/actor/counter_agent.nomi:next_id	ran
 16-concurrency/concurrent_diagnostics/test_helpers.nomi:has_diagnostic	ran
 16-concurrency/concurrent_diagnostics/test_helpers.nomi:hover_signature	ran
 16-concurrency/concurrent_runtime_test.nomi:consume	ran
@@ -1628,6 +1633,26 @@
 16-concurrency/supervisors/app.nomi:send_email	ran
 16-concurrency/supervisors/app.nomi:send_welcome	ran
 16-concurrency/supervisors/app.nomi:slow_work	ran
+16-concurrency/task_helpers_test.nomi:after	ran
+16-concurrency/task_helpers_test.nomi:after	ran
+16-concurrency/task_helpers_test.nomi:count_out	ran
+16-concurrency/task_helpers_test.nomi:elapsed_seconds	ran
+16-concurrency/task_helpers_test.nomi:every_until	ran
+16-concurrency/task_helpers_test.nomi:job	ran
+16-concurrency/task_helpers_test.nomi:tell	ran
+16-concurrency/task_helpers_test.nomi:tick	ran
+16-concurrency/task_helpers_test.nomi:trap_after	ran
+16-concurrency/task_stream_test.nomi:after	ran
+16-concurrency/task_stream_test.nomi:drained	ran
+16-concurrency/task_stream_test.nomi:drained	ran
+16-concurrency/task_stream_test.nomi:elapsed_seconds	ran
+16-concurrency/task_stream_test.nomi:job	ran
+16-concurrency/task_stream_test.nomi:logged	ran
+16-concurrency/task_stream_test.nomi:starts_at_each_take	ran
+16-concurrency/task_stream_test.nomi:take_slowly	ran
+16-concurrency/task_stream_test.nomi:tell	ran
+16-concurrency/task_stream_test.nomi:tell	ran
+16-concurrency/task_stream_test.nomi:trap_after	ran
 17-typed-literals/fragments_test.nomi:Literal.from_fragments for Count	ran
 17-typed-literals/fragments_test.nomi:Literal.from_fragments for Shape	ran
 17-typed-literals/html_templates_test.nomi:Display.to_string for Badge	ran
@@ -3346,6 +3371,11 @@ exercism/zipper/zipper_test.nomi:apply	ran
 exercism/zipper/zipper_test.nomi:follow	ran
 exercism/zipper/zipper_test.nomi:initial_tree	ran
 exercism/zipper/zipper_test.nomi:leaf	ran
+std/actors.nomi:Actor<(Int) -> Int>.call	ran
+std/actors.nomi:Actor<(Int) -> Int>.call	ran
+std/actors.nomi:Actor<(Int) -> Int>.cast	ran
+std/actors.nomi:Actor<(Int) -> Int>.start	ran
+std/actors.nomi:Actor<(Int) -> Int>.stop	ran
 std/actors.nomi:Actor<Counter>.call	ran
 std/actors.nomi:Actor<Counter>.call default 2	ran
 std/actors.nomi:Actor<Counter>.cast	ran
@@ -3358,13 +3388,32 @@ std/actors.nomi:Actor<Room>.cast	ran
 std/actors.nomi:Actor<Room>.start	ran
 std/actors.nomi:Actor<Room>.start default 3	ran
 std/actors.nomi:Actor<Room>.stop	ran
+std/actors.nomi:Agent<Int>.cast	ran
+std/actors.nomi:Agent<Int>.get	ran
+std/actors.nomi:Agent<Int>.get	ran
+std/actors.nomi:Agent<Int>.get default 2	ran
+std/actors.nomi:Agent<Int>.get_and_update	ran
+std/actors.nomi:Agent<Int>.get_and_update default 2	ran
+std/actors.nomi:Agent<Int>.start	ran
+std/actors.nomi:Agent<Int>.start default 3	ran
+std/actors.nomi:Agent<Int>.stop	ran
+std/actors.nomi:Agent<Int>.update	ran
+std/actors.nomi:Agent<Int>.update default 2	ran
+std/actors.nomi:Debug.inspect for Actor<(Int) -> Int>	ran
 std/actors.nomi:Debug.inspect for Actor<Counter>	ran
 std/actors.nomi:Debug.inspect for Actor<Room>	ran
+std/actors.nomi:Debug.inspect for Agent<Int>	ran
 std/actors.nomi:Debug.inspect for Reply<Int>	ran
 std/actors.nomi:Debug.inspect for Reply<Unit>	ran
 std/actors.nomi:Display.to_string for CallError	ran
 std/actors.nomi:Reply<Int>.send	ran
 std/actors.nomi:Reply<Unit>.send	ran
+std/actors.nomi:answering	ran
+std/actors.nomi:answering	ran
+std/actors.nomi:apply	ran
+std/actors.nomi:exchange	ran
+std/actors.nomi:exchange	ran
+std/actors.nomi:serve	ran
 std/actors.nomi:serve	ran
 std/actors.nomi:serve	ran
 std/cipher.nomi:Debug.inspect for Key	ran
@@ -4078,6 +4127,7 @@ std/http.nomi:file_server_embedded default 3	NETWORK: declared in std/http, std/
 std/http.nomi:flat	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:format_time	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:forward	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:forwarded_headers	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:from_go	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:get	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:gzip_level	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments

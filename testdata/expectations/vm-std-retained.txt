@@ -713,6 +713,8 @@ supervisors.nomi:supervisors.Supervisor.new default 2	ran
 supervisors.nomi:supervisors.Supervisor.new default 3	ran
 supervisors.nomi:supervisors.Supervisor.new default 4	ran
 supervisors.nomi:supervisors.Supervisor.new default 5	ran
+tasks.nomi:send_report	ran
+timer.nomi:every	blocks
 unit.nomi:Unit.equal	ran
 unit.nomi:Unit.hash	ran
 unit.nomi:Unit.inspect	ran
