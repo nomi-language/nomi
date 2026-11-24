@@ -1273,11 +1273,17 @@
 // declaration's message is any module's, and its help says the name is not
 // part of std's public surface, with the reference page of the one public
 // std module that declares a type of the name (stdSurfaceHint), since no
-// edit of the program's reaches it. A dependency's help says to write
-// `pub`: the checker does not know whether the user can edit it. A name reached through an expansion's hidden
+// edit of the program's reaches it. The help for a declaration of the
+// program's own module or of a dependency loaded from a directory says to
+// write `pub` (or drop `private`). A dependency a fetch put in the module
+// cache is not the reader's to edit, so a message about its declaration
+// ends with no help. That fact is ModuleIndex.Fetched, from
+// modcache.Dep.Local; the builder holds the index and the checker reads
+// it as Program.Modules. A name reached through an expansion's hidden
 // import (`phrase$.compiled`, isHiddenImportAlias) is the expansion's, and
-// is not judged. A `pub import` of an item that is not
-// public is ReexportNotPublicCode: a re-export never widens. Visibility
+// is not judged. A `pub import` of an item that is not public is
+// ReexportNotPublicCode: a re-export never widens. Its help, to write
+// `pub` on the declaration, follows the same rule. Visibility
 // consistency (checkVisibilityConsistency) ranks the levels and refuses,
 // as ExposesTypeCode, a signature that names a type fewer files see than
 // see the declaration, the type's level read from its declaration in this

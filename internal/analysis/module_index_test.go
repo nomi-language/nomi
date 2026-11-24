@@ -144,7 +144,8 @@ func TestBuildModuleIndex_TwoModulesWithOneOwnName(t *testing.T) {
 // TestBuildModuleIndex_NamesArePerModule: a dependency's imports resolve
 // through its own [dependencies], never the project's. app names kit's
 // dependency `text` as `words`; kit names it `text`. A module only kit
-// names takes kit's name for it in the program.
+// names takes kit's name for it in the program. Only the module the cache
+// supplied is Fetched.
 func TestBuildModuleIndex_NamesArePerModule(t *testing.T) {
 	tmp := t.TempDir()
 	app := filepath.Join(tmp, "app")
@@ -173,6 +174,10 @@ func TestBuildModuleIndex_NamesArePerModule(t *testing.T) {
 		t.Errorf("app names pad, which only kit names")
 	}
 	sameDirs(t, "pad", idx.Roots["pad"], modcache.RepoDir(cache, "example.com/pad", "v0.1.0"))
+	// pad came from the module cache; kit and words from their directories.
+	if len(idx.Fetched) != 1 || !idx.Fetched["pad"] {
+		t.Errorf("fetched modules are %v, want pad alone", idx.Fetched)
+	}
 }
 
 // TestLoadManifest_DependencyEntries: each [dependencies] entry is held to

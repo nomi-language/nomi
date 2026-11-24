@@ -61,12 +61,15 @@ const PrivateDeclarationCode = "private-declaration"
 const InternalDeclarationCode = "internal-declaration"
 
 // unseen is the error for naming sym, which this file does not see
-// (Sees), as name at line:col: it says the declaration's level and what
-// would make it reachable. A std declaration is reported as any other
-// module's is, "`compiled` is internal to module `std`", but its help says
-// it is not part of std's public surface, since no edit of the program's
-// reaches it (stdSurfaceHint).
-func (fa *FileAnalysis) unseen(sym *Symbol, name string, line, col int) TypeError {
+// (Sees), as name at line:col: it says the declaration's level and, as
+// help, the edit of its declaration that would make it reachable. A std
+// declaration is reported as any other module's is, "`compiled` is
+// internal to module `std`", but its help says it is not part of std's
+// public surface, since no edit of the program's reaches it
+// (stdSurfaceHint). A declaration of a module modules says a fetch
+// supplied (ModuleIndex.Fetched) gets no help: its file is in the module
+// cache, not the reader's to edit.
+func (fa *FileAnalysis) unseen(modules ModuleIndex, sym *Symbol, name string, line, col int) TypeError {
 	for sym.Resolved != nil {
 		sym = sym.Resolved
 	}
@@ -91,8 +94,11 @@ func (fa *FileAnalysis) unseen(sym *Symbol, name string, line, col int) TypeErro
 		}
 		hint = "write `pub` on its declaration to name it from another module"
 	}
-	if sym.Module == "std" {
+	switch {
+	case sym.Module == "std":
 		hint = stdSurfaceHint(sym, name)
+	case modules.Fetched[sym.Module]:
+		return e
 	}
 	return e.WithHint(hint)
 }
