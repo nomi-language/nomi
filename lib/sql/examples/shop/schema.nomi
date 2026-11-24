@@ -10,7 +10,7 @@ import
 end
 
 /// A row of the table `orders`.
-pub struct Order
+struct Order
     id:         Int
     user_id:    Int
     status:     OrderStatus
@@ -20,7 +20,7 @@ pub struct Order
 end
 
 /// A row of the table `users`.
-pub struct User
+struct User
     id:         Int
     email:      String
     name:       Option<String>
@@ -28,7 +28,7 @@ pub struct User
 end
 
 /// The values `CHECK (status IN (...))` allows in `orders.status`.
-pub enum OrderStatus
+enum OrderStatus
     Pending
     Paid
     Shipped
@@ -69,7 +69,7 @@ end
 impl sqlkit.SqlText for OrderStatus end
 
 /// The migrations of the database `main`, in the order they apply.
-pub once migrations: List<sqlkit.Migration> = [
+once migrations: List<sqlkit.Migration> = [
     sqlkit.Migration{
         path: "db/migrations/20261019120000_users_and_orders.sql",
         sql: `

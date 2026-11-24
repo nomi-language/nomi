@@ -396,7 +396,7 @@ pub fn schema_file(s: Schema, migrations: List<(String, String)>, digest: String
 
     header(s.db.kit, migrations_source(s.db), digest) + import_block(
         imports_of(base + family_imports)
-    ) + structs + enums + "\n/// The migrations of the database `${s.db.name}`, in the order they apply.\npub once migrations: List<sqlkit.Migration> = [\n${list}]\n"
+    ) + structs + enums + "\n/// The migrations of the database `${s.db.name}`, in the order they apply.\nonce migrations: List<sqlkit.Migration> = [\n${list}]\n"
 end
 
 fn migration_source(path: String, text: String) -> String
@@ -423,7 +423,7 @@ fn table_source(s: Schema, table: Table) -> String
         end)
         |> String.join()
 
-    "\n/// A row of the table `${table.name}`.\npub struct ${row}\n${fields}end\n"
+    "\n/// A row of the table `${table.name}`.\nstruct ${row}\n${fields}end\n"
 end
 
 fn enum_source(row: String, table: Table, column: TableColumn) -> String
@@ -442,7 +442,7 @@ fn enum_source(row: String, table: Table, column: TableColumn) -> String
         end)
         |> String.join()
 
-    "\n/// The values `CHECK (${column.name} IN (...))` allows in `${table.name}.${column.name}`.\npub enum ${name}\n${variants}end\n\nderive Equatable for ${name}\n" + "\nimpl Display for ${name}\n    fn to_string(value: ${name}) -> String\n        case value\n${to_text}        end\n    end\nend\n" + "\nimpl sql.ToSql for ${name}\n    fn to_sql(value: ${name}) -> sql.Value\n        sql.Value.Text(Display.to_string(value))\n    end\nend\n" + "\nimpl sql.FromSql for ${name}\n    fn from_sql(value: sql.Value) -> Result<${name}, String>\n        case runtime.text_of(value)\n${from_text}            _ -> Err(${quote(
+    "\n/// The values `CHECK (${column.name} IN (...))` allows in `${table.name}.${column.name}`.\nenum ${name}\n${variants}end\n\nderive Equatable for ${name}\n" + "\nimpl Display for ${name}\n    fn to_string(value: ${name}) -> String\n        case value\n${to_text}        end\n    end\nend\n" + "\nimpl sql.ToSql for ${name}\n    fn to_sql(value: ${name}) -> sql.Value\n        sql.Value.Text(Display.to_string(value))\n    end\nend\n" + "\nimpl sql.FromSql for ${name}\n    fn from_sql(value: sql.Value) -> Result<${name}, String>\n        case runtime.text_of(value)\n${from_text}            _ -> Err(${quote(
         name
     )})\n        end\n    end\nend\n" + "\nimpl sqlkit.SqlText for ${name} end\n"
 end
@@ -1596,7 +1596,7 @@ fn signature_source(
     fields: List<Field>,
 ) -> String
     result = result_type(shape, row, fields)
-    head = "pub fn ${name}(${String.join(params, ", ")})"
+    head = "fn ${name}(${String.join(params, ", ")})"
     one = "${head} -> ${result}"
 
     if fits(one) then return "${one}\n"
@@ -1612,9 +1612,9 @@ fn signature_source(
     close = ") -> ${result}"
 
     if fits(close) or not anonymous then
-        "pub fn ${name}(\n${lines}${close}\n"
+        "fn ${name}(\n${lines}${close}\n"
     else
-        "pub fn ${name}(\n${lines}) ${opened}\n${broken_fields(fields)}}${result_close(shape)}\n"
+        "fn ${name}(\n${lines}) ${opened}\n${broken_fields(fields)}}${result_close(shape)}\n"
     end
 end
 

@@ -32,6 +32,11 @@ a query. `generate --check` in CI fails when a generated file is not what
 migration or query changed since, wherever `nomi test` runs, since a test
 reads relative paths under its module root.
 
+The generated declarations carry no `pub`: they are internal to your
+module, so every file of it may use them and no other module sees them.
+So a `pub fn` of yours cannot take or return a row struct or a schema
+enum: that is the error `function return exposes internal type User`.
+
 See [`../examples/shop`](../examples/shop) for a whole program.
 
 ## Setting up
@@ -148,7 +153,7 @@ WHERE email = @email;
 
 ```nomi
 /// The user with this email, if any.
-pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Option<User>, sql.Error>
+fn user_by_email(conn: sql.Conn, email: String) -> Result<Option<User>, sql.Error>
     statement = runtime.statement(
         [`SELECT id, email, name, created_at FROM users WHERE email = `, ``],
         [runtime.bind(email)],

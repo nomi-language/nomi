@@ -398,7 +398,7 @@ migrations as data:
 
 ```nomi
 /// A row of the table `users`.
-pub struct User
+struct User
     id:         Int
     email:      String
     name:       Option<String>
@@ -413,7 +413,7 @@ imports a type of its own called `User`, the bare name means that type and
 which takes the connection first and wraps its result in a `Result`:
 
 ```nomi
-pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Option<User>, sql.Error>
+fn user_by_email(conn: sql.Conn, email: String) -> Result<Option<User>, sql.Error>
 ```
 
 The generated files are ordinary Nomi that you commit, so `nomi check`, the
@@ -582,7 +582,7 @@ import
 end
 
 /// The user with this email, if any.
-pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Option<User>, sql.Error>
+fn user_by_email(conn: sql.Conn, email: String) -> Result<Option<User>, sql.Error>
     statement = runtime.statement(
         [`SELECT id, email, name, created_at FROM users WHERE email = `, ``],
         [runtime.bind(email)],
@@ -597,7 +597,7 @@ pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Option<User>, sql.
 end
 
 /// Add a user, returning its id.
-pub fn insert_user(conn: sql.Conn, email: String, name: Option<String>) -> Result<Int, sql.Error>
+fn insert_user(conn: sql.Conn, email: String, name: Option<String>) -> Result<Int, sql.Error>
     statement = runtime.statement(
         [`INSERT INTO users (email, name) VALUES (`, `, `, `) RETURNING id`],
         [runtime.bind(email), runtime.bind(name)],
@@ -607,7 +607,7 @@ pub fn insert_user(conn: sql.Conn, email: String, name: Option<String>) -> Resul
 end
 
 /// Place an order for a user.
-pub fn insert_order(conn: sql.Conn, user_id: Int, total: Decimal) -> Result<Int, sql.Error>
+fn insert_order(conn: sql.Conn, user_id: Int, total: Decimal) -> Result<Int, sql.Error>
     statement = runtime.statement(
         [`INSERT INTO orders (user_id, total) VALUES (`, `, `, `) RETURNING id`],
         [runtime.bind(user_id), runtime.bind(total)],
@@ -617,7 +617,7 @@ pub fn insert_order(conn: sql.Conn, user_id: Int, total: Decimal) -> Result<Int,
 end
 
 /// Change an order's status: the number of orders changed.
-pub fn set_status(conn: sql.Conn, id: Int, status: OrderStatus) -> Result<sqlkit.Changed, sql.Error>
+fn set_status(conn: sql.Conn, id: Int, status: OrderStatus) -> Result<sqlkit.Changed, sql.Error>
     statement = runtime.statement(
         [`UPDATE orders SET status = `, ` WHERE id = `, ``],
         [runtime.bind(status), runtime.bind(id)],
@@ -628,7 +628,7 @@ end
 
 /// Every user with the number of orders they placed, including those who
 /// placed none.
-pub fn order_counts(conn: sql.Conn) -> Result<List<{
+fn order_counts(conn: sql.Conn) -> Result<List<{
     email: String,
     last_order: Option<Int>,
     orders: Int,
@@ -659,7 +659,7 @@ import
 end
 
 /// A row of the table `orders`.
-pub struct Order
+struct Order
     id:        Int
     user_id:   Int
     status:    OrderStatus
@@ -668,7 +668,7 @@ pub struct Order
 end
 
 /// A row of the table `users`.
-pub struct User
+struct User
     id:         Int
     email:      String
     name:       Option<String>
@@ -676,7 +676,7 @@ pub struct User
 end
 
 /// The values `CHECK (status IN (...))` allows in `orders.status`.
-pub enum OrderStatus
+enum OrderStatus
     Pending
     Paid
     Shipped
@@ -717,7 +717,7 @@ end
 impl sqlkit.SqlText for OrderStatus end
 
 /// The migrations of the database `main`, in the order they apply.
-pub once migrations: List<sqlkit.Migration> = [
+once migrations: List<sqlkit.Migration> = [
     sqlkit.Migration{
         path: "db/migrations/20261019120000_users_and_orders.sql",
         sql: `
