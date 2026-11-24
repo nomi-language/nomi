@@ -42,8 +42,9 @@ type Added struct {
 	Moved []string
 }
 
-// editDependencies writes the project at root's [dependencies] and
-// [indirect] tables as edit makes them from the tables' entries
+// editDependencies writes the [dependencies] and [indirect] tables of
+// file, a package's nomi.toml or a workspace's nomi-workspace.toml, which
+// has no [dependencies], as edit makes them from the tables' entries
 // (analysis.WriteRequirements, which keeps the file's other lines and its
 // layout), and answers the file's text before, which restore puts back
 // when what follows the edit fails. A floor of a repository an entry with
@@ -51,8 +52,7 @@ type Added struct {
 // floor of a repository a release takes at its own version states that
 // version (pkgcache.Takes), as Add and Update write it into an entry, so
 // nomi.toml says what the build uses.
-func editDependencies(root string, edit func([]pkgcache.Requirement, []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error)) ([]byte, error) {
-	path := filepath.Join(root, pkgcache.ManifestName)
+func editDependencies(path string, edit func([]pkgcache.Requirement, []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error)) ([]byte, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -80,11 +80,31 @@ func editDependencies(root string, edit func([]pkgcache.Requirement, []pkgcache.
 	return data, writeFileAtomic(path, out, 0o644)
 }
 
-// restore puts the project at root's nomi.toml back to old, the text an
-// edit replaced, after the fetch that followed failed, and answers err.
-func restore(root string, old []byte, err error) error {
-	_ = writeFileAtomic(filepath.Join(root, pkgcache.ManifestName), old, 0o644)
+// restore puts file back to old, the text an edit replaced, after the
+// fetch that followed failed, and answers err.
+func restore(file string, old []byte, err error) error {
+	_ = writeFileAtomic(file, old, 0o644)
 	return err
+}
+
+// manifestOf is the nomi.toml of the package rooted at root.
+func manifestOf(root string) string { return filepath.Join(root, pkgcache.ManifestName) }
+
+// requirements are the entries of every package the fetch's selection
+// covers: own's, the project's, or with a workspace, every member's.
+func (f *fetcher) requirements(own *pkgcache.Manifest) ([]pkgcache.Requirement, error) {
+	if f.ws == nil {
+		return own.Requires, nil
+	}
+	var reqs []pkgcache.Requirement
+	for _, m := range f.ws.Members {
+		mf, err := pkgcache.ReadManifest(m)
+		if err != nil {
+			return nil, err
+		}
+		reqs = append(reqs, mf.Requires...)
+	}
+	return reqs, nil
 }
 
 // put sets the entry named r.Name in deps to r, and refuses a package
@@ -117,7 +137,10 @@ func put(deps []pkgcache.Requirement, r pkgcache.Requirement) ([]pkgcache.Requir
 // moves every entry of the repository with no dir to it, as Update moves
 // them together, across a major version too. It fetches what the project
 // then needs and writes nomi.lock. The package must hold a nomi.toml. When
-// the fetch fails, nomi.toml is left as it was.
+// the fetch fails, nomi.toml is left as it was. In a workspace, the
+// version held is the one the workspace's members take the repository at,
+// and Add edits the nomi.toml at root alone and writes the workspace's
+// nomi.lock.
 func Add(root, name, arg string, opts Options) (Added, error) {
 	opts.Update = true
 	f, err := newFetcher(root, opts)
@@ -148,7 +171,11 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	if own == nil {
 		return Added{}, fmt.Errorf("no nomi.toml in %s", root)
 	}
-	current := versions(own.Requires)[id.Repo]
+	all, err := f.requirements(own)
+	if err != nil {
+		return Added{}, err
+	}
+	current := versions(all)[id.Repo]
 	version, err := f.version(id, query, current)
 	if err != nil {
 		return Added{}, err
@@ -175,7 +202,7 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	}
 	name = cmp.Or(name, kept.Name, file.Name)
 	var moved []string
-	old, err := editDependencies(root, func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
+	old, err := editDependencies(manifestOf(root), func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
 		deps, err := put(deps, pkgcache.Requirement{Name: name, ID: id, Version: version, Dir: kept.Dir})
 		if err != nil {
 			return nil, nil, err
@@ -188,7 +215,7 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	}
 	g, err := f.fetch(root)
 	if err != nil {
-		return Added{}, restore(root, old, err)
+		return Added{}, restore(manifestOf(root), old, err)
 	}
 	added := Added{Name: name, Package: m, Held: held, Pinned: pinned, Moved: moved}
 	if g != nil {
@@ -364,7 +391,7 @@ func AddLocal(root, name, dir string, opts Options) (Added, error) {
 		rel = abs
 	}
 	r := pkgcache.Requirement{Name: cmp.Or(name, file.Name), Dir: pkgcache.AddArg(rel)}
-	old, err := editDependencies(root, func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
+	old, err := editDependencies(manifestOf(root), func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
 		for _, d := range deps {
 			if d.Name == r.Name && !d.ID.IsZero() {
 				r.ID, r.Version = d.ID, d.Version
@@ -379,10 +406,10 @@ func AddLocal(root, name, dir string, opts Options) (Added, error) {
 	opts.Update = true
 	f, err := newFetcher(root, opts)
 	if err != nil {
-		return Added{}, restore(root, old, err)
+		return Added{}, restore(manifestOf(root), old, err)
 	}
 	if _, err := f.fetch(root); err != nil {
-		return Added{}, restore(root, old, err)
+		return Added{}, restore(manifestOf(root), old, err)
 	}
 	return Added{Name: r.Name, Package: pkgcache.Package{ID: r.ID, Version: r.Version}, Dir: abs, Local: r.Dir}, nil
 }
@@ -404,10 +431,11 @@ type Removed struct {
 
 // Remove takes the entry named name out of the project at root's
 // [dependencies], and writes nomi.lock as the build list without it: the
-// packages only it needed go too.
+// packages only it needed go too, and in a workspace, a package another
+// member needs stays.
 func Remove(root, name string, opts Options) (Removed, error) {
 	var out Removed
-	old, err := editDependencies(root, func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
+	old, err := editDependencies(manifestOf(root), func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
 		var kept []pkgcache.Requirement
 		for _, d := range deps {
 			if d.Name == name {
@@ -427,11 +455,11 @@ func Remove(root, name string, opts Options) (Removed, error) {
 	opts.Update = true
 	f, err := newFetcher(root, opts)
 	if err != nil {
-		return Removed{}, restore(root, old, err)
+		return Removed{}, restore(manifestOf(root), old, err)
 	}
 	g, err := f.fetch(root)
 	if err != nil {
-		return Removed{}, restore(root, old, err)
+		return Removed{}, restore(manifestOf(root), old, err)
 	}
 	for _, m := range f.lock.Packages {
 		if g == nil {
@@ -492,6 +520,11 @@ type Later struct {
 // project then needs, writes nomi.lock, and answers each package of the
 // build list that changed from the one nomi.lock held. When a fetch
 // fails, nomi.toml is left as it was.
+//
+// In a workspace, with only "" Update covers every member: it moves the
+// entries of every member's nomi.toml, writes the floors into the
+// workspace's nomi-workspace.toml, and writes the workspace's nomi.lock.
+// An entry named is one of the nomi.toml at root, and only it moves.
 func Update(root, only string, opts Options) (Updated, error) {
 	opts.Update = true
 	var out Updated
@@ -499,16 +532,37 @@ func Update(root, only string, opts Options) (Updated, error) {
 	if err != nil {
 		return out, err
 	}
-	own, err := pkgcache.ReadManifest(root)
-	if err != nil {
-		return out, err
+	// edited are the packages whose entries Update moves, and floorsIn the
+	// file whose [indirect] it writes.
+	edited, floorsIn := []string{root}, manifestOf(root)
+	if f.ws != nil {
+		floorsIn = f.ws.Decl
+		if only == "" {
+			edited = f.ws.Members
+		}
 	}
-	if own == nil {
-		return out, fmt.Errorf("no nomi.toml in %s", root)
+	owns := map[string]*pkgcache.Manifest{}
+	var own []pkgcache.Requirement
+	for _, dir := range edited {
+		mf, err := pkgcache.ReadManifest(dir)
+		if err != nil {
+			return out, err
+		}
+		if mf == nil {
+			return out, fmt.Errorf("no nomi.toml in %s", dir)
+		}
+		owns[dir] = mf
+		own = append(own, mf.Requires...)
+	}
+	all := own
+	if only != "" {
+		if all, err = f.requirements(owns[root]); err != nil {
+			return out, err
+		}
 	}
 	repos := map[string]pkgcache.Requirement{}
 	found := false
-	for _, r := range own.Requires {
+	for _, r := range own {
 		if only != "" && r.Name != only {
 			continue
 		}
@@ -527,7 +581,7 @@ func Update(root, only string, opts Options) (Updated, error) {
 	if only != "" && !found {
 		return out, fmt.Errorf("nomi.toml has no dependency %s", only)
 	}
-	current := versions(own.Requires)
+	current := versions(all)
 	to := map[string]string{}
 	for repo, entry := range repos {
 		if to[repo], err = f.newest(entry.ID, current[repo]); err != nil {
@@ -540,26 +594,32 @@ func Update(root, only string, opts Options) (Updated, error) {
 		}
 	}
 	slices.SortFunc(out.Later, func(a, b Later) int { return strings.Compare(a.Entry.Repo, b.Entry.Repo) })
-	var old []byte
-	edit := func(e func([]pkgcache.Requirement, []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error)) error {
-		was, err := editDependencies(root, e)
-		if old == nil {
-			old = was
+	// olds is each file's text before Update's first edit of it, which a
+	// failure puts back.
+	olds := map[string][]byte{}
+	var order []string
+	edit := func(file string, e func([]pkgcache.Requirement, []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error)) error {
+		was, err := editDependencies(file, e)
+		if _, ok := olds[file]; !ok && was != nil {
+			olds[file] = was
+			order = append(order, file)
 		}
 		return err
 	}
 	failed := func(err error) (Updated, error) {
-		if old != nil {
-			return Updated{}, restore(root, old, err)
+		for _, file := range order {
+			err = restore(file, olds[file], err)
 		}
 		return Updated{}, err
 	}
-	if len(moveTo(slices.Clone(own.Requires), to)) > 0 {
-		if err := edit(func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
-			moveTo(deps, to)
-			return deps, floors, nil
-		}); err != nil {
-			return failed(err)
+	for _, dir := range edited {
+		if len(moveTo(slices.Clone(owns[dir].Requires), to)) > 0 {
+			if err := edit(manifestOf(dir), func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
+				moveTo(deps, to)
+				return deps, floors, nil
+			}); err != nil {
+				return failed(err)
+			}
 		}
 	}
 	if only == "" {
@@ -569,7 +629,7 @@ func Update(root, only string, opts Options) (Updated, error) {
 			if err != nil {
 				return failed(err)
 			}
-			named := versions(own.Requires)
+			named := versions(own)
 			floors := map[string]string{}
 			reached := map[string]bool{}
 			if g != nil {
@@ -590,14 +650,14 @@ func Update(root, only string, opts Options) (Updated, error) {
 			if len(floors) == 0 {
 				// The last pass: a floor of a repository the build no
 				// longer reaches goes.
-				if err := edit(func(deps []pkgcache.Requirement, fls []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
+				if err := edit(floorsIn, func(deps []pkgcache.Requirement, fls []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
 					return deps, slices.DeleteFunc(fls, func(fl pkgcache.Floor) bool { return !reached[fl.Repo] }), nil
 				}); err != nil {
 					return failed(err)
 				}
 				break
 			}
-			if err := edit(func(deps []pkgcache.Requirement, fls []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
+			if err := edit(floorsIn, func(deps []pkgcache.Requirement, fls []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
 				for i, fl := range fls {
 					if v, ok := floors[fl.Repo]; ok {
 						fls[i].Version = v
@@ -698,7 +758,8 @@ type Behind struct {
 
 // Outdated answers each repository the project at root's build takes at
 // a tag that has a later release, sorted by repository: the build as
-// nomi.lock locks it, fetched as a plain fetch fetches it, and each
+// nomi.lock locks it, every member's in a workspace (pkgcache.WalkAll),
+// fetched as a plain fetch fetches it, and each
 // repository's tags as its host answers them now. It writes nothing. A
 // repository taken at a commit has no release to be behind. It reads the
 // tags each time, and nomi keeps no list of them, so `nomi outdated` takes
@@ -709,7 +770,7 @@ func Outdated(root string, opts Options) ([]Behind, error) {
 	if err != nil {
 		return nil, err
 	}
-	g, err := f.fetch(root)
+	g, err := pkgcache.WalkAll(root, f.materialize)
 	if err != nil || g == nil {
 		return nil, err
 	}

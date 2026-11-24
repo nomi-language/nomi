@@ -50,8 +50,10 @@ type fetcher struct {
 	cache    string
 	cacheErr error
 
-	// root is the project's directory, which holds nomi.lock, and lock its
-	// nomi.lock as read.
+	// ws is the workspace the project is in (pkgcache.WorkspaceOf), or
+	// nil; root is the directory that holds nomi.lock, the workspace's
+	// root or the project's own, and lock its nomi.lock as read.
+	ws   *pkgcache.Workspace
 	root string
 	lock *pkgcache.Lock
 	// found is each package this fetch verified that nomi.lock does not
@@ -69,6 +71,13 @@ type fetcher struct {
 }
 
 func newFetcher(root string, opts Options) (*fetcher, error) {
+	ws, err := pkgcache.WorkspaceOf(root)
+	if err != nil {
+		return nil, err
+	}
+	if ws != nil {
+		root = ws.Root
+	}
 	lock, err := pkgcache.ReadLock(root)
 	if err != nil {
 		return nil, err
@@ -80,6 +89,7 @@ func newFetcher(root string, opts Options) (*fetcher, error) {
 		log:      opts.Log,
 		cache:    cache,
 		cacheErr: cacheErr,
+		ws:       ws,
 		root:     root,
 		lock:     lock,
 		found:    map[pkgcache.Package]pkgcache.Locked{},
@@ -92,7 +102,8 @@ func newFetcher(root string, opts Options) (*fetcher, error) {
 // Fetch puts every package the project at root needs into the package cache,
 // verifying each against nomi.lock, and answers the project's package graph.
 // With Update it selects versions from the requirements and writes
-// nomi.lock.
+// nomi.lock, for every member of root's workspace when root is in one
+// (pkgcache.Resolve), into the nomi.lock at the workspace's root.
 func Fetch(root string, opts Options) (*pkgcache.Graph, error) {
 	f, err := newFetcher(root, opts)
 	if err != nil {
@@ -133,7 +144,8 @@ func (f *fetcher) locked(m pkgcache.Package) (pkgcache.Locked, bool) {
 
 // writeLock writes nomi.lock as g's build list: each fetched package at its
 // selected version, with the commit and hash this fetch verified or
-// nomi.lock held, when that differs from the file.
+// nomi.lock held, `direct` when the project, or a member of its workspace,
+// names it, when that differs from the file.
 func (f *fetcher) writeLock(g *pkgcache.Graph) error {
 	lock := &pkgcache.Lock{}
 	for _, d := range g.Deps {

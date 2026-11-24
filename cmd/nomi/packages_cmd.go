@@ -134,6 +134,9 @@ func runFetch(args []string, offline bool) error {
 			}
 		}
 	}
+	if g != nil {
+		root = g.Root
+	}
 	fmt.Printf("%d package%s in the package cache for %s\n", n, plural(n), vmDisplay(root))
 	return nil
 }
@@ -170,7 +173,7 @@ func runAdd(args []string, offline bool) error {
 	if len(pkgs) != 1 {
 		return errors.New(addUsage)
 	}
-	root, err := manifestRoot("add", ".")
+	root, err := packageRoot("add", ".")
 	if err != nil {
 		return err
 	}
@@ -225,7 +228,7 @@ func runRemove(args []string) error {
 	if len(pkgs) != 1 {
 		return errors.New(removeUsage)
 	}
-	root, err := manifestRoot("remove", ".")
+	root, err := packageRoot("remove", ".")
 	if err != nil {
 		return err
 	}
@@ -355,6 +358,9 @@ func runUpdate(args []string) error {
 	}
 	only := ""
 	if len(pkgs) == 1 {
+		if root, err = packageRoot("update", root); err != nil {
+			return err
+		}
 		req, err := requiredPackage(root, pkgs[0])
 		if err != nil {
 			return fmt.Errorf("nomi update: %w", err)
@@ -572,8 +578,11 @@ func same(a, b string) bool {
 	return errA == nil && errB == nil && os.SameFile(ai, bi)
 }
 
-// manifestRoot is the directory of the nomi.toml at or above dir, the
-// project `nomi fetch`, `add`, `remove` and `update` work on.
+// manifestRoot is the nearest directory at or above dir that holds a
+// nomi.toml or a nomi-workspace.toml: the project `nomi fetch`, `update`
+// and `outdated` work on, which act on the whole workspace a package is in
+// (pkgcache.WorkspaceOf), and the package `add` and `remove` edit
+// (packageRoot).
 func manifestRoot(cmd, dir string) (string, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
@@ -585,7 +594,7 @@ func manifestRoot(cmd, dir string) (string, error) {
 		abs = filepath.Dir(abs)
 	}
 	for d := abs; ; {
-		if isRegular(filepath.Join(d, pkgcache.ManifestName)) {
+		if isRegular(filepath.Join(d, pkgcache.ManifestName)) || isRegular(filepath.Join(d, pkgcache.WorkspaceName)) {
 			return d, nil
 		}
 		parent := filepath.Dir(d)
@@ -596,6 +605,26 @@ func manifestRoot(cmd, dir string) (string, error) {
 	}
 	return "", fmt.Errorf("nomi %s: no nomi.toml in %s or above it, so there is no project to change; "+
 		"start one with `nomi new <name>`, or make this directory one with `nomi init <name>`", cmd, vmDisplay(abs))
+}
+
+// packageRoot is manifestRoot for a command that edits one package's
+// nomi.toml: `add`, `remove` and `update` of one dependency. A workspace's
+// root is no package, so there it is an error that names the members.
+func packageRoot(cmd, dir string) (string, error) {
+	root, err := manifestRoot(cmd, dir)
+	if err != nil || !isRegular(filepath.Join(root, pkgcache.WorkspaceName)) {
+		return root, err
+	}
+	ws, err := pkgcache.WorkspaceOf(root)
+	if err != nil {
+		return "", fmt.Errorf("nomi %s: %w", cmd, err)
+	}
+	members := make([]string, len(ws.Members))
+	for i, m := range ws.Members {
+		members[i] = vmDisplay(m)
+	}
+	return "", fmt.Errorf("nomi %s: %s is a workspace's root, which is not a package; run nomi %s in the member whose nomi.toml it changes: %s",
+		cmd, vmDisplay(root), cmd, joinAnd(members))
 }
 
 func isRegular(path string) bool {
