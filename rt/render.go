@@ -29,10 +29,11 @@ import (
 // Each row is kept by construction below rather than by a special case: Row
 // recurses through RowText, Debug and Display through shapeText, and only
 // shapeText and RowTextWith take a hook. The engine's row hook owns a
-// hand-written `impl Debug` of a type whose values are records, a std
-// type's as a program's, and nothing else, so a scalar's or a Decimal's
-// (Decimal's `d`) and a derived or universal one never reach a row. rt/render_test.go pins all six, and the golden
-// files in testdata/expectations pin what programs print.
+// hand-written `impl Debug` of a type whose values are records or host
+// handles (a Regex), a std type's as a program's, and nothing else, so a
+// scalar's or a Decimal's (Decimal's `d`) and a derived or universal one
+// never reach a row. rt/render_test.go pins all six, and the golden files
+// in testdata/expectations pin what programs print.
 //
 // They agree on a declared type's call form: each writes a payload-carrying
 // variant or a distinct value through callText, so a payload written as a
