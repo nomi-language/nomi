@@ -62,7 +62,7 @@ func TestEffectLists_EveryEntryPointRefuses(t *testing.T) {
 		return p
 	}
 	marked := "// FILE: main.nomi\n" + overListFiles["main.nomi"] + "\n// FILE: nomi.toml\n" + overListFiles["nomi.toml"]
-	// A [dependencies] table makes the block a project of modules, which
+	// A [dependencies] table makes the block a project of packages, which
 	// LoadMarked writes out.
 	markedModules := marked + "\n[dependencies]\n"
 	var out bytes.Buffer

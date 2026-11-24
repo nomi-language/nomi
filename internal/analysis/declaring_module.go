@@ -6,41 +6,41 @@ import (
 	"strings"
 )
 
-// declaringModuleIndex returns base-name → short-module-name for every
+// declaringModuleIndex returns base-name → short-package-name for every
 // interface, struct, enum, distinct type, and type alias declared in a
 // project build (entry file + siblings + stdlib). The orphan check
 // (`impl Iface for T` block requires Iface or T to be declared in the
-// current module) consumes this lookup to answer "which module owns
+// current package) consumes this lookup to answer "which package owns
 // this name?" in O(1).
 //
 // Inputs:
 //
 //   - files: per-file FileAnalysis keyed by module key. "" is the
-//     entry file; non-empty keys are siblings or cross-module deps.
-//   - entryModuleName: the entry module's short name, read from
+//     entry file; non-empty keys are siblings or cross-package deps.
+//   - entryModuleName: the entry package's short name, read from
 //     nomi.toml's [package].name.
 //   - crossModuleSegments: the set of first-segment short names that
-//     identify cross-module dependencies (versus intra-module
-//     siblings). Built by the caller from the project's module index.
+//     identify cross-package dependencies (versus intra-package
+//     siblings). Built by the caller from the project's package index.
 //
-// Module-name-from-key rule:
+// Package-name-from-key rule:
 //
 //	""                → entryModuleName
 //	"std/strings"      → "std"   (first segment "std" — matches the
 //	                             bucket stdlib-declared names land in)
 //	"foo"             → "foo"   (if "foo" ∈ crossModuleSegments)
-//	"sub/log"         → entryModuleName   (intra-module sibling; "sub"
+//	"sub/log"         → entryModuleName   (intra-package sibling; "sub"
 //	                                       is not in crossModuleSegments)
 //	"stringkit/pad"   → "stringkit"   ("stringkit" ∈ crossModuleSegments)
 //
 // Precedence on collision: project wins. If a name appears in both
-// stdlib and a project file, the project file's module wins the
+// stdlib and a project file, the project file's package wins the
 // mapping. Rationale: a user's local `pub struct Date` (allowed for
 // any stdlib name NOT in the auto-prepended prelude — stdlib exports
 // many non-prelude names like Date, Duration, App, calendar.Error,
 // io.Error, the Iter-adapter structs, etc.) shadows the stdlib
 // name in normal lookup. Mapping it to "std" would make
-// `impl SomeIface for Date` in the user's module falsely look
+// `impl SomeIface for Date` in the user's package falsely look
 // orphan (Iface foreign, type "from std"), when in fact the receiver
 // is the user's own type. Project-wins keeps the orphan check aligned
 // with the resolver's user-shadows-stdlib reality. (Prelude-exported
@@ -76,7 +76,7 @@ func declaringModuleIndex(
 	// keys, so a project declaration always overwrites a stdlib one.
 	writeDecls := func(stdlib bool) {
 		seen := map[*Scope]bool{}
-		// In key order, so the module named last for a name two modules
+		// In key order, so the package named last for a name two packages
 		// declare (declaringModuleOf, the orphan-impl error) is the same
 		// on every run.
 		for _, key := range slices.Sorted(maps.Keys(files)) {
@@ -129,12 +129,12 @@ func isDeclaringKind(k SymbolKind) bool {
 }
 
 // orphanRuleModule is the name the orphan rule gives the program's own
-// module. A project's is its manifest's `[package].name`. A program with no
+// package. A project's is its manifest's `[package].name`. A program with no
 // `nomi.toml` is its project root's tree, as a script alone in a directory
 // is its own project (spec §15 *Entry point*), so it is named by that directory: an
-// absolute path, which no module short name and not "std" can equal. A
+// absolute path, which no package short name and not "std" can equal. A
 // program with no root on disk (a source handed in memory) is named
-// fileModeModule. The module is never "", which the rule skips as
+// fileModeModule. The package is never "", which the rule skips as
 // unkeyable, so a file outside any project is held to the rule too.
 func orphanRuleModule(manifestName string, proj *Project) string {
 	if manifestName != "" {
@@ -146,16 +146,16 @@ func orphanRuleModule(manifestName string, proj *Project) string {
 	return fileModeModule
 }
 
-// fileModeModule names the module of a program with neither a manifest nor
+// fileModeModule names the package of a program with neither a manifest nor
 // a project root.
 const fileModeModule = "<program>"
 
 // moduleNameFromKey maps a FileAnalysis module key to the short
-// module name that owns the declarations in that file. See the
+// package name that owns the declarations in that file. See the
 // declaringModuleIndex doc-comment for the full rule table.
 //
 // Stdlib keys (first segment "std", e.g. "std/strings") always map to
-// the std package. Some analysis paths have a populated module index and
+// the std package. Some analysis paths have a populated package index and
 // some run from sparse fixtures/test-program harnesses; the stdlib's
 // ownership cannot depend on crossModuleSegments being present.
 func moduleNameFromKey(key, entryModuleName string, crossModuleSegments map[string]bool) string {
@@ -179,15 +179,15 @@ func moduleNameFromKey(key, entryModuleName string, crossModuleSegments map[stri
 // list free of duplicates and preserving insertion order.
 //
 // The index is multi-valued because one base name can genuinely be
-// declared by two modules — a user's `Date` alongside std/calendar's.
+// declared by two packages — a user's `Date` alongside std/calendar's.
 // A single-valued index had to pick one, and the loser's impls then
-// looked orphaned: `impl SomeIface for Date` in the user's own module
+// looked orphaned: `impl SomeIface for Date` in the user's own package
 // read as "receiver belongs to std". Callers ask "is this name declared
-// in module M?" rather than "which module declares it?".
+// in package M?" rather than "which package declares it?".
 //
 // Order still matters for diagnostics: stdlib is written first and
-// project modules append after, so declaringModuleOf reports the
-// project module on a collision — the same name the previous
+// project packages append after, so declaringModuleOf reports the
+// project package on a collision — the same name the previous
 // project-wins overwrite produced.
 func appendDeclaringModule(mods []string, mod string) []string {
 	for _, existing := range mods {
@@ -208,8 +208,8 @@ func declaredInModule(idx map[string][]string, name, mod string) bool {
 	return false
 }
 
-// declaringModuleOf names a module that declares `name`, preferring the
-// last recorded (a project module over stdlib). Reports false when the
+// declaringModuleOf names a package that declares `name`, preferring the
+// last recorded (a project package over stdlib). Reports false when the
 // name is not declared anywhere reachable.
 func declaringModuleOf(idx map[string][]string, name string) (string, bool) {
 	mods := idx[name]

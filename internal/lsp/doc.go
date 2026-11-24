@@ -69,7 +69,7 @@
 //
 // # nomi.toml as a document
 //
-// An editor that opens a module's nomi.toml sends it to the server, which
+// An editor that opens a package's nomi.toml sends it to the server, which
 // keeps its text as the module's manifest (analysis.SetEditedManifest):
 // every analysis and lowering reads it as `nomi check` reads the file once
 // it is saved. An edit rechecks and lowers every open document again

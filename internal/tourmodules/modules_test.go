@@ -36,7 +36,7 @@ fn note_line(row: Row) -> Result<String, Error>
 end
 `
 
-// A block that imports a tour module gets the module's files attached,
+// A block that imports a tour package gets the package's files attached,
 // with nothing in the block that names where they come from, and a block
 // that imports none is left as it is.
 func TestSourceAttachesTheModulesABlockImports(t *testing.T) {
@@ -56,7 +56,7 @@ func TestSourceAttachesTheModulesABlockImports(t *testing.T) {
 }
 
 // TestModulesAreTheirManifests holds each of tourmodules.Modules to the
-// nomi.toml in its directory: its name, and the tour modules that file
+// nomi.toml in its directory: its name, and the tour packages that file
 // names by their directories, which Source attaches with it.
 func TestModulesAreTheirManifests(t *testing.T) {
 	for _, m := range tourmodules.Modules {

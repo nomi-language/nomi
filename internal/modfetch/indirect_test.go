@@ -29,7 +29,7 @@ func publishIndirect(t *testing.T) {
 // dependency names rises to its latest release in its line, and so does
 // each one it then reaches, each recorded in the project's [indirect]
 // table; the dependency's requirement no longer holds it down. Update of
-// one entry raises none. Adding a module of such a repository drops its
+// one entry raises none. Adding a package of such a repository drops its
 // floor, and a floor of a repository the build no longer reaches goes.
 func TestUpdate_RaisesTheRepositoriesOnlyADependencyNames(t *testing.T) {
 	publishIndirect(t)
@@ -123,7 +123,7 @@ func TestFetch_AFloorIsARequirementOnAReachedRepository(t *testing.T) {
 
 // Outdated lists each repository of the build with a later release: the
 // version the lock takes it at, the latest in its line, the latest of all,
-// and the modules that reach it, or none for one the project names. A
+// and the packages that reach it, or none for one the project names. A
 // repository at its latest release is not listed.
 func TestOutdated_ListsWhatIsBehind(t *testing.T) {
 	publishIndirect(t)

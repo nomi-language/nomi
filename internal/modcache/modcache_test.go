@@ -24,7 +24,7 @@ func writeFile(t *testing.T, path, text string) {
 	}
 }
 
-// useCache gives the test a module cache of its own, removed when it
+// useCache gives the test a package cache of its own, removed when it
 // ends although Install leaves it read-only.
 func useCache(t *testing.T) string {
 	t.Helper()
@@ -65,10 +65,10 @@ func cached(t *testing.T, cache, repo, tag string, files map[string]string) stri
 }
 
 // TestWalk_ADependencyRootTakesTheMainModulesGraph: with MainPackageEnv set
-// to a project, a walk rooted at a module the project needs is the
+// to a project, a walk rooted at a package the project needs is the
 // project's graph, and the dir entry in the dependency's own nomi.toml, of
-// a directory that does not exist, is not read, since the main module names
-// that module. A root the project does not need keeps its own graph.
+// a directory that does not exist, is not read, since the main package names
+// that package. A root the project does not need keeps its own graph.
 func TestWalk_ADependencyRootTakesTheMainModulesGraph(t *testing.T) {
 	useCache(t)
 	tmp := t.TempDir()
@@ -106,9 +106,9 @@ func TestWalk_ADependencyRootTakesTheMainModulesGraph(t *testing.T) {
 	}
 }
 
-// Each module the project reaches only through others takes the name the
-// first module that reaches it gives it, with a suffix when the project
-// gives that name to another module or a file at its root has it.
+// Each package the project reaches only through others takes the name the
+// first package that reaches it gives it, with a suffix when the project
+// gives that name to another package or a file at its root has it.
 func TestWalk_NamesInTheProgram(t *testing.T) {
 	cache := useCache(t)
 	tmp := t.TempDir()
@@ -137,7 +137,7 @@ func TestWalk_NamesInTheProgram(t *testing.T) {
 }
 
 // nomi.lock reads back as written, sorted, and a line that is not a
-// module's is an error at its line.
+// package's is an error at its line.
 func TestLock_ReadsBackAsWritten(t *testing.T) {
 	c, h := strings.Repeat("c", 40), "sha256:"+strings.Repeat("0", 64)
 	text := lockHeader +
@@ -176,7 +176,7 @@ func TestLock_ReadsBackAsWritten(t *testing.T) {
 	}
 }
 
-// An entry is `repo` and `version`, with `subdir` when the module is not
+// An entry is `repo` and `version`, with `subdir` when the package is not
 // the repository's root, or `dir`, or all of them; anything else is an
 // error at its key.
 func TestParseModuleFile_Entries(t *testing.T) {
@@ -306,9 +306,9 @@ func TestWalk_ARepositoryAtACommitIsAtThatCommitEverywhere(t *testing.T) {
 	}
 }
 
-// A module loaded from a directory brings its own dir entries, each read
+// A package loaded from a directory brings its own dir entries, each read
 // relative to its own directory: one entry for sqlkit reaches migrate,
-// postgres and sqlite from their directories, and the module cache holds
+// postgres and sqlite from their directories, and the package cache holds
 // none of them and needs none.
 func TestWalk_ADirectoryModulesDirEntriesResolve(t *testing.T) {
 	useCache(t)
@@ -345,10 +345,10 @@ func TestWalk_ADirectoryModulesDirEntriesResolve(t *testing.T) {
 	}
 }
 
-// The main module's entry for a module wins over a dependency's dir entry
-// for it, whether the main module names a directory of its own or a
-// version, which is read from the module cache. A dependency's entry with
-// only a dir names no module and is read as its directory.
+// The main package's entry for a package wins over a dependency's dir entry
+// for it, whether the main package names a directory of its own or a
+// version, which is read from the package cache. A dependency's entry with
+// only a dir names no package and is read as its directory.
 func TestWalk_TheMainModulesEntryWinsOverADependencysDir(t *testing.T) {
 	cache := useCache(t)
 	tmp := t.TempDir()
@@ -389,7 +389,7 @@ func TestWalk_TheMainModulesEntryWinsOverADependencysDir(t *testing.T) {
 	}
 }
 
-// A fetched module's dir entries name its neighbors in its repository at
+// A fetched package's dir entries name its neighbors in its repository at
 // its tag, and one that leaves the repository is an error.
 func TestWalk_AFetchedModulesDirEntriesNameItsNeighbors(t *testing.T) {
 	cache := useCache(t)
@@ -429,7 +429,7 @@ func TestWalk_AFetchedModulesDirEntriesNameItsNeighbors(t *testing.T) {
 }
 
 // A cycle of directories ends: a and b name each other, and each is read
-// once; b's entry for the main module's own directory is not read.
+// once; b's entry for the main package's own directory is not read.
 func TestWalk_ACycleOfDirectoriesEnds(t *testing.T) {
 	useCache(t)
 	tmp := t.TempDir()
@@ -461,8 +461,8 @@ func TestRepoDir_EscapesUpperCase(t *testing.T) {
 	}
 }
 
-// A module's hash covers its own files by their paths from its directory,
-// so a module hashes the same at the root of one repository and in a
+// A package's hash covers its own files by their paths from its directory,
+// so a package hashes the same at the root of one repository and in a
 // subdirectory of another, and differs when a file does.
 func TestFilesHash_IsTheModulesOwnFiles(t *testing.T) {
 	sum := func(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }
@@ -482,7 +482,7 @@ func TestFilesHash_IsTheModulesOwnFiles(t *testing.T) {
 }
 
 // A link the archive held is listed with the repository's files and not
-// hashed: it is in the module whose directory holds it, which LinkIn
+// hashed: it is in the package whose directory holds it, which LinkIn
 // names, and in no other, and the list reads back as Install wrote it.
 func TestLinkIn_IsTheModulesOwnLinks(t *testing.T) {
 	sum := func(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }
@@ -526,7 +526,7 @@ func TestLinkIn_IsTheModulesOwnLinks(t *testing.T) {
 	}
 }
 
-// One tag versions a whole repository: two of its modules asked for at two
+// One tag versions a whole repository: two of its packages asked for at two
 // versions are both taken at the higher, and two major versions of it are
 // an error naming both requirers.
 func TestWalk_OneVersionPerRepository(t *testing.T) {
@@ -596,10 +596,10 @@ func asRelease(t *testing.T, v string) {
 	t.Cleanup(func() { SetRelease("") })
 }
 
-// [package].nomi is the lowest release a module needs. A release older
-// than it refuses the module, naming it, the release it needs and the one
-// running: the project itself, a fetched module by its repository,
-// directory and version, a module loaded from a directory by its
+// [package].nomi is the lowest release a package needs. A release older
+// than it refuses the package, naming it, the release it needs and the one
+// running: the project itself, a fetched package by its repository,
+// directory and version, a package loaded from a directory by its
 // directory. The refusal comes before any other problem in the file. A
 // release as new or newer, and a `nomi` built from source, refuse nothing,
 // and a value that is no release is an error at the key.

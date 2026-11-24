@@ -580,7 +580,7 @@ func (bl *irScalarBuilder) operatorCall(t *ast.Binary) (call *ast.Call, done fun
 // gen's tables, is lk: the one declaration for a type a file declares, the
 // one kind for a scalar or a std host type such as Decimal, whose kinds are
 // process-wide (`impl Multiply<Rate, Decimal> for Decimal` in another
-// module, which the orphan rule admits through `Rate`).
+// package, which the orphan rule admits through `Rate`).
 func sameOperReceiver(recv, lk kind, named bool) bool {
 	if recv == lk {
 		return true

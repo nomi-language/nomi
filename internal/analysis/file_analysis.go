@@ -98,9 +98,9 @@ type FileDecls struct {
 	// (for stdlib) points into the per-process materialization cache.
 	// A nominal type's identity is (Origin, Name); see nominal_identity.go.
 	Origin string
-	// Module is the key name of the module the file is in: "" for the
+	// Module is the key name of the package the file is in: "" for the
 	// program's own, "std" for the standard library, or a dependency's
-	// (ModuleIndex). The program's own module is every file under its
+	// (ModuleIndex). The program's own package is every file under its
 	// project root, the directory of its nomi.toml or, with none, the one
 	// project-root discovery finds. The file's symbols carry it
 	// (builder.define), and Sees compares the two for an internal

@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// reachModules writes, beside the project app in work, the local modules
+// reachModules writes, beside the project app in work, the local packages
 // the add tests add: fetch reads files, and pure and pure2 compute.
 func reachModules(t *testing.T, work string) {
 	t.Helper()
@@ -38,8 +38,8 @@ func reachMain(modules ...string) string {
 	return src + "end\n"
 }
 
-// nomi add says what the module it added reaches, in the words nomi
-// effects uses under modules: its std names, that it reaches nothing, or, when nothing imports it yet, that. A project
+// nomi add says what the package it added reaches, in the words nomi
+// effects uses under packages: its std names, that it reaches nothing, or, when nothing imports it yet, that. A project
 // with no [effects] tables gets the reach and nothing else, and a
 // project that does not check gets the add and one line saying why the
 // reach is not known.
@@ -79,8 +79,8 @@ func TestModules_AddSaysWhatTheModuleReaches(t *testing.T) {
 
 // With [effects] tables nomi add also says whether the tables allow
 // every call the program reaches. With entries_required it writes the
-// added module's tightest entry under [effects.deps.packages] and says
-// so, but writes none for a module nothing imports yet.
+// added package's tightest entry under [effects.deps.packages] and says
+// so, but writes none for a package nothing imports yet.
 func TestModules_AddWritesTheModulesEntry(t *testing.T) {
 	c := newModuleCLI(t)
 	work := t.TempDir()
@@ -117,9 +117,9 @@ func TestModules_AddWritesTheModulesEntry(t *testing.T) {
 
 }
 
-// nomi update says, for each Nomi module it moves, what the new version
+// nomi update says, for each package it moves, what the new version
 // reaches and how that differs from the old one: each std name it now also
-// reaches or no longer reaches; a module nothing imports is not imported yet. With tables it says whether nomi
+// reaches or no longer reaches; a package nothing imports is not imported yet. With tables it says whether nomi
 // check still passes them.
 func TestModules_UpdateSaysWhatChangedInTheReach(t *testing.T) {
 	c := newModuleCLI(t)

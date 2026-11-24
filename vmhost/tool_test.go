@@ -80,7 +80,7 @@ module demo
 	}
 }
 
-// A tool's Startup holds ToolPackageEnv, the module name it was run under,
+// A tool's Startup holds ToolPackageEnv, the package name it was run under,
 // as `nomi tool` sets it.
 func TestToolMarked_TellsTheToolItsModulesName(t *testing.T) {
 	src := `// FILE: tools/name.nomi

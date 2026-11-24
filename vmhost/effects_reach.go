@@ -156,7 +156,7 @@ func (r *Reach) SiteOf(c EffectCall) string {
 	return cmp.Or(r.sites[c.at].text, c.Site)
 }
 
-// ModuleOf is the module c is charged to, by its path: the dependency
+// ModuleOf is the package c is charged to, by its path: the dependency
 // whose files hold it, or the project.
 func (r *Reach) ModuleOf(c EffectCall) string {
 	return cmp.Or(c.Module, r.Project)

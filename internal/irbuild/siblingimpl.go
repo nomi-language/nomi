@@ -34,8 +34,8 @@ import (
 //
 // # Why an index rather than a walk at the call site
 //
-// The orphan rule admits `impl I for T` in T's module or in I's, and a Nomi
-// MODULE is several FILES: `pub struct Point` in a.nomi and `impl Debug for
+// The orphan rule admits `impl I for T` in T's package or in I's, and a
+// PACKAGE is several FILES: `pub struct Point` in a.nomi and `impl Debug for
 // Point` in b.nomi is legal. So "which impl serves Point.inspect" is a
 // PROGRAM-wide question, and asking it by scanning one gen would answer "none"
 // for a type that has one. buildImplIndex answers boxing the same way.

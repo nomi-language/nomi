@@ -45,7 +45,7 @@ func (p *Program) manifestPath() (string, []byte) {
 // nothing a list can allow: a name that is no std module; a key under
 // [effects.self.modules] that is no module of the project
 // (ownModuleProblem); and a key under [effects.deps.packages] that is not
-// a module the project needs (dependencyProblem). A name that is valid and never reached is
+// a package the project needs (dependencyProblem). A name that is valid and never reached is
 // not a problem. With entries_required under [effects.self], each
 // module of the project the program holds (ownModules) with no entry is
 // one too, at that key, and under [effects.deps] each dependency with

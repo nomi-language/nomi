@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// `nomi add <repository>@<commit>` takes a module at a commit, which the
+// `nomi add <repository>@<commit>` takes a package at a commit, which the
 // program then runs; `nomi update` leaves the entry as it is and says so;
 // a short commit is refused with what to write.
 func TestModules_AddAtACommit(t *testing.T) {

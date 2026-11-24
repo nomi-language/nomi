@@ -170,7 +170,7 @@ func TestFromMarkedSourcePicksTheFirstFilesProjectOfSiblings(t *testing.T) {
 		t.Error("the project's nomi.toml is a data file")
 	}
 
-	// One nomi.toml under the root is a module of the root's, not a sibling.
+	// One nomi.toml under the root is a package of the root's, not a sibling.
 	nested, err := FromMarkedSource("// FILE: main.nomi\nfn main() end\n\n// FILE: lib/nomi.toml\n[package]\nname = \"lib\"\n")
 	if err != nil {
 		t.Fatal(err)

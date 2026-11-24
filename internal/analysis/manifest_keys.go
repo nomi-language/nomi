@@ -16,8 +16,8 @@ import (
 // The keys nomi.toml accepts are manifestFile's: each table is a field with
 // a `toml` tag, and each key a field of that table's struct. A field whose
 // type is a struct is a table nested in its own (`[effects.self]`),
-// and a map's keys are free, as `[effects.deps.packages]`'s module
-// paths are. A table or key the manifest holds and manifestFile does not
+// and a map's keys are free, as `[effects.deps.packages]`'s dependency
+// names are. A table or key the manifest holds and manifestFile does not
 // is an error at its line, so a misspelled key is never read as nothing.
 // The error names the nearest key when one is close in spelling, except in
 // a table whose field carries a `keys` tag: there it says what each key
@@ -25,8 +25,8 @@ import (
 // spelling to one far from it in meaning (`allow_in_tests` and
 // `std_in_tests`).
 //
-// A top-level table named for a module the project requires, or for the
-// project's own module, belongs to that module's tools (`nomi tool`), which
+// A top-level table named for a package the project requires, or for the
+// project's own package, belongs to that package's tools (`nomi tool`), which
 // read it themselves: sqlkit's `[sqlkit]`. The compiler does not check it.
 
 // manifestTable is one table manifestFile declares: its keys, and its
@@ -167,12 +167,12 @@ func keyList(keys []string) string {
 }
 
 // toolTables is the names of the tables in data, a manifest's text, that
-// belong to a module's tools: the module's own `[package].name` and each key
-// of its [dependencies], the name the project gives a module, which `nomi
+// belong to a package's tools: the package's own `[package].name` and each key
+// of its [dependencies], the name the project gives a package, which `nomi
 // tool` runs its tools under and they read their table by. They are read
 // from the text itself, so a table is a tool's in the text that names its
 // dependency, whatever the file on disk holds, and reading them needs no
-// module graph.
+// package graph.
 func toolTables(data []byte) []string {
 	var raw struct {
 		Package struct {

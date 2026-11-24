@@ -21,7 +21,7 @@ import (
 )
 
 // offlineFlag is `--offline`, which `run`, `test`, `check`, `build`,
-// `fetch`, `add`, `types` and `effects` take: no module is downloaded,
+// `fetch`, `add`, `types` and `effects` take: no package is downloaded,
 // and a module the cache lacks is an error that names it.
 const offlineFlag = "--offline"
 
@@ -50,9 +50,9 @@ func takeFlag(c command, flag string, args []string) ([]string, bool) {
 	return out, found
 }
 
-// enableDownloads lets this command fetch the Nomi modules a project's
+// enableDownloads lets this command fetch the packages a project's
 // nomi.toml names and theirs (internal/modfetch, run before the front end
-// reads the module cache). Offline, it refuses and names what is missing.
+// reads the package cache). Offline, it refuses and names what is missing.
 // GOPROXY=off is set then for the go command alone, which a `nomi` built
 // from source runs to build a runner, so it stays within Go's module
 // cache; modfetch reads no Go variable.
@@ -60,7 +60,7 @@ func enableDownloads(offline bool, log io.Writer) {
 	if offline {
 		_ = os.Setenv("GOPROXY", "off")
 	}
-	// A module fetch during `run`, `test`, `check` or `build` is named
+	// A package fetch during `run`, `test`, `check` or `build` is named
 	// on a terminal only, so a program's captured stderr carries only what
 	// it wrote. `nomi add` and `nomi fetch` always name theirs.
 	var moduleLog io.Writer
@@ -104,7 +104,7 @@ func isTerminal(f *os.File) bool {
 const fetchUsage = "usage: nomi fetch [--offline] [dir]"
 
 // runFetch is `nomi fetch`: everything the project needs, so that a later
-// `--offline` command succeeds. It fetches the repositories of the modules
+// `--offline` command succeeds. It fetches the repositories of the packages
 // the project needs and writes nomi.lock, their versions, commits and
 // hashes.
 func runFetch(args []string, offline bool) error {
@@ -148,16 +148,16 @@ func isLocalPath(arg string) bool {
 		strings.HasPrefix(arg, `.\`) || strings.HasPrefix(arg, `..\`)
 }
 
-// runAdd is `nomi add <repository>[/<subdir>][@version]`: name the module
+// runAdd is `nomi add <repository>[/<subdir>][@version]`: name the package
 // in nomi.toml's [dependencies] at that version, or with `@<commit>`, a
 // commit's 40 hex digits, at that commit, moving the project's
 // other entries of the repository with it (without one, at the version the
 // project already takes the repository at, else its latest release),
-// fetch it and what the project then needs, and write nomi.lock. `nomi add <directory>` names the Nomi module in that
+// fetch it and what the project then needs, and write nomi.lock. `nomi add <directory>` names the package in that
 // directory with a dir entry. The entry's name, the name imports use, is
-// the module's own [package].name, or the name before `=` (`nomi add
+// the package's own [package].name, or the name before `=` (`nomi add
 // db=github.com/owner/sqlite`).
-// Then it prints what the module's own files reach, and what nomi.toml's
+// Then it prints what the package's own files reach, and what nomi.toml's
 // [effects.deps] table needs for it (dependencyReach).
 func runAdd(args []string, offline bool) error {
 	var mods []string
@@ -280,7 +280,7 @@ func requiredModule(root, arg string) (modcache.Requirement, error) {
 // moduleUse answers where a Nomi file of the project at root uses the
 // dependency req, as "main.nomi:3 imports csvdata", or "" when none does:
 // an import whose first name is the dependency's name. Directories holding
-// a nomi.toml of their own are other modules and are not read.
+// a nomi.toml of their own are other packages and are not read.
 func moduleUse(root string, req modcache.Requirement) (string, error) {
 	name := req.Name
 	var uses []string
@@ -335,9 +335,9 @@ const updateUsage = "usage: nomi update [name]"
 // [dependencies], or every one, to its repository's latest release within
 // its line (modcache.Line: its major version from v1 on, its minor
 // version from v0.1 on, the release itself below v0.1), and print each
-// module of the build list that changed, each 0.0.x repository's later
+// package of the build list that changed, each 0.0.x repository's later
 // release, which it does not take (printLater), then what each changed
-// Nomi module's own files reach and how that changed (dependencyReach).
+// package's own files reach and how that changed (dependencyReach).
 func runUpdate(args []string) error {
 	var mods []string
 	for _, arg := range args {
@@ -469,8 +469,8 @@ func runOutdated(args []string, _ bool) error {
 
 const newUsage = "usage: nomi new <name> [dir]"
 
-// runNew is `nomi new <name> [dir]`: start a Nomi module in dir (default:
-// a new directory named for the module) with a nomi.toml naming the
+// runNew is `nomi new <name> [dir]`: start a package in dir (default:
+// a new directory named for the package) with a nomi.toml naming the
 // module (moduleArg), a main.nomi that prints hello and an AGENTS.md for
 // coding agents, keeping either of the last two when already there. It
 // refuses a directory that holds a nomi.toml, which is a project already.

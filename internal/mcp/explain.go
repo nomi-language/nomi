@@ -84,8 +84,8 @@ var explanations = map[string]string{
 		"read the same way. This function's body does not lower that way, and the help names the reason. A call that " +
 		"gives the function types is still checked " +
 		"at those types; what it does at other types is not known, so the list cannot hold it. Fix it by giving the " +
-		"function a parameter of interface type in place of the type parameter, or by making it private when no other " +
-		"module needs it. " +
+		"function a parameter of interface type in place of the type parameter, or by dropping its `pub` when no other " +
+		"package needs it. " +
 		"Args are the function's name and `self`.",
 	"nomi-version": "A package's nomi.toml says, as `[package]`'s `nomi = \"v0.6.0\"`, the lowest nomi release its source needs, and " +
 		"the running nomi is an older release. The package is the project itself or one it depends on, named by its repository, " +

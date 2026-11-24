@@ -8,30 +8,30 @@ import (
 	"github.com/nomi-language/nomi/internal/modcache"
 )
 
-// ModuleIndex is the modules a program's files import by name, read from
-// the module graph (modcache). Each module other than the program's own
+// ModuleIndex is the packages a program's files import by name, read from
+// the package graph (modcache). Each package other than the program's own
 // has a key name, the first segment of each of its files' keys: "std" for
 // the standard library, and a dependency's modcache.Dep.Name. Name
-// resolution is per module: a file imports another module by a name its
-// own module's nomi.toml gives it, never by one the program gives it.
+// resolution is per package: a file imports another package by a name its
+// own package's nomi.toml gives it, never by one the program gives it.
 type ModuleIndex struct {
-	// Roots is each module's root directory by its key name.
+	// Roots is each package's root directory by its key name.
 	Roots map[string]string
-	// Names is, by the key name of the module whose files write them (""
-	// for the program's own module), each name those files import a module
-	// by, and that module's key name: "" for the program's own module. A
+	// Names is, by the key name of the package whose files write them (""
+	// for the program's own package), each name those files import a package
+	// by, and that package's key name: "" for the program's own package. A
 	// dependency's own [package].name is one of its names.
 	Names map[string]map[string]string
-	// Own is the root of the program's own module, which a dependency's
+	// Own is the root of the program's own package, which a dependency's
 	// file reaches by a name that names it; "" for a program held in
 	// memory, whose files' builders know their root.
 	Own string
 	// Fetched holds the key name of each dependency whose files a fetch put
-	// in the module cache (modcache.Dep.Local unset): a repository's
-	// module, a first-party lib/ module the compiler's repository supplies
+	// in the package cache (modcache.Dep.Local unset): a repository's
+	// package, a first-party lib/ package the compiler's repository supplies
 	// among them. Those files are not the reader's to edit, so a
 	// diagnostic about one of their declarations suggests no edit of it
-	// (FileAnalysis.unseen). A module loaded from a directory, the
+	// (FileAnalysis.unseen). A package loaded from a directory, the
 	// program's own and std are not in it.
 	Fetched map[string]bool
 }
@@ -49,7 +49,7 @@ func (ix ModuleIndex) HasModule(name string) bool {
 }
 
 // Dependency answers the root of the dependency the program's own files
-// import as name, as `nomi tool <module>` names one.
+// import as name, as `nomi tool <package>` names one.
 func (ix ModuleIndex) Dependency(name string) (string, bool) {
 	key, ok := ix.Names[""][name]
 	if !ok || key == "" {
@@ -59,29 +59,29 @@ func (ix ModuleIndex) Dependency(name string) (string, bool) {
 	return root, ok
 }
 
-// importDest is what an import path written in a file of the module
+// importDest is what an import path written in a file of the package
 // keyed in ("" for the program's own) names.
 type importDest struct {
-	// module is the key name of the module the file is in: "" for the
+	// package is the key name of the package the file is in: "" for the
 	// program's own, "std", or a dependency's.
 	module string
-	// root is that module's root directory: projectRoot for the
+	// root is that package's root directory: projectRoot for the
 	// program's own.
 	root string
-	// rest is the path within the module, empty when the path is a
-	// module's name alone and the module has no file of that name at its
-	// root (the module's root directory).
+	// rest is the path within the package, empty when the path is a
+	// package's name alone and the package has no file of that name at its
+	// root (the package's root directory).
 	rest []string
 	// key is the key of the file rest names: rest joined with "/", after
-	// the module's key name for any module but the program's own.
+	// the package's key name for any package but the program's own.
 	key string
-	// named is set when the path's first name is a module's name, its own
-	// or another's, rather than a file or directory of the module it is
+	// named is set when the path's first name is a package's name, its own
+	// or another's, rather than a file or directory of the package it is
 	// written in.
 	named bool
 }
 
-// file is the file t names: rest under its module's root, the stdlib's
+// file is the file t names: rest under its package's root, the stdlib's
 // under StdFilesDir.
 func (t importDest) file() string {
 	root := t.root
@@ -91,13 +91,13 @@ func (t importDest) file() string {
 	return ResolveModulePath(root, t.rest)
 }
 
-// target is what path, an import path written in a file of the module
+// target is what path, an import path written in a file of the package
 // keyed in, names, for a program whose own files are under projectRoot
-// and whose own module is named self. The path's first name is looked up
-// in the importing module's names: one that names a module leads into it,
-// and any other is a path inside the importing module. A module's name
+// and whose own package is named self. The path's first name is looked up
+// in the importing package's names: one that names a package leads into it,
+// and any other is a path inside the importing package. A package's name
 // alone names the file of that name at its root when there is one, and
-// otherwise its root directory (spec §14 *Files and modules*). `std`
+// otherwise its root directory (spec §14 *Modules and packages*). `std`
 // always names the standard library, whose files QualifyIntraStdlibImport
 // spells in full.
 func (ix ModuleIndex) target(in, self, projectRoot string, path []string) importDest {
@@ -118,7 +118,7 @@ func (ix ModuleIndex) target(in, self, projectRoot string, path []string) import
 			switch {
 			case len(path) != 1 || key == "std":
 			case key == in:
-				// A module's own name alone is an ordinary path inside it:
+				// A package's own name alone is an ordinary path inside it:
 				// its root file of that name, else its root directory,
 				// which the loader answers, for files on disk or in memory.
 				t.rest = path
@@ -136,7 +136,7 @@ func (ix ModuleIndex) target(in, self, projectRoot string, path []string) import
 	return t
 }
 
-// rootOf is the root of the module keyed module.
+// rootOf is the root of the package keyed module.
 func (ix ModuleIndex) rootOf(module, projectRoot string) string {
 	switch {
 	case module != "":
@@ -147,9 +147,9 @@ func (ix ModuleIndex) rootOf(module, projectRoot string) string {
 	return projectRoot
 }
 
-// moduleOfKey is the key name of the module the file keyed key is in: the
-// key's first segment when that is a module's key name, else "" for the
-// program's own module.
+// moduleOfKey is the key name of the package the file keyed key is in: the
+// key's first segment when that is a package's key name, else "" for the
+// program's own package.
 func (ix ModuleIndex) moduleOfKey(key string) string {
 	head, _, _ := strings.Cut(key, "/")
 	if ix.HasModule(head) && head != key {
@@ -158,8 +158,8 @@ func (ix ModuleIndex) moduleOfKey(key string) string {
 	return ""
 }
 
-// selfName is the name the files of the module keyed module write for
-// their own module, or "".
+// selfName is the name the files of the package keyed module write for
+// their own package, or "".
 func (ix ModuleIndex) selfName(module, self string) string {
 	if module == "" {
 		return self
@@ -172,23 +172,23 @@ func (ix ModuleIndex) selfName(module, self string) string {
 	return ""
 }
 
-// BuildModuleIndex reads the module graph of the program rooted at
-// projectRoot (modcache.Load) and indexes every Nomi module it needs: one
-// the project's nomi.toml names with a directory, or one in the module
-// cache (Fetched), by its modcache.Dep.Name, with the names each module's
-// own files import others by. The program's own module is the one rooted at
+// BuildModuleIndex reads the package graph of the program rooted at
+// projectRoot (modcache.Load) and indexes every package it needs: one
+// the project's nomi.toml names with a directory, or one in the package
+// cache (Fetched), by its modcache.Dep.Name, with the names each package's
+// own files import others by. The program's own package is the one rooted at
 // projectRoot: the project, or, for a dependency's tool (modcache.MainModule),
 // that dependency.
 //
 // It never downloads. In the `nomi` CLI, modcache.Load first runs the
-// fetcher the CLI installs (internal/modfetch), so a module the project needs
+// fetcher the CLI installs (internal/modfetch), so a package the project needs
 // is in the cache by then, or the fetch's error is this one. Elsewhere (the
-// language server) a module missing from the cache is left out of the
-// index, and an import of it reports the module missing with a hint to run
+// language server) a package missing from the cache is left out of the
+// index, and an import of it reports the package missing with a hint to run
 // `nomi fetch` (modcache.MissingHint).
 //
 // Returns an empty index (not an error) when there is no nomi.toml: the
-// single-file `nomi run` mode stays valid. A needed module with no
+// single-file `nomi run` mode stays valid. A needed package with no
 // nomi.toml is not indexed, and a dependency directory that does not
 // exist, or is not a directory, is an error.
 func BuildModuleIndex(projectRoot string) (ModuleIndex, error) {
@@ -201,9 +201,9 @@ func BuildModuleIndex(projectRoot string) (ModuleIndex, error) {
 	if g == nil {
 		return index, nil
 	}
-	// A dependency's tool reads the main module's graph
-	// (modcache.MainModule), which holds the tool's own module: that one
-	// is the program's own module here.
+	// A dependency's tool reads the main package's graph
+	// (modcache.MainModule), which holds the tool's own package: that one
+	// is the program's own package here.
 	own := ""
 	if d, ok := g.At(projectRoot); ok {
 		own = d.Name
@@ -239,8 +239,8 @@ func BuildModuleIndex(projectRoot string) (ModuleIndex, error) {
 	return index, nil
 }
 
-// ModuleRoot is the root of the module the project at root names name, as
-// `nomi tool <module>` names one: the project itself when its own
+// ModuleRoot is the root of the package the project at root names name, as
+// `nomi tool <package>` names one: the project itself when its own
 // [package].name is name, else the dependency its nomi.toml names name; ""
 // when it is neither.
 func ModuleRoot(root, name string) (string, error) {

@@ -8,7 +8,7 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-// A custom currency literal the module's nomi.toml does not list is an
+// A custom currency literal the package's nomi.toml does not list is an
 // error among the lowering diagnostics, as `nomi check` reports it; a
 // `Currency.custom` call with literal arguments that is no error is a
 // warning naming the literal form.

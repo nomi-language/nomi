@@ -79,7 +79,7 @@ func (b *builder) reportMissingModule(n *ast.ImportStmt, segs []ast.Node, miss *
 			hint = missingModuleHint(dir, leaf, written)
 		}
 		// The import's head may name no dependency of the project, or
-		// one whose directory is not a Nomi module.
+		// one whose directory is not a package.
 		if miss.dep == "" && b.projectRoot != "" {
 			problem, modHint, unlisted := modcache.ImportProblem(b.projectRoot, written[0])
 			switch {

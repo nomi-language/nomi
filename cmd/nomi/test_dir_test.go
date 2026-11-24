@@ -6,9 +6,9 @@ import (
 	"testing"
 )
 
-// A test file's std/fs calls take a relative path under its module root,
+// A test file's std/fs calls take a relative path under its package root,
 // the directory of the nearest nomi.toml, wherever `nomi test` runs: from
-// the module root, from above it, and on one file of a subdirectory.
+// the package root, from above it, and on one file of a subdirectory.
 func TestTestCommand_RelativePathsAreUnderTheModuleRoot(t *testing.T) {
 	outer := t.TempDir()
 	root := filepath.Join(outer, "app")

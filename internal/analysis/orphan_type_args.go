@@ -9,9 +9,9 @@ import (
 // The orphan rule's second way in: a type argument the package declares.
 //
 // `impl Multiply<Rate, Decimal> for Decimal` names std's interface and std's
-// receiver, so neither side is the module's own, yet the module that declares
-// `Rate` may write it. Only that module can name `Rate` in an impl it owns, so
-// no two modules can write the impl, and Nomi's several-instantiations rule
+// receiver, so neither side is the package's own, yet the package that declares
+// `Rate` may write it. Only that package can name `Rate` in an impl it owns, so
+// no two packages can write the impl, and Nomi's several-instantiations rule
 // keeps it apart from every other impl of `Multiply` for `Decimal`: they name
 // distinct concrete type arguments, or one of them is generic and the
 // collision check reports the overlap. The conditions are RFC 2451's, narrowed
@@ -42,9 +42,9 @@ import (
 // unknown.
 type implTypeArgsLookup func(fn *ast.FuncDef, iface, recv string) (*ImplTypeArgs, *InterfaceType)
 
-// orphanFacts is what detectOrphanImpls reads beyond the declaring-module
+// orphanFacts is what detectOrphanImpls reads beyond the declaring-package
 // index to admit an impl through a local type argument: the impl's resolved
-// type arguments, and the module a declaration's build key belongs to.
+// type arguments, and the package a declaration's build key belongs to.
 type orphanFacts struct {
 	typeArgs     implTypeArgsLookup
 	originModule func(origin string) string

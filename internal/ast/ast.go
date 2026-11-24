@@ -2572,7 +2572,7 @@ func (n *KeywordDecl) BodyPosition(offset int) (line, col int) {
 // *Embedded files*). It is written by the keyword-declaration rule, and
 // the parser reads it into this node: Patterns are the body's patterns,
 // split at white space, each with its position. The front end resolves
-// them from the module root and expands the declaration
+// them from the package root and expands the declaration
 // into the `once` it names, whose value is an EmbeddedFiles
 // (analysis.ExpandDeclarations).
 //
@@ -2629,7 +2629,7 @@ func (*EmbeddedFiles) NodeType() string { return "EmbeddedFiles" }
 func (n *EmbeddedFiles) LineNum() int   { return n.Line }
 
 // EmbeddedFile is one embedded file: its slash-separated path from the
-// module root, where its contents are read from (Source: a path on disk,
+// package root, where its contents are read from (Source: a path on disk,
 // or a path in an in-memory program's data files), its size and the
 // SHA-256 of its contents in lowercase hex. The front end hashes the file
 // and keeps none of it: the program reads the contents when it reads the

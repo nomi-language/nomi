@@ -85,7 +85,7 @@ pub struct Stamp
 end
 
 /// The comment a generated file starts with: what it was generated from,
-/// and its stamp. `kit` is the name the module gives sqlkit, which the
+/// and its stamp. `kit` is the name the package gives sqlkit, which the
 /// tool runs under.
 //! assert codegen.header(
 //!     "sqlkit",
@@ -116,7 +116,7 @@ fn wrap(text: String) -> String
 end
 
 /// The digest a generated file's header records, if it is one, whatever
-/// name the module gives sqlkit.
+/// name the package gives sqlkit.
 //! text = codegen.header("sqlkit", "x", Stamp{digest: "ab12", release: "v0.5.0"}) + "import sqlkit\n"
 //! assert codegen.recorded(text) == Some("ab12")
 //!
@@ -147,7 +147,7 @@ fn migrations_source(db: Database) -> String
 end
 
 /// The import path of sqlkit's file `file` (`runtime` for runtime.nomi)
-/// in a module that names sqlkit `kit`. sqlkit's root file, `sqlkit.nomi`,
+/// in a package that names sqlkit `kit`. sqlkit's root file, `sqlkit.nomi`,
 /// is `sqlkit` under that name alone, since a dependency's name alone names
 /// the file of that name at its root, and `db::sqlkit` under another; it
 /// binds `sqlkit` either way, which the generated code writes.
@@ -581,7 +581,7 @@ struct Resolver
     // The query file, as its problems name it.
     file: String
 
-    // The name the module gives sqlkit, which the generated code imports
+    // The name the package gives sqlkit, which the generated code imports
     // its files by (import_of).
     kit: String
 end

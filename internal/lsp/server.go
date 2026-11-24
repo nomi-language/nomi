@@ -540,7 +540,7 @@ func (s *Server) propagateAsync(uri string) {
 func (s *Server) workspaceDidChangeWatchedFiles(ctx *glsp.Context, params *protocol.DidChangeWatchedFilesParams) error {
 	for _, event := range params.Changes {
 		uri := string(event.URI)
-		// nomi.lock selects the versions of the modules nomi.toml names.
+		// nomi.lock selects the versions of the packages nomi.toml names.
 		if isManifestURI(uri) || filepath.Base(uriToPath(uri)) == modcache.LockName {
 			s.manifestChanged(uri)
 			continue

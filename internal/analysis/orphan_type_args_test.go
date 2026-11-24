@@ -12,9 +12,9 @@ import (
 )
 
 // The orphan rule admits an impl of a foreign interface for a foreign
-// receiver when a type the module declares heads a type argument the
+// receiver when a type the package declares heads a type argument the
 // interface's functions take (spec §12, *Orphan rule*). These tests build
-// projects of several modules on disk: app, the entry's module, and the
+// projects of several packages on disk: app, the entry's package, and the
 // libraries its nomi.toml names by sibling directories.
 
 // buildModules writes files (paths relative to a fresh root, the entry at
@@ -50,7 +50,7 @@ func buildModules(t *testing.T, files map[string]string) []analysis.TypeError {
 	return append(errs, analysis.CheckTypes(fa, entry)...)
 }
 
-// appModule is the entry module's manifest, naming the libraries named
+// appModule is the entry package's manifest, naming the libraries named
 // by their directories.
 func appModule(main string, libs ...string) map[string]string {
 	manifest := "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\n"
@@ -63,7 +63,7 @@ func appModule(main string, libs ...string) map[string]string {
 	}
 }
 
-// library adds a library module of one file to files.
+// library adds a library package of one file to files.
 func library(files map[string]string, name, file, text string) map[string]string {
 	files[name+"/"+file+".nomi"] = text
 	files[name+"/nomi.toml"] = "[package]\nname = \"" + name + "\"\n"
@@ -132,8 +132,8 @@ end
 	expectSelectionClean(t, buildModules(t, files))
 }
 
-// The spec's own example: a Contains impl for String at a type the module
-// declares, in a program that is one module.
+// The spec's own example: a Contains impl for String at a type the package
+// declares, in a program that is one package.
 func TestLocalTypeArgument_ContainsForStringAtALocalTag(t *testing.T) {
 	expectSelectionClean(t, buildModules(t, appModule(`pub struct Tag
     name: String
@@ -337,7 +337,7 @@ fn main() end
 	}
 }
 
-// A library's result-only impl is an orphan impl of the library's module,
+// A library's result-only impl is an orphan impl of the library's package,
 // reported in the program that uses it.
 func TestLocalTypeArgument_AnOrphanInALibrary(t *testing.T) {
 	files := library(appModule(`import fx::rate.Rate

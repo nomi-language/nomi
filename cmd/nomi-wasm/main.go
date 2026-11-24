@@ -127,7 +127,7 @@ func run(this js.Value, args []js.Value) (res any) {
 // block that imports a module the tour links (vmhost.ToolMarked), and
 // returns `{ output, error, source, files }`: what the tool printed, its
 // failure, the block's source with each of its files the tool changed put
-// in, and those files by path (a ```nomi-run tool:<module>/<name> block,
+// in, and those files by path (a ```nomi-run tool:<package>/<name> block,
 // whose run follows with the source). A file the tool wrote among the
 // attached modules' is left out.
 func tool(this js.Value, args []js.Value) (res any) {

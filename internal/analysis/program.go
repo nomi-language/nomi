@@ -76,9 +76,9 @@ type Program struct {
 
 	// ContextType is the canonical std/context.Context identity.
 	ContextType Type
-	// Modules is the module index the program's files were built with
-	// (Project.ModuleIndex): which module each key name is and whether a
-	// fetch supplied it. Empty for a program built with no module graph.
+	// Modules is the package index the program's files were built with
+	// (Project.ModuleIndex): which package each key name is and whether a
+	// fetch supplied it. Empty for a program built with no package graph.
 	Modules ModuleIndex
 	// StdlibModuleScopes maps each stdlib module's short name ("iter",
 	// "maps", ...) to its defining module Scope. Stdlib symbols carry no

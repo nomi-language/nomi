@@ -27,12 +27,12 @@ type Project struct {
 	// checks that consume the manifest (entry enforcement, cross-module
 	// resolution) skip themselves when Manifest is nil.
 	Manifest *Manifest
-	// ModuleIndex is the modules the program's files import by name: the
-	// standard library and each dependency the module graph holds
-	// (BuildModuleIndex), with the names each module's files import
+	// ModuleIndex is the packages the program's files import by name: the
+	// standard library and each dependency the package graph holds
+	// (BuildModuleIndex), with the names each package's files import
 	// others by. Consumed by the builder's import resolver
 	// (resolveImport) and by this file's discovery walk to follow
-	// imports into other modules.
+	// imports into other packages.
 	ModuleIndex ModuleIndex
 	// reused holds the keys of the files the walk reached whose analysis
 	// the build was handed (reusedFile): it neither loaded nor parsed them,
@@ -116,14 +116,14 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 			manifestErr = err
 		}
 	}
-	// A module that needs a later nomi, the project or one it depends
+	// A package that needs a later nomi, the project or one it depends
 	// on, stops the walk: its files are written for that nomi, so nothing
 	// is read or checked, and the build reports that one error.
 	if tooOld := (*modcache.NomiVersionError)(nil); errors.As(manifestErr, &tooOld) {
 		tooOld.Module += " (this project)"
 		return p, tooOld
 	}
-	// The module index comes from the module graph (BuildModuleIndex).
+	// The ModuleIndex comes from the package graph (BuildModuleIndex).
 	// No nomi.toml is an empty index, which single-file mode keeps, and so
 	// is a manifest the graph cannot read, whose error is returned as a
 	// malformed manifest's is, unless that manifest's own error came first.
@@ -136,7 +136,7 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 			manifestErr = err
 		}
 	}
-	// The standard library is a module of every program under the key
+	// The standard library is a package of every program under the key
 	// name "std", which no nomi.toml lists: `import std::strings`
 	// resolves through the same index as an import of a dependency. With
 	// no std/ directory reachable, single-file `nomi parse` flows that
@@ -154,8 +154,8 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 		currentModuleName = p.Manifest.Name
 	}
 
-	// walkItem is a file to load: the module it is in (by key name, ""
-	// for the program's own), that module's root, the path within it, and
+	// walkItem is a file to load: the package it is in (by key name, ""
+	// for the program's own), that package's root, the path within it, and
 	// the key the builder's resolveImport computes for it too.
 	type walkItem struct {
 		module  string
@@ -164,7 +164,7 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 		key     string
 	}
 
-	// classify is the file an import path written in a file of module in
+	// classify is the file an import path written in a file of package in
 	// names (ModuleIndex.target).
 	classify := func(in string, modPath []string) (walkItem, bool) {
 		t := p.ModuleIndex.target(in, currentModuleName, projectRoot, modPath)
@@ -255,7 +255,7 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 			}
 			p.imports[wi.key] = imports
 		}
-		// A file's imports name files through the names of the module
+		// A file's imports name files through the names of the package
 		// the file is in.
 		for _, mp := range imports {
 			// A stdlib file names its siblings bare; they are the same
@@ -372,12 +372,12 @@ func importStmtPath(stmt *ast.ImportStmt) []string {
 	return out
 }
 
-// SelfNameImport reports whether modPath names a file of the current module
-// through the module's own name (`import todo::foo` inside module `todo`), and
-// answers the path within the module (`foo`). An import that is the module
-// name alone (`import thing` inside module `thing`) is not one: a module is a
+// SelfNameImport reports whether modPath names a file of the current package
+// through the package's own name (`import todo::foo` inside package `todo`), and
+// answers the path within the package (`foo`). An import that is the package
+// name alone (`import thing` inside package `thing`) is not one: a package is a
 // directory, not a file, so that path names the file `thing.nomi` at the
-// module root, as it would in a module of any other name.
+// package root, as it would in a package of any other name.
 func SelfNameImport(modPath []string, currentModuleName string) ([]string, bool) {
 	if currentModuleName == "" || len(modPath) < 2 || modPath[0] != currentModuleName {
 		return nil, false
@@ -388,7 +388,7 @@ func SelfNameImport(modPath []string, currentModuleName string) ([]string, bool)
 // ImportFile answers the .nomi file that modPath, an import path written in a
 // file of the project rooted at projectRoot (not `std/...`), names as the
 // front end resolves it (ModuleIndex.target): through the project's own
-// module name, a dependency's name (alone, its root file of that name), or
+// package name, a dependency's name (alone, its root file of that name), or
 // a path within the project. It reads only the disk, and answers false when
 // the file does not exist.
 func ImportFile(projectRoot string, modPath []string) (string, bool) {

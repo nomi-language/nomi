@@ -175,7 +175,7 @@ func (s *Server) inputChanged(uri string) {
 	}()
 }
 
-// isManifestURI reports whether uri is a module's nomi.toml.
+// isManifestURI reports whether uri is a package's nomi.toml.
 func isManifestURI(uri string) bool {
 	return filepath.Base(uriToPath(uri)) == "nomi.toml"
 }

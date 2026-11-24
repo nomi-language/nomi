@@ -393,7 +393,7 @@ func (g *gen) stdIfaceOfDecl(origin string, decl *ast.InterfaceDef) *ifaceDef {
 // the declaring module and not merely the nearest one.
 //
 // `importerKey` is the module key of the file that wrote the import, and it is
-// required rather than convenient. The stdlib is ONE Nomi module, so a stdlib
+// required rather than convenient. The stdlib is ONE package, so a stdlib
 // file names a sibling BARE — `import display.Display` inside std/decimal.nomi
 // — while every spec here identifies its module as `std/display`. Qualifying
 // by the importer is what tells that apart from a USER file importing its own

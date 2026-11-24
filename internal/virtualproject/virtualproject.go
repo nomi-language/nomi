@@ -251,8 +251,8 @@ func fallbackEntry(files map[string]string, nomiNames []string) string {
 	return ""
 }
 
-// namesModules reports whether a block names modules: a section is a
-// nomi.toml in a directory under its root, a module of its own, or its
+// namesModules reports whether a block names packages: a section is a
+// nomi.toml in a directory under its root, a package of its own, or its
 // root nomi.toml has a [dependencies] table.
 func namesModules(files map[string]string) bool {
 	for name, body := range files {
@@ -267,10 +267,10 @@ func namesModules(files map[string]string) bool {
 	return false
 }
 
-// fromModuleFiles is the project of a block that names modules: its files
+// fromModuleFiles is the project of a block that names packages: its files
 // as they would be on disk, and its entry, the first file of the root
-// module (one in no directory holding a `nomi.toml` of its own)
-// that declares `fn main`, else fallbackEntry over the root module's Nomi
+// package (one in no directory holding a `nomi.toml` of its own)
+// that declares `fn main`, else fallbackEntry over the root package's Nomi
 // files in the block's order (order is the sections' paths as marked). In
 // a block of sibling projects, the root module is the project projectsDir
 // picks.
@@ -445,7 +445,7 @@ func fromFiles(files map[string]string, binary map[string]bool, entry string) (P
 			virtualFiles[NormalizeModuleName(name)] = body
 		case strings.HasSuffix(name, ".toml"):
 			// A phrase catalog, which the declaring file's expansion
-			// reads by its path from the module root.
+			// reads by its path from the package root.
 			virtualFiles[strings.TrimPrefix(name, "./")] = body
 			dataFiles[strings.TrimPrefix(name, "./")] = body
 		default:

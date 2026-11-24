@@ -53,7 +53,7 @@ type ImportedPath struct {
 // DirectoryBinding is what a directory import binds (SymbolDirectory).
 type DirectoryBinding struct {
 	// Path is the import's path as resolution reads it: `views/admin`,
-	// `std`, or a module's name for its root.
+	// `std`, or a package's name for its root.
 	Path []string
 	// Spelled is the path as written, `views::admin`.
 	Spelled string
@@ -82,7 +82,7 @@ func importSpelledPath(n *ast.ImportStmt) string {
 
 // importParentDir is the directory to import so that a path at a use
 // reaches the file or directory n imports: `db` for `db::posts`, the
-// module's name for a file at its root, "" when there is none to name.
+// package's name for a file at its root, "" when there is none to name.
 func (b *builder) importParentDir(n *ast.ImportStmt) string {
 	spelled := strings.Split(importSpelledPath(n), ast.PathSeparator)
 	if len(spelled) > 1 {
@@ -230,9 +230,9 @@ func lastPathSegment(spelled string) string {
 }
 
 // directoryOf answers what path, an import's path that resolved to no file,
-// names when it names a directory, or nil: a directory of the module, the
+// names when it names a directory, or nil: a directory of the package, the
 // standard library's root (`std`), a dependency's root (its name, when it
-// has no file of that name), or the importing module's root (its name).
+// has no file of that name), or the importing package's root (its name).
 func (b *builder) directoryOf(path []string, miss *importMiss) *DirectoryError {
 	if miss == nil {
 		return nil
@@ -373,13 +373,13 @@ func (b *builder) reachThroughDirectory(dirSym *Symbol, use string, scope *Scope
 }
 
 // reachAccessError is the message for a path at a use that reaches a file
-// the file may not import: a file in another module's directory. "" when
+// the file may not import: a file in another package's directory. "" when
 // it may.
 func (b *builder) reachAccessError(full []string, spelled string) string {
 	if full[0] == "std" {
 		return ""
 	}
-	// A directory holding a nomi.toml is another module's root.
+	// A directory holding a nomi.toml is another package's root.
 	t := b.importDest(full)
 	root, rel := t.root, t.rest
 	if root == "" {
@@ -394,7 +394,7 @@ func (b *builder) reachAccessError(full []string, spelled string) string {
 }
 
 // reachError is the error for segs, a path below dirSym's name whose file
-// full did not resolve: a directory, another module's directory, or no
+// full did not resolve: a directory, another package's directory, or no
 // file, with what the directory holds.
 func (b *builder) reachError(dirSym *Symbol, segs, full []string, miss *importMiss) TypeError {
 	spell := func(parts ...string) string {

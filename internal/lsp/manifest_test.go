@@ -130,7 +130,7 @@ func completionProject(t *testing.T, manifest string) string {
 // Completion in nomi.toml offers std modules in every list of std names,
 // and as a key under [effects.deps.packages], each dependency with its whole
 // entry, what its own files reach, as the missing entry's fix writes it.
-// A dependency is a module the programs load, never the project's own nor
+// A dependency is a package the programs load, never the project's own nor
 // one go.mod requires and no program loads, and one the list or table
 // already names is not offered. A name is quoted unless the cursor is
 // inside a string.

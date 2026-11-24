@@ -11,7 +11,7 @@ import (
 	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
 )
 
-// A module taken at a commit: `nomi add <repo>@<commit>` writes the
+// A package taken at a commit: `nomi add <repo>@<commit>` writes the
 // entry's `commit`, fetches the commit's archive with no tag listing, and
 // locks it with `commit` in the version column. A plain fetch then reads
 // it from the cache with no request. Update leaves it as it is and says
@@ -72,7 +72,7 @@ func TestAdd_AtACommit(t *testing.T) {
 	}
 }
 
-// A fetched module's own entry at a commit is honored as the project's
+// A fetched package's own entry at a commit is honored as the project's
 // is: its repository is taken at that commit, and a requirement on the
 // same repository at a tag elsewhere in the graph is an error naming both
 // requirers.

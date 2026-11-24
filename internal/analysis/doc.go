@@ -105,7 +105,7 @@
 // # nomi.toml
 //
 // The language server tells this package the text of each nomi.toml an
-// editor has open (SetEditedManifest), and every reader of a module's
+// editor has open (SetEditedManifest), and every reader of a package's
 // nomi.toml reads it through ReadManifest: LoadManifest, so the front end
 // and the document manager, and vmhost's checks of the [effects]
 // lists. A program the editor shows is checked and lowered as `nomi check`
@@ -118,7 +118,7 @@
 // whose nomi.toml has a problem reports it once, on the entry, and checks
 // the program as one with no manifest: the walk of its imports still
 // runs (discoverProjectStd), so std's modules come from the shared
-// stdlib and report nothing. The one exception is a module, the project
+// stdlib and report nothing. The one exception is a package, the project
 // or one it depends on, whose [package].nomi names a later release than the
 // running nomi (modcache.NomiVersionError): its files are written for that
 // release, so the build reads and checks nothing and the entry answers
@@ -143,7 +143,7 @@
 // those tables, so an error elsewhere in the file never blocks the edit. A
 // top-level table named by the text's own [package].name or a key of its
 // own [dependencies] is a tool's (toolTables), read from the text and not
-// from a module graph, so the edit that adds a dependency is the one that
+// from a package graph, so the edit that adds a dependency is the one that
 // makes its tool's table valid.
 //
 // # Opening from a record
@@ -172,7 +172,7 @@
 // checked in its program whole.
 //
 //   - A record is written only for a program that reads no file of another
-//     module.
+//     package.
 //   - A program that reports what only the whole check words (its impls'
 //     errors, a missing impl, a noun's or phrase's disagreement, a catalog
 //     nothing reads, any diagnostic beside an application type, a
@@ -1244,9 +1244,9 @@
 // Symbol.Visibility on its symbol (spec §14 *Visibility*): public (`pub`),
 // internal (no modifier) and private (`private`). FileAnalysis.Sees is the
 // one answer to "may this file name that declaration": a public one from
-// every file, an internal one from every file of its module, a private one
+// every file, an internal one from every file of its package, a private one
 // from its own file alone (FileAnalysis.inside). A file named
-// `x_test.nomi` is an ordinary file of its module. A REPL session's files
+// `x_test.nomi` is an ordinary file of its package. A REPL session's files
 // are one file (FileDecls.Session, set on each file a session's build
 // makes): each is inside every other, for a private declaration and the
 // inside of an opaque type, since a session reads to its user as one
@@ -1261,7 +1261,7 @@
 // unseenTypeMethod), the "did you mean" lists, and completion and
 // auto-import in package lsp.
 //
-// A file's module is FileAnalysis.Module, the key name ModuleIndex gives
+// A file's package is FileAnalysis.Module, the key name ModuleIndex gives
 // it ("" for the program's own, "std", or a dependency's), set where its
 // builder is made; define writes it onto each symbol the file declares
 // (Symbol.Module), as it writes SourceFile, so the comparison needs no
@@ -1270,12 +1270,12 @@
 //
 // A use Sees refuses is PrivateDeclarationCode or InternalDeclarationCode,
 // naming the level and what would make the declaration reachable. A std
-// declaration's message is any module's, and its help says the name is not
+// declaration's message is any package's, and its help says the name is not
 // part of std's public surface, with the reference page of the one public
 // std module that declares a type of the name (stdSurfaceHint), since no
 // edit of the program's reaches it. The help for a declaration of the
-// program's own module or of a dependency loaded from a directory says to
-// write `pub` (or drop `private`). A dependency a fetch put in the module
+// program's own package or of a dependency loaded from a directory says to
+// write `pub` (or drop `private`). A dependency a fetch put in the package
 // cache is not the reader's to edit, so a message about its declaration
 // ends with no help. That fact is ModuleIndex.Fetched, from
 // modcache.Dep.Local; the builder holds the index and the checker reads

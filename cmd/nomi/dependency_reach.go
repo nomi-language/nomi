@@ -2,10 +2,10 @@ package main
 
 // What `nomi add` and `nomi update` say about a dependency they change:
 // the effects its own files have, in the words `nomi effects` prints
-// under deps' modules (vmhost.WriteModuleReach), and, when nomi.toml has
+// under deps' packages (vmhost.WriteModuleReach), and, when nomi.toml has
 // [effects] tables, whether nomi check passes them. The effects are
 // the check's (reachOf, vmhost.Reached), worked out over the project
-// before and after the change, so a module is charged for the effects it
+// before and after the change, so a package is charged for the effects it
 // has in this program and nothing else.
 
 import (
@@ -36,7 +36,7 @@ func (d *dependencyReach) reachAfter() {
 }
 
 // nomiModules is the name in the program (modcache.Dep.Name) of each of
-// ids that is a Nomi module the project needs, the name the effects lists
+// ids that is a package the project needs, the name the effects lists
 // hold it by.
 func nomiModules(root string, ids []modcache.ID) []string {
 	g, err := modcache.Walk(root, modcache.CacheOnly)
@@ -53,8 +53,8 @@ func nomiModules(root string, ids []modcache.ID) []string {
 	return out
 }
 
-// write prints the effects each of modules has, under modules, and how the
-// update changed it when the reach before is known: a module the program
+// write prints the effects each of modules has, under packages, and how the
+// update changed it when the reach before is known: a package the program
 // does not load is not imported yet. Then, when nomi.toml has tables,
 // what they need and whether nomi check passes them (writeTableNote).
 // A reach that could not be worked out is one line saying why.
@@ -102,7 +102,7 @@ func (d *dependencyReach) write(w io.Writer, modules []string, table func(*vmhos
 	writeTableNote(w, d.after, d.after.Lists)
 }
 
-// reachesByPath is moduleReaches by the name each module has in the
+// reachesByPath is moduleReaches by the name each package has in the
 // program.
 func reachesByPath(r *vmhost.Reach) map[string]vmhost.ModuleReach {
 	out := map[string]vmhost.ModuleReach{}
@@ -112,7 +112,7 @@ func reachesByPath(r *vmhost.Reach) map[string]vmhost.ModuleReach {
 	return out
 }
 
-// writeReachChange prints how a module's effects went from old to u: each
+// writeReachChange prints how a package's effects went from old to u: each
 // std name it now also has and no longer has, or that nothing changed.
 func writeReachChange(w io.Writer, old, u vmhost.ModuleReach) {
 	changed := false
@@ -146,8 +146,8 @@ func writeTableNote(w io.Writer, r *vmhost.Reach, lists *vmhost.Effects) {
 }
 
 // addToTable is what nomi add writes into nomi.toml's [effects.deps]
-// table for module, which r reaches, and the lines that say what it did or
-// the user must do: with entries_required, the module's tightest entry
+// table for module, a dependency r reaches, and the lines that say what it did or
+// the user must do: with entries_required, the package's tightest entry
 // under [effects.deps.packages] when the program loads it and the
 // table has none. It writes nothing when the table needs nothing, or when
 // nomi.toml has no [effects.deps], which holds no dependency. r.Lists

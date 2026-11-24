@@ -176,7 +176,7 @@ type Symbol struct {
 	// FileAnalysis.Sees decides; an interface impl function's is its
 	// interface's.
 	Visibility ast.Visibility
-	// Module is the module of the file that declares the symbol
+	// Module is the package of the file that declares the symbol
 	// (FileAnalysis.Module), written by that file (builder.define).
 	Module string
 	// Opaque is true when a distinct type was declared with the inline

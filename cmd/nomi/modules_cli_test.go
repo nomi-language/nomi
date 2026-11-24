@@ -13,7 +13,7 @@ import (
 
 // moduleCLI runs bin, nomiBin unless a test sets it, with a server of
 // repositories standing for example.com and github.com
-// (NOMI_TEST_PACKAGE_HOSTS), a module cache of its own, and neither `go`
+// (NOMI_TEST_PACKAGE_HOSTS), a package cache of its own, and neither `go`
 // nor `git` on PATH, so no command reaches past the server.
 type moduleCLI struct {
 	t     *testing.T
@@ -90,8 +90,8 @@ func mustRead(t *testing.T, path string) string {
 // A pure-Nomi dependency is fetched from its repository's host with no Go
 // toolchain, no git and no go.mod: `nomi add` names it in nomi.toml,
 // fetches it and locks it in nomi.lock, `nomi run` and `nomi check` use
-// it by its name, `--offline` refuses a cold module cache by naming the
-// module, `nomi fetch` fills the cache so `--offline` works, and a run
+// it by its name, `--offline` refuses a cold package cache by naming the
+// package, `nomi fetch` fills the cache so `--offline` works, and a run
 // whose lock is current and whose module is cached asks the host nothing.
 func TestModules_APureNomiDependencyNeedsNoGo(t *testing.T) {
 	c := newModuleCLI(t)
@@ -126,7 +126,7 @@ func TestModules_APureNomiDependencyNeedsNoGo(t *testing.T) {
 		t.Errorf("nomi check with a current lock and a warm cache made %d requests", n)
 	}
 
-	// Another machine: the project as committed, an empty module cache.
+	// Another machine: the project as committed, an empty package cache.
 	c.setEnv("NOMI_PACKAGE_CACHE", modfetchtest.CacheDir(t))
 	_, stderr, err = c.run(app, "run", "--offline", "main.nomi")
 	if err == nil {

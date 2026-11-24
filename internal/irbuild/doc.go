@@ -43,8 +43,8 @@
 // and a user file's name reaches another file's scope only through an
 // `import`. An import's edge comes from what the checker bound it to
 // (`resolvedImportEdges`) as well as from its path as written, since a path
-// spelled through the module's own name (`import r3::value.Value` in module
-// `r3`) matches no file key. The type groups of typecycle.go are found
+// spelled through the package's own name (`import r3::value.Value` in
+// package `r3`) matches no file key. The type groups of typecycle.go are found
 // within these components, so a cycle the import graph missed would build
 // its files one at a time and refuse the cycle. `pub` is enforced by the front end, so two files sharing a unit
 // change no visibility decision.

@@ -44,7 +44,7 @@ func TestAddLocal_WritesADirEntry(t *testing.T) {
 	}
 
 	// An entry of that name that names a repository keeps it and gains the
-	// dir, which then stands for that module.
+	// dir, which then stands for that package.
 	if _, err := Add(app, "", "example.com/greet@v0.1.0", Options{}); err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +243,7 @@ func TestUpdate_A000ReleaseIsALineOfItsOwn(t *testing.T) {
 		t.Fatalf("Update from a prerelease: %v", err)
 	}
 	// lib/a names its repository's root and lib/b by directory, so the
-	// build holds three modules of it.
+	// build holds three packages of it.
 	if len(updated.Changes) != 3 || len(updated.Later) != 1 || updated.Later[0].Entry.Version != "v0.0.4" || updated.Later[0].Newest != "v0.0.5" {
 		t.Fatalf("Update from v0.0.4-rc.1 answered %+v; want three modules at v0.0.4 and v0.0.5 named", updated)
 	}
@@ -261,7 +261,7 @@ func TestUpdate_A000ReleaseIsALineOfItsOwn(t *testing.T) {
 	}
 }
 
-// One tag versions a whole repository, so updating one of its modules
+// One tag versions a whole repository, so updating one of its packages
 // moves every entry of the repository with it.
 func TestUpdate_MovesEveryEntryOfARepository(t *testing.T) {
 	s := serve(t)
@@ -287,7 +287,7 @@ func TestUpdate_MovesEveryEntryOfARepository(t *testing.T) {
 	}
 }
 
-// One tag versions a repository, so another module of a repository the
+// One tag versions a repository, so another package of a repository the
 // project takes at a version is added at that version, not at the latest
 // release, which is in another major version here and would conflict.
 func TestAdd_AnotherModuleOfARepositoryTakesTheProjectsVersion(t *testing.T) {
@@ -452,9 +452,9 @@ func TestAdd_AReleaseTakesALibraryAtItsOwnVersion(t *testing.T) {
 }
 
 // A release takes every requirement on the compiler's repository at its
-// own version, from the project and from a fetched module, at any version
+// own version, from the project and from a fetched package, at any version
 // or line, with no conflict between them, and the lock records that
-// version. A fetched module that needs a later nomi than the release fails
+// version. A fetched package that needs a later nomi than the release fails
 // with that floor, not with a conflict over its library's version. A
 // commit entry is honored, and one beside a version entry is still a
 // conflict. A `nomi` built from source takes the requirements as written,

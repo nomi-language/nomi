@@ -20,7 +20,7 @@ const lockHeader = "# nomi.lock locks each module this project fetches: its repo
 	"# at a commit), the commit and the hash of its files. nomi fetch, add,\n" +
 	"# remove and update write it; commit it.\n"
 
-// Locked is one module of nomi.lock: the version selected for it, the
+// Locked is one package of nomi.lock: the version selected for it, the
 // commit its tag named when it was locked, the hash of its files (Hash),
 // and whether the project's nomi.toml names it.
 type Locked struct {
@@ -30,18 +30,18 @@ type Locked struct {
 	Direct bool
 }
 
-// Lock is a project's nomi.lock, one line per module of its build list
+// Lock is a project's nomi.lock, one line per package of its build list
 // fetched from a repository: `<repo> <subdir> <version> <commit> <hash>`,
-// with `direct` after it for a module the project's nomi.toml names, and
-// `.` as the subdir of a repository's root. The version of a module taken
-// at a commit is the word `commit` (commitColumn), which no tag can be. A module loaded from a
+// with `direct` after it for a package the project's nomi.toml names, and
+// `.` as the subdir of a repository's root. The version of a package taken
+// at a commit is the word `commit` (commitColumn), which no tag can be. A package loaded from a
 // directory has no line. Lines are sorted by repository and subdir, so a
 // change of the build list reads as a diff of the lines that moved.
 type Lock struct {
 	Modules []Locked
 }
 
-// Find answers the locked module id.
+// Find answers the locked package id.
 func (l *Lock) Find(id ID) (Locked, bool) {
 	if l == nil {
 		return Locked{}, false
@@ -75,16 +75,16 @@ func ReadLock(dir string) (*Lock, error) {
 // uses it.
 var commitName = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
 
-// commitColumn is what nomi.lock writes as the version of a module taken
+// commitColumn is what nomi.lock writes as the version of a package taken
 // at a commit: a tag is a version, vX.Y.Z, so no tag is this word.
 const commitColumn = "commit"
 
-// hashText is a module hash as nomi.lock writes it (FilesHash).
+// hashText is a package hash as nomi.lock writes it (FilesHash).
 var hashText = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
 // ParseLock reads data, a nomi.lock's text. A line that is not a comment
-// and not blank is a module's: its repository, its subdir or `.`, a
-// version, the tag's commit, its hash, and `direct` or nothing. A module
+// and not blank is a package's: its repository, its subdir or `.`, a
+// version, the tag's commit, its hash, and `direct` or nothing. A package
 // listed twice is an error.
 func ParseLock(data []byte) (*Lock, error) {
 	l := &Lock{}
@@ -135,7 +135,7 @@ func ParseLock(data []byte) (*Lock, error) {
 	return l, nil
 }
 
-// Bytes is l as nomi.lock writes it: the header, then a line per module,
+// Bytes is l as nomi.lock writes it: the header, then a line per package,
 // sorted by repository and subdir.
 func (l *Lock) Bytes() []byte {
 	mods := append([]Locked(nil), l.Modules...)

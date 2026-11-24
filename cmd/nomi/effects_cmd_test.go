@@ -48,7 +48,7 @@ end
 const effectsModule = "[package]\nname = \"app\"\nentry_points = [\"main\"]\n"
 
 // effectsApp is effectsProject's nomi.toml with no [effects] tables: the
-// module, and its two dependencies.
+// package, and its two dependencies.
 const effectsApp = effectsModule + "\n[dependencies]\npricing = { dir = \"../pricing\" }\npure = { dir = \"../pure\" }\n"
 
 // What effectsProject reaches, as the report prints the tightest

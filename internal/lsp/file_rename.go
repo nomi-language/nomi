@@ -160,7 +160,7 @@ func importEntries(nodes []ast.Node) []*ast.ImportStmt {
 
 // importTarget resolves an import's path to the project file it names, as
 // the analyzer does: against the importing file's project root, after
-// stripping the module's own name when the path starts with it, taking
+// stripping the package's own name when the path starts with it, taking
 // the longest prefix of the path that names a file (the rest of a
 // drill-through path, `models/users.User.{name}`, names owners inside
 // it). It also returns the stripped prefix ("" or the module name) and n,

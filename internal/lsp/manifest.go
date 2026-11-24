@@ -65,7 +65,7 @@ func (s *Server) closeManifest(uri string) {
 }
 
 // publishManifestText publishes the error the front end finds in text, the
-// nomi.toml at uri, at its line: what parsing it as the module's manifest
+// nomi.toml at uri, at its line: what parsing it as the package's manifest
 // answers. Empty text publishes nothing of its own.
 func (s *Server) publishManifestText(uri, text string) {
 	var diags []protocol.Diagnostic

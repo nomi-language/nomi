@@ -283,12 +283,12 @@ func tourBlockShown(t *testing.T, b doctest.Block, code, printed string) (shown,
 	return doctest.Shown(out.String()+report, failure), failure
 }
 
-// checkTourToolBlock holds a ```nomi-run tool:<module>/<name> block to its
-// expect block. A tool of a module the block holds (the block's own, or one
+// checkTourToolBlock holds a ```nomi-run tool:<package>/<name> block to its
+// expect block. A tool of a package the block holds (the block's own, or one
 // under a directory of its own, which its nomi.toml names) is checked by
 // checkOwnToolBlock, which compares the block's run itself; ok is false
-// then. Otherwise its tools are tour modules' (the block imports each one):
-// each tool runs on the source the one before left, with the modules
+// then. Otherwise its tools are tour packages' (the block imports each one):
+// each tool runs on the source the one before left, with the packages
 // attached, as the page runs them (cmd/nomi-wasm's nomiTool), then the
 // block on the files they wrote, and shown is what the page shows, what the
 // tools printed first. The files the tools write must
@@ -334,7 +334,7 @@ func checkTourToolBlock(t *testing.T, b doctest.Block, tools []doctest.Tool) (sh
 	return shown, true
 }
 
-// checkOwnToolBlock holds a block whose tools are its own modules' to its
+// checkOwnToolBlock holds a block whose tools are its own packages' to its
 // expect block, run as the page runs it: each tool on the source the one
 // before left (vmhost.ToolMarked), what it prints first, then the block,
 // whose tests must pass. A tool that fails stops there, and the block must

@@ -23,21 +23,21 @@ type Added struct {
 	// project's files import it by.
 	Name string
 	// Module is its repository, subdirectory and the version selected for
-	// it; a local module's is its entry's, often none.
+	// it; a local package's is its entry's, often none.
 	Module modcache.Module
-	// Dir is the module's directory: its copy in the module cache, or the
+	// Dir is the package's directory: its copy in the package cache, or the
 	// directory AddLocal added.
 	Dir string
 	// Local is the dir AddLocal wrote, relative to the project root; ""
-	// for a fetched module.
+	// for a fetched package.
 	Local string
 	// Held is set when no version was named and Add took the version the
-	// project already takes the module's repository at.
+	// project already takes the package's repository at.
 	Held bool
 	// Pinned is set when a version was named, `latest` among them, and Add
 	// took the running release's in its place (modcache.Pinned).
 	Pinned bool
-	// Moved are the names of the project's other entries of the module's
+	// Moved are the names of the project's other entries of the package's
 	// repository that Add moved to the version named with it.
 	Moved []string
 }
@@ -87,7 +87,7 @@ func restore(root string, old []byte, err error) error {
 	return err
 }
 
-// put sets the entry named r.Name in deps to r, and refuses a module
+// put sets the entry named r.Name in deps to r, and refuses a package
 // another entry already names.
 func put(deps []modcache.Requirement, r modcache.Requirement) ([]modcache.Requirement, error) {
 	var out []modcache.Requirement
@@ -103,11 +103,11 @@ func put(deps []modcache.Requirement, r modcache.Requirement) ([]modcache.Requir
 	return append(out, r), nil
 }
 
-// Add names the module arg (`repo[/subdir]`, `repo[/subdir]@version` or
+// Add names the package arg (`repo[/subdir]`, `repo[/subdir]@version` or
 // `repo[/subdir]@<commit>`, a commit's 40 hex digits, which it writes as
 // the entry's `commit`) in the project at root's [dependencies], under
 // name, or when name is ""
-// under the name an entry already gives the module, else the module's own
+// under the name an entry already gives the package, else the package's own
 // [package].name. One tag versions a repository, so with no version Add
 // takes the version the project's entries already take the repository at
 // (versions), and with none, the latest release; `@latest` is the latest
@@ -116,7 +116,7 @@ func put(deps []modcache.Requirement, r modcache.Requirement) ([]modcache.Requir
 // that version, unless a commit is. A version named, `@latest` among them,
 // moves every entry of the repository with no dir to it, as Update moves
 // them together, across a major version too. It fetches what the project
-// then needs and writes nomi.lock. The module must hold a nomi.toml. When
+// then needs and writes nomi.lock. The package must hold a nomi.toml. When
 // the fetch fails, nomi.toml is left as it was.
 func Add(root, name, arg string, opts Options) (Added, error) {
 	opts.Update = true
@@ -202,7 +202,7 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 // versions is the version the entries reqs take each repository at: the
 // commit an entry with no dir names, else the highest tag one names. A
 // build takes a repository at one point, so Add takes another of its
-// modules there, and Update moves them together (moveTo).
+// packages there, and Update moves them together (moveTo).
 func versions(reqs []modcache.Requirement) map[string]string {
 	out := map[string]string{}
 	for _, r := range reqs {
@@ -228,7 +228,7 @@ func moveTo(deps []modcache.Requirement, to map[string]string) []string {
 	return moved
 }
 
-// locate answers the module target names, `repo[/subdir]`: on a known host
+// locate answers the package target names, `repo[/subdir]`: on a known host
 // whose repositories have a fixed number of path elements, the elements
 // past them are the subdirectory; elsewhere the repository is the longest
 // prefix of target whose tags its host answers.
@@ -334,12 +334,12 @@ func (e *releaseTagError) Error() string {
 		e.release, e.release, e.id.Repo, e.release, e.id)
 }
 
-// AddLocal names the Nomi module in directory dir (absolute, or relative to
+// AddLocal names the package in directory dir (absolute, or relative to
 // the working directory) in the project at root's [dependencies] with a dir
 // entry, dir relative to root, under name, or when name is "" under the
-// module's own [package].name. An entry of that name that names a
+// package's own [package].name. An entry of that name that names a
 // repository keeps it and its version and gains the dir, which then
-// stands for that module. It then fetches what the module needs and
+// stands for that package. It then fetches what the package needs and
 // writes nomi.lock.
 func AddLocal(root, name, dir string, opts Options) (Added, error) {
 	abs, err := filepath.Abs(dir)
@@ -397,14 +397,14 @@ func same(a, b string) bool {
 type Removed struct {
 	// Entry is the [dependencies] entry it took out.
 	Entry modcache.Requirement
-	// Unneeded are the modules nomi.lock held that the project no longer
-	// needs, the dependency's own module among them.
+	// Unneeded are the packages nomi.lock held that the project no longer
+	// needs, the dependency's own package among them.
 	Unneeded []modcache.Module
 }
 
 // Remove takes the entry named name out of the project at root's
 // [dependencies], and writes nomi.lock as the build list without it: the
-// modules only it needed go too.
+// packages only it needed go too.
 func Remove(root, name string, opts Options) (Removed, error) {
 	var out Removed
 	old, err := editDependencies(root, func(deps []modcache.Requirement, floors []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error) {
@@ -443,7 +443,7 @@ func Remove(root, name string, opts Options) (Removed, error) {
 	return out, nil
 }
 
-// Change is one module of the build list Update moved: From is "" for one
+// Change is one package of the build list Update moved: From is "" for one
 // it added, To "" for one the project no longer needs.
 type Change struct {
 	ID       modcache.ID
@@ -452,8 +452,8 @@ type Change struct {
 
 // Updated is what Update did.
 type Updated struct {
-	// Changes are the modules of the build list that moved, sorted by
-	// module.
+	// Changes are the packages of the build list that moved, sorted by
+	// package.
 	Changes []Change
 	// AtCommit are the entries Update was asked to move that name a
 	// commit, which it leaves as they are: a commit has no later release.
@@ -472,8 +472,8 @@ type Updated struct {
 // latest release of it (Updated.Later).
 type Later struct {
 	// Entry is the project's first entry of the repository, at the version
-	// Update leaves it at: its module is the one `nomi add
-	// <module>@<version>` names to move every entry of the repository.
+	// Update leaves it at: its package is the one `nomi add
+	// <package>@<version>` names to move every entry of the repository.
 	Entry  modcache.Requirement
 	Newest string
 }
@@ -490,7 +490,7 @@ type Later struct {
 // to its latest release in its line as well, recording each in the
 // project's [indirect] table (Updated.Indirect), until none rises; a floor
 // of a repository the build no longer reaches goes. It fetches what the
-// project then needs, writes nomi.lock, and answers each module of the
+// project then needs, writes nomi.lock, and answers each package of the
 // build list that changed from the one nomi.lock held. When a fetch
 // fails, nomi.toml is left as it was.
 func Update(root, only string, opts Options) (Updated, error) {
@@ -676,7 +676,7 @@ type Behind struct {
 	// release in that version's line, which `nomi update` would take, and
 	// Newest the latest release of all.
 	Version, Line, Newest string
-	// Via is the name of each module whose [dependencies] reaches the
+	// Via is the name of each package whose [dependencies] reaches the
 	// repository, in the order the walk reached them, empty for a
 	// repository the project's [dependencies] names.
 	Via []string
@@ -737,7 +737,7 @@ func Outdated(root string, opts Options) ([]Behind, error) {
 	return out, nil
 }
 
-// direct reports whether the project's [dependencies] names a module of
+// direct reports whether the project's [dependencies] names a package of
 // repo.
 func direct(g *modcache.Graph, repo string) bool {
 	for _, d := range g.Deps {

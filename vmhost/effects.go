@@ -731,7 +731,7 @@ type NotAllowed struct {
 //   - Deps: its name is in Std when it is set, with StdInTests when r
 //     names tests;
 //   - the project's entry for the module under Deps.Modules;
-//   - the module's own [effects.self], when its nomi.toml has one: its
+//   - the package's own [effects.self], when its nomi.toml has one: its
 //     name is in its std and in its entry for the file's module under its
 //     own [effects.self.modules]. The rest of its tables are for its own
 //     builds.
@@ -796,7 +796,7 @@ func standingsOf(calls []EffectCall, tests bool, lists *Effects, declared map[st
 		// its ceiling, whether that ceiling holds the call, and its entries,
 		// keyed by key. [effects.self] holds the project's own files, its
 		// entries keyed by the file's module as the project imports it;
-		// [effects.deps] a dependency's, its entries keyed by the module's
+		// [effects.deps] a dependency's, its entries keyed by the package's
 		// name, and its ceiling only when it sets one.
 		var (
 			ceiling                []string
@@ -996,8 +996,8 @@ func (p *Program) moduleOf(path string) string {
 	return ""
 }
 
-// importOf is the file at path as the code of its own Nomi module imports it
-// (spec §14 *Files and modules*): its path from the module's root, the
+// importOf is the file at path as the code of its own package imports it
+// (spec §14 *Modules and packages*): its path from the package's root, the
 // project's (imageName) or a dependency's (moduleAt), without `.nomi`,
 // with `::` between directories: `pricing`, `reports::daily`,
 // `pricing_test`. A file the program holds in memory is named by its path
@@ -1073,7 +1073,7 @@ func (p *Program) projectModule() string {
 type requiredModule struct {
 	// path is its name in the program (modcache.Dep.Name): the name the
 	// project's nomi.toml gives it, which keys its entry under
-	// [effects.deps.packages]; its `[package].name` when the module graph does not hold its directory,
+	// [effects.deps.packages]; its `[package].name` when the package graph does not hold its directory,
 	// or its directory when it has neither.
 	path string
 	// root is its directory, the one holding its nomi.toml.

@@ -1,4 +1,4 @@
-// Package modfetchtest serves repositories to tests of fetching modules:
+// Package modfetchtest serves repositories to tests of fetching packages:
 // an in-process HTTP server that answers git's tag advertisement and
 // GitHub's archive of a tag or of a commit, so no test reads the network. A Go test in
 // internal/modfetch points its host table at the server; a `nomi` a test

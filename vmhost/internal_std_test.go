@@ -12,7 +12,7 @@ import (
 // (std::phrase::format, std::money::format) and every `host` module
 // (std::fs::host) declare nothing public: they are internal to std, as any
 // module's unmarked declarations are to it. A program that names one gets
-// the ordinary error, which says the module it is internal to, and the
+// the ordinary error, which says the package it is internal to, and the
 // expansion that calls them through its hidden import still runs
 // (tests/19-locales).
 func TestInternalStd_AProgramCannotNameIt(t *testing.T) {
