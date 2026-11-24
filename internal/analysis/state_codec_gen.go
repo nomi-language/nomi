@@ -9780,6 +9780,7 @@ func (d *stateDecoder) stparser_Pos(x *parser.Pos) {
 
 func (e *stateEncoder) stprogramDemands(x *programDemands) {
 	e.stPFileAnalysis(x.entry)
+	e.w.Bool(x.stdOwn)
 	e.stPProjectImplIndex(x.idx)
 	e.stSPFileAnalysis(x.files)
 	e.stPStdBase(x.owner)
@@ -9793,6 +9794,7 @@ func (e *stateEncoder) stprogramDemands(x *programDemands) {
 
 func (d *stateDecoder) stprogramDemands(x *programDemands) {
 	x.entry = d.stPFileAnalysis()
+	x.stdOwn = bool(d.w.Bool())
 	x.idx = d.stPProjectImplIndex()
 	x.files = d.stSPFileAnalysis()
 	x.owner = d.stPStdBase()
@@ -9900,4 +9902,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "3f84a816753b7a54"
+const stateCodecDigest = "4f864fc18142d9b0"

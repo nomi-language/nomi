@@ -64,21 +64,33 @@ func RepoDir(cache, repo, tag string) string {
 // its files (Install). A tag holds no `+`, so it is no tag's directory.
 const filesSuffix = "+files"
 
-// RepoFile is one regular file of an extracted repository: its slash path
-// from the repository's root and the SHA-256 of its bytes, in hex.
+// RepoFile is one entry of an extracted repository: its slash path from
+// the repository's root and, for a regular file, the SHA-256 of its bytes,
+// in hex. Link says the archive held a link there, symbolic or hard, which
+// was not installed and has no Sum.
 type RepoFile struct {
 	Path, Sum string
+	Link      bool
 }
 
+// linkLine starts the line of the files list that records a link. A sum is
+// hex, so it is never this word.
+const linkLine = "link"
+
 // writeRepoFiles writes the list of a repository's files beside its
-// directory dir: the commit its tag named, then each file, sorted by path.
+// directory dir: the commit its tag named, then each entry, sorted by
+// path, `<sum> <path>` for a regular file and `link <path>` for a link.
 // It is written before dir is renamed into place, and Cached reads a
 // repository only with both.
 func writeRepoFiles(dir, commit string, files []RepoFile) error {
 	var b strings.Builder
 	b.WriteString("commit " + commit + "\n")
 	for _, f := range files {
-		b.WriteString(f.Sum + " " + f.Path + "\n")
+		sum := f.Sum
+		if f.Link {
+			sum = linkLine
+		}
+		b.WriteString(sum + " " + f.Path + "\n")
 	}
 	return artifactcache.WriteFile(dir+filesSuffix, []byte(b.String()))
 }
@@ -102,6 +114,10 @@ func ReadRepoFiles(dir string) (commit string, files []RepoFile, err error) {
 		if !ok {
 			return "", nil, fmt.Errorf("%s: a line is a sum and a path: %q", dir+filesSuffix, line)
 		}
+		if sum == linkLine {
+			files = append(files, RepoFile{Path: p, Link: true})
+			continue
+		}
 		files = append(files, RepoFile{Path: p, Sum: sum})
 	}
 	return commit, files, s.Err()
@@ -110,20 +126,38 @@ func ReadRepoFiles(dir string) (commit string, files []RepoFile, err error) {
 // FilesHash is the hash nomi.lock holds for the module in subdir ("" for
 // the root) of a repository whose files are files, sorted by path: the
 // SHA-256 of a line per regular file under subdir, `<sum>  <path>`, the
-// path from subdir. Paths carry no repository or version, and a file's
-// mode is not hashed.
+// path from subdir. Paths carry no repository or version, a file's mode
+// is not hashed, and a link is not a regular file.
 func FilesHash(files []RepoFile, subdir string) string {
-	prefix := ""
-	if subdir != "" {
-		prefix = subdir + "/"
-	}
 	h := sha256.New()
 	for _, f := range files {
-		if rel, ok := strings.CutPrefix(f.Path, prefix); ok {
+		if rel, ok := under(f.Path, subdir); ok && !f.Link {
 			fmt.Fprintf(h, "%s  %s\n", f.Sum, rel)
 		}
 	}
 	return "sha256:" + hex.EncodeToString(h.Sum(nil))
+}
+
+// LinkIn answers the path, from the repository's root, of the first link
+// files records in the module in subdir ("" for the root, whose directory
+// is the whole repository), or "" when its directory holds none. A link
+// is not installed, so a module that holds one is missing a file.
+func LinkIn(files []RepoFile, subdir string) string {
+	for _, f := range files {
+		if _, ok := under(f.Path, subdir); ok && f.Link {
+			return f.Path
+		}
+	}
+	return ""
+}
+
+// under answers p, a slash path from a repository's root, as a path from
+// subdir ("" for the root), and whether it is in subdir's directory.
+func under(p, subdir string) (string, bool) {
+	if subdir == "" {
+		return p, true
+	}
+	return strings.CutPrefix(p, subdir+"/")
 }
 
 // Cached answers m's directory in the cache when the cache holds m's

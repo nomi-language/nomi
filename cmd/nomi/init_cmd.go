@@ -84,7 +84,6 @@ func runInit(args []string) error {
 	if len(entries) > 0 && isRegular(entries[0]+".nomi") {
 		fmt.Printf("next: nomi run %s.nomi\n", entries[0])
 	}
-	noteUnreadGoFiles(os.Stderr, ".")
 	return nil
 }
 

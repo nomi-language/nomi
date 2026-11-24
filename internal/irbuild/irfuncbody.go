@@ -932,9 +932,10 @@ const (
 	armReader
 )
 
-// stdIntrinsicOwners are the std types whose own functions (an inherent
-// block's, not an impl's) an intrinsic arm of call lowers: every one, or
-// those members names.
+// stdIntrinsicOwners are the std types whose own host functions (an
+// inherent block's, not an impl's) an intrinsic arm of call lowers: every
+// one, or those members names. A function with a Nomi body is lowered from
+// its body, whatever its owner.
 var stdIntrinsicOwners = []struct {
 	owner   analysis.StdType
 	arm     intrinsicArm
@@ -945,8 +946,8 @@ var stdIntrinsicOwners = []struct {
 	{analysis.StdType{Module: "std/channels", Name: "Sender"}, armChannel, nil},
 	{analysis.StdType{Module: "std/channels", Name: "Receiver"}, armChannel, nil},
 	{analysis.StdType{Module: "std/channels", Name: "Arm"}, armChannel, nil},
-	// `Supervisor.new` and `flush` are Nomi-bodied with defaults, and take
-	// the ordinary qualified-call route.
+	// `new_exact` and `flush_bounded`, the host functions under `new` and
+	// `flush`, take the ordinary route.
 	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armSupervisor, []string{"spawn", "spawn_all"}},
 	// Every other Reader function takes the ordinary route.
 	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
@@ -960,10 +961,12 @@ var stdIntrinsicOwners = []struct {
 // spelling. A program's own type of an intrinsic owner's name reaches no
 // arm, an owner imported under another name (`Channel as C`) reaches its
 // own, and an impl's function on an intrinsic owner (`Debug.inspect(ch)`)
-// takes the ordinary route. armNone for any other call.
+// and a Nomi-bodied one (`Task.race`) take the ordinary route. armNone for
+// any other call.
 func (g *gen) intrinsicArm(t *ast.Call) (intrinsicArm, analysis.StdFunc) {
-	id := g.calleeOf(t).Std
-	if id.IsZero() || id.Impl != "" {
+	callee := g.calleeOf(t)
+	id := callee.Std
+	if _, bodied := callee.Decl.(*ast.FuncDef); id.IsZero() || id.Impl != "" || bodied {
 		return armNone, analysis.StdFunc{}
 	}
 	for _, o := range stdIntrinsicOwners {

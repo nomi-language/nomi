@@ -47,10 +47,9 @@
 # `nomi update` take the first-party lib/ modules at that version.
 #
 # This script makes no tag and pushes nothing, so it is safe to run as a dry
-# run. A release also needs a tag for the compiler and one per lib/ module
-# (lib/markdown/<version>), which the module proxy serves each library's
-# release from: scripts/release-tags.sh <version> lists them and checks that
-# the libraries name each other at <version>, and with --create makes them.
+# run. A release also needs its tag, the one tag that versions the compiler
+# and every lib/ module: scripts/release-tags.sh <version> prints it and
+# checks the libraries' nomi.toml files, and with --create makes it.
 #
 # js/wasm and wasip1/wasm have no `nomi`, only the runners and compiler
 # archives, for `nomi build --target js/wasm`, `--target wasip1/wasm` and

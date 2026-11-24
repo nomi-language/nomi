@@ -43,9 +43,15 @@
 // # Extracting
 //
 // An archive is extracted into a temporary directory beside the cache
-// entry (extract): only regular files and directories are installed, and
-// a link, a device or a path that escapes is refused. Each file's SHA-256
-// is taken as it is written. Every module of the repository at that tag
+// entry (extract): only regular files and directories are installed. A
+// link, symbolic or hard, is not installed and is recorded as a link in
+// the list of the repository's files; a module whose directory holds one
+// (its subdir, or the whole repository for the root module) is an error
+// that names the link's path when it is resolved, a neighbor it names by
+// its directory too, and a link elsewhere in the repository changes
+// nothing. A device or a path that escapes is refused. Each file's SHA-256
+// is taken as it is written, and a module's hash covers its regular files
+// alone. Every module of the repository at that tag
 // that nomi.lock holds is checked against its hash before anything is
 // installed; then the tree is made read-only, the list of its files is
 // written beside it, and it is renamed into place (download). A process
@@ -103,13 +109,6 @@
 // source takes the latest release, and says so when there is none.
 // LibOffRelease answers the libraries nomi.lock locks at another version,
 // which cmd/nomi notes before `run`, `test`, `check` and `build` fetch.
-//
-// # go.mod
-//
-// nomi reads no go.mod and writes none for a Nomi module. UnreadGoFiles
-// (gomod.go) names a go.mod or go.sum beside a nomi.toml in a directory
-// that holds no Go code, which cmd/nomi's check and module commands note
-// can be deleted.
 //
 // # Tests
 //
