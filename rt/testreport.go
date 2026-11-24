@@ -833,12 +833,17 @@ func RunTestCases(ctx context.Context, tests []Test) (failures []error, outputs 
 // dereferences the zero-value testing.T's nil internals and kills the process
 // (layer 2's reason). A readable failure beats a segfault, and neither is a
 // state a correct program reaches.
+//
+// The case is a main line of the task registry (MainLine): a deadlock among
+// its tasks fails it at once with the report.
 func runTest(fr *Frame, t Test) (output string, rows int, err error) {
 	fr, c := EnterTestCapture(NewFrame(fr.ctx))
 	if t.Live != nil {
 		c.Stream(t.Live)
 	}
+	end := MainLine(fr, "the test")
 	err = runTestCase(fr, t)
+	end()
 	return c.Close().Output, c.subtestRows(), err
 }
 

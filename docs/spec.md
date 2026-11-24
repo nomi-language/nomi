@@ -10076,6 +10076,23 @@ end
 
 Fan-in from producers that share one message type needs no `select`: they send on one channel of a tagged enum, as [std::channels](/reference/channels/#multiplexing) shows. `select` is for timeouts, sends that must not block, and channels of different types or owners.
 
+### Deadlock
+
+When every task of a program waits for another of its tasks, none can run again. The program then stops with a fault at the wait of its main line: `every task is waiting, so none can run again:`, then a line for each task, naming what it waits for and where. The main line is `main`, a test case, or the function an embedder called. A test case that deadlocks fails at once with this report, not at its time limit.
+
+```console
+line 9: every task is waiting, so none can run again:
+  main waits for a task to end at shop.nomi:9
+  the task spawned at shop.nomi:7 waits to receive on a channel at shop.nomi:4
+```
+
+The waits it counts are a send, a receive, a `select`, `Task.await`, `Task.outcome` and `Task.await_all`, the end of a `concurrent` block, a `max_running` slot, and a `once` another task is computing. It reports only when nothing else could still end one of them. These could, so a program waiting on one is not reported, and runs until it ends or is stopped:
+
+- a timer: `Arm.after`, `Receiver.receive_within`, a deadline in force (§15 *Context*);
+- a task in a call outside the program: a socket, a process, standard input, a file, `timer.sleep`, a supervisor's restart delay;
+- a channel a signal feed sends on (`std::signals`), or one that `Sender.close_on_drain` closes when the program shuts down;
+- `Supervisor.flush`, and anything while the program shuts down.
+
 ### Supervision
 
 Taught in [Background Work](/background-work/#declaring-your-supervisors).

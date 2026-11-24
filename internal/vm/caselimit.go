@@ -313,3 +313,13 @@ func (t *TimedOut) Failure() error {
 	}
 	return t
 }
+
+// siteOf is where an activation of fn is at pos, as rt records a wait: fn
+// may be nil when the caller does not know the function.
+func siteOf(fn *ir.Func, pos ir.Pos) rt.Site {
+	s := rt.Site{File: pos.File(), Line: pos.Line(), Stdlib: pos.Stdlib()}
+	if fn != nil {
+		s.Fn = frameName(fn)
+	}
+	return s
+}

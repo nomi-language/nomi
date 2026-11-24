@@ -33,7 +33,7 @@ func raise(t *testing.T, sig syscall.Signal) {
 // within is what a receive on r answers within wait: the value, "closed"
 // for a closed channel, or "" when nothing came.
 func within(fr *Frame, r Receiver[string], wait time.Duration) string {
-	got := ReceiverReceiveWithin(fr, r, Duration(wait))
+	got := ReceiverReceiveWithin(fr, Site{}, r, Duration(wait))
 	switch {
 	case got.Tag != TagOk:
 		return ""

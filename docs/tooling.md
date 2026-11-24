@@ -1826,6 +1826,18 @@ FAIL server_test.nomi :: answers
 Under the real clock the same wait is stopped like any other, and the
 tests after it run.
 
+A test whose every task waits for another of its tasks, on either clock,
+fails at once rather than at its limit (spec §16 *Deadlock*). Its failure
+is at the line the test waits on, and lists each task's wait, the test's
+own first:
+
+```console
+FAIL queue_test.nomi :: drains the queue
+  line 9: every task is waiting, so none can run again:
+    the test waits for a task to end at queue_test.nomi:9
+    the task spawned at queue_test.nomi:6 waits to receive on a channel at queue_test.nomi:4
+```
+
 ### Output
 
 What a test writes while it runs (`io.print`, `io.write`, `io.inspect` and
@@ -2413,7 +2425,7 @@ const { exitCode, fatal } = await run("./app.wasm", {
 - Standard input is a string, served and then ended; an async function, asked for one line at a time, with `null` ending the input; or absent, so `io.read_line` returns `Ok(None)` at once.
 - The environment holds what `env` gives plus `NOMI_COLOR=never`, unless `env` sets it, so diagnostics carry no colour codes. Nothing comes from the page's URL or cookies. Arguments and environment may be any size.
 
-The exit code is `nomi run`'s: 0, an `Exit`'s code (spec §15 *Entry callbacks*), or 1 for a `main` returning any other `Err`, a trap or a failed assertion. When the runtime stops (an allocation past the 1 GiB cap, a deadlock), the run resolves with exit code 2 and the runtime's own line, such as `fatal error: out of memory`, as `fatal`.
+The exit code is `nomi run`'s: 0, an `Exit`'s code (spec §15 *Entry callbacks*), or 1 for a `main` returning any other `Err`, a trap or a failed assertion. A deadlock among the program's tasks is the program's fault, exit code 1, with its report (spec §16 *Deadlock*). When the runtime stops (an allocation past the 1 GiB cap, or every goroutine asleep in a wait that report does not cover), the run resolves with exit code 2 and the runtime's own line, such as `fatal error: out of memory`, as `fatal`.
 
 The browser build's limits apply as under `--target js/wasm`: the program's file system is in memory ([std::fs](/reference/fs/)), a call nests at most 1,000 deep, and no signal arrives. The file system starts with the files `files` gives, by path from its working directory `/work`. The run resolves with `files`, every file in it when the program ended, by the same paths (absolute for a file outside `/work`); a run stopped by `timeoutMs` or `signal` has no `files`. The clock, `std::random`, tasks, channels and `sleep` work. Tasks share the worker's one thread, so a task that never yields starves the others.
 

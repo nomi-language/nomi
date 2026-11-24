@@ -151,6 +151,13 @@ func SubscribeSignals[T any](fr *Frame, s Sender[T], wanted map[os.Signal]func()
 	var unhook func()
 	var hooked sync.WaitGroup
 	hooked.Add(1)
+	// stopped ends the ports' senders once the feed closes.
+	stopped := make(chan struct{})
+	// The feed may send on s or close it from outside the tasks, so a wait
+	// on s is not one the registry may report (package doc, "Deadlock").
+	// Counted before anything can close the feed, and let go after its close
+	// has woken every waiter.
+	tasks.feed(c, 1)
 	closeFeed := func(draining bool) {
 		once.Do(func() {
 			signalRegistry.mu.Lock()
@@ -163,7 +170,9 @@ func SubscribeSignals[T any](fr *Frame, s Sender[T], wanted map[os.Signal]func()
 				}
 			}
 			signalRegistry.mu.Unlock()
+			close(stopped)
 			SenderClose(s)
+			tasks.feed(c, -1)
 			go func() {
 				// The hooks are set once both are registered; the drain's
 				// may close the feed before the owner's is.
@@ -184,6 +193,7 @@ func SubscribeSignals[T any](fr *Frame, s Sender[T], wanted map[os.Signal]func()
 	if began {
 		signalRegistry.mu.Unlock()
 		SenderClose(s)
+		tasks.feed(c, -1)
 		return
 	}
 	for sig, value := range wanted {
@@ -194,10 +204,10 @@ func SubscribeSignals[T any](fr *Frame, s Sender[T], wanted map[os.Signal]func()
 			for {
 				select {
 				case <-p.wake:
-				case <-c.done:
+				case <-stopped:
 					return
 				}
-				if SenderSend(detachedFrame, s, value()).Tag != TagOk {
+				if SenderSend(detachedFrame, Site{}, s, value()).Tag != TagOk {
 					return
 				}
 				p.pending.Store(false)
