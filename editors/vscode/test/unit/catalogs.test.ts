@@ -28,9 +28,10 @@ test("the client attaches to each module's catalogs, and to no other TOML file",
   ]);
 });
 
-test("the client attaches to every nomi.toml and each module's catalogs", () => {
+test("the client attaches to every nomi.toml, every nomi-workspace.toml and each module's catalogs", () => {
   assert.deepEqual(tomlFilters([{ dir: "/w/shop", text: '[i18n]\nlocales = ["en"]\n' }]), [
     { scheme: "file", pattern: "**/nomi.toml" },
+    { scheme: "file", pattern: "**/nomi-workspace.toml" },
     { scheme: "file", pattern: "/w/shop/locales/**/*.toml" },
   ]);
 });
