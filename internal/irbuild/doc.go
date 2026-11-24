@@ -1436,7 +1436,10 @@
 // holds its refinements, each by its declaring file and name
 // (`std/json.Json.decode_as<2!std/int.NonNegativeInt>`; refinementinst.go); every other
 // instance at a refinement is its base's. An impl function adds its block's
-// receiver and substitution, a default accessor its slot (after the type
+// identity, its receiver and the arguments of the generic interface it
+// implements, and an instance of a generic member its own type arguments
+// (`implItemLink`); no substitution frame is part of the name. A default
+// accessor adds its slot (after the type
 // arguments, for a generic std function's); a std interface's dispatch
 // symbol (`stdIfaceMethodToken`) is named by the interface alone
 // (`std/hashable.Hashable.hash`), the same in every program and object. It
@@ -1668,10 +1671,14 @@
 // a generic fn, a type's fields, an impl block, an impl function, an
 // interface, a default, a std instance) hides the frames below it, which
 // belong to the declaration whose lowering asked for the instance, and
-// only a nested fn's frame and an implemented interface's frame over its
-// block's see past themselves. `fn make<S>` in `impl Box<M>`, reached from
-// `fn mk<S>`, sees no `S` of mk's. The link key of an impl function
-// (`substLinkKey`) spells the same visible frames. A frame binds each parameter to a kind
+// only a nested fn's frame sees past itself. `fn make<S>` in `impl Box<M>`,
+// reached from `fn mk<S>`, sees no `S` of mk's. The generic interface an
+// impl block implements is a frame at the block's arguments only around
+// the code the block takes from the interface's declaration, its inherited
+// defaults (`enterIfaceCode`), where it opens as well: `impl
+// Holds<List<T>> for Box<T>` binds the block's `T` to Int and the
+// interface's to List<Int>, and the block's own functions see only the
+// first. A frame binds each parameter to a kind
 // (`genericSubstKind`) and, where the entry that made the instance read
 // one, to the checker's type it stands for (`genericSubstType`). The
 // checker's type comes from the same record the kind is projected from:

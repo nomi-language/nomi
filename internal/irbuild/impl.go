@@ -843,11 +843,6 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 			}
 			d.iface, d.ifaceSubst, d.ifaceSubstTypes = inst.def, inst.subst, inst.types
 			d.instArgs = ifaceTemplateArgs(tpl, inst.subst)
-			// Live for every item signature AND for inheritDefaults below: an
-			// item's annotation may name `T` and an inherited default's
-			// parameter kinds are the INSTANCE's, already substituted.
-			g.pushIfaceSubst(substIfaceImpl, d, inst.subst, inst.types)
-			defer g.popIfaceSubst()
 		} else if def != nil {
 			d.iface = def
 		} else if rec != nil {
@@ -1114,7 +1109,6 @@ func (g *gen) implItemSig(d *implDef, fd *ast.FuncDef) (*implItem, implGap) {
 	}
 	it := &implItem{
 		impl:      d,
-		instKey:   g.substLinkKey(),
 		decl:      fd,
 		name:      fd.Name,
 		params0:   fd.Params,
@@ -1191,6 +1185,8 @@ func (g *gen) inheritDefaults(d *implDef) {
 	if d.iface == nil || !d.lowerable {
 		return
 	}
+	// A default's signature is the interface's, at the block's arguments.
+	defer g.enterIfaceCode(d)()
 	for _, m := range d.iface.order {
 		if m.decl.Body == nil || d.items[m.name] != nil {
 			continue
@@ -1227,7 +1223,6 @@ func (g *gen) inheritDefaults(d *implDef) {
 		}
 		it := &implItem{
 			impl:      d,
-			instKey:   g.substLinkKey(),
 			name:      m.name,
 			params0:   m.decl.Params,
 			body:      body,
@@ -1529,22 +1524,28 @@ func (g *gen) implFor(ib *ast.ImplBlock) *implDef {
 
 // emitImpl lowers every item in the block, then checks that the receiver has
 // a runtime identity (bindImpl).
-//
-// A generic interface instantiation pushes its frame here, because lowering is
-// where a monomorphized default body resolves its type parameters and this runs
-// long after resolveImplDef's frame was popped. `flushGenericImpls` does the
-// same for a generic receiver's frame, and the two nest: they bind different
-// names and genericSubstKind scans innermost-first.
 func (g *gen) emitImpl(d *implDef) {
 	defer g.enterTypeScope(d.typeScope)()
-	if d.ifaceSubst != nil {
-		g.pushIfaceSubst(substIfaceImpl, d, d.ifaceSubst, d.ifaceSubstTypes)
-		defer g.popIfaceSubst()
-	}
+	g.implFuncs(d)
+	g.bindImpl(d)
+}
+
+// implFuncs lowers every function of block d. An inherited default of a
+// generic interface is lowered under the interface's frame at the block's
+// arguments (enterIfaceCode), since its body is the interface's. The
+// block's own functions are lowered under the frame `flushGenericImpls`
+// pushes for a generic receiver, and never under the interface's: `impl
+// Holds<List<T>> for Box<T>` binds two `T`s.
+func (g *gen) implFuncs(d *implDef) {
 	for _, it := range d.order {
+		if it.inherited {
+			exit := g.enterIfaceCode(d)
+			g.implFunc(d, it)
+			exit()
+			continue
+		}
 		g.implFunc(d, it)
 	}
-	g.bindImpl(d)
 }
 
 // implFunc lowers one impl function, or one interface default monomorphized for

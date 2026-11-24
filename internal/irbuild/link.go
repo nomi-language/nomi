@@ -6,7 +6,6 @@ package irbuild
 // symbols share one only when both define the same code.
 
 import (
-	"sort"
 	"strconv"
 	"strings"
 
@@ -227,33 +226,6 @@ func stdInstLinkArgs(inst *stdInst) string {
 	return b.String()
 }
 
-// substLinkKey spells the type-parameter substitution the declaration being
-// built is under (visibleSubst), innermost frame last, each frame's names
-// sorted: what tells one instance's impl functions from another's when they
-// share a declaration. "" outside any. The frames of the declaration whose
-// lowering asked for the instance are no part of it.
-func (g *gen) substLinkKey() string {
-	var b strings.Builder
-	for _, f := range g.visibleSubst() {
-		frame := f.kinds
-		names := make([]string, 0, len(frame))
-		for n := range frame {
-			names = append(names, n)
-		}
-		sort.Strings(names)
-		b.WriteByte('{')
-		for i, n := range names {
-			if i > 0 {
-				b.WriteByte(',')
-			}
-			b.WriteString(n + "=")
-			writePortableKind(&b, frame[n])
-		}
-		b.WriteByte('}')
-	}
-	return b.String()
-}
-
 // within is base with suffix, or "" when base is: a name made from a
 // declaration with no linkage name has none either.
 func within(base, suffix string) string {
@@ -284,9 +256,13 @@ func (g *gen) typeLink(d *typeDef) string {
 	return "type " + portableArgsKey([]kind{{tag: tagNamed, def: d}})
 }
 
-// implItemLink names one function of an impl block: the block's declaration
-// with, for an instance of a generic block, its receiver, and the member's
-// name with, for an instance of a generic member, its type arguments.
+// implItemLink names one function of an impl block by the block's identity:
+// its declaration, its receiver and the arguments of the generic interface
+// it implements (`impl Holds<Int> for Box` and `impl Holds<String> for Box`
+// are two blocks), then the member's name with, for an instance of a
+// generic member, its own type arguments. No substitution frame is part of
+// it: a block's type parameters are its receiver's arguments, and the
+// interface's are its interface arguments.
 func (g *gen) implItemLink(it *implItem) string {
 	d := it.impl
 	if d == nil {
