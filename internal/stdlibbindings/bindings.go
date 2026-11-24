@@ -370,6 +370,7 @@ func Funcs() []Binding {
 		{Name: "system/host.user", Fn: stdsystem.User, World: Outside},
 		{Name: "system/host.memory", Fn: stdsystem.Memory, World: Outside},
 		{Name: "system/host.runtime", Fn: stdsystem.Runtime, World: Outside},
+		{Name: "system/host.nomi_release", Fn: stdsystem.NomiRelease, World: Outside},
 		// A whole-value decode costs what its limit lets the data expand to, a
 		// value: Unbounded. An encode costs what its data's size does. The
 		// streams act through the Reader or Writer they wrap: Held.
