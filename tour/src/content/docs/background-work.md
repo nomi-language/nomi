@@ -190,7 +190,7 @@ inspecting and cancelling one task need only its handle: `Task.await`,
 the task has.
 
 The difference is whether you must use the handle. A task owned by a
-`concurrent` block must be awaited or inspected before the block can end. A
+`concurrent` block must be awaited or cancelled before the block can end. A
 task owned by a supervisor need not be, because the supervisor waits for it.
 
 For batches, `Supervisor.spawn_all` works like
