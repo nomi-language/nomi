@@ -1626,9 +1626,9 @@ end
 ```
 
 Put the tests of `shapes.nomi` in `shapes_test.nomi` beside it. That file
-is its partner test and reads its private declarations (spec §14
-*Visibility*), so a private helper is tested as it is: don't make a
-declaration `pub` only so a test can reach it.
+sees what every file of the module sees (spec §14 *Visibility*). Test a
+`private` helper in a `test` block in its own file: don't loosen a
+declaration's visibility only so a test can reach it.
 
 Use unique full test names within a file. The enclosing `group` is part
 of the full name, so repeated leaf names are fine in different groups.

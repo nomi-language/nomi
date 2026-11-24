@@ -6370,7 +6370,7 @@ func repointSynthErrors(n *ast.ImplBlock, errs []TypeError) {
 }
 
 // hiddenQualifier is a qualifier through a hidden import's alias, which
-// holds a `$` no source can write (`json$.`, `partner$1.`).
+// holds a `$` no source can write (`json$.`, `phrase$.`).
 var hiddenQualifier = regexp.MustCompile(`\b[a-z_][a-z0-9_]*\$[0-9]*\.`)
 
 // generatedName is a name a synthesized body binds (`__value_email`,
@@ -8483,8 +8483,7 @@ func (c *checker) checkOpaqueEnumVariantCall(n *ast.Call, fnTy Type) {
 
 // opaqueOutside answers the name of t when t is an opaque struct, enum or
 // distinct type this file may not build: one declared in a file this one is
-// not inside (FileAnalysis.inside, which counts the declaring file's
-// partner test). It answers "" for every other type. Every construction
+// not inside (FileAnalysis.inside). It answers "" for every other type. Every construction
 // form of an opaque type is refused by this answer (refuseOpaqueConstruction).
 func (c *checker) opaqueOutside(t Type) string {
 	var name, file string

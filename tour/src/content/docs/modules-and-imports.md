@@ -271,8 +271,8 @@ Every kind of declaration can be `pub`: `pub fn`, `pub struct`, `pub enum`,
 `pub interface`, `pub type` and `pub once`.
 
 `private` is per file, not per module. Two files in the same module can't
-see each other's private declarations. The one exception is a file's partner
-test, `math_test.nomi` for `math.nomi`, which can use them
+see each other's private declarations, and `math_test.nomi` can't see those
+of `math.nomi`. Test a private function in a `test` block in its own file
 ([Testing](/testing/)).
 
 Functions in an `impl Interface for Type` block don't take `pub`. If the

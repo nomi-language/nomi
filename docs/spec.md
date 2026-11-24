@@ -8637,8 +8637,8 @@ A `type` with no rule anywhere, `type Plain Int`, has no `TryFrom`:
 `load` at a `Plain` is
 ``Plain does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``.
 For an opaque type the impl the compiler supplies is construction, so it
-counts only in the type's file and its partner test (§4 *Opaque distinct
-types*); outside them, `load` at a `Codepoint` is
+counts only in the type's file (§4 *Opaque distinct types*); outside it,
+`load` at a `Codepoint` is
 ``Codepoint does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``.
 
 ### Display and Debug
@@ -8766,23 +8766,11 @@ end
 ```
 
 - **Targets.** A `struct`, `enum`, distinct `type` or `host type`.
-- **Same file.** A derive sits in the file and scope of the type's declaration,
-  or in that file's partner test file (§14 *Visibility*). A derive in any
-  other file is the error `` `derive ... for T` must be written in the file
-  that declares `T`, or in that file's partner test file ``.
-- **Derives in a partner test.** `api_test.nomi` may write `derive FromJson
-  for TodoJson` for the `TodoJson` that `api.nomi` declares, `pub` or private,
-  when it imports the name from `api`. The impl is the test file's own, as a
-  hand-written `impl` there is: it is in a program only when the test file
-  is, which `nomi test` makes the entry and an ordinary program reaches only
-  by importing it. So production code that decodes a `TodoJson` fails `nomi
-  check` and `nomi run`, which do not compile the test file, even though its
-  tests pass. The derived body is the one a derive in `api.nomi` would have:
-  a field's type means what `api.nomi` makes it mean, and the test file need
-  not import it. The interface name resolves in the test file. A derive of an
-  interface `api.nomi` already implements for the type, `Debug` included,
-  is the error `` duplicate impl: `FromJson` for `TodoJson` is derived here
-  and implemented in `api` ``.
+- **Same file.** A derive sits in the file and scope of the type's
+  declaration. A derive in any other file, a test file beside it included,
+  is the error `` `derive ... for T` must be written in the file that
+  declares `T` ``. A type that tests compare or decode derives what they
+  need in its own file.
 - **Scope.** The interface name resolves through ordinary scope, as an
   `impl` header's does: bare (`derive ToJson for User`) or through its
   module (`derive json.ToJson for User`). It counts as a use, and a name not
@@ -9514,7 +9502,7 @@ A top-level declaration has one of three levels of visibility, which say which f
 |---|---|---|
 | `pub fn f()` | public | every file of every module |
 | `fn f()` | internal | every file of its own module |
-| `private fn f()` | private | its own file and that file's partner test |
+| `private fn f()` | private | its own file |
 
 A module is the directory tree under a `nomi.toml` (*Files and modules* above), and all of the standard library is one module. A file run with no `nomi.toml` is in the module its project root holds, the directory project-root discovery finds: the first directory up from the file that holds a `main.nomi`, else the file's own directory ([tooling reference](/tooling/projects/#project-root-discovery)). Other files reach a declaration through its file's qualifier (`io.print(...)`, `io.Error.NotFound{...}`) or by importing it by name. Inside the declaring file, its declarations are bare.
 
@@ -9543,25 +9531,7 @@ end // private to this file
 - **A file qualifier is not a value.** `io` alone, as a statement, a binding's value or an argument, is the error `` `io` is a file, not a value ``.
 - **File API is top-level functions.** A file's functions and host functions are reached through its qualifier (`users.find(...)`). A function or `once` declared in an `impl` block is reached through its owner (`Duration.seconds(1)`, `Display.to_string(n)`). A file-qualified spelling of one, `duration.seconds(1)`, is the error `file 'duration' has no member 'seconds'`, whose hint names the owner.
 - **A declaration is invisible where its level does not reach.** No file outside its reach can name it in any position: a call, a type annotation or type argument, a struct literal or pattern, a variant, an interface bound or `impl` header, an owner function (`Gear.spin`), or an import. Naming a private declaration from another file is the error `` `helper` is private to `engine.nomi` ``, whose hint says to drop `private` or write `pub`. Naming an internal declaration from another module is `` `checksum` is internal to module `sqlite` ``, whose hint says to write `pub`.
-- **A file's partner test reads its private declarations.** A file named as another file in the same directory with `_test` before `.nomi` (`shapes_test.nomi` for `shapes.nomi`) is that file's partner test, whether or not it declares tests. It may import and name every top-level declaration of its partner, private ones included, and is inside the partner's `opaque` types, so it can construct, destructure and read them. It still imports what it uses, and it publishes none of it: a file importing from `shapes_test` reaches only what `shapes_test` itself declares. Any other file, a `_test` file named after no sibling included, gets the errors above. A test of a private function goes in the partner test file, and the function stays private. A partner test may also `derive` an interface, or write an `impl`, for its partner's types (§12 *Derive*); the impl is the test file's own.
-
-```nomi
-// shapes.nomi
-private struct Shape
-    size: Int
-end
-
-private fn area(shape: Shape) -> Int
-    shape.size * shape.size
-end
-
-// shapes_test.nomi
-import shapes.{Shape, area}
-
-test "area"
-    assert area(Shape{size: 3}) == 9
-end
-```
+- **A test of a private declaration is in its file.** A test of a private declaration, or of an opaque type's inside, is a `test` block in the declaring file (§17 *Tests*), since `shapes_test.nomi` sees `shapes.nomi` as every other file of the module does.
 
 - **A type may be a type argument where it cannot be named.** A file may pass its own private type to another file's public generic (`other.ident(Point{x: 1})`). Only the files that see the type name it.
 - **Impl functions follow the interface.** An impl's functions are called from every file that sees the interface. There is no per-function modifier in an `impl Iface for Type` block.

@@ -15,8 +15,7 @@ import (
 //   - A public declaration is seen from every file.
 //   - An internal one, a declaration with no modifier, from every file of
 //     its module (Symbol.Module, FileAnalysis.Module).
-//   - A private one from its own file and that file's partner test
-//     (inside, IsPartnerTestPath).
+//   - A private one from its own file alone (inside).
 //
 // An imported name is judged by the declaration it imports. A symbol with
 // no SourceFile (a stdlib file's, or one of a file with no path) is in
@@ -51,7 +50,7 @@ func (fa *FileAnalysis) SeesDeclaration(vis ast.Visibility, module, file string)
 }
 
 // PrivateDeclarationCode is the code of the error for naming a private
-// declaration from a file other than its own and its partner test. Args
+// declaration from a file other than its own. Args
 // are the name and the declaring file's name.
 const PrivateDeclarationCode = "private-declaration"
 
@@ -96,5 +95,13 @@ func (fa *FileAnalysis) SeesDeclarationIn(vis ast.Visibility, home *FileAnalysis
 	if home == nil {
 		return vis == ast.Public
 	}
-	return fa.SeesDeclaration(vis, home.Module, home.partnerPath())
+	return fa.SeesDeclaration(vis, home.Module, home.FilePath)
+}
+
+// inside reports whether this file is the file at path, the one file that
+// names that file's private declarations and reaches inside its opaque
+// types (spec §14 *Visibility*, §4 *Opaque distinct types*). A file named
+// `x_test.nomi` gains nothing from its name.
+func (fa *FileAnalysis) inside(path string) bool {
+	return fa != nil && fa.FilePath == path
 }

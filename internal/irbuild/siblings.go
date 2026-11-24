@@ -99,43 +99,30 @@ type fileFunc struct {
 	// monomorphic signature exists to call; a call site builds an instance
 	// in the declaring file instead (siblinggeneric.go).
 	generic bool
-	// private marks a `private` declaration: callable across files only from
-	// its file's partner test (`shapes_test.nomi` for `shapes.nomi`, spec §14
-	// *Visibility*). Every other caller refuses it as a private sibling file
-	// function, so a builder that resolves names across the program never
-	// lowers a call the language rejects.
+	// private marks a `private` declaration: callable only from its own
+	// file (spec §14 *Visibility*). Every other caller refuses it as a
+	// private sibling file function, so a builder that resolves names across
+	// the program never lowers a call the language rejects.
 	private bool
 }
 
 func (f *fileFunc) lowerable() bool { return f.why == "" }
 
-// siblingPrivate reports whether g's file may not call unit to's function f
-// because f is private to its file and g's file is not that file's partner
-// test. It notes the refusal when it answers true.
-func (g *gen) siblingPrivate(to int, f *fileFunc) bool {
-	if f == nil || !f.private || g.partnerTestOf(to) {
+// siblingPrivate reports whether g's file may not call another file's
+// function f because f is private to its file. It notes the refusal when
+// it answers true.
+func (g *gen) siblingPrivate(f *fileFunc) bool {
+	if f == nil || !f.private {
 		return false
 	}
 	g.dc.note("private sibling file function")
 	return true
 }
 
-// partnerTestOf reports whether g's file is unit to's partner test, by the
-// analyzer's rule (analysis.FileAnalysis.PartnerTestOf): the same directory,
-// and to's file name with `_test` before `.nomi`. A module key cannot answer
-// it, since a test file checked as the entry is keyed by its name alone.
-func (g *gen) partnerTestOf(to int) bool {
-	x := g.files
-	if x == nil || g.fileUnit < 0 || g.fileUnit >= len(x.units) || to < 0 || to >= len(x.units) {
-		return false
-	}
-	return x.units[g.fileUnit].fa.PartnerTestOf(x.units[to].fa)
-}
-
 // anotherFileSees reports whether a file of the program other than g's
 // sees a declaration of level vis in g's file (analysis.FileAnalysis.Sees):
-// a file of its module for an internal one, its partner test for a private
-// one. Only such a file can call the declaration.
+// a file of its module for an internal one, and none for a private one.
+// Only such a file can call the declaration.
 func (g *gen) anotherFileSees(vis ast.Visibility) bool {
 	x := g.files
 	if x == nil || g.fileUnit < 0 || g.fileUnit >= len(x.units) {
@@ -158,8 +145,8 @@ type fileUnit struct {
 	// Nil when the file was checked without an analysis library, in which case
 	// nothing can resolve to it and every call into it refuses.
 	scope *analysis.Scope
-	// fa is the file's analysis, which the partner-test rule reads its path
-	// from. Nil when scope is.
+	// fa is the file's analysis, which says which files see its
+	// declarations (anotherFileSees). Nil when scope is.
 	fa *analysis.FileAnalysis
 }
 
@@ -373,9 +360,8 @@ func fileFuncShell(reg *typeRegistry, fd *ast.FuncDef, inStd bool) *fileFunc {
 			f.defaults = true
 		}
 	}
-	// A private function lowers in its own file, and the only other file
-	// that may call it is that file's partner test, which the call site asks
-	// (gen.siblingPrivate).
+	// A private function lowers in its own file, and a call from any other
+	// file refuses it (gen.siblingPrivate).
 	f.private = fd.Visibility == ast.Private && !inStd
 	if len(fd.TypeParams) > 0 || len(fd.WhereClauses) > 0 {
 		// No monomorphic signature exists to type or call. A call site

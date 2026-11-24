@@ -453,7 +453,7 @@ test result: ok. 1 passed, 0 failed
 
 - A `.nomi` file is the unit of import. Its top-level declarations are seen
   by its module, by every module if `pub`, by the file alone if `private`.
-  Its partner test, `shapes_test.nomi`, reads its private ones too.
+  A private one is tested in its own file.
 - A module is the directory tree under a `nomi.toml`. `entry_points` lists the
   files with a `fn main`. An `impl Interface for Type` needs the interface,
   the type or both to be the module's own.

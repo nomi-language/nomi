@@ -96,8 +96,8 @@ func TestSiblingFile_PrivateDeclarationIsNotCallable(t *testing.T) {
 			"under the reason it was refused for rather than under 'no such function'")
 	}
 	if !priv.private {
-		t.Fatal("a private sibling declaration must not be callable across files, " +
-			"except from its partner test file")
+		t.Fatal("a private sibling declaration must not be callable " +
+			"from any other file")
 	}
 }
 

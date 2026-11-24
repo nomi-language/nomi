@@ -11,9 +11,9 @@ import (
 	"github.com/nomi-language/nomi/internal/vm"
 )
 
-// partnerShows is a module whose User implements a's Show, beside two
+// moduleShows is a module whose User implements a's Show, beside two
 // files that each declare an interface named Show.
-var partnerShows = map[string]string{
+var moduleShows = map[string]string{
 	"a.nomi": `pub interface Show
     fn show(value: self) -> String
 end
@@ -36,9 +36,9 @@ end
 `,
 }
 
-// runPartnerTests writes files beside one another, runs the test file
+// runTestFileCases writes files beside one another, runs the test file
 // entry's cases on the VM, and answers the report and the exit status.
-func runPartnerTests(t *testing.T, files map[string]string, entry string) (string, int) {
+func runTestFileCases(t *testing.T, files map[string]string, entry string) (string, int) {
 	t.Helper()
 	dir := t.TempDir()
 	for name, src := range files {
@@ -83,10 +83,10 @@ func withFiles(base map[string]string, more map[string]string) map[string]string
 	return out
 }
 
-// A partner test file that implements b's Show for its module's User, which
+// A test file that implements b's Show for its module's User, which
 // implements a's, reaches each impl by the interface its call names.
-func TestIRIfaceIdentity_APartnerTestCallsTheInterfaceItNames(t *testing.T) {
-	out, exit := runPartnerTests(t, withFiles(partnerShows, map[string]string{"user_test.nomi": `import a
+func TestIRIfaceIdentity_ATestFileCallsTheInterfaceItNames(t *testing.T) {
+	out, exit := runTestFileCases(t, withFiles(moduleShows, map[string]string{"user_test.nomi": `import a
 import b
 import user.User
 
@@ -107,10 +107,10 @@ end
 	}
 }
 
-// A partner test file may implement its module's interface for its
+// A test file may implement its module's interface for its
 // module's type.
-func TestIRIfaceIdentity_APartnerTestImplementsItsFilesInterface(t *testing.T) {
-	out, exit := runPartnerTests(t, map[string]string{
+func TestIRIfaceIdentity_ATestFileImplementsItsModulesInterface(t *testing.T) {
+	out, exit := runTestFileCases(t, map[string]string{
 		"shape.nomi": `pub interface Area
     fn area(value: self) -> Int
 end
@@ -127,7 +127,7 @@ impl Area for Square
     end
 end
 
-test "the partner's impl"
+test "the impl in the test file"
     assert Area.area(Square{side: 3}) == 9
 end
 `,
@@ -137,11 +137,11 @@ end
 	}
 }
 
-// A partner test file's call of b's Show on a User that implements only
+// A test file's call of b's Show on a User that implements only
 // a's is the missing impl, not a's answer.
-func TestIRIfaceIdentity_APartnerTestHasNoImplOfAnotherShow(t *testing.T) {
+func TestIRIfaceIdentity_ATestFileHasNoImplOfAnotherShow(t *testing.T) {
 	dir := t.TempDir()
-	files := withFiles(partnerShows, map[string]string{"user_test.nomi": `import b
+	files := withFiles(moduleShows, map[string]string{"user_test.nomi": `import b
 import user.User
 
 test "b Show without an impl"

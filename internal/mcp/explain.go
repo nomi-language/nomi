@@ -132,9 +132,12 @@ var explanations = map[string]string{
 		"can release it. Bind it to a name and `defer` its release, or do not acquire it.",
 	"uncommitted-resource": "A writer's discard is deferred, and a path returns normally without committing it, so the " +
 		"deferred discard throws the output away. Call `Writer.close(w)?` before each success return; error exits need nothing.",
-	"private-declaration": "Code names a `private` declaration of another file. A private declaration is seen only by its own file and that " +
-		"file's partner test (`shapes_test.nomi` for `shapes.nomi`). Drop `private` so every file of the module sees it, write " +
-		"`pub` so every module does, or move the code into the declaring file.",
+	"private-declaration": "Code names a `private` declaration of another file. A private declaration is seen only by its own file: " +
+		"no other file sees it, a test file beside it included, so a test of it is a `test` block in the same file. Drop `private` " +
+		"so every file of the module sees it, write `pub` so every module does, or move the code into the declaring file.",
+	"derive-outside-types-file": "A `derive` names a type another file declares. A derive is written in the file that declares " +
+		"its type, and in no other file, a test file beside it included. Move the derive beside the type's declaration, or write an `impl` " +
+		"of the interface in this file when the module's orphan rule allows it.",
 	"internal-declaration": "Code names a declaration of another module that has no modifier. Such a declaration is internal: " +
 		"every file of its own module sees it, and no file of another module. Write `pub` on the declaration to name it from " +
 		"another module, or call a public function of that module instead.",
@@ -204,7 +207,7 @@ var explanations = map[string]string{
 		"a variant, or a function the compiler provides for it, `try_from` or `unchecked`, or it relies on the `TryFrom` impl " +
 		"the compiler provides for it: a generic call bounded by `TryFrom` at the type, an impl whose `where` needs it, a " +
 		"conversion to a `TryFrom` value, or `TryFrom.try_from` where the type is expected. An opaque type's construction is private " +
-		"to its file and that file's partner test. Call a public function that returns one instead, such as " +
+		"to its file. Call a public function that returns one instead, such as " +
 		"`Int.to_codepoint` for a `Codepoint`.",
 	"no-type-member": "`Type.member` names a member the type does not have: no function in its `impl` blocks, no variant and no " +
 		"constant by that name. Check the spelling against the help's suggestion, or declare the function in an `impl Type` block.",

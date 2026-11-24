@@ -9,13 +9,13 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// A partner test calls its file's private function and leaves a defaulted
-// parameter out. The call fills the default through the accessor the
-// declaring file builds, which it built only for a `pub fn` before, so the
-// case was blocked: "its body is not supported yet, so `fn enc default 2`
-// cannot run". The second assertion passes the parameter, and both
-// assertions fail if the default is filled wrongly, so the case ran.
-func TestPartnerTest_LeavesAPrivateFunctionsDefaultOut(t *testing.T) {
+// A test file calls an internal function of another file of its module and
+// leaves a defaulted parameter out. The call fills the default through the
+// accessor the declaring file builds for a function another file sees; with
+// none the case is blocked: "its body is not supported yet, so `fn enc
+// default 2` cannot run". The second assertion passes the parameter, and
+// both assertions fail if the default is filled wrongly, so the case ran.
+func TestTestFile_LeavesAnInternalFunctionsDefaultOut(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
 		"nomi.toml": "[module]\nname = \"gap\"\n",

@@ -1030,7 +1030,7 @@ func PopulateProjectTypeMethodSymbols(idx *ProjectImplIndex, filesByKey map[stri
 //
 // The universal Debug of an opaque or host type yields to an explicit
 // Debug for the type (ImplPrecedence), as a call reaches the explicit one:
-// a partner test file's or a REPL input's derive, or an `impl Debug` in
+// a REPL input's derive, or an `impl Debug` in
 // another file than the type's.
 //
 // Each group of two or more is one error, at the block a reader can act
