@@ -5,8 +5,7 @@ import (
 	"os"
 	"syscall"
 	"time"
-
-	"golang.org/x/sys/windows"
+	"unsafe"
 )
 
 // ownerTarget is the target set_owner names: Windows owns files by SIDs,
@@ -44,20 +43,20 @@ func sysInfo(out *Info, info fs.FileInfo, open func() (*os.File, error)) {
 // handle, so a path inside a root is never joined again: the volume's
 // size, its free bytes, and those free to this user under any quota.
 func diskUsage(f *os.File) (DiskUsage, error) {
-	name := make([]uint16, windows.MAX_LONG_PATH)
-	n, err := windows.GetFinalPathNameByHandle(windows.Handle(f.Fd()), &name[0], uint32(len(name)), 0)
-	if err != nil {
+	name := make([]uint16, syscall.MAX_LONG_PATH)
+	n, _, err := procGetFinalPathNameByHandleW.Call(f.Fd(), uintptr(unsafe.Pointer(&name[0])), uintptr(len(name)), 0)
+	if n == 0 {
 		return DiskUsage{}, err
 	}
 	if int(n) >= len(name) {
 		return DiskUsage{}, syscall.ENAMETOOLONG
 	}
-	volume := make([]uint16, windows.MAX_LONG_PATH)
-	if err := windows.GetVolumePathName(&name[0], &volume[0], uint32(len(volume))); err != nil {
+	volume := make([]uint16, syscall.MAX_LONG_PATH)
+	if r, _, err := procGetVolumePathNameW.Call(uintptr(unsafe.Pointer(&name[0])), uintptr(unsafe.Pointer(&volume[0])), uintptr(len(volume))); r == 0 {
 		return DiskUsage{}, err
 	}
 	var available, total, free uint64
-	if err := windows.GetDiskFreeSpaceEx(&volume[0], &available, &total, &free); err != nil {
+	if r, _, err := procGetDiskFreeSpaceExW.Call(uintptr(unsafe.Pointer(&volume[0])), uintptr(unsafe.Pointer(&available)), uintptr(unsafe.Pointer(&total)), uintptr(unsafe.Pointer(&free))); r == 0 {
 		return DiskUsage{}, err
 	}
 	return DiskUsage{Total: total, Free: free, Available: available}, nil
