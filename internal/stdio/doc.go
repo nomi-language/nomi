@@ -117,7 +117,9 @@
 // calls linkat (link_darwin.go). `disk_usage` opens its path, under a root
 // as any other path, and asks about the open file's file system (fstatfs,
 // or GetDiskFreeSpaceEx of the handle's volume), so no path is joined
-// outside a root. Memory reports 1 GiB, less what its files hold.
+// outside a root. Windows's calls go through the syscall package's kernel32
+// procedures (osfile_windows.go), never golang.org/x/sys/windows, which
+// imports net, which the lean runner does not link. Memory reports 1 GiB, less what its files hold.
 // `same_file` is std/fs's own comparison of two metadata answers' device
 // and inode, and `truncate` opens the file and truncates the File, so
 // neither has a crossing. `user_name` and `group_name` cross through the

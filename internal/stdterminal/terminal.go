@@ -5,8 +5,6 @@ import (
 	"sync"
 	"time"
 
-	"golang.org/x/term"
-
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -26,7 +24,7 @@ func terminalOf(fr *rt.Frame, stream int64) (uintptr, bool) {
 		return 0, false
 	}
 	fd := f.Fd()
-	return fd, term.IsTerminal(int(fd))
+	return fd, isTerminal(fd)
 }
 
 // Size is std/terminal/host's `size`: the columns and rows of the terminal
@@ -37,7 +35,7 @@ func Size(fr *rt.Frame, stream int64) (int64, int64) {
 	if !ok {
 		return 0, 0
 	}
-	columns, rows, err := term.GetSize(int(fd))
+	columns, rows, err := size(fd)
 	if err != nil {
 		return 0, 0
 	}
