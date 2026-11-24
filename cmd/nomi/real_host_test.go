@@ -17,9 +17,10 @@ import (
 //
 // The fixture holds module greet at its root (greet.version() is its tag,
 // greet.hello(name)) and module words in words/, which names greet by its
-// directory, tagged v0.1.0, v0.2.0, v1.0.0, v1.1.0-rc.1 and v2.0.0. The
-// test adds greet at v0.1.0, which `nomi update` leaves there, since below
-// v1 it stays within the minor version and there is no v0.1.x past it;
+// directory, tagged v0.0.1, v0.0.2, v0.1.0, v0.2.0, v1.0.0, v1.1.0-rc.1 and
+// v2.0.0. The test adds greet at v0.0.1 and then v0.0.2, each a line of its
+// own that `nomi update` leaves alone and names v2.0.0 beside, then at
+// v0.1.0, which `nomi update` leaves there, since below v1 it stays within the minor version and there is no v0.1.x past it;
 // adds it at v0.2.0, and then at v1.0.0, past which `nomi update` finds
 // nothing either (it skips the prerelease and does not cross a major
 // version); adds words
@@ -34,7 +35,7 @@ func TestRealHost_FetchesTheFixture(t *testing.T) {
 	}
 	const (
 		repo    = "github.com/nomi-language/fetch-test"
-		commit1 = "d9010ecc293a32ce9fca51901964de746395ed59" // v1.0.0
+		commit1 = "c5e63aeebafc197952101b0753a9ce2e289fe9fb" // v1.0.0
 	)
 	var env []string
 	for _, kv := range os.Environ() {
@@ -49,6 +50,18 @@ func TestRealHost_FetchesTheFixture(t *testing.T) {
 		"fn main()\n    io.print(greet.hello(\"Ada\"))\n    io.print(words.welcome(\"Bo\"))\nend\n")
 	latest := "every repository of the build is at the latest release of its line"
 
+	c.must(app, "add", repo+"@v0.0.1")
+	// Below v0.1.0 each release is a line of its own: update leaves the
+	// project where it is and names the newest release there is.
+	for _, at := range []string{"v0.0.1", "v0.0.2"} {
+		if at != "v0.0.1" {
+			c.must(app, "add", repo+"@"+at)
+		}
+		want := latest + "\n" + repo + " has v2.0.0, past the " + at + " the project takes; below v0.1.0 each release is a line of its own, which nomi update does not leave: `nomi add " + repo + "@v2.0.0` takes it"
+		if out := c.must(app, "update"); out != want {
+			t.Errorf("nomi update at %s printed\n%s\nwant\n%s", at, out, want)
+		}
+	}
 	c.must(app, "add", repo+"@v0.1.0")
 	if out := c.must(app, "update"); out != latest {
 		t.Errorf("nomi update from v0.1.0 printed %q, want %q: v0.2.0 is another 0.x line", out, latest)
@@ -67,8 +80,8 @@ func TestRealHost_FetchesTheFixture(t *testing.T) {
 	}
 	lock := mustRead(t, filepath.Join(app, "nomi.lock"))
 	for _, want := range []string{
-		repo + " . v1.0.0 " + commit1 + " sha256:3e0785d39c74ba9fba058fe47d635adeae40cdb33585ec4c121069cffa8148e7 direct\n",
-		repo + " words v1.0.0 " + commit1 + " sha256:994631d5e99d61e6d93f008810e424d9370f41527df8b2dd815fa91a96b57f7d direct\n",
+		repo + " . v1.0.0 " + commit1 + " sha256:541ed7927b15b1d6fd59f2c22ba99d2590fe079e8a0d7e6d9cf9d995fc1291da direct\n",
+		repo + " words v1.0.0 " + commit1 + " sha256:a4576d558b742a336a985c902c9135ff216b6ab4d97d1bbf15dea57902e2d55e direct\n",
 	} {
 		if !strings.Contains(lock, want) {
 			t.Errorf("nomi.lock lacks\n%s\nit is\n%s", want, lock)
@@ -85,8 +98,8 @@ func TestRealHost_FetchesTheFixture(t *testing.T) {
 	c.must(app, "add", repo+"@"+commit1)
 	lock = mustRead(t, filepath.Join(app, "nomi.lock"))
 	for _, want := range []string{
-		repo + " . commit " + commit1 + " sha256:3e0785d39c74ba9fba058fe47d635adeae40cdb33585ec4c121069cffa8148e7 direct\n",
-		repo + " words commit " + commit1 + " sha256:994631d5e99d61e6d93f008810e424d9370f41527df8b2dd815fa91a96b57f7d direct\n",
+		repo + " . commit " + commit1 + " sha256:541ed7927b15b1d6fd59f2c22ba99d2590fe079e8a0d7e6d9cf9d995fc1291da direct\n",
+		repo + " words commit " + commit1 + " sha256:a4576d558b742a336a985c902c9135ff216b6ab4d97d1bbf15dea57902e2d55e direct\n",
 	} {
 		if !strings.Contains(lock, want) {
 			t.Errorf("nomi.lock at a commit lacks\n%s\nit is\n%s", want, lock)
