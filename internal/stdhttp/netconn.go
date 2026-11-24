@@ -20,7 +20,6 @@ import (
 	"time"
 
 	"github.com/nomi-language/nomi/internal/osreach"
-	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -92,9 +91,8 @@ func connWith(ctx context.Context, c net.Conn) *conn {
 // of net/http and net, which internal/stdio does not link, are named
 // here: a body the server discarded and closed, a hijacked response and a
 // closed connection are `Closed`, and a chunk size line too long to read
-// is `Corrupt`. Every other error is a file's or a process's stream's, as
-// stdio.Classify sorts it: a read past the deadline `set_read_deadline`
-// set is `TimedOut`.
+// is `Corrupt`. rt.IOErrorOf sorts every other error: a read past the
+// deadline `set_read_deadline` set is `TimedOut`.
 func streamFailure(name string) func(op string, err error) rt.IOError {
 	return func(op string, err error) rt.IOError {
 		switch {
@@ -103,13 +101,13 @@ func streamFailure(name string) func(op string, err error) rt.IOError {
 		case errors.Is(err, http.ErrLineTooLong):
 			return rt.IOError{Tag: rt.TagIOCorrupt, Path: name, Reason: "a chunk size line is too long"}
 		}
-		return stdio.Classify(op, name, err)
+		return rt.IOErrorOf(op, name, err)
 	}
 }
 
 // netErr is err, from operation op on address, as a net.Error variant's
 // parts: a TLS failure as tls.Error's, else Go's error sorted by what
-// happened, a system's failure by its errno as stdio.Errno reads it on
+// happened, a system's failure by its errno as rt.Errno reads it on
 // every system.
 func netErr(op, address string, err error) *rt.List[string] {
 	if isTLSError(err) {
@@ -120,7 +118,7 @@ func netErr(op, address string, err error) *rt.List[string] {
 	var parse *net.ParseError
 	var timeout interface{ Timeout() bool }
 	var lacks unsupported
-	switch errno := stdio.Errno(err); {
+	switch errno := rt.Errno(err); {
 	case errors.As(err, &lacks):
 		return listOf([]string{"Unsupported", op, string(lacks)})
 	case errors.As(err, &dns):
