@@ -155,12 +155,12 @@ func TestRemove_TakesOutALocalModule(t *testing.T) {
 	}
 }
 
-// Update takes the highest release in the entry's major version: not a
-// prerelease, and not the next major version, which `nomi add
-// <repo>@v1.0.0` crosses to.
-func TestUpdate_StaysWithinTheMajorVersion(t *testing.T) {
+// Update takes the highest release in the entry's line: not a
+// prerelease, below v1 not the next minor version, and from v1 on not the
+// next major version, which `nomi add <repo>@<version>` crosses to.
+func TestUpdate_StaysWithinTheLine(t *testing.T) {
 	s := serve(t)
-	publishGreet(s, "v0.1.0", "v0.2.0", "v0.3.0-rc.1", "v1.0.0")
+	publishGreet(s, "v0.1.0", "v0.1.1", "v0.2.0", "v0.3.0-rc.1", "v1.0.0", "v1.1.0", "v1.2.0-rc.1", "v2.0.0")
 	s.Tag("example.com/strutil", "v1.1.0", map[string]string{
 		"nomi.toml":    "[module]\nname = \"strutil\"\n",
 		"strutil.nomi": "pub fn twice(s: String) -> String\n    s\nend\n",
@@ -170,31 +170,39 @@ func TestUpdate_StaysWithinTheMajorVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	changes, err := Update(app, "greet", Options{})
+	updated, err := Update(app, "greet", Options{})
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
-	if len(changes) != 1 || changes[0] != (Change{ID: modcache.ID{Repo: "example.com/greet"}, From: "v0.1.0", To: "v0.2.0"}) {
-		t.Fatalf("Update of one dependency answered %+v", changes)
+	if changes := updated.Changes; len(changes) != 1 || changes[0] != (Change{ID: modcache.ID{Repo: "example.com/greet"}, From: "v0.1.0", To: "v0.1.1"}) {
+		t.Fatalf("Update of one dependency answered %+v", updated)
 	}
 	lock := readFile(t, filepath.Join(app, "nomi.lock"))
-	if strings.Contains(lock, "example.com/greet . v0.1.0 ") || !strings.Contains(lock, "example.com/greet . v0.2.0 ") {
+	if strings.Contains(lock, "example.com/greet . v0.1.0 ") || !strings.Contains(lock, "example.com/greet . v0.1.1 ") {
 		t.Errorf("nomi.lock after Update:\n%s", lock)
 	}
 
 	// strutil, which greet needs at v1.0.0, is not one of the project's
-	// entries, so a newer release of it does not move it.
-	if changes, err := Update(app, "", Options{}); err != nil || len(changes) != 0 {
-		t.Errorf("a second Update answered %+v, %v", changes, err)
+	// entries, so an update of greet alone does not move it.
+	if updated, err := Update(app, "greet", Options{}); err != nil || len(updated.Changes) != 0 {
+		t.Errorf("a second Update of greet answered %+v, %v", updated, err)
 	}
-	if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, "greet = { repo = \"example.com/greet\", version = \"v0.2.0\" }") {
+	if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, "greet = { repo = \"example.com/greet\", version = \"v0.1.1\" }") {
 		t.Errorf("nomi.toml after Update:\n%s", manifest)
 	}
 	if _, err := Update(app, "none", Options{}); err == nil || err.Error() != "nomi.toml has no dependency none" {
 		t.Errorf("Update of a dependency nomi.toml does not name: %v", err)
 	}
-	if added, err := Add(app, "", "example.com/greet@v1.0.0", Options{}); err != nil || added.Module.Version != "v1.0.0" {
-		t.Errorf("Add across a major version answered %+v, %v", added, err)
+	for _, step := range []struct{ add, to string }{{"v0.2.0", "v0.2.0"}, {"v1.0.0", "v1.1.0"}} {
+		if added, err := Add(app, "", "example.com/greet@"+step.add, Options{}); err != nil || added.Module.Version != step.add {
+			t.Errorf("Add across a line to %s answered %+v, %v", step.add, added, err)
+		}
+		if _, err := Update(app, "greet", Options{}); err != nil {
+			t.Fatal(err)
+		}
+		if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, "version = \""+step.to+"\"") {
+			t.Errorf("Update from %s did not move greet to %s:\n%s", step.add, step.to, manifest)
+		}
 	}
 }
 
@@ -297,6 +305,14 @@ func TestAdd_AVersionNamedMovesEveryEntryOfTheRepository(t *testing.T) {
 	}
 }
 
+// asRelease makes the test's process a release `nomi` at version v
+// (modcache.SetRelease) until the test ends.
+func asRelease(t *testing.T, v string) {
+	t.Helper()
+	modcache.SetRelease(v)
+	t.Cleanup(func() { modcache.SetRelease("") })
+}
+
 // libFiles is the first-party libraries' repository at version v.
 func libFiles(v string) map[string]string {
 	return map[string]string{
@@ -333,28 +349,29 @@ const (
 func TestAdd_AReleaseTakesALibraryAtItsOwnVersion(t *testing.T) {
 	serveLib(t, "v0.5.0", "v0.5.1")
 	app, _ := setup(t)
-	release := Options{Release: "v0.5.0"}
+	asRelease(t, "v0.5.0")
 
-	added, err := Add(app, "", libMarkdown, release)
+	added, err := Add(app, "", libMarkdown, Options{})
 	if err != nil {
 		t.Fatalf("Add markdown: %v", err)
 	}
 	if added.Module != (modcache.Module{ID: modcache.ID{Repo: nomiRepo, Subdir: "lib/markdown"}, Version: "v0.5.0"}) {
 		t.Errorf("a release added %+v, want markdown at its own v0.5.0", added.Module)
 	}
-	if added, err := Add(app, "", libMarkdown+"@v0.5.1", release); err != nil || added.Module.Version != "v0.5.1" {
+	if added, err := Add(app, "", libMarkdown+"@v0.5.1", Options{}); err != nil || added.Module.Version != "v0.5.1" {
 		t.Fatalf("Add markdown@v0.5.1 answered %+v, %v; want the version named", added.Module, err)
 	}
 
 	// The project takes the repository at v0.5.1, so another library of it
 	// is added there, whatever the release.
-	if added, err := Add(app, "", libSqlkit, Options{Release: "v0.6.0"}); err != nil || added.Module.Version != "v0.5.1" || !added.Held {
+	asRelease(t, "v0.6.0")
+	if added, err := Add(app, "", libSqlkit, Options{}); err != nil || added.Module.Version != "v0.5.1" || !added.Held {
 		t.Fatalf("Add sqlkit to a project that takes the libraries at v0.5.1 answered %+v, %v", added, err)
 	}
 
 	app, _ = setup(t)
 	before := readFile(t, filepath.Join(app, "nomi.toml"))
-	_, err = Add(app, "", libSqlkit, Options{Release: "v0.6.0"})
+	_, err = Add(app, "", libSqlkit, Options{})
 	want := "this nomi is release v0.6.0, which takes the first-party libraries at v0.6.0, and github.com/nomi-language/nomi has no tag v0.6.0: " +
 		"the release was published without it; `nomi add github.com/nomi-language/nomi/lib/sql/sqlkit@<version>` takes another version"
 	if err == nil || err.Error() != want {
@@ -403,11 +420,12 @@ func TestUpdate_AReleaseKeepsTheLibrariesAtItsVersion(t *testing.T) {
 			t.Fatalf("Add %s from source: %v", path, err)
 		}
 	}
-	release := Options{Release: "v0.5.0"}
-	changes, err := Update(app, "", release)
+	asRelease(t, "v0.5.0")
+	updated, err := Update(app, "", Options{})
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
+	changes := updated.Changes
 	want := []Change{
 		{ID: modcache.ID{Repo: nomiRepo, Subdir: "lib/markdown"}, From: "v0.5.1", To: "v0.5.0"},
 		{ID: modcache.ID{Repo: nomiRepo, Subdir: "lib/sql/sqlite"}, From: "v0.5.1", To: "v0.5.0"},
@@ -421,8 +439,8 @@ func TestUpdate_AReleaseKeepsTheLibrariesAtItsVersion(t *testing.T) {
 			t.Fatalf("Update answered %+v, want %+v", changes, want)
 		}
 	}
-	if changes, err := Update(app, "", release); err != nil || len(changes) != 0 {
-		t.Errorf("a second Update answered %+v, %v; want no change", changes, err)
+	if updated, err := Update(app, "", Options{}); err != nil || len(updated.Changes) != 0 {
+		t.Errorf("a second Update answered %+v, %v; want no change", updated, err)
 	}
 	if off, err := LibOffRelease(app, "v0.5.0"); err != nil || len(off) != 0 {
 		t.Errorf("LibOffRelease after Update answered %v, %v", off, err)
@@ -430,7 +448,8 @@ func TestUpdate_AReleaseKeepsTheLibrariesAtItsVersion(t *testing.T) {
 	if off, err := LibOffRelease(app, "v0.6.0"); err != nil || len(off) != 3 {
 		t.Errorf("LibOffRelease for another release answered %v, %v; want the three modules", off, err)
 	}
-	if _, err := Update(app, "markdown", Options{Release: "v0.6.0"}); err == nil || !strings.Contains(err.Error(), "has no tag v0.6.0: the release was published without it") {
+	asRelease(t, "v0.6.0")
+	if _, err := Update(app, "markdown", Options{}); err == nil || !strings.Contains(err.Error(), "has no tag v0.6.0: the release was published without it") {
 		t.Errorf("Update to a release the repository lacks: %v", err)
 	}
 }

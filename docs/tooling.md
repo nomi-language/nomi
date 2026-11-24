@@ -28,7 +28,7 @@ usage, and `nomi help` lists them all:
 | `nomi build <file>` | Write an executable from a file or a module's directory ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
 | `nomi build-vm` | Write `nomi-vm`, or with `--reactor` the WASI reactor, with no program ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
 | `nomi new`, `nomi init` | Start a project ([Starting a project](#starting-a-project-nomi-new-and-nomi-init)). |
-| `nomi add`, `nomi remove`, `nomi update`, `nomi fetch` | Change and fetch dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
+| `nomi add`, `nomi remove`, `nomi update`, `nomi fetch`, `nomi outdated` | Change, fetch and list dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
 | `nomi tool <module> <name>` | Run a module's tool ([Tools](#tools-nomi-tool)). |
 | `nomi types <paths>` | Write TypeScript declarations of the JSON a backend's types cross as ([TypeScript types](#typescript-types-nomi-types)). |
 | `nomi phrases accept <locale> <phrase>` | Mark a translation current ([`[i18n]`](#i18n)). |
@@ -600,8 +600,10 @@ next: cd hello && nomi run main.nomi
 ```
 
 `nomi new <name> [dir]` starts a module in `dir` (a new directory named
-`name` when left out). It writes a `nomi.toml` with that `name` and
-`entry_points = ["main"]`, a `main.nomi` that prints hello, and an
+`name` when left out). It writes a `nomi.toml` with that `name`, the
+release of the `nomi` that wrote it as `nomi` (left out by a `nomi` built
+from source), and `entry_points = ["main"]`, a `main.nomi` that prints
+hello, and an
 `AGENTS.md` for coding agents that names the commands and links the
 [cheat sheet](https://nomi-lang.org/cheatsheet.md), keeping a `main.nomi`
 or `AGENTS.md` already there. A name is lowercase letters, digits and `_`,
@@ -642,6 +644,7 @@ a project commits both.
 # nomi.toml
 [module]
 name = "shop"
+nomi = "v0.4.0"
 entry_points = ["main"]
 
 [dependencies]
@@ -653,6 +656,8 @@ helpers = { dir = "../helpers" }
 - `[module].name` is the module's own name: what its own files may start
   an import path with (`import shop::orders`), and the name `nomi add`
   gives the module by default in a project that adds it.
+- `[module].nomi` is the lowest `nomi` release the module's source needs
+  ([The nomi a module needs](#the-nomi-a-module-needs)). It is optional.
 - `[module].entry_points` lists the files with a `fn main` other than the
   module's tools; every file under `tools/` is an entry point without
   being listed ([Project mode](#project-mode)).
@@ -661,9 +666,12 @@ helpers = { dir = "../helpers" }
   name `driver.nomi` at that module's root (spec §14 *Files and modules*).
   A key is lowercase letters, digits and `_`, and may not be `std` or the
   module's own name, and two keys may not name one module.
-- An entry holds `repo` and `version`, with `subdir` for a module that is
-  not at the repository's root; or `dir`, a directory relative to this
-  `nomi.toml`'s that holds the module; or all of them
+- An entry holds `repo` and `version`, or `repo` and `commit`, with
+  `subdir` for a module that is not at the repository's root; or `dir`, a
+  directory relative to this `nomi.toml`'s that holds the module; or all
+  of them ([Dependencies](#dependencies)).
+- `[indirect]`, which `nomi update` writes, holds the lowest version the
+  build takes each repository at that only a dependency names
   ([Dependencies](#dependencies)).
 
 Every key `nomi.toml` accepts:
@@ -671,8 +679,10 @@ Every key `nomi.toml` accepts:
 | Table | Key | What it holds |
 |---|---|---|
 | `[module]` | `name` | The module's own name, which its own files' import paths may start with and which `nomi add` gives it by default. |
+| `[module]` | `nomi` | The lowest `nomi` release the module's source needs ([The nomi a module needs](#the-nomi-a-module-needs)). |
 | `[module]` | `entry_points` | The files with a `fn main`, other than tools ([Project mode](#project-mode)). |
-| `[dependencies]` | a dependency's name, as its imports write it | `repo`, `subdir` and `version`, `dir`, or all of them ([Dependencies](#dependencies)). |
+| `[dependencies]` | a dependency's name, as its imports write it | `repo`, `subdir` and `version` or `commit`, `dir`, or all of them ([Dependencies](#dependencies)). |
+| `[indirect]` | a repository only a dependency names, quoted | The lowest version the build takes it at, which `nomi update` writes ([Dependencies](#dependencies)). |
 | `[i18n]` | `locales` | The locales every phrase is translated into, and whose CLDR data the program carries ([`[i18n]`](#i18n)). |
 | `[i18n]` | `partial_locales` | Locales whose catalogs may leave a phrase out. |
 | `[i18n]` | `source_locale` | The language of `phrase` declarations' own text; `en` when left out. |
@@ -1115,8 +1125,9 @@ dependency.
   version is added at that version, and the line says so: `added b,
   github.com/owner/kit/b v0.3.0 (import b), at the version the project
   already takes github.com/owner/kit at`. A version named (or `@latest`)
-  moves the project's other entries of that repository to it too, across
-  a major version as well, and prints `moved a to v1.0.0 with it, since one
+  moves the project's other entries of that repository to it too, into
+  another line as well ([Dependencies](#dependencies)), and prints `moved
+  a to v1.0.0 with it, since one
   tag versions github.com/owner/kit` for each. A first-party library
   ([Distribution](#distribution)) with no version given, from a repository
   the project does not take yet, is taken at the version of the release
@@ -1135,6 +1146,13 @@ dependency.
 
   That wrote `table = { repo = "github.com/owner/kit", subdir = "table",
   version = "v0.3.0" }`.
+- `nomi add [<name>=]<repository>[/<subdir>]@<commit>`, with a commit's
+  40 hex digits: name the module at that commit, written as the entry's
+  `commit` (`fix = { repo = "github.com/owner/fix", commit = "..." }`),
+  and move the project's other entries of the repository to it, as a
+  version named does. A short commit is refused: `` nomi add:
+  github.com/owner/fix@4f1c0b7e9d2a: "4f1c0b7e9d2a" is a short commit:
+  write all 40 hex digits of it ``.
 - `nomi add [<name>=]<directory>`, for an argument that starts with `./`,
   `../` or `/`: name the Nomi module in that directory with a `dir` entry,
   relative to the project root (`csvdata = { dir = "../csvdata" }`). An
@@ -1152,26 +1170,36 @@ dependency.
   each module that went with it.
 - `nomi update [name]`: move one entry, named by its name or its module, or
   every entry with a version and no `dir`, to its repository's highest
-  release in the same major version: never a new major version, and never
-  a prerelease, so an entry that names a prerelease later than every
-  release stays at it. One tag versions a whole repository, so the entries of one
-  repository move together. A module the project does not name moves only
-  as the modules that need it ask. `nomi add <repository>@v2.0.0` is how a
-  project crosses a major version. It writes `nomi.lock` and prints each
+  release in the same line: from v1 on the same major version, and below
+  v1 the same minor version, so from `v0.1.0` it takes the highest
+  `v0.1.x` and not `v0.2.0`, and from `v1.0.0` the highest `v1.x.y` and
+  not `v2.0.0`. It never takes a prerelease, so an entry that names a
+  prerelease later than every release stays at it. One tag versions a
+  whole repository, so the entries of one repository move together. With
+  no name, it then covers the whole build: each repository only a
+  dependency names rises to its highest release in its line too, as each
+  one that version then needs does, and each is recorded in the project's
+  `[indirect]` table ([Dependencies](#dependencies)), so the choice is in
+  `nomi.toml` and not only in `nomi.lock`. A floor of a repository the
+  build no longer reaches goes. With a name, it moves that entry alone.
+  `nomi add <repository>@<version>` is how a project crosses a line.
+  An entry at a commit has no later release, so `nomi update` leaves it as
+  it is and says so: `fix is at commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13, which nomi update
+  leaves as it is`. It writes `nomi.lock` and prints each
   module of the build list that changed, such as
   `github.com/owner/strutil v1.1.0 (added: an updated module requires it)`
   or `github.com/owner/strutil v1.0.0 (removed: nothing needs it any
-  more)`, or `every dependency is at its latest release` when nothing
+  more)`, or `every repository of the build is at the latest release of its line` when nothing
   moved. A first-party library moves to the version of the release `nomi`
   was installed from, down from a later tag too, and from a `nomi` built
   from source to the latest release.
 
   ```console
   $ nomi update
-  nomi: fetching github.com/owner/greet v0.2.0
+  nomi: fetching github.com/owner/greet v0.2.3
   nomi: fetching github.com/owner/strutil v1.1.0
-  github.com/owner/greet v0.1.0 -> v0.2.0
-  github.com/owner/strutil v1.0.0 -> v1.1.0
+  github.com/owner/greet v0.2.0 -> v0.2.3
+  github.com/owner/strutil v1.0.0 -> v1.1.0 (under [indirect]: only a dependency names it)
 
   modules
     greet
@@ -1184,6 +1212,22 @@ dependency.
 - `nomi fetch [dir]`: fetch the modules the project needs and write
   `nomi.lock`. It prints `2 modules in the module cache for .`. A later
   command with `--offline` then needs no network.
+- `nomi outdated [dir]`: list each repository of the build, as
+  `nomi.lock` locks it, that has a later release than the one it is
+  taken at: its version, the latest release in its line, which
+  `nomi update` would take, the latest release of all, and `direct` for a
+  repository the project names or `through` the modules whose
+  `[dependencies]` reach it. A repository taken at a commit is not listed.
+  It changes nothing, and exits 0 whether or not anything is behind. It
+  reads each repository's tags from its host, so with `--offline` it says
+  it needs the network.
+
+  ```console
+  $ nomi outdated
+  repository                version  latest in its line  latest  reached
+  github.com/owner/greet    v0.2.3   v0.2.3              v0.3.0  direct
+  github.com/owner/strutil  v1.1.0   v1.1.0              v2.0.0  through greet
+  ```
 - `--offline` on `run`, `test`, `check`, `build`, `fetch`, `add`, `types`
   and `effects`: fetch nothing. A module the cache lacks is an error that
   names it: `module github.com/owner/greet v0.2.0 is not in the module
@@ -1225,9 +1269,9 @@ the add or update stands.
 
 ### Dependencies
 
-An entry of `[dependencies]` names a module by `repo` and `version`, with
-`subdir` for a module that is not at the repository's root; by `dir`; or by
-all of them:
+An entry of `[dependencies]` names a module by `repo` and `version`, or
+`repo` and `commit`, with `subdir` for a module that is not at the
+repository's root; by `dir`; or by all of them:
 
 ```toml
 [dependencies]
@@ -1235,6 +1279,7 @@ markdown = { repo = "github.com/owner/markdown", version = "v0.3.0" }
 sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.4.0" }
 helpers = { dir = "../helpers" }
 kit = { repo = "example.com/kit", version = "v1.2.0", dir = "../kit" }
+fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13" }
 ```
 
 - **A module is a repository and a directory.** `repo` is a host and a
@@ -1243,6 +1288,21 @@ kit = { repo = "example.com/kit", version = "v1.2.0", dir = "../kit" }
   the repository: `vX.Y.Z`, or a prerelease `vX.Y.Z-...`. The module is
   that directory of the repository at that tag, and it must hold a
   `nomi.toml`.
+- **A module at a commit.** `commit` in place of `version` takes the
+  module at that commit, all 40 hex digits of it: a short commit is an
+  error that says to write all 40, and an entry with both `version` and
+  `commit` is an error. A build takes a repository at one point, so a
+  requirement on a repository at a commit and one on it at a tag,
+  anywhere in the graph, are an error that names both requirers, as two
+  lines are, and so are two different commits: `` app requires
+  github.com/owner/fix v1.0.0 and github.com/owner/kit v1.0.0 requires
+  github.com/owner/fix at commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13: a build takes a repository at one point, so its
+  requirements are all at tags or all at one commit ``. Two requirements
+  at the same commit are one. A fetched module's own entries at a commit
+  are read the same way. A commit is fetched by its id: from the host's
+  archive of the commit on the five known hosts
+  ([Distribution](#distribution)), and through `git` otherwise
+  ([Private modules](#private-modules)).
 - **Names are the importer's.** The key is the name the module's own files
   import the dependency by (`import sqlite::driver`). Each module's files
   import through that module's own `[dependencies]`: a dependency's files
@@ -1274,12 +1334,41 @@ kit = { repo = "example.com/kit", version = "v1.2.0", dir = "../kit" }
   the version `nomi.lock` locks. Every module of the repository is taken
   at that one tag. Only the selected versions' own `[dependencies]` are
   read, and the selection repeats until no module asks for a higher
-  version. With `nomi.lock` current, that is the lock's list. Two
-  requirements on one repository in different major versions are an
-  error that names both: `` hello requires github.com/owner/strutil v2.0.0
-  and github.com/owner/greet v0.2.0 requires github.com/owner/strutil
+  version. With `nomi.lock` current, that is the lock's list.
+- **One line per repository.** A repository's line is its major version
+  from v1 on (`v1`, `v2`), and below v1 its minor version (`v0.1`,
+  `v0.2`), since by convention each 0.x line may break the one before, as
+  each major version may. Two requirements on one repository in different
+  lines are an error that names both, as `nomi update` never moves a
+  repository into another line: `` hello requires github.com/owner/strutil
+  v2.0.0 and github.com/owner/greet v0.2.0 requires github.com/owner/strutil
   v1.1.0: one tag versions a whole repository, so every requirement on it
-  must be in one major version ``.
+  must be in one line, a major version from v1 on and a minor version below
+  v1 ``. So `v0.1.0` and `v0.2.0` of one repository are an error, and
+  `v0.1.0` and `v0.1.3` take `v0.1.3`. A project whose dependency asks for
+  another 0.x line of a repository than the project does builds once one
+  of them moves to the other's line, by `nomi add <repository>@<version>`
+  or by a release of the dependency.
+- **Repositories only a dependency names.** A repository the project
+  reaches only through its dependencies is taken at the highest version
+  they ask for, so it rises only when one of them asks for more. The
+  project's `[indirect]` table holds the lowest version it takes such a
+  repository at, by the repository, quoted:
+
+  ```toml
+  [indirect]
+  "github.com/owner/strutil" = "v1.1.0"
+  ```
+
+  `nomi update` writes it ([Add, update and remove
+  dependencies](#add-update-and-remove-dependencies)). An entry is a
+  requirement on the repository by the module that writes it, held to the
+  others on it as any is: in one line, and not beside a commit. It puts
+  nothing in the build that no requirement reaches. A version is a tag,
+  never a commit, and a repository the module's `[dependencies]` names,
+  with no `dir`, may not have an entry, since the entry there gives its
+  version; `nomi add` of a module of the repository takes its entry out.
+  A fetched module's own `[indirect]` counts as its requirements do.
 - **First-party libraries.** The modules under `lib/` of
   `github.com/nomi-language/nomi` (the SQLite driver, sqlkit, Markdown,
   ...) are tested with the compiler of the same commit and versioned by
@@ -1323,6 +1412,41 @@ kit = { repo = "example.com/kit", version = "v1.2.0", dir = "../kit" }
   An import of a module the project needs and the cache lacks is an error
   whose hint says to run `nomi fetch`.
 
+### The nomi a module needs
+
+Nomi makes no compatibility promise yet, so a module written for a later
+`nomi` can fail on an earlier one with errors that have nothing to do with
+the cause. A module says which release it needs in `[module]`:
+
+```toml
+[module]
+name = "kit"
+nomi = "v0.6.0"
+```
+
+When the running `nomi` is a release older than that, every command that
+reads the module (`check`, `run`, `test`, `build`, `fetch`, `add`,
+`update` and the language server) stops before checking anything, with one
+error that names the module, the release it needs and the one running.
+The module is the project itself or a dependency, which the error names by
+its repository, directory and version:
+
+```console
+$ nomi check main.nomi
+error: module github.com/owner/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi
+ --> main.nomi:1:1
+  |
+1 | import std::io
+  | ^^^^^^
+```
+
+Its code is `nomi-version`. `nomi add` of such a module leaves `nomi.toml`
+as it was. The key is optional, and a module without it is never refused.
+There is no upper bound. A `nomi` built from source has no release, so it
+refuses no module and prints nothing about it. `nomi new` and `nomi init`
+write the key with the release of the `nomi` that runs them, and leave it
+out on a `nomi` built from source.
+
 ### Private modules
 
 A private repository is read through `git`, which must be on `PATH`. When
@@ -1330,7 +1454,14 @@ one of the five known hosts refuses a repository's tags or archive with
 401, 403, 404 or 410, as it refuses a private repository, `nomi` asks `git`
 instead, and a repository on any other host is always read through `git`:
 `git ls-remote --tags https://<repo>`, then a depth-1 fetch of the tag into
-a temporary repository and `git archive` of it. `git` reads your own
+a temporary repository and `git archive` of it. A module at a commit needs
+no tag listing: `git` fetches the commit by its id at depth 1. A server
+serves a commit by its id when a branch or tag reaches it and it speaks
+git's protocol version 2, which `git` asks for and current servers speak,
+or sets `uploadpack.allowReachableSHA1InWant`. One that does not, or a
+commit the repository lacks, is an error that says so, with `git`'s own
+message: `` the server of git.example.com/team/kit does not serve commit
+... ``; push a branch or tag that reaches the commit, or take a tag. `git` reads your own
 configuration, so your credential helper answers for the repository, and
 your `url.<base>.insteadOf` rules apply. `nomi` runs it with
 `GIT_TERMINAL_PROMPT=0`, so it never asks for a password on the terminal.
@@ -1384,16 +1515,17 @@ They name each other by `dir` entries, which need no version
 A host must serve two things over HTTPS: the tag advertisement of git's
 smart HTTP protocol, at `https://<repo>.git/info/refs?service=git-upload-pack`
 (sourcehut's without `.git`), which every git host serves, and an archive
-of a tag, a `.tar.gz` with one top directory. `nomi` knows the archive URL
-of five hosts:
+of a tag or a commit, a `.tar.gz` with one top directory. `nomi` knows
+the archive URL of five hosts, each with `<ref>` the tag, or for a module
+at a commit the commit's 40 hex digits:
 
-| Host | Archive of a tag |
+| Host | Archive of a tag or a commit |
 |---|---|
-| `github.com` | `https://github.com/<owner>/<repo>/archive/refs/tags/<tag>.tar.gz` |
-| `gitlab.com` | `https://gitlab.com/<path>/-/archive/<tag>/<name>-<tag>.tar.gz`, `<name>` the last element of `<path>` |
-| `codeberg.org` | `https://codeberg.org/<owner>/<repo>/archive/<tag>.tar.gz` |
-| `bitbucket.org` | `https://bitbucket.org/<owner>/<repo>/get/<tag>.tar.gz` |
-| `git.sr.ht` | `https://git.sr.ht/~<user>/<repo>/archive/<tag>.tar.gz` |
+| `github.com` | `https://github.com/<owner>/<repo>/archive/refs/tags/<tag>.tar.gz`, and `https://github.com/<owner>/<repo>/archive/<commit>.tar.gz` for a commit |
+| `gitlab.com` | `https://gitlab.com/<path>/-/archive/<ref>/<name>-<ref>.tar.gz`, `<name>` the last element of `<path>` |
+| `codeberg.org` | `https://codeberg.org/<owner>/<repo>/archive/<ref>.tar.gz` |
+| `bitbucket.org` | `https://bitbucket.org/<owner>/<repo>/get/<ref>.tar.gz` |
+| `git.sr.ht` | `https://git.sr.ht/~<user>/<repo>/archive/<ref>.tar.gz` |
 
 A repository on any other host, a self-hosted Gitea or GitLab among them,
 is read through `git` ([Private modules](#private-modules)), so a module
@@ -1441,7 +1573,9 @@ There is no Nomi-specific registry, and none is planned.
 `nomi.lock` beside `nomi.toml` locks the build: one line per fetched
 module the project needs, with its repository, its directory there (`.`
 for the root), its selected version, the commit the tag named, the hash of
-its files, and `direct` when the project's `nomi.toml` names it. The hash
+its files, and `direct` when the project's `nomi.toml` names it. A module
+taken at a commit has the word `commit` as its version, which no tag can
+be since a tag is a version `vX.Y.Z`, and the commit beside it. The hash
 is `sha256:` and the SHA-256 of a line `<sum>  <path>` per regular file in
 the module's directory at that tag, as `sha256sum` prints them, sorted by
 path, each path from the module's directory. The repository and the
@@ -1453,8 +1587,10 @@ one already there is written with no lines. The project commits it.
 
 ```text
 # nomi.lock locks each module this project fetches: its repository, its
-# directory there (. for the root), the tag, the tag's commit and the hash
-# of its files. nomi fetch, add, remove and update write it; commit it.
+# directory there (. for the root), the tag (or `commit` for a module taken
+# at a commit), the commit and the hash of its files. nomi fetch, add,
+# remove and update write it; commit it.
+github.com/owner/fix . commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13 sha256:5d1e6a0f3c9b8e7d2a4f6c1b0e9d8a7f3c2b1a0e9f8d7c6b5a4f3e2d1c0b9a87 direct
 github.com/owner/greet . v0.2.0 b59dd9377cf60b87eaf6825df22d7e32875e2d23 sha256:c02f53f71111860cd71831c5b9871bdb5d96af575fb40c3733eadec79e03ff10 direct
 github.com/owner/kit csv v0.3.0 ecfeb371a6f410df58c279acc94dd013d841c73c sha256:fe3e9fed62198abf1023eb6a167b4388179529bd39358a0d4b5a2019212dde32
 github.com/owner/kit table v0.3.0 ecfeb371a6f410df58c279acc94dd013d841c73c sha256:cc7cf8a18fb19398707c83c76b239ee7e02b5ad9ae899c6e63f1186d04872e30 direct

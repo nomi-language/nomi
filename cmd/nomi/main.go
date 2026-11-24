@@ -6,6 +6,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/dap"
 	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/termcolor"
 	"github.com/nomi-language/nomi/vmhost"
 	"io"
@@ -109,14 +110,21 @@ const usage = `usage:
                                         add a dependency to nomi.toml's [dependencies],
                                         such as nomi add github.com/owner/name: its
                                         latest release tag when no version is given,
+                                        or a commit's 40 hex digits after @,
                                         fetched and locked in nomi.lock; prints the
                                         effects its code has
   nomi add [<name>=]<directory>         add the Nomi module in a directory, such as
                                         nomi add ../shared
   nomi remove <name>                    remove a dependency no file imports any more
   nomi update [name]                    move one dependency, or all of them, to its
-                                        repository's latest release of the same major
-                                        version
+                                        repository's latest release of the same line:
+                                        the same major version, or below v1 the same
+                                        minor version; with no name, raise every
+                                        repository only a dependency names too,
+                                        recorded under [indirect]
+  nomi outdated [dir]                   list each repository of the build with a
+                                        later release: its version, the latest in its
+                                        line, the latest of all, and what reaches it
   nomi fetch [dir]                      fetch the modules the project needs and lock
                                         them in nomi.lock, so --offline works later
   --offline                             on {offline}:
@@ -238,6 +246,7 @@ func commandTable() []command {
 		{name: "update", usage: updateUsage, downloads: true,
 			run: func(args []string, _ bool) error { return runUpdate(args) }},
 		{name: "fetch", usage: fetchUsage, offline: true, downloads: true, run: runFetch},
+		{name: "outdated", usage: outdatedUsage, offline: true, downloads: true, run: runOutdated},
 		{name: "build-vm", usage: buildVMUsage, downloads: true,
 			run: func(args []string, _ bool) error { return runBuildVM(args) }},
 		{name: "lsp", usage: lspUsage,
@@ -326,6 +335,7 @@ func alreadyReported(err error) bool {
 }
 
 func main() {
+	modcache.SetRelease(release())
 	if len(os.Args) < 2 {
 		enableDownloads(false, false, os.Stderr)
 		runReplVM()

@@ -12,7 +12,8 @@ import (
 )
 
 // Each known host's archive URL is the form its own server answered for a
-// public repository's tag (internal/modfetch package doc, "Hosts").
+// public repository's tag and for one of its commits (internal/modfetch
+// package doc, "Hosts").
 func TestKnownHosts_ArchiveURLs(t *testing.T) {
 	for _, tc := range []struct{ repo, tag, want string }{
 		{"github.com/BurntSushi/toml", "v1.5.0", "https://github.com/BurntSushi/toml/archive/refs/tags/v1.5.0.tar.gz"},
@@ -20,6 +21,16 @@ func TestKnownHosts_ArchiveURLs(t *testing.T) {
 		{"codeberg.org/forgejo/forgejo", "v9.0.3", "https://codeberg.org/forgejo/forgejo/archive/v9.0.3.tar.gz"},
 		{"bitbucket.org/atlassian/atlaskit-mk-2", "v1.0.0", "https://bitbucket.org/atlassian/atlaskit-mk-2/get/v1.0.0.tar.gz"},
 		{"git.sr.ht/~sircmpwn/scdoc", "v1.9.7", "https://git.sr.ht/~sircmpwn/scdoc/archive/v1.9.7.tar.gz"},
+		{"github.com/BurntSushi/toml", "d733fc535e4a9f3c454e421a87b90ade5d49bf31",
+			"https://github.com/BurntSushi/toml/archive/d733fc535e4a9f3c454e421a87b90ade5d49bf31.tar.gz"},
+		{"gitlab.com/gitlab-org/cli", "6f80896221c5793e432dd3656557efdf491e5fbd",
+			"https://gitlab.com/gitlab-org/cli/-/archive/6f80896221c5793e432dd3656557efdf491e5fbd/cli-6f80896221c5793e432dd3656557efdf491e5fbd.tar.gz"},
+		{"codeberg.org/forgejo/forgejo", "769ed880327588f0a040f25d6c56dfcdc0eef641",
+			"https://codeberg.org/forgejo/forgejo/archive/769ed880327588f0a040f25d6c56dfcdc0eef641.tar.gz"},
+		{"bitbucket.org/atlassian/atlaskit-mk-2", "be4cdd0b1f9566847c274d0d05b9549881e0ae4a",
+			"https://bitbucket.org/atlassian/atlaskit-mk-2/get/be4cdd0b1f9566847c274d0d05b9549881e0ae4a.tar.gz"},
+		{"git.sr.ht/~sircmpwn/scdoc", "24be30ef17d5ca0162f11b35258c8fa2413d556a",
+			"https://git.sr.ht/~sircmpwn/scdoc/archive/24be30ef17d5ca0162f11b35258c8fa2413d556a.tar.gz"},
 	} {
 		_, h, ok := hostOf(tc.repo)
 		if !ok {

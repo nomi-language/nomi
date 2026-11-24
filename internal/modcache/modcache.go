@@ -1,6 +1,7 @@
 package modcache
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -36,6 +37,9 @@ type Dep struct {
 	Nomi bool
 	// Direct is set for a module the project's nomi.toml names.
 	Direct bool
+	// Via is the Name of the module whose [dependencies] first reached
+	// this one, "" for a module the project names.
+	Via string
 	// Self is the module's own [module].name, which names it in the
 	// project only when the project's key for it is the same: an effects
 	// list that writes it is told the key (Name).
@@ -138,8 +142,9 @@ func MainModule(root string) string {
 // at it. The walk reads the requirements of the selected versions only,
 // and repeats until no reached module asks for a higher one. With the lock
 // current, that is the lock's build list, read without a version the lock
-// does not hold. Two requirements on one repository in different major
-// versions are an error that names both requirers.
+// does not hold. Two requirements on one repository in different lines
+// (Line: a major version from v1 on, a minor version below it) are an
+// error that names both requirers.
 func Walk(root string, materialize Materialize) (*Graph, error) {
 	return walk(MainModule(root), materialize, true)
 }
@@ -152,6 +157,9 @@ func Resolve(root string, materialize Materialize) (*Graph, error) {
 
 func walk(root string, materialize Materialize, locked bool) (*Graph, error) {
 	mf, err := ReadModuleFile(root)
+	if tooOld := (*NomiVersionError)(nil); errors.As(err, &tooOld) {
+		tooOld.Module += " (this project)"
+	}
 	if err != nil || mf == nil {
 		return nil, err
 	}
@@ -242,6 +250,9 @@ func localModules(root string, mf *ModuleFile) (top map[string]*local, byID map[
 			return nil, fmt.Errorf("%s: [dependencies] %s: %s is not a directory", filepath.Join(owner, ManifestName), r.Name, r.Dir)
 		}
 		file, err := ReadModuleFile(dir)
+		if tooOld := (*NomiVersionError)(nil); errors.As(err, &tooOld) {
+			tooOld.Module = "the module in " + r.Dir
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -291,15 +302,45 @@ func localModules(root string, mf *ModuleFile) (top map[string]*local, byID map[
 	return top, byID, nil
 }
 
-// ask is a requirement on a repository at a version, and who asked.
+// ask is a requirement on a repository at a version, a tag or a commit,
+// and who asked.
 type ask struct{ version, by string }
+
+// atText is v as an error names a requirement at it: its tag, or `at commit`
+// and the commit.
+func atText(v string) string {
+	if IsCommit(v) {
+		return "at commit " + v
+	}
+	return v
+}
+
+// clash is the error for asks a and b on repo, which one build cannot take
+// together, or nil. A build takes a repository at one point: one tag, so
+// every requirement on it is in one line (Line), or one commit, which
+// every requirement on it names.
+func clash(repo string, a, b ask) error {
+	var why string
+	switch ca, cb := IsCommit(a.version), IsCommit(b.version); {
+	case ca != cb:
+		why = "a build takes a repository at one point, so its requirements are all at tags or all at one commit"
+	case ca && a.version != b.version:
+		why = "a build takes a repository at one point, so every requirement on it at a commit names the same commit"
+	case !ca && Line(a.version) != Line(b.version):
+		why = "one tag versions a whole repository, so every requirement on it must be in one line, a major version from v1 on and a minor version below v1"
+	default:
+		return nil
+	}
+	return fmt.Errorf("%s requires %s %s and %s requires %s %s: %s", a.by, repo, atText(a.version), b.by, repo, atText(b.version), why)
+}
 
 // explore is one pass of walk: the modules reached from root's
 // requirements through the requirements of each reached module, each
 // fetched at selected's version for its repository when that is higher
 // than the one asked for, and the highest version each repository is
-// asked for. conflict is the error for two requirements on one repository
-// in different major versions, which walk answers when the pass is its
+// asked for, of the tags asked for. conflict is the error for two
+// requirements on one repository that one build cannot take together
+// (clash), which walk answers when the pass is its
 // last.
 func explore(root string, mf *ModuleFile, selected map[string]string, materialize Materialize) (g *Graph, want map[string]string, conflict, err error) {
 	g = &Graph{Root: root, Module: mf, Names: map[string]string{}}
@@ -329,6 +370,9 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 		// a neighbor a fetched module names by its directory, which is at
 		// that module's own tag and asks for no version of its own.
 		by string
+		// via is the Name of the module whose nomi.toml writes req, ""
+		// for the project's.
+		via string
 	}
 	project := "this project"
 	if mf.Name != "" {
@@ -344,6 +388,17 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 	}
 	byKey := map[depKey]int{}
 	asked := map[string]ask{}
+	// floors are the [indirect] entries of every module read, each an ask
+	// on its repository by the module that writes it, which counts once
+	// the pass knows the repository is reached.
+	type floor struct {
+		repo string
+		ask
+	}
+	var floors []floor
+	for _, fl := range mf.Indirect {
+		floors = append(floors, floor{fl.Repo, ask{fl.Version, project}})
+	}
 	for len(queue) > 0 {
 		it := queue[0]
 		queue = queue[1:]
@@ -365,16 +420,17 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 			if it.by != "" {
 				if first, ok := asked[r.Repo]; !ok {
 					asked[r.Repo] = ask{r.Version, it.by}
-				} else if conflict == nil && semver.Major(first.version) != semver.Major(r.Version) {
-					conflict = fmt.Errorf("%s requires %s %s and %s requires %s %s: one tag versions a whole repository, so every requirement on it must be in one major version",
-						first.by, r.Repo, first.version, it.by, r.Repo, r.Version)
+				} else if conflict == nil {
+					conflict = clash(r.Repo, first, ask{r.Version, it.by})
 				}
 				if semver.Compare(r.Version, want[r.Repo]) > 0 {
 					want[r.Repo] = r.Version
 				}
 			}
+			// A commit is taken as it is named; a tag at the version
+			// selected for its repository when that is higher.
 			version = r.Version
-			if semver.Compare(selected[r.Repo], version) > 0 {
+			if !IsCommit(version) && semver.Compare(selected[r.Repo], version) > 0 {
 				version = selected[r.Repo]
 			}
 		}
@@ -388,7 +444,7 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 		} else {
 			name = unique(name)
 		}
-		dep := Dep{Name: name, Direct: it.root, Names: map[string]string{}}
+		dep := Dep{Name: name, Direct: it.root, Via: it.via, Names: map[string]string{}}
 		var file *ModuleFile
 		if l != nil {
 			dep.Module = Module{ID: l.req.ID, Version: l.req.Version}
@@ -402,6 +458,9 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 			if dir == "" {
 				g.Missing = append(g.Missing, dep.Module)
 			} else if file, err = ReadModuleFile(dir); err != nil {
+				if tooOld := (*NomiVersionError)(nil); errors.As(err, &tooOld) {
+					tooOld.Module = "module " + dep.Module.String()
+				}
 				return nil, nil, nil, err
 			}
 			dep.Dir = dir
@@ -422,6 +481,9 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 			if l != nil {
 				requires, dirs = l.requires, l.dirs
 			}
+			for _, fl := range file.Indirect {
+				floors = append(floors, floor{fl.Repo, ask{fl.Version, by}})
+			}
 			for _, sub := range requires {
 				subBy := by
 				if l == nil && sub.Dir != "" {
@@ -433,11 +495,25 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 					}
 					subBy = ""
 				}
-				queue = append(queue, item{owner: dep.Names, req: sub, l: dirs[sub.Name], by: subBy})
+				queue = append(queue, item{owner: dep.Names, req: sub, l: dirs[sub.Name], by: subBy, via: name})
 			}
 
 		}
 		g.Deps = append(g.Deps, dep)
+	}
+	// A floor raises a repository a requirement reaches, and is held to
+	// the requirements on it as another requirement is (clash).
+	for _, fl := range floors {
+		first, reached := asked[fl.repo]
+		if !reached {
+			continue
+		}
+		if conflict == nil {
+			conflict = clash(fl.repo, first, fl.ask)
+		}
+		if semver.Compare(fl.version, want[fl.repo]) > 0 {
+			want[fl.repo] = fl.version
+		}
 	}
 	return g, want, conflict, nil
 }

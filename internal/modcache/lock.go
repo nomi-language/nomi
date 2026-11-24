@@ -16,8 +16,9 @@ const LockName = "nomi.lock"
 
 // lockHeader is the comment nomi.lock starts with.
 const lockHeader = "# nomi.lock locks each module this project fetches: its repository, its\n" +
-	"# directory there (. for the root), the tag, the tag's commit and the hash\n" +
-	"# of its files. nomi fetch, add, remove and update write it; commit it.\n"
+	"# directory there (. for the root), the tag (or `commit` for a module taken\n" +
+	"# at a commit), the commit and the hash of its files. nomi fetch, add,\n" +
+	"# remove and update write it; commit it.\n"
 
 // Locked is one module of nomi.lock: the version selected for it, the
 // commit its tag named when it was locked, the hash of its files (Hash),
@@ -32,7 +33,8 @@ type Locked struct {
 // Lock is a project's nomi.lock, one line per module of its build list
 // fetched from a repository: `<repo> <subdir> <version> <commit> <hash>`,
 // with `direct` after it for a module the project's nomi.toml names, and
-// `.` as the subdir of a repository's root. A module loaded from a
+// `.` as the subdir of a repository's root. The version of a module taken
+// at a commit is the word `commit` (commitColumn), which no tag can be. A module loaded from a
 // directory has no line. Lines are sorted by repository and subdir, so a
 // change of the build list reads as a diff of the lines that moved.
 type Lock struct {
@@ -73,6 +75,10 @@ func ReadLock(dir string) (*Lock, error) {
 // uses it.
 var commitName = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
 
+// commitColumn is what nomi.lock writes as the version of a module taken
+// at a commit: a tag is a version, vX.Y.Z, so no tag is this word.
+const commitColumn = "commit"
+
 // hashText is a module hash as nomi.lock writes it (FilesHash).
 var hashText = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
@@ -107,8 +113,14 @@ func ParseLock(data []byte) (*Lock, error) {
 				return nil, bad("%v", err)
 			}
 		}
+		version := f[2]
+		if version == commitColumn {
+			version = f[3]
+		}
 		switch {
-		case !IsVersion(f[2]):
+		case f[2] == commitColumn && !IsCommit(f[3]):
+			return nil, bad("%s at a commit: %q is not a commit's 40 hex digits", id, f[3])
+		case f[2] != commitColumn && !IsVersion(f[2]):
 			return nil, bad("%s: %q is not a version", id, f[2])
 		case !commitName.MatchString(f[3]):
 			return nil, bad("%s %s: %q is not a commit", id, f[2], f[3])
@@ -118,7 +130,7 @@ func ParseLock(data []byte) (*Lock, error) {
 			return nil, bad("%s is listed twice", id)
 		}
 		seen[id] = true
-		l.Modules = append(l.Modules, Locked{Module: Module{ID: id, Version: f[2]}, Commit: f[3], Hash: f[4], Direct: len(f) == 6})
+		l.Modules = append(l.Modules, Locked{Module: Module{ID: id, Version: version}, Commit: f[3], Hash: f[4], Direct: len(f) == 6})
 	}
 	return l, nil
 }
@@ -140,7 +152,11 @@ func (l *Lock) Bytes() []byte {
 		if subdir == "" {
 			subdir = "."
 		}
-		b.WriteString(m.Repo + " " + subdir + " " + m.Version + " " + m.Commit + " " + m.Hash)
+		version := m.Version
+		if IsCommit(version) {
+			version = commitColumn
+		}
+		b.WriteString(m.Repo + " " + subdir + " " + version + " " + m.Commit + " " + m.Hash)
 		if m.Direct {
 			b.WriteString(" direct")
 		}

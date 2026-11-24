@@ -58,7 +58,7 @@ done
 # A release version is a vX.Y.Z tag, or a prerelease vX.Y.Z-..., not a Go
 # pseudo-version and not `git describe`'s name for a commit past a tag; a
 # `nomi` stamped with one of those takes the libraries at the latest
-# release instead of its own (cmd/nomi's libRelease).
+# release instead of its own (cmd/nomi's release).
 if ! [[ "$version" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]] ||
 	[[ "$version" =~ [0-9]{14}-[0-9a-f]{12}$ ]] ||
 	[[ "$version" =~ -[0-9]+-g[0-9a-f]+(-dirty)?$|-dirty$ ]]; then

@@ -1,6 +1,7 @@
 package modcache
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
@@ -18,8 +19,8 @@ import (
 const ManifestName = "nomi.toml"
 
 // DependencyEntry is one entry of nomi.toml's [dependencies] table as it
-// decodes: `repo`, `version` and an optional `subdir` name a module
-// fetched from its repository, and `dir` a directory that holds the
+// decodes: `repo`, `version` or `commit`, and an optional `subdir` name a
+// module fetched from its repository, and `dir` a directory that holds the
 // module, relative to the manifest's directory. analysis's manifest
 // declares the table with this type, so the keys it checks are the ones
 // this package reads.
@@ -27,6 +28,7 @@ type DependencyEntry struct {
 	Repo    string `toml:"repo"`
 	Subdir  string `toml:"subdir"`
 	Version string `toml:"version"`
+	Commit  string `toml:"commit"`
 	Dir     string `toml:"dir"`
 }
 
@@ -49,7 +51,9 @@ func (id ID) String() string {
 // directory whose entry names none.
 func (id ID) IsZero() bool { return id.Repo == "" }
 
-// Module is a module at a version: a tag of its repository, vX.Y.Z.
+// Module is a module at a version: a tag of its repository, vX.Y.Z, or
+// for a module taken at a commit, the commit's 40 hex digits (IsCommit),
+// which no tag can be.
 type Module struct {
 	ID
 	Version string
@@ -67,7 +71,8 @@ type Requirement struct {
 	// with only a dir.
 	ID
 	// Version is the tag a consumer of this module takes the dependency at,
-	// "" for an entry with only a dir.
+	// or the commit for an entry with a `commit` (IsCommit), "" for an
+	// entry with only a dir.
 	Version string
 	// Dir is the dependency's directory as the entry writes it, or "". In
 	// a module on disk it is a path from the manifest's directory, and it
@@ -78,10 +83,24 @@ type Requirement struct {
 }
 
 // ModuleFile is what this package reads of a nomi.toml: the module's
-// name, and its [dependencies] table, sorted by name.
+// name, the lowest nomi release its source needs ([module].nomi, "" when
+// it states none), its [dependencies] table, sorted by name, and its
+// [indirect] table, sorted by repository.
 type ModuleFile struct {
 	Name     string
+	Nomi     string
 	Requires []Requirement
+	Indirect []Floor
+}
+
+// Floor is one entry of a module's [indirect] table: the lowest version
+// the module takes a repository at that it reaches only through its
+// dependencies. It is a requirement on the repository in selection, by
+// the module that writes it, and it makes no module of the repository
+// needed: a repository no requirement reaches is not in the build
+// whatever its floor. `nomi update` writes the project's.
+type Floor struct {
+	Repo, Version string
 }
 
 // Require answers the requirement named name.
@@ -103,8 +122,8 @@ type ManifestProblem struct {
 }
 
 func (p *ManifestProblem) Error() string {
-	if len(p.Key) > 0 && p.Key[0] == "dependencies" {
-		return "[dependencies] " + p.Msg
+	if len(p.Key) > 0 && (p.Key[0] == "dependencies" || p.Key[0] == "indirect") {
+		return "[" + p.Key[0] + "] " + p.Msg
 	}
 	return "[module] " + p.Msg
 }
@@ -174,23 +193,75 @@ func checkElements(elems []string) error {
 // prerelease vX.Y.Z-..., with no build suffix.
 func IsVersion(v string) bool { return semver.IsValid(v) && semver.Canonical(v) == v }
 
-// ParseModuleFile reads data, a nomi.toml's text, for its module name and
-// its [dependencies] table. The other tables are analysis's to check
-// (analysis.LoadManifest). An entry holds `repo` and `version`, with
-// `subdir` when the module is not the repository's root, or `dir`, or all
-// of them; two entries may not name one module, and no entry may take the
-// module's own name or `std`.
+// fullCommit is a commit as an entry writes it: all 40 hex digits of its
+// SHA-1, lowercase.
+var fullCommit = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
+// IsCommit reports whether v names a commit, as an entry's `commit` does:
+// 40 lowercase hex digits. A tag starts with v, so no version is one.
+func IsCommit(v string) bool { return fullCommit.MatchString(v) }
+
+// shortCommit is the start of a commit's hex digits, as git abbreviates
+// them.
+var shortCommit = regexp.MustCompile(`^[0-9a-fA-F]{4,39}$`)
+
+// CommitProblem says what is wrong with c as a commit an entry or `nomi
+// add` names, or "" when it is one.
+func CommitProblem(c string) string {
+	switch {
+	case IsCommit(c):
+		return ""
+	case shortCommit.MatchString(c):
+		return fmt.Sprintf("%q is a short commit: write all 40 hex digits of it", c)
+	case fullCommit.MatchString(strings.ToLower(c)):
+		return fmt.Sprintf("write the commit in lowercase, %s", strings.ToLower(c))
+	}
+	return fmt.Sprintf("%q is not a commit: a commit is its 40 hex digits", c)
+}
+
+// Line is the compatible line of the version v: its major version from v1
+// on (v1, v2), and below v1 its minor version (v0.1, v0.2), since by
+// convention each 0.x line may break the one before it. A prerelease is in
+// the line of its release. `nomi update` moves a repository within its
+// line, and two requirements on one repository in different lines are an
+// error (walk).
+func Line(v string) string {
+	if semver.Major(v) == "v0" {
+		return semver.MajorMinor(v)
+	}
+	return semver.Major(v)
+}
+
+// ParseModuleFile reads data, a nomi.toml's text, for its module name,
+// the nomi it needs, its [dependencies] table and its [indirect] table.
+// The other tables are analysis's to check (analysis.LoadManifest). An
+// entry holds `repo` and `version` or `commit`, with `subdir` when the
+// module is not the repository's root, or `dir`, or all of them; two
+// entries may not name one module, and no entry may take the module's own
+// name or `std`. An [indirect] entry is a repository and a version tag,
+// of a repository [dependencies] names no module of.
 func ParseModuleFile(data []byte) (*ModuleFile, error) {
 	var raw struct {
 		Module struct {
 			Name string `toml:"name"`
+			Nomi string `toml:"nomi"`
 		} `toml:"module"`
 		Dependencies map[string]DependencyEntry `toml:"dependencies"`
+		Indirect     map[string]string          `toml:"indirect"`
 	}
 	if _, err := toml.Decode(string(data), &raw); err != nil {
 		return nil, err
 	}
-	f := &ModuleFile{Name: raw.Module.Name}
+	// The release the module needs is read first: a module written for a
+	// later nomi may write the rest in a form this one does not read.
+	if err := NomiNeeded(raw.Module.Nomi); err != nil {
+		err.Module = "module " + cmp.Or(raw.Module.Name, "with no name")
+		return nil, err
+	}
+	if raw.Module.Nomi != "" && !IsVersion(raw.Module.Nomi) {
+		return nil, &ManifestProblem{Key: []string{"module", "nomi"}, Msg: fmt.Sprintf("nomi: %q is not a nomi release, such as v0.2.0", raw.Module.Nomi)}
+	}
+	f := &ModuleFile{Name: raw.Module.Name, Nomi: raw.Module.Nomi}
 	names := make([]string, 0, len(raw.Dependencies))
 	for name := range raw.Dependencies {
 		names = append(names, name)
@@ -217,10 +288,14 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 			return nil, at("subdir", "%s has a `subdir` but no `repo`", name)
 		case e.Repo == "" && e.Version != "":
 			return nil, at("version", "%s has a version but no `repo`", name)
+		case e.Repo == "" && e.Commit != "":
+			return nil, at("commit", "%s has a commit but no `repo`", name)
 		case e.Repo == "" && e.Dir == "":
 			return nil, at("", "%s needs `repo` and `version`, or `dir`", name)
-		case e.Repo != "" && e.Version == "":
-			return nil, at("", "%s needs a `version`", name)
+		case e.Version != "" && e.Commit != "":
+			return nil, at("commit", "%s has a `version` and a `commit`; keep one", name)
+		case e.Repo != "" && e.Version == "" && e.Commit == "":
+			return nil, at("", "%s needs a `version` or a `commit`", name)
 		}
 		id := ID{Repo: e.Repo, Subdir: e.Subdir}
 		if e.Repo != "" {
@@ -232,7 +307,13 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 					return nil, at("subdir", "%s: %v", name, err)
 				}
 			}
-			if !IsVersion(e.Version) {
+			switch {
+			case e.Commit != "":
+				if problem := CommitProblem(e.Commit); problem != "" {
+					return nil, at("commit", "%s: %s", name, problem)
+				}
+				e.Version = e.Commit
+			case !IsVersion(e.Version):
 				return nil, at("version", "%s: %q is not a version a tag names, such as v1.2.3", name, e.Version)
 			}
 			if other, taken := byID[id]; taken {
@@ -242,11 +323,35 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 		}
 		f.Requires = append(f.Requires, Requirement{Name: name, ID: id, Version: e.Version, Dir: e.Dir})
 	}
+	repos := make([]string, 0, len(raw.Indirect))
+	for repo := range raw.Indirect {
+		repos = append(repos, repo)
+	}
+	sort.Strings(repos)
+	for _, repo := range repos {
+		v := raw.Indirect[repo]
+		at := func(format string, args ...any) error {
+			return &ManifestProblem{Key: []string{"indirect", repo}, Msg: fmt.Sprintf(format, args...)}
+		}
+		if err := CheckRepo(repo); err != nil {
+			return nil, at("%v", err)
+		}
+		if !IsVersion(v) {
+			return nil, at("%s: %q is not a version a tag names, such as v1.2.3; an [indirect] entry is the lowest version the build takes the repository at", repo, v)
+		}
+		for _, r := range f.Requires {
+			if r.Repo == repo && r.Dir == "" {
+				return nil, at("%s: [dependencies] %s names it, which gives its version; an [indirect] entry is for a repository only a dependency names", repo, r.Name)
+			}
+		}
+		f.Indirect = append(f.Indirect, Floor{Repo: repo, Version: v})
+	}
 	return f, nil
 }
 
 // ReadModuleFile is ParseModuleFile of the nomi.toml in dir, or nil and no
-// error when dir has none.
+// error when dir has none. A module that needs a later nomi is its
+// *NomiVersionError, which the caller names the module in.
 func ReadModuleFile(dir string) (*ModuleFile, error) {
 	path := filepath.Join(dir, ManifestName)
 	data, err := os.ReadFile(path)
@@ -257,6 +362,10 @@ func ReadModuleFile(dir string) (*ModuleFile, error) {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
 	f, err := ParseModuleFile(data)
+	var tooOld *NomiVersionError
+	if errors.As(err, &tooOld) {
+		return nil, tooOld
+	}
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}

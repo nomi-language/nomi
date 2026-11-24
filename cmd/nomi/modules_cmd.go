@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"text/tabwriter"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
@@ -77,13 +78,16 @@ func enableDownloads(offline, libNote bool, log io.Writer) {
 	})
 }
 
-// libRelease is the version a release `nomi` takes the first-party
-// libraries at: the release it was cut as (runners.ReleaseVersion) when
-// that is a tag's version, else "". A `nomi` built from source has none,
-// and neither does one stamped with a Go pseudo-version or with `git
-// describe`'s name for a commit past a tag (v0.5.0-3-gabc1234, -dirty);
-// those take the libraries at their repository's latest release.
-func libRelease() string {
+// release is this `nomi`'s release: the version it was cut as
+// (runners.ReleaseVersion) when that is a tag's version, else "". A `nomi`
+// built from source has none, and neither does one stamped with a Go
+// pseudo-version or with `git describe`'s name for a commit past a tag
+// (v0.5.0-3-gabc1234, -dirty). main records it for the module code
+// (modcache.SetRelease): a release refuses a module that needs a later
+// one, writes it into the nomi.toml `nomi new` and `nomi init` write, and
+// takes the first-party libraries at it; one with none does none of that
+// and takes the libraries at their repository's latest release.
+func release() string {
 	v := runners.ReleaseVersion
 	if !modcache.IsVersion(v) || describedCommit.MatchString(v) {
 		return ""
@@ -103,7 +107,7 @@ var describedCommit = regexp.MustCompile(`-[0-9]+-g[0-9a-f]+(-dirty)?$|-dirty$|[
 // none. `run`, `test`, `check` and `build` call it before the project's
 // first fetch, so it comes before any diagnostic.
 func noteLibRelease(w io.Writer, root string) {
-	release := libRelease()
+	release := modcache.Release()
 	if release == "" {
 		return
 	}
@@ -161,7 +165,7 @@ func runFetch(args []string, offline bool) error {
 	return nil
 }
 
-const addUsage = "usage: nomi add [--offline] [<name>=]<repository>[/<subdir>][@version] | [<name>=]<directory>"
+const addUsage = "usage: nomi add [--offline] [<name>=]<repository>[/<subdir>][@<version>|@<commit>] | [<name>=]<directory>"
 
 // isLocalPath reports whether `nomi add`'s argument names a directory rather
 // than a repository: a repository never starts with a dot or a slash.
@@ -172,7 +176,8 @@ func isLocalPath(arg string) bool {
 }
 
 // runAdd is `nomi add <repository>[/<subdir>][@version]`: name the module
-// in nomi.toml's [dependencies] at that version, moving the project's
+// in nomi.toml's [dependencies] at that version, or with `@<commit>`, a
+// commit's 40 hex digits, at that commit, moving the project's
 // other entries of the repository with it (without one, at the version the
 // project already takes the repository at, else its latest release),
 // fetch it and what the project then needs, and write nomi.lock. `nomi add <directory>` names the Nomi module in that
@@ -200,7 +205,7 @@ func runAdd(args []string, offline bool) error {
 	if n, rest, ok := strings.Cut(arg, "="); ok && !strings.ContainsAny(n, `/\.@`) {
 		name, arg = n, rest
 	}
-	opts := modfetch.Options{Offline: offline, Log: os.Stderr, Release: libRelease()}
+	opts := modfetch.Options{Offline: offline, Log: os.Stderr}
 	var added modfetch.Added
 	if isLocalPath(arg) {
 		added, err = modfetch.AddLocal(root, name, arg, opts)
@@ -353,7 +358,8 @@ const updateUsage = "usage: nomi update [name]"
 
 // runUpdate is `nomi update [name]`: move one entry of nomi.toml's
 // [dependencies], or every one, to its repository's latest release within
-// its major version, and print each module of the build list that
+// its line (modcache.Line: its major version from v1 on, its minor
+// version below v1), and print each module of the build list that
 // changed, then what
 // each changed Nomi module's own files reach and how that changed
 // (dependencyReach).
@@ -384,15 +390,26 @@ func runUpdate(args []string) error {
 	// whether or not the project checks.
 	d := &dependencyReach{root: root}
 	d.before, _ = reachOf(root, nil)
-	changes, err := modfetch.Update(root, only, modfetch.Options{Log: os.Stderr, Release: libRelease()})
+	updated, err := modfetch.Update(root, only, modfetch.Options{Log: os.Stderr})
 	if err != nil {
 		return fmt.Errorf("nomi update: %w", err)
 	}
+	for _, r := range updated.AtCommit {
+		fmt.Printf("%s is at commit %s, which nomi update leaves as it is\n", r.Name, r.Version)
+	}
+	floor := map[string]bool{}
+	for _, f := range updated.Indirect {
+		floor[f.Repo] = true
+	}
+	changes := updated.Changes
 	if len(changes) == 0 {
+		if only != "" && len(updated.AtCommit) > 0 {
+			return nil
+		}
 		if only != "" {
-			fmt.Printf("%s is at its latest release\n", only)
+			fmt.Printf("%s is at the latest release of its line\n", only)
 		} else {
-			fmt.Println("every dependency is at its latest release")
+			fmt.Println("every repository of the build is at the latest release of its line")
 		}
 		return nil
 	}
@@ -407,6 +424,10 @@ func runUpdate(args []string) error {
 			fmt.Printf("%s %s (removed: nothing needs it any more)\n", c.ID, c.From)
 			continue
 		}
+		if floor[c.ID.Repo] {
+			fmt.Printf("%s %s -> %s (under [indirect]: only a dependency names it)\n", c.ID, c.From, c.To)
+			continue
+		}
 		fmt.Printf("%s %s -> %s\n", c.ID, c.From, c.To)
 	}
 	if nomi := nomiModules(root, ids); len(nomi) > 0 {
@@ -414,6 +435,49 @@ func runUpdate(args []string) error {
 		d.write(os.Stdout, nomi, nil)
 	}
 	return nil
+}
+
+const outdatedUsage = "usage: nomi outdated [dir]"
+
+// runOutdated is `nomi outdated [dir]`: one line per repository of the
+// project's build that has a later release than the one nomi.lock takes
+// it at, with the latest release in its line (what `nomi update` takes),
+// the latest of all, and whether the project names it or which modules
+// reach it (modfetch.Outdated). It changes nothing, and exits 0 whether or
+// not anything is behind.
+func runOutdated(args []string, offline bool) error {
+	dir := "."
+	for _, arg := range args {
+		if isFlag(arg) {
+			return unknownFlag("nomi outdated", arg, outdatedUsage)
+		}
+		if dir != "." {
+			return fmt.Errorf("nomi outdated: unexpected argument %q\n%s", arg, outdatedUsage)
+		}
+		dir = arg
+	}
+	root, err := manifestRoot("outdated", dir)
+	if err != nil {
+		return err
+	}
+	behind, err := modfetch.Outdated(root, modfetch.Options{Offline: offline, Log: os.Stderr})
+	if err != nil {
+		return fmt.Errorf("nomi outdated: %w", err)
+	}
+	if len(behind) == 0 {
+		fmt.Println("every repository of the build is at its latest release")
+		return nil
+	}
+	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(w, "repository\tversion\tlatest in its line\tlatest\treached")
+	for _, b := range behind {
+		reached := "direct"
+		if len(b.Via) > 0 {
+			reached = "through " + joinAnd(b.Via)
+		}
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", b.Repo, b.Version, b.Line, b.Newest, reached)
+	}
+	return w.Flush()
 }
 
 const newUsage = "usage: nomi new <name> [dir]"
@@ -450,7 +514,7 @@ func runNew(args []string) error {
 		return fmt.Errorf("nomi new: %w", err)
 	}
 	files := []struct{ name, text string }{
-		{"nomi.toml", manifestText(name, []string{"main"})},
+		{"nomi.toml", manifestText(name, modcache.Release(), []string{"main"})},
 		{"main.nomi", "import std::io\n\nfn main()\n    io.print(\"hello\")\nend\n"},
 		{"AGENTS.md", agentsText(name)},
 	}
