@@ -1109,10 +1109,18 @@ dependency.
   at that tag is refused: `github.com/owner/gokit v1.0.0 has no nomi.toml,
   so it is not a Nomi module`. A short version is refused with the full one
   (`write the full version, v0.1.0`), and so is a branch name, since a
-  version is a tag. A first-party library ([Distribution](#distribution))
-  with no version given is taken at the version of the release `nomi` was
-  installed from, and at the repository's latest release by a `nomi` built
-  from source.
+  version is a tag. One tag versions a whole repository, so with no
+  version given, a module of a repository the project already takes at a
+  version is added at that version, and the line says so: `added b,
+  github.com/owner/kit/b v0.3.0 (import b), at the version the project
+  already takes github.com/owner/kit at`. A version named (or `@latest`)
+  moves the project's other entries of that repository to it too, across
+  a major version as well, and prints `moved a to v1.0.0 with it, since one
+  tag versions github.com/owner/kit` for each. A first-party library
+  ([Distribution](#distribution)) with no version given, from a repository
+  the project does not take yet, is taken at the version of the release
+  `nomi` was installed from, and at the repository's latest release by a
+  `nomi` built from source.
 
   ```console
   $ nomi add github.com/owner/kit/table

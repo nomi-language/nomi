@@ -101,25 +101,31 @@
 // file's comments, blank lines and other tables, keeps an entry's comment
 // when the entry changes, and puts a new entry at the end of the table.
 // Each then fetches with Update, so nomi.lock follows, and puts nomi.toml
-// back as it was when that fetch fails (restore). Add names a module that
-// holds a nomi.toml at the repository's latest release, or at the version
-// written after `@`, under the name given, else the name an entry already
-// gives it, else the module's own [module].name; AddLocal writes a dir
-// entry, which keeps the repository and version of an entry of that name.
-// Remove answers the modules nomi.lock held that the build no longer
-// needs. Update moves entries with a version and no dir to their
-// repository's highest release in the same major version, every entry of
-// one repository together, and answers each change of the build list from
-// the lock it read; `nomi add <repo>@vN.0.0` is how a project crosses a
-// major version.
+// back as it was when that fetch fails (restore). One tag versions a
+// repository, so the project's entries of one repository with no dir
+// take it at one version: the highest they name (versions), to which Add
+// and Update move them together (moveTo). Add names a module that holds a
+// nomi.toml under the name given, else the name an entry already gives
+// it, else the module's own [module].name. With no version written after
+// `@`, it takes the version the project's entries already take the
+// repository at (Added.Held), else the repository's latest release; a
+// version written, `latest` among them, moves the repository's other
+// entries to it (Added.Moved), across a major version too. AddLocal
+// writes a dir entry, which keeps the repository and version of an entry
+// of that name. Remove answers the modules nomi.lock held that the build
+// no longer needs. Update moves entries with a version and no dir to their
+// repository's highest release in the same major version and answers each
+// change of the build list from the lock it read; `nomi add
+// <repo>@vN.0.0` is how a project crosses a major version.
 //
 // The first-party libraries are directories of one repository,
 // github.com/nomi-language/nomi (nomiRepo), versioned by its release tags,
 // and they name each other by dir entries, which need no version. A
 // release `nomi` passes its own version in Options.Release (cmd/nomi's
 // libRelease, from internal/runners.ReleaseVersion when it is a tag's
-// version): Add of a library with no version takes it at that version,
-// and Update moves the libraries to it, down from a later tag too. A
+// version): Add of a library with no version, to a project that takes no
+// library yet, takes it at that version, and Update moves the libraries to
+// it, down from a later tag too. A
 // repository without that tag is a releaseTagError naming the tag. A
 // version on the command line is taken as written. A `nomi` built from
 // source takes the latest release, and says so when there is none.
