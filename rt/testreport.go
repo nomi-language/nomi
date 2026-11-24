@@ -722,9 +722,10 @@ type Test struct {
 	// binary; a field is per case, which is what the language rule is —
 	// `clock` is per group.
 	//
-	// The second parameter is the in-bubble cleanup: runTest passes
-	// ResetSupervisors, the per-case supervisor drain. It is a parameter
-	// because the drain has to happen inside the bubble to spend virtual time.
+	// The second parameter is the in-bubble cleanup: runTest passes the end
+	// of the case's supervisors, through RunBubbled, which drops the registry
+	// once the bubble has ended. It is a parameter because the drain has to
+	// happen inside the bubble to spend virtual time.
 	Bubble func(body func() error, cleanup func()) error
 	// Live, when set, receives the case's output as it is written, beside
 	// the output RunTestCases answers (Capture.Stream).
@@ -844,7 +845,7 @@ func runTestCase(fr *Frame, t Test) error {
 	// supervisor still holding a goroutine when the bubble closes is a hard
 	// error — synctest reports "main bubble goroutine has exited but blocked
 	// goroutines remain".
-	return t.Bubble(func() error { return runTestBody(fr, t) }, ResetSupervisors)
+	return RunBubbled(t.Bubble, func() error { return runTestBody(fr, t) })
 }
 
 // runTestBody converts a Nomi fault into the test's error: the case fails, its text is reported, and the run continues

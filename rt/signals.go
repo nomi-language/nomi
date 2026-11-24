@@ -51,7 +51,10 @@ import (
 // leaves its watches running with no feed to hand an arrival to, so a
 // SIGHUP during shutdown is dropped rather than ending the drain early;
 // ResetSupervisors, once the program's cleanup has run, stops those
-// watches (ReleaseSignals).
+// watches (ReleaseSignals). A feed made once the drain has begun is closed
+// at once and starts no watch, so no watch outlives the drain that
+// ReleaseSignals follows: a task a test case left running cannot leave one
+// for the next case to stop.
 
 // signalRegistry is the process's watches by signal number.
 var signalRegistry = struct {
@@ -134,7 +137,8 @@ var detachedFrame = &Frame{ctx: context.Background()}
 // is still waiting is dropped (the file header, "Coalescing"). The feed
 // closes s when fr's context ends or the program starts draining, and the
 // signals no other feed wants get their default action back. A feed that
-// wants no signal closes s at once, since nothing will arrive on it.
+// wants no signal, or is made once the drain has begun, closes s at once
+// and catches nothing.
 func SubscribeSignals[T any](fr *Frame, s Sender[T], wanted map[os.Signal]func() T) {
 	if len(wanted) == 0 {
 		SenderClose(s)
@@ -142,27 +146,6 @@ func SubscribeSignals[T any](fr *Frame, s Sender[T], wanted map[os.Signal]func()
 	}
 	c := s.c
 	ports := make(map[os.Signal]*signalPort, len(wanted))
-	signalRegistry.mu.Lock()
-	for sig, value := range wanted {
-		p := &signalPort{wake: make(chan struct{}, 1)}
-		ports[sig] = p
-		watchLocked(sig).ports[p] = struct{}{}
-		go func() {
-			for {
-				select {
-				case <-p.wake:
-				case <-c.done:
-					return
-				}
-				if SenderSend(detachedFrame, s, value()).Tag != TagOk {
-					return
-				}
-				p.pending.Store(false)
-			}
-		}()
-	}
-	signalRegistry.mu.Unlock()
-
 	var once sync.Once
 	var stopOwner func() bool
 	var unhook func()
@@ -192,7 +175,36 @@ func SubscribeSignals[T any](fr *Frame, s Sender[T], wanted map[os.Signal]func()
 			}()
 		})
 	}
-	unhook = OnDrain(func() { closeFeed(true) })
+	// The drain hook is registered and the watches started under the
+	// registry's lock: a drain that begins meanwhile closes the feed once
+	// its ports exist, before ReleaseSignals stops the watches it leaves.
+	signalRegistry.mu.Lock()
+	var began bool
+	unhook, began = onDrain(func() { closeFeed(true) })
+	if began {
+		signalRegistry.mu.Unlock()
+		SenderClose(s)
+		return
+	}
+	for sig, value := range wanted {
+		p := &signalPort{wake: make(chan struct{}, 1)}
+		ports[sig] = p
+		watchLocked(sig).ports[p] = struct{}{}
+		go func() {
+			for {
+				select {
+				case <-p.wake:
+				case <-c.done:
+					return
+				}
+				if SenderSend(detachedFrame, s, value()).Tag != TagOk {
+					return
+				}
+				p.pending.Store(false)
+			}
+		}()
+	}
+	signalRegistry.mu.Unlock()
 	if fr != nil && fr.ctx != nil {
 		stopOwner = context.AfterFunc(fr.ctx, func() { closeFeed(false) })
 	}

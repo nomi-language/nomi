@@ -79,9 +79,17 @@ import (
 //
 // A package-level registry serves one program per process. The one caller that
 // needs per-run isolation is the test harness, and it takes it explicitly:
-// `ResetSupervisors` drains and clears, and `runTest` calls it after every case
-// — inside the virtual-time bubble when there is one, so a drain budget is
-// spent in virtual time and no goroutine outlives the bubble.
+// `ResetSupervisors` drains and clears, and `runTest` calls it after every case.
+//
+// A case in a virtual-time bubble (RunBubbled) drains inside the bubble, so a
+// drain budget is spent in virtual time, and the registry stays drained until
+// the bubble has ended: a task the drain woke that registers a drain hook,
+// makes a supervisor or subscribes to signals afterwards has it end at once,
+// on its own goroutine, inside its own bubble. The registry is dropped only
+// once nothing the case started can run again. Clearing it inside the bubble
+// would let such a task register into the next case's registry, whose drain
+// would then close a channel another bubble made, which Go ends the process
+// for.
 //
 // # Signal handling is not here, and that is a rule rather than a gap
 //
@@ -923,12 +931,21 @@ func drainSupervisors(status int) {
 // Go's Server.Shutdown spends its timeout. f must not block. When the drain
 // has already started, f runs at once. The returned func unregisters f.
 func OnDrain(f func()) (unregister func()) {
+	unregister, began := onDrain(f)
+	if began {
+		f()
+	}
+	return unregister
+}
+
+// onDrain is OnDrain that, when the drain has already started, neither
+// registers f nor runs it, and answers began.
+func onDrain(f func()) (unregister func(), began bool) {
 	reg := supervisors()
 	reg.mu.Lock()
+	defer reg.mu.Unlock()
 	if reg.drained {
-		reg.mu.Unlock()
-		f()
-		return func() {}
+		return func() {}, true
 	}
 	if reg.drainHooks == nil {
 		reg.drainHooks = map[int]func(){}
@@ -936,12 +953,11 @@ func OnDrain(f func()) (unregister func()) {
 	id := reg.nextHook
 	reg.nextHook++
 	reg.drainHooks[id] = f
-	reg.mu.Unlock()
 	return func() {
 		reg.mu.Lock()
 		delete(reg.drainHooks, id)
 		reg.mu.Unlock()
-	}
+	}, false
 }
 
 // drainOnce gives one supervisor its grace period, then stops it: it cancels
@@ -1063,14 +1079,37 @@ func (g *supervisor) grace(done <-chan struct{}) {
 // any mode and a hard error under testing/synctest, where a bubble reports
 // "main bubble goroutine has exited but blocked goroutines remain".
 //
-// Call it inside a bubble when there is one, so the drain budgets are spent in
-// virtual time rather than real. runTest does.
+// A case in a virtual-time bubble ends through RunBubbled instead, which
+// ends the supervisors inside the bubble and drops the registry after it.
 func ResetSupervisors() {
+	endSupervisors()
+	forgetSupervisors()
+}
+
+// RunBubbled runs body as one case in bubble, a virtual-time bubble with the
+// shape `Test.Bubble` declares (rt/vclock.RunCase). The bubble's cleanup
+// drains the supervisors and releases the signals inside the bubble, so the
+// drain budgets are spent in virtual time, and the registry is dropped once
+// the bubble has ended (the file header, "The registry is process-wide").
+func RunBubbled(bubble func(body func() error, cleanup func()) error, body func() error) error {
+	defer forgetSupervisors()
+	return bubble(body, endSupervisors)
+}
+
+// endSupervisors drains every supervisor and stops catching the signals the
+// drain left caught, so one arriving during shutdown was dropped and the
+// next program starts with them at their default action (signals.go). The
+// registry stays drained: a drain hook registered later runs at once and a
+// supervisor made later is cancelled.
+func endSupervisors() {
 	DrainSupervisors()
-	// The drain closed every signal feed and left their signals caught,
-	// so one arriving during shutdown was dropped; the next program starts
-	// with them at their default action (signals.go).
 	ReleaseSignals()
+}
+
+// forgetSupervisors drops the registry, so the next supervisor made starts
+// from a fresh root context. It touches no channel, so it may run after the
+// bubble the registry's channels were made in has ended.
+func forgetSupervisors() {
 	supervisorMu.Lock()
 	defer supervisorMu.Unlock()
 	supervisorReg = nil
