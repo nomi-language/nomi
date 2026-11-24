@@ -3913,7 +3913,7 @@ T strings = ab
 T second_ctor = 99
 T both = 41
 T
-C internal/irbuild/testdata/check_project.nomi@82c9d09deb74fa3e
+C internal/irbuild/testdata/check_project.nomi@2b51e57fe617d73f
 E 0
 N 0
 H 19845bdd207b1256a62fdd3a196cdc90f7743bfd4ac294e00e18aba02eaaaa67
@@ -6987,7 +6987,7 @@ H f3c035e5741076909849deee3825ecc55e569d7408785094872ff64d4c2cf7a1
 T A12
 T written<5>
 T
-C internal/irbuild/testdata/sibimpl/main.nomi@5a723e6d14c85d5e
+C internal/irbuild/testdata/sibimpl/main.nomi@c756cd065ebb2910
 E 0
 N 0
 H 25903ab3ef35f25a8d4c9fcc93106fce5d0455cbd3e22ce2a90606e9d2c1ed15
@@ -6999,7 +6999,7 @@ T reason: maintenance
 T tag:x
 T <opaque Status>
 T
-C internal/irbuild/testdata/sibimpl/report_test.nomi@3699f9bf77ae14ca
+C internal/irbuild/testdata/sibimpl/report_test.nomi@cdf0fdbfcb399572
 E 1
 N 0
 H ea5a96278d0dbee15638f1ffc05a4864de903fa5a51a841e552bc7b1247242bb
@@ -7088,7 +7088,7 @@ T [1, 4, 7]
 T False
 T [2, 4]
 T
-C internal/irbuild/testdata/siblings/main.nomi@50f67950ffd07df0
+C internal/irbuild/testdata/siblings/main.nomi@4a43f7602c3a70ea
 E 0
 N 0
 H 028ca39fe6886026d8173984eadb60c9435af702cc53229e768671436a035825
@@ -7098,7 +7098,7 @@ T tripled(4) = 12
 T announced from a sibling file
 T main is done
 T
-C internal/irbuild/testdata/siblings/report_test.nomi@334bfd3dd3c657e1
+C internal/irbuild/testdata/siblings/report_test.nomi@119bb49af848cc8a
 E 1
 N 0
 H 4863716a199e2283291b8bc2d18e6932e58d9d1e8e54e0c85368c07b0f33f175
