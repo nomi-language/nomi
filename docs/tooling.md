@@ -516,7 +516,9 @@ validation.
 $ nomi types models.nomi api -o ../web/src/api-types.ts
 ```
 
-A type maps to the JSON its `ToJson` writes:
+A type maps to the JSON its `ToJson` writes, and a type that derives
+`FromJson` and has no `ToJson`, such as a request body, to the JSON its
+`FromJson` reads:
 
 | Nomi | TypeScript |
 |---|---|
@@ -529,7 +531,10 @@ A type maps to the JSON its `ToJson` writes:
 | `Date`, `Time`, `NaiveDateTime` | `string` (`YYYY-MM-DD`, `HH:MM:SS[.fff]`, `YYYY-MM-DDTHH:MM:SS[.fff]`) |
 | `List<T>`, `Vector<T>`, `Set<T>` | `T[]` |
 | `Map<String, V>` | `Record<string, V>` |
-| `Option<T>` | `T \| null`; the field is always present |
+| `Option<T>` | `T \| null`; a field is always present, and optional (`title?: T \| null`) in a type only `FromJson` reads |
+| a field with a default | its type; optional (`plan?: string`) in a type only `FromJson` reads |
+| a `Presence<T>` field | an optional property of `T`: `name?: string`, and `bio?: string \| null` for `Presence<Option<String>>` |
+| `Presence<T>` outside a field | `T \| null` |
 | a struct | an `interface` of its fields under their JSON keys, `rename_all` applied |
 | an enum | a union: a bare variant's name as a string, `{ Variant: payload }` for the others, a tuple payload as `[A, B]` |
 | a distinct type | a `type` of its inner type |
@@ -539,10 +544,15 @@ A type maps to the JSON its `ToJson` writes:
 
 An `Int` is a `number` because `JSON.parse` reads every JSON number as one,
 so an Int past 2^53 loses precision in JavaScript. An app that sends such
-Ints, such as 64-bit IDs, should send them as `String`s. An `Option` field
-that `ToJson` writes as `null` may be missing in what `FromJson` reads, and
-so may a field with a default; the declarations describe what `ToJson`
-writes.
+Ints, such as 64-bit IDs, should send them as `String`s. A derived
+`FromJson` reads a missing key as `None` for an `Option` field, as the
+default for a field with one, and as `Absent` for a `Presence` field, and a
+derived `ToJson` leaves out the key of an `Absent` field. So a `Presence`
+field is optional in every declaration, and an `Option` field or a field
+with a default is optional in a type that only `FromJson` reads. A type
+with `ToJson` is declared as its `ToJson` writes it, so there an `Option`
+field is always present, even when the type derives `FromJson` too. A type
+only `FromJson` reads says so in its JSDoc comment.
 
 A declaration takes its Nomi name. When two files each declare a type of one
 name, each is named with its file's name before it (`ModelsUser`,
