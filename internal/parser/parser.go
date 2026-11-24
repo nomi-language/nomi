@@ -1783,36 +1783,11 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 	if (p.peek().Type == token.IDENT || p.peek().Type == token.UNDERSCORE) &&
 		(p.peekAt(1).Type == token.EQ || p.peekAt(1).Type == token.COLON) {
 		start := p.pos
-		tok := p.peek()
-		p.advance() // consume binding name
-
-		var typeAnn ast.TypeExpr
-		if p.peek().Type == token.COLON {
-			p.advance() // consume COLON
-			ann, err := p.parseTypeAnnotation()
-			if err != nil {
-				return nil, err
-			}
-			typeAnn = ann
-		}
-
-		if p.peek().Type != token.EQ {
-			got := p.peek()
-			return nil, errorAt(got.Line, got.Col, "expected `=` after binding name%s, got %s", annotationContext(typeAnn), tokenShown(got))
-		}
-		p.advance() // consume EQ
-
-		value, err := p.parseExpr(1)
+		b, err := p.parseNameBinding(false)
 		if err != nil {
 			return nil, err
 		}
-		return p.withBindingElse(start, &ast.Binding{
-			Name:           tok.Lexeme,
-			TypeAnnotation: typeAnn,
-			Value:          value,
-			Line:           tok.Line,
-			Col:            tok.Col,
-		}, value, tok.Line, tok.Col, false)
+		return p.withBindingElse(start, b, b.Value, b.Line, b.Col, false)
 	}
 
 	// Any other pattern followed by `=`: `Meters(n) = d`, `Shape.Circle(r) = c`,
@@ -1836,6 +1811,46 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 	}
 
 	return &ast.ExprStmt{Expr: expr, Line: expr.LineNum(), Col: 0}, nil
+}
+
+// parseNameBinding parses a binding of one name or `_`, `name = value` or
+// `name: T = value`, up to an `else` after the value, which the statement
+// form takes (withBindingElse). The cursor is on the name. It parses a
+// block's binding statement, and the body of a lambda written on its `->`'s
+// line when that body is a discard, `fn i -> _ = send(i)`. There stopAtPipe
+// ends the value at a `then` stage's next `|>`, as it ends that lambda's
+// expression body, and an `else` after the value is the enclosing `if`'s.
+func (p *Parser) parseNameBinding(stopAtPipe bool) (*ast.Binding, error) {
+	tok := p.peek()
+	p.advance() // consume binding name
+
+	var typeAnn ast.TypeExpr
+	if p.peek().Type == token.COLON {
+		p.advance() // consume COLON
+		ann, err := p.parseTypeAnnotation()
+		if err != nil {
+			return nil, err
+		}
+		typeAnn = ann
+	}
+
+	if p.peek().Type != token.EQ {
+		got := p.peek()
+		return nil, errorAt(got.Line, got.Col, "expected `=` after binding name%s, got %s", annotationContext(typeAnn), tokenShown(got))
+	}
+	p.advance() // consume EQ
+
+	value, err := p.parseExprWithPipeStop(1, stopAtPipe)
+	if err != nil {
+		return nil, err
+	}
+	return &ast.Binding{
+		Name:           tok.Lexeme,
+		TypeAnnotation: typeAnn,
+		Value:          value,
+		Line:           tok.Line,
+		Col:            tok.Col,
+	}, nil
 }
 
 // startsFuncDecl reports whether the `fn` at the cursor starts a function
@@ -5437,8 +5452,9 @@ func (p *Parser) parseCaseArmHead(hasValue bool) (ast.Node, ast.Node, error) {
 }
 
 // parseLambda parses a lambda: `fn params -> body`. Current token must be
-// the `fn`. The body is a single expression; use a block expression
-// (`{ ... }`) for multi-statement bodies.
+// the `fn`. A body on the `->`'s line is one expression or a discard of
+// one, `_ = expr`; an `->` that ends its line takes the lines below, to
+// `end`.
 func (p *Parser) parseLambda() (ast.Node, error) {
 	return p.parseLambdaStop(false)
 }
@@ -5519,9 +5535,20 @@ func (p *Parser) parseLambdaStop(stopAtPipe bool) (ast.Node, error) {
 	}
 
 	// Body: a single expression, to the end of the enclosing expression, or
-	// for a `then` stage to the next `|>`.
+	// for a `then` stage to the next `|>`; or a discard of one, `_ = expr`,
+	// the statement the body below an `->` would hold.
 	bodyStart := p.pos
-	bodyExpr, err := p.parseExprWithPipeStop(1, stopAtPipe)
+	var stmt ast.Node
+	var err error
+	if p.peek().Type == token.UNDERSCORE && p.peekAt(1).Type == token.EQ {
+		stmt, err = p.parseNameBinding(stopAtPipe)
+	} else {
+		var bodyExpr ast.Node
+		bodyExpr, err = p.parseExprWithPipeStop(1, stopAtPipe)
+		if err == nil {
+			stmt = &ast.ExprStmt{Expr: bodyExpr, Line: bodyExpr.LineNum()}
+		}
+	}
 	if err != nil {
 		if !p.resilient {
 			return nil, err
@@ -5551,8 +5578,8 @@ func (p *Parser) parseLambdaStop(stopAtPipe bool) (ast.Node, error) {
 	// Normalize body into a Block so Lambda.Body is uniformly *ast.Block.
 	// The one-line body's block has no EndLine.
 	body := &ast.Block{
-		Stmts: []ast.Node{&ast.ExprStmt{Expr: bodyExpr, Line: bodyExpr.LineNum()}},
-		Line:  bodyExpr.LineNum(),
+		Stmts: []ast.Node{stmt},
+		Line:  stmt.LineNum(),
 		Col:   startTok.Col,
 	}
 
