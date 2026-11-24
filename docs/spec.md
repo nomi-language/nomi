@@ -10909,7 +10909,7 @@ What a pattern embeds:
 | A `.` or `..` name, or an empty one | ``the `embed` pattern `../x` names `..` `` |
 | `**` | ``the `embed` pattern `static/**` holds `**` ``: a directory's name already embeds everything under it |
 | A `\` | ``the `embed` pattern `static\a` holds `\` `` |
-| A malformed pattern | ``the `embed` pattern `static/[a` is not a valid pattern: a `[` is not closed, or a `\` ends it`` |
+| A malformed class | ``the `embed` pattern `static/[a` is not a valid pattern: a `[` has no `]` to close its class``; for `static/[]`, ``the class `[]` is empty``; for `static/[a-]`, ``a `-` in a class does not join two characters into a range`` |
 | A directory with nothing to embed | ``cannot embed `empty`: it holds no file to embed`` |
 | A symbolic link or other irregular file | ``cannot embed `link.html`: it is a symbolic link`` |
 | Another module's directory | ``cannot embed `tools`: it is another module, with its own nomi.toml`` |
