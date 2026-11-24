@@ -13,7 +13,7 @@ var (
 )
 
 // SetRelease records the release of the running nomi, a version such as
-// v0.5.0, or "" for one built from source. cmd/nomi sets it once, as it
+// v0.0.2, or "" for one built from source. cmd/nomi sets it once, as it
 // starts, from the version a release is stamped with; no other process
 // sets it, so each has none.
 func SetRelease(v string) {

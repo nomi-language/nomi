@@ -165,7 +165,7 @@ executable needs nothing else and no network. For another platform
 `nomi build` downloads the runner it needs from the release and checks it
 against the release's checksums.
 
-A release is also one git tag of the compiler's repository (`v0.5.0`),
+A release is also one git tag of the compiler's repository (`v0.0.1`),
 which versions the `lib/` packages in it too. A release `nomi` takes the
 `lib/` packages at its own version, so `nomi add` of a library fails and
 names the tag when the repository lacks its release's tag.

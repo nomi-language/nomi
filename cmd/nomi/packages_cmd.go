@@ -77,7 +77,7 @@ func enableDownloads(offline bool, log io.Writer) {
 // (runners.ReleaseVersion) when that is a tag's version, else "". A `nomi`
 // built from source has none, and neither does one stamped with a Go
 // pseudo-version or with `git describe`'s name for a commit past a tag
-// (v0.5.0-3-gabc1234, -dirty). main records it for the module code
+// (v0.0.2-3-gabc1234, -dirty). main records it for the module code
 // (pkgcache.SetRelease): a release refuses a module that needs a later
 // one, writes it into the nomi.toml `nomi new` and `nomi init` write, and
 // takes the first-party libraries at it whatever version a requirement

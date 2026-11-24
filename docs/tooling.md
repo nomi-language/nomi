@@ -666,12 +666,12 @@ a project commits both.
 # nomi.toml
 [package]
 name = "shop"
-nomi = "v0.4.0"
+nomi = "v0.0.1"
 entry_points = ["main"]
 
 [dependencies]
 markdown = { repo = "github.com/owner/markdown", version = "v0.3.0" }
-sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.4.0" }
+sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.0.1" }
 helpers = { dir = "../helpers" }
 ```
 
@@ -1152,7 +1152,7 @@ dependency.
   ([Dependencies](#dependencies)) is taken at the version of the release
   `nomi` was installed from, and that version is written, for a version
   named or `@latest` too: `added markdown,
-  github.com/nomi-language/nomi/lib/markdown v0.0.4 (import markdown), at
+  github.com/nomi-language/nomi/lib/markdown v0.0.2 (import markdown), at
   this nomi's own release: a release takes the first-party libraries at
   its version`. A commit named is taken as it is. A `nomi` built from
   source takes a library at the version named, else at the repository's
@@ -1311,7 +1311,7 @@ repository's root; by `dir`; or by all of them:
 ```toml
 [dependencies]
 markdown = { repo = "github.com/owner/markdown", version = "v0.3.0" }
-sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.4.0" }
+sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.0.1" }
 helpers = { dir = "../helpers" }
 kit = { repo = "example.com/kit", version = "v1.2.0", dir = "../kit" }
 fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13" }
@@ -1419,14 +1419,14 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
   entry names for a library is advisory under a release, and `nomi.lock`
   records the version taken. A package that needs a newer compiler says so
   with its `[package].nomi` ([The nomi a package needs](#the-nomi-a-package-needs)),
-  so a package written for v0.0.5's libraries, fetched by v0.0.4, fails
+  so a package written for v0.0.2's libraries, fetched by v0.0.1, fails
   with that error and not with a version conflict. A `commit` entry for a
   library is taken at that commit, and beside a version entry for the
   repository it is the usual conflict. While `nomi.lock` takes the
   libraries at another version, as after installing a new release, `run`,
   `test`, `check` and `build` stop: `` nomi.lock has no entry for package
-  github.com/nomi-language/nomi/lib/markdown v0.0.4: this nomi is release
-  v0.0.4, and takes the first-party libraries at that version; run `nomi
+  github.com/nomi-language/nomi/lib/markdown v0.0.2: this nomi is release
+  v0.0.2, and takes the first-party libraries at that version; run `nomi
   fetch` to add it ``. A library loaded from a `dir` entry is read from
   its directory, and a `nomi` built from source takes the versions as
   written.
@@ -1471,7 +1471,7 @@ the cause. A package says which release it needs in `[package]`:
 ```toml
 [package]
 name = "kit"
-nomi = "v0.6.0"
+nomi = "v0.0.2"
 ```
 
 When the running `nomi` is a release older than that, every command that
@@ -1483,7 +1483,7 @@ its repository, directory and version:
 
 ```console
 $ nomi check main.nomi
-error: package github.com/owner/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi
+error: package github.com/owner/kit/table v1.2.0 needs nomi v0.0.2 or later, and this nomi is v0.0.1; install a newer nomi
  --> main.nomi:1:1
   |
 1 | import std::io
@@ -1609,7 +1609,7 @@ This way of publishing has costs to know:
 
 The first-party libraries are directories of the compiler's repository,
 `github.com/nomi-language/nomi`, under `lib/`, published this way. A
-release of `nomi` is one tag of that repository (`v0.0.4`), so a
+release of `nomi` is one tag of that repository (`v0.0.2`), so a
 library's version is the running `nomi`'s: a release builds, adds and
 updates the libraries at that tag, whatever version `nomi.toml` names
 ([Dependencies](#dependencies)). If the repository lacks the tag, `nomi
@@ -2394,7 +2394,7 @@ Given a path, it reads the `.nomic` file there and passes the words after the pa
 - A `nomi-vm` whose terminal is its standard input, or whose standard input is empty or not a `.nomic` file, prints its usage. A word starting with `-` other than these is a usage error.
 - A `nomi-vm` that `nomi build` appended a program to runs that program and treats every argument as the program's, so `./app --version` passes `--version` to `app`.
 
-`nomi-vm` refuses a compiled program whose format version differs from the one it reads, before it runs anything: `` app.nomic was written by nomi v0.4.0 in program format 17, and this nomi-vm (nomi v0.5.0) reads format 18 ``, followed by how to fix it. Programs written by different versions of `nomi` in the same format run. It also refuses a program with a flag it does not know, and a program importing `std::compiler` when it does not link that module's hosts. A damaged or truncated file is an error naming it. All of these, and every usage error, exit 1, as a failed program does.
+`nomi-vm` refuses a compiled program whose format version differs from the one it reads, before it runs anything: `` app.nomic was written by nomi v0.0.1 in program format 17, and this nomi-vm (nomi v0.0.2) reads format 18 ``, followed by how to fix it. Programs written by different versions of `nomi` in the same format run. It also refuses a program with a flag it does not know, and a program importing `std::compiler` when it does not link that module's hosts. A damaged or truncated file is an error naming it. All of these, and every usage error, exit 1, as a failed program does.
 
 `nomi run <file.nomic> [args...]` runs a compiled program in the `nomi` process, as `nomi-vm` would, with `std::compiler`'s hosts linked. `nomi run` recognizes a `.nomic` file by its first eight bytes, whatever its name.
 

@@ -310,7 +310,7 @@ pub fn runtime() -> Runtime
     Runtime{tasks:, tasks_started:, supervisors:, gc_cycles:, gc_pause: Duration.nanoseconds(pause)}
 end
 
-/// The release of Nomi the program runs on, such as `v0.5.0`: the release
+/// The release of Nomi the program runs on, such as `v0.0.2`: the release
 /// of the `nomi` that runs it, or of the runner `nomi build` appended it
 /// to. A `nomi` built from source is no release and answers `None`. A code
 /// generator records it in the files it writes, so that a test can tell
