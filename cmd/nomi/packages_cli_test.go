@@ -130,9 +130,9 @@ func TestPackages_APureNomiDependencyNeedsNoGo(t *testing.T) {
 	c.setEnv("NOMI_PACKAGE_CACHE", pkgfetchtest.CacheDir(t))
 	_, stderr, err = c.run(app, "run", "--offline", "main.nomi")
 	if err == nil {
-		t.Fatal("nomi run --offline with a cold module cache succeeded")
+		t.Fatal("nomi run --offline with a cold package cache succeeded")
 	}
-	for _, want := range []string{"module example.com/strings2 v1.2.0", "--offline"} {
+	for _, want := range []string{"package example.com/strings2 v1.2.0", "--offline"} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("nomi run --offline with a cold cache does not say %q:\n%s", want, stderr)
 		}
