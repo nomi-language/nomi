@@ -235,3 +235,66 @@ group "Task.within"
         assert String.contains(fault, "found nothing")
     end
 end
+
+// A job for `timer.every`: says on `runs` when it started, then takes
+// `seconds`.
+fn tick(runs: Sender<Int>, start: Monotonic, seconds: Int) -> Unit
+    tell(runs, elapsed_seconds(start))
+    timer.sleep(Duration.seconds(seconds))
+end
+
+// Runs `job` every `interval` seconds until `stop_at` seconds have passed,
+// then cancels it, and answers how it ended.
+fn every_until(interval: Int, stop_at: Int, job: () -> Unit) -> Outcome<Unit>
+    concurrent
+        ticker = Task.spawn(fn -> timer.every(Duration.seconds(interval), job))
+        timer.sleep(Duration.seconds(stop_at))
+        Task.cancel(ticker)
+        Task.outcome(ticker)
+    end
+end
+
+group "timer.every"
+    clock Clock.Virtual
+
+    test "a quick job runs on the interval"
+        runs = Channel.buffered<Int>(8)
+        start = Monotonic.now()
+
+        assert every_until(5, 12, fn -> tick(runs.sender, start, 0)) == Outcome.Cancelled
+        Sender.close(runs.sender)
+        assert drain(runs.receiver) == [0, 5, 10]
+    end
+
+    test "the wait starts when the job ends"
+        runs = Channel.buffered<Int>(8)
+        start = Monotonic.now()
+
+        assert every_until(5, 20, fn -> tick(runs.sender, start, 3)) == Outcome.Cancelled
+        Sender.close(runs.sender)
+        assert drain(runs.receiver) == [0, 8, 16]
+    end
+
+    test "cancelling the caller stops the wait at once"
+        start = Monotonic.now()
+
+        assert every_until(60, 1, fn -> Unit) == Outcome.Cancelled
+        assert elapsed_seconds(start) == 1
+    end
+
+    test "a job that traps ends every with its fault"
+        ended =
+            concurrent
+                ticker = Task.spawn(fn ->
+                    timer.every(Duration.seconds(1), fn ->
+                        _ = trap_after(2)
+                    end)
+                end)
+
+                Task.outcome(ticker)
+            end
+
+        assert Outcome.Failed(Failure.Errored(fault)) = ended
+        assert String.contains(fault, "found nothing")
+    end
+end
