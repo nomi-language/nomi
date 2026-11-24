@@ -51,7 +51,7 @@ const PackagesDir = "tour_modules"
 
 // Source is a tour block's source as the tour loads it: src unchanged,
 // unless its Nomi files import one of Packages and it names no packages of
-// its own (virtualproject's namesModules), which would be the block's to
+// its own (virtualproject's namesPackages), which would be the block's to
 // state. Then it is src's files (a single-file block's as main.nomi), with
 // a [dependencies] table that names each package the block imports and each
 // tour package those name, by its directory under PackagesDir,

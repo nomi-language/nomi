@@ -93,7 +93,7 @@ func mustRead(t *testing.T, path string) string {
 // it by its name, `--offline` refuses a cold package cache by naming the
 // package, `nomi fetch` fills the cache so `--offline` works, and a run
 // whose lock is current and whose module is cached asks the host nothing.
-func TestModules_APureNomiDependencyNeedsNoGo(t *testing.T) {
+func TestPackages_APureNomiDependencyNeedsNoGo(t *testing.T) {
 	c := newModuleCLI(t)
 	c.host.Tag("example.com/strings2", "v1.2.0", map[string]string{
 		"nomi.toml":     "[package]\nname = \"strings2\"\n",

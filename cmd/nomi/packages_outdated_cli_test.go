@@ -10,7 +10,7 @@ import (
 // and exits 0, `nomi update` raises a repository only a dependency names
 // within its line and records it under [indirect], and `nomi outdated`
 // then lists only what is behind in another line.
-func TestModules_OutdatedAndUpdateCoverTheGraph(t *testing.T) {
+func TestPackages_OutdatedAndUpdateCoverTheGraph(t *testing.T) {
 	c := newModuleCLI(t)
 	strutil := func(v string) map[string]string {
 		return map[string]string{

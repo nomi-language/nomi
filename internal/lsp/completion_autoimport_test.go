@@ -161,7 +161,7 @@ func TestCompletion_AutoImportProjectFiles(t *testing.T) {
 // Within a module, completion offers another file's internal declarations,
 // a function with no modifier, as auto-import, after the file's name and
 // in an import's braces, and never a private one (spec §14 *Visibility*).
-func TestCompletion_OffersTheModulesInternalDeclarations(t *testing.T) {
+func TestCompletion_OffersThePackagesInternalDeclarations(t *testing.T) {
 	dir := writeProject(t, map[string]string{
 		"engine.nomi": "pub fn start_engine() -> Int\n    1\nend\n\nfn spin_engine() -> Int\n    2\nend\n\n" +
 			"private fn stall_engine() -> Int\n    3\nend\n\nstruct Gear\n    teeth: Int\nend\n\nprivate struct Bolt\n    size: Int\nend\n",

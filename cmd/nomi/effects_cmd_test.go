@@ -339,7 +339,7 @@ func TestEffects_CommandJSON(t *testing.T) {
 		strings.Join(got.Deps.Std, " ") != "std::fs" || len(got.Deps.StdInTests) != 0 || got.Written {
 		t.Errorf("lists: %+v", got)
 	}
-	if m := got.Deps.Modules; len(m) != 2 || m[0].Path != "pricing" || strings.Join(m[0].Std, " ") != "std::fs" ||
+	if m := got.Deps.Packages; len(m) != 2 || m[0].Path != "pricing" || strings.Join(m[0].Std, " ") != "std::fs" ||
 		len(m[0].StdTestsOnly) != 0 || m[1].Path != "pure" || len(m[1].Std) != 0 {
 		t.Errorf("modules: %+v", m)
 	}

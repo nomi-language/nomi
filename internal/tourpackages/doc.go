@@ -40,7 +40,7 @@
 // section of its own gains the table at the end of that section; one
 // without gets a root nomi.toml that names the package `tour` and its
 // entry. A block that names packages of its own already (virtualproject's
-// namesModules) gets nothing. A tour package's own nomi.toml names another
+// namesPackages) gets nothing. A tour package's own nomi.toml names another
 // by its directory beside it (sqlkit's `migrate = { dir = "../migrate" }`),
 // as in this repository's lib/, so it reaches the same directory under
 // PackagesDir. vmhost.LoadMarked writes and loads the result as it loads

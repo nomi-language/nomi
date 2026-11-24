@@ -407,7 +407,7 @@ stringkit = { dir = "../stringkit" }
 	return todoRoot, stringkitRoot, entryPath
 }
 
-// TestBuildProject_CrossModuleImportResolves is the happy-path test
+// TestBuildProject_CrossPackageImportResolves is the happy-path test
 // for cross-module imports: an `import stringkit::pad` in todo/main.nomi must resolve
 // against ../stringkit/pad.nomi (per todo/nomi.toml's dir entry)
 // and bring pad.nomi's symbols into the import-time scope of main.nomi.
@@ -416,7 +416,7 @@ stringkit = { dir = "../stringkit" }
 // declares `pad_left(s, w, p)` and main.nomi calls it. If
 // resolution worked, no "module not found" or "undefined name" type
 // errors should fire on the entry file.
-func TestBuildProject_CrossModuleImportResolves(t *testing.T) {
+func TestBuildProject_CrossPackageImportResolves(t *testing.T) {
 	stringkitPad := `pub fn pad_left(s: String, _width: Int, _pad: String) -> String
   s
 end
@@ -545,7 +545,7 @@ end
 	}
 }
 
-// TestOrphanImpl_CrossModuleRejected exercises the orphan-rule check
+// TestOrphanImpl_CrossPackageRejected exercises the orphan-rule check
 // wired into BuildProjectWithCache: the todo entry
 // module declares `impl Display for Pad { fn to_string(p: pad.Pad) }` — Display
 // belongs to stdlib, Pad belongs to the stringkit sibling module, so
@@ -556,7 +556,7 @@ end
 // helper the cross-module import tests use, so the assertion exercises
 // the full wiring: discovery → declaringPackageIndex over filesByKey →
 // implPackageOf via packageNameFromKey → detectOrphanImpls.
-func TestOrphanImpl_CrossModuleRejected(t *testing.T) {
+func TestOrphanImpl_CrossPackageRejected(t *testing.T) {
 	stringkitPad := `pub struct Pad
   width: Int
 end
@@ -967,7 +967,7 @@ end
 `
 	// todo's main.nomi uses Display purely via the prelude — no
 	// explicit `import std::display.{Display}`. This is the key
-	// difference from TestOrphanImpl_CrossModuleRejected.
+	// difference from TestOrphanImpl_CrossPackageRejected.
 	todoMain := `import
   stringkit::pad.{Pad}
 end

@@ -4,7 +4,7 @@
 // cache, where internal/pkgfetch extracts each repository a project
 // fetches. It reads only the disk and never fetches, so the language
 // server and the checker can use it. A process that may fetch (the `nomi`
-// CLI, cmd/nomi/modules_cmd.go) installs internal/pkgfetch with
+// CLI, cmd/nomi/packages_cmd.go) installs internal/pkgfetch with
 // SetFetcher, and Load calls it before reading, so `run`, `test`, `check`
 // and `build` fetch a package before the front end reads the cache. The
 // language server installs none and never fetches.

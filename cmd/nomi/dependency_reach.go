@@ -2,7 +2,7 @@ package main
 
 // What `nomi add` and `nomi update` say about a dependency they change:
 // the effects its own files have, in the words `nomi effects` prints
-// under deps' packages (vmhost.WriteModuleReach), and, when nomi.toml has
+// under deps' packages (vmhost.WritePackageReach), and, when nomi.toml has
 // [effects] tables, whether nomi check passes them. The effects are
 // the check's (reachOf, vmhost.Reached), worked out over the project
 // before and after the change, so a package is charged for the effects it
@@ -35,10 +35,10 @@ func (d *dependencyReach) reachAfter() {
 	d.after, d.failed = reachOf(d.root, nil)
 }
 
-// nomiModules is the name in the program (pkgcache.Dep.Name) of each of
+// nomiPackages is the name in the program (pkgcache.Dep.Name) of each of
 // ids that is a package the project needs, the name the effects lists
 // hold it by.
-func nomiModules(root string, ids []pkgcache.ID) []string {
+func nomiPackages(root string, ids []pkgcache.ID) []string {
 	g, err := pkgcache.Walk(root, pkgcache.CacheOnly)
 	if err != nil || g == nil {
 		return nil
@@ -72,7 +72,7 @@ func (d *dependencyReach) write(w io.Writer, modules []string, table func(*vmhos
 		return
 	}
 	now := reachesByPath(d.after)
-	var was map[string]vmhost.ModuleReach
+	var was map[string]vmhost.PackageReach
 	if d.before != nil {
 		was = reachesByPath(d.before)
 	}
@@ -85,7 +85,7 @@ func (d *dependencyReach) write(w io.Writer, modules []string, table func(*vmhos
 			fmt.Fprintln(w, "    not imported yet")
 			continue
 		}
-		vmhost.WriteModuleReach(w, "    ", u)
+		vmhost.WritePackageReach(w, "    ", u)
 		if old, ok := was[m]; ok {
 			writeReachChange(w, old, u)
 		}
@@ -102,11 +102,11 @@ func (d *dependencyReach) write(w io.Writer, modules []string, table func(*vmhos
 	writeTableNote(w, d.after, d.after.Lists)
 }
 
-// reachesByPath is moduleReaches by the name each package has in the
+// reachesByPath is Reach.PackageReaches by the name each package has in the
 // program.
-func reachesByPath(r *vmhost.Reach) map[string]vmhost.ModuleReach {
-	out := map[string]vmhost.ModuleReach{}
-	for _, u := range r.ModuleReaches() {
+func reachesByPath(r *vmhost.Reach) map[string]vmhost.PackageReach {
+	out := map[string]vmhost.PackageReach{}
+	for _, u := range r.PackageReaches() {
 		out[u.Path] = u
 	}
 	return out
@@ -114,7 +114,7 @@ func reachesByPath(r *vmhost.Reach) map[string]vmhost.ModuleReach {
 
 // writeReachChange prints how a package's effects went from old to u: each
 // std name it now also has and no longer has, or that nothing changed.
-func writeReachChange(w io.Writer, old, u vmhost.ModuleReach) {
+func writeReachChange(w io.Writer, old, u vmhost.PackageReach) {
 	changed := false
 	for _, n := range u.Std {
 		if !slices.Contains(old.Std, n) {
@@ -161,7 +161,7 @@ func addToTable(r *vmhost.Reach, module string) []string {
 	edited := lists.Clone()
 	deps := edited.Deps
 	var lines []string
-	loaded := slices.Contains(r.Modules, module)
+	loaded := slices.Contains(r.Packages, module)
 	if _, has := deps.Packages[module]; deps.EntriesRequired && !has {
 		if loaded {
 			entry := tight.Packages[module]

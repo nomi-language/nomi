@@ -34,12 +34,12 @@ func manifestText(name, release string, entries []string) string {
 	return fmt.Sprintf("[package]\nname = %q\n%sentry_points = [%s]\n", name, needs, strings.Join(quoted, ", "))
 }
 
-// moduleArg reads the argument of `nomi new` and `nomi init`, before
+// packageArg reads the argument of `nomi new` and `nomi init`, before
 // either writes anything: the package's name, by the rule nomi.toml is
 // read with, a name an import path can start with
-// (pkgcache.IsPackageName). A module does not name where it is published:
+// (pkgcache.IsPackageName). A package does not name where it is published:
 // a project that depends on it names its repository.
-func moduleArg(cmd, arg string) (string, error) {
+func packageArg(cmd, arg string) (string, error) {
 	switch {
 	case arg == "std":
 		return "", fmt.Errorf("nomi %s: std is the standard library's name; choose another", cmd)
@@ -75,7 +75,7 @@ func runInit(args []string) error {
 	if len(pos) == 0 {
 		return errors.New("nomi init: give the package's name, such as `nomi init hello`")
 	}
-	name, err := moduleArg("init", pos[0])
+	name, err := packageArg("init", pos[0])
 	if err != nil {
 		return err
 	}

@@ -133,7 +133,7 @@
 // one, with std_in_tests for the tests, and the project's entry for the
 // module under [effects.deps.packages]. When the project has
 // [effects.deps], a dependency's calls are held too to the
-// [effects.self] in its own nomi.toml (moduleAt reads it, once per
+// [effects.self] in its own nomi.toml (packageAt reads it, once per
 // module), whose std and entries declare its own code. A table the
 // project leaves out holds nothing. A call over several lists is reported once,
 // over the module's own list first (EffectNotDeclaredCode, whose help
@@ -142,9 +142,10 @@
 // checked by the code that checks the project's, at its own nomi.toml. A
 // key under [effects.self.modules] must name a module of the project
 // (projectModules), and entries_required is checked in each table over the
-// modules whose files the program holds (ownModules, requiredModules). A
-// host's list holds the whole program and is never a dependency's: a
-// program held only by WithEffects reads no dependency's table.
+// modules and packages whose files the program holds (ownModules,
+// requiredPackages). A host's list holds the whole program and is never a
+// dependency's: a program held only by WithEffects reads no dependency's
+// table.
 //
 // The roots `nomi check` holds to the lists (checkedRoots) are main and
 // the boot, the exported functions, the project's public functions and
@@ -219,7 +220,7 @@
 // the edges the same walk recorded (vm.EffectWalk.Tree), each call
 // standing as the check holds it, HeldChanges the differences `--check`
 // holds a table to, and
-// ModuleReaches and WriteModuleReach the effects each dependency has, as
+// PackageReaches and WritePackageReach the effects each dependency has, as
 // `nomi add` prints them. reachedCalls is what an editor's hover says of
 // the effects code has, read from editorWalks: the walks `nomi check`
 // holds to the lists, then the same walk from every function of the

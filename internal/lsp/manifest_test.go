@@ -355,7 +355,7 @@ func TestManifestDocument_NoUnusedNamesWhileAProgramDoesNotCheck(t *testing.T) {
 // A hover on a dependency's name in nomi.toml, as a key under
 // [effects.deps.packages], shows what its own files reach, as `nomi add`
 // prints it.
-func TestManifestDocument_ModuleHover(t *testing.T) {
+func TestManifestDocument_PackageHover(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}

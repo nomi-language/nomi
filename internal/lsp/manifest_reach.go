@@ -376,7 +376,7 @@ func nameHover(r *vmhost.Reach, list, module, name string) string {
 // moduleHover is what a hover on module, a key of list's entries (a
 // dependency's path, or a module of the project), says, r being the
 // effects the project's programs have: the effects the module's own files have, as
-// `nomi add` prints them (vmhost.WriteModuleReach), or that no program
+// `nomi add` prints them (vmhost.WritePackageReach), or that no program
 // imports it yet; for no r, that its effects are not known.
 func moduleHover(r *vmhost.Reach, list, module string) string {
 	if r == nil {
@@ -385,8 +385,8 @@ func moduleHover(r *vmhost.Reach, list, module string) string {
 	var b strings.Builder
 	b.WriteString(module + "\n")
 	modules := r.EntryReaches(list)
-	if i := slices.IndexFunc(modules, func(u vmhost.ModuleReach) bool { return u.Path == module }); i >= 0 {
-		vmhost.WriteModuleReach(&b, "  ", modules[i])
+	if i := slices.IndexFunc(modules, func(u vmhost.PackageReach) bool { return u.Path == module }); i >= 0 {
+		vmhost.WritePackageReach(&b, "  ", modules[i])
 	} else {
 		b.WriteString("  not imported yet\n")
 	}
@@ -405,7 +405,7 @@ func neededBy(r *vmhost.Reach, list, module, name string) []vmhost.WhyCall {
 	}
 	var out []vmhost.WhyCall
 	for _, c := range calls {
-		self := c.Module == r.Project
+		self := c.Package == r.Project
 		switch list {
 		case analysis.ListSelfStd, analysis.ListSelfStdInTests:
 			if !self {
@@ -416,7 +416,7 @@ func neededBy(r *vmhost.Reach, list, module, name string) []vmhost.WhyCall {
 				continue
 			}
 		case analysis.ListDepsPackages:
-			if c.Module != module {
+			if c.Package != module {
 				continue
 			}
 		default:

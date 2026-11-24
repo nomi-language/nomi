@@ -7,10 +7,10 @@ import (
 	"testing"
 )
 
-// A block that names modules is its files: the entry is the root module's file
-// with `fn main`, never a file of the module under csvdata/, and Write lays
+// A block that names packages is its files: the entry is the root package's file
+// with `fn main`, never a file of the package under csvdata/, and Write lays
 // the files out as the block marks them.
-func TestFromMarkedSourceKeepsAProjectOfModulesAsItsFiles(t *testing.T) {
+func TestFromMarkedSourceKeepsAProjectOfPackagesAsItsFiles(t *testing.T) {
 	src := "// FILE: tables.nomi\nimport csvdata\n\n// FILE: csvdata/main.nomi\nfn main() end\n\n" +
 		"// FILE: csvdata/nomi.toml\n[package]\nname = \"csvdata\"\n\n// FILE: main.nomi\nfn main() end\n\n" +
 		"// FILE: data/prices.csv\nsku,cents\n\n\n// FILE: nomi.toml\n[package]\nname = \"shop\"\n\n[dependencies]\ncsvdata = { dir = \"./csvdata\" }\n"

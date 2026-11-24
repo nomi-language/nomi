@@ -125,10 +125,10 @@ func TestLoadMarked_SiblingProjectsHoldEveryFile(t *testing.T) {
 	}
 }
 
-// A marked source whose root module requires a module of its own loads as
+// A marked source whose root package requires a package of its own loads as
 // the same files on disk would, and an error in a section is named by the
 // section's path.
-func TestLoadMarked_AProjectOfModulesLoadsAsItsFiles(t *testing.T) {
+func TestLoadMarked_AProjectOfPackagesLoadsAsItsFiles(t *testing.T) {
 	src := ratesBlock(t, func(s string) string { return s })
 	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir())
 	if err != nil {
@@ -160,7 +160,7 @@ func TestLoadMarked_AProjectOfModulesLoadsAsItsFiles(t *testing.T) {
 	}
 }
 
-// A marked source that names modules is written under a directory, and a
+// A marked source that names packages is written under a directory, and a
 // run-time failure names a file by its path from there, as the source
 // marks it and its diagnostics name it: a `todo` reached in main and in a
 // test case says `app/main.nomi`, never the directory.

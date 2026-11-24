@@ -16,7 +16,7 @@ var toolFixture = filepath.Join("testdata", "tools")
 // `nomi tool <package> <name>` runs the package's tools/<name>.nomi in the
 // current directory, with the access to files, the network and output that
 // `nomi run` gives a program.
-func TestToolCommand_RunsAModulesTool(t *testing.T) {
+func TestToolCommand_RunsAPackagesTool(t *testing.T) {
 	rates, err := filepath.Abs(filepath.Join(toolFixture, "rates"))
 	if err != nil {
 		t.Fatal(err)

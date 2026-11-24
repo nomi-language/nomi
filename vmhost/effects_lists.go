@@ -50,7 +50,7 @@ func (p *Program) manifestPath() (string, []byte) {
 // module of the project the program holds (ownModules) with no entry is
 // one too, at that key, and under [effects.deps] each dependency with
 // neither an entry nor an [effects.self] of its own
-// (requiredModules), each with the fix that writes its entry (entryFix).
+// (requiredPackages), each with the fix that writes its entry (entryFix).
 // A dependency's own table is read only when the project has an
 // [effects.deps] table.
 func (p *Program) effectListProblems() Diagnostics {
@@ -126,7 +126,7 @@ func (p *Program) effectListProblems() Diagnostics {
 	checkNames("effects.deps", "std", d.Std, "effects", "deps", "std")
 	checkNames("effects.deps", "std_in_tests", d.StdInTests, "effects", "deps", "std_in_tests")
 	entries(analysis.ListDepsPackages, p.dependencyProblem)
-	for _, m := range p.requiredModules() {
+	for _, m := range p.requiredPackages() {
 		if m.declares() {
 			ownPath := filepath.Join(m.root, "nomi.toml")
 			ownData, _ := analysis.ReadManifest(m.root)
@@ -174,7 +174,7 @@ func (p *Program) entryFix(list, module string, tightest **Effects) *parser.Fix 
 	}
 	if *tightest == nil {
 		var deps []string
-		for _, m := range p.requiredModules() {
+		for _, m := range p.requiredPackages() {
 			deps = append(deps, m.path)
 		}
 		*tightest = tightestLists(p.walks(p.checkedRoots()), deps, p.ownModules())
@@ -220,7 +220,7 @@ func (p *Program) dependencyProblem(module string) (problem, hint string) {
 	switch {
 	case slices.Contains(required, module):
 		return "", ""
-	case module == p.projectModule() || module == p.ownName():
+	case module == p.projectPackage() || module == p.ownName():
 		return "which is this project", "[effects.deps] holds the packages it depends on; its own code is held by [effects.self]"
 	case len(required) == 0:
 		return "which is not a dependency of this project", "the project has no dependencies"

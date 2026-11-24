@@ -20,7 +20,7 @@
 #     entry with this repository's version would pin a library to an older
 #     release of its neighbors.
 #
-# It lists each problem and exits 1. TestReleaseTagsChecksTheLibModules
+# It lists each problem and exits 1. TestReleaseTagsChecksTheLibPackages
 # (cmd/nomi) runs it on this tree and on a tree with each problem.
 #
 # Usage:

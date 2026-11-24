@@ -145,7 +145,7 @@ end
 // A package's own name alone is its root directory when no file at the root
 // has that name, and reaches a root file whose short name a declaration
 // takes. The standard library's root is `std`.
-func TestDirectoryImport_ModuleAndStdRoots(t *testing.T) {
+func TestDirectoryImport_PackageAndStdRoots(t *testing.T) {
 	accepts(t, `import
     app
     std
@@ -284,7 +284,7 @@ end
 
 // A directory holding a nomi.toml is another module, which no path of this
 // module reaches.
-func TestDirectoryImport_AnotherModule(t *testing.T) {
+func TestDirectoryImport_AnotherPackage(t *testing.T) {
 	rejects(t, `import plugins::billing
 
 fn main()

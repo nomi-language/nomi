@@ -17,7 +17,7 @@ import (
 // BuildProjectWithCache pipeline over testdata/orphan_violator, an on-disk
 // project whose nomi.toml names a sibling orphan_dep package and whose entry
 // implements `Display` (std) for `Pad` (orphan_dep). It is the on-disk
-// counterpart to TestOrphanImpl_CrossModuleRejected, so it also covers
+// counterpart to TestOrphanImpl_CrossPackageRejected, so it also covers
 // nomi.toml parsing and project-root discovery.
 func TestOrphanRule_RejectsForeignIfaceForForeignType_E2E(t *testing.T) {
 	_, thisFile, _, ok := runtime.Caller(0)

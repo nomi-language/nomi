@@ -17,10 +17,10 @@ import (
 // Its data files seed an in-memory file system its std/fs calls reach
 // (WithFileSystem), so every run starts from the files the source shows. A
 // source with no markers is a single-file program named "main", and one
-// whose sections are one module is loaded from memory (SplitMultiFile).
+// whose sections are one package is loaded from memory (SplitMultiFile).
 //
-// A source that names modules (a root nomi.toml whose [dependencies] names
-// a module of its own under it with a dir, such as a generator's, or a
+// A source that names packages (a root nomi.toml whose [dependencies] names
+// a package of its own under it with a dir, such as a generator's, or a
 // nomi.toml section in a directory under the root) is a project of several
 // packages, which resolve through the files the front end reads from disk:
 // each package's nomi.toml and the catalogs it reads. So it is written as
@@ -81,7 +81,7 @@ func LoadMarked(src, dir string, opts ...Option) (p *Program, hasTests bool, err
 }
 
 // loadMarkedProject loads a block's project at its entry, held to its
-// lists when hold is set (held). A project that names modules is written
+// lists when hold is set (held). A project that names packages is written
 // under dir, unless root is where an earlier load of the same block wrote
 // it, and answers the root it is loaded from.
 func loadMarkedProject(project virtualproject.Project, dir, root string, opts []Option, hold bool) (*Program, string, error) {

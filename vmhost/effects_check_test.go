@@ -17,8 +17,8 @@ func notAllowedLines(p *vmhost.Program, r vmhost.Roots, lists *vmhost.Effects) [
 	var out []string
 	for _, n := range p.EffectCallsNotAllowed(r, lists) {
 		over := map[vmhost.EffectList]string{vmhost.OverSelf: "self", vmhost.OverSelfEntry: "self entry", vmhost.OverDeps: "deps", vmhost.OverEntry: "entry", vmhost.OverDeclared: "own"}[n.List]
-		if n.Module != "" {
-			over += " " + n.Module
+		if n.Package != "" {
+			over += " " + n.Package
 		}
 		if n.Entry != "" {
 			over += " " + n.Entry

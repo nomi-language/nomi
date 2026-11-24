@@ -16,7 +16,7 @@ import (
 // nomi.toml names and the package cache lacks is a diagnostic whose hint says to run
 // `nomi fetch`; once the package is in the cache, the import resolves, and
 // go-to-definition on `import greet` opens the package's root file greet.nomi.
-func TestModules_TheServerReportsAMissingModuleAndNeverDownloads(t *testing.T) {
+func TestPackages_TheServerReportsAMissingPackageAndNeverDownloads(t *testing.T) {
 	host := pkgfetchtest.New(t)
 	host.Tag("example.com/greet", "v0.1.0", map[string]string{"nomi.toml": "[package]\nname = \"greet\"\n"})
 	t.Setenv("NOMI_TEST_PACKAGE_HOSTS", host.Env("example.com"))

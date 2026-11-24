@@ -14,7 +14,7 @@ import (
 
 // ToolMarked runs `nomi tool <package> <name>` in the project a marked
 // source holds, written as its files under dir whether or not it names
-// packages (virtualproject.FromMarkedSourceAsModules), and answers the text of each of the source's files the tool
+// packages (virtualproject.FromMarkedSourceAsPackages), and answers the text of each of the source's files the tool
 // changed, by its path (ReplaceSections puts them in a source). The tool is
 // tools/<name>.nomi at the root of the package named module, the project's
 // own or one its nomi.toml names, run with no arguments; what it prints
@@ -41,7 +41,7 @@ import (
 // fails to load (LoadFailed) and runs nothing. Its Startup's env holds
 // ToolPackageEnv, as `nomi tool` sets it.
 func ToolMarked(src, dir, module, name string, out io.Writer, opts ...Option) (map[string]string, error) {
-	project, err := virtualproject.FromMarkedSourceAsModules(src)
+	project, err := virtualproject.FromMarkedSourceAsPackages(src)
 	if err != nil {
 		return nil, err
 	}

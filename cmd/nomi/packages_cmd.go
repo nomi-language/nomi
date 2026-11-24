@@ -63,12 +63,12 @@ func enableDownloads(offline bool, log io.Writer) {
 	// A package fetch during `run`, `test`, `check` or `build` is named
 	// on a terminal only, so a program's captured stderr carries only what
 	// it wrote. `nomi add` and `nomi fetch` always name theirs.
-	var moduleLog io.Writer
+	var packageLog io.Writer
 	if isTerminal(os.Stderr) {
-		moduleLog = log
+		packageLog = log
 	}
 	pkgcache.SetFetcher(func(root string) error {
-		_, err := pkgfetch.Fetch(root, pkgfetch.Options{Offline: offline, Log: moduleLog})
+		_, err := pkgfetch.Fetch(root, pkgfetch.Options{Offline: offline, Log: packageLog})
 		return err
 	})
 }
@@ -160,21 +160,21 @@ func isLocalPath(arg string) bool {
 // Then it prints what the package's own files reach, and what nomi.toml's
 // [effects.deps] table needs for it (dependencyReach).
 func runAdd(args []string, offline bool) error {
-	var mods []string
+	var pkgs []string
 	for _, arg := range args {
 		if isFlag(arg) {
 			return unknownFlag("nomi add", arg, addUsage)
 		}
-		mods = append(mods, arg)
+		pkgs = append(pkgs, arg)
 	}
-	if len(mods) != 1 {
+	if len(pkgs) != 1 {
 		return errors.New(addUsage)
 	}
 	root, err := manifestRoot("add", ".")
 	if err != nil {
 		return err
 	}
-	name, arg := "", mods[0]
+	name, arg := "", pkgs[0]
 	if n, rest, ok := strings.Cut(arg, "="); ok && !strings.ContainsAny(n, `/\.@`) {
 		name, arg = n, rest
 	}
@@ -215,25 +215,25 @@ const removeUsage = "usage: nomi remove <name>"
 // refuses a dependency a Nomi file of the project still imports, naming the
 // file.
 func runRemove(args []string) error {
-	var mods []string
+	var pkgs []string
 	for _, arg := range args {
 		if isFlag(arg) {
 			return unknownFlag("nomi remove", arg, removeUsage)
 		}
-		mods = append(mods, arg)
+		pkgs = append(pkgs, arg)
 	}
-	if len(mods) != 1 {
+	if len(pkgs) != 1 {
 		return errors.New(removeUsage)
 	}
 	root, err := manifestRoot("remove", ".")
 	if err != nil {
 		return err
 	}
-	req, err := requiredModule(root, mods[0])
+	req, err := requiredPackage(root, pkgs[0])
 	if err != nil {
 		return fmt.Errorf("nomi remove: %w", err)
 	}
-	if use, err := moduleUse(root, req); err != nil {
+	if use, err := packageUse(root, req); err != nil {
 		return fmt.Errorf("nomi remove: %w", err)
 	} else if use != "" {
 		return fmt.Errorf("nomi remove: %s; remove the import first", use)
@@ -256,9 +256,9 @@ func runRemove(args []string) error {
 	return nil
 }
 
-// requiredModule answers the entry of the project's [dependencies] that
+// requiredPackage answers the entry of the project's [dependencies] that
 // arg names: the entry's name, or the one entry whose module is arg.
-func requiredModule(root, arg string) (pkgcache.Requirement, error) {
+func requiredPackage(root, arg string) (pkgcache.Requirement, error) {
 	mf, err := pkgcache.ReadManifest(root)
 	if err != nil {
 		return pkgcache.Requirement{}, err
@@ -277,11 +277,11 @@ func requiredModule(root, arg string) (pkgcache.Requirement, error) {
 	return pkgcache.Requirement{}, fmt.Errorf("nomi.toml has no dependency %s", arg)
 }
 
-// moduleUse answers where a Nomi file of the project at root uses the
+// packageUse answers where a Nomi file of the project at root uses the
 // dependency req, as "main.nomi:3 imports csvdata", or "" when none does:
 // an import whose first name is the dependency's name. Directories holding
 // a nomi.toml of their own are other packages and are not read.
-func moduleUse(root string, req pkgcache.Requirement) (string, error) {
+func packageUse(root string, req pkgcache.Requirement) (string, error) {
 	name := req.Name
 	var uses []string
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
@@ -339,14 +339,14 @@ const updateUsage = "usage: nomi update [name]"
 // release, which it does not take (printLater), then what each changed
 // package's own files reach and how that changed (dependencyReach).
 func runUpdate(args []string) error {
-	var mods []string
+	var pkgs []string
 	for _, arg := range args {
 		if isFlag(arg) {
 			return unknownFlag("nomi update", arg, updateUsage)
 		}
-		mods = append(mods, arg)
+		pkgs = append(pkgs, arg)
 	}
-	if len(mods) > 1 {
+	if len(pkgs) > 1 {
 		return errors.New(updateUsage)
 	}
 	root, err := manifestRoot("update", ".")
@@ -354,8 +354,8 @@ func runUpdate(args []string) error {
 		return err
 	}
 	only := ""
-	if len(mods) == 1 {
-		req, err := requiredModule(root, mods[0])
+	if len(pkgs) == 1 {
+		req, err := requiredPackage(root, pkgs[0])
 		if err != nil {
 			return fmt.Errorf("nomi update: %w", err)
 		}
@@ -406,7 +406,7 @@ func runUpdate(args []string) error {
 		fmt.Printf("%s %s -> %s\n", c.ID, c.From, c.To)
 	}
 	printLater(updated.Later)
-	if nomi := nomiModules(root, ids); len(nomi) > 0 {
+	if nomi := nomiPackages(root, ids); len(nomi) > 0 {
 		d.reachAfter()
 		d.write(os.Stdout, nomi, nil)
 	}
@@ -471,7 +471,7 @@ const newUsage = "usage: nomi new <name> [dir]"
 
 // runNew is `nomi new <name> [dir]`: start a package in dir (default:
 // a new directory named for the package) with a nomi.toml naming the
-// module (moduleArg), a main.nomi that prints hello and an AGENTS.md for
+// package (packageArg), a main.nomi that prints hello and an AGENTS.md for
 // coding agents, keeping either of the last two when already there. It
 // refuses a directory that holds a nomi.toml, which is a project already.
 // It writes nothing until its arguments are checked.
@@ -486,7 +486,7 @@ func runNew(args []string) error {
 	if len(pos) < 1 || len(pos) > 2 {
 		return errors.New(newUsage)
 	}
-	name, err := moduleArg("new", pos[0])
+	name, err := packageArg("new", pos[0])
 	if err != nil {
 		return err
 	}

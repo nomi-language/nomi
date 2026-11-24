@@ -11,7 +11,7 @@ import (
 // `nomi new` writes nomi.toml, a main.nomi that runs and an AGENTS.md that
 // links the cheat sheet, in a new directory named for the module, and
 // refuses one that has a nomi.toml.
-func TestModules_NewStartsAProject(t *testing.T) {
+func TestPackages_NewStartsAProject(t *testing.T) {
 	c := newModuleCLI(t)
 	work := t.TempDir()
 	out := c.must(work, "new", "hello_world")
@@ -111,7 +111,7 @@ func TestNew_ARefusedNewWritesNothing(t *testing.T) {
 // `nomi add <directory>` writes a dir entry for the package there, under
 // its own name or the name before `=`, and refuses a directory with no
 // nomi.toml.
-func TestModules_AddALocalModule(t *testing.T) {
+func TestPackages_AddALocalPackage(t *testing.T) {
 	c := newModuleCLI(t)
 	work := t.TempDir()
 	app := filepath.Join(work, "app")
@@ -153,7 +153,7 @@ func TestModules_AddALocalModule(t *testing.T) {
 // is fetched, and nomi.lock, which holds only fetched packages, is not
 // written. A fetched package's dir entries name its neighbors in its
 // repository at its tag, fetched with it.
-func TestModules_ADirectoryModuleBringsItsDirectoryDependencies(t *testing.T) {
+func TestPackages_ADirectoryPackageBringsItsDirectoryDependencies(t *testing.T) {
 	c := newModuleCLI(t)
 	work := t.TempDir()
 	mustWrite(t, filepath.Join(work, "lib", "kit", "nomi.toml"), "[package]\nname = \"kit\"\n\n[dependencies]\n"+
@@ -205,7 +205,7 @@ func TestModules_ADirectoryModuleBringsItsDirectoryDependencies(t *testing.T) {
 // blocked by the error it resolves, nor by one elsewhere in nomi.toml, and
 // `nomi remove` is not blocked by the error it leaves. `nomi check`
 // reports the table while no dependency names it.
-func TestModules_AddTheDependencyAToolTableNames(t *testing.T) {
+func TestPackages_AddTheDependencyAToolTableNames(t *testing.T) {
 	c := newModuleCLI(t)
 	work := t.TempDir()
 	app := filepath.Join(work, "app")
@@ -256,7 +256,7 @@ func TestModules_AddTheDependencyAToolTableNames(t *testing.T) {
 
 // `nomi remove` refuses a dependency a file imports, naming the file, and
 // removes one nothing imports, with what only it needed.
-func TestModules_RemoveADependency(t *testing.T) {
+func TestPackages_RemoveADependency(t *testing.T) {
 	c := newModuleCLI(t)
 	c.host.Tag("example.com/strutil", "v1.0.0", map[string]string{
 		"nomi.toml":    "[package]\nname = \"strutil\"\n",
@@ -301,7 +301,7 @@ func TestModules_RemoveADependency(t *testing.T) {
 
 // `nomi update` moves dependencies to their repository's latest release in
 // the same line, here the same major version, and prints each move.
-func TestModules_UpdateWithinALine(t *testing.T) {
+func TestPackages_UpdateWithinALine(t *testing.T) {
 	c := newModuleCLI(t)
 	greet := func(v string) map[string]string {
 		return map[string]string{
@@ -342,7 +342,7 @@ func TestModules_UpdateWithinALine(t *testing.T) {
 // Below v0.1 each release is a line of its own: `nomi update` leaves
 // v0.0.3 where it is and names v0.0.5 and the `nomi add` that takes it,
 // which then moves the entry there.
-func TestModules_UpdateNamesALater000Release(t *testing.T) {
+func TestPackages_UpdateNamesALater000Release(t *testing.T) {
 	c := newModuleCLI(t)
 	greet := func(v string) map[string]string {
 		return map[string]string{
@@ -377,7 +377,7 @@ func TestModules_UpdateNamesALater000Release(t *testing.T) {
 // One tag versions a repository: `nomi add` of another package of a
 // repository the project takes at a version adds it there and says so,
 // and a version named moves the repository's other entries with it.
-func TestModules_AddAnotherModuleOfARepository(t *testing.T) {
+func TestPackages_AddAnotherPackageOfARepository(t *testing.T) {
 	c := newModuleCLI(t)
 	mono := func(v string) map[string]string {
 		return map[string]string{
@@ -410,7 +410,7 @@ func TestModules_AddAnotherModuleOfARepository(t *testing.T) {
 
 // With no nomi.toml, the package commands say to start a project with nomi
 // new.
-func TestModules_CommandsWithNoManifestNameNomiNew(t *testing.T) {
+func TestPackages_CommandsWithNoManifestNameNomiNew(t *testing.T) {
 	c := newModuleCLI(t)
 	dir := t.TempDir()
 	for _, args := range [][]string{{"add", "example.com/x"}, {"remove", "x"}, {"update"}} {
@@ -421,7 +421,7 @@ func TestModules_CommandsWithNoManifestNameNomiNew(t *testing.T) {
 	}
 }
 
-func TestModules_HelpListsTheModuleCommands(t *testing.T) {
+func TestPackages_HelpListsThePackageCommands(t *testing.T) {
 	help, err := exec.Command(nomiBin, "help").Output()
 	if err != nil {
 		t.Fatal(err)

@@ -57,7 +57,7 @@ func vaultUseErrors(t *testing.T, fn, dir string) []analysis.TypeError {
 // either way. The help that says to edit the declaration is shown for a
 // dependency named by `dir`, whose files are the reader's, and left off for
 // one fetched into the package cache, whose files are not.
-func TestVisibilityHelp_OnlyForAModuleTheReaderCanEdit(t *testing.T) {
+func TestVisibilityHelp_OnlyForAPackageTheReaderCanEdit(t *testing.T) {
 	pkgfetchtest.CacheRepo(t, pkgfetchtest.Cache(t), "example.com/vault", "v0.1.0", vaultFiles)
 	dir := filepath.Join(t.TempDir(), "vault")
 	for name, text := range vaultFiles {

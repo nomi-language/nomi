@@ -265,12 +265,12 @@ end
 	}
 }
 
-// TestDocumentManager_AModuleThatNeedsALaterNomiIsOneError: in the
+// TestDocumentManager_APackageThatNeedsALaterNomiIsOneError: in the
 // language server, a project whose [package].nomi names a later release
 // than the running one gets one error, with its code, and nothing of its
 // files is checked: the import of a module nomi.toml lacks and the call
 // of an undefined function report nothing.
-func TestDocumentManager_AModuleThatNeedsALaterNomiIsOneError(t *testing.T) {
+func TestDocumentManager_APackageThatNeedsALaterNomiIsOneError(t *testing.T) {
 	tmp := t.TempDir()
 	t.Setenv(pkgcache.CacheEnv, filepath.Join(tmp, "cache"))
 	pkgcache.SetRelease("v0.5.0")

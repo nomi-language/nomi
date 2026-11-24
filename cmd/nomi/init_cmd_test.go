@@ -11,7 +11,7 @@ import (
 // nomi.toml, lists each file with a `fn main` as an entry point, writes no
 // source and no go.mod, reads no go.mod already there, and never replaces
 // a nomi.toml.
-func TestModules_InitMakesTheDirectoryAProject(t *testing.T) {
+func TestPackages_InitMakesTheDirectoryAProject(t *testing.T) {
 	c := newModuleCLI(t)
 
 	// An empty directory gets a nomi.toml, with `main` as its entry point.

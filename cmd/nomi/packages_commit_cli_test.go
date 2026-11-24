@@ -9,7 +9,7 @@ import (
 // `nomi add <repository>@<commit>` takes a package at a commit, which the
 // program then runs; `nomi update` leaves the entry as it is and says so;
 // a short commit is refused with what to write.
-func TestModules_AddAtACommit(t *testing.T) {
+func TestPackages_AddAtACommit(t *testing.T) {
 	c := newModuleCLI(t)
 	commit := c.host.Commit("example.com/greet", map[string]string{
 		"nomi.toml":  "[package]\nname = \"greet\"\n",

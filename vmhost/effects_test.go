@@ -20,7 +20,7 @@ import (
 func outsideLines(p *vmhost.Program, r vmhost.Roots) []string {
 	var out []string
 	for _, c := range p.EffectCalls(r) {
-		module := c.Module
+		module := c.Package
 		if module == "" {
 			module = "program"
 		}
@@ -215,7 +215,7 @@ end
 // own read to the dependency, a callback the program passes the dependency
 // to the program, and the instance of a dependency's generic function the
 // program asks for to the dependency.
-func TestEffectCalls_ChargedToTheModuleWhoseFileHoldsTheCall(t *testing.T) {
+func TestEffectCalls_ChargedToThePackageWhoseFileHoldsTheCall(t *testing.T) {
 	p := loadProject(t, "app/main.nomi", map[string]string{
 		"app/main.nomi": `import
     std::fs

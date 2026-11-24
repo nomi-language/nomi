@@ -30,7 +30,7 @@ func toolPath(dir, module, name string) (path, root string, err error) {
 	if name == "" || strings.ContainsAny(name, `\`) || strings.Contains(name, "..") || filepath.IsAbs(name) {
 		return "", "", fmt.Errorf("%q is not a tool name", name)
 	}
-	root = moduleRootOf(dir)
+	root = packageRootOf(dir)
 	if root == "" {
 		return "", "", fmt.Errorf("%s is in no package: there is no nomi.toml above it", dir)
 	}

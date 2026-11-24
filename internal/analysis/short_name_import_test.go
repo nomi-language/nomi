@@ -90,7 +90,7 @@ func projectErrors(t *testing.T, root, entry string) []string {
 
 // `import greet` from another module names greet's root file greet.nomi
 // (spec §14), in every import form, and dedups with `greet/greet`.
-func TestShortNameImport_NamesTheModulesRootFile(t *testing.T) {
+func TestShortNameImport_NamesThePackagesRootFile(t *testing.T) {
 	dep := filepath.Join(t.TempDir(), "greet")
 	greetModule(t, dep, true)
 	for _, src := range []string{
@@ -113,7 +113,7 @@ func TestShortNameImport_NamesTheModulesRootFile(t *testing.T) {
 // A module without a root file of its name is a directory under its short
 // name alone: `import greet` binds its root, and `greet::words` reaches
 // words.nomi there.
-func TestShortNameImport_AModuleWithoutARootFileIsItsRootDirectory(t *testing.T) {
+func TestShortNameImport_APackageWithoutARootFileIsItsRootDirectory(t *testing.T) {
 	dep := filepath.Join(t.TempDir(), "greet")
 	greetModule(t, dep, false)
 	root, entry := shortNameProject(t, "import greet\n\nfn main()\n    _ = greet::words.word()\nend\n", dep)

@@ -82,7 +82,7 @@ module demo
 
 // A tool's Startup holds ToolPackageEnv, the package name it was run under,
 // as `nomi tool` sets it.
-func TestToolMarked_TellsTheToolItsModulesName(t *testing.T) {
+func TestToolMarked_TellsTheToolItsPackagesName(t *testing.T) {
 	src := `// FILE: tools/name.nomi
 import std::io
 
