@@ -48,7 +48,7 @@ func nounProject() map[string]string {
 func nounDiagnostics(t *testing.T, root string) []protocol.Diagnostic {
 	t.Helper()
 	s, published := recordingServer()
-	s.docs.SetWorkspaceRoot(root)
+	s.docs.SetEditorFolder(root)
 	for _, f := range []string{"order.nomi", "main.nomi"} {
 		uri := pathToURI(filepath.Join(root, f))
 		data, err := os.ReadFile(filepath.Join(root, f))

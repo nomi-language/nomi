@@ -1022,7 +1022,7 @@ A command or the editor finds the project root of a file, such as one deep in a 
 
 An extensionless `#!` script's walk stops at its own directory (*Extensionless scripts* in [Scripts](#scripts-nomi-file)), in the editor as on the command line.
 
-The walk stops at any workspace bound the host has supplied (the editor's open folder, for instance); it never escapes above. `nomi run`, `nomi test`, `nomi check`, the language server and other tooling share this one rule, so a file opened in an editor resolves its imports to the same files `nomi run` loads.
+The walk stops at the folder the editor opened, when the language server has one; it never escapes above it. `nomi run`, `nomi test`, `nomi check`, the language server and other tooling share this one rule, so a file opened in an editor resolves its imports to the same files `nomi run` loads.
 
 So a file in a subdirectory, such as `app/prod.nomi`, imports `types.nomi` one directory up: the walk ends at the directory that holds `main.nomi` or `nomi.toml`, not at the file's own.
 

@@ -46,7 +46,7 @@ func TestOpenFromRecordReadsEmbeddedFiles(t *testing.T) {
 	writeRecord := func() {
 		t.Helper()
 		writer := newManager()
-		writer.SetWorkspaceRoot(dir)
+		writer.SetEditorFolder(dir)
 		writer.Open(uri("main"), files["main.nomi"])
 		writer.AnalyzeLatest(context.Background(), uri("main"))
 		writer.NoteLoweredClean(uri("main"), files["main.nomi"], nil)
@@ -56,7 +56,7 @@ func TestOpenFromRecordReadsEmbeddedFiles(t *testing.T) {
 	}
 	open := func() *analysis.DocumentManager {
 		dm := newManager()
-		dm.SetWorkspaceRoot(dir)
+		dm.SetEditorFolder(dir)
 		for _, key := range keys {
 			dm.Open(uri(key), files[key+".nomi"])
 			dm.AnalyzeLatest(context.Background(), uri(key))

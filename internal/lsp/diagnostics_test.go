@@ -239,11 +239,11 @@ func TestWorkspaceFixtureDiagnosticsAreQuietWhenExpectationsMatch(t *testing.T) 
 	}
 	lib := loadStd()
 	dm := analysis.NewDocumentManager()
-	dm.SetWorkspaceRoot(root)
+	dm.SetEditorFolder(root)
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
 
 	// Every tracked .nomi file of the repository outside std/, testdata
-	// fixtures included: the workspace scan leaves those out, but an editor
+	// fixtures included: the editor folder's scan leaves those out, but an editor
 	// that opens one analyzes it the same way. Untracked copies (an editor
 	// extension's checkout of a published grammar, say) are not the
 	// repository's to answer for.
@@ -273,7 +273,7 @@ func TestWorkspaceFixtureDiagnosticsAreQuietWhenExpectationsMatch(t *testing.T) 
 		}
 	}
 	if len(noisy) > 0 {
-		t.Fatalf("expected workspace fixture diagnostics to publish cleanly, got %d:\n  %s", len(noisy), strings.Join(noisy, "\n  "))
+		t.Fatalf("expected the folder's fixture diagnostics to publish cleanly, got %d:\n  %s", len(noisy), strings.Join(noisy, "\n  "))
 	}
 }
 
@@ -290,7 +290,7 @@ func TestStdlibSameOwnerPipeCallPublishesCleanly(t *testing.T) {
 
 	lib := loadStd()
 	dm := analysis.NewDocumentManager()
-	dm.SetWorkspaceRoot(root)
+	dm.SetEditorFolder(root)
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
 	doc := dm.Open(fileuri.FromPath(path), string(content))
 	if doc.Analysis == nil {
@@ -442,7 +442,7 @@ func TestImportedFileBuildErrorsPublishOnThatFile(t *testing.T) {
 	})
 	lib := loadStd()
 	dm := analysis.NewDocumentManager()
-	dm.SetWorkspaceRoot(dir)
+	dm.SetEditorFolder(dir)
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
 	published := func(name string) []string {
 		path := filepath.Join(dir, name)
@@ -483,7 +483,7 @@ func TestMissingImportPublishesOnTheImportLine(t *testing.T) {
 	})
 	lib := loadStd()
 	dm := analysis.NewDocumentManager()
-	dm.SetWorkspaceRoot(dir)
+	dm.SetEditorFolder(dir)
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
 	published := func(name string) string {
 		path := filepath.Join(dir, name)
@@ -626,7 +626,7 @@ func TestImplOnlyImportPublishesWhatTheProgramUses(t *testing.T) {
 	dir := writeProject(t, files)
 	lib := loadStd()
 	dm := analysis.NewDocumentManager()
-	dm.SetWorkspaceRoot(dir)
+	dm.SetEditorFolder(dir)
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
 	open := func(name string) (*analysis.Document, []string) {
 		path := filepath.Join(dir, name)

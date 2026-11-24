@@ -133,7 +133,7 @@ func storedCorpusProjects(tb testing.TB) []storedProject {
 // open, each analyzed.
 func openServer(p storedProject, keys []string) *Server {
 	s := NewServer()
-	s.docs.SetWorkspaceRoot(p.dir)
+	s.docs.SetEditorFolder(p.dir)
 	for _, key := range keys {
 		text, err := os.ReadFile(fileuri.ToPath(p.uri(key)))
 		if err != nil {

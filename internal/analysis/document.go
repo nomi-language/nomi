@@ -116,11 +116,11 @@ type EntryProgramFile struct {
 }
 
 // DocumentManager tracks the open documents, analyzed, and the other
-// workspace files, indexed (workspace.go).
+// files of the editor folder, indexed (editor_folder.go).
 //
 // Locking discipline:
 //   - dm.mu (RWMutex) protects the maps (docs, index, imports, reverseDeps,
-//     modules, primitives, workspaceRoot), the closed-file
+//     modules, primitives, editorFolder), the closed-file
 //     cache, and every field of every *Document. It is held only for short
 //     critical sections: a map access, a content change, or installing a
 //     finished analysis.
@@ -150,14 +150,14 @@ type EntryProgramFile struct {
 // is never mutated, and a program checked afresh replaces the kept one, so
 // what was installed from the old one is not mutated again either.
 type DocumentManager struct {
-	mu            sync.RWMutex
-	analyzeMu     sync.Mutex
-	docs          map[string]*Document
-	primitives    *Scope
-	modules       map[string]*Scope
-	stdlibFAs     map[string]*FileAnalysis // mirrors std.StdLib.Files; see SetStdlib doc.
-	workspaceRoot string
-	// index holds the workspace files' index entries. An open document's
+	mu           sync.RWMutex
+	analyzeMu    sync.Mutex
+	docs         map[string]*Document
+	primitives   *Scope
+	modules      map[string]*Scope
+	stdlibFAs    map[string]*FileAnalysis // mirrors std.StdLib.Files; see SetStdlib doc.
+	editorFolder string
+	// index holds the editor folder's files' index entries. An open document's
 	// entry is the one from before it was opened, and is replaced when it
 	// closes.
 	index map[string]*IndexedFile
@@ -407,8 +407,8 @@ func (dm *DocumentManager) Installed() <-chan struct{} {
 	return dm.installed
 }
 
-// Close drops an open document and its analysis. A file the workspace scan
-// covers (Covers) that exists on disk becomes a closed workspace file
+// Close drops an open document and its analysis. A file the editor
+// folder's scan covers (Covers) that exists on disk becomes a closed file
 // again, indexed from its disk text; Close reports whether it did.
 func (dm *DocumentManager) Close(uri string) bool {
 	dm.mu.Lock()
@@ -422,7 +422,7 @@ func (dm *DocumentManager) Close(uri string) bool {
 	if dm.Covers(uri) && dm.IndexFile(uri) {
 		return true
 	}
-	dm.RemoveWorkspaceFile(uri)
+	dm.RemoveEditorFolderFile(uri)
 	return false
 }
 
@@ -471,13 +471,13 @@ func (dm *DocumentManager) projectRootFromURI(uri string) string {
 	return dm.FindProjectRoot(path)
 }
 
-// FindProjectRoot is ProjectRoot for filePath, bounded by the editor's
-// workspace root when the client supplied one.
+// FindProjectRoot is ProjectRoot for filePath, bounded by the editor
+// folder when the client supplied one.
 func (dm *DocumentManager) FindProjectRoot(filePath string) string {
 	dm.mu.RLock()
-	workspaceRoot := dm.workspaceRoot
+	editorFolder := dm.editorFolder
 	dm.mu.RUnlock()
-	return ProjectRoot(filePath, workspaceRoot)
+	return ProjectRoot(filePath, editorFolder)
 }
 
 // ProjectRoot is the directory a file's imports resolve from (spec,
@@ -488,7 +488,7 @@ func (dm *DocumentManager) FindProjectRoot(filePath string) string {
 //  3. Else the file's own directory: a single-file script.
 //
 // A non-empty bound stops each walk there; it never goes above it. The CLI
-// passes none and the LSP passes the editor's workspace root. Both use this
+// passes none and the LSP passes the editor folder. Both use this
 // one function, so a file opened in the editor resolves its imports against
 // the same directory `nomi run` would.
 //
@@ -634,18 +634,20 @@ func (dm *DocumentManager) isStdlibFile(uri string) bool {
 	return ok
 }
 
-// SetWorkspaceRoot sets the root directory for workspace scanning.
-func (dm *DocumentManager) SetWorkspaceRoot(root string) {
+// SetEditorFolder sets the editor folder: the directory the editor opened,
+// which the server scans (IndexEditorFolder) and which bounds the walk for
+// a project's root (FindProjectRoot).
+func (dm *DocumentManager) SetEditorFolder(root string) {
 	dm.mu.Lock()
-	dm.workspaceRoot = root
+	dm.editorFolder = root
 	dm.mu.Unlock()
 }
 
-// WorkspaceRoot returns the workspace root directory.
-func (dm *DocumentManager) WorkspaceRoot() string {
+// EditorFolder returns the editor folder (SetEditorFolder).
+func (dm *DocumentManager) EditorFolder() string {
 	dm.mu.RLock()
 	defer dm.mu.RUnlock()
-	return dm.workspaceRoot
+	return dm.editorFolder
 }
 
 // ReverseDeps returns the URIs of files that import the given URI.

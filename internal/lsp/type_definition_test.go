@@ -46,7 +46,7 @@ func TestTypeDefinition(t *testing.T) {
 	src := strings.Replace(typeDefMain, "import models::users\n", "import models::users\nimport std::io\n", 1)
 	write("main.nomi", src)
 	s := NewServer()
-	s.docs.SetWorkspaceRoot(dir)
+	s.docs.SetEditorFolder(dir)
 	uri := pathToURI(filepath.Join(dir, "main.nomi"))
 	if snap := s.docs.Open(uri, src); snap.Analysis == nil || len(snap.Analysis.TypeErrors) > 0 {
 		t.Fatalf("main.nomi does not check: %v", snap.Analysis.TypeErrors)

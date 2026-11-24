@@ -96,8 +96,8 @@ func TestOrphanImplInAnImportedFileIsPublishedOnThatFile(t *testing.T) {
 	t.Run("unopened", func(t *testing.T) {
 		root := writeProject(t, files)
 		s, published := recordingServer()
-		s.docs.SetWorkspaceRoot(root)
-		s.scanWorkspace()
+		s.docs.SetEditorFolder(root)
+		s.scanEditorFolder()
 		waitClosedDiagnostics(t, s, time.Minute)
 		pubs := published()
 		mainURI, childURI := pathToURI(filepath.Join(root, "main.nomi")), pathToURI(filepath.Join(root, "child.nomi"))

@@ -122,14 +122,14 @@ Parts of a shipped feature that are not built. Each line is open work.
 - Hover: signature, doc and up to five `//!` examples; on literal and pattern punctuation, both characters of `|>`, `?`, `!` and a lambda's `fn` and `->`.
 - Completion by position: keyword snippets, members, import paths, typed parameter names, constructors and fields that fit the expected type, field accessors, missing struct fields and `case` arms, missing impl functions, named arguments, derivable interfaces, pipe stages, typed-literal bodies, and auto-import.
 - Signature help and inlay hints (parameter names, binding types, pipe stage types), each hint kind with an `inlayHints.*` setting.
-- Go to definition, go to type definition, references, rename with prepare rename, document highlight, document and workspace symbols, document links on imports, and call hierarchy.
+- Go to definition, go to type definition, references, rename with prepare rename, document highlight, document symbols and the editor folder's symbols, document links on imports, and call hierarchy.
 - Code lenses to run and debug each test, group, attached test and `fn main`.
 - Quick fixes: imports, `source.fixAll`, implement missing functions, add missing fields or arms, generate function, call a bare pipe stage, insert `then`, and fixes the parser attaches to its errors.
 - Refactors: convert to and from a pipe, between `case` and `if`/`else`, pattern match on a value, extract and inline variable, and between a capture and a lambda.
 - Formatting.
 - Renaming or moving a `.nomi` file or folder updates every import of it.
 - Phrase catalogs: diagnostics in catalog files, hover per locale, completion of keys, and quick fixes for missing or stale translations, plural, enum and gender arms.
-- A workspace index of closed files, and background diagnostics for them.
+- An index of the editor folder's closed files, and background diagnostics for them.
 - Inline values while debugging.
 
 Not yet implemented:

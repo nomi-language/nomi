@@ -38,7 +38,7 @@ func TestPhrases_ACatalogsDiagnosticsArePublishedOnIt(t *testing.T) {
 	t.Run("open", func(t *testing.T) {
 		root := writeProject(t, phraseProject())
 		s, published := recordingServer()
-		s.docs.SetWorkspaceRoot(root)
+		s.docs.SetEditorFolder(root)
 		cartURI := pathToURI(filepath.Join(root, "cart.nomi"))
 		catalogPath := filepath.Join(root, "locales", "pl", "cart.toml")
 		catalogURI := pathToURI(catalogPath)
@@ -62,8 +62,8 @@ func TestPhrases_ACatalogsDiagnosticsArePublishedOnIt(t *testing.T) {
 	t.Run("unopened", func(t *testing.T) {
 		root := writeProject(t, phraseProject())
 		s, published := recordingServer()
-		s.docs.SetWorkspaceRoot(root)
-		s.scanWorkspace()
+		s.docs.SetEditorFolder(root)
+		s.scanEditorFolder()
 		waitClosedDiagnostics(t, s, time.Minute)
 		catalogDiagnostic(t, published()[pathToURI(filepath.Join(root, "locales", "pl", "cart.toml"))])
 	})

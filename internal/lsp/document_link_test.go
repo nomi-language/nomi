@@ -37,7 +37,7 @@ import std::io as console
 	write("main.nomi", src)
 	uri := pathToURI(filepath.Join(dir, "main.nomi"))
 	s := NewServer()
-	s.docs.SetWorkspaceRoot(dir)
+	s.docs.SetEditorFolder(dir)
 	s.docs.Open(uri, src)
 	links, err := s.textDocumentDocumentLink(nil, &protocol.DocumentLinkParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}})
 	if err != nil {
