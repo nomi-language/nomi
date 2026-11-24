@@ -138,8 +138,8 @@ type stdHostSpec struct {
 	// The handle's TypeName is the type's symbol name (`regex.Regex`,
 	// irTypeSymName), which is what the registry names it, so a table of
 	// impls keyed by type name finds a handle's: a hand-written `impl Debug`
-	// renders it in a `values:` row as `dbg` does (irRecordStdWritten), and
-	// one with none reads `<Regex>`.
+	// renders it in a `values:` row as `dbg` does (irRecordStdWritten), a
+	// Regex as the typed literal that builds it.
 	handle bool
 	// phantom names the declaration's type parameters when every one is
 	// PHANTOM: no value of the type stores anything of it, so the
