@@ -1201,11 +1201,15 @@ dependency.
   entry that names a prerelease later than every release stays at it, and
   one at `v0.0.4-rc.1` moves to `v0.0.4` once that is out. One tag
   versions a whole repository, so the entries of one repository move
-  together. A repository the project names at a 0.0.x release with a
-  later release gets one line that names it and the command that takes
-  it: `` github.com/owner/kit has v0.0.5, past the v0.0.3 the project
+  together. A repository the project names that has a release past its
+  line gets one line that names its latest release, the latest `nomi
+  outdated` lists, with the rule of the line's tier and the command that
+  takes it: `` github.com/owner/kit has v0.0.5, past the v0.0.3 the project
   takes; below v0.1.0 each release is a line of its own, which nomi update
-  does not leave: `nomi add github.com/owner/kit@v0.0.5` takes it ``. With
+  does not leave: `nomi add github.com/owner/kit@v0.0.5` takes it ``. From
+  `v0.1.0` the rule is `below v1.0.0 each minor version is a line of its
+  own`, and from `v1.0.0` it is `from v1.0.0 each major version is a line
+  of its own`. With
   no name, it then covers the whole build: each repository only a
   dependency names rises to its highest release in its line too, as each
   one that version then needs does, and each is recorded in the project's

@@ -228,19 +228,29 @@ func CommitProblem(c string) string {
 // its line, and two requirements on one repository in different lines are
 // an error (walk).
 func Line(v string) string {
-	switch major, minor := semver.Major(v), semver.MajorMinor(v); {
-	case major != "v0":
-		return major
-	case minor != "v0.0":
-		return minor
-	}
-	return releaseOf(v)
+	line, _ := lineOf(v)
+	return line
 }
 
-// OwnLine reports whether v's line holds v's release alone (Line), as a
-// 0.0.x version's does: no later release is in it, so `nomi update` never
-// moves it on.
-func OwnLine(v string) bool { return Line(v) == releaseOf(v) }
+// LineRule says which versions make a line in v's tier (Line), as `nomi
+// update` gives it for not leaving the line: "below v0.1.0 each release is
+// a line of its own", "below v1.0.0 each minor version is a line of its
+// own" or "from v1.0.0 each major version is a line of its own".
+func LineRule(v string) string {
+	_, rule := lineOf(v)
+	return rule
+}
+
+// lineOf is v's line and its tier's rule (Line, LineRule).
+func lineOf(v string) (line, rule string) {
+	switch major, minor := semver.Major(v), semver.MajorMinor(v); {
+	case major != "v0":
+		return major, "from v1.0.0 each major version is a line of its own"
+	case minor != "v0.0":
+		return minor, "below v1.0.0 each minor version is a line of its own"
+	}
+	return releaseOf(v), "below v0.1.0 each release is a line of its own"
+}
 
 // releaseOf is v without its prerelease: the release v leads up to.
 func releaseOf(v string) string { return strings.TrimSuffix(v, semver.Prerelease(v)) }

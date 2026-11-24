@@ -158,7 +158,8 @@ func TestRemove_TakesOutALocalPackage(t *testing.T) {
 
 // Update takes the highest release in the entry's line: not a
 // prerelease, below v1 not the next minor version, and from v1 on not the
-// next major version, which `nomi add <repo>@<version>` crosses to.
+// next major version, which `nomi add <repo>@<version>` crosses to. In
+// each tier it answers the latest release past the line.
 func TestUpdate_StaysWithinTheLine(t *testing.T) {
 	s := serve(t)
 	publishGreet(s, "v0.1.0", "v0.1.1", "v0.2.0", "v0.3.0-rc.1", "v1.0.0", "v1.1.0", "v1.2.0-rc.1", "v2.0.0")
@@ -178,6 +179,15 @@ func TestUpdate_StaysWithinTheLine(t *testing.T) {
 	if changes := updated.Changes; len(changes) != 1 || changes[0] != (Change{ID: pkgcache.ID{Repo: "example.com/greet"}, From: "v0.1.0", To: "v0.1.1"}) {
 		t.Fatalf("Update of one dependency answered %+v", updated)
 	}
+	// later is the release past its line each Update answers: v2.0.0, the
+	// prereleases left out.
+	later := func(updated Updated, at string) {
+		t.Helper()
+		if len(updated.Later) != 1 || updated.Later[0].Entry.Version != at || updated.Later[0].Newest != "v2.0.0" {
+			t.Errorf("Update to %s answered the later releases %+v, want v2.0.0", at, updated.Later)
+		}
+	}
+	later(updated, "v0.1.1")
 	lock := readFile(t, filepath.Join(app, "nomi.lock"))
 	if strings.Contains(lock, "example.com/greet . v0.1.0 ") || !strings.Contains(lock, "example.com/greet . v0.1.1 ") {
 		t.Errorf("nomi.lock after Update:\n%s", lock)
@@ -198,12 +208,20 @@ func TestUpdate_StaysWithinTheLine(t *testing.T) {
 		if added, err := Add(app, "", "example.com/greet@"+step.add, Options{}); err != nil || added.Package.Version != step.add {
 			t.Errorf("Add across a line to %s answered %+v, %v", step.add, added, err)
 		}
-		if _, err := Update(app, "greet", Options{}); err != nil {
+		updated, err := Update(app, "greet", Options{})
+		if err != nil {
 			t.Fatal(err)
 		}
 		if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, "version = \""+step.to+"\"") {
 			t.Errorf("Update from %s did not move greet to %s:\n%s", step.add, step.to, manifest)
 		}
+		later(updated, step.to)
+	}
+	if _, err := Add(app, "", "example.com/greet@v2.0.0", Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if updated, err := Update(app, "greet", Options{}); err != nil || len(updated.Later) != 0 {
+		t.Errorf("Update at the latest release answered %+v, %v; want no later release", updated, err)
 	}
 }
 

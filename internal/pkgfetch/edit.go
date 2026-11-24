@@ -461,15 +461,14 @@ type Updated struct {
 	// Indirect are the repositories only the project's dependencies name
 	// that Update raised, each at the version [indirect] now holds for it.
 	Indirect []pkgcache.Floor
-	// Later are the repositories Update was asked to move whose version is
-	// a line of its own (pkgcache.OwnLine, a 0.0.x release) and that have
-	// a later release, which Update does not take and `nomi add` does,
-	// sorted by repository.
+	// Later are the repositories Update was asked to move that have a
+	// release past the line it leaves them in (pkgcache.Line), which Update
+	// does not take and `nomi add` does, sorted by repository.
 	Later []Later
 }
 
-// Later is a repository at a version that is a line of its own, and the
-// latest release of it (Updated.Later).
+// Later is a repository at the version Update leaves it at, and its
+// latest release, which is in a later line (Updated.Later).
 type Later struct {
 	// Entry is the project's first entry of the repository, at the version
 	// Update leaves it at: its package is the one `nomi add
@@ -483,9 +482,9 @@ type Later struct {
 // repository's latest release in the same line (newest). One tag versions
 // a whole repository, so every entry of a repository that moves moves
 // with it. An entry with a dir has no releases to move to, and an entry at
-// a commit is left as it is (Updated.AtCommit). A 0.0.x version is a line
-// of its own, so Update never moves it on, and answers the later release
-// it leaves (Updated.Later). With only "", it then
+// a commit is left as it is (Updated.AtCommit). Update never leaves a
+// line, and answers each repository's latest release past it
+// (Updated.Later). With only "", it then
 // raises each repository the build reaches only through its dependencies
 // to its latest release in its line as well, recording each in the
 // project's [indirect] table (Updated.Indirect), until none rises; a floor
@@ -535,7 +534,7 @@ func Update(root, only string, opts Options) (Updated, error) {
 			return out, err
 		}
 		// A pinned repository moves with the release, not by `nomi add`.
-		if newest := highest(f.tags[repo], ""); pkgcache.Pinned(repo) == "" && pkgcache.OwnLine(to[repo]) && semver.Compare(newest, to[repo]) > 0 {
+		if _, newest := latest(f.tags[repo], to[repo]); pkgcache.Pinned(repo) == "" && pkgcache.Line(newest) != pkgcache.Line(to[repo]) {
 			entry.Version = to[repo]
 			out.Later = append(out.Later, Later{Entry: entry, Newest: newest})
 		}
@@ -662,10 +661,25 @@ func (f *fetcher) newest(id pkgcache.ID, v string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("finding the latest version of %s: %w", id.Repo, err)
 	}
-	if best := highest(tags, pkgcache.Line(v)); semver.Compare(best, v) > 0 {
-		return best, nil
+	inLine, _ := latest(tags, v)
+	return inLine, nil
+}
+
+// latest is, of tags with prereleases left out, the highest release in v's
+// line (pkgcache.Line), which `nomi update` takes from v (newest), and the
+// highest of all, each at least v and the second at least the first. A
+// newest past inLine's line is the release Update names and does not take
+// (Updated.Later), and the one `nomi outdated` lists as the latest
+// (Outdated).
+func latest(tags map[string]string, v string) (inLine, newest string) {
+	inLine, newest = highest(tags, pkgcache.Line(v)), highest(tags, "")
+	if semver.Compare(inLine, v) < 0 {
+		inLine = v
 	}
-	return v, nil
+	if semver.Compare(newest, inLine) < 0 {
+		newest = inLine
+	}
+	return inLine, newest
 }
 
 // Behind is a repository of the build with a later release than the one
@@ -722,13 +736,7 @@ func Outdated(root string, opts Options) ([]Behind, error) {
 		if err != nil {
 			return nil, fmt.Errorf("finding the latest version of %s: %w", repo, err)
 		}
-		b.Line, b.Newest = cmp.Or(highest(tags, pkgcache.Line(b.Version)), b.Version), cmp.Or(highest(tags, ""), b.Version)
-		if semver.Compare(b.Line, b.Version) < 0 {
-			b.Line = b.Version
-		}
-		if semver.Compare(b.Newest, b.Line) < 0 {
-			b.Newest = b.Line
-		}
+		b.Line, b.Newest = latest(tags, b.Version)
 		if b.Newest != b.Version {
 			out = append(out, *b)
 		}

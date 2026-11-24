@@ -19,11 +19,10 @@ import (
 // greet.hello(name)) and module words in words/, which names greet by its
 // directory, tagged v0.0.1, v0.0.2, v0.1.0, v0.2.0, v1.0.0, v1.1.0-rc.1 and
 // v2.0.0. The test adds greet at v0.0.1 and then v0.0.2, each a line of its
-// own that `nomi update` leaves alone and names v2.0.0 beside, then at
-// v0.1.0, which `nomi update` leaves there, since below v1 it stays within the minor version and there is no v0.1.x past it;
-// adds it at v0.2.0, and then at v1.0.0, past which `nomi update` finds
-// nothing either (it skips the prerelease and does not cross a major
-// version); adds words
+// own, then at v0.1.0 and v0.2.0, each in the line of its minor version,
+// and then at v1.0.0, in the line of its major version, where it skips the
+// prerelease. At each `nomi update` leaves the project where it is and
+// names v2.0.0 with the rule of the line's tier. It adds words
 // with no version, at the v1.0.0 the project takes the repository at;
 // checks the lock against the v1.0.0 commit and the modules' hashes; runs
 // the program; adds the repository at v1.0.0's commit, which git fetches
@@ -50,29 +49,21 @@ func TestRealHost_FetchesTheFixture(t *testing.T) {
 		"fn main()\n    io.print(greet.hello(\"Ada\"))\n    io.print(words.welcome(\"Bo\"))\nend\n")
 	latest := "every repository of the build is at the latest release of its line"
 
-	c.must(app, "add", repo+"@v0.0.1")
-	// Below v0.1.0 each release is a line of its own: update leaves the
-	// project where it is and names the newest release there is.
-	for _, at := range []string{"v0.0.1", "v0.0.2"} {
-		if at != "v0.0.1" {
-			c.must(app, "add", repo+"@"+at)
-		}
-		want := latest + "\n" + repo + " has v2.0.0, past the " + at + " the project takes; below v0.1.0 each release is a line of its own, which nomi update does not leave: `nomi add " + repo + "@v2.0.0` takes it"
+	// In each tier update leaves the project where it is and names the
+	// newest release there is, past the line.
+	for _, step := range []struct{ at, rule string }{
+		{"v0.0.1", "below v0.1.0 each release"},
+		{"v0.0.2", "below v0.1.0 each release"},
+		{"v0.1.0", "below v1.0.0 each minor version"},
+		{"v0.2.0", "below v1.0.0 each minor version"},
+		{"v1.0.0", "from v1.0.0 each major version"},
+	} {
+		c.must(app, "add", repo+"@"+step.at)
+		want := latest + "\n" + repo + " has v2.0.0, past the " + step.at + " the project takes; " + step.rule +
+			" is a line of its own, which nomi update does not leave: `nomi add " + repo + "@v2.0.0` takes it"
 		if out := c.must(app, "update"); out != want {
-			t.Errorf("nomi update at %s printed\n%s\nwant\n%s", at, out, want)
+			t.Errorf("nomi update at %s printed\n%s\nwant\n%s", step.at, out, want)
 		}
-	}
-	c.must(app, "add", repo+"@v0.1.0")
-	if out := c.must(app, "update"); out != latest {
-		t.Errorf("nomi update from v0.1.0 printed %q, want %q: v0.2.0 is another 0.x line", out, latest)
-	}
-	c.must(app, "add", repo+"@v0.2.0")
-	if out := c.must(app, "update"); out != latest {
-		t.Errorf("nomi update at v0.2.0 printed %q, want %q", out, latest)
-	}
-	c.must(app, "add", repo+"@v1.0.0")
-	if out := c.must(app, "update"); out != latest {
-		t.Errorf("nomi update at v1.0.0 printed %q, want %q: v1.1.0-rc.1 is a prerelease and v2.0.0 another major version", out, latest)
 	}
 	out := c.must(app, "add", repo+"/words")
 	if want := "added words, " + repo + "/words v1.0.0 (import words), at the version the project already takes " + repo + " at"; !strings.HasPrefix(out, want) {

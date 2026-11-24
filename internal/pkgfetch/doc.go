@@ -131,13 +131,13 @@
 // selection holds every requirement to: the major version from v1 on, the
 // minor version from v0.1 on, the release itself below v0.1) and answers
 // each change of the build list from the lock it read; `nomi add
-// <repo>@<version>` is how a project crosses a line. A 0.0.x version is a
-// line of its own (pkgcache.OwnLine), so Update never moves it, and
-// answers the repository's later release with the entry it would name
-// (Updated.Later). An entry at a commit has no later release: Update
-// leaves it as it is and answers it (Updated.AtCommit). With no entry
-// named, Update
-// then covers the whole build: it resolves it, raises each repository
+// <repo>@<version>` is how a project crosses a line. When the repository
+// has a release past the line, in any tier, Update answers it with the
+// entry `nomi add` would name (Updated.Later); it is the latest release
+// `nomi outdated` lists, from the same computation (latest). An entry at
+// a commit has no later release: Update leaves it as it is and answers it
+// (Updated.AtCommit). With no entry named, Update then covers the whole
+// build: it resolves it, raises each repository
 // only a dependency names to its latest release in its line (newest, the
 // rule the entries move by), writes each into the project's [indirect]
 // table, and resolves again until none rises, then drops the floors of

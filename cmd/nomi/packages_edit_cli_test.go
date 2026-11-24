@@ -320,7 +320,11 @@ func TestPackages_UpdateWithinALine(t *testing.T) {
 
 	c.host.Tag("example.com/greet", "v1.2.0", greet("v1.2.0"))
 	c.host.Tag("example.com/greet", "v2.0.0", greet("v2.0.0"))
-	if out := c.must(app, "update", "greet"); out != "example.com/greet v1.0.0 -> v1.2.0\n\npackages\n  greet\n    not imported yet" {
+	// From v1 a line is the major version: update names v2.0.0 and the
+	// `nomi add` that takes it.
+	later := "example.com/greet has v2.0.0, past the v1.2.0 the project takes; from v1.0.0 each major version is a line of its own, " +
+		"which nomi update does not leave: `nomi add example.com/greet@v2.0.0` takes it"
+	if out := c.must(app, "update", "greet"); out != "example.com/greet v1.0.0 -> v1.2.0\n"+later+"\n\npackages\n  greet\n    not imported yet" {
 		t.Fatalf("nomi update greet printed %q", out)
 	}
 	if manifest := mustRead(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, "greet = { repo = \"example.com/greet\", version = \"v1.2.0\" }\n") {
@@ -330,7 +334,7 @@ func TestPackages_UpdateWithinALine(t *testing.T) {
 	if strings.Contains(lock, "example.com/greet . v1.0.0 ") || !strings.Contains(lock, "example.com/greet . v1.2.0 ") {
 		t.Errorf("nomi.lock after nomi update:\n%s", lock)
 	}
-	if out := c.must(app, "update", "example.com/greet"); out != "greet is at the latest release of its line" {
+	if out := c.must(app, "update", "example.com/greet"); out != "greet is at the latest release of its line\n"+later {
 		t.Errorf("a second nomi update printed %q", out)
 	}
 	_, stderr, err := c.run(app, "update", "none")
@@ -341,8 +345,9 @@ func TestPackages_UpdateWithinALine(t *testing.T) {
 
 // Below v0.1 each release is a line of its own: `nomi update` leaves
 // v0.0.3 where it is and names v0.0.5 and the `nomi add` that takes it,
-// which then moves the entry there.
-func TestPackages_UpdateNamesALater000Release(t *testing.T) {
+// which then moves the entry there. Below v1 each minor version is a line:
+// at v0.1.0 it names v0.2.0 the same way.
+func TestPackages_UpdateNamesAReleasePastItsLine(t *testing.T) {
 	c := newModuleCLI(t)
 	greet := func(v string) map[string]string {
 		return map[string]string{
@@ -371,6 +376,16 @@ func TestPackages_UpdateNamesALater000Release(t *testing.T) {
 	c.must(app, "add", "example.com/greet@v0.0.5")
 	if out := c.must(app, "update"); out != "every repository of the build is at the latest release of its line" {
 		t.Errorf("nomi update at v0.0.5 printed %q", out)
+	}
+
+	for _, v := range []string{"v0.1.0", "v0.2.0"} {
+		c.host.Tag("example.com/greet", v, greet(v))
+	}
+	c.must(app, "add", "example.com/greet@v0.1.0")
+	later = "example.com/greet has v0.2.0, past the v0.1.0 the project takes; below v1.0.0 each minor version is a line of its own, " +
+		"which nomi update does not leave: `nomi add example.com/greet@v0.2.0` takes it"
+	if out := c.must(app, "update"); out != "every repository of the build is at the latest release of its line\n"+later {
+		t.Errorf("nomi update at v0.1.0 printed %q", out)
 	}
 }
 

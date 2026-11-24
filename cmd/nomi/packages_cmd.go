@@ -335,8 +335,8 @@ const updateUsage = "usage: nomi update [name]"
 // [dependencies], or every one, to its repository's latest release within
 // its line (pkgcache.Line: its major version from v1 on, its minor
 // version from v0.1 on, the release itself below v0.1), and print each
-// package of the build list that changed, each 0.0.x repository's later
-// release, which it does not take (printLater), then what each changed
+// package of the build list that changed, each repository's latest release
+// past its line, which it does not take (printLater), then what each changed
 // package's own files reach and how that changed (dependencyReach).
 func runUpdate(args []string) error {
 	var pkgs []string
@@ -413,13 +413,14 @@ func runUpdate(args []string) error {
 	return nil
 }
 
-// printLater writes one line per repository at a 0.0.x version with a
-// later release, which `nomi update` never takes (pkgfetch.Updated.Later):
-// the release, and the `nomi add` that takes it.
+// printLater writes one line per repository with a release past the line
+// the project takes it in, which `nomi update` never takes
+// (pkgfetch.Updated.Later): the release, the rule of the line's tier
+// (pkgcache.LineRule), and the `nomi add` that takes it.
 func printLater(later []pkgfetch.Later) {
 	for _, l := range later {
-		fmt.Printf("%s has %s, past the %s the project takes; below v0.1.0 each release is a line of its own, which nomi update does not leave: `nomi add %s@%s` takes it\n",
-			l.Entry.Repo, l.Newest, l.Entry.Version, l.Entry.ID, l.Newest)
+		fmt.Printf("%s has %s, past the %s the project takes; %s, which nomi update does not leave: `nomi add %s@%s` takes it\n",
+			l.Entry.Repo, l.Newest, l.Entry.Version, pkgcache.LineRule(l.Entry.Version), l.Entry.ID, l.Newest)
 	}
 }
 
