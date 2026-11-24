@@ -150,11 +150,14 @@ var explanations = map[string]string{
 	"recursive-protocol": "An `Equatable` `equal`, `Comparable` `compare` or `Hashable` `hash` impl compares or hashes " +
 		"its own arguments through the function it is defining, which never ends. Compare or hash the fields, or `derive` the impl.",
 	"task-not-settled": "A handle bound from `Task.spawn`, or a list of handles from `Task.spawn_all`, in a `concurrent` block " +
-		"is never awaited or cancelled there. Pass it to `Task.await`, `Task.await_all`, `Task.try_await_all`, `Task.outcome` " +
-		"or `Task.cancel`, directly, through a function argument (`Iter.each(handles, Task.cancel)`, " +
-		"`Iter.each(handles, fn t -> _ = Task.outcome(t))`) or a pipe (`handles |> Task.await_all()`). " +
-		"Reading the handle (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`) " +
-		"or passing it to a function the program declares does not settle it.",
+		"is not awaited or cancelled on every path to the block's end. Pass it to `Task.await`, `Task.await_all`, " +
+		"`Task.try_await_all`, `Task.outcome` or `Task.cancel`, directly, through a function argument " +
+		"(`Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`) or a pipe " +
+		"(`handles |> Task.await_all()`), in both branches of an `if` and in every arm of a `case`, or after them. " +
+		"A path that leaves the block early, by `?`, `return`, `break` or `continue`, needs nothing: the block cancels " +
+		"its running tasks. Reading the handle (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name " +
+		"(`u = [t]`, `_ = t`), passing it to a function the program declares, or settling it inside a lambda that " +
+		"captures it (`check = fn -> Task.outcome(t)`), which may never run, does not settle it.",
 	"infinite-iterator": "An `Iter` that never ends is consumed whole (`Iter.to_list`, `Iter.count`, ...), " +
 		"so the program never finishes. Limit it first with `Iter.take(n)` or `Iter.take_while`.",
 	"reserved-name": "A declaration reuses a name the language reserves for a built-in type (`Int`, `String`, ...). " +

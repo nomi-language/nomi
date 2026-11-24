@@ -9915,16 +9915,18 @@ A task body is a lambda, and an assertion in a lambda is an error (§17 *Asserti
 The compiler enforces three rules, which together rule out leaked tasks.
 
 1. **`Task.spawn` runs only inside the dynamic extent of a `concurrent` block.** A function that calls `Task.spawn` may itself be called from inside a block. A spawn that can run outside every block is the error `spawn outside concurrent block`. A task's body runs in its block's extent, so a spawn inside it, directly or through a helper at any depth (`Task.spawn(fn -> helper())` where `helper` spawns), joins that block: the block waits for the task, its failure and cancellation are those of a task spawned in the block's own body, and cancelling the task that spawned it does not cancel it. A `concurrent` block inside a task body is a block of its own.
-2. **Every task is awaited or cancelled.** A handle bound from `Task.spawn`, or a list of handles bound from `Task.spawn_all`, in a `concurrent` block is settled in that block. A reference settles it in these positions, anywhere in the block:
+2. **Every task is awaited or cancelled.** A handle bound from `Task.spawn`, or a list of handles bound from `Task.spawn_all`, in a `concurrent` block is settled on every path from its binding to the end of the block that declares it. A reference settles it in these positions:
     - an argument of a call of `Task.await`, `Task.await_all`, `Task.try_await_all`, `Task.outcome` or `Task.cancel`;
-    - an argument of a call where another argument names one of those functions, or is a lambda or capture that calls one on its parameter: `Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
-    - the left of a `|>` whose stage is such a call or names such a function: `handles |> Task.await_all()`, `handles |> Iter.map(Task.outcome)`.
+    - an argument of a call where another argument names one of those functions, or is a lambda or capture that calls one on its parameter on every path through its body: `Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
+    - the left of a `|>` whose stage is such a call, names such a function, or is such a lambda: `handles |> Task.await_all()`, `handles |> Iter.map(Task.outcome)`.
 
-    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or cancelled`, which names the use the block makes of it. A task a supervisor owns (*Supervision* below) is not held to this rule.
+    An `if` settles a handle when both branches do, and an `if` with no `else` settles nothing; a `case` settles it when every arm does. A branch that always leaves the block (`return`, `break`, `continue`, `unreachable`, a loop that never ends) needs no settle, and neither does the path a `?` takes out: every exit from the block other than its end cancels the tasks still running in it (*Errors and cancellation* below). What runs only sometimes or later settles nothing outside it: the right of `and` or `or`, and the body of a lambda or capture, which may run many times or never, whether it is passed to a loop, bound to a name or returned. A settle in a nested `concurrent` block counts, since that block runs once in place.
+
+    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or cancelled`, which names the use the block makes of it, or `Task bound to 't' is not awaited or cancelled on every path`, which names a branch that leaves it unsettled. A task a supervisor owns (*Supervision* below) is not held to this rule.
 
 3. **A `Task<T>` does not leave its block.** It cannot be returned from the block, sent on a channel, or stored where it outlives the block: `Task<T> cannot escape its enclosing concurrent block`.
 
-Under rule 2, the first block below settles each handle, and the second is an error:
+Under rule 2, the first two blocks below settle each handle, and the other three are errors:
 
 ```nomi
 concurrent
@@ -9936,7 +9938,24 @@ end
 
 concurrent
     t = Task.spawn(fn -> fetch(1))
+    n = fetch(0)? // an Err leaves the block and cancels t
+    Ok(n + Task.await(t)?)
+end
+
+concurrent
+    t = Task.spawn(fn -> fetch(1))
     Task.inspect(t) // error: Task bound to 't' is never awaited or cancelled
+end
+
+concurrent
+    t = Task.spawn(fn -> fetch(1)) // error: not awaited or cancelled on every path
+    // when `cached` is False, nothing awaits or cancels t
+    if cached then use(Task.await(t))
+end
+
+concurrent
+    t = Task.spawn(fn -> fetch(1)) // error: never awaited or cancelled
+    _check = fn -> Task.outcome(t) // a lambda that is never called
 end
 ```
 
