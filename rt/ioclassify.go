@@ -1,6 +1,7 @@
 package rt
 
 import (
+	"context"
 	"errors"
 	"io"
 	"io/fs"
@@ -22,10 +23,11 @@ import (
 //
 // The errno decides first, since Go's fs.ErrExist also matches ENOTEMPTY,
 // and it is the one Unix answers for the failure on every system (Errno).
-// Then the sentinels of io/fs, io, os and context a stream returns: a
-// closed file or pipe is Closed, a stream that ends inside its framing
-// (io.ErrUnexpectedEOF) Truncated, and any timeout that is not an errno's
-// TimedOut. What no variant names is Other, with Go's operation word
+// A connection reset or aborted under a read or write is Reset. Then the
+// sentinels of io/fs, io, os and context a stream returns: a closed file
+// or pipe, or a cancelled wait, is Closed, a stream that ends inside its
+// framing (io.ErrUnexpectedEOF) Truncated, and any timeout that is not an
+// errno's TimedOut. What no variant names is Other, with Go's operation word
 // (`open`, `read`) and the errno's name, or `unknown` when the error
 // carries none, never Go's prose.
 func IOErrorOf(op, path string, err error) IOError {
@@ -50,6 +52,10 @@ func IOErrorOf(op, path string, err error) IOError {
 		return IOError{Tag: TagIOTooManyOpen}
 	case syscall.EPIPE:
 		return IOError{Tag: TagIOBrokenPipe}
+	case syscall.ECONNRESET, syscall.ECONNABORTED:
+		// The connection ended under the read or write, as net.Error's
+		// Reset groups the two.
+		return tag(TagIOReset)
 	case syscall.ETIMEDOUT:
 		return IOError{Tag: TagIOTimedOut}
 	}
@@ -61,7 +67,10 @@ func IOErrorOf(op, path string, err error) IOError {
 		return tag(TagIOAlreadyExists)
 	case errors.Is(err, fs.ErrPermission):
 		return tag(TagIOPermissionDenied)
-	case errors.Is(err, fs.ErrClosed), errors.Is(err, io.ErrClosedPipe):
+	case errors.Is(err, fs.ErrClosed), errors.Is(err, io.ErrClosedPipe), errors.Is(err, context.Canceled):
+		// A context cancelled under a wait is the task waiting being
+		// stopped, which closes what it waits on, as net.Error's Closed
+		// says.
 		return IOError{Tag: TagIOClosed}
 	case errors.Is(err, io.ErrUnexpectedEOF):
 		// A stream that ended inside what its framing promised, as a

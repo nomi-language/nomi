@@ -654,6 +654,7 @@ var stdEnumSpecs = []stdEnumSpec{{
 		bareVariant("TooManyOpen"),
 		bareVariant("Closed"),
 		bareVariant("BrokenPipe"),
+		structScalarVariant("Reset", "path", "Path", kindString),
 		bareVariant("TimedOut"),
 		structFieldsVariant("Unsupported",
 			scalarField("operation", "Operation", kindString, nil),
