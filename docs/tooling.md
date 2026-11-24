@@ -28,7 +28,7 @@ usage, and `nomi help` lists them all:
 | `nomi build <file>` | Write an executable from a file or a module's directory ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
 | `nomi build-vm` | Write `nomi-vm`, or with `--reactor` the WASI reactor, with no program ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
 | `nomi new`, `nomi init` | Start a project ([Starting a project](#starting-a-project-nomi-new-and-nomi-init)). |
-| `nomi add`, `nomi remove`, `nomi update`, `nomi fetch` | Change and download dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
+| `nomi add`, `nomi remove`, `nomi update`, `nomi fetch` | Change and fetch dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
 | `nomi tool <module> <name>` | Run a module's tool ([Tools](#tools-nomi-tool)). |
 | `nomi types <paths>` | Write TypeScript declarations of the JSON a backend's types cross as ([TypeScript types](#typescript-types-nomi-types)). |
 | `nomi phrases accept <locale> <phrase>` | Mark a translation current ([`[i18n]`](#i18n)). |
@@ -196,12 +196,6 @@ listed as `ok <file> (through <importer>)`; a file nothing there imports
 is checked on its own. A failed check of a directory prints `FAIL <file>` for each file that
 holds errors, a file the program imports or a phrase catalog, with
 its errors below it, and an error two programs share once.
-
-In a module whose `nomi.toml` has a `[module].path`, `nomi check` also
-fails on a `go.mod` that is missing or is not the one `nomi` writes for
-that path ([`go.mod`](#gomod)), and names the command that writes it:
-``FAIL go.mod: missing: ...; run `nomi fetch` to write it``. It writes
-nothing itself.
 
 A file that does not parse reports every syntax error it holds in one
 run: the first of each declaration, and the first of each statement inside
@@ -432,7 +426,7 @@ A program that does not check prints the check's errors and exits 1, as
 
 ```json
 {
-  "project": "example.com/app",
+  "project": "app",
   "self": {"std": ["std::fs", "std::io"], "std_in_tests": ["std::process"]},
   "deps": {
     "std": ["std::fs", "std::http"],
@@ -567,7 +561,7 @@ otherwise.
 
 A program is read again only while the files its build can read are as
 they were: the `.nomi` files it loads, `nomi.toml` and the other `.toml`
-files (phrase catalogs), `nomi.lock` and `go.mod` in its project and its
+files (phrase catalogs) and `nomi.lock` in its project and its
 dependencies, the files under a folder an `embed` pattern names, and any
 `nomi.toml` or `main.nomi` above the project. A `.nomi` file the
 program does not load changes it only by being added or removed, since
@@ -611,64 +605,53 @@ next: cd hello && nomi run main.nomi
 [cheat sheet](https://nomi-lang.org/cheatsheet.md), keeping a `main.nomi`
 or `AGENTS.md` already there. A name is lowercase letters, digits and `_`,
 not starting with a digit, the form an import path starts with
-(`hello_world`, not `hello-world`), and not `std`. Such a module has no
-`[module].path`: nothing needs one but downloading the module from
-another project ([Distribution](#distribution)).
+(`hello_world`, not `hello-world`), and not `std`. A module does not say
+where it is published: a project that depends on it names its repository
+([Distribution](#distribution)). So `nomi new` refuses a repository as its
+argument:
 
-`nomi new <module path> [dir]` starts a module others download by that
-path. An argument with a `.` or a `/` is a module path, such as
-`github.com/you/hello-world/v2`. Its `nomi.toml` also has the `path`, its
-`name` is the path's last element without a `/vN` suffix, written as a
-name (`hello-world` is `hello_world`), `dir` defaults to that name, and it
-also writes the `go.mod` `nomi` keeps for the path ([`go.mod`](#gomod)).
+```console
+$ nomi new github.com/you/hello
+nomi new: "github.com/you/hello" is not a module name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world; a module names no repository: a project that depends on it names the repository it is published in
+```
 
-`nomi new` refuses a name or path it could not write in `nomi.toml`, and a
+`nomi new` refuses a name it could not write in `nomi.toml`, and a
 directory with a `nomi.toml`, which is a project already, before it writes
 anything. It prints what it wrote and the next command.
 
-`nomi init [name | module path]` makes the current directory a module. It
-writes its `nomi.toml`, as `nomi new` writes one, and never replaces it.
-The name or module path is the argument, else the `module` line of a
-`go.mod` already there (an argument that differs from that line is
-refused); with neither, it is an error that asks for one. `entry_points` lists the module-relative
+`nomi init <name>` makes the current directory a module. It writes its
+`nomi.toml`, as `nomi new` writes one, and never replaces it. With no name
+it is an error that asks for one. `entry_points` lists the module-relative
 name of every file under the directory with a top-level `fn main` (tools,
 test files, hidden directories and directories with their own `nomi.toml`
-are skipped), or `["main"]` when there is none and there are no tools.
-It also writes the `go.mod` `nomi` keeps ([`go.mod`](#gomod)), in place
-of one already there that says more than its module line, unless the
-directory holds Go code. It writes no
-source file, refuses a directory that is a project already, and prints what
-it wrote.
+are skipped), or `["main"]` when there is none and there are no tools. It
+writes no source file, refuses a directory that is a project already, and
+prints what it wrote.
 
 ### `nomi.toml`
 
 `nomi.toml` at a module's root is the one file a Nomi module writes about
-itself: its name, its module path, its entry points and its dependencies.
-`nomi.lock` beside it locks the versions and hashes of the dependencies
-downloaded for it ([`nomi.lock`](#nomilock)). `nomi` writes both
-(`nomi new`, `nomi init`, `nomi add`, `nomi remove`, `nomi update`,
-`nomi fetch`), and a project commits both. A module with a
-`[module].path` also has the one-line `go.mod` `nomi` writes for it
-([`go.mod`](#gomod)), so Go's module proxy can serve it.
+itself: its name, its entry points and its dependencies. `nomi.lock`
+beside it locks the version, commit and hash of each dependency fetched
+for it ([`nomi.lock`](#nomilock)). `nomi` writes both (`nomi new`,
+`nomi init`, `nomi add`, `nomi remove`, `nomi update`, `nomi fetch`), and
+a project commits both.
 
 ```toml
 # nomi.toml
 [module]
 name = "shop"
-path = "github.com/owner/shop"
 entry_points = ["main"]
 
 [dependencies]
-sqlite = { module = "github.com/nomi-language/nomi/lib/sql/sqlite", version = "v0.4.0" }
-local = { dir = "../local" }
-kit = { module = "example.com/kit", version = "v1.2.0", dir = "../kit" }
+markdown = { repo = "github.com/owner/markdown", version = "v0.3.0" }
+sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.4.0" }
+helpers = { dir = "../helpers" }
 ```
 
 - `[module].name` is the module's own name: what its own files may start
   an import path with (`import shop::orders`), and the name `nomi add`
   gives the module by default in a project that adds it.
-- `[module].path` is the module path it is published under, optional for
-  a module nobody downloads ([Distribution](#distribution)).
 - `[module].entry_points` lists the files with a `fn main` other than the
   module's tools; every file under `tools/` is an entry point without
   being listed ([Project mode](#project-mode)).
@@ -676,10 +659,10 @@ kit = { module = "example.com/kit", version = "v1.2.0", dir = "../kit" }
   the name its imports use: `sqlite` above makes `import sqlite::driver`
   name `driver.nomi` at that module's root (spec §14 *Files and modules*).
   A key is lowercase letters, digits and `_`, and may not be `std` or the
-  module's own name, and two keys may not name one module path.
-- An entry holds `module` and `version`, a published module at a full
-  version (`v1.2.3`) or a pseudo-version; or `dir`, a directory relative
-  to this `nomi.toml`'s that holds the module; or all three
+  module's own name, and two keys may not name one module.
+- An entry holds `repo` and `version`, with `subdir` for a module that is
+  not at the repository's root; or `dir`, a directory relative to this
+  `nomi.toml`'s that holds the module; or all of them
   ([Dependencies](#dependencies)).
 
 Every key `nomi.toml` accepts:
@@ -687,9 +670,8 @@ Every key `nomi.toml` accepts:
 | Table | Key | What it holds |
 |---|---|---|
 | `[module]` | `name` | The module's own name, which its own files' import paths may start with and which `nomi add` gives it by default. |
-| `[module]` | `path` | The module path it is published under; optional for a module nobody downloads. |
 | `[module]` | `entry_points` | The files with a `fn main`, other than tools ([Project mode](#project-mode)). |
-| `[dependencies]` | a dependency's name, as its imports write it | `module` and `version`, `dir`, or all three ([Dependencies](#dependencies)). |
+| `[dependencies]` | a dependency's name, as its imports write it | `repo`, `subdir` and `version`, `dir`, or all of them ([Dependencies](#dependencies)). |
 | `[i18n]` | `locales` | The locales every phrase is translated into, and whose CLDR data the program carries ([`[i18n]`](#i18n)). |
 | `[i18n]` | `partial_locales` | Locales whose catalogs may leave a phrase out. |
 | `[i18n]` | `source_locale` | The language of `phrase` declarations' own text; `en` when left out. |
@@ -713,7 +695,7 @@ A function is pure, or it has effects. A project can list the effects its progra
 
 **Starting.** Run `nomi effects --write` in the project ([The effects a program has](#the-effects-a-program-has-nomi-effects)). It writes the tightest tables the program passes, from the effects it has today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. To keep a module from obtaining access to anything, give it an empty entry under `[effects.self.modules]`, such as `"pricing" = []`: a call in its files that has an effect a list names is then an error, and the module acts only through the handles it is passed. Once the file has that table, `--write` writes an entry for each of the project's modules. Later, `nomi effects` says how the tables and the program differ, and `--why <name>` says which calls have an effect. In the editor, a call the tables do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments, a hover on a name in `nomi.toml` shows the calls that need it, and a name nothing needs is a hint with a fix that takes it out. A hover on a call, or on a function of the program and its calls, says the effects it has and whether the tables allow them, and the editor draws bold each call that can act ([The language server](#the-language-server)).
 
-These tables are for a project whose `[module].path` is `example.com/app` and whose `[dependencies]` names four modules, `pricing`, `reports`, `fetch` and `pg`, and whose own code is in `main.nomi`, `totals.nomi` and the test file `main_test.nomi`:
+These tables are for a project whose `[module].name` is `app` and whose `[dependencies]` names four modules, `pricing`, `reports`, `fetch` and `pg`, and whose own code is in `main.nomi`, `totals.nomi` and the test file `main_test.nomi`:
 
 ```toml
 [effects.self]
@@ -782,7 +764,7 @@ A key is a module of the project as its own code imports it: the path of its fil
 - `std_in_tests` is added to `std` for the effects the test cases have. It is set only beside `std`.
 - `entries_required = true` makes every dependency whose Nomi files the program loads have an entry under `[effects.deps.modules]`, or an `[effects.self]` in its own `nomi.toml`. A dependency with neither is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the module has. The modules counted are those whose Nomi files the program loads, whether or not it runs their code, and not every module the project needs. The key is false when left out.
 
-`[effects.deps.modules]` gives a dependency an entry, keyed by its name in the program ([Dependencies](#dependencies)): the name the project's `[dependencies]` gives it (`"pricing" = []`). The entry is for the calls written in that module's files: a call there must be in its entry, and in `[effects.deps]`' `std` when it is set. An empty entry allows no effects. An entry holds the module's calls from every root, tests included. The project's own name and path are not keys here, since `[effects.self]` and its entries hold its code.
+`[effects.deps.modules]` gives a dependency an entry, keyed by its name in the program ([Dependencies](#dependencies)): the name the project's `[dependencies]` gives it (`"pricing" = []`). The entry is for the calls written in that module's files: a call there must be in its entry, and in `[effects.deps]`' `std` when it is set. An empty entry allows no effects. An entry holds the module's calls from every root, tests included. The project's own name is not a key here, since `[effects.self]` and its entries hold its code.
 
 #### A dependency's own list
 
@@ -792,7 +774,6 @@ A module the project needs can declare the effects its own code has, in an `[eff
 # the nomi.toml of pg
 [module]
 name = "pg"
-path = "lib.example/pg"
 
 [effects.self]
 std = ["std::fs"]
@@ -807,7 +788,7 @@ A module with no `[effects.self]` and no entry in the project is held by the pro
 
 #### Names
 
-A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `host:` name (which only a Go program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a key under `[effects.self.modules]` that is no module of the project (naming the nearest), and, as a key under `[effects.deps.modules]`, a name that names no module the project needs, or the project's own name or path. A dependency is named by the key the project's `[dependencies]` gives it, so its module path or its own `[module].name` there is an error whose help names that key (`did you mean "pg"?`). A name that is allowed and that nothing has is not an error, and neither is a std module whose functions have no effects, which allows nothing. A dependency's own `std` and entries are held to the same rules, and an error in them is reported at its line in the dependency's `nomi.toml`. A key directly under `[effects]` is an error that names the two tables.
+A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `host:` name (which only a Go program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a key under `[effects.self.modules]` that is no module of the project (naming the nearest), and, as a key under `[effects.deps.modules]`, a name that names no module the project needs, or the project's own name. A dependency is named by the key the project's `[dependencies]` gives it, so its repository or its own `[module].name` there is an error whose help names that key (`did you mean "pg"?`). A name that is allowed and that nothing has is not an error, and neither is a std module whose functions have no effects, which allows nothing. A dependency's own `std` and entries are held to the same rules, and an error in them is reported at its line in the dependency's `nomi.toml`. A key directly under `[effects]` is an error that names the two tables.
 
 #### What counts as an effect
 
@@ -852,9 +833,9 @@ A call to one of these public std functions has the effect its row names, the na
 | `std::storage::testing` | `Memory.new`, `Memory.put` |
 | `std::supervisors` | `Supervisor.flush`, `Supervisor.new`, `Supervisor.spawn`, `Supervisor.spawn_all` |
 | `std::system` | `system.arch`, `system.cache_dir`, `system.config_dir`, `system.cpu_count`, `system.data_dir`, `system.executable`, `system.home_dir`, `system.hostname`, `system.memory`, `system.os`, `system.runtime`, `system.user` |
-| `std::tasks` | `Task.spawn`, `Task.spawn_all` |
+| `std::tasks` | `Task.race`, `Task.spawn`, `Task.spawn_all`, `Task.try_await_all`, `Task.within` |
 | `std::terminal` | `RawMode.release`, `RawMode.restore`, `terminal.raw_mode`, `terminal.read_key`, `terminal.read_key_within`, `terminal.read_password`, `terminal.size`, `terminal.size_of`, `terminal.supports_color` |
-| `std::timer` | `timer.sleep` |
+| `std::timer` | `timer.every`, `timer.sleep` |
 | `std::tls` | `Certificate.load`, `ClientConfig.host`, `ServerConfig.host`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |
 | `std::udp` | `udp.bind`, `udp.bind_unix`, `udp.dial`, `udp.dial_unix`, `udp.inherited_sockets`, `udp.serve` |
 | `std::uuid` | `Uuid.v4`, `Uuid.v7` |
@@ -963,8 +944,8 @@ is allowed and changes nothing.
 
 ```tree
 my_project/
-├── nomi.toml  # name, path, entry points and dependencies
-├── nomi.lock  # the downloaded dependencies' versions and hashes
+├── nomi.toml  # name, entry points and dependencies
+├── nomi.lock  # the fetched dependencies' versions, commits and hashes
 ├── main.nomi  # an entry: fn main and an optional fn boot
 ├── tools/
 │   └── seed.nomi  # a tool, run by nomi tool my_app seed
@@ -1086,10 +1067,11 @@ application's list does not reach them.
 
 A module names its dependencies in its `nomi.toml`'s `[dependencies]`
 table ([`nomi.toml`](#nomitoml)), and `nomi.lock` beside it locks the
-version and hash of each one downloaded ([`nomi.lock`](#nomilock)). A
-published module is fetched through Go's module proxy and checksum
-database, without the `go` command. `nomi publish` is a reserved name with
-no command behind it, there is no Nomi-specific registry
+version, commit and hash of each one fetched ([`nomi.lock`](#nomilock)). A
+published module is a directory of a git repository at a version tag,
+fetched from the repository's host over HTTPS. Fetching needs no Go
+toolchain and reads no Go variable, and a Nomi module has no `go.mod`.
+`nomi publish` is a reserved name with no command behind it
 ([Distribution](#distribution)), and the compiler does not check semantic
 versions.
 
@@ -1107,50 +1089,91 @@ after `[module]`. They check only `[dependencies]`: an error elsewhere in
 in a project whose `[sqlkit]` table is an error until `sqlkit` is a
 dependency.
 
-- `nomi add [<name>=]<module>[@version]`: name a published module in
-  `[dependencies]`, at its latest release when no version is given, else
-  at a full version such as `v1.2.3`; download it and what it needs; and
-  write `nomi.lock`. The entry's name is `<name>` when given, else the
-  name an entry already gives that module path, else the module's own
-  `[module].name`. A path inside a module adds the module that holds it,
-  the longest prefix of the path the proxy has. A module with no
-  `nomi.toml` is refused: `example.com/gokit v1.0.0 has no nomi.toml, so
-  it is not a Nomi module`. It prints `added greet, example.com/greet
-  v0.2.0 (import greet)`. A first-party library
-  ([Distribution](#distribution)) with no version given is taken at the
-  version of the release `nomi` was installed from, and at its latest
-  commit by a `nomi` built from source.
+- `nomi add [<name>=]<repository>[/<subdir>][@version]`: name a published
+  module in `[dependencies]`, at its repository's latest release when no
+  version is given (or `@latest`), else at the tag named, such as `v1.2.3`
+  or a prerelease such as `v1.3.0-rc.1`; fetch it and what it needs; and
+  write `nomi.lock`. A repository is a host and a path, with no scheme and
+  no `.git`: `github.com/owner/name`. A path past the repository names the
+  module in that directory of it, which the entry writes as `subdir`. On
+  GitHub, Codeberg, Bitbucket and sourcehut a repository is the first two
+  path elements after the host; elsewhere `nomi add` takes the longest
+  prefix of the path whose host answers for its tags. The entry's name is
+  `<name>` when given, else the name an entry already gives that module,
+  else the module's own `[module].name`. A directory with no `nomi.toml`
+  at that tag is refused: `github.com/owner/gokit v1.0.0 has no nomi.toml,
+  so it is not a Nomi module`. A short version is refused with the full one
+  (`write the full version, v0.1.0`), and so is a branch name, since a
+  version is a tag. A first-party library ([Distribution](#distribution))
+  with no version given is taken at the version of the release `nomi` was
+  installed from, and at the repository's latest release by a `nomi` built
+  from source.
+
+  ```console
+  $ nomi add github.com/owner/kit/table
+  nomi: fetching github.com/owner/kit v0.3.0
+  added table, github.com/owner/kit/table v0.3.0 (import table)
+
+  modules
+    table
+      not imported yet
+  ```
+
+  That wrote `table = { repo = "github.com/owner/kit", subdir = "table",
+  version = "v0.3.0" }`.
 - `nomi add [<name>=]<directory>`, for an argument that starts with `./`,
   `../` or `/`: name the Nomi module in that directory with a `dir` entry,
   relative to the project root (`csvdata = { dir = "../csvdata" }`). An
-  entry that already names that module's path keeps its name and version
-  and gains the `dir`. A directory with no `nomi.toml` is refused. It
-  prints `added csvdata from ../csvdata (import csvdata)`.
+  entry of that name that names a repository keeps its repository and
+  version and gains the `dir`. A directory with no `nomi.toml` is refused.
+  It prints `added csvdata from ../csvdata (import csvdata)`.
 - `nomi remove <name>`: take the entry out of `[dependencies]`, and write
   `nomi.lock` without it and the modules only it needed. `<name>` is the
-  entry's name or its module path. It refuses while a Nomi file of the
-  project imports the dependency, and names the file and line. It prints `removed greet
-  (example.com/greet v0.1.0)` or `removed csvdata (from ../csvdata)`, and
-  `removed example.com/strutil v1.0.0, which nothing else needs` for each
-  module that went with it.
-- `nomi update [name]`: move one entry, named by its name or its module
-  path, or every entry with a version and no `dir`, to the highest
-  release of its module path, as `go get -u` does: never a new major
-  version (that is another path, `/v2`), and never a pre-release. A
-  module the project does not name moves only as the modules that need
-  it ask. It writes `nomi.lock` and prints each module of the build list
-  that changed: `example.com/greet v0.1.0 -> v0.2.0`,
-  `example.com/strutil v1.1.0 (added: an updated module requires it)` or
-  `example.com/strutil v1.0.0 (removed: nothing needs it any more)`, or
-  `every dependency is at its latest release` when nothing moved. A
-  first-party library moves to the version of the release `nomi` was
-  installed from, down from a later commit too, and from a `nomi` built
-  from source to its latest commit.
-- `nomi fetch [dir]`: download the modules the project needs and write
-  `nomi.lock`. A later command with `--offline` then needs no network.
-- `--offline` on `run`, `test`, `check`, `build`, `fetch` and `add`:
-  download nothing; a module or toolchain the caches lack is an error that
-  names it. `GOPROXY=off` refuses module downloads the same way.
+  entry's name or its module (`github.com/owner/kit/table`). It refuses
+  while a Nomi file of the project imports the dependency, and names the
+  file and line: `` nomi remove: main.nomi:2 imports greet; remove the
+  import first ``. It prints `removed table (github.com/owner/kit/table
+  v0.3.0)` or `removed csvdata (from ../csvdata)`, and
+  `removed github.com/owner/kit/csv v0.3.0, which nothing else needs` for
+  each module that went with it.
+- `nomi update [name]`: move one entry, named by its name or its module, or
+  every entry with a version and no `dir`, to its repository's highest
+  release in the same major version: never a new major version, and never
+  a prerelease, so an entry that names a prerelease later than every
+  release stays at it. One tag versions a whole repository, so the entries of one
+  repository move together. A module the project does not name moves only
+  as the modules that need it ask. `nomi add <repository>@v2.0.0` is how a
+  project crosses a major version. It writes `nomi.lock` and prints each
+  module of the build list that changed, such as
+  `github.com/owner/strutil v1.1.0 (added: an updated module requires it)`
+  or `github.com/owner/strutil v1.0.0 (removed: nothing needs it any
+  more)`, or `every dependency is at its latest release` when nothing
+  moved. A first-party library moves to the version of the release `nomi`
+  was installed from, down from a later tag too, and from a `nomi` built
+  from source to the latest release.
+
+  ```console
+  $ nomi update
+  nomi: fetching github.com/owner/greet v0.2.0
+  nomi: fetching github.com/owner/strutil v1.1.0
+  github.com/owner/greet v0.1.0 -> v0.2.0
+  github.com/owner/strutil v1.0.0 -> v1.1.0
+
+  modules
+    greet
+      no effects
+      no change
+    strutil
+      no effects
+      no change
+  ```
+- `nomi fetch [dir]`: fetch the modules the project needs and write
+  `nomi.lock`. It prints `2 modules in the module cache for .`. A later
+  command with `--offline` then needs no network.
+- `--offline` on `run`, `test`, `check`, `build`, `fetch`, `add`, `types`
+  and `effects`: fetch nothing. A module the cache lacks is an error that
+  names it: `module github.com/owner/greet v0.2.0 is not in the module
+  cache, and --offline forbids fetching it`.
 
 `nomi add` and `nomi update` then print the effects each Nomi module they
 added or moved has, from its own files, as `nomi effects` prints them
@@ -1162,13 +1185,15 @@ changed from the old version, one line each: `now also has the effect
 std::http`, `no longer has the effect std::fs`, or `no change`.
 
 ```console
-added fetch, example.com/fetch v1.2.0 (import fetch)
+$ nomi add github.com/owner/files
+nomi: fetching github.com/owner/files v1.2.0
+added files, github.com/owner/files v1.2.0 (import files)
 
 modules
-  fetch
+  files
     std::fs
 
-wrote "fetch" = ["std::fs"] under [effects.deps.modules] in nomi.toml
+wrote "files" = ["std::fs"] under [effects.deps.modules] in nomi.toml
 nomi.toml's [effects] tables allow every effect the program has
 ```
 
@@ -1186,16 +1211,24 @@ the add or update stands.
 
 ### Dependencies
 
-An entry of `[dependencies]` names a module by `module` and `version`, by
-`dir`, or by all three:
+An entry of `[dependencies]` names a module by `repo` and `version`, with
+`subdir` for a module that is not at the repository's root; by `dir`; or by
+all of them:
 
 ```toml
 [dependencies]
-sqlite = { module = "github.com/nomi-language/nomi/lib/sql/sqlite", version = "v0.4.0" }
-local = { dir = "../local" }
-kit = { module = "example.com/kit", version = "v1.2.0", dir = "../kit" }
+markdown = { repo = "github.com/owner/markdown", version = "v0.3.0" }
+sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.4.0" }
+helpers = { dir = "../helpers" }
+kit = { repo = "example.com/kit", version = "v1.2.0", dir = "../kit" }
 ```
 
+- **A module is a repository and a directory.** `repo` is a host and a
+  path, with no scheme and no `.git`. `subdir` is a slash path below the
+  repository's root, never empty, `.` or with `..`. A version is a tag of
+  the repository: `vX.Y.Z`, or a prerelease `vX.Y.Z-...`. The module is
+  that directory of the repository at that tag, and it must hold a
+  `nomi.toml`.
 - **Names are the importer's.** The key is the name the module's own files
   import the dependency by (`import sqlite::driver`). Each module's files
   import through that module's own `[dependencies]`: a dependency's files
@@ -1207,35 +1240,43 @@ kit = { module = "example.com/kit", version = "v1.2.0", dir = "../kit" }
   being built, the main module (the project of `nomi run`, `test`,
   `check` or `build`), and in every module loaded from a directory. There
   the directory, relative to that module's own `nomi.toml`, holds the
-  module, and the module path it holds stands for that path wherever
-  another module needs it, as Go's `replace` does. So a project with only
+  module. An entry with a `repo` and a `dir` makes the directory stand for
+  that module wherever another module requires it. So a project with only
   `sqlkit = { dir = "../nomi/lib/sql/sqlkit" }` also takes `migrate`,
   `postgres` and `sqlite` from the directories sqlkit's own `nomi.toml`
-  names. The main module's own entry for a module path wins over a
+  names. The main module's own entry for a module wins over a
   dependency's `dir` for it, whether that entry is a `dir` or a version.
-  A module downloaded from the proxy is in the module cache, away from
-  its author's disk, so its `dir` entries are not read: an entry with
-  `module` and `version` is taken from the proxy, and an entry with only
-  a `dir` is skipped. A `dir` entry needs no `module`; one without it
-  takes the module path from the directory's `[module].path`, if any.
-- **Which versions.** For each module path the build reaches, the version
-  is the highest any reached module's `[dependencies]` asks for, and in a
-  plain `run`, `test`, `check` or `build` at least the version `nomi.lock`
-  locks. Only the selected versions' own `[dependencies]` are read, and
-  the selection repeats until no module asks for a higher version. With
-  `nomi.lock` current, that is the lock's list.
-- **First-party libraries.** The modules under
-  `github.com/nomi-language/nomi/lib/` (the SQLite driver, sqlkit,
-  Markdown, ...) are tested with the compiler of the same commit, so
-  `nomi add` and `nomi update` keep every one a project names on one
-  version. A release `nomi` takes them at its own version. While
-  `nomi.lock` takes one at another version, `run`, `test`, `check` and
-  `build` print one line before anything else, and then go on:
-  `` note: nomi.lock takes github.com/nomi-language/nomi/lib/markdown
-  v0.4.0, and this nomi is release v0.5.0, which takes the first-party
-  libraries at v0.5.0; run `nomi update` to move them to it ``. A library
-  loaded from a `dir` entry is never noted, and a `nomi` built from source
-  notes nothing.
+- **A fetched module's `dir` names its neighbor.** In a module fetched
+  from its repository, a `dir` entry names the module in that directory of
+  the same repository at the same tag: sqlkit's
+  `sqlite = { dir = "../sqlite" }` is `lib/sql/sqlite` at sqlkit's
+  version. So modules of one repository name each other with no version,
+  in a checkout and fetched alike. A fetched module's `dir` entry that
+  leaves its repository is an error: a module names a module of another
+  repository by `repo` and `version`.
+- **Which versions.** For each repository the build reaches, the version
+  is the highest any reached module's `[dependencies]` asks for of any
+  module in it, and in a plain `run`, `test`, `check` or `build` at least
+  the version `nomi.lock` locks. Every module of the repository is taken
+  at that one tag. Only the selected versions' own `[dependencies]` are
+  read, and the selection repeats until no module asks for a higher
+  version. With `nomi.lock` current, that is the lock's list. Two
+  requirements on one repository in different major versions are an
+  error that names both: `` hello requires github.com/owner/strutil v2.0.0
+  and github.com/owner/greet v0.2.0 requires github.com/owner/strutil
+  v1.1.0: one tag versions a whole repository, so every requirement on it
+  must be in one major version ``.
+- **First-party libraries.** The modules under `lib/` of
+  `github.com/nomi-language/nomi` (the SQLite driver, sqlkit, Markdown,
+  ...) are tested with the compiler of the same commit and versioned by
+  its release tags, so a project takes every one it names at one version.
+  A release `nomi` takes them at its own version. While `nomi.lock` takes
+  them at another version, `run`, `test`, `check` and `build` print one
+  line before anything else, and then go on: `` note: nomi.lock takes
+  github.com/nomi-language/nomi/lib/markdown v0.4.0, and this nomi is
+  release v0.5.0, which takes the first-party libraries at v0.5.0; run
+  `nomi update` to move them to it ``. A library loaded from a `dir`
+  entry is never noted, and a `nomi` built from source notes nothing.
 - **Names in the program.** A module the project's `[dependencies]` names
   has that name in the program. A module the project does not name, which
   only another dependency needs, has the name the first module that
@@ -1244,140 +1285,184 @@ kit = { module = "example.com/kit", version = "v1.2.0", dir = "../kit" }
   name. That name keys its entry under `[effects.deps.modules]` and names
   it in `nomi effects`' report and its errors
   ([Effects lists](#effects-lists)).
-- **Download.** `run`, `test`, `check` and `build` download what is
-  missing. Module zips come from `GOPROXY` (default
-  `https://proxy.golang.org,direct`) through the module proxy protocol,
-  into the Go module cache (`GOMODCACHE`), which the `go` command shares;
-  a module already there is not downloaded again. A proxy is an
-  `https://` or `http://` server, or a `file://` directory laid out as
-  one ([Private modules](#private-modules)).
-- **Verification.** Each zip's hash is checked against `nomi.lock`. A
-  module `nomi.lock` does not hold is checked against the checksum
-  database (`GOSUMDB`, default `sum.golang.org`; `GONOSUMDB`, `GOPRIVATE`
-  and `GOSUMDB=off` exempt modules as they do for Go) before it is
-  locked. A hash that differs from either is an error and installs
-  nothing.
-- **The language server** reads only the module cache and never downloads.
+- **Fetching.** `run`, `test`, `check` and `build` fetch what is missing,
+  and name each repository they fetch on a terminal (`nomi: fetching
+  github.com/owner/greet v0.2.0`). A repository's tags come from git's
+  smart HTTP advertisement and its files from the host's archive of the
+  tag, two HTTPS requests with no git, on the five hosts in
+  [Distribution](#distribution); any other host is read through `git`
+  ([Private modules](#private-modules)). No `GO` variable is read.
+- **The module cache.** A repository at a tag is extracted once, whole,
+  into `<user cache>/nomi/modules/<host>/<path>@<tag>` (`~/Library/Caches`
+  on macOS, `~/.cache` on Linux, `%LocalAppData%` on Windows), or under
+  `NOMI_MODULE_CACHE`, and every module of it is read from there. Its
+  files are read-only. A module already there is not fetched again, so a
+  command whose `nomi.lock` is current and whose modules are cached makes
+  no network request. A repository nothing has read for two weeks is
+  removed by a later fetch, which looks at most once a day.
+- **Verification.** Every module, fetched or already in the cache, is
+  checked against the commit and hash `nomi.lock` holds for it. A
+  different hash, or a tag that names another commit, is a
+  `SECURITY ERROR` ([`nomi.lock`](#nomilock)), and a fetch that finds one
+  installs nothing.
+- **The language server** reads only the module cache and never fetches.
   An import of a module the project needs and the cache lacks is an error
   whose hint says to run `nomi fetch`.
 
 ### Private modules
 
-A private module comes from a module proxy, as a public one does: an
-`https://` server that serves the module proxy protocol, or a `file://`
-directory laid out as one. Name it first in `GOPROXY`
-(`GOPROXY=https://proxy.example.com,https://proxy.golang.org`), and keep
-the checksum database out with `GOPRIVATE` or `GONOSUMDB`. `GOPRIVATE`
-also sends a module `direct`, past every proxy, as it does for Go, so add
-`GONOPROXY=none` to have the proxy serve the modules `GOPRIVATE` names.
+A private repository is read through `git`, which must be on `PATH`. When
+one of the five known hosts refuses a repository's tags or archive with
+401, 403, 404 or 410, as it refuses a private repository, `nomi` asks `git`
+instead, and a repository on any other host is always read through `git`:
+`git ls-remote --tags https://<repo>`, then a depth-1 fetch of the tag into
+a temporary repository and `git archive` of it. `git` reads your own
+configuration, so your credential helper answers for the repository, and a
+`url.<base>.insteadOf` rule can send it over SSH. `nomi` runs it with
+`GIT_TERMINAL_PROMPT=0`, so it never asks for a password on the terminal:
+set up the credentials first. `nomi` reads no token variable and no
+`.netrc` of its own, and looks up no vanity path.
 
-A proxy's credentials are the user info of its URL in `GOPROXY`:
-`https://ci:<token>@proxy.example.com`, which `nomi` sends as basic
-authentication. `nomi` reads no `.netrc` and no `GOAUTH`, and an error
-names the URL with the password left out (`https://ci:xxxxx@...`).
-
-`nomi` reads no version control repository itself. A module `GOPROXY`
-sends `direct`, because `GONOPROXY` or `GOPRIVATE` names it or because
-the proxies before `direct` do not have it, is downloaded by the `go`
-command when one is on `PATH`, with its own credentials, and its hash is
-checked against `nomi.lock` like any download's. With no `go` on `PATH` it
-is an error that names the module, says why it went `direct`, and says
-what to set to serve it from a proxy instead.
+With no `git` on `PATH`, such a repository is an error that says it needs
+git: `` repository github.com/owner/private was refused by github.com (404
+Not Found), as a private repository is, which nomi reads through git, and
+git is not on PATH ``, or, on another host, `` repository
+git.example.com/team/kit is on git.example.com, a host nomi reads only
+through git, and git is not on PATH ``.
 
 ### Distribution
 
-Distribution rides on the Go module proxy: a module pushed with a version
-tag to a public repository (GitHub, GitLab, etc.) is served by
-`proxy.golang.org` and fetched as *Dependencies* above describes. Its
-`[module].path` is where it is published, such as
-`github.com/owner/shop`, and others add it by that path.
-Several modules may share one repository, each in a subdirectory with its
-own `nomi.toml` and tags prefixed by it (`sqlite/v0.3.0`), as Go lays
-them out. A major version from 2 on is its own module path, ending in
-`/v2`, `/v3` and so on, as in Go. The proxy serves a module in a
-subdirectory, or at a `/vN` path, only with a `go.mod` there that names
-it, and that `go.mod` also keeps the subdirectory's files out of the zip
-of the module around it, so each such module commits the `go.mod` `nomi`
-writes ([`go.mod`](#gomod)).
+Publishing a module is pushing a version tag to its repository: `v1.2.3`,
+or a prerelease such as `v1.3.0-rc.1`, which `nomi add` takes only when
+it is named. Others add it by its repository, and by its
+directory there when it is not at the root. A module says nothing in its
+`nomi.toml` about where it is published.
 
-The first-party libraries are published this way from the compiler's
-repository. A release of `nomi` tags the compiler (`v0.5.0`) and each
-library at the same version (`lib/markdown/v0.5.0`,
-`lib/sql/sqlite/v0.5.0`), and a release `nomi` adds and updates them at
-that version. If the module proxy lacks a library at its version, `nomi
-add` and `nomi update` stop and say which tag the release was published
-without, and take no other version unless one is named:
-`nomi add github.com/nomi-language/nomi/lib/markdown@v0.4.0`.
+One tag versions the whole repository. Several modules may share one
+repository, each a directory with its own `nomi.toml`, and every one of
+them is at the tag the repository is at: there are no tags per directory.
+They name each other by `dir` entries, which need no version
+([Dependencies](#dependencies)). A new major version is a tag such as
+`v2.0.0` of the same repository.
+
+A host must serve two things over HTTPS: the tag advertisement of git's
+smart HTTP protocol, at `https://<repo>.git/info/refs?service=git-upload-pack`
+(sourcehut's without `.git`), which every git host serves, and an archive
+of a tag, a `.tar.gz` with one top directory. `nomi` knows the archive URL
+of five hosts:
+
+| Host | Archive of a tag |
+|---|---|
+| `github.com` | `https://github.com/<owner>/<repo>/archive/refs/tags/<tag>.tar.gz` |
+| `gitlab.com` | `https://gitlab.com/<path>/-/archive/<tag>/<name>-<tag>.tar.gz`, `<name>` the last element of `<path>` |
+| `codeberg.org` | `https://codeberg.org/<owner>/<repo>/archive/<tag>.tar.gz` |
+| `bitbucket.org` | `https://bitbucket.org/<owner>/<repo>/get/<tag>.tar.gz` |
+| `git.sr.ht` | `https://git.sr.ht/~<user>/<repo>/archive/<tag>.tar.gz` |
+
+A repository on any other host, a self-hosted Gitea or GitLab among them,
+is read through `git` ([Private modules](#private-modules)), so a module
+there needs `git` on its users' `PATH`. Only regular files and
+directories are installed from an archive: one that holds a link, a device
+file or a path that escapes its directory is refused.
+
+This way of publishing has costs to know:
+
+- **The first fetch of a version trusts the host.** There is no checksum
+  database. The first `nomi add` or `nomi fetch` of a version records the
+  commit and hash it got in `nomi.lock`, and every later fetch, in any
+  clone of the project, must match them. So `nomi.lock` catches a tag
+  moved, or files changed, after that first fetch, but not a host that
+  served the wrong files to it.
+- **A version lives as long as its tag.** A repository or a tag deleted
+  from its host cannot be fetched again. A machine whose module cache
+  still holds it builds on, and a fresh clone or an emptied cache fails:
+
+  ```console
+  $ nomi fetch
+  nomi fetch: fetching github.com/owner/files v1.2.0: repository github.com/owner/files has no tag v1.2.0
+  ```
+- **Every module in one repository shares its version.** A release of one
+  is a release of all of them, and a project takes them all at one tag.
+
+The first-party libraries are directories of the compiler's repository,
+`github.com/nomi-language/nomi`, under `lib/`, published this way. A
+release of `nomi` is one tag of that repository (`v0.5.0`), and a release
+`nomi` adds and updates the libraries at that tag. If the repository lacks
+it, `nomi add` and `nomi update` stop and say the release was published
+without it, and take no other version unless one is named:
+`nomi add github.com/nomi-language/nomi/lib/markdown@v0.4.0`. A `nomi`
+built from source takes the latest release tag, and while the repository
+has none, `nomi add` of a library says so: ``github.com/nomi-language/nomi
+has no release yet, so its first-party libraries have no version to take;
+add one from a checkout with `nomi add <directory>` ``.
 
 There is no Nomi-specific registry, and none is planned.
 
 ### `nomi.lock`
 
-`nomi.lock` beside `nomi.toml` locks the build: one line per module from
-the proxy that the project needs, with its path, its selected version,
-the `h1:` hash of its zip (the hash the checksum database serves), and
-`direct` when the project's `nomi.toml` names it. Lines are sorted by
-path. A module loaded from a directory, by the project's `dir` entry or
-by one of a module so loaded, has no line, so a project whose
-dependencies are all directories gets no `nomi.lock`, and one already
-there is written with no lines. The project commits it.
+`nomi.lock` beside `nomi.toml` locks the build: one line per fetched
+module the project needs, with its repository, its directory there (`.`
+for the root), its selected version, the commit the tag named, the hash of
+its files, and `direct` when the project's `nomi.toml` names it. The hash
+is `sha256:` and the SHA-256 of a line `<sum>  <path>` per regular file in
+the module's directory at that tag, as `sha256sum` prints them, sorted by
+path, each path from the module's directory. The repository and the
+version are not part of it, and neither are file modes. Lines are sorted
+by repository and directory. A module loaded from a directory, by the
+project's `dir` entry or by one of a module so loaded, has no line, so a
+project whose dependencies are all directories gets no `nomi.lock`, and
+one already there is written with no lines. The project commits it.
 
 ```text
-# nomi.lock locks the version of each module this project needs and the
-# hash of its files. nomi fetch, add, remove and update write it; commit it.
-example.com/greet v0.2.0 h1:3k8fZ0n2vJ+0dH1Xx0C0Yy8uB6C1y4mH1o2iW9gq2bE= direct
-example.com/strutil v1.0.0 h1:Qm4n6m7yV2s7xQ9b0d5uX3n1J8a0Zk4n7v6Y2pD3cHg=
+# nomi.lock locks each module this project fetches: its repository, its
+# directory there (. for the root), the tag, the tag's commit and the hash
+# of its files. nomi fetch, add, remove and update write it; commit it.
+github.com/owner/greet . v0.2.0 b59dd9377cf60b87eaf6825df22d7e32875e2d23 sha256:c02f53f71111860cd71831c5b9871bdb5d96af575fb40c3733eadec79e03ff10 direct
+github.com/owner/kit csv v0.3.0 ecfeb371a6f410df58c279acc94dd013d841c73c sha256:fe3e9fed62198abf1023eb6a167b4388179529bd39358a0d4b5a2019212dde32
+github.com/owner/kit table v0.3.0 ecfeb371a6f410df58c279acc94dd013d841c73c sha256:cc7cf8a18fb19398707c83c76b239ee7e02b5ad9ae899c6e63f1186d04872e30 direct
+github.com/owner/strutil . v1.1.0 52bd494d04551f4b4025aba1e7387a8b14230e68 sha256:7ae190245d125b235bae549084a7642cd9cc3dd551ed9572f641dfe05fff7a72
 ```
 
 `nomi fetch`, `nomi add`, `nomi remove` and `nomi update` write it, from
-the versions the requirements select. So do `run`, `test`, `check` and
-`build` under `GOFLAGS=-mod=mod`. Otherwise those four refuse a module
-zip `nomi.lock` does not hold, as Go's `-mod=readonly` default refuses one
-`go.sum` lacks:
+the versions the requirements select. `run`, `test`, `check` and `build`
+read it and never write it: they fetch a module it locks that the cache
+lacks, and refuse one it does not hold:
 
 ```console
-nomi.lock has no entry for module example.com/greet v0.1.0; run `nomi fetch` to add it
+$ nomi check main.nomi
+error: nomi.lock has no entry for module github.com/owner/strutil v1.1.0; run `nomi fetch` to add it
+ --> main.nomi:1:1
+  |
+1 | import std::io
+  | ^^^^^^
+
+error: no module `greet::greeting`: no file greeting.nomi in greet/
+ --> main.nomi:2:8
+  |
+2 | import greet::greeting
+  |        ^^^^^^^^^^^^^^^
+  = help: the project needs module github.com/owner/strutil v1.1.0, which is not in the module cache; run `nomi fetch` to download it
 ```
 
-A download whose hash differs from its line fails with `checksum mismatch`
-and a `SECURITY ERROR` that says the module, the proxy or `nomi.lock` has
-been tampered with, and installs nothing.
+Files whose hash differs from their line fail with `checksum mismatch`
+and a `SECURITY ERROR`, and install nothing:
 
-### `go.mod`
+```console
+$ nomi fetch
+nomi: fetching github.com/owner/greet v0.2.0
+nomi fetch: fetching github.com/owner/greet v0.2.0: verifying github.com/owner/greet v0.2.0: checksum mismatch
+	files:     sha256:c02f53f71111860cd71831c5b9871bdb5d96af575fb40c3733eadec79e03ff10
+	nomi.lock: sha256:d02f53f71111860cd71831c5b9871bdb5d96af575fb40c3733eadec79e03ff10
 
-A module whose `nomi.toml` has a `[module].path` has a `go.mod` beside it
-that holds only its module line, which `nomi` writes:
-
-```gomod
-// Generated by nomi from nomi.toml's [module].path. Do not edit.
-module github.com/owner/shop/v2
+SECURITY ERROR
+The files do not match the hash nomi.lock records for them. So the repository's tag, the host or nomi.lock has been changed. Nothing was installed
 ```
 
-It is there for Go's module proxy, which reads a module's path from it
-([Distribution](#distribution)); `nomi` reads nothing else from it, and
-the module's dependencies stay in `nomi.toml` and `nomi.lock`. `nomi new`,
-`nomi init`, `nomi add`, `nomi remove`, `nomi update` and `nomi fetch`
-write it when it is missing or says anything else, and so does any
-command that writes `nomi.lock`. `nomi check` fails while it is missing
-or out of date ([Checking](#checking-nomi-check)). The project commits it.
-A module with no `[module].path` gets none.
-
-A Nomi module holds no Go code, so a `go.mod` beside a `nomi.toml` with a
-`[module].path` is the one `nomi` keeps: one that says more than its
-module line (a `go` line, a `require`, a `replace`) is out of date, and the
-commands above write it again. A directory that holds `.go` files, in it or
-in a directory under it, is a Go module's instead, such as a Go program
-that embeds Nomi beside its own `nomi.toml`. `nomi` keeps its `go.mod` as
-written, or writes none when there is none, and `nomi check` says nothing
-about it. Go files that Go leaves out of the module do not count: those
-under a `testdata` directory, a directory whose name starts with `.` or
-`_`, or a directory with a `go.mod` of its own.
-
-In a directory with no Go code, nothing reads a `go.sum`, or a `go.mod`
-beside a `nomi.toml` with no `[module].path`. `nomi check`, `new`, `init`,
-`fetch`, `add`, `remove` and `update` then print one line, `note: go.mod
-and go.sum are not read: ...`, that says they can be deleted. `nomi`
-deletes neither.
+A tag that names another commit than its line is a `SECURITY ERROR` too
+(`tag v0.2.0 names commit ..., and nomi.lock records ...`): the tag moved
+after the lock was written. Files in the module cache that do not match
+their line are one as well, which says the cache or `nomi.lock` has been
+changed.
 
 ## Running tests
 
@@ -2501,10 +2586,8 @@ once.
 
 A release `nomi` never downloads Go, and builds nothing with it. Running,
 checking and testing a program need no Go toolchain, and building one
-takes the `nomi-vm` the release ships ([Executables](#executables)). The
-one command any `nomi` runs Go for is a download of a module `GOPROXY`
-sends `direct`, which the `go` on `PATH` makes when there is one
-([Private modules](#private-modules)).
+takes the `nomi-vm` the release ships ([Executables](#executables)).
+Fetching modules runs no Go either ([Modules and dependencies](#modules-and-dependencies)).
 
 A `nomi` built from source, in a clone or with `go install`, builds each
 `nomi-vm` from the compiler's source with Go: the `go` that `NOMI_GO`
@@ -2523,10 +2606,8 @@ Setting `NOMI_DEBUG_LOWERING=1` adds the compiler's own reason to each of these 
 
 ## Environment variables
 
-These variables change what `nomi` does. Go's own module variables
-(`GOPROXY`, `GONOPROXY`, `GOPRIVATE`, `GOSUMDB`, `GONOSUMDB`,
-`GOMODCACHE`, `GOFLAGS`) work as [Dependencies](#dependencies),
-[Private modules](#private-modules) and [`nomi.lock`](#nomilock) describe,
+These variables change what `nomi` does. No Go variable changes how
+modules are fetched ([Modules and dependencies](#modules-and-dependencies)),
 and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 
 | Variable | What it does |
@@ -2545,6 +2626,7 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 | `NOMI_RELEASE_BASE_URL` | For tests of the compiler. Where a release `nomi build` downloads the runners it lacks from, in place of the project's GitHub releases. |
 | `NOMI_RUNNER_CACHE_ROOT` | The directory that holds the `nomi-vm` runners `nomi build` builds or downloads, in place of `<user cache>/nomi/builds`. The cache is safe to delete. |
 | `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps before it removes the oldest (256 unless set); zero or less keeps every one. |
+| `NOMI_MODULE_CACHE` | The directory, in place of `<user cache>/nomi/modules`, that holds each repository fetched for a project's dependencies, extracted at its tag ([Dependencies](#dependencies)). Its files are read-only. |
 | `NOMI_STD_CACHE_ROOT` | The directory, in place of `<user cache>/nomi`, under which the language server writes the standard library's source for go-to-definition into std. |
 | `NOMI_ARTIFACT_CACHE` | The directory, in place of `<user cache>/nomi/artifacts`, where `nomi` keeps what it compiles once and reads back in later runs: each program `nomi run`, `check`, `test` and `build` compiled ([The artifact cache](#the-artifact-cache)), the machine code of each WebAssembly module a program compiled, which a built program reads and writes too, and for a `nomi` built from source the standard library's interfaces and its lowering, which a release embeds instead. `off` keeps nothing. The cache is safe to delete. |
 | `NOMI_DEBUG_ARTIFACT_CACHE` | `1` reports on stderr whether each command read a kept program, and why not, and whether it kept one. |
@@ -2889,7 +2971,7 @@ it passes as it did. A large suite answers mostly `unchanged_tests`, such
 as 3 tests in `tests` and 4,213 unchanged, since an edit reaches few tests.
 
 `check`, `run_tests` and `tests_reaching` run `nomi check` and `nomi test`
-as child processes of the same `nomi`, and download the modules a project
+as child processes of the same `nomi`, and fetch the modules a project
 needs as those commands do. The other tools run in process: the language server's
 analysis for positions, which reads each file from the disk when a tool
 names it, and the formatter.

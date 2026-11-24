@@ -337,9 +337,10 @@
 // "Qualified calls from their records"), a call of a std function the VM
 // implements itself reaches `call`'s arm for it from the std function the
 // record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's, Channel's,
-// Sender's, Receiver's and Arm's functions, std/signals' `Signal.subscribe`,
-// `Supervisor.spawn` and `Reader.from_chunks`), so a program's own `Task`
-// and an owner imported
+// Sender's, Receiver's and Arm's host functions, std/signals'
+// `Signal.subscribe`, `Supervisor.spawn` and `Reader.from_chunks`; a std
+// function with a Nomi body on those owners, such as `Task.race`, is
+// lowered from its body), so a program's own `Task` and an owner imported
 // under another name are told apart by identity, a partial application over a
 // local function value takes its parameters from the recorded callee
 // (`partialCalleeRecorded`), a call the record gives to a program's own
