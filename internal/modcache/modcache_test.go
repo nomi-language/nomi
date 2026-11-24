@@ -568,3 +568,16 @@ func TestWalk_AModuleThatNeedsALaterNomiIsRefused(t *testing.T) {
 		}
 	}
 }
+
+// A version's line is its major version from v1 on and its minor version
+// below v1, a prerelease's that of its release.
+func TestLine_IsTheMajorVersionOrBelowV1TheMinor(t *testing.T) {
+	for v, want := range map[string]string{
+		"v0.0.3": "v0.0", "v0.1.0": "v0.1", "v0.1.9": "v0.1", "v0.2.0-rc.1": "v0.2",
+		"v1.0.0": "v1", "v1.4.2": "v1", "v2.0.0-beta": "v2",
+	} {
+		if got := Line(v); got != want {
+			t.Errorf("Line(%s) = %s, want %s", v, got, want)
+		}
+	}
+}

@@ -110,13 +110,15 @@
 // `@`, it takes the version the project's entries already take the
 // repository at (Added.Held), else the repository's latest release; a
 // version written, `latest` among them, moves the repository's other
-// entries to it (Added.Moved), across a major version too. AddLocal
+// entries to it (Added.Moved), into another line too (modcache.Line). AddLocal
 // writes a dir entry, which keeps the repository and version of an entry
 // of that name. Remove answers the modules nomi.lock held that the build
 // no longer needs. Update moves entries with a version and no dir to their
-// repository's highest release in the same major version and answers each
-// change of the build list from the lock it read; `nomi add
-// <repo>@vN.0.0` is how a project crosses a major version.
+// repository's highest release in the same line (modcache.Line, the line
+// selection holds every requirement to: the major version from v1 on, the
+// minor version below v1) and answers each change of the build list from
+// the lock it read; `nomi add <repo>@<version>` is how a project crosses
+// a line.
 //
 // The first-party libraries are directories of one repository,
 // github.com/nomi-language/nomi (nomiRepo), versioned by its release tags,

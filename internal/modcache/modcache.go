@@ -139,8 +139,9 @@ func MainModule(root string) string {
 // at it. The walk reads the requirements of the selected versions only,
 // and repeats until no reached module asks for a higher one. With the lock
 // current, that is the lock's build list, read without a version the lock
-// does not hold. Two requirements on one repository in different major
-// versions are an error that names both requirers.
+// does not hold. Two requirements on one repository in different lines
+// (Line: a major version from v1 on, a minor version below it) are an
+// error that names both requirers.
 func Walk(root string, materialize Materialize) (*Graph, error) {
 	return walk(MainModule(root), materialize, true)
 }
@@ -306,7 +307,7 @@ type ask struct{ version, by string }
 // fetched at selected's version for its repository when that is higher
 // than the one asked for, and the highest version each repository is
 // asked for. conflict is the error for two requirements on one repository
-// in different major versions, which walk answers when the pass is its
+// in different lines (Line), which walk answers when the pass is its
 // last.
 func explore(root string, mf *ModuleFile, selected map[string]string, materialize Materialize) (g *Graph, want map[string]string, conflict, err error) {
 	g = &Graph{Root: root, Module: mf, Names: map[string]string{}}
@@ -372,8 +373,9 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 			if it.by != "" {
 				if first, ok := asked[r.Repo]; !ok {
 					asked[r.Repo] = ask{r.Version, it.by}
-				} else if conflict == nil && semver.Major(first.version) != semver.Major(r.Version) {
-					conflict = fmt.Errorf("%s requires %s %s and %s requires %s %s: one tag versions a whole repository, so every requirement on it must be in one major version",
+				} else if conflict == nil && Line(first.version) != Line(r.Version) {
+					conflict = fmt.Errorf("%s requires %s %s and %s requires %s %s: one tag versions a whole repository, so every requirement on it must be in one line, "+
+						"a major version from v1 on and a minor version below v1",
 						first.by, r.Repo, first.version, it.by, r.Repo, r.Version)
 				}
 				if semver.Compare(r.Version, want[r.Repo]) > 0 {

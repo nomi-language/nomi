@@ -300,8 +300,8 @@ func TestModules_RemoveADependency(t *testing.T) {
 }
 
 // `nomi update` moves dependencies to their repository's latest release in
-// the same major version and prints each move.
-func TestModules_UpdateWithinAMajorVersion(t *testing.T) {
+// the same line, here the same major version, and prints each move.
+func TestModules_UpdateWithinALine(t *testing.T) {
 	c := newModuleCLI(t)
 	greet := func(v string) map[string]string {
 		return map[string]string{
@@ -314,7 +314,7 @@ func TestModules_UpdateWithinAMajorVersion(t *testing.T) {
 	c.must(work, "new", "app")
 	app := filepath.Join(work, "app")
 	c.must(app, "add", "example.com/greet")
-	if out := c.must(app, "update"); out != "every dependency is at its latest release" {
+	if out := c.must(app, "update"); out != "every dependency is at the latest release of its line" {
 		t.Errorf("nomi update with nothing newer printed %q", out)
 	}
 
@@ -330,7 +330,7 @@ func TestModules_UpdateWithinAMajorVersion(t *testing.T) {
 	if strings.Contains(lock, "example.com/greet . v1.0.0 ") || !strings.Contains(lock, "example.com/greet . v1.2.0 ") {
 		t.Errorf("nomi.lock after nomi update:\n%s", lock)
 	}
-	if out := c.must(app, "update", "example.com/greet"); out != "greet is at its latest release" {
+	if out := c.must(app, "update", "example.com/greet"); out != "greet is at the latest release of its line" {
 		t.Errorf("a second nomi update printed %q", out)
 	}
 	_, stderr, err := c.run(app, "update", "none")

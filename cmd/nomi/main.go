@@ -100,8 +100,9 @@ const usage = `usage:
                                         nomi add ../shared
   nomi remove <name>                    remove a dependency no file imports any more
   nomi update [name]                    move one dependency, or all of them, to its
-                                        repository's latest release of the same major
-                                        version
+                                        repository's latest release of the same line:
+                                        the same major version, or below v1 the same
+                                        minor version
   nomi fetch [dir]                      fetch the modules the project needs and lock
                                         them in nomi.lock, so --offline works later
   --offline                             on run, test, check, build, fetch, add and

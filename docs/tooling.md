@@ -1120,8 +1120,9 @@ dependency.
   version is added at that version, and the line says so: `added b,
   github.com/owner/kit/b v0.3.0 (import b), at the version the project
   already takes github.com/owner/kit at`. A version named (or `@latest`)
-  moves the project's other entries of that repository to it too, across
-  a major version as well, and prints `moved a to v1.0.0 with it, since one
+  moves the project's other entries of that repository to it too, into
+  another line as well ([Dependencies](#dependencies)), and prints `moved
+  a to v1.0.0 with it, since one
   tag versions github.com/owner/kit` for each. A first-party library
   ([Distribution](#distribution)) with no version given, from a repository
   the project does not take yet, is taken at the version of the release
@@ -1157,16 +1158,19 @@ dependency.
   each module that went with it.
 - `nomi update [name]`: move one entry, named by its name or its module, or
   every entry with a version and no `dir`, to its repository's highest
-  release in the same major version: never a new major version, and never
-  a prerelease, so an entry that names a prerelease later than every
-  release stays at it. One tag versions a whole repository, so the entries of one
-  repository move together. A module the project does not name moves only
-  as the modules that need it ask. `nomi add <repository>@v2.0.0` is how a
-  project crosses a major version. It writes `nomi.lock` and prints each
+  release in the same line: from v1 on the same major version, and below
+  v1 the same minor version, so from `v0.1.0` it takes the highest
+  `v0.1.x` and not `v0.2.0`, and from `v1.0.0` the highest `v1.x.y` and
+  not `v2.0.0`. It never takes a prerelease, so an entry that names a
+  prerelease later than every release stays at it. One tag versions a
+  whole repository, so the entries of one repository move together. A
+  module the project does not name moves only as the modules that need it
+  ask. `nomi add <repository>@<version>` is how a project crosses a line.
+  It writes `nomi.lock` and prints each
   module of the build list that changed, such as
   `github.com/owner/strutil v1.1.0 (added: an updated module requires it)`
   or `github.com/owner/strutil v1.0.0 (removed: nothing needs it any
-  more)`, or `every dependency is at its latest release` when nothing
+  more)`, or `every dependency is at the latest release of its line` when nothing
   moved. A first-party library moves to the version of the release `nomi`
   was installed from, down from a later tag too, and from a `nomi` built
   from source to the latest release.
@@ -1279,12 +1283,21 @@ kit = { repo = "example.com/kit", version = "v1.2.0", dir = "../kit" }
   the version `nomi.lock` locks. Every module of the repository is taken
   at that one tag. Only the selected versions' own `[dependencies]` are
   read, and the selection repeats until no module asks for a higher
-  version. With `nomi.lock` current, that is the lock's list. Two
-  requirements on one repository in different major versions are an
-  error that names both: `` hello requires github.com/owner/strutil v2.0.0
-  and github.com/owner/greet v0.2.0 requires github.com/owner/strutil
+  version. With `nomi.lock` current, that is the lock's list.
+- **One line per repository.** A repository's line is its major version
+  from v1 on (`v1`, `v2`), and below v1 its minor version (`v0.1`,
+  `v0.2`), since by convention each 0.x line may break the one before, as
+  each major version may. Two requirements on one repository in different
+  lines are an error that names both, as `nomi update` never moves a
+  repository into another line: `` hello requires github.com/owner/strutil
+  v2.0.0 and github.com/owner/greet v0.2.0 requires github.com/owner/strutil
   v1.1.0: one tag versions a whole repository, so every requirement on it
-  must be in one major version ``.
+  must be in one line, a major version from v1 on and a minor version below
+  v1 ``. So `v0.1.0` and `v0.2.0` of one repository are an error, and
+  `v0.1.0` and `v0.1.3` take `v0.1.3`. A project whose dependency asks for
+  another 0.x line of a repository than the project does builds once one
+  of them moves to the other's line, by `nomi add <repository>@<version>`
+  or by a release of the dependency.
 - **First-party libraries.** The modules under `lib/` of
   `github.com/nomi-language/nomi` (the SQLite driver, sqlkit, Markdown,
   ...) are tested with the compiler of the same commit and versioned by

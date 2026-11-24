@@ -155,12 +155,12 @@ func TestRemove_TakesOutALocalModule(t *testing.T) {
 	}
 }
 
-// Update takes the highest release in the entry's major version: not a
-// prerelease, and not the next major version, which `nomi add
-// <repo>@v1.0.0` crosses to.
-func TestUpdate_StaysWithinTheMajorVersion(t *testing.T) {
+// Update takes the highest release in the entry's line: not a
+// prerelease, below v1 not the next minor version, and from v1 on not the
+// next major version, which `nomi add <repo>@<version>` crosses to.
+func TestUpdate_StaysWithinTheLine(t *testing.T) {
 	s := serve(t)
-	publishGreet(s, "v0.1.0", "v0.2.0", "v0.3.0-rc.1", "v1.0.0")
+	publishGreet(s, "v0.1.0", "v0.1.1", "v0.2.0", "v0.3.0-rc.1", "v1.0.0", "v1.1.0", "v1.2.0-rc.1", "v2.0.0")
 	s.Tag("example.com/strutil", "v1.1.0", map[string]string{
 		"nomi.toml":    "[module]\nname = \"strutil\"\n",
 		"strutil.nomi": "pub fn twice(s: String) -> String\n    s\nend\n",
@@ -174,11 +174,11 @@ func TestUpdate_StaysWithinTheMajorVersion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
-	if len(changes) != 1 || changes[0] != (Change{ID: modcache.ID{Repo: "example.com/greet"}, From: "v0.1.0", To: "v0.2.0"}) {
+	if len(changes) != 1 || changes[0] != (Change{ID: modcache.ID{Repo: "example.com/greet"}, From: "v0.1.0", To: "v0.1.1"}) {
 		t.Fatalf("Update of one dependency answered %+v", changes)
 	}
 	lock := readFile(t, filepath.Join(app, "nomi.lock"))
-	if strings.Contains(lock, "example.com/greet . v0.1.0 ") || !strings.Contains(lock, "example.com/greet . v0.2.0 ") {
+	if strings.Contains(lock, "example.com/greet . v0.1.0 ") || !strings.Contains(lock, "example.com/greet . v0.1.1 ") {
 		t.Errorf("nomi.lock after Update:\n%s", lock)
 	}
 
@@ -187,14 +187,22 @@ func TestUpdate_StaysWithinTheMajorVersion(t *testing.T) {
 	if changes, err := Update(app, "", Options{}); err != nil || len(changes) != 0 {
 		t.Errorf("a second Update answered %+v, %v", changes, err)
 	}
-	if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, "greet = { repo = \"example.com/greet\", version = \"v0.2.0\" }") {
+	if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, "greet = { repo = \"example.com/greet\", version = \"v0.1.1\" }") {
 		t.Errorf("nomi.toml after Update:\n%s", manifest)
 	}
 	if _, err := Update(app, "none", Options{}); err == nil || err.Error() != "nomi.toml has no dependency none" {
 		t.Errorf("Update of a dependency nomi.toml does not name: %v", err)
 	}
-	if added, err := Add(app, "", "example.com/greet@v1.0.0", Options{}); err != nil || added.Module.Version != "v1.0.0" {
-		t.Errorf("Add across a major version answered %+v, %v", added, err)
+	for _, step := range []struct{ add, to string }{{"v0.2.0", "v0.2.0"}, {"v1.0.0", "v1.1.0"}} {
+		if added, err := Add(app, "", "example.com/greet@"+step.add, Options{}); err != nil || added.Module.Version != step.add {
+			t.Errorf("Add across a line to %s answered %+v, %v", step.add, added, err)
+		}
+		if _, err := Update(app, "greet", Options{}); err != nil {
+			t.Fatal(err)
+		}
+		if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, "version = \""+step.to+"\"") {
+			t.Errorf("Update from %s did not move greet to %s:\n%s", step.add, step.to, manifest)
+		}
 	}
 }
 

@@ -269,11 +269,11 @@ func (f *fetcher) version(id modcache.ID, query string) (string, error) {
 }
 
 // highest is the highest release among tags, prereleases left out, in
-// major version major when it is not "", or "".
-func highest(tags map[string]string, major string) string {
+// the line line (modcache.Line) when it is not "", or "".
+func highest(tags map[string]string, line string) string {
 	best := ""
 	for tag := range tags {
-		if semver.Prerelease(tag) != "" || major != "" && semver.Major(tag) != major {
+		if semver.Prerelease(tag) != "" || line != "" && modcache.Line(tag) != line {
 			continue
 		}
 		if best == "" || semver.Compare(tag, best) > 0 {
@@ -414,8 +414,10 @@ type Change struct {
 
 // Update moves the entry named only, or with only "" every entry the
 // project at root's [dependencies] names with a version and no dir, to its
-// repository's latest release in the same major version: the highest tag
-// that is not a prerelease, so a new major version is never taken, and a
+// repository's latest release in the same line (modcache.Line: the major
+// version from v1 on, the minor version below v1): the highest tag that is
+// not a prerelease, so a new major version, or a new 0.x line, is never
+// taken, and a
 // prerelease only when the entry already names a later one. One tag
 // versions a whole repository, so every entry of a repository that moves
 // moves with it. The first-party libraries move to a release `nomi`'s own
@@ -463,7 +465,7 @@ func Update(root, only string, opts Options) ([]Change, error) {
 		if err != nil {
 			return nil, fmt.Errorf("finding the latest version of %s: %w", repo, err)
 		}
-		switch best := highest(tags, semver.Major(v)); {
+		switch best := highest(tags, modcache.Line(v)); {
 		case repo == nomiRepo && f.release != "":
 			if _, ok := tags[f.release]; !ok {
 				return nil, &releaseTagError{release: f.release, id: modcache.ID{Repo: repo}}

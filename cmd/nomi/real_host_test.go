@@ -18,9 +18,11 @@ import (
 // The fixture holds module greet at its root (greet.version() is its tag,
 // greet.hello(name)) and module words in words/, which names greet by its
 // directory, tagged v0.1.0, v0.2.0, v1.0.0, v1.1.0-rc.1 and v2.0.0. The
-// test adds greet at v0.1.0, which `nomi update` moves to v0.2.0 and no
-// further; adds it at v1.0.0, past which `nomi update` finds nothing (it
-// skips the prerelease and does not cross a major version); adds words
+// test adds greet at v0.1.0, which `nomi update` leaves there, since below
+// v1 it stays within the minor version and there is no v0.1.x past it;
+// adds it at v0.2.0, and then at v1.0.0, past which `nomi update` finds
+// nothing either (it skips the prerelease and does not cross a major
+// version); adds words
 // with no version, at the v1.0.0 the project takes the repository at;
 // checks the lock against the v1.0.0 commit and the modules' hashes; and
 // runs the program, then runs it again --offline with no git and every
@@ -44,14 +46,13 @@ func TestRealHost_FetchesTheFixture(t *testing.T) {
 	mustWrite(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    greet\n    std::io\n    words\nend\n\n"+
 		"fn main()\n    io.print(greet.hello(\"Ada\"))\n    io.print(words.welcome(\"Bo\"))\nend\n")
-	latest := "every dependency is at its latest release"
+	latest := "every dependency is at the latest release of its line"
 
 	c.must(app, "add", repo+"@v0.1.0")
-	// Each move's line, then what the moved module's files reach, which
-	// says main.nomi does not check while words is not added yet.
-	if out, _, _ := strings.Cut(c.must(app, "update"), "\n"); out != repo+" v0.1.0 -> v0.2.0" {
-		t.Errorf("nomi update from v0.1.0 printed %q, want the move to v0.2.0", out)
+	if out := c.must(app, "update"); out != latest {
+		t.Errorf("nomi update from v0.1.0 printed %q, want %q: v0.2.0 is another 0.x line", out, latest)
 	}
+	c.must(app, "add", repo+"@v0.2.0")
 	if out := c.must(app, "update"); out != latest {
 		t.Errorf("nomi update at v0.2.0 printed %q, want %q", out, latest)
 	}

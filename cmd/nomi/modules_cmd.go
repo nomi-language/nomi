@@ -356,7 +356,8 @@ const updateUsage = "usage: nomi update [name]"
 
 // runUpdate is `nomi update [name]`: move one entry of nomi.toml's
 // [dependencies], or every one, to its repository's latest release within
-// its major version, and print each module of the build list that
+// its line (modcache.Line: its major version from v1 on, its minor
+// version below v1), and print each module of the build list that
 // changed, then what
 // each changed Nomi module's own files reach and how that changed
 // (dependencyReach).
@@ -393,9 +394,9 @@ func runUpdate(args []string) error {
 	}
 	if len(changes) == 0 {
 		if only != "" {
-			fmt.Printf("%s is at its latest release\n", only)
+			fmt.Printf("%s is at the latest release of its line\n", only)
 		} else {
-			fmt.Println("every dependency is at its latest release")
+			fmt.Println("every dependency is at the latest release of its line")
 		}
 		return nil
 	}

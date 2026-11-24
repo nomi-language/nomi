@@ -177,6 +177,19 @@ func checkElements(elems []string) error {
 // prerelease vX.Y.Z-..., with no build suffix.
 func IsVersion(v string) bool { return semver.IsValid(v) && semver.Canonical(v) == v }
 
+// Line is the compatible line of the version v: its major version from v1
+// on (v1, v2), and below v1 its minor version (v0.1, v0.2), since by
+// convention each 0.x line may break the one before it. A prerelease is in
+// the line of its release. `nomi update` moves a repository within its
+// line, and two requirements on one repository in different lines are an
+// error (walk).
+func Line(v string) string {
+	if semver.Major(v) == "v0" {
+		return semver.MajorMinor(v)
+	}
+	return semver.Major(v)
+}
+
 // ParseModuleFile reads data, a nomi.toml's text, for its module name and
 // its [dependencies] table. The other tables are analysis's to check
 // (analysis.LoadManifest). An entry holds `repo` and `version`, with
