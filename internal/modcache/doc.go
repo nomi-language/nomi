@@ -72,8 +72,8 @@
 //
 // # The cache
 //
-// The module cache is NOMI_MODULE_CACHE (CacheEnv), else
-// os.UserCacheDir()/nomi/modules (Root). Under `go test` Root is an error
+// The module cache is NOMI_PACKAGE_CACHE (CacheEnv), else
+// os.UserCacheDir()/nomi/packages (Root). Under `go test` Root is an error
 // unless the variable is set, so no test reads or writes the real cache.
 // A repository at a tag is extracted once, whole, at
 // `<host>/<path>@<tag>` (RepoDir), and every module of it is a directory
@@ -150,7 +150,7 @@
 // file or directory at the project's root (rootNames). A tool of a
 // dependency runs under the project's key for it, and reads its table in
 // the project's nomi.toml by that key (cmd/nomi's `nomi tool`,
-// vmhost.ToolModuleEnv); a dependency's own [package].name (Dep.Self) is
+// vmhost.ToolPackageEnv); a dependency's own [package].name (Dep.Self) is
 // only what an effects list that writes it is told to write instead.
 //
 // # Dir entries
@@ -176,8 +176,8 @@
 // its repository is an error.
 //
 // A dependency's tool (`nomi tool sqlkit generate`) is a program rooted in
-// the dependency's directory, so `nomi tool` sets NOMI_MAIN_MODULE
-// (MainModuleEnv) to the project root, and while it is set a graph rooted
+// the dependency's directory, so `nomi tool` sets NOMI_MAIN_PACKAGE
+// (MainPackageEnv) to the project root, and while it is set a graph rooted
 // at a module the project needs is the project's (MainModule, asked by
 // Walk, Resolve and Load's fetch). The tool then reads its neighbor
 // modules at the project's versions and through the project's dir

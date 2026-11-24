@@ -13,7 +13,7 @@ import (
 
 // moduleCLI runs bin, nomiBin unless a test sets it, with a server of
 // repositories standing for example.com and github.com
-// (NOMI_TEST_MODULE_HOSTS), a module cache of its own, and neither `go`
+// (NOMI_TEST_PACKAGE_HOSTS), a module cache of its own, and neither `go`
 // nor `git` on PATH, so no command reaches past the server.
 type moduleCLI struct {
 	t     *testing.T
@@ -37,8 +37,8 @@ func newModuleCLI(t *testing.T) *moduleCLI {
 		"PATH=" + bin,
 		"NOMI_COLOR=never",
 		"NOMI_RUNNER_CACHE_ROOT=" + filepath.Join(tmp, "nomi-cache"),
-		"NOMI_TEST_MODULE_HOSTS=" + host.Env("example.com", "github.com"),
-		"NOMI_MODULE_CACHE=" + cache,
+		"NOMI_TEST_PACKAGE_HOSTS=" + host.Env("example.com", "github.com"),
+		"NOMI_PACKAGE_CACHE=" + cache,
 	}
 	env = withUserDirs(env)
 	if p := os.Getenv("NOMI_STD_PATH"); p != "" {
@@ -127,7 +127,7 @@ func TestModules_APureNomiDependencyNeedsNoGo(t *testing.T) {
 	}
 
 	// Another machine: the project as committed, an empty module cache.
-	c.setEnv("NOMI_MODULE_CACHE", modfetchtest.CacheDir(t))
+	c.setEnv("NOMI_PACKAGE_CACHE", modfetchtest.CacheDir(t))
 	_, stderr, err = c.run(app, "run", "--offline", "main.nomi")
 	if err == nil {
 		t.Fatal("nomi run --offline with a cold module cache succeeded")

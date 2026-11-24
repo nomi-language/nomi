@@ -477,8 +477,8 @@ func TestFetch_RefusesTheRealModuleCacheUnderGoTest(t *testing.T) {
 	app, _ := setup(t)
 	t.Setenv(modcache.CacheEnv, "")
 	_, err := Add(app, "", "example.com/greet@v0.1.0", Options{})
-	if err == nil || !strings.Contains(err.Error(), "NOMI_MODULE_CACHE is unset under `go test`") {
-		t.Fatalf("a fetch with no NOMI_MODULE_CACHE under go test: %v", err)
+	if err == nil || !strings.Contains(err.Error(), "NOMI_PACKAGE_CACHE is unset under `go test`") {
+		t.Fatalf("a fetch with no NOMI_PACKAGE_CACHE under go test: %v", err)
 	}
 }
 

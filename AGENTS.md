@@ -1003,7 +1003,7 @@ Rules enforced by something in the repository:
 - The build cache of runners (`internal/runners`) refuses the real user
   cache under `go test`; set
   `NOMI_RUNNER_CACHE_ROOT`. The module cache refuses the real user
-  cache under `go test`; set `NOMI_MODULE_CACHE`.
+  cache under `go test`; set `NOMI_PACKAGE_CACHE`.
 - The tree-sitter CLI reads a global parser-directories config that may point
   at another checkout; `scripts/tree-sitter.sh` runs it from this checkout's
   `tree-sitter-nomi/`.

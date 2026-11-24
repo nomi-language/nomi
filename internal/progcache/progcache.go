@@ -830,7 +830,7 @@ func statPath(p string, prev *entry, prevSnap int64, hash bool) entry {
 
 // keyEnv are the environment variables outside NOMI_ a build reads: what
 // decides the user's cache directory, which holds the module cache unless
-// NOMI_MODULE_CACHE names one (os.UserCacheDir), and the time zone and
+// NOMI_PACKAGE_CACHE names one (os.UserCacheDir), and the time zone and
 // locale a compile-time check could see.
 var keyEnv = []string{"HOME", "XDG_CACHE_HOME", "LocalAppData", "TZ", "LANG", "LC_ALL"}
 

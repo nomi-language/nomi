@@ -28,7 +28,7 @@ func writeFile(t *testing.T, path, text string) {
 // ends although Install leaves it read-only.
 func useCache(t *testing.T) string {
 	t.Helper()
-	cache := filepath.Join(t.TempDir(), "modules")
+	cache := filepath.Join(t.TempDir(), "packages")
 	t.Setenv(CacheEnv, cache)
 	t.Cleanup(func() { _ = RemoveTree(cache) })
 	return cache
@@ -64,7 +64,7 @@ func cached(t *testing.T, cache, repo, tag string, files map[string]string) stri
 	return dir
 }
 
-// TestWalk_ADependencyRootTakesTheMainModulesGraph: with MainModuleEnv set
+// TestWalk_ADependencyRootTakesTheMainModulesGraph: with MainPackageEnv set
 // to a project, a walk rooted at a module the project needs is the
 // project's graph, and the dir entry in the dependency's own nomi.toml, of
 // a directory that does not exist, is not read, since the main module names
@@ -86,7 +86,7 @@ func TestWalk_ADependencyRootTakesTheMainModulesGraph(t *testing.T) {
 	if _, err := Walk(dep, cacheOnly); err == nil || !strings.Contains(err.Error(), "[dependencies] sib: directory ../missing does not exist") {
 		t.Fatalf("with no main module, the dependency's own nomi.toml is the main one; got %v", err)
 	}
-	t.Setenv(MainModuleEnv, app)
+	t.Setenv(MainPackageEnv, app)
 	g, err := Walk(dep, cacheOnly)
 	if err != nil {
 		t.Fatalf("a walk rooted at a dependency of the main module: %v", err)

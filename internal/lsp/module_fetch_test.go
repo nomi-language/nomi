@@ -19,7 +19,7 @@ import (
 func TestModules_TheServerReportsAMissingModuleAndNeverDownloads(t *testing.T) {
 	host := modfetchtest.New(t)
 	host.Tag("example.com/greet", "v0.1.0", map[string]string{"nomi.toml": "[package]\nname = \"greet\"\n"})
-	t.Setenv("NOMI_TEST_MODULE_HOSTS", host.Env("example.com"))
+	t.Setenv("NOMI_TEST_PACKAGE_HOSTS", host.Env("example.com"))
 	cache := modfetchtest.CacheDir(t)
 	t.Setenv(modcache.CacheEnv, cache)
 

@@ -171,12 +171,12 @@
 //
 // # Tests
 //
-// Under `go test` the cache is an error unless NOMI_MODULE_CACHE is set
+// Under `go test` the cache is an error unless NOMI_PACKAGE_CACHE is set
 // (modcache.Root), so no test writes the real cache. Tests serve
 // repositories from an in-process HTTP server that answers the tag
 // advertisement and GitHub's archive form (testhost_test.go): a Go test
 // replaces hostTable, and a `nomi` a test starts reaches the server
-// through NOMI_TEST_MODULE_HOSTS (testHostsEnv), host=URL pairs, which
+// through NOMI_TEST_PACKAGE_HOSTS (testHostsEnv), host=URL pairs, which
 // nothing else sets. Only the tests of the git fallback need git on PATH,
 // and they skip without it. No test reads the network.
 package modfetch

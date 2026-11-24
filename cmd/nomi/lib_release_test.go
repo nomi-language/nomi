@@ -51,8 +51,8 @@ func TestLibRelease_AProjectOfLibModulesNeedsNoGo(t *testing.T) {
 	libProject(t, proj, lock.String())
 	cacheRoot := t.TempDir()
 	env := releaseEnv(t, cacheRoot,
-		"NOMI_MODULE_CACHE="+modfetchtest.CacheDir(t),
-		"NOMI_TEST_MODULE_HOSTS="+host.Env("github.com"),
+		"NOMI_PACKAGE_CACHE="+modfetchtest.CacheDir(t),
+		"NOMI_TEST_PACKAGE_HOSTS="+host.Env("github.com"),
 	)
 	nomi := exe(filepath.Join(b.install, "nomi"))
 

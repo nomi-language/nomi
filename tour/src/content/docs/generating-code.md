@@ -235,7 +235,7 @@ share is a module of its own. A project adds it like any dependency, with
 `nomi add ../csvdata`, and `nomi tool csvdata generate`, run there, reads
 and writes that project's files. The `csvdata` in that command is the name
 the project's `[dependencies]` gives the module. The tool finds that name in
-`NOMI_TOOL_MODULE` in its `startup.env`, and a shared generator writes its
+`NOMI_TOOL_PACKAGE` in its `startup.env`, and a shared generator writes its
 imports, and reads its table in `nomi.toml`, by it.
 
 ## Where to go next

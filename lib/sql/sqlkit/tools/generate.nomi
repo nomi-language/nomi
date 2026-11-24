@@ -23,7 +23,7 @@
 // read as text.
 //
 // `sqlkit` above is the name the module gives sqlkit, its key under
-// `[dependencies]`, which `nomi tool` passes in NOMI_TOOL_MODULE: the tool
+// `[dependencies]`, which `nomi tool` passes in NOMI_TOOL_PACKAGE: the tool
 // reads its table by that name, and the generated code imports sqlkit by
 // it.
 import
@@ -67,7 +67,7 @@ end
 
 fn main() -> Result<Unit, String>
     kit =
-        case Map.get(App.env, "NOMI_TOOL_MODULE")
+        case Map.get(App.env, "NOMI_TOOL_PACKAGE")
             Some(name) when name != "" ->
                 name
 

@@ -102,21 +102,21 @@ func (g *Graph) At(dir string) (Dep, bool) {
 // a fetcher's fetches first.
 type Materialize func(m Module) (string, error)
 
-// MainModuleEnv names the environment variable `nomi tool` sets to the
+// MainPackageEnv names the environment variable `nomi tool` sets to the
 // project's directory, the main module a tool runs in. A dependency's
 // tool runs in the project's build, so the nomi.toml at the tool's own
 // root, which may be a module cache copy whose dir entries name its
 // neighbors in its repository, is not read as the main module's: the
 // tool's graph is the project's (MainModule). It is an environment
 // variable so that a process the run starts reads the same graph.
-const MainModuleEnv = "NOMI_MAIN_MODULE"
+const MainPackageEnv = "NOMI_MAIN_PACKAGE"
 
 // MainModule is the directory whose nomi.toml is the main module of a
-// program rooted at root: MainModuleEnv's directory when root is the
+// program rooted at root: MainPackageEnv's directory when root is the
 // directory of a module that directory needs, else root. It reads only the
 // disk.
 func MainModule(root string) string {
-	main := os.Getenv(MainModuleEnv)
+	main := os.Getenv(MainPackageEnv)
 	if main == "" || sameDir(main, root) {
 		return root
 	}

@@ -80,7 +80,7 @@ module demo
 	}
 }
 
-// A tool's Startup holds ToolModuleEnv, the module name it was run under,
+// A tool's Startup holds ToolPackageEnv, the module name it was run under,
 // as `nomi tool` sets it.
 func TestToolMarked_TellsTheToolItsModulesName(t *testing.T) {
 	src := `// FILE: tools/name.nomi
@@ -95,7 +95,7 @@ fn boot(startup: Startup) -> Result<App, String>
 end
 
 fn main()
-    io.print(Map.get(App.env, "` + vmhost.ToolModuleEnv + `") |> Option.with_default("unset"))
+    io.print(Map.get(App.env, "` + vmhost.ToolPackageEnv + `") |> Option.with_default("unset"))
 end
 
 // FILE: nomi.toml
@@ -107,7 +107,7 @@ name = "demo"
 		t.Fatalf("the tool failed: %v\n%s", err, out.String())
 	}
 	if out.String() != "demo\n" {
-		t.Errorf("the tool found %q in %s, want demo", out.String(), vmhost.ToolModuleEnv)
+		t.Errorf("the tool found %q in %s, want demo", out.String(), vmhost.ToolPackageEnv)
 	}
 }
 

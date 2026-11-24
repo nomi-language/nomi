@@ -477,9 +477,9 @@ that `nomi run` gives a program, and runs only when someone runs it.
 `nomi.toml`'s `[dependencies]` gives a dependency. A dependency's tool runs
 in the current project's build: its modules at the versions the project
 selects, and the project's `dir` entries. The tool's own `[dependencies]` say which modules it needs,
-and its `dir` entries are not read. The tool runs with `NOMI_TOOL_MODULE`
-in its `startup.env` set to `<module>`, the name the project gives its
-module. It reads its configuration from the project's `nomi.toml` in the
+and its `dir` entries are not read. The tool runs with `NOMI_TOOL_PACKAGE`
+in its `startup.env` set to `<package>`, the name the project gives its
+package. It reads its configuration from the project's `nomi.toml` in the
 table of that name, and code it generates imports the module's files by
 it: a project with `db = { repo = "github.com/nomi-language/nomi",
 subdir = "lib/sql/sqlkit", ... }` writes
@@ -1439,9 +1439,9 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
   [Distribution](#distribution); any other host is read through `git`
   ([Private modules](#private-modules)).
 - **The module cache.** A repository at a tag is extracted once, whole,
-  into `<user cache>/nomi/modules/<host>/<path>@<tag>` (`~/Library/Caches`
+  into `<user cache>/nomi/packages/<host>/<path>@<tag>` (`~/Library/Caches`
   on macOS, `~/.cache` on Linux, `%LocalAppData%` on Windows), or under
-  `NOMI_MODULE_CACHE`, and every module of it is read from there. Its
+  `NOMI_PACKAGE_CACHE`, and every module of it is read from there. Its
   files are read-only. A module already there is not fetched again, so a
   command whose `nomi.lock` is current and whose modules are cached makes
   no network request. A repository nothing has read for two weeks is
@@ -2860,8 +2860,8 @@ These variables change what `nomi` does.
 | Variable | What it does |
 |---|---|
 | `NOMI_ENV` | `nomi test` sets it to `test` unless it is set ([The test environment](#the-test-environment)). Programs read it from `startup.env`. |
-| `NOMI_TOOL_MODULE` | `nomi tool <module> <name>` sets it to `<module>`, the name the project gives the tool's module, which the tool reads its table in `nomi.toml` by and imports the module by in code it generates ([Tools](#tools-nomi-tool)). |
-| `NOMI_MAIN_MODULE` | `nomi tool` sets it to the project's directory, so the tool, and any process it starts, builds with the project's dependencies rather than the ones its own module's `nomi.toml` names. |
+| `NOMI_TOOL_PACKAGE` | `nomi tool <package> <name>` sets it to `<package>`, the name the project gives the tool's package, which the tool reads its table in `nomi.toml` by and imports the package by in code it generates ([Tools](#tools-nomi-tool)). |
+| `NOMI_MAIN_PACKAGE` | `nomi tool` sets it to the project's directory, so the tool, and any process it starts, builds with the project's dependencies rather than the ones its own package's `nomi.toml` names. |
 | `NOMI_COLOR` | `always` (or `1`, `true`, `yes`, `force`) colours diagnostics and test reports even into a pipe; `never` (or `0`, `false`, `no`) never colours them. Otherwise `NO_COLOR` or `TERM=dumb` turns colour off, `CLICOLOR_FORCE` turns it on, and colour goes only to a terminal. A program's `terminal.supports_color` follows the same rule. |
 | `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
 | `NOMI_ALL_CALLS` | Any value prints every call `[effects]` lists refuse, not the first of each name, as `--all-calls` does ([Effects lists](#effects-lists)). |
@@ -2872,7 +2872,7 @@ These variables change what `nomi` does.
 | `NOMI_COMPILER_SOURCE` | A checkout of the compiler that a `nomi` built from source builds a `nomi-vm` from, in place of the checkout or the version it was built from ([Installing Nomi](install.md)). |
 | `NOMI_RUNNER_CACHE_ROOT` | The directory that holds the `nomi-vm` runners `nomi build` builds or downloads, in place of `<user cache>/nomi/builds`. The cache is safe to delete. |
 | `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps before it removes the oldest (256 unless set); zero or less keeps every one. |
-| `NOMI_MODULE_CACHE` | The directory, in place of `<user cache>/nomi/modules`, that holds each repository fetched for a project's dependencies, extracted at its tag ([Dependencies](#dependencies)). Its files are read-only. |
+| `NOMI_PACKAGE_CACHE` | The directory, in place of `<user cache>/nomi/packages`, that holds each repository fetched for a project's dependencies, extracted at its tag ([Dependencies](#dependencies)). Its files are read-only. |
 | `NOMI_STD_CACHE_ROOT` | The directory, in place of `<user cache>/nomi`, under which the language server writes the standard library's source for go-to-definition into std. |
 | `NOMI_ARTIFACT_CACHE` | The directory, in place of `<user cache>/nomi/artifacts`, where `nomi` keeps what it compiles once and reads back in later runs: each program `nomi run`, `check`, `test` and `build` compiled ([The artifact cache](#the-artifact-cache)), the machine code of each WebAssembly module a program compiled, which a built program reads and writes too, and for a `nomi` built from source the standard library's interfaces and its lowering, which a release embeds instead. `off` keeps nothing. The cache is safe to delete. |
 | `NOMI_DEBUG_ARTIFACT_CACHE` | `1` reports on stderr whether each command read a kept program, and why not, and whether it kept one. |

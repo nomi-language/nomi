@@ -17,7 +17,7 @@ const toolUsage = `usage: nomi tool <module> <name> [args...]
 tool runs the tool <name> of the module <module>: the program
 tools/<name>.nomi at the module's root, with the arguments after its name.
 <module> is the current module's name or a dependency's name in its nomi.toml,
-which the tool finds in NOMI_TOOL_MODULE and reads its table by. A
+which the tool finds in NOMI_TOOL_PACKAGE and reads its table by. A
 tool runs in the current directory, with the same access to files, the
 network and output that nomi run gives a program. It is how a module ships
 a code generator, such as sqlkit's
@@ -64,12 +64,12 @@ func runTool(args []string) error {
 	// A dependency's tool runs in this project's build: its modules are the
 	// ones this project's nomi.toml and nomi.lock select, and the nomi.toml
 	// at the tool's own root is not read as the main module's.
-	if err := os.Setenv(modcache.MainModuleEnv, root); err != nil {
+	if err := os.Setenv(modcache.MainPackageEnv, root); err != nil {
 		return err
 	}
 	// The tool reads its table, and writes its imports, under the name
 	// this project gives its module.
-	if err := os.Setenv(vmhost.ToolModuleEnv, args[0]); err != nil {
+	if err := os.Setenv(vmhost.ToolPackageEnv, args[0]); err != nil {
 		return err
 	}
 	runFileVM(path, args[2:]...)
