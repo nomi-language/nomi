@@ -17,13 +17,24 @@
 //	Date, Time, NaiveDateTime        string
 //	List, Vector, Set<T>             T[]
 //	Map<String, V>                   Record<string, V>
-//	Option<T>                         T | null
+//	Option<T>                        T | null
+//	a Presence<T> field              an optional property of T (name?: T)
+//	Presence<T> outside a field      T | null
 //	a tuple payload                  [A, B]
 //	Unit (a result)                  void
 //	a derived struct                 an interface of its fields, by their JSON keys
 //	a derived enum                   a union: "Bare" | { Payload: ... }
 //	a derived distinct type          its inner type
 //	a generic declaration            a generic interface or type
+//
+// A type that derives FromJson and has no ToJson (the file's Impls record
+// none) is what a frontend sends, so its declaration is the JSON its
+// FromJson reads. It differs only in which properties are optional, a
+// question one place answers (Writer.fields): a key the derived FromJson
+// fills when it is missing, an Option field's (None) and a defaulted
+// field's, is optional there, where ToJson always writes it. A Presence
+// field is optional in every declaration, since ToJson leaves out an
+// Absent field's key and FromJson reads a missing one as Absent.
 //
 // A declared type is written once, under its Nomi name, and referred to by
 // that name. A type whose ToJson is written by hand is declared `unknown`:
