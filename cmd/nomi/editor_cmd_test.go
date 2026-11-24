@@ -60,7 +60,7 @@ func TestEditor_InstallsIntoAHome(t *testing.T) {
 func currentVersion(t *testing.T) string {
 	t.Helper()
 	o := runProcess(t, nil, t.TempDir(), "", nomiBin, "version")
-	// nomi <version> (<go> <os>/<arch>)
+	// nomi <version> (<os>/<arch>)
 	fields := strings.Fields(o.stdout)
 	if o.exit != 0 || len(fields) < 2 {
 		t.Fatalf("nomi version: exit %d\n%s", o.exit, o.transcript())

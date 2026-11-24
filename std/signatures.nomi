@@ -1,6 +1,6 @@
 //# Digital signatures: a private key signs a message, and anyone with the
 //# matching public key can check that the message is the one signed and
-//# was signed by that key. Three algorithms, over Go's standard library:
+//# was signed by that key. Three algorithms:
 //#
 //# - Ed25519 (RFC 8032): small fast keys and 64-byte signatures. Use it
 //#   when nothing else decides.

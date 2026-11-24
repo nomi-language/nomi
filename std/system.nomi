@@ -33,7 +33,7 @@ import
     system::host
 end
 
-/// An operating system, by Go's name for it.
+/// An operating system, by the name a build target writes.
 pub enum Os
     Linux
     Darwin
@@ -43,14 +43,14 @@ pub enum Os
     /// A WebAssembly runtime with the system interface, running a wasip1
     /// module.
     Wasip1
-    /// Any other, by Go's name for it (`freebsd`).
+    /// Any other, by that name (`freebsd`).
     Other String
 end
 
 derive Equatable for Os
 
 impl Display for Os
-    /// Go's name: `linux`, `darwin`, `windows`, `js`, `wasip1`.
+    /// The name: `linux`, `darwin`, `windows`, `js`, `wasip1`.
     //! assert "${Os.Darwin}" == "darwin"
     //! assert "${Os.Other("freebsd")}" == "freebsd"
     //
@@ -66,20 +66,20 @@ impl Display for Os
     end
 end
 
-/// A processor architecture, by Go's name for it.
+/// A processor architecture, by the name a build target writes.
 pub enum Arch
     Amd64
     Arm64
     /// WebAssembly.
     Wasm
-    /// Any other, by Go's name for it (`riscv64`).
+    /// Any other, by that name (`riscv64`).
     Other String
 end
 
 derive Equatable for Arch
 
 impl Display for Arch
-    /// Go's name: `amd64`, `arm64`, `wasm`.
+    /// The name: `amd64`, `arm64`, `wasm`.
     //! assert "${Arch.Arm64}" == "arm64"
     //! assert "${Arch.Other("riscv64")}" == "riscv64"
     //

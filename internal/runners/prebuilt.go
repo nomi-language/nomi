@@ -75,7 +75,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"runtime"
 	"runtime/debug"
 	"slices"
 	"strings"
@@ -304,7 +303,7 @@ func siblingRunner(target Target, v Variant, haveSource bool) (string, error) {
 // carries for target, or nil: a release `nomi` carries its own platform's
 // full and lean runners (embeddedRunners).
 func embeddedRunner(target Target, v Variant) []byte {
-	if target != (Target{GOOS: runtime.GOOS, GOARCH: runtime.GOARCH}) {
+	if target != HostTarget() {
 		return nil
 	}
 	return embeddedRunners[v.BinaryName()]

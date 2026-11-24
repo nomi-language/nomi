@@ -3,7 +3,6 @@ package stdhttp
 import (
 	"context"
 	"errors"
-	"net/http"
 	"strconv"
 	"sync/atomic"
 	"time"
@@ -80,9 +79,11 @@ func WsConnect(fr *rt.Frame, conn rt.NetConn, host, target string, headers, prot
 	ping := pingArg.Saturated()
 	idle := idleArg.Saturated()
 	x := connOf(conn)
-	h := http.Header{}
-	for l := headers; l != nil && l.Tail != nil; l = l.Tail.Tail {
-		h.Add(l.Head, l.Tail.Head)
+	h := withUserAgent(header(headers))
+	if h.Get("User-Agent") == "" {
+		// "" asks for none, as Go's writers read it; the handshake writes
+		// every header it is given.
+		h.Del("User-Agent")
 	}
 	req := websocket.Request{Host: host, Target: target, Header: h, Protocols: strsOf(protocols), Compress: compress}
 	c, resp, err := websocket.Client(frameContext(fr), x.c, req, wsOptions(true, false, max, ping, idle))

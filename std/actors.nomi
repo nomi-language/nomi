@@ -1,37 +1,45 @@
-//# State one task owns, changed by the messages it receives: the tour's
-//# counter server as a helper. `Actor.start(supervisor, state, handle)`
-//# starts a task under the supervisor that folds each message into its
-//# state with `handle`, one message at a time, so nothing else touches the
-//# state and no locks are needed. Its inbox holds 64 messages unless the
-//# call gives another size (`inbox: 256`).
+//# State one task owns, changed by the messages it receives.
+//# `Actor.start(supervisor, state, handle)` starts a task under the
+//# supervisor that folds each message into its state with `handle`, one
+//# message at a time, so nothing else touches the state and no locks are
+//# needed. Its inbox holds 64 messages unless the call gives another size
+//# (`inbox: 256`).
 //#
 //# `Actor.cast` sends a message and returns at once. `Actor.call` sends a
 //# message that carries a `Reply`, which the handler replies to with
 //# `Reply.send`, and waits for the reply up to a timeout, five seconds
-//# unless the call gives another (`timeout: Duration.seconds(1)`). A message type
-//# is an enum, and a variant that expects a reply holds the `Reply` for
-//# it, so each kind of call has its own reply type:
+//# unless the call gives another (`timeout: Duration.seconds(1)`). A
+//# message type is an enum, and a variant that expects a reply holds the
+//# `Reply` for it, so each kind of call has its own reply type. An account
+//# takes a deposit, a withdrawal it may refuse, and a question:
 //#
 //# ```nomi
-//# enum Counter
-//#     Add Int
-//#     Get {reply: Reply<Int>}
+//# enum Account
+//#     Deposit Int
+//#     Withdraw {amount: Int, reply: Reply<Bool>}
+//#     Balance {reply: Reply<Int>}
 //# end
 //#
-//# counter = Actor.start(App.workers, 0, fn count, message ->
+//# account = Actor.start(App.workers, 0, fn balance, message: Account ->
 //#     case message
-//#         .Add(n) ->
-//#             count + n
+//#         .Deposit(n) ->
+//#             balance + n
 //#
-//#         .Get{reply:} ->
-//#             Reply.send(reply, count)
-//#             count
+//#         .Withdraw{amount:, reply:} ->
+//#             Reply.send(reply, amount <= balance)
+//#             if amount <= balance then balance - amount else balance
+//#
+//#         .Balance{reply:} ->
+//#             Reply.send(reply, balance)
+//#             balance
 //#     end
 //# end)
 //#
-//# _ = Actor.cast(counter, .Add(2))
+//# _ = Actor.cast(account, .Deposit(50))
 //#
-//# n = Actor.call(counter, fn reply -> .Get{reply:})?
+//# paid = Actor.call(account, fn reply -> .Withdraw{amount: 20, reply:})?
+//#
+//# left = Actor.call(account, fn reply -> .Balance{reply:})?
 //# ```
 //#
 //# Messages are handled in the order they are sent. A handler that traps

@@ -12,7 +12,7 @@
 //# ## Multiplexing
 //#
 //# Producers that share one message type fan in through a single channel
-//# of an enum:
+//# of an enum, and the consumer takes each message as it arrives:
 //#
 //# ```nomi
 //# concurrent
@@ -21,12 +21,15 @@
 //#     p1 = Task.spawn(fn -> Sender.send(events.sender, Event.UserMsg("hello")))
 //#     p2 = Task.spawn(fn -> Sender.send(events.sender, Event.Tick(1)))
 //#
-//#     case Receiver.receive(events.receiver)
-//#         Some(.UserMsg(msg)) -> handle_msg(msg)
-//#         Some(.Tick(n))      -> handle_tick(n)
-//#         Some(.Shutdown)     -> io.print("shutting down")
-//#         None                -> io.print("channel closed")
-//#     end
+//#     Receiver.iter(events.receiver)
+//#     |> Iter.take(2)
+//#     |> Iter.each(fn event ->
+//#         case event
+//#             .UserMsg(msg) -> handle_msg(msg)
+//#             .Tick(n)      -> handle_tick(n)
+//#             .Shutdown     -> io.print("shutting down")
+//#         end
+//#     end)
 //#
 //#     _ = Task.await(p1)
 //#     _ = Task.await(p2)

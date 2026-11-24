@@ -553,7 +553,7 @@ impl Bytes
     /// its last byte, or None when the buffer ends before the varint does.
     /// A varint is seven bits a byte, least significant group first, each
     /// byte but the last with its high bit set: protobuf's `uint64`
-    /// fields, WebAssembly's integers and Go's `binary.Uvarint`. The value
+    /// fields and WebAssembly's unsigned integers (LEB128). The value
     /// has any size. A protobuf `int64` field writes a negative value as
     /// its 64-bit two's complement, which `Int.wrap_signed(n, 64)` turns
     /// back.
@@ -566,7 +566,7 @@ impl Bytes
 
     /// The zigzag varint starting at `index`, and the index after it: an
     /// unsigned varint (`Bytes.uvarint_at`) whose 0, 1, 2, 3 stand for 0,
-    /// -1, 1, -2. It is protobuf's `sint64` and Go's `binary.Varint`.
+    /// -1, 1, -2. It is protobuf's `sint64`.
     //! assert Bytes.varint_at(Bytes.from_list([0x03]), 0) == Some((-2, 1))
     //! assert Bytes.varint_at(Bytes.from_list([0x04]), 0) == Some((2, 1))
     //
@@ -769,9 +769,9 @@ end
 /// Builder and leaves the one it was given as it was, and `to_bytes` ends
 /// the building with the Bytes.
 ///
-/// Appending is amortized constant time per byte, as Go's `append` and
-/// Rust's `Vec::push` are, so building a buffer a byte at a time costs
-/// time linear in its length. A Builder shares its buffer with the one it
+/// Appending is amortized constant time per byte, as Rust's `Vec::push`
+/// is, so building a buffer a byte at a time costs time linear in its
+/// length. A Builder shares its buffer with the one it
 /// came from and writes the new bytes into the spare room after them;
 /// nothing an earlier Builder holds is ever written again, so no value
 /// changes. Appending to a Builder whose buffer something else has
@@ -931,7 +931,7 @@ impl Builder
     /// `b` with `n` after its bytes as a zigzag varint, which
     /// `Bytes.varint_at` reads: 0, -1, 1, -2 as the unsigned varints 0, 1,
     /// 2, 3, so a small negative number is short. It is protobuf's
-    /// `sint64` and Go's `binary.AppendVarint`.
+    /// `sint64`.
     //! assert Builder.new() |> Builder.push_varint(-2) |> Builder.to_bytes() == Bytes.from_list([3])
     //!
     //! assert Builder.new() |> Builder.push_varint(-65) |> Builder.to_bytes() == Bytes.from_list(

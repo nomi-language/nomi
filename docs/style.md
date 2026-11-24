@@ -177,8 +177,8 @@ Split a file's name into words as any other value name is split:
 `std::code_points`, `order_lines.nomi`, never
 `orderlines`. A name ends in `_test` only when the
 file holds tests, since `_test.nomi` is what marks a test file. A module that
-helps test another sits beside it as `testing`, as Go's `net/http/httptest`
-does: `std::sql::testing` holds the fake `Conn` and the conformance suite, and
+helps test another sits beside it as `testing`: `std::sql::testing` holds
+the fake `Conn` and the conformance suite, and
 code calls it `testing.conformance(...)`. A file that imports two of them
 names each after its parent: `import std::fs::testing as fs_testing`.
 

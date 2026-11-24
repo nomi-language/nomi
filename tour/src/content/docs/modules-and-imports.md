@@ -444,7 +444,7 @@ table, one entry per dependency. The entry's key is the name your imports
 use. `nomi` writes the table, and `nomi.lock` beside it, which locks the
 version and hash of each module it fetches. Commit both. A module is
 published by pushing a version tag, such as `v1.2.0`, to its git
-repository, and fetched from that repository's host. You don't need Go.
+repository, and fetched from that repository's host.
 
 - `nomi new myproject` starts a project in a new directory, and `nomi init myproject`
   makes the current directory one.

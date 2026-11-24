@@ -101,7 +101,9 @@
 // that an added data segment fills (image_wasip1.go, EmbedWasmImage), so the
 // module needs no file access and no symbols to be found, and a stripped
 // release runner works. A js/wasm module carries it in a nomi.image custom
-// section that nomi.js hands it as the nomiImage Uint8Array (image_js.go).
+// section that nomi.js hands it as the nomiImage Uint8Array, and that it
+// reads from its own file under nomi-node.mjs, the Node loader `nomi build`
+// writes beside it with wasm_exec.js (image_js.go).
 //
 // # The wasip1 reactor
 //

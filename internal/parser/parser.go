@@ -1403,7 +1403,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		case token.ENUM:
 			return p.parseEnumDef(true, false)
 		case token.TYPE:
-			return p.parseTypeDefOrGoBinding(true, false)
+			return p.parseTypeDef(true, false)
 		case token.REFINE:
 			return p.parseTypeDef(true, false)
 		case token.OPAQUE:
@@ -1417,7 +1417,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 			case token.ENUM:
 				return p.parseEnumDef(true, true)
 			case token.TYPE:
-				return p.parseTypeDefOrGoBinding(true, true)
+				return p.parseTypeDef(true, true)
 			case token.REFINE:
 				return p.parseTypeDef(true, true)
 			default:
@@ -1450,10 +1450,6 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		default:
 			return nil, errorAt(pubTok.Line, pubTok.Col, "'pub' is not valid before %s", tokenShown(p.peek()))
 		}
-	}
-
-	if p.atGoBinding() {
-		return nil, goBindingError(p.peek())
 	}
 
 	// `extern` is reserved; runtime-provided declarations use `host`.
@@ -1523,10 +1519,9 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		return p.parseEnumDef(false, false)
 	}
 
-	// Type definition or external type binding: type Name [InnerType] /
-	// [opaque] type RawConn go ffi.Conn
+	// Type definition: [opaque] type Name [InnerType]
 	if p.peek().Type == token.TYPE {
-		return p.parseTypeDefOrGoBinding(false, false)
+		return p.parseTypeDef(false, false)
 	}
 
 	// Refinement: refinement Name Parent [and Parent...] [where ...] [when rule]
@@ -1547,7 +1542,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		case token.ENUM:
 			return p.parseEnumDef(false, true)
 		case token.TYPE:
-			return p.parseTypeDefOrGoBinding(false, true)
+			return p.parseTypeDef(false, true)
 		case token.REFINE:
 			return p.parseTypeDef(false, true)
 		default:
@@ -5885,12 +5880,6 @@ func (p *Parser) parseFuncDef(public bool) (ast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Nothing stands after a header on its line, so a `go` there is a Go
-	// binding's symbol, which goBindingError refuses. One on the lines
-	// below is a statement.
-	if p.peekIsContextual("go") {
-		return nil, goBindingError(p.peek())
-	}
 
 	body, err := p.parseEndBody(tok, "a function's body")
 	if err != nil {
@@ -7255,9 +7244,6 @@ func (p *Parser) parseImportEntry(tok token.Token) (ast.Node, error) {
 	if p.peek().Type == token.EXTERN {
 		return nil, errorAt(p.peek().Line, p.peek().Col, "runtime-provided declarations use `host`, not `extern`")
 	}
-	if p.atGoBinding() {
-		return nil, goBindingError(p.peek())
-	}
 
 	// Expect at least one import path segment. Keywords are allowed here:
 	// path segments are file names, so `std::defer` stays valid even
@@ -7821,21 +7807,6 @@ func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 		Line:          tok.Line,
 		Col:           nameTok.Col,
 	}, nil
-}
-
-// parseTypeDefOrGoBinding parses a `type` declaration, and refuses one
-// that names a Go type after its name (goBindingError).
-func (p *Parser) parseTypeDefOrGoBinding(public bool, opaque bool) (ast.Node, error) {
-	save := p.pos
-	p.advance() // consume TYPE
-	if _, _, err := p.parseQualifiedTypeDeclName("type"); err != nil {
-		return nil, err
-	}
-	if p.atGoBinding() {
-		return nil, goBindingError(p.peek())
-	}
-	p.pos = save
-	return p.parseTypeDef(public, opaque)
 }
 
 // parseStructDef parses: [pub ][opaque ]struct Name[<TypeParams>], its fields
@@ -10525,46 +10496,6 @@ func (p *Parser) parseExtern() (ast.Node, error) {
 		return nil, errorAt(externTok.Line, externTok.Col, "unexpected 'extern'; runtime-provided declarations use `host`")
 	}
 }
-
-// atGoBinding reports whether the parser stands at what a Go binding
-// wrote: `gopkg` before a string on its line (a handle), or `go` before a
-// name, `_`, a string or `{` on its line (a symbol after a type's name, an
-// import, a block). Neither word is followed so in Nomi, which leaves `go`
-// and `gopkg` names everywhere else.
-func (p *Parser) atGoBinding() bool {
-	if p.atEnd() || p.peek().Type != token.IDENT {
-		return false
-	}
-	next := p.peekAt(1).Type
-	if p.peek().Lexeme == "gopkg" {
-		return next == token.STRING_LITERAL
-	}
-	if p.peek().Lexeme == "go" {
-		return next == token.IDENT || next == token.UNDERSCORE || next == token.STRING_LITERAL || next == token.LBRACE
-	}
-	return false
-}
-
-// goBindingError is the one error for source that binds Go code: a
-// `gopkg` handle, a `go alias.Symbol` after a function's or a type's
-// header, a `go { ... }` block or a `go "path"` import (atGoBinding, and
-// a `go` on a function's header line). Nomi source declares no Go code.
-// The hint names what reaches code outside Nomi: std, a WebAssembly
-// module run through std::wasm, and a Go host's table for a plain
-// `host fn`.
-func goBindingError(at token.Token) error {
-	return ParseError{
-		Line:    at.Line,
-		Col:     at.Col,
-		Message: GoBindingMessage,
-		Hints:   []string{goBindingHint},
-	}
-}
-
-// GoBindingMessage is goBindingError's message.
-const GoBindingMessage = "Nomi source does not bind Go code: there is no `gopkg` handle and no `go` binding"
-
-const goBindingHint = "use the standard library, run a WebAssembly build of the code through std::wasm, or run the program from a Go host (vmhost) that supplies a plain `host fn` from a host table"
 
 func (p *Parser) parseHost(public bool) (ast.Node, error) {
 	hostTok := p.peek()

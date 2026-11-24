@@ -136,11 +136,11 @@ run.
 An `Instant` and a `Duration` are counts of any size, so
 [`Instant.from_seconds`](/reference/instant/#instantfrom_seconds) takes any
 timestamp, and `Instant + Duration` and the difference of two instants
-never overflow. Go's clock counts the years 1677 to 2262, and a function
-that hands an `Instant` to Go says what one outside them means: a deadline
-past 2262 never comes. The calendar types have no range either: a
-year is an `Int` of any size, and one outside 0000 to 9999 is written with a
-sign and at least six digits, as in `Date"+010000-01-01"`.
+never overflow. Deadlines and the timestamps std writes out count only the
+years 1677 to 2262, and each function that takes one says what an `Instant`
+outside them means: a deadline past 2262 never comes. The calendar types have
+no range either: a year is an `Int` of any size, and one outside 0000 to 9999
+is written with a sign and at least six digits, as in `Date"+010000-01-01"`.
 
 ## Equality compares moments
 
