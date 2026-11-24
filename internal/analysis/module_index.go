@@ -26,11 +26,19 @@ type ModuleIndex struct {
 	// file reaches by a name that names it; "" for a program held in
 	// memory, whose files' builders know their root.
 	Own string
+	// Fetched holds the key name of each dependency whose files a fetch put
+	// in the module cache (modcache.Dep.Local unset): a repository's
+	// module, a first-party lib/ module the compiler's repository supplies
+	// among them. Those files are not the reader's to edit, so a
+	// diagnostic about one of their declarations suggests no edit of it
+	// (FileAnalysis.unseen). A module loaded from a directory, the
+	// program's own and std are not in it.
+	Fetched map[string]bool
 }
 
 // newModuleIndex is an index of no dependencies.
 func newModuleIndex() ModuleIndex {
-	return ModuleIndex{Roots: map[string]string{}, Names: map[string]map[string]string{}}
+	return ModuleIndex{Roots: map[string]string{}, Names: map[string]map[string]string{}, Fetched: map[string]bool{}}
 }
 
 // HasModule reports whether name is a key name of the index: "std", or a
@@ -166,9 +174,9 @@ func (ix ModuleIndex) selfName(module, self string) string {
 
 // BuildModuleIndex reads the module graph of the program rooted at
 // projectRoot (modcache.Load) and indexes every Nomi module it needs: one
-// the project's nomi.toml names with a directory, or one in the Go module
-// cache, by its modcache.Dep.Name, with the names each module's own files
-// import others by. The program's own module is the one rooted at
+// the project's nomi.toml names with a directory, or one in the module
+// cache (Fetched), by its modcache.Dep.Name, with the names each module's
+// own files import others by. The program's own module is the one rooted at
 // projectRoot: the project, or, for a dependency's tool (modcache.MainModule),
 // that dependency.
 //
@@ -205,6 +213,9 @@ func BuildModuleIndex(projectRoot string) (ModuleIndex, error) {
 		if d.Nomi && d.Dir != "" && d.Name != own {
 			index.Roots[d.Name] = d.Dir
 			indexed[d.Name] = true
+			if !d.Local {
+				index.Fetched[d.Name] = true
+			}
 		}
 	}
 	names := func(of map[string]string) map[string]string {

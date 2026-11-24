@@ -81,5 +81,5 @@ func (c *checker) checkQualifiedTypeMember(qt *ast.QualifiedType, seen map[Pos]b
 		return
 	}
 	seen[pos] = true
-	c.report(c.fa.unseen(member, name, pos.Line, pos.Col))
+	c.report(c.fa.unseen(c.fa.Program().Modules, member, name, pos.Line, pos.Col))
 }

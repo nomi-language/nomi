@@ -4518,12 +4518,14 @@ func (e *stateEncoder) stModuleIndex(x *ModuleIndex) {
 	e.stMAstring_string(x.Roots)
 	e.stMAstring_MAstring_string(x.Names)
 	e.str(string(x.Own))
+	e.stMAstring_bool(x.Fetched)
 }
 
 func (d *stateDecoder) stModuleIndex(x *ModuleIndex) {
 	x.Roots = d.stMAstring_string()
 	x.Names = d.stMAstring_MAstring_string()
 	x.Own = string(d.str())
+	x.Fetched = d.stMAstring_bool()
 }
 
 func (e *stateEncoder) stOnceTable(x *OnceTable) {
@@ -6584,6 +6586,7 @@ func (e *stateEncoder) stProgram(x *Program) {
 	e.stPbootGraphCache(x.bootGraph)
 	e.stPonceGraphCache(x.onceGraph)
 	e.stType(x.ContextType)
+	e.stModuleIndex(&x.Modules)
 	e.stMAstring_PScope(x.StdlibModuleScopes)
 	e.stSPFileAnalysis(x.files)
 	e.stMAstring_PFileAnalysis(x.filesByKey)
@@ -6612,6 +6615,7 @@ func (d *stateDecoder) stProgram(x *Program) {
 	x.bootGraph = d.stPbootGraphCache()
 	x.onceGraph = d.stPonceGraphCache()
 	x.ContextType = d.stType()
+	d.stModuleIndex(&x.Modules)
 	x.StdlibModuleScopes = d.stMAstring_PScope()
 	x.files = d.stSPFileAnalysis()
 	x.filesByKey = d.stMAstring_PFileAnalysis()
@@ -9907,4 +9911,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "a74f1dcf9e62d19e"
+const stateCodecDigest = "68a11ea220777dbd"

@@ -1353,6 +1353,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		AppTypes:            appTypes,
 		ContextType:         contextType,
 		StdlibModuleScopes:  stdlibScopes,
+		Modules:             proj.ModuleIndex,
 		unindexedImpls:      unionImpls(unindexed),
 		unindexedOrigins:    originsOf(unindexed),
 		Errors:              programErrs,

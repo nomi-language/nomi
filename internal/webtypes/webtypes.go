@@ -55,12 +55,15 @@ type declKey struct{ path, name string }
 
 // decl is a type declaration a program's file holds.
 type decl struct {
-	key    declKey
-	prog   *Program
-	node   ast.Node
-	typ    analysis.Type // the declaration's type, its parameters unbound
-	public bool
-	alias  bool
+	key  declKey
+	prog *Program
+	node ast.Node
+	typ  analysis.Type // the declaration's type, its parameters unbound
+	// root reports a declaration AddFile may start from: one the
+	// checker records as public or internal to its module, not private
+	// to its file. A private type is written only when a root reaches it.
+	root  bool
+	alias bool
 	// jsonKey is the object key the derived impl writes for a field, or nil
 	// when the type derives neither ToJson nor FromJson.
 	jsonKey func(string) string
@@ -115,21 +118,21 @@ func (w *Writer) AddProgram(mods []Module) *Program {
 
 func (w *Writer) declOf(p *Program, m Module, n ast.Node) *decl {
 	var name string
-	var public, alias bool
+	var alias bool
 	switch d := n.(type) {
 	case *ast.StructDef:
-		name, public = d.Name, d.Visibility == ast.Public
+		name = d.Name
 	case *ast.EnumDef:
-		name, public = d.Name, d.Visibility == ast.Public
+		name = d.Name
 	case *ast.TypeDef:
-		name, public = d.Name, d.Visibility == ast.Public
+		name = d.Name
 	case *ast.ExternType:
-		name, public = d.Name, d.Visibility == ast.Public
+		name = d.Name
 	case *ast.TypeAlias:
 		if d.TargetTypeExpr == nil {
 			return nil
 		}
-		name, public, alias = d.Name, d.Visibility == ast.Public, true
+		name, alias = d.Name, true
 	default:
 		return nil
 	}
@@ -137,7 +140,7 @@ func (w *Writer) declOf(p *Program, m Module, n ast.Node) *decl {
 	if sym == nil || sym.Type == nil {
 		return nil
 	}
-	d := &decl{key: declKey{m.Path, name}, prog: p, node: n, typ: sym.Type, public: public, alias: alias}
+	d := &decl{key: declKey{m.Path, name}, prog: p, node: n, typ: sym.Type, root: sym.Visibility != ast.Private, alias: alias}
 	if !alias {
 		if key, ok := analysis.DerivedJSONKeys(n, "ToJson"); ok {
 			d.jsonKey = key
@@ -150,13 +153,13 @@ func (w *Writer) declOf(p *Program, m Module, n ast.Node) *decl {
 	return d
 }
 
-// AddFile adds the file's public types that cross as JSON, each with every
-// type it reaches, and answers how many it added. A type alias counts when
-// the type it names crosses as JSON.
+// AddFile adds the file's types that cross as JSON and are not private to
+// it, each with every type it reaches, and answers how many it added. A
+// type alias counts when the type it names crosses as JSON.
 func (w *Writer) AddFile(path string) int {
 	n := 0
 	for _, d := range w.byFile[path] {
-		if !d.public {
+		if !d.root {
 			continue
 		}
 		switch {

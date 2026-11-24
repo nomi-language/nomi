@@ -4052,7 +4052,7 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			}
 			b.file.References[Pos{Line: seg.LineNum(), Col: b.nodeCol(seg)}] = ownerSym
 			if !b.file.Sees(ownerSym) {
-				b.file.TypeErrors = append(b.file.TypeErrors, b.file.unseen(ownerSym, ownerSym.Name, seg.LineNum(), b.nodeCol(seg)))
+				b.file.TypeErrors = append(b.file.TypeErrors, b.file.unseen(b.moduleIndex, ownerSym, ownerSym.Name, seg.LineNum(), b.nodeCol(seg)))
 			}
 			if ownerSym.ModuleScope != nil {
 				ownerScope = ownerSym.ModuleScope

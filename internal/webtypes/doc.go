@@ -46,8 +46,9 @@
 //
 // # Two passes
 //
-// The first pass visits the roots (the named files' public types, or the
-// exported functions' signatures) and records each declaration reached, in
+// The first pass visits the roots (the named files' types the checker
+// records as public or internal, not private, or the exported functions'
+// signatures) and records each declaration reached, private ones included, in
 // order. Seal names them: a Nomi name taken by two declarations, or a
 // reserved one (Record, and nomi.d.ts's own types, by Reserve), is
 // qualified by the fewest trailing path elements of each file that tell
