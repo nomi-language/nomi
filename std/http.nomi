@@ -1210,7 +1210,9 @@ pub struct Response
     write_timeout: Option<Duration> = None
     /// Lets the handler read the request body while it writes the
     /// response. Without it, an HTTP/1 server discards what is left of the
-    /// body once the response starts.
+    /// body once the response starts, and a later read fails; a body of
+    /// known length with 256 KiB or more left is kept, and the connection
+    /// closes after the response.
     full_duplex: Bool = False
     /// Set by `Response.upgrade`: the server responds, then hands the
     /// connection to this function.
@@ -1393,11 +1395,18 @@ impl Response
         )
     end
 
-    /// `data` as the response to `request`. Its `Content-Type` comes from
-    /// the extension of `name`, by a table of 65 common ones that is the
-    /// same on every machine, or else from the data (`detect_content_type`),
-    /// unless `headers` sets one. A `Range` gets 206 and the parts asked
-    /// for, several as `multipart/byteranges`, and a range past the end 416.
+    /// `data` as the response to `request`. Unless `headers` sets a
+    /// `Content-Type`, it comes from the extension of `name`, the same on
+    /// every machine, for .ai .apk .apng .avif .bin .bmp .com .css .csv .doc
+    /// .docx .ehtml .eml .eps .exe .flac .gif .gz .htm .html .ico .ics .jfif
+    /// .jpeg .jpg .js .json .m4a .mjs .mp3 .mp4 .oga .ogg .ogv .opus .pdf
+    /// .pjp .pjpeg .png .ppt .pptx .ps .rdf .rtf .shtml .svg .text .tif .tiff
+    /// .txt .vtt .wasm .wav .weba .webm .webp .xbl .xbm .xht .xhtml .xls
+    /// .xlsx .xml .xsl .zip, and else from the data (`detect_content_type`).
+    /// A `Range` gets 206 and the parts asked for, several as
+    /// `multipart/byteranges`. Ranges that together ask for more than the
+    /// data get all of it with 200, and a range that starts past the end or
+    /// does not parse gets 416.
     /// The `If-*` conditional headers are checked against `modified`, sent
     /// as `Last-Modified`, and the `ETag` in `headers`, so an `If-None-Match`
     /// that names it is a 304. A `HEAD` gets no body. The response carries
@@ -1810,11 +1819,11 @@ end
 
 /// Where a client's requests go through.
 pub enum Proxy
-    /// The proxy the environment names: `HTTPS_PROXY` for an `https`
-    /// request and `HTTP_PROXY` for an `http` one, or their lowercase
-    /// names; none for a host `NO_PROXY` lists (comma-separated hosts,
-    /// domains that cover their subdomains, IP ranges, or `*` for all), and
-    /// none for `localhost` or a loopback address.
+    /// The proxy the process's environment names, read at its first use:
+    /// `HTTPS_PROXY` for `https` and `HTTP_PROXY` for `http`, or their
+    /// lowercase names. None for `localhost`, a loopback address, or a host
+    /// `NO_PROXY` lists: comma-separated names, each covering its subdomains
+    /// (only them with a leading `.`), IP addresses, CIDR ranges, or `*`.
     FromEnvironment
     /// No proxy.
     Direct
@@ -1889,8 +1898,12 @@ fn protocol_flags(protocols: Option<Protocols>) -> List<Bool>
     [p.http1, p.http2, p.unencrypted_http2]
 end
 
-/// HTTP/2's limits and timeouts. `None` keeps a limit's default, and each
-/// `False` leaves its option off.
+/// HTTP/2's limits and timeouts, sizes in bytes. A `None`, or a value
+/// HTTP/2 cannot use, is the default: 250 streams, header tables of 4096,
+/// frames of 1 MiB, receive buffers of 1 MiB per connection and per stream
+/// on a server and of 1 GiB and 4 MiB on a client, a `ping_timeout` of 15
+/// seconds, and no pings or write timeout. Each `False` leaves its option
+/// off.
 pub struct Http2Options
     /// The streams a client may have open at once; servers only.
     max_concurrent_streams: Option<Int> = None
