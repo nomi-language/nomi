@@ -1362,8 +1362,10 @@ of five hosts:
 A repository on any other host, a self-hosted Gitea or GitLab among them,
 is read through `git` ([Private modules](#private-modules)), so a module
 there needs `git` on its users' `PATH`. Only regular files and
-directories are installed from an archive: one that holds a link, a device
-file or a path that escapes its directory is refused.
+directories are installed from an archive. A link, symbolic or hard, is
+not installed: a module whose own directory holds one is an error that
+names it, and a link elsewhere in the repository is skipped. An archive
+that holds a device file or a path that escapes its directory is refused.
 
 This way of publishing has costs to know:
 
