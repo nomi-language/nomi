@@ -355,6 +355,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		// A dependency's file is built in its own module: at its root,
 		// resolving its imports through its module's names.
 		in, root := moduleIndex.moduleOfKey(key), projectRoot
+		fa.Module = fileModule(fa.Origin, in)
 		if in != "" && in != "std" {
 			root = moduleIndex.Roots[in]
 		}

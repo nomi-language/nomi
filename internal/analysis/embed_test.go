@@ -47,7 +47,7 @@ func TestEmbed_ExpandsIntoAOnceHoldingItsFiles(t *testing.T) {
 			once = o
 		}
 	}
-	if once == nil || once.Name != "site" || !once.Public || once.Doc != "The site." {
+	if once == nil || once.Name != "site" || once.Visibility != ast.Public || once.Doc != "The site." {
 		t.Fatalf("no `once site` in %#v", out)
 	}
 	info := analysis.EmbedOf(once)

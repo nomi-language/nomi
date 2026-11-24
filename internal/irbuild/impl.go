@@ -383,16 +383,17 @@ type implItem struct {
 	// name is built from (link.go).
 	impl    *implDef
 	instKey string
-	// public is `pub` on the declaration, which decides whether a call in
-	// ANOTHER FILE may name this function type-qualified.
+	// vis is the declaration's visibility, which decides whether a call in
+	// ANOTHER FILE may name this function type-qualified: any but a
+	// `private` one.
 	//
 	// It matters only for an INHERENT block, and that asymmetry is the
-	// analyzer's rather than this builder's: a non-`pub` inherent impl function
-	// called across a file boundary is "type 'Widget' has no member 'hidden'",
-	// a front-end error, while an INTERFACE impl function with no `pub` at all
-	// is accepted and runs. So an inherent one is checked and an interface one is not; see
+	// analyzer's rather than this builder's: a `private` inherent impl
+	// function called across a file boundary is a front-end error, while an
+	// INTERFACE impl function, which takes no modifier, has its interface's
+	// visibility. So an inherent one is checked and an interface one is not; see
 	// siblingimpl.go, which is the only reader.
-	public bool
+	vis ast.Visibility
 
 	lowerable bool
 }
@@ -1091,7 +1092,7 @@ func (g *gen) implItemSig(d *implDef, fd *ast.FuncDef) (*implItem, implGap) {
 		body:      fd.Body,
 		line:      fd.Line,
 		result:    kindUnit,
-		public:    fd.Public,
+		vis:       fd.Visibility,
 		lowerable: true,
 	}
 	for i := range fd.Params {

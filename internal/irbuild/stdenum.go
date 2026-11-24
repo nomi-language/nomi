@@ -1244,7 +1244,7 @@ func stdEnumDeclIn(fa *analysis.FileAnalysis, s *stdEnumSpec) *ast.EnumDef {
 // String into a field that no longer holds one — and the same holds one level up
 // for a container: `Json.Arr List<Int>` would not anchor `Json` at all.
 func (s *stdEnumSpec) matches(decl *ast.EnumDef) bool {
-	if decl.Name != s.nomi || !decl.Public || decl.Opaque {
+	if decl.Name != s.nomi || decl.Visibility != ast.Public || decl.Opaque {
 		return false
 	}
 	if len(decl.TypeParams) > 0 || len(decl.WhereClauses) > 0 {

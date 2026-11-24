@@ -276,7 +276,7 @@ func expandPhrase(kd *ast.KeywordDecl, site *ExpansionSite, cats *catalogSet, sl
 	// its own name's position and the declaration's parameters.
 	fn := &ast.FuncDef{
 		Name:           kd.Name,
-		Public:         kd.Public,
+		Visibility:     kd.Visibility,
 		ReturnTypeExpr: &ast.QualifiedType{Module: phraseModuleAlias, Member: &ast.SimpleType{Name: "Phrase"}},
 		Body:           &ast.Block{Stmts: []ast.Node{exprStmt(body, 0, 0)}},
 		Doc:            kd.Doc,

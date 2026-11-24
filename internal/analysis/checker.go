@@ -1852,12 +1852,13 @@ func (c *checker) checkMainReturn(fn *ast.FuncDef) {
 	c.report(e)
 }
 
-// checkVisibilityConsistency walks public top-level declarations and reports
-// any reference to a private (file-local, non-`pub`) type. Spec §14 *Visibility*:
-// public functions/structs/enums/interfaces/aliases must not expose private
-// types. Primitive types, stdlib types, and types imported from other
-// modules are by definition public — only locally-declared
-// without-`pub` types count as private.
+// checkVisibilityConsistency walks the top-level declarations and reports
+// each type a declaration's signature names that fewer files see than see
+// the declaration (spec §14 *Visibility consistency*): a public
+// declaration may name no internal or private type, and an internal one
+// no private type. A type's level is its declaration's, whether the file
+// declares it or reaches it through an import or a file's qualifier
+// (writtenType, checkPublicTypeOf).
 func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 	// Pre-build a name→symbol map of file-local type definitions. We
 	// can't rely on fa.References for this — embedded enum variants
@@ -1890,32 +1891,26 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 			continue
 		}
 		existing, exists := c.fileTypeSymbols[sym.Name]
-		if !exists || (sym.Public && !existing.Public) {
+		if !exists || (sym.Visibility == ast.Public && existing.Visibility != ast.Public) {
 			c.fileTypeSymbols[sym.Name] = sym
 		}
 	}
 	for _, node := range nodes {
 		switch n := node.(type) {
 		case *ast.FuncDef:
-			if !n.Public {
-				continue
-			}
+			level := n.Visibility
 			for _, p := range n.Params {
-				c.checkPublicParam(p, "function parameter")
+				c.checkPublicParam(p, exposure{level: level, what: "function parameter", bare: true})
 			}
-			c.checkPublicTypeExpr(n.ReturnTypeExpr, "function return")
+			c.checkPublicTypeExpr(n.ReturnTypeExpr, exposure{level: level, what: "function return", bare: true})
 		case *ast.ExternFunc:
-			if !n.Public {
-				continue
-			}
+			level := n.Visibility
 			for _, p := range n.Params {
-				c.checkPublicParam(p, "host function parameter")
+				c.checkPublicParam(p, exposure{level: level, what: "host function parameter", bare: true})
 			}
-			c.checkPublicTypeExpr(n.ReturnTypeExpr, "host function return")
+			c.checkPublicTypeExpr(n.ReturnTypeExpr, exposure{level: level, what: "host function return", bare: true})
 		case *ast.StructDef:
-			if !n.Public {
-				continue
-			}
+			level := n.Visibility
 			// Opaque types may have private internals — outside callers
 			// can't reach the representation, so private wrapped types
 			// don't leak. See §14 *Visibility consistency* relaxation.
@@ -1925,69 +1920,59 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 			for _, f := range n.Fields {
 				if f.TypeAnnotation == nil {
 					if sym := c.fa.Definitions[Pos{Line: f.Line, Col: f.Col}]; sym != nil && sym.Kind == SymbolField {
-						c.checkPublicTypeOf(sym.Type, "public struct field", f.Line, f.Col)
+						c.checkPublicTypeOf(sym.Type, exposure{level: level, what: "struct field"}, f.Line, f.Col)
 					}
 					continue
 				}
-				c.checkPublicTypeExpr(f.TypeAnnotation, "public struct field")
+				c.checkPublicTypeExpr(f.TypeAnnotation, exposure{level: level, what: "struct field"})
 			}
 		case *ast.EnumDef:
-			if !n.Public {
-				continue
-			}
+			level := n.Visibility
 			if c.symbolIsOpaque(n.Name) {
 				continue
 			}
 			for _, v := range n.Variants {
-				c.checkPublicTypeExpr(v.EmbeddedTypeExpr, "public enum embed")
-				c.checkPublicTypeExpr(v.DataTypeExpr, "public enum variant data")
+				c.checkPublicTypeExpr(v.EmbeddedTypeExpr, exposure{level: level, what: "enum embed"})
+				c.checkPublicTypeExpr(v.DataTypeExpr, exposure{level: level, what: "enum variant data"})
 				for _, f := range v.Fields {
 					if f.TypeAnnotation == nil {
 						if sym := c.fa.Definitions[Pos{Line: f.Line, Col: f.Col}]; sym != nil && sym.Kind == SymbolField {
-							c.checkPublicTypeOf(sym.Type, "public enum variant field", f.Line, f.Col)
+							c.checkPublicTypeOf(sym.Type, exposure{level: level, what: "enum variant field"}, f.Line, f.Col)
 						}
 						continue
 					}
-					c.checkPublicTypeExpr(f.TypeAnnotation, "public enum variant field")
+					c.checkPublicTypeExpr(f.TypeAnnotation, exposure{level: level, what: "enum variant field"})
 				}
 			}
 		case *ast.InterfaceDef:
-			if !n.Public {
-				continue
-			}
+			level := n.Visibility
 			for _, m := range n.Methods {
 				for _, p := range m.Params {
-					c.checkPublicTypeExpr(p.TypeAnnotation, "public interface function parameter")
+					c.checkPublicTypeExpr(p.TypeAnnotation, exposure{level: level, what: "interface function parameter"})
 				}
-				c.checkPublicTypeExpr(m.ReturnTypeExpr, "public interface function return")
+				c.checkPublicTypeExpr(m.ReturnTypeExpr, exposure{level: level, what: "interface function return"})
 			}
 		case *ast.TypeAlias:
-			if !n.Public {
-				continue
-			}
-			c.checkPublicTypeExpr(n.TargetTypeExpr, "public type alias")
+			level := n.Visibility
+			c.checkPublicTypeExpr(n.TargetTypeExpr, exposure{level: level, what: "type alias"})
 		case *ast.TypeDef:
-			if !n.Public {
-				continue
-			}
+			level := n.Visibility
 			if c.symbolIsOpaque(n.Name) {
 				continue
 			}
-			c.checkPublicTypeExpr(n.InnerTypeExpr, "public distinct type inner")
+			c.checkPublicTypeExpr(n.InnerTypeExpr, exposure{level: level, what: "distinct type inner"})
 			for _, parent := range n.MoreParents {
-				c.checkPublicTypeExpr(parent, "public refinement parent")
+				c.checkPublicTypeExpr(parent, exposure{level: level, what: "refinement parent"})
 			}
 		case *ast.OnceBinding:
-			if !n.Public {
-				continue
-			}
+			level := n.Visibility
 			if n.TypeAnnotation != nil {
-				c.checkPublicTypeExpr(n.TypeAnnotation, "public once binding")
+				c.checkPublicTypeExpr(n.TypeAnnotation, exposure{level: level, what: "once binding"})
 				continue
 			}
 			// An unannotated once's type is its value's, which another
 			// file reads as surely as a written one.
-			c.checkPublicInferredType(n)
+			c.checkPublicInferredType(n, level)
 		}
 	}
 }
@@ -2011,59 +1996,113 @@ func (c *checker) symbolIsOpaque(name string) bool {
 	return sym.Opaque
 }
 
-// checkPublicTypeExpr walks a type expression and reports each reference to
-// a file-local private type. Recurses into composite type forms (generic
-// arguments, function parameters/returns, qualified types) so a `Secret`
-// hiding inside `List<Option<Secret>>` is still caught.
-// checkPublicParam is checkPublicTypeExpr for a public function's
-// parameter, whose type is written or comes from its default.
-func (c *checker) checkPublicParam(p ast.Param, context string) {
+// exposure is a declaration whose signature checkVisibilityConsistency
+// reads: its level, and what part of it a type stands in ("struct
+// field"), which the error names after the level unless bare (a
+// function's parameter or return, named without it).
+type exposure struct {
+	level ast.Visibility
+	what  string
+	bare  bool
+}
+
+// subject is what the error says exposes the type: "function return",
+// "public struct field", "internal once binding".
+func (e exposure) subject() string {
+	if e.bare {
+		return e.what
+	}
+	return e.level.String() + " " + e.what
+}
+
+// ExposesTypeCode is the code of the error for a declaration whose
+// signature names a type fewer files see than see the declaration. Args
+// are the type's name and its level.
+const ExposesTypeCode = "exposes-type"
+
+// exposes reports the type name at line:col, whose level is typeLevel,
+// when fewer files see it than see the declaration e describes: a public
+// declaration exposes an internal or private type, an internal one a
+// private type. A private declaration exposes nothing.
+func (c *checker) exposes(e exposure, name string, typeLevel ast.Visibility, line, col int) {
+	if visibilityRank(typeLevel) >= visibilityRank(e.level) {
+		return
+	}
+	c.report(TypeError{Line: line, Col: col,
+		Message: fmt.Sprintf("%s exposes %s type %s", e.subject(), typeLevel, name)}.
+		coded(ExposesTypeCode, name, typeLevel.String()))
+}
+
+// visibilityRank orders the levels by how many files see a declaration.
+func visibilityRank(v ast.Visibility) int {
+	switch v {
+	case ast.Public:
+		return 2
+	case ast.Internal:
+		return 1
+	}
+	return 0
+}
+
+// checkPublicParam is checkPublicTypeExpr for a function's parameter, whose
+// type is written or comes from its default.
+func (c *checker) checkPublicParam(p ast.Param, e exposure) {
 	if p.TypeAnnotation != nil || p.Default == nil {
-		c.checkPublicTypeExpr(p.TypeAnnotation, context)
+		c.checkPublicTypeExpr(p.TypeAnnotation, e)
 		return
 	}
 	if sym := c.fa.Definitions[Pos{Line: p.Line, Col: p.Col}]; sym != nil && sym.Kind == SymbolParam && sym.Type != nil {
-		c.checkPublicTypeOf(sym.Type, context, p.Line, p.Col)
+		c.checkPublicTypeOf(sym.Type, e, p.Line, p.Col)
 	}
 }
 
-// checkPublicInferredType reports each private type the inferred type of
-// the unannotated `pub once` n names: a private top-level type of the
-// file, as checkPublicTypeExpr reports one written in an annotation, or a
-// type declared inside a body, which no other file can name either.
-func (c *checker) checkPublicInferredType(n *ast.OnceBinding) {
+// checkPublicInferredType is checkPublicTypeOf for the inferred type of
+// the unannotated `once` n, whose level is level.
+func (c *checker) checkPublicInferredType(n *ast.OnceBinding, level ast.Visibility) {
+	if level == ast.Private {
+		return
+	}
 	sym := c.fa.Definitions[Pos{Line: n.Line, Col: n.Col}]
 	if sym == nil {
 		return
 	}
 	c.ensureOnceType(sym)
-	c.checkPublicTypeOf(sym.Type, "public once binding", n.Line, n.Col)
+	c.checkPublicTypeOf(sym.Type, exposure{level: level, what: "once binding"}, n.Line, n.Col)
 }
 
-// checkPublicTypeOf reports each private type t names, t being the type a
-// public declaration at line:col takes from a value rather than from an
-// annotation (subject says which: "public once binding", "public struct
-// field").
-func (c *checker) checkPublicTypeOf(t Type, subject string, line, col int) {
+// checkPublicTypeOf reports each type t names that the declaration e
+// describes exposes (exposes), t being the type it takes at line:col from
+// a value rather than from an annotation. A type's level is its
+// declaration's, in this file or the one its origin names; a type
+// declared inside a body is private, since no other file can name it.
+func (c *checker) checkPublicTypeOf(t Type, e exposure, line, col int) {
+	if e.level == ast.Private {
+		return
+	}
 	reported := map[string]bool{}
 	seen := map[Type]bool{}
 	nominal := func(origin, name string) {
 		if reported[name] {
 			return
 		}
-		top := c.fa.ModuleScope.LookupLocal(name)
-		switch {
-		case origin == c.fa.Origin && top != nil && top.Resolved == nil && isTypeSymbolKind(top.Kind):
-			if top.Public {
-				return
-			}
-			c.addError(line, col, fmt.Sprintf("%s exposes private type %s", subject, name))
-		case IsBodyOrigin(origin):
-			c.addError(line, col, fmt.Sprintf("%s exposes private type %s, which is declared inside a body", subject, name))
-		default:
+		if IsBodyOrigin(origin) {
+			reported[name] = true
+			c.addError(line, col, fmt.Sprintf("%s exposes private type %s, which is declared inside a body", e.subject(), name))
+			return
+		}
+		home := c.fa
+		if origin != c.fa.Origin {
+			home = c.fa.fileOfOrigin(origin)
+		}
+		if home == nil || home.ModuleScope == nil {
+			return
+		}
+		top := home.ModuleScope.LookupLocal(name)
+		if top == nil || top.Resolved != nil || !isTypeSymbolKind(top.Kind) {
 			return
 		}
 		reported[name] = true
+		c.exposes(e, name, top.Visibility, line, col)
 	}
 	// The types t is built from before t itself, so a private type
 	// argument is reported before the private type it is an argument of.
@@ -2101,35 +2140,49 @@ func isTypeSymbolKind(k SymbolKind) bool {
 	return false
 }
 
-// checkPublicTypeExpr reports each private type of the file that te, a
-// type a public declaration writes, names: te's own name, and the names
-// in every type expression inside it, whatever kind of type expression
-// holds them (ast.Children), so a conjunction's members, an anonymous
-// struct's fields and a function type's parameters are all read.
-func (c *checker) checkPublicTypeExpr(te ast.TypeExpr, context string) {
-	if ast.IsNilNode(te) {
+// checkPublicTypeExpr reports each type te, a type the declaration e
+// writes, names that e exposes (exposes): te's own name, and the names in
+// every type expression inside it, whatever kind of type expression holds
+// them (ast.Children), so a conjunction's members, an anonymous struct's
+// fields and a function type's parameters are all read.
+func (c *checker) checkPublicTypeExpr(te ast.TypeExpr, e exposure) {
+	if ast.IsNilNode(te) || e.level == ast.Private {
 		return
 	}
 	switch t := te.(type) {
 	case *ast.SimpleType:
-		c.flagIfPrivate(Pos{Line: t.Line, Col: t.Col}, t.Name, context)
+		c.exposesWritten(e, c.writtenType(t.Name), t.Name, t.Line, t.Col)
 	case *ast.GenericType:
-		c.flagIfPrivate(Pos{Line: t.Line, Col: t.Col}, t.Name, context)
+		c.exposesWritten(e, c.writtenType(t.Name), t.Name, t.Line, t.Col)
 	case *ast.QualifiedType:
-		// A module-qualified type (other.Module.SomeType) is reachable only
-		// because the imported module exposed it, so it's by definition not
-		// a file-local privacy leak. A generic member's arguments can name
-		// local types.
-		if g, ok := t.Member.(*ast.GenericType); ok {
-			for _, p := range g.Params {
-				c.checkPublicTypeExpr(p, context)
+		// `other.Secret` names the declaration the file `other` holds,
+		// and a generic member's arguments can name any type.
+		var name string
+		var line, col int
+		switch m := t.Member.(type) {
+		case *ast.SimpleType:
+			name, line, col = m.Name, m.Line, m.Col
+		case *ast.GenericType:
+			name, line, col = m.Name, m.Line, m.Col
+			for _, p := range m.Params {
+				c.checkPublicTypeExpr(p, e)
+			}
+		}
+		if name != "" && !strings.Contains(t.Module, ".") {
+			if file := c.fa.ModuleScope.Lookup(t.Module); file != nil {
+				for file.Resolved != nil {
+					file = file.Resolved
+				}
+				if file.Kind == SymbolModule && file.ModuleScope != nil {
+					c.exposesWritten(e, file.ModuleScope.LookupLocal(name), name, line, col)
+				}
 			}
 		}
 		return
 	}
 	ast.Children(te, func(child ast.Node) {
 		if part, ok := child.(ast.TypeExpr); ok {
-			c.checkPublicTypeExpr(part, context)
+			c.checkPublicTypeExpr(part, e)
 		}
 	})
 }
@@ -2406,20 +2459,28 @@ func isStrictSnakeCase(s string) bool {
 	return !strings.Contains(s, "?") && isSnakeCase(s)
 }
 
-// flagIfPrivate reports a private-type leak when the type named at pos is
-// declared as a non-`pub` symbol in this file. Resolves directly via the
-// fileTypeSymbols name map rather than fa.References, so embedded enum
-// variants don't mask the underlying private struct/enum/etc.
-func (c *checker) flagIfPrivate(pos Pos, name, context string) {
-	sym, ok := c.fileTypeSymbols[name]
-	if !ok || sym == nil {
-		return // imported / primitive / unknown — not file-local.
+// writtenType is the declaration of the type a signature in this file
+// names as name: the file's own, through the fileTypeSymbols name map
+// rather than fa.References, so an embedded enum variant does not mask the
+// type it embeds, or the one an import of the name binds. Nil for a name
+// that is neither, such as a primitive or a type the prelude binds.
+func (c *checker) writtenType(name string) *Symbol {
+	if sym := c.fileTypeSymbols[name]; sym != nil {
+		return sym
 	}
-	if sym.Public {
+	return c.fa.ModuleScope.LookupLocal(name)
+}
+
+// exposesWritten is exposes for sym, the declaration a signature names as
+// name at line:col, when it declares a type.
+func (c *checker) exposesWritten(e exposure, sym *Symbol, name string, line, col int) {
+	for sym != nil && sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	if sym == nil || !isTypeSymbolKind(sym.Kind) {
 		return
 	}
-	c.addError(pos.Line, pos.Col, fmt.Sprintf(
-		"%s exposes private type %s", context, name))
+	c.exposes(e, name, sym.Visibility, line, col)
 }
 
 func (c *checker) addError(line, col int, msg string) {
@@ -2879,7 +2940,7 @@ func (c *checker) checkModuleMemberVisibility(obj ast.Node, member *ast.Ident, s
 	if real.Resolved != nil {
 		real = real.Resolved
 	}
-	if real == nil || real.Public || c.fa.readsPrivateOf(real) {
+	if real == nil || c.fa.Sees(real) {
 		return
 	}
 	moduleName := moduleObjectName(obj)
@@ -2889,11 +2950,7 @@ func (c *checker) checkModuleMemberVisibility(obj ast.Node, member *ast.Ident, s
 		}
 		return
 	}
-	if real.SourceFile == "" || real.SourceFile == c.fa.FilePath {
-		return
-	}
-	c.addError(member.Line, member.Col, fmt.Sprintf(
-		"file '%s' has no member '%s'", moduleName, member.Name))
+	c.report(c.fa.unseen(real, member.Name, member.Line, member.Col))
 }
 
 // reportMissingFileMember reports `file.member` when the object is a file API
@@ -2924,7 +2981,7 @@ func (c *checker) reportMissingFileMember(n *ast.FieldAccess) bool {
 	if hint := c.typeOwnedMemberHint(modScope, n.Field.Name); hint != "" {
 		e = e.WithHint(hint)
 	} else {
-		e = e.WithHint(didYouMean(n.Field.Name, publicNames(modScope)))
+		e = e.WithHint(didYouMean(n.Field.Name, seenNames(c.fa, modScope)))
 	}
 	c.report(e)
 	return true
@@ -3188,7 +3245,7 @@ func (c *checker) checkImportVisibility(n *ast.ImportStmt) {
 				origName, strings.Join(parts, ast.PathSeparator), origName))
 			continue
 		}
-		if !real.Public && !c.fa.readsPrivateOf(real) {
+		if !c.fa.Sees(real) {
 			if std, ok := c.stdModuleOfImport(n); ok {
 				if !IsStdlibKey(c.fa.Origin) {
 					nameLine, nameCol := nodeLineCol(nameNode)
@@ -3196,11 +3253,26 @@ func (c *checker) checkImportVisibility(n *ast.ImportStmt) {
 				}
 				continue
 			}
-			c.addErrorAt(nameNode, fmt.Sprintf(
-				"'%s' is private and cannot be imported", origName))
+			nameLine, nameCol := nodeLineCol(nameNode)
+			c.report(c.fa.unseen(real, origName, nameLine, nameCol).Spanning(nameNode))
+			continue
+		}
+		// A re-export publishes the item under this file's name, so the
+		// item must be public itself: `pub import` cannot widen an
+		// internal or private declaration (spec §14 *Re-exporting
+		// imported names*).
+		if n.Pub && real.Visibility != ast.Public {
+			c.report(errAt(nameNode, fmt.Sprintf(
+				"`%s` is %s, and `pub import` re-exports public items only", origName, real.Visibility)).
+				coded(ReexportNotPublicCode, origName, real.Visibility.String()).
+				WithHint("write `pub` on its declaration, or import it without `pub`"))
 		}
 	}
 }
+
+// ReexportNotPublicCode is the code of the error for a `pub import` of an
+// item that is not public. Args are the name and its level.
+const ReexportNotPublicCode = "reexport-not-public"
 
 func (c *checker) checkOnce(n *ast.OnceBinding) {
 	if n.Value == nil {
@@ -14957,6 +15029,10 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 				c.report(TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
 					"`%s.unchecked` builds a %s without checking its rule, and only the file that declares %s may call it", tqTypeName, tqTypeName, tqTypeName)}.WithHint(fmt.Sprintf(
 					"check the value with `%s.try_from(...)`, an `Option<%s>`", tqTypeName, tqTypeName)))
+				return nil
+			}
+			if hidden := c.fa.unseenTypeMethod(tqTypeName, n.Field.Name); hidden != nil {
+				c.report(c.fa.unseen(hidden, tqTypeName+"."+n.Field.Name, fieldPos.Line, fieldPos.Col))
 				return nil
 			}
 			hint := emptyCollectionLiteralHint(c.reg.Lookup(tqTypeName), n.Field.Name)

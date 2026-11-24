@@ -1,0 +1,100 @@
+package analysis
+
+import (
+	"fmt"
+	"path/filepath"
+
+	"github.com/nomi-language/nomi/internal/ast"
+)
+
+// Sees reports whether this file may name sym (spec §14 *Visibility*). It
+// is the one answer to that question: name lookup through a file's
+// qualifier, an import by name, a re-export, a type's functions reached
+// from another file, completion and auto-import all ask it.
+//
+//   - A public declaration is seen from every file.
+//   - An internal one, a declaration with no modifier, from every file of
+//     its module (Symbol.Module, FileAnalysis.Module).
+//   - A private one from its own file and that file's partner test
+//     (inside, IsPartnerTestPath).
+//
+// An imported name is judged by the declaration it imports. A symbol with
+// no SourceFile (a stdlib file's, or one of a file with no path) is in
+// this file when this file defines it at its position. With no analysis
+// (a nil fa), only a public declaration is seen.
+func (fa *FileAnalysis) Sees(sym *Symbol) bool {
+	if sym == nil {
+		return false
+	}
+	for sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	if fa != nil && sym.SourceFile == "" && fa.Definitions[sym.Pos] == sym {
+		return true
+	}
+	return fa.SeesDeclaration(sym.Visibility, sym.Module, sym.SourceFile)
+}
+
+// SeesDeclaration is Sees for a declaration known by its level, the module
+// it is in and the path of its file, as a parse of a file the language
+// server has not analyzed gives them. It is the rule Sees applies.
+func (fa *FileAnalysis) SeesDeclaration(vis ast.Visibility, module, file string) bool {
+	switch {
+	case vis == ast.Public:
+		return true
+	case fa == nil:
+		return false
+	case vis == ast.Internal && module == fa.Module:
+		return true
+	}
+	return file != "" && fa.inside(file)
+}
+
+// PrivateDeclarationCode is the code of the error for naming a private
+// declaration from a file other than its own and its partner test. Args
+// are the name and the declaring file's name.
+const PrivateDeclarationCode = "private-declaration"
+
+// InternalDeclarationCode is the code of the error for naming an internal
+// declaration from another module. Args are the name and the declaring
+// module's key name ("" for the program's own).
+const InternalDeclarationCode = "internal-declaration"
+
+// unseen is the error for naming sym, which this file does not see
+// (Sees), as name at line:col: it says the declaration's level and what
+// would make it reachable. A std declaration is reported by internalToStd
+// instead, by the sites that name it.
+func (fa *FileAnalysis) unseen(sym *Symbol, name string, line, col int) TypeError {
+	for sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	if sym.Visibility == ast.Private {
+		file := "its file"
+		if sym.SourceFile != "" {
+			file = "`" + filepath.Base(sym.SourceFile) + "`"
+		}
+		return TypeError{
+			Line: line, Col: col, Code: PrivateDeclarationCode,
+			Message: fmt.Sprintf("`%s` is private to %s", name, file),
+			Args:    []string{name, filepath.Base(sym.SourceFile)},
+		}.WithHint("drop `private` to name it from the other files of its module, or write `pub` to name it from any module")
+	}
+	module := "the program's own module"
+	if sym.Module != "" {
+		module = "module `" + sym.Module + "`"
+	}
+	return TypeError{
+		Line: line, Col: col, Code: InternalDeclarationCode,
+		Message: fmt.Sprintf("`%s` is internal to %s", name, module),
+		Args:    []string{name, sym.Module},
+	}.WithHint("write `pub` on its declaration to name it from another module")
+}
+
+// SeesDeclarationIn is SeesDeclaration for a declaration of level vis in
+// the file home, as the IR builder asks it of a program's files.
+func (fa *FileAnalysis) SeesDeclarationIn(vis ast.Visibility, home *FileAnalysis) bool {
+	if home == nil {
+		return vis == ast.Public
+	}
+	return fa.SeesDeclaration(vis, home.Module, home.partnerPath())
+}

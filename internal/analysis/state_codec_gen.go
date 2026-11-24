@@ -592,6 +592,7 @@ func (e *stateEncoder) stFileDecls(x *FileDecls) {
 	e.stSstring(x.ScopeNames)
 	e.str(string(x.FilePath))
 	e.str(string(x.Origin))
+	e.str(string(x.Module))
 	e.stMAstring_bool(x.reservedNames)
 	e.stMAstring_bool(x.DispatchNames)
 	e.stMAstring_MAstring_bool(x.Impls)
@@ -624,6 +625,7 @@ func (d *stateDecoder) stFileDecls(x *FileDecls) {
 	x.ScopeNames = d.stSstring()
 	x.FilePath = string(d.str())
 	x.Origin = string(d.str())
+	x.Module = string(d.str())
 	x.reservedNames = d.stMAstring_bool()
 	x.DispatchNames = d.stMAstring_bool()
 	x.Impls = d.stMAstring_MAstring_bool()
@@ -8772,7 +8774,8 @@ func (e *stateEncoder) stSymbol(x *Symbol) {
 	e.str(string(x.Name))
 	e.w.Int(int64(x.Kind))
 	e.stPos(&x.Pos)
-	e.w.Bool(x.Public)
+	e.w.Uint(uint64(x.Visibility))
+	e.str(string(x.Module))
 	e.w.Bool(x.Opaque)
 	e.str(string(x.Doc))
 	e.stast_Node(x.Node)
@@ -8818,7 +8821,8 @@ func (d *stateDecoder) stSymbol(x *Symbol) {
 	x.Name = string(d.str())
 	x.Kind = SymbolKind(d.w.Int())
 	d.stPos(&x.Pos)
-	x.Public = bool(d.w.Bool())
+	x.Visibility = ast.Visibility(d.w.Uint())
+	x.Module = string(d.str())
 	x.Opaque = bool(d.w.Bool())
 	x.Doc = string(d.str())
 	x.Node = d.stast_Node()
@@ -9902,4 +9906,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "4f864fc18142d9b0"
+const stateCodecDigest = "95b964b8d6ba1a36"

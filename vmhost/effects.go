@@ -371,15 +371,15 @@ func (p *Program) publicAt(files []string) func(file string, line, col int) bool
 		for _, n := range held[file].nodes {
 			switch d := n.(type) {
 			case *ast.StructDef:
-				built[d.Name] = built[d.Name] || d.Public && !d.Opaque
+				built[d.Name] = built[d.Name] || d.Visibility == ast.Public && !d.Opaque
 			case *ast.EnumDef:
-				built[d.Name] = built[d.Name] || d.Public && !d.Opaque
+				built[d.Name] = built[d.Name] || d.Visibility == ast.Public && !d.Opaque
 			case *ast.TypeDef:
-				built[d.Name] = built[d.Name] || d.Public && !d.Opaque
+				built[d.Name] = built[d.Name] || d.Visibility == ast.Public && !d.Opaque
 			case *ast.InterfaceDef:
 				// Another module implements a `pub` interface and holds its
 				// values, so an impl for the interface type runs for them.
-				built[d.Name] = built[d.Name] || d.Public
+				built[d.Name] = built[d.Name] || d.Visibility == ast.Public
 			}
 		}
 	}
@@ -389,12 +389,12 @@ func (p *Program) publicAt(files []string) func(file string, line, col int) bool
 		for _, n := range o.nodes {
 			switch d := n.(type) {
 			case *ast.FuncDef:
-				public[d] = o.published && d.Public
+				public[d] = o.published && d.Visibility == ast.Public
 			case *ast.ImplBlock:
 				impl := d.Interface != nil && built[analysis.TypeExprBaseName(d.Receiver)]
 				for _, item := range d.Items {
 					if fd, ok := item.(*ast.FuncDef); ok {
-						public[fd] = impl || o.published && fd.Public && d.Interface == nil
+						public[fd] = impl || o.published && fd.Visibility == ast.Public && d.Interface == nil
 					}
 				}
 			}

@@ -200,7 +200,7 @@ These words have a meaning only where their construct stands, and are
 ordinary names elsewhere: `host` (§19), `open` and `derive` (§12),
 `embeds` (§4), `on` and `error` (§9), `phrase`, `noun` and `embed` (§18),
 `concurrent` (§16), and `group`, `clock`, `boot`, `setup` and `subtests`
-(§17), and `todo` (§11).
+(§17), `todo` (§11), and `private` (§14).
 
 `todo` names anything a name can: a parameter, a binding, a field, a
 function, a pattern's binding, an import. Read as a value, a bare `todo` is
@@ -2050,8 +2050,8 @@ Taught in [Modules & Imports](/modules-and-imports/#opaque-types).
 
 `opaque` before `struct`, `enum` or `type` keeps a type's representation
 private to its defining file. It is written with `pub`, which makes the
-name visible to other files; `opaque type T Int` without `pub` is accepted,
-and changes nothing, since the type is private to its file anyway. Outside
+name visible to other modules; `opaque type T Int` without `pub` is
+internal, its name seen by the other files of its module and its inside by none. Outside
 the defining file the type may be named in signatures, fields and type
 arguments, passed around, compared with `==` and given to interface
 functions. These are rejected:
@@ -3954,7 +3954,7 @@ keyword declarations (`phrase`, `noun`, `embed`). A binding, an expression or an
 level is an error; code runs inside a function. `x = 3` at top level is
 `` a binding cannot be written at file level: a file binds a value only with `once` ``.
 
-A top-level declaration is private to its file unless it is `pub` (§14).
+A top-level declaration is internal to its module unless it is `pub` or `private` (§14 *Visibility*).
 
 ### Bindings
 
@@ -9508,7 +9508,15 @@ These are not re-imports:
 
 Taught in [Modules & Imports](/modules-and-imports/#visibility).
 
-A top-level declaration is private to its file unless it carries `pub`. Other files reach a `pub` declaration through the file's qualifier (`io.print(...)`, `io.Error.NotFound{...}`) or by importing it by name. Inside the declaring file, its declarations are bare.
+A top-level declaration has one of three levels of visibility, which say which files may name it:
+
+| Written | Level | Named from |
+|---|---|---|
+| `pub fn f()` | public | every file of every module |
+| `fn f()` | internal | every file of its own module |
+| `private fn f()` | private | its own file and that file's partner test |
+
+A module is the directory tree under a `nomi.toml` (*Files and modules* above), and all of the standard library is one module. A file run with no `nomi.toml` is in the module its project root holds, the directory project-root discovery finds: the first directory up from the file that holds a `main.nomi`, else the file's own directory ([tooling reference](/tooling/projects/#project-root-discovery)). Other files reach a declaration through its file's qualifier (`io.print(...)`, `io.Error.NotFound{...}`) or by importing it by name. Inside the declaring file, its declarations are bare.
 
 ```nomi
 pub struct Config
@@ -9522,24 +9530,28 @@ end
 
 fn validate(c: Config) -> Bool
     ...
+end // internal: every file of this module may call it
+
+private fn trim_all(s: String) -> String
+    ...
 end // private to this file
 ```
 
-- **Placement.** `pub` is the first modifier: `pub [opaque] <keyword> <name> ...`.
-- **What takes `pub`.** `fn`, `struct`, `enum`, `type`, `interface`, `typealias`, `once`, `host fn`, `host type`, and `import` (a re-export, *Re-exporting imported names* below).
-- **What does not.** Interface impl functions, struct fields and enum variants take their owner's visibility. A declaration inside a body (a function's, a lambda's, a test's, a `once` initializer's) is local to that body, and `pub` there is the error `` `pub` applies to top-level declarations only ``. An `export fn` (§7 *Exported Functions*) is callable from outside the program, which is a different thing; `pub export fn` is the error `` an exported function takes no `pub`: write `export fn` ``.
+- **Placement.** A visibility modifier is the first one: `pub [opaque] <keyword> <name> ...` or `private [opaque] <keyword> <name> ...`. `private` is a contextual keyword: it is a modifier only where a declaration's keyword follows it, and a name everywhere else. A declaration takes one: `pub private fn` and `private pub fn` are each the error `` a declaration has one visibility: write `pub` or `private`, not both ``.
+- **What takes a modifier.** `fn`, `struct`, `enum`, `type`, `interface`, `typealias`, `once`, `host fn`, `host type`, a function or `once` of an inherent `impl Type` block, and a keyword declaration (`phrase`, `noun`, `embed`). `pub` also stands on `import`, which then re-exports (*Re-exporting imported names* below); `private import` is the error `` an import takes no `private`: it binds its names in this file only; write `import` ``, since an import binds names in its file and nowhere else.
+- **What does not.** Interface impl functions take their interface's visibility, and struct fields and enum variants their owner's. A declaration inside a body (a function's, a lambda's, a test's, a `once` initializer's) is local to that body, and a modifier there is the error `` `pub` applies to top-level declarations only ``, or the same for `private`. An `export fn` (§7 *Exported Functions*) is callable from outside the program, which is a different thing; `pub export fn` is the error `` an exported function takes no `pub`: write `export fn` ``, and `private export fn` the same with `private`.
 - **A file qualifier is not a value.** `io` alone, as a statement, a binding's value or an argument, is the error `` `io` is a file, not a value ``.
-- **File API is top-level functions.** A file's `pub fn` and `pub host fn` are reached through its qualifier (`users.find(...)`). A function or `once` declared in an `impl` block is reached through its owner (`Duration.seconds(1)`, `Display.to_string(n)`). A file-qualified spelling of one, `duration.seconds(1)`, is the error `file 'duration' has no member 'seconds'`, whose hint names the owner.
-- **Private names are invisible to other files.** No other file can name a private declaration in any position: a call, a type annotation or type argument, a struct literal or pattern, a variant, an interface bound or `impl` header. A qualified spelling is the error `file 'other' has no member 'Hidden'`, and an import is `'Hidden' is private and cannot be imported`.
-- **A file's partner test reads its private declarations.** A file named as another file in the same directory with `_test` before `.nomi` (`shapes_test.nomi` for `shapes.nomi`) is that file's partner test, whether or not it declares tests. It may import and name every top-level declaration of its partner as if it were `pub`, and is inside the partner's `opaque` types, so it can construct, destructure and read them. It still imports what it uses, and it publishes none of it: a file importing from `shapes_test` reaches only `shapes_test`'s own `pub` declarations. Any other file, a `_test` file named after no sibling included, gets the errors above. A test of a private function goes in the partner test file, and the function stays private. A partner test may also `derive` an interface, or write an `impl`, for its partner's types (§12 *Derive*); the impl is the test file's own.
+- **File API is top-level functions.** A file's functions and host functions are reached through its qualifier (`users.find(...)`). A function or `once` declared in an `impl` block is reached through its owner (`Duration.seconds(1)`, `Display.to_string(n)`). A file-qualified spelling of one, `duration.seconds(1)`, is the error `file 'duration' has no member 'seconds'`, whose hint names the owner.
+- **A declaration is invisible where its level does not reach.** No file outside its reach can name it in any position: a call, a type annotation or type argument, a struct literal or pattern, a variant, an interface bound or `impl` header, an owner function (`Gear.spin`), or an import. Naming a private declaration from another file is the error `` `helper` is private to `engine.nomi` ``, whose hint says to drop `private` or write `pub`. Naming an internal declaration from another module is `` `checksum` is internal to module `sqlite` ``, whose hint says to write `pub`.
+- **A file's partner test reads its private declarations.** A file named as another file in the same directory with `_test` before `.nomi` (`shapes_test.nomi` for `shapes.nomi`) is that file's partner test, whether or not it declares tests. It may import and name every top-level declaration of its partner, private ones included, and is inside the partner's `opaque` types, so it can construct, destructure and read them. It still imports what it uses, and it publishes none of it: a file importing from `shapes_test` reaches only what `shapes_test` itself declares. Any other file, a `_test` file named after no sibling included, gets the errors above. A test of a private function goes in the partner test file, and the function stays private. A partner test may also `derive` an interface, or write an `impl`, for its partner's types (§12 *Derive*); the impl is the test file's own.
 
 ```nomi
 // shapes.nomi
-struct Shape
+private struct Shape
     size: Int
 end
 
-fn area(shape: Shape) -> Int
+private fn area(shape: Shape) -> Int
     shape.size * shape.size
 end
 
@@ -9551,25 +9563,27 @@ test "area"
 end
 ```
 
-- **A private type may still be a type argument.** A file may pass its own private type to another file's public generic (`other.ident(Point{x: 1})`). Only the declaring file names the type.
-- **Impl functions follow the interface.** If the interface is `pub`, other files can call an impl's functions; if it is private, they cannot. There is no per-function `pub` in an `impl Iface for Type` block.
+- **A type may be a type argument where it cannot be named.** A file may pass its own private type to another file's public generic (`other.ident(Point{x: 1})`). Only the files that see the type name it.
+- **Impl functions follow the interface.** An impl's functions are called from every file that sees the interface. There is no per-function modifier in an `impl Iface for Type` block.
 - **No renames at the declaration.** A declaration is published under its own name. An imported item is re-exported under its local name.
-- **`opaque`.** `pub opaque struct`, `pub opaque enum` and `pub opaque type Name Inner` publish the type's name and keep its construction, destructuring and field access private (§4 *Opaque distinct types*). `opaque` on anything else is an error: `'pub opaque' must be followed by 'struct', 'enum', or 'type'`, and on a zero-sized type `` cannot declare 'Marker' as opaque — zero-sized distinct types have no representation to hide ``.
-- **Std's internals.** A std file's private declarations, and the internal modules `std::phrase::format` and `std::money::format`, belong to std. Naming one is the error `` `phrase.compiled` is internal to std::phrase ``, or `` `std::money::format` is internal to std::money `` for an import.
+- **`opaque`.** `pub opaque struct`, `pub opaque enum` and `pub opaque type Name Inner` publish the type's name and keep its construction, destructuring and field access to its file (§4 *Opaque distinct types*), and `opaque` with no modifier does the same within the module. `opaque` on anything else is an error: `'pub opaque' must be followed by 'struct', 'enum', or 'type'`, and on a zero-sized type `` cannot declare 'Marker' as opaque — zero-sized distinct types have no representation to hide ``.
+- **Std's internals.** A std declaration that is not `pub`, and the internal modules `std::phrase::format` and `std::money::format`, belong to std. Naming one is the error `` `phrase.compiled` is internal to std::phrase ``, or `` `std::money::format` is internal to std::money `` for an import.
 
 ### Visibility consistency
 
-A `pub` declaration may not expose a private type. Each of these is an error:
+A declaration may not expose a type fewer files see than see the declaration: a public declaration may name no internal or private type, and an internal one no private type, whether the type is its own file's or one it imports or reaches through a qualifier. A private declaration exposes nothing. Each of these is an error, with the type's level in it:
 
 | Exposure | Error |
 |---|---|
-| A `pub fn`'s parameter | `function parameter exposes private type Secret` |
-| A `pub fn`'s result | `function return exposes private type Secret` |
-| A `pub struct`'s field | `public struct field exposes private type Secret` |
-| A `pub enum`'s `embeds` | `public enum embed exposes private type Secret` |
-| A `pub interface`'s function signature | `public interface function parameter exposes private type Secret` |
-| A `pub typealias` | `public type alias exposes private type Secret` |
-| A `pub once`'s type, written or inferred | `public once binding exposes private type Secret` |
+| A `pub fn`'s parameter | `function parameter exposes internal type Secret` |
+| A `pub fn`'s result | `function return exposes internal type Secret` |
+| A `pub struct`'s field | `public struct field exposes internal type Secret` |
+| A `pub enum`'s `embeds` | `public enum embed exposes internal type Secret` |
+| A `pub interface`'s function signature | `public interface function parameter exposes internal type Secret` |
+| A `pub typealias` | `public type alias exposes internal type Secret` |
+| A `pub once`'s type, written or inferred | `public once binding exposes internal type Secret` |
+| An internal `fn`'s result | `function return exposes private type Secret` |
+| An internal `struct`'s field | `internal struct field exposes private type Secret` |
 | A `pub once` whose type is declared in a body | `public once binding exposes private type Box, which is declared inside a body` |
 
 ```nomi
@@ -9579,10 +9593,10 @@ end
 
 pub fn leak() -> Secret
     Secret{value: "x"}
-end // error: function return exposes private type Secret
+end // error: function return exposes internal type Secret
 ```
 
-A `pub opaque` type is the exception: its representation (the inner type, its fields or its variants' payloads) may be private, since no other file can reach the representation (§4 *Opaque distinct types*).
+An `opaque` type is the exception: its representation (the inner type, its fields or its variants' payloads) may name any type, since no other file can reach the representation (§4 *Opaque distinct types*).
 
 ### Re-exporting imported names
 
@@ -9600,7 +9614,7 @@ end
 
 - **Items only, never a file.** `pub import leaf`, `pub import leaf as lf` and a brace list whose `self` is the file (`pub import std::io.{self, Error}`) are each the error `` `leaf` is a file, and a file cannot be re-exported ``, with a hint to list the items or have importers import the file. A `self` after an owner type (`Bool.{self, False, True}`) is the type, and is re-exported like any item.
 - A file that a facade imports is not one of the facade's items: `import facade.{leaf}` is the error `` `leaf` is a file that `facade` imports, not an item it exports; import `leaf` directly ``.
-- The upstream item must be public: `pub import other.{private_thing}` is `'private_thing' is private and cannot be imported`.
+- The upstream item must be public. A re-export cannot widen a declaration: `pub import other.{helper}`, where `helper` is internal, is `` `helper` is internal, and `pub import` re-exports public items only ``, though a plain `import other.{helper}` in the same module is allowed. An item the file cannot import at all is the error that import is (`` `helper` is private to `other.nomi` ``).
 - `pub import` applies only to imported names. To publish a local declaration under another name, rename it or write a wrapper.
 
 ### Member access is fail-loud
