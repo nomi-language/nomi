@@ -24,13 +24,13 @@ var libTestModules = []string{
 
 // TestLibRelease_AProjectOfLibModulesNeedsNoGo: a release `nomi`, with no Go
 // and no git on PATH, takes sqlite, sqlkit, migrate, markdown and image
-// from their repository's host into the module cache, runs sqlkit's tool
+// from their repository's host into the package cache, runs sqlkit's tool
 // from there, and runs, tests, checks and builds the project. The
 // libraries are Nomi alone, so nothing is generated or built with Go.
 //
 // sqlkit's nomi.toml names its neighbor libraries by directory. In the
-// module cache those are the same directories of the repository at the
-// same tag, the modules the project names, so the tool loads its modules
+// package cache those are the same directories of the repository at the
+// same tag, the packages the project names, so the tool loads its packages
 // as the project names them and writes the shop example's files as
 // committed.
 func TestLibRelease_AProjectOfLibModulesNeedsNoGo(t *testing.T) {
@@ -121,7 +121,7 @@ func libRepoFiles(t *testing.T, root string, dirs []string) map[string]string {
 	return files
 }
 
-// libProject writes a project at dir that names every lib/ module at
+// libProject writes a project at dir that names every lib/ package at
 // libTestVersion, locked as lock says: the sqlkit shop example, with
 // main.nomi also rendering Markdown and fitting an image, and a test of
 // Markdown.

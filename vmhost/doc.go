@@ -417,7 +417,7 @@
 // the program.
 //
 // The record names what the program was built from (Program.inputs): the
-// project root's tree and each dependency module's, walked for every
+// project root's tree and each dependency package's, walked for every
 // `.nomi` file by presence and for the text of every other file a build
 // reads there (manifests, catalogs, nomi.lock: sourceTree); each of the
 // program's own files with its text; each `embed` pattern's base as a tree

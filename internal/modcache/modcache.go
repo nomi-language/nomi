@@ -13,39 +13,39 @@ import (
 	"golang.org/x/mod/semver"
 )
 
-// Dep is one module the project needs.
+// Dep is one package the project needs.
 type Dep struct {
-	// Module is the module's repository, subdirectory and the version
-	// selected for it. A module loaded from a directory has the ID and
+	// Module is the package's repository, subdirectory and the version
+	// selected for it. A package loaded from a directory has the ID and
 	// version its entry writes, which may be none.
 	Module
-	// Name is the module's name in the program: the first segment of each
+	// Name is the package's name in the program: the first segment of each
 	// of its files' keys, and the key of its entry under
-	// [effects.deps.packages]. It is the project's name for the module when
-	// the project names it, and otherwise the name the first module that
+	// [effects.deps.packages]. It is the project's name for the package when
+	// the project names it, and otherwise the name the first package that
 	// reaches it gives it, with a `~2` suffix (`~3`, ...) when another
-	// module or a file at the project's root already has that name.
+	// package or a file at the project's root already has that name.
 	Name string
-	// Dir is the module's root directory: the local directory, or its
-	// directory in the module cache. Empty when the module is Missing.
+	// Dir is the package's root directory: the local directory, or its
+	// directory in the package cache. Empty when the package is Missing.
 	Dir string
-	// Local is set for a module loaded from a directory: one a dir entry
-	// of the project names, or a dir entry of another module loaded from a
+	// Local is set for a package loaded from a directory: one a dir entry
+	// of the project names, or a dir entry of another package loaded from a
 	// directory (localModules).
 	Local bool
 	// Nomi is set when Dir holds a nomi.toml.
 	Nomi bool
-	// Direct is set for a module the project's nomi.toml names.
+	// Direct is set for a package the project's nomi.toml names.
 	Direct bool
-	// Via is the Name of the module whose [dependencies] first reached
-	// this one, "" for a module the project names.
+	// Via is the Name of the package whose [dependencies] first reached
+	// this one, "" for a package the project names.
 	Via string
-	// Self is the module's own [package].name, which names it in the
+	// Self is the package's own [package].name, which names it in the
 	// project only when the project's key for it is the same: an effects
 	// list that writes it is told the key (Name).
 	Self string
-	// Names is each name the module's own files import a module by, its
-	// own [package].name (Self) among them, and that module's Name.
+	// Names is each name the package's own files import a package by, its
+	// own [package].name (Self) among them, and that package's Name.
 	Names map[string]string
 }
 
@@ -58,11 +58,11 @@ type Graph struct {
 	// Names is each name the project's files import a dependency by, and
 	// that dependency's Name.
 	Names map[string]string
-	// Deps are the modules the project needs, in the order they were
+	// Deps are the packages the project needs, in the order they were
 	// found: the project's dependencies first, sorted by name, then what
 	// they need.
 	Deps []Dep
-	// Missing are the needed modules that are not in the module cache, at
+	// Missing are the needed packages that are not in the package cache, at
 	// the versions selected for them.
 	Missing []Module
 }
@@ -97,23 +97,23 @@ func (g *Graph) At(dir string) (Dep, bool) {
 	return Dep{}, false
 }
 
-// Materialize answers the root directory of m's files in the module cache,
+// Materialize answers the root directory of m's files in the package cache,
 // or "" when it is not there. Load's cache-only answer reads the cache;
 // a fetcher's fetches first.
 type Materialize func(m Module) (string, error)
 
 // MainPackageEnv names the environment variable `nomi tool` sets to the
-// project's directory, the main module a tool runs in. A dependency's
+// project's directory, the main package a tool runs in. A dependency's
 // tool runs in the project's build, so the nomi.toml at the tool's own
-// root, which may be a module cache copy whose dir entries name its
-// neighbors in its repository, is not read as the main module's: the
+// root, which may be a package cache copy whose dir entries name its
+// neighbors in its repository, is not read as the main package's: the
 // tool's graph is the project's (MainModule). It is an environment
 // variable so that a process the run starts reads the same graph.
 const MainPackageEnv = "NOMI_MAIN_PACKAGE"
 
-// MainModule is the directory whose nomi.toml is the main module of a
+// MainModule is the directory whose nomi.toml is the main package of a
 // program rooted at root: MainPackageEnv's directory when root is the
-// directory of a module that directory needs, else root. It reads only the
+// directory of a package that directory needs, else root. It reads only the
 // disk.
 func MainModule(root string) string {
 	main := os.Getenv(MainPackageEnv)
@@ -130,17 +130,17 @@ func MainModule(root string) string {
 	return root
 }
 
-// Walk reads the nomi.toml of root's main module (MainModule) and the
-// nomi.toml of each module it needs, and answers the graph, with each
-// fetched module in the directory materialize answers. A missing
+// Walk reads the nomi.toml of root's main package (MainModule) and the
+// nomi.toml of each package it needs, and answers the graph, with each
+// fetched package in the directory materialize answers. A missing
 // nomi.toml answers a nil graph and no error.
 //
 // A version is selected for each repository the walk reaches, since one
 // tag versions a whole repository: the highest of the version the main
-// module's nomi.lock locks it at and the versions any reached module's
-// [dependencies] asks for, and every module of that repository is taken
+// package's nomi.lock locks it at and the versions any reached package's
+// [dependencies] asks for, and every package of that repository is taken
 // at it. The walk reads the requirements of the selected versions only,
-// and repeats until no reached module asks for a higher one. With the lock
+// and repeats until no reached package asks for a higher one. With the lock
 // current, that is the lock's build list, read without a version the lock
 // does not hold. Two requirements on one repository in different lines
 // (Line: a major version from v1 on, a minor version from v0.1 on, one
@@ -199,32 +199,32 @@ func walk(root string, materialize Materialize, locked bool) (*Graph, error) {
 	}
 }
 
-// local is a module loaded from a directory: one a dir entry of the main
-// module names, or a dir entry of another module loaded from a directory.
+// local is a package loaded from a directory: one a dir entry of the main
+// package names, or a dir entry of another package loaded from a directory.
 type local struct {
 	dir  string
 	file *ModuleFile
 	req  Requirement
 	// requires is file's [dependencies] as the walk reads them, and dirs
-	// the module each of its dir entries is, by the entry's name. An entry
+	// the package each of its dir entries is, by the entry's name. An entry
 	// dirs lacks is read by its ID and version.
 	requires []Requirement
 	dirs     map[string]*local
 }
 
-// localModules reads the modules loaded from directories: those the main
-// module's dir entries name, then those the dir entries of each module so
+// localModules reads the packages loaded from directories: those the main
+// package's dir entries name, then those the dir entries of each package so
 // loaded name, each relative to the directory of the nomi.toml that writes
-// it, since that directory is on disk. It answers the main module's, by
-// entry name, and the module each ID stands for: a dir entry that also
-// names a repository stands for that module wherever the graph reaches it.
+// it, since that directory is on disk. It answers the main package's, by
+// entry name, and the package each ID stands for: a dir entry that also
+// names a repository stands for that package wherever the graph reaches it.
 //
-// The main module's entry for a module wins: a dependency's dir entry for
-// a module the main module names, by a dir or a version, is read by its
+// The main package's entry for a package wins: a dependency's dir entry for
+// a package the main package names, by a dir or a version, is read by its
 // ID. Otherwise the first directory reached for an ID stands for it. A
-// directory reached again is the module read before, so a cycle of
-// directories ends, and a dir entry for the main module's own directory is
-// not read. A fetched module's dir entries are read as its neighbors in
+// directory reached again is the package read before, so a cycle of
+// directories ends, and a dir entry for the main package's own directory is
+// not read. A fetched package's dir entries are read as its neighbors in
 // its repository (neighbor), never as directories on this disk.
 func localModules(root string, mf *ModuleFile) (top map[string]*local, byID map[ID]*local, err error) {
 	named := map[ID]bool{}
@@ -337,8 +337,8 @@ func clash(repo string, a, b ask) error {
 	return fmt.Errorf("%s requires %s %s and %s requires %s %s: %s", a.by, repo, atText(a.version), b.by, repo, atText(b.version), why)
 }
 
-// explore is one pass of walk: the modules reached from root's
-// requirements through the requirements of each reached module, each
+// explore is one pass of walk: the packages reached from root's
+// requirements through the requirements of each reached package, each
 // fetched at selected's version for its repository when that is higher
 // than the one asked for, and the highest version each repository is
 // asked for, of the tags asked for. conflict is the error for two
@@ -369,11 +369,11 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 		req   Requirement
 		l     *local
 		root  bool
-		// by names the module whose nomi.toml writes req, and is "" for
-		// a neighbor a fetched module names by its directory, which is at
-		// that module's own tag and asks for no version of its own.
+		// by names the package whose nomi.toml writes req, and is "" for
+		// a neighbor a fetched package names by its directory, which is at
+		// that package's own tag and asks for no version of its own.
 		by string
-		// via is the Name of the module whose nomi.toml writes req, ""
+		// via is the Name of the package whose nomi.toml writes req, ""
 		// for the project's.
 		via string
 	}
@@ -391,8 +391,8 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 	}
 	byKey := map[depKey]int{}
 	asked := map[string]ask{}
-	// floors are the [indirect] entries of every module read, each an ask
-	// on its repository by the module that writes it, which counts once
+	// floors are the [indirect] entries of every package read, each an ask
+	// on its repository by the package that writes it, which counts once
 	// the pass knows the repository is reached.
 	type floor struct {
 		repo string
@@ -409,7 +409,7 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 		l := it.l
 		if l == nil {
 			if r.ID.IsZero() {
-				// A dir entry for the main module's own directory.
+				// A dir entry for the main package's own directory.
 				continue
 			}
 			l = locals[r.ID]
@@ -521,7 +521,7 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 	return g, want, conflict, nil
 }
 
-// rootNames are the names a module the project does not name may not take
+// rootNames are the names a package the project does not name may not take
 // in the program: `std`, the project's own name, and each file and
 // directory at its root, which the project's own imports name.
 func rootNames(root string, mf *ModuleFile) map[string]bool {
@@ -541,8 +541,8 @@ func rootNames(root string, mf *ModuleFile) map[string]bool {
 	return taken
 }
 
-// NamesAt is each name the files of the module rooted at dir import a
-// module by, and that module's Name: the project's own names when dir is
+// NamesAt is each name the files of the package rooted at dir import a
+// package by, and that package's Name: the project's own names when dir is
 // the project's root, a dependency's when it is the dependency's, nil when
 // it is neither.
 func (g *Graph) NamesAt(dir string) map[string]string {
@@ -555,7 +555,7 @@ func (g *Graph) NamesAt(dir string) map[string]string {
 	return nil
 }
 
-// cacheOnly materializes from the module cache alone.
+// cacheOnly materializes from the package cache alone.
 func cacheOnly(m Module) (string, error) {
 	cache, err := Root()
 	if err != nil {
@@ -564,7 +564,7 @@ func cacheOnly(m Module) (string, error) {
 	return Cached(cache, m), nil
 }
 
-// CacheOnly is the Materialize that reads the module cache and never
+// CacheOnly is the Materialize that reads the package cache and never
 // fetches.
 func CacheOnly(m Module) (string, error) { return cacheOnly(m) }
 
@@ -574,8 +574,8 @@ var (
 	fetched = map[string]error{}
 )
 
-// SetFetcher installs fetch, which puts the modules a project at root needs
-// into the module cache before Load reads it. It runs once per root per
+// SetFetcher installs fetch, which puts the packages a project at root needs
+// into the package cache before Load reads it. It runs once per root per
 // process, for a root that holds a nomi.toml. Only a process that may
 // fetch installs one: the `nomi` CLI does, the language server never does.
 func SetFetcher(fetch func(root string) error) {
@@ -585,7 +585,7 @@ func SetFetcher(fetch func(root string) error) {
 	fetched = map[string]error{}
 }
 
-// Load is Walk over the module cache, after the installed fetcher (if any)
+// Load is Walk over the package cache, after the installed fetcher (if any)
 // has run for root. A fetch error is Load's error.
 func Load(root string) (*Graph, error) {
 	if err := fetchOnce(root); err != nil {
@@ -616,7 +616,7 @@ func fetchOnce(root string) error {
 }
 
 // MissingHint is the hint a diagnostic about an import that names no file
-// gives when the project needs modules the module cache does not hold, or
+// gives when the project needs packages the package cache does not hold, or
 // "" when it holds them all. It never fetches.
 func MissingHint(root string) string {
 	g, err := Walk(root, cacheOnly)
@@ -637,7 +637,7 @@ func MissingHint(root string) string {
 // ImportProblem says what the project at root lacks for an import whose
 // first name is name, for a diagnostic about an import that names no file.
 // problem and hint are "" when root has no nomi.toml, or when name is a
-// Nomi module the project depends on. A dependency whose directory holds
+// package the project depends on. A dependency whose directory holds
 // no nomi.toml is that problem; unlisted is set when no dependency has the
 // name at all, which a project file the import meant would also explain.
 // It never fetches.
@@ -683,7 +683,7 @@ func AddArg(dir string) string {
 }
 
 // findLocalModule answers, relative to root, a directory near root that
-// holds a Nomi module of that name (a nomi.toml whose [package] name is
+// holds a package of that name (a nomi.toml whose [package] name is
 // name): one under root, at most three levels
 // down, or a sibling of root. "" when there is none or several.
 func findLocalModule(root, name string) string {

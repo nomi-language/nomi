@@ -1,4 +1,4 @@
-// `nomi tool sqlkit generate [--check]`, run at the root of a module that
+// `nomi tool sqlkit generate [--check]`, run at the root of a package that
 // uses sqlkit: for each database `[sqlkit.database.<name>]` configures
 // (with none, `main` with the defaults), apply its migrations to a scratch
 // database, describe each query of its query files against it, and write
@@ -22,7 +22,7 @@
 // warning, and a Postgres type sqlkit has no family for is a note: it is
 // read as text.
 //
-// `sqlkit` above is the name the module gives sqlkit, its key under
+// `sqlkit` above is the name the package gives sqlkit, its key under
 // `[dependencies]`, which `nomi tool` passes in NOMI_TOOL_PACKAGE: the tool
 // reads its table by that name, and the generated code imports sqlkit by
 // it.
@@ -59,7 +59,7 @@ struct Found
     queries: List<Result<List<Column>, QueryError>>
 end
 
-/// One generated file: its path from the module root and its text.
+/// One generated file: its path from the package root and its text.
 struct Generated
     path: String
     text: String
@@ -112,7 +112,7 @@ fn main() -> Result<Unit, String>
     end
 end
 
-// The table of the module's nomi.toml named `kit`, the name the module
+// The table of the package's nomi.toml named `kit`, the name the package
 // gives sqlkit, as JSON, `null` when there is none.
 fn sqlkit_config(kit: String) -> Result<Json, String>
     text = fs.read_text("nomi.toml") |> Result.map_err(fn e -> "${e}")?
@@ -344,7 +344,7 @@ fn generate(db: Database) -> Result<List<Generated>, String>
 end
 
 // A generated file as `nomi fmt` writes it. Text that does not parse is
-// sqlkit's fault, not the module's, so the error says so.
+// sqlkit's fault, not the package's, so the error says so.
 fn formatted(file: Generated) -> Result<Generated, String>
     text =
         compiler.format(file.text)

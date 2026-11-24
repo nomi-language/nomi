@@ -86,7 +86,7 @@ var OS Backend = &disk{ops: hostOS{}}
 
 // OSAt is the operating system's whole file system with relative paths
 // under dir, an absolute directory, instead of the process's working
-// directory: what `nomi test` gives a test file (its module root).
+// directory: what `nomi test` gives a test file (its package root).
 func OSAt(dir string) Backend { return &disk{ops: hostOS{}, cwd: dir} }
 
 // defaultBackend is a native build's file system: the operating system's.

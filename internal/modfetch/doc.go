@@ -1,7 +1,7 @@
-// Package modfetch puts the modules a Nomi project needs into the module
+// Package modfetch puts the packages a Nomi project needs into the package
 // cache, fetched from their repositories' hosts over HTTPS, with no Go
 // toolchain and no Go variable read (docs/tooling.md, *Modules and
-// dependencies*). internal/modcache decides which modules a project needs
+// dependencies*). internal/modcache decides which packages a project needs
 // and reads them; this package fetches, verifies and extracts the
 // repositories the cache lacks (fetch.go, host.go), writes nomi.lock, and
 // edits nomi.toml's [dependencies] for `nomi add`, `nomi remove` and
@@ -18,7 +18,7 @@
 // each `refs/tags/vX.Y.Z` tag is taken with the commit it peels to
 // (parseAdvertisement, tagCommits). A tag's files come from the host's
 // archive of it, a tar.gz with one top directory, whatever its name, that
-// extraction strips. A module taken at a commit needs no advertisement:
+// extraction strips. A package taken at a commit needs no advertisement:
 // its files come from the host's archive of the commit, by its id.
 // knownHosts holds each host's archive URL, {ref} a tag or a commit:
 //
@@ -73,13 +73,13 @@
 // An archive is extracted into a temporary directory beside the cache
 // entry (extract): only regular files and directories are installed. A
 // link, symbolic or hard, is not installed and is recorded as a link in
-// the list of the repository's files; a module whose directory holds one
-// (its subdir, or the whole repository for the root module) is an error
+// the list of the repository's files; a package whose directory holds one
+// (its subdir, or the whole repository for the root package) is an error
 // that names the link's path when it is resolved, a neighbor it names by
 // its directory too, and a link elsewhere in the repository changes
 // nothing. A device or a path that escapes is refused. Each file's SHA-256
-// is taken as it is written, and a module's hash covers its regular files
-// alone. Every module of the repository at that tag
+// is taken as it is written, and a package's hash covers its regular files
+// alone. Every package of the repository at that tag
 // that nomi.lock holds is checked against its hash before anything is
 // installed; then the tree is made read-only, the list of its files is
 // written beside it, and it is renamed into place (download). A process
@@ -88,21 +88,21 @@
 //
 // # Verifying and locking
 //
-// Every module, fetched or already in the cache, is checked against the
+// Every package, fetched or already in the cache, is checked against the
 // commit and hash nomi.lock holds for its version (verify): a different
 // hash, or a tag that names another commit, is a SECURITY ERROR, and a
-// fetch that finds one installs nothing. A module nomi.lock does not hold
+// fetch that finds one installs nothing. A package nomi.lock does not hold
 // is an error that says to run `nomi fetch`, unless the fetch may update
 // the lock (Options.Update: `nomi fetch`, `add`, `remove` and `update`),
 // which then locks its commit and hash. A cache hit makes no network
-// request, so a run whose lock is current and whose modules are cached
-// makes none. Offline (`--offline`, Options.Offline) a module the cache
+// request, so a run whose lock is current and whose packages are cached
+// makes none. Offline (`--offline`, Options.Offline) a package the cache
 // lacks is an error that names it.
 //
 // A plain fetch walks with the lock (modcache.Walk), so a run reads the
 // locked versions. An updating one selects versions from the requirements
 // alone (modcache.Resolve) and writes nomi.lock as that build list: each
-// fetched module at its selected version with its commit and hash, marked
+// fetched package at its selected version with its commit and hash, marked
 // `direct` when the project names it. A file with the same text is not
 // written again.
 //
@@ -116,16 +116,16 @@
 // back as it was when that fetch fails (restore). One tag versions a
 // repository, so the project's entries of one repository with no dir
 // take it at one version: the highest they name (versions), to which Add
-// and Update move them together (moveTo). Add names a module that holds a
+// and Update move them together (moveTo). Add names a package that holds a
 // nomi.toml under the name given, else the name an entry already gives
-// it, else the module's own [package].name. With no version written after
+// it, else the package's own [package].name. With no version written after
 // `@`, it takes the version the project's entries already take the
 // repository at (Added.Held), else the repository's latest release; a
 // version written, `latest` among them, or a commit, which the entry
 // writes as its `commit`, moves the repository's other entries to it
 // (Added.Moved), into another line too (modcache.Line). AddLocal
 // writes a dir entry, which keeps the repository and version of an entry
-// of that name. Remove answers the modules nomi.lock held that the build
+// of that name. Remove answers the packages nomi.lock held that the build
 // no longer needs. Update moves entries with a version and no dir to their
 // repository's highest release in the same line (modcache.Line, the line
 // selection holds every requirement to: the major version from v1 on, the
@@ -143,10 +143,10 @@
 // table, and resolves again until none rises, then drops the floors of
 // repositories the build no longer reaches. editDependencies writes both
 // tables, and drops the floor of a repository an entry then names, so Add
-// of a module of a floored repository takes its floor out. Outdated is
+// of a package of a floored repository takes its floor out. Outdated is
 // the read-only view of the same rule: each repository of the locked
 // build with a later release, the latest in its line and of all, and the
-// modules that reach it (modcache.Dep.Via). It reads tags from the hosts
+// packages that reach it (modcache.Dep.Via). It reads tags from the hosts
 // each time, since no list of tags is kept, so `nomi outdated` takes no
 // --offline.
 //

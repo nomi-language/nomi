@@ -121,7 +121,7 @@ func TestBuildCommand_EmbeddedFilesTravelInWasmModules(t *testing.T) {
 	}
 }
 
-// A file in a subdirectory embeds a folder at the module root: its
+// A file in a subdirectory embeds a folder at the package root: its
 // patterns name files from the root, as import paths do, so web/pages.nomi's
 // `assets` is the root's assets, never web/assets. The kept program tracks
 // what the patterns can match: an edit to an embedded file is read on the

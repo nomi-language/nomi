@@ -12,7 +12,7 @@ import (
 	"github.com/nomi-language/nomi/internal/termcolor"
 )
 
-// TestLibModules runs the first-party modules under lib/ as their checkout
+// TestLibModules runs the first-party packages under lib/ as their checkout
 // runs them: `nomi test` on the sqlite and postgres drivers, on migrate, on
 // sqlkit, on the Postgres jobs queue and its notify example, on the S3
 // storage backend and its MinIO project (skipped without `minio` on PATH),
@@ -96,7 +96,7 @@ func TestLibModules(t *testing.T) {
 		shop := filepath.Join(root, "lib", "sql", "examples", "shop")
 		nomi(t, shop, "tool", "sqlkit", "generate", "--check")
 		passes(t, shop, "test", ".")
-		// The generated test reads the SQL under the module root, from
+		// The generated test reads the SQL under the package root, from
 		// wherever `nomi test` runs.
 		passes(t, root, "test", filepath.Join("lib", "sql", "examples", "shop"))
 	})

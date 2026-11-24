@@ -63,8 +63,8 @@ A ` ```nomi-run ` block becomes a live editor. The authoring rules (fence
 words, expect blocks, the Examples pages) are in the repository's
 `AGENTS.md`. The Go side is documented in the packages that run blocks:
 `vmhost.LoadMarked` and `vmhost.BlockFiles` (a block's files, data files,
-modules and sibling projects), `vmhost.ToolMarked` (`tool:` steps),
-`internal/tourmodules` (the `lib/` modules the tour links) and
+packages and sibling projects), `vmhost.ToolMarked` (`tool:` steps),
+`internal/tourmodules` (the `lib/` packages the tour links) and
 `cmd/nomi-docgen` (the stdlib reference's editors). This section is the
 browser side.
 

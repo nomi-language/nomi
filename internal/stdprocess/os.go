@@ -213,7 +213,7 @@ func statusOf(state *os.ProcessState) []int64 {
 }
 
 // workingDir is the directory the child runs in: dir resolved against the
-// program's working directory, which `nomi test` puts at the module root
+// program's working directory, which `nomi test` puts at the package root
 // without changing the process's own. Inside `std::fs::testing.run` the files are
 // in memory, so a relative dir resolves against the process's directory.
 func workingDir(fr *rt.Frame, dir string) string {

@@ -75,7 +75,7 @@ pricing = { dir = "../pricing" }
 }
 
 // A dependency's entry is keyed by its name in the program, the key the
-// project's [dependencies] gives it. An entry keyed by the module's path,
+// project's [dependencies] gives it. An entry keyed by the package's path,
 // or by its own [package].name when that differs, is an error at its line
 // whose help names the key to write.
 func TestEffectLists_AnEntryKeyedByAModulePath(t *testing.T) {

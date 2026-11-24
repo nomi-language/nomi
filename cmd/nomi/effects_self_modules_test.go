@@ -101,6 +101,11 @@ func TestEffects_CheckSelfModules(t *testing.T) {
 		got.Table.Changes[0] != (analysis.EffectChange{Change: "remove", List: "self.modules", Module: "pricing", Name: "std::fs"}) {
 		t.Errorf("--check --format json with an unused name in an entry:\n%s", r)
 	}
+	// The key of an entry of [effects.self.modules] is one of the
+	// project's modules, and JSON names it so.
+	if !strings.Contains(r.stdout, `"module": "pricing"`) || strings.Contains(r.stdout, `"package"`) {
+		t.Errorf("--check --format json names the entry's key otherwise than module:\n%s", r.stdout)
+	}
 
 	withoutStore := strings.Replace(exact, "\"store\" = [\"std::fs\"]\n", "", 1)
 	mustWrite(t, filepath.Join(dir, "nomi.toml"), withoutStore)

@@ -1626,7 +1626,7 @@ end
 ```
 
 Put the tests of `shapes.nomi` in `shapes_test.nomi` beside it. That file
-sees what every file of the module sees (spec §14 *Visibility*). Test a
+sees what every file of the package sees (spec §14 *Visibility*). Test a
 `private` helper in a `test` block in its own file: don't loosen a
 declaration's visibility only so a test can reach it.
 
@@ -1874,7 +1874,7 @@ Put the fakes a project's tests install, and the `Startup` they boot with when
 they need one (spec §17 *Groups*; tour: [Testing](/testing/#groups-and-setup)),
 in a test helper file such as `test_support.nomi`. It declares
 the fake types and, when tests need startup input, `fn startup() ->
-Startup`, unmarked, so the module's test files see them (§62). A group passes `test_support.startup()` to its `boot` line and
+Startup`, unmarked, so the package's test files see them (§62). A group passes `test_support.startup()` to its `boot` line and
 installs fakes with `with` lines in `setup`, so every test in the group runs
 against them. Build the Startup with only the fields it sets; the rest default
 to empty:
@@ -2486,20 +2486,20 @@ total = Receiver.iter(inbox) |> Iter.sum()
 
 ## Visibility
 
-### 62. Leave a declaration unmarked unless another module or a file boundary needs a level
+### 62. Leave a declaration unmarked unless another package or a file boundary needs a level
 
-A declaration with no modifier is seen by every file of its module (spec §14
+A declaration with no modifier is seen by every file of its package (spec §14
 *Visibility*; tour: [Modules & Imports](/modules-and-imports/#visibility)).
-Write that by default. Mark a declaration `pub` when another module needs
+Write that by default. Mark a declaration `pub` when another package needs
 it, and `private` when keeping it to its file is the point:
 
 ```nomi
-// The library's API: other modules call it.
+// The library's API: other packages call it.
 pub fn total(items: List<Decimal>) -> Decimal
     with_tax(subtotal(items))
 end
 
-// The module's other files call it too.
+// The package's other files call it too.
 fn subtotal(items: List<Decimal>) -> Decimal
     Iter.sum(items)
 end
@@ -2510,9 +2510,9 @@ private fn with_tax(amount: Decimal) -> Decimal
 end
 ```
 
-`pub` is a promise to other modules: they may call the declaration, and a
+`pub` is a promise to other packages: they may call the declaration, and a
 change to it can break them. A library's `pub` declarations are its API, so
-choose them one by one. An application, which no other module imports,
+choose them one by one. An application, which no other package imports,
 rarely writes `pub`.
 
 To protect a type's rule, make the type `opaque` (§47) rather than surround
@@ -2521,6 +2521,6 @@ taking apart a value, so the rule holds however the type's functions are
 marked.
 
 Test a `private` function, or an opaque type's inside, in a `test` block in
-its own file (§39). A test file is an ordinary file of its module: a helper
+its own file (§39). A test file is an ordinary file of its package: a helper
 it needs from another file stays unmarked, and it uses an opaque type
 through the functions the type offers.

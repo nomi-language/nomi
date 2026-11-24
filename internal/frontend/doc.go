@@ -123,8 +123,8 @@
 // package's and stdcompiler's virtual files, a DocumentManager program's
 // texts and a check against interfaces' file set say so for what they
 // hold), and the builder asks the disk (DiskDirectory) for any other miss.
-// A directory holding a `nomi.toml` is another module's. `import std`, and a
-// module's or dependency's name alone with no file of that name, are their
+// A directory holding a `nomi.toml` is another package's. `import std`, and a
+// package's or dependency's name alone with no file of that name, are their
 // roots.
 //
 // defineDirectoryImport binds a SymbolDirectory whose DirectoryBinding holds
@@ -177,7 +177,7 @@
 // source can name. They are the only way into std's internals: std/phrase's
 // internal constructors and std/phrase/format's and std/money/format's
 // functions, none of them `pub`. A program that names one is told it is
-// internal to module `std`, docgen does not document them, and no
+// internal to package `std`, docgen does not document them, and no
 // diagnostic names a hidden alias (the registry's `phrase$.Noun` is never a
 // "did you mean", SuggestDotted). This is why the IR builder lowers calls
 // from a program to a std module's internal functions.

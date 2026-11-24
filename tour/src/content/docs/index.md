@@ -459,7 +459,7 @@ money.
 Nomi is very early. This site is the main place to try the language while the
 design is still being worked out. Expressions, types, pattern matching,
 imports, interfaces, derives, tests, collections and control flow are the most
-used and tested parts. Concurrency and module management are newer.
+used and tested parts. Concurrency and package management are newer.
 :::
 
 </div>

@@ -106,7 +106,7 @@ func TestTypesCommand_APathWithNoJSONTypesIsAnError(t *testing.T) {
 	}
 }
 
-// A type internal to its module is a root, as a pub one is, so an
+// A type internal to its package is a root, as a pub one is, so an
 // application that writes no `pub` gets its types. A private type is no
 // root: it is written when a root reaches it (Detail, through the opaque
 // Wrapped's field) and not otherwise (Secret).

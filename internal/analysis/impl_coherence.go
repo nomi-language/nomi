@@ -1393,8 +1393,8 @@ func collisionAnchor(group []implBlockAt) int {
 
 // detectOrphanImpls reports a TypeError for every impl whose
 // interface AND receiver-type are BOTH declared outside the impl's
-// own module. The orphan rule requires at least one of (interface,
-// receiver-type) to be local to the implementing module; without
+// own package. The orphan rule requires at least one of (interface,
+// receiver-type) to be local to the implementing package; without
 // that anchor, two different libraries can ship the same
 // (Iface, Type) pair and the analyzer's collision check has no way
 // to catch the conflict at any single user's build.
@@ -1403,14 +1403,14 @@ func collisionAnchor(group []implBlockAt) int {
 //
 //   - index: the interface-method-impl index (Program.IfaceMethodImpls
 //     unioned with stdlib).
-//   - declModule: base-name → declaring short-module-name, as built
+//   - declModule: base-name → declaring short-package-name, as built
 //     by declaringModuleIndex. A missing entry on EITHER side means
 //     the analyzer couldn't resolve that name; we silently skip
 //     rather than double-fire as "orphan" on already-broken code or
-//     emit a confusing `for X (declared in module "")` message.
-//   - implModuleOf: returns the short-module-name owning a given
+//     emit a confusing `for X (declared in package "")` message.
+//   - implModuleOf: returns the short-package-name owning a given
 //     impl FuncDef. Caller derives this from its files-map + the
-//     same first-segment / entry-module logic declaringModuleIndex
+//     same first-segment / entry-package logic declaringModuleIndex
 //     uses for project files. A "" return means unkeyable —
 //     conservative skip (same posture as funcDefReceiverBaseName == "").
 //   - fileOf: returns the path of the file declaring a given impl
@@ -1455,7 +1455,7 @@ func detectOrphanImpls(
 				// Plan called for `&&` (skip only when BOTH unresolved).
 				// `||` is the shipped behavior: emitting an orphan error
 				// with one side unresolved would print `(declared in
-				// module "")`, doubling up on the unknown-name diagnostic
+				// package "")`, doubling up on the unknown-name diagnostic
 				// the analyzer's other passes already report at the use
 				// site. Pinned by TestDetectOrphanImpls_SkipsWhenRecvUnresolved
 				// and TestDetectOrphanImpls_SkipsWhenIfaceUnresolved.
@@ -1476,14 +1476,14 @@ func detectOrphanImpls(
 					continue // unkeyable; conservative skip
 				}
 				// Membership, not equality: a name declared in two
-				// modules is local if EITHER declaration is in the
-				// impl.s module. Comparing against one chosen module
+				// packages is local if EITHER declaration is in the
+				// impl.s package. Comparing against one chosen package
 				// made a user.s own type look foreign whenever it
 				// shared a base name with a stdlib one.
 				if declaredInModule(declModule, iface, implMod) || declaredInModule(declModule, recv, implMod) {
 					continue // local on at least one side — rule satisfied
 				}
-				// Neither side is local: a type argument the module
+				// Neither side is local: a type argument the package
 				// declares may still admit the impl (orphan_type_args.go).
 				admitted, reason := facts.verdict(fn, iface, recv, implMod)
 				if admitted {
@@ -1505,7 +1505,7 @@ func detectOrphanImpls(
 // the offending impl's home file, so the user can see the full
 // triangle that violates the rule.
 //
-// reason, when not empty, says why a type argument the module declares does
+// reason, when not empty, says why a type argument the package declares does
 // not admit the impl either.
 func orphanImplError(iface, method, recv, ifaceMod, recvMod, implMod, reason string, fn *ast.FuncDef) TypeError {
 	why := "the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package"

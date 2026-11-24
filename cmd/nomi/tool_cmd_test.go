@@ -9,11 +9,11 @@ import (
 )
 
 // The generator fixture, from the repository root, where TestMain runs the
-// tests: module csvdata ships tools, and module rates requires it; module
+// tests: package csvdata ships tools, and package rates requires it; package
 // cafe runs a tool of its own.
 var toolFixture = filepath.Join("testdata", "tools")
 
-// `nomi tool <module> <name>` runs the module's tools/<name>.nomi in the
+// `nomi tool <package> <name>` runs the package's tools/<name>.nomi in the
 // current directory, with the access to files, the network and output that
 // `nomi run` gives a program.
 func TestToolCommand_RunsAModulesTool(t *testing.T) {
@@ -164,7 +164,7 @@ end
 	}
 }
 
-// A module's tools are entry points without being listed in nomi.toml. The
+// A package's tools are entry points without being listed in nomi.toml. The
 // cafe lists only main: its tool runs, `nomi check .` passes and checks the
 // tool with main, and main runs. Listing the tool as well changes nothing.
 func TestToolCommand_AToolIsAnEntryWithoutBeingListed(t *testing.T) {

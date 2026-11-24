@@ -44,11 +44,11 @@
 # (`-X github.com/nomi-language/nomi/internal/runners.ReleaseVersion=<version>`): `nomi build --target`
 # downloads another platform's runners archive from the release of that tag
 # and checks it against this script's checksum manifest, and `nomi add` and
-# `nomi update` take the first-party lib/ modules at that version.
+# `nomi update` take the first-party lib/ packages at that version.
 #
 # This script makes no tag and pushes nothing, so it is safe to run as a dry
 # run. A release also needs its tag, the one tag that versions the compiler
-# and every lib/ module: scripts/release-tags.sh <version> prints it and
+# and every lib/ package: scripts/release-tags.sh <version> prints it and
 # checks the libraries' nomi.toml files, and with --create makes it.
 #
 # js/wasm and wasip1/wasm have no `nomi`, only the runners and compiler

@@ -128,7 +128,7 @@ func TestFetch_AHostReadThroughGitNeedsGit(t *testing.T) {
 }
 
 // A repository on a host read through git: its tags from `git ls-remote`,
-// its files from a depth-1 fetch of the tag, locked as any module is.
+// its files from a depth-1 fetch of the tag, locked as any package is.
 func TestAdd_ThroughGit(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not on PATH")

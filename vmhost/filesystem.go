@@ -259,7 +259,7 @@ func DiskFiles() FileSystem { return backendFiles{stdio.Default()} }
 func DiskFilesAt(dir string) FileSystem { return backendFiles{stdio.OSAt(dir)} }
 
 // TestDir is the working directory `nomi test` gives the test file at
-// path: its module root, the nearest directory at or above it holding a
+// path: its package root, the nearest directory at or above it holding a
 // nomi.toml, or the file's own directory when there is none. A test that
 // reads its module's files by a relative path reads the same files wherever
 // `nomi test` runs.

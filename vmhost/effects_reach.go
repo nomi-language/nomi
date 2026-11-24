@@ -156,7 +156,7 @@ func (r *Reach) SiteOf(c EffectCall) string {
 	return cmp.Or(r.sites[c.at].text, c.Site)
 }
 
-// ModuleOf is the module c is charged to, by its path: the dependency
+// ModuleOf is the package c is charged to, by its path: the dependency
 // whose files hold it, or the project.
 func (r *Reach) ModuleOf(c EffectCall) string {
 	return cmp.Or(c.Module, r.Project)
@@ -241,17 +241,18 @@ func ReachedAll(files []string, failed func(file string, err error), opts ...Opt
 	return r
 }
 
-// WhyCall is one call that has an effect, or that a module's files make
-// (Reach.Why): the effect's name, the module charged for it, where a
+// WhyCall is one call that has an effect, or that a package's or module's
+// files make (Reach.Why): the effect's name, the package charged for it
+// (ModuleOf: the dependency whose files hold it, or the project), where a
 // report shows it (SiteOf), its callee, whether a test case reaches it, and
 // how it is reached in the words a refusal's help uses (ReachText). Import
-// is its file as its own module's code imports it (EffectCall.Import).
+// is its file as its own package's code imports it (EffectCall.Import).
 // Path is its file as the program names it, and Line, Col, EndLine and
 // EndCol the span of its callee, 1-based with byte columns, the end one
 // past the last byte.
 type WhyCall struct {
 	Name    string `json:"name"`
-	Module  string `json:"module"`
+	Module  string `json:"package"`
 	Site    string `json:"site"`
 	Callee  string `json:"callee"`
 	Tests   bool   `json:"tests"`

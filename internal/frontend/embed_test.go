@@ -135,7 +135,7 @@ func TestEmbed_ASymbolicLinkIsRefused(t *testing.T) {
 	}
 }
 
-// A pattern names files from the module root, as an import path does,
+// A pattern names files from the package root, as an import path does,
 // whatever directory the declaring file is in: moving the file keeps its
 // patterns valid, and a nested file's `static` is the root's.
 func TestEmbed_PatternsAreFromTheModuleRoot(t *testing.T) {

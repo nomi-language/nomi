@@ -35,7 +35,7 @@ func manifestText(name, release string, entries []string) string {
 }
 
 // moduleArg reads the argument of `nomi new` and `nomi init`, before
-// either writes anything: the module's name, by the rule nomi.toml is
+// either writes anything: the package's name, by the rule nomi.toml is
 // read with, a name an import path can start with
 // (modcache.IsModuleName). A module does not name where it is published:
 // a project that depends on it names its repository.
@@ -93,11 +93,11 @@ func runInit(args []string) error {
 	return nil
 }
 
-// entryFiles is the module-relative name, without .nomi, of every file
+// entryFiles is the package-relative name, without .nomi, of every file
 // under root with a top-level `fn main`, the names entry_points must list,
 // or ["main"] when there is none and root has no tools. A tool
 // (analysis.IsToolFile), a test file, a hidden directory and a directory
-// with a nomi.toml of its own (another module) are skipped.
+// with a nomi.toml of its own (another package) are skipped.
 func entryFiles(root string) ([]string, error) {
 	var entries []string
 	hasTools := false

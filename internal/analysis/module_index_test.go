@@ -68,7 +68,7 @@ func TestBuildModuleIndex_NoManifest(t *testing.T) {
 	}
 }
 
-// TestBuildModuleIndex_NotInTheModuleCache: a dependency the module cache
+// TestBuildModuleIndex_NotInTheModuleCache: a dependency the package cache
 // does not hold is left out of the index, not an error, since the analysis
 // never downloads; an import of it reports it missing
 // (TestShortNameImport_FromTheModuleCacheAndMissingFromIt).
@@ -118,8 +118,8 @@ func TestBuildModuleIndex_NotANomiModule(t *testing.T) {
 }
 
 // TestBuildModuleIndex_TwoModulesWithOneOwnName: two dependencies whose
-// own nomi.toml give them the same [package].name are two modules, each
-// under the name the project gives it. A module's own name is only the
+// own nomi.toml give them the same [package].name are two packages, each
+// under the name the project gives it. A package's own name is only the
 // name `nomi add` gives it.
 func TestBuildModuleIndex_TwoModulesWithOneOwnName(t *testing.T) {
 	tmp := t.TempDir()
@@ -135,7 +135,7 @@ func TestBuildModuleIndex_TwoModulesWithOneOwnName(t *testing.T) {
 	}
 	sameDirs(t, "shared", idx.Roots[idx.Names[""]["shared"]], filepath.Join(tmp, "lib-a"))
 	sameDirs(t, "audit", idx.Roots[idx.Names[""]["audit"]], filepath.Join(tmp, "lib-b"))
-	// Each module's own name names itself in its own files.
+	// Each package's own name names itself in its own files.
 	if idx.Names["audit"]["shared"] != "audit" || idx.Names["shared"]["shared"] != "shared" {
 		t.Errorf("each module's own name: %#v", idx.Names)
 	}
@@ -174,7 +174,7 @@ func TestBuildModuleIndex_NamesArePerModule(t *testing.T) {
 		t.Errorf("app names pad, which only kit names")
 	}
 	sameDirs(t, "pad", idx.Roots["pad"], modcache.RepoDir(cache, "example.com/pad", "v0.1.0"))
-	// pad came from the module cache; kit and words from their directories.
+	// pad came from the package cache; kit and words from their directories.
 	if len(idx.Fetched) != 1 || !idx.Fetched["pad"] {
 		t.Errorf("fetched modules are %v, want pad alone", idx.Fetched)
 	}

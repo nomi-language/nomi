@@ -135,7 +135,7 @@ func tarOf(prefix string, files map[string]string) []byte {
 	return buf.Bytes()
 }
 
-// moduleFiles is a module named name that names each of deps on
+// moduleFiles is a package named name that names each of deps on
 // git.example at v1.0.0.
 func moduleFiles(name string, deps ...string) map[string]string {
 	toml := "[package]\nname = \"" + name + "\"\n"

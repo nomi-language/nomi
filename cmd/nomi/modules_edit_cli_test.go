@@ -108,7 +108,7 @@ func TestNew_ARefusedNewWritesNothing(t *testing.T) {
 	}
 }
 
-// `nomi add <directory>` writes a dir entry for the Nomi module there, under
+// `nomi add <directory>` writes a dir entry for the package there, under
 // its own name or the name before `=`, and refuses a directory with no
 // nomi.toml.
 func TestModules_AddALocalModule(t *testing.T) {
@@ -150,8 +150,8 @@ func TestModules_AddALocalModule(t *testing.T) {
 
 // A module added by its directory brings the modules its own dir entries
 // name, from their directories: the project runs with one entry, nothing
-// is fetched, and nomi.lock, which holds only fetched modules, is not
-// written. A fetched module's dir entries name its neighbors in its
+// is fetched, and nomi.lock, which holds only fetched packages, is not
+// written. A fetched package's dir entries name its neighbors in its
 // repository at its tag, fetched with it.
 func TestModules_ADirectoryModuleBringsItsDirectoryDependencies(t *testing.T) {
 	c := newModuleCLI(t)
@@ -374,7 +374,7 @@ func TestModules_UpdateNamesALater000Release(t *testing.T) {
 	}
 }
 
-// One tag versions a repository: `nomi add` of another module of a
+// One tag versions a repository: `nomi add` of another package of a
 // repository the project takes at a version adds it there and says so,
 // and a version named moves the repository's other entries with it.
 func TestModules_AddAnotherModuleOfARepository(t *testing.T) {
@@ -408,7 +408,7 @@ func TestModules_AddAnotherModuleOfARepository(t *testing.T) {
 	}
 }
 
-// With no nomi.toml, the module commands say to start a project with nomi
+// With no nomi.toml, the package commands say to start a project with nomi
 // new.
 func TestModules_CommandsWithNoManifestNameNomiNew(t *testing.T) {
 	c := newModuleCLI(t)

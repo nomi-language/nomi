@@ -409,7 +409,7 @@ type effectsTableJSON struct {
 }
 
 type declaredLessJSON struct {
-	Module string `json:"module"`
+	Module string `json:"package"`
 	Name   string `json:"name"`
 }
 

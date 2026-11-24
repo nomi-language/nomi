@@ -21,12 +21,12 @@ import (
 
 // Options says what one fetch may do.
 type Options struct {
-	// Offline refuses the network: a module the cache lacks is an error that
+	// Offline refuses the network: a package the cache lacks is an error that
 	// names it.
 	Offline bool
 	// Update lets the fetch select versions from the requirements alone
 	// (modcache.Resolve) and write nomi.lock: the build list, and the
-	// commit and hash of each module nomi.lock does not hold yet. `nomi
+	// commit and hash of each package nomi.lock does not hold yet. `nomi
 	// fetch`, `add`, `remove` and `update` set it.
 	Update bool
 	// Log receives one line per repository fetched. Nil is silent.
@@ -46,7 +46,7 @@ type fetcher struct {
 	update  bool
 	log     io.Writer
 
-	// cache is the module cache, or cacheErr why there is none.
+	// cache is the package cache, or cacheErr why there is none.
 	cache    string
 	cacheErr error
 
@@ -54,7 +54,7 @@ type fetcher struct {
 	// nomi.lock as read.
 	root string
 	lock *modcache.Lock
-	// found is each module this fetch verified that nomi.lock does not
+	// found is each package this fetch verified that nomi.lock does not
 	// hold, with its commit and hash, which an updating fetch locks.
 	found map[modcache.Module]modcache.Locked
 	// tags is each repository's version tags and their commits, as its host
@@ -89,8 +89,8 @@ func newFetcher(root string, opts Options) (*fetcher, error) {
 	}, nil
 }
 
-// Fetch puts every module the project at root needs into the module cache,
-// verifying each against nomi.lock, and answers the project's module graph.
+// Fetch puts every package the project at root needs into the package cache,
+// verifying each against nomi.lock, and answers the project's package graph.
 // With Update it selects versions from the requirements and writes
 // nomi.lock.
 func Fetch(root string, opts Options) (*modcache.Graph, error) {
@@ -131,7 +131,7 @@ func (f *fetcher) locked(m modcache.Module) (modcache.Locked, bool) {
 	return modcache.Locked{}, false
 }
 
-// writeLock writes nomi.lock as g's build list: each fetched module at its
+// writeLock writes nomi.lock as g's build list: each fetched package at its
 // selected version, with the commit and hash this fetch verified or
 // nomi.lock held, when that differs from the file.
 func (f *fetcher) writeLock(g *modcache.Graph) error {
@@ -160,11 +160,11 @@ func (f *fetcher) writeLock(g *modcache.Graph) error {
 	return writeFileAtomic(path, data, 0o644)
 }
 
-// materialize answers m's directory in the module cache, fetching its
+// materialize answers m's directory in the package cache, fetching its
 // repository first when the cache lacks it, and checks its files against
-// nomi.lock either way. A module is a directory of its repository at the
+// nomi.lock either way. A package is a directory of its repository at the
 // tag that holds a nomi.toml and no link (modcache.LinkIn): a link is not
-// installed, so the module would be missing it. A neighbor a module names
+// installed, so the package would be missing it. A neighbor a package names
 // by its directory is materialized the same way.
 func (f *fetcher) materialize(m modcache.Module) (string, error) {
 	if f.cacheErr != nil {
@@ -207,7 +207,7 @@ func (f *fetcher) materialize(m modcache.Module) (string, error) {
 }
 
 // verify checks hash, the hash of m's files, and commit, the commit its
-// tag named, against nomi.lock. A module nomi.lock does not hold is an
+// tag named, against nomi.lock. A package nomi.lock does not hold is an
 // error unless the fetch may update the lock, which then keeps them.
 // fetched says the files are a fetch's, not yet installed.
 func (f *fetcher) verify(m modcache.Module, commit, hash string, fetched bool) error {
@@ -233,15 +233,15 @@ func (f *fetcher) verify(m modcache.Module, commit, hash string, fetched bool) e
 	return nil
 }
 
-// noEntry is the error for a module nomi.lock does not hold, met by a
-// fetch that may not write it. A module taken at the running release's
+// noEntry is the error for a package nomi.lock does not hold, met by a
+// fetch that may not write it. A package taken at the running release's
 // version whatever its requirement names (modcache.Pinned) says so, since
 // nomi.toml may name another.
 func noEntry(m modcache.Module) error {
 	if pin := modcache.Pinned(m.Repo); pin != "" && m.Version == pin {
-		return fmt.Errorf("nomi.lock has no entry for module %s: this nomi is release %s, and takes the first-party libraries at that version; run `nomi fetch` to add it", m, pin)
+		return fmt.Errorf("nomi.lock has no entry for package %s: this nomi is release %s, and takes the first-party libraries at that version; run `nomi fetch` to add it", m, pin)
 	}
-	return fmt.Errorf("nomi.lock has no entry for module %s; run `nomi fetch` to add it", m)
+	return fmt.Errorf("nomi.lock has no entry for package %s; run `nomi fetch` to add it", m)
 }
 
 // tagsOf answers repo's version tags and the commit each names: from its
@@ -304,13 +304,13 @@ func (f *fetcher) archive(repo, ref string) (io.ReadCloser, bool, error) {
 }
 
 // download fetches m's repository at m's tag, or at its commit, into the
-// module cache: the archive extracted into a temporary directory, every
-// module of it nomi.lock holds checked against its hash, made read-only,
+// package cache: the archive extracted into a temporary directory, every
+// package of it nomi.lock holds checked against its hash, made read-only,
 // and renamed into place beside the list of its files. A commit needs no
 // tag listing: it names itself.
 func (f *fetcher) download(m modcache.Module) error {
 	if f.offline {
-		return &offlineError{what: "module " + m.String()}
+		return &offlineError{what: "package " + m.String()}
 	}
 	commit := m.Version
 	if !modcache.IsCommit(m.Version) {
@@ -369,7 +369,7 @@ const maxExtracted = 4 << 30
 // below it, and answers each regular file with its SHA-256, sorted by
 // path. Only regular files and directories are installed: a link,
 // symbolic or hard, is answered as a link and not installed, which is an
-// error only for a module whose directory holds it (materialize), and a
+// error only for a package whose directory holds it (materialize), and a
 // device and a path that escapes are refused. Modes are not kept.
 func extract(r io.Reader, gz bool, dest string) ([]modcache.RepoFile, error) {
 	if gz {

@@ -75,7 +75,7 @@ func TestModules_AReleaseTakesTheLibModulesAtItsVersion(t *testing.T) {
 	// finds the lock at it.
 	source.must(app, "add", md+"@"+later)
 	runs(&source, later, "from source")
-	stale := "nomi.lock has no entry for module " + md + " " + releaseTestVersion + ": this nomi is release " + releaseTestVersion +
+	stale := "nomi.lock has no entry for package " + md + " " + releaseTestVersion + ": this nomi is release " + releaseTestVersion +
 		", and takes the first-party libraries at that version; run `nomi fetch` to add it"
 	for _, args := range [][]string{{"run", "main.nomi"}, {"check", "main.nomi"}, {"test", "."}} {
 		out, stderr, err := c.run(app, args...)

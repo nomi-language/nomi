@@ -208,9 +208,9 @@ func TestScriptsAreExecutable(t *testing.T) {
 }
 
 // TestReleaseTagsChecksTheLibModules: scripts/release-tags.sh prints the
-// one tag a release makes and exits 0 on this tree, whose lib/ modules each
+// one tag a release makes and exits 0 on this tree, whose lib/ packages each
 // name themselves and name each other by dir alone. On a copy of the script
-// over a lib/ of its own, it refuses a module whose [package] gives no name
+// over a lib/ of its own, it refuses a package whose [package] gives no name
 // and an entry that names this repository by version, each by file and
 // line, and prints no tag.
 func TestReleaseTagsChecksTheLibModules(t *testing.T) {

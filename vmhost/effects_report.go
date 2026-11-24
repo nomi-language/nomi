@@ -35,7 +35,7 @@ const EffectNotAllowedCode = "effect-not-allowed"
 
 // EffectNotDeclaredCode is the Code of the diagnostic for an effect
 // in a dependency's files that the [effects.self] in the
-// dependency's own nomi.toml does not allow (OverDeclared): the module
+// dependency's own nomi.toml does not allow (OverDeclared): the package
 // declares fewer effects than its code has, and the fix is in that module. Its
 // Args are EffectNotAllowedCode's, with the list `self`: the call's
 // name, `self`, the module, and each std name its own std holds; or, over its entry for the file's module under its own

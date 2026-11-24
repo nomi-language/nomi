@@ -23,8 +23,8 @@ network and output that nomi run gives a program. It is how a package ships
 a code generator, such as sqlkit's
 ` + "`nomi tool sqlkit generate`" + `.`
 
-// toolPath is the file of the tool name of the module named module, as
-// seen from dir, and the root of dir's module, the project the tool runs
+// toolPath is the file of the tool name of the package named module, as
+// seen from dir, and the root of dir's package, the project the tool runs
 // for.
 func toolPath(dir, module, name string) (path, root string, err error) {
 	if name == "" || strings.ContainsAny(name, `\`) || strings.Contains(name, "..") || filepath.IsAbs(name) {
@@ -61,14 +61,14 @@ func runTool(args []string) error {
 	if err != nil {
 		return err
 	}
-	// A dependency's tool runs in this project's build: its modules are the
+	// A dependency's tool runs in this project's build: its packages are the
 	// ones this project's nomi.toml and nomi.lock select, and the nomi.toml
-	// at the tool's own root is not read as the main module's.
+	// at the tool's own root is not read as the main package's.
 	if err := os.Setenv(modcache.MainPackageEnv, root); err != nil {
 		return err
 	}
 	// The tool reads its table, and writes its imports, under the name
-	// this project gives its module.
+	// this project gives its package.
 	if err := os.Setenv(vmhost.ToolPackageEnv, args[0]); err != nil {
 		return err
 	}

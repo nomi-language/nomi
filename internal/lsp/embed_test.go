@@ -123,7 +123,7 @@ func TestEmbed_APatternWhoseBaseDoesNotExistIsAWarningAtIt(t *testing.T) {
 	}
 }
 
-// A nested file's pattern names files from the module root: go to
+// A nested file's pattern names files from the package root: go to
 // definition on web/pages.nomi's `static` opens the root's static.
 func TestEmbed_DefinitionOnANestedFilesPatternOpensFromTheRoot(t *testing.T) {
 	pages := "pub embed site `static`\n"

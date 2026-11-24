@@ -22,7 +22,7 @@
 // it; os.Process sends nothing to a process its wait has reaped. A child
 // starts under its frame's context, so cancellation or a passed deadline
 // kills it and the wait unwinds. A relative `dir` resolves against the
-// program's working directory, which `nomi test` sets to the module root
+// program's working directory, which `nomi test` sets to the package root
 // without changing the process's.
 //
 // # Signals and groups

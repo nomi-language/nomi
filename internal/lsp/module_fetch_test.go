@@ -12,10 +12,10 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-// The language server never fetches a module. An import of a module
-// nomi.toml names and the module cache lacks is a diagnostic whose hint says to run
-// `nomi fetch`; once the module is in the cache, the import resolves, and
-// go-to-definition on `import greet` opens the module's root file greet.nomi.
+// The language server never fetches a package. An import of a package
+// nomi.toml names and the package cache lacks is a diagnostic whose hint says to run
+// `nomi fetch`; once the package is in the cache, the import resolves, and
+// go-to-definition on `import greet` opens the package's root file greet.nomi.
 func TestModules_TheServerReportsAMissingModuleAndNeverDownloads(t *testing.T) {
 	host := modfetchtest.New(t)
 	host.Tag("example.com/greet", "v0.1.0", map[string]string{"nomi.toml": "[package]\nname = \"greet\"\n"})
@@ -64,7 +64,7 @@ func TestModules_TheServerReportsAMissingModuleAndNeverDownloads(t *testing.T) {
 		t.Fatalf("the language server created the module cache %s", cache)
 	}
 
-	// `nomi fetch` (here, by hand) puts the module in the cache.
+	// `nomi fetch` (here, by hand) puts the package in the cache.
 	modfetchtest.CacheRepo(t, cache, "example.com/greet", "v0.1.0", map[string]string{
 		"nomi.toml":  "[package]\nname = \"greet\"\n",
 		"greet.nomi": "pub fn hello(name: String) -> String\n    \"hello, ${name}\"\nend\n",

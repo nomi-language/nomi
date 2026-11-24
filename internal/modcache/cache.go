@@ -16,11 +16,11 @@ import (
 	"github.com/nomi-language/nomi/internal/artifactcache"
 )
 
-// CacheEnv names the module cache's directory, which replaces
+// CacheEnv names the package cache's directory, which replaces
 // os.UserCacheDir()/nomi/packages.
 const CacheEnv = "NOMI_PACKAGE_CACHE"
 
-// Root is the module cache: CacheEnv, else os.UserCacheDir()/nomi/packages.
+// Root is the package cache: CacheEnv, else os.UserCacheDir()/nomi/packages.
 // Under `go test` it is an error unless CacheEnv is set, so no test reads
 // or writes the real cache.
 func Root() (string, error) {
@@ -53,8 +53,8 @@ func escape(s string) string {
 	return b.String()
 }
 
-// RepoDir is where the module cache holds repository repo extracted at
-// tag: `<host>/<path>@<tag>`, escaped. Every module of the repository at
+// RepoDir is where the package cache holds repository repo extracted at
+// tag: `<host>/<path>@<tag>`, escaped. Every package of the repository at
 // that tag is a directory in it.
 func RepoDir(cache, repo, tag string) string {
 	return filepath.Join(cache, filepath.FromSlash(escape(repo))+"@"+escape(tag))
@@ -123,7 +123,7 @@ func ReadRepoFiles(dir string) (commit string, files []RepoFile, err error) {
 	return commit, files, s.Err()
 }
 
-// FilesHash is the hash nomi.lock holds for the module in subdir ("" for
+// FilesHash is the hash nomi.lock holds for the package in subdir ("" for
 // the root) of a repository whose files are files, sorted by path: the
 // SHA-256 of a line per regular file under subdir, `<sum>  <path>`, the
 // path from subdir. Paths carry no repository or version, a file's mode
@@ -139,9 +139,9 @@ func FilesHash(files []RepoFile, subdir string) string {
 }
 
 // LinkIn answers the path, from the repository's root, of the first link
-// files records in the module in subdir ("" for the root, whose directory
+// files records in the package in subdir ("" for the root, whose directory
 // is the whole repository), or "" when its directory holds none. A link
-// is not installed, so a module that holds one is missing a file.
+// is not installed, so a package that holds one is missing a file.
 func LinkIn(files []RepoFile, subdir string) string {
 	for _, f := range files {
 		if _, ok := under(f.Path, subdir); ok && f.Link {
@@ -214,10 +214,10 @@ func Install(cache, repo, tag, commit, tmp string, files []RepoFile) error {
 	return nil
 }
 
-// pruneEvery is how often a process that fetches prunes the module cache.
+// pruneEvery is how often a process that fetches prunes the package cache.
 const pruneEvery = 24 * time.Hour
 
-// Prune removes from the module cache the repositories nothing has
+// Prune removes from the package cache the repositories nothing has
 // resolved for artifactcache.Unused, and extractions left unfinished for
 // an hour, at most once a day (artifactcache.Due). A repository's entries
 // are `<path>@<tag>` and its list beside it, at any depth under its host,

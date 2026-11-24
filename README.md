@@ -38,7 +38,7 @@ declares.
 Nomi is very early and pre-release. The language changes without
 compatibility guarantees. The core (expressions, types, pattern matching,
 imports, interfaces, derives, tests, collections and control flow) is the most
-exercised; concurrency, embedding and module management are younger.
+exercised; concurrency, embedding and package management are younger.
 
 ## Learn
 

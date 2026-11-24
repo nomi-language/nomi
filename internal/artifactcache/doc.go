@@ -54,5 +54,5 @@
 // A test process runs the same code over os.TempDir()/nomi-test-cache, and
 // internal/parser's tree-sitter tests keep a compiled grammar per checkout
 // under os.TempDir()/nomi-tree-sitter-lib by the same rule. A test's
-// module cache is the NOMI_PACKAGE_CACHE it sets.
+// package cache is the NOMI_PACKAGE_CACHE it sets.
 package artifactcache

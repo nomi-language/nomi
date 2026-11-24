@@ -31,7 +31,7 @@ func useHosts(t *testing.T, hosts map[string]host) {
 	t.Cleanup(func() { hostTable = saved })
 }
 
-// setup gives the test a module cache of its own and an app module with a
+// setup gives the test a package cache of its own and an app package with a
 // nomi.toml.
 func setup(t *testing.T) (app, cache string) {
 	t.Helper()
@@ -132,7 +132,7 @@ func TestAdd_WritesTheEntryAndTheLock(t *testing.T) {
 		t.Errorf("nomi.toml does not name v0.1.0 after `add @v0.1.0`:\n%s", manifest)
 	}
 
-	// The cache-only reader the front end uses finds it, as a Nomi module,
+	// The cache-only reader the front end uses finds it, as a package,
 	// at the version nomi.lock locks.
 	g, err := modcache.Walk(app, modcache.CacheOnly)
 	if err != nil {
@@ -144,7 +144,7 @@ func TestAdd_WritesTheEntryAndTheLock(t *testing.T) {
 	}
 }
 
-// Add takes the name before `=`, and refuses a name another module has.
+// Add takes the name before `=`, and refuses a name another package has.
 func TestAdd_UnderAName(t *testing.T) {
 	s := serve(t)
 	publishGreet(s, "v0.1.0")
@@ -162,8 +162,8 @@ func TestAdd_UnderAName(t *testing.T) {
 	}
 }
 
-// monoFiles is a repository of modules in directories: lib/a names its
-// neighbor lib/b by its directory, and the root is a module too.
+// monoFiles is a repository of packages in directories: lib/a names its
+// neighbor lib/b by its directory, and the root is a package too.
 func monoFiles(v string) map[string]string {
 	return map[string]string{
 		"nomi.toml":       "[package]\nname = \"mono\"\n",
@@ -176,9 +176,9 @@ func monoFiles(v string) map[string]string {
 	}
 }
 
-// A path inside a repository names the module in that directory: Add
+// A path inside a repository names the package in that directory: Add
 // finds the repository by asking for the tags of shorter and shorter
-// prefixes, writes `repo` and `subdir`, and the module's dir entries name
+// prefixes, writes `repo` and `subdir`, and the package's dir entries name
 // its neighbors in the repository at the same tag, all from one archive.
 func TestAdd_ASubdirectoryOfARepository(t *testing.T) {
 	s := serve(t)
@@ -217,7 +217,7 @@ func TestAdd_ASubdirectoryOfARepository(t *testing.T) {
 	}
 }
 
-// A fetched module's dir entry that leaves its repository is an error.
+// A fetched package's dir entry that leaves its repository is an error.
 func TestFetch_AFetchedModulesDirOutsideItsRepositoryIsAnError(t *testing.T) {
 	s := serve(t)
 	s.Tag("example.com/leaky", "v1.0.0", map[string]string{
@@ -235,7 +235,7 @@ func TestFetch_AFetchedModulesDirOutsideItsRepositoryIsAnError(t *testing.T) {
 	}
 }
 
-// One tag versions a whole repository: two modules of one repository asked
+// One tag versions a whole repository: two packages of one repository asked
 // for at two versions are both taken at the higher.
 func TestFetch_OneTagVersionsTheWholeRepository(t *testing.T) {
 	s := serve(t)
@@ -382,7 +382,7 @@ func TestFetch_RefusesAModuleTheLockDoesNotHoldUnlessItMayUpdate(t *testing.T) {
 		"greet = { repo = \"example.com/greet\", version = \"v0.1.0\" }\n")
 
 	_, err := Fetch(app, Options{})
-	if err == nil || err.Error() != "nomi.lock has no entry for module example.com/greet v0.1.0; run `nomi fetch` to add it" {
+	if err == nil || err.Error() != "nomi.lock has no entry for package example.com/greet v0.1.0; run `nomi fetch` to add it" {
 		t.Fatalf("a read-only fetch of a module nomi.lock does not hold: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(app, "nomi.lock")); err == nil {
@@ -439,8 +439,8 @@ func TestFetch_SelectsTheHighestRequiredVersion(t *testing.T) {
 	}
 }
 
-// Offline, a cold cache is refused, naming the module. With the lock
-// current and the modules cached, a fetch makes no request, offline or not.
+// Offline, a cold cache is refused, naming the package. With the lock
+// current and the packages cached, a fetch makes no request, offline or not.
 func TestFetch_ACurrentLockAndACachedModuleMakeNoRequest(t *testing.T) {
 	s := serve(t)
 	publishGreet(s, "v0.1.0")
@@ -451,7 +451,7 @@ func TestFetch_ACurrentLockAndACachedModuleMakeNoRequest(t *testing.T) {
 
 	modfetchtest.Cache(t)
 	_, err := Fetch(app, Options{Offline: true})
-	if err == nil || err.Error() != "module example.com/greet v0.1.0 is not in the package cache, and --offline forbids fetching it" {
+	if err == nil || err.Error() != "package example.com/greet v0.1.0 is not in the package cache, and --offline forbids fetching it" {
 		t.Fatalf("an offline fetch into an empty cache: %v", err)
 	}
 
@@ -482,7 +482,7 @@ func TestFetch_RefusesTheRealModuleCacheUnderGoTest(t *testing.T) {
 	}
 }
 
-// A module whose directory holds no nomi.toml is refused.
+// A package whose directory holds no nomi.toml is refused.
 func TestAdd_ADirectoryWithNoNomiTomlIsNotAModule(t *testing.T) {
 	s := serve(t)
 	s.Tag("example.com/gokit", "v1.0.0", map[string]string{"go.mod": "module example.com/gokit\n", "kit.go": "package gokit\n"})
@@ -493,8 +493,8 @@ func TestAdd_ADirectoryWithNoNomiTomlIsNotAModule(t *testing.T) {
 	}
 }
 
-// linkFiles is a repository of two modules in directories, lib/a naming
-// its neighbor lib/b by its directory, and no module at its root.
+// linkFiles is a repository of two packages in directories, lib/a naming
+// its neighbor lib/b by its directory, and no package at its root.
 func linkFiles() map[string]string {
 	return map[string]string{
 		"README.md":       "a repository with links\n",
@@ -505,9 +505,9 @@ func linkFiles() map[string]string {
 	}
 }
 
-// A link elsewhere in a repository changes nothing for a module: it is not
+// A link elsewhere in a repository changes nothing for a package: it is not
 // installed, the list of the repository's files records it, and the
-// module's hash covers its regular files alone.
+// package's hash covers its regular files alone.
 func TestFetch_ALinkOutsideTheModuleIsNotInstalled(t *testing.T) {
 	s := serve(t)
 	files := linkFiles()
@@ -546,11 +546,11 @@ func TestFetch_ALinkOutsideTheModuleIsNotInstalled(t *testing.T) {
 	}
 }
 
-// A module whose own directory holds a link is an error when it is
-// resolved, naming the link: as the module added, as a neighbor another
-// module names by its directory, and as a repository's root module, whose
+// A package whose own directory holds a link is an error when it is
+// resolved, naming the link: as the package added, as a neighbor another
+// package names by its directory, and as a repository's root package, whose
 // directory is the whole repository. The repository is installed, since
-// its other modules may hold no link, and nomi.toml is left as it was.
+// its other packages may hold no link, and nomi.toml is left as it was.
 func TestFetch_ALinkInTheModulesDirectoryIsAnError(t *testing.T) {
 	const why = ", a link: nomi installs only files and directories, so a package's directory may hold no link"
 	for _, tc := range []struct {

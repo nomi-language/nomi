@@ -21,7 +21,7 @@ import (
 	"testing"
 )
 
-// The stdlib is one Nomi module: every public module is a `<name>.nomi` here,
+// The stdlib is one package: every public module is a `<name>.nomi` here,
 // which `*.nomi` covers, or a module nested in its parent's directory,
 // `<parent>/<name>.nomi` (`storage/testing.nomi` is std::storage::testing),
 // which `*/*.nomi` covers, plus the one `nomi.toml` that declares it.

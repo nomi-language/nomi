@@ -210,7 +210,7 @@ func TestEffectDiagnostic_ADependencyOverItsEntry(t *testing.T) {
 }
 
 // A dependency over [effects.deps]' ceiling is reported at the call in
-// its file, naming the module and what the ceiling allows dependencies,
+// its file, naming the package and what the ceiling allows dependencies,
 // and the help names deps' std, or std_in_tests for a test.
 func TestEffectDiagnostic_ADependencyOverTheCeiling(t *testing.T) {
 	got, ds := effectDiagnostics(t, "app/main.nomi", dependencyFiles(effectManifest+"\n[effects.deps]\nstd = [\"std::io\"]\n", ""))
@@ -289,7 +289,7 @@ end
 // A dependency over the [effects.self] its own nomi.toml declares is
 // reported at the call in its file, coded effect-not-declared: the
 // headline says the list is the module's own, and the help says the fix
-// is in that module, at its nomi.toml, and, when the project's tables
+// is in that package, at its nomi.toml, and, when the project's tables
 // allow the call, nothing about them. When they do not allow it either,
 // the help says which. Its own [effects.deps] does not widen it.
 func TestEffectDiagnostic_ADependencyOverItsOwnList(t *testing.T) {

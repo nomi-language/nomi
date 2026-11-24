@@ -8,8 +8,8 @@ import (
 )
 
 // TestGeneratedFileIsCurrent fails while internal/tourmodules's
-// modules_sources_gen.go is not what the tour modules' files under lib/
-// generate: a module's Nomi files or embedded files changed without `go
+// modules_sources_gen.go is not what the tour packages' files under lib/
+// generate: a package's Nomi files or embedded files changed without `go
 // generate ./internal/tourmodules`.
 func TestGeneratedFileIsCurrent(t *testing.T) {
 	root := filepath.Join("..", "..", "..")

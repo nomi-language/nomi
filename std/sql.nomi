@@ -1,5 +1,5 @@
 //# SQL databases: the vocabulary every driver and every SQL library
-//# shares. A driver module implements `Conn` for its engine; code that
+//# shares. A driver package implements `Conn` for its engine; code that
 //# talks to a database takes a `Conn` and sends `Statement`s, written with
 //# the `Sql"..."` typed literal, whose `${...}` slots become parameters and
 //# never SQL text. Values cross as `Value`, converted by `ToSql` and

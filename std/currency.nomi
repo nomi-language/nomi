@@ -5,7 +5,7 @@
 //# such as a cryptocurrency or a shop's loyalty points, is a custom
 //# currency, named by its code and minor digits: `Currency"BTC:8"`, or
 //# `Currency.custom("BTC", 8)` while the program runs. Both literal forms
-//# are checked when the program is checked, and in a module a literal's
+//# are checked when the program is checked, and in a package a literal's
 //# custom currency must be one its `nomi.toml` lists:
 //#
 //# ```toml

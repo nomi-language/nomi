@@ -15,7 +15,7 @@ import (
 //
 //   - A public declaration is seen from every file.
 //   - An internal one, a declaration with no modifier, from every file of
-//     its module (Symbol.Module, FileAnalysis.Module).
+//     its package (Symbol.Module, FileAnalysis.Module).
 //   - A private one from its own file alone (inside).
 //
 // An imported name is judged by the declaration it imports. A symbol with
@@ -35,7 +35,7 @@ func (fa *FileAnalysis) Sees(sym *Symbol) bool {
 	return fa.SeesDeclaration(sym.Visibility, sym.Module, sym.SourceFile)
 }
 
-// SeesDeclaration is Sees for a declaration known by its level, the module
+// SeesDeclaration is Sees for a declaration known by its level, the package
 // it is in and the path of its file, as a parse of a file the language
 // server has not analyzed gives them. It is the rule Sees applies.
 func (fa *FileAnalysis) SeesDeclaration(vis ast.Visibility, module, file string) bool {
@@ -56,18 +56,18 @@ func (fa *FileAnalysis) SeesDeclaration(vis ast.Visibility, module, file string)
 const PrivateDeclarationCode = "private-declaration"
 
 // InternalDeclarationCode is the code of the error for naming an internal
-// declaration from another module. Args are the name and the declaring
-// module's key name ("" for the program's own).
+// declaration from another package. Args are the name and the declaring
+// package's key name ("" for the program's own).
 const InternalDeclarationCode = "internal-declaration"
 
 // unseen is the error for naming sym, which this file does not see
 // (Sees), as name at line:col: it says the declaration's level and, as
 // help, the edit of its declaration that would make it reachable. A std
-// declaration is reported as any other module's is, "`compiled` is
-// internal to module `std`", but its help says it is not part of std's
+// declaration is reported as any other package's is, "`compiled` is
+// internal to package `std`", but its help says it is not part of std's
 // public surface, since no edit of the program's reaches it
-// (stdSurfaceHint). A declaration of a module modules says a fetch
-// supplied (ModuleIndex.Fetched) gets no help: its file is in the module
+// (stdSurfaceHint). A declaration of a package modules says a fetch
+// supplied (ModuleIndex.Fetched) gets no help: its file is in the package
 // cache, not the reader's to edit.
 func (fa *FileAnalysis) unseen(modules ModuleIndex, sym *Symbol, name string, line, col int) TypeError {
 	for sym.Resolved != nil {
@@ -144,7 +144,7 @@ func (fa *FileAnalysis) SeesDeclarationIn(vis ast.Visibility, home *FileAnalysis
 // isHiddenImportAlias reports whether alias names a hidden import an
 // expansion added (`phrase$`): no source can write a `$`. A name reached
 // through one is the expansion's, which may name what the expanding
-// module's own files see, std's internal constructors included
+// package's own files see, std's internal constructors included
 // (`phrase$.compiled`), so the sites that judge a qualified name by Sees
 // let it through.
 func isHiddenImportAlias(alias string) bool {

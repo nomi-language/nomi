@@ -18,7 +18,7 @@ import (
 // shortNameProject writes module app, whose nomi.toml names module
 // example.com/greet `greet`, and answers app's root and its entry. depDir,
 // when set, is greet's directory, which the entry names; otherwise greet is
-// read from the module cache.
+// read from the package cache.
 func shortNameProject(t *testing.T, mainSrc, depDir string) (root, entry string) {
 	t.Helper()
 	return namedProject(t, mainSrc, "greet", depDir)
@@ -131,7 +131,7 @@ func TestShortNameImport_AModuleWithoutARootFileIsItsRootDirectory(t *testing.T)
 	}
 }
 
-// A module in the module cache resolves as a local replace does, and one the
+// A package in the package cache resolves as a local replace does, and one the
 // cache lacks is an import error whose hint says to run `nomi fetch`. Nothing
 // is downloaded: the analysis never fetches.
 func TestShortNameImport_FromTheModuleCacheAndMissingFromIt(t *testing.T) {

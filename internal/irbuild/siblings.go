@@ -381,7 +381,7 @@ func (x *fileIndex) resolveSignatures(gens []*gen) {
 //
 // An expansion's hidden import calls a std module's internal functions
 // (`phrase$.compiled`), which are std's own and which the analyzer refuses
-// to any other file of a program ("`compiled` is internal to module
+// to any other file of a program ("`compiled` is internal to package
 // `std`"), so a call the builder sees is one the language admits.
 func fileFuncShell(reg *typeRegistry, fd *ast.FuncDef) *fileFunc {
 	f := &fileFunc{name: fd.Name, decl: fd}

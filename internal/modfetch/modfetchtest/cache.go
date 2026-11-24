@@ -14,7 +14,7 @@ import (
 	"github.com/nomi-language/nomi/internal/modcache"
 )
 
-// Cache makes a module cache for t, removed when t ends although the
+// Cache makes a package cache for t, removed when t ends although the
 // cache keeps its repositories read-only, and points NOMI_PACKAGE_CACHE at
 // it.
 func Cache(t testing.TB) string {
@@ -63,7 +63,7 @@ func CacheRepo(t testing.TB, cache, repo, version string, files map[string]strin
 	return commit
 }
 
-// Hash is the hash nomi.lock holds for the module in subdir ("" for the
+// Hash is the hash nomi.lock holds for the package in subdir ("" for the
 // root) of a repository with files, worked out here from the rule rather
 // than by the code under test: a line `<sha256>  <path>` per file under
 // subdir, sorted by path, the path from subdir, hashed with SHA-256.

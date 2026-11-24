@@ -15,13 +15,13 @@ import (
 	"golang.org/x/mod/semver"
 )
 
-// ManifestName is the file that makes a directory a Nomi module.
+// ManifestName is the file that makes a directory a package.
 const ManifestName = "nomi.toml"
 
 // DependencyEntry is one entry of nomi.toml's [dependencies] table as it
 // decodes: `repo`, `version` or `commit`, and an optional `subdir` name a
-// module fetched from its repository, and `dir` a directory that holds the
-// module, relative to the manifest's directory. analysis's manifest
+// package fetched from its repository, and `dir` a directory that holds the
+// package, relative to the manifest's directory. analysis's manifest
 // declares the table with this type, so the keys it checks are the ones
 // this package reads.
 type DependencyEntry struct {
@@ -32,7 +32,7 @@ type DependencyEntry struct {
 	Dir     string `toml:"dir"`
 }
 
-// ID is a fetched module's identity in the graph: the repository that
+// ID is a fetched package's identity in the graph: the repository that
 // holds it, `host/path` with no scheme, and its directory there,
 // slash-separated, "" for the repository's root.
 type ID struct {
@@ -47,12 +47,12 @@ func (id ID) String() string {
 	return id.Repo + "/" + id.Subdir
 }
 
-// IsZero reports whether id names no repository: a module loaded from a
+// IsZero reports whether id names no repository: a package loaded from a
 // directory whose entry names none.
 func (id ID) IsZero() bool { return id.Repo == "" }
 
-// Module is a module at a version: a tag of its repository, vX.Y.Z, or
-// for a module taken at a commit, the commit's 40 hex digits (IsCommit),
+// Module is a package at a version: a tag of its repository, vX.Y.Z, or
+// for a package taken at a commit, the commit's 40 hex digits (IsCommit),
 // which no tag can be.
 type Module struct {
 	ID
@@ -64,25 +64,25 @@ func (m Module) String() string { return m.ID.String() + " " + m.Version }
 
 // Requirement is one checked entry of a [dependencies] table.
 type Requirement struct {
-	// Name is the entry's key: the name the module's files import the
+	// Name is the entry's key: the name the package's files import the
 	// dependency by.
 	Name string
-	// ID is the module's repository and subdirectory, zero for an entry
+	// ID is the package's repository and subdirectory, zero for an entry
 	// with only a dir.
 	ID
-	// Version is the tag a consumer of this module takes the dependency at,
+	// Version is the tag a consumer of this package takes the dependency at,
 	// or the commit for an entry with a `commit` (IsCommit), "" for an
 	// entry with only a dir.
 	Version string
 	// Dir is the dependency's directory as the entry writes it, or "". In
-	// a module on disk it is a path from the manifest's directory, and it
-	// stands for the module ID names, when there is one, wherever the
-	// graph reaches it. In a fetched module it names a neighbor in the
+	// a package on disk it is a path from the manifest's directory, and it
+	// stands for the package ID names, when there is one, wherever the
+	// graph reaches it. In a fetched package it names a neighbor in the
 	// same repository at the same tag.
 	Dir string
 }
 
-// ModuleFile is what this package reads of a nomi.toml: the module's
+// ModuleFile is what modcache reads of a nomi.toml: the package's
 // name, the lowest nomi release its source needs ([package].nomi, "" when
 // it states none), its [dependencies] table, sorted by name, and its
 // [indirect] table, sorted by repository.
@@ -93,10 +93,10 @@ type ModuleFile struct {
 	Indirect []Floor
 }
 
-// Floor is one entry of a module's [indirect] table: the lowest version
-// the module takes a repository at that it reaches only through its
+// Floor is one entry of a package's [indirect] table: the lowest version
+// the package takes a repository at that it reaches only through its
 // dependencies. It is a requirement on the repository in selection, by
-// the module that writes it, and it makes no module of the repository
+// the package that writes it, and it makes no package of the repository
 // needed: a repository no requirement reaches is not in the build
 // whatever its floor. `nomi update` writes the project's.
 type Floor struct {
@@ -245,14 +245,14 @@ func OwnLine(v string) bool { return Line(v) == releaseOf(v) }
 // releaseOf is v without its prerelease: the release v leads up to.
 func releaseOf(v string) string { return strings.TrimSuffix(v, semver.Prerelease(v)) }
 
-// ParseModuleFile reads data, a nomi.toml's text, for its module name,
+// ParseModuleFile reads data, a nomi.toml's text, for its package name,
 // the nomi it needs, its [dependencies] table and its [indirect] table.
 // The other tables are analysis's to check (analysis.LoadManifest). An
 // entry holds `repo` and `version` or `commit`, with `subdir` when the
-// module is not the repository's root, or `dir`, or all of them; two
-// entries may not name one module, and no entry may take the module's own
+// package is not the repository's root, or `dir`, or all of them; two
+// entries may not name one package, and no entry may take the package's own
 // name or `std`. An [indirect] entry is a repository and a version tag,
-// of a repository [dependencies] names no module of.
+// of a repository [dependencies] names no package of.
 func ParseModuleFile(data []byte) (*ModuleFile, error) {
 	var raw struct {
 		Package struct {
@@ -265,7 +265,7 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 	if _, err := toml.Decode(string(data), &raw); err != nil {
 		return nil, err
 	}
-	// The release the module needs is read first: a module written for a
+	// The release the package needs is read first: a package written for a
 	// later nomi may write the rest in a form this one does not read.
 	if err := NomiNeeded(raw.Package.Nomi); err != nil {
 		err.Module = "package " + cmp.Or(raw.Package.Name, "with no name")
@@ -363,8 +363,8 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 }
 
 // ReadModuleFile is ParseModuleFile of the nomi.toml in dir, or nil and no
-// error when dir has none. A module that needs a later nomi is its
-// *NomiVersionError, which the caller names the module in.
+// error when dir has none. A package that needs a later nomi is its
+// *NomiVersionError, which the caller names the package in.
 func ReadModuleFile(dir string) (*ModuleFile, error) {
 	path := filepath.Join(dir, ManifestName)
 	data, err := os.ReadFile(path)
@@ -385,7 +385,7 @@ func ReadModuleFile(dir string) (*ModuleFile, error) {
 	return f, nil
 }
 
-// LocalDir is r's directory, absolute, for the module rooted at root.
+// LocalDir is r's directory, absolute, for the package rooted at root.
 func (r Requirement) LocalDir(root string) string {
 	dir := filepath.FromSlash(r.Dir)
 	if !filepath.IsAbs(dir) {
@@ -403,8 +403,8 @@ func (r Requirement) String() string {
 	return strings.TrimSuffix(filepath.ToSlash(r.Dir), "/")
 }
 
-// neighbor is the requirement r, an entry of the module m fetched from its
-// repository, as the graph reads it: an entry with a dir names the module
+// neighbor is the requirement r, an entry of the package m fetched from its
+// repository, as the graph reads it: an entry with a dir names the package
 // in that directory of m's repository at m's tag, and one whose dir leaves
 // the repository is an error. Answers false for a dir naming m itself.
 func neighbor(m Module, r Requirement) (Requirement, bool, error) {

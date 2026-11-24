@@ -12,14 +12,14 @@ import (
 	"github.com/nomi-language/nomi/internal/virtualproject"
 )
 
-// Module is one Nomi module the tour links for its blocks.
+// Module is one package the tour links for its blocks.
 type Module struct {
-	// Name is the module's name, its nomi.toml's, which a block imports
+	// Name is the package's name, its nomi.toml's, which a block imports
 	// (`import sqlite`, `import sqlite::describe`).
 	Name string
 	// Dir is its directory in this repository, slash-separated.
 	Dir string
-	// Requires is the names of the tour modules its nomi.toml names, which
+	// Requires is the names of the tour packages its nomi.toml names, which
 	// Source attaches with it (sqlkit's generate tool imports sqlite).
 	Requires []string
 	// Files is the text of its nomi.toml and Nomi files, its tests left
@@ -31,7 +31,7 @@ type Module struct {
 	Embedded map[string]string
 }
 
-// Modules is every module the tour links.
+// Modules is every package the tour links.
 var Modules = []Module{
 	// sqlkit's generate tool imports postgres/describe beside
 	// sqlite/describe. The driver is Nomi alone over std::net, which has no
@@ -46,16 +46,16 @@ var Modules = []Module{
 }
 
 // ModulesDir is the directory of a block's project that Source writes the
-// modules it imports under, one directory each, named by the module.
+// packages it imports under, one directory each, named by the package.
 const ModulesDir = "tour_modules"
 
 // Source is a tour block's source as the tour loads it: src unchanged,
-// unless its Nomi files import one of Modules and it names no modules of
+// unless its Nomi files import one of Modules and it names no packages of
 // its own (virtualproject's namesModules), which would be the block's to
 // state. Then it is src's files (a single-file block's as main.nomi), with
-// a [dependencies] table that names each module the block imports and each
-// tour module those name, by its directory under ModulesDir,
-// in the block's own nomi.toml or in one Source writes, and each module's
+// a [dependencies] table that names each package the block imports and each
+// tour package those name, by its directory under ModulesDir,
+// in the block's own nomi.toml or in one Source writes, and each package's
 // files there, its embedded ones as base64 sections.
 func Source(src string) string {
 	project, used := importedBy(src)
@@ -119,7 +119,7 @@ func appendToSection(src, name, text string) string {
 	return src + text
 }
 
-// Imported is the names of the modules Source attaches to src.
+// Imported is the names of the packages Source attaches to src.
 func Imported(src string) []string {
 	_, used := importedBy(src)
 	names := []string{}
@@ -129,7 +129,7 @@ func Imported(src string) []string {
 	return names
 }
 
-// importedBy is src's project and the modules Source attaches to it.
+// importedBy is src's project and the packages Source attaches to it.
 func importedBy(src string) (virtualproject.Project, []Module) {
 	project, err := virtualproject.FromMarkedSource(src)
 	if err != nil || project.Files != nil {
@@ -169,7 +169,7 @@ func importedBy(src string) (virtualproject.Project, []Module) {
 	return project, used
 }
 
-// moduleNamed is the module of Modules named name.
+// moduleNamed is the package of Modules named name.
 func moduleNamed(name string) Module {
 	for _, m := range Modules {
 		if m.Name == name {
@@ -193,10 +193,10 @@ func sortedKeys(files map[string]string) []string {
 }
 
 // imports reports whether the Nomi source text imports a file of the
-// module named module: an import whose path starts with that segment
+// package named module: an import whose path starts with that segment
 // (`sqlite`, `sqlite/describe`, `sqlite.{memory}`). A file that does not
 // parse is read as far as it does, so an example being edited keeps its
-// modules.
+// packages.
 func imports(text, module string) bool {
 	if !strings.Contains(text, module) {
 		return false

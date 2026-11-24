@@ -142,7 +142,7 @@ end
 		"2:5: `db::notifications` is not imported; import the file (`import db::notifications`) and write `notifications.count`, or import its directory (`import db`) and keep `db::notifications.count`")
 }
 
-// A module's own name alone is its root directory when no file at the root
+// A package's own name alone is its root directory when no file at the root
 // has that name, and reaches a root file whose short name a declaration
 // takes. The standard library's root is `std`.
 func TestDirectoryImport_ModuleAndStdRoots(t *testing.T) {

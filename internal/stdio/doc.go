@@ -61,7 +61,7 @@
 // else this build's (defaultBackend). `std::fs::testing.run` and `fs.within`
 // replace it for their body (rt.EnterFiles); tasks inherit it as they
 // inherit `io.capture`. `nomi test`
-// gives a test file the disk with its working directory at its module root.
+// gives a test file the disk with its working directory at its package root.
 //
 // `std::fs::testing.conformance` holds the memory backend to the disk, and std's
 // tests run it against both. A test that touches the disk uses a directory

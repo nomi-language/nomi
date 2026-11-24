@@ -239,7 +239,7 @@ empty frontend; the next run after a build embeds it.
 `app.nomi` routes `/api/todos` to its handler and every other path to the
 embedded build. The `App` struct and `boot` give the server a supervisor
 for its connections, as in [HTTP](/http/). Paths in an embedded tree start
-at the module root, so `Files.sub` makes `web/dist` the root the server
+at the package root, so `Files.sub` makes `web/dist` the root the server
 serves from:
 
 ```nomi-run compile-only

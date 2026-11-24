@@ -1,7 +1,7 @@
 # Nomi tooling reference
 
 This reference covers the `nomi` command and the files around a program:
-the commands and their flags, `nomi.toml`, modules and dependencies, the test
+the commands and their flags, `nomi.toml`, packages and dependencies, the test
 runner, what each kind of build writes, environment variables,
 and the editor and debugger support. What the language does is in the
 [specification](spec.md), and the standard library's types and functions are
@@ -18,14 +18,14 @@ usage, and `nomi help` lists them all:
 
 | Command | What it does |
 |---|---|
-| `nomi run <file>` | Run a program ([Running a program](#running-a-program)), in a module one of its entry points, or name the module's directory to run its one entry point ([Project mode](#project-mode)); `nomi <file>` runs a script ([Scripts](#scripts-nomi-file)), `--watch` runs it again on every change ([`--watch`](#running-again-on-every-change---watch)), and `--profile` reports where its time went ([`--profile`](#where-the-time-goes---profile)). |
+| `nomi run <file>` | Run a program ([Running a program](#running-a-program)), in a package one of its entry points, or name the package's directory to run its one entry point ([Project mode](#project-mode)); `nomi <file>` runs a script ([Scripts](#scripts-nomi-file)), `--watch` runs it again on every change ([`--watch`](#running-again-on-every-change---watch)), and `--profile` reports where its time went ([`--profile`](#where-the-time-goes---profile)). |
 | `nomi run --web <file>` | Serve a browser build on localhost and rebuild it on a change ([A program in the browser](#a-program-in-the-browser)). |
 | `nomi test [path]` | Run tests ([Running tests](#running-tests)). |
 | `nomi check <path>` | Check a program without running it, as text or JSON ([Checking](#checking-nomi-check)). |
 | `nomi effects [path]` | Print the effects a program's own code and its dependencies have, and with `--write` write the `[effects]` tables that allow them ([The effects a program has](#the-effects-a-program-has-nomi-effects)). |
 | `nomi fmt [-w\|-l\|-d\|-check] <paths>` | Format source ([Formatting](#formatting)). |
 | `nomi` | The REPL ([The REPL](#the-repl)). |
-| `nomi build <file>` | Write an executable from a file or a module's directory ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
+| `nomi build <file>` | Write an executable from a file or a package's directory ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
 | `nomi build-vm` | Write `nomi-vm`, or with `--reactor` the WASI reactor, with no program ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
 | `nomi new`, `nomi init` | Start a project ([Starting a project](#starting-a-project-nomi-new-and-nomi-init)). |
 | `nomi add`, `nomi remove`, `nomi update`, `nomi fetch`, `nomi outdated` | Change, fetch and list dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
@@ -151,9 +151,9 @@ unknown command.
 A `.nomi` script runs exactly as `nomi run` would run it, including the
 project root discovery below. A script alone in a directory such as `~/bin` is
 its own project, and sibling scripts do not affect it unless it imports them.
-A `.nomi` script inside a module (a `nomi.toml` above it) is held to that
-module's entry points, so it must be listed in `entry_points` unless it is
-one of the module's tools under `tools/`.
+A `.nomi` script inside a package (a `nomi.toml` above it) is held to that
+package's entry points, so it must be listed in `entry_points` unless it is
+one of the package's tools under `tools/`.
 
 **Extensionless scripts.** A file without the `.nomi` extension is a program
 when it starts with `#!`, so a command can be named like any other:
@@ -167,13 +167,13 @@ $ greet world        # runs as nomi /home/me/bin/greet world
 `nomi run`, `nomi check`, `nomi test` and `nomi build` accept such a file by
 path. Its project root is its own directory: root discovery looks for
 `nomi.toml` or `main.nomi` there and nowhere above, so a `main.nomi` in a home
-directory or a module around the script never changes what a command on
+directory or a package around the script never changes what a command on
 `PATH` does. It imports `.nomi` files from its own directory and below, as
 `import greeting` reads `greeting.nomi` beside it, and nothing above it. Its
 module name is the file name, so a `greet.nomi` beside `greet` is a different
-file that `import greet` would read. A script in a module's subdirectory is
-not one of the module's entries and needs no `entry_points` line; one beside
-the module's `nomi.toml` is, and is listed by its bare name. `nomi check` and
+file that `import greet` would read. A script in a package's subdirectory is
+not one of the package's entries and needs no `entry_points` line; one beside
+the package's `nomi.toml` is, and is listed by its bare name. `nomi check` and
 `nomi test` on a directory still look only at `.nomi` files.
 
 ### The REPL
@@ -188,7 +188,7 @@ An input may be any declaration a file may hold: `fn`, `host fn`, a type, an int
 Code the program reaches that the compiler cannot lower is the error at its
 source that `nomi run` would stop with and `nomi test` would report as
 `BLOCKED`. A test file is checked as `nomi test` loads it, each case
-lowered and none run, and a directory's test files, and a module's beside
+lowered and none run, and a directory's test files, and a package's beside
 its entries, are checked with the rest.
 
 In a directory without `entry_points`, a file that another file there
@@ -295,8 +295,8 @@ Under `self`, the project's own code: `std` holds the effects `main`, the
 boot, the exported functions and the public functions have in the
 project's own files, and
 `std_in_tests` those only the tests have beyond that. Under `deps`, the
-code of the modules it depends on: the same lists over every
-dependency's files, and under `modules` each dependency the program's
+code of the packages it depends on: the same lists over every
+dependency's files, and under `packages` each dependency the program's
 code comes from, with the effects its own files have; `(tests only)`
 marks those only the tests have. When `nomi.toml` has tables, the report
 ends with how they differ, one name per line: `missing` for an effect the
@@ -308,7 +308,7 @@ the tables themselves.
 `--write` writes those tables into `nomi.toml`: `[effects.self]`
 with `std`, then `std_in_tests` when it holds a name; `[effects.deps]`
 with `std`, then `std_in_tests` when it holds a name; and under
-`[effects.deps.packages]` an entry for each module the project
+`[effects.deps.packages]` an entry for each package the project
 needs whose Nomi files the program loads, keyed by its name in the program
 ([Dependencies](#dependencies)), `[]` for one with no
 effects. When the file has `[effects.self.modules]`, or
@@ -321,7 +321,7 @@ blank lines:
 
 - A comment on a key's line, or directly above it with no blank line
   between, belongs to that key. It stays while the key stays and goes when
-  the key goes: the entry of a module the program no longer loads, or a
+  the key goes: the entry of a module or package the program no longer loads, or a
   list other than `std` that no longer holds a name.
 - A list keeps the names it had, in their order, and new names follow. In a
   list written one name per line, each name keeps its own comments. A list
@@ -342,13 +342,13 @@ any, each name it added and removed, so a wider table never goes
 unnoticed. A second run with no change to the code writes nothing and
 says the tables are current. A program a dependency's own `nomi.toml`
 holds to fewer effects than its code has is still refused, and the report
-names each such call, since only that module's table can allow it.
+names each such call, since only that package's table can allow it.
 
 `--check` holds `nomi.toml`'s tables to the tightest ones, for CI. It
 prints only how the tables differ, the same `missing` and `unused` lines
 and the line about `nomi check`, and exits 1 when there is any. A problem
 `nomi check` finds in the tables themselves, such as a name that is no std
-module or a module `entries_required` finds with no entry, is printed
+module or a module or package `entries_required` finds with no entry, is printed
 as `nomi check` prints it, the last line says `nomi check fails on the
 problem above` instead of whether it passes, and `--check` exits 1. A table
 with a name the program needs and lacks fails, as `nomi check` does, and
@@ -369,7 +369,7 @@ nomi check passes; an unused name allows an effect nothing here has
 ```
 
 `--why <name>` prints each call that has an effect (`--why
-std::http`), or each call a module's files make, a
+std::http`), or each call a package's or module's files make, a
 dependency by its name (`--why pg`) or a module of the project
 as its key under `[effects.self.modules]` is written (`--why
 pricing`), at the call, with the chain a refusal's help gives:
@@ -402,7 +402,7 @@ A function reached by several paths is expanded once and named with
 `(above)` after that. A chain of functions that each lead on to one thing
 is one line, joined with arrows. Each call with an effect ends with the
 std module an effects list names it by, and, when `nomi.toml` has tables,
-the list that refuses it. A dependency's function names its module, and
+the list that refuses it. A dependency's function names its package, and
 a step that is not a plain call says how it is reached: `as a value`,
 `through an interface`, `displays a value`, `inspects a value`, `compares
 or hashes a value`, `a once's initializer`. The functions a function
@@ -446,25 +446,26 @@ A program that does not check prints the check's errors and exits 1, as
 - `self` is the tightest `[effects.self]`: its `std` and `std_in_tests`
   lists.
 - `deps` is the tightest `[effects.deps]`: its two lists, and in
-  `modules` each dependency with its name in the program as `path`, `std`
+  `packages` each dependency with its name in the program as `path`, `std`
   for every std module its files reach and `std_tests_only` for those only
-  the tests reach. An entry `--write` writes is a module's `std`.
+  the tests reach. An entry `--write` writes is a package's `std`.
 - `table` is null when `nomi.toml` has neither table. Its `changes` are
   what `--write` adds to and removes from it: `change` is `add` or
   `remove`; `list` is the key's path below `[effects]`
   (`self.std`, `self.std_in_tests`, `deps.std`, `deps.std_in_tests`, or
-  `self.modules` or `deps.packages` with the entry's key as `module`), or
+  `self.modules` with the entry's key as `module`, or `deps.packages` with
+  the entry's key as `package`), or
   `self` or `deps` for a whole table; and `name` is the name, empty for a
   table, an entry with no names, or `deps.std` with no names. `refused` is how many calls `nomi check` refuses under the
   tables, and `problems` each problem `nomi check` finds in the tables
   themselves, in the short form it prints.
 - `written` says whether `--write` wrote `nomi.toml`.
-- `declared_less` is each `module` and `name` a dependency's own
+- `declared_less` is each `package` and `name` a dependency's own
   `[effects.self]` does not allow its own code.
 
 With `--why`, the object is the `name` asked about and its `calls`, each
-with its `name`, `module`, `site`, `callee`, `tests` and `reach`, the
-chain in words.
+with its `name`, `package` (the dependency whose files hold it, or the
+project), `site`, `callee`, `tests` and `reach`, the chain in words.
 
 ### Tools: `nomi tool`
 
@@ -475,16 +476,16 @@ is an ordinary program, run in the current directory with the same access to fil
 that `nomi run` gives a program, and runs only when someone runs it.
 `<package>` is the current package's own `[package].name` or the name its
 `nomi.toml`'s `[dependencies]` gives a dependency. A dependency's tool runs
-in the current project's build: its modules at the versions the project
-selects, and the project's `dir` entries. The tool's own `[dependencies]` say which modules it needs,
+in the current project's build: its packages at the versions the project
+selects, and the project's `dir` entries. The tool's own `[dependencies]` say which packages it needs,
 and its `dir` entries are not read. The tool runs with `NOMI_TOOL_PACKAGE`
 in its `startup.env` set to `<package>`, the name the project gives its
 package. It reads its configuration from the project's `nomi.toml` in the
-table of that name, and code it generates imports the module's files by
+table of that name, and code it generates imports the package's files by
 it: a project with `db = { repo = "github.com/nomi-language/nomi",
 subdir = "lib/sql/sqlkit", ... }` writes
 `[db.database.main]`, runs `nomi tool db generate`, and gets code that
-imports `db::sqlkit` and `db::runtime`. It is how a module ships a code
+imports `db::sqlkit` and `db::runtime`. It is how a package ships a code
 generator, such as sqlkit's `nomi tool sqlkit generate`
 ([Databases](/databases/)), which writes ordinary `.nomi` files a program
 commits. A generator passes its text through `compiler.format`
@@ -496,11 +497,11 @@ commits. A generator passes its text through `compiler.format`
 `nomi types <paths> [-o <file>]` writes TypeScript declarations for the JSON
 a Nomi backend's types cross as, so a frontend written in TypeScript shares
 the shapes of its API. Each path is a `.nomi` file or a directory, which
-names every `.nomi` file under it but those of another module (a directory
+names every `.nomi` file under it but those of another package (a directory
 with its own `nomi.toml`). The output declares each struct, enum, distinct
 type and `typealias` those files declare that crosses as JSON (it derives
 `ToJson` or `FromJson`, or implements `ToJson` by hand) and is public or
-internal to its module, so an application, which writes no `pub`, gets its
+internal to its package, so an application, which writes no `pub`, gets its
 types. It also declares every type those reach in any file, std types and
 `private` ones included, each once, in the order they are reached. A
 `private` type no other type reaches is not written. The output goes to
@@ -620,7 +621,7 @@ wrote hello/nomi.toml, hello/main.nomi and hello/AGENTS.md
 next: cd hello && nomi run main.nomi
 ```
 
-`nomi new <name> [dir]` starts a module in `dir` (a new directory named
+`nomi new <name> [dir]` starts a package in `dir` (a new directory named
 `name` when left out). It writes a `nomi.toml` with that `name`, the
 release of the `nomi` that wrote it as `nomi` (left out by a `nomi` built
 from source), and `entry_points = ["main"]`, a `main.nomi` that prints
@@ -629,7 +630,7 @@ hello, and an
 [cheat sheet](https://nomi-lang.org/cheatsheet.md), keeping a `main.nomi`
 or `AGENTS.md` already there. A name is lowercase letters, digits and `_`,
 not starting with a digit, the form an import path starts with
-(`hello_world`, not `hello-world`), and not `std`. A module does not say
+(`hello_world`, not `hello-world`), and not `std`. A package does not say
 where it is published: a project that depends on it names its repository
 ([Distribution](#distribution)). So `nomi new` refuses a repository as its
 argument:
@@ -643,9 +644,9 @@ nomi new: "github.com/you/hello" is not a package name: a name is lowercase lett
 directory with a `nomi.toml`, which is a project already, before it writes
 anything. It prints what it wrote and the next command.
 
-`nomi init <name>` makes the current directory a module. It writes its
+`nomi init <name>` makes the current directory a package. It writes its
 `nomi.toml`, as `nomi new` writes one, and never replaces it. With no name
-it is an error that asks for one. `entry_points` lists the module-relative
+it is an error that asks for one. `entry_points` lists the package-relative
 name of every file under the directory with a top-level `fn main` (tools,
 test files, hidden directories and directories with their own `nomi.toml`
 are skipped), or `["main"]` when there is none and there are no tools. It
@@ -654,7 +655,7 @@ prints what it wrote.
 
 ### `nomi.toml`
 
-`nomi.toml` at a module's root is the one file a Nomi module writes about
+`nomi.toml` at a package's root is the one file a package writes about
 itself: its name, its entry points and its dependencies. `nomi.lock`
 beside it locks the version, commit and hash of each dependency fetched
 for it ([`nomi.lock`](#nomilock)). `nomi` writes both (`nomi new`,
@@ -674,22 +675,22 @@ sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", ve
 helpers = { dir = "../helpers" }
 ```
 
-- `[package].name` is the module's own name: what its own files may start
+- `[package].name` is the package's own name: what its own files may start
   an import path with (`import shop::orders`), and the name `nomi add`
-  gives the module by default in a project that adds it.
-- `[package].nomi` is the lowest `nomi` release the module's source needs
-  ([The nomi a module needs](#the-nomi-a-module-needs)). It is optional.
+  gives the package by default in a project that adds it.
+- `[package].nomi` is the lowest `nomi` release the package's source needs
+  ([The nomi a package needs](#the-nomi-a-package-needs)). It is optional.
 - `[package].entry_points` lists the files with a `fn main` other than the
-  module's tools; every file under `tools/` is an entry point without
+  package's tools; every file under `tools/` is an entry point without
   being listed ([Project mode](#project-mode)).
-- `[dependencies]` names each module the module's files import. The key is
+- `[dependencies]` names each package the package's files import. The key is
   the name its imports use: `sqlite` above makes `import sqlite::driver`
-  name `driver.nomi` at that module's root (spec §14 *Files and modules*).
+  name `driver.nomi` at that package's root (spec §14 *Modules and packages*).
   A key is lowercase letters, digits and `_`, and may not be `std` or the
-  module's own name, and two keys may not name one module.
+  package's own name, and two keys may not name one package.
 - An entry holds `repo` and `version`, or `repo` and `commit`, with
-  `subdir` for a module that is not at the repository's root; or `dir`, a
-  directory relative to this `nomi.toml`'s that holds the module; or all
+  `subdir` for a package that is not at the repository's root; or `dir`, a
+  directory relative to this `nomi.toml`'s that holds the package; or all
   of them ([Dependencies](#dependencies)).
 - `[indirect]`, which `nomi update` writes, holds the lowest version the
   build takes each repository at that only a dependency names
@@ -699,18 +700,18 @@ Every key `nomi.toml` accepts:
 
 | Table | Key | What it holds |
 |---|---|---|
-| `[package]` | `name` | The module's own name, which its own files' import paths may start with and which `nomi add` gives it by default. |
-| `[package]` | `nomi` | The lowest `nomi` release the module's source needs ([The nomi a module needs](#the-nomi-a-module-needs)). |
+| `[package]` | `name` | The package's own name, which its own files' import paths may start with and which `nomi add` gives it by default. |
+| `[package]` | `nomi` | The lowest `nomi` release the package's source needs ([The nomi a package needs](#the-nomi-a-package-needs)). |
 | `[package]` | `entry_points` | The files with a `fn main`, other than tools ([Project mode](#project-mode)). |
 | `[dependencies]` | a dependency's name, as its imports write it | `repo`, `subdir` and `version` or `commit`, `dir`, or all of them ([Dependencies](#dependencies)). |
 | `[indirect]` | a repository only a dependency names, quoted | The lowest version the build takes it at, which `nomi update` writes ([Dependencies](#dependencies)). |
 | `[i18n]` | `locales` | The locales every phrase is translated into, and whose CLDR data the program carries ([`[i18n]`](#i18n)). |
 | `[i18n]` | `partial_locales` | Locales whose catalogs may leave a phrase out. |
 | `[i18n]` | `source_locale` | The language of `phrase` declarations' own text; `en` when left out. |
-| `[i18n]` | `catalogs` | The catalog directory under the module root; `locales` when left out. |
+| `[i18n]` | `catalogs` | The catalog directory under the package root; `locales` when left out. |
 | `[i18n]` | `web_embedded` | The locales a browser build puts in `app.wasm` ([Locales in the browser](#locales-in-the-browser)). |
-| `[money]` | `custom_currencies` | The custom currencies the module's literals may write ([`[money]`](#money)). |
-| `[effects.self]` | `std` | The effects this module's own code may have, by std module ([Effects lists](#effects-lists)). |
+| `[money]` | `custom_currencies` | The custom currencies the package's literals may write ([`[money]`](#money)). |
+| `[effects.self]` | `std` | The effects this package's own code may have, by std module ([Effects lists](#effects-lists)). |
 | `[effects.self]` | `std_in_tests` | More effects that only its tests may have. |
 | `[effects.self]` | `entries_required` | Whether every module of the project must have an entry. |
 | `[effects.self.modules]` | a module of the project, as its own code imports it | The effects that module's own files may have. |
@@ -719,21 +720,21 @@ Every key `nomi.toml` accepts:
 | `[effects.deps]` | `entries_required` | Whether this file must hold an entry for every dependency. A dependency's own nomi.toml needs none. |
 | `[effects.deps.packages]` | a dependency's name, as `[dependencies]` gives it | The effects that dependency's own files may have. |
 
-Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In the `[effects]` tables it says what each key holds instead, and a key directly under `[effects]` is an error that names the two tables. The exception is a top-level table named for the module itself or by a key of its `[dependencies]`, which belongs to that module's tools: `nomi tool` runs them under that name, and they read the table by it ([Tools](#tools-nomi-tool)). A dependency's own `[package].name` names no table unless the project's key for it is the same.
+Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In the `[effects]` tables it says what each key holds instead, and a key directly under `[effects]` is an error that names the two tables. The exception is a top-level table named for the package itself or by a key of its `[dependencies]`, which belongs to that package's tools: `nomi tool` runs them under that name, and they read the table by it ([Tools](#tools-nomi-tool)). A dependency's own `[package].name` names no table unless the project's key for it is the same.
 
 A `nomi.toml` with an error, the project's or a dependency's, stops `nomi check`, `run`, `test`, `build` and the language server before they check anything, with that one error, whose code is `manifest`. Imports by the package's name and by its dependencies' names resolve through it, so the files' own errors would only follow from it.
 
 ### Effects lists
 
-A function is pure, or it has effects. A project can list the effects its program may have, in two tables in `nomi.toml`, each with a table of entries under it, and `nomi check`, `run`, `test` and `build` refuse a program that has more, before it runs. `[effects.self]` holds the calls written in the project's own files, and an entry under `[effects.self.modules]` narrows that for one of its modules. `[effects.deps]` holds the calls written in the files of the modules it depends on, directly or through other modules, and an entry under `[effects.deps.packages]` narrows that for one dependency. Code in the project that has an effect it was not meant to, such as a helper that starts making network requests, is a compile error at the call. So is a dependency that has a new effect after an upgrade, with the module named. A table the project leaves out holds nothing, so a project with neither is held to nothing. [Effect classes](#effect-classes) are a different thing: what a build target lacks, where these lists are what a project allows.
+A function is pure, or it has effects. A project can list the effects its program may have, in two tables in `nomi.toml`, each with a table of entries under it, and `nomi check`, `run`, `test` and `build` refuse a program that has more, before it runs. `[effects.self]` holds the calls written in the project's own files, and an entry under `[effects.self.modules]` narrows that for one of its modules. `[effects.deps]` holds the calls written in the files of the packages it depends on, directly or through other packages, and an entry under `[effects.deps.packages]` narrows that for one dependency. Code in the project that has an effect it was not meant to, such as a helper that starts making network requests, is a compile error at the call. So is a dependency that has a new effect after an upgrade, with the package named. A table the project leaves out holds nothing, so a project with neither is held to nothing. [Effect classes](#effect-classes) are a different thing: what a build target lacks, where these lists are what a project allows.
 
 **Starting.** Run `nomi effects --write` in the project ([The effects a program has](#the-effects-a-program-has-nomi-effects)). It writes the tightest tables the program passes, from the effects it has today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. To keep a module from obtaining access to anything, give it an empty entry under `[effects.self.modules]`, such as `"pricing" = []`: a call in its files that has an effect a list names is then an error, and the module acts only through the handles it is passed. Once the file has that table, `--write` writes an entry for each of the project's modules. Later, `nomi effects` says how the tables and the program differ, and `--why <name>` says which calls have an effect. In the editor, a call the tables do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments, a hover on a name in `nomi.toml` shows the calls that need it, and a name nothing needs is a hint with a fix that takes it out. A hover on a call, or on a function of the program and its calls, says the effects it has and whether the tables allow them, and the editor draws bold each call that can act ([The language server](#the-language-server)).
 
-These tables are for a project whose `[package].name` is `app` and whose `[dependencies]` names four modules, `pricing`, `reports`, `fetch` and `pg`, and whose own code is in `main.nomi`, `totals.nomi` and the test file `main_test.nomi`:
+These tables are for a project whose `[package].name` is `app` and whose `[dependencies]` names four packages, `pricing`, `reports`, `fetch` and `pg`, and whose own code is in `main.nomi`, `totals.nomi` and the test file `main_test.nomi`:
 
 ```toml
 [effects.self]
-# the effects this module's own code may have
+# the effects this package's own code may have
 std = ["std::io", "std::fs"]
 # added to std for its tests
 std_in_tests = ["std::process"]
@@ -790,19 +791,19 @@ error: reports has the effect std::http, and its entry under [effects.deps.packa
 
 `[effects.self.modules]` gives one of the project's modules an entry, for the calls written in that module's files: a call there must be in its entry, and in `[effects.self]`' `std`, with `std_in_tests` for the effects the test cases have. An empty entry allows no effects: the module obtains access to nothing, and acts only through the handles it is passed. An entry holds the module's calls from every root, tests included. A module with no entry is held by `[effects.self]` alone. The table is under `[effects.self]`, so a file with this table and no `std` there allows no std call.
 
-A key is a module of the project as its own code imports it: the path of its file from the project's root, without `.nomi`, with `::` between directories (spec §14 *Files and modules*). `pricing.nomi` is `pricing`, `reports/daily.nomi` is `reports::daily`, a test file `pricing_test.nomi` is `pricing_test`, and a nested testing module `fs/testing.nomi` is `fs::testing`. A test file is a module of its own and has its own entry. A file under a directory that holds its own `nomi.toml` is another module's, and no key here. A key that names no module of the project is an error at the key, naming the nearest.
+A key is a module of the project as its own code imports it: the path of its file from the project's root, without `.nomi`, with `::` between directories (spec §14 *Modules and packages*). `pricing.nomi` is `pricing`, `reports/daily.nomi` is `reports::daily`, a test file `pricing_test.nomi` is `pricing_test`, and a nested testing module `fs/testing.nomi` is `fs::testing`. A test file is a module of its own and has its own entry. A file under a directory that holds its own `nomi.toml` is another package's, and no key here. A key that names no module of the project is an error at the key, naming the nearest.
 
-`[effects.deps]` holds the calls written in the files of every module the program's code comes from other than the project:
+`[effects.deps]` holds the calls written in the files of every package the program's code comes from other than the project:
 
 - `std` is the most effects any dependency may have: a call in a dependency's files must be in it. Left out, there is no such ceiling, and only the entries hold. `std = []` lets no dependency have any effect.
 - `std_in_tests` is added to `std` for the effects the test cases have. It is set only beside `std`.
-- `entries_required = true` makes every dependency whose Nomi files the program loads have an entry under `[effects.deps.packages]`, or an `[effects.self]` in its own `nomi.toml`. A dependency with neither is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the module has. The modules counted are those whose Nomi files the program loads, whether or not it runs their code, and not every module the project needs. The key is false when left out.
+- `entries_required = true` makes every dependency whose Nomi files the program loads have an entry under `[effects.deps.packages]`, or an `[effects.self]` in its own `nomi.toml`. A dependency with neither is an error at that key, one per package, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the package has. The packages counted are those whose Nomi files the program loads, whether or not it runs their code, and not every package the project needs. The key is false when left out.
 
-`[effects.deps.packages]` gives a dependency an entry, keyed by its name in the program ([Dependencies](#dependencies)): the name the project's `[dependencies]` gives it (`"pricing" = []`). The entry is for the calls written in that module's files: a call there must be in its entry, and in `[effects.deps]`' `std` when it is set. An empty entry allows no effects. An entry holds the module's calls from every root, tests included. The project's own name is not a key here, since `[effects.self]` and its entries hold its code.
+`[effects.deps.packages]` gives a dependency an entry, keyed by its name in the program ([Dependencies](#dependencies)): the name the project's `[dependencies]` gives it (`"pricing" = []`). The entry is for the calls written in that package's files: a call there must be in its entry, and in `[effects.deps]`' `std` when it is set. An empty entry allows no effects. An entry holds the package's calls from every root, tests included. The project's own name is not a key here, since `[effects.self]` and its entries hold its code.
 
 #### A dependency's own list
 
-A module the project needs can declare the effects its own code has, in an `[effects.self]` table in its own `nomi.toml`, which is the table it is held to when it is built on its own. `nomi effects --write`, run in the module, writes it.
+A package the project needs can declare the effects its own code has, in an `[effects.self]` table in its own `nomi.toml`, which is the table it is held to when it is built on its own. `nomi effects --write`, run in the package, writes it.
 
 ```toml
 # the nomi.toml of pg
@@ -813,20 +814,20 @@ name = "pg"
 std = ["std::fs"]
 ```
 
-When the project has an `[effects.deps]` table too, it holds the module to what the module declared:
+When the project has an `[effects.deps]` table too, it holds the package to what the package declared:
 
-- A call written in the module's files must be in the module's own `std`, in its own entry for the file's module under its `[effects.self.modules]` if there is one, in the project's entry for the module if there is one, and in the project's `[effects.deps]` `std` when that is set. The lists intersect, so a project entry longer than the module's own is not an error.
-- The rest of the module's tables are for its own builds and are not read: its `std_in_tests`, its `entries_required` and its whole `[effects.deps]`.
+- A call written in the package's files must be in the package's own `std`, in its own entry for the file's module under its `[effects.self.modules]` if there is one, in the project's entry for the package if there is one, and in the project's `[effects.deps]` `std` when that is set. The lists intersect, so a project entry longer than the package's own is not an error.
+- The rest of the package's tables are for its own builds and are not read: its `std_in_tests`, its `entries_required` and its whole `[effects.deps]`.
 
-A module with no `[effects.self]` and no entry in the project is held by the project's `[effects.deps]` `std` alone. A project with no `[effects.deps]` table does not hold its dependencies, and reads none of their tables.
+A package with no `[effects.self]` and no entry in the project is held by the project's `[effects.deps]` `std` alone. A project with no `[effects.deps]` table does not hold its dependencies, and reads none of their tables.
 
 #### Names
 
-A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `host:` name (which only a program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a key under `[effects.self.modules]` that is no module of the project (naming the nearest), and, as a key under `[effects.deps.packages]`, a name that names no module the project needs, or the project's own name. A dependency is named by the key the project's `[dependencies]` gives it, so its repository or its own `[package].name` there is an error whose help names that key (`did you mean "pg"?`). A name that is allowed and that nothing has is not an error, and neither is a std module whose functions have no effects, which allows nothing. A dependency's own `std` and entries are held to the same rules, and an error in them is reported at its line in the dependency's `nomi.toml`. A key directly under `[effects]` is an error that names the two tables.
+A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `host:` name (which only a program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a key under `[effects.self.modules]` that is no module of the project (naming the nearest), and, as a key under `[effects.deps.packages]`, a name that names no package the project needs, or the project's own name. A dependency is named by the key the project's `[dependencies]` gives it, so its repository or its own `[package].name` there is an error whose help names that key (`did you mean "pg"?`). A name that is allowed and that nothing has is not an error, and neither is a std module whose functions have no effects, which allows nothing. A dependency's own `std` and entries are held to the same rules, and an error in them is reported at its line in the dependency's `nomi.toml`. A key directly under `[effects]` is an error that names the two tables.
 
 #### What counts as an effect
 
-The lists name a program's effects. An effect acts on, or reads from, something outside the program: files, the network, processes, output and input, the clock, entropy, the environment and the arguments, tasks, a nested program, and a host function the embedding program supplies. An effect also makes state that later calls act through: a channel, a Reader or Writer over memory, a sandbox or a fake, a cookie jar, a supervisor, a WebAssembly instance. A signature or a seal draws a nonce and is one. Two kinds of call are not named. A pure function computes its answer from its operands alone: formatting a time, a seeded generator, parsing. A call that acts only through a value it is given is named where that value was made: getting a handle is the call (opening a file, dialing, listening, making an HTTP client, starting a process, the standard streams, making a channel), and using it is not, so a function handed an open file and writing to it, handed a channel and sending on it, or handed a `Client` and fetching through it, has no effect a list names. `Client.new` and `http.default_client` are `std::http`, and so is every module function that sends with the default client (`http.get`, `http.fetch`), since it gets that client itself. A call through an interface value is a use too when it reaches a std implementation of a type only std code makes: what any std implementation of the type does is named at the call into std that makes the value, such as `storage.local` or `mail.smtp`, so a function handed a `Store` and putting through it has no effect a list names, and a program that makes no `std::storage::testing` store is not charged for one. A call that reaches an implementation outside std is named in that implementation's file, as any call there is. Reading the program's own embedded files (`Files.read`) acts through the tree an `embed` declaration holds, and a declaration is no call, so no list names it. What a call costs is not an effect, and neither is an exit status, a trap or a failed assertion. `dbg` prints, and is an effect: the editor and `nomi effects --tree` show it as `dbg`. No list needs an entry for it, since `nomi build` refuses a program that holds one, so a module whose entry is `[]` may hold a `dbg` while you work on it. A boot that takes a `Startup` reads the environment and the arguments, and is `std::startup`, reported at the boot.
+The lists name a program's effects. An effect acts on, or reads from, something outside the program: files, the network, processes, output and input, the clock, entropy, the environment and the arguments, tasks, a nested program, and a host function the embedding program supplies. An effect also makes state that later calls act through: a channel, a Reader or Writer over memory, a sandbox or a fake, a cookie jar, a supervisor, a WebAssembly instance. A signature or a seal draws a nonce and is one. Two kinds of call are not named. A pure function computes its answer from its operands alone: formatting a time, a seeded generator, parsing. A call that acts only through a value it is given is named where that value was made: getting a handle is the call (opening a file, dialing, listening, making an HTTP client, starting a process, the standard streams, making a channel), and using it is not, so a function handed an open file and writing to it, handed a channel and sending on it, or handed a `Client` and fetching through it, has no effect a list names. `Client.new` and `http.default_client` are `std::http`, and so is every module function that sends with the default client (`http.get`, `http.fetch`), since it gets that client itself. A call through an interface value is a use too when it reaches a std implementation of a type only std code makes: what any std implementation of the type does is named at the call into std that makes the value, such as `storage.local` or `mail.smtp`, so a function handed a `Store` and putting through it has no effect a list names, and a program that makes no `std::storage::testing` store is not charged for one. A call that reaches an implementation outside std is named in that implementation's file, as any call there is. Reading the program's own embedded files (`Files.read`) acts through the tree an `embed` declaration holds, and a declaration is no call, so no list names it. What a call costs is not an effect, and neither is an exit status, a trap or a failed assertion. `dbg` prints, and is an effect: the editor and `nomi effects --tree` show it as `dbg`. No list needs an entry for it, since `nomi build` refuses a program that holds one, so a module or package whose entry is `[]` may hold a `dbg` while you work on it. A boot that takes a `Startup` reads the environment and the arguments, and is `std::startup`, reported at the boot.
 
 A call to one of these public std functions has the effect its row names, the name a list must hold for it: the function obtains access to something outside the program, or makes state that later calls act through. A function that acts only through a handle it is passed, such as `Dir.write_text` or `Writer.print`, is not in the table, though the editor draws a call to it bold, since bold marks a call that is not provably pure ([The language server](#the-language-server)). The standard library reference marks the same functions "Has effects": the table and the marks come from one analysis of std.
 
@@ -880,9 +881,9 @@ A call to one of these public std functions has the effect its row names, the na
 
 A call is named by the std module the code called, not the one that crosses: std::net, std::tls and std::websocket dial and look up names through std::http's functions, so `net.dial(...)` is `std::net` and `http.get(...)` is `std::http`. The standard library reference puts that name under the signature of each function a call to which has an effect, as `Has effects: std::fs`, by the same walk. A host function the embedding program supplies is `host:` and its key, which only that program's own list can allow ([A host's own list](#a-hosts-own-list)).
 
-#### What a module is charged for
+#### Which list holds a call
 
-A call is charged to the module whose file holds it, and a module's list holds only those calls: `[effects.self]` the project's, an entry under `[effects.self.modules]` its module's files, and `[effects.deps]` and its entries the dependencies'. When `pricing` calls a helper in `net::fetch` that sends a request, the request is in `net::fetch`'s file, so `net::fetch`'s entry must allow `std::http`, and `"pricing" = []` still holds. A callback the program passes to a dependency is the program's code, so the dependency is not charged when it calls it.
+A call is charged to the file that holds it, and each list holds only the calls of its files: `[effects.self]` the project's files, an entry under `[effects.self.modules]` its module's file, and `[effects.deps]` and its entries the dependencies' files. When `pricing` calls a helper in `net::fetch` that sends a request, the request is in `net::fetch`'s file, so `net::fetch`'s entry must allow `std::http`, and `"pricing" = []` still holds. A callback the program passes to a dependency is the program's code, so the dependency is not charged when it calls it.
 
 #### Authority by handle
 
@@ -907,7 +908,7 @@ In `reports`, `write_daily(dir: Dir)` writes with `Dir.write_text(dir, "daily.cs
 
 #### When it is checked
 
-`nomi check` holds `main`, the boot, the exported functions and the project's public functions to each table's `std`, and the test cases to it with `std_in_tests`. A public function is one another module can call: a `pub fn` at the top of a file or in an inherent `impl`, outside a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`, since another module can build a value of it. The check also counts the `impl` bodies of each type a value of which a public function's code makes, since the value can leave through the function. So a library with no `main` is held to its `[effects.self]` by everything it publishes, and `std_in_tests` holds what only its tests reach. A public function `main` reaches is reported reached from `main`. A public generic function runs at whatever types its callers give it, so it is read with each type parameter held as its bounds, whether or not anything instantiates the function: a call through a bound counts every implementation the program has, as a call through an interface value does, and that holds for a function of the bound that takes no value of the type (`T.from_sql(v)`) too. A type parameter with no bound is held as any value. A generic function it calls at its type parameters, or at a type made of them (`Option<T>`), is read the same way, and so is each function of an `impl` block over a generic type and each generic function of any `impl` block. A use of `Comparable`, `Debug` or `Display` through a bound counts every implementation in the program, whatever file declares it; a derived or built-in one acts on nothing. Under `[effects.self]`, a public generic function whose body the compiler cannot yet read that way is an error at its name (`effects-not-determined`), with the reason as its help: the list cannot hold what it does at types no call gives it. A dependency's public functions are not roots: `[effects.deps]` holds a dependency's code where the program reaches it, so a library function the program never calls never refuses it. `nomi effects`, the editor and `nomi mcp` read the same roots. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. They print one diagnostic per name and list: the first call in source order, with its chain and fix, and a help line `and 14 more calls have the effect std::io; --all-calls lists them` for the rest. `--all-calls` on those four commands prints every call, and `--format json` and the editor always give every call. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` changes, as you type in it or when it is saved.
+`nomi check` holds `main`, the boot, the exported functions and the project's public functions to each table's `std`, and the test cases to it with `std_in_tests`. A public function is one another package can call: a `pub fn` at the top of a file or in an inherent `impl`, outside a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`, since another package can build a value of it. The check also counts the `impl` bodies of each type a value of which a public function's code makes, since the value can leave through the function. So a library with no `main` is held to its `[effects.self]` by everything it publishes, and `std_in_tests` holds what only its tests reach. A public function `main` reaches is reported reached from `main`. A public generic function runs at whatever types its callers give it, so it is read with each type parameter held as its bounds, whether or not anything instantiates the function: a call through a bound counts every implementation the program has, as a call through an interface value does, and that holds for a function of the bound that takes no value of the type (`T.from_sql(v)`) too. A type parameter with no bound is held as any value. A generic function it calls at its type parameters, or at a type made of them (`Option<T>`), is read the same way, and so is each function of an `impl` block over a generic type and each generic function of any `impl` block. A use of `Comparable`, `Debug` or `Display` through a bound counts every implementation in the program, whatever file declares it; a derived or built-in one acts on nothing. Under `[effects.self]`, a public generic function whose body the compiler cannot yet read that way is an error at its name (`effects-not-determined`), with the reason as its help: the list cannot hold what it does at types no call gives it. A dependency's public functions are not roots: `[effects.deps]` holds a dependency's code where the program reaches it, so a library function the program never calls never refuses it. `nomi effects`, the editor and `nomi mcp` read the same roots. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. They print one diagnostic per name and list: the first call in source order, with its chain and fix, and a help line `and 14 more calls have the effect std::io; --all-calls lists them` for the rest. `--all-calls` on those four commands prints every call, and `--format json` and the editor always give every call. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` changes, as you type in it or when it is saved.
 
 #### Why a call counts though it may never run
 
@@ -927,7 +928,7 @@ A call that cannot happen still counts. Allow its name, or move the call out of 
 
 #### The errors
 
-Each refusal names the module and the table whose list does not allow the call, and its help names the key to add to:
+Each refusal names the module or package and the table whose list does not allow the call, and its help names the key to add to:
 
 - A call in the project's own files over `[effects.self]`: `this package's own code has the effect std::http, and [effects.self] allows it only std::io, std::fs`, and `add "std::http" to std under [effects.self] in nomi.toml`. A test's call is `this package's tests have the effect ...`, and the help names `std_in_tests`. A list with no names says `allows it no effects`.
 - A call in one of the project's modules over its entry: `` `pricing` has the effect std::http, and its entry under [effects.self.modules] allows it no effects ``, and `add "std::http" to "pricing" under [effects.self.modules] in nomi.toml`. When `[effects.self]`' `std` does not allow it either, a help line says `std under [effects.self] does not allow std::http either`, and the help adds `and to std under [effects.self]`.
@@ -936,9 +937,9 @@ Each refusal names the module and the table whose list does not allow the call, 
 
 A refused call in a dependency's files is one error, at the call, and it ends with a note at the place in the project's own code that leads there: the last step out of the project's files on the way, a call, a function used as a value, a call through an interface or a value displayed, in the words the help's chain uses. When several places lead there, the note names the first and counts the rest; `--all-calls`, `--format json`'s `related` and the editor give each. The editor marks each place in the project's file with the refusal and offers the same quick fix there, and the mark's related location is the dependency's call.
 
-`nomi check --format json` gives each such diagnostic the code `effect-not-allowed` and its `args`: the name; the list it is over, `self`, `self.modules`, `deps` or `deps.packages`; the module whose files hold the call, the project's own `[package].name` (else its entry's name) for its own files, a dependency's name in the program for a dependency's, and the entry's key for `self.modules`; then what that list allows: `"args":["std::http","self","app","std::io","std::fs"]`. Its `fix` adds what the help says to add to each list the call is over, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
+`nomi check --format json` gives each such diagnostic the code `effect-not-allowed` and its `args`: the name; the list it is over, `self`, `self.modules`, `deps` or `deps.packages`; the module or package whose files hold the call, the project's own `[package].name` (else its entry's name) for its own files, a dependency's name in the program for a dependency's, and the entry's key for `self.modules`; then what that list allows: `"args":["std::http","self","app","std::io","std::fs"]`. Its `fix` adds what the help says to add to each list the call is over, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
 
-A call over the `[effects.self]` a dependency declares in its own `nomi.toml` has the code `effect-not-declared`, with the same `args` and the list `self`: the name, `self`, the package, then each name its own `std` holds. Over its own entry for the file's module under its `[effects.self.modules]`, the list is `self.modules` and the names are the entry's, and the headline names the entry: `` pricing's `calc` has the effect std::fs, and its entry under the package's own [effects.self.modules] allows it no effects ``. The module declares fewer effects than its code has, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then `[effects.deps]`, and the help names the others it is over.
+A call over the `[effects.self]` a dependency declares in its own `nomi.toml` has the code `effect-not-declared`, with the same `args` and the list `self`: the name, `self`, the package, then each name its own `std` holds. Over its own entry for the file's module under its `[effects.self.modules]`, the list is `self.modules` and the names are the entry's, and the headline names the entry: `` pricing's `calc` has the effect std::fs, and its entry under the package's own [effects.self.modules] allows it no effects ``. The package declares fewer effects than its code has, so the help says the fix is in that package, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the package's own list first, then the project's entry for the package, then `[effects.deps]`, and the help names the others it is over.
 
 ```console
 error: pricing has the effect std::fs, and its own [effects.self] allows it only std::io
@@ -967,10 +968,10 @@ A Go program that runs `.nomic` files with the `vmrunner` package, which links n
 
 ### Project mode
 
-A Nomi module is a directory containing a `nomi.toml`, and it is the
+A package is a directory containing a `nomi.toml`, and it is the
 project root of every file under it. `nomi.toml`'s
-`entry_points` lists the files that contain `fn main`, other than the module's tools. Every `.nomi`
-file under the module's `tools/` directory is a tool, which `nomi tool
+`entry_points` lists the files that contain `fn main`, other than the package's tools. Every `.nomi`
+file under the package's `tools/` directory is a tool, which `nomi tool
 <package> <name>` runs, and an entry point without being listed. Test files
 there are not tools, and neither is a file in an `internal/` directory
 there, which is where a tool's helpers go. Listing a tool in `entry_points`
@@ -996,7 +997,7 @@ $ nomi tool my_app seed     # runs tools/seed.nomi
 ```
 
 `nomi run`, `nomi run --watch`, `nomi run --web` and `nomi build` take a
-module's directory in place of a file when its `nomi.toml` lists one entry
+package's directory in place of a file when its `nomi.toml` lists one entry
 point (tools are not counted), and run or build that file. When it lists
 several, the error names each file and asks for one. A directory with no
 `nomi.toml`, or whose `entry_points` is empty, is refused with
@@ -1004,7 +1005,7 @@ several, the error names each file and asks for one. A directory with no
 
 Every entry point, each file listed in `entry_points` and each tool, must
 have exactly one `fn main`, and every other file must have none. Every
-file of the module, in any directory, sees the others' declarations that are
+file of the package, in any directory, sees the others' declarations that are
 not `private` (spec §14 *Visibility*).
 
 File mode and project mode differ only in where the project root comes
@@ -1052,7 +1053,7 @@ tag for which neither CLDR nor any parent of it but root has data (`qaa`).
 English when it is left out. `partial_locales` are locales whose catalogs may
 leave a phrase out, which then shows in the source locale; they need
 `locales`, are checked as its entries are, may not repeat one, and the
-program carries their data too. `catalogs` is the directory under the module
+program carries their data too. `catalogs` is the directory under the package
 root holding a directory of catalogs per locale, `locales` when it is left
 out; it must stay under the root. `web_embedded` are the locales a browser
 build compiles into `app.wasm` ([Locales in the browser](#locales-in-the-browser)), the source
@@ -1070,13 +1071,13 @@ locale in `locales` must have every phrase, and a locale in
 `nomi phrases accept <locale> <phrase>` marks a locale's translation of a
 phrase current: it records the phrase's text as it is now as the source
 the translation was made from. `<phrase>` is the name of a `phrase`
-declaration, or `path/to/file:name` when two files of the module declare
+declaration, or `path/to/file:name` when two files of the package declare
 one of that name.
 
 ### `[money]`
 
 `nomi.toml`'s `[money]` table lists the custom currencies ([std::currency](/reference/currency/)) the
-module's source may write as a literal:
+package's source may write as a literal:
 
 ```toml
 # nomi.toml
@@ -1089,17 +1090,17 @@ and the minor digits, and must be one `Currency.custom` accepts. Each of
 these is an error at the manifest: an entry with no digits (`"PTS"`), a
 malformed code (`"pts:0"`), an ISO 4217 code (`"EUR:2"`), digits that are not
 a whole number from 0 to 18 written without leading zeros (`"PTS:19"`,
-`"PTS:00"`), and an entry listed twice. A module with no `[money]` table, or
-an empty list, writes no custom currency literal. The table is the module's
+`"PTS:00"`), and an entry listed twice. A package with no `[money]` table, or
+an empty list, writes no custom currency literal. The table is the package's
 own: a dependency's literals belong to the dependency's `nomi.toml`, and the
 application's list does not reach them.
 
-## Modules and dependencies
+## Packages and dependencies
 
-A module names its dependencies in its `nomi.toml`'s `[dependencies]`
+A package names its dependencies in its `nomi.toml`'s `[dependencies]`
 table ([`nomi.toml`](#nomitoml)), and `nomi.lock` beside it locks the
 version, commit and hash of each one fetched ([`nomi.lock`](#nomilock)). A
-published module is a directory of a git repository at a version tag,
+published package is a directory of a git repository at a version tag,
 fetched from the repository's host over HTTPS.
 `nomi publish` is a reserved name with no command behind it
 ([Distribution](#distribution)), and the compiler does not check semantic
@@ -1125,22 +1126,22 @@ in a project whose `[sqlkit]` table is an error until `sqlkit` is a
 dependency.
 
 - `nomi add [<name>=]<repository>[/<subdir>][@version]`: name a published
-  module in `[dependencies]`, at its repository's latest release when no
+  package in `[dependencies]`, at its repository's latest release when no
   version is given (or `@latest`), else at the tag named, such as `v1.2.3`
   or a prerelease such as `v1.3.0-rc.1`; fetch it and what it needs; and
   write `nomi.lock`. A repository is a host and a path, with no scheme and
   no `.git`: `github.com/owner/name`. A path past the repository names the
-  module in that directory of it, which the entry writes as `subdir`. On
+  package in that directory of it, which the entry writes as `subdir`. On
   GitHub, Codeberg, Bitbucket and sourcehut a repository is the first two
   path elements after the host; elsewhere `nomi add` takes the longest
   prefix of the path whose host answers for its tags. The entry's name is
-  `<name>` when given, else the name an entry already gives that module,
-  else the module's own `[package].name`. A directory with no `nomi.toml`
+  `<name>` when given, else the name an entry already gives that package,
+  else the package's own `[package].name`. A directory with no `nomi.toml`
   at that tag is refused: `github.com/owner/kit v1.0.0 has no nomi.toml,
   so it is not a Nomi package`. A short version is refused with the full one
   (`write the full version, v0.1.0`), and so is a branch name, since a
   version is a tag. One tag versions a whole repository, so with no
-  version given, a module of a repository the project already takes at a
+  version given, a package of a repository the project already takes at a
   version is added at that version, and the line says so: `added b,
   github.com/owner/kit/b v0.3.0 (import b), at the version the project
   already takes github.com/owner/kit at`. A version named (or `@latest`)
@@ -1170,28 +1171,28 @@ dependency.
   That wrote `table = { repo = "github.com/owner/kit", subdir = "table",
   version = "v0.3.0" }`.
 - `nomi add [<name>=]<repository>[/<subdir>]@<commit>`, with a commit's
-  40 hex digits: name the module at that commit, written as the entry's
+  40 hex digits: name the package at that commit, written as the entry's
   `commit` (`fix = { repo = "github.com/owner/fix", commit = "..." }`),
   and move the project's other entries of the repository to it, as a
   version named does. A short commit is refused: `` nomi add:
   github.com/owner/fix@4f1c0b7e9d2a: "4f1c0b7e9d2a" is a short commit:
   write all 40 hex digits of it ``.
 - `nomi add [<name>=]<directory>`, for an argument that starts with `./`,
-  `../` or `/`: name the Nomi module in that directory with a `dir` entry,
+  `../` or `/`: name the package in that directory with a `dir` entry,
   relative to the project root (`csvdata = { dir = "../csvdata" }`). An
   entry of that name that names a repository keeps its repository and
   version and gains the `dir`. A directory with no `nomi.toml` is refused.
   It prints `added csvdata from ../csvdata (import csvdata)`.
 - `nomi remove <name>`: take the entry out of `[dependencies]`, and write
-  `nomi.lock` without it and the modules only it needed. `<name>` is the
-  entry's name or its module (`github.com/owner/kit/table`). It refuses
+  `nomi.lock` without it and the packages only it needed. `<name>` is the
+  entry's name or its package (`github.com/owner/kit/table`). It refuses
   while a Nomi file of the project imports the dependency, and names the
   file and line: `` nomi remove: main.nomi:2 imports greet; remove the
   import first ``. It prints `removed table (github.com/owner/kit/table
   v0.3.0)` or `removed csvdata (from ../csvdata)`, and
   `removed github.com/owner/kit/csv v0.3.0, which nothing else needs` for
-  each module that went with it.
-- `nomi update [name]`: move one entry, named by its name or its module, or
+  each package that went with it.
+- `nomi update [name]`: move one entry, named by its name or its package, or
   every entry with a version and no `dir`, to its repository's highest
   release in the same line ([Dependencies](#dependencies)): from `v1.0.0`
   it takes the highest `v1.x.y` and not `v2.0.0`, from `v0.1.0` the
@@ -1215,7 +1216,7 @@ dependency.
   An entry at a commit has no later release, so `nomi update` leaves it as
   it is and says so: `fix is at commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13, which nomi update
   leaves as it is`. It writes `nomi.lock` and prints each
-  module of the build list that changed, such as
+  package of the build list that changed, such as
   `github.com/owner/strutil v1.1.0 (added: an updated package requires it)`
   or `github.com/owner/strutil v1.0.0 (removed: nothing needs it any
   more)`, or `every repository of the build is at the latest release of its line` when nothing
@@ -1239,14 +1240,14 @@ dependency.
       no effects
       no change
   ```
-- `nomi fetch [dir]`: fetch the modules the project needs and write
+- `nomi fetch [dir]`: fetch the packages the project needs and write
   `nomi.lock`. It prints `2 packages in the package cache for .`. A later
   command with `--offline` then needs no network.
 - `nomi outdated [dir]`: list each repository of the build, as
   `nomi.lock` locks it, that has a later release than the one it is
   taken at: its version, the latest release in its line, which
   `nomi update` would take, the latest release of all, and `direct` for a
-  repository the project names or `through` the modules whose
+  repository the project names or `through` the packages whose
   `[dependencies]` reach it. A repository taken at a commit is not listed.
   It changes nothing, and exits 0 whether or not anything is behind. It
   reads each repository's tags from its host each time, so it needs the
@@ -1259,15 +1260,15 @@ dependency.
   github.com/owner/strutil  v1.1.0   v1.1.0              v2.0.0  through greet
   ```
 - `--offline` on `run`, `test`, `check`, `build`, `fetch`, `add`, `types`
-  and `effects`: fetch nothing. A module the cache lacks is an error that
-  names it: `module github.com/owner/greet v0.2.0 is not in the module
+  and `effects`: fetch nothing. A package the cache lacks is an error that
+  names it: `package github.com/owner/greet v0.2.0 is not in the package
   cache, and --offline forbids fetching it`.
 
-`nomi add` and `nomi update` then print the effects each Nomi module they
+`nomi add` and `nomi update` then print the effects each package they
 added or moved has, from its own files, as `nomi effects` prints them
-under `modules`
+under `packages`
 ([The effects a program has](#the-effects-a-program-has-nomi-effects)):
-its std modules, or `no effects`. A module no file imports yet has no
+its std modules, or `no effects`. A package no file imports yet has no
 effects in this program and is `not imported yet`. `nomi update` adds what
 changed from the old version, one line each: `now also has the effect
 std::http`, `no longer has the effect std::fs`, or `no change`.
@@ -1289,8 +1290,8 @@ When `nomi.toml` has `[effects]` tables
 ([Effects lists](#effects-lists)), the last line says whether the
 tables allow every call the program reaches, or how many calls `nomi
 check` refuses. When `[effects.deps]` sets `entries_required = true`,
-`nomi add` writes the added module's entry under
-`[effects.deps.packages]`, the tightest one, and says so; a module no
+`nomi add` writes the added package's entry under
+`[effects.deps.packages]`, the tightest one, and says so; a package no
 file imports yet gets its entry from `nomi effects --write` once one
 does. With no `[effects.deps]` table `nomi add` writes nothing to `nomi.toml` beyond
 the entry, and with no tables the reach is all they print. If the program
@@ -1299,8 +1300,8 @@ the add or update stands.
 
 ### Dependencies
 
-An entry of `[dependencies]` names a module by `repo` and `version`, or
-`repo` and `commit`, with `subdir` for a module that is not at the
+An entry of `[dependencies]` names a package by `repo` and `version`, or
+`repo` and `commit`, with `subdir` for a package that is not at the
 repository's root; by `dir`; or by all of them:
 
 ```toml
@@ -1312,14 +1313,14 @@ kit = { repo = "example.com/kit", version = "v1.2.0", dir = "../kit" }
 fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13" }
 ```
 
-- **A module is a repository and a directory.** `repo` is a host and a
+- **A package is a repository and a directory.** `repo` is a host and a
   path, with no scheme and no `.git`. `subdir` is a slash path below the
   repository's root, never empty, `.` or with `..`. A version is a tag of
-  the repository: `vX.Y.Z`, or a prerelease `vX.Y.Z-...`. The module is
+  the repository: `vX.Y.Z`, or a prerelease `vX.Y.Z-...`. The package is
   that directory of the repository at that tag, and it must hold a
   `nomi.toml`.
-- **A module at a commit.** `commit` in place of `version` takes the
-  module at that commit, all 40 hex digits of it: a short commit is an
+- **A package at a commit.** `commit` in place of `version` takes the
+  package at that commit, all 40 hex digits of it: a short commit is an
   error that says to write all 40, and an entry with both `version` and
   `commit` is an error. A build takes a repository at one point, so a
   requirement on a repository at a commit and one on it at a tag,
@@ -1328,42 +1329,42 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
   github.com/owner/fix v1.0.0 and github.com/owner/kit v1.0.0 requires
   github.com/owner/fix at commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13: a build takes a repository at one point, so its
   requirements are all at tags or all at one commit ``. Two requirements
-  at the same commit are one. A fetched module's own entries at a commit
+  at the same commit are one. A fetched package's own entries at a commit
   are read the same way. A commit is fetched by its id: from the host's
   archive of the commit on the five known hosts
   ([Distribution](#distribution)), and through `git` otherwise
-  ([Private modules](#private-modules)).
-- **Names are the importer's.** The key is the name the module's own files
-  import the dependency by (`import sqlite::driver`). Each module's files
-  import through that module's own `[dependencies]`: a dependency's files
+  ([Private packages](#private-packages)).
+- **Names are the importer's.** The key is the name the package's own files
+  import the dependency by (`import sqlite::driver`). Each package's files
+  import through that package's own `[dependencies]`: a dependency's files
   use the names its `nomi.toml` gives, never its consumer's. A
   dependency's own `[package].name` is only the name `nomi add` gives it by
   default, so two dependencies with the same own name are both usable
   under different keys.
-- **`dir` is read where the directory is.** A `dir` applies in the module
-  being built, the main module (the project of `nomi run`, `test`,
-  `check` or `build`), and in every module loaded from a directory. There
-  the directory, relative to that module's own `nomi.toml`, holds the
-  module. An entry with a `repo` and a `dir` makes the directory stand for
-  that module wherever another module requires it. So a project with only
+- **`dir` is read where the directory is.** A `dir` applies in the package
+  being built, the main package (the project of `nomi run`, `test`,
+  `check` or `build`), and in every package loaded from a directory. There
+  the directory, relative to that package's own `nomi.toml`, holds the
+  package. An entry with a `repo` and a `dir` makes the directory stand for
+  that package wherever another package requires it. So a project with only
   `sqlkit = { dir = "../nomi/lib/sql/sqlkit" }` also takes `migrate`,
   `postgres` and `sqlite` from the directories sqlkit's own `nomi.toml`
-  names. The main module's own entry for a module wins over a
+  names. The main package's own entry for a package wins over a
   dependency's `dir` for it, whether that entry is a `dir` or a version.
-- **A fetched module's `dir` names its neighbor.** In a module fetched
-  from its repository, a `dir` entry names the module in that directory of
+- **A fetched package's `dir` names its neighbor.** In a package fetched
+  from its repository, a `dir` entry names the package in that directory of
   the same repository at the same tag: sqlkit's
   `sqlite = { dir = "../sqlite" }` is `lib/sql/sqlite` at sqlkit's
-  version. So modules of one repository name each other with no version,
-  in a checkout and fetched alike. A fetched module's `dir` entry that
-  leaves its repository is an error: a module names a module of another
+  version. So packages of one repository name each other with no version,
+  in a checkout and fetched alike. A fetched package's `dir` entry that
+  leaves its repository is an error: a package names a package of another
   repository by `repo` and `version`.
 - **Which versions.** For each repository the build reaches, the version
-  is the highest any reached module's `[dependencies]` asks for of any
-  module in it, and in a plain `run`, `test`, `check` or `build` at least
-  the version `nomi.lock` locks. Every module of the repository is taken
+  is the highest any reached package's `[dependencies]` asks for of any
+  package in it, and in a plain `run`, `test`, `check` or `build` at least
+  the version `nomi.lock` locks. Every package of the repository is taken
   at that one tag. Only the selected versions' own `[dependencies]` are
-  read, and the selection repeats until no module asks for a higher
+  read, and the selection repeats until no package asks for a higher
   version. With `nomi.lock` current, that is the lock's list.
 - **One line per repository.** A repository's line is its major version
   from v1 on (`v1`, `v2`); from v0.1 to v1 its minor version (`v0.1`,
@@ -1396,40 +1397,40 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
 
   `nomi update` writes it ([Add, update and remove
   dependencies](#add-update-and-remove-dependencies)). An entry is a
-  requirement on the repository by the module that writes it, held to the
+  requirement on the repository by the package that writes it, held to the
   others on it as any is: in one line, and not beside a commit. It puts
   nothing in the build that no requirement reaches. A version is a tag,
-  never a commit, and a repository the module's `[dependencies]` names,
+  never a commit, and a repository the package's `[dependencies]` names,
   with no `dir`, may not have an entry, since the entry there gives its
-  version; `nomi add` of a module of the repository takes its entry out.
-  A fetched module's own `[indirect]` counts as its requirements do.
-- **First-party libraries.** The modules under `lib/` of
+  version; `nomi add` of a package of the repository takes its entry out.
+  A fetched package's own `[indirect]` counts as its requirements do.
+- **First-party libraries.** The packages under `lib/` of
   `github.com/nomi-language/nomi` (the SQLite driver, sqlkit, Markdown,
   ...) live in the compiler's own repository, so they share the
   compiler's version: a library at one release is written against that
   release's standard library. A release `nomi` takes them at its own
   version, and every requirement on `github.com/nomi-language/nomi`, from
-  the project or from any module it fetches, at any version or line,
+  the project or from any package it fetches, at any version or line,
   resolves to that version and never conflicts with another. A version an
   entry names for a library is advisory under a release, and `nomi.lock`
-  records the version taken. A module that needs a newer compiler says so
-  with its `[package].nomi` ([The nomi a module needs](#the-nomi-a-module-needs)),
-  so a module written for v0.0.5's libraries, fetched by v0.0.4, fails
+  records the version taken. A package that needs a newer compiler says so
+  with its `[package].nomi` ([The nomi a package needs](#the-nomi-a-package-needs)),
+  so a package written for v0.0.5's libraries, fetched by v0.0.4, fails
   with that error and not with a version conflict. A `commit` entry for a
   library is taken at that commit, and beside a version entry for the
   repository it is the usual conflict. While `nomi.lock` takes the
   libraries at another version, as after installing a new release, `run`,
-  `test`, `check` and `build` stop: `` nomi.lock has no entry for module
+  `test`, `check` and `build` stop: `` nomi.lock has no entry for package
   github.com/nomi-language/nomi/lib/markdown v0.0.4: this nomi is release
   v0.0.4, and takes the first-party libraries at that version; run `nomi
   fetch` to add it ``. A library loaded from a `dir` entry is read from
   its directory, and a `nomi` built from source takes the versions as
   written.
-- **Names in the program.** A module the project's `[dependencies]` names
-  has that name in the program. A module the project does not name, which
-  only another dependency needs, has the name the first module that
+- **Names in the program.** A package the project's `[dependencies]` names
+  has that name in the program. A package the project does not name, which
+  only another dependency needs, has the name the first package that
   reaches it gives it, with `~2`, `~3` and so on added when another
-  module, or a file or directory at the project's root, already has that
+  package, or a file or directory at the project's root, already has that
   name. That name keys its entry under `[effects.deps.packages]` and names
   it in `nomi effects`' report and its errors
   ([Effects lists](#effects-lists)).
@@ -1439,29 +1440,29 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
   smart HTTP advertisement and its files from the host's archive of the
   tag, two HTTPS requests with no git, on the five hosts in
   [Distribution](#distribution); any other host is read through `git`
-  ([Private modules](#private-modules)).
-- **The module cache.** A repository at a tag is extracted once, whole,
+  ([Private packages](#private-packages)).
+- **The package cache.** A repository at a tag is extracted once, whole,
   into `<user cache>/nomi/packages/<host>/<path>@<tag>` (`~/Library/Caches`
   on macOS, `~/.cache` on Linux, `%LocalAppData%` on Windows), or under
-  `NOMI_PACKAGE_CACHE`, and every module of it is read from there. Its
-  files are read-only. A module already there is not fetched again, so a
-  command whose `nomi.lock` is current and whose modules are cached makes
+  `NOMI_PACKAGE_CACHE`, and every package of it is read from there. Its
+  files are read-only. A package already there is not fetched again, so a
+  command whose `nomi.lock` is current and whose packages are cached makes
   no network request. A repository nothing has read for two weeks is
   removed by a later fetch, which looks at most once a day.
-- **Verification.** Every module, fetched or already in the cache, is
+- **Verification.** Every package, fetched or already in the cache, is
   checked against the commit and hash `nomi.lock` holds for it. A
   different hash, or a tag that names another commit, is a
   `SECURITY ERROR` ([`nomi.lock`](#nomilock)), and a fetch that finds one
   installs nothing.
-- **The language server** reads only the module cache and never fetches.
-  An import of a module the project needs and the cache lacks is an error
+- **The language server** reads only the package cache and never fetches.
+  An import of a package the project needs and the cache lacks is an error
   whose hint says to run `nomi fetch`.
 
-### The nomi a module needs
+### The nomi a package needs
 
-Nomi makes no compatibility promise yet, so a module written for a later
+Nomi makes no compatibility promise yet, so a package written for a later
 `nomi` can fail on an earlier one with errors that have nothing to do with
-the cause. A module says which release it needs in `[package]`:
+the cause. A package says which release it needs in `[package]`:
 
 ```toml
 [package]
@@ -1470,10 +1471,10 @@ nomi = "v0.6.0"
 ```
 
 When the running `nomi` is a release older than that, every command that
-reads the module (`check`, `run`, `test`, `build`, `fetch`, `add`,
+reads the package (`check`, `run`, `test`, `build`, `fetch`, `add`,
 `update` and the language server) stops before checking anything, with one
-error that names the module, the release it needs and the one running.
-The module is the project itself or a dependency, which the error names by
+error that names the package, the release it needs and the one running.
+The package is the project itself or a dependency, which the error names by
 its repository, directory and version:
 
 ```console
@@ -1485,21 +1486,21 @@ error: package github.com/owner/kit/table v1.2.0 needs nomi v0.6.0 or later, and
   | ^^^^^^
 ```
 
-Its code is `nomi-version`. `nomi add` of such a module leaves `nomi.toml`
-as it was. The key is optional, and a module without it is never refused.
+Its code is `nomi-version`. `nomi add` of such a package leaves `nomi.toml`
+as it was. The key is optional, and a package without it is never refused.
 There is no upper bound. A `nomi` built from source has no release, so it
-refuses no module and prints nothing about it. `nomi new` and `nomi init`
+refuses no package and prints nothing about it. `nomi new` and `nomi init`
 write the key with the release of the `nomi` that runs them, and leave it
 out on a `nomi` built from source.
 
-### Private modules
+### Private packages
 
 A private repository is read through `git`, which must be on `PATH`. When
 one of the five known hosts refuses a repository's tags or archive with
 401, 403, 404 or 410, as it refuses a private repository, `nomi` asks `git`
 instead, and a repository on any other host is always read through `git`:
 `git ls-remote --tags https://<repo>`, then a depth-1 fetch of the tag into
-a temporary repository and `git archive` of it. A module at a commit needs
+a temporary repository and `git archive` of it. A package at a commit needs
 no tag listing: `git` fetches the commit by its id at depth 1. A server
 serves a commit by its id when a branch or tag reaches it and it speaks
 git's protocol version 2, which `git` asks for and current servers speak,
@@ -1544,13 +1545,13 @@ through git, and git is not on PATH ``.
 
 ### Distribution
 
-Publishing a module is pushing a version tag to its repository: `v1.2.3`,
+Publishing a package is pushing a version tag to its repository: `v1.2.3`,
 or a prerelease such as `v1.3.0-rc.1`, which `nomi add` takes only when
 it is named. Others add it by its repository, and by its
-directory there when it is not at the root. A module says nothing in its
+directory there when it is not at the root. A package says nothing in its
 `nomi.toml` about where it is published.
 
-One tag versions the whole repository. Several modules may share one
+One tag versions the whole repository. Several packages may share one
 repository, each a directory with its own `nomi.toml`, and every one of
 them is at the tag the repository is at: there are no tags per directory.
 They name each other by `dir` entries, which need no version
@@ -1564,7 +1565,7 @@ A host must serve two things over HTTPS: the tag advertisement of git's
 smart HTTP protocol, at `https://<repo>.git/info/refs?service=git-upload-pack`
 (sourcehut's without `.git`), which every git host serves, and an archive
 of a tag or a commit, a `.tar.gz` with one top directory. `nomi` knows
-the archive URL of five hosts, each with `<ref>` the tag, or for a module
+the archive URL of five hosts, each with `<ref>` the tag, or for a package
 at a commit the commit's 40 hex digits:
 
 | Host | Archive of a tag or a commit |
@@ -1576,10 +1577,10 @@ at a commit the commit's 40 hex digits:
 | `git.sr.ht` | `https://git.sr.ht/~<user>/<repo>/archive/<ref>.tar.gz` |
 
 A repository on any other host, a self-hosted Gitea or GitLab among them,
-is read through `git` ([Private modules](#private-modules)), so a module
+is read through `git` ([Private packages](#private-packages)), so a package
 there needs `git` on its users' `PATH`. Only regular files and
 directories are installed from an archive. A link, symbolic or hard, is
-not installed: a module whose own directory holds one is an error that
+not installed: a package whose own directory holds one is an error that
 names it, and a link elsewhere in the repository is skipped. An archive
 that holds a device file or a path that escapes its directory is refused.
 
@@ -1592,14 +1593,14 @@ This way of publishing has costs to know:
   moved, or files changed, after that first fetch, but not a host that
   served the wrong files to it.
 - **A version lives as long as its tag.** A repository or a tag deleted
-  from its host cannot be fetched again. A machine whose module cache
+  from its host cannot be fetched again. A machine whose package cache
   still holds it builds on, and a fresh clone or an emptied cache fails:
 
   ```console
   $ nomi fetch
   nomi fetch: fetching github.com/owner/files v1.2.0: repository github.com/owner/files has no tag v1.2.0
   ```
-- **Every module in one repository shares its version.** A release of one
+- **Every package in one repository shares its version.** A release of one
   is a release of all of them, and a project takes them all at one tag.
 
 The first-party libraries are directories of the compiler's repository,
@@ -1624,23 +1625,23 @@ There is no Nomi-specific registry, and none is planned.
 ### `nomi.lock`
 
 `nomi.lock` beside `nomi.toml` locks the build: one line per fetched
-module the project needs, with its repository, its directory there (`.`
+package the project needs, with its repository, its directory there (`.`
 for the root), its selected version, the commit the tag named, the hash of
-its files, and `direct` when the project's `nomi.toml` names it. A module
+its files, and `direct` when the project's `nomi.toml` names it. A package
 taken at a commit has the word `commit` as its version, which no tag can
 be since a tag is a version `vX.Y.Z`, and the commit beside it. The hash
 is `sha256:` and the SHA-256 of a line `<sum>  <path>` per regular file in
-the module's directory at that tag, as `sha256sum` prints them, sorted by
-path, each path from the module's directory. The repository and the
+the package's directory at that tag, as `sha256sum` prints them, sorted by
+path, each path from the package's directory. The repository and the
 version are not part of it, and neither are file modes. Lines are sorted
-by repository and directory. A module loaded from a directory, by the
-project's `dir` entry or by one of a module so loaded, has no line, so a
+by repository and directory. A package loaded from a directory, by the
+project's `dir` entry or by one of a package so loaded, has no line, so a
 project whose dependencies are all directories gets no `nomi.lock`, and
 one already there is written with no lines. The project commits it.
 
 ```text
-# nomi.lock locks each module this project fetches: its repository, its
-# directory there (. for the root), the tag (or `commit` for a module taken
+# nomi.lock locks each package this project fetches: its repository, its
+# directory there (. for the root), the tag (or `commit` for a package taken
 # at a commit), the commit and the hash of its files. nomi fetch, add,
 # remove and update write it; commit it.
 github.com/owner/fix . commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13 sha256:5d1e6a0f3c9b8e7d2a4f6c1b0e9d8a7f3c2b1a0e9f8d7c6b5a4f3e2d1c0b9a87 direct
@@ -1652,12 +1653,12 @@ github.com/owner/strutil . v1.1.0 52bd494d04551f4b4025aba1e7387a8b14230e68 sha25
 
 `nomi fetch`, `nomi add`, `nomi remove` and `nomi update` write it, from
 the versions the requirements select. `run`, `test`, `check` and `build`
-read it and never write it: they fetch a module it locks that the cache
+read it and never write it: they fetch a package it locks that the cache
 lacks, and refuse one it does not hold:
 
 ```console
 $ nomi check main.nomi
-error: nomi.lock has no entry for module github.com/owner/strutil v1.1.0; run `nomi fetch` to add it
+error: nomi.lock has no entry for package github.com/owner/strutil v1.1.0; run `nomi fetch` to add it
  --> main.nomi:1:1
   |
 1 | import std::io
@@ -1687,7 +1688,7 @@ The files do not match the hash nomi.lock records for them. So the repository's 
 
 A tag that names another commit than its line is a `SECURITY ERROR` too
 (`tag v0.2.0 names commit ..., and nomi.lock records ...`): the tag moved
-after the lock was written. Files in the module cache that do not match
+after the lock was written. Files in the package cache that do not match
 their line are one as well, which says the cache or `nomi.lock` has been
 changed.
 
@@ -1985,9 +1986,9 @@ not the real environment, so a test passes the variable itself:
 Context](/app-fields/#settings-per-environment)). `nomi run` does not set
 it.
 
-Under `nomi test` a test file's working directory is its module root: the
+Under `nomi test` a test file's working directory is its package root: the
 nearest directory at or above the file holding a `nomi.toml`, or the file's
-own directory when there is none. So a test that reads its module's files by
+own directory when there is none. So a test that reads its package's files by
 a relative path (`fs.read_text("data/rates.csv")`) reads the same files
 wherever `nomi test` runs.
 
@@ -2257,7 +2258,7 @@ the line its `|>` is on.
 
 `nomi build <file> [-o <out>] [--target <os>/<arch>]` writes one executable: the `nomi-vm` binary with the compiled program appended to it, the way `deno compile` and `bun build --compile` work. At startup `nomi-vm` reads the program from its own file and runs `main` exactly as `nomi run` does: the same arguments, standard input, signal handling, output and exit status. It skips the front end, so a hello-world program starts in a few milliseconds, and then runs on the same VM at `nomi run` speed. It is not native code.
 
-The executable goes in the working directory, named after the file without `.nomi`, unless `-o` names it. `nomi build <dir>` builds the one entry point of a module's directory ([Project mode](#project-mode)) and names the executable after the directory. Beside the directory that name is the directory's own, so `nomi build` refuses it there and `-o` names another file.
+The executable goes in the working directory, named after the file without `.nomi`, unless `-o` names it. `nomi build <dir>` builds the one entry point of a package's directory ([Project mode](#project-mode)) and names the executable after the directory. Beside the directory that name is the directory's own, so `nomi build` refuses it there and `-o` names another file.
 
 `nomi build` refuses what `nomi run` would refuse, with the same text, and writes nothing: a front-end error, or an error at each piece of code the compiler cannot compile. It also refuses:
 
@@ -2298,7 +2299,7 @@ The `js/wasm` build keeps the browser build's limits: its file system is in memo
 
 ### Embedded files
 
-A program's `embed` declarations (spec §18 *Embedded files*) are resolved when the program is compiled, so every build carries their files: an executable, a WebAssembly module, a `--web` folder's `app.wasm` and a `.nomic` hold the bytes in the compiled program, and read no file but their own when they run. Delete the source tree and the build still serves its pages and applies its migrations. Patterns name files from the module root, as import paths do, whatever directory the declaring file is in.
+A program's `embed` declarations (spec §18 *Embedded files*) are resolved when the program is compiled, so every build carries their files: an executable, a WebAssembly module, a `--web` folder's `app.wasm` and a `.nomic` hold the bytes in the compiled program, and read no file but their own when they run. Delete the source tree and the build still serves its pages and applies its migrations. Patterns name files from the package root, as import paths do, whatever directory the declaring file is in.
 
 A file's contents are read when the program reads that file, never all at once. A built executable or `.nomic` keeps the files after its code and maps them, so starting it costs the same however much it embeds, and a file it serves is paged in by the operating system rather than held in the program's memory; `nomi build` writes them from the files on disk without loading them whole. `nomi run` and `nomi test` read an embedded file from disk when the program reads it, and stop the program with an error naming the file if it changed after the program was compiled; run it again to embed the new contents. The REPL reads them from its working directory; a tour example reads its `// FILE:` data files.
 
@@ -2935,7 +2936,7 @@ guides, so these go in Zed's `settings.json`: `"languages": { "Nomi": {
 { "Nomi": { "indent_guides": { "enabled": false } } }` to turn indent
 guides off. Zed attaches a language server by language, not by path, so it
 sends every TOML buffer to `nomi lsp`, which answers only a `nomi.toml` and
-a module's phrase catalogs; `"languages": { "TOML": { "language_servers":
+a package's phrase catalogs; `"languages": { "TOML": { "language_servers":
 ["!nomi", "..."] } }` stops that.
 
 `nomi editor` with no words lists each editor, whether its support is
@@ -2974,15 +2975,15 @@ the source tree. A file of another version's copy, or one changed since it
 was written, is no module of this `nomi`'s, and each refuses it in one error
 that says so.
 
-**`nomi.toml`.** Each editor sends a module's `nomi.toml` to the server,
+**`nomi.toml`.** Each editor sends a package's `nomi.toml` to the server,
 which keeps the editor's TOML highlighting for it. The server checks the
 program against the text as you type it, saved or not, and reports in the
 file the errors `nomi check` reports there, each at its line: an unknown
 table or key, a list name of the wrong form or listed twice, a std name
-that is no std module with the nearest one, a name that is no module the
+that is no std module with the nearest one, a name that is no package the
 project needs or the project's own name among the dependencies, a key under
 `[effects.self.modules]` that is no module of the project with the
-nearest one, and `entries_required` naming a module with no entry. The
+nearest one, and `entries_required` naming a module or package with no entry. The
 errors that need the program, such as a dependency with no entry, come
 from the programs of the Nomi files you have open. Inside every std list
 (`std` and `std_in_tests` in either table, and an entry under
@@ -2991,14 +2992,14 @@ offers the std modules. As a key
 under `[effects.self.modules]` it offers each module of the project,
 and under `[effects.deps.packages]` each dependency, with its whole
 entry, the effects its own files have, written as the fix for a missing
-entry writes it: `"pg" = ["std::fs"]`. The keys are the modules the
+entry writes it: `"pg" = ["std::fs"]`. The keys are the modules and packages the
 programs load files from, as `entries_required` counts them, and one the
 list or table already names is not offered. These come from the effects the
 project's programs have, so they wait for every program to check. Hover
 on a std name in a list shows the calls that list holds it for, as `nomi
 effects --why` prints them, up to ten and a count of the rest: the
 project's own calls under `[effects.self]`, the dependencies' under
-`[effects.deps]`, and the module's own under its entry. A name none
+`[effects.deps]`, and the module's or package's own under its entry. A name none
 of them has says so, and find references lists the same calls. A
 std name that `nomi effects --check` reports unused is a hint at the
 name, saying why: nothing the list is for has the effect, only the tests
@@ -3006,21 +3007,21 @@ have it, or `std` already allows it to the tests. Its quick fix takes the
 name out, or moves it to `std_in_tests` when only the tests have it.
 Hover on a key under `[effects.self.modules]` or
 `[effects.deps.packages]` shows the
-effects that module's own files have, as `nomi add` prints them. These come from
+effects that module's or package's own files have, as `nomi add` prints them. These come from
 every program `nomi check` checks in the project, as the Nomi files are
-saved, and wait for each of them to check. A module `entries_required`
+saved, and wait for each of them to check. A module or package `entries_required`
 finds with no entry has a quick fix that writes its entry with the
 effects it has, as `nomi add` writes a dependency's. On a call
 `nomi.toml`'s tables do not allow ([Effects lists](#effects-lists)),
 the quick fix edits the key its help names: "Allow std::http for this
-module in nomi.toml" adds to `[effects.self]`' `std`, "Allow std::http
+package in nomi.toml" adds to `[effects.self]`' `std`, "Allow std::http
 for pricing in nomi.toml" to the entry of the project's module `pricing`,
 "Allow std::http for fetch in nomi.toml" to the dependency's
 entry, each to its table's `std` too when the call is over both, and "Allow std::fs
 for dependencies in nomi.toml" to that `std` alone; each keeps the file's
 comments as `nomi effects --write` does. The diagnostic clears once the edit is in the editor, before it is
 saved. A call over a dependency's own list has no such fix, since the edit
-is in that module. A refused call in a dependency's file is marked in the
+is in that package. A refused call in a dependency's file is marked in the
 file being checked at each of its calls that leads there, the places the
 error's note names, with the call in the dependency as the mark's related
 location and the same quick fix; the marks clear together. A file that
@@ -3124,7 +3125,7 @@ gets a value rather than acting: a read of a `once` (`io.stdout`, whose
 hover still names its effect), an app field, a parameter, and a function
 named as a value. Neither is a `once`'s name; the call in its
 initializer is. A qualifier such as `fs` is not marked. Effects lists
-answer a different question: where a module may obtain access. A module
+answer a different question: where a module or package may obtain access. One
 whose entry is empty can still act through the handles it is passed, and
 its calls are marked. The marks arrive with the hover lines, when the
 background lowering finishes, and the server then asks the editor for the
@@ -3214,7 +3215,7 @@ it passes as it did. A large suite answers mostly `unchanged_tests`, such
 as 3 tests in `tests` and 4,213 unchanged, since an edit reaches few tests.
 
 `check`, `run_tests` and `tests_reaching` run `nomi check` and `nomi test`
-as child processes of the same `nomi`, and fetch the modules a project
+as child processes of the same `nomi`, and fetch the packages a project
 needs as those commands do. The other tools run in process: the language server's
 analysis for positions, which reads each file from the disk when a tool
 names it, and the formatter.

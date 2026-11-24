@@ -96,7 +96,7 @@ func BuildStdDeclarations(entryNodes []ast.Node, loader FileLoader) (map[string]
 // file's absolute path. The entry's path lets the analyzer set
 // FileAnalysis.FilePath for the entry, which downstream checks
 // (entry-file enforcement) consume to derive the
-// entry's module-relative path. Callers that don't know the entry
+// entry's package-relative path. Callers that don't know the entry
 // path (LSP per-document analysis, tests) keep using
 // BuildProjectWithCache and accept the empty FilePath for the entry.
 func BuildProjectFromEntry(entryAbsPath string, entryNodes []ast.Node, primitives *Scope, modules map[string]*Scope, stdlibFAs map[string]*FileAnalysis, projectRoot string, loader FileLoader) (*FileAnalysis, map[string]*FileAnalysis, map[string][]ast.Node) {
@@ -104,12 +104,12 @@ func BuildProjectFromEntry(entryAbsPath string, entryNodes []ast.Node, primitive
 }
 
 // BuildProjectFromEntryWithManifest is BuildProjectFromEntry plus a
-// pre-parsed Manifest and the entry's module-relative path. Used by
+// pre-parsed Manifest and the entry's package-relative path. Used by
 // callers staging a project in memory (tour playground, doctest
 // harness, embedders) so the manifest-driven checks — entry_points
-// placement, orphan-rule module identity — fire
+// placement, orphan-rule package identity — fire
 // even when there's no nomi.toml on disk. `entryModRel` is the entry
-// file's path *under the module root* without the `.nomi` extension
+// file's path *under the package root* without the `.nomi` extension
 // (e.g. "main", "tools/seed"); pass "" when the caller doesn't know
 // it. The key is the entry's identity in the import graph: a file
 // that imports the entry back reaches the entry's own analysis, not
@@ -172,14 +172,14 @@ type buildInputs struct {
 	scopeNames []string
 }
 
-// NomiVersionCode is the error of a build that reaches a module whose
+// NomiVersionCode is the error of a build that reaches a package whose
 // nomi.toml's [package].nomi names a later release than the running nomi
-// (modcache.NomiVersionError). Its Args are the module as the message
+// (modcache.NomiVersionError). Its Args are the package as the message
 // names it, the release it needs and the running release.
 const NomiVersionCode = "nomi-version"
 
 // ManifestCode is the error of a build whose packages cannot be read: the
-// project's nomi.toml, or the module graph its dependencies' nomi.toml
+// project's nomi.toml, or the package graph its dependencies' nomi.toml
 // files make, has a problem (discoverProjectStd). The message names the
 // file, and its line when one writes the problem.
 const ManifestCode = "manifest"
@@ -380,8 +380,8 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		if proj != nil {
 			moduleIndex = proj.ModuleIndex
 		}
-		// A dependency's file is built in its own module: at its root,
-		// resolving its imports through its module's names.
+		// A dependency's file is built in its own package: at its root,
+		// resolving its imports through its package's names.
 		in, root := moduleIndex.moduleOfKey(key), projectRoot
 		fa.Module = fileModule(fa.Origin, in)
 		if in != "" && in != "std" {
@@ -590,7 +590,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	}
 	entryFB := makeBuilder(entryNodes, "")
 	if entryModRel != "" {
-		// The entry is a file of the module like any other: its key names
+		// The entry is a file of the package like any other: its key names
 		// it in the import graph and is the Origin of what it declares, so
 		// its analysis is the one it gets when another file is the entry.
 		cache[entryModRel] = entryFB.fa
@@ -1237,7 +1237,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		// and the detectOrphanImpls call site for the orphan-check body.
 		//
 		// Orphan rule: every impl must declare either its interface or its
-		// receiver type in the implementing module. Without that anchor two
+		// receiver type in the implementing package. Without that anchor two
 		// independent libraries could ship the same (Iface, Type) pair and
 		// detectImplCollisions would have nothing to compare them against
 		// at any single user's build. Post-stdlib-as-package cutover, stdlib
@@ -1633,8 +1633,8 @@ func IsStdlibKey(modKey string) bool {
 // source file onto the `std/<name>` form every module key in the toolchain
 // uses. `importerKey` is the importing file's own module key.
 //
-// The stdlib is one Nomi module, so `std/lists.nomi` names its siblings bare
-// — `import iter.Iter` — exactly as a user module's files name each other.
+// The stdlib is one package, so `std/lists.nomi` names its siblings bare
+// — `import iter.Iter` — exactly as a user package's files name each other.
 // Every consumer of a module key, on the other hand, spells the stdlib
 // `std/<name>`: IsStdlibKey, originForKey, resolveStdlibImport, the
 // `filesByKey` the orphan rule and impl coherence read, the `Origin` on every

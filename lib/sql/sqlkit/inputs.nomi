@@ -13,7 +13,7 @@ import
     migrate
 end
 
-/// One input: its path from the module root and its text.
+/// One input: its path from the package root and its text.
 pub struct Input
     path: String
     text: String
@@ -73,7 +73,7 @@ end
 
 /// The digest of the `.sql` files in `migrations` and then in `queries`,
 /// as they are now, by relative paths, which a test resolves under its
-/// module root: what the generated test compares with the digest the
+/// package root: what the generated test compares with the digest the
 /// generated files record.
 pub fn current(migrations: String, queries: String) -> Result<String, String>
     m = read(migrations)?
@@ -92,7 +92,7 @@ pub fn release() -> String
 end
 
 /// What is wrong with code sqlkit `recorded` wrote when sqlkit `running`
-/// is running, or None, `kit` being the name the module gives sqlkit. Code
+/// is running, or None, `kit` being the name the package gives sqlkit. Code
 /// one release wrote may not be what another writes, and another may find
 /// problems in the SQL, so two releases that differ are a mismatch.
 /// `unreleased`, a sqlkit run by a `nomi` built from source, has no

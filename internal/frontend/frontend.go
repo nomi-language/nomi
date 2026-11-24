@@ -172,7 +172,7 @@ func (c *Checker) manifest() *analysis.Manifest {
 // site is the expansion site of the project file with module path
 // modulePath: its catalogs are read from disk under the root when the root
 // has a manifest, and from the virtual files for an in-memory program with
-// a staged one, whose module root is the virtual files' `.`.
+// a staged one, whose package root is the virtual files' `.`.
 func (c *Checker) site(modulePath string) *analysis.ExpansionSite {
 	m := c.manifest()
 	s := &analysis.ExpansionSite{ModulePath: modulePath, Manifest: m}
@@ -204,7 +204,7 @@ func (c *Checker) embedFS() analysis.EmbedFS {
 }
 
 // virtualInput reads an input of an in-memory program from its virtual
-// files, by its path from the virtual module root.
+// files, by its path from the virtual package root.
 func (c *Checker) virtualInput(path string) (string, bool) {
 	if filepath.IsAbs(path) || !strings.HasSuffix(path, ".toml") {
 		return "", false
@@ -791,7 +791,7 @@ type ProjectFile struct {
 
 // PrepareFile points the Checker at a file entry, rooted at
 // analysis.ProjectRoot, the rule the LSP uses too. It answers the
-// entry's module-relative name, the form nomi.toml's entry_points uses.
+// entry's package-relative name, the form nomi.toml's entry_points uses.
 // An extensionless `#!` script is rooted at its own directory
 // (analysis.ProjectRoot).
 func (c *Checker) PrepareFile(path, absPath string) string {

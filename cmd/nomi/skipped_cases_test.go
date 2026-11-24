@@ -133,7 +133,7 @@ type skipProject struct {
 
 // fileLevelSkipProject is a project for the edits that change what a file's
 // kept program is read from beside its own files: an app of two test files,
-// one that calls a dependency (a module of its own, which nomi.toml names
+// one that calls a dependency (a package of its own, which nomi.toml names
 // by its directory) and one that loads a file of the app, with
 // locales in nomi.toml. Each test asserts a value its edit changes, so a
 // file wrongly answered from its passes record fails.

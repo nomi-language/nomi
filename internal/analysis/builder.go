@@ -1298,7 +1298,7 @@ func (b *builder) lookupVisibleTypeMethod(typeName, methodName string) *Symbol {
 
 // stdlibSiblingPath is QualifyIntraStdlibImport bound to the file this
 // builder is building. A stdlib source file names its siblings bare — they are
-// the same Nomi module — and every module key in the toolchain spells the
+// the same package — and every module key in the toolchain spells the
 // stdlib `std/<name>`, so the three resolution entry points below qualify
 // before they answer.
 //
