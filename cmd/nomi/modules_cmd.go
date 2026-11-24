@@ -77,13 +77,16 @@ func enableDownloads(offline, libNote bool, log io.Writer) {
 	})
 }
 
-// libRelease is the version a release `nomi` takes the first-party
-// libraries at: the release it was cut as (runners.ReleaseVersion) when
-// that is a tag's version, else "". A `nomi` built from source has none,
-// and neither does one stamped with a Go pseudo-version or with `git
-// describe`'s name for a commit past a tag (v0.5.0-3-gabc1234, -dirty);
-// those take the libraries at their repository's latest release.
-func libRelease() string {
+// release is this `nomi`'s release: the version it was cut as
+// (runners.ReleaseVersion) when that is a tag's version, else "". A `nomi`
+// built from source has none, and neither does one stamped with a Go
+// pseudo-version or with `git describe`'s name for a commit past a tag
+// (v0.5.0-3-gabc1234, -dirty). main records it for the module code
+// (modcache.SetRelease): a release refuses a module that needs a later
+// one, writes it into the nomi.toml `nomi new` and `nomi init` write, and
+// takes the first-party libraries at it; one with none does none of that
+// and takes the libraries at their repository's latest release.
+func release() string {
 	v := runners.ReleaseVersion
 	if !modcache.IsVersion(v) || describedCommit.MatchString(v) {
 		return ""
@@ -103,7 +106,7 @@ var describedCommit = regexp.MustCompile(`-[0-9]+-g[0-9a-f]+(-dirty)?$|-dirty$|[
 // none. `run`, `test`, `check` and `build` call it before the project's
 // first fetch, so it comes before any diagnostic.
 func noteLibRelease(w io.Writer, root string) {
-	release := libRelease()
+	release := modcache.Release()
 	if release == "" {
 		return
 	}
@@ -200,7 +203,7 @@ func runAdd(args []string, offline bool) error {
 	if n, rest, ok := strings.Cut(arg, "="); ok && !strings.ContainsAny(n, `/\.@`) {
 		name, arg = n, rest
 	}
-	opts := modfetch.Options{Offline: offline, Log: os.Stderr, Release: libRelease()}
+	opts := modfetch.Options{Offline: offline, Log: os.Stderr}
 	var added modfetch.Added
 	if isLocalPath(arg) {
 		added, err = modfetch.AddLocal(root, name, arg, opts)
@@ -384,7 +387,7 @@ func runUpdate(args []string) error {
 	// whether or not the project checks.
 	d := &dependencyReach{root: root}
 	d.before, _ = reachOf(root, nil)
-	changes, err := modfetch.Update(root, only, modfetch.Options{Log: os.Stderr, Release: libRelease()})
+	changes, err := modfetch.Update(root, only, modfetch.Options{Log: os.Stderr})
 	if err != nil {
 		return fmt.Errorf("nomi update: %w", err)
 	}
@@ -450,7 +453,7 @@ func runNew(args []string) error {
 		return fmt.Errorf("nomi new: %w", err)
 	}
 	files := []struct{ name, text string }{
-		{"nomi.toml", manifestText(name, []string{"main"})},
+		{"nomi.toml", manifestText(name, modcache.Release(), []string{"main"})},
 		{"main.nomi", "import std::io\n\nfn main()\n    io.print(\"hello\")\nend\n"},
 		{"AGENTS.md", agentsText(name)},
 	}

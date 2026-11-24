@@ -87,6 +87,11 @@ var explanations = map[string]string{
 		"function a parameter of interface type in place of the type parameter, or by making it private when no other " +
 		"module needs it. " +
 		"Args are the function's name and `self`.",
+	"nomi-version": "A module's nomi.toml says, as `[module]`'s `nomi = \"v0.6.0\"`, the lowest nomi release its source needs, and " +
+		"the running nomi is an older release. The module is the project itself or one it depends on, named by its repository, " +
+		"directory and version. Nomi makes no compatibility promise yet, so nothing else is checked: a newer module's files may " +
+		"not mean to this nomi what they say. Install a newer nomi. A nomi built from source refuses no module. " +
+		"Args are the module as the message names it, the release it needs and the running release.",
 	"unused-import": "An import names a module or item nothing in the file uses. " +
 		"Unused imports are errors in Nomi. Remove the import, or the unused names from its `{...}` list.",
 	"path-at-use": "A use names a file by its path (`db::posts.find(1)`) after the file was imported " +

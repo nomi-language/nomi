@@ -118,7 +118,11 @@
 // whose nomi.toml has a problem reports it once, on the entry, and checks
 // the program as one with no manifest: the walk of its imports still
 // runs (discoverProjectStd), so std's modules come from the shared
-// stdlib and report nothing.
+// stdlib and report nothing. The one exception is a module, the project
+// or one it depends on, whose [module].nomi names a later release than the
+// running nomi (modcache.NomiVersionError): its files are written for that
+// release, so the build reads and checks nothing and the entry answers
+// that one error (NomiVersionCode).
 //
 // One writer edits the [effects.self], [effects.self.modules],
 // [effects.deps] and [effects.deps.modules] tables of a

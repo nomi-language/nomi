@@ -3,6 +3,8 @@ package modcache
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -495,6 +497,74 @@ func TestPrune_RemovesWhatNothingResolves(t *testing.T) {
 	for p, kept := range map[string]bool{old: false, old + filesSuffix: false, partial: false, used: true, used + filesSuffix: true, fresh: true} {
 		if _, err := os.Stat(p); (err == nil) != kept {
 			t.Errorf("after Prune, %s is there: %v, want %v", p, err == nil, kept)
+		}
+	}
+}
+
+// asRelease makes the test's process a release `nomi` at version v until
+// the test ends.
+func asRelease(t *testing.T, v string) {
+	t.Helper()
+	SetRelease(v)
+	t.Cleanup(func() { SetRelease("") })
+}
+
+// [module].nomi is the lowest release a module needs. A release older
+// than it refuses the module, naming it, the release it needs and the one
+// running: the project itself, a fetched module by its repository,
+// directory and version, a module loaded from a directory by its
+// directory. The refusal comes before any other problem in the file. A
+// release as new or newer, and a `nomi` built from source, refuse nothing,
+// and a value that is no release is an error at the key.
+func TestWalk_AModuleThatNeedsALaterNomiIsRefused(t *testing.T) {
+	cache := useCache(t)
+	cached(t, cache, "example.com/kit", "v1.2.0", map[string]string{
+		"table/" + ManifestName: "[module]\nname = \"table\"\nnomi = \"v0.6.0\"\n",
+	})
+	app := t.TempDir()
+	writeFile(t, filepath.Join(app, "helpers", ManifestName), "[module]\nname = \"helpers\"\nnomi = \"v0.7.0\"\n")
+	project := func(needs, deps string) {
+		writeFile(t, filepath.Join(app, ManifestName), "[module]\nname = \"app\"\n"+needs+"\n[dependencies]\n"+deps)
+	}
+	kit := "table = { repo = \"example.com/kit\", subdir = \"table\", version = \"v1.2.0\" }\n"
+	helpers := "helpers = { dir = \"./helpers\" }\n"
+
+	for _, tc := range []struct{ release, needs, deps, want string }{
+		{"v0.5.0", "nomi = \"v0.6.0\"\n", "bad = { repo = \"no scheme://x\" }\n",
+			"module app (this project) needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"},
+		{"v0.5.0", "", kit,
+			"module example.com/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"},
+		{"v0.6.0", "", helpers,
+			"the module in ./helpers needs nomi v0.7.0 or later, and this nomi is v0.6.0; install a newer nomi"},
+		{"v0.6.0-rc.1", "", kit,
+			"module example.com/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.6.0-rc.1; install a newer nomi"},
+	} {
+		asRelease(t, tc.release)
+		project(tc.needs, tc.deps)
+		_, err := Walk(app, cacheOnly)
+		var tooOld *NomiVersionError
+		if !errors.As(err, &tooOld) || err.Error() != tc.want {
+			t.Errorf("release %s, %s%s: %v\nwant %s", tc.release, tc.needs, tc.deps, err, tc.want)
+		}
+	}
+	for _, release := range []string{"v0.6.0", "v1.0.0", ""} {
+		asRelease(t, release)
+		project("nomi = \"v0.6.0\"\n", kit)
+		if _, err := Walk(app, cacheOnly); err != nil {
+			t.Errorf("release %q refused a module that needs v0.6.0: %v", release, err)
+		}
+	}
+	asRelease(t, "")
+	project("nomi = \"v0.7.0\"\n", helpers+kit)
+	if _, err := Walk(app, cacheOnly); err != nil {
+		t.Errorf("a nomi built from source refused a module: %v", err)
+	}
+	for _, bad := range []string{"0.6.0", "v0.6", "latest"} {
+		_, err := ParseModuleFile([]byte("[module]\nname = \"app\"\nnomi = \"" + bad + "\"\n"))
+		var problem *ManifestProblem
+		want := fmt.Sprintf("[module] nomi: %q is not a nomi release, such as v0.2.0", bad)
+		if !errors.As(err, &problem) || err.Error() != want || strings.Join(problem.Key, ".") != "module.nomi" {
+			t.Errorf("nomi = %q: %v, want %s", bad, err, want)
 		}
 	}
 }

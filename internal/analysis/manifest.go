@@ -296,6 +296,7 @@ const (
 type manifestFile struct {
 	Module struct {
 		Name        string   `toml:"name"`
+		Nomi        string   `toml:"nomi"`
 		EntryPoints []string `toml:"entry_points"`
 	} `toml:"module"`
 	Dependencies map[string]modcache.DependencyEntry `toml:"dependencies"`
@@ -601,6 +602,14 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 	if err != nil {
 		return nil, fmt.Errorf("parse %s: %w", sourceLabel, err)
 	}
+	// The module's [module] and [dependencies], as the module graph reads
+	// them. A module that needs a later nomi is refused before anything
+	// else is checked, since it may write the rest in a form this nomi
+	// does not read; any other problem there is reported in its turn.
+	mf, mfErr := modcache.ParseModuleFile(data)
+	if tooOld := (*modcache.NomiVersionError)(nil); errors.As(mfErr, &tooOld) {
+		return nil, tooOld
+	}
 	if err := unknownManifestKey(data, md.Undecoded(), md, sourceLabel, tools); err != nil {
 		return nil, err
 	}
@@ -624,13 +633,12 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 	if err != nil {
 		return nil, err
 	}
-	mf, err := modcache.ParseModuleFile(data)
-	if err != nil {
+	if mfErr != nil {
 		var problem *modcache.ManifestProblem
-		if errors.As(err, &problem) {
+		if errors.As(mfErr, &problem) {
 			return nil, (&ManifestError{Path: sourceLabel, Line: ManifestKeyLine(data, problem.Key...)}).with("%s", problem.Error())
 		}
-		return nil, fmt.Errorf("parse %s: %w", sourceLabel, err)
+		return nil, fmt.Errorf("parse %s: %w", sourceLabel, mfErr)
 	}
 	m := &Manifest{
 		Name:         raw.Module.Name,

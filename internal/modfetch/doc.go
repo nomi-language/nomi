@@ -121,8 +121,8 @@
 // The first-party libraries are directories of one repository,
 // github.com/nomi-language/nomi (nomiRepo), versioned by its release tags,
 // and they name each other by dir entries, which need no version. A
-// release `nomi` passes its own version in Options.Release (cmd/nomi's
-// libRelease, from internal/runners.ReleaseVersion when it is a tag's
+// release `nomi` has its own version (modcache.Release, which cmd/nomi's
+// release records from internal/runners.ReleaseVersion when it is a tag's
 // version): Add of a library with no version, to a project that takes no
 // library yet, takes it at that version, and Update moves the libraries to
 // it, down from a later tag too. A

@@ -1,6 +1,7 @@
 package modcache
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
@@ -78,9 +79,11 @@ type Requirement struct {
 }
 
 // ModuleFile is what this package reads of a nomi.toml: the module's
-// name, and its [dependencies] table, sorted by name.
+// name, the lowest nomi release its source needs ([module].nomi, "" when
+// it states none), and its [dependencies] table, sorted by name.
 type ModuleFile struct {
 	Name     string
+	Nomi     string
 	Requires []Requirement
 }
 
@@ -184,13 +187,23 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 	var raw struct {
 		Module struct {
 			Name string `toml:"name"`
+			Nomi string `toml:"nomi"`
 		} `toml:"module"`
 		Dependencies map[string]DependencyEntry `toml:"dependencies"`
 	}
 	if _, err := toml.Decode(string(data), &raw); err != nil {
 		return nil, err
 	}
-	f := &ModuleFile{Name: raw.Module.Name}
+	// The release the module needs is read first: a module written for a
+	// later nomi may write the rest in a form this one does not read.
+	if err := NomiNeeded(raw.Module.Nomi); err != nil {
+		err.Module = "module " + cmp.Or(raw.Module.Name, "with no name")
+		return nil, err
+	}
+	if raw.Module.Nomi != "" && !IsVersion(raw.Module.Nomi) {
+		return nil, &ManifestProblem{Key: []string{"module", "nomi"}, Msg: fmt.Sprintf("nomi: %q is not a nomi release, such as v0.2.0", raw.Module.Nomi)}
+	}
+	f := &ModuleFile{Name: raw.Module.Name, Nomi: raw.Module.Nomi}
 	names := make([]string, 0, len(raw.Dependencies))
 	for name := range raw.Dependencies {
 		names = append(names, name)
@@ -246,7 +259,8 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 }
 
 // ReadModuleFile is ParseModuleFile of the nomi.toml in dir, or nil and no
-// error when dir has none.
+// error when dir has none. A module that needs a later nomi is its
+// *NomiVersionError, which the caller names the module in.
 func ReadModuleFile(dir string) (*ModuleFile, error) {
 	path := filepath.Join(dir, ManifestName)
 	data, err := os.ReadFile(path)
@@ -257,6 +271,10 @@ func ReadModuleFile(dir string) (*ModuleFile, error) {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
 	f, err := ParseModuleFile(data)
+	var tooOld *NomiVersionError
+	if errors.As(err, &tooOld) {
+		return nil, tooOld
+	}
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}

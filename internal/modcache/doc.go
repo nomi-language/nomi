@@ -12,8 +12,8 @@
 // # The manifest and the lock
 //
 // A module's nomi.toml is the one file it states its dependencies in
-// (manifest.go). ParseModuleFile reads its [module].name and its
-// [dependencies] table, whose entries (DependencyEntry, the type
+// (manifest.go). ParseModuleFile reads its [module].name, its
+// [module].nomi and its [dependencies] table, whose entries (DependencyEntry, the type
 // analysis's manifest declares the table with) hold `repo` and `version`
 // with an optional `subdir`, or `dir`, or all of them. The key of an entry
 // is the name the module's own files import the dependency by.
@@ -31,6 +31,22 @@
 // pseudo-versions, no /vN paths and no +incompatible. A module is a
 // directory of its repository at a tag that holds a nomi.toml; nothing
 // checks that the nomi.toml names itself.
+//
+// [module].nomi is the lowest nomi release the module's source needs
+// (nomi.go). The running nomi's release is what cmd/nomi records as it
+// starts (SetRelease, Release): a release's version, or "" for a `nomi`
+// built from source and for every other process. A release older than a
+// module's [module].nomi refuses the module (NomiNeeded,
+// NomiVersionError), and ParseModuleFile checks that before anything else
+// in the file, since a module written for a later nomi may write the rest
+// in a form this one does not read. ReadModuleFile answers that error
+// bare, and whoever knows which module it read names it: the walk names
+// the project, a fetched module by its repository, directory and version,
+// and a module loaded from a directory by its directory. The walk stops at
+// the first one, and the front end checks nothing of a build that reaches
+// one (the analysis package's NomiVersionCode). A nomi built from source
+// has no release, so it refuses no module and says nothing. There is no
+// upper bound.
 //
 // nomi.lock beside the project's nomi.toml (lock.go) locks the build list:
 // one line per fetched module, its repository, its subdir (`.` for the

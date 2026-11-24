@@ -98,7 +98,7 @@ const nomiRepo = "github.com/nomi-language/nomi"
 // [module].name. One tag versions a repository, so with no version Add
 // takes the version the project's entries already take the repository at
 // (versions), and with none, the latest release, or a release `nomi`'s own
-// for a first-party library (Options.Release); `@latest` is the latest
+// for a first-party library (modcache.Release); `@latest` is the latest
 // release. A version named, `@latest` among them, moves every entry of
 // the repository with no dir to it, as Update moves them together, across
 // a major version too. It fetches what the project then needs and writes
@@ -145,6 +145,9 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 		return Added{}, err
 	}
 	file, err := modcache.ReadModuleFile(dir)
+	if tooOld := (*modcache.NomiVersionError)(nil); errors.As(err, &tooOld) {
+		tooOld.Module = "module " + m.String()
+	}
 	if err != nil {
 		return Added{}, err
 	}
@@ -416,7 +419,7 @@ type Change struct {
 // prerelease only when the entry already names a later one. One tag
 // versions a whole repository, so every entry of a repository that moves
 // moves with it. The first-party libraries move to a release `nomi`'s own
-// version (Options.Release), up or down. An entry with a dir has no
+// version (modcache.Release), up or down. An entry with a dir has no
 // releases to move to. It fetches what the project then needs, writes
 // nomi.lock, and answers each module of the build list that changed from
 // the one nomi.lock held. When the fetch fails, nomi.toml is left as it

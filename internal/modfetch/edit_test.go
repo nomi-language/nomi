@@ -297,6 +297,14 @@ func TestAdd_AVersionNamedMovesEveryEntryOfTheRepository(t *testing.T) {
 	}
 }
 
+// asRelease makes the test's process a release `nomi` at version v
+// (modcache.SetRelease) until the test ends.
+func asRelease(t *testing.T, v string) {
+	t.Helper()
+	modcache.SetRelease(v)
+	t.Cleanup(func() { modcache.SetRelease("") })
+}
+
 // libFiles is the first-party libraries' repository at version v.
 func libFiles(v string) map[string]string {
 	return map[string]string{
@@ -333,28 +341,29 @@ const (
 func TestAdd_AReleaseTakesALibraryAtItsOwnVersion(t *testing.T) {
 	serveLib(t, "v0.5.0", "v0.5.1")
 	app, _ := setup(t)
-	release := Options{Release: "v0.5.0"}
+	asRelease(t, "v0.5.0")
 
-	added, err := Add(app, "", libMarkdown, release)
+	added, err := Add(app, "", libMarkdown, Options{})
 	if err != nil {
 		t.Fatalf("Add markdown: %v", err)
 	}
 	if added.Module != (modcache.Module{ID: modcache.ID{Repo: nomiRepo, Subdir: "lib/markdown"}, Version: "v0.5.0"}) {
 		t.Errorf("a release added %+v, want markdown at its own v0.5.0", added.Module)
 	}
-	if added, err := Add(app, "", libMarkdown+"@v0.5.1", release); err != nil || added.Module.Version != "v0.5.1" {
+	if added, err := Add(app, "", libMarkdown+"@v0.5.1", Options{}); err != nil || added.Module.Version != "v0.5.1" {
 		t.Fatalf("Add markdown@v0.5.1 answered %+v, %v; want the version named", added.Module, err)
 	}
 
 	// The project takes the repository at v0.5.1, so another library of it
 	// is added there, whatever the release.
-	if added, err := Add(app, "", libSqlkit, Options{Release: "v0.6.0"}); err != nil || added.Module.Version != "v0.5.1" || !added.Held {
+	asRelease(t, "v0.6.0")
+	if added, err := Add(app, "", libSqlkit, Options{}); err != nil || added.Module.Version != "v0.5.1" || !added.Held {
 		t.Fatalf("Add sqlkit to a project that takes the libraries at v0.5.1 answered %+v, %v", added, err)
 	}
 
 	app, _ = setup(t)
 	before := readFile(t, filepath.Join(app, "nomi.toml"))
-	_, err = Add(app, "", libSqlkit, Options{Release: "v0.6.0"})
+	_, err = Add(app, "", libSqlkit, Options{})
 	want := "this nomi is release v0.6.0, which takes the first-party libraries at v0.6.0, and github.com/nomi-language/nomi has no tag v0.6.0: " +
 		"the release was published without it; `nomi add github.com/nomi-language/nomi/lib/sql/sqlkit@<version>` takes another version"
 	if err == nil || err.Error() != want {
@@ -403,8 +412,8 @@ func TestUpdate_AReleaseKeepsTheLibrariesAtItsVersion(t *testing.T) {
 			t.Fatalf("Add %s from source: %v", path, err)
 		}
 	}
-	release := Options{Release: "v0.5.0"}
-	changes, err := Update(app, "", release)
+	asRelease(t, "v0.5.0")
+	changes, err := Update(app, "", Options{})
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
@@ -421,7 +430,7 @@ func TestUpdate_AReleaseKeepsTheLibrariesAtItsVersion(t *testing.T) {
 			t.Fatalf("Update answered %+v, want %+v", changes, want)
 		}
 	}
-	if changes, err := Update(app, "", release); err != nil || len(changes) != 0 {
+	if changes, err := Update(app, "", Options{}); err != nil || len(changes) != 0 {
 		t.Errorf("a second Update answered %+v, %v; want no change", changes, err)
 	}
 	if off, err := LibOffRelease(app, "v0.5.0"); err != nil || len(off) != 0 {
@@ -430,7 +439,8 @@ func TestUpdate_AReleaseKeepsTheLibrariesAtItsVersion(t *testing.T) {
 	if off, err := LibOffRelease(app, "v0.6.0"); err != nil || len(off) != 3 {
 		t.Errorf("LibOffRelease for another release answered %v, %v; want the three modules", off, err)
 	}
-	if _, err := Update(app, "markdown", Options{Release: "v0.6.0"}); err == nil || !strings.Contains(err.Error(), "has no tag v0.6.0: the release was published without it") {
+	asRelease(t, "v0.6.0")
+	if _, err := Update(app, "markdown", Options{}); err == nil || !strings.Contains(err.Error(), "has no tag v0.6.0: the release was published without it") {
 		t.Errorf("Update to a release the repository lacks: %v", err)
 	}
 }

@@ -599,8 +599,10 @@ next: cd hello && nomi run main.nomi
 ```
 
 `nomi new <name> [dir]` starts a module in `dir` (a new directory named
-`name` when left out). It writes a `nomi.toml` with that `name` and
-`entry_points = ["main"]`, a `main.nomi` that prints hello, and an
+`name` when left out). It writes a `nomi.toml` with that `name`, the
+release of the `nomi` that wrote it as `nomi` (left out by a `nomi` built
+from source), and `entry_points = ["main"]`, a `main.nomi` that prints
+hello, and an
 `AGENTS.md` for coding agents that names the commands and links the
 [cheat sheet](https://nomi-lang.org/cheatsheet.md), keeping a `main.nomi`
 or `AGENTS.md` already there. A name is lowercase letters, digits and `_`,
@@ -641,6 +643,7 @@ a project commits both.
 # nomi.toml
 [module]
 name = "shop"
+nomi = "v0.4.0"
 entry_points = ["main"]
 
 [dependencies]
@@ -652,6 +655,8 @@ helpers = { dir = "../helpers" }
 - `[module].name` is the module's own name: what its own files may start
   an import path with (`import shop::orders`), and the name `nomi add`
   gives the module by default in a project that adds it.
+- `[module].nomi` is the lowest `nomi` release the module's source needs
+  ([The nomi a module needs](#the-nomi-a-module-needs)). It is optional.
 - `[module].entry_points` lists the files with a `fn main` other than the
   module's tools; every file under `tools/` is an entry point without
   being listed ([Project mode](#project-mode)).
@@ -670,6 +675,7 @@ Every key `nomi.toml` accepts:
 | Table | Key | What it holds |
 |---|---|---|
 | `[module]` | `name` | The module's own name, which its own files' import paths may start with and which `nomi add` gives it by default. |
+| `[module]` | `nomi` | The lowest `nomi` release the module's source needs ([The nomi a module needs](#the-nomi-a-module-needs)). |
 | `[module]` | `entry_points` | The files with a `fn main`, other than tools ([Project mode](#project-mode)). |
 | `[dependencies]` | a dependency's name, as its imports write it | `repo`, `subdir` and `version`, `dir`, or all of them ([Dependencies](#dependencies)). |
 | `[i18n]` | `locales` | The locales every phrase is translated into, and whose CLDR data the program carries ([`[i18n]`](#i18n)). |
@@ -1321,6 +1327,41 @@ kit = { repo = "example.com/kit", version = "v1.2.0", dir = "../kit" }
 - **The language server** reads only the module cache and never fetches.
   An import of a module the project needs and the cache lacks is an error
   whose hint says to run `nomi fetch`.
+
+### The nomi a module needs
+
+Nomi makes no compatibility promise yet, so a module written for a later
+`nomi` can fail on an earlier one with errors that have nothing to do with
+the cause. A module says which release it needs in `[module]`:
+
+```toml
+[module]
+name = "kit"
+nomi = "v0.6.0"
+```
+
+When the running `nomi` is a release older than that, every command that
+reads the module (`check`, `run`, `test`, `build`, `fetch`, `add`,
+`update` and the language server) stops before checking anything, with one
+error that names the module, the release it needs and the one running.
+The module is the project itself or a dependency, which the error names by
+its repository, directory and version:
+
+```console
+$ nomi check main.nomi
+error: module github.com/owner/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi
+ --> main.nomi:1:1
+  |
+1 | import std::io
+  | ^^^^^^
+```
+
+Its code is `nomi-version`. `nomi add` of such a module leaves `nomi.toml`
+as it was. The key is optional, and a module without it is never refused.
+There is no upper bound. A `nomi` built from source has no release, so it
+refuses no module and prints nothing about it. `nomi new` and `nomi init`
+write the key with the release of the `nomi` that runs them, and leave it
+out on a `nomi` built from source.
 
 ### Private modules
 

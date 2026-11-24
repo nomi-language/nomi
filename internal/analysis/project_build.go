@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -8,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/modcache"
 )
 
 // BuildProject is the project-wide build entry point. Given an entry
@@ -168,6 +170,12 @@ type buildInputs struct {
 	// scopeNames are the entry's FileDecls.ScopeNames.
 	scopeNames []string
 }
+
+// NomiVersionCode is the error of a build that reaches a module whose
+// nomi.toml's [module].nomi names a later release than the running nomi
+// (modcache.NomiVersionError). Its Args are the module as the message
+// names it, the release it needs and the running release.
+const NomiVersionCode = "nomi-version"
 
 func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map[string]*Scope, stdlibFAs map[string]*FileAnalysis, projectRoot string, entryAbsPath string, entryModRel string, placeEntry bool, loader FileLoader, mfst *Manifest, in *buildInputs) (*FileAnalysis, map[string]*FileAnalysis, map[string][]ast.Node) {
 	var analyzed func(key string) bool
@@ -368,6 +376,16 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 			cache[key] = fa
 		}
 		return &fileBuilder{key: key, nodes: nodes, fa: fa, builder: b}
+	}
+
+	// A module that needs a later nomi stops the build before any file is
+	// read or checked (discoverProjectStd): the entry answers that one
+	// error, since the module's files are written for that nomi.
+	if tooOld := (*modcache.NomiVersionError)(nil); errors.As(discoverErr, &tooOld) {
+		fa := makeBuilder(nil, "").fa
+		fa.TypeErrors = []TypeError{{Line: 1, Col: 1, Message: tooOld.Error(), Code: NomiVersionCode,
+			Args: []string{tooOld.Module, tooOld.Needs, tooOld.Running}}}
+		return fa, map[string]*FileAnalysis{}, map[string][]ast.Node{}
 	}
 
 	// Auto-prepend the prelude import chain to every non-stdlib file.

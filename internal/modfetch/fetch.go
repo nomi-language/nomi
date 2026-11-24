@@ -31,11 +31,6 @@ type Options struct {
 	Update bool
 	// Log receives one line per repository fetched. Nil is silent.
 	Log io.Writer
-	// Release is the release a `nomi` was cut as (a version such as
-	// v0.5.0), or "" for one built from source. A release takes the
-	// first-party libraries at its own version: Add with no version and
-	// Update move them there.
-	Release string
 }
 
 // offlineError is a fetch --offline refused.
@@ -50,6 +45,9 @@ type fetcher struct {
 	offline bool
 	update  bool
 	log     io.Writer
+	// release is the running nomi's release (modcache.Release), "" for one
+	// built from source. A release takes the first-party libraries at its
+	// own version: Add with no version and Update move them there.
 	release string
 
 	// cache is the module cache, or cacheErr why there is none.
@@ -84,7 +82,7 @@ func newFetcher(root string, opts Options) (*fetcher, error) {
 		offline:  opts.Offline,
 		update:   opts.Update,
 		log:      opts.Log,
-		release:  opts.Release,
+		release:  modcache.Release(),
 		cache:    cache,
 		cacheErr: cacheErr,
 		root:     root,

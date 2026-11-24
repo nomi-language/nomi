@@ -21,9 +21,9 @@ func TestManifest_UnknownKeysAreErrors(t *testing.T) {
 		{"a key outside every table", "top = 1\n[module]\nname = \"app\"\n",
 			"m.toml:1: nomi.toml has no top-level key `top`; every key is in a table ([dependencies], [effects], [i18n], [module], [money])"},
 		{"a key far from every other", "[module]\nname = \"app\"\nwhatever = true\n",
-			"m.toml:3: [module] has no key `whatever`; its keys are `name`, `path`, `entry_points`"},
+			"m.toml:3: [module] has no key `whatever`; its keys are `name`, `nomi`, `entry_points`"},
 		{"a dotted key", "[module]\nname = \"app\"\ni18n.localez = [\"en\"]\n",
-			"m.toml:3: [module] has no key `i18n`; its keys are `name`, `path`, `entry_points`"},
+			"m.toml:3: [module] has no key `i18n`; its keys are `name`, `nomi`, `entry_points`"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

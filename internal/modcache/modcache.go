@@ -1,6 +1,7 @@
 package modcache
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -152,6 +153,9 @@ func Resolve(root string, materialize Materialize) (*Graph, error) {
 
 func walk(root string, materialize Materialize, locked bool) (*Graph, error) {
 	mf, err := ReadModuleFile(root)
+	if tooOld := (*NomiVersionError)(nil); errors.As(err, &tooOld) {
+		tooOld.Module += " (this project)"
+	}
 	if err != nil || mf == nil {
 		return nil, err
 	}
@@ -242,6 +246,9 @@ func localModules(root string, mf *ModuleFile) (top map[string]*local, byID map[
 			return nil, fmt.Errorf("%s: [dependencies] %s: %s is not a directory", filepath.Join(owner, ManifestName), r.Name, r.Dir)
 		}
 		file, err := ReadModuleFile(dir)
+		if tooOld := (*NomiVersionError)(nil); errors.As(err, &tooOld) {
+			tooOld.Module = "the module in " + r.Dir
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -402,6 +409,9 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 			if dir == "" {
 				g.Missing = append(g.Missing, dep.Module)
 			} else if file, err = ReadModuleFile(dir); err != nil {
+				if tooOld := (*NomiVersionError)(nil); errors.As(err, &tooOld) {
+					tooOld.Module = "module " + dep.Module.String()
+				}
 				return nil, nil, nil, err
 			}
 			dep.Dir = dir
