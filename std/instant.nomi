@@ -36,10 +36,10 @@ end
 /// same nanosecond.
 ///
 /// The count is an `Int` of any size, as a `Duration`'s is, so every one
-/// of these functions returns for every value and none can fail. Go
-/// counts a time in a signed 64-bit number of nanoseconds, the years 1677
-/// to 2262. A std function that hands an Instant to Go says what one
-/// outside those years means there: a deadline past 2262 never comes, and
+/// of these functions returns for every value and none can fail. Timers
+/// and timestamps count in a signed 64-bit number of nanoseconds, the
+/// years 1677 to 2262. A std function that passes an Instant to one says
+/// what one outside those years means: a deadline past 2262 never comes, and
 /// a timestamp written out is clamped to the nearest end or refused.
 //! start = Instant.from_seconds(1_700_000_000)
 //! later = start + Duration.minutes(90)

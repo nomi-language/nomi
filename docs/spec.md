@@ -985,7 +985,10 @@ and `Float`.
   `==`, `Comparable`, `Hashable` and patterns compare by value, so
   `1.50d == 1.5d` and the two are one map key.
 
-**`Bool`** is the enum of `True` and `False`.
+**`Bool`** is the enum of `True` and `False`. std::bool declares `True` and
+`False` as types of their own that `Bool` embeds; imported by those names
+(`import std::bool.{False, True}`), each is still `Bool`'s variant as a
+value, as it is through `std::bool.Bool.{False, True}` and the prelude.
 
 **`Unit`** is the type of a function with no meaningful result, and has one
 value, `Unit`. A function with no `->` result returns `Unit`. `Unit` works as
@@ -9846,7 +9849,7 @@ Taught in [Concurrency](/concurrency/#concurrent-taskspawn-taskawait).
 
 Control flow in the block is scoped to the block, as in a lambda: `return`, `?`, `break` and `continue` leave the block, not the enclosing function. Any exit other than reaching the end cancels every task still running in the block before the exit continues outward.
 
-`Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(body)` starts `body`, a function of no parameters, as a task of the enclosing block, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. The other task operations (`Task.spawn_all`, `Task.await_all`, `Task.try_await_all`, `Task.race`, `Task.within`, `Task.outcome`, `Task.cancel`) are in [std::tasks](/reference/tasks/).
+`Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(body)` starts `body`, a function of no parameters, as a task of the enclosing block, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. The other task operations (`Task.spawn_all`, `Task.await_all`, `Task.try_await_all`, `Task.race`, `Task.within`, `Task.stream`, `Task.outcome`, `Task.cancel`) are in [std::tasks](/reference/tasks/).
 
 ```nomi
 import

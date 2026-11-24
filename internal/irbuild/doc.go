@@ -106,7 +106,10 @@
 // hides.
 //
 // A generic std function is lowered only as the instances programs ask
-// for (stdinst.go). `StdAbstractBodies` asks for one more of each generic
+// for (stdinst.go). An instance's gen instantiates the module's generic
+// types as a program file's gen does, and builds their impl blocks at those
+// arguments after the body, so a `Streamed<Int, Int>` an instance converts
+// to an `Iter<Int>` has its `each_while`. `StdAbstractBodies` asks for one more of each generic
 // function a shared module declares, its abstract body (abstract.go): the
 // instance at its own type parameters, left open and held as their
 // bounds, through the same instance table a program's calls use, from the
@@ -1644,7 +1647,11 @@
 // owner's), a function used as a value, a generic impl function
 // (`genericMethodItem`, `siblingMethodInstance`), an impl block's
 // instance named by a type-qualified call (`templateCallInstance`), a
-// nested generic `fn` and a std template (`stdInstTypeArgs`). A struct or
+// nested generic `fn` and a std template (`stdInstTypeArgs`). A std
+// template of an inherent block is generic over the block parameters its
+// signature names and no others (`stdTemplateParams`,
+// analysis.ImplFuncBlockParams), since a call determines no other: `fn
+// try_await_all<U, E>` in `impl Task<T>` is built at `U` and `E`. A struct or
 // variant construction is built at the instance the checker typed it as
 // (`literalTypeArgs`). An impl a receiver kind selects (`impl Display for
 // List<T>` at `List<Int>`) is the one instance of the block that receiver
