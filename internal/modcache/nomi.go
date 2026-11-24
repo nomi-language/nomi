@@ -24,12 +24,37 @@ func SetRelease(v string) {
 
 // Release is the release of the running nomi (SetRelease), or "" for one
 // built from source. A release refuses a module whose [module].nomi names
-// a later release (NomiNeeded) and takes the first-party libraries at its
-// own version (internal/modfetch); a nomi built from source does neither.
+// a later release (NomiNeeded) and takes the compiler's repository at its
+// own version (Pinned); a nomi built from source does neither.
 func Release() string {
 	releaseMu.Lock()
 	defer releaseMu.Unlock()
 	return release
+}
+
+// CompilerRepo is the compiler's own repository. Its lib/ holds the
+// first-party libraries, which share the compiler's release tags.
+const CompilerRepo = "github.com/nomi-language/nomi"
+
+// Pinned is the version a build takes repo at whatever version a
+// requirement on it names: the running release for CompilerRepo, since a
+// first-party library at a release is written against that release's std,
+// and "" for every other repository and for a nomi built from source.
+func Pinned(repo string) string {
+	if repo != CompilerRepo {
+		return ""
+	}
+	return Release()
+}
+
+// takes is the version a build takes repo at for a requirement, a lock
+// line or a floor at v: the Pinned version when there is one, else v. A
+// commit is an explicit request for that commit and is taken as named.
+func takes(repo, v string) string {
+	if pin := Pinned(repo); pin != "" && !IsCommit(v) {
+		return pin
+	}
+	return v
 }
 
 // NomiVersionError is a module whose nomi.toml's [module].nomi names a

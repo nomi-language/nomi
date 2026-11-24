@@ -219,18 +219,31 @@ func CommitProblem(c string) string {
 	return fmt.Sprintf("%q is not a commit: a commit is its 40 hex digits", c)
 }
 
-// Line is the compatible line of the version v: its major version from v1
-// on (v1, v2), and below v1 its minor version (v0.1, v0.2), since by
-// convention each 0.x line may break the one before it. A prerelease is in
-// the line of its release. `nomi update` moves a repository within its
-// line, and two requirements on one repository in different lines are an
-// error (walk).
+// Line is the compatible line of the version v, in three tiers: from v1
+// on its major version (v1, v2); from v0.1 on its minor version (v0.1,
+// v0.2), since each 0.x line may break the one before it; and below v0.1
+// the release itself (v0.0.3), since each 0.0.x release may break the one
+// before it. A prerelease is in the line of its release: v0.0.4-rc.1 in
+// v0.0.4's, v0.2.0-rc.1 in v0.2. `nomi update` moves a repository within
+// its line, and two requirements on one repository in different lines are
+// an error (walk).
 func Line(v string) string {
-	if semver.Major(v) == "v0" {
-		return semver.MajorMinor(v)
+	switch major, minor := semver.Major(v), semver.MajorMinor(v); {
+	case major != "v0":
+		return major
+	case minor != "v0.0":
+		return minor
 	}
-	return semver.Major(v)
+	return releaseOf(v)
 }
+
+// OwnLine reports whether v's line holds v's release alone (Line), as a
+// 0.0.x version's does: no later release is in it, so `nomi update` never
+// moves it on.
+func OwnLine(v string) bool { return Line(v) == releaseOf(v) }
+
+// releaseOf is v without its prerelease: the release v leads up to.
+func releaseOf(v string) string { return strings.TrimSuffix(v, semver.Prerelease(v)) }
 
 // ParseModuleFile reads data, a nomi.toml's text, for its module name,
 // the nomi it needs, its [dependencies] table and its [indirect] table.

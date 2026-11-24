@@ -34,6 +34,9 @@ type Added struct {
 	// Held is set when no version was named and Add took the version the
 	// project already takes the module's repository at.
 	Held bool
+	// Pinned is set when a version was named, `latest` among them, and Add
+	// took the running release's in its place (modcache.Pinned).
+	Pinned bool
 	// Moved are the names of the project's other entries of the module's
 	// repository that Add moved to the version named with it.
 	Moved []string
@@ -94,11 +97,6 @@ func put(deps []modcache.Requirement, r modcache.Requirement) ([]modcache.Requir
 	return append(out, r), nil
 }
 
-// nomiRepo is the repository of the first-party libraries, each a
-// directory under its lib/. A release tags the repository once, and a
-// release `nomi` takes them at its own version.
-const nomiRepo = "github.com/nomi-language/nomi"
-
 // Add names the module arg (`repo[/subdir]`, `repo[/subdir]@version` or
 // `repo[/subdir]@<commit>`, a commit's 40 hex digits, which it writes as
 // the entry's `commit`) in the project at root's [dependencies], under
@@ -106,13 +104,14 @@ const nomiRepo = "github.com/nomi-language/nomi"
 // under the name an entry already gives the module, else the module's own
 // [module].name. One tag versions a repository, so with no version Add
 // takes the version the project's entries already take the repository at
-// (versions), and with none, the latest release, or a release `nomi`'s own
-// for a first-party library (modcache.Release); `@latest` is the latest
-// release. A version named, `@latest` among them, moves every entry of
-// the repository with no dir to it, as Update moves them together, across
-// a major version too. It fetches what the project then needs and writes
-// nomi.lock. The module must hold a nomi.toml. When the fetch fails,
-// nomi.toml is left as it was.
+// (versions), and with none, the latest release; `@latest` is the latest
+// release. A release `nomi` takes the compiler's repository at its own
+// version whatever version is named or held (modcache.Pinned), and writes
+// that version, unless a commit is. A version named, `@latest` among them,
+// moves every entry of the repository with no dir to it, as Update moves
+// them together, across a major version too. It fetches what the project
+// then needs and writes nomi.lock. The module must hold a nomi.toml. When
+// the fetch fails, nomi.toml is left as it was.
 func Add(root, name, arg string, opts Options) (Added, error) {
 	opts.Update = true
 	f, err := newFetcher(root, opts)
@@ -143,13 +142,13 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	if own == nil {
 		return Added{}, fmt.Errorf("no nomi.toml in %s", root)
 	}
-	version, held := versions(own.Requires)[id.Repo], query == ""
-	if !held || version == "" {
-		held = false
-		if version, err = f.version(id, query); err != nil {
-			return Added{}, err
-		}
+	current := versions(own.Requires)[id.Repo]
+	version, err := f.version(id, query, current)
+	if err != nil {
+		return Added{}, err
 	}
+	held := query == "" && version == current
+	pinned := query != "" && version != query && version == modcache.Pinned(id.Repo)
 	m := modcache.Module{ID: id, Version: version}
 	dir, err := f.materialize(m)
 	if err != nil {
@@ -185,7 +184,7 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	if err != nil {
 		return Added{}, restore(root, old, err)
 	}
-	added := Added{Name: name, Module: m, Held: held, Moved: moved}
+	added := Added{Name: name, Module: m, Held: held, Pinned: pinned, Moved: moved}
 	if g != nil {
 		if d, ok := g.Find(id); ok {
 			added.Module, added.Dir = d.Module, d.Dir
@@ -254,31 +253,50 @@ func (f *fetcher) locate(target string) (modcache.ID, error) {
 	return modcache.ID{}, first
 }
 
-// version answers the version Add takes id at for query: the version or
-// commit named, else a release `nomi`'s own for a first-party library,
-// else the repository's latest release.
-func (f *fetcher) version(id modcache.ID, query string) (string, error) {
-	if query != "" && query != "latest" {
+// version answers the version Add takes id at for query, when the
+// project's entries take id's repository at current ("" for none): a
+// commit named, or current when no version is named and it is a commit;
+// else the running release for the compiler's repository
+// (modcache.Pinned), whatever version is named or held; else the version
+// named, or current; else the repository's latest release.
+func (f *fetcher) version(id modcache.ID, query, current string) (string, error) {
+	pin := modcache.Pinned(id.Repo)
+	switch {
+	case modcache.IsCommit(query):
+		return query, nil
+	case query == "" && current != "" && (pin == "" || modcache.IsCommit(current)):
+		return current, nil
+	case pin != "":
+		return f.pinned(id, pin)
+	case query != "" && query != "latest":
 		return query, nil
 	}
 	tags, err := f.tagsOf(id.Repo)
 	if err != nil {
 		return "", err
 	}
-	if query == "" && f.release != "" && id.Repo == nomiRepo {
-		if _, ok := tags[f.release]; !ok {
-			return "", &releaseTagError{release: f.release, id: id}
-		}
-		return f.release, nil
-	}
 	v := highest(tags, "")
 	switch {
 	case v != "":
 		return v, nil
-	case id.Repo == nomiRepo:
-		return "", fmt.Errorf("%s has no release yet, so its first-party libraries have no version to take; add one from a checkout with `nomi add <directory>`", nomiRepo)
+	case id.Repo == modcache.CompilerRepo:
+		return "", fmt.Errorf("%s has no release yet, so its first-party libraries have no version to take; add one from a checkout with `nomi add <directory>`", id.Repo)
 	}
 	return "", fmt.Errorf("repository %s has no release tag, such as v1.0.0; name a version: `nomi add %s@<version>`", id.Repo, id)
+}
+
+// pinned answers pin, the version the running release takes id's
+// repository at (modcache.Pinned), or a releaseTagError when the
+// repository has no such tag.
+func (f *fetcher) pinned(id modcache.ID, pin string) (string, error) {
+	tags, err := f.tagsOf(id.Repo)
+	if err != nil {
+		return "", err
+	}
+	if _, ok := tags[pin]; !ok {
+		return "", &releaseTagError{release: pin, id: id}
+	}
+	return pin, nil
 }
 
 // highest is the highest release among tags, prereleases left out, in
@@ -306,8 +324,8 @@ type releaseTagError struct {
 
 func (e *releaseTagError) Error() string {
 	return fmt.Sprintf("this nomi is release %s, which takes the first-party libraries at %s, and %s has no tag %s: "+
-		"the release was published without it; `nomi add %s@<version>` takes another version",
-		e.release, e.release, nomiRepo, e.release, e.id)
+		"the release was published without it; `nomi add %s@<commit>` takes it at a commit, and `nomi add <directory>` from a checkout",
+		e.release, e.release, e.id.Repo, e.release, e.id)
 }
 
 // AddLocal names the Nomi module in directory dir (absolute, or relative to
@@ -437,6 +455,21 @@ type Updated struct {
 	// Indirect are the repositories only the project's dependencies name
 	// that Update raised, each at the version [indirect] now holds for it.
 	Indirect []modcache.Floor
+	// Later are the repositories Update was asked to move whose version is
+	// a line of its own (modcache.OwnLine, a 0.0.x release) and that have
+	// a later release, which Update does not take and `nomi add` does,
+	// sorted by repository.
+	Later []Later
+}
+
+// Later is a repository at a version that is a line of its own, and the
+// latest release of it (Updated.Later).
+type Later struct {
+	// Entry is the project's first entry of the repository, at the version
+	// Update leaves it at: its module is the one `nomi add
+	// <module>@<version>` names to move every entry of the repository.
+	Entry  modcache.Requirement
+	Newest string
 }
 
 // Update moves the entry named only, or with only "" every entry the
@@ -444,7 +477,9 @@ type Updated struct {
 // repository's latest release in the same line (newest). One tag versions
 // a whole repository, so every entry of a repository that moves moves
 // with it. An entry with a dir has no releases to move to, and an entry at
-// a commit is left as it is (Updated.AtCommit). With only "", it then
+// a commit is left as it is (Updated.AtCommit). A 0.0.x version is a line
+// of its own, so Update never moves it on, and answers the later release
+// it leaves (Updated.Later). With only "", it then
 // raises each repository the build reaches only through its dependencies
 // to its latest release in its line as well, recording each in the
 // project's [indirect] table (Updated.Indirect), until none rises; a floor
@@ -466,22 +501,22 @@ func Update(root, only string, opts Options) (Updated, error) {
 	if own == nil {
 		return out, fmt.Errorf("no nomi.toml in %s", root)
 	}
-	repos := map[string]bool{}
+	repos := map[string]modcache.Requirement{}
 	found := false
 	for _, r := range own.Requires {
 		if only != "" && r.Name != only {
 			continue
 		}
 		found = true
-		switch {
+		switch _, seen := repos[r.Repo]; {
 		case r.Dir != "" || r.ID.IsZero():
 			if only != "" {
 				return out, fmt.Errorf("%s is the directory %s, which has no releases to update to", only, r.Dir)
 			}
 		case modcache.IsCommit(r.Version):
 			out.AtCommit = append(out.AtCommit, r)
-		default:
-			repos[r.Repo] = true
+		case !seen:
+			repos[r.Repo] = r
 		}
 	}
 	if only != "" && !found {
@@ -489,11 +524,17 @@ func Update(root, only string, opts Options) (Updated, error) {
 	}
 	current := versions(own.Requires)
 	to := map[string]string{}
-	for repo := range repos {
-		if to[repo], err = f.newest(repo, current[repo], true); err != nil {
+	for repo, entry := range repos {
+		if to[repo], err = f.newest(entry.ID, current[repo]); err != nil {
 			return out, err
 		}
+		// A pinned repository moves with the release, not by `nomi add`.
+		if newest := highest(f.tags[repo], ""); modcache.Pinned(repo) == "" && modcache.OwnLine(to[repo]) && semver.Compare(newest, to[repo]) > 0 {
+			entry.Version = to[repo]
+			out.Later = append(out.Later, Later{Entry: entry, Newest: newest})
+		}
 	}
+	slices.SortFunc(out.Later, func(a, b Later) int { return strings.Compare(a.Entry.Repo, b.Entry.Repo) })
 	var old []byte
 	edit := func(e func([]modcache.Requirement, []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error)) error {
 		was, err := editDependencies(root, e)
@@ -532,7 +573,7 @@ func Update(root, only string, opts Options) (Updated, error) {
 						continue
 					}
 					reached[d.Repo] = true
-					v, err := f.newest(d.Repo, d.Version, false)
+					v, err := f.newest(d.ID, d.Version)
 					if err != nil {
 						return failed(err)
 					}
@@ -600,25 +641,22 @@ func Update(root, only string, opts Options) (Updated, error) {
 	return out, nil
 }
 
-// newest is the version Update takes repo at from v: its repository's
+// newest is the version Update takes id's repository at from v: its
 // highest release in v's line (modcache.Line: the major version from v1
-// on, the minor version below v1), not a prerelease, so a new major
-// version, or a new 0.x line, is never taken, and a prerelease only when
-// v is already a later one. For a direct entry of the first-party
-// libraries' repository, a release `nomi` takes its own version
-// (modcache.Release), up or down; a floor only ever rises.
-func (f *fetcher) newest(repo, v string, direct bool) (string, error) {
-	tags, err := f.tagsOf(repo)
-	if err != nil {
-		return "", fmt.Errorf("finding the latest version of %s: %w", repo, err)
+// on, the minor version from v0.1 on, the release below v0.1), not a
+// prerelease, so a new major version, a new 0.x line or a new 0.0.x
+// release is never taken, and a prerelease only when v is already a later
+// one. A release `nomi` takes the compiler's repository at its own version
+// (modcache.Pinned), up or down.
+func (f *fetcher) newest(id modcache.ID, v string) (string, error) {
+	if pin := modcache.Pinned(id.Repo); pin != "" {
+		return f.pinned(id, pin)
 	}
-	switch best := highest(tags, modcache.Line(v)); {
-	case direct && repo == nomiRepo && f.release != "":
-		if _, ok := tags[f.release]; !ok {
-			return "", &releaseTagError{release: f.release, id: modcache.ID{Repo: repo}}
-		}
-		return f.release, nil
-	case semver.Compare(best, v) > 0:
+	tags, err := f.tagsOf(id.Repo)
+	if err != nil {
+		return "", fmt.Errorf("finding the latest version of %s: %w", id.Repo, err)
+	}
+	if best := highest(tags, modcache.Line(v)); semver.Compare(best, v) > 0 {
 		return best, nil
 	}
 	return v, nil
@@ -704,23 +742,4 @@ func direct(g *modcache.Graph, repo string) bool {
 		}
 	}
 	return false
-}
-
-// LibOffRelease answers the first-party libraries nomi.lock at root locks
-// at a version other than release, in the lock's order: what a release
-// `nomi` would move with Update. A module loaded from a directory has no
-// lock line, and Update leaves one at a commit as it is, so neither is
-// ever among them.
-func LibOffRelease(root, release string) ([]modcache.Module, error) {
-	lock, err := modcache.ReadLock(root)
-	if err != nil {
-		return nil, err
-	}
-	var off []modcache.Module
-	for _, m := range lock.Modules {
-		if m.Repo == nomiRepo && m.Version != release && !modcache.IsCommit(m.Version) {
-			off = append(off, m.Module)
-		}
-	}
-	return off, nil
 }
