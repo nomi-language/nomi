@@ -63,31 +63,67 @@ const InternalDeclarationCode = "internal-declaration"
 // unseen is the error for naming sym, which this file does not see
 // (Sees), as name at line:col: it says the declaration's level and what
 // would make it reachable. A std declaration is reported as any other
-// module's is: "`compiled` is internal to module `std`".
+// module's is, "`compiled` is internal to module `std`", but its help says
+// it is not part of std's public surface, since no edit of the program's
+// reaches it (stdSurfaceHint).
 func (fa *FileAnalysis) unseen(sym *Symbol, name string, line, col int) TypeError {
 	for sym.Resolved != nil {
 		sym = sym.Resolved
 	}
+	var e TypeError
+	var hint string
 	if sym.Visibility == ast.Private {
-		file := "its file"
-		if sym.SourceFile != "" {
-			file = "`" + filepath.Base(sym.SourceFile) + "`"
-		}
-		return TypeError{
+		e = TypeError{
 			Line: line, Col: col, Code: PrivateDeclarationCode,
-			Message: fmt.Sprintf("`%s` is private to %s", name, file),
+			Message: fmt.Sprintf("`%s` is private to %s", name, fileNamed(sym.SourceFile)),
 			Args:    []string{name, filepath.Base(sym.SourceFile)},
-		}.WithHint("drop `private` to name it from the other files of its module, or write `pub` to name it from any module")
+		}
+		hint = "drop `private` to name it from the other files of its module, or write `pub` to name it from any module"
+	} else {
+		module := "the program's own module"
+		if sym.Module != "" {
+			module = "module `" + sym.Module + "`"
+		}
+		e = TypeError{
+			Line: line, Col: col, Code: InternalDeclarationCode,
+			Message: fmt.Sprintf("`%s` is internal to %s", name, module),
+			Args:    []string{name, sym.Module},
+		}
+		hint = "write `pub` on its declaration to name it from another module"
 	}
-	module := "the program's own module"
-	if sym.Module != "" {
-		module = "module `" + sym.Module + "`"
+	if sym.Module == "std" {
+		hint = stdSurfaceHint(sym, name)
 	}
-	return TypeError{
-		Line: line, Col: col, Code: InternalDeclarationCode,
-		Message: fmt.Sprintf("`%s` is internal to %s", name, module),
-		Args:    []string{name, sym.Module},
-	}.WithHint("write `pub` on its declaration to name it from another module")
+	return e.WithHint(hint)
+}
+
+// stdSurfaceHint is the help for a std declaration a program may not name:
+// it is not part of std's public surface, and when one public std module
+// declares a type of its name, that type's reference page.
+func stdSurfaceHint(sym *Symbol, name string) string {
+	hint := fmt.Sprintf("`%s` is not part of std's public surface", name)
+	if isTypeKind(sym.Kind) {
+		if mods := stdTypeModules(sym.Name); len(mods) == 1 {
+			hint += fmt.Sprintf("; the public `%s` is in `std::%s`, %s", sym.Name, stdImportPath(mods[0]), StdReferenceURL(mods[0]))
+		}
+	}
+	return hint
+}
+
+// StdReferenceURL is the reference page of the public std module (`http`,
+// `fs/testing`).
+func StdReferenceURL(module string) string {
+	return "https://nomi-lang.org/reference/" + module + "/"
+}
+
+// fileNamed is how a message names the file at path that a private
+// declaration or an opaque type's inside belongs to: its name in
+// backquotes, or "its file" for a declaration with no path (std's).
+func fileNamed(path string) string {
+	if path == "" {
+		return "its file"
+	}
+	return "`" + filepath.Base(path) + "`"
 }
 
 // SeesDeclarationIn is SeesDeclaration for a declaration of level vis in

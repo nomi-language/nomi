@@ -79,8 +79,9 @@ type FileDecls struct {
 	// Set by BuildProject for every project-loaded file. A user file's
 	// symbols carry it as their SourceFile (builder.define). Empty for an
 	// entry whose caller gave no path and for standalone single-file
-	// analysis (BuildFile). Used by the opaque-types boundary check to tell
-	// same-module access apart from out-of-module access.
+	// analysis (BuildFile). The opaque-types boundary and private
+	// declarations read it to tell this file apart from every other
+	// (inside).
 	FilePath string
 	// Origin is the nominal-identity key for types this file declares —
 	// the build's own module-path key (`std/calendar`, `shapes`,

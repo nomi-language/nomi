@@ -1584,8 +1584,9 @@ interface value. It cannot be implemented: `impl Struct for P` is
 `` `Struct` is a built-in structural marker and cannot be implemented; every struct satisfies it automatically — remove this `impl Struct for P` ``.
 
 An opaque struct satisfies `Struct` too. What opacity closes is a patch that
-names one of its fields outside its defining file:
-`cannot update field 'value' of opaque type 'Counter' outside its defining module`,
+names one of its fields outside its defining file, for a `Counter`
+declared in `counter.nomi`
+``cannot update field 'value' of opaque type 'Counter' outside `counter.nomi` — use an exported constructor function``,
 through any depth of nesting. Replacing an opaque field whole names none of
 its fields and is legal.
 
@@ -2069,7 +2070,7 @@ unreachable outside it for construction, matching and payload access alike.
 The `try_from` and `unchecked` the compiler provides for a type with a rule
 in its chain (*Validated types*) build a value of it, so for an opaque type
 they are construction too: outside its file a call of either, or either
-named as a value, is ``` `Percent.try_from` constructs the opaque type 'Percent', whose construction is private to its defining module — use an exported constructor function ```.
+named as a value, is ``` `Percent.try_from` constructs the opaque type 'Percent', whose construction is private to `percent.nomi` — use an exported constructor function ``` for a `Percent` declared in `percent.nomi`.
 A `try_from` the file writes in an `impl TryFrom<E>` of its own is a
 public function like any other.
 
@@ -2096,7 +2097,7 @@ impl whose `where` needs it, a conversion to a `TryFrom<Int>` value and
 `TryFrom.try_from(n)` where the type is expected are each an error that
 the type lacks the impl, at a bound
 ``Percent does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``,
-with the help ``'Percent' is opaque, and its construction is private to its defining module: the `try_from` its rule provides builds a value, so its `TryFrom` impl counts only there; use an exported constructor function``.
+with the help ``'Percent' is opaque, and its construction is private to `percent.nomi`: the `try_from` its rule provides builds a value, so its `TryFrom` impl counts only there; use an exported constructor function``.
 A `TryFrom` impl the file writes itself counts everywhere.
 Its automatic `Debug` renders `<opaque T>`, inside and outside its file. An
 interface default that takes `self` apart or builds one does not apply to an
@@ -9537,7 +9538,7 @@ end // private to this file
 - **Impl functions follow the interface.** An impl's functions are called from every file that sees the interface. There is no per-function modifier in an `impl Iface for Type` block.
 - **No renames at the declaration.** A declaration is published under its own name. An imported item is re-exported under its local name.
 - **`opaque`.** `pub opaque struct`, `pub opaque enum` and `pub opaque type Name Inner` publish the type's name and keep its construction, destructuring and field access to its file (§4 *Opaque distinct types*), and `opaque` with no modifier does the same within the module. `opaque` on anything else is an error: `'pub opaque' must be followed by 'struct', 'enum', or 'type'`, and on a zero-sized type `` cannot declare 'Marker' as opaque — zero-sized distinct types have no representation to hide ``.
-- **Std's internals.** All of the standard library is one module, so a std declaration without `pub` is internal to it, as any module's is. Naming one from a program is the error `` `compiled` is internal to module `std` ``. The modules that hold std's plumbing (`std::fs::host`, `std::money::format`) declare nothing public.
+- **Std's internals.** All of the standard library is one module, so a std declaration without `pub` is internal to it, as any module's is. Naming one from a program is the error `` `compiled` is internal to module `std` ``, with the help `` `compiled` is not part of std's public surface ``, since no program can change std; when one public std module declares a type of the name, the help gives that module's reference page. The modules that hold std's plumbing (`std::fs::host`, `std::money::format`) declare nothing public.
 
 ### Visibility consistency
 

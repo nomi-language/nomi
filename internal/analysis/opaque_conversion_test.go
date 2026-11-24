@@ -74,6 +74,15 @@ func checkConversions(t *testing.T, entry string, files map[string]string) []ana
 	return out
 }
 
+// opaqueHome is the file an opaque type of these tests is declared in, as
+// an error names it: std's Codepoint in its file, every other in ids.
+func opaqueHome(typ string) string {
+	if typ == "Codepoint" {
+		return "`code_points.nomi`"
+	}
+	return "`ids.nomi`"
+}
+
 func diagList(errs []analysis.TypeError) string {
 	var b strings.Builder
 	for _, e := range errs {
@@ -107,7 +116,7 @@ func TestOpaqueConversion_RefusedOutsideTheDefiningFile(t *testing.T) {
 				errs := checkConversions(t, entry, map[string]string{
 					entry: "import ids.{Uid, Pct, Span, Kelvin}\n\nfn main()\n" + tc.body + "end\n",
 				})
-				want := fmt.Sprintf("`%s.%s` constructs the opaque type '%s', whose construction is private to its defining module — use an exported constructor function", tc.typ, tc.member, tc.typ)
+				want := fmt.Sprintf("`%s.%s` constructs the opaque type '%s', whose construction is private to %s — use an exported constructor function", tc.typ, tc.member, tc.typ, opaqueHome(tc.typ))
 				var found []analysis.TypeError
 				for _, e := range errs {
 					if e.Message == want {
@@ -233,7 +242,7 @@ func TestOpaqueConversion_ProvidedImplMeetsNoBoundOutside(t *testing.T) {
 			if e.Line != 12 || e.Col != tc.col || e.Code != analysis.OpaqueConstructionCode || len(e.Args) != 1 || e.Args[0] != tc.typ {
 				t.Fatalf("the error is at %d:%d with code %q %v, want 12:%d with %q [%s]", e.Line, e.Col, e.Code, e.Args, tc.col, analysis.OpaqueConstructionCode, tc.typ)
 			}
-			if len(e.Hints) == 0 || !strings.Contains(e.Hints[len(e.Hints)-1], "'"+tc.typ+"' is opaque, and its construction is private to its defining module") {
+			if len(e.Hints) == 0 || !strings.Contains(e.Hints[len(e.Hints)-1], "'"+tc.typ+"' is opaque, and its construction is private to "+opaqueHome(tc.typ)+":") {
 				t.Fatalf("the error's help %q does not say why", e.Hints)
 			}
 		})

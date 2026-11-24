@@ -69,9 +69,9 @@ import (
 //   - for each session value the input names, `host fn
 //     nomi_repl_get_<id>() -> T` and `once <name>: T =
 //     nomi_repl_get_<id>()`, which the session answers from its store;
-//   - the input's own declarations, each made `pub` (a generated `pub` line
-//     above it) so a later input can import it, and its onces, as `pub
-//     once <name>: T = nomi_repl_once_<id>(fn -> { <initializer> })`. The
+//   - the input's own declarations as the user wrote them, and its onces, as
+//     `once <name>: T = nomi_repl_once_<id>(fn -> { <initializer> })` with
+//     the modifier the user wrote. The
 //     session calls init on the first force in the whole session and
 //     answers the stored value after that, so an initializer runs at most
 //     once, on first use, whichever input forces it;
@@ -282,8 +282,6 @@ type replDecl struct {
 	// line there, once its input ran.
 	file     string
 	fileLine int
-	// pub says the file declares it with a `pub` line above it.
-	pub bool
 	// same marks a type redeclared with the declaration in force: the
 	// input does not declare it again.
 	same bool
@@ -303,6 +301,9 @@ type replOnce struct {
 	name string
 	text string
 	line int
+	// vis is the modifier the user wrote on it, which the generated
+	// declaration that holds its initializer writes again.
+	vis ast.Visibility
 	// rhsLine and rhsCol are where the initializer starts in text.
 	rhsLine, rhsCol int
 	refs            []*replEntity
@@ -447,7 +448,7 @@ func parseReplInput(input string) (*replInput, error) {
 			if !ok {
 				return nil, fmt.Errorf("repl: cannot find the initializer of once %s", o.Name)
 			}
-			in.onces = append(in.onces, &replOnce{name: o.Name, text: text, line: start, rhsLine: rhsLine, rhsCol: rhsCol})
+			in.onces = append(in.onces, &replOnce{name: o.Name, text: text, line: start, vis: o.Visibility, rhsLine: rhsLine, rhsCol: rhsCol})
 			in.fnNames[o.Name] = true
 			continue
 		}
@@ -542,7 +543,7 @@ func replIdentifier(s string) bool {
 // replDeclOf is n as a declaration, keyed by what it declares.
 func replDeclOf(n ast.Node, text string) (*replDecl, bool) {
 	flat := strings.Join(strings.Fields(text), " ")
-	d := &replDecl{text: text, flat: flat, pub: replNeedsPub(n)}
+	d := &replDecl{text: text, flat: flat}
 	switch t := n.(type) {
 	case *ast.FuncDef:
 		d.key, d.fnName = "fn "+t.Name, t.Name
@@ -607,21 +608,6 @@ func replImplHeader(text string) string {
 	head, _, _ := strings.Cut(text, "\n")
 	head = strings.Join(strings.Fields(head), " ")
 	return strings.TrimSpace(strings.TrimSuffix(head, " end"))
-}
-
-// replNeedsPub reports whether n is a declaration a later file imports
-// that is not written `pub`.
-func replNeedsPub(n ast.Node) bool {
-	v := reflect.ValueOf(n)
-	if v.Kind() != reflect.Pointer || v.IsNil() || v.Elem().Kind() != reflect.Struct {
-		return false
-	}
-	switch n.(type) {
-	case *ast.ImplBlock, *ast.ImplConformance:
-		return false
-	}
-	f := v.Elem().FieldByName("Public")
-	return f.IsValid() && f.Kind() == reflect.Bool && !f.Bool()
 }
 
 // replTypeWords is the type-position words of text: every capitalized
@@ -995,22 +981,21 @@ func (s *replSession) file(in *replInput, plan *replPlan) *replSource {
 		if d.isImport || d.same {
 			continue
 		}
-		if d.pub {
-			src.gen("pub")
-		}
 		src.add(d.text, d.line, replOwner{decl: i + 1})
 	}
 	for i, o := range in.onces {
 		if plan.probe || o.typ == "" {
-			src.gen("pub")
 			src.add(o.text, o.line, replOwner{once: i + 1})
 			continue
 		}
 		force := vmhost.SessionOnceName(o.ent.vid)
 		typ := plan.spell(o.typ)
 		src.gen(fmt.Sprintf("host fn %s(init: () -> %s) -> %s", force, typ, typ))
-		src.gen("pub")
-		src.add(fmt.Sprintf("once %s: %s = %s(fn ->", o.name, typ, force), replGenerated, replOwner{once: i + 1})
+		header := fmt.Sprintf("once %s: %s = %s(fn ->", o.name, typ, force)
+		if kw := o.vis.Keyword(); kw != "" {
+			header = kw + " " + header
+		}
+		src.add(header, replGenerated, replOwner{once: i + 1})
 		src.add(o.rhs(), o.line+o.rhsLine-1, replOwner{once: i + 1})
 		src.gen("end)")
 	}

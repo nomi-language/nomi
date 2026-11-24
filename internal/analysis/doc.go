@@ -1264,8 +1264,12 @@
 // that file defines it at its position.
 //
 // A use Sees refuses is PrivateDeclarationCode or InternalDeclarationCode,
-// naming the level and what would make the declaration reachable, a std
-// one's as any module's. A name reached through an expansion's hidden
+// naming the level and what would make the declaration reachable. A std
+// declaration's message is any module's, and its help says the name is not
+// part of std's public surface, with the reference page of the one public
+// std module that declares a type of the name (stdSurfaceHint), since no
+// edit of the program's reaches it. A dependency's help says to write
+// `pub`: the checker does not know whether the user can edit it. A name reached through an expansion's hidden
 // import (`phrase$.compiled`, isHiddenImportAlias) is the expansion's, and
 // is not judged. A `pub import` of an item that is not
 // public is ReexportNotPublicCode: a re-export never widens. Visibility

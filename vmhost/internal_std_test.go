@@ -68,3 +68,26 @@ func TestInternalStd_AProgramCannotNameIt(t *testing.T) {
 		})
 	}
 }
+
+// A program cannot edit std, so the help on naming one of std's internal or
+// private declarations says the name is not part of std's public surface,
+// never to write `pub` on it. When one public std module declares a type of
+// the name, the help points at that module's reference page.
+func TestInternalStd_TheHelpSaysItIsNotPublic(t *testing.T) {
+	for _, c := range []struct{ name, src, help string }{
+		{"a function", "import std::http::host\n\nfn main()\n    _ = host.default_client()\nend\n",
+			"help: `default_client` is not part of std's public surface"},
+		{"a type with a public counterpart", "import std::http::host\n\nfn f(_c: host.Client) -> Int\n    1\nend\n\nfn main()\n    _ = f\nend\n",
+			"help: `Client` is not part of std's public surface; the public `Client` is in `std::http`, https://nomi-lang.org/reference/http/"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := vmhost.LoadSource("main.nomi", c.src)
+			if err == nil {
+				t.Fatalf("the front end admits a program that names std's internals:\n%s", c.src)
+			}
+			if !strings.Contains(err.Error()+"\n", c.help+"\n") || strings.Contains(err.Error(), "write `pub`") {
+				t.Errorf("the help is not %q:\n%s", c.help, err)
+			}
+		})
+	}
+}
