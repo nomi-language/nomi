@@ -15192,7 +15192,6 @@ var pure = map[string]bool{
 	"compress/host.decode_at":                   true,
 	"compress/host.encode":                      true,
 	"compress/host.gzip_header":                 true,
-	"context.Context.deadline":                  true,
 	"context.Context.inspect":                   true,
 	"context.Context.root":                      true,
 	"context.Context.with_deadline":             true,

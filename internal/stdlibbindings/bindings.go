@@ -642,7 +642,7 @@ func RtFuncs() []Binding {
 		{Name: "decimal.Decimal.normalize", Fn: rt.DecimalNormalize, Pure: true},
 		{Name: "decimal.Decimal.scale", Fn: rt.DecimalScale, Pure: true},
 		{Name: "strings.String.repeat", Fn: rt.StringRepeat, Pure: true, Unbounded: true},
-		{Name: "context.Context.deadline", Fn: rt.ContextDeadline, Pure: true},
+		{Name: "context.Context.deadline", Fn: rt.ContextDeadline, World: Outside},
 		{Name: "context.Context.deadline_remaining", Fn: rt.ContextDeadlineRemaining, World: Outside},
 		{Name: "context.Context.with_deadline", Fn: rt.ContextWithDeadline, Pure: true},
 		{Name: "context.Context.inspect", Fn: rt.ContextInspect, Pure: true},
