@@ -43,6 +43,14 @@
 // the requests. The builder lowers them like the file `run_on` (`answerOn`,
 // `recordedOn` in internal/irbuild/ircapture.go).
 //
+// Every request the program sends names nomi, never Go: a request, a
+// proxy's `CONNECT`, a WebSocket handshake and a request written as a
+// client sends it get `nomi/<version>` from a release and `nomi` from any
+// other build (userAgent, buildversion.Release) when their headers name no
+// `User-Agent`, and one of `""` sends none, as Go's writers read it. Go
+// copies the headers to each redirect. On js/wasm the browser's fetch
+// names its own agent, so `send` adds none there (fetchNamesTheAgent).
+//
 // With `Redirects.Decide` the Go client follows nothing and
 // `send_following` follows on the calling task, since Go would run the
 // callback on its own goroutine.

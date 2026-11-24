@@ -152,6 +152,10 @@ func WireRequest(
 	if req.Host == "" {
 		req.Host = u.Host
 	}
+	if op != 2 && op != 3 {
+		// Written as a client sends it, with the client's User-Agent.
+		withUserAgent(req.Header)
+	}
 	if trailers != nil {
 		req.Trailer = header(trailers)
 	}

@@ -146,7 +146,8 @@ end
 
 /// How `connect` opens a connection.
 pub struct ConnectOptions
-    /// Headers sent with the handshake, such as `Authorization`.
+    /// Headers sent with the handshake, such as `Authorization`;
+    /// `User-Agent` defaults as in an HTTP request's `headers`.
     headers: Headers = Headers[]
     /// The subprotocols offered, most preferred first.
     protocols:        List<String> = []

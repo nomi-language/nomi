@@ -699,7 +699,10 @@ pub struct Request
     /// The URL. On a request a server received it is absolute: its scheme
     /// is `https` over TLS and `http` otherwise, and its host is the `Host`
     /// the client sent, as `std::http::testing.request` builds one.
-    url:     Url
+    url: Url
+    /// The headers. A request sent with no `User-Agent` sends
+    /// `nomi/<version>`, or `nomi` from a build that is not a release; a
+    /// `User-Agent` of `""` sends none.
     headers: Headers = Headers[]
     body:    Body = Body.Empty
     /// The `Host` to send in place of the URL's host. On a request a server
@@ -1841,7 +1844,8 @@ pub struct Transport
     /// over TLS when `force_http2` is set.
     protocols: Option<Protocols> = None
     http2:     Http2Options = Http2Options{}
-    /// Headers sent with each `CONNECT` to a proxy.
+    /// Headers sent with each `CONNECT` to a proxy; `User-Agent` defaults
+    /// as in a request's `headers`.
     proxy_connect_headers: Headers = Headers[]
     /// Sees each proxy's response to `CONNECT`; an `Err` fails the request.
     /// It runs on the task sending.
@@ -5649,15 +5653,27 @@ fn without_hop_headers(headers: Headers) -> Headers
     [..hop_headers, ..named] |> Iter.reduce(headers, fn h, name -> Headers.remove(h, name))
 end
 
+// The headers a proxy forwards: a request that came with no `User-Agent`
+// goes on with none, not the client's own.
+fn forwarded_headers(headers: Headers) -> Headers
+    kept = without_hop_headers(headers)
+
+    if Headers.has(kept, "User-Agent") then
+        kept
+    else
+        Headers.set(kept, "User-Agent", "")
+    end
+end
+
 /// A handler that forwards each request as `options` says and responds
-/// with the response, its connection headers removed. The response
-/// streams to the client as it arrives, flushed as `flush_interval`
-/// says.
+/// with the response, its connection headers removed. A request with no
+/// `User-Agent` is forwarded with none. The response streams to the
+/// client as it arrives, flushed as `flush_interval` says.
 pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response
     fn request ->
         outgoing = {
             ..request,
-            headers:     without_hop_headers(..),
+            headers:     forwarded_headers(..),
             request_uri: "",
         }
 
