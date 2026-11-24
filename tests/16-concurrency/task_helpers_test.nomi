@@ -1,0 +1,134 @@
+// std's helpers over tasks and channels: each is timed by the virtual
+// clock, so an elapsed time says which task the helper waited for.
+import
+    std::channels.{Channel, Receiver, Sender}
+    std::duration.Duration
+    std::instant.Monotonic
+    std::tasks.{Failure, Outcome, Task}
+    std::testing.Clock
+    std::timer
+end
+
+// Answers `value` after `seconds` of the clock.
+fn after<T>(seconds: Int, value: T) -> T
+    timer.sleep(Duration.seconds(seconds))
+    value
+end
+
+// Traps after `seconds` of the clock.
+fn trap_after(seconds: Int) -> Result<Int, String>
+    timer.sleep(Duration.seconds(seconds))
+    Ok(Iter.find([1], &(&1 > 5))!)
+end
+
+// Sleeps `seconds`, then answers `Ok(seconds)`, or `Err` for 2; it says on
+// `stopped` that it ended, however it ended.
+fn job(seconds: Int, stopped: Sender<Int>) -> Result<Int, String>
+    defer tell(stopped, seconds)
+    timer.sleep(Duration.seconds(seconds))
+    if seconds == 2 then Err("two") else Ok(seconds)
+end
+
+fn tell(out: Sender<Int>, value: Int)
+    _ = Sender.send(out, value)
+end
+
+// What `receiver` holds until it is closed, in the order it was sent.
+fn drain<T>(receiver: Receiver<T>) -> List<T>
+    Iter.loop([], fn seen ->
+        case Receiver.receive(receiver)
+            Some(value) -> List.concat(seen, [value])
+            None        -> break seen
+        end
+    end)
+end
+
+fn elapsed_seconds(start: Monotonic) -> Int
+    Duration.as_seconds(Monotonic.elapsed(start))
+end
+
+group "Task.try_await_all"
+    clock Clock.Virtual
+
+    test "every Ok answers in the order of the tasks"
+        start = Monotonic.now()
+
+        got =
+            concurrent
+                [3, 1, 2]
+                |> Task.spawn_all(fn n -> after(n, Ok(n * 10)), max_running: 3)
+                |> Task.try_await_all()
+            end
+
+        result: Result<List<Int>, String> = got
+        assert result == Ok([30, 10, 20])
+        assert elapsed_seconds(start) == 3
+    end
+
+    test "the first Err to finish answers, not the first in the list"
+        start = Monotonic.now()
+
+        got =
+            concurrent
+                [(5, Err("late")), (1, Err("early")), (9, Ok(0))]
+                |> Task.spawn_all(fn (n, answer) -> after(n, answer), max_running: 3)
+                |> Task.try_await_all()
+            end
+
+        assert got == Err("early")
+        assert elapsed_seconds(start) == 1
+    end
+
+    test "an Err cancels the tasks still running and waits for them"
+        stopped = Channel.buffered<Int>(4)
+        start = Monotonic.now()
+
+        got =
+            concurrent
+                [10, 2, 30]
+                |> Task.spawn_all(fn n -> job(n, stopped.sender), max_running: 3)
+                |> Task.try_await_all()
+            end
+
+        assert got == Err("two")
+        assert elapsed_seconds(start) == 2
+        // Each task ran its defer before the answer came back.
+        Sender.close(stopped.sender)
+        assert drain(stopped.receiver) |> Iter.sort() == [2, 10, 30]
+    end
+
+    test "no tasks is Ok with no values"
+        got =
+            concurrent
+                none: List<Int> = []
+
+                none
+                |> Task.spawn_all(fn n -> after(n, Ok(n)), max_running: 1)
+                |> Task.try_await_all()
+            end
+
+        result: Result<List<Int>, String> = got
+        assert result == Ok([])
+    end
+
+    test "a task that traps stops the wait with its fault"
+        start = Monotonic.now()
+
+        ended =
+            concurrent
+                waiter = Task.spawn(fn ->
+                    concurrent
+                        [fn -> trap_after(1), fn -> after(9, Ok(0))]
+                        |> Task.spawn_all(fn run -> run(), max_running: 2)
+                        |> Task.try_await_all()
+                    end
+                end)
+
+                Task.outcome(waiter)
+            end
+
+        assert Outcome.Failed(Failure.Errored(fault)) = ended
+        assert String.contains(fault, "found nothing")
+        assert elapsed_seconds(start) == 1
+    end
+end
