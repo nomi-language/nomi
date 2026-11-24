@@ -1498,7 +1498,7 @@ type StructDef struct {
 	Name          string
 	Visibility    Visibility
 	// Opaque is set when the parser saw `opaque` before `struct`. It marks
-	// the type as opaque per spec §4 *Opaque distinct types*: outside the owning module the
+	// the type as opaque per spec §4 *Opaque distinct types*: outside its file the
 	// type name is usable (signatures, generic args) but the field set is
 	// hidden — no `Name{...}` construction, no destructuring, no field
 	// access. The flag flows through to the symbol and StructType during
@@ -1643,7 +1643,7 @@ type EnumDef struct {
 	Name          string
 	Visibility    Visibility
 	// Opaque is set when the parser saw `opaque` before `enum`. It marks
-	// the type as opaque per spec §4 *Opaque distinct types*: outside the owning module the
+	// the type as opaque per spec §4 *Opaque distinct types*: outside its file the
 	// type name is usable (signatures, generic args) but the variant set
 	// is hidden — no construction of variants, no `case` destructuring,
 	// no payload access. The flag flows through to the symbol and EnumType

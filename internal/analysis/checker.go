@@ -5779,7 +5779,7 @@ func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 			real = real.Resolved
 		}
 		// Opaque-types: bare-variant reference (`Active` for a nullary
-		// variant, used at value position) outside its owning module
+		// variant, used at value position) outside its file
 		// exposes the variant shape. The non-nullary case is caught at
 		// the call site by checkOpaqueEnumVariantCall; this branch
 		// handles the bare-variant value case where the expression
@@ -8459,7 +8459,10 @@ func (c *checker) checkOpaqueEnumVariantCall(n *ast.Call, fnTy Type) {
 		return
 	}
 	et, ok := ft.Return.(*EnumType)
-	if !ok || c.opaqueOutside(et) == "" {
+	if !ok {
+		return
+	}
+	if name, _ := c.opaqueOutside(et); name == "" {
 		return
 	}
 	// Confirm the callee is a variant constructor (not a top-level
@@ -8493,35 +8496,37 @@ func (c *checker) checkOpaqueEnumVariantCall(n *ast.Call, fnTy Type) {
 	c.refuseOpaqueConstruction(pos.Line, pos.Col, et, "")
 }
 
-// opaqueOutside answers the name of t when t is an opaque struct, enum or
+// opaqueOutside answers the name of t and the file it is declared in, as a
+// message names it (fileNamed), when t is an opaque struct, enum or
 // distinct type this file may not build: one declared in a file this one is
-// not inside (FileAnalysis.inside). It answers "" for every other type. Every construction
-// form of an opaque type is refused by this answer (refuseOpaqueConstruction).
-func (c *checker) opaqueOutside(t Type) string {
-	var name, file string
+// not inside (FileAnalysis.inside). It answers "" for every other type.
+// Every construction form of an opaque type is refused by this answer
+// (refuseOpaqueConstruction).
+func (c *checker) opaqueOutside(t Type) (name, home string) {
+	var file string
 	switch t := resolveTypeVar(t).(type) {
 	case *DistinctType:
 		if t == nil || !t.Opaque {
-			return ""
+			return "", ""
 		}
 		name, file = t.Name, t.OwningSourceFile
 	case *StructType:
 		if t == nil || !t.Opaque {
-			return ""
+			return "", ""
 		}
 		name, file = t.Name, t.OwningSourceFile
 	case *EnumType:
 		if t == nil || !t.Opaque {
-			return ""
+			return "", ""
 		}
 		name, file = t.Name, t.OwningSourceFile
 	default:
-		return ""
+		return "", ""
 	}
 	if c.fa != nil && c.fa.inside(file) {
-		return ""
+		return "", ""
 	}
-	return name
+	return name, fileNamed(file)
 }
 
 // OpaqueConstructionCode tags the error for building a value of an opaque
@@ -8537,13 +8542,13 @@ const OpaqueConstructionCode = "opaque-construction"
 // type's own forms: its call form, its literal, a variant (spec §4
 // *Opaque distinct types*).
 func (c *checker) refuseOpaqueConstruction(line, col int, t Type, member string) bool {
-	name := c.opaqueOutside(t)
+	name, home := c.opaqueOutside(t)
 	if name == "" {
 		return false
 	}
-	msg := fmt.Sprintf("constructor of opaque type '%s' is private to its defining module — use an exported constructor function", name)
+	msg := fmt.Sprintf("constructor of opaque type '%s' is private to %s — use an exported constructor function", name, home)
 	if member != "" {
-		msg = fmt.Sprintf("`%s.%s` constructs the opaque type '%s', whose construction is private to its defining module — use an exported constructor function", name, member, name)
+		msg = fmt.Sprintf("`%s.%s` constructs the opaque type '%s', whose construction is private to %s — use an exported constructor function", name, member, name, home)
 	}
 	c.report(TypeError{Line: line, Col: col, Message: msg}.coded(OpaqueConstructionCode, name))
 	return true
@@ -8887,9 +8892,9 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	// Opaque enum variant constructor: `Active(...)` or
 	// `Status.Active(...)` where Status is an inline-body opaque enum.
 	// The variant constructor exposes the variant shape, so block it
-	// outside the owning module. Mirrors checkOpaqueConstructor for
+	// outside the type's file. Mirrors checkOpaqueConstructor for
 	// distinct types and the StructLit/StructCallForm branches for
-	// opaque structs. Same-module construction is the owner's right.
+	// opaque structs. Construction in the type's file is the owner's right.
 	c.checkOpaqueEnumVariantCall(n, fnTy)
 
 	// A struct-shaped or embedded variant takes its shape's construction
@@ -12733,9 +12738,9 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 }
 
 // checkOpaqueStructCall rejects the call form of an opaque struct
-// (`Foo({...})`, `{...} |> Foo()`) outside its owning module: construction
-// there would expose the field representation, so the owner module exports
-// a constructor function instead. Mirrors the StructLit branch in
+// (`Foo({...})`, `{...} |> Foo()`) outside its file: construction there
+// would expose the field representation, so the type's file provides a
+// constructor function instead. Mirrors the StructLit branch in
 // checkStructLit and checkOpaqueConstructor for distinct types.
 func (c *checker) checkOpaqueStructCall(n *ast.Call, st *StructType) {
 	line, col := n.Line, 1
@@ -13380,16 +13385,18 @@ func (c *checker) opaqueUpdateBlocked(st *StructType, lit *ast.StructLit, fbLine
 		return false
 	}
 	canon := canonicalStructForFieldAccess(c, st)
-	if canon == nil || !canon.Opaque || (c.fa != nil && c.fa.inside(canon.OwningSourceFile)) {
+	if canon == nil {
+		return false
+	}
+	name, home := c.opaqueOutside(canon)
+	if name == "" {
 		return false
 	}
 	line, col := lit.Fields[0].Line, lit.Fields[0].Col
 	if line == 0 {
 		line, col = fbLine, fbCol
 	}
-	c.addError(line, col, fmt.Sprintf(
-		"cannot update field '%s' of opaque type '%s' outside its defining module — use an exported constructor function",
-		lit.Fields[0].Name, canon.Name))
+	c.addError(line, col, opaqueUpdateMessage(lit.Fields[0].Name, name, home))
 	for _, f := range lit.Fields {
 		c.checkNode(f.Value)
 	}
@@ -15358,13 +15365,13 @@ func fieldTypeFromObject(c *checker, objTy Type, fieldName string, fieldPos Pos)
 	case *StructType:
 		ty = canonicalStructForFieldAccess(c, ty)
 		// Opaque-types: field access on an opaque struct (inline-body
-		// opaque) from outside its owning module exposes the field
-		// representation. Block it; same-module field access is the
+		// opaque) from outside its file exposes the field
+		// representation. Block it; field access in its file is the
 		// owner's right. Mirrors the destructuring boundary check.
-		if ty.Opaque && (c.fa == nil || !c.fa.inside(ty.OwningSourceFile)) {
+		if name, home := c.opaqueOutside(ty); name != "" {
 			c.addError(fieldPos.Line, fieldPos.Col, fmt.Sprintf(
-				"cannot access field '%s' of opaque type '%s' outside its defining module — use an exported accessor",
-				fieldName, ty.Name))
+				"cannot access field '%s' of opaque type '%s' outside %s — use an exported accessor",
+				fieldName, name, home))
 			return nil, true
 		}
 		// For generic structs (e.g. Pair<Int, String>), substitute the
@@ -15454,11 +15461,11 @@ func fieldTypeFromObject(c *checker, objTy Type, fieldName string, fieldPos Pos)
 		// A named tuple reads its items as the tuple it wraps does:
 		// `Pair(1, "x").first`.
 		if tup, isTuple := distinctInnerOf(ty).(*TupleType); isTuple {
-			if ty.Opaque && (c.fa == nil || !c.fa.inside(ty.OwningSourceFile)) {
+			if name, home := c.opaqueOutside(ty); name != "" {
 				if _, ordinal := ast.TupleOrdinalIndex(fieldName); ordinal {
 					c.addError(fieldPos.Line, fieldPos.Col, fmt.Sprintf(
-						"cannot read item '%s' of opaque type '%s' outside its defining module — use an exported accessor",
-						fieldName, ty.Name))
+						"cannot read item '%s' of opaque type '%s' outside %s — use an exported accessor",
+						fieldName, name, home))
 					return nil, true
 				}
 			}
@@ -17300,11 +17307,10 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				return
 			}
 			// Opaque-types: destructuring an opaque distinct type from
-			// outside its owning module exposes the wrapped value. Block
-			// it. Same-module destructuring is fine.
-			if dt.Opaque && (c.fa == nil || !c.fa.inside(dt.OwningSourceFile)) {
-				c.addError(n.Line, n.Col, fmt.Sprintf(
-					"cannot destructure opaque type '%s' outside its defining module", dt.Name))
+			// outside its file exposes the wrapped value. Block it.
+			// Destructuring in its file is fine.
+			if name, home := c.opaqueOutside(dt); name != "" {
+				c.addError(n.Line, n.Col, opaqueDestructureMessage(name, home))
 				return
 			}
 			if tp, flat := n.Payload.(*ast.TuplePattern); flat && tp.Flat {
@@ -17347,12 +17353,11 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			return
 		}
 		// Opaque-types: destructuring an opaque enum (inline-body opaque)
-		// from outside its owning module exposes the variant shape and
-		// payloads. Block it; same-module destructuring is the owner's
-		// right. Mirrors the DistinctType branch above.
-		if et.Opaque && (c.fa == nil || !c.fa.inside(et.OwningSourceFile)) {
-			c.addError(n.Line, n.Col, fmt.Sprintf(
-				"cannot destructure opaque type '%s' outside its defining module", et.Name))
+		// from outside its file exposes the variant shape and payloads.
+		// Block it; destructuring in its file is the owner's right.
+		// Mirrors the DistinctType branch above.
+		if name, home := c.opaqueOutside(et); name != "" {
+			c.addError(n.Line, n.Col, opaqueDestructureMessage(name, home))
 			return
 		}
 		// Look up variant by name.
@@ -17673,12 +17678,11 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
 	switch st := expectedTy.(type) {
 	case *StructType:
 		// Opaque-types: destructuring an opaque struct (inline-body
-		// opaque) from outside its owning module exposes the field
-		// representation. Block it; same-module destructuring is the
+		// opaque) from outside its file exposes the field
+		// representation. Block it; destructuring in its file is the
 		// owner's right.
-		if st.Opaque && (c.fa == nil || !c.fa.inside(st.OwningSourceFile)) {
-			c.addError(n.Line, n.Col, fmt.Sprintf(
-				"cannot destructure opaque type '%s' outside its defining module", st.Name))
+		if name, home := c.opaqueOutside(st); name != "" {
+			c.addError(n.Line, n.Col, opaqueDestructureMessage(name, home))
 			return
 		}
 		if !c.structPatternNames(n, st) {

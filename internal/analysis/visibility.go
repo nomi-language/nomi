@@ -69,13 +69,9 @@ func (fa *FileAnalysis) unseen(sym *Symbol, name string, line, col int) TypeErro
 		sym = sym.Resolved
 	}
 	if sym.Visibility == ast.Private {
-		file := "its file"
-		if sym.SourceFile != "" {
-			file = "`" + filepath.Base(sym.SourceFile) + "`"
-		}
 		return TypeError{
 			Line: line, Col: col, Code: PrivateDeclarationCode,
-			Message: fmt.Sprintf("`%s` is private to %s", name, file),
+			Message: fmt.Sprintf("`%s` is private to %s", name, fileNamed(sym.SourceFile)),
 			Args:    []string{name, filepath.Base(sym.SourceFile)},
 		}.WithHint("drop `private` to name it from the other files of its module, or write `pub` to name it from any module")
 	}
@@ -88,6 +84,16 @@ func (fa *FileAnalysis) unseen(sym *Symbol, name string, line, col int) TypeErro
 		Message: fmt.Sprintf("`%s` is internal to %s", name, module),
 		Args:    []string{name, sym.Module},
 	}.WithHint("write `pub` on its declaration to name it from another module")
+}
+
+// fileNamed is how a message names the file at path that a private
+// declaration or an opaque type's inside belongs to: its name in
+// backquotes, or "its file" for a declaration with no path (std's).
+func fileNamed(path string) string {
+	if path == "" {
+		return "its file"
+	}
+	return "`" + filepath.Base(path) + "`"
 }
 
 // SeesDeclarationIn is SeesDeclaration for a declaration of level vis in
