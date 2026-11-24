@@ -683,9 +683,11 @@ func (e *Entry) walked(path string) (entry, bool) {
 	return entry{}, false
 }
 
-// markers are the files above a tree whose presence decides a program's
-// root (analysis.ProjectRoot).
-var markers = []string{"nomi.toml", "main.nomi"}
+// markers are the files above a tree that decide its program: those
+// whose presence decides the program's root (analysis.ProjectRoot), and a
+// workspace's nomi-workspace.toml and the nomi.lock beside it, which
+// select the versions of a member's dependencies (pkgcache.WorkspaceOf).
+var markers = []string{"nomi.toml", "main.nomi", "nomi-workspace.toml", "nomi.lock"}
 
 // scan walks t. An entry whose stat matches prev's, recorded at prevSnap,
 // and was not changed near it takes prev's hash; any other is hashed. An

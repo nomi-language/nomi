@@ -104,7 +104,9 @@
 // alone (pkgcache.Resolve) and writes nomi.lock as that build list: each
 // fetched package at its selected version with its commit and hash, marked
 // `direct` when the project names it. A file with the same text is not
-// written again.
+// written again. In a workspace (pkgcache.WorkspaceOf, which newFetcher
+// asks) the lock is the one at the workspace's root, and an updating fetch
+// from the root or any member resolves and locks every member's build.
 //
 // # Editing [dependencies] and [indirect]
 //
@@ -149,6 +151,14 @@
 // packages that reach it (pkgcache.Dep.Via). It reads tags from the hosts
 // each time, since no list of tags is kept, so `nomi outdated` takes no
 // --offline.
+//
+// In a workspace, Add, AddLocal and Remove edit the nomi.toml of the
+// member they run in, and Add holds a repository at the version the
+// workspace's members take it at; Update with no entry named moves every
+// member's entries and writes the floors into the workspace's
+// nomi-workspace.toml (editDependencies writes either file); Outdated
+// covers every member (pkgcache.WalkAll). The lock each writes is the
+// workspace's.
 //
 // The first-party libraries are directories of the compiler's own
 // repository (pkgcache.CompilerRepo), versioned by its release tags, and

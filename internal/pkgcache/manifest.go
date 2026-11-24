@@ -18,6 +18,10 @@ import (
 // ManifestName is the file that makes a directory a package.
 const ManifestName = "nomi.toml"
 
+// WorkspaceName is the file that makes a directory a workspace's root
+// (WorkspaceOf).
+const WorkspaceName = "nomi-workspace.toml"
+
 // DependencyEntry is one entry of nomi.toml's [dependencies] table as it
 // decodes: `repo`, `version` or `commit`, and an optional `subdir` name a
 // package fetched from its repository, and `dir` a directory that holds the
@@ -30,6 +34,30 @@ type DependencyEntry struct {
 	Version string `toml:"version"`
 	Commit  string `toml:"commit"`
 	Dir     string `toml:"dir"`
+}
+
+// WorkspaceFile is nomi-workspace.toml as it decodes: members, the
+// directories of the workspace's packages, and exclude, directories whose
+// packages are on their own, each relative to the file's directory, in
+// which `*` matches within one path segment, and [indirect], the floors of
+// the workspace's selection, as a package's. analysis declares the file's
+// keys with this type, so the keys it checks are the ones this package
+// reads.
+type WorkspaceFile struct {
+	Members  []string          `toml:"members"`
+	Exclude  []string          `toml:"exclude"`
+	Indirect map[string]string `toml:"indirect"`
+}
+
+// rawManifest is a nomi.toml as this package decodes it, before
+// ParseManifest checks it.
+type rawManifest struct {
+	Package struct {
+		Name string `toml:"name"`
+		Nomi string `toml:"nomi"`
+	} `toml:"package"`
+	Dependencies map[string]DependencyEntry `toml:"dependencies"`
+	Indirect     map[string]string          `toml:"indirect"`
 }
 
 // ID is a fetched package's identity in the graph: the repository that
@@ -113,19 +141,22 @@ func (f *Manifest) Require(name string) (Requirement, bool) {
 	return Requirement{}, false
 }
 
-// ManifestProblem is an error in the part of a nomi.toml this package
-// reads, at the key path Key (`dependencies`, `sqlite`, `version`), so a
-// caller holding the text can say its line.
+// ManifestProblem is an error in the part of a nomi.toml or a
+// nomi-workspace.toml this package reads, at the key path Key
+// (`dependencies`, `sqlite`, `version`), so a caller holding the text can
+// say its line: the line of Value in the list at Key when Value is set.
+// The message of a key in a table starts with the table, Key's first part.
 type ManifestProblem struct {
-	Key []string
-	Msg string
+	Key   []string
+	Value string
+	Msg   string
 }
 
 func (p *ManifestProblem) Error() string {
-	if len(p.Key) > 0 && (p.Key[0] == "dependencies" || p.Key[0] == "indirect") {
+	if len(p.Key) > 1 {
 		return "[" + p.Key[0] + "] " + p.Msg
 	}
-	return "[package] " + p.Msg
+	return p.Msg
 }
 
 // packageName is the form of a name an import path can start with: a
@@ -262,17 +293,12 @@ func releaseOf(v string) string { return strings.TrimSuffix(v, semver.Prerelease
 // package is not the repository's root, or `dir`, or all of them; two
 // entries may not name one package, and no entry may take the package's own
 // name or `std`. An [indirect] entry is a repository and a version tag,
-// of a repository [dependencies] names no package of.
+// of a repository [dependencies] names no package of. A workspace's
+// declaration is readWorkspace's to read.
 func ParseManifest(data []byte) (*Manifest, error) {
-	var raw struct {
-		Package struct {
-			Name string `toml:"name"`
-			Nomi string `toml:"nomi"`
-		} `toml:"package"`
-		Dependencies map[string]DependencyEntry `toml:"dependencies"`
-		Indirect     map[string]string          `toml:"indirect"`
-	}
-	if _, err := toml.Decode(string(data), &raw); err != nil {
+	var raw rawManifest
+	_, err := toml.Decode(string(data), &raw)
+	if err != nil {
 		return nil, err
 	}
 	// The release the package needs is read first: a package written for a
@@ -346,13 +372,24 @@ func ParseManifest(data []byte) (*Manifest, error) {
 		}
 		f.Requires = append(f.Requires, Requirement{Name: name, ID: id, Version: e.Version, Dir: e.Dir})
 	}
-	repos := make([]string, 0, len(raw.Indirect))
-	for repo := range raw.Indirect {
+	if f.Indirect, err = parseIndirect(raw.Indirect, f.Requires); err != nil {
+		return nil, err
+	}
+	return f, nil
+}
+
+// parseIndirect checks raw, an [indirect] table, and answers its floors,
+// sorted by repository: each a repository and a version tag, of a
+// repository no entry of requires names with no dir.
+func parseIndirect(raw map[string]string, requires []Requirement) ([]Floor, error) {
+	var floors []Floor
+	repos := make([]string, 0, len(raw))
+	for repo := range raw {
 		repos = append(repos, repo)
 	}
 	sort.Strings(repos)
 	for _, repo := range repos {
-		v := raw.Indirect[repo]
+		v := raw[repo]
 		at := func(format string, args ...any) error {
 			return &ManifestProblem{Key: []string{"indirect", repo}, Msg: fmt.Sprintf(format, args...)}
 		}
@@ -362,14 +399,14 @@ func ParseManifest(data []byte) (*Manifest, error) {
 		if !IsVersion(v) {
 			return nil, at("%s: %q is not a version a tag names, such as v1.2.3; an [indirect] entry is the lowest version the build takes the repository at", repo, v)
 		}
-		for _, r := range f.Requires {
+		for _, r := range requires {
 			if r.Repo == repo && r.Dir == "" {
 				return nil, at("%s: [dependencies] %s names it, which gives its version; an [indirect] entry is for a repository only a dependency names", repo, r.Name)
 			}
 		}
-		f.Indirect = append(f.Indirect, Floor{Repo: repo, Version: v})
+		floors = append(floors, Floor{Repo: repo, Version: v})
 	}
-	return f, nil
+	return floors, nil
 }
 
 // ReadManifest is ParseManifest of the nomi.toml in dir, or nil and no

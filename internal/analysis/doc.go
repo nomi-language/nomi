@@ -123,7 +123,15 @@
 // it depends on, whose [package].nomi names a later release than the
 // running nomi (pkgcache.NomiVersionError) stops the build the same way,
 // with its own code (NomiVersionCode), since its files are written for
-// that release.
+// that release. So does a problem in the nomi-workspace.toml of the
+// workspace the project is a member of, which internal/pkgcache reads
+// (pkgcache.WorkspaceOf) with this package's reporting of unknown keys
+// and finding of lines, installed as its WorkspaceReader when this
+// package starts (manifest_workspace.go), so the error is at its line in
+// that file, and so does a package under a workspace that lists it in
+// neither members nor exclude (pkgcache.UnlistedError), reported at the
+// package's nomi.toml with a fix that adds it to members
+// (AddWorkspaceMember).
 //
 // One writer edits the [effects.self], [effects.self.modules],
 // [effects.deps] and [effects.deps.packages] tables of a
@@ -136,7 +144,9 @@
 // tables, and the
 // comments and layout inside them, by the same rules. Which keys a table
 // holds is manifestFile's, nested tables included, and an unknown key is
-// an error that says what the table's keys hold (unknownManifestKey).
+// an error that says what the table's keys hold (unknownManifestKey). The
+// same reporting holds nomi-workspace.toml to pkgcache.WorkspaceFile's
+// keys (manifestSchema).
 // WriteRequirements (manifest_deps_write.go) writes the [dependencies]
 // and [indirect] tables for `nomi add`, `remove` and `update` by the same
 // layout rules, over ManifestTableLayout, one writer for both tables of

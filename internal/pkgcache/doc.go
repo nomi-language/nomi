@@ -26,7 +26,8 @@
 // [indirect] maps a repository the package reaches only through its
 // dependencies to the lowest version it takes it at (Floor), a tag;
 // a repository its [dependencies] names with no dir has none, since the
-// entry gives its version. `nomi update` writes the project's.
+// entry gives its version. `nomi update` writes the project's, or its
+// workspace's.
 //
 // A package does not declare where it is published: [package] has no path.
 // A fetched package's identity in the graph is its ID, the repository and
@@ -56,7 +57,8 @@
 // has no release, so it refuses no package and says nothing. There is no
 // upper bound.
 //
-// nomi.lock beside the project's nomi.toml (lock.go) locks the build list:
+// nomi.lock (lock.go), beside the project's nomi.toml or its workspace's
+// nomi-workspace.toml ("Workspaces" below), locks the build list:
 // one line per fetched package, its repository, its subdir (`.` for the
 // root), its version, the commit the tag named, the hash of its files and
 // `direct` for a package the project names, sorted by repository and
@@ -69,6 +71,50 @@
 // mode is not hashed. A local package has no line. pkgfetch writes the
 // lock and checks every package it reads, fetched or in the cache, against
 // it.
+//
+// # Workspaces
+//
+// A workspace is several packages developed together with one nomi.lock
+// (workspace.go). Its root holds a nomi-workspace.toml (WorkspaceName,
+// WorkspaceFile): `members`, the member directories, `exclude`, the
+// directories whose packages are on their own, each in which `*` matches
+// within one path segment, and [indirect]. ParseWorkspace checks the
+// entries' form and the floors; the keys the file may hold, and the line
+// of each problem, are the analysis package's, which installs them as a
+// WorkspaceReader since this package cannot import it. readWorkspace is
+// the one place that reads the file, and expand the one that turns its
+// entries into member directories: an entry with no `*` must name a
+// directory with a nomi.toml, an entry with `*` skips one without, and
+// every member's nomi.toml names a package. The root holds no nomi.toml,
+// no member holds a nomi-workspace.toml, and no exclude entry names a
+// member or a directory above one.
+//
+// WorkspaceOf answers which workspace governs a package root, and every
+// place that finds a lock asks it: walk reads the lock and floors at the
+// workspace's root, and internal/pkgfetch's fetcher reads and writes that
+// lock. It walks from the package's root upward to the file system's root
+// with no bound, and the nearest nomi-workspace.toml decides, with nothing
+// further up read: the package is a member when a members entry names it,
+// on its own when an exclude entry names it or a directory above it, and
+// else an UnlistedError, which analysis reports at the package's nomi.toml
+// with a fix that adds it to members. With no file above, or a directory
+// the walk cannot read, the package is on its own. A member's own
+// nomi.lock is an error. The answer is
+// read from the disk each time, as the nearest nomi.toml is.
+//
+// A member is its own main package for names (Graph.Names), entry points
+// and effects; only selection is the workspace's. Walk of a member is its
+// own graph at the versions the workspace's lock and floors select.
+// Resolve and WalkAll cover the whole workspace: every member's
+// requirements are the roots of one selection (one explore per member
+// over a shared selection, repeated until none rises), and the answer is
+// one graph of every package any member needs (joined), Direct when a
+// member names it. Two members whose asks one build cannot take (clash)
+// are an error naming both members and their entries, and so is one
+// package taken from two places, a directory in one member and its
+// repository or another directory in another. A package fetched from a
+// repository is never looked up, so a member a consumer fetches by repo
+// and subdir is read alone.
 //
 // # The cache
 //
@@ -122,8 +168,9 @@
 // repository: a floor puts no package in the build. Each Dep records the
 // package whose [dependencies] first reached it (Via), which `nomi
 // outdated` names.
-// Resolve is the same walk without the lock: the versions the requirements
-// alone select, which `nomi fetch`, `add`, `remove` and `update` lock.
+// Resolve is the same walk without the lock, over the whole workspace in
+// one: the versions the requirements alone select, which `nomi fetch`,
+// `add`, `remove` and `update` lock.
 // Missing lists the selected packages the cache lacks.
 //
 // The compiler's own repository (CompilerRepo) holds the first-party

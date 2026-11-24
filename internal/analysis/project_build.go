@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"os"
 	"slices"
 	"sort"
 	"strings"
@@ -187,13 +188,20 @@ const ManifestCode = "manifest"
 // manifestTypeError is the one error a build stopped by err, the problem
 // discoverProjectStd found in the program's packages, answers on its entry.
 // Line and column 1 stand for no place in the entry: the message names the
-// nomi.toml.
+// nomi.toml. A package its workspace does not list gets the fix that adds
+// it to the workspace's members.
 func manifestTypeError(err error) TypeError {
 	if tooOld := (*pkgcache.NomiVersionError)(nil); errors.As(err, &tooOld) {
 		return TypeError{Line: 1, Col: 1, Message: tooOld.Error(), Code: NomiVersionCode,
 			Args: []string{tooOld.Package, tooOld.Needs, tooOld.Running}}
 	}
-	return TypeError{Line: 1, Col: 1, Message: err.Error(), Code: ManifestCode}
+	te := TypeError{Line: 1, Col: 1, Message: err.Error(), Code: ManifestCode}
+	if unlisted := (*pkgcache.UnlistedError)(nil); errors.As(err, &unlisted) {
+		if data, rerr := os.ReadFile(unlisted.Decl); rerr == nil {
+			te.Fix, _ = AddWorkspaceMember(unlisted.Decl, data, unlisted.Entry)
+		}
+	}
+	return te
 }
 
 // buildStopped reports whether fa is the entry of a build its packages
