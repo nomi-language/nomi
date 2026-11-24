@@ -67,7 +67,8 @@ type decl struct {
 	// jsonKey is the object key the derived impl writes for a field, or nil
 	// when the type derives neither ToJson nor FromJson.
 	jsonKey func(string) string
-	// handWritten reports an `impl ToJson` the file writes by hand.
+	// handWritten reports an `impl ToJson` written by hand, in any file of
+	// the program.
 	handWritten bool
 	// read reports a type that derives FromJson and has no ToJson: one a
 	// frontend sends, so its declaration is the JSON its FromJson reads.
@@ -87,11 +88,27 @@ type Writer struct {
 	sealed bool
 	// reserved are the names no declaration may take (Reserve).
 	reserved map[string]bool
+	// cur is the declaration whose body is being walked, whose type
+	// parameters a type argument may name.
+	cur *decl
+	// presence holds each type parameter some reached instantiation puts a
+	// Presence at, and flows each parameter passed on as another
+	// declaration's type argument (noteArgs). Seal closes presence over
+	// flows.
+	presence map[param]bool
+	flows    map[param][]param
+}
+
+// param is a type parameter of a declaration, by name.
+type param struct {
+	d    *decl
+	name string
 }
 
 // NewWriter is a Writer writing Ints as ints says.
 func NewWriter(ints Ints) *Writer {
-	return &Writer{ints: ints, decls: map[declKey]*decl{}, byFile: map[string][]*decl{}, reserved: map[string]bool{"Record": true}}
+	return &Writer{ints: ints, decls: map[declKey]*decl{}, byFile: map[string][]*decl{}, reserved: map[string]bool{"Record": true},
+		presence: map[param]bool{}, flows: map[param][]param{}}
 }
 
 // AddProgram indexes the type declarations of a program's modules. A file
@@ -145,13 +162,14 @@ func (w *Writer) declOf(p *Program, m Module, n ast.Node) *decl {
 	}
 	d := &decl{key: declKey{m.Path, name}, prog: p, node: n, typ: sym.Type, root: sym.Visibility != ast.Private, alias: alias}
 	if !alias {
-		toJSON := m.FA.Impls[name]["ToJson"]
+		// The program's impl record, so an `impl ToJson` in another file of
+		// the module counts as one in the declaring file does.
 		if key, ok := analysis.DerivedJSONKeys(n, "ToJson"); ok {
 			d.jsonKey = key
+		} else if analysis.ImplementsToJSON(m.FA, sym.Type) {
+			d.handWritten = true
 		} else if key, ok := analysis.DerivedJSONKeys(n, "FromJson"); ok {
-			d.jsonKey, d.read = key, !toJSON
-		} else {
-			d.handWritten = toJSON
+			d.jsonKey, d.read = key, true
 		}
 	}
 	return d
@@ -211,6 +229,20 @@ func (w *Writer) Reserve(names ...string) {
 // `User` of models.nomi and of api.nomi are `ModelsUser` and `ApiUser`.
 func (w *Writer) Seal() {
 	w.sealed = true
+	var work []param
+	for p := range w.presence {
+		work = append(work, p)
+	}
+	for len(work) > 0 {
+		p := work[len(work)-1]
+		work = work[:len(work)-1]
+		for _, to := range w.flows[p] {
+			if !w.presence[to] {
+				w.presence[to] = true
+				work = append(work, to)
+			}
+		}
+	}
 	groups := map[string][]*decl{}
 	var bases []string
 	for _, d := range w.order {
@@ -298,6 +330,9 @@ func (w *Writer) Len() int { return len(w.order) }
 
 // body is d's declaration.
 func (w *Writer) body(d *decl) string {
+	outer := w.cur
+	w.cur = d
+	defer func() { w.cur = outer }()
 	name := d.tsName
 	if d.alias {
 		return fmt.Sprintf("export type %s = %s;", name, w.ts(d.prog, d.typ, 1))
@@ -343,6 +378,11 @@ func (w *Writer) body(d *decl) string {
 // optional property of T: `Absent` leaves its key out, and a missing key
 // reads as `Absent`. In a type d.read marks, a field whose missing key
 // FromJson fills is optional too: an `Option` (None) or one with a default.
+// In any other type, a field whose type is a type parameter is optional
+// when some instantiation the roots reach puts a Presence there, since
+// ToJson then leaves out its key for Absent: the declaration is written
+// once, so it holds for every instantiation. In a type d.read marks it
+// stays required, which every instantiation's FromJson accepts.
 func (w *Writer) fields(d *decl, fields []analysis.FieldDef, sep string, depth int) string {
 	if len(fields) == 0 {
 		return "{}"
@@ -355,6 +395,8 @@ func (w *Writer) fields(d *decl, fields []analysis.FieldDef, sep string, depth i
 		} else if d.read {
 			_, isOption := stdArg(f.Type, "Option")
 			optional = isOption || f.HasDefault
+		} else if name, ok := typeParamName(f.Type); ok {
+			optional = w.presence[param{d, name}]
 		}
 		key := field(d.jsonKey(f.Name))
 		if optional {
@@ -513,6 +555,9 @@ func (w *Writer) declared(p *Program, origin, name string, args []analysis.Type,
 	if d == nil {
 		return "unknown"
 	}
+	if !w.sealed {
+		w.noteArgs(d, args)
+	}
 	w.use(d)
 	ref := d.tsName
 	if !w.sealed {
@@ -530,6 +575,39 @@ func (w *Writer) declared(p *Program, origin, name string, args []analysis.Type,
 		}
 	}
 	return ref + "<" + strings.Join(items, ", ") + ">"
+}
+
+// noteArgs records, for fields, which of d's type parameters args puts a
+// Presence at, and which it fills with a type parameter of the declaration
+// being walked, through which a Presence reaches d once Seal closes over
+// them.
+func (w *Writer) noteArgs(d *decl, args []analysis.Type) {
+	params := typeParams(d.typ)
+	for i, a := range args {
+		if i >= len(params) {
+			break
+		}
+		to := param{d, params[i]}
+		if _, ok := stdArg(a, "Presence"); ok {
+			w.presence[to] = true
+		} else if name, ok := typeParamName(a); ok && w.cur != nil {
+			from := param{w.cur, name}
+			w.flows[from] = append(w.flows[from], to)
+		}
+	}
+}
+
+// typeParamName is the name of the type parameter t is.
+func typeParamName(t analysis.Type) (string, bool) {
+	switch v := t.(type) {
+	case *analysis.TypeVar:
+		if v.Resolved != nil {
+			return typeParamName(v.Resolved)
+		}
+	case *analysis.TypeParam_:
+		return v.Name_, true
+	}
+	return "", false
 }
 
 // encodes reports whether t crosses as JSON through a std or derived impl,
