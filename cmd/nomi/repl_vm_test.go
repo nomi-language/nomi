@@ -329,5 +329,5 @@ func TestReplVM_ATodoIsReportedAndTheSessionGoesOn(t *testing.T) {
 	replExpect(t, "n: Int = todo \"now\"\nfn f(n: Int) -> Int\n  todo \"later\"\nend\nf(1)\n2 + 2\n",
 		"4\n",
 		"todo reached at repl.nomi:1: now",
-		"todo reached at repl.nomi:3 (an earlier input's declaration): later")
+		"todo reached at repl.nomi:2 (an earlier input's declaration): later")
 }
