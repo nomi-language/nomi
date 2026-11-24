@@ -106,7 +106,7 @@ func TestBuildCommand_EmbeddedFilesTravelInWasmModules(t *testing.T) {
 	elsewhere := t.TempDir()
 	if bin, nodeEnv, why := nodeWithoutGo(t, node, env); bin == "" {
 		t.Logf("not running the js/wasm module: %s", why)
-	} else if got := runProcess(t, nodeEnv, elsewhere, "", bin, filepath.Join(out, "nomi-node.mjs"), jsMod); got.exit != 0 || got.stdout != embedProgramOutput {
+	} else if got := runNode(t, nodeEnv, elsewhere, "", bin, filepath.Join(out, "nomi-node.mjs"), jsMod); got.exit != 0 || got.stdout != embedProgramOutput {
 		t.Fatalf("the js/wasm module: exit %d\n%s", got.exit, got.transcript())
 	}
 	if nodeMajor(t, node) < 20 {

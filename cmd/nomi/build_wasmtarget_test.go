@@ -198,7 +198,7 @@ end
 						continue
 					}
 					loader := filepath.Join(filepath.Dir(mod), "nomi-node.mjs")
-					got = runProcess(t, nodeEnv, dir, "a line\n", bin, append([]string{loader, mod}, args...)...)
+					got = runNode(t, nodeEnv, dir, "a line\n", bin, append([]string{loader, mod}, args...)...)
 				} else {
 					if major := nodeMajor(t, node); major < 20 {
 						t.Logf("node %d has no node:wasi preview1; not running the wasip1 module", major)
@@ -269,10 +269,10 @@ func TestBuildCommand_AJsWasmModuleRunsUnderNodeAlone(t *testing.T) {
 		t.Fatalf("nomi build --target js/wasm: exit %d\n%s", b.exit, b.transcript())
 	}
 	checkNodeLoader(t, out)
-	if got := runProcess(t, nodeEnv, out, "", bin, "nomi-node.mjs", "hello.wasm"); got.exit != 0 || got.stdout != "hello\n" || got.stderr != "" {
+	if got := runNode(t, nodeEnv, out, "", bin, "nomi-node.mjs", "hello.wasm"); got.exit != 0 || got.stdout != "hello\n" || got.stderr != "" {
 		t.Fatalf("node nomi-node.mjs hello.wasm: exit %d, want 0 and hello\n%s", got.exit, got.transcript())
 	}
-	if got := runProcess(t, nodeEnv, out, "", bin, "nomi-node.mjs"); got.exit != 1 || !strings.Contains(got.stderr, "usage: node nomi-node.mjs <module.wasm> [args...]") {
+	if got := runNode(t, nodeEnv, out, "", bin, "nomi-node.mjs"); got.exit != 1 || !strings.Contains(got.stderr, "usage: node nomi-node.mjs <module.wasm> [args...]") {
 		t.Fatalf("node nomi-node.mjs with no module: exit %d, want 1 and its usage\n%s", got.exit, got.transcript())
 	}
 
@@ -284,7 +284,7 @@ func TestBuildCommand_AJsWasmModuleRunsUnderNodeAlone(t *testing.T) {
 	if b := runProcess(t, env, src, "", nomiBin, "build", "--no-vm", entry, "-o", filepath.Join(vmDir, "hello.nomic")); b.exit != 0 {
 		t.Fatalf("nomi build --no-vm: exit %d\n%s", b.exit, b.transcript())
 	}
-	if got := runProcess(t, nodeEnv, vmDir, "", bin, "nomi-node.mjs", "nomi-vm.wasm", "hello.nomic"); got.exit != 0 || got.stdout != "hello\n" {
+	if got := runNode(t, nodeEnv, vmDir, "", bin, "nomi-node.mjs", "nomi-vm.wasm", "hello.nomic"); got.exit != 0 || got.stdout != "hello\n" {
 		t.Fatalf("node nomi-node.mjs nomi-vm.wasm hello.nomic: exit %d, want 0 and hello\n%s", got.exit, got.transcript())
 	}
 }
@@ -312,9 +312,9 @@ func nodeWithoutGo(t *testing.T, node string, env []string) (bin string, nodeEnv
 	if major := nodeMajor(t, node); major < 22 {
 		return "", nil, fmt.Sprintf("node %d is older than 22, which nomi-node.mjs is written for", major)
 	}
-	out, err := exec.Command(node, "-p", "process.execPath").Output()
-	if err != nil {
-		t.Fatalf("node -p process.execPath: %v", err)
+	path := runNode(t, env, "", "", node, "-p", "process.execPath")
+	if path.exit != 0 {
+		t.Fatalf("node -p process.execPath: exit %d\n%s", path.exit, path.transcript())
 	}
 	for _, kv := range nodeenv.Minimal(env) {
 		name, _, _ := strings.Cut(kv, "=")
@@ -322,7 +322,7 @@ func nodeWithoutGo(t *testing.T, node string, env []string) (bin string, nodeEnv
 			nodeEnv = append(nodeEnv, kv)
 		}
 	}
-	return strings.TrimSpace(string(out)), append(nodeEnv, "PATH="+t.TempDir()), ""
+	return strings.TrimSpace(path.stdout), append(nodeEnv, "PATH="+t.TempDir()), ""
 }
 
 // wasiNodeScript runs a wasip1 module under Node's node:wasi as a host with
@@ -358,15 +358,15 @@ func wasiNode(t *testing.T) string {
 
 func nodeMajor(t *testing.T, node string) int {
 	t.Helper()
-	out, err := exec.Command(node, "--version").Output()
-	if err != nil {
-		t.Fatalf("node --version: %v", err)
+	version := runNode(t, os.Environ(), "", "", node, "--version")
+	if version.exit != 0 {
+		t.Fatalf("node --version: exit %d\n%s", version.exit, version.transcript())
 	}
-	v := strings.TrimPrefix(strings.TrimSpace(string(out)), "v")
+	v := strings.TrimPrefix(strings.TrimSpace(version.stdout), "v")
 	major, _, _ := strings.Cut(v, ".")
 	n, err := strconv.Atoi(major)
 	if err != nil {
-		t.Fatalf("node --version printed %q", out)
+		t.Fatalf("node --version printed %q", version.stdout)
 	}
 	return n
 }
