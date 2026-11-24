@@ -3913,7 +3913,7 @@ T strings = ab
 T second_ctor = 99
 T both = 41
 T
-C internal/irbuild/testdata/check_project.nomi@2b51e57fe617d73f
+C internal/irbuild/testdata/check_project.nomi@90553939fafb7a45
 E 0
 N 0
 H 19845bdd207b1256a62fdd3a196cdc90f7743bfd4ac294e00e18aba02eaaaa67
@@ -7018,7 +7018,7 @@ N 0
 H f7401952233607f55e3f63f88395e92d5f7290dd57a43a4ac5638ccb5cd2de78
 T go = 0
 T
-C internal/irbuild/testdata/sibling_enum_case/app/main.nomi@03b6efc0a5455463
+C internal/irbuild/testdata/sibling_enum_case/app/main.nomi@6c4d97a3359300ee
 E 0
 N 0
 H e801fb034e89ff78eb75e7045e3ef67c4c25ffeb80e1519938f327f3604d1279
@@ -10211,7 +10211,7 @@ T ok <dir>/supervisors_test.nomi :: named task groups / a cancelled task reports
 T ok <dir>/supervisors_test.nomi :: named task groups / a spawn in an assertion's subject
 T test result: ok. 7 passed, 0 failed
 T
-C tests/17-typed-literals/toml_literal_test.nomi@42c0bcda299b5991
+C tests/17-typed-literals/toml_literal_test.nomi@dbe517f95089a54f
 E 0
 N 0
 H 6e23940da7bc16159934fc5937c470e9bd6ebe9827114ade3a25f415581d3327

@@ -178,6 +178,32 @@ type buildInputs struct {
 // names it, the release it needs and the running release.
 const NomiVersionCode = "nomi-version"
 
+// ManifestCode is the error of a build whose packages cannot be read: the
+// project's nomi.toml, or the package graph its dependencies' nomi.toml
+// files make, has a problem (discoverProjectStd). The message names the
+// file, and its line when one writes the problem.
+const ManifestCode = "manifest"
+
+// manifestTypeError is the one error a build stopped by err, the problem
+// discoverProjectStd found in the program's packages, answers on its entry.
+// Line and column 1 stand for no place in the entry: the message names the
+// nomi.toml.
+func manifestTypeError(err error) TypeError {
+	if tooOld := (*modcache.NomiVersionError)(nil); errors.As(err, &tooOld) {
+		return TypeError{Line: 1, Col: 1, Message: tooOld.Error(), Code: NomiVersionCode,
+			Args: []string{tooOld.Module, tooOld.Needs, tooOld.Running}}
+	}
+	return TypeError{Line: 1, Col: 1, Message: err.Error(), Code: ManifestCode}
+}
+
+// buildStopped reports whether fa is the entry of a build its packages
+// stopped (manifestTypeError): the build declared nothing of the file, so
+// nothing in it is checked, since every error there would follow from
+// that one.
+func buildStopped(fa *FileAnalysis) bool {
+	return len(fa.TypeErrors) == 1 && (fa.TypeErrors[0].Code == ManifestCode || fa.TypeErrors[0].Code == NomiVersionCode)
+}
+
 func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map[string]*Scope, stdlibFAs map[string]*FileAnalysis, projectRoot string, entryAbsPath string, entryModRel string, placeEntry bool, loader FileLoader, mfst *Manifest, in *buildInputs) (*FileAnalysis, map[string]*FileAnalysis, map[string][]ast.Node) {
 	var analyzed func(key string) bool
 	if len(stdlibFAs) > 0 {
@@ -381,13 +407,13 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		return &fileBuilder{key: key, nodes: nodes, fa: fa, builder: b}
 	}
 
-	// A package that needs a later nomi stops the build before any file is
-	// read or checked (discoverProjectStd): the entry answers that one
-	// error, since the package's files are written for that nomi.
-	if tooOld := (*modcache.NomiVersionError)(nil); errors.As(discoverErr, &tooOld) {
+	// A program whose packages cannot be read stops the build before any
+	// file is checked: an import by a package's name and every dependency
+	// resolve through them, so each error a check gave past it would follow
+	// from it. The entry answers that one error.
+	if discoverErr != nil {
 		fa := makeBuilder(nil, "").fa
-		fa.TypeErrors = []TypeError{{Line: 1, Col: 1, Message: tooOld.Error(), Code: NomiVersionCode,
-			Args: []string{tooOld.Module, tooOld.Needs, tooOld.Running}}}
+		fa.TypeErrors = []TypeError{manifestTypeError(discoverErr)}
 		return fa, map[string]*FileAnalysis{}, map[string][]ast.Node{}
 	}
 
@@ -580,21 +606,6 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		if !IsStdlibKey(fb.key) {
 			fb.fa.ownNodes -= len(preludeStmts)
 		}
-	}
-	// Surface manifest-load failures (e.g. malformed nomi.toml) as a
-	// TypeError on the entry FA. Missing nomi.toml is not an error —
-	// DiscoverProject swallows ErrManifestMissing and leaves
-	// proj.Manifest nil so single-file mode still works.
-	//
-	// Line/Col 1,1 is a placeholder: the error originates in nomi.toml,
-	// not in any .nomi source, so there is no meaningful Nomi-source
-	// position to point at. The error message itself names the file
-	// (LoadManifest's errors include the manifest path).
-	if discoverErr != nil {
-		entryFB.fa.TypeErrors = append(entryFB.fa.TypeErrors, TypeError{
-			Line: 1, Col: 1,
-			Message: discoverErr.Error(),
-		})
 	}
 	if preludeErr != nil {
 		// Surface a parse failure in std/prelude.nomi as a single

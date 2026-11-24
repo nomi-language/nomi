@@ -38,6 +38,28 @@ func TestManifest_UnknownKeysAreErrors(t *testing.T) {
 			}
 		})
 	}
+	// A project's nomi.toml may also hold its tools' tables, each named for
+	// the package or a key of its [dependencies]: the list names those the
+	// manifest names, or says what names one when it names none.
+	projectCases := []struct{ name, toml, want string }{
+		{"a [module] table, in a manifest that names no package", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+			":1: nomi.toml has no [module] table; its tables are [dependencies], [effects], [i18n], [indirect], [money], [package], and its tools' tables, each named for the package or a dependency"},
+		{"a table far from every other, with dependencies", "[package]\nname = \"app\"\n\n[dependencies]\nsqlkit = { dir = \"../sqlkit\" }\nkit = { dir = \"../kit\" }\n\n[bogus]\nx = 1\n",
+			":8: nomi.toml has no [bogus] table; its tables are [dependencies], [effects], [i18n], [indirect], [money], [package], and its tools' tables [app], [kit] and [sqlkit]"},
+	}
+	for _, c := range projectCases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			m, err := ParseManifestIn(dir, []byte(c.toml))
+			want := filepath.Join(dir, "nomi.toml") + c.want
+			if err == nil {
+				t.Fatalf("the manifest is accepted (%+v); want %q", m, want)
+			}
+			if err.Error() != want {
+				t.Errorf("error:\n%s\nwant:\n%s", err, want)
+			}
+		})
+	}
 }
 
 // [effects.self] and [effects.deps] read into Effects; with
@@ -242,9 +264,9 @@ func TestManifest_ARequiredModulesTableIsItsTools(t *testing.T) {
 	}
 	for _, c := range []struct{ manifest, want string }{
 		{"[package]\nname = \"app\"\n\n[dependencies]\ntools = { dir = \"../kit\" }\n\n[kit.database.main]\ndialect = \"sqlite\"\n",
-			":7: nomi.toml has no [kit] table; its tables are [dependencies], [effects], [i18n], [indirect], [money], [package]"},
+			":7: nomi.toml has no [kit] table; its tables are [dependencies], [effects], [i18n], [indirect], [money], [package], and its tools' tables [app] and [tools]"},
 		{"[package]\nname = \"app\"\n\n[kitt.database.main]\ndialect = \"sqlite\"\n",
-			":4: nomi.toml has no [kitt] table; its tables are [dependencies], [effects], [i18n], [indirect], [money], [package]"},
+			":4: nomi.toml has no [kitt] table; its tables are [dependencies], [effects], [i18n], [indirect], [money], [package], and its tools' tables [app]"},
 	} {
 		writeManifestFile(t, app, "nomi.toml", c.manifest)
 		_, err := LoadManifest(app)

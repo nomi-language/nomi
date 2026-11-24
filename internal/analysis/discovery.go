@@ -102,10 +102,10 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 	// load nomi.toml once per build from disk. Missing manifest is fine —
 	// single-file `nomi run` and many test fixtures have no manifest, and
 	// downstream consumers skip when Manifest is nil. A malformed manifest
-	// is returned to the caller beside the project, which BuildProjectWithCache
-	// reports once as a TypeError on the entry FA; the walk still runs, as
-	// for a project with no manifest, so the program's imports, std's
-	// among them, resolve as they always do and report nothing of their own.
+	// is returned to the caller beside the project, which a build reports
+	// as its one error, checking nothing (buildProjectWithCache); the walk
+	// still runs, as for a project with no manifest, for a caller that
+	// lists the files it finds (frontend.ImportedFiles).
 	var manifestErr error
 	if mfst != nil {
 		p.Manifest = mfst

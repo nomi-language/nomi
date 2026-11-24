@@ -106,7 +106,7 @@ func unknownManifestKey(data []byte, undecoded []toml.Key, md toml.MetaData, sou
 			if near := suggest.Closest(k[0], topTables(tables)); near != "" {
 				return at.with("nomi.toml has no [%s] table; did you mean [%s]?", k[0], near)
 			}
-			return at.with("nomi.toml has no [%s] table; its tables are %s", k[0], tableList(tables))
+			return at.with("nomi.toml has no [%s] table; its tables are %s%s", k[0], tableList(tables), toolTableList(tools, toolNames))
 		}
 		// The innermost known table the key is in; a key past its next
 		// part is in a table nested in that one, which it declares none of.
@@ -156,6 +156,24 @@ func tableList(tables map[string]manifestTable) string {
 		names[i] = "[" + name + "]"
 	}
 	return strings.Join(names, ", ")
+}
+
+// toolTableList ends the list of an unknown table's error with the tables
+// that belong to tools (toolTables): by name, names, when the manifest
+// names its package or a dependency, and otherwise what names one. It is
+// "" for a manifest with no project (tools nil), which holds none.
+func toolTableList(tools func() []string, names []string) string {
+	if tools == nil {
+		return ""
+	}
+	if len(names) == 0 {
+		return ", and its tools' tables, each named for the package or a dependency"
+	}
+	bracketed := slices.Compact(slices.Sorted(slices.Values(names)))
+	for i, name := range bracketed {
+		bracketed[i] = "[" + name + "]"
+	}
+	return ", and its tools' tables " + joinAnd(bracketed)
 }
 
 func keyList(keys []string) string {
