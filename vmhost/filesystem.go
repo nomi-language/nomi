@@ -420,7 +420,7 @@ func (e embedded) ReadLink(p string) (string, *rt.IOError) {
 }
 
 func (e embedded) Chmod(p string, mode int64) *rt.IOError {
-	return fsFailed("chmod", p, e.fs.Chmod(p, fs.FileMode(mode)&fs.ModePerm))
+	return fsFailed("chmod", p, e.fs.Chmod(p, stdio.FileMode(mode)))
 }
 
 func (e embedded) Chtimes(p string, modified, accessed *time.Time) *rt.IOError {
@@ -586,7 +586,7 @@ func (f backendFiles) RemoveAll(p string) error       { return fsFail(f.b.Remove
 func (f backendFiles) Rename(from, to string) error   { return fsFail(f.b.Rename(from, to)) }
 func (f backendFiles) Symlink(p, target string) error { return fsFail(f.b.Symlink(p, target)) }
 func (f backendFiles) Chmod(p string, mode fs.FileMode) error {
-	return fsFail(f.b.Chmod(p, int64(mode.Perm())))
+	return fsFail(f.b.Chmod(p, stdio.ModeBits(mode)))
 }
 
 func (f backendFiles) SetTimes(p string, modified, accessed time.Time) error {

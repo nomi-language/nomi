@@ -1,7 +1,8 @@
 //# The signals that ask a running program to do something and keep
 //# running: `SIGHUP`, which asks a service to read its configuration again,
-//# and `SIGUSR1` and `SIGUSR2`, which a program gives its own meaning, such
-//# as reopening its log files or writing out its state. `signals.receiver`
+//# `SIGUSR1` and `SIGUSR2`, which a program gives its own meaning, such as
+//# reopening its log files or writing out its state, and `SIGWINCH`, which
+//# says the terminal changed size. `signals.receiver`
 //# makes each arrival of the signals it is given a value on a channel, so a
 //# task waits for one beside its other work, in a `Channel.select` with a
 //# timer or another channel:
@@ -16,8 +17,9 @@
 //# ```
 //#
 //# `signals.each` runs a handler for each arrival as a task of a
-//# supervisor. Until a program subscribes, each of these signals ends it, as
-//# it ends any process that does not handle it.
+//# supervisor. Until a program subscribes, `SIGHUP`, `SIGUSR1` and
+//# `SIGUSR2` end it, as they end any process that does not handle them, and
+//# `SIGWINCH` is ignored.
 //#
 //# `SIGINT` and `SIGTERM` are not among them, and nothing lets a program
 //# catch, delay or ignore them: they ask a program to stop, and a Nomi
@@ -49,6 +51,9 @@ pub enum Signal
     User1
     /// `SIGUSR2`, which the program gives a meaning.
     User2
+    /// `SIGWINCH`: the terminal the program runs in changed size, which
+    /// std::terminal's `terminal.size()` then answers.
+    WindowChange
 end
 
 derive Equatable for Signal
@@ -58,12 +63,14 @@ impl Display for Signal
     //!
     //! assert "${Signal.Hangup}" == "SIGHUP"
     //! assert "${Signal.User2}" == "SIGUSR2"
+    //! assert "${Signal.WindowChange}" == "SIGWINCH"
     //
     fn to_string(signal: Signal) -> String
         case signal
-            .Hangup -> "SIGHUP"
-            .User1  -> "SIGUSR1"
-            .User2  -> "SIGUSR2"
+            .Hangup       -> "SIGHUP"
+            .User1        -> "SIGUSR1"
+            .User2        -> "SIGUSR2"
+            .WindowChange -> "SIGWINCH"
         end
     end
 end
@@ -89,7 +96,7 @@ derive Equatable for Error
 impl Display for Error
     //! import std::signals.Error
     //!
-    //! reason = "Windows has no SIGHUP, SIGUSR1 or SIGUSR2"
+    //! reason = "Windows has no SIGHUP, SIGUSR1, SIGUSR2 or SIGWINCH"
     //! assert "${Error.Unsupported{reason:}}" == "signals are unsupported: ${reason}"
     //
     fn to_string(error: Error) -> String
@@ -100,8 +107,8 @@ impl Display for Error
 end
 
 /// A channel on which each arrival of a signal in `wanted` is a value,
-/// from this call on, while the calling task runs. A signal it wants no
-/// longer ends the program.
+/// from this call on, while the calling task runs. A `SIGHUP`, `SIGUSR1`
+/// or `SIGUSR2` it wants no longer ends the program.
 ///
 /// The system does not queue a signal: while a value waits on the channel,
 /// unreceived, more arrivals of the same signal are dropped, so a burst
@@ -110,8 +117,9 @@ end
 /// The channel closes, and a receive on it answers `None`, when the task
 /// or `concurrent` block that made it ends and when the program starts
 /// shutting down, which drops a signal that arrives during the drain. Its
-/// signals then end the program again, unless another receiver still
-/// wants them; each receiver gets each arrival. A receiver that wants no
+/// signals then act as they did before it, ending the program or, for
+/// `SIGWINCH`, doing nothing, unless another receiver still wants them;
+/// each receiver gets each arrival. A receiver that wants no
 /// signal is closed at once, since nothing will arrive on it.
 ///
 /// `Err(Error.Unsupported)` on Windows, in a browser and on WASI, whatever

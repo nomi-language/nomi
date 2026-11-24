@@ -105,7 +105,9 @@ derive Equatable for Size
 
 /// The size of the terminal standard output is, or `None` when it is not
 /// one. A program that lays out a table or wraps text asks it each time it
-/// draws, since the user may resize the window.
+/// draws, since the user may resize the window. A program that redraws when
+/// the window is resized receives std::signals' `Signal.WindowChange` and
+/// asks again at each arrival. Windows sends no such signal.
 ///
 /// ```nomi
 /// width = terminal.size() |> Option.map(.columns) |> Option.with_default(80)

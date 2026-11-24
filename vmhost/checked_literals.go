@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/nomi-language/nomi/internal/frontend"
@@ -84,8 +83,7 @@ func (p *Program) checkCheckedLiteral(m *vm.Machine, site irbuild.LiteralSite, e
 		}
 		return coded(code, site.Line, site.Col, msg, hint)
 	}
-	lim := vm.Limits{Steps: literalSteps, Deadline: time.Now().Add(literalTime)}
-	v, err := m.Evaluate(context.Background(), f, nil, lim)
+	v, err := m.Evaluate(context.Background(), f, nil, vm.Limits{Steps: literalSteps})
 	if errors.Is(err, vm.ErrLimit) {
 		return at(site.Line, site.Col, fmt.Sprintf("%s cannot be checked: %s did not finish within %d steps", label, site.CheckName, literalSteps))
 	}
