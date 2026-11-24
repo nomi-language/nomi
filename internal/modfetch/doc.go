@@ -129,10 +129,14 @@
 // no longer needs. Update moves entries with a version and no dir to their
 // repository's highest release in the same line (modcache.Line, the line
 // selection holds every requirement to: the major version from v1 on, the
-// minor version below v1) and answers each change of the build list from
-// the lock it read; `nomi add <repo>@<version>` is how a project crosses
-// a line. An entry at a commit has no later release: Update leaves it as
-// it is and answers it (Updated.AtCommit). With no entry named, Update
+// minor version from v0.1 on, the release itself below v0.1) and answers
+// each change of the build list from the lock it read; `nomi add
+// <repo>@<version>` is how a project crosses a line. A 0.0.x version is a
+// line of its own (modcache.OwnLine), so Update never moves it, and
+// answers the repository's later release with the entry it would name
+// (Updated.Later). An entry at a commit has no later release: Update
+// leaves it as it is and answers it (Updated.AtCommit). With no entry
+// named, Update
 // then covers the whole build: it resolves it, raises each repository
 // only a dependency names to its latest release in its line (newest, the
 // rule the entries move by), writes each into the project's [indirect]
@@ -145,19 +149,23 @@
 // modules that reach it (modcache.Dep.Via). It reads tags from the hosts,
 // and offline it is an error: no list of tags is kept.
 //
-// The first-party libraries are directories of one repository,
-// github.com/nomi-language/nomi (nomiRepo), versioned by its release tags,
-// and they name each other by dir entries, which need no version. A
-// release `nomi` has its own version (modcache.Release, which cmd/nomi's
-// release records from internal/runners.ReleaseVersion when it is a tag's
-// version): Add of a library with no version, to a project that takes no
-// library yet, takes it at that version, and Update moves the libraries to
-// it, down from a later tag too. A
-// repository without that tag is a releaseTagError naming the tag. A
-// version on the command line is taken as written. A `nomi` built from
-// source takes the latest release, and says so when there is none.
-// LibOffRelease answers the libraries nomi.lock locks at another version,
-// which cmd/nomi notes before `run`, `test`, `check` and `build` fetch.
+// The first-party libraries are directories of the compiler's own
+// repository (modcache.CompilerRepo), versioned by its release tags, and
+// they name each other by dir entries, which need no version. A release
+// `nomi` has its own version (modcache.Release, which cmd/nomi's release
+// records from internal/runners.ReleaseVersion when it is a tag's
+// version), and the walk takes the repository at it whatever version a
+// requirement names (modcache.Pinned). Add and Update ask the same
+// question, so the manifest states the version the build uses: Add of a
+// library takes the release's version, for a version named or `latest`
+// too (Added.Pinned), and Update moves the libraries to it, down from a
+// later tag too. A commit named, or held by the project's entries, is
+// taken as it is. A repository without the release's tag is a
+// releaseTagError naming the tag. A plain fetch whose nomi.lock locks the
+// repository at another version finds no line for the release's version,
+// and noEntry says why. A `nomi` built from source takes the versions as
+// written and adds a library at the latest release, and says so when
+// there is none.
 //
 // # Tests
 //

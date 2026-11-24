@@ -1128,10 +1128,14 @@ dependency.
   another line as well ([Dependencies](#dependencies)), and prints `moved
   a to v1.0.0 with it, since one
   tag versions github.com/owner/kit` for each. A first-party library
-  ([Distribution](#distribution)) with no version given, from a repository
-  the project does not take yet, is taken at the version of the release
-  `nomi` was installed from, and at the repository's latest release by a
-  `nomi` built from source.
+  ([Dependencies](#dependencies)) is taken at the version of the release
+  `nomi` was installed from, and that version is written, for a version
+  named or `@latest` too: `added markdown,
+  github.com/nomi-language/nomi/lib/markdown v0.0.4 (import markdown), at
+  this nomi's own release: a release takes the first-party libraries at
+  its version`. A commit named is taken as it is. A `nomi` built from
+  source takes a library at the version named, else at the repository's
+  latest release.
 
   ```console
   $ nomi add github.com/owner/kit/table
@@ -1169,12 +1173,18 @@ dependency.
   each module that went with it.
 - `nomi update [name]`: move one entry, named by its name or its module, or
   every entry with a version and no `dir`, to its repository's highest
-  release in the same line: from v1 on the same major version, and below
-  v1 the same minor version, so from `v0.1.0` it takes the highest
-  `v0.1.x` and not `v0.2.0`, and from `v1.0.0` the highest `v1.x.y` and
-  not `v2.0.0`. It never takes a prerelease, so an entry that names a
-  prerelease later than every release stays at it. One tag versions a
-  whole repository, so the entries of one repository move together. With
+  release in the same line ([Dependencies](#dependencies)): from `v1.0.0`
+  it takes the highest `v1.x.y` and not `v2.0.0`, from `v0.1.0` the
+  highest `v0.1.x` and not `v0.2.0`, and from `v0.0.3` nothing, since each
+  0.0.x release is a line of its own. It never takes a prerelease, so an
+  entry that names a prerelease later than every release stays at it, and
+  one at `v0.0.4-rc.1` moves to `v0.0.4` once that is out. One tag
+  versions a whole repository, so the entries of one repository move
+  together. A repository the project names at a 0.0.x release with a
+  later release gets one line that names it and the command that takes
+  it: `` github.com/owner/kit has v0.0.5, past the v0.0.3 the project
+  takes; below v0.1.0 each release is a line of its own, which nomi update
+  does not leave: `nomi add github.com/owner/kit@v0.0.5` takes it ``. With
   no name, it then covers the whole build: each repository only a
   dependency names rises to its highest release in its line too, as each
   one that version then needs does, and each is recorded in the project's
@@ -1190,8 +1200,9 @@ dependency.
   or `github.com/owner/strutil v1.0.0 (removed: nothing needs it any
   more)`, or `every repository of the build is at the latest release of its line` when nothing
   moved. A first-party library moves to the version of the release `nomi`
-  was installed from, down from a later tag too, and from a `nomi` built
-  from source to the latest release.
+  was installed from, down from a later tag too, so `nomi.toml` states the
+  version the build takes; from a `nomi` built from source it moves within
+  its line like any other.
 
   ```console
   $ nomi update
@@ -1335,19 +1346,23 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
   read, and the selection repeats until no module asks for a higher
   version. With `nomi.lock` current, that is the lock's list.
 - **One line per repository.** A repository's line is its major version
-  from v1 on (`v1`, `v2`), and below v1 its minor version (`v0.1`,
-  `v0.2`), since by convention each 0.x line may break the one before, as
-  each major version may. Two requirements on one repository in different
+  from v1 on (`v1`, `v2`); from v0.1 to v1 its minor version (`v0.1`,
+  `v0.2`), since each 0.x line may break the one before, as each major
+  version may; and below v0.1 the release itself (`v0.0.3`), since every
+  0.0.x release may break the one before. A prerelease is in the line of
+  its release: `v0.0.4-rc.1` in `v0.0.4`'s, `v0.2.0-rc.1` in `v0.2`,
+  `v2.0.0-rc.1` in `v2`. Two requirements on one repository in different
   lines are an error that names both, as `nomi update` never moves a
   repository into another line: `` hello requires github.com/owner/strutil
   v2.0.0 and github.com/owner/greet v0.2.0 requires github.com/owner/strutil
   v1.1.0: one tag versions a whole repository, so every requirement on it
-  must be in one line, a major version from v1 on and a minor version below
-  v1 ``. So `v0.1.0` and `v0.2.0` of one repository are an error, and
-  `v0.1.0` and `v0.1.3` take `v0.1.3`. A project whose dependency asks for
-  another 0.x line of a repository than the project does builds once one
-  of them moves to the other's line, by `nomi add <repository>@<version>`
-  or by a release of the dependency.
+  must be in one line: a major version from v1 on, a minor version from
+  v0.1 on, and below v0.1 one release ``. So `v0.1.0` and `v0.2.0` of one
+  repository are an error, `v0.1.0` and `v0.1.3` take `v0.1.3`, and
+  `v0.0.3` and `v0.0.4` are an error. A project whose dependency asks for
+  another line of a repository than the project does builds once one of
+  them moves to the other's line, by `nomi add <repository>@<version>` or
+  by a release of the dependency.
 - **Repositories only a dependency names.** A repository the project
   reaches only through its dependencies is taken at the highest version
   they ask for, so it rises only when one of them asks for more. The
@@ -1370,15 +1385,26 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
   A fetched module's own `[indirect]` counts as its requirements do.
 - **First-party libraries.** The modules under `lib/` of
   `github.com/nomi-language/nomi` (the SQLite driver, sqlkit, Markdown,
-  ...) are tested with the compiler of the same commit and versioned by
-  its release tags, so a project takes every one it names at one version.
-  A release `nomi` takes them at its own version. While `nomi.lock` takes
-  them at another version, `run`, `test`, `check` and `build` print one
-  line before anything else, and then go on: `` note: nomi.lock takes
-  github.com/nomi-language/nomi/lib/markdown v0.4.0, and this nomi is
-  release v0.5.0, which takes the first-party libraries at v0.5.0; run
-  `nomi update` to move them to it ``. A library loaded from a `dir`
-  entry is never noted, and a `nomi` built from source notes nothing.
+  ...) live in the compiler's own repository, so they share the
+  compiler's version: a library at one release is written against that
+  release's standard library. A release `nomi` takes them at its own
+  version, and every requirement on `github.com/nomi-language/nomi`, from
+  the project or from any module it fetches, at any version or line,
+  resolves to that version and never conflicts with another. A version an
+  entry names for a library is advisory under a release, and `nomi.lock`
+  records the version taken. A module that needs a newer compiler says so
+  with its `[module].nomi` ([The nomi a module needs](#the-nomi-a-module-needs)),
+  so a module written for v0.0.5's libraries, fetched by v0.0.4, fails
+  with that error and not with a version conflict. A `commit` entry for a
+  library is taken at that commit, and beside a version entry for the
+  repository it is the usual conflict. While `nomi.lock` takes the
+  libraries at another version, as after installing a new release, `run`,
+  `test`, `check` and `build` stop: `` nomi.lock has no entry for module
+  github.com/nomi-language/nomi/lib/markdown v0.0.4: this nomi is release
+  v0.0.4, and takes the first-party libraries at that version; run `nomi
+  fetch` to add it ``. A library loaded from a `dir` entry is read from
+  its directory, and a `nomi` built from source takes the versions as
+  written.
 - **Names in the program.** A module the project's `[dependencies]` names
   has that name in the program. A module the project does not name, which
   only another dependency needs, has the name the first module that
@@ -1509,7 +1535,10 @@ repository, each a directory with its own `nomi.toml`, and every one of
 them is at the tag the repository is at: there are no tags per directory.
 They name each other by `dir` entries, which need no version
 ([Dependencies](#dependencies)). A new major version is a tag such as
-`v2.0.0` of the same repository.
+`v2.0.0` of the same repository. Below v1 a new minor version such as
+`v0.2.0` starts a new line too, and below v0.1 every release does, so a
+project takes `v0.0.4` after `v0.0.3` with `nomi add
+<repository>@v0.0.4`, never with `nomi update`.
 
 A host must serve two things over HTTPS: the tag advertisement of git's
 smart HTTP protocol, at `https://<repo>.git/info/refs?service=git-upload-pack`
@@ -1555,15 +1584,20 @@ This way of publishing has costs to know:
 
 The first-party libraries are directories of the compiler's repository,
 `github.com/nomi-language/nomi`, under `lib/`, published this way. A
-release of `nomi` is one tag of that repository (`v0.5.0`), and a release
-`nomi` adds and updates the libraries at that tag. If the repository lacks
-it, `nomi add` and `nomi update` stop and say the release was published
-without it, and take no other version unless one is named:
-`nomi add github.com/nomi-language/nomi/lib/markdown@v0.4.0`. A `nomi`
-built from source takes the latest release tag, and while the repository
-has none, `nomi add` of a library says so: ``github.com/nomi-language/nomi
-has no release yet, so its first-party libraries have no version to take;
-add one from a checkout with `nomi add <directory>` ``.
+release of `nomi` is one tag of that repository (`v0.0.4`), so a
+library's version is the running `nomi`'s: a release builds, adds and
+updates the libraries at that tag, whatever version `nomi.toml` names
+([Dependencies](#dependencies)). If the repository lacks the tag, `nomi
+add` and `nomi update` stop and say the release was published without
+it; a commit (`nomi add
+github.com/nomi-language/nomi/lib/markdown@<commit>`) or a checkout
+(`nomi add <directory>`) still works. A `nomi` built from source has no
+release version: it takes the libraries at the versions written, adds
+one at the latest release tag, and while the repository has none, `nomi
+add` of a library says so: ``github.com/nomi-language/nomi has no
+release yet, so its first-party libraries have no version to take; add
+one from a checkout with `nomi add <directory>` ``. In a checkout of the
+compiler, a project reaches `lib/` by `dir` entries.
 
 There is no Nomi-specific registry, and none is planned.
 

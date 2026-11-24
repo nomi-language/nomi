@@ -118,8 +118,10 @@ const usage = `usage:
   nomi remove <name>                    remove a dependency no file imports any more
   nomi update [name]                    move one dependency, or all of them, to its
                                         repository's latest release of the same line:
-                                        the same major version, or below v1 the same
-                                        minor version; with no name, raise every
+                                        the same major version, or from v0.1 to v1 the
+                                        same minor version; a 0.0.x release is a line
+                                        of its own, so it stays, and a later release
+                                        is named; with no name, raise every
                                         repository only a dependency names too,
                                         recorded under [indirect]
   nomi outdated [dir]                   list each repository of the build with a
@@ -202,10 +204,6 @@ type command struct {
 	// project needs (enableDownloads). The debugger is started by an
 	// editor, which never downloads, and the others build nothing.
 	downloads bool
-	// libNote is set for a command that checks or runs a program, whose
-	// project's first fetch notes the lib/ modules off this release
-	// (noteLibRelease).
-	libNote bool
 	// run runs the command. An error it returns is printed, unless it says
 	// the command printed its reasons already (alreadyReported), and the
 	// process exits 1.
@@ -216,11 +214,11 @@ type command struct {
 // variable, since help's run reads it.
 func commandTable() []command {
 	return []command{
-		{name: "run", usage: runUsage, programArgs: true, offline: true, allCalls: true, downloads: true, libNote: true,
+		{name: "run", usage: runUsage, programArgs: true, offline: true, allCalls: true, downloads: true,
 			run: func(args []string, _ bool) error { return runCommand(args) }},
-		{name: "test", usage: testUsage, offline: true, allCalls: true, downloads: true, libNote: true,
+		{name: "test", usage: testUsage, offline: true, allCalls: true, downloads: true,
 			run: func(args []string, _ bool) error { return runTest(args) }},
-		{name: "check", usage: checkUsage, offline: true, allCalls: true, downloads: true, libNote: true,
+		{name: "check", usage: checkUsage, offline: true, allCalls: true, downloads: true,
 			run: func(args []string, _ bool) error {
 				path, err := parseCheckArgs(args)
 				if err != nil {
@@ -228,7 +226,7 @@ func commandTable() []command {
 				}
 				return runCheck(path)
 			}},
-		{name: "build", usage: buildUsage, offline: true, allCalls: true, downloads: true, libNote: true,
+		{name: "build", usage: buildUsage, offline: true, allCalls: true, downloads: true,
 			run: func(args []string, _ bool) error { return runBuild(args) }},
 		{name: "effects", usage: effectsUsage, offline: true, downloads: true,
 			run: func(args []string, _ bool) error { return runEffects(os.Stdout, args) }},
@@ -337,7 +335,7 @@ func alreadyReported(err error) bool {
 func main() {
 	modcache.SetRelease(release())
 	if len(os.Args) < 2 {
-		enableDownloads(false, false, os.Stderr)
+		enableDownloads(false, os.Stderr)
 		runReplVM()
 		return
 	}
@@ -348,7 +346,7 @@ func main() {
 			// `nomi hi.nomi a b` is `nomi run hi.nomi a b`, which is what the
 			// kernel runs for a `#!/usr/bin/env nomi` script invoked as
 			// `./hi.nomi a b`, or as `hi a b` for an extensionless one on PATH.
-			enableDownloads(false, true, os.Stderr)
+			enableDownloads(false, os.Stderr)
 			runFileVM(name, args...)
 			return
 		}
@@ -376,7 +374,7 @@ func main() {
 		}
 	}
 	if c.downloads {
-		enableDownloads(offline, c.libNote, os.Stderr)
+		enableDownloads(offline, os.Stderr)
 	}
 	if err := c.run(args, offline); err != nil {
 		if !alreadyReported(err) {

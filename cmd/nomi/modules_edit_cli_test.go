@@ -339,6 +339,41 @@ func TestModules_UpdateWithinALine(t *testing.T) {
 	}
 }
 
+// Below v0.1 each release is a line of its own: `nomi update` leaves
+// v0.0.3 where it is and names v0.0.5 and the `nomi add` that takes it,
+// which then moves the entry there.
+func TestModules_UpdateNamesALater000Release(t *testing.T) {
+	c := newModuleCLI(t)
+	greet := func(v string) map[string]string {
+		return map[string]string{
+			"nomi.toml":  "[module]\nname = \"greet\"\n",
+			"greet.nomi": "pub fn hello() -> String\n    \"" + v + "\"\nend\n",
+		}
+	}
+	for _, v := range []string{"v0.0.3", "v0.0.4", "v0.0.5"} {
+		c.host.Tag("example.com/greet", v, greet(v))
+	}
+	work := t.TempDir()
+	c.must(work, "new", "app")
+	app := filepath.Join(work, "app")
+	c.must(app, "add", "example.com/greet@v0.0.3")
+	later := "example.com/greet has v0.0.5, past the v0.0.3 the project takes; below v0.1.0 each release is a line of its own, " +
+		"which nomi update does not leave: `nomi add example.com/greet@v0.0.5` takes it"
+	if out := c.must(app, "update"); out != "every repository of the build is at the latest release of its line\n"+later {
+		t.Errorf("nomi update at v0.0.3 printed %q", out)
+	}
+	if out := c.must(app, "update", "greet"); out != "greet is at the latest release of its line\n"+later {
+		t.Errorf("nomi update greet at v0.0.3 printed %q", out)
+	}
+	if manifest := mustRead(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, `version = "v0.0.3"`) {
+		t.Errorf("nomi update moved a 0.0.x entry:\n%s", manifest)
+	}
+	c.must(app, "add", "example.com/greet@v0.0.5")
+	if out := c.must(app, "update"); out != "every repository of the build is at the latest release of its line" {
+		t.Errorf("nomi update at v0.0.5 printed %q", out)
+	}
+}
+
 // One tag versions a repository: `nomi add` of another module of a
 // repository the project takes at a version adds it there and says so,
 // and a version named moves the repository's other entries with it.

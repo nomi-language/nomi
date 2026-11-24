@@ -143,8 +143,11 @@ func MainModule(root string) string {
 // and repeats until no reached module asks for a higher one. With the lock
 // current, that is the lock's build list, read without a version the lock
 // does not hold. Two requirements on one repository in different lines
-// (Line: a major version from v1 on, a minor version below it) are an
-// error that names both requirers.
+// (Line: a major version from v1 on, a minor version from v0.1 on, one
+// release below v0.1) are an error that names both requirers. A release
+// nomi takes the compiler's repository at its own version whatever tag a
+// requirement, a lock line or a floor names (Pinned), so requirements on
+// it never conflict by version.
 func Walk(root string, materialize Materialize) (*Graph, error) {
 	return walk(MainModule(root), materialize, true)
 }
@@ -170,8 +173,8 @@ func walk(root string, materialize Materialize, locked bool) (*Graph, error) {
 			return nil, err
 		}
 		for _, m := range lock.Modules {
-			if semver.Compare(m.Version, selected[m.Repo]) > 0 {
-				selected[m.Repo] = m.Version
+			if v := takes(m.Repo, m.Version); semver.Compare(v, selected[m.Repo]) > 0 {
+				selected[m.Repo] = v
 			}
 		}
 	}
@@ -327,7 +330,7 @@ func clash(repo string, a, b ask) error {
 	case ca && a.version != b.version:
 		why = "a build takes a repository at one point, so every requirement on it at a commit names the same commit"
 	case !ca && Line(a.version) != Line(b.version):
-		why = "one tag versions a whole repository, so every requirement on it must be in one line, a major version from v1 on and a minor version below v1"
+		why = "one tag versions a whole repository, so every requirement on it must be in one line: a major version from v1 on, a minor version from v0.1 on, and below v0.1 one release"
 	default:
 		return nil
 	}
@@ -397,7 +400,7 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 	}
 	var floors []floor
 	for _, fl := range mf.Indirect {
-		floors = append(floors, floor{fl.Repo, ask{fl.Version, project}})
+		floors = append(floors, floor{fl.Repo, ask{takes(fl.Repo, fl.Version), project}})
 	}
 	for len(queue) > 0 {
 		it := queue[0]
@@ -417,19 +420,19 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 			key = depKey{dir: l.dir}
 		} else {
 			key = depKey{id: r.ID}
+			version = takes(r.Repo, r.Version)
 			if it.by != "" {
 				if first, ok := asked[r.Repo]; !ok {
-					asked[r.Repo] = ask{r.Version, it.by}
+					asked[r.Repo] = ask{version, it.by}
 				} else if conflict == nil {
-					conflict = clash(r.Repo, first, ask{r.Version, it.by})
+					conflict = clash(r.Repo, first, ask{version, it.by})
 				}
-				if semver.Compare(r.Version, want[r.Repo]) > 0 {
-					want[r.Repo] = r.Version
+				if semver.Compare(version, want[r.Repo]) > 0 {
+					want[r.Repo] = version
 				}
 			}
 			// A commit is taken as it is named; a tag at the version
 			// selected for its repository when that is higher.
-			version = r.Version
 			if !IsCommit(version) && semver.Compare(selected[r.Repo], version) > 0 {
 				version = selected[r.Repo]
 			}
@@ -482,7 +485,7 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 				requires, dirs = l.requires, l.dirs
 			}
 			for _, fl := range file.Indirect {
-				floors = append(floors, floor{fl.Repo, ask{fl.Version, by}})
+				floors = append(floors, floor{fl.Repo, ask{takes(fl.Repo, fl.Version), by}})
 			}
 			for _, sub := range requires {
 				subBy := by

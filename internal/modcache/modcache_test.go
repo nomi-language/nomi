@@ -656,15 +656,20 @@ func TestWalk_AModuleThatNeedsALaterNomiIsRefused(t *testing.T) {
 	}
 }
 
-// A version's line is its major version from v1 on and its minor version
-// below v1, a prerelease's that of its release.
-func TestLine_IsTheMajorVersionOrBelowV1TheMinor(t *testing.T) {
+// A version's line is its major version from v1 on, its minor version
+// from v0.1 on, and below v0.1 the release itself; a prerelease's is that
+// of its release. Only a 0.0.x version's line holds its release alone.
+func TestLine_HasThreeTiers(t *testing.T) {
 	for v, want := range map[string]string{
-		"v0.0.3": "v0.0", "v0.1.0": "v0.1", "v0.1.9": "v0.1", "v0.2.0-rc.1": "v0.2",
+		"v0.0.1": "v0.0.1", "v0.0.3": "v0.0.3", "v0.0.4-rc.1": "v0.0.4",
+		"v0.1.0": "v0.1", "v0.1.9": "v0.1", "v0.2.0-rc.1": "v0.2",
 		"v1.0.0": "v1", "v1.4.2": "v1", "v2.0.0-beta": "v2",
 	} {
 		if got := Line(v); got != want {
 			t.Errorf("Line(%s) = %s, want %s", v, got, want)
+		}
+		if got, want := OwnLine(v), strings.HasPrefix(v, "v0.0."); got != want {
+			t.Errorf("OwnLine(%s) = %v, want %v", v, got, want)
 		}
 	}
 }

@@ -13,8 +13,9 @@ import (
 )
 
 // libTestVersion is the tag the test's host serves the first-party
-// libraries' repository at.
-const libTestVersion = "v0.9.0"
+// libraries' repository at: the fake release's own, since a release takes
+// the libraries at its version whatever nomi.toml names.
+const libTestVersion = releaseTestVersion
 
 // libTestModules are the libraries the project names, by directory.
 var libTestModules = []string{

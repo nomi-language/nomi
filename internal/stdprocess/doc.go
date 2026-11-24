@@ -34,7 +34,8 @@
 // Windows). Windows sends only SIGKILL, to the child alone
 // (signal_windows.go); every other signal, and every group signal, is
 // Unsupported there. A signal to a child that has ended answers `Other`
-// with code ESRCH. `Child.stop` is Nomi in std/process over `signal`,
+// with code ESRCH, on Windows too, where Go answers a kill after the
+// child's wait with EINVAL (signal_windows.go). `Child.stop` is Nomi in std/process over `signal`,
 // `wait`, `kill` and a channel's `receive_within`: it sends SIGTERM, waits
 // for the child on a task up to the grace, and past it kills, so it has no
 // kill path of its own. `child_id` is the child's pid; `id` is this
