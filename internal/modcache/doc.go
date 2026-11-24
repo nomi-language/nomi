@@ -12,13 +12,21 @@
 // # The manifest and the lock
 //
 // A module's nomi.toml is the one file it states its dependencies in
-// (manifest.go). ParseModuleFile reads its [module].name and its
-// [dependencies] table, whose entries (DependencyEntry, the type
-// analysis's manifest declares the table with) hold `repo` and `version`
-// with an optional `subdir`, or `dir`, or all of them. The key of an entry
-// is the name the module's own files import the dependency by.
+// (manifest.go). ParseModuleFile reads its [module].name, its
+// [module].nomi and its [dependencies] table, whose entries
+// (DependencyEntry, the type analysis's manifest declares the table with)
+// hold `repo` and `version` or `commit` with an optional `subdir`, or
+// `dir`, or all of them. The key of an entry is the name the module's own
+// files import the dependency by. A `commit` is all 40 hex digits of one
+// (IsCommit, CommitProblem), and a Requirement's and a Module's Version
+// is then the commit, which no tag can be.
 // ManifestProblem places an error in the table at its key, so analysis
 // can report it at its line.
+//
+// [indirect] maps a repository the module reaches only through its
+// dependencies to the lowest version it takes it at (Floor), a tag;
+// a repository its [dependencies] names with no dir has none, since the
+// entry gives its version. `nomi update` writes the project's.
 //
 // A module does not declare where it is published: [module] has no path.
 // A fetched module's identity in the graph is its ID, the repository and
@@ -32,11 +40,29 @@
 // directory of its repository at a tag that holds a nomi.toml; nothing
 // checks that the nomi.toml names itself.
 //
+// [module].nomi is the lowest nomi release the module's source needs
+// (nomi.go). The running nomi's release is what cmd/nomi records as it
+// starts (SetRelease, Release): a release's version, or "" for a `nomi`
+// built from source and for every other process. A release older than a
+// module's [module].nomi refuses the module (NomiNeeded,
+// NomiVersionError), and ParseModuleFile checks that before anything else
+// in the file, since a module written for a later nomi may write the rest
+// in a form this one does not read. ReadModuleFile answers that error
+// bare, and whoever knows which module it read names it: the walk names
+// the project, a fetched module by its repository, directory and version,
+// and a module loaded from a directory by its directory. The walk stops at
+// the first one, and the front end checks nothing of a build that reaches
+// one (the analysis package's NomiVersionCode). A nomi built from source
+// has no release, so it refuses no module and says nothing. There is no
+// upper bound.
+//
 // nomi.lock beside the project's nomi.toml (lock.go) locks the build list:
 // one line per fetched module, its repository, its subdir (`.` for the
 // root), its version, the commit the tag named, the hash of its files and
 // `direct` for a module the project names, sorted by repository and
-// subdir. The hash is `sha256:` and the hex SHA-256 of a line `<sum>
+// subdir. A module taken at a commit has the word `commit` as its version
+// and the commit beside it: a tag is a version, so no tag is that word.
+// The hash is `sha256:` and the hex SHA-256 of a line `<sum>
 // <path>` per regular file of the module's directory at the tag, sorted by
 // path, each sum the file's own SHA-256 and each path from the module's
 // directory, so it carries no repository or version (FilesHash). A file's
@@ -76,7 +102,22 @@
 // requirements are read, and the walk repeats until no reached module asks
 // for a higher one, so with the lock current it reads the lock's build
 // list and no version the lock lacks. Two requirements on one repository
-// in different major versions are an error that names both requirers.
+// in different lines (Line: the major version from v1 on, the minor
+// version below v1, since each 0.x line may break the one before) are an
+// error that names both requirers: one tag is taken, and it would be in a
+// line one requirer did not ask for. `nomi update` moves within a line by
+// the same Line, so selection and update agree on what may break. A
+// requirement at a commit takes its repository at that commit, whatever
+// the lock or another tag holds: a build takes a repository at one point,
+// so a commit and a tag on one repository anywhere in the graph, or two
+// different commits, are an error naming both requirers, and two
+// requirements at one commit are one (clash, which holds all three
+// rules). Each module's [indirect] floors are requirements by that module
+// on their repositories, which raise and are held to the others by the
+// same rules, once the pass finds a requirement that reaches the
+// repository: a floor puts no module in the build. Each Dep records the
+// module whose [dependencies] first reached it (Via), which `nomi
+// outdated` names.
 // Resolve is the same walk without the lock: the versions the requirements
 // alone select, which `nomi fetch`, `add`, `remove` and `update` lock.
 // Missing lists the selected modules the cache lacks.

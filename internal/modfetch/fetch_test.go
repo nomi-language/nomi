@@ -259,24 +259,43 @@ func TestFetch_OneTagVersionsTheWholeRepository(t *testing.T) {
 	}
 }
 
-// Two requirements on one repository in different major versions are an
-// error that names both requirers.
-func TestFetch_TwoMajorVersionsOfOneRepositoryAreAnError(t *testing.T) {
+// Two requirements on one repository in different lines, two major
+// versions or, below v1, two minor versions, are an error that names both
+// requirers. Two in one 0.x line take the higher.
+func TestFetch_TwoLinesOfOneRepositoryAreAnError(t *testing.T) {
 	s := serve(t)
-	s.Tag("example.com/mono", "v1.0.0", monoFiles("v1.0.0"))
-	s.Tag("example.com/mono", "v2.0.0", monoFiles("v2.0.0"))
-	s.Tag("example.com/user", "v1.0.0", map[string]string{
-		"nomi.toml": "[module]\nname = \"user\"\n\n[dependencies]\nb = { repo = \"example.com/mono\", subdir = \"lib/b\", version = \"v2.0.0\" }\n",
-	})
-	app, _ := setup(t)
-	writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\n\n[dependencies]\n"+
-		"a = { repo = \"example.com/mono\", subdir = \"lib/a\", version = \"v1.0.0\" }\n"+
-		"user = { repo = \"example.com/user\", version = \"v1.0.0\" }\n")
-	_, err := Fetch(app, Options{Update: true})
-	want := "app requires example.com/mono v1.0.0 and example.com/user v1.0.0 requires example.com/mono v2.0.0: " +
-		"one tag versions a whole repository, so every requirement on it must be in one major version"
-	if err == nil || err.Error() != want {
-		t.Fatalf("two major versions of one repository: %v\nwant %s", err, want)
+	for _, v := range []string{"v0.1.0", "v0.1.2", "v0.2.0", "v1.0.0", "v2.0.0"} {
+		s.Tag("example.com/mono", v, monoFiles(v))
+	}
+	for _, tc := range []struct{ project, user, want string }{
+		{"v1.0.0", "v2.0.0", "v2.0.0"},
+		{"v0.1.0", "v0.2.0", "v0.2.0"},
+		{"v0.2.0", "v1.0.0", "v1.0.0"},
+		{"v0.1.0", "v0.1.2", ""},
+	} {
+		user := "example.com/user-" + strings.ReplaceAll(tc.user, ".", "-")
+		s.Tag(user, "v1.0.0", map[string]string{
+			"nomi.toml": "[module]\nname = \"user\"\n\n[dependencies]\nb = { repo = \"example.com/mono\", subdir = \"lib/b\", version = \"" + tc.user + "\" }\n",
+		})
+		app, _ := setup(t)
+		writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\n\n[dependencies]\n"+
+			"a = { repo = \"example.com/mono\", subdir = \"lib/a\", version = \""+tc.project+"\" }\n"+
+			"user = { repo = \""+user+"\", version = \"v1.0.0\" }\n")
+		g, err := Fetch(app, Options{Update: true})
+		if tc.want == "" {
+			if err != nil {
+				t.Fatalf("%s and %s of one 0.x line: %v", tc.project, tc.user, err)
+			}
+			if d, _ := g.Find(modcache.ID{Repo: "example.com/mono", Subdir: "lib/a"}); d.Version != tc.user {
+				t.Errorf("%s and %s of one 0.x line selected %s, want the higher", tc.project, tc.user, d.Version)
+			}
+			continue
+		}
+		want := "app requires example.com/mono " + tc.project + " and " + user + " v1.0.0 requires example.com/mono " + tc.want + ": " +
+			"one tag versions a whole repository, so every requirement on it must be in one line, a major version from v1 on and a minor version below v1"
+		if err == nil || err.Error() != want {
+			t.Errorf("%s and %s of one repository: %v\nwant %s", tc.project, tc.user, err, want)
+		}
 	}
 }
 

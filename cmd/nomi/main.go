@@ -6,6 +6,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/dap"
 	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/termcolor"
 	"github.com/nomi-language/nomi/vmhost"
 	"io"
@@ -24,7 +25,23 @@ var (
 	errTestsFailed = errors.New("tests failed")
 )
 
-// usage is the command summary `nomi help` prints.
+// usageText is the command summary `nomi help` prints: usage, with the
+// commands that take --offline and --all-calls named from the command table.
+func usageText() string {
+	var offline, allCalls []string
+	for _, c := range commandTable() {
+		if c.offline {
+			offline = append(offline, c.name)
+		}
+		if c.allCalls {
+			allCalls = append(allCalls, c.name)
+		}
+	}
+	return strings.NewReplacer("{offline}", joinAnd(offline), "{allCalls}", joinAnd(allCalls)).Replace(usage)
+}
+
+// usage is the command summary, with {offline} and {allCalls} where
+// usageText names the commands that take those flags.
 const usage = `usage:
   nomi                                  start the REPL (bindings, functions and types carry between inputs)
   nomi run <file> [args]                run a program on the VM, from its source or
@@ -93,24 +110,30 @@ const usage = `usage:
                                         add a dependency to nomi.toml's [dependencies],
                                         such as nomi add github.com/owner/name: its
                                         latest release tag when no version is given,
+                                        or a commit's 40 hex digits after @,
                                         fetched and locked in nomi.lock; prints the
                                         effects its code has
   nomi add [<name>=]<directory>         add the Nomi module in a directory, such as
                                         nomi add ../shared
   nomi remove <name>                    remove a dependency no file imports any more
   nomi update [name]                    move one dependency, or all of them, to its
-                                        repository's latest release of the same major
-                                        version
+                                        repository's latest release of the same line:
+                                        the same major version, or below v1 the same
+                                        minor version; with no name, raise every
+                                        repository only a dependency names too,
+                                        recorded under [indirect]
+  nomi outdated [dir]                   list each repository of the build with a
+                                        later release: its version, the latest in its
+                                        line, the latest of all, and what reaches it
   nomi fetch [dir]                      fetch the modules the project needs and lock
                                         them in nomi.lock, so --offline works later
-  --offline                             on run, test, check, build, fetch, add and
-                                        effects: fetch nothing, and name what
-                                        is missing
+  --offline                             on {offline}:
+                                        fetch nothing, and name what is missing
 
-  --all-calls                           on run, test, check and build: print every call
+  --all-calls                           on {allCalls}: print every call
                                         nomi.toml's [effects] lists refuse, not
                                         the first of each name
-  nomi build <file> [-o <out>] [--target <goos>/<goarch>] [--allow-unsupported <class>]
+  nomi build <file> [-o <out>] [--target <os>/<arch>] [--allow-unsupported <class>]
                                         build a single executable: nomi-vm with the
                                         program's IR appended (runs at nomi run speed);
                                         a project directory builds its one entry point;
@@ -124,17 +147,17 @@ const usage = `usage:
                                         build a folder that runs the program in a browser,
                                         with the files of its web/ folder (or --static's)
                                         copied in
-  nomi build-vm [--target <goos>/<goarch>] [--compiler | --no-network] [-o <out>]
+  nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
                                         write nomi-vm itself, with no program (default nomi-vm);
                                         --no-network writes the smaller one for programs
-                                        that never use std::http, std::net, std::tls or std::wasm
-  nomi build-vm --reactor [--compiler] [-o <out>]
+                                        that make no network or WebAssembly call
+  nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
                                         write the WASI reactor with no program (default nomi-vm-reactor.wasm),
                                         which a runner instantiates per .nomic and hands it
                                         through nomi_load, with nomi-wasi.js (and its types,
                                         nomi-wasi.d.ts) beside it: the loader that runs .nomic
                                         programs in it in a browser or Node
-  nomi lsp                              serve the Language Server Protocol on stdin and
+  nomi lsp [--stdio]                    serve the Language Server Protocol on stdin and
                                         stdout, for an editor
   nomi dap                              serve the Debug Adapter Protocol on stdin and
                                         stdout, for an editor's debugger
@@ -143,12 +166,13 @@ const usage = `usage:
                                         format and search Nomi through the compiler
   nomi tool <module> <name> [args]      run a module's tool, tools/<name>.nomi,
                                         such as a code generator
-  nomi editor [install | uninstall] [--dry-run] <editor>
+  nomi editor [install [--force] | uninstall] [--dry-run] [<editor>]
                                         set up Helix, Neovim, VS Code or Zed for
                                         Nomi from the files this nomi carries, or
                                         remove that; with no words, list each
-                                        editor and whether it is set up
-  nomi phrases accept <locale> <name>   mark a locale's translation of a phrase
+                                        editor and whether it is set up; --force
+                                        replaces a Zed extension nomi did not write
+  nomi phrases accept <locale> <phrase> mark a locale's translation of a phrase
                                         current, recording the phrase's text as
                                         the source it was translated from
   nomi help [command]                   print this, or a command's usage, as
@@ -222,6 +246,7 @@ func commandTable() []command {
 		{name: "update", usage: updateUsage, downloads: true,
 			run: func(args []string, _ bool) error { return runUpdate(args) }},
 		{name: "fetch", usage: fetchUsage, offline: true, downloads: true, run: runFetch},
+		{name: "outdated", usage: outdatedUsage, offline: true, downloads: true, run: runOutdated},
 		{name: "build-vm", usage: buildVMUsage, downloads: true,
 			run: func(args []string, _ bool) error { return runBuildVM(args) }},
 		{name: "lsp", usage: lspUsage,
@@ -285,7 +310,7 @@ const helpUsage = "usage: nomi help [command]"
 func runHelp(args []string, _ bool) error {
 	switch len(args) {
 	case 0:
-		fmt.Print(usage)
+		fmt.Print(usageText())
 		return nil
 	case 1:
 		c, ok := lookupCommand(args[0])
@@ -310,6 +335,7 @@ func alreadyReported(err error) bool {
 }
 
 func main() {
+	modcache.SetRelease(release())
 	if len(os.Args) < 2 {
 		enableDownloads(false, false, os.Stderr)
 		runReplVM()

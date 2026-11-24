@@ -19,13 +19,19 @@ import (
 const initUsage = "usage: nomi init <name>"
 
 // manifestText is the nomi.toml `nomi new` and `nomi init` write: the
-// module's name and its entry points.
-func manifestText(name string, entries []string) string {
+// module's name, the release it needs, which is the running release
+// (modcache.Release) and is left out by a `nomi` built from source, and
+// its entry points.
+func manifestText(name, release string, entries []string) string {
 	quoted := make([]string, len(entries))
 	for i, e := range entries {
 		quoted[i] = fmt.Sprintf("%q", e)
 	}
-	return fmt.Sprintf("[module]\nname = %q\nentry_points = [%s]\n", name, strings.Join(quoted, ", "))
+	needs := ""
+	if release != "" {
+		needs = fmt.Sprintf("nomi = %q\n", release)
+	}
+	return fmt.Sprintf("[module]\nname = %q\n%sentry_points = [%s]\n", name, needs, strings.Join(quoted, ", "))
 }
 
 // moduleArg reads the argument of `nomi new` and `nomi init`, before
@@ -77,7 +83,7 @@ func runInit(args []string) error {
 	if err != nil {
 		return fmt.Errorf("nomi init: %w", err)
 	}
-	if err := os.WriteFile("nomi.toml", []byte(manifestText(name, entries)), 0o644); err != nil {
+	if err := os.WriteFile("nomi.toml", []byte(manifestText(name, modcache.Release(), entries)), 0o644); err != nil {
 		return fmt.Errorf("nomi init: %w", err)
 	}
 	fmt.Println("wrote nomi.toml")

@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nomi-language/nomi/internal/buildversion"
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -110,12 +111,7 @@ func NewClient(
 		countError = onCountError
 	}
 	tr.HTTP2 = http2Config(http2, http2Flags, countError, b)
-	if proxyHeaders != nil {
-		tr.ProxyConnectHeader = http.Header{}
-		for l := proxyHeaders; l != nil && l.Tail != nil; l = l.Tail.Tail {
-			tr.ProxyConnectHeader.Add(l.Head, l.Tail.Head)
-		}
-	}
+	tr.ProxyConnectHeader = withUserAgent(header(proxyHeaders))
 	if hasOnProxyConnect {
 		tr.OnProxyConnectResponse = func(ctx context.Context, proxyURL *url.URL, _ *http.Request, res *http.Response) error {
 			reason := ""
@@ -177,6 +173,32 @@ func unixDial(path string) func(context.Context, string, string) (net.Conn, erro
 		d := &net.Dialer{Timeout: 30 * time.Second}
 		return d.DialContext(ctx, "unix", path)
 	}
+}
+
+// userAgent is the User-Agent a request the program sends carries when
+// its headers name none: `nomi/<version>` from a binary built as a release
+// (buildversion.Release), plain `nomi` from any other. Go's client would
+// send its own name.
+var userAgent = sync.OnceValue(func() string { return userAgentOf(buildversion.Release()) })
+
+// userAgentOf is the User-Agent of a build whose release tag is tag, or
+// plain `nomi` for no tag. A product token's version has no `v`
+// (`nomi/0.5.0` for the tag v0.5.0), as other clients write theirs.
+func userAgentOf(tag string) string {
+	if tag == "" {
+		return "nomi"
+	}
+	return "nomi/" + strings.TrimPrefix(tag, "v")
+}
+
+// withUserAgent gives h, the headers of a request the program sends,
+// userAgent when they name no User-Agent, and returns it. A User-Agent of
+// "" stays: Go's writers, HTTP/1 and HTTP/2, then send none.
+func withUserAgent(h http.Header) http.Header {
+	if _, ok := h["User-Agent"]; !ok {
+		h["User-Agent"] = []string{userAgent()}
+	}
+	return h
 }
 
 // DefaultClient is `std::http::host.default_client`: one client for the process,
@@ -268,8 +290,9 @@ func Send(
 	if bodyKind == bodyBytes {
 		req.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader([]byte(data))), nil }
 	}
-	for l := headers; l != nil && l.Tail != nil; l = l.Tail.Tail {
-		req.Header.Add(l.Head, l.Tail.Head)
+	req.Header = header(headers)
+	if !fetchNamesTheAgent {
+		withUserAgent(req.Header)
 	}
 	if contentLength >= 0 {
 		req.ContentLength = contentLength
@@ -281,10 +304,7 @@ func Send(
 	}
 	req.Close = closes
 	if trailers != nil {
-		req.Trailer = http.Header{}
-		for l := trailers; l != nil && l.Tail != nil; l = l.Tail.Tail {
-			req.Trailer.Add(l.Head, l.Tail.Head)
-		}
+		req.Trailer = header(trailers)
 	}
 	cl := clientOf(c)
 	var resp *http.Response

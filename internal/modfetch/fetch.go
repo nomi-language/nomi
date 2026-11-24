@@ -31,11 +31,6 @@ type Options struct {
 	Update bool
 	// Log receives one line per repository fetched. Nil is silent.
 	Log io.Writer
-	// Release is the release a `nomi` was cut as (a version such as
-	// v0.5.0), or "" for one built from source. A release takes the
-	// first-party libraries at its own version: Add with no version and
-	// Update move them there.
-	Release string
 }
 
 // offlineError is a fetch --offline refused.
@@ -50,6 +45,9 @@ type fetcher struct {
 	offline bool
 	update  bool
 	log     io.Writer
+	// release is the running nomi's release (modcache.Release), "" for one
+	// built from source. A release takes the first-party libraries at its
+	// own version: Add with no version and Update move them there.
 	release string
 
 	// cache is the module cache, or cacheErr why there is none.
@@ -84,7 +82,7 @@ func newFetcher(root string, opts Options) (*fetcher, error) {
 		offline:  opts.Offline,
 		update:   opts.Update,
 		log:      opts.Log,
-		release:  opts.Release,
+		release:  modcache.Release(),
 		cache:    cache,
 		cacheErr: cacheErr,
 		root:     root,
@@ -281,13 +279,13 @@ func (f *fetcher) tagsOf(repo string) (map[string]string, error) {
 	return t, nil
 }
 
-// archive answers the archive of repo at tag, and whether it is gzipped:
-// from its host, or through git for a repository read through git and for
-// a known host that refuses.
-func (f *fetcher) archive(repo, tag string) (io.ReadCloser, bool, error) {
+// archive answers the archive of repo at ref, a tag or a commit, and
+// whether it is gzipped: from its host, or through git for a repository
+// read through git and for a known host that refuses.
+func (f *fetcher) archive(repo, ref string) (io.ReadCloser, bool, error) {
 	name, h, known := hostOf(repo)
 	if _, read := f.viaGit[repo]; known && !h.git && !read {
-		body, err := get(h.archive(h.base, repoPath(repo), tag))
+		body, err := get(h.archive(h.base, repoPath(repo), ref))
 		if err == nil {
 			return body, true, nil
 		}
@@ -301,25 +299,29 @@ func (f *fetcher) archive(repo, tag string) (io.ReadCloser, bool, error) {
 	if !hasGit() {
 		return nil, false, &noGitError{repo: repo, why: "is on " + name + ", a host nomi reads only through git"}
 	}
-	r, err := f.gitArchive(repo, tag)
+	r, err := f.gitArchive(repo, ref)
 	return r, false, err
 }
 
-// download fetches m's repository at m's tag into the module cache: the
-// archive extracted into a temporary directory, every module of it
-// nomi.lock holds checked against its hash, made read-only, and renamed
-// into place beside the list of its files.
+// download fetches m's repository at m's tag, or at its commit, into the
+// module cache: the archive extracted into a temporary directory, every
+// module of it nomi.lock holds checked against its hash, made read-only,
+// and renamed into place beside the list of its files. A commit needs no
+// tag listing: it names itself.
 func (f *fetcher) download(m modcache.Module) error {
 	if f.offline {
 		return &offlineError{what: "module " + m.String()}
 	}
-	tags, err := f.tagsOf(m.Repo)
-	if err != nil {
-		return err
-	}
-	commit, ok := tags[m.Version]
-	if !ok {
-		return &missingTagError{repo: m.Repo, tag: m.Version}
+	commit := m.Version
+	if !modcache.IsCommit(m.Version) {
+		tags, err := f.tagsOf(m.Repo)
+		if err != nil {
+			return err
+		}
+		var ok bool
+		if commit, ok = tags[m.Version]; !ok {
+			return &missingTagError{repo: m.Repo, tag: m.Version}
+		}
 	}
 	body, gz, err := f.archive(m.Repo, m.Version)
 	if err != nil {

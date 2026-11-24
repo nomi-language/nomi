@@ -18,17 +18,29 @@
 // each `refs/tags/vX.Y.Z` tag is taken with the commit it peels to
 // (parseAdvertisement, tagCommits). A tag's files come from the host's
 // archive of it, a tar.gz with one top directory, whatever its name, that
-// extraction strips. knownHosts holds each host's archive URL:
+// extraction strips. A module taken at a commit needs no advertisement:
+// its files come from the host's archive of the commit, by its id.
+// knownHosts holds each host's archive URL, {ref} a tag or a commit:
 //
-//   - github.com: https://github.com/{owner}/{repo}/archive/refs/tags/{tag}.tar.gz
-//   - gitlab.com: https://gitlab.com/{path}/-/archive/{tag}/{base}-{tag}.tar.gz
-//   - codeberg.org: https://codeberg.org/{owner}/{repo}/archive/{tag}.tar.gz
-//   - bitbucket.org: https://bitbucket.org/{owner}/{repo}/get/{tag}.tar.gz
-//   - git.sr.ht: https://git.sr.ht/~{user}/{repo}/archive/{tag}.tar.gz
+//   - github.com: https://github.com/{owner}/{repo}/archive/refs/tags/{tag}.tar.gz,
+//     and https://github.com/{owner}/{repo}/archive/{commit}.tar.gz for a commit
+//   - gitlab.com: https://gitlab.com/{path}/-/archive/{ref}/{base}-{ref}.tar.gz
+//   - codeberg.org: https://codeberg.org/{owner}/{repo}/archive/{ref}.tar.gz
+//   - bitbucket.org: https://bitbucket.org/{owner}/{repo}/get/{ref}.tar.gz
+//   - git.sr.ht: https://git.sr.ht/~{user}/{repo}/archive/{ref}.tar.gz
+//
+// Each form was answered by its host for a public repository's tag and
+// for one of its commits (TestKnownHosts_ArchiveURLs holds the cases).
 //
 // Any other host, and a known host that answers 401, 403 or 404 when git
 // is on PATH, is read through git: `git ls-remote --tags`, then a depth-1
 // fetch of the tag into a temporary repository and `git archive` of it.
+// A commit is fetched by its id at depth 1, with no tag listing. A server
+// serves a commit by its id when a ref reaches it and it speaks protocol
+// version 2, which git asks for, or sets uploadpack.allowReachableSHA1InWant;
+// one that refuses (`not our ref`), or a commit the repository lacks, is a
+// commitRefusedError, which says so and holds git's message (gitArchive,
+// refusesCommit).
 // git reads the user's configuration, so their credential helpers answer
 // for a private repository and their `insteadOf` rewrites apply, and it
 // never prompts on the terminal. There is no token variable and no lookup
@@ -94,10 +106,10 @@
 // `direct` when the project names it. A file with the same text is not
 // written again.
 //
-// # Editing [dependencies]
+// # Editing [dependencies] and [indirect]
 //
 // Add, AddLocal, Remove and Update change the project's entries and write
-// the table back through analysis.WriteDependencies, which keeps the
+// the tables back through analysis.WriteRequirements, which keeps the
 // file's comments, blank lines and other tables, keeps an entry's comment
 // when the entry changes, and puts a new entry at the end of the table.
 // Each then fetches with Update, so nomi.lock follows, and puts nomi.toml
@@ -109,20 +121,35 @@
 // it, else the module's own [module].name. With no version written after
 // `@`, it takes the version the project's entries already take the
 // repository at (Added.Held), else the repository's latest release; a
-// version written, `latest` among them, moves the repository's other
-// entries to it (Added.Moved), across a major version too. AddLocal
+// version written, `latest` among them, or a commit, which the entry
+// writes as its `commit`, moves the repository's other entries to it
+// (Added.Moved), into another line too (modcache.Line). AddLocal
 // writes a dir entry, which keeps the repository and version of an entry
 // of that name. Remove answers the modules nomi.lock held that the build
 // no longer needs. Update moves entries with a version and no dir to their
-// repository's highest release in the same major version and answers each
-// change of the build list from the lock it read; `nomi add
-// <repo>@vN.0.0` is how a project crosses a major version.
+// repository's highest release in the same line (modcache.Line, the line
+// selection holds every requirement to: the major version from v1 on, the
+// minor version below v1) and answers each change of the build list from
+// the lock it read; `nomi add <repo>@<version>` is how a project crosses
+// a line. An entry at a commit has no later release: Update leaves it as
+// it is and answers it (Updated.AtCommit). With no entry named, Update
+// then covers the whole build: it resolves it, raises each repository
+// only a dependency names to its latest release in its line (newest, the
+// rule the entries move by), writes each into the project's [indirect]
+// table, and resolves again until none rises, then drops the floors of
+// repositories the build no longer reaches. editDependencies writes both
+// tables, and drops the floor of a repository an entry then names, so Add
+// of a module of a floored repository takes its floor out. Outdated is
+// the read-only view of the same rule: each repository of the locked
+// build with a later release, the latest in its line and of all, and the
+// modules that reach it (modcache.Dep.Via). It reads tags from the hosts,
+// and offline it is an error: no list of tags is kept.
 //
 // The first-party libraries are directories of one repository,
 // github.com/nomi-language/nomi (nomiRepo), versioned by its release tags,
 // and they name each other by dir entries, which need no version. A
-// release `nomi` passes its own version in Options.Release (cmd/nomi's
-// libRelease, from internal/runners.ReleaseVersion when it is a tag's
+// release `nomi` has its own version (modcache.Release, which cmd/nomi's
+// release records from internal/runners.ReleaseVersion when it is a tag's
 // version): Add of a library with no version, to a project that takes no
 // library yet, takes it at that version, and Update moves the libraries to
 // it, down from a later tag too. A

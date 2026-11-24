@@ -118,7 +118,11 @@
 // whose nomi.toml has a problem reports it once, on the entry, and checks
 // the program as one with no manifest: the walk of its imports still
 // runs (discoverProjectStd), so std's modules come from the shared
-// stdlib and report nothing.
+// stdlib and report nothing. The one exception is a module, the project
+// or one it depends on, whose [module].nomi names a later release than the
+// running nomi (modcache.NomiVersionError): its files are written for that
+// release, so the build reads and checks nothing and the entry answers
+// that one error (NomiVersionCode).
 //
 // One writer edits the [effects.self], [effects.self.modules],
 // [effects.deps] and [effects.deps.modules] tables of a
@@ -132,10 +136,11 @@
 // comments and layout inside them, by the same rules. Which keys a table
 // holds is manifestFile's, nested tables included, and an unknown key is
 // an error that says what the table's keys hold (unknownManifestKey).
-// WriteDependencies (manifest_deps_write.go) writes the [dependencies]
-// table for `nomi add`, `remove` and `update` by the same layout rules,
-// over ManifestTableLayout, keeping every line outside it, and checks only
-// that table, so an error elsewhere in the file never blocks the edit. A
+// WriteRequirements (manifest_deps_write.go) writes the [dependencies]
+// and [indirect] tables for `nomi add`, `remove` and `update` by the same
+// layout rules, over ManifestTableLayout, one writer for both tables of
+// entries (writeEntries), keeping every line outside them, and checks only
+// those tables, so an error elsewhere in the file never blocks the edit. A
 // top-level table named by the text's own [module].name or a key of its
 // own [dependencies] is a tool's (toolTables), read from the text and not
 // from a module graph, so the edit that adds a dependency is the one that

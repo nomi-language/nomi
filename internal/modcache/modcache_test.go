@@ -3,6 +3,8 @@ package modcache
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -141,12 +143,16 @@ func TestLock_ReadsBackAsWritten(t *testing.T) {
 	text := lockHeader +
 		"example.com/a . v1.0.0 " + c + " " + h + " direct\n" +
 		"example.com/a lib/b v1.0.0 " + c + " " + h + "\n" +
-		"example.com/b . v0.2.0-rc.1 " + c + " " + h + "\n"
+		"example.com/b . v0.2.0-rc.1 " + c + " " + h + "\n" +
+		"example.com/c x commit " + c + " " + h + " direct\n"
 	l, err := ParseLock([]byte(text))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(l.Modules) != 3 || !l.Modules[0].Direct || l.Modules[1].Direct || l.Modules[1].Subdir != "lib/b" || l.Modules[0].Subdir != "" {
+	if m := l.Modules[3]; m.Version != c || m.Commit != c || m.Subdir != "x" {
+		t.Errorf("a module at a commit reads as %+v, want its version the commit", m)
+	}
+	if len(l.Modules) != 4 || !l.Modules[0].Direct || l.Modules[1].Direct || l.Modules[1].Subdir != "lib/b" || l.Modules[0].Subdir != "" {
 		t.Fatalf("ParseLock answered %+v", l.Modules)
 	}
 	l.Modules[0], l.Modules[2] = l.Modules[2], l.Modules[0]
@@ -158,6 +164,7 @@ func TestLock_ReadsBackAsWritten(t *testing.T) {
 		{"example.com/a . v1.0.0 " + c + " " + h + " indirect\n", "1: a line is a repository"},
 		{"# c\nexample.com/a . v1 " + c + " " + h + "\n", `2: example.com/a: "v1" is not a version`},
 		{"example.com/a . v1.0.0 abc " + h + "\n", `1: example.com/a v1.0.0: "abc" is not a commit`},
+		{"example.com/a . commit " + strings.Repeat("c", 64) + " " + h + "\n", `1: example.com/a at a commit: "` + strings.Repeat("c", 64) + `" is not a commit's 40 hex digits`},
 		{"example.com/a . v1.0.0 " + c + " h1:a=\n", `1: example.com/a v1.0.0: "h1:a=" is not a sha256: hash`},
 		{"example.com/a ../x v1.0.0 " + c + " " + h + "\n", `1: "../x" is not a directory in a repository`},
 		{"example.com/a . v1.0.0 " + c + " " + h + "\nexample.com/a . v1.1.0 " + c + " " + h + "\n", "2: example.com/a is listed twice"},
@@ -201,7 +208,12 @@ func TestParseModuleFile_Entries(t *testing.T) {
 		{`{ repo = "github.com/o/r", subdir = ".", version = "v1.0.0" }`, `[dependencies] a: "." is not a directory in a repository`},
 		{`{ repo = "github.com/o/r", version = "v1.2" }`, `[dependencies] a: "v1.2" is not a version a tag names, such as v1.2.3`},
 		{`{ repo = "github.com/o/r", version = "v1.2.3+meta" }`, `[dependencies] a: "v1.2.3+meta" is not a version a tag names`},
-		{`{ repo = "github.com/o/r" }`, "[dependencies] a needs a `version`"},
+		{`{ repo = "github.com/o/r" }`, "[dependencies] a needs a `version` or a `commit`"},
+		{`{ repo = "github.com/o/r", version = "v1.0.0", commit = "` + strings.Repeat("a", 40) + `" }`, "[dependencies] a has a `version` and a `commit`; keep one"},
+		{`{ repo = "github.com/o/r", commit = "abc1234" }`, `[dependencies] a: "abc1234" is a short commit: write all 40 hex digits of it`},
+		{`{ repo = "github.com/o/r", commit = "` + strings.Repeat("A", 40) + `" }`, "[dependencies] a: write the commit in lowercase, " + strings.Repeat("a", 40)},
+		{`{ repo = "github.com/o/r", commit = "main" }`, `[dependencies] a: "main" is not a commit: a commit is its 40 hex digits`},
+		{`{ commit = "` + strings.Repeat("a", 40) + `", dir = "../x" }`, "[dependencies] a has a commit but no `repo`"},
 		{`{ subdir = "lib", dir = "../x" }`, "[dependencies] a has a `subdir` but no `repo`"},
 		{`{ version = "v1.0.0", dir = "../x" }`, "[dependencies] a has a version but no `repo`"},
 		{`{ module = "example.com/a" }`, "[dependencies] a needs `repo` and `version`, or `dir`"},
@@ -214,6 +226,83 @@ func TestParseModuleFile_Entries(t *testing.T) {
 	_, err = ParseModuleFile([]byte("[dependencies]\na = { repo = \"github.com/o/r\", version = \"v1.0.0\" }\nb = { repo = \"github.com/o/r\", version = \"v1.1.0\" }\n"))
 	if err == nil || err.Error() != "[dependencies] a and b both name github.com/o/r; keep one" {
 		t.Errorf("two entries for one module: %v", err)
+	}
+	c := strings.Repeat("0123456789", 4)
+	f, err = ParseModuleFile([]byte("[dependencies]\na = { repo = \"github.com/o/r\", subdir = \"x\", commit = \"" + c + "\" }\n"))
+	if err != nil || len(f.Requires) != 1 || f.Requires[0] != (Requirement{Name: "a", ID: ID{Repo: "github.com/o/r", Subdir: "x"}, Version: c}) {
+		t.Errorf("an entry at a commit: %+v, %v", f, err)
+	}
+}
+
+// [indirect] maps a repository to a version tag, sorted by repository, for
+// a repository no entry of [dependencies] with no dir names; anything else
+// is an error at its key.
+func TestParseModuleFile_Indirect(t *testing.T) {
+	f, err := ParseModuleFile([]byte("[dependencies]\nkit = { repo = \"github.com/o/kit\", version = \"v1.0.0\" }\n\n" +
+		"[indirect]\n\"github.com/o/words\" = \"v0.3.1\"\n\"github.com/o/strutil\" = \"v1.2.0\"\n"))
+	want := []Floor{{Repo: "github.com/o/strutil", Version: "v1.2.0"}, {Repo: "github.com/o/words", Version: "v0.3.1"}}
+	if err != nil || !reflect.DeepEqual(f.Indirect, want) {
+		t.Fatalf("ParseModuleFile answered %+v, %v; want %+v", f, err, want)
+	}
+	for _, bad := range []struct{ entry, want string }{
+		{`"github.com/o/s" = "v1.2"`, `[indirect] github.com/o/s: "v1.2" is not a version a tag names, such as v1.2.3`},
+		{`"github.com/o/s" = "` + strings.Repeat("a", 40) + `"`, `[indirect] github.com/o/s: "` + strings.Repeat("a", 40) + `" is not a version a tag names`},
+		{`"https://github.com/o/s" = "v1.0.0"`, `[indirect] "https://github.com/o/s" is not a repository`},
+		{`"github.com/o/kit" = "v1.1.0"`, "[indirect] github.com/o/kit: [dependencies] kit names it, which gives its version"},
+	} {
+		_, err := ParseModuleFile([]byte("[dependencies]\nkit = { repo = \"github.com/o/kit\", version = \"v1.0.0\" }\n\n[indirect]\n" + bad.entry + "\n"))
+		var problem *ManifestProblem
+		if !errors.As(err, &problem) || problem.Key[0] != "indirect" || !strings.HasPrefix(err.Error(), bad.want) {
+			t.Errorf("[indirect] %s: %v, want %q", bad.entry, err, bad.want)
+		}
+	}
+}
+
+// A repository is taken at one point in a build: two requirements at the
+// same commit are one, and a commit and a tag, or two commits, are an
+// error that names both requirers, as two lines are. A commit is taken as
+// it is named, whatever the lock holds.
+func TestWalk_ARepositoryAtACommitIsAtThatCommitEverywhere(t *testing.T) {
+	cache := useCache(t)
+	c1, c2 := strings.Repeat("1", 40), strings.Repeat("2", 40)
+	for _, v := range []string{c1, c2, "v1.0.0"} {
+		cached(t, cache, "example.com/mono", v, map[string]string{
+			"a/" + ManifestName: "[module]\nname = \"a\"\n",
+			"b/" + ManifestName: "[module]\nname = \"b\"\n",
+		})
+	}
+	app := t.TempDir()
+	entry := func(name, at string) string {
+		key := "version"
+		if IsCommit(at) {
+			key = "commit"
+		}
+		return name + " = { repo = \"example.com/mono\", subdir = \"" + name + "\", " + key + " = \"" + at + "\" }\n"
+	}
+	write := func(a, b string) {
+		writeFile(t, filepath.Join(app, ManifestName), "[module]\nname = \"app\"\n\n[dependencies]\n"+entry("a", a)+entry("b", b))
+	}
+	write(c1, c1)
+	writeFile(t, filepath.Join(app, LockName), lockHeader+"example.com/mono a v1.0.0 "+c2+" sha256:"+strings.Repeat("0", 64)+" direct\n")
+	g, err := Walk(app, cacheOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range g.Deps {
+		if d.Version != c1 {
+			t.Errorf("%s is at %s, want commit %s", d.ID, d.Version, c1)
+		}
+	}
+	for _, tc := range []struct{ a, b, want string }{
+		{c1, "v1.0.0", "app requires example.com/mono at commit " + c1 + " and app requires example.com/mono v1.0.0: " +
+			"a build takes a repository at one point, so its requirements are all at tags or all at one commit"},
+		{c1, c2, "app requires example.com/mono at commit " + c1 + " and app requires example.com/mono at commit " + c2 + ": " +
+			"a build takes a repository at one point, so every requirement on it at a commit names the same commit"},
+	} {
+		write(tc.a, tc.b)
+		if _, err := Walk(app, cacheOnly); err == nil || err.Error() != tc.want {
+			t.Errorf("%s and %s of one repository: %v\nwant %s", tc.a, tc.b, err, tc.want)
+		}
 	}
 }
 
@@ -495,6 +584,87 @@ func TestPrune_RemovesWhatNothingResolves(t *testing.T) {
 	for p, kept := range map[string]bool{old: false, old + filesSuffix: false, partial: false, used: true, used + filesSuffix: true, fresh: true} {
 		if _, err := os.Stat(p); (err == nil) != kept {
 			t.Errorf("after Prune, %s is there: %v, want %v", p, err == nil, kept)
+		}
+	}
+}
+
+// asRelease makes the test's process a release `nomi` at version v until
+// the test ends.
+func asRelease(t *testing.T, v string) {
+	t.Helper()
+	SetRelease(v)
+	t.Cleanup(func() { SetRelease("") })
+}
+
+// [module].nomi is the lowest release a module needs. A release older
+// than it refuses the module, naming it, the release it needs and the one
+// running: the project itself, a fetched module by its repository,
+// directory and version, a module loaded from a directory by its
+// directory. The refusal comes before any other problem in the file. A
+// release as new or newer, and a `nomi` built from source, refuse nothing,
+// and a value that is no release is an error at the key.
+func TestWalk_AModuleThatNeedsALaterNomiIsRefused(t *testing.T) {
+	cache := useCache(t)
+	cached(t, cache, "example.com/kit", "v1.2.0", map[string]string{
+		"table/" + ManifestName: "[module]\nname = \"table\"\nnomi = \"v0.6.0\"\n",
+	})
+	app := t.TempDir()
+	writeFile(t, filepath.Join(app, "helpers", ManifestName), "[module]\nname = \"helpers\"\nnomi = \"v0.7.0\"\n")
+	project := func(needs, deps string) {
+		writeFile(t, filepath.Join(app, ManifestName), "[module]\nname = \"app\"\n"+needs+"\n[dependencies]\n"+deps)
+	}
+	kit := "table = { repo = \"example.com/kit\", subdir = \"table\", version = \"v1.2.0\" }\n"
+	helpers := "helpers = { dir = \"./helpers\" }\n"
+
+	for _, tc := range []struct{ release, needs, deps, want string }{
+		{"v0.5.0", "nomi = \"v0.6.0\"\n", "bad = { repo = \"no scheme://x\" }\n",
+			"module app (this project) needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"},
+		{"v0.5.0", "", kit,
+			"module example.com/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"},
+		{"v0.6.0", "", helpers,
+			"the module in ./helpers needs nomi v0.7.0 or later, and this nomi is v0.6.0; install a newer nomi"},
+		{"v0.6.0-rc.1", "", kit,
+			"module example.com/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.6.0-rc.1; install a newer nomi"},
+	} {
+		asRelease(t, tc.release)
+		project(tc.needs, tc.deps)
+		_, err := Walk(app, cacheOnly)
+		var tooOld *NomiVersionError
+		if !errors.As(err, &tooOld) || err.Error() != tc.want {
+			t.Errorf("release %s, %s%s: %v\nwant %s", tc.release, tc.needs, tc.deps, err, tc.want)
+		}
+	}
+	for _, release := range []string{"v0.6.0", "v1.0.0", ""} {
+		asRelease(t, release)
+		project("nomi = \"v0.6.0\"\n", kit)
+		if _, err := Walk(app, cacheOnly); err != nil {
+			t.Errorf("release %q refused a module that needs v0.6.0: %v", release, err)
+		}
+	}
+	asRelease(t, "")
+	project("nomi = \"v0.7.0\"\n", helpers+kit)
+	if _, err := Walk(app, cacheOnly); err != nil {
+		t.Errorf("a nomi built from source refused a module: %v", err)
+	}
+	for _, bad := range []string{"0.6.0", "v0.6", "latest"} {
+		_, err := ParseModuleFile([]byte("[module]\nname = \"app\"\nnomi = \"" + bad + "\"\n"))
+		var problem *ManifestProblem
+		want := fmt.Sprintf("[module] nomi: %q is not a nomi release, such as v0.2.0", bad)
+		if !errors.As(err, &problem) || err.Error() != want || strings.Join(problem.Key, ".") != "module.nomi" {
+			t.Errorf("nomi = %q: %v, want %s", bad, err, want)
+		}
+	}
+}
+
+// A version's line is its major version from v1 on and its minor version
+// below v1, a prerelease's that of its release.
+func TestLine_IsTheMajorVersionOrBelowV1TheMinor(t *testing.T) {
+	for v, want := range map[string]string{
+		"v0.0.3": "v0.0", "v0.1.0": "v0.1", "v0.1.9": "v0.1", "v0.2.0-rc.1": "v0.2",
+		"v1.0.0": "v1", "v1.4.2": "v1", "v2.0.0-beta": "v2",
+	} {
+		if got := Line(v); got != want {
+			t.Errorf("Line(%s) = %s, want %s", v, got, want)
 		}
 	}
 }

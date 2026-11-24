@@ -75,7 +75,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"runtime"
 	"runtime/debug"
 	"slices"
 	"strings"
@@ -89,9 +88,9 @@ import (
 // sets it with `-ldflags -X github.com/nomi-language/nomi/internal/runners.ReleaseVersion=<tag>`; it is
 // empty for every other build. It names the release a cross-target runner is
 // downloaded from, which the VCS stamp cannot: a commit is not a tag. When it
-// is a release's semantic version, it is also the version `nomi add` and
-// `nomi update` take the first-party lib/ modules at (cmd/nomi's
-// libRelease).
+// is a release's semantic version, it is also the release a module's
+// [module].nomi is held to and the version `nomi add` and `nomi update` take
+// the first-party lib/ modules at (cmd/nomi's release, modcache.Release).
 var ReleaseVersion string
 
 // releaseBaseURLEnv overrides where releases are downloaded from. Tests point
@@ -304,7 +303,7 @@ func siblingRunner(target Target, v Variant, haveSource bool) (string, error) {
 // carries for target, or nil: a release `nomi` carries its own platform's
 // full and lean runners (embeddedRunners).
 func embeddedRunner(target Target, v Variant) []byte {
-	if target != (Target{GOOS: runtime.GOOS, GOARCH: runtime.GOARCH}) {
+	if target != HostTarget() {
 		return nil
 	}
 	return embeddedRunners[v.BinaryName()]

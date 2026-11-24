@@ -87,4 +87,3 @@ func TestModules_TheServerReportsAMissingModuleAndNeverDownloads(t *testing.T) {
 		t.Errorf("the language server made %d requests of the module's host", n)
 	}
 }
-

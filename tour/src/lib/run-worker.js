@@ -144,7 +144,7 @@ function callGo(fn) {
     .map((re) => re.exec(stderrHead)?.[0])
     .filter(Boolean);
   return {
-    failure: "the program stopped the Nomi runtime:\n" + (lines.join("\n") || "the Go runtime exited"),
+    failure: "the program stopped the Nomi runtime:\n" + (lines.join("\n") || "the runtime exited with no message"),
   };
 }
 
