@@ -68,7 +68,7 @@ so no two write one file. The migrations and the query files are the `.sql`
 files directly in their directories.
 
 The table is named by the key your `[dependencies]` gives sqlkit, `sqlkit`
-above. A project that names it `db = { module = ".../sqlkit", ... }` writes
+above. A project that names it `db = { repo = "...", subdir = "lib/sql/sqlkit", ... }` writes
 `[db.database.main]` and runs `nomi tool db generate`, and the generated
 code imports sqlkit's files through that name: `db::sqlkit`, which it uses
 as `sqlkit`, and `db::runtime`.

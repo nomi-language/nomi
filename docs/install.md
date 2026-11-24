@@ -105,9 +105,11 @@ writes needs nothing installed where it runs.
 
 To run, check, test and format a project, nothing, whichever way `nomi` was
 installed. That includes the project's dependencies: `nomi` fetches the
-modules `nomi.toml` names through the Go module proxy itself (`nomi add`,
-`nomi fetch`), and writes the project's `nomi.toml` dependencies and
-`nomi.lock`.
+modules `nomi.toml` names from their repositories' hosts itself (`nomi
+add`, `nomi fetch`), and writes the project's `nomi.toml` dependencies and
+`nomi.lock`. A module in a private repository, or on a host other than
+GitHub, GitLab, Codeberg, Bitbucket and sourcehut, needs `git` on `PATH`
+(the tooling reference's "Private modules").
 
 Nomi source binds no Go code. The first-party `lib/` modules, the SQLite
 driver and image among them, run their C engines as WebAssembly, so a
@@ -128,15 +130,12 @@ executable needs nothing else and no network. For another platform
 `nomi build` downloads the runner it needs from the release and checks it
 against the release's checksums.
 
-A release `nomi` needs Go for one thing: to download a private module its
-proxies send `direct`, which the `go` on `PATH` downloads (the tooling
-reference's "Private modules").
+A release `nomi` needs no Go at all.
 
-A release is also a set of git tags: one for the compiler and one per
-`lib/` module (`lib/markdown/v0.5.0`), since the Go module proxy serves a
-module in a subdirectory only from a tag with its directory in front. A
-release `nomi` takes the `lib/` modules at its own version, so `nomi add`
-of a library its release did not tag fails and names the missing tag.
+A release is also one git tag of the compiler's repository (`v0.5.0`),
+which versions the `lib/` modules in it too. A release `nomi` takes the
+`lib/` modules at its own version, so `nomi add` of a library fails and
+names the tag when the repository lacks its release's tag.
 
 ### What a source build needs
 
