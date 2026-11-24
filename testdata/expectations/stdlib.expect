@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 99
-declared-cases 1507
+declared-cases 1508
 failing 0
 C actors
 E 0
@@ -1846,24 +1846,25 @@ T test result: ok. 1 passed, 0 failed
 T
 C system
 E 0
-N 15
-H 8ce0768ec384ea911455b81140229617affe3169f5e759c8355fd29594d97fa8
-T ok <root>/std/system.nomi :: impl / to_string //! test lines 54-55
-T ok <root>/std/system.nomi :: impl / to_string //! test lines 83-84
-T ok <root>/std/system.nomi :: impl / to_string //! test lines 154-158
-T ok <root>/std/system.nomi :: os //! test line 179
-T ok <root>/std/system.nomi :: arch //! test line 193
-T ok <root>/std/system.nomi :: cpu_count //! test line 207
-T ok <root>/std/system.nomi :: hostname //! test line 214
-T ok <root>/std/system.nomi :: executable //! test line 222
-T ok <root>/std/system.nomi :: home_dir //! test line 229
-T ok <root>/std/system.nomi :: cache_dir //! test line 239
-T ok <root>/std/system.nomi :: config_dir //! test line 248
-T ok <root>/std/system.nomi :: data_dir //! test line 258
-T ok <root>/std/system.nomi :: user //! test line 265
-T ok <root>/std/system.nomi :: memory //! test lines 277-279
-T ok <root>/std/system.nomi :: runtime //! test lines 288-304
-T test result: ok. 15 passed, 0 failed
+N 16
+H 9d798359bad63590bee544bae1890e5b27a1c7c5a81c7f7bab5da33765e7e332
+T ok <root>/std/system.nomi :: impl / to_string //! test lines 55-56
+T ok <root>/std/system.nomi :: impl / to_string //! test lines 84-85
+T ok <root>/std/system.nomi :: impl / to_string //! test lines 155-159
+T ok <root>/std/system.nomi :: os //! test line 180
+T ok <root>/std/system.nomi :: arch //! test line 194
+T ok <root>/std/system.nomi :: cpu_count //! test line 208
+T ok <root>/std/system.nomi :: hostname //! test line 215
+T ok <root>/std/system.nomi :: executable //! test line 223
+T ok <root>/std/system.nomi :: home_dir //! test line 230
+T ok <root>/std/system.nomi :: cache_dir //! test line 240
+T ok <root>/std/system.nomi :: config_dir //! test line 249
+T ok <root>/std/system.nomi :: data_dir //! test line 259
+T ok <root>/std/system.nomi :: user //! test line 266
+T ok <root>/std/system.nomi :: memory //! test lines 278-280
+T ok <root>/std/system.nomi :: runtime //! test lines 289-305
+T ok <root>/std/system.nomi :: nomi_release //! test line 318
+T test result: ok. 16 passed, 0 failed
 T
 C tasks
 E 0
