@@ -1,6 +1,7 @@
 package modfetch
 
 import (
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -386,22 +387,24 @@ func serveLib(t *testing.T, versions ...string) *modfetchtest.Server {
 	s := modfetchtest.New(t)
 	useHosts(t, map[string]host{"github.com": {base: s.URL, archive: knownHosts["github.com"].archive, depth: 2}})
 	for _, v := range versions {
-		s.Tag(nomiRepo, v, libFiles(v))
+		s.Tag(modcache.CompilerRepo, v, libFiles(v))
 	}
 	return s
 }
 
 const (
-	libMarkdown = nomiRepo + "/lib/markdown"
-	libSqlkit   = nomiRepo + "/lib/sql/sqlkit"
+	libMarkdown = modcache.CompilerRepo + "/lib/markdown"
+	libSqlkit   = modcache.CompilerRepo + "/lib/sql/sqlkit"
 )
 
 // A release `nomi` adds a first-party library at its own version, not at
-// the latest release; a version on the command line wins; a project that
-// takes the libraries at a version already adds another there; and a
+// the latest release, and writes that version for a version named on the
+// command line and for `@latest` too, saying so (Pinned); another library
+// is added at it as the version the project holds; a commit named is
+// taken at that commit, and moves the repository's entries with it; and a
 // release whose tag the repository lacks says so and adds nothing.
 func TestAdd_AReleaseTakesALibraryAtItsOwnVersion(t *testing.T) {
-	serveLib(t, "v0.5.0", "v0.5.1")
+	s := serveLib(t, "v0.5.0", "v0.5.1")
 	app, _ := setup(t)
 	asRelease(t, "v0.5.0")
 
@@ -409,30 +412,121 @@ func TestAdd_AReleaseTakesALibraryAtItsOwnVersion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Add markdown: %v", err)
 	}
-	if added.Module != (modcache.Module{ID: modcache.ID{Repo: nomiRepo, Subdir: "lib/markdown"}, Version: "v0.5.0"}) {
-		t.Errorf("a release added %+v, want markdown at its own v0.5.0", added.Module)
+	if added.Module != (modcache.Module{ID: modcache.ID{Repo: modcache.CompilerRepo, Subdir: "lib/markdown"}, Version: "v0.5.0"}) || added.Pinned || added.Held {
+		t.Errorf("a release added %+v, want markdown at its own v0.5.0", added)
 	}
-	if added, err := Add(app, "", libMarkdown+"@v0.5.1", Options{}); err != nil || added.Module.Version != "v0.5.1" {
-		t.Fatalf("Add markdown@v0.5.1 answered %+v, %v; want the version named", added.Module, err)
+	for _, query := range []string{"v0.5.1", "latest"} {
+		added, err := Add(app, "", libMarkdown+"@"+query, Options{})
+		if err != nil || added.Module.Version != "v0.5.0" || !added.Pinned {
+			t.Fatalf("Add markdown@%s answered %+v, %v; want the release's v0.5.0, pinned", query, added, err)
+		}
+		if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, `version = "v0.5.0"`) || strings.Contains(manifest, "v0.5.1") {
+			t.Fatalf("Add markdown@%s wrote\n%s\nwant the release's v0.5.0", query, manifest)
+		}
+	}
+	if added, err := Add(app, "", libSqlkit, Options{}); err != nil || added.Module.Version != "v0.5.0" || !added.Held {
+		t.Fatalf("Add sqlkit to a project that takes the libraries at v0.5.0 answered %+v, %v", added, err)
 	}
 
-	// The project takes the repository at v0.5.1, so another library of it
-	// is added there, whatever the release.
+	commit := s.Tag(modcache.CompilerRepo, "v0.5.2", libFiles("v0.5.2"))
+	added, err = Add(app, "", libMarkdown+"@"+commit, Options{})
+	if err != nil || added.Module.Version != commit || added.Pinned || len(added.Moved) != 1 {
+		t.Fatalf("Add markdown at a commit answered %+v, %v; want the commit, with sqlkit moved to it", added, err)
+	}
+	if lock := readFile(t, filepath.Join(app, "nomi.lock")); strings.Count(lock, " commit "+commit+" ") != 3 {
+		t.Errorf("nomi.lock after Add at a commit:\n%s\nwant markdown, sqlkit and sqlite at the commit", lock)
+	}
+
 	asRelease(t, "v0.6.0")
-	if added, err := Add(app, "", libSqlkit, Options{}); err != nil || added.Module.Version != "v0.5.1" || !added.Held {
-		t.Fatalf("Add sqlkit to a project that takes the libraries at v0.5.1 answered %+v, %v", added, err)
-	}
-
 	app, _ = setup(t)
 	before := readFile(t, filepath.Join(app, "nomi.toml"))
 	_, err = Add(app, "", libSqlkit, Options{})
 	want := "this nomi is release v0.6.0, which takes the first-party libraries at v0.6.0, and github.com/nomi-language/nomi has no tag v0.6.0: " +
-		"the release was published without it; `nomi add github.com/nomi-language/nomi/lib/sql/sqlkit@<version>` takes another version"
+		"the release was published without it; `nomi add github.com/nomi-language/nomi/lib/sql/sqlkit@<commit>` takes it at a commit, and `nomi add <directory>` from a checkout"
 	if err == nil || err.Error() != want {
 		t.Fatalf("Add of a library at a release the repository has no tag for: %v\nwant %s", err, want)
 	}
 	if after := readFile(t, filepath.Join(app, "nomi.toml")); after != before {
 		t.Errorf("a failed Add changed nomi.toml:\n%s", after)
+	}
+}
+
+// A release takes every requirement on the compiler's repository at its
+// own version, from the project and from a fetched module, at any version
+// or line, with no conflict between them, and the lock records that
+// version. A fetched module that needs a later nomi than the release fails
+// with that floor, not with a conflict over its library's version. A
+// commit entry is honored, and one beside a version entry is still a
+// conflict. A `nomi` built from source takes the requirements as written,
+// so two 0.0.x releases of the repository conflict there.
+func TestFetch_AReleaseTakesTheCompilersRepositoryAtItsVersion(t *testing.T) {
+	s := serveLib(t, "v0.0.3", "v0.0.4", "v0.0.5")
+	useHosts(t, map[string]host{
+		"github.com":  {base: s.URL, archive: knownHosts["github.com"].archive, depth: 2},
+		"example.com": {base: s.URL, archive: knownHosts["github.com"].archive},
+	})
+	entry := func(key, v string) string {
+		return "markdown = { repo = \"" + modcache.CompilerRepo + "\", subdir = \"lib/markdown\", " + key + " = \"" + v + "\" }\n"
+	}
+	markdown := func(v string) string { return entry("version", v) }
+	kit := func(repo, needs, dep string) string {
+		s.Tag(repo, "v1.0.0", map[string]string{"nomi.toml": "[module]\nname = \"kit\"\n" + needs + "\n[dependencies]\n" + dep})
+		return "kit = { repo = \"" + repo + "\", version = \"v1.0.0\" }\n"
+	}
+	project := func(deps string) string {
+		app, _ := setup(t)
+		writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\n\n[dependencies]\n"+deps)
+		return app
+	}
+	commit := s.Tag(modcache.CompilerRepo, "v0.0.6", libFiles("v0.0.6"))
+	old := kit("example.com/old", "", markdown("v0.0.3"))
+	later := kit("example.com/later", "nomi = \"v0.0.5\"\n", markdown("v0.0.5"))
+	atCommit := kit("example.com/pinned", "", entry("commit", commit))
+
+	asRelease(t, "v0.0.4")
+	app := project(markdown("v0.0.5") + old)
+	g, err := Fetch(app, Options{Update: true})
+	if err != nil {
+		t.Fatalf("a release fetching markdown at v0.0.5 and v0.0.3: %v", err)
+	}
+	if d, _ := g.Find(modcache.ID{Repo: modcache.CompilerRepo, Subdir: "lib/markdown"}); d.Version != "v0.0.4" {
+		t.Errorf("a release v0.0.4 took markdown at %s", d.Version)
+	}
+	if lock := readFile(t, filepath.Join(app, "nomi.lock")); !strings.Contains(lock, modcache.CompilerRepo+" lib/markdown v0.0.4 ") {
+		t.Errorf("nomi.lock does not record the release's version:\n%s", lock)
+	}
+	floored := project(old + "\n[indirect]\n\"" + modcache.CompilerRepo + "\" = \"v0.0.5\"\n")
+	if g, err := Fetch(floored, Options{Update: true}); err != nil {
+		t.Errorf("a release fetching a floor on its repository: %v", err)
+	} else if d, _ := g.Find(modcache.ID{Repo: modcache.CompilerRepo, Subdir: "lib/markdown"}); d.Version != "v0.0.4" {
+		t.Errorf("a release v0.0.4 took markdown under a floor at %s", d.Version)
+	}
+
+	_, err = Fetch(project(markdown("v0.0.4")+later), Options{Update: true})
+	var tooOld *modcache.NomiVersionError
+	want := "module example.com/later v1.0.0 needs nomi v0.0.5 or later, and this nomi is v0.0.4; install a newer nomi"
+	if !errors.As(err, &tooOld) || err.Error() != want {
+		t.Errorf("a release fetching a module that needs a later nomi: %v\nwant %s", err, want)
+	}
+
+	if g, err := Fetch(project(entry("commit", commit)), Options{Update: true}); err != nil {
+		t.Errorf("a release fetching markdown at a commit: %v", err)
+	} else if d, _ := g.Find(modcache.ID{Repo: modcache.CompilerRepo, Subdir: "lib/markdown"}); d.Version != commit {
+		t.Errorf("a release took markdown at a commit at %s", d.Version)
+	}
+	_, err = Fetch(project(markdown("v0.0.4")+atCommit), Options{Update: true})
+	want = "app requires " + modcache.CompilerRepo + " v0.0.4 and example.com/pinned v1.0.0 requires " + modcache.CompilerRepo + " at commit " + commit +
+		": a build takes a repository at one point, so its requirements are all at tags or all at one commit"
+	if err == nil || err.Error() != want {
+		t.Errorf("a release fetching a version entry and a commit entry: %v\nwant %s", err, want)
+	}
+
+	asRelease(t, "")
+	_, err = Fetch(project(markdown("v0.0.5")+old), Options{Update: true})
+	want = "app requires " + modcache.CompilerRepo + " v0.0.5 and example.com/old v1.0.0 requires " + modcache.CompilerRepo + " v0.0.3: " +
+		"one tag versions a whole repository, so every requirement on it must be in one line: a major version from v1 on, a minor version from v0.1 on, and below v0.1 one release"
+	if err == nil || err.Error() != want {
+		t.Errorf("a nomi built from source fetching markdown at v0.0.5 and v0.0.3: %v\nwant %s", err, want)
 	}
 }
 
@@ -446,7 +540,7 @@ func TestAdd_FromSourceTakesALibraryAtTheLatestRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	lock := readFile(t, filepath.Join(app, "nomi.lock"))
-	for _, want := range []string{nomiRepo + " lib/sql/sqlkit v0.5.1 ", nomiRepo + " lib/sql/sqlite v0.5.1 "} {
+	for _, want := range []string{modcache.CompilerRepo + " lib/sql/sqlkit v0.5.1 ", modcache.CompilerRepo + " lib/sql/sqlite v0.5.1 "} {
 		if !strings.Contains(lock, want) {
 			t.Errorf("nomi.lock lacks %q:\n%s", want, lock)
 		}
@@ -454,7 +548,7 @@ func TestAdd_FromSourceTakesALibraryAtTheLatestRelease(t *testing.T) {
 
 	// The repository's only tag names no version.
 	s := serveLib(t)
-	s.Tag(nomiRepo, "nightly", libFiles("nightly"))
+	s.Tag(modcache.CompilerRepo, "nightly", libFiles("nightly"))
 	app, _ = setup(t)
 	_, err := Add(app, "", libMarkdown, Options{})
 	want := "github.com/nomi-language/nomi has no release yet, so its first-party libraries have no version to take; add one from a checkout with `nomi add <directory>`"
@@ -464,8 +558,10 @@ func TestAdd_FromSourceTakesALibraryAtTheLatestRelease(t *testing.T) {
 }
 
 // A release `nomi`'s Update moves the libraries on another version to its
-// own, down from a later tag too, answers each move, and then leaves them
-// there. A release whose tag the repository lacks says so.
+// own, down from a later tag too, answers each move, writes that version
+// into nomi.toml, and then leaves them there. A plain fetch by another
+// release finds no lock line at its version and says why. A release whose
+// tag the repository lacks says so.
 func TestUpdate_AReleaseKeepsTheLibrariesAtItsVersion(t *testing.T) {
 	serveLib(t, "v0.5.0", "v0.5.1")
 	app, _ := setup(t)
@@ -481,9 +577,9 @@ func TestUpdate_AReleaseKeepsTheLibrariesAtItsVersion(t *testing.T) {
 	}
 	changes := updated.Changes
 	want := []Change{
-		{ID: modcache.ID{Repo: nomiRepo, Subdir: "lib/markdown"}, From: "v0.5.1", To: "v0.5.0"},
-		{ID: modcache.ID{Repo: nomiRepo, Subdir: "lib/sql/sqlite"}, From: "v0.5.1", To: "v0.5.0"},
-		{ID: modcache.ID{Repo: nomiRepo, Subdir: "lib/sql/sqlkit"}, From: "v0.5.1", To: "v0.5.0"},
+		{ID: modcache.ID{Repo: modcache.CompilerRepo, Subdir: "lib/markdown"}, From: "v0.5.1", To: "v0.5.0"},
+		{ID: modcache.ID{Repo: modcache.CompilerRepo, Subdir: "lib/sql/sqlite"}, From: "v0.5.1", To: "v0.5.0"},
+		{ID: modcache.ID{Repo: modcache.CompilerRepo, Subdir: "lib/sql/sqlkit"}, From: "v0.5.1", To: "v0.5.0"},
 	}
 	if len(changes) != len(want) {
 		t.Fatalf("Update answered %+v, want %+v", changes, want)
@@ -496,11 +592,17 @@ func TestUpdate_AReleaseKeepsTheLibrariesAtItsVersion(t *testing.T) {
 	if updated, err := Update(app, "", Options{}); err != nil || len(updated.Changes) != 0 {
 		t.Errorf("a second Update answered %+v, %v; want no change", updated, err)
 	}
-	if off, err := LibOffRelease(app, "v0.5.0"); err != nil || len(off) != 0 {
-		t.Errorf("LibOffRelease after Update answered %v, %v", off, err)
+	if manifest := readFile(t, filepath.Join(app, "nomi.toml")); strings.Count(manifest, `version = "v0.5.0"`) != 2 {
+		t.Errorf("nomi.toml after Update does not state the release's version:\n%s", manifest)
 	}
-	if off, err := LibOffRelease(app, "v0.6.0"); err != nil || len(off) != 3 {
-		t.Errorf("LibOffRelease for another release answered %v, %v; want the three modules", off, err)
+
+	// A plain fetch by another release finds the lock at v0.5.0, which is
+	// not what that release takes, and says to run `nomi fetch`.
+	asRelease(t, "v0.5.1")
+	_, err = Fetch(app, Options{})
+	wantErr := "nomi.lock has no entry for module " + libMarkdown + " v0.5.1: this nomi is release v0.5.1, and takes the first-party libraries at that version; run `nomi fetch` to add it"
+	if err == nil || err.Error() != wantErr {
+		t.Errorf("a plain fetch by release v0.5.1 of a lock at v0.5.0: %v\nwant %s", err, wantErr)
 	}
 	asRelease(t, "v0.6.0")
 	if _, err := Update(app, "markdown", Options{}); err == nil || !strings.Contains(err.Error(), "has no tag v0.6.0: the release was published without it") {

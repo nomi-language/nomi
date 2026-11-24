@@ -55,10 +55,8 @@ func takeFlag(c command, flag string, args []string) ([]string, bool) {
 // reads the module cache). Offline, it refuses and names what is missing.
 // GOPROXY=off is set then for the go command alone, which a `nomi` built
 // from source runs to build a runner, so it stays within Go's module
-// cache; modfetch reads no Go variable. With libNote, each project's
-// fetch first notes the first-party libraries off this release
-// (noteLibRelease).
-func enableDownloads(offline, libNote bool, log io.Writer) {
+// cache; modfetch reads no Go variable.
+func enableDownloads(offline bool, log io.Writer) {
 	if offline {
 		_ = os.Setenv("GOPROXY", "off")
 	}
@@ -70,9 +68,6 @@ func enableDownloads(offline, libNote bool, log io.Writer) {
 		moduleLog = log
 	}
 	modcache.SetFetcher(func(root string) error {
-		if libNote {
-			noteLibRelease(log, root)
-		}
 		_, err := modfetch.Fetch(root, modfetch.Options{Offline: offline, Log: moduleLog})
 		return err
 	})
@@ -85,8 +80,9 @@ func enableDownloads(offline, libNote bool, log io.Writer) {
 // (v0.5.0-3-gabc1234, -dirty). main records it for the module code
 // (modcache.SetRelease): a release refuses a module that needs a later
 // one, writes it into the nomi.toml `nomi new` and `nomi init` write, and
-// takes the first-party libraries at it; one with none does none of that
-// and takes the libraries at their repository's latest release.
+// takes the first-party libraries at it whatever version a requirement
+// names (modcache.Pinned); one with none does none of that and takes the
+// libraries as their requirements name them.
 func release() string {
 	v := runners.ReleaseVersion
 	if !modcache.IsVersion(v) || describedCommit.MatchString(v) {
@@ -99,29 +95,6 @@ func release() string {
 // commit that is not a tag, or a tree with changes, and the suffix of a Go
 // pseudo-version (v0.0.0-20261120000000-abcdefabcdef).
 var describedCommit = regexp.MustCompile(`-[0-9]+-g[0-9a-f]+(-dirty)?$|-dirty$|[-.][0-9]{14}-[0-9a-f]{12}$`)
-
-// noteLibRelease writes one line to w naming the first-party libraries
-// nomi.lock in the project at root locks at another version than this
-// release takes them at (modfetch.LibOffRelease), and the command that
-// moves them, or nothing for a `nomi` built from source or a project with
-// none. `run`, `test`, `check` and `build` call it before the project's
-// first fetch, so it comes before any diagnostic.
-func noteLibRelease(w io.Writer, root string) {
-	release := modcache.Release()
-	if release == "" {
-		return
-	}
-	off, err := modfetch.LibOffRelease(root, release)
-	if err != nil || len(off) == 0 {
-		return
-	}
-	mods := make([]string, len(off))
-	for i, m := range off {
-		mods[i] = m.String()
-	}
-	fmt.Fprintf(w, "note: nomi.lock takes %s, and this nomi is release %s, which takes the first-party libraries at %s; run `nomi update` to move them to it\n",
-		joinAnd(mods), release, release)
-}
 
 func isTerminal(f *os.File) bool {
 	info, err := f.Stat()
@@ -220,6 +193,8 @@ func runAdd(args []string, offline bool) error {
 		fmt.Printf("added %s from %s (import %s)\n", added.Name, added.Local, added.Name)
 	case added.Held:
 		fmt.Printf("added %s, %s (import %s), at the version the project already takes %s at\n", added.Name, added.Module, added.Name, added.Module.Repo)
+	case added.Pinned:
+		fmt.Printf("added %s, %s (import %s), at this nomi's own release: a release takes the first-party libraries at its version\n", added.Name, added.Module, added.Name)
 	default:
 		fmt.Printf("added %s, %s (import %s)\n", added.Name, added.Module, added.Name)
 	}

@@ -45,10 +45,6 @@ type fetcher struct {
 	offline bool
 	update  bool
 	log     io.Writer
-	// release is the running nomi's release (modcache.Release), "" for one
-	// built from source. A release takes the first-party libraries at its
-	// own version: Add with no version and Update move them there.
-	release string
 
 	// cache is the module cache, or cacheErr why there is none.
 	cache    string
@@ -82,7 +78,6 @@ func newFetcher(root string, opts Options) (*fetcher, error) {
 		offline:  opts.Offline,
 		update:   opts.Update,
 		log:      opts.Log,
-		release:  modcache.Release(),
 		cache:    cache,
 		cacheErr: cacheErr,
 		root:     root,
@@ -239,8 +234,13 @@ func (f *fetcher) verify(m modcache.Module, commit, hash string, fetched bool) e
 }
 
 // noEntry is the error for a module nomi.lock does not hold, met by a
-// fetch that may not write it.
+// fetch that may not write it. A module taken at the running release's
+// version whatever its requirement names (modcache.Pinned) says so, since
+// nomi.toml may name another.
 func noEntry(m modcache.Module) error {
+	if pin := modcache.Pinned(m.Repo); pin != "" && m.Version == pin {
+		return fmt.Errorf("nomi.lock has no entry for module %s: this nomi is release %s, and takes the first-party libraries at that version; run `nomi fetch` to add it", m, pin)
+	}
 	return fmt.Errorf("nomi.lock has no entry for module %s; run `nomi fetch` to add it", m)
 }
 
