@@ -47,8 +47,16 @@ func runTypes(args []string) error {
 		}
 		paths = append(paths, arg)
 	}
+	if len(paths) == 0 && atWorkspaceRoot() {
+		paths = []string{"."}
+	}
 	if len(paths) == 0 {
 		return errors.New(typesUsage)
+	}
+	for _, p := range paths {
+		if err := workspaceRootError("types", p, "name a member's directory or files"); err != nil {
+			return err
+		}
 	}
 	text, err := typesFor(paths)
 	if err != nil {

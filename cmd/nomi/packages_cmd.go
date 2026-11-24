@@ -11,7 +11,9 @@ import (
 	"strings"
 	"text/tabwriter"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/pkgcache"
@@ -480,7 +482,9 @@ const newUsage = "usage: nomi new <name> [dir]"
 // a new directory named for the package) with a nomi.toml naming the
 // package (packageArg), a main.nomi that prints hello and an AGENTS.md for
 // coding agents, keeping either of the last two when already there. It
-// refuses a directory that holds a nomi.toml, which is a project already.
+// refuses a directory that holds a nomi.toml, which is a project already,
+// and a workspace's root. Under a workspace that does not list the
+// directory yet, it adds it to the workspace's members (joinWorkspace).
 // It writes nothing until its arguments are checked.
 func runNew(args []string) error {
 	var pos []string
@@ -503,6 +507,9 @@ func runNew(args []string) error {
 	}
 	if isRegular(filepath.Join(dir, pkgcache.ManifestName)) {
 		return fmt.Errorf("nomi new: %s already holds a nomi.toml, so it is a project already", dir)
+	}
+	if err := workspaceRootError("new", dir, "a package goes in a directory of its own, as its members do"); err != nil {
+		return err
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("nomi new: %w", err)
@@ -528,6 +535,9 @@ func runNew(args []string) error {
 	if len(kept) > 0 {
 		fmt.Printf("kept %s, which was already there\n", joinAnd(kept))
 	}
+	if err := joinWorkspace("new", dir); err != nil {
+		return err
+	}
 	run := "nomi run main.nomi"
 	if abs, err := filepath.Abs(dir); err == nil {
 		if wd, err := os.Getwd(); err == nil && !same(abs, wd) {
@@ -535,6 +545,32 @@ func runNew(args []string) error {
 		}
 	}
 	fmt.Printf("next: %s\n", run)
+	return nil
+}
+
+// joinWorkspace makes the new package at dir a member of the workspace it
+// is under when that workspace's members and exclude name it nowhere
+// (pkgcache.UnlistedError): it adds the package's directory to members
+// with the fix the error carries in the editor (analysis.AddWorkspaceMember),
+// and says so. A package a members or exclude entry names already, and one
+// under no workspace, is left as it is.
+func joinWorkspace(cmd, dir string) error {
+	var unlisted *pkgcache.UnlistedError
+	if _, err := pkgcache.WorkspaceOf(dir); !errors.As(err, &unlisted) {
+		return nil
+	}
+	data, err := os.ReadFile(unlisted.Decl)
+	if err != nil {
+		return fmt.Errorf("nomi %s: %w", cmd, err)
+	}
+	fix, err := analysis.AddWorkspaceMember(unlisted.Decl, data, unlisted.Entry)
+	if err != nil {
+		return fmt.Errorf("nomi %s: %s: %w", cmd, vmDisplay(unlisted.Decl), err)
+	}
+	if err := os.WriteFile(unlisted.Decl, []byte(parser.ApplyEdits(string(data), fix.Edits)), 0o644); err != nil {
+		return fmt.Errorf("nomi %s: %w", cmd, err)
+	}
+	fmt.Printf("added %s to the members of %s\n", unlisted.Entry, vmDisplay(unlisted.Decl))
 	return nil
 }
 
@@ -612,19 +648,40 @@ func manifestRoot(cmd, dir string) (string, error) {
 // root is no package, so there it is an error that names the members.
 func packageRoot(cmd, dir string) (string, error) {
 	root, err := manifestRoot(cmd, dir)
-	if err != nil || !isRegular(filepath.Join(root, pkgcache.WorkspaceName)) {
-		return root, err
-	}
-	ws, err := pkgcache.WorkspaceOf(root)
 	if err != nil {
-		return "", fmt.Errorf("nomi %s: %w", cmd, err)
+		return "", err
 	}
-	members := make([]string, len(ws.Members))
-	for i, m := range ws.Members {
+	if err := workspaceRootError(cmd, root, "run nomi "+cmd+" in the member whose nomi.toml it changes"); err != nil {
+		return "", err
+	}
+	return root, nil
+}
+
+// workspaceRootError is the error of `nomi <cmd>` at dir when dir is a
+// workspace's root, which is no package: it lists the members and says what
+// to do instead (what); nil when dir is no workspace's root. `add`,
+// `remove` and `update` of one entry need a package's nomi.toml, and `run`,
+// `build`, `tool` and `types` one package's program or files.
+func workspaceRootError(cmd, dir, what string) error {
+	members, err := frontend.WorkspaceMembers(dir)
+	switch {
+	case err != nil:
+		return fmt.Errorf("nomi %s: %w", cmd, err)
+	case members == nil:
+		return nil
+	}
+	for i, m := range members {
 		members[i] = vmDisplay(m)
 	}
-	return "", fmt.Errorf("nomi %s: %s is a workspace's root, which is not a package; run nomi %s in the member whose nomi.toml it changes: %s",
-		cmd, vmDisplay(root), cmd, joinAnd(members))
+	return fmt.Errorf("nomi %s: %s is a workspace's root, which is not a package; %s: %s",
+		cmd, vmDisplay(dir), what, joinAnd(members))
+}
+
+// atWorkspaceRoot reports whether the current directory is a workspace's
+// root, where `nomi check`, and `nomi fmt` with a mode flag, given no path
+// act on every member (frontend.WorkspaceFiles).
+func atWorkspaceRoot() bool {
+	return isRegular(pkgcache.WorkspaceName)
 }
 
 func isRegular(path string) bool {

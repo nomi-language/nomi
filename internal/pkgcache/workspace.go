@@ -267,6 +267,28 @@ func expand(dir string, d *workspaceDecl) (*Workspace, error) {
 	return ws, nil
 }
 
+// Excludes reports whether dir, an absolute directory, is one an exclude
+// entry of w names or below one: a package there is on its own.
+func (w *Workspace) Excludes(dir string) bool {
+	rel, err := filepath.Rel(w.Root, dir)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return false
+	}
+	rel = filepath.ToSlash(rel)
+	return slices.ContainsFunc(w.exclude, func(e string) bool { return excludes(e, rel) })
+}
+
+// WorkspaceAt answers the workspace whose root is dir: the one the
+// nomi-workspace.toml in dir declares, or nil when dir holds none. The
+// commands that act on a whole workspace at its root ask it (cmd/nomi's
+// root commands, frontend.WorkspaceMembers).
+func WorkspaceAt(dir string) (*Workspace, error) {
+	if !isFile(filepath.Join(dir, WorkspaceName)) {
+		return nil, nil
+	}
+	return WorkspaceOf(dir)
+}
+
 // has reports whether the directory info describes is one of w's members.
 func (w *Workspace) has(info os.FileInfo) bool {
 	for _, m := range w.Members {
@@ -332,11 +354,11 @@ func WorkspaceOf(root string) (*Workspace, error) {
 			if err != nil {
 				return nil, err
 			}
-			if rel := filepath.ToSlash(relTo(dir, abs)); dir != abs && !ws.has(info) {
-				if slices.ContainsFunc(ws.exclude, func(e string) bool { return excludes(e, rel) }) {
+			if dir != abs && !ws.has(info) {
+				if ws.Excludes(abs) {
 					return nil, nil
 				}
-				return nil, &UnlistedError{Manifest: filepath.Join(abs, ManifestName), Decl: ws.Decl, Entry: rel}
+				return nil, &UnlistedError{Manifest: filepath.Join(abs, ManifestName), Decl: ws.Decl, Entry: filepath.ToSlash(relTo(dir, abs))}
 			}
 			for _, m := range ws.Members {
 				if lock := filepath.Join(m, LockName); isFile(lock) {

@@ -50,12 +50,16 @@ func toolPath(dir, module, name string) (path, root string, err error) {
 
 // runTool runs `nomi tool`.
 func runTool(args []string) error {
-	if len(args) < 2 || isFlag(args[0]) || isFlag(args[1]) {
-		return errors.New(toolUsage)
-	}
 	wd, err := os.Getwd()
 	if err != nil {
 		return err
+	}
+	// A tool runs for the package it runs in, and a workspace's root is none.
+	if err := workspaceRootError("tool", wd, "run nomi tool in the member it runs for"); err != nil {
+		return err
+	}
+	if len(args) < 2 || isFlag(args[0]) || isFlag(args[1]) {
+		return errors.New(toolUsage)
 	}
 	path, root, err := toolPath(wd, args[0], args[1])
 	if err != nil {

@@ -57,7 +57,9 @@ func packageArg(cmd, arg string) (string, error) {
 // by writing its nomi.toml, never replacing one. nomi.toml's entry_points
 // lists every file of the module with a top-level `fn main` other than its
 // tools, which are entry points without being listed, or `main` when none
-// has one. It writes no source file.
+// has one. It writes no source file. Under a workspace that does not list
+// the directory yet, it adds it to the workspace's members
+// (joinWorkspace); at a workspace's root it refuses.
 func runInit(args []string) error {
 	var pos []string
 	for _, arg := range args {
@@ -71,6 +73,9 @@ func runInit(args []string) error {
 	}
 	if isRegular("nomi.toml") {
 		return errors.New("nomi init: this directory is already a Nomi project: it holds nomi.toml")
+	}
+	if err := workspaceRootError("init", ".", "a package goes in a directory of its own, as its members do"); err != nil {
+		return err
 	}
 	if len(pos) == 0 {
 		return errors.New("nomi init: give the package's name, such as `nomi init hello`")
@@ -87,6 +92,9 @@ func runInit(args []string) error {
 		return fmt.Errorf("nomi init: %w", err)
 	}
 	fmt.Println("wrote nomi.toml")
+	if err := joinWorkspace("init", "."); err != nil {
+		return err
+	}
 	if len(entries) > 0 && isRegular(entries[0]+".nomi") {
 		fmt.Printf("next: nomi run %s.nomi\n", entries[0])
 	}

@@ -57,6 +57,127 @@ func TestPackages_AWorkspaceSharesOneLock(t *testing.T) {
 	}
 }
 
+// rootWorkspace writes a workspace of two members, zeta (an app, named
+// first in members) and libs/alpha (a library zeta names by its
+// directory), and an excluded package, vendor/old, whose code does not
+// check, whose test fails and whose file is not formatted. It answers the
+// workspace's root.
+func rootWorkspace(t *testing.T) string {
+	t.Helper()
+	root := filepath.Join(t.TempDir(), "ws")
+	mustWrite(t, filepath.Join(root, "nomi-workspace.toml"), "members = [\"zeta\", \"libs/*\"]\nexclude = [\"vendor\"]\n")
+	mustWrite(t, filepath.Join(root, "zeta", "nomi.toml"), "[package]\nname = \"zeta\"\nentry_points = [\"main\"]\n\n[dependencies]\nalpha = { dir = \"../libs/alpha\" }\n")
+	mustWrite(t, filepath.Join(root, "zeta", "main.nomi"), "import\n    std::io\n    alpha::loud\nend\n\nfn main()\n    io.print(loud.shout(\"hi\"))\nend\n\ntest \"zeta\"\n    assert loud.shout(\"a\") == \"A\"\nend\n")
+	mustWrite(t, filepath.Join(root, "libs", "alpha", "nomi.toml"), "[package]\nname = \"alpha\"\n")
+	mustWrite(t, filepath.Join(root, "libs", "alpha", "loud.nomi"), "pub fn shout(s: String) -> String\n    String.uppercase(s)\nend\n\ntest \"alpha\"\n    assert shout(\"b\") == \"B\"\nend\n")
+	mustWrite(t, filepath.Join(root, "vendor", "old", "nomi.toml"), "[package]\nname = \"old\"\n")
+	mustWrite(t, filepath.Join(root, "vendor", "old", "old.nomi"), "fn broken() -> Int\n  \"x\"\nend\n\ntest \"old\"\n    assert 1 == 2\nend\n")
+	return root
+}
+
+// At a workspace's root, with no path or with the root named, `nomi
+// check`, `test`, `fmt` and `effects` act on every member in the
+// workspace's order (its members sorted by directory), with one report
+// and one exit status, and on no excluded package: vendor/old would fail
+// each of them. A failing member fails the run, and the others still run.
+func TestPackages_WorkspaceRootCommandsVisitEachMember(t *testing.T) {
+	c := newModuleCLI(t)
+	root := rootWorkspace(t)
+	for _, args := range [][]string{{"check"}, {"check", "."}} {
+		if out := c.must(root, args...); out != "ok libs/alpha/loud.nomi\nok zeta/main.nomi" {
+			t.Errorf("nomi %s at the root printed\n%s", strings.Join(args, " "), out)
+		}
+	}
+	if out := c.must(root, "test"); !strings.HasSuffix(out, "test result: ok. 2 passed, 0 failed") ||
+		strings.Index(out, ":: alpha") > strings.Index(out, ":: zeta") || strings.Contains(out, "vendor") {
+		t.Errorf("nomi test at the root printed\n%s", out)
+	}
+	for _, args := range [][]string{{"fmt", "-check"}, {"fmt", "-l", "."}} {
+		if out := c.must(root, args...); out != "" {
+			t.Errorf("nomi %s at the root printed %q; want nothing, vendor/old being excluded", strings.Join(args, " "), out)
+		}
+	}
+	out := c.must(root, "effects", "--check")
+	if strings.Index(out, "libs/alpha:\n") != 0 || !strings.Contains(out, "\n\nzeta:\n") || strings.Contains(out, "vendor") {
+		t.Errorf("nomi effects --check at the root printed\n%s", out)
+	}
+	out = c.must(root, "effects", "--format", "json")
+	if strings.Count(out, `"project": `) != 2 || strings.Index(out, `"project": "alpha"`) > strings.Index(out, `"project": "zeta"`) {
+		t.Errorf("nomi effects --format json at the root printed\n%s", out)
+	}
+
+	// A member that fails fails the run; the other is still reported.
+	mustWrite(t, filepath.Join(root, "libs", "alpha", "loud.nomi"), "pub fn shout(s: String) -> String\n    String.uppercase(s)\nend\n\ntest \"alpha\"\n    assert shout(\"b\") == \"b\"\nend\n")
+	out, _, err := c.run(root, "test")
+	if err == nil || !strings.Contains(out, "FAIL libs/alpha/loud.nomi :: alpha") || !strings.Contains(out, "ok zeta/main.nomi :: zeta") {
+		t.Errorf("nomi test at the root with a failing member: %v\n%s", err, out)
+	}
+	mustWrite(t, filepath.Join(root, "zeta", "main.nomi"), "fn main()\n    1 + \"x\"\nend\n")
+	out, stderr, err := c.run(root, "check")
+	if err == nil || out != "ok libs/alpha/loud.nomi" || !strings.Contains(stderr, "FAIL zeta/main.nomi") {
+		t.Errorf("nomi check at the root with a failing member: %v\n%s\n%s", err, out, stderr)
+	}
+}
+
+// At a workspace's root, which is no package, `nomi run`, `build`, `tool`
+// and `types` with no package named are an error that lists the members.
+func TestPackages_WorkspaceRootNamesTheMembers(t *testing.T) {
+	c := newModuleCLI(t)
+	root := rootWorkspace(t)
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"run"}, "nomi run: . is a workspace's root, which is not a package; name a member's directory or program: libs/alpha and zeta"},
+		{[]string{"run", "."}, "nomi run: . is a workspace's root, which is not a package; name a member's directory or program: libs/alpha and zeta"},
+		{[]string{"build"}, "nomi build: . is a workspace's root, which is not a package; name a member's directory or program: libs/alpha and zeta"},
+		{[]string{"tool", "zeta", "gen"}, "nomi tool: . is a workspace's root, which is not a package; run nomi tool in the member it runs for: libs/alpha and zeta"},
+		{[]string{"types"}, "nomi types: . is a workspace's root, which is not a package; name a member's directory or files: libs/alpha and zeta"},
+	} {
+		_, stderr, err := c.run(root, tc.args...)
+		if err == nil || stderr != tc.want {
+			t.Errorf("nomi %s at the root: %v\n%s\nwant %s", strings.Join(tc.args, " "), err, stderr, tc.want)
+		}
+	}
+	if out := c.must(filepath.Join(root, "zeta"), "run", "."); out != "HI" {
+		t.Errorf("nomi run . in a member printed %q", out)
+	}
+}
+
+// `nomi new` under a workspace's root adds the new package's directory to
+// members and says so, and `nomi init` in a directory under it does the
+// same; a directory members names already is left as it is, and the root
+// itself is no package.
+func TestPackages_NewAndInitJoinTheWorkspace(t *testing.T) {
+	c := newModuleCLI(t)
+	root := rootWorkspace(t)
+	out := c.must(root, "new", "gamma")
+	if want := "wrote gamma/nomi.toml, gamma/main.nomi and gamma/AGENTS.md\nadded gamma to the members of nomi-workspace.toml\nnext: cd gamma && nomi run main.nomi"; out != want {
+		t.Errorf("nomi new at the root printed\n%s\nwant\n%s", out, want)
+	}
+	out = c.must(filepath.Join(root, "libs"), "new", "beta")
+	if strings.Contains(out, "members") {
+		t.Errorf("nomi new in a directory libs/* names printed\n%s", out)
+	}
+	tools := filepath.Join(root, "tools", "x")
+	if err := os.MkdirAll(tools, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if out := c.must(tools, "init", "x"); !strings.Contains(out, "added tools/x to the members of ") {
+		t.Errorf("nomi init under the root printed\n%s", out)
+	}
+	if got, want := mustRead(t, filepath.Join(root, "nomi-workspace.toml")), "members = [\"zeta\", \"libs/*\", \"gamma\", \"tools/x\"]\nexclude = [\"vendor\"]\n"; got != want {
+		t.Errorf("nomi-workspace.toml after new and init:\n%s\nwant\n%s", got, want)
+	}
+	if out := c.must(filepath.Join(root, "gamma"), "run", "main.nomi"); out != "hello" {
+		t.Errorf("the new member printed %q", out)
+	}
+	_, stderr, err := c.run(root, "init", "w")
+	if err == nil || !strings.HasPrefix(stderr, "nomi init: . is a workspace's root, which is not a package") {
+		t.Errorf("nomi init at the root: %v\n%s", err, stderr)
+	}
+}
+
 // `nomi tool` in a member runs the tool in the member's own project: the
 // member's names, the dependency its nomi.toml names by a directory, and
 // the dependency's tool, as outside a workspace.
