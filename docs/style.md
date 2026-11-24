@@ -2158,14 +2158,17 @@ tool`), such as sqlkit's `generate` (tour:
   change that matters. Lay the code out as the formatter does.
 - **Say what made the file.** Start each file with a comment that names the
   tool and its inputs and says not to edit it, and record a checksum of the
-  inputs there: `// inputs sha256: ...`.
+  inputs there, `// inputs sha256: ...`, and the release of the tool that
+  wrote it (`system.nomi_release` for a tool released with Nomi).
 - **Fail before writing.** Check the inputs first, report each problem at
   its file and line, `db/queries/users.sql:12:5: ...`, and write nothing when
   there is one, so a half-written set of files never reaches the checker.
 - **Offer `--check` and a test.** `--check` writes nothing and fails when a
   file is not what the tool would write, for an automated check. A generated
   test that computes the inputs' checksum again and compares it with the
-  header's makes a plain `nomi test` notice a forgotten run.
+  header's makes a plain `nomi test` notice a forgotten run, and a second
+  test that compares the recorded release with the running one notices an
+  upgrade the files predate.
 
 ### 51. Acquire a resource, then `defer` its release on the next line
 
