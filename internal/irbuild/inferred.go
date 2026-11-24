@@ -266,7 +266,7 @@ func (g *gen) project(t analysis.Type) kind {
 			// AFTER the std arm above, matching typeOf's precedence: a program
 			// declaring its own `Set` cannot shadow the std family through this
 			// door either.
-			if k, isUserGeneric := g.projectGenericInstance(ty.TypeParamDefs, ty.Origin, ty.Name, ty.TypeArgs); isUserGeneric {
+			if k, isUserGeneric := g.projectGenericInstance(ty.TypeParamDefs, ty.Origin, ty.Name, ty.TypeArgs, args); isUserGeneric {
 				return k
 			}
 			// A generic instantiation with no representation. types.go refuses a
@@ -307,7 +307,7 @@ func (g *gen) project(t analysis.Type) kind {
 		if len(ty.TypeArgs) > 0 {
 			// A user generic enum the checker solved (`Wrapper<Int>`), by
 			// the struct arm's rule.
-			if k, isUserGeneric := g.projectGenericInstance(ty.TypeParamDefs, ty.Origin, ty.Name, ty.TypeArgs); isUserGeneric {
+			if k, isUserGeneric := g.projectGenericInstance(ty.TypeParamDefs, ty.Origin, ty.Name, ty.TypeArgs, nil); isUserGeneric {
 				return k
 			}
 			return kindInvalid
@@ -336,7 +336,7 @@ func (g *gen) project(t analysis.Type) kind {
 		if len(ty.TypeArgs) > 0 {
 			// A user generic distinct the checker solved (`Tagged<Int>`),
 			// by the struct arm's rule.
-			if k, isUserGeneric := g.projectGenericInstance(ty.TypeParamDefs, ty.Origin, ty.Name, ty.TypeArgs); isUserGeneric {
+			if k, isUserGeneric := g.projectGenericInstance(ty.TypeParamDefs, ty.Origin, ty.Name, ty.TypeArgs, nil); isUserGeneric {
 				return k
 			}
 			return kindInvalid

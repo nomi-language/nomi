@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/nomi-language/nomi/internal/analysis"
 )
 
 // A type parameter is its declaration, not its spelling. The builder enters a
@@ -409,6 +411,114 @@ func TestTypeInstCap_TheInstancePastTheBoundIsRefused(t *testing.T) {
 	}
 	if g.genericInstNesting != typeInstCap-1 {
 		t.Fatalf("building Box<Float> left the count at %d, want %d", g.genericInstNesting, typeInstCap-1)
+	}
+}
+
+// An impl of a generic interface at a larger instance of its receiver names
+// a larger instance at each instance it is registered for, so registering
+// one builds a chain that only the bounds stop (typeInstCap,
+// typeInstSizeCap). The checker accepts each shape here: a chain that grows
+// by one type at each step, one that doubles through a tuple, and one that
+// doubles through a type of two parameters. Each is refused with the
+// bounds' reason within a budget of genericInstance calls that panics past
+// it. Before each argument was projected once, the growing chain took about
+// 2^32 calls in a test binary, where every frame's checker types are
+// projected (verifySubst); the doubling ones took as many in any build
+// before typeInstSizeCap.
+func TestTypeInstCap_AnImplAtALargerReceiverIsRefusedInFewSteps(t *testing.T) {
+	const iface = "interface Deeper<T>\n    fn deeper(value: self) -> T\nend\n\n"
+	cases := []struct {
+		name, src, tpl string
+		args           []analysis.Type
+	}{
+		{
+			name: "GrowsByOne",
+			src: iface + `struct Box<T>
+    t: T
+end
+
+impl Deeper<Box<Box<T>>> for Box<T>
+    fn deeper(b: Box<T>) -> Box<Box<T>>
+        Box{t: Box{t: b.t}}
+    end
+end
+`,
+			tpl:  "Box",
+			args: []analysis.Type{analysis.TypeInt},
+		},
+		{
+			name: "DoublesThroughATuple",
+			src: iface + `struct Box<T>
+    t: T
+end
+
+impl Deeper<Box<(T, T)>> for Box<T>
+    fn deeper(b: Box<T>) -> Box<(T, T)>
+        Box{t: (b.t, b.t)}
+    end
+end
+`,
+			tpl:  "Box",
+			args: []analysis.Type{analysis.TypeInt},
+		},
+		{
+			name: "DoublesThroughTwoParameters",
+			src: iface + `struct P<A, B>
+    a: A
+    b: B
+end
+
+impl Deeper<P<P<A, B>, P<A, B>>> for P<A, B>
+    fn deeper(p: P<A, B>) -> P<P<A, B>, P<A, B>>
+        P{a: p, b: p}
+    end
+end
+`,
+			tpl:  "P",
+			args: []analysis.Type{analysis.TypeInt, analysis.TypeInt},
+		},
+	}
+	const budget = 4000
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			g := lowerableGen(t, c.src)
+			tpl := g.genericTemplates[c.tpl]
+			if tpl == nil {
+				t.Fatalf("no `%s` template, so nothing is instantiated", c.tpl)
+			}
+			args := make([]kind, len(c.args))
+			for i := range args {
+				args[i] = kindInt
+			}
+			// The tuple's cost is in walks over its 2^d types (its spelling),
+			// not in calls, so without typeInstSizeCap it is this fence
+			// that stops it.
+			defer lowersWithin(t, time.Minute)()
+			g.genericInstCalls, g.genericInstBudget = 0, budget
+			if _, built := g.genericInstance(tpl, args, c.args); built {
+				t.Fatalf("%s<Int> was built, so its impl's chain of larger instances ended or was never started", c.tpl)
+			}
+			var bound *typeDef
+			for _, d := range g.genericInstOrder {
+				if d.why == "generic instantiation depth" {
+					bound = d
+				}
+				if d.genericOf == tpl && !kindsHoldAtMost(d.genericArgs, 2*typeInstSizeCap+1) {
+					t.Fatalf("an instance of %s was built with arguments of more than %d types, past what one step from the bound makes",
+						c.tpl, 2*typeInstSizeCap+1)
+				}
+			}
+			if bound == nil {
+				t.Fatalf("no instance was refused by the bounds; built %d", len(g.genericInstOrder))
+			}
+			if !strings.Contains(bound.whyDetail, "the chain does not terminate") {
+				t.Fatalf("the refusal does not say why: %q", bound.whyDetail)
+			}
+			if n := len(g.genericInstOrder); n > typeInstCap+1 {
+				t.Fatalf("built %d instances, more than the chain of %d the depth bound allows", n, typeInstCap+1)
+			}
+			t.Logf("%d instances, %d genericInstance calls", len(g.genericInstOrder), g.genericInstCalls)
+		})
 	}
 }
 

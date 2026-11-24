@@ -483,6 +483,11 @@ type gen struct {
 	// inside one another, the number the type instantiation guard reads
 	// (typeInstCap).
 	genericInstNesting int
+	// genericInstCalls counts the calls of genericInstance, interned
+	// answers included, and genericInstBudget, which only a test sets, is
+	// how many it may take before it panics, so that instantiation whose
+	// work grows without bound fails the test at once.
+	genericInstCalls, genericInstBudget int
 	// genericImplQueue is one implDef per (impl block, instance) pair, drained
 	// by flushGenericImpls at the end of the module walk. A queue rather than a
 	// map because an entry is built exactly once and building one can append
