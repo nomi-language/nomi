@@ -115,14 +115,15 @@
 // ParseManifestIn answers a problem it can place as a *ManifestError, with
 // its line; ManifestErrorAt places any of its errors, the TOML decoder's
 // among them, as the language server shows them in the file. A build
-// whose nomi.toml has a problem reports it once, on the entry, and checks
-// the program as one with no manifest: the walk of its imports still
-// runs (discoverProjectStd), so std's modules come from the shared
-// stdlib and report nothing. The one exception is a module, the project
-// or one it depends on, whose [package].nomi names a later release than the
-// running nomi (modcache.NomiVersionError): its files are written for that
-// release, so the build reads and checks nothing and the entry answers
-// that one error (NomiVersionCode).
+// whose packages cannot be read, because the project's nomi.toml has a
+// problem or the module graph of its dependencies' nomi.toml files does,
+// checks nothing, and the entry answers that one error (ManifestCode): an
+// import by a package's name and every dependency resolve through them,
+// so any error past it would follow from it. A module, the project or one
+// it depends on, whose [package].nomi names a later release than the
+// running nomi (modcache.NomiVersionError) stops the build the same way,
+// with its own code (NomiVersionCode), since its files are written for
+// that release.
 //
 // One writer edits the [effects.self], [effects.self.modules],
 // [effects.deps] and [effects.deps.packages] tables of a
