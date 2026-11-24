@@ -132,3 +132,74 @@ group "Task.try_await_all"
         assert elapsed_seconds(start) == 1
     end
 end
+
+group "Task.race"
+    clock Clock.Virtual
+
+    test "the first body to finish answers"
+        start = Monotonic.now()
+        winner = Task.race([fn -> after(5, "five"), fn -> after(2, "two"), fn -> after(9, "nine")])
+
+        assert winner == "two"
+        assert elapsed_seconds(start) == 2
+    end
+
+    test "the losers are cancelled and waited for"
+        stopped = Channel.buffered<Int>(3)
+        start = Monotonic.now()
+
+        winner = Task.race(
+            [
+                fn -> job(10, stopped.sender),
+                fn -> job(1, stopped.sender),
+                fn -> job(30, stopped.sender),
+            ]
+        )
+
+        assert winner == Ok(1)
+        assert elapsed_seconds(start) == 1
+        Sender.close(stopped.sender)
+        assert drain(stopped.receiver) |> Iter.sort() == [1, 10, 30]
+    end
+
+    test "a body that traps first ends the race with its fault"
+        start = Monotonic.now()
+
+        ended =
+            concurrent
+                racer = Task.spawn(fn -> Task.race([fn -> trap_after(1), fn -> after(5, Ok(5))]))
+                Task.outcome(racer)
+            end
+
+        assert Outcome.Failed(Failure.Errored(fault)) = ended
+        assert String.contains(fault, "found nothing")
+        assert elapsed_seconds(start) == 1
+    end
+
+    test "a loser is cancelled before it can trap"
+        winner = Task.race([fn -> trap_after(3), fn -> after(1, Ok(1))])
+
+        assert winner == Ok(1)
+    end
+
+    test "cancelling the caller cancels every body"
+        stopped = Channel.buffered<Int>(2)
+        start = Monotonic.now()
+
+        ended =
+            concurrent
+                racer = Task.spawn(fn ->
+                    Task.race([fn -> job(10, stopped.sender), fn -> job(20, stopped.sender)])
+                end)
+
+                timer.sleep(Duration.seconds(1))
+                Task.cancel(racer)
+                Task.outcome(racer)
+            end
+
+        assert ended == Outcome.Cancelled
+        assert elapsed_seconds(start) == 1
+        Sender.close(stopped.sender)
+        assert drain(stopped.receiver) |> Iter.sort() == [10, 20]
+    end
+end

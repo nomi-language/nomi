@@ -2,7 +2,8 @@
 //# `Task.spawn` starts one and `Task.await` waits for its value;
 //# `Task.spawn_all` and `Task.await_all` do the same for many at once,
 //# with a bound on how many run together, and `Task.try_await_all` stops
-//# at the first task that answers `Err`. `Task.outcome` returns how a
+//# at the first task that answers `Err`. `Task.race` answers with the
+//# first of several bodies to finish. `Task.outcome` returns how a
 //# task ended as a value (`Outcome`: completed, cancelled or failed), and
 //# `Task.cancel` stops one. Where a task may be spawned, what may not
 //# escape its block, and how errors and cancellation travel are language
@@ -11,11 +12,13 @@
 import
     channels.{Channel, Receiver, Sender}
     debug.Debug
+    duration.Duration
     int.{Int, NonNegativeInt, PositiveInt}
     iter.Iter
-    lists.List
+    lists.{List, NonEmptyList}
     option.Option.{None, Some}
     results.Result.{self, Err, Ok}
+    timer
     unit.Unit
     vectors.Vector
 end
@@ -170,6 +173,50 @@ impl Task<T>
         case PositiveInt.try_from(List.length(tasks))
             Some(size) -> try_await_each(tasks, size)
             None       -> Ok([])
+        end
+    end
+
+    /// Runs every body in `bodies` as a task and answers with the value of
+    /// the first to finish. The others are cancelled, and `race` waits for
+    /// them to stop before it returns. A body that traps first ends the race
+    /// with its fault, as awaiting it would.
+    ///
+    /// Every body starts at once, so `race` takes no `max_running`: a race
+    /// of three bodies runs three tasks. The tasks belong to a `concurrent`
+    /// block of its own, so none outlives the call, and cancelling the
+    /// caller cancels them.
+    //! winner = Task.race([
+    //!     fn ->
+    //!         timer.sleep(Duration.hours(1))
+    //!         "slow"
+    //!     end,
+    //!     fn -> "fast",
+    //! ])
+    //!
+    //! assert winner == "fast"
+    //
+    pub fn race<T>(bodies: NonEmptyList<() -> T>) -> T
+        size = NonEmptyList.length(bodies)
+        finished = Channel.buffered<NonNegativeInt>(size)
+
+        concurrent
+            runners =
+                bodies
+                |> Iter.with_index()
+                |> Task.spawn_all(
+                    fn (index, body) -> report(finished.sender, index, body),
+                    max_running: size,
+                )
+
+            first = Receiver.receive(finished.receiver)!
+
+            runners
+            |> Iter.with_index()
+            |> Iter.reject(fn (index, _) -> index == first)
+            |> Iter.map(.second)
+            |> stop_all()
+
+            Task.await(Iter.get(runners, first)!)
         end
     end
 
