@@ -174,7 +174,7 @@ func WithVirtualData(files map[string]string) Option {
 type Manifest = analysis.Manifest
 
 // WithVirtualManifest stages a nomi.toml for an in-memory program, so the
-// manifest's checks (entry_points, internal/ access, the orphan rule) apply.
+// manifest's checks (entry_points, the orphan rule) apply.
 func WithVirtualManifest(m *Manifest) Option {
 	return func(c *config) { c.manifest = m }
 }

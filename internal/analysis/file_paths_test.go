@@ -283,8 +283,8 @@ end
 }
 
 // A directory holding a nomi.toml is another module, which no path of this
-// module reaches; nor does a path reach into another subtree's internal/.
-func TestDirectoryImport_AnotherModuleAndInternal(t *testing.T) {
+// module reaches.
+func TestDirectoryImport_AnotherModule(t *testing.T) {
 	rejects(t, `import plugins::billing
 
 fn main()
@@ -299,13 +299,6 @@ fn main()
 end
 `,
 		"4:9: `plugins::billing::pay` is in another module's directory: plugins/billing/ holds a nomi.toml")
-	rejects(t, `import views::admin
-
-fn main()
-    _ = admin::internal::keys.key()
-end
-`,
-		"4:9: cannot import \"views::admin::internal::keys\" from \"main\": outside the parent subtree of views/admin/internal/")
 }
 
 // A local or a parameter named like a directory import's name wins in its

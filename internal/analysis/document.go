@@ -964,12 +964,8 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 	// its root take this path.
 	//
 	// Use BuildProjectFromEntry so the entry's FilePath is populated
-	// from docPath. Without this, internal/-access checks
-	// compute the importer mod-rel from an empty FilePath and
-	// falsely reject `import foo::internal::x` from any non-main entry —
-	// a secondary entry like tools/seed.nomi opened in the LSP would
-	// see "outside the parent subtree of foo/internal/" even when the
-	// access is valid.
+	// from docPath, which every check that reads a file's path (a
+	// private declaration, an opaque type's inside) compares.
 	//
 	// BuildProjectFromEntry runs Sweep C (BuildTypes) internally and
 	// populates fa.TypeErrors with its results. CheckTypes

@@ -370,8 +370,8 @@ func (b *builder) reachThroughDirectory(dirSym *Symbol, use string, scope *Scope
 }
 
 // reachAccessError is the message for a path at a use that reaches a file
-// the file may not import: one inside another subtree's `internal/`, or an
-// internal std module. "" when it may.
+// the file may not import: an internal std module, or a file in another
+// module's directory. "" when it may.
 func (b *builder) reachAccessError(full []string, spelled string) string {
 	if full[0] == "std" {
 		if len(full) < 2 || IsStdlibKey(b.file.Origin) {
@@ -381,9 +381,6 @@ func (b *builder) reachAccessError(full []string, spelled string) string {
 			return fmt.Sprintf("`%s` is internal to std::%s", spelled, owner)
 		}
 		return ""
-	}
-	if err := b.internalAccessError(full); err != nil {
-		return err.Error()
 	}
 	// A directory holding a nomi.toml is another module's root.
 	t := b.importDest(full)

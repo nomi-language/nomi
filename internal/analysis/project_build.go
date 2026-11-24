@@ -95,7 +95,7 @@ func BuildStdDeclarations(entryNodes []ast.Node, loader FileLoader) (map[string]
 // BuildProjectFromEntry is BuildProjectWithCache plus the entry
 // file's absolute path. The entry's path lets the analyzer set
 // FileAnalysis.FilePath for the entry, which downstream checks
-// (internal/ access, entry-file enforcement) consume to derive the
+// (entry-file enforcement) consume to derive the
 // entry's module-relative path. Callers that don't know the entry
 // path (LSP per-document analysis, tests) keep using
 // BuildProjectWithCache and accept the empty FilePath for the entry.
@@ -107,7 +107,7 @@ func BuildProjectFromEntry(entryAbsPath string, entryNodes []ast.Node, primitive
 // pre-parsed Manifest and the entry's module-relative path. Used by
 // callers staging a project in memory (tour playground, doctest
 // harness, embedders) so the manifest-driven checks — entry_points
-// placement, internal/ access, orphan-rule module identity — fire
+// placement, orphan-rule module identity — fire
 // even when there's no nomi.toml on disk. `entryModRel` is the entry
 // file's path *under the module root* without the `.nomi` extension
 // (e.g. "main", "tools/seed"); pass "" when the caller doesn't know

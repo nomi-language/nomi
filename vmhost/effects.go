@@ -308,8 +308,7 @@ func (p *Program) reachRoots(r Roots) ([]*ir.Func, []*ir.Symbol, vm.EdgeKind) {
 // at the top of a file or in an inherent impl, and each function of an
 // interface's impl for a type they can build, a `pub` type that is not
 // `opaque` or a `pub` interface, which they implement. None in a test file, whose test cases
-// reach its code, and only impls in an `internal/` directory, whose
-// functions and types no other module names. Each instance of a generic
+// reach its code. Each instance of a generic
 // function is among them, and so is its abstract body (irbuild's
 // abstract.go), one of abstract, which stands for every instance any
 // caller makes. The walk from them also starts from the bodies a value of
@@ -339,13 +338,8 @@ func (p *Program) publicFuncs(abstract []*ir.Module) []*ir.Func {
 // publicAt answers, for a function declared at a line and column of one of
 // files, whether another module can call it (publicFuncs' rule).
 func (p *Program) publicAt(files []string) func(file string, line, col int) bool {
-	type own struct {
-		nodes []ast.Node
-		// published is false for a file in an internal/ directory, and own
-		// is nil for a test file.
-		published bool
-	}
-	held := map[string]*own{}
+	// held is each file's nodes, and nil for a test file.
+	held := map[string][]ast.Node{}
 	var order []string
 	for _, file := range files {
 		if _, seen := held[file]; seen || file == "" || p.moduleOf(file) != "" {
@@ -359,16 +353,13 @@ func (p *Program) publicAt(files []string) func(file string, line, col int) bool
 			held[file] = nil
 			continue
 		}
-		held[file] = &own{nodes: p.syntaxOf(file), published: !slices.Contains(parts[:len(parts)-1], "internal")}
+		held[file] = p.syntaxOf(file)
 		order = append(order, file)
 	}
 	// built is the types another module can build a value of.
 	built := map[string]bool{}
 	for _, file := range order {
-		if !held[file].published {
-			continue
-		}
-		for _, n := range held[file].nodes {
+		for _, n := range held[file] {
 			switch d := n.(type) {
 			case *ast.StructDef:
 				built[d.Name] = built[d.Name] || d.Visibility == ast.Public && !d.Opaque
@@ -385,16 +376,15 @@ func (p *Program) publicAt(files []string) func(file string, line, col int) bool
 	}
 	public := map[*ast.FuncDef]bool{}
 	for _, file := range order {
-		o := held[file]
-		for _, n := range o.nodes {
+		for _, n := range held[file] {
 			switch d := n.(type) {
 			case *ast.FuncDef:
-				public[d] = o.published && d.Visibility == ast.Public
+				public[d] = d.Visibility == ast.Public
 			case *ast.ImplBlock:
 				impl := d.Interface != nil && built[analysis.TypeExprBaseName(d.Receiver)]
 				for _, item := range d.Items {
 					if fd, ok := item.(*ast.FuncDef); ok {
-						public[fd] = impl || o.published && fd.Visibility == ast.Public && d.Interface == nil
+						public[fd] = impl || fd.Visibility == ast.Public && d.Interface == nil
 					}
 				}
 			}
