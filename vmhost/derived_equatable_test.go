@@ -135,8 +135,8 @@ True False True 2
 // "also required here" note at the same position.
 func TestDerivedImpls_ATypeQualifiedCallReportsAMissingImplOnce(t *testing.T) {
 	for _, c := range []struct{ derive, call, want string }{
-		{"Display", "_ = Box.to_string(Box{v: Plain{n: 1}})", "no impl of `Display` for `Plain` (required via call site)"},
-		{"Equatable", "_ = Box.equal(Box{v: Op{f: inc}}, Box{v: Op{f: inc}})", "no impl of `Equatable` for `Op` (required via call site)"},
+		{"Display", "_ = Box.to_string(Box{v: Plain{n: 1}})", "no impl of `Display` for `Plain` (required by the call `Box.to_string`)"},
+		{"Equatable", "_ = Box.equal(Box{v: Op{f: inc}}, Box{v: Op{f: inc}})", "no impl of `Equatable` for `Op` (required by the call `Box.equal`)"},
 	} {
 		src := "struct Box<T>\n    v: T\nend\n\nderive " + c.derive + " for Box\n\n" +
 			"struct Plain\n    n: Int\nend\n\nstruct Op\n    f: (Int) -> Int\nend\n\n" +

@@ -94,7 +94,7 @@ func TestWrittenImplEquality_StillRefuses(t *testing.T) {
 		name, decls, body, want string
 	}{
 		{"the where clause unmet", "", `a = Measure{amount: 1, unit: Bare{n: 0}}
-    io.inspect(Equatable.equal(a, a))`, "no impl of `Unit2` for `Bare` (required via call site)"},
+    io.inspect(Equatable.equal(a, a))`, "no impl of `Unit2` for `Bare` (required by the call `Equatable.equal`)"},
 		{"List.equal over functions", "", `f: (Int) -> Int = fn x -> x
     io.inspect(List.equal([f], [f]))`, "List<(Int) -> Int> does not implement Equatable (required by `List.equal`)"},
 		{"== over a List of functions", "", `f: (Int) -> Int = fn x -> x
