@@ -1078,9 +1078,14 @@ versions.
 ### Add, update and remove dependencies
 
 These commands work on the project of the nearest `nomi.toml` at or above
-the current directory. With none, they say `` nomi add: no nomi.toml in
-<dir> or above it, so there is no project to change; start one with
-`nomi new <name>`, or make this directory one with `nomi init <name>` ``. They write `nomi.toml`'s `[dependencies]` and `nomi.lock`,
+the current directory. With none, they say so and name the two commands
+that start a project:
+
+```console
+nomi add: no nomi.toml in <dir> or above it, so there is no project to change; start one with `nomi new <name>`, or make this directory one with `nomi init <name>`
+```
+
+They write `nomi.toml`'s `[dependencies]` and `nomi.lock`,
 which the project commits. An edit keeps the file's comments, blank lines
 and other tables: an entry that changes keeps its comment, a new entry goes
 at the end of `[dependencies]`, and a file with no such table gets one
