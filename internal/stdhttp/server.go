@@ -466,7 +466,7 @@ func InClose(in rt.HTTPIncoming) bool { return incomingOf(in).r.Close }
 // InBody is `std::http::host.in_body`: the request's body as a Reader.
 func InBody(in rt.HTTPIncoming) rt.Reader {
 	r := incomingOf(in).r
-	return rt.NewReader(rt.ReadSource{Name: "<request>", R: r.Body, Close: r.Body.Close})
+	return rt.NewReader(rt.ReadSource{Name: "<request>", R: r.Body, Close: r.Body.Close, Fail: streamFailure("<request>")})
 }
 
 // writeHead sets the response's headers and announced trailers and writes
@@ -574,7 +574,7 @@ func Produce(i rt.HTTPIncoming, statusArg rt.Int, headers, trailerNames *rt.List
 	}
 	in.writeHead(status, headers, trailerNames)
 	in.mu.Unlock()
-	return rt.NewWriter(rt.WriteSink{Name: "<response>", W: responseWriter{in: in}})
+	return rt.NewWriter(rt.WriteSink{Name: "<response>", W: responseWriter{in: in}, Fail: streamFailure("<response>")})
 }
 
 type responseWriter struct{ in *incoming }
@@ -584,7 +584,7 @@ func (w responseWriter) Write(p []byte) (int, error) {
 	in.mu.Lock()
 	defer in.mu.Unlock()
 	if in.gone || in.finished {
-		return 0, errors.New("the response is finished")
+		return 0, rt.IOFailure{E: rt.IOError{Tag: rt.TagIOClosed}}
 	}
 	n, err := in.w.Write(p)
 	if err == nil {
@@ -856,7 +856,7 @@ func gmtDate(text string, layouts ...string) (t time.Time, err error) {
 // than max bytes are read, as Go's MaxBytesReader does.
 func LimitBody(fr *rt.Frame, r rt.Reader, maxArg rt.Int) rt.Reader {
 	max := maxArg.Saturated()
-	return rt.NewReader(rt.ReadSource{Name: "<request>", R: &limited{r: readerInput{fr: fr, r: r}, left: max}})
+	return rt.NewReader(rt.ReadSource{Name: "<request>", R: &limited{r: readerInput{fr: fr, r: r}, left: max}, Fail: streamFailure("<request>")})
 }
 
 // ReadAtMost is `std::http::host.read_at_most`: the bytes r holds, read

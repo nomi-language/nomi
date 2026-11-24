@@ -75,8 +75,8 @@ func newConn(ctx context.Context, c net.Conn) rt.NetConn { return rt.NewNetConn(
 
 func connWith(ctx context.Context, c net.Conn) *conn {
 	x := &conn{c: c}
-	x.r = rt.NewReader(rt.ReadSource{Name: "<connection>", R: c, Fail: connFailure})
-	x.w = rt.NewWriter(rt.WriteSink{Name: "<connection>", W: c, Unbuffered: true, Fail: connFailure})
+	x.r = rt.NewReader(rt.ReadSource{Name: "<connection>", R: c, Fail: streamFailure("<connection>")})
+	x.w = rt.NewWriter(rt.WriteSink{Name: "<connection>", W: c, Unbuffered: true, Fail: streamFailure("<connection>")})
 	x.stop = context.AfterFunc(ctx, func() {
 		x.mu.Lock()
 		x.readDeadline = time.Unix(1, 0)
@@ -86,11 +86,25 @@ func connWith(ctx context.Context, c net.Conn) *conn {
 	return x
 }
 
-// connFailure is the io.Error a connection's read or write answers for err,
-// as a file's or a process's stream does: a read past the deadline
-// `set_read_deadline` set is `TimedOut`.
-func connFailure(op string, err error) rt.IOError {
-	return stdio.Classify(op, "<connection>", err)
+// streamFailure is the io.Error a read or write of the stream named name
+// answers for err, for every stream this package makes: a connection, a
+// request or response body, a chunked body, a multipart part. The errors
+// of net/http and net, which internal/stdio does not link, are named
+// here: a body the server discarded and closed, a hijacked response and a
+// closed connection are `Closed`, and a chunk size line too long to read
+// is `Corrupt`. Every other error is a file's or a process's stream's, as
+// stdio.Classify sorts it: a read past the deadline `set_read_deadline`
+// set is `TimedOut`.
+func streamFailure(name string) func(op string, err error) rt.IOError {
+	return func(op string, err error) rt.IOError {
+		switch {
+		case errors.Is(err, http.ErrBodyReadAfterClose), errors.Is(err, http.ErrHijacked), errors.Is(err, net.ErrClosed):
+			return rt.IOError{Tag: rt.TagIOClosed}
+		case errors.Is(err, http.ErrLineTooLong):
+			return rt.IOError{Tag: rt.TagIOCorrupt, Path: name, Reason: "a chunk size line is too long"}
+		}
+		return stdio.Classify(op, name, err)
+	}
 }
 
 // netErr is err, from operation op on address, as a net.Error variant's

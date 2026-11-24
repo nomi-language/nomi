@@ -118,6 +118,9 @@ end
 //! failed = Error.Other{operation: "read", path: "a.txt", code: "EIO"}
 //! assert "${failed}" == "read a.txt: input/output error (EIO)"
 //!
+//! uncoded = Error.Other{operation: "read", path: "<request>", code: "unknown"}
+//! assert "${uncoded}" == "read <request>: failed"
+//!
 //! refused = Error.Unsupported{operation: "process.run", target: "js/wasm"}
 //! assert "${refused}" == "process.run is not supported on js/wasm"
 //! assert "${Error.TooManyOpen}" == "too many open files"
@@ -149,7 +152,8 @@ pub enum Error
     /// stream (`<gzip>`).
     Corrupt {path: String, reason: String}
     /// The stream ended before the data the reader decodes was complete,
-    /// such as a compressed stream cut short.
+    /// such as a compressed stream cut short, or a request body shorter
+    /// than its `Content-Length`.
     Truncated {path: String}
     /// The device holding `path` is full.
     NoSpace {path: String}
@@ -157,7 +161,9 @@ pub enum Error
     ReadOnly {path: String}
     /// The process has too many files open.
     TooManyOpen
-    /// The stream was already closed.
+    /// The stream was already closed, by the program or by what it reads,
+    /// as a request body an HTTP server discarded once the response
+    /// started.
     Closed
     /// The reader at the other end of a pipe has gone, as with `| head`.
     BrokenPipe
@@ -168,7 +174,7 @@ pub enum Error
     /// classes](/tooling/building/)).
     Unsupported {operation: String, target: String}
     /// Any other failure: the operation, the path and the operating system's
-    /// error code.
+    /// error code, which is `unknown` for a failure that carries none.
     Other {operation: String, path: String, code: String}
 end
 
@@ -228,13 +234,18 @@ impl Display for Error
             Error.Unsupported{operation:, target:} ->
                 "${operation} is not supported on ${target}"
 
+            Error.Other{operation:, path:, code: "unknown"} ->
+                "${operation} ${path}: failed"
+
             Error.Other{operation:, path:, code:} ->
                 "${operation} ${path}: ${code_text(code)} (${code})"
         end
     end
 end
 
-/// What an operating system error code means, for `Other`'s sentence.
+/// What an operating system error code means, for `Other`'s sentence. A
+/// failure that carries no code (`unknown`) says only that the operation
+/// failed.
 fn code_text(code: String) -> String
     case code
         "EIO"          -> "input/output error"
