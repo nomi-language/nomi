@@ -1806,6 +1806,26 @@ no limit, and neither has a test run under the debugger (`nomi dap`), where
 a paused test must not time out. Work inside a single host function call
 cannot be stopped until the call returns.
 
+A test under `clock Clock.Virtual` that is still waiting outside the
+program when its limit passes, on a socket or a process, cannot be stopped:
+the virtual clock cannot wake such a wait. The test fails, naming where it
+waits, and no test after it starts in that run, since a virtual-clock test
+beside it is not safe. `nomi test` reports the tests before it, reports
+each test after it as not run, and exits non-zero:
+
+```console
+FAIL server_test.nomi :: waits for a client
+  did not finish within 10s and could not be stopped: it was waiting outside the program
+  it was waiting at:
+    std/net.nomi:545 in Listener.accept
+  help: `nomi test --timeout <duration>` sets how long a case may run (10s unless given), and `--timeout 0` removes the limit
+FAIL server_test.nomi :: answers
+  did not run: a case before it was still waiting outside the program when its time ran out, and no other case can start beside it
+```
+
+Under the real clock the same wait is stopped like any other, and the
+tests after it run.
+
 ### Output
 
 What a test writes while it runs (`io.print`, `io.write`, `io.inspect` and

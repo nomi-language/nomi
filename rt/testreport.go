@@ -727,6 +727,11 @@ type Test struct {
 	// once the bubble has ended. It is a parameter because the drain has to
 	// happen inside the bubble to spend virtual time.
 	Bubble func(body func() error, cleanup func()) error
+	// Stop, for a bubbled case, closes when the case's time runs out
+	// (RunBubbled), or is nil for a case with no time limit. A case on the
+	// real clock needs none: its limit cancels its frame, which std's waits
+	// outside the program (input, sockets, processes) observe.
+	Stop <-chan struct{}
 	// Live, when set, receives the case's output as it is written, beside
 	// the output RunTestCases answers (Capture.Stream).
 	Live io.Writer
@@ -790,12 +795,19 @@ func RunTestsLabelled(ctx context.Context, w io.Writer, label func(string) strin
 // with `dbg` coloured as the report colours its lines. A case that fails
 // keeps the output it wrote before failing. rows is how many `subtests` rows
 // each case ran (EnterSubtests), which CountCases reads.
+//
+// Once a case in the process was still waiting outside the program when its
+// time ran out (RunBubbled), no case starts: each answers ErrCaseNotRun.
 func RunTestCases(ctx context.Context, tests []Test) (failures []error, outputs []string, rows []int) {
 	fr := NewFrame(ctx)
 	failures = make([]error, len(tests))
 	outputs = make([]string, len(tests))
 	rows = make([]int, len(tests))
 	for i, t := range tests {
+		if stuckCase.Load() != nil {
+			failures[i] = ErrCaseNotRun
+			continue
+		}
 		outputs[i], rows[i], failures[i] = runTest(fr, t)
 	}
 	return failures, outputs, rows
@@ -845,7 +857,7 @@ func runTestCase(fr *Frame, t Test) error {
 	// supervisor still holding a goroutine when the bubble closes is a hard
 	// error — synctest reports "main bubble goroutine has exited but blocked
 	// goroutines remain".
-	return RunBubbled(t.Bubble, func() error { return runTestBody(fr, t) })
+	return RunBubbled(t.Bubble, func() error { return runTestBody(fr, t) }, t.Stop)
 }
 
 // runTestBody converts a Nomi fault into the test's error: the case fails, its text is reported, and the run continues

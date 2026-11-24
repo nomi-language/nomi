@@ -2,6 +2,7 @@ package rt
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"math/rand/v2"
@@ -89,7 +90,9 @@ import (
 // once nothing the case started can run again. Clearing it inside the bubble
 // would let such a task register into the next case's registry, whose drain
 // would then close a channel another bubble made, which Go ends the process
-// for.
+// for. For the same reason a bubble that has not ended once its case's time
+// ran out, which is waiting outside the program, is given up on, and no case
+// starts in the process after it (RunBubbled).
 //
 // # Signal handling is not here, and that is a rule rather than a gap
 //
@@ -1091,10 +1094,68 @@ func ResetSupervisors() {
 // drains the supervisors and releases the signals inside the bubble, so the
 // drain budgets are spent in virtual time, and the registry is dropped once
 // the bubble has ended (the file header, "The registry is process-wide").
-func RunBubbled(bubble func(body func() error, cleanup func()) error, body func() error) error {
-	defer forgetSupervisors()
-	return bubble(body, endSupervisors)
+//
+// stop closes when the case's time runs out: internal/vm's case limit
+// closes it once it has stopped the case's work, so a bubble whose every
+// goroutine the stop reaches ends at once. A bubble still running caseGrace
+// later is waiting on something outside the program, a socket or a
+// process, which nothing inside the bubble can wake and nothing outside it
+// may touch. RunBubbled then answers ErrCaseStillRunning without waiting
+// for it, drops the registry, which may hold the bubble's channels, and
+// starts no bubble after it: a case after it answers ErrCaseNotRun
+// (RunTestCases), since a second bubble beside it could close a channel of
+// the first, which Go ends the process for. A nil stop waits as long as the
+// bubble takes.
+func RunBubbled(bubble func(body func() error, cleanup func()) error, body func() error, stop <-chan struct{}) error {
+	if stuckCase.Load() != nil {
+		return ErrCaseNotRun
+	}
+	ended := make(chan error, 1)
+	go func() {
+		err := bubble(body, endSupervisors)
+		// After the bubble, also one given up on that ends later: a
+		// registry made inside a bubble must not outlive it.
+		forgetSupervisors()
+		ended <- err
+	}()
+	var grace <-chan time.Time
+	for {
+		select {
+		case err := <-ended:
+			return err
+		case <-stop:
+			stop, grace = nil, time.After(caseGrace)
+		case <-grace:
+			stuckCase.Store(&stuckBubble{ended: ended})
+			forgetSupervisors()
+			return ErrCaseStillRunning
+		}
+	}
 }
+
+// caseGrace is how long a bubble whose case's time ran out has to end
+// before RunBubbled gives up on it. A stopped case's bubble ends within
+// milliseconds: its computing stops at its next step, a wait inside the
+// bubble ends on the bubble's own clock, and its drain spends virtual time.
+var caseGrace = 2 * time.Second
+
+// stuckCase is the bubble RunBubbled gave up on, or nil while it has given
+// up on none. Once set, no case starts in the process.
+var stuckCase atomic.Pointer[stuckBubble]
+
+// stuckBubble is a bubble RunBubbled gave up on. ended receives its error
+// if it ever ends.
+type stuckBubble struct {
+	ended <-chan error
+}
+
+// ErrCaseStillRunning is a case whose bubble had not ended caseGrace after
+// its time ran out (RunBubbled): it was waiting outside the program.
+var ErrCaseStillRunning = errors.New("the case was still waiting outside the program when its time ran out, and nothing can stop it")
+
+// ErrCaseNotRun is a case that did not start because a case before it in
+// the process was still waiting outside the program (RunBubbled).
+var ErrCaseNotRun = errors.New("did not run: a case before it was still waiting outside the program when its time ran out, and no other case can start beside it")
 
 // endSupervisors drains every supervisor and stops catching the signals the
 // drain left caught, so one arriving during shutdown was dropped and the

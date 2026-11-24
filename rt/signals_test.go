@@ -180,7 +180,7 @@ func TestSignals_AFeedMadeAfterACaseEndedStartsNoWatch(t *testing.T) {
 	err := RunBubbled(bubbleThen(func() {
 		fr, r := feed(t, context.Background(), syscall.SIGUSR1, "usr1")
 		got = within(fr, r, 0)
-	}), func() error { return nil })
+	}), func() error { return nil }, nil)
 	if err != nil {
 		t.Fatalf("the case: %v", err)
 	}
