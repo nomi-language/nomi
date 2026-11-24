@@ -139,7 +139,7 @@ JSON types and their handlers. `nomi types` writes `web/src/api.ts`, and
 
 An API handler builds its response with `Response.json`, which takes any
 value whose type implements `ToJson`. A type the frontend reads derives
-`ToJson`, and is `pub` so that `nomi types` declares it:
+`ToJson`, so that `nomi types` declares it:
 
 ```nomi-run
 import
@@ -176,8 +176,8 @@ dbg line 25: Response.text(list_todos(testing.request(.Get, "/api/todos"))) = Ok
 ### Shared types
 
 `nomi types` reads the Nomi files you name and writes a TypeScript
-declaration for each `pub` type in them that derives `ToJson` or
-`FromJson`, and for every type those reach.
+declaration for each type in them that derives `ToJson` or `FromJson`
+and is not `private`, and for every type those reach.
 `nomi types api.nomi -o web/src/api.ts` writes:
 
 ```ts

@@ -95,7 +95,7 @@ const usage = `usage:
                                         the calls from main and the tests down to
                                         each effect, as text or mermaid
   nomi types <paths> [-o <file>]        write TypeScript declarations of the JSON that
-                                        the pub types of the named files and directories
+                                        the types of the named files and directories
                                         cross as, for a frontend; stdout by default
   nomi fmt [-w|-l|-d|-check] [paths]    format source, to standard output; -w writes each
                                         file, -l lists the files that would change, -d prints

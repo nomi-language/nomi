@@ -497,11 +497,14 @@ commits. A generator passes its text through `compiler.format`
 a Nomi backend's types cross as, so a frontend written in TypeScript shares
 the shapes of its API. Each path is a `.nomi` file or a directory, which
 names every `.nomi` file under it but those of another module (a directory
-with its own `nomi.toml`). The output declares each `pub` struct, enum,
-distinct type and `typealias` those files declare that crosses as JSON (it
-derives `ToJson` or `FromJson`, or implements `ToJson` by hand), and every
-type it reaches in any file, std types included, each once, in the order they
-are reached. It goes to stdout, or to the file `-o` names. The files are
+with its own `nomi.toml`). The output declares each struct, enum, distinct
+type and `typealias` those files declare that crosses as JSON (it derives
+`ToJson` or `FromJson`, or implements `ToJson` by hand) and is public or
+internal to its module, so an application, which writes no `pub`, gets its
+types. It also declares every type those reach in any file, std types and
+`private` ones included, each once, in the order they are reached. A
+`private` type no other type reaches is not written. The output goes to
+stdout, or to the file `-o` names. The files are
 checked as `nomi check` checks their project: in each of its programs that
 loads one of them, so a file that reads an application field is checked
 under the entry whose `fn boot` returns the application. An error stops

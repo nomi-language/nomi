@@ -22,8 +22,8 @@ const typesUsage = "usage: nomi types <paths...> [-o <file>]"
 var errTypesFailed = errors.New("types failed")
 
 // runTypes implements `nomi types <paths...> [-o file]`: TypeScript
-// declarations for the public types the named files and directories
-// declare that cross as JSON, and every type they reach
+// declarations for the types the named files and directories declare that
+// cross as JSON and are not private to their file, and every type they reach
 // (internal/webtypes), written to stdout or to -o's file.
 func runTypes(args []string) error {
 	var paths []string
@@ -112,7 +112,7 @@ func typesFor(paths []string) (string, error) {
 			if info, err := os.Stat(path); err == nil && info.IsDir() {
 				what = "no file under " + path + " declares a"
 			}
-			return "", fmt.Errorf("nomi types: %s pub type that crosses as JSON\nhelp: derive ToJson or FromJson for a pub struct, enum or distinct type", what)
+			return "", fmt.Errorf("nomi types: %s type that crosses as JSON\nhelp: derive ToJson or FromJson for a struct, enum or distinct type that is not `private`", what)
 		}
 	}
 	w.Seal()
