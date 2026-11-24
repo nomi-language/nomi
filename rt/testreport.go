@@ -862,7 +862,13 @@ func runTestCase(fr *Frame, t Test) error {
 	// supervisor still holding a goroutine when the bubble closes is a hard
 	// error — synctest reports "main bubble goroutine has exited but blocked
 	// goroutines remain".
-	return RunBubbled(t.Bubble, func() error { return runTestBody(fr, t) }, t.Stop)
+	err := RunBubbled(t.Bubble, func() error { return runTestBody(fr, t) }, t.Stop)
+	if errors.Is(err, ErrCaseStillRunning) {
+		// Where its tasks wait outside the program, as their machine noted
+		// it: the case's report names each.
+		return &CaseStillRunning{InGo: tasks.inGo(fr.task)}
+	}
+	return err
 }
 
 // runTestBody converts a Nomi fault into the test's error: the case fails, its text is reported, and the run continues

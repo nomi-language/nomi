@@ -1054,6 +1054,18 @@ type stuckBubble struct {
 // its time ran out (RunBubbled): it was waiting outside the program.
 var ErrCaseStillRunning = errors.New("the case was still waiting outside the program when its time ran out, and nothing can stop it")
 
+// CaseStillRunning is ErrCaseStillRunning for one case, with where each of
+// its tasks was in a call into Go when it was given up on, the latest call
+// first: what a machine noted for it (EnterGo).
+type CaseStillRunning struct {
+	InGo []Site
+}
+
+func (e *CaseStillRunning) Error() string { return ErrCaseStillRunning.Error() }
+
+// Is makes a CaseStillRunning one ErrCaseStillRunning.
+func (e *CaseStillRunning) Is(target error) bool { return target == ErrCaseStillRunning }
+
 // ErrCaseNotRun is a case that did not start because a case before it in
 // the process was still waiting outside the program (RunBubbled).
 var ErrCaseNotRun = errors.New("did not run: a case before it was still waiting outside the program when its time ran out, and no other case can start beside it")

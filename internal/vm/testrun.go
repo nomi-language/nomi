@@ -190,10 +190,11 @@ func (m *Machine) RunCases(cases []ir.TestCase) (failures []error, outputs []str
 	}
 	failures, outputs, rows = rt.RunTestCases(m.background(), tests)
 	for i, err := range failures {
-		if errors.Is(err, rt.ErrCaseStillRunning) && timeLimits[i] != nil {
+		var still *rt.CaseStillRunning
+		if errors.As(err, &still) && timeLimits[i] != nil {
 			// The stop did not end its bubble: it waits outside the
 			// program (caselimit.go).
-			failures[i] = timeLimits[i].waiting(cases[i].Fn())
+			failures[i] = timeLimits[i].waiting(cases[i].Fn(), still.InGo)
 		}
 	}
 	return failures, outputs, limits, rows
@@ -247,7 +248,7 @@ func (m *Machine) limitedTestFn(fn *ir.Func, group ir.TestGroup, unrunnable *[]s
 			view := *m
 			// The stop a task of this case reaches is this case's, so the
 			// case notes task limits on its own (tasks.go's taskLimit).
-			view.fuel, view.tasks, view.crossings = limit.fuel, &taskLimit{}, limit.crossings
+			view.fuel, view.tasks, view.noteGo = limit.fuel, &taskLimit{}, limit.virtual
 			m = &view
 			if !group.VirtualClock {
 				var cancel func()

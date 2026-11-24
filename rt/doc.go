@@ -153,10 +153,13 @@
 // The report goes to every blocked main line as the fault its wait raises:
 // DeadlockText, then each of its tasks, what it waits for and where, the
 // Site its machine gave the wait (internal/vm passes each blocking call's
-// position). In a virtual-clock bubble the report comes before the bubble
-// finds every goroutine blocked, since the last task to block runs the
-// check before it sleeps; a parker's channel is made by the goroutine that
-// waits on it, so the bubble counts that wait as durably blocked.
+// position). A machine running a case under a virtual clock also notes
+// each call into Go on the calling task's record (EnterGo), which is where
+// a case given up on waits (CaseStillRunning). In a virtual-clock bubble the
+// report comes before the bubble finds every goroutine blocked, since the
+// last task to block runs the check before it sleeps; a parker's channel is
+// made by the goroutine that waits on it, so the bubble counts that wait as
+// durably blocked.
 //
 // The registry is touched only when a task starts or ends, blocks or is
 // woken: a send into a buffer with room, or a receive from a buffer with no

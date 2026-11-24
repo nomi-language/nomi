@@ -206,10 +206,10 @@ func resolveSpec(spec *hostadapt.DescSpec) (*rt.TypeDesc, error) {
 // (hostadapt.Param, hostadapt.Returned) is the program's, not the machine's.
 //
 // fr is the activation making the call, at at; a case under a virtual clock
-// notes the call on w while it runs (caselimit.go), and w is nil otherwise.
-func callAdapter(w *crossings, fr *frame, at ir.Pos, fn hostadapt.Func, args []any) (v any, err error) {
-	if w != nil {
-		defer w.leave(w.enter(fr.fn, at))
+// notes the call on its task's record while it runs (note, caselimit.go).
+func callAdapter(note bool, fr *frame, at ir.Pos, fn hostadapt.Func, args []any) (v any, err error) {
+	if note {
+		defer rt.LeaveGo(fr.runtime, rt.EnterGo(fr.runtime, siteOf(fr.fn, at)))
 	}
 	defer func() {
 		if err != nil {
@@ -226,9 +226,9 @@ func callAdapter(w *crossings, fr *frame, at ir.Pos, fn hostadapt.Func, args []a
 
 // callRegs calls a bound adapter's register form over slots s, noting and
 // failing as callAdapter does.
-func callRegs(w *crossings, fr *frame, at ir.Pos, fn hostadapt.RegFunc, s *hostadapt.Slots) (carried bool, err error) {
-	if w != nil {
-		defer w.leave(w.enter(fr.fn, at))
+func callRegs(note bool, fr *frame, at ir.Pos, fn hostadapt.RegFunc, s *hostadapt.Slots) (carried bool, err error) {
+	if note {
+		defer rt.LeaveGo(fr.runtime, rt.EnterGo(fr.runtime, siteOf(fr.fn, at)))
 	}
 	defer func() {
 		if p := recover(); p != nil {

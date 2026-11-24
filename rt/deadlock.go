@@ -3,6 +3,7 @@ package rt
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -152,6 +153,11 @@ type taskRec struct {
 	// deadlock is the report a main line answers when the registry finds
 	// every task waiting.
 	deadlock string
+	// inGo and inGoAt are the innermost call into Go the task is in, noted
+	// only for a case under a virtual clock (EnterGo), and its order among
+	// the notes; inGoAt is 0 when there is none.
+	inGo   Site
+	inGoAt uint64
 	// gone says the record has left the registry; a goroutine still holding
 	// it changes no count.
 	gone       bool
@@ -187,6 +193,8 @@ type taskRegistry struct {
 	// unsure is set once two goroutines were found waiting on one record:
 	// the registry no longer knows which tasks run, and reports nothing.
 	unsure bool
+	// noted orders EnterGo's notes.
+	noted uint64
 }
 
 var tasks taskRegistry
@@ -421,4 +429,57 @@ func (r *taskRegistry) inBody(rec *taskRec, in bool) {
 	r.mu.Lock()
 	rec.inBody = in
 	r.mu.Unlock()
+}
+
+// GoNote is what EnterGo answers, for LeaveGo to restore.
+type GoNote struct {
+	site Site
+	at   uint64
+}
+
+// EnterGo notes that fr's task calls into Go at site, until LeaveGo; a
+// machine notes it for a case under a virtual clock, whose bubble a wait
+// outside the program can keep from ending (RunBubbled), so the case's
+// report names where each of its tasks waits outside the program.
+func EnterGo(fr *Frame, site Site) GoNote {
+	rec := fr.task
+	if rec == nil {
+		return GoNote{}
+	}
+	tasks.mu.Lock()
+	defer tasks.mu.Unlock()
+	prev := GoNote{rec.inGo, rec.inGoAt}
+	tasks.noted++
+	rec.inGo, rec.inGoAt = site, tasks.noted
+	return prev
+}
+
+// LeaveGo ends the call EnterGo noted.
+func LeaveGo(fr *Frame, prev GoNote) {
+	rec := fr.task
+	if rec == nil {
+		return
+	}
+	tasks.mu.Lock()
+	rec.inGo, rec.inGoAt = prev.site, prev.at
+	tasks.mu.Unlock()
+}
+
+// inGo is where each task of root's main line is in a call into Go, the
+// latest call first.
+func (r *taskRegistry) inGo(root *taskRec) []Site {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var in []*taskRec
+	for t := r.first; t != nil; t = t.next {
+		if t.root == root && t.inGoAt != 0 {
+			in = append(in, t)
+		}
+	}
+	sort.Slice(in, func(i, j int) bool { return in[i].inGoAt > in[j].inGoAt })
+	sites := make([]Site, len(in))
+	for i, t := range in {
+		sites[i] = t.inGo
+	}
+	return sites
 }

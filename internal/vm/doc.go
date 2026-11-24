@@ -622,7 +622,10 @@
 // doc, "Deadlock"). Main and Call run as a main line of rt's task registry
 // (rt.MainLine), so a deadlock among a run's tasks is the fault of the main
 // line's wait, placed as any rt trap is; a test case is one through rt's
-// test runner.
+// test runner. The view a test case under a virtual clock runs on also
+// notes each call into Go on the calling task's record (Machine.noteGo,
+// rt.EnterGo), which is where a case that cannot be stopped waits
+// (caselimit.go).
 //
 // # The fault edge
 //

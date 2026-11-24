@@ -2005,7 +2005,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			if h.regs != nil && !m.hooked {
 				// The adapter's register form: operands and answer in
 				// registers, nothing boxed (hostslots.go).
-				carried, ran, herr := fr.callSlots(h, m.crossings)
+				carried, ran, herr := fr.callSlots(h, m.noteGo)
 				w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
 				if herr != nil {
 					err = herr
@@ -2048,7 +2048,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			case h.intr != nil:
 				v, herr = h.intr(m.boundAt(fr, h.name), h.call.Pos(), args)
 			default:
-				v, herr = callAdapter(m.crossings, fr, h.call.Pos(), h.fn, args)
+				v, herr = callAdapter(m.noteGo, fr, h.call.Pos(), h.fn, args)
 			}
 			clear(args)
 			w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
