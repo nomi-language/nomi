@@ -1,7 +1,7 @@
 // std's helpers over tasks and channels: each is timed by the virtual
 // clock, so an elapsed time says which task the helper waited for.
 import
-    std::channels.{Channel, Receiver, Sender}
+    std::channels.{Channel, Receiver, Sender, TimedOut}
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{Failure, Outcome, Task}
@@ -201,5 +201,37 @@ group "Task.race"
         assert elapsed_seconds(start) == 1
         Sender.close(stopped.sender)
         assert drain(stopped.receiver) |> Iter.sort() == [10, 20]
+    end
+end
+
+group "Task.within"
+    clock Clock.Virtual
+
+    test "a body that finishes in time answers Ok"
+        start = Monotonic.now()
+
+        assert Task.within(Duration.seconds(5), fn -> after(2, "done")) == Ok("done")
+        assert elapsed_seconds(start) == 2
+    end
+
+    test "a wait that runs out answers TimedOut and stops the body"
+        stopped = Channel.buffered<Int>(1)
+        start = Monotonic.now()
+
+        assert Task.within(Duration.seconds(3), fn -> job(10, stopped.sender)) == Err(TimedOut)
+        assert elapsed_seconds(start) == 3
+        Sender.close(stopped.sender)
+        assert drain(stopped.receiver) == [10]
+    end
+
+    test "a body that traps in time ends the call with its fault"
+        ended =
+            concurrent
+                waiter = Task.spawn(fn -> Task.within(Duration.seconds(5), fn -> trap_after(1)))
+                Task.outcome(waiter)
+            end
+
+        assert Outcome.Failed(Failure.Errored(fault)) = ended
+        assert String.contains(fault, "found nothing")
     end
 end

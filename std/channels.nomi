@@ -321,5 +321,6 @@ end
 pub type ChannelClosed
 
 /// Returned by `Receiver.receive_within` when its wait ran out before a
-/// value arrived or the channel closed.
+/// value arrived or the channel closed, and by `Task.within` when its wait
+/// ran out before the body finished.
 pub type TimedOut

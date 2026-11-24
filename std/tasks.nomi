@@ -3,14 +3,15 @@
 //# `Task.spawn_all` and `Task.await_all` do the same for many at once,
 //# with a bound on how many run together, and `Task.try_await_all` stops
 //# at the first task that answers `Err`. `Task.race` answers with the
-//# first of several bodies to finish. `Task.outcome` returns how a
+//# first of several bodies to finish, and `Task.within` with a body's
+//# value if it finishes within a wait. `Task.outcome` returns how a
 //# task ended as a value (`Outcome`: completed, cancelled or failed), and
 //# `Task.cancel` stops one. Where a task may be spawned, what may not
 //# escape its block, and how errors and cancellation travel are language
 //# rules ([Concurrency](/spec/concurrency/)).
 
 import
-    channels.{Channel, Receiver, Sender}
+    channels.{Channel, Receiver, Sender, TimedOut}
     debug.Debug
     duration.Duration
     int.{Int, NonNegativeInt, PositiveInt}
@@ -220,6 +221,22 @@ impl Task<T>
         end
     end
 
+    /// Runs `body` as a task and waits for it at most `wait`, on the clock
+    /// in force. `Ok(value)` is the body's value, and `Err(TimedOut)` a wait
+    /// that ran out first, as `Receiver.receive_within` answers; the body is
+    /// then cancelled, and `within` waits for it to stop. A body that traps
+    /// before the wait runs out ends the call with its fault.
+    ///
+    /// It is a `Task.race` of `body` and a timer.
+    //! assert Task.within(Duration.seconds(5), fn -> 42) == Ok(42)
+    //!
+    //! late = Task.within(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1)))
+    //! assert late == Err(TimedOut)
+    //
+    pub fn within<T>(wait: Duration, body: () -> T) -> Result<T, TimedOut>
+        race([fn -> Ok(body()), fn -> time_out(wait)])
+    end
+
     /// Waits for `task`, as `Task.await` does, and returns how it ended as
     /// a value: `Completed` with the body's value, `Cancelled`, or `Failed`
     /// with the fault that ended the body. It never traps.
@@ -334,6 +351,12 @@ end
 
 fn send_report(finished: Sender<NonNegativeInt>, index: NonNegativeInt) -> Unit
     _ = Sender.send(finished, index)
+end
+
+// `within`'s timer: `Err(TimedOut)` once `wait` has passed.
+fn time_out<T>(wait: Duration) -> Result<T, TimedOut>
+    timer.sleep(wait)
+    Err(TimedOut)
 end
 
 // Cancels each of `tasks` and waits for each to stop. A task that has
