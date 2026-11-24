@@ -1494,6 +1494,12 @@ const vmBlockedText = "gave no answer within the probe's virtual-time bound"
 // blocked.
 const vmProbeBound = 24 * time.Hour
 
+// vmProbeRealBound is how much real time a probe's bubble may take before
+// rt.RunBubbled gives up on it (vmInBubble). Far longer than the slowest
+// probe takes (a one-nanosecond `timer.every` loop that runs until its step
+// budget is spent, about 13 seconds on a fast machine).
+const vmProbeRealBound = 5 * time.Minute
+
 // vmBlockedError is the failure of a probe of fn that vmInBubble reports
 // unanswered.
 func vmBlockedError(fn *ir.Func, bubbleErr error) error {
@@ -1533,8 +1539,19 @@ func vmBlockedError(fn *ir.Func, bubbleErr error) error {
 // step. The root waits for it to end, for vmProbeBound again, so it leaves
 // nothing running; a probe that still does not end is left to synctest's
 // report. Its answer is not taken.
+//
+// A probe waiting outside the program (a socket, a process) holds the
+// virtual clock still, so the root never gives up on it. RunBubbled gives up
+// on the bubble vmProbeRealBound of real time after it started: the probe
+// answers rt.ErrCaseStillRunning, and every probe after it in the binary
+// answers rt.ErrCaseNotRun without starting, since a bubble beside the stuck
+// one could close one of its channels. The test that made it fails, and so
+// does each later one that probes.
 func vmInBubble[T any](probe func(ctx context.Context) T) (v T, answered bool, bubbleErr error) {
 	got := make(chan T, 1)
+	stop := make(chan struct{})
+	timer := time.AfterFunc(vmProbeRealBound, func() { close(stop) })
+	defer timer.Stop()
 	bubbleErr = rt.RunBubbled(vclock.RunCase, func() error {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
@@ -1552,7 +1569,7 @@ func vmInBubble[T any](probe func(ctx context.Context) T) (v T, answered bool, b
 		case <-time.After(vmProbeBound):
 		}
 		return nil
-	})
+	}, stop)
 	select {
 	case v = <-got:
 		return v, true, bubbleErr
