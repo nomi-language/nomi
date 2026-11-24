@@ -146,8 +146,9 @@
 // of a module of a floored repository takes its floor out. Outdated is
 // the read-only view of the same rule: each repository of the locked
 // build with a later release, the latest in its line and of all, and the
-// modules that reach it (modcache.Dep.Via). It reads tags from the hosts,
-// and offline it is an error: no list of tags is kept.
+// modules that reach it (modcache.Dep.Via). It reads tags from the hosts
+// each time, since no list of tags is kept, so `nomi outdated` takes no
+// --offline.
 //
 // The first-party libraries are directories of the compiler's own
 // repository (modcache.CompilerRepo), versioned by its release tags, and

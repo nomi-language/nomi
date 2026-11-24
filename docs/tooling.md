@@ -1229,8 +1229,8 @@ dependency.
   repository the project names or `through` the modules whose
   `[dependencies]` reach it. A repository taken at a commit is not listed.
   It changes nothing, and exits 0 whether or not anything is behind. It
-  reads each repository's tags from its host, so with `--offline` it says
-  it needs the network.
+  reads each repository's tags from its host each time, so it needs the
+  network and takes no `--offline`.
 
   ```console
   $ nomi outdated

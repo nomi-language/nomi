@@ -680,12 +680,10 @@ type Behind struct {
 // a tag that has a later release, sorted by repository: the build as
 // nomi.lock locks it, fetched as a plain fetch fetches it, and each
 // repository's tags as its host answers them now. It writes nothing. A
-// repository taken at a commit has no release to be behind. Offline it is
-// an error: nomi keeps no list of a repository's tags.
+// repository taken at a commit has no release to be behind. It reads the
+// tags each time, and nomi keeps no list of them, so `nomi outdated` takes
+// no --offline.
 func Outdated(root string, opts Options) ([]Behind, error) {
-	if opts.Offline {
-		return nil, errors.New("reading each repository's releases needs the network, and nomi keeps no list of them; run it without --offline")
-	}
 	opts.Update = false
 	f, err := newFetcher(root, opts)
 	if err != nil {
