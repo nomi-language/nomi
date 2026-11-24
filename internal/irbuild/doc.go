@@ -980,7 +980,9 @@
 // records (`lowerNamesFrom`), whatever this file binds their names to. A file
 // builds them for each `pub fn`, and for an internal `fn` when another
 // file of its module is in the program (`anotherFileSees`), an inherent
-// impl's function by the same rule. A monomorphic impl's members get
+// impl's function by the same rule. A REPL session's file builds them for
+// every `fn`, private ones included, since the inputs that call it come
+// later and are lowered against the module it keeps. A monomorphic impl's members get
 // theirs as the impl is emitted, a generic member with its own type parameters per
 // instance (`methodInstAccessors`), and an impl function of a generic
 // type's instance (`Job.new` from a file that never imports the `Duration`
