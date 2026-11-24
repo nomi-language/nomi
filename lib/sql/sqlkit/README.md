@@ -21,16 +21,23 @@ writes:
   `queries.nomi`, with a function for each query that runs its SQL on a
   `Conn` and answers typed rows;
 - `schema_test.nomi`: a test that the migrations and queries are still the
-  ones the files were generated from.
+  ones the files were generated from, and one that the sqlkit running is
+  the release that generated them.
 
 The generated files are ordinary, formatted Nomi that you commit. `nomi
 check`, the editor, review and grep read them like any other file. Each
 starts with a header that says what it was generated from and records a
-SHA-256 digest of the inputs. Run `generate` after changing a migration or
-a query. `generate --check` in CI fails when a generated file is not what
-`generate` would write, and the generated test fails `nomi test` when a
-migration or query changed since, wherever `nomi test` runs, since a test
-reads relative paths under its module root.
+SHA-256 digest of the inputs and the release of sqlkit that wrote it.
+sqlkit is released with Nomi, so its release is the running `nomi`'s, and
+a `nomi` built from source records `unreleased`. Run `generate` after
+changing a migration or a query, and after upgrading Nomi. `generate
+--check` in CI fails when a generated file is not what `generate` would
+write. The generated tests fail `nomi test` when a migration or query
+changed since, wherever `nomi test` runs, since a test reads relative paths
+under its module root, and when a release other than the one that wrote
+the files is running. That test's failure names both releases. Code
+`unreleased` wrote passes under any release, and a `nomi` built from
+source passes code any release wrote.
 
 The generated declarations carry no `pub`: they are internal to your
 module, so every file of it may use them and no other module sees them.
