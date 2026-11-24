@@ -711,8 +711,8 @@
 // std::resources.{Release as Freeable}`, `impl Freeable for Lock` is
 // Lock's Release, a duplicate of an `impl Release for Lock`, and its
 // identity's origin is read through the header (ImplIface). The passes
-// that run before a file has a scope (the universal Debug, a partner's
-// impls, a file's interface) read a header through the file's import
+// that run before a file has a scope (the universal Debug, a file's
+// interface) read a header through the file's import
 // aliases (importedAs). One rule names an
 // interface in a diagnostic about whether a type implements it
 // (ProjectImplIndex.shownInterface): through its file (throughFile,
@@ -1245,7 +1245,8 @@
 // internal (no modifier) and private (`private`). FileAnalysis.Sees is the
 // one answer to "may this file name that declaration": a public one from
 // every file, an internal one from every file of its module, a private one
-// from its own file and its partner test (IsPartnerTestPath).
+// from its own file alone (FileAnalysis.inside). A file named
+// `x_test.nomi` is an ordinary file of its module.
 // SeesDeclaration is the same rule for a declaration the language server
 // knows from a parse. Every place that reaches another file's declaration
 // asks it: a file qualifier (checkModuleMemberVisibility,
@@ -1263,14 +1264,18 @@
 // that file defines it at its position.
 //
 // A use Sees refuses is PrivateDeclarationCode or InternalDeclarationCode,
-// naming the level and what would make the declaration reachable; a std
-// one keeps internalToStd's message. A `pub import` of an item that is not
+// naming the level and what would make the declaration reachable, a std
+// one's as any module's. A name reached through an expansion's hidden
+// import (`phrase$.compiled`, isHiddenImportAlias) is the expansion's, and
+// is not judged. A `pub import` of an item that is not
 // public is ReexportNotPublicCode: a re-export never widens. Visibility
 // consistency (checkVisibilityConsistency) ranks the levels and refuses,
 // as ExposesTypeCode, a signature that names a type fewer files see than
 // see the declaration, the type's level read from its declaration in this
 // file, through an import or a qualifier, or, for an inferred type, in the
-// file its origin names.
+// file its origin names. A top-level declaration and each function and
+// `once` of an inherent impl are held at their own level
+// (checkFunctionExposure, checkOnceExposure).
 //
 // # Diagnostic codes
 //
@@ -1852,7 +1857,7 @@
 //     ways above.
 //
 // For an opaque T the generated `try_from` and `unchecked` are
-// construction, refused outside T's file and its partner test as T's call
+// construction, refused outside T's file as T's call
 // form is: one rule, refuseOpaqueConstruction, answers every construction
 // form of an opaque type. A function value of either is refused where the
 // checker resolves `T.try_from`, and a call once its impl is chosen

@@ -129,7 +129,7 @@ func populateTypeMethodIdentities(idx *ProjectImplIndex, filesByKey map[string]*
 				continue
 			}
 			for methodName, sym := range byMethod {
-				if sym == nil || (sym.Visibility != ast.Public && !sym.IsImplMethod) {
+				if sym == nil || (sym.Visibility == ast.Private && !sym.IsImplMethod) {
 					continue
 				}
 				key := TypeMethodKey{Origin: origin, Type: typeName, Method: methodName}

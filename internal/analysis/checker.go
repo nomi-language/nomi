@@ -1897,18 +1897,23 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 	}
 	for _, node := range nodes {
 		switch n := node.(type) {
-		case *ast.FuncDef:
-			level := n.Visibility
-			for _, p := range n.Params {
-				c.checkPublicParam(p, exposure{level: level, what: "function parameter", bare: true})
+		case *ast.FuncDef, *ast.ExternFunc:
+			c.checkFunctionExposure(n)
+		case *ast.ImplBlock:
+			// An inherent impl's functions and onces carry their own level;
+			// an interface impl's take the interface's, whose signature the
+			// interface's declaration answers for.
+			if n.Interface != nil || IsSynthesizedLine(n.Line) {
+				continue
 			}
-			c.checkPublicTypeExpr(n.ReturnTypeExpr, exposure{level: level, what: "function return", bare: true})
-		case *ast.ExternFunc:
-			level := n.Visibility
-			for _, p := range n.Params {
-				c.checkPublicParam(p, exposure{level: level, what: "host function parameter", bare: true})
+			for _, item := range n.Items {
+				switch it := item.(type) {
+				case *ast.FuncDef, *ast.ExternFunc:
+					c.checkFunctionExposure(it)
+				case *ast.OnceBinding:
+					c.checkOnceExposure(it)
+				}
 			}
-			c.checkPublicTypeExpr(n.ReturnTypeExpr, exposure{level: level, what: "host function return", bare: true})
 		case *ast.StructDef:
 			level := n.Visibility
 			// Opaque types may have private internals — outside callers
@@ -1965,16 +1970,38 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 				c.checkPublicTypeExpr(parent, exposure{level: level, what: "refinement parent"})
 			}
 		case *ast.OnceBinding:
-			level := n.Visibility
-			if n.TypeAnnotation != nil {
-				c.checkPublicTypeExpr(n.TypeAnnotation, exposure{level: level, what: "once binding"})
-				continue
-			}
-			// An unannotated once's type is its value's, which another
-			// file reads as surely as a written one.
-			c.checkPublicInferredType(n, level)
+			c.checkOnceExposure(n)
 		}
 	}
+}
+
+// checkFunctionExposure is checkVisibilityConsistency for one function, a
+// `fn` or a `host fn`, at the top of a file or in an inherent impl: its
+// parameters and its result, at its own level.
+func (c *checker) checkFunctionExposure(fn ast.Node) {
+	switch n := fn.(type) {
+	case *ast.FuncDef:
+		for _, p := range n.Params {
+			c.checkPublicParam(p, exposure{level: n.Visibility, what: "function parameter", bare: true})
+		}
+		c.checkPublicTypeExpr(n.ReturnTypeExpr, exposure{level: n.Visibility, what: "function return", bare: true})
+	case *ast.ExternFunc:
+		for _, p := range n.Params {
+			c.checkPublicParam(p, exposure{level: n.Visibility, what: "host function parameter", bare: true})
+		}
+		c.checkPublicTypeExpr(n.ReturnTypeExpr, exposure{level: n.Visibility, what: "host function return", bare: true})
+	}
+}
+
+// checkOnceExposure is checkVisibilityConsistency for one `once`: its
+// type, written or, unannotated, its value's, which another file reads as
+// surely as a written one.
+func (c *checker) checkOnceExposure(n *ast.OnceBinding) {
+	if n.TypeAnnotation != nil {
+		c.checkPublicTypeExpr(n.TypeAnnotation, exposure{level: n.Visibility, what: "once binding"})
+		return
+	}
+	c.checkPublicInferredType(n, n.Visibility)
 }
 
 // symbolIsOpaque returns true if the named top-level symbol in the
@@ -2940,14 +2967,7 @@ func (c *checker) checkModuleMemberVisibility(obj ast.Node, member *ast.Ident, s
 	if real.Resolved != nil {
 		real = real.Resolved
 	}
-	if real == nil || c.fa.Sees(real) {
-		return
-	}
-	moduleName := moduleObjectName(obj)
-	if std, ok := c.stdModuleOf(obj); ok {
-		if !isHiddenImportAlias(moduleName) && !IsStdlibKey(c.fa.Origin) {
-			c.addError(member.Line, member.Col, internalToStd(moduleName+"."+member.Name, std))
-		}
+	if real == nil || c.fa.Sees(real) || isHiddenImportAlias(moduleObjectName(obj)) {
 		return
 	}
 	c.report(c.fa.unseen(real, member.Name, member.Line, member.Col))
@@ -3194,7 +3214,6 @@ func (c *checker) bareNameDispatchInterface(ident *ast.Ident) string {
 }
 
 func (c *checker) checkImportVisibility(n *ast.ImportStmt) {
-	c.checkInternalStdImport(n)
 	// Only check selective imports (import models.{User, helper})
 	if len(n.Names) == 0 {
 		return
@@ -3246,13 +3265,6 @@ func (c *checker) checkImportVisibility(n *ast.ImportStmt) {
 			continue
 		}
 		if !c.fa.Sees(real) {
-			if std, ok := c.stdModuleOfImport(n); ok {
-				if !IsStdlibKey(c.fa.Origin) {
-					nameLine, nameCol := nodeLineCol(nameNode)
-					c.addError(nameLine, nameCol, internalToStd(origName, std))
-				}
-				continue
-			}
 			nameLine, nameCol := nodeLineCol(nameNode)
 			c.report(c.fa.unseen(real, origName, nameLine, nameCol).Spanning(nameNode))
 			continue
@@ -6370,7 +6382,7 @@ func repointSynthErrors(n *ast.ImplBlock, errs []TypeError) {
 }
 
 // hiddenQualifier is a qualifier through a hidden import's alias, which
-// holds a `$` no source can write (`json$.`, `partner$1.`).
+// holds a `$` no source can write (`json$.`, `phrase$.`).
 var hiddenQualifier = regexp.MustCompile(`\b[a-z_][a-z0-9_]*\$[0-9]*\.`)
 
 // generatedName is a name a synthesized body binds (`__value_email`,
@@ -8483,8 +8495,7 @@ func (c *checker) checkOpaqueEnumVariantCall(n *ast.Call, fnTy Type) {
 
 // opaqueOutside answers the name of t when t is an opaque struct, enum or
 // distinct type this file may not build: one declared in a file this one is
-// not inside (FileAnalysis.inside, which counts the declaring file's
-// partner test). It answers "" for every other type. Every construction
+// not inside (FileAnalysis.inside). It answers "" for every other type. Every construction
 // form of an opaque type is refused by this answer (refuseOpaqueConstruction).
 func (c *checker) opaqueOutside(t Type) string {
 	var name, file string
@@ -20985,6 +20996,11 @@ func (c *checker) resolveTypeMethodSymbol(typeName, method, origin string) (*Sym
 	// defect one table over.
 	idx := c.fa.Program().ImplIndex
 	byIdentity := idx.LookupTypeMethodByIdentity(origin, typeName, method)
+	if byIdentity != nil && !byIdentity.IsImplMethod && !c.fa.Sees(byIdentity) {
+		// The index holds every module's internal functions too, and a file
+		// reaches only those its module's files may name.
+		byIdentity = nil
+	}
 	local := c.fa.LookupVisibleTypeMethod(typeName, method)
 	// The file's own impl of the method wins: the identity index keeps one
 	// function per receiver and name, so with two files each implementing
@@ -21006,8 +21022,8 @@ func (c *checker) resolveTypeMethodSymbol(typeName, method, origin string) (*Sym
 		local = nil
 	}
 	// Then the per-file table, which still owns what the project index
-	// deliberately excludes: a module-private inherent method, reachable only
-	// from inside its declaring module and so never ambiguous by module.
+	// deliberately excludes: a private inherent method, reachable only from
+	// its own file and so never ambiguous by module.
 	if local != nil {
 		return local, typeMethodLocal
 	}
@@ -21015,7 +21031,7 @@ func (c *checker) resolveTypeMethodSymbol(typeName, method, origin string) (*Sym
 		return nil, typeMethodUnresolved
 	}
 	if byName, ok := idx.TypeMethods[typeName]; ok {
-		if sym := byName[method]; sym != nil && !idx.foreignTypeMethod(sym, origin) {
+		if sym := byName[method]; sym != nil && !idx.foreignTypeMethod(sym, origin) && (sym.IsImplMethod || c.fa.Sees(sym)) {
 			return sym, typeMethodByName
 		}
 	}

@@ -55,10 +55,10 @@ func TestEffectRoots_ALibrarysPublicFunctionsAreRoots(t *testing.T) {
 	checkedRootsPass(t, "libroots.nomi", libraryFiles(`["std::fs"]`, nil))
 }
 
-// What no public function reaches is not counted: a private function that
-// reads a file and that nothing calls, and a `pub fn` in an internal/
-// file, which no other module can call, leave the library pure. A private
-// function a public one calls counts, reached through it.
+// What no public function reaches is not counted: an internal function
+// that reads a file and that nothing calls, and one in another file of the
+// module, which no other module can call, leave the library pure. An
+// internal function a public one calls counts, reached through it.
 func TestEffectRoots_WhatNoPublicFunctionReachesIsNotCounted(t *testing.T) {
 	pure := map[string]string{
 		"libroots.nomi": `import
@@ -76,11 +76,11 @@ end
 `,
 		"internal/files.nomi": `import std::fs
 
-pub fn count(text: String) -> Int
+fn count(text: String) -> Int
     String.length(text)
 end
 
-pub fn read_all(path: String) -> Result<String, fs.Error>
+fn read_all(path: String) -> Result<String, fs.Error>
     fs.read_text(path)
 end
 `,
@@ -109,7 +109,7 @@ end
 }
 
 // The bodies a value of a type may run are roots once a public function
-// makes one, in an internal/ file and of a private type too, since the
+// makes one, in another file and of an internal type too, since the
 // value can leave through the function: Loud's Display reads a file. So
 // are the impls of a type another module can build itself, a `pub` type
 // that is not `opaque`, though no function makes one: Note's Display. A
@@ -149,11 +149,11 @@ end
 `,
 		"internal/loud.nomi": `import std::fs
 
-pub struct Loud
+struct Loud
     path: String
 end
 
-pub fn make() -> Loud
+fn make() -> Loud
     Loud{path: "loud.txt"}
 end
 

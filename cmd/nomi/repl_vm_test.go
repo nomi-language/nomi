@@ -44,7 +44,7 @@ func TestReplVM_AFunctionDefinedEarlierIsCalledLater(t *testing.T) {
 
 func TestReplVM_ATypeDefinedEarlierIsUsedLater(t *testing.T) {
 	replExpect(t, "struct Point\n  x: Int\n  y: Int\nend\n"+
-		"impl Point\n  pub fn sum(p: Point) -> Int\n    p.x + p.y\n  end\nend\n"+
+		"impl Point\n  fn sum(p: Point) -> Int\n    p.x + p.y\n  end\nend\n"+
 		"p = Point{x: 1, y: 2}\nPoint.sum(p)\np.y\n",
 		"3\n2\n")
 }

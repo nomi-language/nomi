@@ -95,7 +95,7 @@ func BuildStdDeclarations(entryNodes []ast.Node, loader FileLoader) (map[string]
 // BuildProjectFromEntry is BuildProjectWithCache plus the entry
 // file's absolute path. The entry's path lets the analyzer set
 // FileAnalysis.FilePath for the entry, which downstream checks
-// (internal/ access, entry-file enforcement) consume to derive the
+// (entry-file enforcement) consume to derive the
 // entry's module-relative path. Callers that don't know the entry
 // path (LSP per-document analysis, tests) keep using
 // BuildProjectWithCache and accept the empty FilePath for the entry.
@@ -107,7 +107,7 @@ func BuildProjectFromEntry(entryAbsPath string, entryNodes []ast.Node, primitive
 // pre-parsed Manifest and the entry's module-relative path. Used by
 // callers staging a project in memory (tour playground, doctest
 // harness, embedders) so the manifest-driven checks — entry_points
-// placement, internal/ access, orphan-rule module identity — fire
+// placement, orphan-rule module identity — fire
 // even when there's no nomi.toml on disk. `entryModRel` is the entry
 // file's path *under the module root* without the `.nomi` extension
 // (e.g. "main", "tools/seed"); pass "" when the caller doesn't know
@@ -436,15 +436,6 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	// loweredLen is each file's node count once lowered, before synthesis
 	// appends to it (FileAnalysis.ownNodes).
 	loweredLen := make(map[string]int, len(proj.Files))
-	// projectNodes answers a project file's nodes by key, the entry's
-	// included, for a partner test's derives (LowerPartnerDerives).
-	projectNodes := func(k string) ([]ast.Node, bool) {
-		if k == entryModRel && entryModRel != "" {
-			return entryNodes, true
-		}
-		nodes, ok := proj.Files[k]
-		return nodes, ok
-	}
 	for key, nodes := range proj.Files {
 		// Derive lowering FIRST: derive declarations become top-level impl
 		// blocks, which the derive + universal-Debug passes
@@ -460,9 +451,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 				return other, ok
 			})
 		}
-		nodes, partnerErrs := LowerPartnerDerives(nodes, key, projectNodes)
 		lowered, lowerErrs := LowerDerivesWith(nodes, imported)
-		lowerErrs = append(partnerErrs, lowerErrs...)
 		loweredLen[key] = len(lowered)
 		extended, errs := lowered, lowerErrs
 		// Universal default Debug: after derive lowering, eagerly synthesize
@@ -478,9 +467,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 			deriveErrsByKey[key] = errs
 		}
 	}
-	partnerEntry, entryPartnerErrs := LowerPartnerDerives(entryNodes, entryModRel, projectNodes)
-	loweredEntry, entryLowerErrs := LowerDerives(partnerEntry)
-	entryLowerErrs = append(entryPartnerErrs, entryLowerErrs...)
+	loweredEntry, entryLowerErrs := LowerDerives(entryNodes)
 	extendedEntry, entryDeriveErrs := loweredEntry, entryLowerErrs
 	extendedEntry = SynthesizeUniversalDebug(extendedEntry)
 	entryNodes = extendedEntry

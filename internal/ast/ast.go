@@ -686,7 +686,7 @@ const (
 	Internal Visibility = iota
 	// Public: every file of every module. Written `pub`.
 	Public
-	// Private: the declaring file and its partner test. Written `private`.
+	// Private: the declaring file alone. Written `private`.
 	Private
 )
 

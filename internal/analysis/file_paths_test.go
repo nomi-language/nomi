@@ -162,17 +162,17 @@ end
 	rejects(t, `import std
 
 fn main()
-    std::phrase::format.x()
+    _ = std::phrase::format.variant_name(1)
     std::nosuch.f()
 end
 `,
-		"4:5: `std::phrase::format` is internal to std::phrase",
-		"5:5: `std::nosuch` names no file: std has no nosuch.nomi; std holds `std::actors`, `std::add`, `std::assertions`, `std::averageable`, `std::base64`, `std::bits` and more")
+		"5:5: `std::nosuch` names no file: std has no nosuch.nomi; std holds `std::actors`, `std::add`, `std::assertions`, `std::averageable`, `std::base64`, `std::bits` and more",
+		"4:29: `variant_name` is internal to module `std`; write `pub` on its declaration to name it from another module")
 }
 
 // What `std` holds, for its listing and for did-you-mean, includes the
 // modules nested under another (`std::storage::testing`), and leaves out
-// the prelude and the internal modules (`std::fs::host`).
+// the prelude and the modules that declare nothing public (`std::fs::host`).
 func TestDirectoryImport_StdHoldsNestedModules(t *testing.T) {
 	rejects(t, `import std
 
@@ -283,8 +283,8 @@ end
 }
 
 // A directory holding a nomi.toml is another module, which no path of this
-// module reaches; nor does a path reach into another subtree's internal/.
-func TestDirectoryImport_AnotherModuleAndInternal(t *testing.T) {
+// module reaches.
+func TestDirectoryImport_AnotherModule(t *testing.T) {
 	rejects(t, `import plugins::billing
 
 fn main()
@@ -299,13 +299,6 @@ fn main()
 end
 `,
 		"4:9: `plugins::billing::pay` is in another module's directory: plugins/billing/ holds a nomi.toml")
-	rejects(t, `import views::admin
-
-fn main()
-    _ = admin::internal::keys.key()
-end
-`,
-		"4:9: cannot import \"views::admin::internal::keys\" from \"main\": outside the parent subtree of views/admin/internal/")
 }
 
 // A local or a parameter named like a directory import's name wins in its

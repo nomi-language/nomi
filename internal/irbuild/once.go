@@ -205,13 +205,13 @@ func (g *gen) onceDecl(ob *ast.OnceBinding) {
 // not be able to answer differently.
 func (g *gen) refSiblingOnce(at ast.Node, to int, d *onceDef) (kind, bool) {
 	// Not a `once` at all, or a private one read from a file that is not its
-	// own or its partner test (spec §14 *Visibility*), as for a private
+	// own (spec §14 *Visibility*), as for a private
 	// function (siblingPrivate). The latter falls through to the caller's
 	// own refusal rather than getting a key of its own, because the analyzer
 	// rejects that read first ("`secret` is private to `config.nomi`"), so a
 	// privacy key here would report a gap nothing can
 	// reach.
-	if d == nil || (d.vis == ast.Private && to != g.fileUnit && g.namesFrom != to+1 && !g.partnerTestOf(to)) {
+	if d == nil || (d.vis == ast.Private && to != g.fileUnit && g.namesFrom != to+1) {
 		return kindInvalid, false
 	}
 	unit := g.files.units[to]

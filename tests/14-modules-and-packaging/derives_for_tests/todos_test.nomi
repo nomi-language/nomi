@@ -1,16 +1,13 @@
-// A partner test file derives for its partner's private TodoJson. The
-// derived FromJson decodes the fields as todos.nomi declares them: Tag is
-// todos.nomi's and Uuid is the one it imports, though this file imports
-// neither.
+// A test file decodes and compares todos.nomi's TodoJson through the
+// impls todos.nomi derives. The derived FromJson decodes the fields as
+// todos.nomi declares them: Tag is todos.nomi's and Uuid is the one it
+// imports, though this file imports neither.
 import
-    std::json.{FromJson, Json}
+    std::json.Json
     todos.{self, TodoJson}
 end
 
-derive FromJson for TodoJson
-derive Equatable for TodoJson
-
-test "a derive in the partner test decodes the private type"
+test "a test file decodes the type with the impl its file derives"
     todo_json = Json.decode_as<TodoJson>(todos.encoded("milk"))!
     assert todo_json.title == "milk"
     assert Iter.count(todo_json.tags) == 1

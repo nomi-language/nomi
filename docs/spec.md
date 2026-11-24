@@ -8637,8 +8637,8 @@ A `type` with no rule anywhere, `type Plain Int`, has no `TryFrom`:
 `load` at a `Plain` is
 ``Plain does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``.
 For an opaque type the impl the compiler supplies is construction, so it
-counts only in the type's file and its partner test (§4 *Opaque distinct
-types*); outside them, `load` at a `Codepoint` is
+counts only in the type's file (§4 *Opaque distinct types*); outside it,
+`load` at a `Codepoint` is
 ``Codepoint does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``.
 
 ### Display and Debug
@@ -8766,23 +8766,11 @@ end
 ```
 
 - **Targets.** A `struct`, `enum`, distinct `type` or `host type`.
-- **Same file.** A derive sits in the file and scope of the type's declaration,
-  or in that file's partner test file (§14 *Visibility*). A derive in any
-  other file is the error `` `derive ... for T` must be written in the file
-  that declares `T`, or in that file's partner test file ``.
-- **Derives in a partner test.** `api_test.nomi` may write `derive FromJson
-  for TodoJson` for the `TodoJson` that `api.nomi` declares, `pub` or private,
-  when it imports the name from `api`. The impl is the test file's own, as a
-  hand-written `impl` there is: it is in a program only when the test file
-  is, which `nomi test` makes the entry and an ordinary program reaches only
-  by importing it. So production code that decodes a `TodoJson` fails `nomi
-  check` and `nomi run`, which do not compile the test file, even though its
-  tests pass. The derived body is the one a derive in `api.nomi` would have:
-  a field's type means what `api.nomi` makes it mean, and the test file need
-  not import it. The interface name resolves in the test file. A derive of an
-  interface `api.nomi` already implements for the type, `Debug` included,
-  is the error `` duplicate impl: `FromJson` for `TodoJson` is derived here
-  and implemented in `api` ``.
+- **Same file.** A derive sits in the file and scope of the type's
+  declaration. A derive in any other file, a test file beside it included,
+  is the error `` `derive ... for T` must be written in the file that
+  declares `T` ``. A type that tests compare or decode derives what they
+  need in its own file.
 - **Scope.** The interface name resolves through ordinary scope, as an
   `impl` header's does: bare (`derive ToJson for User`) or through its
   module (`derive json.ToJson for User`). It counts as a use, and a name not
@@ -9320,7 +9308,7 @@ File names are snake_case. A file cannot be reopened or split across files. Impo
 
 A **file API object** is the qualifier a path-only import binds: `import http::request` binds `request`, and `request.get(...)` calls its `pub fn get`. Inside a file, the last segment of its own path is also that file's qualifier when no top-level declaration of the file has that name: `users.nomi` may call its own `pub fn new` as `users.new(...)`. In `main.nomi`, `fn main` owns the name, so there is no `main` qualifier.
 
-**Import paths across modules.** Within a module, a path names a file of that module. A file may also start the path with its own module's short name, the `name` in its `nomi.toml` (`import my_app::models::user` inside `my_app`). A path into another module starts with the name the importing module gives it: the key of its entry in the importing module's `[dependencies]`. With `sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.4.0" }`, `import sqlite::driver` names `driver.nomi` at the root of that module. The name is the importer's, so each module's files import through its own `[dependencies]`: a dependency's own files never see the names its consumer chose, and two dependencies with the same `[module].name` can both be used under different keys. An import that is a short name alone is an ordinary path inside its own module: inside `sqlite`, `import sqlite` names `sqlite.nomi` at the root, and with no such file and no directory `sqlite/`, the module's root directory (*Directory imports* below). From another module, a dependency's name alone names the file of that name at the dependency's root, so `import sqlite` is `import sqlite::sqlite` when the module holds `sqlite.nomi`, and binds `sqlite` either way. A dependency's name wins over a file of the same name in the importing module. A module with no such file is its root directory under its name alone: `import sqlite`, then `sqlite::driver.open(path)`. A file inside an `internal/` directory can be imported only by files under that directory's parent: `import a::internal::x` from `main.nomi` at the root is the error `cannot import "a::internal::x" from "main": outside the parent subtree of a/internal/`.
+**Import paths across modules.** Within a module, a path names a file of that module. A file may also start the path with its own module's short name, the `name` in its `nomi.toml` (`import my_app::models::user` inside `my_app`). A path into another module starts with the name the importing module gives it: the key of its entry in the importing module's `[dependencies]`. With `sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.4.0" }`, `import sqlite::driver` names `driver.nomi` at the root of that module. The name is the importer's, so each module's files import through its own `[dependencies]`: a dependency's own files never see the names its consumer chose, and two dependencies with the same `[module].name` can both be used under different keys. An import that is a short name alone is an ordinary path inside its own module: inside `sqlite`, `import sqlite` names `sqlite.nomi` at the root, and with no such file and no directory `sqlite/`, the module's root directory (*Directory imports* below). From another module, a dependency's name alone names the file of that name at the dependency's root, so `import sqlite` is `import sqlite::sqlite` when the module holds `sqlite.nomi`, and binds `sqlite` either way. A dependency's name wins over a file of the same name in the importing module. A module with no such file is its root directory under its name alone: `import sqlite`, then `sqlite::driver.open(path)`.
 
 ### Import forms
 
@@ -9399,7 +9387,7 @@ end
 - **Only the files a path reaches are part of the program.** Importing a directory loads no file under it. Each path the import's scope writes below the name loads the file it names, as an import of that file would, and the file's impls come with it. A directory import through which no path reaches a file is unused: `imported directory 'admin' is unused — remove the import`.
 - **A file wins over a directory of its name.** Where `views/admin.nomi` sits beside `views/admin/`, `import views::admin` names the file, since a parent file beside the directory of its children is the usual layout (*Cyclic imports* below). The directory is reached from its parent: `import views`, then `views::admin::users.index(rows)`.
 - **Module roots.** A module's own name alone names its root directory when the root holds no file and no directory of that name: inside module `my_app`, `import my_app` binds the root, and `my_app::users.count()` reaches `users.nomi` there. A dependency's name alone is its root in the same way when the dependency has no file of its name (*Files and modules* above), and `import std` binds the standard library's root: `std::io.print(x)`. A path through `std` reaches an internal std module no more than an import does: `` `std::phrase::format` is internal to std::phrase ``.
-- **Another module's directory.** A directory that holds its own `nomi.toml` is another module's root, which no path of this module reaches. `import plugins::billing` is the error `` `plugins::billing` is another module's directory: it holds a nomi.toml ``, whose hint says to add the module with `nomi add` and import it by its name, and a path through it at a use is `` `plugins::billing::pay` is in another module's directory: plugins/billing/ holds a nomi.toml ``. A path into an `internal/` directory from outside its parent's subtree is the error an import of that file is (*Files and modules* above).
+- **Another module's directory.** A directory that holds its own `nomi.toml` is another module's root, which no path of this module reaches. `import plugins::billing` is the error `` `plugins::billing` is another module's directory: it holds a nomi.toml ``, whose hint says to add the module with `nomi add` and import it by its name, and a path through it at a use is `` `plugins::billing::pay` is in another module's directory: plugins/billing/ holds a nomi.toml ``.
 - **Scope.** The directory's name is a short name like a file's (*Short names* above): an alias renames it (`import views::admin as pages`, then `pages::users.index(rows)`), an import at the top of a block binds it in that block only, and a local, a parameter or a pattern binding of the name wins in its scope, where a path through the name is the error `` `admin` here is the parameter on line 3, not the directory views::admin ``.
 
 **Placement.** Imports come first: at the top of a file, before any declaration, and at the top of a block, before any other statement. An import after a declaration is the error `imports must appear at the top of the file — 'std::io' came after another statement`, and one after a statement in a block is `imports must appear at the top of this block — 'std::io' came after another statement`.
@@ -9514,7 +9502,7 @@ A top-level declaration has one of three levels of visibility, which say which f
 |---|---|---|
 | `pub fn f()` | public | every file of every module |
 | `fn f()` | internal | every file of its own module |
-| `private fn f()` | private | its own file and that file's partner test |
+| `private fn f()` | private | its own file |
 
 A module is the directory tree under a `nomi.toml` (*Files and modules* above), and all of the standard library is one module. A file run with no `nomi.toml` is in the module its project root holds, the directory project-root discovery finds: the first directory up from the file that holds a `main.nomi`, else the file's own directory ([tooling reference](/tooling/projects/#project-root-discovery)). Other files reach a declaration through its file's qualifier (`io.print(...)`, `io.Error.NotFound{...}`) or by importing it by name. Inside the declaring file, its declarations are bare.
 
@@ -9543,35 +9531,17 @@ end // private to this file
 - **A file qualifier is not a value.** `io` alone, as a statement, a binding's value or an argument, is the error `` `io` is a file, not a value ``.
 - **File API is top-level functions.** A file's functions and host functions are reached through its qualifier (`users.find(...)`). A function or `once` declared in an `impl` block is reached through its owner (`Duration.seconds(1)`, `Display.to_string(n)`). A file-qualified spelling of one, `duration.seconds(1)`, is the error `file 'duration' has no member 'seconds'`, whose hint names the owner.
 - **A declaration is invisible where its level does not reach.** No file outside its reach can name it in any position: a call, a type annotation or type argument, a struct literal or pattern, a variant, an interface bound or `impl` header, an owner function (`Gear.spin`), or an import. Naming a private declaration from another file is the error `` `helper` is private to `engine.nomi` ``, whose hint says to drop `private` or write `pub`. Naming an internal declaration from another module is `` `checksum` is internal to module `sqlite` ``, whose hint says to write `pub`.
-- **A file's partner test reads its private declarations.** A file named as another file in the same directory with `_test` before `.nomi` (`shapes_test.nomi` for `shapes.nomi`) is that file's partner test, whether or not it declares tests. It may import and name every top-level declaration of its partner, private ones included, and is inside the partner's `opaque` types, so it can construct, destructure and read them. It still imports what it uses, and it publishes none of it: a file importing from `shapes_test` reaches only what `shapes_test` itself declares. Any other file, a `_test` file named after no sibling included, gets the errors above. A test of a private function goes in the partner test file, and the function stays private. A partner test may also `derive` an interface, or write an `impl`, for its partner's types (§12 *Derive*); the impl is the test file's own.
-
-```nomi
-// shapes.nomi
-private struct Shape
-    size: Int
-end
-
-private fn area(shape: Shape) -> Int
-    shape.size * shape.size
-end
-
-// shapes_test.nomi
-import shapes.{Shape, area}
-
-test "area"
-    assert area(Shape{size: 3}) == 9
-end
-```
+- **A test of a private declaration is in its file.** A test of a private declaration, or of an opaque type's inside, is a `test` block in the declaring file (§17 *Tests*), since `shapes_test.nomi` sees `shapes.nomi` as every other file of the module does.
 
 - **A type may be a type argument where it cannot be named.** A file may pass its own private type to another file's public generic (`other.ident(Point{x: 1})`). Only the files that see the type name it.
 - **Impl functions follow the interface.** An impl's functions are called from every file that sees the interface. There is no per-function modifier in an `impl Iface for Type` block.
 - **No renames at the declaration.** A declaration is published under its own name. An imported item is re-exported under its local name.
 - **`opaque`.** `pub opaque struct`, `pub opaque enum` and `pub opaque type Name Inner` publish the type's name and keep its construction, destructuring and field access to its file (§4 *Opaque distinct types*), and `opaque` with no modifier does the same within the module. `opaque` on anything else is an error: `'pub opaque' must be followed by 'struct', 'enum', or 'type'`, and on a zero-sized type `` cannot declare 'Marker' as opaque — zero-sized distinct types have no representation to hide ``.
-- **Std's internals.** A std declaration that is not `pub`, and the internal modules `std::phrase::format` and `std::money::format`, belong to std. Naming one is the error `` `phrase.compiled` is internal to std::phrase ``, or `` `std::money::format` is internal to std::money `` for an import.
+- **Std's internals.** All of the standard library is one module, so a std declaration without `pub` is internal to it, as any module's is. Naming one from a program is the error `` `compiled` is internal to module `std` ``. The modules that hold std's plumbing (`std::fs::host`, `std::money::format`) declare nothing public.
 
 ### Visibility consistency
 
-A declaration may not expose a type fewer files see than see the declaration: a public declaration may name no internal or private type, and an internal one no private type, whether the type is its own file's or one it imports or reaches through a qualifier. A private declaration exposes nothing. Each of these is an error, with the type's level in it:
+A declaration may not expose a type fewer files see than see the declaration: a public declaration may name no internal or private type, and an internal one no private type, whether the type is its own file's or one it imports or reaches through a qualifier. A function or `once` of an inherent `impl` block is held to its own level as a top-level one is. A private declaration exposes nothing. Each of these is an error, with the type's level in it:
 
 | Exposure | Error |
 |---|---|

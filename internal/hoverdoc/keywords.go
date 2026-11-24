@@ -278,7 +278,7 @@ var keywordDocs = []keywordDoc{
 		text: "An open default of an interface: every implementor gets it, and an impl may write its own. A default without `open` is final.",
 		link: "/spec/interfaces-implementations-and-derive/#item-kinds"},
 	{word: "private", form: "private fn name(params) -> Result",
-		text: "Makes a declaration private: only its own file and that file's partner test may name it. Without a modifier it is internal, seen by every file of its module.",
+		text: "Makes a declaration private: only its own file may name it. Without a modifier it is internal, seen by every file of its module.",
 		link: "/modules-and-imports/#visibility"},
 	{word: "phrase", form: "phrase name(params) `MessageFormat 2 text`",
 		text: "Declares text a person reads, in the source locale, translated in catalogs. It declares a function of the same name that returns a `Phrase`.",

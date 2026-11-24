@@ -1154,24 +1154,6 @@ func (b *builder) validateInlineOpaqueDecls(nodes []ast.Node) {
 	}
 }
 
-// importerModRel returns the importing file's module-relative path
-// (slash-separated, no .nomi extension) — the form
-// checkInternalAccess expects. Derived from b.file.FilePath against
-// b.projectRoot, so:
-//   - the project entry file (FilePath empty by convention) yields ""
-//     and is treated as module-root for the parent-subtree rule;
-//   - a sibling file at <projectRoot>/tools/seed.nomi yields
-//     "tools/seed";
-//   - any file whose FilePath doesn't sit under projectRoot (raw
-//     BuildFile callers / tests) yields "".
-func (b *builder) importerModRel() string {
-	if b.file == nil {
-		return ""
-	}
-	rel, _ := modRelUnder(b.projectRoot, b.file.FilePath)
-	return rel
-}
-
 // resolveImport attempts to resolve a user module import via the loader.
 // Returns the module's scope and the resolved file path, or nil if unresolved.
 //
@@ -1278,14 +1260,7 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 	// get FuncTypes attached consistently. buildModule lowers its own local copy
 	// internally (idempotent), but BuildTypes runs on the nodes handed here, so
 	// both passes need the same lowered nodes.
-	nodes, partnerErrs := LowerPartnerDerives(nodes, cacheKey, func(k string) ([]ast.Node, bool) {
-		// The partner is in the file's directory.
-		partnerPath := append(slices.Clone(loadPath[:len(loadPath)-1]), k[strings.LastIndex(k, "/")+1:])
-		nodes, err := b.loader(loadRoot, partnerPath)
-		return nodes, err == nil
-	})
 	loweredNodes, lowerErrs := LowerDerives(nodes)
-	sub.file.TypeErrors = append(sub.file.TypeErrors, partnerErrs...)
 	sub.file.TypeErrors = append(sub.file.TypeErrors, lowerErrs...)
 	sub.buildModule(loweredNodes, moduleScope)
 	BuildTypes(sub.file, loweredNodes)
@@ -3858,24 +3833,6 @@ func (b *builder) stampsSourceFile() bool {
 	return b.file.FilePath != "" && !IsStdlibKey(b.file.Origin)
 }
 
-// defineImport registers the symbols and module bindings for an import
-// declaration. Called from defineTopLevel for module-level imports and from
-// walkNode for nested imports inside a function body.
-//
-// nested=false (top-level): for file aliases, b.modules is re-keyed
-// under the alias and the original key removed.
-//
-// nested=true (inside a function body): b.modules is NEVER mutated.
-// Aliases are only registered as Symbols in the local scope. b.modules
-// is process-global and would otherwise wipe out module-level entries.
-// internalAccessError is the error for importing checkPath, a file's
-// path (not std's), from this file, when it is inside an `internal/`
-// directory this file is outside of; nil when it may.
-func (b *builder) internalAccessError(checkPath []string) error {
-	t := b.importDest(checkPath)
-	return checkInternalAccess(b.importerModRel(), strings.Join(t.rest, "/"), t.module == b.inModule)
-}
-
 // modRelUnder is file's path under root, slash-separated and without its
 // extension, and whether file is inside root. It is filepath.Rel, not a
 // prefix test: the root and the file may spell the separator differently
@@ -3891,51 +3848,20 @@ func modRelUnder(root, file string) (string, bool) {
 	return filepath.ToSlash(strings.TrimSuffix(rel, ".nomi")), true
 }
 
+// defineImport registers the symbols and module bindings for an import
+// declaration. Called from defineTopLevel for module-level imports and from
+// walkNode for nested imports inside a function body.
+//
+// nested=false (top-level): for file aliases, b.modules is re-keyed
+// under the alias and the original key removed.
+//
+// nested=true (inside a function body): b.modules is NEVER mutated.
+// Aliases are only registered as Symbols in the local scope. b.modules
+// is process-global and would otherwise wipe out module-level entries.
 func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 	modPathStrings := make([]string, len(n.ModulePath))
 	for i, seg := range n.ModulePath {
 		modPathStrings[i] = ast.ImportNodeName(seg)
-	}
-
-	// internal/ access check. Path-only: doesn't depend on whether
-	// resolveImport actually finds the file (an unresolved import
-	// outside the parent subtree is still a contract violation). Skip
-	// stdlib paths — `std/...` is the language's own surface and has
-	// no `internal/` subtree convention.
-	//
-	// For a drill-through selective import (`import foo/Enum.{V}`),
-	// the trailing TypeIdent (PascalCase) names an enum within `foo`,
-	// not a directory segment — the file actually resolved is
-	// foo.nomi. Strip the trailing TypeIdent before path-checking so
-	// the importee path matches what resolveImport will load (mirrors
-	// the same strip the selective-import branch entry does before
-	// calling resolveImport further down).
-	//
-	// sameModule classification: an import is "same module"
-	// iff its head is NOT a cross-module short-name. Concretely:
-	//   - head == currentModuleName → same module (self-name spelling)
-	//   - head in moduleIndex      → DIFFERENT module (cross-module)
-	//   - otherwise (including no manifest / single-file mode) → same module
-	// The intra-module case feeds through the parent-subtree rule;
-	// cross-module flips sameModule=false so any internal/ segment in
-	// the importee is rejected unconditionally.
-	if len(modPathStrings) > 0 && modPathStrings[0] != "std" {
-		checkPath := modPathStrings
-		if len(n.Names) > 0 {
-			for len(checkPath) > 1 {
-				if _, isType := n.ModulePath[len(checkPath)-1].(*ast.TypeIdent); !isType {
-					break
-				}
-				checkPath = checkPath[:len(checkPath)-1]
-			}
-		}
-		if err := b.internalAccessError(checkPath); err != nil {
-			b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
-				Line:    n.Line,
-				Col:     n.Col,
-				Message: err.Error(),
-			})
-		}
 	}
 
 	if len(n.Names) == 0 {

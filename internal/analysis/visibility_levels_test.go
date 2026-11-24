@@ -196,6 +196,12 @@ func TestVisibilityLevels_ConsistencyAtEachLevel(t *testing.T) {
 			"function return exposes internal type EngineInternal"},
 		{"a pub once of an imported internal type", "import engine\n\npub once made = engine.EngineInternal{n: 1}\n",
 			"public once binding exposes internal type EngineInternal"},
+		{"a pub inherent function returning an internal type", own + "pub struct Open\n    n: Int\nend\n\nimpl Open\n    pub fn inner(o: Open) -> Inner\n        Inner{n: o.n}\n    end\nend\n",
+			"function return exposes internal type Inner"},
+		{"an internal inherent function taking a private type", own + "impl Inner\n    fn of(h: Hidden) -> Inner\n        Inner{n: h.n}\n    end\nend\n",
+			"function parameter exposes private type Hidden"},
+		{"a pub inherent once of an internal type", own + "pub struct Open\n    n: Int\nend\n\nimpl Open\n    pub once zero: Inner = Inner{n: 0}\nend\n",
+			"public once binding exposes internal type Inner"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			errs := buildModules(t, levelProgram(tc.main+"\nfn main()\nend\n"))

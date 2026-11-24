@@ -95,9 +95,6 @@ func addNamespaceSuggestion(fa *FileAnalysis, name string, pos Pos, seen map[Pos
 	} else if fa.Program().StdlibModuleScopes[name] == nil {
 		return
 	}
-	if _, internal := internalStdModules[name]; internal {
-		return
-	}
 	seen[pos] = true
 	*out = append(*out, MissingImport{Qualifier: name, ModulePath: "std/" + name, Pos: pos})
 }

@@ -449,16 +449,18 @@ func buildProjectImplIndex(filesByKey map[string]*FileAnalysis, own *implTables,
 			}
 		}
 		addImplBlocks(idx, fa)
-		// Type-promoted exports: only Public impl-block members cross module
-		// boundaries. A non-pub member stays reachable solely via its owning
-		// FA's per-file TypeMethods (in-module-only).
+		// Type-promoted functions: every impl-block member another file may
+		// see, a public or an internal one. A lookup through the index
+		// answers only one its file sees (FileAnalysis.Sees), so an
+		// internal one stays in its module. A private member stays
+		// reachable solely via its owning FA's per-file TypeMethods.
 		for typeName, byMethod := range fa.TypeMethods {
 			for methodName, sym := range byMethod {
 				// Interface impl methods do not spell `pub`: their exported
 				// surface is governed by the public interface contract. Derived
 				// impl methods follow the same rule, so include impl methods in
 				// the project type-method table whatever their own Visibility.
-				if sym == nil || (sym.Visibility != ast.Public && !sym.IsImplMethod) {
+				if sym == nil || (sym.Visibility == ast.Private && !sym.IsImplMethod) {
 					continue
 				}
 				if idx.TypeMethods[typeName] == nil {
@@ -988,7 +990,7 @@ func PopulateProjectTypeMethodSymbols(idx *ProjectImplIndex, filesByKey map[stri
 		}
 		for typeName, byMethod := range fa.TypeMethods {
 			for methodName, sym := range byMethod {
-				if sym == nil || (sym.Visibility != ast.Public && !sym.IsImplMethod) {
+				if sym == nil || (sym.Visibility == ast.Private && !sym.IsImplMethod) {
 					continue
 				}
 				if idx.TypeMethods[typeName] == nil {
@@ -1030,7 +1032,7 @@ func PopulateProjectTypeMethodSymbols(idx *ProjectImplIndex, filesByKey map[stri
 //
 // The universal Debug of an opaque or host type yields to an explicit
 // Debug for the type (ImplPrecedence), as a call reaches the explicit one:
-// a partner test file's or a REPL input's derive, or an `impl Debug` in
+// a REPL input's derive, or an `impl Debug` in
 // another file than the type's.
 //
 // Each group of two or more is one error, at the block a reader can act

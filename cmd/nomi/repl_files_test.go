@@ -19,8 +19,8 @@ func TestReplVM_ARedefinedImplReplacesTheEarlierOne(t *testing.T) {
 	replExpect(t, "struct P\n  x: Int\nend\n"+
 		"impl Display for P\n  fn to_string(p: P) -> String\n    \"one ${p.x}\"\n  end\nend\n\"${P{x: 1}}\"\n"+
 		"impl Display for P\n  fn to_string(p: P) -> String\n    \"two ${p.x}\"\n  end\nend\n\"${P{x: 2}}\"\n"+
-		"impl P\n  pub fn get(p: P) -> Int\n    p.x\n  end\nend\nP.get(P{x: 3})\n"+
-		"impl P\n  pub fn get(p: P) -> Int\n    p.x * 10\n  end\nend\nP.get(P{x: 3})\n"+
+		"impl P\n  fn get(p: P) -> Int\n    p.x\n  end\nend\nP.get(P{x: 3})\n"+
+		"impl P\n  fn get(p: P) -> Int\n    p.x * 10\n  end\nend\nP.get(P{x: 3})\n"+
 		"interface Shape\n  fn area(s: self) -> Int\nend\n"+
 		"impl Shape for P\n  fn area(p: P) -> Int\n    p.x * p.x\n  end\nend\n"+
 		"fn total(s: Shape) -> Int\n  Shape.area(s)\nend\ntotal(P{x: 4})\n",
@@ -69,9 +69,9 @@ func TestReplVM_ARedefinedImplReachesEarlierFunctions(t *testing.T) {
 		"impl Display for P\n  fn to_string(p: P) -> String\n    \"one ${p.x}\"\n  end\nend\n"+
 		"fn show(p: P) -> String\n  \"${p}\"\nend\nshow(P{x: 1})\n"+
 		"impl Display for P\n  fn to_string(p: P) -> String\n    \"two ${p.x}\"\n  end\nend\nshow(P{x: 1})\n"+
-		"impl P\n  pub fn get(p: P) -> Int\n    p.x\n  end\nend\n"+
+		"impl P\n  fn get(p: P) -> Int\n    p.x\n  end\nend\n"+
 		"fn use_get(p: P) -> Int\n  P.get(p)\nend\nuse_get(P{x: 3})\n"+
-		"impl P\n  pub fn get(p: P) -> Int\n    p.x * 10\n  end\nend\nuse_get(P{x: 3})\n"+
+		"impl P\n  fn get(p: P) -> Int\n    p.x * 10\n  end\nend\nuse_get(P{x: 3})\n"+
 		"interface Shape\n  fn area(s: self) -> Int\nend\n"+
 		"impl Shape for P\n  fn area(p: P) -> Int\n    p.x\n  end\nend\n"+
 		"fn total(s: Shape) -> Int\n  Shape.area(s) + 1\nend\ntotal(P{x: 4})\n"+
@@ -88,10 +88,10 @@ func TestReplVM_ARedefinedImplReachesEarlierFunctions(t *testing.T) {
 // code twice was compiled to before the redefinition.
 func TestReplVM_ARedefinedFunctionCompiledIntoAnEarlierOneIsReplaced(t *testing.T) {
 	replExpect(t, "struct P\n  x: Int\nend\n"+
-		"impl P\n  pub fn get(p: P) -> Int\n    p.x\n  end\nend\n"+
+		"impl P\n  fn get(p: P) -> Int\n    p.x\n  end\nend\n"+
 		"fn use_get(p: P) -> Int\n  P.get(p) + 1\nend\n"+
 		"fn twice(p: P) -> Int\n  use_get(p) * 2\nend\ng = twice\ng(P{x: 3})\n"+
-		"impl P\n  pub fn get(p: P) -> Int\n    p.x * 10\n  end\nend\ng(P{x: 3})\nuse_get(P{x: 3})\n",
+		"impl P\n  fn get(p: P) -> Int\n    p.x * 10\n  end\nend\ng(P{x: 3})\nuse_get(P{x: 3})\n",
 		"8\n62\n31\n")
 }
 

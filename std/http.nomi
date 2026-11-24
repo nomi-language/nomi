@@ -2023,7 +2023,7 @@ end
 
 /// A client: its options and its connection pool. Make one with
 /// `Client.new` and keep it; every copy of the value shares its pool.
-pub struct Client
+pub opaque struct Client
     handle:  http_host.Client
     options: ClientOptions
 end
@@ -2526,7 +2526,7 @@ end
 
 /// A server listening for requests: `listen` binds it, and `serve` responds to
 /// what arrives.
-pub struct Listener
+pub opaque struct Listener
     handle: http_host.Listener
     server: Server
 end
@@ -3455,7 +3455,7 @@ end
 //!
 //! assert Router.serve(router, testing.request(Method.Get, "/nope")).status == Status.not_found
 //
-pub struct Router
+pub opaque struct Router
     mux:      http_host.Mux
     handlers: List<(Request) -> Option<Response>>
 end
@@ -5446,7 +5446,7 @@ end
 /// Where a client keeps cookies, by RFC 6265's rules but with no public
 /// suffix list, so a server at `a.co.uk` can set a cookie that `b.co.uk`
 /// is sent. Give it to a client with `ClientOptions.cookies`.
-pub struct CookieJar
+pub opaque struct CookieJar
     handle: http_host.Jar
 end
 
@@ -5795,7 +5795,7 @@ end
 /// Records what a client does while it sends the requests that name it
 /// in `Request.trace`, as a list of `TraceEvent`s to read after, rather
 /// than callbacks.
-pub struct Tracer
+pub opaque struct Tracer
     handle: http_host.Handle
 end
 

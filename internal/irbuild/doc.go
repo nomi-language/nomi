@@ -978,9 +978,10 @@
 // the parameters before it (siblingdefault.go). A callee whose file builds
 // none has its defaults lowered at the call from the declaring file's
 // records (`lowerNamesFrom`), whatever this file binds their names to. A file
-// builds them for each `pub fn`, and for a private `fn` when its partner
-// test is in the program. A monomorphic impl's `pub` members get theirs as
-// the impl is emitted, a generic member with its own type parameters per
+// builds them for each `pub fn`, and for an internal `fn` when another
+// file of its module is in the program (`anotherFileSees`), an inherent
+// impl's function by the same rule. A monomorphic impl's members get
+// theirs as the impl is emitted, a generic member with its own type parameters per
 // instance (`methodInstAccessors`), and an impl function of a generic
 // type's instance (`Job.new` from a file that never imports the `Duration`
 // its `timeout` default names) on request, built under the instance's frame

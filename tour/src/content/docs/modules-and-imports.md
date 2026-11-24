@@ -152,10 +152,10 @@ entry_points = ["main"]
 program. A file in the module's `tools/` directory is a
 [tool](/generating-code/), which is an entry point without being listed.
 
-Files under a directory named `internal/` can be imported only by files under
-that directory's parent. `a/internal/x.nomi` is open to `a/` and below; an
-`internal/` at the module root is open to the whole module and closed to other
-modules.
+A directory named `internal/` has no rule of its own. A declaration with no
+modifier is already internal: every file of its module sees it, and no other
+module does. A module may still keep its helpers in an `internal/` directory,
+as a habit.
 
 ## Short names and directory imports
 
@@ -271,8 +271,8 @@ Every kind of declaration can be `pub`: `pub fn`, `pub struct`, `pub enum`,
 `pub interface`, `pub type` and `pub once`.
 
 `private` is per file, not per module. Two files in the same module can't
-see each other's private declarations. The one exception is a file's partner
-test, `math_test.nomi` for `math.nomi`, which can use them
+see each other's private declarations, and `math_test.nomi` can't see those
+of `math.nomi`. Test a private function in a `test` block in its own file
 ([Testing](/testing/)).
 
 Functions in an `impl Interface for Type` block don't take `pub`. If the

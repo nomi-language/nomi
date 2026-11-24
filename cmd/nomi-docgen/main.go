@@ -88,14 +88,11 @@ func main() {
 }
 
 // referenceCandidates are the std modules a page may be written for,
-// sorted: every module but an internal one (std/money/format), which is
-// std's own plumbing that a program cannot import.
+// sorted: every module. One that declares nothing public, as std's
+// plumbing (std/money/format) does, renders no page.
 func referenceCandidates(lib *std.StdLib) []string {
 	names := make([]string, 0, len(lib.Modules))
 	for name := range lib.Modules {
-		if _, internal := analysis.InternalStdModule(name); internal {
-			continue
-		}
 		names = append(names, name)
 	}
 	sort.Strings(names)

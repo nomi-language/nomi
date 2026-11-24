@@ -827,19 +827,7 @@ func (dm *DocumentManager) build(uri, content string) builtAnalysis {
 	// re-report — this call is the only place these errors exist, so we
 	// capture them here and fold them into the focused doc's TypeErrors once
 	// the build has created fa (below, after every branch).
-	var partnerErrs []TypeError
-	if root != "" && !dm.isStdlibFile(uri) {
-		if rel, err := filepath.Rel(root, docPath); err == nil && !strings.HasPrefix(rel, "..") {
-			key := strings.TrimSuffix(filepath.ToSlash(rel), ".nomi")
-			load := dm.makeLoader()
-			nodes, partnerErrs = LowerPartnerDerives(nodes, key, func(k string) ([]ast.Node, bool) {
-				nodes, err := load(root, strings.Split(k, "/"))
-				return nodes, err == nil
-			})
-		}
-	}
 	nodes, lowerErrs := LowerDerives(nodes)
-	lowerErrs = append(partnerErrs, lowerErrs...)
 	testNameErrs := CheckDuplicateTestNames(nodes)
 	// A program is offered only for a text with no error before analysis;
 	// the build checks a program's other files only then.
@@ -976,12 +964,8 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 	// its root take this path.
 	//
 	// Use BuildProjectFromEntry so the entry's FilePath is populated
-	// from docPath. Without this, internal/-access checks
-	// compute the importer mod-rel from an empty FilePath and
-	// falsely reject `import foo::internal::x` from any non-main entry —
-	// a secondary entry like tools/seed.nomi opened in the LSP would
-	// see "outside the parent subtree of foo/internal/" even when the
-	// access is valid.
+	// from docPath, which every check that reads a file's path (a
+	// private declaration, an opaque type's inside) compares.
 	//
 	// BuildProjectFromEntry runs Sweep C (BuildTypes) internally and
 	// populates fa.TypeErrors with its results. CheckTypes
