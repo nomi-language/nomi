@@ -164,8 +164,9 @@ type buildInputs struct {
 	// which read bodies, wait for that walk.
 	deferStdBodies bool
 	// session builds a REPL session's file (SourceProgram.Session): an
-	// inherent impl may extend a type another file declares, and the
-	// entry's own boot adds to appTypes' application types.
+	// inherent impl may extend a type another file declares, the entry's
+	// own boot adds to appTypes' application types, and each of the
+	// session's files is inside every other (FileDecls.Session).
 	session bool
 	// scopeNames are the entry's FileDecls.ScopeNames.
 	scopeNames []string
@@ -287,6 +288,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		fa := &FileAnalysis{
 			ModuleScope: moduleScope,
 			FilePath:    filePath,
+			Session:     in != nil && in.session && !IsStdlibKey(key),
 			Origin:      originForKey(key),
 			References:  make(map[Pos]*Symbol),
 			Definitions: make(map[Pos]*Symbol),

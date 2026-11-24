@@ -9,7 +9,7 @@ import (
 // sessionRun loads src as the file with key, runs it and commits it.
 func sessionRun(t *testing.T, s *Session, key, src string) {
 	t.Helper()
-	p, err := s.LoadFile(key, src)
+	p, err := s.LoadFile(key, src, 0)
 	if err != nil {
 		s.Discard(key)
 		t.Fatalf("%s: %v", key, err)
