@@ -395,6 +395,24 @@ func TestReplVM_PrivateAndOpaqueReachLaterInputs(t *testing.T) {
 		"8\n10\n2\n5\n9\nP{x: 4}\n18\n3\n3\n4\n2\n")
 }
 
+// A later input that leaves out a defaulted parameter of an earlier
+// input's function gets the default, whatever the function's level and
+// though nothing called it when its input was lowered: by position, past a
+// named argument, from a later function, a default that calls an earlier
+// function and reads an earlier once, a generic function's and an
+// inherent impl function's.
+func TestReplVM_ALaterInputLeavesAnEarlierDefaultOut(t *testing.T) {
+	for _, mod := range []string{"", "pub ", "private "} {
+		replExpect(t, mod+"fn e(a: Int, b: Int = 10, c: Int = 100) -> Int\n  a + b + c\nend\n"+
+			"e(1)\ne(1, c: 5)\nfn h() -> Int\n  e(2)\nend\nh()\n"+
+			"once t: Int = 7\nfn ten() -> Int\n  10\nend\n"+
+			mod+"fn f(a: Int, b: Int = ten() + t) -> Int\n  a + b\nend\nf(1)\n"+
+			mod+"fn g<T>(a: T, b: Int = 10) -> (T, Int)\n  (a, b)\nend\ng(\"x\")\n"+
+			mod+"struct P\n  x: Int\nend\nimpl P\n  "+mod+"fn add(p: P, b: Int = 10) -> Int\n    p.x + b\n  end\nend\nP.add(P{x: 1})\n",
+			"111\n16\n112\n18\n(\"x\", 10)\n11\n")
+	}
+}
+
 // The session's files are one file only in a session. The same
 // declarations in a file of a project stay that file's: another file of
 // the project names none of them and does not reach inside the opaque type.

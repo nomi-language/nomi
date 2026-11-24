@@ -142,6 +142,10 @@ func (g *gen) sees(to int, vis ast.Visibility) bool {
 // declaration of level vis in g's file (analysis.FileAnalysis.Sees): any
 // file for a public one, whatever the program holds, a file of the
 // program in its module for an internal one, and none for a private one.
+// In a REPL session it is every level: the files that call g's are the
+// later inputs, which read as one file with it (FileAnalysis.Session) and
+// are not in the program yet when g's file is lowered, since each is
+// lowered later against the module g's file keeps (LowerSessionFile).
 // A file builds the default accessors of a function, free or of an
 // inherent impl, by this answer (irFileSlotDefaults, irImplSlotDefaults).
 func (g *gen) anotherFileSees(vis ast.Visibility) bool {
@@ -153,6 +157,9 @@ func (g *gen) anotherFileSees(vis ast.Visibility) bool {
 		return false
 	}
 	src := x.units[g.fileUnit].fa
+	if src != nil && src.Session {
+		return true
+	}
 	for i, u := range x.units {
 		if i != g.fileUnit && u != nil && u.fa != nil && u.fa.SeesDeclarationIn(vis, src) {
 			return true
