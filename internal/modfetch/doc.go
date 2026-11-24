@@ -160,8 +160,9 @@
 // question, so the manifest states the version the build uses: Add of a
 // library takes the release's version, for a version named or `latest`
 // too (Added.Pinned), and Update moves the libraries to it, down from a
-// later tag too. A commit named, or held by the project's entries, is
-// taken as it is. A repository without the release's tag is a
+// later tag too. Every edit of nomi.toml writes that version into an
+// [indirect] floor on the repository as well (editDependencies). A commit
+// named, or held by the project's entries, is taken as it is. A repository without the release's tag is a
 // releaseTagError naming the tag. A plain fetch whose nomi.lock locks the
 // repository at another version finds no line for the release's version,
 // and noEntry says why. A `nomi` built from source takes the versions as

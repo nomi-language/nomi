@@ -130,7 +130,7 @@
 // one release is written against that release's std. So a release nomi
 // takes the repository at its own version whatever tag a requirement, a
 // lock line or a floor names, from the project or from any fetched module
-// (Pinned, takes): requirements on it never conflict by version, the lock
+// (Pinned, Takes): requirements on it never conflict by version, the lock
 // records that version, and a module that needs a later compiler says so
 // through its [module].nomi. A commit is an explicit request and is taken
 // as named, so a commit beside a tag on it is still an error. A nomi
