@@ -1504,7 +1504,7 @@ func (g *gen) compareResolves(at ast.Node, k, ord kind) bool {
 		// serve it; lists.go resolves it from the element kind instead.
 		return g.listOrders(k, at)
 	}
-	if impl := g.implsByIface[stdIfaceImplKey(stdComparable)][k]; impl != nil {
+	if impl := g.implAt(stdIfaceImplKey(stdComparable), k); impl != nil {
 		if !impl.lowerable {
 			return false
 		}

@@ -525,8 +525,13 @@
 // the source, written for a derive, and made by the builder;
 // `maxCallRouteSites` holds each to a maximum that only goes down.
 //
-// The impl tables (`implsByIface`, `instImpls`, and the sibling sites'
-// `implMemberSite.iface`) are keyed by the interface's identity, its
+// The impl tables (`implsByIface`, `instImpls`, `implItemsByDecl`, and the
+// sibling sites' `implMemberSite.iface`) are read and written only through
+// impltables.go (`implAt`, `instImplsAt`, `implItemsAt`, `implsOf`,
+// `fileImpl`; TestImplTablesAreReadThroughTheAccessor), since a block of a
+// generic interface over a generic type's instance is registered when an
+// impl of that instance is first asked for there ("Instantiation and
+// dispatch"). They are keyed by the interface's identity, its
 // declaring file's analyzer origin and its name (`ifaceKey`), never by its
 // spelling, so impls of two interfaces of one name (two files' `Show`, a
 // file's own `ToJson` and std's) for one type are two entries in one file
@@ -1636,6 +1641,30 @@
 // `Option<T>`, is read the same way. The impl blocks over a generic type
 // are built at its instance at its own type parameters, and a generic
 // function of a block at its own.
+//
+// An instance of a generic type is given its template's impl blocks
+// (registerInstanceImpls, and another file's blocks over it,
+// siblingtemplateimpl.go) through one function, registerInstanceBlock. A
+// block whose interface takes type arguments (the checker's record of the
+// block has them) is filed as pending on the instance and registered when
+// a reader first asks for one of the instance's impls of that interface or
+// for its items (impltables.go). Registering such a block builds the
+// instances its interface's arguments name, and `impl Deeper<Box<Box<T>>>
+// for Box<T>` names a larger instance of its receiver at each one, so
+// registering them all when an instance is built would not end; on demand,
+// a call of `deeper` at Box<Int> builds Box<Box<Int>> with its own block
+// pending. Every other block is registered when the instance is built: the
+// machine selects an Equatable, Hashable, Display or Debug body by a value's
+// runtime type from tables filled by walking the registered impls, where
+// no reader names the receiver, and a block that cannot be built refuses
+// its instance. A walk over the tables that names no receiver sees only
+// the blocks registered so far, which holds every block of a generic
+// interface anything reached: such a block is reached only through a
+// receiver a reader names, a call, a boxing (bindsImpl) or a type's impls.
+// Functions that name another template's larger instance are not withheld
+// (expansiveImplItem withholds only its own), so two templates whose
+// blocks each name the other's larger instance still build a chain the
+// instance bounds (typeInstCap, typeInstSizeCap) refuse.
 //
 // An instance is built at the type arguments the checker instantiated the
 // call at, and nothing here solves them. `calleeTypeArgs` reads them off
