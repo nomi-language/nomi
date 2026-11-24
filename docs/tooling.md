@@ -586,7 +586,8 @@ A program is read again only while the files its build can read are as
 they were: the `.nomi` files it loads, `nomi.toml` and the other `.toml`
 files (phrase catalogs) and `nomi.lock` in its project and its
 dependencies, the files under a folder an `embed` pattern names, and any
-`nomi.toml` or `main.nomi` above the project. A `.nomi` file the
+`nomi.toml`, `main.nomi`, `nomi-workspace.toml` or `nomi.lock` above the
+project. A `.nomi` file the
 program does not load changes it only by being added or removed, since
 that can change what an import names. Any such change, or a new `nomi`,
 builds the program again, and after an edit to the `.nomi` files alone it
@@ -1099,7 +1100,9 @@ application's list does not reach them.
 
 A package names its dependencies in its `nomi.toml`'s `[dependencies]`
 table ([`nomi.toml`](#nomitoml)), and `nomi.lock` beside it locks the
-version, commit and hash of each one fetched ([`nomi.lock`](#nomilock)). A
+version, commit and hash of each one fetched ([`nomi.lock`](#nomilock)),
+or beside the `nomi-workspace.toml` of the workspace it is a member of
+([Workspaces](#workspaces)). A
 published package is a directory of a git repository at a version tag,
 fetched from the repository's host over HTTPS.
 `nomi publish` is a reserved name with no command behind it
@@ -1626,6 +1629,120 @@ compiler, a project reaches `lib/` by `dir` entries.
 
 There is no Nomi-specific registry, and none is planned.
 
+### Workspaces
+
+A workspace is several packages developed together with one `nomi.lock`.
+Its root directory holds a `nomi-workspace.toml`, which names the
+packages, its members, and the `nomi.lock` that every member's build
+reads:
+
+```toml
+# nomi-workspace.toml
+members = ["billing", "shop", "lib/*"]
+exclude = ["vendor/*"]
+
+[indirect]
+"github.com/owner/strutil" = "v1.1.0"
+```
+
+```tree
+store/
+├── nomi-workspace.toml  # the members, and the floors nomi update writes
+├── nomi.lock            # the versions, commits and hashes every member takes
+├── billing/
+│   ├── nomi.toml
+│   └── main.nomi
+├── shop/
+│   └── nomi.toml
+├── lib/
+│   ├── money/
+│   │   └── nomi.toml
+│   └── notes/           # no nomi.toml, so lib/* skips it
+└── vendor/
+    └── legacy/          # excluded: its own nomi.lock and versions
+        ├── nomi.toml
+        └── nomi.lock
+```
+
+Every key `nomi-workspace.toml` accepts:
+
+| Key | What it holds |
+|---|---|
+| `members` | The members' directories, relative to this file. Required, with at least one entry. |
+| `exclude` | Directories whose packages, and every package below them, are not members and are on their own, relative to this file. |
+| `[indirect]` | The lowest version every member's build takes each repository at that only a dependency names, which `nomi update` writes ([Dependencies](#dependencies)). |
+
+Any other key or table is an error at its line, naming the nearest key
+when one is close in spelling, as in `nomi.toml`.
+
+- **Members.** An entry is a clean slash path below the workspace's root,
+  listed once. `*` matches within one path segment, and the matches are
+  sorted; no entry matches across segments. An entry with `*` skips a
+  directory that holds no `nomi.toml`; an entry without one names a
+  directory that must hold one. Each member is a package: its `nomi.toml`
+  has a `[package]` name.
+- **Excluded packages.** `exclude` is for a package under the root that
+  cannot share the workspace's versions, such as vendored code, a test
+  fixture or a template: it is on its own, with its own `nomi.lock`, as if
+  no `nomi-workspace.toml` were above it, and the workspace's commands do
+  not visit it. Its entries take the same forms as `members`'; an entry
+  with no `*` names a directory, which need not hold a `nomi.toml`, and
+  an entry that names a member, or a directory above one, is an error. A
+  member may still name an excluded package by `dir`, as any directory
+  package.
+- **The root is not a package.** A directory that holds a
+  `nomi-workspace.toml` and a `nomi.toml` is an error, and so is a member
+  that holds a `nomi-workspace.toml`.
+- **Which workspace a package is in.** `nomi` walks from the package's
+  root up through every parent directory to the file system's root, with
+  no bound, and the nearest `nomi-workspace.toml` decides, with no file
+  further up read; with none, or a directory the walk cannot read, the
+  package is on its own. The package is a member when `members` names it
+  and on its own when `exclude` names it or a directory above it, and a
+  package neither list names, at any depth below the root, is an error at
+  its `nomi.toml` that says to add it to `members`, or to `exclude` if it
+  keeps a lock of its own; the error's fix adds it to `members`.
+- **One lock.** The workspace's `nomi.lock` is beside
+  `nomi-workspace.toml`, in the same form as a package's, and `direct`
+  marks a package some member names ([`nomi.lock`](#nomilock)). A member
+  that holds a `nomi.lock` of its own is an error that says to delete it.
+- **One version of each repository.** Selection takes every member's
+  requirements together, as one project's ([Dependencies](#dependencies)),
+  so every member's build takes a repository at one version: two members
+  that need it at `v1.2.0` and `v1.3.0` both take `v1.3.0`. Two members
+  whose entries one build cannot hold are an error that names both
+  members and both entries: two lines of one repository, a tag beside a
+  commit, or one package taken from a directory in one member and from its
+  repository, or another directory, in the other.
+
+  ```console
+  $ nomi fetch
+  nomi fetch: workspace members billing and shop cannot share one build: billing ([dependencies] kit) requires example.com/kit v1.2.0 and shop ([dependencies] kit) requires example.com/kit v2.0.0: one tag versions a whole repository, so every requirement on it must be in one line: a major version from v1 on, a minor version from v0.1 on, and below v0.1 one release
+  ```
+
+- **Each member is its own project.** A member's files import its
+  dependencies by the names its own `nomi.toml` gives them, and its entry
+  points, effects lists and tools are its own. `nomi check`, `run`,
+  `test`, `build` and `nomi tool` in a member work as in a package on its
+  own, with the versions the workspace's lock and floors select. So does
+  the language server, whose folder may be the member: the walk reads
+  past it.
+- **Commands.** `nomi fetch`, `nomi update` and `nomi outdated`, run at
+  the workspace's root or anywhere in a member, act on the whole
+  workspace. `nomi update` moves every member's entries and writes
+  `[indirect]` into `nomi-workspace.toml`, keeping its other lines;
+  `nomi update <name>` moves the entry of the member it runs in. `nomi
+  add` and `nomi remove` in a member edit that member's `nomi.toml` and
+  the workspace's `nomi.lock`; at the root, which is no package, they are
+  an error that names the members.
+- **A member someone else fetches.** A project that names a member by
+  `repo` and `subdir` reads it alone, as any package: the
+  `nomi-workspace.toml` and `nomi.lock` published beside it are not read.
+- **Errors.** An error in `nomi-workspace.toml` stops a member's `nomi
+  check`, `run`, `test`, `build` and the language server with that one
+  error at its line, whose code is `manifest`, as an error in a
+  `nomi.toml` does.
+
 ### `nomi.lock`
 
 `nomi.lock` beside `nomi.toml` locks the build: one line per fetched
@@ -1641,7 +1758,10 @@ version are not part of it, and neither are file modes. Lines are sorted
 by repository and directory. A package loaded from a directory, by the
 project's `dir` entry or by one of a package so loaded, has no line, so a
 project whose dependencies are all directories gets no `nomi.lock`, and
-one already there is written with no lines. The project commits it.
+one already there is written with no lines. The project commits it. A
+member of a workspace has none: the workspace's `nomi.lock`, beside its
+`nomi-workspace.toml`, locks every member's build
+([Workspaces](#workspaces)).
 
 ```text
 # nomi.lock locks each package this project fetches: its repository, its
