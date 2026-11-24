@@ -47,10 +47,10 @@ func Pinned(repo string) string {
 	return Release()
 }
 
-// takes is the version a build takes repo at for a requirement, a lock
+// Takes is the version a build takes repo at for a requirement, a lock
 // line or a floor at v: the Pinned version when there is one, else v. A
 // commit is an explicit request for that commit and is taken as named.
-func takes(repo, v string) string {
+func Takes(repo, v string) string {
 	if pin := Pinned(repo); pin != "" && !IsCommit(v) {
 		return pin
 	}

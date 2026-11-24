@@ -173,7 +173,7 @@ func walk(root string, materialize Materialize, locked bool) (*Graph, error) {
 			return nil, err
 		}
 		for _, m := range lock.Modules {
-			if v := takes(m.Repo, m.Version); semver.Compare(v, selected[m.Repo]) > 0 {
+			if v := Takes(m.Repo, m.Version); semver.Compare(v, selected[m.Repo]) > 0 {
 				selected[m.Repo] = v
 			}
 		}
@@ -400,7 +400,7 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 	}
 	var floors []floor
 	for _, fl := range mf.Indirect {
-		floors = append(floors, floor{fl.Repo, ask{takes(fl.Repo, fl.Version), project}})
+		floors = append(floors, floor{fl.Repo, ask{Takes(fl.Repo, fl.Version), project}})
 	}
 	for len(queue) > 0 {
 		it := queue[0]
@@ -420,7 +420,7 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 			key = depKey{dir: l.dir}
 		} else {
 			key = depKey{id: r.ID}
-			version = takes(r.Repo, r.Version)
+			version = Takes(r.Repo, r.Version)
 			if it.by != "" {
 				if first, ok := asked[r.Repo]; !ok {
 					asked[r.Repo] = ask{version, it.by}
@@ -485,7 +485,7 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 				requires, dirs = l.requires, l.dirs
 			}
 			for _, fl := range file.Indirect {
-				floors = append(floors, floor{fl.Repo, ask{takes(fl.Repo, fl.Version), by}})
+				floors = append(floors, floor{fl.Repo, ask{Takes(fl.Repo, fl.Version), by}})
 			}
 			for _, sub := range requires {
 				subBy := by
