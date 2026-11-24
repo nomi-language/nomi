@@ -2,7 +2,7 @@
 
 This reference covers the `nomi` command and the files around a program:
 the commands and their flags, `nomi.toml`, modules and dependencies, the test
-runner, what each kind of build writes, the Go toolchain, environment variables,
+runner, what each kind of build writes, environment variables,
 and the editor and debugger support. What the language does is in the
 [specification](spec.md), and the standard library's types and functions are
 in the [standard library reference](/reference/). To install `nomi`, see
@@ -2619,17 +2619,6 @@ browser cached from the last deploy, is refused: the image and its files
 share a build id. Anywhere but a browser build `Locale.load` returns at
 once.
 
-## The Go toolchain
-
-A release `nomi` never downloads Go, and builds nothing with it. Running,
-checking and testing a program need no Go toolchain, and building one
-takes the `nomi-vm` the release ships ([Executables](#executables)).
-Fetching modules runs no Go either ([Modules and dependencies](#modules-and-dependencies)).
-
-A `nomi` built from source, in a clone or with `go install`, builds each
-`nomi-vm` from the compiler's source with Go: the `go` that `NOMI_GO`
-names (a `go` command or a Go root), else the `go` on `PATH`.
-
 ## When code cannot run yet
 
 A program that reaches a function the compiler cannot compile yet fails before its first effect:
@@ -2658,7 +2647,7 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 | `LISTEN_PID`, `LISTEN_FDS`, `LISTEN_FDNAMES` | systemd's socket activation, which other service managers and restarting parents follow too. When `LISTEN_PID` is the process's id, `net.inherited_listeners` and `udp.inherited_sockets` take the `LISTEN_FDS` sockets passed from descriptor 3 on, named by `LISTEN_FDNAMES`, in a program `nomi run` runs or one `nomi build` wrote. Not on Windows. |
 | `NOMI_HASH_SEED` | Fixes the seed a run keys its hashes by, which it otherwise draws at random when it starts: any text, and the same text gives every run the same `Hashable.hash` of a String, a collection or a struct. `nomi` and a built program both read it. Use it to reproduce a run that printed a hash; a program that keeps a seed fixed lets whoever knows it choose keys that collide. |
 | `NOMI_DEBUG_LOWERING` | For work on the compiler. Any value but `0` adds the compiler's own reason to each "not supported yet" error ([When code cannot run yet](#when-code-cannot-run-yet)). |
-| `NOMI_GO` | The `go` command, or a Go root, that a `nomi` built from source builds a `nomi-vm` with, ahead of the `go` on `PATH` ([The Go toolchain](#the-go-toolchain)). A release `nomi` builds nothing with Go. |
+| `NOMI_GO` | The `go` command, or a Go root, that a `nomi` built from source builds a `nomi-vm` with, ahead of the `go` on `PATH` ([Installing Nomi](install.md)). A release `nomi` runs no Go: it needs none to run, check, test, build or fetch. |
 | `NOMI_COMPILER_SOURCE` | For work on the compiler. A checkout of the compiler that a `nomi` built from source builds a `nomi-vm` from, in place of the compiler version it was built from. |
 | `NOMI_RELEASE_BASE_URL` | For tests of the compiler. Where a release `nomi build` downloads the runners it lacks from, in place of the project's GitHub releases. |
 | `NOMI_RUNNER_CACHE_ROOT` | The directory that holds the `nomi-vm` runners `nomi build` builds or downloads, in place of `<user cache>/nomi/builds`. The cache is safe to delete. |

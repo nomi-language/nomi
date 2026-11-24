@@ -479,6 +479,10 @@ type gen struct {
 	templatesByDecl  map[ast.Node]*genericTemplate
 	genericInsts     map[string][]*typeDef
 	genericInstOrder []*typeDef
+	// genericInstNesting is how many instances genericInstance is building
+	// inside one another, the number the type instantiation guard reads
+	// (typeInstCap).
+	genericInstNesting int
 	// genericImplQueue is one implDef per (impl block, instance) pair, drained
 	// by flushGenericImpls at the end of the module walk. A queue rather than a
 	// map because an entry is built exactly once and building one can append
