@@ -84,11 +84,23 @@ type Requirement struct {
 
 // ModuleFile is what this package reads of a nomi.toml: the module's
 // name, the lowest nomi release its source needs ([module].nomi, "" when
-// it states none), and its [dependencies] table, sorted by name.
+// it states none), its [dependencies] table, sorted by name, and its
+// [indirect] table, sorted by repository.
 type ModuleFile struct {
 	Name     string
 	Nomi     string
 	Requires []Requirement
+	Indirect []Floor
+}
+
+// Floor is one entry of a module's [indirect] table: the lowest version
+// the module takes a repository at that it reaches only through its
+// dependencies. It is a requirement on the repository in selection, by
+// the module that writes it, and it makes no module of the repository
+// needed: a repository no requirement reaches is not in the build
+// whatever its floor. `nomi update` writes the project's.
+type Floor struct {
+	Repo, Version string
 }
 
 // Require answers the requirement named name.
@@ -110,8 +122,8 @@ type ManifestProblem struct {
 }
 
 func (p *ManifestProblem) Error() string {
-	if len(p.Key) > 0 && p.Key[0] == "dependencies" {
-		return "[dependencies] " + p.Msg
+	if len(p.Key) > 0 && (p.Key[0] == "dependencies" || p.Key[0] == "indirect") {
+		return "[" + p.Key[0] + "] " + p.Msg
 	}
 	return "[module] " + p.Msg
 }
@@ -220,12 +232,14 @@ func Line(v string) string {
 	return semver.Major(v)
 }
 
-// ParseModuleFile reads data, a nomi.toml's text, for its module name and
-// its [dependencies] table. The other tables are analysis's to check
-// (analysis.LoadManifest). An entry holds `repo` and `version`, with
-// `subdir` when the module is not the repository's root, or `dir`, or all
-// of them; two entries may not name one module, and no entry may take the
-// module's own name or `std`.
+// ParseModuleFile reads data, a nomi.toml's text, for its module name,
+// the nomi it needs, its [dependencies] table and its [indirect] table.
+// The other tables are analysis's to check (analysis.LoadManifest). An
+// entry holds `repo` and `version` or `commit`, with `subdir` when the
+// module is not the repository's root, or `dir`, or all of them; two
+// entries may not name one module, and no entry may take the module's own
+// name or `std`. An [indirect] entry is a repository and a version tag,
+// of a repository [dependencies] names no module of.
 func ParseModuleFile(data []byte) (*ModuleFile, error) {
 	var raw struct {
 		Module struct {
@@ -233,6 +247,7 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 			Nomi string `toml:"nomi"`
 		} `toml:"module"`
 		Dependencies map[string]DependencyEntry `toml:"dependencies"`
+		Indirect     map[string]string          `toml:"indirect"`
 	}
 	if _, err := toml.Decode(string(data), &raw); err != nil {
 		return nil, err
@@ -307,6 +322,29 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 			byID[id] = name
 		}
 		f.Requires = append(f.Requires, Requirement{Name: name, ID: id, Version: e.Version, Dir: e.Dir})
+	}
+	repos := make([]string, 0, len(raw.Indirect))
+	for repo := range raw.Indirect {
+		repos = append(repos, repo)
+	}
+	sort.Strings(repos)
+	for _, repo := range repos {
+		v := raw.Indirect[repo]
+		at := func(format string, args ...any) error {
+			return &ManifestProblem{Key: []string{"indirect", repo}, Msg: fmt.Sprintf(format, args...)}
+		}
+		if err := CheckRepo(repo); err != nil {
+			return nil, at("%v", err)
+		}
+		if !IsVersion(v) {
+			return nil, at("%s: %q is not a version a tag names, such as v1.2.3; an [indirect] entry is the lowest version the build takes the repository at", repo, v)
+		}
+		for _, r := range f.Requires {
+			if r.Repo == repo && r.Dir == "" {
+				return nil, at("%s: [dependencies] %s names it, which gives its version; an [indirect] entry is for a repository only a dependency names", repo, r.Name)
+			}
+		}
+		f.Indirect = append(f.Indirect, Floor{Repo: repo, Version: v})
 	}
 	return f, nil
 }

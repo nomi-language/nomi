@@ -1,6 +1,7 @@
 package modfetch
 
 import (
+	"bytes"
 	"cmp"
 	"errors"
 	"fmt"
@@ -38,12 +39,13 @@ type Added struct {
 	Moved []string
 }
 
-// editDependencies writes the project at root's [dependencies] table as
-// edit makes it from the table's entries (analysis.WriteDependencies,
-// which keeps the file's other lines and its layout), and answers the
-// file's text before, which restore puts back when what follows the edit
-// fails.
-func editDependencies(root string, edit func([]modcache.Requirement) ([]modcache.Requirement, error)) ([]byte, error) {
+// editDependencies writes the project at root's [dependencies] and
+// [indirect] tables as edit makes them from the tables' entries
+// (analysis.WriteRequirements, which keeps the file's other lines and its
+// layout), and answers the file's text before, which restore puts back
+// when what follows the edit fails. A floor of a repository an entry with
+// no dir then names goes: the entry gives the repository its version.
+func editDependencies(root string, edit func([]modcache.Requirement, []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error)) ([]byte, error) {
 	path := filepath.Join(root, modcache.ManifestName)
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -53,13 +55,18 @@ func editDependencies(root string, edit func([]modcache.Requirement) ([]modcache
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	deps, err := edit(mf.Requires)
+	deps, floors, err := edit(mf.Requires, mf.Indirect)
 	if err != nil {
 		return nil, err
 	}
-	out, err := analysis.WriteDependencies(data, deps)
+	named := versions(deps)
+	floors = slices.DeleteFunc(slices.Clone(floors), func(f modcache.Floor) bool { return named[f.Repo] != "" })
+	out, err := analysis.WriteRequirements(data, deps, floors)
 	if err != nil {
 		return nil, fmt.Errorf("writing %s: %w", path, err)
+	}
+	if bytes.Equal(out, data) {
+		return data, nil
 	}
 	return data, writeFileAtomic(path, out, 0o644)
 }
@@ -163,13 +170,13 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	}
 	name = cmp.Or(name, kept.Name, file.Name)
 	var moved []string
-	old, err := editDependencies(root, func(deps []modcache.Requirement) ([]modcache.Requirement, error) {
+	old, err := editDependencies(root, func(deps []modcache.Requirement, floors []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error) {
 		deps, err := put(deps, modcache.Requirement{Name: name, ID: id, Version: version, Dir: kept.Dir})
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		moved = moveTo(deps, map[string]string{id.Repo: version})
-		return deps, nil
+		return deps, floors, nil
 	})
 	if err != nil {
 		return Added{}, err
@@ -333,13 +340,14 @@ func AddLocal(root, name, dir string, opts Options) (Added, error) {
 		rel = abs
 	}
 	r := modcache.Requirement{Name: cmp.Or(name, file.Name), Dir: modcache.AddArg(rel)}
-	old, err := editDependencies(root, func(deps []modcache.Requirement) ([]modcache.Requirement, error) {
+	old, err := editDependencies(root, func(deps []modcache.Requirement, floors []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error) {
 		for _, d := range deps {
 			if d.Name == r.Name && !d.ID.IsZero() {
 				r.ID, r.Version = d.ID, d.Version
 			}
 		}
-		return put(deps, r)
+		deps, err := put(deps, r)
+		return deps, floors, err
 	})
 	if err != nil {
 		return Added{}, err
@@ -375,7 +383,7 @@ type Removed struct {
 // modules only it needed go too.
 func Remove(root, name string, opts Options) (Removed, error) {
 	var out Removed
-	old, err := editDependencies(root, func(deps []modcache.Requirement) ([]modcache.Requirement, error) {
+	old, err := editDependencies(root, func(deps []modcache.Requirement, floors []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error) {
 		var kept []modcache.Requirement
 		for _, d := range deps {
 			if d.Name == name {
@@ -385,9 +393,9 @@ func Remove(root, name string, opts Options) (Removed, error) {
 			kept = append(kept, d)
 		}
 		if out.Entry.Name == "" {
-			return nil, fmt.Errorf("nomi.toml has no dependency %s", name)
+			return nil, nil, fmt.Errorf("nomi.toml has no dependency %s", name)
 		}
-		return kept, nil
+		return kept, floors, nil
 	})
 	if err != nil {
 		return Removed{}, err
@@ -426,23 +434,24 @@ type Updated struct {
 	// AtCommit are the entries Update was asked to move that name a
 	// commit, which it leaves as they are: a commit has no later release.
 	AtCommit []modcache.Requirement
+	// Indirect are the repositories only the project's dependencies name
+	// that Update raised, each at the version [indirect] now holds for it.
+	Indirect []modcache.Floor
 }
 
 // Update moves the entry named only, or with only "" every entry the
 // project at root's [dependencies] names with a version and no dir, to its
-// repository's latest release in the same line (modcache.Line: the major
-// version from v1 on, the minor version below v1): the highest tag that is
-// not a prerelease, so a new major version, or a new 0.x line, is never
-// taken, and a
-// prerelease only when the entry already names a later one. One tag
-// versions a whole repository, so every entry of a repository that moves
-// moves with it. The first-party libraries move to a release `nomi`'s own
-// version (modcache.Release), up or down. An entry with a dir has no
-// releases to move to, and an entry at a commit is left as it is
-// (Updated.AtCommit). It fetches what the project then needs, writes
-// nomi.lock, and answers each module of the build list that changed from
-// the one nomi.lock held. When the fetch fails, nomi.toml is left as it
-// was.
+// repository's latest release in the same line (newest). One tag versions
+// a whole repository, so every entry of a repository that moves moves
+// with it. An entry with a dir has no releases to move to, and an entry at
+// a commit is left as it is (Updated.AtCommit). With only "", it then
+// raises each repository the build reaches only through its dependencies
+// to its latest release in its line as well, recording each in the
+// project's [indirect] table (Updated.Indirect), until none rises; a floor
+// of a repository the build no longer reaches goes. It fetches what the
+// project then needs, writes nomi.lock, and answers each module of the
+// build list that changed from the one nomi.lock held. When a fetch
+// fails, nomi.toml is left as it was.
 func Update(root, only string, opts Options) (Updated, error) {
 	opts.Update = true
 	var out Updated
@@ -481,39 +490,93 @@ func Update(root, only string, opts Options) (Updated, error) {
 	current := versions(own.Requires)
 	to := map[string]string{}
 	for repo := range repos {
-		v := current[repo]
-		tags, err := f.tagsOf(repo)
-		if err != nil {
-			return out, fmt.Errorf("finding the latest version of %s: %w", repo, err)
-		}
-		switch best := highest(tags, modcache.Line(v)); {
-		case repo == nomiRepo && f.release != "":
-			if _, ok := tags[f.release]; !ok {
-				return out, &releaseTagError{release: f.release, id: modcache.ID{Repo: repo}}
-			}
-			to[repo] = f.release
-		case semver.Compare(best, v) > 0:
-			to[repo] = best
-		default:
-			to[repo] = v
-		}
-	}
-	moves := len(moveTo(slices.Clone(own.Requires), to)) > 0
-	var old []byte
-	if moves {
-		if old, err = editDependencies(root, func(deps []modcache.Requirement) ([]modcache.Requirement, error) {
-			moveTo(deps, to)
-			return deps, nil
-		}); err != nil {
+		if to[repo], err = f.newest(repo, current[repo], true); err != nil {
 			return out, err
 		}
 	}
+	var old []byte
+	edit := func(e func([]modcache.Requirement, []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error)) error {
+		was, err := editDependencies(root, e)
+		if old == nil {
+			old = was
+		}
+		return err
+	}
+	failed := func(err error) (Updated, error) {
+		if old != nil {
+			return Updated{}, restore(root, old, err)
+		}
+		return Updated{}, err
+	}
+	if len(moveTo(slices.Clone(own.Requires), to)) > 0 {
+		if err := edit(func(deps []modcache.Requirement, floors []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error) {
+			moveTo(deps, to)
+			return deps, floors, nil
+		}); err != nil {
+			return failed(err)
+		}
+	}
+	if only == "" {
+		raised := map[string]string{}
+		for {
+			g, err := modcache.Resolve(root, f.materialize)
+			if err != nil {
+				return failed(err)
+			}
+			named := versions(own.Requires)
+			floors := map[string]string{}
+			reached := map[string]bool{}
+			if g != nil {
+				for _, d := range g.Deps {
+					if d.Local || d.ID.IsZero() || named[d.Repo] != "" || modcache.IsCommit(d.Version) || reached[d.Repo] {
+						continue
+					}
+					reached[d.Repo] = true
+					v, err := f.newest(d.Repo, d.Version, false)
+					if err != nil {
+						return failed(err)
+					}
+					if semver.Compare(v, d.Version) > 0 {
+						floors[d.Repo] = v
+					}
+				}
+			}
+			if len(floors) == 0 {
+				// The last pass: a floor of a repository the build no
+				// longer reaches goes.
+				if err := edit(func(deps []modcache.Requirement, fls []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error) {
+					return deps, slices.DeleteFunc(fls, func(fl modcache.Floor) bool { return !reached[fl.Repo] }), nil
+				}); err != nil {
+					return failed(err)
+				}
+				break
+			}
+			if err := edit(func(deps []modcache.Requirement, fls []modcache.Floor) ([]modcache.Requirement, []modcache.Floor, error) {
+				for i, fl := range fls {
+					if v, ok := floors[fl.Repo]; ok {
+						fls[i].Version = v
+						delete(floors, fl.Repo)
+					}
+				}
+				for repo, v := range floors {
+					fls = append(fls, modcache.Floor{Repo: repo, Version: v})
+				}
+				return deps, fls, nil
+			}); err != nil {
+				return failed(err)
+			}
+			for repo, v := range floors {
+				raised[repo] = v
+			}
+		}
+		for repo, v := range raised {
+			out.Indirect = append(out.Indirect, modcache.Floor{Repo: repo, Version: v})
+		}
+		slices.SortFunc(out.Indirect, func(a, b modcache.Floor) int { return strings.Compare(a.Repo, b.Repo) })
+	}
 	g, err := f.fetch(root)
 	if err != nil {
-		if moves {
-			return out, restore(root, old, err)
-		}
-		return out, err
+		return failed(err)
 	}
 	was := map[modcache.ID]string{}
 	for _, m := range f.lock.Modules {
@@ -535,6 +598,112 @@ func Update(root, only string, opts Options) (Updated, error) {
 	}
 	sort.Slice(out.Changes, func(i, j int) bool { return out.Changes[i].ID.String() < out.Changes[j].ID.String() })
 	return out, nil
+}
+
+// newest is the version Update takes repo at from v: its repository's
+// highest release in v's line (modcache.Line: the major version from v1
+// on, the minor version below v1), not a prerelease, so a new major
+// version, or a new 0.x line, is never taken, and a prerelease only when
+// v is already a later one. For a direct entry of the first-party
+// libraries' repository, a release `nomi` takes its own version
+// (modcache.Release), up or down; a floor only ever rises.
+func (f *fetcher) newest(repo, v string, direct bool) (string, error) {
+	tags, err := f.tagsOf(repo)
+	if err != nil {
+		return "", fmt.Errorf("finding the latest version of %s: %w", repo, err)
+	}
+	switch best := highest(tags, modcache.Line(v)); {
+	case direct && repo == nomiRepo && f.release != "":
+		if _, ok := tags[f.release]; !ok {
+			return "", &releaseTagError{release: f.release, id: modcache.ID{Repo: repo}}
+		}
+		return f.release, nil
+	case semver.Compare(best, v) > 0:
+		return best, nil
+	}
+	return v, nil
+}
+
+// Behind is a repository of the build with a later release than the one
+// it is taken at (Outdated).
+type Behind struct {
+	Repo string
+	// Version is the version the build takes it at, Line the latest
+	// release in that version's line, which `nomi update` would take, and
+	// Newest the latest release of all.
+	Version, Line, Newest string
+	// Via is the name of each module whose [dependencies] reaches the
+	// repository, in the order the walk reached them, empty for a
+	// repository the project's [dependencies] names.
+	Via []string
+}
+
+// Outdated answers each repository the project at root's build takes at
+// a tag that has a later release, sorted by repository: the build as
+// nomi.lock locks it, fetched as a plain fetch fetches it, and each
+// repository's tags as its host answers them now. It writes nothing. A
+// repository taken at a commit has no release to be behind. Offline it is
+// an error: nomi keeps no list of a repository's tags.
+func Outdated(root string, opts Options) ([]Behind, error) {
+	if opts.Offline {
+		return nil, errors.New("reading each repository's releases needs the network, and nomi keeps no list of them; run it without --offline")
+	}
+	opts.Update = false
+	f, err := newFetcher(root, opts)
+	if err != nil {
+		return nil, err
+	}
+	g, err := f.fetch(root)
+	if err != nil || g == nil {
+		return nil, err
+	}
+	byRepo := map[string]*Behind{}
+	var order []string
+	for _, d := range g.Deps {
+		if d.Local || d.ID.IsZero() || modcache.IsCommit(d.Version) {
+			continue
+		}
+		b, ok := byRepo[d.Repo]
+		if !ok {
+			b = &Behind{Repo: d.Repo, Version: d.Version}
+			byRepo[d.Repo] = b
+			order = append(order, d.Repo)
+		}
+		if d.Via != "" && !direct(g, d.Repo) && !slices.Contains(b.Via, d.Via) {
+			b.Via = append(b.Via, d.Via)
+		}
+	}
+	var out []Behind
+	for _, repo := range order {
+		b := byRepo[repo]
+		tags, err := f.tagsOf(repo)
+		if err != nil {
+			return nil, fmt.Errorf("finding the latest version of %s: %w", repo, err)
+		}
+		b.Line, b.Newest = cmp.Or(highest(tags, modcache.Line(b.Version)), b.Version), cmp.Or(highest(tags, ""), b.Version)
+		if semver.Compare(b.Line, b.Version) < 0 {
+			b.Line = b.Version
+		}
+		if semver.Compare(b.Newest, b.Line) < 0 {
+			b.Newest = b.Line
+		}
+		if b.Newest != b.Version {
+			out = append(out, *b)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Repo < out[j].Repo })
+	return out, nil
+}
+
+// direct reports whether the project's [dependencies] names a module of
+// repo.
+func direct(g *modcache.Graph, repo string) bool {
+	for _, d := range g.Deps {
+		if d.Direct && d.Repo == repo {
+			return true
+		}
+	}
+	return false
 }
 
 // LibOffRelease answers the first-party libraries nomi.lock at root locks

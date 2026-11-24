@@ -28,7 +28,7 @@ usage, and `nomi help` lists them all:
 | `nomi build <file>` | Write an executable from a file or a module's directory ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
 | `nomi build-vm` | Write `nomi-vm`, or with `--reactor` the WASI reactor, with no program ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
 | `nomi new`, `nomi init` | Start a project ([Starting a project](#starting-a-project-nomi-new-and-nomi-init)). |
-| `nomi add`, `nomi remove`, `nomi update`, `nomi fetch` | Change and fetch dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
+| `nomi add`, `nomi remove`, `nomi update`, `nomi fetch`, `nomi outdated` | Change, fetch and list dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
 | `nomi tool <module> <name>` | Run a module's tool ([Tools](#tools-nomi-tool)). |
 | `nomi types <paths>` | Write TypeScript declarations of the JSON a backend's types cross as ([TypeScript types](#typescript-types-nomi-types)). |
 | `nomi phrases accept <locale> <phrase>` | Mark a translation current ([`[i18n]`](#i18n)). |
@@ -665,9 +665,12 @@ helpers = { dir = "../helpers" }
   name `driver.nomi` at that module's root (spec §14 *Files and modules*).
   A key is lowercase letters, digits and `_`, and may not be `std` or the
   module's own name, and two keys may not name one module.
-- An entry holds `repo` and `version`, or `repo` and `commit`, with `subdir` for a module that is
-  not at the repository's root; or `dir`, a directory relative to this
-  `nomi.toml`'s that holds the module; or all of them
+- An entry holds `repo` and `version`, or `repo` and `commit`, with
+  `subdir` for a module that is not at the repository's root; or `dir`, a
+  directory relative to this `nomi.toml`'s that holds the module; or all
+  of them ([Dependencies](#dependencies)).
+- `[indirect]`, which `nomi update` writes, holds the lowest version the
+  build takes each repository at that only a dependency names
   ([Dependencies](#dependencies)).
 
 Every key `nomi.toml` accepts:
@@ -678,6 +681,7 @@ Every key `nomi.toml` accepts:
 | `[module]` | `nomi` | The lowest `nomi` release the module's source needs ([The nomi a module needs](#the-nomi-a-module-needs)). |
 | `[module]` | `entry_points` | The files with a `fn main`, other than tools ([Project mode](#project-mode)). |
 | `[dependencies]` | a dependency's name, as its imports write it | `repo`, `subdir` and `version` or `commit`, `dir`, or all of them ([Dependencies](#dependencies)). |
+| `[indirect]` | a repository only a dependency names, quoted | The lowest version the build takes it at, which `nomi update` writes ([Dependencies](#dependencies)). |
 | `[i18n]` | `locales` | The locales every phrase is translated into, and whose CLDR data the program carries ([`[i18n]`](#i18n)). |
 | `[i18n]` | `partial_locales` | Locales whose catalogs may leave a phrase out. |
 | `[i18n]` | `source_locale` | The language of `phrase` declarations' own text; `en` when left out. |
@@ -1170,26 +1174,31 @@ dependency.
   `v0.1.x` and not `v0.2.0`, and from `v1.0.0` the highest `v1.x.y` and
   not `v2.0.0`. It never takes a prerelease, so an entry that names a
   prerelease later than every release stays at it. One tag versions a
-  whole repository, so the entries of one repository move together. A
-  module the project does not name moves only as the modules that need it
-  ask. `nomi add <repository>@<version>` is how a project crosses a line.
+  whole repository, so the entries of one repository move together. With
+  no name, it then covers the whole build: each repository only a
+  dependency names rises to its highest release in its line too, as each
+  one that version then needs does, and each is recorded in the project's
+  `[indirect]` table ([Dependencies](#dependencies)), so the choice is in
+  `nomi.toml` and not only in `nomi.lock`. A floor of a repository the
+  build no longer reaches goes. With a name, it moves that entry alone.
+  `nomi add <repository>@<version>` is how a project crosses a line.
   An entry at a commit has no later release, so `nomi update` leaves it as
   it is and says so: `fix is at commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13, which nomi update
   leaves as it is`. It writes `nomi.lock` and prints each
   module of the build list that changed, such as
   `github.com/owner/strutil v1.1.0 (added: an updated module requires it)`
   or `github.com/owner/strutil v1.0.0 (removed: nothing needs it any
-  more)`, or `every dependency is at the latest release of its line` when nothing
+  more)`, or `every repository of the build is at the latest release of its line` when nothing
   moved. A first-party library moves to the version of the release `nomi`
   was installed from, down from a later tag too, and from a `nomi` built
   from source to the latest release.
 
   ```console
   $ nomi update
-  nomi: fetching github.com/owner/greet v0.2.0
+  nomi: fetching github.com/owner/greet v0.2.3
   nomi: fetching github.com/owner/strutil v1.1.0
-  github.com/owner/greet v0.1.0 -> v0.2.0
-  github.com/owner/strutil v1.0.0 -> v1.1.0
+  github.com/owner/greet v0.2.0 -> v0.2.3
+  github.com/owner/strutil v1.0.0 -> v1.1.0 (under [indirect]: only a dependency names it)
 
   modules
     greet
@@ -1202,6 +1211,22 @@ dependency.
 - `nomi fetch [dir]`: fetch the modules the project needs and write
   `nomi.lock`. It prints `2 modules in the module cache for .`. A later
   command with `--offline` then needs no network.
+- `nomi outdated [dir]`: list each repository of the build, as
+  `nomi.lock` locks it, that has a later release than the one it is
+  taken at: its version, the latest release in its line, which
+  `nomi update` would take, the latest release of all, and `direct` for a
+  repository the project names or `through` the modules whose
+  `[dependencies]` reach it. A repository taken at a commit is not listed.
+  It changes nothing, and exits 0 whether or not anything is behind. It
+  reads each repository's tags from its host, so with `--offline` it says
+  it needs the network.
+
+  ```console
+  $ nomi outdated
+  repository                version  latest in its line  latest  reached
+  github.com/owner/greet    v0.2.3   v0.2.3              v0.3.0  direct
+  github.com/owner/strutil  v1.1.0   v1.1.0              v2.0.0  through greet
+  ```
 - `--offline` on `run`, `test`, `check`, `build`, `fetch`, `add`, `types`
   and `effects`: fetch nothing. A module the cache lacks is an error that
   names it: `module github.com/owner/greet v0.2.0 is not in the module
@@ -1323,6 +1348,26 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
   another 0.x line of a repository than the project does builds once one
   of them moves to the other's line, by `nomi add <repository>@<version>`
   or by a release of the dependency.
+- **Repositories only a dependency names.** A repository the project
+  reaches only through its dependencies is taken at the highest version
+  they ask for, so it rises only when one of them asks for more. The
+  project's `[indirect]` table holds the lowest version it takes such a
+  repository at, by the repository, quoted:
+
+  ```toml
+  [indirect]
+  "github.com/owner/strutil" = "v1.1.0"
+  ```
+
+  `nomi update` writes it ([Add, update and remove
+  dependencies](#add-update-and-remove-dependencies)). An entry is a
+  requirement on the repository by the module that writes it, held to the
+  others on it as any is: in one line, and not beside a commit. It puts
+  nothing in the build that no requirement reaches. A version is a tag,
+  never a commit, and a repository the module's `[dependencies]` names,
+  with no `dir`, may not have an entry, since the entry there gives its
+  version; `nomi add` of a module of the repository takes its entry out.
+  A fetched module's own `[indirect]` counts as its requirements do.
 - **First-party libraries.** The modules under `lib/` of
   `github.com/nomi-language/nomi` (the SQLite driver, sqlkit, Markdown,
   ...) are tested with the compiler of the same commit and versioned by

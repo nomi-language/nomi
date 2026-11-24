@@ -23,6 +23,11 @@
 // ManifestProblem places an error in the table at its key, so analysis
 // can report it at its line.
 //
+// [indirect] maps a repository the module reaches only through its
+// dependencies to the lowest version it takes it at (Floor), a tag;
+// a repository its [dependencies] names with no dir has none, since the
+// entry gives its version. `nomi update` writes the project's.
+//
 // A module does not declare where it is published: [module] has no path.
 // A fetched module's identity in the graph is its ID, the repository and
 // the directory in it (`subdir`, "" for the root). A repository is
@@ -107,7 +112,12 @@
 // so a commit and a tag on one repository anywhere in the graph, or two
 // different commits, are an error naming both requirers, and two
 // requirements at one commit are one (clash, which holds all three
-// rules).
+// rules). Each module's [indirect] floors are requirements by that module
+// on their repositories, which raise and are held to the others by the
+// same rules, once the pass finds a requirement that reaches the
+// repository: a floor puts no module in the build. Each Dep records the
+// module whose [dependencies] first reached it (Via), which `nomi
+// outdated` names.
 // Resolve is the same walk without the lock: the versions the requirements
 // alone select, which `nomi fetch`, `add`, `remove` and `update` lock.
 // Missing lists the selected modules the cache lacks.

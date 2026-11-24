@@ -183,9 +183,9 @@ func TestUpdate_StaysWithinTheLine(t *testing.T) {
 	}
 
 	// strutil, which greet needs at v1.0.0, is not one of the project's
-	// entries, so a newer release of it does not move it.
-	if updated, err := Update(app, "", Options{}); err != nil || len(updated.Changes) != 0 {
-		t.Errorf("a second Update answered %+v, %v", updated, err)
+	// entries, so an update of greet alone does not move it.
+	if updated, err := Update(app, "greet", Options{}); err != nil || len(updated.Changes) != 0 {
+		t.Errorf("a second Update of greet answered %+v, %v", updated, err)
 	}
 	if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, "greet = { repo = \"example.com/greet\", version = \"v0.1.1\" }") {
 		t.Errorf("nomi.toml after Update:\n%s", manifest)

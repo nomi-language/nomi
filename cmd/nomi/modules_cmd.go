@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"text/tabwriter"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
@@ -396,6 +397,10 @@ func runUpdate(args []string) error {
 	for _, r := range updated.AtCommit {
 		fmt.Printf("%s is at commit %s, which nomi update leaves as it is\n", r.Name, r.Version)
 	}
+	floor := map[string]bool{}
+	for _, f := range updated.Indirect {
+		floor[f.Repo] = true
+	}
 	changes := updated.Changes
 	if len(changes) == 0 {
 		if only != "" && len(updated.AtCommit) > 0 {
@@ -404,7 +409,7 @@ func runUpdate(args []string) error {
 		if only != "" {
 			fmt.Printf("%s is at the latest release of its line\n", only)
 		} else {
-			fmt.Println("every dependency is at the latest release of its line")
+			fmt.Println("every repository of the build is at the latest release of its line")
 		}
 		return nil
 	}
@@ -419,6 +424,10 @@ func runUpdate(args []string) error {
 			fmt.Printf("%s %s (removed: nothing needs it any more)\n", c.ID, c.From)
 			continue
 		}
+		if floor[c.ID.Repo] {
+			fmt.Printf("%s %s -> %s (under [indirect]: only a dependency names it)\n", c.ID, c.From, c.To)
+			continue
+		}
 		fmt.Printf("%s %s -> %s\n", c.ID, c.From, c.To)
 	}
 	if nomi := nomiModules(root, ids); len(nomi) > 0 {
@@ -426,6 +435,49 @@ func runUpdate(args []string) error {
 		d.write(os.Stdout, nomi, nil)
 	}
 	return nil
+}
+
+const outdatedUsage = "usage: nomi outdated [dir]"
+
+// runOutdated is `nomi outdated [dir]`: one line per repository of the
+// project's build that has a later release than the one nomi.lock takes
+// it at, with the latest release in its line (what `nomi update` takes),
+// the latest of all, and whether the project names it or which modules
+// reach it (modfetch.Outdated). It changes nothing, and exits 0 whether or
+// not anything is behind.
+func runOutdated(args []string, offline bool) error {
+	dir := "."
+	for _, arg := range args {
+		if isFlag(arg) {
+			return unknownFlag("nomi outdated", arg, outdatedUsage)
+		}
+		if dir != "." {
+			return fmt.Errorf("nomi outdated: unexpected argument %q\n%s", arg, outdatedUsage)
+		}
+		dir = arg
+	}
+	root, err := manifestRoot("outdated", dir)
+	if err != nil {
+		return err
+	}
+	behind, err := modfetch.Outdated(root, modfetch.Options{Offline: offline, Log: os.Stderr})
+	if err != nil {
+		return fmt.Errorf("nomi outdated: %w", err)
+	}
+	if len(behind) == 0 {
+		fmt.Println("every repository of the build is at its latest release")
+		return nil
+	}
+	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(w, "repository\tversion\tlatest in its line\tlatest\treached")
+	for _, b := range behind {
+		reached := "direct"
+		if len(b.Via) > 0 {
+			reached = "through " + joinAnd(b.Via)
+		}
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", b.Repo, b.Version, b.Line, b.Newest, reached)
+	}
+	return w.Flush()
 }
 
 const newUsage = "usage: nomi new <name> [dir]"

@@ -106,10 +106,10 @@
 // `direct` when the project names it. A file with the same text is not
 // written again.
 //
-// # Editing [dependencies]
+// # Editing [dependencies] and [indirect]
 //
 // Add, AddLocal, Remove and Update change the project's entries and write
-// the table back through analysis.WriteDependencies, which keeps the
+// the tables back through analysis.WriteRequirements, which keeps the
 // file's comments, blank lines and other tables, keeps an entry's comment
 // when the entry changes, and puts a new entry at the end of the table.
 // Each then fetches with Update, so nomi.lock follows, and puts nomi.toml
@@ -132,7 +132,18 @@
 // minor version below v1) and answers each change of the build list from
 // the lock it read; `nomi add <repo>@<version>` is how a project crosses
 // a line. An entry at a commit has no later release: Update leaves it as
-// it is and answers it (Updated.AtCommit).
+// it is and answers it (Updated.AtCommit). With no entry named, Update
+// then covers the whole build: it resolves it, raises each repository
+// only a dependency names to its latest release in its line (newest, the
+// rule the entries move by), writes each into the project's [indirect]
+// table, and resolves again until none rises, then drops the floors of
+// repositories the build no longer reaches. editDependencies writes both
+// tables, and drops the floor of a repository an entry then names, so Add
+// of a module of a floored repository takes its floor out. Outdated is
+// the read-only view of the same rule: each repository of the locked
+// build with a later release, the latest in its line and of all, and the
+// modules that reach it (modcache.Dep.Via). It reads tags from the hosts,
+// and offline it is an error: no list of tags is kept.
 //
 // The first-party libraries are directories of one repository,
 // github.com/nomi-language/nomi (nomiRepo), versioned by its release tags,

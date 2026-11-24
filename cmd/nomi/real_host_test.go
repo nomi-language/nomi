@@ -47,7 +47,7 @@ func TestRealHost_FetchesTheFixture(t *testing.T) {
 	mustWrite(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    greet\n    std::io\n    words\nend\n\n"+
 		"fn main()\n    io.print(greet.hello(\"Ada\"))\n    io.print(words.welcome(\"Bo\"))\nend\n")
-	latest := "every dependency is at the latest release of its line"
+	latest := "every repository of the build is at the latest release of its line"
 
 	c.must(app, "add", repo+"@v0.1.0")
 	if out := c.must(app, "update"); out != latest {

@@ -37,6 +37,9 @@ type Dep struct {
 	Nomi bool
 	// Direct is set for a module the project's nomi.toml names.
 	Direct bool
+	// Via is the Name of the module whose [dependencies] first reached
+	// this one, "" for a module the project names.
+	Via string
 	// Self is the module's own [module].name, which names it in the
 	// project only when the project's key for it is the same: an effects
 	// list that writes it is told the key (Name).
@@ -367,6 +370,9 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 		// a neighbor a fetched module names by its directory, which is at
 		// that module's own tag and asks for no version of its own.
 		by string
+		// via is the Name of the module whose nomi.toml writes req, ""
+		// for the project's.
+		via string
 	}
 	project := "this project"
 	if mf.Name != "" {
@@ -382,6 +388,17 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 	}
 	byKey := map[depKey]int{}
 	asked := map[string]ask{}
+	// floors are the [indirect] entries of every module read, each an ask
+	// on its repository by the module that writes it, which counts once
+	// the pass knows the repository is reached.
+	type floor struct {
+		repo string
+		ask
+	}
+	var floors []floor
+	for _, fl := range mf.Indirect {
+		floors = append(floors, floor{fl.Repo, ask{fl.Version, project}})
+	}
 	for len(queue) > 0 {
 		it := queue[0]
 		queue = queue[1:]
@@ -427,7 +444,7 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 		} else {
 			name = unique(name)
 		}
-		dep := Dep{Name: name, Direct: it.root, Names: map[string]string{}}
+		dep := Dep{Name: name, Direct: it.root, Via: it.via, Names: map[string]string{}}
 		var file *ModuleFile
 		if l != nil {
 			dep.Module = Module{ID: l.req.ID, Version: l.req.Version}
@@ -464,6 +481,9 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 			if l != nil {
 				requires, dirs = l.requires, l.dirs
 			}
+			for _, fl := range file.Indirect {
+				floors = append(floors, floor{fl.Repo, ask{fl.Version, by}})
+			}
 			for _, sub := range requires {
 				subBy := by
 				if l == nil && sub.Dir != "" {
@@ -475,11 +495,25 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 					}
 					subBy = ""
 				}
-				queue = append(queue, item{owner: dep.Names, req: sub, l: dirs[sub.Name], by: subBy})
+				queue = append(queue, item{owner: dep.Names, req: sub, l: dirs[sub.Name], by: subBy, via: name})
 			}
 
 		}
 		g.Deps = append(g.Deps, dep)
+	}
+	// A floor raises a repository a requirement reaches, and is held to
+	// the requirements on it as another requirement is (clash).
+	for _, fl := range floors {
+		first, reached := asked[fl.repo]
+		if !reached {
+			continue
+		}
+		if conflict == nil {
+			conflict = clash(fl.repo, first, fl.ask)
+		}
+		if semver.Compare(fl.version, want[fl.repo]) > 0 {
+			want[fl.repo] = fl.version
+		}
 	}
 	return g, want, conflict, nil
 }

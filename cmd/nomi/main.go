@@ -103,7 +103,12 @@ const usage = `usage:
   nomi update [name]                    move one dependency, or all of them, to its
                                         repository's latest release of the same line:
                                         the same major version, or below v1 the same
-                                        minor version
+                                        minor version; with no name, raise every
+                                        repository only a dependency names too,
+                                        recorded under [indirect]
+  nomi outdated [dir]                   list each repository of the build with a
+                                        later release: its version, the latest in its
+                                        line, the latest of all, and what reaches it
   nomi fetch [dir]                      fetch the modules the project needs and lock
                                         them in nomi.lock, so --offline works later
   --offline                             on run, test, check, build, fetch, add and
@@ -225,6 +230,7 @@ func commandTable() []command {
 		{name: "update", usage: updateUsage, downloads: true,
 			run: func(args []string, _ bool) error { return runUpdate(args) }},
 		{name: "fetch", usage: fetchUsage, offline: true, downloads: true, run: runFetch},
+		{name: "outdated", usage: outdatedUsage, offline: true, downloads: true, run: runOutdated},
 		{name: "build-vm", usage: buildVMUsage, downloads: true,
 			run: func(args []string, _ bool) error { return runBuildVM(args) }},
 		{name: "lsp", usage: lspUsage,

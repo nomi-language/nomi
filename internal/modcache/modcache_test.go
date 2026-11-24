@@ -234,6 +234,30 @@ func TestParseModuleFile_Entries(t *testing.T) {
 	}
 }
 
+// [indirect] maps a repository to a version tag, sorted by repository, for
+// a repository no entry of [dependencies] with no dir names; anything else
+// is an error at its key.
+func TestParseModuleFile_Indirect(t *testing.T) {
+	f, err := ParseModuleFile([]byte("[dependencies]\nkit = { repo = \"github.com/o/kit\", version = \"v1.0.0\" }\n\n" +
+		"[indirect]\n\"github.com/o/words\" = \"v0.3.1\"\n\"github.com/o/strutil\" = \"v1.2.0\"\n"))
+	want := []Floor{{Repo: "github.com/o/strutil", Version: "v1.2.0"}, {Repo: "github.com/o/words", Version: "v0.3.1"}}
+	if err != nil || !reflect.DeepEqual(f.Indirect, want) {
+		t.Fatalf("ParseModuleFile answered %+v, %v; want %+v", f, err, want)
+	}
+	for _, bad := range []struct{ entry, want string }{
+		{`"github.com/o/s" = "v1.2"`, `[indirect] github.com/o/s: "v1.2" is not a version a tag names, such as v1.2.3`},
+		{`"github.com/o/s" = "` + strings.Repeat("a", 40) + `"`, `[indirect] github.com/o/s: "` + strings.Repeat("a", 40) + `" is not a version a tag names`},
+		{`"https://github.com/o/s" = "v1.0.0"`, `[indirect] "https://github.com/o/s" is not a repository`},
+		{`"github.com/o/kit" = "v1.1.0"`, "[indirect] github.com/o/kit: [dependencies] kit names it, which gives its version"},
+	} {
+		_, err := ParseModuleFile([]byte("[dependencies]\nkit = { repo = \"github.com/o/kit\", version = \"v1.0.0\" }\n\n[indirect]\n" + bad.entry + "\n"))
+		var problem *ManifestProblem
+		if !errors.As(err, &problem) || problem.Key[0] != "indirect" || !strings.HasPrefix(err.Error(), bad.want) {
+			t.Errorf("[indirect] %s: %v, want %q", bad.entry, err, bad.want)
+		}
+	}
+}
+
 // A repository is taken at one point in a build: two requirements at the
 // same commit are one, and a commit and a tag, or two commits, are an
 // error that names both requirers, as two lines are. A commit is taken as

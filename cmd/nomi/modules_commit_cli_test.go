@@ -29,7 +29,7 @@ func TestModules_AddAtACommit(t *testing.T) {
 	if out := c.must(app, "run", "main.nomi"); out != "dev" {
 		t.Errorf("nomi run printed %q", out)
 	}
-	if out := c.must(app, "update"); out != "greet is at commit "+commit+", which nomi update leaves as it is\nevery dependency is at the latest release of its line" {
+	if out := c.must(app, "update"); out != "greet is at commit "+commit+", which nomi update leaves as it is\nevery repository of the build is at the latest release of its line" {
 		t.Errorf("nomi update printed %q", out)
 	}
 	if out := c.must(app, "update", "greet"); out != "greet is at commit "+commit+", which nomi update leaves as it is" {

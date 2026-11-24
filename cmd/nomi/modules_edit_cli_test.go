@@ -314,7 +314,7 @@ func TestModules_UpdateWithinALine(t *testing.T) {
 	c.must(work, "new", "app")
 	app := filepath.Join(work, "app")
 	c.must(app, "add", "example.com/greet")
-	if out := c.must(app, "update"); out != "every dependency is at the latest release of its line" {
+	if out := c.must(app, "update"); out != "every repository of the build is at the latest release of its line" {
 		t.Errorf("nomi update with nothing newer printed %q", out)
 	}
 
@@ -391,7 +391,7 @@ func TestModules_HelpListsTheModuleCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"nomi new <name> [dir]", "nomi init <name>", "nomi add [<name>=]<repository>[/<subdir>][@version]", "nomi add [<name>=]<directory>", "nomi remove <name>", "nomi update [name]"} {
+	for _, want := range []string{"nomi new <name> [dir]", "nomi init <name>", "nomi add [<name>=]<repository>[/<subdir>][@version]", "nomi add [<name>=]<directory>", "nomi remove <name>", "nomi update [name]", "nomi outdated [dir]"} {
 
 		if !strings.Contains(string(help), want) {
 			t.Errorf("nomi help does not list %q", want)
