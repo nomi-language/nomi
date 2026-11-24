@@ -53,10 +53,10 @@ end
 ///
 /// A task belongs to the `concurrent` block it was spawned in, and the
 /// compiler holds it there. A `Task.spawn` that can run outside every
-/// block is an error. So is a task that is never passed to `Task.await`,
-/// `Task.await_all` or `Task.outcome`, and one that leaves its block by
-/// being returned or sent on a channel. `_ = Task.await(t)` waits for a
-/// task and discards its value.
+/// block is an error. So is a task that is never awaited or cancelled,
+/// by `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`,
+/// and one that leaves its block by being returned or sent on a channel.
+/// `_ = Task.await(t)` waits for a task and discards its value.
 pub host type Task<T>
 
 impl Task<T>
@@ -274,9 +274,9 @@ impl Task<T>
     /// calls. A `concurrent` block inside it is cancelled too. It cancels a
     /// task of a `concurrent` block and a supervised task alike.
     ///
-    /// A cancelled task must still be awaited, and the wait ends once the
-    /// task has stopped. Read it with `Task.outcome`, which returns
-    /// `Cancelled`; `Task.await` would propagate the cancellation.
+    /// Cancelling a task settles it in its block, as awaiting does. To read
+    /// how it ended, pass it to `Task.outcome`, which returns `Cancelled`;
+    /// `Task.await` would propagate the cancellation.
     ///
     /// Cancelling a task twice, or one that has finished, does nothing.
     pub host fn cancel<T>(task: Task<T>) -> Unit
@@ -285,10 +285,10 @@ end
 impl Debug for Task<T>
     /// `<task>`, with its value left out: reading it would wait for the
     /// task to finish.
-    //! text =
+    //! (text, _) =
     //!     concurrent
     //!         task = Task.spawn(fn -> 42)
-    //!         Task.inspect(task)
+    //!         (Task.inspect(task), Task.await(task))
     //!     end
     //!
     //! assert text == "<task>"
