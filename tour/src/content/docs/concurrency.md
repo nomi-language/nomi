@@ -81,9 +81,9 @@ longer.
 - A `Task.spawn` that can run outside every `concurrent` block is the
   error `spawn outside concurrent block`. A helper that spawns is fine when
   it is called from inside one.
-- A handle nothing awaits or cancels is `Task bound to 't' is never awaited
-  or cancelled`, and one that leaves its block, returned or sent on a
-  channel, is `Task<T> cannot escape its enclosing concurrent block`.
+- Every path to the block's end must await or cancel each handle; an await in one branch of an `if` only, or in a lambda that captures
+  the handle, does not count. A handle left unsettled is `Task bound to 't' is never awaited or cancelled`, and one that leaves its block,
+  returned or sent on a channel, is `Task<T> cannot escape its enclosing concurrent block`.
 - `return`, `?`, `break` and `continue` in the block leave the block, as in
   a lambda, not the function around it.
 - A task body is a lambda, so it can't `assert`. An `assert` in the block's
