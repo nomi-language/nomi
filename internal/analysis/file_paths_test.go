@@ -15,7 +15,7 @@ import (
 // The files of module app, for the rules of short names, directory imports
 // and paths at a use (spec §14 *Short names*, *Directory imports*).
 var directoryImportFiles = map[string]string{
-	"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+	"nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n",
 	"db/schema.nomi": "pub struct Post\n    id: Int\nend\n\npub enum Kind\n    Draft\n    Shown(Int)\nend\n\n" +
 		"pub fn post(id: Int) -> Post\n    Post{id:}\nend\n\nimpl Post\n    pub fn blank() -> Post\n        Post{id: 0}\n    end\nend\n",
 	"db/notifications.nomi":           "pub fn count() -> Int\n    1\nend\n",
@@ -25,7 +25,7 @@ var directoryImportFiles = map[string]string{
 	"views/admin/internal/keys.nomi":  "pub fn key() -> Int\n    4\nend\n",
 	"pages.nomi":                      "pub fn title() -> String\n    \"pages\"\nend\n",
 	"pages/about.nomi":                "pub fn text() -> String\n    \"about\"\nend\n",
-	"plugins/billing/nomi.toml":       "[module]\nname = \"billing\"\n",
+	"plugins/billing/nomi.toml":       "[package]\nname = \"billing\"\n",
 	"plugins/billing/pay.nomi":        "pub fn amount() -> Int\n    5\nend\n",
 	"users.nomi":                      "pub fn count() -> Int\n    6\nend\n",
 	"views/admin/reports/weekly.nomi": "pub fn total() -> Int\n    7\nend\n",
@@ -167,7 +167,7 @@ fn main()
 end
 `,
 		"5:5: `std::nosuch` names no file: std has no nosuch.nomi; std holds `std::actors`, `std::add`, `std::assertions`, `std::averageable`, `std::base64`, `std::bits` and more",
-		"4:29: `variant_name` is internal to module `std`; `variant_name` is not part of std's public surface")
+		"4:29: `variant_name` is internal to package `std`; `variant_name` is not part of std's public surface")
 }
 
 // What `std` holds, for its listing and for did-you-mean, includes the
@@ -291,14 +291,14 @@ fn main()
     _ = billing::pay.amount()
 end
 `,
-		"1:8: `plugins::billing` is another module's directory: it holds a nomi.toml; a module is reached by its own name: run `nomi add ./plugins/billing` and import it by that name")
+		"1:8: `plugins::billing` is another package's directory: it holds a nomi.toml; a package is reached by its own name: run `nomi add ./plugins/billing` and import it by that name")
 	rejects(t, `import plugins
 
 fn main()
     _ = plugins::billing::pay.amount()
 end
 `,
-		"4:9: `plugins::billing::pay` is in another module's directory: plugins/billing/ holds a nomi.toml")
+		"4:9: `plugins::billing::pay` is in another package's directory: plugins/billing/ holds a nomi.toml")
 }
 
 // A local or a parameter named like a directory import's name wins in its

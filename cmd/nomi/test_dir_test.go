@@ -12,7 +12,7 @@ import (
 func TestTestCommand_RelativePathsAreUnderTheModuleRoot(t *testing.T) {
 	outer := t.TempDir()
 	root := filepath.Join(outer, "app")
-	mustWrite(t, filepath.Join(root, "nomi.toml"), "[module]\nname = \"app\"\n")
+	mustWrite(t, filepath.Join(root, "nomi.toml"), "[package]\nname = \"app\"\n")
 	mustWrite(t, filepath.Join(root, "data", "greeting.txt"), "hello\n")
 	test := `import std::fs
 
@@ -44,7 +44,7 @@ end
 // then the entry and keyed by its name rather than its path.
 func TestTestCommand_ANestedTestFileCallsInternalFunctions(t *testing.T) {
 	root := t.TempDir()
-	mustWrite(t, filepath.Join(root, "nomi.toml"), "[module]\nname = \"app\"\n")
+	mustWrite(t, filepath.Join(root, "nomi.toml"), "[package]\nname = \"app\"\n")
 	mustWrite(t, filepath.Join(root, "views", "post.nomi"), `fn classes(n: Int, prefix: String = "c") -> String
     "${prefix}${n}"
 end

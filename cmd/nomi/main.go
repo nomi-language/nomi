@@ -113,7 +113,7 @@ const usage = `usage:
                                         or a commit's 40 hex digits after @,
                                         fetched and locked in nomi.lock; prints the
                                         effects its code has
-  nomi add [<name>=]<directory>         add the Nomi module in a directory, such as
+  nomi add [<name>=]<directory>         add the Nomi package in a directory, such as
                                         nomi add ../shared
   nomi remove <name>                    remove a dependency no file imports any more
   nomi update [name]                    move one dependency, or all of them, to its
@@ -127,7 +127,7 @@ const usage = `usage:
   nomi outdated [dir]                   list each repository of the build with a
                                         later release: its version, the latest in its
                                         line, the latest of all, and what reaches it
-  nomi fetch [dir]                      fetch the modules the project needs and lock
+  nomi fetch [dir]                      fetch the packages the project needs and lock
                                         them in nomi.lock, so --offline works later
   --offline                             on {offline}:
                                         fetch nothing, and name what is missing
@@ -166,7 +166,7 @@ const usage = `usage:
   nomi mcp                              serve the Model Context Protocol on stdin and
                                         stdout, so a coding agent can check, test,
                                         format and search Nomi through the compiler
-  nomi tool <module> <name> [args]      run a module's tool, tools/<name>.nomi,
+  nomi tool <package> <name> [args]     run a package's tool, tools/<name>.nomi,
                                         such as a code generator
   nomi editor [install [--force] | uninstall] [--dry-run] [<editor>]
                                         set up Helix, Neovim, VS Code or Zed for

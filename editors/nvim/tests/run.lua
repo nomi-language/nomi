@@ -809,9 +809,9 @@ end)
 
 test('a module with locales has its catalogs under the directory [i18n] names', function()
   local catalogs = require('nomi.catalogs')
-  eq(catalogs.dir('[module]\nname = "shop"\n\n[i18n]\nlocales = ["en", "pl"]\n'), 'locales', 'default directory')
+  eq(catalogs.dir('[package]\nname = "shop"\n\n[i18n]\nlocales = ["en", "pl"]\n'), 'locales', 'default directory')
   eq(catalogs.dir('[i18n]\nlocales = ["en"]\ncatalogs = "text/catalogs/" # moved\n'), 'text/catalogs', 'named directory')
-  eq(catalogs.dir('[module]\nname = "app"\n'), nil, 'no [i18n]')
+  eq(catalogs.dir('[package]\nname = "app"\n'), nil, 'no [i18n]')
   eq(catalogs.dir('[i18n]\ncatalogs = "locales"\n'), nil, 'no locales')
 end)
 
@@ -819,7 +819,7 @@ test('nomi lsp attaches to a module\'s nomi.toml and catalogs and to no other TO
   local shop = dir .. '/shop'
   vim.fn.mkdir(shop .. '/locales/pl', 'p')
   vim.fn.mkdir(shop .. '/config', 'p')
-  vim.fn.writefile({ '[module]', 'name = "shop"', '', '[i18n]', 'locales = ["en", "pl"]' }, shop .. '/nomi.toml')
+  vim.fn.writefile({ '[package]', 'name = "shop"', '', '[i18n]', 'locales = ["en", "pl"]' }, shop .. '/nomi.toml')
   local catalog = shop .. '/locales/pl/cart.toml'
   local other = shop .. '/config/settings.toml'
   vim.fn.writefile({ '[cart_items]' }, catalog)

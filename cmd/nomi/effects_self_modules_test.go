@@ -73,7 +73,7 @@ func TestEffects_WriteSelfModulesWhenAsked(t *testing.T) {
 }
 
 // --check holds the entries under [effects.self.modules] as it holds
-// those under [effects.deps.modules]: a name an entry holds that its
+// those under [effects.deps.packages]: a name an entry holds that its
 // module does not reach is unused, and fails; a module the table gives no
 // entry is a choice, unless entries_required asks every module for one.
 // --format json names the list self.modules and the entry's module.

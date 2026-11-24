@@ -637,7 +637,7 @@ func TestFindProjectRoot_TestFileOutsideTestProgramsUsesProjectRoot(t *testing.T
 	if err := os.MkdirAll(tests, 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(project, "nomi.toml"), []byte("[module]\nname = \"pkg\"\n"), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(project, "nomi.toml"), []byte("[package]\nname = \"pkg\"\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	fixture := filepath.Join(tests, "feature_test.nomi")

@@ -524,7 +524,7 @@ end
 	}
 
 	// A module checks its test files with its entries.
-	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[module]\nname = \"checktests\"\nentry_points = [\"main\"]\n")
+	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[package]\nname = \"checktests\"\nentry_points = [\"main\"]\n")
 	out, _ = runNomi(t, cacheRoot, "check", dir)
 	for _, want := range []string{
 		"ok " + filepath.Join(dir, "main.nomi"),

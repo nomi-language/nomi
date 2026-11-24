@@ -120,7 +120,7 @@ func (p *Program) unlisted(path, currency string) (msg string, hints []string, o
 	if !cm.inModule || slices.Contains(cm.listed, currency) {
 		return "", nil, false
 	}
-	msg = fmt.Sprintf("`%s` is a custom currency this module does not list: add it to [money].custom_currencies in %s", currency, cm.toml)
+	msg = fmt.Sprintf("`%s` is a custom currency this package does not list: add it to [money].custom_currencies in %s", currency, cm.toml)
 	if near := nearCurrency(currency, cm.listed); near != "" {
 		hints = append(hints, fmt.Sprintf("did you mean `%s`? %s lists it", near, cm.toml))
 	}

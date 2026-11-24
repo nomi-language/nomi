@@ -28,7 +28,7 @@ func writeFile(t *testing.T, path, text string) {
 // ends although Install leaves it read-only.
 func useCache(t *testing.T) string {
 	t.Helper()
-	cache := filepath.Join(t.TempDir(), "modules")
+	cache := filepath.Join(t.TempDir(), "packages")
 	t.Setenv(CacheEnv, cache)
 	t.Cleanup(func() { _ = RemoveTree(cache) })
 	return cache
@@ -64,7 +64,7 @@ func cached(t *testing.T, cache, repo, tag string, files map[string]string) stri
 	return dir
 }
 
-// TestWalk_ADependencyRootTakesTheMainModulesGraph: with MainModuleEnv set
+// TestWalk_ADependencyRootTakesTheMainModulesGraph: with MainPackageEnv set
 // to a project, a walk rooted at a module the project needs is the
 // project's graph, and the dir entry in the dependency's own nomi.toml, of
 // a directory that does not exist, is not read, since the main module names
@@ -75,18 +75,18 @@ func TestWalk_ADependencyRootTakesTheMainModulesGraph(t *testing.T) {
 	app := filepath.Join(tmp, "app")
 	dep := filepath.Join(tmp, "dep")
 	other := filepath.Join(tmp, "other")
-	writeFile(t, filepath.Join(app, ManifestName), "[module]\nname = \"app\"\n\n[dependencies]\n"+
+	writeFile(t, filepath.Join(app, ManifestName), "[package]\nname = \"app\"\n\n[dependencies]\n"+
 		"dep = { repo = \"example.com/dep\", version = \"v0.1.0\", dir = \"../dep\" }\n"+
 		"sib = { repo = \"example.com/sib\", version = \"v0.2.0\", dir = \"../sib\" }\n")
-	writeFile(t, filepath.Join(dep, ManifestName), "[module]\nname = \"dep\"\n\n[dependencies]\n"+
+	writeFile(t, filepath.Join(dep, ManifestName), "[package]\nname = \"dep\"\n\n[dependencies]\n"+
 		"sib = { repo = \"example.com/sib\", version = \"v0.1.0\", dir = \"../missing\" }\n")
-	writeFile(t, filepath.Join(tmp, "sib", ManifestName), "[module]\nname = \"sib\"\n")
-	writeFile(t, filepath.Join(other, ManifestName), "[module]\nname = \"other\"\n\n[dependencies]\nsib = { dir = \"../missing\" }\n")
+	writeFile(t, filepath.Join(tmp, "sib", ManifestName), "[package]\nname = \"sib\"\n")
+	writeFile(t, filepath.Join(other, ManifestName), "[package]\nname = \"other\"\n\n[dependencies]\nsib = { dir = \"../missing\" }\n")
 
 	if _, err := Walk(dep, cacheOnly); err == nil || !strings.Contains(err.Error(), "[dependencies] sib: directory ../missing does not exist") {
 		t.Fatalf("with no main module, the dependency's own nomi.toml is the main one; got %v", err)
 	}
-	t.Setenv(MainModuleEnv, app)
+	t.Setenv(MainPackageEnv, app)
 	g, err := Walk(dep, cacheOnly)
 	if err != nil {
 		t.Fatalf("a walk rooted at a dependency of the main module: %v", err)
@@ -113,15 +113,15 @@ func TestWalk_NamesInTheProgram(t *testing.T) {
 	cache := useCache(t)
 	tmp := t.TempDir()
 	app := filepath.Join(tmp, "app")
-	writeFile(t, filepath.Join(app, ManifestName), "[module]\nname = \"app\"\n\n[dependencies]\n"+
+	writeFile(t, filepath.Join(app, ManifestName), "[package]\nname = \"app\"\n\n[dependencies]\n"+
 		"a = { dir = \"../a\" }\nlog = { dir = \"../applog\" }\n")
 	writeFile(t, filepath.Join(app, "util.nomi"), "")
-	writeFile(t, filepath.Join(tmp, "applog", ManifestName), "[module]\nname = \"log\"\n")
-	writeFile(t, filepath.Join(tmp, "a", ManifestName), "[module]\nname = \"a\"\n\n[dependencies]\n"+
+	writeFile(t, filepath.Join(tmp, "applog", ManifestName), "[package]\nname = \"log\"\n")
+	writeFile(t, filepath.Join(tmp, "a", ManifestName), "[package]\nname = \"a\"\n\n[dependencies]\n"+
 		"log = { repo = \"example.com/log\", version = \"v1.0.0\" }\n"+
 		"util = { repo = \"example.com/util\", version = \"v1.0.0\" }\n")
 	for _, m := range []string{"log", "util"} {
-		cached(t, cache, "example.com/"+m, "v1.0.0", map[string]string{ManifestName: "[module]\nname = \"" + m + "\"\n"})
+		cached(t, cache, "example.com/"+m, "v1.0.0", map[string]string{ManifestName: "[package]\nname = \"" + m + "\"\n"})
 	}
 	g, err := Walk(app, cacheOnly)
 	if err != nil {
@@ -180,7 +180,7 @@ func TestLock_ReadsBackAsWritten(t *testing.T) {
 // the repository's root, or `dir`, or all of them; anything else is an
 // error at its key.
 func TestParseModuleFile_Entries(t *testing.T) {
-	f, err := ParseModuleFile([]byte("[module]\nname = \"app\"\n\n[dependencies]\n" +
+	f, err := ParseModuleFile([]byte("[package]\nname = \"app\"\n\n[dependencies]\n" +
 		"a = { repo = \"github.com/o/r\", version = \"v1.2.3\" }\n" +
 		"b = { repo = \"github.com/o/r\", subdir = \"lib/b\", version = \"v1.2.3-rc.1\", dir = \"../b\" }\n" +
 		"c = { dir = \"../c\" }\n"))
@@ -267,8 +267,8 @@ func TestWalk_ARepositoryAtACommitIsAtThatCommitEverywhere(t *testing.T) {
 	c1, c2 := strings.Repeat("1", 40), strings.Repeat("2", 40)
 	for _, v := range []string{c1, c2, "v1.0.0"} {
 		cached(t, cache, "example.com/mono", v, map[string]string{
-			"a/" + ManifestName: "[module]\nname = \"a\"\n",
-			"b/" + ManifestName: "[module]\nname = \"b\"\n",
+			"a/" + ManifestName: "[package]\nname = \"a\"\n",
+			"b/" + ManifestName: "[package]\nname = \"b\"\n",
 		})
 	}
 	app := t.TempDir()
@@ -280,7 +280,7 @@ func TestWalk_ARepositoryAtACommitIsAtThatCommitEverywhere(t *testing.T) {
 		return name + " = { repo = \"example.com/mono\", subdir = \"" + name + "\", " + key + " = \"" + at + "\" }\n"
 	}
 	write := func(a, b string) {
-		writeFile(t, filepath.Join(app, ManifestName), "[module]\nname = \"app\"\n\n[dependencies]\n"+entry("a", a)+entry("b", b))
+		writeFile(t, filepath.Join(app, ManifestName), "[package]\nname = \"app\"\n\n[dependencies]\n"+entry("a", a)+entry("b", b))
 	}
 	write(c1, c1)
 	writeFile(t, filepath.Join(app, LockName), lockHeader+"example.com/mono a v1.0.0 "+c2+" sha256:"+strings.Repeat("0", 64)+" direct\n")
@@ -315,14 +315,14 @@ func TestWalk_ADirectoryModulesDirEntriesResolve(t *testing.T) {
 	tmp := t.TempDir()
 	lib := filepath.Join(tmp, "lib")
 	module := func(name, deps string) {
-		writeFile(t, filepath.Join(lib, name, ManifestName), "[module]\nname = \""+name+"\"\n\n[dependencies]\n"+deps)
+		writeFile(t, filepath.Join(lib, name, ManifestName), "[package]\nname = \""+name+"\"\n\n[dependencies]\n"+deps)
 	}
 	module("sqlkit", "migrate = { dir = \"../migrate\" }\npostgres = { dir = \"../postgres\" }\nsqlite = { dir = \"../sqlite\" }\n")
 	module("migrate", "postgres = { dir = \"../postgres\" }\nsqlite = { dir = \"../sqlite\" }\n")
 	module("postgres", "")
 	module("sqlite", "")
 	app := filepath.Join(tmp, "app")
-	writeFile(t, filepath.Join(app, ManifestName), "[module]\nname = \"app\"\n\n[dependencies]\nsqlkit = { dir = \"../lib/sqlkit\" }\n")
+	writeFile(t, filepath.Join(app, ManifestName), "[package]\nname = \"app\"\n\n[dependencies]\nsqlkit = { dir = \"../lib/sqlkit\" }\n")
 	for name, walk := range map[string]func(string, Materialize) (*Graph, error){"Walk": Walk, "Resolve": Resolve} {
 		g, err := walk(app, cacheOnly)
 		if err != nil {
@@ -353,17 +353,17 @@ func TestWalk_TheMainModulesEntryWinsOverADependencysDir(t *testing.T) {
 	cache := useCache(t)
 	tmp := t.TempDir()
 	lib := filepath.Join(tmp, "lib")
-	writeFile(t, filepath.Join(lib, "sqlkit", ManifestName), "[module]\nname = \"sqlkit\"\n\n[dependencies]\n"+
+	writeFile(t, filepath.Join(lib, "sqlkit", ManifestName), "[package]\nname = \"sqlkit\"\n\n[dependencies]\n"+
 		"postgres = { repo = \"example.com/lib\", subdir = \"postgres\", version = \"v1.0.0\", dir = \"../postgres\" }\n"+
 		"sqlite = { repo = \"example.com/lib\", subdir = \"sqlite\", version = \"v1.0.0\", dir = \"../sqlite\" }\n"+
 		"pg = { dir = \"../postgres\" }\n")
-	writeFile(t, filepath.Join(lib, "postgres", ManifestName), "[module]\nname = \"postgres\"\n")
-	writeFile(t, filepath.Join(lib, "sqlite", ManifestName), "[module]\nname = \"sqlite\"\n")
+	writeFile(t, filepath.Join(lib, "postgres", ManifestName), "[package]\nname = \"postgres\"\n")
+	writeFile(t, filepath.Join(lib, "sqlite", ManifestName), "[package]\nname = \"sqlite\"\n")
 	fork := filepath.Join(tmp, "fork", "sqlite")
-	writeFile(t, filepath.Join(fork, ManifestName), "[module]\nname = \"sqlite\"\n")
-	repo := cached(t, cache, "example.com/lib", "v1.0.0", map[string]string{"postgres/" + ManifestName: "[module]\nname = \"postgres\"\n"})
+	writeFile(t, filepath.Join(fork, ManifestName), "[package]\nname = \"sqlite\"\n")
+	repo := cached(t, cache, "example.com/lib", "v1.0.0", map[string]string{"postgres/" + ManifestName: "[package]\nname = \"postgres\"\n"})
 	app := filepath.Join(tmp, "app")
-	writeFile(t, filepath.Join(app, ManifestName), "[module]\nname = \"app\"\n\n[dependencies]\n"+
+	writeFile(t, filepath.Join(app, ManifestName), "[package]\nname = \"app\"\n\n[dependencies]\n"+
 		"sqlkit = { dir = \"../lib/sqlkit\" }\n"+
 		"sqlite = { repo = \"example.com/lib\", subdir = \"sqlite\", version = \"v1.0.0\", dir = \"../fork/sqlite\" }\n"+
 		"postgres = { repo = \"example.com/lib\", subdir = \"postgres\", version = \"v1.0.0\" }\n")
@@ -394,16 +394,16 @@ func TestWalk_TheMainModulesEntryWinsOverADependencysDir(t *testing.T) {
 func TestWalk_AFetchedModulesDirEntriesNameItsNeighbors(t *testing.T) {
 	cache := useCache(t)
 	cached(t, cache, "example.com/mono", "v1.0.0", map[string]string{
-		ManifestName:            "[module]\nname = \"mono\"\n",
-		"lib/a/" + ManifestName: "[module]\nname = \"a\"\n\n[dependencies]\nb = { dir = \"../b\" }\nroot = { dir = \"../..\" }\nself = { dir = \".\" }\n",
-		"lib/b/" + ManifestName: "[module]\nname = \"b\"\n",
-		"leaky/" + ManifestName: "[module]\nname = \"leaky\"\n\n[dependencies]\nout = { dir = \"../../outside\" }\n",
+		ManifestName:            "[package]\nname = \"mono\"\n",
+		"lib/a/" + ManifestName: "[package]\nname = \"a\"\n\n[dependencies]\nb = { dir = \"../b\" }\nroot = { dir = \"../..\" }\nself = { dir = \".\" }\n",
+		"lib/b/" + ManifestName: "[package]\nname = \"b\"\n",
+		"leaky/" + ManifestName: "[package]\nname = \"leaky\"\n\n[dependencies]\nout = { dir = \"../../outside\" }\n",
 		"lib/a/a.nomi":          "",
 		"lib/b/b.nomi":          "",
 		"elsewhere/" + "x.nomi": "",
 	})
 	app := t.TempDir()
-	writeFile(t, filepath.Join(app, ManifestName), "[module]\nname = \"app\"\n\n[dependencies]\n"+
+	writeFile(t, filepath.Join(app, ManifestName), "[package]\nname = \"app\"\n\n[dependencies]\n"+
 		"a = { repo = \"example.com/mono\", subdir = \"lib/a\", version = \"v1.0.0\" }\n")
 	g, err := Walk(app, cacheOnly)
 	if err != nil {
@@ -419,7 +419,7 @@ func TestWalk_AFetchedModulesDirEntriesNameItsNeighbors(t *testing.T) {
 		t.Errorf("lib/a's names are %v", a.Names)
 	}
 
-	writeFile(t, filepath.Join(app, ManifestName), "[module]\nname = \"app\"\n\n[dependencies]\n"+
+	writeFile(t, filepath.Join(app, ManifestName), "[package]\nname = \"app\"\n\n[dependencies]\n"+
 		"leaky = { repo = \"example.com/mono\", subdir = \"leaky\", version = \"v1.0.0\" }\n")
 	_, err = Walk(app, cacheOnly)
 	want := `example.com/mono/leaky v1.0.0: nomi.toml: [dependencies] out: dir "../../outside" leaves the repository`
@@ -433,10 +433,10 @@ func TestWalk_AFetchedModulesDirEntriesNameItsNeighbors(t *testing.T) {
 func TestWalk_ACycleOfDirectoriesEnds(t *testing.T) {
 	useCache(t)
 	tmp := t.TempDir()
-	writeFile(t, filepath.Join(tmp, "a", ManifestName), "[module]\nname = \"a\"\n\n[dependencies]\nb = { dir = \"../b\" }\n")
-	writeFile(t, filepath.Join(tmp, "b", ManifestName), "[module]\nname = \"b\"\n\n[dependencies]\na = { dir = \"../a\" }\nback = { dir = \"../app\" }\n")
+	writeFile(t, filepath.Join(tmp, "a", ManifestName), "[package]\nname = \"a\"\n\n[dependencies]\nb = { dir = \"../b\" }\n")
+	writeFile(t, filepath.Join(tmp, "b", ManifestName), "[package]\nname = \"b\"\n\n[dependencies]\na = { dir = \"../a\" }\nback = { dir = \"../app\" }\n")
 	app := filepath.Join(tmp, "app")
-	writeFile(t, filepath.Join(app, ManifestName), "[module]\nname = \"app\"\n\n[dependencies]\na = { dir = \"../a\" }\n")
+	writeFile(t, filepath.Join(app, ManifestName), "[package]\nname = \"app\"\n\n[dependencies]\na = { dir = \"../a\" }\n")
 	g, err := Walk(app, cacheOnly)
 	if err != nil {
 		t.Fatal(err)
@@ -533,13 +533,13 @@ func TestWalk_OneVersionPerRepository(t *testing.T) {
 	cache := useCache(t)
 	for _, v := range []string{"v1.0.0", "v1.1.0", "v2.0.0"} {
 		cached(t, cache, "example.com/mono", v, map[string]string{
-			"a/" + ManifestName: "[module]\nname = \"a\"\n",
-			"b/" + ManifestName: "[module]\nname = \"b\"\n",
+			"a/" + ManifestName: "[package]\nname = \"a\"\n",
+			"b/" + ManifestName: "[package]\nname = \"b\"\n",
 		})
 	}
 	app := t.TempDir()
 	write := func(va, vb string) {
-		writeFile(t, filepath.Join(app, ManifestName), "[module]\nname = \"app\"\n\n[dependencies]\n"+
+		writeFile(t, filepath.Join(app, ManifestName), "[package]\nname = \"app\"\n\n[dependencies]\n"+
 			"a = { repo = \"example.com/mono\", subdir = \"a\", version = \""+va+"\" }\n"+
 			"b = { repo = \"example.com/mono\", subdir = \"b\", version = \""+vb+"\" }\n")
 	}
@@ -565,7 +565,7 @@ func TestWalk_OneVersionPerRepository(t *testing.T) {
 // rest; a hit marks a repository used.
 func TestPrune_RemovesWhatNothingResolves(t *testing.T) {
 	cache := useCache(t)
-	files := map[string]string{ManifestName: "[module]\nname = \"m\"\n"}
+	files := map[string]string{ManifestName: "[package]\nname = \"m\"\n"}
 	old := cached(t, cache, "example.com/old", "v1.0.0", files)
 	used := cached(t, cache, "example.com/used", "v1.0.0", files)
 	fresh := cached(t, cache, "example.com/group/fresh", "v1.0.0", files)
@@ -596,7 +596,7 @@ func asRelease(t *testing.T, v string) {
 	t.Cleanup(func() { SetRelease("") })
 }
 
-// [module].nomi is the lowest release a module needs. A release older
+// [package].nomi is the lowest release a module needs. A release older
 // than it refuses the module, naming it, the release it needs and the one
 // running: the project itself, a fetched module by its repository,
 // directory and version, a module loaded from a directory by its
@@ -606,25 +606,25 @@ func asRelease(t *testing.T, v string) {
 func TestWalk_AModuleThatNeedsALaterNomiIsRefused(t *testing.T) {
 	cache := useCache(t)
 	cached(t, cache, "example.com/kit", "v1.2.0", map[string]string{
-		"table/" + ManifestName: "[module]\nname = \"table\"\nnomi = \"v0.6.0\"\n",
+		"table/" + ManifestName: "[package]\nname = \"table\"\nnomi = \"v0.6.0\"\n",
 	})
 	app := t.TempDir()
-	writeFile(t, filepath.Join(app, "helpers", ManifestName), "[module]\nname = \"helpers\"\nnomi = \"v0.7.0\"\n")
+	writeFile(t, filepath.Join(app, "helpers", ManifestName), "[package]\nname = \"helpers\"\nnomi = \"v0.7.0\"\n")
 	project := func(needs, deps string) {
-		writeFile(t, filepath.Join(app, ManifestName), "[module]\nname = \"app\"\n"+needs+"\n[dependencies]\n"+deps)
+		writeFile(t, filepath.Join(app, ManifestName), "[package]\nname = \"app\"\n"+needs+"\n[dependencies]\n"+deps)
 	}
 	kit := "table = { repo = \"example.com/kit\", subdir = \"table\", version = \"v1.2.0\" }\n"
 	helpers := "helpers = { dir = \"./helpers\" }\n"
 
 	for _, tc := range []struct{ release, needs, deps, want string }{
 		{"v0.5.0", "nomi = \"v0.6.0\"\n", "bad = { repo = \"no scheme://x\" }\n",
-			"module app (this project) needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"},
+			"package app (this project) needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"},
 		{"v0.5.0", "", kit,
-			"module example.com/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"},
+			"package example.com/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"},
 		{"v0.6.0", "", helpers,
-			"the module in ./helpers needs nomi v0.7.0 or later, and this nomi is v0.6.0; install a newer nomi"},
+			"the package in ./helpers needs nomi v0.7.0 or later, and this nomi is v0.6.0; install a newer nomi"},
 		{"v0.6.0-rc.1", "", kit,
-			"module example.com/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.6.0-rc.1; install a newer nomi"},
+			"package example.com/kit/table v1.2.0 needs nomi v0.6.0 or later, and this nomi is v0.6.0-rc.1; install a newer nomi"},
 	} {
 		asRelease(t, tc.release)
 		project(tc.needs, tc.deps)
@@ -647,10 +647,10 @@ func TestWalk_AModuleThatNeedsALaterNomiIsRefused(t *testing.T) {
 		t.Errorf("a nomi built from source refused a module: %v", err)
 	}
 	for _, bad := range []string{"0.6.0", "v0.6", "latest"} {
-		_, err := ParseModuleFile([]byte("[module]\nname = \"app\"\nnomi = \"" + bad + "\"\n"))
+		_, err := ParseModuleFile([]byte("[package]\nname = \"app\"\nnomi = \"" + bad + "\"\n"))
 		var problem *ManifestProblem
-		want := fmt.Sprintf("[module] nomi: %q is not a nomi release, such as v0.2.0", bad)
-		if !errors.As(err, &problem) || err.Error() != want || strings.Join(problem.Key, ".") != "module.nomi" {
+		want := fmt.Sprintf("[package] nomi: %q is not a nomi release, such as v0.2.0", bad)
+		if !errors.As(err, &problem) || err.Error() != want || strings.Join(problem.Key, ".") != "package.nomi" {
 			t.Errorf("nomi = %q: %v, want %s", bad, err, want)
 		}
 	}

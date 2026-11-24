@@ -266,7 +266,7 @@ end
 }
 
 // TestDocumentManager_AModuleThatNeedsALaterNomiIsOneError: in the
-// language server, a project whose [module].nomi names a later release
+// language server, a project whose [package].nomi names a later release
 // than the running one gets one error, with its code, and nothing of its
 // files is checked: the import of a module nomi.toml lacks and the call
 // of an undefined function report nothing.
@@ -282,7 +282,7 @@ func TestDocumentManager_AModuleThatNeedsALaterNomiIsOneError(t *testing.T) {
 		}
 		return full
 	}
-	write("nomi.toml", "[module]\nname = \"app\"\nnomi = \"v0.6.0\"\nentry_points = [\"main\"]\n")
+	write("nomi.toml", "[package]\nname = \"app\"\nnomi = \"v0.6.0\"\nentry_points = [\"main\"]\n")
 	main := write("main.nomi", "import later\n\nfn main()\n    undefined_here()\nend\n")
 
 	lib := loadStd()
@@ -295,7 +295,7 @@ func TestDocumentManager_AModuleThatNeedsALaterNomiIsOneError(t *testing.T) {
 		t.Fatal("expected analysis to be populated")
 	}
 	errs := doc.Analysis.TypeErrors
-	want := "module app (this project) needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"
+	want := "package app (this project) needs nomi v0.6.0 or later, and this nomi is v0.5.0; install a newer nomi"
 	if len(errs) != 1 || errs[0].Code != analysis.NomiVersionCode || errs[0].Message != want {
 		t.Fatalf("the document's errors are %+v, want one: %s", errs, want)
 	}

@@ -31,7 +31,7 @@ func manifestText(name, release string, entries []string) string {
 	if release != "" {
 		needs = fmt.Sprintf("nomi = %q\n", release)
 	}
-	return fmt.Sprintf("[module]\nname = %q\n%sentry_points = [%s]\n", name, needs, strings.Join(quoted, ", "))
+	return fmt.Sprintf("[package]\nname = %q\n%sentry_points = [%s]\n", name, needs, strings.Join(quoted, ", "))
 }
 
 // moduleArg reads the argument of `nomi new` and `nomi init`, before
@@ -46,9 +46,9 @@ func moduleArg(cmd, arg string) (string, error) {
 	case !modcache.IsModuleName(arg):
 		hint := ""
 		if strings.Contains(arg, "/") {
-			hint = "; a module names no repository: a project that depends on it names the repository it is published in"
+			hint = "; a package names no repository: a project that depends on it names the repository it is published in"
 		}
-		return "", fmt.Errorf("nomi %s: %q is not a module name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world%s", cmd, arg, hint)
+		return "", fmt.Errorf("nomi %s: %q is not a package name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world%s", cmd, arg, hint)
 	}
 	return arg, nil
 }
@@ -73,7 +73,7 @@ func runInit(args []string) error {
 		return errors.New("nomi init: this directory is already a Nomi project: it holds nomi.toml")
 	}
 	if len(pos) == 0 {
-		return errors.New("nomi init: give the module's name, such as `nomi init hello`")
+		return errors.New("nomi init: give the package's name, such as `nomi init hello`")
 	}
 	name, err := moduleArg("init", pos[0])
 	if err != nil {

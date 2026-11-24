@@ -461,7 +461,7 @@ end
 /// generated from, and that the sqlkit running is the release that
 /// generated them. Each is a test of its own, so a failure names its cause.
 pub fn test_file(db: Database, stamp: Stamp) -> String
-    current = "// Fails when a migration or a query changed after the last\n// `nomi tool ${db.kit} generate`: run it again. The paths are under the\n// module root, where `nomi test` resolves a test's relative paths.\ntest \"generated sql is current\"\n    assert inputs.current(${quote(
+    current = "// Fails when a migration or a query changed after the last\n// `nomi tool ${db.kit} generate`: run it again. The paths are under the\n// package root, where `nomi test` resolves a test's relative paths.\ntest \"generated sql is current\"\n    assert inputs.current(${quote(
         db.migrations
     )}, ${quote(db.queries)})\n        == Ok(${quote(stamp.digest)})\nend\n"
 

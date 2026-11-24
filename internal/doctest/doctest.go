@@ -77,7 +77,7 @@ var infoWords = []string{InfoError, InfoNoRun, InfoCompileOnly, InfoManual, Info
 // InfoWords answers the words a ```nomi-run fence may carry after its
 // language, for a message naming them.
 func InfoWords() []string {
-	return append(append([]string(nil), infoWords...), InfoReadOnly+"<glob>", InfoTool+"<module>/<name>")
+	return append(append([]string(nil), infoWords...), InfoReadOnly+"<glob>", InfoTool+"<package>/<name>")
 }
 
 // HasInfo reports whether word appears in the block's info string after the

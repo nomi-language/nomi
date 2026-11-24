@@ -18,7 +18,7 @@ import (
 //   - files: per-file FileAnalysis keyed by module key. "" is the
 //     entry file; non-empty keys are siblings or cross-module deps.
 //   - entryModuleName: the entry module's short name, read from
-//     nomi.toml's [module].name.
+//     nomi.toml's [package].name.
 //   - crossModuleSegments: the set of first-segment short names that
 //     identify cross-module dependencies (versus intra-module
 //     siblings). Built by the caller from the project's module index.
@@ -129,7 +129,7 @@ func isDeclaringKind(k SymbolKind) bool {
 }
 
 // orphanRuleModule is the name the orphan rule gives the program's own
-// module. A project's is its manifest's `[module].name`. A program with no
+// module. A project's is its manifest's `[package].name`. A program with no
 // `nomi.toml` is its project root's tree, as a script alone in a directory
 // is its own project (spec §15 *Entry point*), so it is named by that directory: an
 // absolute path, which no module short name and not "std" can equal. A

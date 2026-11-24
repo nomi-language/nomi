@@ -15,7 +15,7 @@ func TestAddLocal_WritesADirEntry(t *testing.T) {
 	publishGreet(s, "v0.1.0")
 	app, _ := setup(t)
 	lib := filepath.Join(app, "csvdata")
-	writeFile(t, filepath.Join(lib, "nomi.toml"), "[module]\nname = \"csvdata\"\n\n[dependencies]\n"+
+	writeFile(t, filepath.Join(lib, "nomi.toml"), "[package]\nname = \"csvdata\"\n\n[dependencies]\n"+
 		"strutil = { repo = \"example.com/strutil\", version = \"v1.0.0\" }\n")
 
 	added, err := AddLocal(app, "", lib, Options{})
@@ -35,7 +35,7 @@ func TestAddLocal_WritesADirEntry(t *testing.T) {
 	// A sibling directory is written relative to the project root, under
 	// the name given.
 	sib := filepath.Join(filepath.Dir(app), "shared")
-	writeFile(t, filepath.Join(sib, "nomi.toml"), "[module]\nname = \"shared\"\n")
+	writeFile(t, filepath.Join(sib, "nomi.toml"), "[package]\nname = \"shared\"\n")
 	if _, err := AddLocal(app, "common", sib, Options{}); err != nil {
 		t.Fatalf("AddLocal of a sibling: %v", err)
 	}
@@ -49,7 +49,7 @@ func TestAddLocal_WritesADirEntry(t *testing.T) {
 		t.Fatal(err)
 	}
 	fork := filepath.Join(filepath.Dir(app), "greet")
-	writeFile(t, filepath.Join(fork, "nomi.toml"), "[module]\nname = \"greet\"\n")
+	writeFile(t, filepath.Join(fork, "nomi.toml"), "[package]\nname = \"greet\"\n")
 	if _, err := AddLocal(app, "", fork, Options{}); err != nil {
 		t.Fatalf("AddLocal of a fork: %v", err)
 	}
@@ -65,7 +65,7 @@ func TestAddLocal_RefusesADirectoryThatIsNotANomiModule(t *testing.T) {
 	noManifest := filepath.Join(app, "gocode")
 	writeFile(t, filepath.Join(noManifest, "go.mod"), "module example.com/gocode\n\ngo 1.27.0\n")
 	_, err := AddLocal(app, "", noManifest, Options{})
-	if err == nil || !strings.Contains(err.Error(), "has no nomi.toml, so it is not a Nomi module") {
+	if err == nil || !strings.Contains(err.Error(), "has no nomi.toml, so it is not a Nomi package") {
 		t.Errorf("AddLocal of a directory with no nomi.toml: %v", err)
 	}
 
@@ -82,7 +82,7 @@ func TestRemove_DropsTheEntryAndWhatOnlyItNeeded(t *testing.T) {
 	s := serve(t)
 	publishGreet(s, "v0.1.0")
 	s.Tag("example.com/other", "v1.0.0", map[string]string{
-		"nomi.toml":  "[module]\nname = \"other\"\n",
+		"nomi.toml":  "[package]\nname = \"other\"\n",
 		"other.nomi": "pub fn one() -> Int\n    1\nend\n",
 	})
 	app, _ := setup(t)
@@ -116,7 +116,7 @@ func TestRemove_KeepsAModuleAnotherModuleNeeds(t *testing.T) {
 	s := serve(t)
 	publishGreet(s, "v0.1.0")
 	s.Tag("example.com/loud", "v1.0.0", map[string]string{
-		"nomi.toml": "[module]\nname = \"loud\"\n\n[dependencies]\nstrutil = { repo = \"example.com/strutil\", version = \"v1.0.0\" }\n",
+		"nomi.toml": "[package]\nname = \"loud\"\n\n[dependencies]\nstrutil = { repo = \"example.com/strutil\", version = \"v1.0.0\" }\n",
 		"loud.nomi": "pub fn one() -> Int\n    1\nend\n",
 	})
 	app, _ := setup(t)
@@ -140,7 +140,7 @@ func TestRemove_KeepsAModuleAnotherModuleNeeds(t *testing.T) {
 func TestRemove_TakesOutALocalModule(t *testing.T) {
 	app, _ := setup(t)
 	lib := filepath.Join(app, "lib")
-	writeFile(t, filepath.Join(lib, "nomi.toml"), "[module]\nname = \"lib\"\n")
+	writeFile(t, filepath.Join(lib, "nomi.toml"), "[package]\nname = \"lib\"\n")
 	if _, err := AddLocal(app, "", lib, Options{}); err != nil {
 		t.Fatal(err)
 	}
@@ -163,7 +163,7 @@ func TestUpdate_StaysWithinTheLine(t *testing.T) {
 	s := serve(t)
 	publishGreet(s, "v0.1.0", "v0.1.1", "v0.2.0", "v0.3.0-rc.1", "v1.0.0", "v1.1.0", "v1.2.0-rc.1", "v2.0.0")
 	s.Tag("example.com/strutil", "v1.1.0", map[string]string{
-		"nomi.toml":    "[module]\nname = \"strutil\"\n",
+		"nomi.toml":    "[package]\nname = \"strutil\"\n",
 		"strutil.nomi": "pub fn twice(s: String) -> String\n    s\nend\n",
 	})
 	app, _ := setup(t)
@@ -371,11 +371,11 @@ func asRelease(t *testing.T, v string) {
 // libFiles is the first-party libraries' repository at version v.
 func libFiles(v string) map[string]string {
 	return map[string]string{
-		"lib/markdown/nomi.toml":     "[module]\nname = \"markdown\"\n",
+		"lib/markdown/nomi.toml":     "[package]\nname = \"markdown\"\n",
 		"lib/markdown/markdown.nomi": "pub fn version() -> String\n    \"" + v + "\"\nend\n",
-		"lib/sql/sqlite/nomi.toml":   "[module]\nname = \"sqlite\"\n",
+		"lib/sql/sqlite/nomi.toml":   "[package]\nname = \"sqlite\"\n",
 		"lib/sql/sqlite/sqlite.nomi": "pub fn version() -> String\n    \"" + v + "\"\nend\n",
-		"lib/sql/sqlkit/nomi.toml":   "[module]\nname = \"sqlkit\"\n\n[dependencies]\nsqlite = { dir = \"../sqlite\" }\n",
+		"lib/sql/sqlkit/nomi.toml":   "[package]\nname = \"sqlkit\"\n\n[dependencies]\nsqlite = { dir = \"../sqlite\" }\n",
 		"lib/sql/sqlkit/sqlkit.nomi": "pub fn version() -> String\n    \"" + v + "\"\nend\n",
 	}
 }
@@ -470,12 +470,12 @@ func TestFetch_AReleaseTakesTheCompilersRepositoryAtItsVersion(t *testing.T) {
 	}
 	markdown := func(v string) string { return entry("version", v) }
 	kit := func(repo, needs, dep string) string {
-		s.Tag(repo, "v1.0.0", map[string]string{"nomi.toml": "[module]\nname = \"kit\"\n" + needs + "\n[dependencies]\n" + dep})
+		s.Tag(repo, "v1.0.0", map[string]string{"nomi.toml": "[package]\nname = \"kit\"\n" + needs + "\n[dependencies]\n" + dep})
 		return "kit = { repo = \"" + repo + "\", version = \"v1.0.0\" }\n"
 	}
 	project := func(deps string) string {
 		app, _ := setup(t)
-		writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\n\n[dependencies]\n"+deps)
+		writeFile(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\n\n[dependencies]\n"+deps)
 		return app
 	}
 	commit := s.Tag(modcache.CompilerRepo, "v0.0.6", libFiles("v0.0.6"))
@@ -504,7 +504,7 @@ func TestFetch_AReleaseTakesTheCompilersRepositoryAtItsVersion(t *testing.T) {
 
 	_, err = Fetch(project(markdown("v0.0.4")+later), Options{Update: true})
 	var tooOld *modcache.NomiVersionError
-	want := "module example.com/later v1.0.0 needs nomi v0.0.5 or later, and this nomi is v0.0.4; install a newer nomi"
+	want := "package example.com/later v1.0.0 needs nomi v0.0.5 or later, and this nomi is v0.0.4; install a newer nomi"
 	if !errors.As(err, &tooOld) || err.Error() != want {
 		t.Errorf("a release fetching a module that needs a later nomi: %v\nwant %s", err, want)
 	}
@@ -621,13 +621,13 @@ func TestEdit_AReleaseWritesItsVersionIntoAnIndirectFloor(t *testing.T) {
 		"github.com":  {base: s.URL, archive: knownHosts["github.com"].archive, depth: 2},
 		"example.com": {base: s.URL, archive: knownHosts["github.com"].archive},
 	})
-	s.Tag("example.com/kit", "v1.0.0", map[string]string{"nomi.toml": "[module]\nname = \"kit\"\n\n[dependencies]\n" +
+	s.Tag("example.com/kit", "v1.0.0", map[string]string{"nomi.toml": "[package]\nname = \"kit\"\n\n[dependencies]\n" +
 		"markdown = { repo = \"" + modcache.CompilerRepo + "\", subdir = \"lib/markdown\", version = \"v0.5.0\" }\n"})
-	s.Tag("example.com/other", "v1.0.0", map[string]string{"nomi.toml": "[module]\nname = \"other\"\n"})
+	s.Tag("example.com/other", "v1.0.0", map[string]string{"nomi.toml": "[package]\nname = \"other\"\n"})
 	floor := func(v string) string { return "\n[indirect]\n\"" + modcache.CompilerRepo + "\" = \"" + v + "\"\n" }
 	project := func() string {
 		app, _ := setup(t)
-		writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\n\n[dependencies]\n"+
+		writeFile(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\n\n[dependencies]\n"+
 			"kit = { repo = \"example.com/kit\", version = \"v1.0.0\" }\n"+floor("v0.5.1"))
 		return app
 	}

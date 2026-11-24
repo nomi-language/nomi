@@ -120,7 +120,7 @@ many {{{$count} produktów w koszyku}}
 '''
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "shop"
 entry_points = ["main"]
 
@@ -353,7 +353,7 @@ source = '''{$name}, you have {$cart}'''
 text = '''{$name}, masz {$cart}'''
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "shop"
 entry_points = ["main"]
 
@@ -435,7 +435,7 @@ source = '''Ships {$date :datetime weekday=long month=long day=numeric}'''
 text = '''Wysyłka: {$date :datetime weekday=long month=long day=numeric}'''
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "shop"
 entry_points = ["main"]
 
@@ -550,7 +550,7 @@ inanimate {{Twój {$product :nomi:noun} został wysłany.}}
 '''
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "shop"
 entry_points = ["main"]
 

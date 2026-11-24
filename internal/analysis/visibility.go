@@ -81,18 +81,18 @@ func (fa *FileAnalysis) unseen(modules ModuleIndex, sym *Symbol, name string, li
 			Message: fmt.Sprintf("`%s` is private to %s", name, fileNamed(sym.SourceFile)),
 			Args:    []string{name, filepath.Base(sym.SourceFile)},
 		}
-		hint = "drop `private` to name it from the other files of its module, or write `pub` to name it from any module"
+		hint = "drop `private` to name it from the other files of its package, or write `pub` to name it from any package"
 	} else {
-		module := "the program's own module"
+		module := "the program's own package"
 		if sym.Module != "" {
-			module = "module `" + sym.Module + "`"
+			module = "package `" + sym.Module + "`"
 		}
 		e = TypeError{
 			Line: line, Col: col, Code: InternalDeclarationCode,
 			Message: fmt.Sprintf("`%s` is internal to %s", name, module),
 			Args:    []string{name, sym.Module},
 		}
-		hint = "write `pub` on its declaration to name it from another module"
+		hint = "write `pub` on its declaration to name it from another package"
 	}
 	switch {
 	case sym.Module == "std":

@@ -32,7 +32,7 @@ func namedProject(t *testing.T, mainSrc, name, depDir string) (root, entry strin
 	if depDir != "" {
 		dep += ", dir = " + fmt.Sprintf("%q", depDir)
 	}
-	writeTestFile(t, filepath.Join(root, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\n"+dep+" }\n")
+	writeTestFile(t, filepath.Join(root, "nomi.toml"), "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\n"+dep+" }\n")
 	entry = filepath.Join(root, "main.nomi")
 	writeTestFile(t, entry, mainSrc)
 	return root, entry
@@ -49,7 +49,7 @@ func greetModule(t *testing.T, dir string, withRootFile bool) {
 // greetFiles is module greet's files.
 func greetFiles(withRootFile bool) map[string]string {
 	files := map[string]string{
-		"nomi.toml":  "[module]\nname = \"greet\"\n",
+		"nomi.toml":  "[package]\nname = \"greet\"\n",
 		"words.nomi": "pub fn word() -> String\n    \"hello\"\nend\n",
 	}
 	if withRootFile {
@@ -144,7 +144,7 @@ func TestShortNameImport_FromTheModuleCacheAndMissingFromIt(t *testing.T) {
 	if len(errs) == 0 {
 		t.Fatal("the front end admits an import of a module the cache does not hold")
 	}
-	hint := "the project needs module example.com/greet v0.1.0, which is not in the module cache; run `nomi fetch` to download it"
+	hint := "the project needs package example.com/greet v0.1.0, which is not in the package cache; run `nomi fetch` to download it"
 	if !strings.Contains(errs[0], "no module `greet`") || !strings.Contains(errs[0], hint) {
 		t.Errorf("the missing module's error:\n  %s\nwant one with the hint %q", strings.Join(errs, "\n  "), hint)
 	}
@@ -160,7 +160,7 @@ func TestShortNameImport_FromTheModuleCacheAndMissingFromIt(t *testing.T) {
 }
 
 // The project's name for a dependency is the one its imports use; the
-// dependency's own [module].name is not a name in the project. greet's own
+// dependency's own [package].name is not a name in the project. greet's own
 // files still import themselves as greet.
 func TestShortNameImport_TheProjectsNameForADependency(t *testing.T) {
 	dep := filepath.Join(t.TempDir(), "greet")
@@ -187,15 +187,15 @@ func TestShortNameImport_TheProjectsNameForADependency(t *testing.T) {
 func TestShortNameImport_ADependencysImportsAreItsOwn(t *testing.T) {
 	tmp := t.TempDir()
 	greet, words, other := filepath.Join(tmp, "greet"), filepath.Join(tmp, "words"), filepath.Join(tmp, "other")
-	writeTestFile(t, filepath.Join(greet, "nomi.toml"), "[module]\nname = \"greet\"\n\n[dependencies]\n"+
+	writeTestFile(t, filepath.Join(greet, "nomi.toml"), "[package]\nname = \"greet\"\n\n[dependencies]\n"+
 		"fmt = { repo = \"example.com/words\", version = \"v0.1.0\", dir = \"../words\" }\n")
 	writeTestFile(t, filepath.Join(greet, "greet.nomi"), "import fmt::words\n\npub fn hello() -> String\n    words.word()\nend\n")
-	writeTestFile(t, filepath.Join(words, "nomi.toml"), "[module]\nname = \"fmt\"\n")
+	writeTestFile(t, filepath.Join(words, "nomi.toml"), "[package]\nname = \"fmt\"\n")
 	writeTestFile(t, filepath.Join(words, "words.nomi"), "pub fn word() -> String\n    \"hello\"\nend\n")
-	writeTestFile(t, filepath.Join(other, "nomi.toml"), "[module]\nname = \"fmt\"\n")
+	writeTestFile(t, filepath.Join(other, "nomi.toml"), "[package]\nname = \"fmt\"\n")
 	writeTestFile(t, filepath.Join(other, "words.nomi"), "pub fn other() -> Int\n    1\nend\n")
 	root := filepath.Join(tmp, "app")
-	writeTestFile(t, filepath.Join(root, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\n"+
+	writeTestFile(t, filepath.Join(root, "nomi.toml"), "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\n"+
 		"fmt = { dir = \"../other\" }\n"+
 		"format = { repo = \"example.com/words\", version = \"v0.1.0\", dir = \"../words\" }\n"+
 		"greet = { repo = \"example.com/greet\", version = \"v0.1.0\", dir = \"../greet\" }\n")

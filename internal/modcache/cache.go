@@ -17,10 +17,10 @@ import (
 )
 
 // CacheEnv names the module cache's directory, which replaces
-// os.UserCacheDir()/nomi/modules.
-const CacheEnv = "NOMI_MODULE_CACHE"
+// os.UserCacheDir()/nomi/packages.
+const CacheEnv = "NOMI_PACKAGE_CACHE"
 
-// Root is the module cache: CacheEnv, else os.UserCacheDir()/nomi/modules.
+// Root is the module cache: CacheEnv, else os.UserCacheDir()/nomi/packages.
 // Under `go test` it is an error unless CacheEnv is set, so no test reads
 // or writes the real cache.
 func Root() (string, error) {
@@ -28,13 +28,13 @@ func Root() (string, error) {
 		return v, nil
 	}
 	if testing.Testing() {
-		return "", errors.New(CacheEnv + " is unset under `go test`; set it to a t.TempDir(): a test must never read or write the real module cache")
+		return "", errors.New(CacheEnv + " is unset under `go test`; set it to a t.TempDir(): a test must never read or write the real package cache")
 	}
 	dir, err := os.UserCacheDir()
 	if err != nil {
-		return "", fmt.Errorf("no module cache: %s is unset and %v", CacheEnv, err)
+		return "", fmt.Errorf("no package cache: %s is unset and %v", CacheEnv, err)
 	}
-	return filepath.Join(dir, "nomi", "modules"), nil
+	return filepath.Join(dir, "nomi", "packages"), nil
 }
 
 // escape writes each upper-case letter of s as `!` and its lower-case

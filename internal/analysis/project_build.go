@@ -173,7 +173,7 @@ type buildInputs struct {
 }
 
 // NomiVersionCode is the error of a build that reaches a module whose
-// nomi.toml's [module].nomi names a later release than the running nomi
+// nomi.toml's [package].nomi names a later release than the running nomi
 // (modcache.NomiVersionError). Its Args are the module as the message
 // names it, the release it needs and the running release.
 const NomiVersionCode = "nomi-version"

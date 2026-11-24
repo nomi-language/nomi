@@ -20,7 +20,7 @@ func TestDocumentLinks(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("nomi.toml", "[module]\nname = \"app\"\n")
+	write("nomi.toml", "[package]\nname = \"app\"\n")
 	write("models/users.nomi", "pub struct User\n    name: String\nend\n")
 	write("game.nomi", "pub struct Game\n    turn: Int\nend\n")
 	src := `import

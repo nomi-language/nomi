@@ -13,7 +13,7 @@ import (
 
 // moduleCLI runs bin, nomiBin unless a test sets it, with a server of
 // repositories standing for example.com and github.com
-// (NOMI_TEST_MODULE_HOSTS), a module cache of its own, and neither `go`
+// (NOMI_TEST_PACKAGE_HOSTS), a module cache of its own, and neither `go`
 // nor `git` on PATH, so no command reaches past the server.
 type moduleCLI struct {
 	t     *testing.T
@@ -37,8 +37,8 @@ func newModuleCLI(t *testing.T) *moduleCLI {
 		"PATH=" + bin,
 		"NOMI_COLOR=never",
 		"NOMI_RUNNER_CACHE_ROOT=" + filepath.Join(tmp, "nomi-cache"),
-		"NOMI_TEST_MODULE_HOSTS=" + host.Env("example.com", "github.com"),
-		"NOMI_MODULE_CACHE=" + cache,
+		"NOMI_TEST_PACKAGE_HOSTS=" + host.Env("example.com", "github.com"),
+		"NOMI_PACKAGE_CACHE=" + cache,
 	}
 	env = withUserDirs(env)
 	if p := os.Getenv("NOMI_STD_PATH"); p != "" {
@@ -96,12 +96,12 @@ func mustRead(t *testing.T, path string) string {
 func TestModules_APureNomiDependencyNeedsNoGo(t *testing.T) {
 	c := newModuleCLI(t)
 	c.host.Tag("example.com/strings2", "v1.2.0", map[string]string{
-		"nomi.toml":     "[module]\nname = \"strings2\"\n",
+		"nomi.toml":     "[package]\nname = \"strings2\"\n",
 		"strings2.nomi": "import strings2::twice\n\npub fn shout(s: String) -> String\n    twice.twice(String.uppercase(s))\nend\n",
 		"twice.nomi":    "pub fn twice(s: String) -> String\n    \"${s}${s}\"\nend\n",
 	})
 	app := filepath.Join(t.TempDir(), "app")
-	mustWrite(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\nentry_points = [\"main\"]\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::io\n    strings2\nend\n\nfn main()\n    io.print(strings2.shout(\"hey\"))\nend\n")
 
 	// Offline with nothing cached: refused, naming the repository.
@@ -112,7 +112,7 @@ func TestModules_APureNomiDependencyNeedsNoGo(t *testing.T) {
 
 	// The program already imports the module, so add also says what its own
 	// code reaches: nothing.
-	if out := c.must(app, "add", "example.com/strings2"); out != "added strings2, example.com/strings2 v1.2.0 (import strings2)\n\nmodules\n  strings2\n    no effects" {
+	if out := c.must(app, "add", "example.com/strings2"); out != "added strings2, example.com/strings2 v1.2.0 (import strings2)\n\npackages\n  strings2\n    no effects" {
 		t.Fatalf("nomi add printed %q", out)
 	}
 	if out := c.must(app, "run", "main.nomi"); out != "HEYHEY" {
@@ -127,7 +127,7 @@ func TestModules_APureNomiDependencyNeedsNoGo(t *testing.T) {
 	}
 
 	// Another machine: the project as committed, an empty module cache.
-	c.setEnv("NOMI_MODULE_CACHE", modfetchtest.CacheDir(t))
+	c.setEnv("NOMI_PACKAGE_CACHE", modfetchtest.CacheDir(t))
 	_, stderr, err = c.run(app, "run", "--offline", "main.nomi")
 	if err == nil {
 		t.Fatal("nomi run --offline with a cold module cache succeeded")
@@ -137,7 +137,7 @@ func TestModules_APureNomiDependencyNeedsNoGo(t *testing.T) {
 			t.Errorf("nomi run --offline with a cold cache does not say %q:\n%s", want, stderr)
 		}
 	}
-	if out := c.must(app, "fetch"); !strings.Contains(out, "1 module in the module cache") {
+	if out := c.must(app, "fetch"); !strings.Contains(out, "1 package in the package cache") {
 		t.Fatalf("nomi fetch printed %q", out)
 	}
 	if out := c.must(app, "run", "--offline", "main.nomi"); out != "HEYHEY" {

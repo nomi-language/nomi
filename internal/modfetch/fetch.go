@@ -37,7 +37,7 @@ type Options struct {
 type offlineError struct{ what string }
 
 func (e *offlineError) Error() string {
-	return e.what + " is not in the module cache, and --offline forbids fetching it"
+	return e.what + " is not in the package cache, and --offline forbids fetching it"
 }
 
 // fetcher is one fetch's state.
@@ -142,7 +142,7 @@ func (f *fetcher) writeLock(g *modcache.Graph) error {
 		}
 		l, ok := f.locked(d.Module)
 		if !ok {
-			return fmt.Errorf("no verified hash for module %s", d.Module)
+			return fmt.Errorf("no verified hash for package %s", d.Module)
 		}
 		l.Direct = d.Direct
 		lock.Modules = append(lock.Modules, l)
@@ -198,10 +198,10 @@ func (f *fetcher) materialize(m modcache.Module) (string, error) {
 		return "", err
 	}
 	if link := modcache.LinkIn(files, m.Subdir); link != "" {
-		return "", fmt.Errorf("%s holds %s, a link: nomi installs only files and directories, so a module's directory may hold no link", m, link)
+		return "", fmt.Errorf("%s holds %s, a link: nomi installs only files and directories, so a package's directory may hold no link", m, link)
 	}
 	if info, err := os.Stat(filepath.Join(dir, modcache.ManifestName)); err != nil || info.IsDir() {
-		return "", fmt.Errorf("%s has no nomi.toml, so it is not a Nomi module", m)
+		return "", fmt.Errorf("%s has no nomi.toml, so it is not a Nomi package", m)
 	}
 	return dir, nil
 }
@@ -212,7 +212,7 @@ func (f *fetcher) materialize(m modcache.Module) (string, error) {
 // fetched says the files are a fetch's, not yet installed.
 func (f *fetcher) verify(m modcache.Module, commit, hash string, fetched bool) error {
 	if l, ok := f.lock.Find(m.ID); ok && l.Version == m.Version {
-		after := "These files are in the module cache, so the cache or nomi.lock has been changed"
+		after := "These files are in the package cache, so the cache or nomi.lock has been changed"
 		if fetched {
 			after = "So the repository's tag, the host or nomi.lock has been changed. Nothing was installed"
 		}

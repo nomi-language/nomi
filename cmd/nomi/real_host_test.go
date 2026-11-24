@@ -38,13 +38,13 @@ func TestRealHost_FetchesTheFixture(t *testing.T) {
 	)
 	var env []string
 	for _, kv := range os.Environ() {
-		if !strings.HasPrefix(kv, "NOMI_TEST_MODULE_HOSTS=") && !strings.HasPrefix(kv, "NOMI_MODULE_CACHE=") {
+		if !strings.HasPrefix(kv, "NOMI_TEST_PACKAGE_HOSTS=") && !strings.HasPrefix(kv, "NOMI_PACKAGE_CACHE=") {
 			env = append(env, kv)
 		}
 	}
-	c := &moduleCLI{t: t, bin: nomiBin, env: append(env, "NOMI_COLOR=never", "NOMI_MODULE_CACHE="+modfetchtest.CacheDir(t))}
+	c := &moduleCLI{t: t, bin: nomiBin, env: append(env, "NOMI_COLOR=never", "NOMI_PACKAGE_CACHE="+modfetchtest.CacheDir(t))}
 	app := t.TempDir()
-	mustWrite(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\nentry_points = [\"main\"]\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    greet\n    std::io\n    words\nend\n\n"+
 		"fn main()\n    io.print(greet.hello(\"Ada\"))\n    io.print(words.welcome(\"Bo\"))\nend\n")
 	latest := "every repository of the build is at the latest release of its line"

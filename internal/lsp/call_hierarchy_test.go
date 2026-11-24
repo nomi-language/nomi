@@ -62,7 +62,7 @@ func callHierarchyServer(t *testing.T) (*Server, string, string) {
 			t.Fatal(err)
 		}
 	}
-	write("nomi.toml", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n")
+	write("nomi.toml", "[package]\nname = \"app\"\nentry_points = [\"main\"]\n")
 	write("models/users.nomi", callUsersSrc)
 	write("main.nomi", callMainSrc)
 	s := NewServer()

@@ -2,7 +2,7 @@
 // an in-process HTTP server that answers git's tag advertisement and
 // GitHub's archive of a tag or of a commit, so no test reads the network. A Go test in
 // internal/modfetch points its host table at the server; a `nomi` a test
-// starts reaches it through Env, the NOMI_TEST_MODULE_HOSTS value.
+// starts reaches it through Env, the NOMI_TEST_PACKAGE_HOSTS value.
 package modfetchtest
 
 import (
@@ -47,7 +47,7 @@ func New(t testing.TB) *Server {
 	return s
 }
 
-// Env is the NOMI_TEST_MODULE_HOSTS value that sends each of hosts to s.
+// Env is the NOMI_TEST_PACKAGE_HOSTS value that sends each of hosts to s.
 func (s *Server) Env(hosts ...string) string {
 	pairs := make([]string, len(hosts))
 	for i, h := range hosts {

@@ -93,7 +93,7 @@ func TestAdd_AFixedDepthHostSplitsThePath(t *testing.T) {
 	s := modfetchtest.New(t)
 	useHosts(t, map[string]host{"example.com": {base: s.URL, archive: knownHosts["github.com"].archive, depth: 2}})
 	s.Tag("example.com/owner/repo", "v0.3.0", map[string]string{
-		"tools/kit/nomi.toml": "[module]\nname = \"kit\"\n",
+		"tools/kit/nomi.toml": "[package]\nname = \"kit\"\n",
 	})
 	app, _ := setup(t)
 	added, err := Add(app, "", "example.com/owner/repo/tools/kit", Options{})
@@ -148,7 +148,7 @@ func TestAdd_ThroughGit(t *testing.T) {
 		return strings.TrimSpace(string(out))
 	}
 	files := map[string]string{
-		"nomi.toml": "[module]\nname = \"tools\"\n",
+		"nomi.toml": "[package]\nname = \"tools\"\n",
 		"kit.nomi":  "pub fn one() -> Int\n    1\nend\n",
 	}
 	for name, text := range files {

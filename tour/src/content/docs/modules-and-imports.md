@@ -140,7 +140,7 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "myproject"
 entry_points = ["main"]
 ```
@@ -198,7 +198,7 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "app"
 entry_points = ["main"]
 ```
@@ -265,7 +265,7 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "shop"
 entry_points = ["main"]
 ```
@@ -294,13 +294,13 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "shop"
 entry_points = ["main"]
 ```
 <!-- expect
 main.nomi:7:21: `with_tax` is private to `prices.nomi`
-main.nomi:7:21: help: drop `private` to name it from the other files of its module, or write `pub` to name it from any module
+main.nomi:7:21: help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
 -->
 
 A test file such as `prices_test.nomi` is an ordinary file of its module, so
@@ -392,7 +392,7 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "ids_demo"
 entry_points = ["main"]
 ```
@@ -513,7 +513,7 @@ fn main()
 end
 
 // FILE: app/nomi.toml
-[module]
+[package]
 name = "app"
 entry_points = ["main"]
 
@@ -527,7 +527,7 @@ pub fn greet(name: String) -> String
 end
 
 // FILE: shared/nomi.toml
-[module]
+[package]
 name = "shared"
 ```
 <!-- expect
@@ -565,7 +565,7 @@ fn main()
 end
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "shop"
 entry_points = ["main"]
 
@@ -596,7 +596,7 @@ end
 Buy milk.
 
 // FILE: nomi.toml
-[module]
+[package]
 name = "notes"
 entry_points = ["main"]
 
@@ -629,7 +629,7 @@ end
 ```
 
 A project can limit each dependency too. In the project's own `nomi.toml`,
-an entry under `[effects.deps.modules]`, keyed by the dependency's name in
+an entry under `[effects.deps.packages]`, keyed by the dependency's name in
 `[dependencies]`, lists the effects its files may have, and
 `entries_required = true` makes the project write one for every
 dependency; the dependency itself declares nothing. Here `app`
@@ -650,7 +650,7 @@ fn main()
 end
 
 // FILE: app/nomi.toml
-[module]
+[package]
 name = "app"
 entry_points = ["main"]
 
@@ -664,7 +664,7 @@ std = ["std::io"]
 [effects.deps]
 entries_required = true
 
-[effects.deps.modules]
+[effects.deps.packages]
 "prices" = []
 "receipts" = ["std::fs"]
 
@@ -681,7 +681,7 @@ pub fn total(count: Decimal) -> Decimal
 end
 
 // FILE: prices/nomi.toml
-[module]
+[package]
 name = "prices"
 
 // FILE: receipts/receipts.nomi
@@ -693,13 +693,13 @@ pub fn footer() -> String
 end
 
 // FILE: receipts/nomi.toml
-[module]
+[package]
 name = "receipts"
 ```
 <!-- expect
-prices/prices.nomi:8:9: prices has the effect std::http, and its entry under [effects.deps.modules] allows it no effects
+prices/prices.nomi:8:9: prices has the effect std::http, and its entry under [effects.deps.packages] allows it no effects
 prices/prices.nomi:8:9: help: reached from `main`; `main` calls `total`
-prices/prices.nomi:8:9: help: add "std::http" to "prices" under [effects.deps.modules] in nomi.toml, or remove the call
+prices/prices.nomi:8:9: help: add "std::http" to "prices" under [effects.deps.packages] in nomi.toml, or remove the call
 app/main.nomi:8:24: note: your code has the effect std::http in prices here: `main` calls `total`
 -->
 

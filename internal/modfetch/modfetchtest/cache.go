@@ -15,7 +15,7 @@ import (
 )
 
 // Cache makes a module cache for t, removed when t ends although the
-// cache keeps its repositories read-only, and points NOMI_MODULE_CACHE at
+// cache keeps its repositories read-only, and points NOMI_PACKAGE_CACHE at
 // it.
 func Cache(t testing.TB) string {
 	dir := CacheDir(t)
@@ -23,10 +23,10 @@ func Cache(t testing.TB) string {
 	return dir
 }
 
-// CacheDir is Cache without setting NOMI_MODULE_CACHE, for a test that
+// CacheDir is Cache without setting NOMI_PACKAGE_CACHE, for a test that
 // hands it to a `nomi` it starts.
 func CacheDir(t testing.TB) string {
-	dir := filepath.Join(t.TempDir(), "modules")
+	dir := filepath.Join(t.TempDir(), "packages")
 	t.Cleanup(func() { _ = modcache.RemoveTree(dir) })
 	return dir
 }

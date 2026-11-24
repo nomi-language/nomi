@@ -30,7 +30,7 @@ func TestModules_AReleaseTakesTheLibModulesAtItsVersion(t *testing.T) {
 	)
 	markdown := func(v string) map[string]string {
 		return map[string]string{
-			"nomi.toml":     "[module]\nname = \"markdown\"\n",
+			"nomi.toml":     "[package]\nname = \"markdown\"\n",
 			"markdown.nomi": "pub fn version() -> String\n    \"" + v + "\"\nend\n",
 		}
 	}
@@ -40,7 +40,7 @@ func TestModules_AReleaseTakesTheLibModulesAtItsVersion(t *testing.T) {
 			files["lib/markdown/"+name] = text
 		}
 		if withSqlite {
-			files["lib/sql/sqlite/nomi.toml"] = "[module]\nname = \"sqlite\"\n"
+			files["lib/sql/sqlite/nomi.toml"] = "[package]\nname = \"sqlite\"\n"
 		}
 		c.host.Tag(repo, v, files)
 	}

@@ -78,8 +78,8 @@ func TestVisibilityLevels_EveryLevelFromEveryPlace(t *testing.T) {
 				wantTy = fmt.Sprintf("`%s` is private to `%s.nomi`", ty, p.file)
 			case l.name == "internal" && p.module != "":
 				code = analysis.InternalDeclarationCode
-				want = fmt.Sprintf("`%s` is internal to module `%s`", fn, p.module)
-				wantTy = fmt.Sprintf("`%s` is internal to module `%s`", ty, p.module)
+				want = fmt.Sprintf("`%s` is internal to package `%s`", fn, p.module)
+				wantTy = fmt.Sprintf("`%s` is internal to package `%s`", ty, p.module)
 			}
 			uses := map[string]struct{ src, want string }{
 				"qualified call": {fmt.Sprintf("import %s\n\nfn main()\n    _ = %s.%s()\nend\n", p.file, p.file, fn), want},

@@ -12,8 +12,8 @@
 // # The manifest and the lock
 //
 // A module's nomi.toml is the one file it states its dependencies in
-// (manifest.go). ParseModuleFile reads its [module].name, its
-// [module].nomi and its [dependencies] table, whose entries
+// (manifest.go). ParseModuleFile reads its [package].name, its
+// [package].nomi and its [dependencies] table, whose entries
 // (DependencyEntry, the type analysis's manifest declares the table with)
 // hold `repo` and `version` or `commit` with an optional `subdir`, or
 // `dir`, or all of them. The key of an entry is the name the module's own
@@ -28,7 +28,7 @@
 // a repository its [dependencies] names with no dir has none, since the
 // entry gives its version. `nomi update` writes the project's.
 //
-// A module does not declare where it is published: [module] has no path.
+// A module does not declare where it is published: [package] has no path.
 // A fetched module's identity in the graph is its ID, the repository and
 // the directory in it (`subdir`, "" for the root). A repository is
 // `host/path`, with no scheme and no `.git` (CheckRepo), fetched over
@@ -40,11 +40,11 @@
 // directory of its repository at a tag that holds a nomi.toml; nothing
 // checks that the nomi.toml names itself.
 //
-// [module].nomi is the lowest nomi release the module's source needs
+// [package].nomi is the lowest nomi release the module's source needs
 // (nomi.go). The running nomi's release is what cmd/nomi records as it
 // starts (SetRelease, Release): a release's version, or "" for a `nomi`
 // built from source and for every other process. A release older than a
-// module's [module].nomi refuses the module (NomiNeeded,
+// module's [package].nomi refuses the module (NomiNeeded,
 // NomiVersionError), and ParseModuleFile checks that before anything else
 // in the file, since a module written for a later nomi may write the rest
 // in a form this one does not read. ReadModuleFile answers that error
@@ -72,8 +72,8 @@
 //
 // # The cache
 //
-// The module cache is NOMI_MODULE_CACHE (CacheEnv), else
-// os.UserCacheDir()/nomi/modules (Root). Under `go test` Root is an error
+// The module cache is NOMI_PACKAGE_CACHE (CacheEnv), else
+// os.UserCacheDir()/nomi/packages (Root). Under `go test` Root is an error
 // unless the variable is set, so no test reads or writes the real cache.
 // A repository at a tag is extracted once, whole, at
 // `<host>/<path>@<tag>` (RepoDir), and every module of it is a directory
@@ -132,7 +132,7 @@
 // lock line or a floor names, from the project or from any fetched module
 // (Pinned, Takes): requirements on it never conflict by version, the lock
 // records that version, and a module that needs a later compiler says so
-// through its [module].nomi. A commit is an explicit request and is taken
+// through its [package].nomi. A commit is an explicit request and is taken
 // as named, so a commit beside a tag on it is still an error. A nomi
 // built from source pins nothing.
 //
@@ -141,16 +141,16 @@
 // Name resolution is per module. Graph.Names is each name the project's
 // files import a dependency by, and each Dep's Names is the same for that
 // dependency's own files, from its own [dependencies] and its own
-// [module].name (NamesAt answers either by directory). A consumer's keys
+// [package].name (NamesAt answers either by directory). A consumer's keys
 // never reach a dependency's files. Each module also has one name in the
 // program (Dep.Name), the first segment of its files' keys and the key of
-// its entry under [effects.deps.modules]: the project's key for a module
+// its entry under [effects.deps.packages]: the project's key for a module
 // the project names, else the key of the first module that reaches it,
 // with `~2`, `~3` added when that name is taken by another module or by a
 // file or directory at the project's root (rootNames). A tool of a
 // dependency runs under the project's key for it, and reads its table in
 // the project's nomi.toml by that key (cmd/nomi's `nomi tool`,
-// vmhost.ToolModuleEnv); a dependency's own [module].name (Dep.Self) is
+// vmhost.ToolPackageEnv); a dependency's own [package].name (Dep.Self) is
 // only what an effects list that writes it is told to write instead.
 //
 // # Dir entries
@@ -176,8 +176,8 @@
 // its repository is an error.
 //
 // A dependency's tool (`nomi tool sqlkit generate`) is a program rooted in
-// the dependency's directory, so `nomi tool` sets NOMI_MAIN_MODULE
-// (MainModuleEnv) to the project root, and while it is set a graph rooted
+// the dependency's directory, so `nomi tool` sets NOMI_MAIN_PACKAGE
+// (MainPackageEnv) to the project root, and while it is set a graph rooted
 // at a module the project needs is the project's (MainModule, asked by
 // Walk, Resolve and Load's fetch). The tool then reads its neighbor
 // modules at the project's versions and through the project's dir

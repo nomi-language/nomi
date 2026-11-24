@@ -32,7 +32,7 @@ const embedProgramOutput = "[logo.bin, static/css/site.css, static/index.html]\n
 func writeEmbedProject(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[module]\nname = \"site\"\nentry_points = [\"main\"]\n")
+	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[package]\nname = \"site\"\nentry_points = [\"main\"]\n")
 	mustWrite(t, filepath.Join(dir, "main.nomi"), embedProgram)
 	mustWrite(t, filepath.Join(dir, "static", "index.html"), "<h1>hi</h1>\n")
 	mustWrite(t, filepath.Join(dir, "static", "css", "site.css"), "body {}\n")
@@ -131,7 +131,7 @@ func TestRunCommand_ANestedEmbedReadsFromTheModuleRoot(t *testing.T) {
 		t.Skip("runs nomi; -short")
 	}
 	dir := t.TempDir()
-	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[module]\nname = \"site\"\nentry_points = [\"main\"]\n")
+	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[package]\nname = \"site\"\nentry_points = [\"main\"]\n")
 	mustWrite(t, filepath.Join(dir, "main.nomi"), `import
   std::embed.Files
   std::io

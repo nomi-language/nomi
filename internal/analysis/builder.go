@@ -1026,7 +1026,7 @@ type builder struct {
 	blockImports      map[*ast.ImportStmt]bool // imports at the top of a block, which bind only inside it
 	loader            FileLoader
 	projectRoot       string
-	currentModuleName string      // the program's own [module].name from nomi.toml; "" when no manifest
+	currentModuleName string      // the program's own [package].name from nomi.toml; "" when no manifest
 	moduleIndex       ModuleIndex // the modules the program's files import by name
 	// inModule is the key name of the module this file is in ("" for the
 	// program's own), whose names its imports resolve through

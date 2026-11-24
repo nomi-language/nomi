@@ -138,7 +138,7 @@ func tarOf(prefix string, files map[string]string) []byte {
 // moduleFiles is a module named name that names each of deps on
 // git.example at v1.0.0.
 func moduleFiles(name string, deps ...string) map[string]string {
-	toml := "[module]\nname = \"" + name + "\"\n"
+	toml := "[package]\nname = \"" + name + "\"\n"
 	if len(deps) > 0 {
 		toml += "\n[dependencies]\n"
 		for _, d := range deps {

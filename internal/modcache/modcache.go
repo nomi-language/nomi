@@ -21,7 +21,7 @@ type Dep struct {
 	Module
 	// Name is the module's name in the program: the first segment of each
 	// of its files' keys, and the key of its entry under
-	// [effects.deps.modules]. It is the project's name for the module when
+	// [effects.deps.packages]. It is the project's name for the module when
 	// the project names it, and otherwise the name the first module that
 	// reaches it gives it, with a `~2` suffix (`~3`, ...) when another
 	// module or a file at the project's root already has that name.
@@ -40,12 +40,12 @@ type Dep struct {
 	// Via is the Name of the module whose [dependencies] first reached
 	// this one, "" for a module the project names.
 	Via string
-	// Self is the module's own [module].name, which names it in the
+	// Self is the module's own [package].name, which names it in the
 	// project only when the project's key for it is the same: an effects
 	// list that writes it is told the key (Name).
 	Self string
 	// Names is each name the module's own files import a module by, its
-	// own [module].name (Self) among them, and that module's Name.
+	// own [package].name (Self) among them, and that module's Name.
 	Names map[string]string
 }
 
@@ -102,21 +102,21 @@ func (g *Graph) At(dir string) (Dep, bool) {
 // a fetcher's fetches first.
 type Materialize func(m Module) (string, error)
 
-// MainModuleEnv names the environment variable `nomi tool` sets to the
+// MainPackageEnv names the environment variable `nomi tool` sets to the
 // project's directory, the main module a tool runs in. A dependency's
 // tool runs in the project's build, so the nomi.toml at the tool's own
 // root, which may be a module cache copy whose dir entries name its
 // neighbors in its repository, is not read as the main module's: the
 // tool's graph is the project's (MainModule). It is an environment
 // variable so that a process the run starts reads the same graph.
-const MainModuleEnv = "NOMI_MAIN_MODULE"
+const MainPackageEnv = "NOMI_MAIN_PACKAGE"
 
 // MainModule is the directory whose nomi.toml is the main module of a
-// program rooted at root: MainModuleEnv's directory when root is the
+// program rooted at root: MainPackageEnv's directory when root is the
 // directory of a module that directory needs, else root. It reads only the
 // disk.
 func MainModule(root string) string {
-	main := os.Getenv(MainModuleEnv)
+	main := os.Getenv(MainPackageEnv)
 	if main == "" || sameDir(main, root) {
 		return root
 	}
@@ -254,7 +254,7 @@ func localModules(root string, mf *ModuleFile) (top map[string]*local, byID map[
 		}
 		file, err := ReadModuleFile(dir)
 		if tooOld := (*NomiVersionError)(nil); errors.As(err, &tooOld) {
-			tooOld.Module = "the module in " + r.Dir
+			tooOld.Module = "the package in " + r.Dir
 		}
 		if err != nil {
 			return nil, err
@@ -462,7 +462,7 @@ func explore(root string, mf *ModuleFile, selected map[string]string, materializ
 				g.Missing = append(g.Missing, dep.Module)
 			} else if file, err = ReadModuleFile(dir); err != nil {
 				if tooOld := (*NomiVersionError)(nil); errors.As(err, &tooOld) {
-					tooOld.Module = "module " + dep.Module.String()
+					tooOld.Module = "package " + dep.Module.String()
 				}
 				return nil, nil, nil, err
 			}
@@ -628,10 +628,10 @@ func MissingHint(root string) string {
 		names = append(names, m.String())
 	}
 	if len(names) == 1 {
-		return "the project needs module " + names[0] + ", which is not in the module cache; run `nomi fetch` to download it"
+		return "the project needs package " + names[0] + ", which is not in the package cache; run `nomi fetch` to download it"
 	}
-	return "the project needs modules " + strings.Join(names, ", ") +
-		", which are not in the module cache; run `nomi fetch` to download them"
+	return "the project needs packages " + strings.Join(names, ", ") +
+		", which are not in the package cache; run `nomi fetch` to download them"
 }
 
 // ImportProblem says what the project at root lacks for an import whose
@@ -651,17 +651,17 @@ func ImportProblem(root, name string) (problem, hint string, unlisted bool) {
 		if d.Dir == "" || d.Nomi {
 			return "", "", false
 		}
-		hint = fmt.Sprintf("a Nomi module's root holds a nomi.toml naming it: `[module]`, then `name = %q`", name)
+		hint = fmt.Sprintf("a Nomi package's root holds a nomi.toml naming it: `[package]`, then `name = %q`", name)
 		if d.Local {
 			return fmt.Sprintf("[dependencies] %s is the directory %s, which has no nomi.toml", name, AddArg(relTo(root, d.Dir))), hint, false
 		}
-		return fmt.Sprintf("module `%s` has no nomi.toml, so it is not a Nomi module", d.ID), hint, false
+		return fmt.Sprintf("package `%s` has no nomi.toml, so it is not a Nomi package", d.ID), hint, false
 	}
 	problem = fmt.Sprintf("nomi.toml has no dependency named `%s`", name)
 	if dir := findLocalModule(root, name); dir != "" {
-		return problem, fmt.Sprintf("run `nomi add %s` to add the module in that directory", dir), true
+		return problem, fmt.Sprintf("run `nomi add %s` to add the package in that directory", dir), true
 	}
-	return problem, "run `nomi add <repository>` to add a published module, such as `nomi add github.com/owner/name`, or `nomi add <directory>` for one on disk", true
+	return problem, "run `nomi add <repository>` to add a published package, such as `nomi add github.com/owner/name`, or `nomi add <directory>` for one on disk", true
 }
 
 func relTo(root, dir string) string {
@@ -683,7 +683,7 @@ func AddArg(dir string) string {
 }
 
 // findLocalModule answers, relative to root, a directory near root that
-// holds a Nomi module of that name (a nomi.toml whose [module] name is
+// holds a Nomi module of that name (a nomi.toml whose [package] name is
 // name): one under root, at most three levels
 // down, or a sibling of root. "" when there is none or several.
 func findLocalModule(root, name string) string {

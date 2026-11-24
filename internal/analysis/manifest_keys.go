@@ -16,7 +16,7 @@ import (
 // The keys nomi.toml accepts are manifestFile's: each table is a field with
 // a `toml` tag, and each key a field of that table's struct. A field whose
 // type is a struct is a table nested in its own (`[effects.self]`),
-// and a map's keys are free, as `[effects.deps.modules]`'s module
+// and a map's keys are free, as `[effects.deps.packages]`'s module
 // paths are. A table or key the manifest holds and manifestFile does not
 // is an error at its line, so a misspelled key is never read as nothing.
 // The error names the nearest key when one is close in spelling, except in
@@ -167,7 +167,7 @@ func keyList(keys []string) string {
 }
 
 // toolTables is the names of the tables in data, a manifest's text, that
-// belong to a module's tools: the module's own `[module].name` and each key
+// belong to a module's tools: the module's own `[package].name` and each key
 // of its [dependencies], the name the project gives a module, which `nomi
 // tool` runs its tools under and they read their table by. They are read
 // from the text itself, so a table is a tool's in the text that names its
@@ -175,17 +175,17 @@ func keyList(keys []string) string {
 // module graph.
 func toolTables(data []byte) []string {
 	var raw struct {
-		Module struct {
+		Package struct {
 			Name string `toml:"name"`
-		} `toml:"module"`
+		} `toml:"package"`
 		Dependencies map[string]toml.Primitive `toml:"dependencies"`
 	}
 	if _, err := toml.Decode(string(data), &raw); err != nil {
 		return nil
 	}
 	var names []string
-	if raw.Module.Name != "" {
-		names = append(names, raw.Module.Name)
+	if raw.Package.Name != "" {
+		names = append(names, raw.Package.Name)
 	}
 	for name := range raw.Dependencies {
 		names = append(names, name)

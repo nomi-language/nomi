@@ -20,7 +20,7 @@ func TestModules_NewStartsAProject(t *testing.T) {
 		t.Fatalf("nomi new printed\n%s\nwant\n%s", out, want)
 	}
 	dir := filepath.Join(work, "hello_world")
-	if got := mustRead(t, filepath.Join(dir, "nomi.toml")); got != "[module]\nname = \"hello_world\"\nentry_points = [\"main\"]\n" {
+	if got := mustRead(t, filepath.Join(dir, "nomi.toml")); got != "[package]\nname = \"hello_world\"\nentry_points = [\"main\"]\n" {
 		t.Errorf("nomi.toml is\n%s", got)
 	}
 	agents := mustRead(t, filepath.Join(dir, "AGENTS.md"))
@@ -61,7 +61,7 @@ func TestNew_ANameAloneStartsAProject(t *testing.T) {
 		t.Fatalf("nomi new hello printed\n%s\nwant\n%s", out, want)
 	}
 	dir := filepath.Join(work, "hello")
-	if got := mustRead(t, filepath.Join(dir, "nomi.toml")); got != "[module]\nname = \"hello\"\nentry_points = [\"main\"]\n" {
+	if got := mustRead(t, filepath.Join(dir, "nomi.toml")); got != "[package]\nname = \"hello\"\nentry_points = [\"main\"]\n" {
 		t.Errorf("nomi.toml is\n%s", got)
 	}
 	if isRegular(filepath.Join(dir, "go.mod")) {
@@ -90,12 +90,12 @@ func TestNew_ARefusedNewWritesNothing(t *testing.T) {
 	c := newModuleCLI(t)
 	work := t.TempDir()
 	for _, tc := range []struct{ arg, want string }{
-		{"not a name", `nomi new: "not a name" is not a module name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world`},
-		{"Hello", `nomi new: "Hello" is not a module name`},
-		{"hello-world", `nomi new: "hello-world" is not a module name`},
-		{"2fast", `nomi new: "2fast" is not a module name`},
-		{"github.com/you/hello", `nomi new: "github.com/you/hello" is not a module name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world; ` +
-			"a module names no repository: a project that depends on it names the repository it is published in"},
+		{"not a name", `nomi new: "not a name" is not a package name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world`},
+		{"Hello", `nomi new: "Hello" is not a package name`},
+		{"hello-world", `nomi new: "hello-world" is not a package name`},
+		{"2fast", `nomi new: "2fast" is not a package name`},
+		{"github.com/you/hello", `nomi new: "github.com/you/hello" is not a package name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world; ` +
+			"a package names no repository: a project that depends on it names the repository it is published in"},
 		{"std", "nomi new: std is the standard library's name; choose another"},
 	} {
 		_, stderr, err := c.run(work, "new", tc.arg)
@@ -117,10 +117,10 @@ func TestModules_AddALocalModule(t *testing.T) {
 	app := filepath.Join(work, "app")
 	c.must(work, "new", "app")
 	lib := filepath.Join(app, "csvdata")
-	mustWrite(t, filepath.Join(lib, "nomi.toml"), "[module]\nname = \"csvdata\"\n")
+	mustWrite(t, filepath.Join(lib, "nomi.toml"), "[package]\nname = \"csvdata\"\n")
 	mustWrite(t, filepath.Join(lib, "csvdata.nomi"), "pub fn rows() -> Int\n    3\nend\n")
 
-	if out := c.must(app, "add", "./csvdata"); out != "added csvdata from ./csvdata (import csvdata)\n\nmodules\n  csvdata\n    not imported yet" {
+	if out := c.must(app, "add", "./csvdata"); out != "added csvdata from ./csvdata (import csvdata)\n\npackages\n  csvdata\n    not imported yet" {
 		t.Fatalf("nomi add ./csvdata printed %q", out)
 	}
 	if manifest := mustRead(t, filepath.Join(app, "nomi.toml")); !strings.HasSuffix(manifest, "\n\n[dependencies]\ncsvdata = { dir = \"./csvdata\" }\n") {
@@ -143,7 +143,7 @@ func TestModules_AddALocalModule(t *testing.T) {
 	plain := filepath.Join(app, "plain")
 	mustWrite(t, filepath.Join(plain, "go.mod"), "module example.com/plain\n\ngo 1.27.0\n")
 	_, stderr, err := c.run(app, "add", "./plain")
-	if err == nil || stderr != "nomi add: ./plain has no nomi.toml, so it is not a Nomi module" {
+	if err == nil || stderr != "nomi add: ./plain has no nomi.toml, so it is not a Nomi package" {
 		t.Errorf("nomi add of a directory with no nomi.toml: %v\n%s", err, stderr)
 	}
 }
@@ -156,13 +156,13 @@ func TestModules_AddALocalModule(t *testing.T) {
 func TestModules_ADirectoryModuleBringsItsDirectoryDependencies(t *testing.T) {
 	c := newModuleCLI(t)
 	work := t.TempDir()
-	mustWrite(t, filepath.Join(work, "lib", "kit", "nomi.toml"), "[module]\nname = \"kit\"\n\n[dependencies]\n"+
+	mustWrite(t, filepath.Join(work, "lib", "kit", "nomi.toml"), "[package]\nname = \"kit\"\n\n[dependencies]\n"+
 		"util = { dir = \"../util\" }\n")
 	mustWrite(t, filepath.Join(work, "lib", "kit", "kit.nomi"), "import util\n\npub fn twice(n: Int) -> Int\n    util.add(n, n)\nend\n")
-	mustWrite(t, filepath.Join(work, "lib", "util", "nomi.toml"), "[module]\nname = \"util\"\n")
+	mustWrite(t, filepath.Join(work, "lib", "util", "nomi.toml"), "[package]\nname = \"util\"\n")
 	mustWrite(t, filepath.Join(work, "lib", "util", "util.nomi"), "pub fn add(a: Int, b: Int) -> Int\n    a + b\nend\n")
 	app := filepath.Join(work, "app")
-	mustWrite(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\nentry_points = [\"main\"]\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::io\n    kit\nend\n\nfn main()\n    io.print(kit.twice(21))\nend\n")
 
 	if out := c.must(app, "add", "../lib/kit"); !strings.HasPrefix(out, "added kit from ../lib/kit (import kit)") {
@@ -171,7 +171,7 @@ func TestModules_ADirectoryModuleBringsItsDirectoryDependencies(t *testing.T) {
 	if out := c.must(app, "run", "main.nomi"); out != "42" {
 		t.Fatalf("the program printed %q, want 42", out)
 	}
-	if out := c.must(app, "fetch"); out != "0 modules in the module cache for ." {
+	if out := c.must(app, "fetch"); out != "0 packages in the package cache for ." {
 		t.Errorf("nomi fetch printed %q", out)
 	}
 	if _, err := os.Stat(filepath.Join(app, "nomi.lock")); err == nil {
@@ -179,9 +179,9 @@ func TestModules_ADirectoryModuleBringsItsDirectoryDependencies(t *testing.T) {
 	}
 
 	c.host.Tag("example.com/greet", "v0.1.0", map[string]string{
-		"nomi.toml":            "[module]\nname = \"greet\"\n\n[dependencies]\nstrutil = { dir = \"strutil\" }\n",
+		"nomi.toml":            "[package]\nname = \"greet\"\n\n[dependencies]\nstrutil = { dir = \"strutil\" }\n",
 		"greet.nomi":           "import strutil\n\npub fn hello() -> String\n    strutil.twice(\"hi\")\nend\n",
-		"strutil/nomi.toml":    "[module]\nname = \"strutil\"\n",
+		"strutil/nomi.toml":    "[package]\nname = \"strutil\"\n",
 		"strutil/strutil.nomi": "pub fn twice(s: String) -> String\n    s + s\nend\n",
 	})
 	c.must(app, "add", "example.com/greet")
@@ -209,11 +209,11 @@ func TestModules_AddTheDependencyAToolTableNames(t *testing.T) {
 	c := newModuleCLI(t)
 	work := t.TempDir()
 	app := filepath.Join(work, "app")
-	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[sqlkit.database.main]\ndialect = \"sqlite\"\n"
+	manifest := "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[sqlkit.database.main]\ndialect = \"sqlite\"\n"
 	mustWrite(t, filepath.Join(app, "nomi.toml"), manifest)
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import std::io\n\nfn main()\n    io.print(\"hi\")\nend\n")
 	kit := filepath.Join(work, "kit")
-	mustWrite(t, filepath.Join(kit, "nomi.toml"), "[module]\nname = \"sqlkit\"\n")
+	mustWrite(t, filepath.Join(kit, "nomi.toml"), "[package]\nname = \"sqlkit\"\n")
 	mustWrite(t, filepath.Join(kit, "gen.nomi"), "pub fn rows() -> Int\n    3\nend\n")
 
 	noTable := "nomi.toml has no [sqlkit] table"
@@ -229,7 +229,7 @@ func TestModules_AddTheDependencyAToolTableNames(t *testing.T) {
 	if out := c.must(app, "add", "sqlkit=../kit"); !strings.HasPrefix(out, "added sqlkit from ../kit (import sqlkit)") {
 		t.Fatalf("nomi add sqlkit=<dir> printed %q", out)
 	}
-	if got, want := mustRead(t, filepath.Join(app, "nomi.toml")), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\nsqlkit = { dir = \"../kit\" }\n\n[sqlkit.database.main]\ndialect = \"sqlite\"\n"; got != want {
+	if got, want := mustRead(t, filepath.Join(app, "nomi.toml")), "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\nsqlkit = { dir = \"../kit\" }\n\n[sqlkit.database.main]\ndialect = \"sqlite\"\n"; got != want {
 		t.Fatalf("nomi.toml after nomi add:\n%s\nwant\n%s", got, want)
 	}
 	if out, stderr, err := c.run(app, "check", "."); err != nil {
@@ -259,11 +259,11 @@ func TestModules_AddTheDependencyAToolTableNames(t *testing.T) {
 func TestModules_RemoveADependency(t *testing.T) {
 	c := newModuleCLI(t)
 	c.host.Tag("example.com/strutil", "v1.0.0", map[string]string{
-		"nomi.toml":    "[module]\nname = \"strutil\"\n",
+		"nomi.toml":    "[package]\nname = \"strutil\"\n",
 		"strutil.nomi": "pub fn twice(s: String) -> String\n    s + s\nend\n",
 	})
 	c.host.Tag("example.com/greet", "v0.1.0", map[string]string{
-		"nomi.toml":  "[module]\nname = \"greet\"\n\n[dependencies]\nstrutil = { repo = \"example.com/strutil\", version = \"v1.0.0\" }\n",
+		"nomi.toml":  "[package]\nname = \"greet\"\n\n[dependencies]\nstrutil = { repo = \"example.com/strutil\", version = \"v1.0.0\" }\n",
 		"greet.nomi": "pub fn hello() -> String\n    \"hello\"\nend\n",
 	})
 	work := t.TempDir()
@@ -305,7 +305,7 @@ func TestModules_UpdateWithinALine(t *testing.T) {
 	c := newModuleCLI(t)
 	greet := func(v string) map[string]string {
 		return map[string]string{
-			"nomi.toml":  "[module]\nname = \"greet\"\n",
+			"nomi.toml":  "[package]\nname = \"greet\"\n",
 			"greet.nomi": "pub fn hello() -> String\n    \"" + v + "\"\nend\n",
 		}
 	}
@@ -320,7 +320,7 @@ func TestModules_UpdateWithinALine(t *testing.T) {
 
 	c.host.Tag("example.com/greet", "v1.2.0", greet("v1.2.0"))
 	c.host.Tag("example.com/greet", "v2.0.0", greet("v2.0.0"))
-	if out := c.must(app, "update", "greet"); out != "example.com/greet v1.0.0 -> v1.2.0\n\nmodules\n  greet\n    not imported yet" {
+	if out := c.must(app, "update", "greet"); out != "example.com/greet v1.0.0 -> v1.2.0\n\npackages\n  greet\n    not imported yet" {
 		t.Fatalf("nomi update greet printed %q", out)
 	}
 	if manifest := mustRead(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, "greet = { repo = \"example.com/greet\", version = \"v1.2.0\" }\n") {
@@ -346,7 +346,7 @@ func TestModules_UpdateNamesALater000Release(t *testing.T) {
 	c := newModuleCLI(t)
 	greet := func(v string) map[string]string {
 		return map[string]string{
-			"nomi.toml":  "[module]\nname = \"greet\"\n",
+			"nomi.toml":  "[package]\nname = \"greet\"\n",
 			"greet.nomi": "pub fn hello() -> String\n    \"" + v + "\"\nend\n",
 		}
 	}
@@ -381,10 +381,10 @@ func TestModules_AddAnotherModuleOfARepository(t *testing.T) {
 	c := newModuleCLI(t)
 	mono := func(v string) map[string]string {
 		return map[string]string{
-			"nomi.toml":       "[module]\nname = \"mono\"\n",
-			"lib/a/nomi.toml": "[module]\nname = \"a\"\n",
+			"nomi.toml":       "[package]\nname = \"mono\"\n",
+			"lib/a/nomi.toml": "[package]\nname = \"a\"\n",
 			"lib/a/a.nomi":    "pub fn v() -> String\n    \"" + v + "\"\nend\n",
-			"lib/b/nomi.toml": "[module]\nname = \"b\"\n",
+			"lib/b/nomi.toml": "[package]\nname = \"b\"\n",
 			"lib/b/b.nomi":    "pub fn v() -> String\n    \"" + v + "\"\nend\n",
 		}
 	}

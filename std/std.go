@@ -581,7 +581,7 @@ func load() *StdLib {
 	// for the synthetic entry. This matters because stdlib's own nomi.toml
 	// declares `name = "std"`, which the manifest validator (rightly)
 	// rejects when loaded as a user project — without this, the synthetic
-	// entry would fail discovery with "[module] name 'std' is reserved".
+	// entry would fail discovery with "[package] name 'std' is reserved".
 	// Stdlib lookups still resolve via the always-on stdlib injection in
 	// discovery.go (ModuleIndex["std"] = StdlibPath()), and file content
 	// comes from MakeLoader which reads embed first.

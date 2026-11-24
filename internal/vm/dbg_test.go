@@ -375,7 +375,7 @@ func dbgLoweredModule(t *testing.T, body string) *ir.Module {
 	t.Helper()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "nomi.toml"),
-		[]byte("[module]\nname = \"dbgprobe\"\nentry_points = [\"main\"]\n"), 0o644); err != nil {
+		[]byte("[package]\nname = \"dbgprobe\"\nentry_points = [\"main\"]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "main.nomi")

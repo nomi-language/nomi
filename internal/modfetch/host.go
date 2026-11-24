@@ -71,7 +71,7 @@ var hostTable = knownHosts
 // pairs separated by commas: each host's repositories are read there with
 // GitHub's archive form, and `nomi add` probes their paths. Tests set it
 // for a `nomi` they start; nothing else needs it.
-const testHostsEnv = "NOMI_TEST_MODULE_HOSTS"
+const testHostsEnv = "NOMI_TEST_PACKAGE_HOSTS"
 
 // hostOf answers the host repo is on, and whether nomi reads it without
 // git.

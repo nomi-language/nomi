@@ -29,24 +29,24 @@ func TestInternalStd_AProgramCannotNameIt(t *testing.T) {
 		cases = append(cases, rejected{
 			name: "phrase." + fn,
 			src:  "import std::phrase\n\nfn main()\n    _ = phrase." + call + "\nend\n",
-			want: "`" + fn + "` is internal to module `std`",
+			want: "`" + fn + "` is internal to package `std`",
 		})
 	}
 	cases = append(cases,
 		rejected{"selective", "import std::phrase.compiled\n\nfn main()\n    _ = compiled(\"x\", \"t\", [])\nend\n",
-			"`compiled` is internal to module `std`"},
+			"`compiled` is internal to package `std`"},
 		rejected{"grouped selective", "import\n    std::phrase.integer\nend\n\nfn main()\n    _ = integer(1)\nend\n",
-			"`integer` is internal to module `std`"},
+			"`integer` is internal to package `std`"},
 		rejected{"internal type", "import std::phrase\n\nfn f(a: phrase.Argument) -> Int\n    1\nend\n\nfn main() end\n",
-			"`Argument` is internal to module `std`"},
+			"`Argument` is internal to package `std`"},
 		rejected{"money/format", "import std::money::format\n\nfn main()\n    _ = format.label\nend\n",
-			"`label` is internal to module `std`"},
+			"`label` is internal to package `std`"},
 		rejected{"phrase/format", "import\n    std::phrase::format.variant_name\nend\n\nfn main()\n    _ = variant_name(1)\nend\n",
-			"`variant_name` is internal to module `std`"},
+			"`variant_name` is internal to package `std`"},
 		rejected{"fs/host", "import std::fs::host\n\nfn main()\n    _ = host.here()\nend\n",
-			"`here` is internal to module `std`"},
+			"`here` is internal to package `std`"},
 		rejected{"http/host through std", "import std\n\nfn main()\n    _ = std::http::host.default_client()\nend\n",
-			"`default_client` is internal to module `std`"},
+			"`default_client` is internal to package `std`"},
 		// Removed: `Currency.parse` reads an ISO code, and a language's
 		// genders and cases are the compiler's and the language server's.
 		rejected{"Currency.iso", "import std::currency.Currency\n\nfn main()\n    _ = Currency.iso(\"EUR\")\nend\n",

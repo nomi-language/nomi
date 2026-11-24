@@ -1508,11 +1508,11 @@ func detectOrphanImpls(
 // reason, when not empty, says why a type argument the module declares does
 // not admit the impl either.
 func orphanImplError(iface, method, recv, ifaceMod, recvMod, implMod, reason string, fn *ast.FuncDef) TypeError {
-	why := "the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing module"
+	why := "the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package"
 	if reason != "" {
 		why = reason
 	}
-	forRecv := fmt.Sprintf("`%s` (declared in module %q)", recv, recvMod)
+	forRecv := fmt.Sprintf("`%s` (declared in package %q)", recv, recvMod)
 	if recvMod == "" {
 		forRecv = fmt.Sprintf("the type parameter `%s`", recv)
 	}
@@ -1520,7 +1520,7 @@ func orphanImplError(iface, method, recv, ifaceMod, recvMod, implMod, reason str
 		Line: fn.Line,
 		Col:  fn.Col,
 		Message: fmt.Sprintf(
-			"orphan impl: `%s` (declared in module %q) for %s cannot be implemented in module %q (function `%s`): %s",
+			"orphan impl: `%s` (declared in package %q) for %s cannot be implemented in package %q (function `%s`): %s",
 			iface, ifaceMod, forRecv, implMod, method, why),
 	}
 }

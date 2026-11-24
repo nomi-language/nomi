@@ -232,7 +232,7 @@ fn main()
     _ = rules.twice(1, fn n -> n + 1)
 end
 `,
-		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
+		"app/nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
 		"pricing/rules.nomi": `import
     std::fs
     std::io
@@ -251,7 +251,7 @@ pub fn twice<T>(x: T, f: (T) -> T) -> T
     f(f(x))
 end
 `,
-		"pricing/nomi.toml": "[module]\nname = \"pricing\"\n",
+		"pricing/nomi.toml": "[package]\nname = \"pricing\"\n",
 	})
 	checkEffects(t, p, vmhost.Roots{},
 		"std::fs | program | main.nomi:7:17 | call fs.read_text | main(root) > read(value)",

@@ -397,7 +397,7 @@ func moduleHover(r *vmhost.Reach, list, module string) string {
 // holds (Reach.Why): a call in the project's own files for [effects.self]'s
 // lists, in a dependency's for [effects.deps]', and in module's for
 // its entry under [effects.self.modules] or
-// [effects.deps.modules].
+// [effects.deps.packages].
 func neededBy(r *vmhost.Reach, list, module, name string) []vmhost.WhyCall {
 	calls, err := r.Why(name)
 	if err != nil {
@@ -415,7 +415,7 @@ func neededBy(r *vmhost.Reach, list, module, name string) []vmhost.WhyCall {
 			if !self || c.Import != module {
 				continue
 			}
-		case analysis.ListDepsModules:
+		case analysis.ListDepsPackages:
 			if c.Module != module {
 				continue
 			}
@@ -434,8 +434,8 @@ func neededBy(r *vmhost.Reach, list, module, name string) []vmhost.WhyCall {
 func nothingReaches(list, module, name string) string {
 	switch list {
 	case analysis.ListSelfStd, analysis.ListSelfStdInTests:
-		return fmt.Sprintf("nothing in this module's own code has the effect %s", name)
-	case analysis.ListSelfModules, analysis.ListDepsModules:
+		return fmt.Sprintf("nothing in this package's own code has the effect %s", name)
+	case analysis.ListSelfModules, analysis.ListDepsPackages:
 		return fmt.Sprintf("nothing in %s has the effect %s", module, name)
 	}
 	return fmt.Sprintf("no dependency has the effect %s", name)

@@ -436,7 +436,7 @@ func TestDocumentManager_DiscardBindingSuppressesIgnoredExpressionDiagnostic(t *
 // `Debug` impl at a synthesized line from a type declared twice.
 func TestImportedFileBuildErrorsPublishOnThatFile(t *testing.T) {
 	dir := writeProject(t, map[string]string{
-		"nomi.toml":   "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+		"nomi.toml":   "[package]\nname = \"app\"\nentry_points = [\"main\"]\n",
 		"main.nomi":   "import std::io\nimport helper\n\nfn main()\n  io.print(helper.greet())\nend\n",
 		"helper.nomi": "import std::regex\n\nstruct A\n  x: Int\nend\n\nenum A\n  One\nend\n\npub fn greet() -> String\n  \"hi\"\nend\n",
 	})
@@ -476,7 +476,7 @@ func TestImportedFileBuildErrorsPublishOnThatFile(t *testing.T) {
 // file that wrote it, with the misspelling hint, and nowhere else.
 func TestMissingImportPublishesOnTheImportLine(t *testing.T) {
 	dir := writeProject(t, map[string]string{
-		"nomi.toml":   "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+		"nomi.toml":   "[package]\nname = \"app\"\nentry_points = [\"main\"]\n",
 		"main.nomi":   "import std::io\nimport helper\nimport lib\n\nfn main()\n  io.print(helper.greet())\n  lib.go()\nend\n",
 		"helper.nomi": "import utlis\n\npub fn greet() -> String\n  utlis.name()\nend\n",
 		"utils.nomi":  "pub fn name() -> String\n  \"hi\"\nend\n",
@@ -504,7 +504,7 @@ func TestMissingImportPublishesOnTheImportLine(t *testing.T) {
 	}
 	for _, tc := range []struct{ file, want string }{
 		{"main.nomi", "3:8-3:11: no module `lib`: no file lib.nomi in this file's directory, and nomi.toml has no dependency named `lib`\n" +
-			"help: run `nomi add <repository>` to add a published module, such as `nomi add github.com/owner/name`, or `nomi add <directory>` for one on disk"},
+			"help: run `nomi add <repository>` to add a published package, such as `nomi add github.com/owner/name`, or `nomi add <directory>` for one on disk"},
 		{"helper.nomi", "1:8-1:13: no module `utlis`: no file utlis.nomi in this file's directory\nhelp: did you mean 'utils'?"},
 	} {
 		if got := published(tc.file); got != tc.want {
@@ -606,7 +606,7 @@ func TestNestedTestDeclarationsPublishTheRefusal(t *testing.T) {
 // reported and offered.
 func TestImplOnlyImportPublishesWhatTheProgramUses(t *testing.T) {
 	fixture := filepath.Join("..", "irbuild", "testdata", "sibimpl_cycle")
-	files := map[string]string{"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n"}
+	files := map[string]string{"nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n"}
 	for _, name := range []string{"main.nomi", "decls.nomi", "back.nomi", "hop.nomi"} {
 		src, err := os.ReadFile(filepath.Join(fixture, name))
 		if err != nil {

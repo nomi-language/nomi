@@ -108,7 +108,7 @@ func put(deps []modcache.Requirement, r modcache.Requirement) ([]modcache.Requir
 // the entry's `commit`) in the project at root's [dependencies], under
 // name, or when name is ""
 // under the name an entry already gives the module, else the module's own
-// [module].name. One tag versions a repository, so with no version Add
+// [package].name. One tag versions a repository, so with no version Add
 // takes the version the project's entries already take the repository at
 // (versions), and with none, the latest release; `@latest` is the latest
 // release. A release `nomi` takes the compiler's repository at its own
@@ -162,7 +162,7 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 	}
 	file, err := modcache.ReadModuleFile(dir)
 	if tooOld := (*modcache.NomiVersionError)(nil); errors.As(err, &tooOld) {
-		tooOld.Module = "module " + m.String()
+		tooOld.Module = "package " + m.String()
 	}
 	if err != nil {
 		return Added{}, err
@@ -337,7 +337,7 @@ func (e *releaseTagError) Error() string {
 // AddLocal names the Nomi module in directory dir (absolute, or relative to
 // the working directory) in the project at root's [dependencies] with a dir
 // entry, dir relative to root, under name, or when name is "" under the
-// module's own [module].name. An entry of that name that names a
+// module's own [package].name. An entry of that name that names a
 // repository keeps it and its version and gains the dir, which then
 // stands for that module. It then fetches what the module needs and
 // writes nomi.lock.
@@ -357,7 +357,7 @@ func AddLocal(root, name, dir string, opts Options) (Added, error) {
 		return Added{}, err
 	}
 	if file == nil {
-		return Added{}, fmt.Errorf("%s has no nomi.toml, so it is not a Nomi module", dir)
+		return Added{}, fmt.Errorf("%s has no nomi.toml, so it is not a Nomi package", dir)
 	}
 	rel, err := filepath.Rel(root, abs)
 	if err != nil {

@@ -83,7 +83,7 @@ type Requirement struct {
 }
 
 // ModuleFile is what this package reads of a nomi.toml: the module's
-// name, the lowest nomi release its source needs ([module].nomi, "" when
+// name, the lowest nomi release its source needs ([package].nomi, "" when
 // it states none), its [dependencies] table, sorted by name, and its
 // [indirect] table, sorted by repository.
 type ModuleFile struct {
@@ -125,11 +125,11 @@ func (p *ManifestProblem) Error() string {
 	if len(p.Key) > 0 && (p.Key[0] == "dependencies" || p.Key[0] == "indirect") {
 		return "[" + p.Key[0] + "] " + p.Msg
 	}
-	return "[module] " + p.Msg
+	return "[package] " + p.Msg
 }
 
 // moduleName is the form of a name an import path can start with: a
-// [dependencies] key, and the [module].name `nomi new` and `nomi init`
+// [dependencies] key, and the [package].name `nomi new` and `nomi init`
 // write.
 var moduleName = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
 
@@ -255,10 +255,10 @@ func releaseOf(v string) string { return strings.TrimSuffix(v, semver.Prerelease
 // of a repository [dependencies] names no module of.
 func ParseModuleFile(data []byte) (*ModuleFile, error) {
 	var raw struct {
-		Module struct {
+		Package struct {
 			Name string `toml:"name"`
 			Nomi string `toml:"nomi"`
-		} `toml:"module"`
+		} `toml:"package"`
 		Dependencies map[string]DependencyEntry `toml:"dependencies"`
 		Indirect     map[string]string          `toml:"indirect"`
 	}
@@ -267,14 +267,14 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 	}
 	// The release the module needs is read first: a module written for a
 	// later nomi may write the rest in a form this one does not read.
-	if err := NomiNeeded(raw.Module.Nomi); err != nil {
-		err.Module = "module " + cmp.Or(raw.Module.Name, "with no name")
+	if err := NomiNeeded(raw.Package.Nomi); err != nil {
+		err.Module = "package " + cmp.Or(raw.Package.Name, "with no name")
 		return nil, err
 	}
-	if raw.Module.Nomi != "" && !IsVersion(raw.Module.Nomi) {
-		return nil, &ManifestProblem{Key: []string{"module", "nomi"}, Msg: fmt.Sprintf("nomi: %q is not a nomi release, such as v0.2.0", raw.Module.Nomi)}
+	if raw.Package.Nomi != "" && !IsVersion(raw.Package.Nomi) {
+		return nil, &ManifestProblem{Key: []string{"package", "nomi"}, Msg: fmt.Sprintf("nomi: %q is not a nomi release, such as v0.2.0", raw.Package.Nomi)}
 	}
-	f := &ModuleFile{Name: raw.Module.Name, Nomi: raw.Module.Nomi}
+	f := &ModuleFile{Name: raw.Package.Name, Nomi: raw.Package.Nomi}
 	names := make([]string, 0, len(raw.Dependencies))
 	for name := range raw.Dependencies {
 		names = append(names, name)
@@ -296,7 +296,7 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 		case name == "std":
 			return nil, at("", "std is the standard library's name; name the dependency another way")
 		case name == f.Name:
-			return nil, at("", "%s is this module's own name; name the dependency another way", name)
+			return nil, at("", "%s is this package's own name; name the dependency another way", name)
 		case e.Repo == "" && e.Subdir != "":
 			return nil, at("subdir", "%s has a `subdir` but no `repo`", name)
 		case e.Repo == "" && e.Version != "":
@@ -414,7 +414,7 @@ func neighbor(m Module, r Requirement) (Requirement, bool, error) {
 	dir := filepath.ToSlash(r.Dir)
 	joined := path.Join(m.Subdir, dir)
 	if filepath.IsAbs(r.Dir) || path.IsAbs(dir) || strings.Contains(dir, ":") || joined == ".." || strings.HasPrefix(joined, "../") {
-		return Requirement{}, false, fmt.Errorf("%s: %s: [dependencies] %s: dir %q leaves the repository; a fetched module names a module of another repository by `repo` and `version`",
+		return Requirement{}, false, fmt.Errorf("%s: %s: [dependencies] %s: dir %q leaves the repository; a fetched package names a package of another repository by `repo` and `version`",
 			m, ManifestName, r.Name, r.Dir)
 	}
 	if joined == "." {

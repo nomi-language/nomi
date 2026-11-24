@@ -172,7 +172,7 @@ func (s *Server) manifestDiagnostics(problems, err error) (map[string][]protocol
 // manifestCompletion is what completes at pos in text, the nomi.toml at
 // uri: a std module's name inside a list of std names; and as a key under
 // [effects.self.modules] or
-// [effects.deps.modules], each module of the project or dependency
+// [effects.deps.packages], each module of the project or dependency
 // with its whole entry, what its own files reach, as the fix of a missing
 // entry writes it (Reach.Entries, analysis.ModuleEntryText). The keys are
 // those the project's programs load files from (Reach.EntryKeys), from

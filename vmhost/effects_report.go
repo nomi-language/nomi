@@ -25,7 +25,7 @@ import (
 // Args are the call's name (`std::fs`); the list it is over: `self` for
 // [effects.self], `self.modules` for the entry of the project's module
 // under [effects.self.modules], `deps` for [effects.deps],
-// `deps.modules` for the module's entry under [effects.deps.modules],
+// `deps.packages` for the module's entry under [effects.deps.packages],
 // or `host` for the host's list; the module whose files hold the call, by
 // its path, the project's own for its own files, and for `self.modules`
 // the entry's key; and then each name that list allows. Over nomi.toml's
@@ -662,19 +662,19 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool, fixes map[strin
 		list = "host"
 		message = effects.Message("this program has", n.Name, "the host", "", n.Allowed)
 	case n.List == OverSelf && tests:
-		message = effects.Message("this module's tests have", n.Name, "[effects.self]", " them", n.Allowed)
+		message = effects.Message("this package's tests have", n.Name, "[effects.self]", " them", n.Allowed)
 	case n.List == OverSelf:
-		message = effects.Message("this module's own code has", n.Name, "[effects.self]", " it", n.Allowed)
+		message = effects.Message("this package's own code has", n.Name, "[effects.self]", " it", n.Allowed)
 	case n.List == OverSelfEntry:
 		module = n.Entry
 		message = effects.Message(fmt.Sprintf("`%s` has", n.Entry), n.Name, "its entry under [effects.self.modules]", " it", n.Allowed)
 	case n.List == OverDeps:
 		message = effects.Message(n.Module+" has", n.Name, "[effects.deps]", " dependencies", n.Allowed)
 	case n.List == OverEntry:
-		message = effects.Message(n.Module+" has", n.Name, "its entry under [effects.deps.modules]", " it", n.Allowed)
+		message = effects.Message(n.Module+" has", n.Name, "its entry under [effects.deps.packages]", " it", n.Allowed)
 	case n.Entry != "":
 		list = string(OverSelfEntry)
-		message = effects.Message(fmt.Sprintf("%s's `%s` has", n.Module, n.Entry), n.Name, "its entry under the module's own [effects.self.modules]", " it", n.Allowed)
+		message = effects.Message(fmt.Sprintf("%s's `%s` has", n.Module, n.Entry), n.Name, "its entry under the package's own [effects.self.modules]", " it", n.Allowed)
 	default:
 		list = string(OverSelf)
 		message = effects.Message(n.Module+" has", n.Name, "its own [effects.self]", " it", n.Allowed)
@@ -751,7 +751,7 @@ func addition(n NotAllowed, tests bool) (item string, lists []string) {
 		}
 		return item, lists
 	case n.List == OverEntry || n.List == OverDeclared && n.EntryDenies:
-		lists = append(lists, fmt.Sprintf("to %q under [effects.deps.modules]", n.Module))
+		lists = append(lists, fmt.Sprintf("to %q under [effects.deps.packages]", n.Module))
 	}
 	if n.List == OverDeps || n.CeilingDenies {
 		lists = append(lists, fmt.Sprintf("to %s under [effects.deps]", key))
@@ -786,7 +786,7 @@ func (p *Program) notAllowedHelp(n NotAllowed, tests bool) []string {
 		case n.Entry != "":
 			own = fmt.Sprintf("add %q to %q under [effects.self.modules]", n.Name, n.Entry)
 		}
-		return append(hints, fmt.Sprintf("%s declares fewer effects than its code has, and the fix is in that module: %s in %s%s",
+		return append(hints, fmt.Sprintf("%s declares fewer effects than its code has, and the fix is in that package: %s in %s%s",
 			n.Module, own, toml, remove))
 	}
 	var hints []string
@@ -824,9 +824,9 @@ func (p *Program) allowFix(n NotAllowed, tests bool, fixes map[string]*parser.Fi
 	switch {
 	case n.List == OverSelf:
 		adds = []analysis.EffectAdd{{List: selfStd, Name: n.Name}}
-		title = fmt.Sprintf("Allow %s for this module in nomi.toml", n.Name)
+		title = fmt.Sprintf("Allow %s for this package in nomi.toml", n.Name)
 		if tests {
-			title = fmt.Sprintf("Allow %s for this module's tests in nomi.toml", n.Name)
+			title = fmt.Sprintf("Allow %s for this package's tests in nomi.toml", n.Name)
 		}
 	case n.List == OverSelfEntry:
 		adds = []analysis.EffectAdd{{List: analysis.ListSelfModules, Module: n.Entry, Name: n.Name}}
@@ -835,7 +835,7 @@ func (p *Program) allowFix(n NotAllowed, tests bool, fixes map[string]*parser.Fi
 		}
 		title = fmt.Sprintf("Allow %s for %s in nomi.toml", n.Name, n.Entry)
 	case n.List == OverEntry:
-		adds = []analysis.EffectAdd{{List: analysis.ListDepsModules, Module: n.Module, Name: n.Name}}
+		adds = []analysis.EffectAdd{{List: analysis.ListDepsPackages, Module: n.Module, Name: n.Name}}
 		if n.CeilingDenies {
 			adds = append(adds, analysis.EffectAdd{List: depsStd, Name: n.Name})
 		}

@@ -25,19 +25,19 @@ var ErrManifestMissing = errors.New("nomi.toml not found")
 // Manifest is the in-memory representation of nomi.toml. Fields
 // mirror the design doc's TOML schema:
 //
-//	[module]
+//	[package]
 //	name = "..."
 //	entry_points = [...]
 //
 //	[dependencies]
 //	name = { repo = "...", version = "..." }
 type Manifest struct {
-	Name string // [module].name
+	Name string // [package].name
 	// Dependencies is the [dependencies] table as modcache.ParseModuleFile
 	// reads it, sorted by name: each module the module's files import, by
 	// the name they import it by.
 	Dependencies []modcache.Requirement
-	// EntryPoints is [module].entry_points: paths under the module root,
+	// EntryPoints is [package].entry_points: paths under the module root,
 	// .nomi implicit. The module's tools are entry points too without being
 	// listed (IsEntry, Entries).
 	EntryPoints []string
@@ -92,7 +92,7 @@ type Effects struct {
 	// when the manifest leaves both out, which holds the module's own code
 	// to nothing.
 	Self *SelfEffects
-	// Deps is [effects.deps] with [effects.deps.modules], nil
+	// Deps is [effects.deps] with [effects.deps.packages], nil
 	// when the manifest leaves both out, which holds the dependencies to
 	// nothing.
 	Deps *DepsEffects
@@ -101,9 +101,9 @@ type Effects struct {
 // EntryLists is the lists that hold entries, each a table under
 // [effects] keyed by the code an entry is for:
 // [effects.self.modules] by a module of the project as its own code
-// imports it, and [effects.deps.modules] by a dependency's name as
+// imports it, and [effects.deps.packages] by a dependency's name as
 // [dependencies] names it.
-var EntryLists = []string{ListSelfModules, ListDepsModules}
+var EntryLists = []string{ListSelfModules, ListDepsPackages}
 
 // Entries is the table of entries list names, one of EntryLists: each
 // entry's key and its std names, nil when c leaves the table out.
@@ -111,7 +111,7 @@ func (c *Effects) Entries(list string) map[string][]string {
 	switch {
 	case list == ListSelfModules && c.Self != nil:
 		return c.Self.Modules
-	case list == ListDepsModules && c.Deps != nil:
+	case list == ListDepsPackages && c.Deps != nil:
 		return c.Deps.Modules
 	}
 	return nil
@@ -142,7 +142,7 @@ type SelfEffects struct {
 	Modules map[string][]string
 }
 
-// DepsEffects is [effects.deps] and [effects.deps.modules]:
+// DepsEffects is [effects.deps] and [effects.deps.packages]:
 // the effects the calls written in the files of the modules the project
 // depends on, directly or transitively, may have.
 type DepsEffects struct {
@@ -157,7 +157,7 @@ type DepsEffects struct {
 	// StdInTests is added to Std when the roots are test cases. The table
 	// sets it only beside Std.
 	StdInTests []string
-	// Modules is [effects.deps.modules]: for a module the project
+	// Modules is [effects.deps.packages]: for a module the project
 	// needs, by its name as [dependencies] names it, the std names that
 	// module's own files may have. A dependency with no entry is held by
 	// Std and its own [effects.self] alone.
@@ -294,11 +294,11 @@ const (
 // manifestFile is the TOML decoding shape. Separate from Manifest so
 // the exported type doesn't expose nested anonymous structs.
 type manifestFile struct {
-	Module struct {
+	Package struct {
 		Name        string   `toml:"name"`
 		Nomi        string   `toml:"nomi"`
 		EntryPoints []string `toml:"entry_points"`
-	} `toml:"module"`
+	} `toml:"package"`
 	Dependencies map[string]modcache.DependencyEntry `toml:"dependencies"`
 	// Indirect is [indirect], which modcache.ParseModuleFile checks: a
 	// repository's key, quoted, and the lowest version the build takes it
@@ -320,20 +320,20 @@ type manifestFile struct {
 			Std             []string            `toml:"std"`
 			StdInTests      []string            `toml:"std_in_tests"`
 			Modules         map[string][]string `toml:"modules"`
-		} "toml:\"self\" keys:\"`std` lists the effects this module's own code may have, by std module, and `std_in_tests` those its tests may also have, `entries_required` makes every module of the project have an entry, and [effects.self.modules] holds an entry for each of its modules\""
+		} "toml:\"self\" keys:\"`std` lists the effects this package's own code may have, by std module, and `std_in_tests` those its tests may also have, `entries_required` makes every module of the project have an entry, and [effects.self.modules] holds an entry for each of its modules\""
 		Deps *struct {
 			EntriesRequired bool                `toml:"entries_required"`
 			Std             []string            `toml:"std"`
 			StdInTests      []string            `toml:"std_in_tests"`
-			Modules         map[string][]string `toml:"modules"`
-		} "toml:\"deps\" keys:\"`std` and `std_in_tests` list the most effects any dependency may have, `entries_required` makes every dependency have an entry, and [effects.deps.modules] holds an entry for each dependency\""
-	} "toml:\"effects\" keys:\"it holds two tables: [effects.self] is the effects this module's own code may have, and [effects.deps] the effects the code of the modules it depends on may have\""
+			Modules         map[string][]string `toml:"packages"`
+		} "toml:\"deps\" keys:\"`std` and `std_in_tests` list the most effects any dependency may have, `entries_required` makes every dependency have an entry, and [effects.deps.packages] holds an entry for each dependency\""
+	} "toml:\"effects\" keys:\"it holds two tables: [effects.self] is the effects this package's own code may have, and [effects.deps] the effects the code of the packages it depends on may have\""
 }
 
 // effectLists checks [effects.self] and [effects.deps]: each
 // std list's names `std::<module>` (effects.NameProblem), each listed
 // once in its list, deps' std_in_tests only beside its std, and each
-// module path under [effects.deps.modules] non-empty. A `host:` name is a
+// module path under [effects.deps.packages] non-empty. A `host:` name is a
 // function an embedding Go program supplies, which a manifest cannot
 // allow.
 func effectLists(raw manifestFile, data []byte, sourceLabel string) (*Effects, error) {
@@ -409,7 +409,7 @@ func effectLists(raw manifestFile, data []byte, sourceLabel string) (*Effects, e
 		if c.Deps.StdInTests, err = check("effects.deps", "std_in_tests", d.StdInTests, "effects", "deps", "std_in_tests"); err != nil {
 			return nil, err
 		}
-		if c.Deps.Modules, err = entries(ListDepsModules, d.Modules, "write a dependency's name as [dependencies] names it"); err != nil {
+		if c.Deps.Modules, err = entries(ListDepsPackages, d.Modules, "write a dependency's name as [dependencies] names it"); err != nil {
 			return nil, err
 		}
 	}
@@ -527,7 +527,7 @@ func i18nMessageSettings(m *Manifest, raw manifestFile, sourceLabel string) erro
 	if raw.I18n.Catalogs != nil {
 		dir := filepath.ToSlash(filepath.Clean(*raw.I18n.Catalogs))
 		if *raw.I18n.Catalogs == "" || rootedPath(dir) || dir == "." || dir == ".." || strings.HasPrefix(dir, "../") {
-			return fmt.Errorf("%s: [i18n] catalogs %q is not a directory under the module root", sourceLabel, *raw.I18n.Catalogs)
+			return fmt.Errorf("%s: [i18n] catalogs %q is not a directory under the package root", sourceLabel, *raw.I18n.Catalogs)
 		}
 		m.Catalogs = dir
 	}
@@ -585,10 +585,10 @@ func ParseManifestIn(dir string, data []byte) (*Manifest, error) {
 //
 // Validation rules:
 //
-//   - [module].name is required and must not be whitespace-only.
-//   - [module].name must not be "std" (reserved for the standard library).
-//   - [module].entry_points entries must be non-empty strings.
-//   - [module].entry_points must not contain duplicates.
+//   - [package].name is required and must not be whitespace-only.
+//   - [package].name must not be "std" (reserved for the standard library).
+//   - [package].entry_points entries must be non-empty strings.
+//   - [package].entry_points must not contain duplicates.
 //   - Every table and key is one manifestFile declares (unknownManifestKey),
 //     except a top-level table named for a module the project requires,
 //     which belongs to that module's tools; a manifest given as bytes has
@@ -606,7 +606,7 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 	if err != nil {
 		return nil, fmt.Errorf("parse %s: %w", sourceLabel, err)
 	}
-	// The module's [module] and [dependencies], as the module graph reads
+	// The module's [package] and [dependencies], as the module graph reads
 	// them. A module that needs a later nomi is refused before anything
 	// else is checked, since it may write the rest in a form this nomi
 	// does not read; any other problem there is reported in its turn.
@@ -617,14 +617,14 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 	if err := unknownManifestKey(data, md.Undecoded(), md, sourceLabel, tools); err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(raw.Module.Name) == "" {
-		return nil, fmt.Errorf("%s: [module] name is required (non-empty, non-whitespace)", sourceLabel)
+	if strings.TrimSpace(raw.Package.Name) == "" {
+		return nil, fmt.Errorf("%s: [package] name is required (non-empty, non-whitespace)", sourceLabel)
 	}
-	if raw.Module.Name == "std" && !allowStdName {
-		return nil, fmt.Errorf("%s: [module] name %q is reserved for the standard library; choose a different name", sourceLabel, raw.Module.Name)
+	if raw.Package.Name == "std" && !allowStdName {
+		return nil, fmt.Errorf("%s: [package] name %q is reserved for the standard library; choose a different name", sourceLabel, raw.Package.Name)
 	}
 	seen := map[string]bool{}
-	for _, e := range raw.Module.EntryPoints {
+	for _, e := range raw.Package.EntryPoints {
 		if e == "" {
 			return nil, fmt.Errorf("%s: entry_points contains an empty string — every entry must name a file", sourceLabel)
 		}
@@ -645,10 +645,10 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 		return nil, fmt.Errorf("parse %s: %w", sourceLabel, mfErr)
 	}
 	m := &Manifest{
-		Name:         raw.Module.Name,
+		Name:         raw.Package.Name,
 		Dependencies: mf.Requires,
 
-		EntryPoints:  append([]string(nil), raw.Module.EntryPoints...),
+		EntryPoints:  append([]string(nil), raw.Package.EntryPoints...),
 		Locales:      locales,
 		SourceLocale: DefaultSourceLocale,
 		Catalogs:     DefaultCatalogs,
@@ -677,7 +677,7 @@ func IsForeignStdlibDir(dir string) bool {
 	if err := toml.Unmarshal(data, &raw); err != nil {
 		return false
 	}
-	return raw.Module.Name == "std" && !isStdlibManifestDir(dir)
+	return raw.Package.Name == "std" && !isStdlibManifestDir(dir)
 }
 
 func isStdlibManifestDir(dir string) bool {

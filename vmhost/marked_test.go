@@ -29,7 +29,7 @@ func ratesBlock(t *testing.T, edit func(string) string) string {
 		{"data/names.csv", read("rates/data/names.csv")},
 		{"nomi.toml", strings.Replace(read("rates/nomi.toml"), "../csvdata", "./csvdata", 1)},
 		{"csvdata/csvdata.nomi", read("csvdata/csvdata.nomi")},
-		{"csvdata/nomi.toml", "[module]\nname = \"csvdata\"\n"},
+		{"csvdata/nomi.toml", "[package]\nname = \"csvdata\"\n"},
 	}
 	var b strings.Builder
 	for _, s := range sections {
@@ -168,7 +168,7 @@ func TestLoadMarked_ARunNamesFilesFromTheProjectRoot(t *testing.T) {
 	src := "// FILE: app/main.nomi\n" +
 		"import std::io\n\nfn main()\n  io.print(\"start\")\n  todo \"finish main\"\nend\n\n" +
 		"test \"unfinished\"\n  assert 1 == 1\n  todo\nend\n" +
-		"// FILE: nomi.toml\n[module]\nname = \"demo\"\nentry_points = [\"app/main\"]\n" +
+		"// FILE: nomi.toml\n[package]\nname = \"demo\"\nentry_points = [\"app/main\"]\n" +
 		"// FILE: go.mod\nmodule demo\n\ngo 1.27.0\n"
 	dir := t.TempDir()
 	p, hasTests, err := vmhost.LoadMarked(src, dir)
@@ -248,7 +248,7 @@ end
 `
 	for _, tc := range []struct{ name, src string }{
 		{"in memory", files},
-		{"of modules", files + "// FILE: go.mod\nmodule example.com/app\n\ngo 1.27.0\n// FILE: nomi.toml\n[module]\nname = \"app\"\nentry_points = [\"main\"]\n"},
+		{"of modules", files + "// FILE: go.mod\nmodule example.com/app\n\ngo 1.27.0\n// FILE: nomi.toml\n[package]\nname = \"app\"\nentry_points = [\"main\"]\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p, hasTests, err := vmhost.LoadMarked(tc.src, t.TempDir())

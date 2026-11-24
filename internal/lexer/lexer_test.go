@@ -1238,7 +1238,7 @@ func TestAttachedTestPromptLexesBodyAsCode(t *testing.T) {
 func TestAttachedTestPromptStripsFromTripleStringBodyLines(t *testing.T) {
 	tokens := Lex(`//! assert Toml.text(
 //!   Toml"""
-//!   [module]
+//!   [package]
 //!   name = "demo"
 //!   """
 //! ) == "ok"`)
@@ -1248,7 +1248,7 @@ func TestAttachedTestPromptStripsFromTripleStringBodyLines(t *testing.T) {
 			if tok.Tag != "Toml" {
 				t.Fatalf("tag = %q, want Toml", tok.Tag)
 			}
-			if tok.Lexeme != "[module]\nname = \"demo\"" {
+			if tok.Lexeme != "[package]\nname = \"demo\"" {
 				t.Fatalf("triple string body = %q", tok.Lexeme)
 			}
 			return

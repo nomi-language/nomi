@@ -10,7 +10,7 @@ import (
 // privateOnces is a file with a private `once` and a private `embed`, which
 // is a `once` too, and the file it embeds.
 var privateOnces = map[string]string{
-	"nomi.toml": "[module]\nname = \"m\"\n",
+	"nomi.toml": "[package]\nname = \"m\"\n",
 	"x.txt":     "hello\n",
 	"eng.nomi": "import std::embed.Files\n\nprivate once v: Int = 3\n\nprivate embed data `x.txt`\n\n" +
 		"pub fn size() -> Int\n    Files.read(data, \"x.txt\") |> Result.map(fn b -> Bytes.length(b)) |> Result.with_default(0)\nend\n",

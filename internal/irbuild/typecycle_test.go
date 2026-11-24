@@ -337,7 +337,7 @@ func TestTypeCycle_ShapesRunAsOneFile(t *testing.T) {
 			})
 			for _, spelling := range []struct{ name, prefix, toml string }{
 				{"file names", "", ""},
-				{"the module's own name", "cyc::", "[module]\nname = \"cyc\"\nentry_points = [\"main\"]\n"},
+				{"the module's own name", "cyc::", "[package]\nname = \"cyc\"\nentry_points = [\"main\"]\n"},
 			} {
 				t.Run(spelling.name, func(t *testing.T) {
 					files := map[string]string{"main.nomi": typeCycleSource(shape.main, spelling.prefix, true)}

@@ -139,7 +139,7 @@ func TestMissingImport_CrossModule(t *testing.T) {
 	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
 	lib := loadStd()
 	fa := analysis.BuildProject(entryNodes, lib.Primitives, lib.Modules, lib.Files, todoRoot, std.MakeLoader())
-	want := "1:8-22: no module `stringkit::pda`: module `stringkit` has no file pda.nomi; did you mean 'stringkit::pad'?"
+	want := "1:8-22: no module `stringkit::pda`: package `stringkit` has no file pda.nomi; did you mean 'stringkit::pad'?"
 	var got []string
 	for _, e := range fa.TypeErrors {
 		s := fmt.Sprintf("%d:%d-%d: %s", e.Line, e.Col, e.EndCol, e.Message)
@@ -214,7 +214,7 @@ func TestMissingImport_PresentModulesStayAccepted(t *testing.T) {
 // through it reached the IR builder with no type. The hint spells the file
 // import when the selected name is a file in the module.
 func TestMissingImport_ModuleRootIsNotAFile(t *testing.T) {
-	const msg = "`std` is a module, not a file; an import names a file in it"
+	const msg = "`std` is a package, not a file; an import names a file in it"
 	cases := []struct {
 		name, entry, want string
 	}{
@@ -273,7 +273,7 @@ func TestMissingImport_CrossModuleRootIsNotAFile(t *testing.T) {
 	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
 	lib := loadStd()
 	fa := analysis.BuildProject(entryNodes, lib.Primitives, lib.Modules, lib.Files, todoRoot, std.MakeLoader())
-	want := "1:8-17: `stringkit` is a module, not a file; an import names a file in it; did you mean `import stringkit::pad`?"
+	want := "1:8-17: `stringkit` is a package, not a file; an import names a file in it; did you mean `import stringkit::pad`?"
 	var got []string
 	for _, e := range fa.TypeErrors {
 		s := fmt.Sprintf("%d:%d-%d: %s", e.Line, e.Col, e.EndCol, e.Message)

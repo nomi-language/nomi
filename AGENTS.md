@@ -818,7 +818,7 @@ the doctest:
   path): data files the example only names. The doctest fails a marked file
   the run reads, an unmarked data file it never reads, and a glob that
   matches nothing.
-- **`tool:<module>/<name>`** (repeatable): runs `nomi tool <module> <name>`
+- **`tool:<package>/<name>`** (repeatable): runs `nomi tool <package> <name>`
   in the block's project before each run, as a reader runs `sqlkit generate`
   before `nomi run`.
 - **`lesson`**: a First Steps task (`tour/src/content/docs/learn/`). One file
@@ -1003,7 +1003,7 @@ Rules enforced by something in the repository:
 - The build cache of runners (`internal/runners`) refuses the real user
   cache under `go test`; set
   `NOMI_RUNNER_CACHE_ROOT`. The module cache refuses the real user
-  cache under `go test`; set `NOMI_MODULE_CACHE`.
+  cache under `go test`; set `NOMI_PACKAGE_CACHE`.
 - The tree-sitter CLI reads a global parser-directories config that may point
   at another checkout; `scripts/tree-sitter.sh` runs it from this checkout's
   `tree-sitter-nomi/`.

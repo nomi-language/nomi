@@ -65,7 +65,7 @@ func (d *dependencyReach) write(w io.Writer, modules []string, table func(*vmhos
 	if d.failed != nil {
 		what := modules[0]
 		if len(modules) > 1 {
-			what = "the updated modules"
+			what = "the updated packages"
 		}
 		why, _, _ := strings.Cut(strings.TrimSpace(d.failed.Error()), "\n")
 		fmt.Fprintf(w, "could not work out the effects of %s: %s\n", what, why)
@@ -77,7 +77,7 @@ func (d *dependencyReach) write(w io.Writer, modules []string, table func(*vmhos
 		was = reachesByPath(d.before)
 	}
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "modules")
+	fmt.Fprintln(w, "packages")
 	for _, m := range modules {
 		fmt.Fprintln(w, "  "+m)
 		u, loaded := now[m]
@@ -148,7 +148,7 @@ func writeTableNote(w io.Writer, r *vmhost.Reach, lists *vmhost.Effects) {
 // addToTable is what nomi add writes into nomi.toml's [effects.deps]
 // table for module, which r reaches, and the lines that say what it did or
 // the user must do: with entries_required, the module's tightest entry
-// under [effects.deps.modules] when the program loads it and the
+// under [effects.deps.packages] when the program loads it and the
 // table has none. It writes nothing when the table needs nothing, or when
 // nomi.toml has no [effects.deps], which holds no dependency. r.Lists
 // is the tables it writes to, and is replaced by the tables written.
@@ -170,9 +170,9 @@ func addToTable(r *vmhost.Reach, module string) []string {
 			for i, n := range entry {
 				quoted[i] = fmt.Sprintf("%q", n)
 			}
-			lines = append(lines, fmt.Sprintf("wrote %q = [%s] under [effects.deps.modules] in nomi.toml", module, strings.Join(quoted, ", ")))
+			lines = append(lines, fmt.Sprintf("wrote %q = [%s] under [effects.deps.packages] in nomi.toml", module, strings.Join(quoted, ", ")))
 		} else {
-			lines = append(lines, "once a file imports it, entries_required needs its entry under [effects.deps.modules]; nomi effects --write writes it")
+			lines = append(lines, "once a file imports it, entries_required needs its entry under [effects.deps.packages]; nomi effects --write writes it")
 		}
 	}
 	if len(analysis.EffectChanges(lists, edited)) == 0 {

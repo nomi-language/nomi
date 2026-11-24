@@ -80,7 +80,7 @@ import (
 // import path (importOf), a std list. A call in a dependency's files is
 // held by [effects.deps]: by its std, a ceiling when the table sets one,
 // and by the project's entry for that module under
-// [effects.deps.modules], a std list. It is held too to the
+// [effects.deps.packages], a std list. It is held too to the
 // [effects.self] in the dependency's own nomi.toml (moduleAt): its std
 // and its entry for the file's module. A call over more than one list is
 // reported once, over the first of the module's own list, the entry and
@@ -671,8 +671,8 @@ const (
 	// OverSelfEntry is the entry of one of the project's own modules
 	// under [effects.self.modules], whose key is NotAllowed.Entry.
 	OverSelfEntry EffectList = "self.modules"
-	// OverEntry is the module's entry under [effects.deps.modules].
-	OverEntry EffectList = "deps.modules"
+	// OverEntry is the module's entry under [effects.deps.packages].
+	OverEntry EffectList = "deps.packages"
 	// OverDeclared is the [effects.self] in the module's own
 	// nomi.toml, which it declares for its own files: its std, its entry
 	// for the file's module under its [effects.self.modules]
@@ -1052,7 +1052,7 @@ func (p *Program) projectModules() []string {
 }
 
 // projectModule is the name of the project whose own files [effects.self]
-// holds, as `nomi effects` reports it: its nomi.toml's `[module].name`;
+// holds, as `nomi effects` reports it: its nomi.toml's `[package].name`;
 // without one, its entry's module name, which is the name LoadSource is
 // given (`LoadSource("rule", ...)` is `rule`) and a lone file's name
 // without `.nomi`.
@@ -1073,7 +1073,7 @@ func (p *Program) projectModule() string {
 type requiredModule struct {
 	// path is its name in the program (modcache.Dep.Name): the name the
 	// project's nomi.toml gives it, which keys its entry under
-	// [effects.deps.modules]; its `[module].name` when the module graph does not hold its directory,
+	// [effects.deps.packages]; its `[package].name` when the module graph does not hold its directory,
 	// or its directory when it has neither.
 	path string
 	// root is its directory, the one holding its nomi.toml.

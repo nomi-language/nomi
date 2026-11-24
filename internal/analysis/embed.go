@@ -442,7 +442,7 @@ func (r *embedResolver) resolve() []ast.EmbeddedFile {
 	if r.site == nil || r.site.Embed == nil {
 		d := r.decl
 		r.errs = append(r.errs, TypeError{Line: d.Line, Col: d.Col, EndLine: d.Line, EndCol: d.KeywordEndCol(),
-			Message: fmt.Sprintf("`embed %s` has no directory to read files from: this file is not on disk or in a module", d.Name)})
+			Message: fmt.Sprintf("`embed %s` has no directory to read files from: this file is not on disk or in a package", d.Name)})
 		return nil
 	}
 	found := map[string]ast.EmbeddedFile{}
@@ -519,7 +519,7 @@ func (r *embedResolver) pattern(i int, p ast.EmbedPattern) []ast.EmbeddedFile {
 	}
 	if len(current) == 0 {
 		if anotherModule != "" {
-			r.fail(p, fmt.Sprintf("cannot embed files under `%s`: it is another module, with its own nomi.toml", anotherModule))
+			r.fail(p, fmt.Sprintf("cannot embed files under `%s`: it is another package, with its own nomi.toml", anotherModule))
 			return nil
 		}
 		// A base that does not exist is one the program has not made yet
@@ -529,7 +529,7 @@ func (r *embedResolver) pattern(i int, p ast.EmbedPattern) []ast.EmbeddedFile {
 			r.missing = append(r.missing, i)
 			return nil
 		}
-		r.fail(p, fmt.Sprintf("the `embed` pattern `%s` matches no file", p.Text), "a pattern names files from the module root, as an import path does")
+		r.fail(p, fmt.Sprintf("the `embed` pattern `%s` matches no file", p.Text), "a pattern names files from the package root, as an import path does")
 		return nil
 	}
 	sort.Strings(r.matches[i])
@@ -558,7 +558,7 @@ func (r *embedResolver) match(p ast.EmbedPattern, rel string, all bool) ([]ast.E
 		return nil, false
 	case entry.IsDir():
 		if r.otherModule(rel) {
-			r.fail(p, fmt.Sprintf("cannot embed `%s`: it is another module, with its own nomi.toml", rel))
+			r.fail(p, fmt.Sprintf("cannot embed `%s`: it is another package, with its own nomi.toml", rel))
 			return nil, false
 		}
 		var out []ast.EmbeddedFile
@@ -698,7 +698,7 @@ func embedPatternProblem(text string) (msg, hint string) {
 	case text == "":
 		return "an `embed` pattern after `all:` is empty", ""
 	case strings.HasPrefix(text, "/"):
-		return fmt.Sprintf("the `embed` pattern `%s` starts with `/`", text), "a pattern names files from the module root; remove the `/`"
+		return fmt.Sprintf("the `embed` pattern `%s` starts with `/`", text), "a pattern names files from the package root; remove the `/`"
 	case strings.HasSuffix(text, "/"):
 		return fmt.Sprintf("the `embed` pattern `%s` ends with `/`", text), "a directory's name embeds every file under it; remove the `/`"
 	case strings.Contains(text, `\`):
@@ -709,9 +709,9 @@ func embedPatternProblem(text string) (msg, hint string) {
 		case name == "":
 			return fmt.Sprintf("the `embed` pattern `%s` has an empty name between two `/`", text), ""
 		case name == ".":
-			return fmt.Sprintf("the `embed` pattern `%s` names `.`", text), "a pattern names files from the module root; leave out `./`"
+			return fmt.Sprintf("the `embed` pattern `%s` names `.`", text), "a pattern names files from the package root; leave out `./`"
 		case name == "..":
-			return fmt.Sprintf("the `embed` pattern `%s` names `..`", text), "an `embed` reads only files in its own module, named from the module root"
+			return fmt.Sprintf("the `embed` pattern `%s` names `..`", text), "an `embed` reads only files in its own package, named from the package root"
 		case strings.Contains(name, "**"):
 			return fmt.Sprintf("the `embed` pattern `%s` holds `**`", text), "a directory's name embeds every file under it: write the directory"
 		}

@@ -77,7 +77,7 @@ func pricingProjectDeclaring(t *testing.T, table string) *vmhost.Program {
 // app's main.nomi.
 func pricingFiles(table, more string) map[string]string {
 	return map[string]string{
-		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
+		"app/nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
 		"app/main.nomi": `import
     std::fs
     std::io
@@ -93,7 +93,7 @@ fn main()
     io.print(rules.twice("x", read))
 end
 ` + more,
-		"pricing/nomi.toml": "[module]\nname = \"pricing\"\n" + table,
+		"pricing/nomi.toml": "[package]\nname = \"pricing\"\n" + table,
 		"pricing/rules.nomi": `import
     std::fs
     std::io
@@ -114,7 +114,7 @@ end
 // [effects.self] holds the calls in the project's own files and
 // [effects.deps] the calls in a dependency's: each alone holds only
 // what it names. Deps' std is a ceiling over every dependency, an entry
-// under [effects.deps.modules] holds that module's calls, and a call
+// under [effects.deps.packages] holds that module's calls, and a call
 // over both is reported once, over the entry. With no ceiling and no
 // entry a dependency's calls are not held. A callback the program hands a
 // module is the program's.
@@ -260,7 +260,7 @@ end
 // reads a file and prints. A test loads too.
 func storeProject(t *testing.T) *vmhost.Program {
 	return loadProject(t, "main.nomi", map[string]string{
-		"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+		"nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n",
 		"main.nomi": `import
     std::fs
     std::io

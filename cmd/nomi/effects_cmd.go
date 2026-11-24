@@ -239,9 +239,9 @@ func (rep effectsReport) writeText(w io.Writer) {
 	fmt.Fprintln(w, effects.Wrapped("  std_in_tests   ", t.Deps.StdInTests))
 	modules := rep.r.ModuleReaches()
 	if len(modules) == 0 {
-		fmt.Fprintln(w, "  modules        (none)")
+		fmt.Fprintln(w, "  packages       (none)")
 	} else {
-		fmt.Fprintln(w, "  modules")
+		fmt.Fprintln(w, "  packages")
 	}
 	for _, u := range modules {
 		fmt.Fprintln(w, "    "+u.Path)
@@ -391,12 +391,12 @@ type selfJSON struct {
 }
 
 // depsJSON is the tightest [effects.deps], with the effects each
-// dependency has, from which its entry under [effects.deps.modules] is
+// dependency has, from which its entry under [effects.deps.packages] is
 // written.
 type depsJSON struct {
 	Std        []string             `json:"std"`
 	StdInTests []string             `json:"std_in_tests"`
-	Modules    []vmhost.ModuleReach `json:"modules"`
+	Modules    []vmhost.ModuleReach `json:"packages"`
 }
 
 type effectsTableJSON struct {
@@ -475,7 +475,7 @@ func writeWhy(w io.Writer, r *vmhost.Reach, name string, asJSON bool) error {
 
 // writeTightest writes tight into the project's nomi.toml as its
 // [effects.self], [effects.self.modules], [effects.deps]
-// and [effects.deps.modules] tables (analysis.WriteEffectTables),
+// and [effects.deps.packages] tables (analysis.WriteEffectTables),
 // unless nomi.toml's tables already allow exactly what tight does, and
 // answers the tables' text, or "" when it wrote nothing. Tight has
 // [effects.self.modules] only when nomi.toml has it or asks for it

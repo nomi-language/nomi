@@ -40,8 +40,8 @@ func TestBuildModuleIndex_ADirDependency(t *testing.T) {
 	tmp := t.TempDir()
 	todo := filepath.Join(tmp, "todo")
 	stringkit := filepath.Join(tmp, "stringkit")
-	writeFile(t, filepath.Join(todo, "nomi.toml"), "[module]\nname = \"todo\"\n\n[dependencies]\nstringkit = { dir = \"../stringkit\" }\n")
-	writeFile(t, filepath.Join(stringkit, "nomi.toml"), "[module]\nname = \"stringkit\"\n")
+	writeFile(t, filepath.Join(todo, "nomi.toml"), "[package]\nname = \"todo\"\n\n[dependencies]\nstringkit = { dir = \"../stringkit\" }\n")
+	writeFile(t, filepath.Join(stringkit, "nomi.toml"), "[package]\nname = \"stringkit\"\n")
 
 	idx, err := BuildModuleIndex(todo)
 	if err != nil {
@@ -76,7 +76,7 @@ func TestBuildModuleIndex_NotInTheModuleCache(t *testing.T) {
 	modfetchtest.Cache(t)
 	tmp := t.TempDir()
 	writeFile(t, filepath.Join(tmp, "nomi.toml"),
-		"[module]\nname = \"todo\"\n\n[dependencies]\nremote = { repo = \"example.com/remote\", version = \"v1.2.3\" }\n")
+		"[package]\nname = \"todo\"\n\n[dependencies]\nremote = { repo = \"example.com/remote\", version = \"v1.2.3\" }\n")
 	idx, err := BuildModuleIndex(tmp)
 	if err != nil {
 		t.Fatalf("BuildModuleIndex: %v", err)
@@ -91,7 +91,7 @@ func TestBuildModuleIndex_NotInTheModuleCache(t *testing.T) {
 func TestBuildModuleIndex_MissingDir(t *testing.T) {
 	tmp := t.TempDir()
 	writeFile(t, filepath.Join(tmp, "nomi.toml"),
-		"[module]\nname = \"todo\"\n\n[dependencies]\nstringkit = { dir = \"../does-not-exist\" }\n")
+		"[package]\nname = \"todo\"\n\n[dependencies]\nstringkit = { dir = \"../does-not-exist\" }\n")
 	_, err := BuildModuleIndex(tmp)
 	if err == nil {
 		t.Fatalf("BuildModuleIndex admits a dir entry whose directory does not exist")
@@ -106,7 +106,7 @@ func TestBuildModuleIndex_MissingDir(t *testing.T) {
 func TestBuildModuleIndex_NotANomiModule(t *testing.T) {
 	tmp := t.TempDir()
 	todo := filepath.Join(tmp, "todo")
-	writeFile(t, filepath.Join(todo, "nomi.toml"), "[module]\nname = \"todo\"\n\n[dependencies]\ngokit = { dir = \"../gokit\" }\n")
+	writeFile(t, filepath.Join(todo, "nomi.toml"), "[package]\nname = \"todo\"\n\n[dependencies]\ngokit = { dir = \"../gokit\" }\n")
 	writeFile(t, filepath.Join(tmp, "gokit", "kit.go"), "package gokit\n")
 	idx, err := BuildModuleIndex(todo)
 	if err != nil {
@@ -118,16 +118,16 @@ func TestBuildModuleIndex_NotANomiModule(t *testing.T) {
 }
 
 // TestBuildModuleIndex_TwoModulesWithOneOwnName: two dependencies whose
-// own nomi.toml give them the same [module].name are two modules, each
+// own nomi.toml give them the same [package].name are two modules, each
 // under the name the project gives it. A module's own name is only the
 // name `nomi add` gives it.
 func TestBuildModuleIndex_TwoModulesWithOneOwnName(t *testing.T) {
 	tmp := t.TempDir()
 	todo := filepath.Join(tmp, "todo")
 	writeFile(t, filepath.Join(todo, "nomi.toml"),
-		"[module]\nname = \"todo\"\n\n[dependencies]\naudit = { dir = \"../lib-b\" }\nshared = { dir = \"../lib-a\" }\n")
-	writeFile(t, filepath.Join(tmp, "lib-a", "nomi.toml"), "[module]\nname = \"shared\"\n")
-	writeFile(t, filepath.Join(tmp, "lib-b", "nomi.toml"), "[module]\nname = \"shared\"\n")
+		"[package]\nname = \"todo\"\n\n[dependencies]\naudit = { dir = \"../lib-b\" }\nshared = { dir = \"../lib-a\" }\n")
+	writeFile(t, filepath.Join(tmp, "lib-a", "nomi.toml"), "[package]\nname = \"shared\"\n")
+	writeFile(t, filepath.Join(tmp, "lib-b", "nomi.toml"), "[package]\nname = \"shared\"\n")
 
 	idx, err := BuildModuleIndex(todo)
 	if err != nil {
@@ -149,15 +149,15 @@ func TestBuildModuleIndex_TwoModulesWithOneOwnName(t *testing.T) {
 func TestBuildModuleIndex_NamesArePerModule(t *testing.T) {
 	tmp := t.TempDir()
 	app := filepath.Join(tmp, "app")
-	writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\n\n[dependencies]\n"+
+	writeFile(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\n\n[dependencies]\n"+
 		"kit = { repo = \"example.com/kit\", version = \"v0.1.0\", dir = \"../kit\" }\n"+
 		"words = { repo = \"example.com/text\", version = \"v0.1.0\", dir = \"../text\" }\n")
-	writeFile(t, filepath.Join(tmp, "kit", "nomi.toml"), "[module]\nname = \"kit\"\n\n[dependencies]\n"+
+	writeFile(t, filepath.Join(tmp, "kit", "nomi.toml"), "[package]\nname = \"kit\"\n\n[dependencies]\n"+
 		"pad = { repo = \"example.com/pad\", version = \"v0.1.0\" }\n"+
 		"text = { repo = \"example.com/text\", version = \"v0.1.0\" }\n")
-	writeFile(t, filepath.Join(tmp, "text", "nomi.toml"), "[module]\nname = \"text\"\n")
+	writeFile(t, filepath.Join(tmp, "text", "nomi.toml"), "[package]\nname = \"text\"\n")
 	cache := modfetchtest.Cache(t)
-	modfetchtest.CacheRepo(t, cache, "example.com/pad", "v0.1.0", map[string]string{"nomi.toml": "[module]\nname = \"pad\"\n"})
+	modfetchtest.CacheRepo(t, cache, "example.com/pad", "v0.1.0", map[string]string{"nomi.toml": "[package]\nname = \"pad\"\n"})
 
 	idx, err := BuildModuleIndex(app)
 	if err != nil {
@@ -186,7 +186,7 @@ func TestLoadManifest_DependencyEntries(t *testing.T) {
 	for _, tc := range []struct{ body, want string }{
 		{"a = { repo = \"example.com/a\", version = \"v1.0.0\" }\nb = { repo = \"example.com/a\", version = \"v1.1.0\" }\n",
 			"nomi.toml:7: [dependencies] a and b both name example.com/a; keep one"},
-		{"shop = { dir = \"../x\" }\n", "nomi.toml:6: [dependencies] shop is this module's own name; name the dependency another way"},
+		{"shop = { dir = \"../x\" }\n", "nomi.toml:6: [dependencies] shop is this package's own name; name the dependency another way"},
 		{"a = { repo = \"example.com/a\", version = \"v1.2\" }\n", "nomi.toml:6: [dependencies] a: \"v1.2\" is not a version a tag names, such as v1.2.3"},
 		{"a = { repo = \"https://example.com/a\", version = \"v1.0.0\" }\n", "nomi.toml:6: [dependencies] a: \"https://example.com/a\" is not a repository: write it with no scheme"},
 		{"a = { repo = \"example.com/a\", subdir = \"../b\", version = \"v1.0.0\" }\n", "nomi.toml:6: [dependencies] a: \"../b\" is not a directory in a repository"},
@@ -198,7 +198,7 @@ func TestLoadManifest_DependencyEntries(t *testing.T) {
 		{"a = { module = \"example.com/a\", version = \"v1.0.0\" }\n", "nomi.toml:6: [dependencies.a] has no key `module`"},
 	} {
 		dir := t.TempDir()
-		writeFile(t, filepath.Join(dir, "nomi.toml"), "[module]\nname = \"shop\"\n# The shop.\n\n[dependencies]\n"+tc.body)
+		writeFile(t, filepath.Join(dir, "nomi.toml"), "[package]\nname = \"shop\"\n# The shop.\n\n[dependencies]\n"+tc.body)
 
 		_, err := LoadManifest(dir)
 		if err == nil {
