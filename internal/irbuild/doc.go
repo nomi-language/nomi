@@ -1659,7 +1659,18 @@
 //
 // While an instance is lowered its type parameters are a frame on
 // `g.genericSubst` (`substFrame`, entered by `pushSubst`), keyed by name,
-// innermost frame first. A frame binds each parameter to a kind
+// innermost frame first. A name is the checker's: it records a type
+// parameter by its spelling, which names one declaration among those in
+// scope where it is written. So a lookup sees only the frames of the
+// declaration being built and of those it is written inside
+// (`visibleSubst`): a frame whose entry opens a declaration (`substScope`:
+// a generic fn, a type's fields, an impl block, an impl function, an
+// interface, a default, a std instance) hides the frames below it, which
+// belong to the declaration whose lowering asked for the instance, and
+// only a nested fn's frame and an implemented interface's frame over its
+// block's see past themselves. `fn make<S>` in `impl Box<M>`, reached from
+// `fn mk<S>`, sees no `S` of mk's. The link key of an impl function
+// (`substLinkKey`) spells the same visible frames. A frame binds each parameter to a kind
 // (`genericSubstKind`) and, where the entry that made the instance read
 // one, to the checker's type it stands for (`genericSubstType`). The
 // checker's type comes from the same record the kind is projected from:
