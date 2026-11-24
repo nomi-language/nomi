@@ -341,3 +341,16 @@ func TestReplVM_ATodoIsReportedAndTheSessionGoesOn(t *testing.T) {
 		"todo reached at repl.nomi:1: now",
 		"todo reached at repl.nomi:2 (an earlier input's declaration): later")
 }
+
+// The prompt reads a declaration after `private` to its `end`, as it reads
+// one after `pub` or with no modifier, so each declaration below is one
+// input that checks and runs.
+func TestReplVM_APrivateDeclarationIsReadToItsEnd(t *testing.T) {
+	for _, mod := range []string{"", "pub ", "private "} {
+		replExpect(t, mod+"fn f() -> Int\n  1\nend\n"+
+			mod+"struct S\n  x: Int\nend\n"+
+			mod+"once o: Int =\n  2\n"+
+			mod+"once p: Int = begin\n  3\nend\n",
+			"")
+	}
+}

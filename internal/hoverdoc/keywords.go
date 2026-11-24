@@ -7,7 +7,6 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
-	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/token"
 )
 
@@ -503,7 +502,7 @@ func (k *keywordSite) lineStart() token.Token {
 	for j > 0 && k.toks[j-1].Line == k.toks[k.i].Line && k.toks[j-1].Type != token.SEMICOLON {
 		j--
 	}
-	if j < k.i && parser.IsVisibilityModifier(k.toks[j], k.toks[j+1]) {
+	if j < k.i && lexer.IsVisibilityModifier(k.toks[j], k.toks[j+1]) {
 		j++
 	}
 	return k.toks[j]
@@ -600,7 +599,7 @@ func (k *keywordSite) context() (context, extra string, isKeyword bool) {
 		}
 		return "", "", true
 	case "pub", "private":
-		if !parser.IsVisibilityModifier(k.toks[k.i], k.next(1)) {
+		if !lexer.IsVisibilityModifier(k.toks[k.i], k.next(1)) {
 			return "", "", false
 		}
 		return k.modifierContext(w)

@@ -2,6 +2,7 @@ package parser
 
 import (
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/token"
 )
 
@@ -278,7 +279,7 @@ func (p *Parser) interfaceBodyFollows() bool {
 	}
 	for i := p.pos; i < len(p.tokens); i++ {
 		t := p.tokens[i]
-		if i+1 < len(p.tokens) && IsVisibilityModifier(t, p.tokens[i+1]) {
+		if i+1 < len(p.tokens) && lexer.IsVisibilityModifier(t, p.tokens[i+1]) {
 			return false
 		}
 		switch t.Type {
