@@ -9,7 +9,6 @@ import (
 	"sort"
 	"strings"
 
-	"golang.org/x/mod/module"
 	"golang.org/x/mod/semver"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -21,42 +20,51 @@ type Added struct {
 	// Name is the dependency's name in [dependencies], the name the
 	// project's files import it by.
 	Name string
-	// Module is its module path and the version selected for it; a local
-	// module's Version is its entry's, often none.
-	Module module.Version
-	// Dir is the module's directory: its extracted copy in the module
-	// cache, or the directory AddLocal added.
+	// Module is its repository, subdirectory and the version selected for
+	// it; a local module's is its entry's, often none.
+	Module modcache.Module
+	// Dir is the module's directory: its copy in the module cache, or the
+	// directory AddLocal added.
 	Dir string
 	// Local is the dir AddLocal wrote, relative to the project root; ""
-	// for a module from the proxy.
+	// for a fetched module.
 	Local string
 }
 
 // editDependencies writes the project at root's [dependencies] table as
 // edit makes it from the table's entries (analysis.WriteDependencies,
-// which keeps the file's other lines and its layout).
-func editDependencies(root string, edit func([]modcache.Requirement) ([]modcache.Requirement, error)) error {
+// which keeps the file's other lines and its layout), and answers the
+// file's text before, which restore puts back when what follows the edit
+// fails.
+func editDependencies(root string, edit func([]modcache.Requirement) ([]modcache.Requirement, error)) ([]byte, error) {
 	path := filepath.Join(root, modcache.ManifestName)
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	mf, err := modcache.ParseModuleFile(data)
 	if err != nil {
-		return fmt.Errorf("%s: %w", path, err)
+		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	deps, err := edit(mf.Requires)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	out, err := analysis.WriteDependencies(data, deps)
 	if err != nil {
-		return fmt.Errorf("writing %s: %w", path, err)
+		return nil, fmt.Errorf("writing %s: %w", path, err)
 	}
-	return writeFileAtomic(path, out, 0o644)
+	return data, writeFileAtomic(path, out, 0o644)
 }
 
-// put sets the entry named r.Name in deps to r, and refuses a module path
+// restore puts the project at root's nomi.toml back to old, the text an
+// edit replaced, after the fetch that followed failed, and answers err.
+func restore(root string, old []byte, err error) error {
+	_ = writeFileAtomic(filepath.Join(root, modcache.ManifestName), old, 0o644)
+	return err
+}
+
+// put sets the entry named r.Name in deps to r, and refuses a module
 // another entry already names.
 func put(deps []modcache.Requirement, r modcache.Requirement) ([]modcache.Requirement, error) {
 	var out []modcache.Requirement
@@ -64,115 +72,185 @@ func put(deps []modcache.Requirement, r modcache.Requirement) ([]modcache.Requir
 		switch {
 		case d.Name == r.Name:
 			continue
-		case r.Module != "" && d.Module == r.Module:
-			return nil, fmt.Errorf("nomi.toml already names %s %s", r.Module, d.Name)
+		case !r.ID.IsZero() && d.ID == r.ID:
+			return nil, fmt.Errorf("nomi.toml already names %s %s", r.ID, d.Name)
 		}
 		out = append(out, d)
 	}
 	return append(out, r), nil
 }
 
-// Add names the module arg (`path` or `path@version`; no version, or
-// `@latest`, is the latest release, and no version of a lib/ module is a
-// release `nomi`'s own, Options.Release) in the project at root's
-// [dependencies], under name, or when name is "" under the name an entry
-// already gives the module, else the module's own [module].name. It
-// downloads what the project then needs and writes nomi.lock. The module
-// must hold a nomi.toml.
+// nomiRepo is the repository of the first-party libraries, each a
+// directory under its lib/. A release tags the repository once, and a
+// release `nomi` takes them at its own version.
+const nomiRepo = "github.com/nomi-language/nomi"
+
+// Add names the module arg (`repo[/subdir]` or `repo[/subdir]@version`;
+// no version, or `@latest`, is the latest release, and no version of a
+// first-party library is a release `nomi`'s own, Options.Release) in the
+// project at root's [dependencies], under name, or when name is "" under
+// the name an entry already gives the module, else the module's own
+// [module].name. It fetches what the project then needs and writes
+// nomi.lock. The module must hold a nomi.toml. When the fetch fails,
+// nomi.toml is left as it was.
 func Add(root, name, arg string, opts Options) (Added, error) {
 	opts.Update = true
 	f, err := newFetcher(root, opts)
 	if err != nil {
 		return Added{}, err
 	}
-	path, query, _ := strings.Cut(arg, "@")
-	if err := module.CheckPath(path); err != nil {
-		return Added{}, fmt.Errorf("%s: %w", arg, err)
-	}
+	target, query, _ := strings.Cut(arg, "@")
 	switch {
-	case query == "" || query == "latest":
-	case semver.IsValid(query) && semver.Canonical(query) == query || module.IsPseudoVersion(query):
+	case query == "" || query == "latest" || modcache.IsVersion(query):
 	case semver.IsValid(query):
 		return Added{}, fmt.Errorf("%s: write the full version, %s", arg, semver.Canonical(query))
 	default:
-		return Added{}, fmt.Errorf("%s: a version is `latest` or a full semantic version such as v1.2.3", arg)
+		return Added{}, fmt.Errorf("%s: a version is `latest` or a tag such as v1.2.3", arg)
 	}
-	// A path inside a module names the module that holds it, as `go get`
-	// reads one: the longest prefix of it the proxy has.
-	var m module.Version
-	var dir string
-	var firstErr error
-	for candidate := path; ; {
-		m, dir, err = f.resolve(candidate, query)
-		if err == nil {
-			break
-		}
-		var off *offlineError
-		if firstErr == nil {
-			firstErr = err
-		}
-		parent := candidate[:max(strings.LastIndex(candidate, "/"), 0)]
-		// A release's lib/ path is held to that release: above lib/ is the
-		// compiler's own module, not the library asked for.
-		leavesLib := f.release != "" && strings.HasPrefix(candidate, libPrefix) && !strings.HasPrefix(parent, libPrefix)
-		if errors.As(err, &off) || parent == "" || module.CheckPath(parent) != nil || leavesLib {
-			return Added{}, firstErr
-		}
-		candidate = parent
+	if err := modcache.CheckRepo(target); err != nil {
+		return Added{}, err
+	}
+	id, err := f.locate(target)
+	if err != nil {
+		return Added{}, err
+	}
+	version, err := f.version(id, query)
+	if err != nil {
+		return Added{}, err
+	}
+	m := modcache.Module{ID: id, Version: version}
+	dir, err := f.materialize(m)
+	if err != nil {
+		return Added{}, err
 	}
 	file, err := modcache.ReadModuleFile(dir)
 	if err != nil {
 		return Added{}, err
 	}
-	if file == nil {
-		return Added{}, fmt.Errorf("%s %s has no nomi.toml, so it is not a Nomi module", m.Path, m.Version)
-	}
 	own, err := modcache.ReadModuleFile(root)
 	if err != nil {
 		return Added{}, err
 	}
-	if own.Path == m.Path {
-		return Added{}, fmt.Errorf("%s is this project's own module", m.Path)
-	}
 	var kept modcache.Requirement
 	for _, d := range own.Requires {
-		if d.Module == m.Path && (name == "" || name == d.Name) {
+		if d.ID == id && (name == "" || name == d.Name) {
 			kept = d
 		}
 	}
 	name = cmp.Or(name, kept.Name, file.Name)
-	if err := editDependencies(root, func(deps []modcache.Requirement) ([]modcache.Requirement, error) {
-		deps, err := put(deps, modcache.Requirement{Name: name, Module: m.Path, Version: m.Version, Dir: kept.Dir})
-		if err != nil {
-			return nil, err
-		}
-		version := ""
-		if strings.HasPrefix(m.Path, libPrefix) {
-			version = m.Version
-		}
-		return alignLib(deps, version), nil
-	}); err != nil {
+	old, err := editDependencies(root, func(deps []modcache.Requirement) ([]modcache.Requirement, error) {
+		return put(deps, modcache.Requirement{Name: name, ID: id, Version: version, Dir: kept.Dir})
+	})
+	if err != nil {
 		return Added{}, err
 	}
 	g, err := f.fetch(root)
 	if err != nil {
-		return Added{}, err
+		return Added{}, restore(root, old, err)
 	}
 	added := Added{Name: name, Module: m}
 	if g != nil {
-		if d, ok := g.Find(m.Path); ok {
-			added.Module, added.Dir = d.Version, d.Dir
+		if d, ok := g.Find(id); ok {
+			added.Module, added.Dir = d.Module, d.Dir
 		}
 	}
 	return added, nil
 }
 
+// locate answers the module target names, `repo[/subdir]`: on a known host
+// whose repositories have a fixed number of path elements, the elements
+// past them are the subdirectory; elsewhere the repository is the longest
+// prefix of target whose tags its host answers.
+func (f *fetcher) locate(target string) (modcache.ID, error) {
+	elems := strings.Split(target, "/")
+	name, h, known := hostOf(target)
+	if known && h.depth > 0 {
+		if len(elems) <= h.depth {
+			return modcache.ID{}, fmt.Errorf("%s names no repository: a repository on %s has %d path elements after the host", target, name, h.depth)
+		}
+		return modcache.ID{Repo: strings.Join(elems[:h.depth+1], "/"), Subdir: strings.Join(elems[h.depth+1:], "/")}, nil
+	}
+	var first error
+	for n := len(elems); n >= 2; n-- {
+		repo := strings.Join(elems[:n], "/")
+		_, err := f.tagsOf(repo)
+		if err == nil {
+			return modcache.ID{Repo: repo, Subdir: strings.Join(elems[n:], "/")}, nil
+		}
+		if first == nil {
+			first = err
+		}
+		var g *gitError
+		if !refused(err) && !errors.As(err, &g) {
+			return modcache.ID{}, err
+		}
+	}
+	return modcache.ID{}, first
+}
+
+// version answers the version Add takes id at for query: the version
+// named, else a release `nomi`'s own for a first-party library, else the
+// repository's latest release.
+func (f *fetcher) version(id modcache.ID, query string) (string, error) {
+	if query != "" && query != "latest" {
+		return query, nil
+	}
+	tags, err := f.tagsOf(id.Repo)
+	if err != nil {
+		return "", err
+	}
+	if query == "" && f.release != "" && id.Repo == nomiRepo {
+		if _, ok := tags[f.release]; !ok {
+			return "", &releaseTagError{release: f.release, id: id}
+		}
+		return f.release, nil
+	}
+	v := highest(tags, "")
+	switch {
+	case v != "":
+		return v, nil
+	case id.Repo == nomiRepo:
+		return "", fmt.Errorf("%s has no release yet, so its first-party libraries have no version to take; add one from a checkout with `nomi add <directory>`", nomiRepo)
+	}
+	return "", fmt.Errorf("repository %s has no release tag, such as v1.0.0; name a version: `nomi add %s@<version>`", id.Repo, id)
+}
+
+// highest is the highest release among tags, prereleases left out, in
+// major version major when it is not "", or "".
+func highest(tags map[string]string, major string) string {
+	best := ""
+	for tag := range tags {
+		if semver.Prerelease(tag) != "" || major != "" && semver.Major(tag) != major {
+			continue
+		}
+		if best == "" || semver.Compare(tag, best) > 0 {
+			best = tag
+		}
+	}
+	return best
+}
+
+// releaseTagError is a release `nomi`'s own version of the first-party
+// libraries that their repository has no tag for: the release was
+// published without it.
+type releaseTagError struct {
+	release string
+	id      modcache.ID
+}
+
+func (e *releaseTagError) Error() string {
+	return fmt.Sprintf("this nomi is release %s, which takes the first-party libraries at %s, and %s has no tag %s: "+
+		"the release was published without it; `nomi add %s@<version>` takes another version",
+		e.release, e.release, nomiRepo, e.release, e.id)
+}
+
 // AddLocal names the Nomi module in directory dir (absolute, or relative to
 // the working directory) in the project at root's [dependencies] with a dir
 // entry, dir relative to root, under name, or when name is "" under the
-// module's own [module].name. An entry that names the module's path keeps
-// its name and version and gains the dir. It then fetches what the module
-// needs and writes nomi.lock.
+// module's own [module].name. An entry of that name that names a
+// repository keeps it and its version and gains the dir, which then
+// stands for that module. It then fetches what the module needs and
+// writes nomi.lock.
 func AddLocal(root, name, dir string, opts Options) (Added, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
@@ -195,27 +273,27 @@ func AddLocal(root, name, dir string, opts Options) (Added, error) {
 	if err != nil {
 		rel = abs
 	}
-	r := modcache.Requirement{Name: name, Dir: modcache.AddArg(rel)}
-	if err := editDependencies(root, func(deps []modcache.Requirement) ([]modcache.Requirement, error) {
+	r := modcache.Requirement{Name: cmp.Or(name, file.Name), Dir: modcache.AddArg(rel)}
+	old, err := editDependencies(root, func(deps []modcache.Requirement) ([]modcache.Requirement, error) {
 		for _, d := range deps {
-			if file.Path != "" && d.Module == file.Path && (name == "" || name == d.Name) {
-				r.Module, r.Version, r.Name = d.Module, d.Version, d.Name
+			if d.Name == r.Name && !d.ID.IsZero() {
+				r.ID, r.Version = d.ID, d.Version
 			}
 		}
-		r.Name = cmp.Or(r.Name, file.Name)
 		return put(deps, r)
-	}); err != nil {
+	})
+	if err != nil {
 		return Added{}, err
 	}
 	opts.Update = true
 	f, err := newFetcher(root, opts)
 	if err != nil {
-		return Added{}, err
+		return Added{}, restore(root, old, err)
 	}
 	if _, err := f.fetch(root); err != nil {
-		return Added{}, err
+		return Added{}, restore(root, old, err)
 	}
-	return Added{Name: r.Name, Module: module.Version{Path: cmp.Or(r.Module, file.Path), Version: r.Version}, Dir: abs, Local: r.Dir}, nil
+	return Added{Name: r.Name, Module: modcache.Module{ID: r.ID, Version: r.Version}, Dir: abs, Local: r.Dir}, nil
 }
 
 func same(a, b string) bool {
@@ -230,7 +308,7 @@ type Removed struct {
 	Entry modcache.Requirement
 	// Unneeded are the modules nomi.lock held that the project no longer
 	// needs, the dependency's own module among them.
-	Unneeded []module.Version
+	Unneeded []modcache.Module
 }
 
 // Remove takes the entry named name out of the project at root's
@@ -238,7 +316,7 @@ type Removed struct {
 // modules only it needed go too.
 func Remove(root, name string, opts Options) (Removed, error) {
 	var out Removed
-	if err := editDependencies(root, func(deps []modcache.Requirement) ([]modcache.Requirement, error) {
+	old, err := editDependencies(root, func(deps []modcache.Requirement) ([]modcache.Requirement, error) {
 		var kept []modcache.Requirement
 		for _, d := range deps {
 			if d.Name == name {
@@ -251,21 +329,24 @@ func Remove(root, name string, opts Options) (Removed, error) {
 			return nil, fmt.Errorf("nomi.toml has no dependency %s", name)
 		}
 		return kept, nil
-	}); err != nil {
+	})
+	if err != nil {
 		return Removed{}, err
 	}
 	opts.Update = true
 	f, err := newFetcher(root, opts)
 	if err != nil {
-		return Removed{}, err
+		return Removed{}, restore(root, old, err)
 	}
 	g, err := f.fetch(root)
 	if err != nil {
-		return Removed{}, err
+		return Removed{}, restore(root, old, err)
 	}
 	for _, m := range f.lock.Modules {
-		if _, ok := g.Find(m.Path); !ok {
-			out.Unneeded = append(out.Unneeded, m.Version)
+		if g == nil {
+			out.Unneeded = append(out.Unneeded, m.Module)
+		} else if _, ok := g.Find(m.ID); !ok {
+			out.Unneeded = append(out.Unneeded, m.Module)
 		}
 	}
 	return out, nil
@@ -274,19 +355,22 @@ func Remove(root, name string, opts Options) (Removed, error) {
 // Change is one module of the build list Update moved: From is "" for one
 // it added, To "" for one the project no longer needs.
 type Change struct {
-	Path, From, To string
+	ID       modcache.ID
+	From, To string
 }
 
 // Update moves the entry named only, or with only "" every entry the
 // project at root's [dependencies] names with a version and no dir, to its
-// latest release, as `go get -u` does: the highest release of the same
-// module path, so a new major version (a /v2 path) is never taken, and a
-// pre-release only when the entry already names a later one. A lib/ module
-// moves to a release `nomi`'s own version (Options.Release), up or down,
-// and from a `nomi` built from source to its latest commit. An entry with
-// a dir has no releases to move to. It downloads what the project then
-// needs, writes nomi.lock, and answers each module of the build list that
-// changed from the one nomi.lock held.
+// repository's latest release in the same major version: the highest tag
+// that is not a prerelease, so a new major version is never taken, and a
+// prerelease only when the entry already names a later one. One tag
+// versions a whole repository, so every entry of a repository that moves
+// moves with it. The first-party libraries move to a release `nomi`'s own
+// version (Options.Release), up or down. An entry with a dir has no
+// releases to move to. It fetches what the project then needs, writes
+// nomi.lock, and answers each module of the build list that changed from
+// the one nomi.lock held. When the fetch fails, nomi.toml is left as it
+// was.
 func Update(root, only string, opts Options) ([]Change, error) {
 	opts.Update = true
 	f, err := newFetcher(root, opts)
@@ -300,247 +384,113 @@ func Update(root, only string, opts Options) ([]Change, error) {
 	if own == nil {
 		return nil, fmt.Errorf("no nomi.toml in %s", root)
 	}
-	moved := map[string]string{}
-	// align is the version the lib/ entries are aligned to: the release's
-	// when a lib/ entry moves to it, else the newest of them.
-	align := ""
+	repos := map[string]bool{}
 	found := false
 	for _, r := range own.Requires {
 		if only != "" && r.Name != only {
 			continue
 		}
 		found = true
-		if r.Dir != "" || r.Version == "" {
+		if r.Dir != "" || r.ID.IsZero() {
 			if only != "" {
 				return nil, fmt.Errorf("%s is the directory %s, which has no releases to update to", only, r.Dir)
 			}
 			continue
 		}
-		m := module.Version{Path: r.Module, Version: r.Version}
-		lib := strings.HasPrefix(m.Path, libPrefix)
-		upgrade := f.upgrade
-		switch {
-		case lib && f.release != "":
-			upgrade = func(m module.Version) (string, error) {
-				at, _, err := f.atRelease(m.Path)
-				return at.Version, err
-			}
-		case lib:
-			// From source, a lib/ module's latest is the latest commit.
-			upgrade = func(m module.Version) (string, error) {
-				v, err := f.latest(m.Path)
-				if err != nil || semver.Compare(v, m.Version) <= 0 {
-					return m.Version, err
-				}
-				return v, nil
-			}
-		}
-		v, err := upgrade(m)
-		var missing *missingTagError
-		if errors.As(err, &missing) {
-			return nil, err
-		}
-		if err != nil {
-			return nil, fmt.Errorf("finding the latest version of %s: %w", m.Path, err)
-		}
-		if v != m.Version {
-			moved[r.Name] = v
-			if lib {
-				align = f.release
-			}
-		}
+		repos[r.Repo] = true
 	}
 	if only != "" && !found {
 		return nil, fmt.Errorf("nomi.toml has no dependency %s", only)
 	}
-	if len(moved) > 0 {
-		if err := editDependencies(root, func(deps []modcache.Requirement) ([]modcache.Requirement, error) {
+	// current is the version each repository is at: the highest its
+	// entries name.
+	current := map[string]string{}
+	for _, r := range own.Requires {
+		if repos[r.Repo] && r.Dir == "" && semver.Compare(r.Version, current[r.Repo]) > 0 {
+			current[r.Repo] = r.Version
+		}
+	}
+	to := map[string]string{}
+	for repo, v := range current {
+		tags, err := f.tagsOf(repo)
+		if err != nil {
+			return nil, fmt.Errorf("finding the latest version of %s: %w", repo, err)
+		}
+		switch best := highest(tags, semver.Major(v)); {
+		case repo == nomiRepo && f.release != "":
+			if _, ok := tags[f.release]; !ok {
+				return nil, &releaseTagError{release: f.release, id: modcache.ID{Repo: repo}}
+			}
+			to[repo] = f.release
+		case semver.Compare(best, v) > 0:
+			to[repo] = best
+		default:
+			to[repo] = v
+		}
+	}
+	moves := false
+	for _, r := range own.Requires {
+		if v, ok := to[r.Repo]; ok && r.Dir == "" && r.Version != v {
+			moves = true
+		}
+	}
+	var old []byte
+	if moves {
+		if old, err = editDependencies(root, func(deps []modcache.Requirement) ([]modcache.Requirement, error) {
 			for i, d := range deps {
-				if v, ok := moved[d.Name]; ok {
+				if v, ok := to[d.Repo]; ok && d.Dir == "" {
 					deps[i].Version = v
 				}
 			}
-			return alignLib(deps, align), nil
+			return deps, nil
 		}); err != nil {
 			return nil, err
 		}
 	}
 	g, err := f.fetch(root)
 	if err != nil {
+		if moves {
+			return nil, restore(root, old, err)
+		}
 		return nil, err
 	}
-	was := map[string]string{}
+	was := map[modcache.ID]string{}
 	for _, m := range f.lock.Modules {
-		was[m.Path] = m.Version.Version
+		was[m.ID] = m.Version
 	}
 	var changes []Change
 	if g != nil {
 		for _, d := range g.Deps {
-			if d.Local || d.Path == "" {
+			if d.Local || d.ID.IsZero() {
 				continue
 			}
-			if old := was[d.Path]; old != d.Version.Version {
-				changes = append(changes, Change{Path: d.Path, From: old, To: d.Version.Version})
+			if old := was[d.ID]; old != d.Version {
+				changes = append(changes, Change{ID: d.ID, From: old, To: d.Version})
 			}
-			delete(was, d.Path)
+			delete(was, d.ID)
 		}
 	}
-	for path, old := range was {
-		changes = append(changes, Change{Path: path, From: old})
+	for id, old := range was {
+		changes = append(changes, Change{ID: id, From: old})
 	}
-	sort.Slice(changes, func(i, j int) bool { return changes[i].Path < changes[j].Path })
+	sort.Slice(changes, func(i, j int) bool { return changes[i].ID.String() < changes[j].ID.String() })
 	return changes, nil
 }
 
-// libPrefix is the path prefix of the first-party modules under the nomi
-// repository's lib/ (the sqlite driver, sqlkit, ...). They are versioned
-// by nomi's commits and tested together, and one requires another only as
-// a floor, so a project takes them all at one version. A release tags
-// each at the release's version (scripts/release-tags.sh), and a release
-// `nomi` takes them there (atRelease).
-const libPrefix = "github.com/nomi-language/nomi/lib/"
-
-// alignLib names every lib/ module deps names with a version at one
-// version: version (the one a project just added, or a release's own),
-// else the newest of them, which is the latest commit since each is a
-// pseudo-version of a nomi commit.
-func alignLib(deps []modcache.Requirement, version string) []modcache.Requirement {
-	if version == "" {
-		for _, d := range deps {
-			if strings.HasPrefix(d.Module, libPrefix) && semver.Compare(d.Version, version) > 0 {
-				version = d.Version
-			}
-		}
-	}
-	if version == "" {
-		return deps
-	}
-	for i, d := range deps {
-		if strings.HasPrefix(d.Module, libPrefix) && d.Version != "" {
-			deps[i].Version = version
-		}
-	}
-	return deps
-}
-
-// LibOffRelease answers the lib/ modules nomi.lock at root locks at a
-// version other than release, in the lock's order: what a release `nomi`
-// would move with Update. A module loaded from a directory has no lock
-// line, so it is never among them.
-func LibOffRelease(root, release string) ([]module.Version, error) {
+// LibOffRelease answers the first-party libraries nomi.lock at root locks
+// at a version other than release, in the lock's order: what a release
+// `nomi` would move with Update. A module loaded from a directory has no
+// lock line, so it is never among them.
+func LibOffRelease(root, release string) ([]modcache.Module, error) {
 	lock, err := modcache.ReadLock(root)
 	if err != nil {
 		return nil, err
 	}
-	var off []module.Version
+	var off []modcache.Module
 	for _, m := range lock.Modules {
-		if strings.HasPrefix(m.Path, libPrefix) && m.Version.Version != release {
-			off = append(off, m.Version)
+		if m.Repo == nomiRepo && m.Version != release {
+			off = append(off, m.Module)
 		}
 	}
 	return off, nil
-}
-
-// atRelease answers lib/ module path at this `nomi`'s release, downloaded
-// and verified, and its directory in the module cache. A release tags each
-// lib/ module with its directory before the version (lib/markdown/v0.5.0),
-// and a proxy that lacks that version is a missingTagError, never a
-// fall back to the latest commit.
-func (f *fetcher) atRelease(path string) (module.Version, string, error) {
-	m := module.Version{Path: path, Version: f.release}
-	if err := module.Check(m.Path, m.Version); err != nil {
-		return module.Version{}, "", err
-	}
-	if modcache.Cached(f.cache, m) == "" {
-		ev, err := module.EscapeVersion(m.Version)
-		if err != nil {
-			return module.Version{}, "", err
-		}
-		if _, err := f.proxyGet(m.Path, "@v/"+ev+".info"); missingVersion(err) {
-			return module.Version{}, "", &missingTagError{m: m}
-		}
-	}
-	dir, err := f.materialize(m)
-	if err != nil {
-		return module.Version{}, "", err
-	}
-	return m, dir, nil
-}
-
-// missingTagError is a release `nomi`'s own version of a lib/ module that
-// no module proxy has: the release was published without its tag.
-type missingTagError struct{ m module.Version }
-
-func (e *missingTagError) Error() string {
-	tag := strings.TrimPrefix(e.m.Path, strings.TrimSuffix(libPrefix, "lib/")) + "/" + e.m.Version
-	return fmt.Sprintf("this nomi is release %s, which takes %s at %s, and the module proxy does not have that version: "+
-		"the release was published without the tag %s; `nomi add %s@<version>` takes another version",
-		e.m.Version, e.m.Path, e.m.Version, tag, e.m.Path)
-}
-
-// resolve answers module path at query (`latest` when empty, else a full
-// version), downloaded and verified, and its directory in the module
-// cache. A release `nomi` answers a lib/ module with no query at its own
-// version (atRelease).
-func (f *fetcher) resolve(path, query string) (module.Version, string, error) {
-	if query == "" && f.release != "" && strings.HasPrefix(path, libPrefix) {
-		return f.atRelease(path)
-	}
-	version := query
-	if query == "" || query == "latest" {
-		v, err := f.latest(path)
-		if err != nil {
-			return module.Version{}, "", fmt.Errorf("finding the latest version of %s: %w", path, err)
-		}
-		version = v
-	}
-	m := module.Version{Path: path, Version: version}
-	if err := module.Check(m.Path, m.Version); err != nil {
-		return module.Version{}, "", err
-	}
-	dir, err := f.materialize(m)
-	if err != nil {
-		return module.Version{}, "", err
-	}
-	return m, dir, nil
-}
-
-// upgrade answers the version `go get -u` would move m to: the highest
-// release of m.Path above m.Version, else m.Version. A +incompatible
-// version is taken only when m.Version is one.
-func (f *fetcher) upgrade(m module.Version) (string, error) {
-	list, err := f.proxyGet(m.Path, "@v/list")
-	if d := (*directError)(nil); errors.As(err, &d) {
-		v, err := f.goLatest(m.Path, d)
-		if err != nil {
-			return "", err
-		}
-		if semver.Compare(v, m.Version) > 0 {
-			return v, nil
-		}
-		return m.Version, nil
-	}
-	if err != nil {
-		return "", err
-	}
-	incompatible := strings.HasSuffix(m.Version, "+incompatible")
-	best := m.Version
-	for _, v := range strings.Fields(string(list)) {
-		if !semver.IsValid(v) || semver.Prerelease(v) != "" {
-			continue
-		}
-		if strings.HasSuffix(v, "+incompatible") && !incompatible {
-			continue
-		}
-		if semver.Compare(v, best) > 0 {
-			best = v
-		}
-	}
-	if best == m.Version && len(strings.Fields(string(list))) == 0 {
-		// A proxy may list no tagged versions and still answer @latest.
-		if v, err := f.latest(m.Path); err == nil && semver.Prerelease(v) == "" && semver.Compare(v, best) > 0 {
-			best = v
-		}
-	}
-	return best, nil
 }

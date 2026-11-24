@@ -141,25 +141,3 @@ func TestWriteGoMod_KeepsTheGoModOfADirectoryWithGoCode(t *testing.T) {
 		t.Fatalf("holdsGo of the repository's root is %v, %v", goCode, err)
 	}
 }
-
-// A fetch that writes nomi.lock writes the go.mod too; one that only reads
-// writes neither.
-func TestFetch_WritesTheGoModWithTheLock(t *testing.T) {
-	p := newTestProxy(t)
-	publishGreet(t, p, "v0.1.0")
-	app, _ := setup(t, p)
-	writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\npath = \"example.com/app\"\n\n[dependencies]\n"+
-		"greet = { module = \"example.com/greet\", version = \"v0.1.0\" }\n")
-	if _, err := Fetch(app, Options{}); err == nil {
-		t.Fatal("a fetch that may not update fetched a module nomi.lock does not hold")
-	}
-	if _, err := os.Stat(filepath.Join(app, GoModName)); err == nil {
-		t.Fatal("a fetch that may not update wrote go.mod")
-	}
-	if _, err := Fetch(app, Options{Update: true}); err != nil {
-		t.Fatal(err)
-	}
-	if got := readFile(t, filepath.Join(app, GoModName)); got != string(GoModText("example.com/app")) {
-		t.Fatalf("Fetch with Update wrote go.mod\n%s", got)
-	}
-}

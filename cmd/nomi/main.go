@@ -86,26 +86,27 @@ const usage = `usage:
                                         with no path, formats standard input
   nomi new <name> [dir]                 start a project: nomi.toml and a main.nomi, in
                                         dir (default: the name)
-  nomi new <module path> [dir]          the same, for a module others download by that
-                                        path, with the go.mod it is served with; dir
-                                        defaults to the path's last element
-  nomi init [name | module path]        make the current directory a project: write its
+  nomi init <name>                      make the current directory a project: write its
                                         nomi.toml, listing each file with a fn main as an
-                                        entry point, and a module path's go.mod
-  nomi add [<name>=]<module>[@version]  add a dependency to nomi.toml's [dependencies]:
-                                        its latest release when no version is given,
-                                        downloaded and locked in nomi.lock; prints the
+                                        entry point
+  nomi add [<name>=]<repository>[/<subdir>][@version]
+                                        add a dependency to nomi.toml's [dependencies],
+                                        such as nomi add github.com/owner/name: its
+                                        latest release tag when no version is given,
+                                        fetched and locked in nomi.lock; prints the
                                         effects its code has
   nomi add [<name>=]<directory>         add the Nomi module in a directory, such as
                                         nomi add ../shared
   nomi remove <name>                    remove a dependency no file imports any more
   nomi update [name]                    move one dependency, or all of them, to its
-                                        latest release of the same module path
-  nomi fetch [dir]                      download the modules the project needs and lock
+                                        repository's latest release of the same major
+                                        version
+  nomi fetch [dir]                      fetch the modules the project needs and lock
                                         them in nomi.lock, so --offline works later
   --offline                             on run, test, check, build, fetch, add and
-                                        effects: download nothing, and name what
+                                        effects: fetch nothing, and name what
                                         is missing
+
   --all-calls                           on run, test, check and build: print every call
                                         nomi.toml's [effects] lists refuse, not
                                         the first of each name

@@ -4,13 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
 
 	"github.com/BurntSushi/toml"
-	"golang.org/x/mod/module"
 	"golang.org/x/mod/semver"
 )
 
@@ -18,37 +18,69 @@ import (
 const ManifestName = "nomi.toml"
 
 // DependencyEntry is one entry of nomi.toml's [dependencies] table as it
-// decodes: `module` and `version` name a module the proxy serves, and
-// `dir` a directory that holds the module, relative to the manifest's
-// directory. analysis's manifest declares the table with this type, so the
-// keys it checks are the ones this package reads.
+// decodes: `repo`, `version` and an optional `subdir` name a module
+// fetched from its repository, and `dir` a directory that holds the
+// module, relative to the manifest's directory. analysis's manifest
+// declares the table with this type, so the keys it checks are the ones
+// this package reads.
 type DependencyEntry struct {
-	Module  string `toml:"module"`
+	Repo    string `toml:"repo"`
+	Subdir  string `toml:"subdir"`
 	Version string `toml:"version"`
 	Dir     string `toml:"dir"`
 }
+
+// ID is a fetched module's identity in the graph: the repository that
+// holds it, `host/path` with no scheme, and its directory there,
+// slash-separated, "" for the repository's root.
+type ID struct {
+	Repo, Subdir string
+}
+
+// String is id as one path: the repository, then its subdirectory.
+func (id ID) String() string {
+	if id.Subdir == "" {
+		return id.Repo
+	}
+	return id.Repo + "/" + id.Subdir
+}
+
+// IsZero reports whether id names no repository: a module loaded from a
+// directory whose entry names none.
+func (id ID) IsZero() bool { return id.Repo == "" }
+
+// Module is a module at a version: a tag of its repository, vX.Y.Z.
+type Module struct {
+	ID
+	Version string
+}
+
+// String is m as `nomi` names it in its output: its path and version.
+func (m Module) String() string { return m.ID.String() + " " + m.Version }
 
 // Requirement is one checked entry of a [dependencies] table.
 type Requirement struct {
 	// Name is the entry's key: the name the module's files import the
 	// dependency by.
 	Name string
-	// Module and Version are the module path and the version a consumer
-	// of this module takes the dependency at. Version is "" for an entry
+	// ID is the module's repository and subdirectory, zero for an entry
 	// with only a dir.
-	Module, Version string
-	// Dir is the dependency's directory as the entry writes it, or "". It
-	// stands for the dependency when this module is the one being built or
-	// is itself loaded from a directory, and is not read when this module
-	// was downloaded, since it names its author's disk.
+	ID
+	// Version is the tag a consumer of this module takes the dependency at,
+	// "" for an entry with only a dir.
+	Version string
+	// Dir is the dependency's directory as the entry writes it, or "". In
+	// a module on disk it is a path from the manifest's directory, and it
+	// stands for the module ID names, when there is one, wherever the
+	// graph reaches it. In a fetched module it names a neighbor in the
+	// same repository at the same tag.
 	Dir string
 }
 
 // ModuleFile is what this package reads of a nomi.toml: the module's
-// name and path, and its [dependencies] table, sorted by name.
+// name, and its [dependencies] table, sorted by name.
 type ModuleFile struct {
 	Name     string
-	Path     string
 	Requires []Requirement
 }
 
@@ -87,35 +119,84 @@ var moduleName = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
 // digit.
 func IsModuleName(name string) bool { return moduleName.MatchString(name) }
 
+// hostName is a repository host: lowercase letters, digits, `-` and at
+// least one dot.
+var hostName = regexp.MustCompile(`^[a-z0-9-]+(\.[a-z0-9-]+)+$`)
+
+// pathElement is one element of a repository path or a subdirectory:
+// letters, digits, `.`, `_`, `~` and `-`.
+var pathElement = regexp.MustCompile(`^[A-Za-z0-9._~-]+$`)
+
+// CheckRepo reports what is wrong with repo as a repository: `host/path`,
+// fetched over HTTPS, with no scheme and no `.git`.
+func CheckRepo(repo string) error {
+	if strings.Contains(repo, "://") {
+		return fmt.Errorf("%q is not a repository: write it with no scheme, as host/path, such as github.com/owner/name", repo)
+	}
+	elems := strings.Split(repo, "/")
+	if len(elems) < 2 || !hostName.MatchString(elems[0]) {
+		return fmt.Errorf("%q is not a repository: it is a host and a path, such as github.com/owner/name", repo)
+	}
+	if err := checkElements(elems[1:]); err != nil {
+		return fmt.Errorf("%q is not a repository: %v", repo, err)
+	}
+	if strings.HasSuffix(repo, ".git") {
+		return fmt.Errorf("%q is not a repository: leave out the .git", repo)
+	}
+	return nil
+}
+
+// CheckSubdir reports what is wrong with dir as a directory inside a
+// repository: a clean slash path, never empty, `.` or with `..`.
+func CheckSubdir(dir string) error {
+	if dir == "" || dir == "." || path.IsAbs(dir) || path.Clean(dir) != dir {
+		return fmt.Errorf("%q is not a directory in a repository: it is a clean slash path below the root, such as lib/sql", dir)
+	}
+	if err := checkElements(strings.Split(dir, "/")); err != nil {
+		return fmt.Errorf("%q is not a directory in a repository: %v", dir, err)
+	}
+	return nil
+}
+
+func checkElements(elems []string) error {
+	for _, e := range elems {
+		switch {
+		case e == "" || e == "." || e == "..":
+			return errors.New("an element of the path is empty, `.` or `..`")
+		case !pathElement.MatchString(e):
+			return fmt.Errorf("%q holds a character other than letters, digits, `.`, `_`, `~` and `-`", e)
+		}
+	}
+	return nil
+}
+
+// IsVersion reports whether v is a version a tag can be: vX.Y.Z, or a
+// prerelease vX.Y.Z-..., with no build suffix.
+func IsVersion(v string) bool { return semver.IsValid(v) && semver.Canonical(v) == v }
+
 // ParseModuleFile reads data, a nomi.toml's text, for its module name and
-// path and its [dependencies] table. The other tables are analysis's to
-// check (analysis.LoadManifest). An entry holds `module` and `version`,
-// `dir`, or all three; a version is a full semantic version or a
-// pseudo-version; two entries may not name one module path, and no entry
-// may take the module's own name or `std`.
+// its [dependencies] table. The other tables are analysis's to check
+// (analysis.LoadManifest). An entry holds `repo` and `version`, with
+// `subdir` when the module is not the repository's root, or `dir`, or all
+// of them; two entries may not name one module, and no entry may take the
+// module's own name or `std`.
 func ParseModuleFile(data []byte) (*ModuleFile, error) {
 	var raw struct {
 		Module struct {
 			Name string `toml:"name"`
-			Path string `toml:"path"`
 		} `toml:"module"`
 		Dependencies map[string]DependencyEntry `toml:"dependencies"`
 	}
 	if _, err := toml.Decode(string(data), &raw); err != nil {
 		return nil, err
 	}
-	f := &ModuleFile{Name: raw.Module.Name, Path: raw.Module.Path}
-	if f.Path != "" {
-		if err := module.CheckPath(f.Path); err != nil {
-			return nil, &ManifestProblem{Key: []string{"module", "path"}, Msg: fmt.Sprintf("path %q is not a module path: %v", f.Path, err)}
-		}
-	}
+	f := &ModuleFile{Name: raw.Module.Name}
 	names := make([]string, 0, len(raw.Dependencies))
 	for name := range raw.Dependencies {
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	byPath := map[string]string{}
+	byID := map[ID]string{}
 	for _, name := range names {
 		e := raw.Dependencies[name]
 		at := func(key string, format string, args ...any) error {
@@ -132,34 +213,34 @@ func ParseModuleFile(data []byte) (*ModuleFile, error) {
 			return nil, at("", "std is the standard library's name; name the dependency another way")
 		case name == f.Name:
 			return nil, at("", "%s is this module's own name; name the dependency another way", name)
-		case e.Module == "" && e.Version != "":
-			return nil, at("version", "%s has a version but no `module`", name)
-		case e.Module == "" && e.Dir == "":
-			return nil, at("", "%s needs `module` and `version`, or `dir`", name)
-		case e.Module != "" && e.Version == "" && e.Dir == "":
+		case e.Repo == "" && e.Subdir != "":
+			return nil, at("subdir", "%s has a `subdir` but no `repo`", name)
+		case e.Repo == "" && e.Version != "":
+			return nil, at("version", "%s has a version but no `repo`", name)
+		case e.Repo == "" && e.Dir == "":
+			return nil, at("", "%s needs `repo` and `version`, or `dir`", name)
+		case e.Repo != "" && e.Version == "":
 			return nil, at("", "%s needs a `version`", name)
 		}
-		if e.Module != "" {
-			if err := module.CheckPath(e.Module); err != nil {
-				return nil, at("module", "%s: %q is not a module path: %v", name, e.Module, err)
+		id := ID{Repo: e.Repo, Subdir: e.Subdir}
+		if e.Repo != "" {
+			if err := CheckRepo(e.Repo); err != nil {
+				return nil, at("repo", "%s: %v", name, err)
 			}
-			if e.Module == f.Path {
-				return nil, at("module", "%s is this module's own path", e.Module)
+			if e.Subdir != "" {
+				if err := CheckSubdir(e.Subdir); err != nil {
+					return nil, at("subdir", "%s: %v", name, err)
+				}
 			}
-			if other, taken := byPath[e.Module]; taken {
-				return nil, at("module", "%s and %s both name %s; keep one", other, name, e.Module)
+			if !IsVersion(e.Version) {
+				return nil, at("version", "%s: %q is not a version a tag names, such as v1.2.3", name, e.Version)
 			}
-			byPath[e.Module] = name
+			if other, taken := byID[id]; taken {
+				return nil, at("repo", "%s and %s both name %s; keep one", other, name, id)
+			}
+			byID[id] = name
 		}
-		if e.Version != "" {
-			if !semver.IsValid(e.Version) || semver.Canonical(e.Version) != e.Version && !module.IsPseudoVersion(e.Version) {
-				return nil, at("version", "%s: %q is not a full version such as v1.2.3", name, e.Version)
-			}
-			if err := module.Check(e.Module, e.Version); err != nil {
-				return nil, at("version", "%s: %v", name, err)
-			}
-		}
-		f.Requires = append(f.Requires, Requirement{Name: name, Module: e.Module, Version: e.Version, Dir: e.Dir})
+		f.Requires = append(f.Requires, Requirement{Name: name, ID: id, Version: e.Version, Dir: e.Dir})
 	}
 	return f, nil
 }
@@ -191,11 +272,39 @@ func (r Requirement) LocalDir(root string) string {
 	return filepath.Clean(dir)
 }
 
-// String is r as `nomi add` names it in its output: its module path, or
-// its directory.
+// String is r as `nomi add` names it in its output: its repository and
+// subdirectory, or its directory.
 func (r Requirement) String() string {
-	if r.Module != "" {
-		return r.Module
+	if !r.ID.IsZero() {
+		return r.ID.String()
 	}
 	return strings.TrimSuffix(filepath.ToSlash(r.Dir), "/")
+}
+
+// neighbor is the requirement r, an entry of the module m fetched from its
+// repository, as the graph reads it: an entry with a dir names the module
+// in that directory of m's repository at m's tag, and one whose dir leaves
+// the repository is an error. Answers false for a dir naming m itself.
+func neighbor(m Module, r Requirement) (Requirement, bool, error) {
+	if r.Dir == "" {
+		return r, true, nil
+	}
+	dir := filepath.ToSlash(r.Dir)
+	joined := path.Join(m.Subdir, dir)
+	if filepath.IsAbs(r.Dir) || path.IsAbs(dir) || strings.Contains(dir, ":") || joined == ".." || strings.HasPrefix(joined, "../") {
+		return Requirement{}, false, fmt.Errorf("%s: %s: [dependencies] %s: dir %q leaves the repository; a fetched module names a module of another repository by `repo` and `version`",
+			m, ManifestName, r.Name, r.Dir)
+	}
+	if joined == "." {
+		joined = ""
+	}
+	if joined == m.Subdir {
+		return Requirement{}, false, nil
+	}
+	if joined != "" {
+		if err := CheckSubdir(joined); err != nil {
+			return Requirement{}, false, fmt.Errorf("%s: %s: [dependencies] %s: dir %q: %v", m, ManifestName, r.Name, r.Dir, err)
+		}
+	}
+	return Requirement{Name: r.Name, ID: ID{Repo: m.Repo, Subdir: joined}, Version: m.Version}, true, nil
 }

@@ -46,6 +46,30 @@
 //# and ends. Start an actor you stop under a `Restart.Transient`
 //# supervisor, which restarts it after a failure and lets a stop end it;
 //# `Restart.Permanent` would start it again on its closed inbox.
+//#
+//# ## Agents
+//#
+//# An `Agent` is an actor whose messages are functions on its state, for a
+//# value with no protocol of its own, such as a counter or a cache. It needs
+//# no message enum and no handler. `Agent.update` and `Agent.cast` change the
+//# state, `Agent.get` reads it, and `Agent.get_and_update` does both in one
+//# step:
+//#
+//# ```nomi
+//# ids = Agent.start(App.workers, 0)
+//#
+//# _ = Agent.update(ids, fn n -> n + 10)
+//#
+//# id = Agent.get_and_update(ids, fn n -> (n, n + 1))?
+//#
+//# next = Agent.get(ids, fn n -> n)?
+//# ```
+//#
+//# Use an `Agent` when every message is a change to one value. Use an
+//# `Actor` when its messages mean different things, or when the task does
+//# work between them. An agent starts, stops and crashes as an actor does:
+//# a change that traps answers its caller `Err(Crashed)`, and the agent
+//# starts again with the state it was started with, not the last one.
 
 import
     channels.{Channel, Receiver, Sender}
@@ -175,6 +199,102 @@ impl Reply<R>
     /// has stopped waiting is dropped.
     pub fn send(reply: Reply<R>, value: R) -> Unit
         _ = Sender.send(reply.sender, value)
+    end
+end
+
+/// A running agent that holds a value of type `T`: an actor whose
+/// messages are the changes to make to it.
+pub opaque struct Agent<T>
+    actor: Actor<(T) -> T>
+end
+
+impl Agent<T>
+    /// Starts an actor under `supervisor` that holds `state`, whose messages
+    /// are functions from the state to the next one. The inbox holds `inbox`
+    /// messages, 64 unless the call says otherwise; a call or cast waits
+    /// while it is full. Called during `boot`, where a program builds its
+    /// supervisors.
+    pub fn start(supervisor: Supervisor, state: T, inbox: PositiveInt = 64) -> Agent<T>
+        Agent{actor: Actor.start(supervisor, state, inbox, apply)}
+    end
+
+    /// Asks for the agent's state and returns what `read` makes of it. The
+    /// state is the one the agent holds when it takes the call, after every
+    /// change sent before it. `read` runs in the caller on the value the
+    /// agent answered with, since a value never changes, so a slow `read`
+    /// holds up no other caller. `Err(TimedOut)` when no answer comes
+    /// within `timeout`, five seconds unless the call says otherwise, and
+    /// `Err(Stopped)` when the agent has stopped.
+    pub fn get<R>(
+        agent:   Agent<T>,
+        timeout: Duration = Duration.seconds(5),
+        read:    (T) -> R,
+    ) -> Result<R, CallError>
+        exchange(agent, timeout, fn state -> (state, state)) |> Result.map(read)
+    end
+
+    /// Replaces the agent's state with `change` of it, and returns once
+    /// `change` has run. `change` runs in the agent, one change at a time,
+    /// each on the state the one before it left. A `change` that traps
+    /// crashes the agent: the call returns `Err(Crashed)` at once, and the
+    /// agent starts again, by its supervisor's restart rule, with the state
+    /// it was started with. `Err(TimedOut)` when `change` has not run within
+    /// `timeout`, five seconds unless the call says otherwise, and
+    /// `Err(Stopped)` when the agent has stopped.
+    pub fn update(
+        agent:   Agent<T>,
+        timeout: Duration = Duration.seconds(5),
+        change:  (T) -> T,
+    ) -> Result<Unit, CallError>
+        exchange(agent, timeout, fn state -> (Unit, change(state)))
+    end
+
+    /// Runs `change` on the agent's state in one step: the first part of its
+    /// result goes back to the caller and the second is the next state. For
+    /// taking the next id, or a value and its removal together. It runs in
+    /// the agent and fails as `Agent.update` does.
+    pub fn get_and_update<R>(
+        agent:   Agent<T>,
+        timeout: Duration = Duration.seconds(5),
+        change:  (T) -> (R, T),
+    ) -> Result<R, CallError>
+        exchange(agent, timeout, change)
+    end
+
+    /// Sends `change` and returns once it is queued, without waiting for it
+    /// to run; `Err(Stopped)` when the agent has stopped. It runs in the
+    /// agent after the changes sent before it. A `change` that traps crashes
+    /// the agent, which starts again with the state it was started with.
+    pub fn cast(agent: Agent<T>, change: (T) -> T) -> Result<Unit, CallError>
+        Actor.cast(agent.actor, change)
+    end
+
+    /// Closes the agent's inbox. The agent runs the changes already queued
+    /// and ends; a later call or cast returns `Err(Stopped)`.
+    pub fn stop(agent: Agent<T>) -> Unit
+        Actor.stop(agent.actor)
+    end
+end
+
+// An agent's handler: each message is the change to make.
+fn apply<T>(state: T, change: (T) -> T) -> T
+    change(state)
+end
+
+// Sends `change` to run in the agent, and waits for the part of its result
+// that goes back to the caller.
+fn exchange<T, R>(agent: Agent<T>, timeout: Duration, change: (T) -> (R, T)) -> Result<R, CallError>
+    Actor.call(agent.actor, timeout, fn reply -> answering(reply, change))
+end
+
+// The message a call sends: it runs `change`, replies with the first part
+// of its result and keeps the second as the state. The reply's type is
+// inside the closure, so every call's message is a `(T) -> T`.
+fn answering<T, R>(reply: Reply<R>, change: (T) -> (R, T)) -> (T) -> T
+    fn state ->
+        (answer, next) = change(state)
+        Reply.send(reply, answer)
+        next
     end
 end
 

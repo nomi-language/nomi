@@ -514,9 +514,8 @@ entry_points = ["main"]
 
 - A program's configuration and dependencies are one app struct. The entry
   file's `fn boot(startup: Startup) -> Result<App, E>` builds it from the
-  arguments and environment and returns it in `Ok`. An `Err` stops the program
-  before `main`. The struct has at most one `Context` field, which boot builds
-  with `Context.root()`.
+  arguments and environment. An `Err` stops the program before `main`. The
+  struct has at most one `Context` field, built with `Context.root()`.
 - Code reads a field as `App.field`. `with App.field = value` replaces
   one field to the end of the block. A closure keeps the fields in force
   where it is made.
@@ -533,7 +532,8 @@ entry_points = ["main"]
   which waits for them: `Task.spawn(fn -> ...)` and `Task.await(task)`, from
   `std::tasks`. Every task is awaited; `Task.try_await_all`, `Task.race` and
   `Task.within` cancel the rest. `std::channels` splits a channel into a
-  `Sender` and `Receiver`. A `Supervisor` is created only during `boot`.
+  `Sender` and `Receiver`. A `Supervisor` is made only during `boot`;
+  std::actors's `Agent` owns a value.
 
 ```nomi-run
 import

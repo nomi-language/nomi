@@ -3142,8 +3142,9 @@ func emitCallArg(n ast.Node) Doc {
 //   - Empty body: "fn params -> {}".
 //   - A braced body whose first statement the source starts on a line
 //     below the `{` (lambdaKeepsBlock): a block, however short.
-//   - Exactly one ExprStmt: emit the expression inline ("fn params -> expr"),
-//     flat-or-break via Group.
+//   - Exactly one ExprStmt, or one discard (isBareDiscard): emit it inline
+//     ("fn params -> expr", "fn params -> _ = expr"), flat-or-break via
+//     Group.
 //   - Otherwise: emit a block ("fn params -> {\n  stmt1\n  stmt2\n}").
 func emitLambda(v *ast.Lambda) Doc {
 	return emitLambdaKeepingBraces(v, false)
@@ -3232,7 +3233,7 @@ func emitLambdaKeepingBraces(v *ast.Lambda, keepBlock bool) Doc {
 				endWhenBroken(),
 			))
 		}
-		if !isInlineBranch(body.Stmts[0]) || statementOrBlockHasComment(body, body.Stmts[0]) {
+		if !isInlineBranch(body.Stmts[0]) && !isBareDiscard(body.Stmts[0]) || statementOrBlockHasComment(body, body.Stmts[0]) {
 			return emitLambdaBlock(header, body)
 		}
 		return Group(Concat(
@@ -3244,6 +3245,14 @@ func emitLambdaKeepingBraces(v *ast.Lambda, keepBlock bool) Doc {
 
 	// Multi-statement body: always below the parameters, closed by `end`.
 	return emitLambdaBlock(header, body)
+}
+
+// isBareDiscard reports whether stmt is `_ = expr`, the one statement a
+// lambda's body may be on its `->`'s line (parseLambda). Written there, it
+// stays there while it fits, as an expression body does.
+func isBareDiscard(stmt ast.Node) bool {
+	b, ok := stmt.(*ast.Binding)
+	return ok && b.Name == "_" && b.TypeAnnotation == nil
 }
 
 // lambdaLiteralBody is the body of a lambda that stays on the parameters'
