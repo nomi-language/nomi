@@ -44,7 +44,7 @@ current. A source build's `nomi --version` prints the commit, with `-dirty`
 appended when the checkout had uncommitted changes:
 
 ```console
-nomi 0123456789ab (go1.27.0 darwin/arm64)
+nomi 0123456789ab (darwin/arm64)
 ```
 
 Keep the checkout where it is: `nomi build` builds the program's runner
