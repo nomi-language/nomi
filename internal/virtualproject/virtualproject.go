@@ -334,7 +334,7 @@ func fromPackageFiles(marked map[string]string, binary map[string]bool, order []
 		if project != "" {
 			return Project{}, "", nil, fmt.Errorf("no Nomi file is in the block's project %s/", project)
 		}
-		return Project{}, "", nil, fmt.Errorf("no Nomi file is in the block's root module")
+		return Project{}, "", nil, fmt.Errorf("no Nomi file is in the block's root package")
 	}
 	data := map[string]string{}
 	for name, body := range files {
@@ -474,10 +474,10 @@ func fromFiles(files map[string]string, binary map[string]bool, entry string) (P
 // resolved: the directory the front end names the files under.
 func (p Project) Write(dir string) (string, error) {
 	if p.Files == nil {
-		return "", fmt.Errorf("the project names no modules, so it is not written as files")
+		return "", fmt.Errorf("the project names no packages, so it is not written as files")
 	}
 	if dir == "" {
-		return "", fmt.Errorf("a project that names modules is loaded from a directory, and none was given")
+		return "", fmt.Errorf("a project that names packages is loaded from a directory, and none was given")
 	}
 	if err := os.RemoveAll(dir); err != nil {
 		return "", err

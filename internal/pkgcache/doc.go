@@ -106,8 +106,9 @@
 // taken, and it would be in a line one requirer did not ask for. Line has
 // three tiers: the major version from v1 on, the minor version from v0.1
 // on, since each 0.x line may break the one before, and below v0.1 the
-// release itself, since each 0.0.x release may break the one before
-// (OwnLine). A prerelease is in its release's line. `nomi update` moves
+// release itself, since each 0.0.x release may break the one before.
+// LineRule states the tier's rule, as `nomi update` gives it for not
+// leaving a line. A prerelease is in its release's line. `nomi update` moves
 // within a line by the same Line, so selection and update agree on what
 // may break. A requirement at a commit takes its repository at that
 // commit, whatever the lock or another tag holds: a build takes a

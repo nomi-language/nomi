@@ -183,7 +183,7 @@ var userAgent = sync.OnceValue(func() string { return userAgentOf(buildversion.R
 
 // userAgentOf is the User-Agent of a build whose release tag is tag, or
 // plain `nomi` for no tag. A product token's version has no `v`
-// (`nomi/0.5.0` for the tag v0.5.0), as other clients write theirs.
+// (`nomi/0.0.2` for the tag v0.0.2), as other clients write theirs.
 func userAgentOf(tag string) string {
 	if tag == "" {
 		return "nomi"

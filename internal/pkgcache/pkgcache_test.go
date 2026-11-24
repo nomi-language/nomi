@@ -658,7 +658,7 @@ func TestWalk_APackageThatNeedsALaterNomiIsRefused(t *testing.T) {
 
 // A version's line is its major version from v1 on, its minor version
 // from v0.1 on, and below v0.1 the release itself; a prerelease's is that
-// of its release. Only a 0.0.x version's line holds its release alone.
+// of its release. LineRule states the tier's rule.
 func TestLine_HasThreeTiers(t *testing.T) {
 	for v, want := range map[string]string{
 		"v0.0.1": "v0.0.1", "v0.0.3": "v0.0.3", "v0.0.4-rc.1": "v0.0.4",
@@ -668,8 +668,15 @@ func TestLine_HasThreeTiers(t *testing.T) {
 		if got := Line(v); got != want {
 			t.Errorf("Line(%s) = %s, want %s", v, got, want)
 		}
-		if got, want := OwnLine(v), strings.HasPrefix(v, "v0.0."); got != want {
-			t.Errorf("OwnLine(%s) = %v, want %v", v, got, want)
+		rule := "from v1.0.0 each major version"
+		switch {
+		case strings.HasPrefix(v, "v0.0."):
+			rule = "below v0.1.0 each release"
+		case strings.HasPrefix(v, "v0."):
+			rule = "below v1.0.0 each minor version"
+		}
+		if got, want := LineRule(v), rule+" is a line of its own"; got != want {
+			t.Errorf("LineRule(%s) = %q, want %q", v, got, want)
 		}
 	}
 }

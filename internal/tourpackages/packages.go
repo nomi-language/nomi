@@ -47,7 +47,7 @@ var Packages = []Package{
 
 // PackagesDir is the directory of a block's project that Source writes the
 // packages it imports under, one directory each, named by the package.
-const PackagesDir = "tour_modules"
+const PackagesDir = "tour_packages"
 
 // Source is a tour block's source as the tour loads it: src unchanged,
 // unless its Nomi files import one of Packages and it names no packages of

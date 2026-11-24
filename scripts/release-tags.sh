@@ -5,7 +5,7 @@
 # One tag versions the whole repository: the compiler and every first-party
 # library under lib/. A project names a library by this repository, its
 # directory and the tag (`sqlite = { repo = "github.com/nomi-language/nomi",
-# subdir = "lib/sql/sqlite", version = "v0.5.0" }`), and a release `nomi`
+# subdir = "lib/sql/sqlite", version = "v0.0.2" }`), and a release `nomi`
 # takes the libraries at its own version (internal/pkgcache's SetRelease),
 # so a release without its tag fails each `nomi add` of a library with the tag
 # it lacks.
@@ -62,7 +62,7 @@ done
 if ! [[ "$version" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]] ||
 	[[ "$version" =~ [0-9]{14}-[0-9a-f]{12}$ ]] ||
 	[[ "$version" =~ -[0-9]+-g[0-9a-f]+(-dirty)?$|-dirty$ ]]; then
-	echo "release-tags.sh: $version is not a release version such as v0.5.0" >&2
+	echo "release-tags.sh: $version is not a release version such as v0.0.2" >&2
 	exit 2
 fi
 
