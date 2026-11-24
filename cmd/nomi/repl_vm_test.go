@@ -157,6 +157,16 @@ func TestReplVM_ARedeclaredTypeIsANewVersion(t *testing.T) {
 		"1\nP{x: 1}\n[P{x: 2}]\nLine{a: P{x: 0}}\n5\n1\n")
 }
 
+// An input's declarations and onces carry the modifiers the user wrote and
+// no others. An unmarked once of an unmarked type is internal to the
+// session's module, which every later input is in, and a `pub` once that
+// names it is refused as a file would refuse it.
+func TestReplVM_TheUsersModifiersAreTheOnesJudged(t *testing.T) {
+	replExpect(t, "struct P\n  x: Int\nend\nonce a: P = P{x: 1}\na\npub once b: P = P{x: 2}\npub once c: Int = 3\nc\n",
+		"P{x: 1}\n3\n",
+		"public once binding exposes internal type P")
+}
+
 // Mixing the old and the new version of a type is a type error that names
 // each by the input that declared it.
 func TestReplVM_MixingTypeVersionsNamesEachInput(t *testing.T) {
