@@ -134,7 +134,7 @@ func TestMissingImport_IsAnErrorAtThePath(t *testing.T) {
 // with the module's file the path misspells.
 func TestMissingImport_CrossPackage(t *testing.T) {
 	todoMain := "import stringkit::pda.pad_left\n\nfn main()\n  _ = pad_left(\"hi\")\nend\n"
-	todoRoot, _, entryPath := writeCratePackagingExample(t, todoMain, "pub fn pad_left(s: String) -> String\n  s\nend\n", nil)
+	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, "pub fn pad_left(s: String) -> String\n  s\nend\n", nil)
 	data, _ := os.ReadFile(entryPath)
 	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
 	lib := loadStd()
@@ -268,7 +268,7 @@ func TestMissingImport_PackageRootIsNotAFile(t *testing.T) {
 // Another module's short name alone is the same error, naming that module.
 func TestMissingImport_CrossPackageRootIsNotAFile(t *testing.T) {
 	todoMain := "import stringkit.pad\n\nfn main()\n  _ = pad.pad_left(\"hi\")\nend\n"
-	todoRoot, _, entryPath := writeCratePackagingExample(t, todoMain, "pub fn pad_left(s: String) -> String\n  s\nend\n", nil)
+	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, "pub fn pad_left(s: String) -> String\n  s\nend\n", nil)
 	data, _ := os.ReadFile(entryPath)
 	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
 	lib := loadStd()

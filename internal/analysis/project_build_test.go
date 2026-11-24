@@ -364,14 +364,13 @@ func TestBuildProject_MalformedManifestSurfacesAsTypeError(t *testing.T) {
 	}
 }
 
-// writeCratePackagingExample lays out a two-module tree on disk: a `todo/`
-// module whose nomi.toml names a sibling `stringkit/` module by its local
-// path.
+// writeTwoPackageExample lays out two packages on disk: a `todo/` package
+// whose nomi.toml names a sibling `stringkit/` package by its local path.
 // Returns the path of the entry file the caller wants to build from.
 //
 // The shared helper keeps each test focused on its assertion; the
-// disk shape is identical across the cross-module tests.
-func writeCratePackagingExample(t *testing.T, todoMain string, stringkitPad string, extraTodoFiles map[string]string) (todoRoot, stringkitRoot, entryPath string) {
+// disk shape is identical across the cross-package tests.
+func writeTwoPackageExample(t *testing.T, todoMain string, stringkitPad string, extraTodoFiles map[string]string) (todoRoot, stringkitRoot, entryPath string) {
 	t.Helper()
 	tmp := t.TempDir()
 	todoRoot = filepath.Join(tmp, "todo")
@@ -430,7 +429,7 @@ fn main()
   Unit
 end
 `
-	todoRoot, _, entryPath := writeCratePackagingExample(t, todoMain, stringkitPad, nil)
+	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, stringkitPad, nil)
 
 	data, _ := os.ReadFile(entryPath)
 	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
@@ -502,7 +501,7 @@ end
 	extra := map[string]string{
 		"helper.nomi": "pub fn greet() -> String\n    \"hi\"\nend\n",
 	}
-	todoRoot, _, entryPath := writeCratePackagingExample(t, todoMain, stringkitPad, extra)
+	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, stringkitPad, extra)
 
 	data, _ := os.ReadFile(entryPath)
 	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
@@ -552,7 +551,7 @@ end
 // neither side anchors the impl in todo. The build must surface a
 // `orphan impl` TypeError on the entry FA.
 //
-// Drives BuildProjectWithCache through the same writeCratePackagingExample
+// Drives BuildProjectWithCache through the same writeTwoPackageExample
 // helper the cross-module import tests use, so the assertion exercises
 // the full wiring: discovery → declaringPackageIndex over filesByKey →
 // implPackageOf via packageNameFromKey → detectOrphanImpls.
@@ -576,7 +575,7 @@ fn main()
   Unit
 end
 `
-	todoRoot, _, entryPath := writeCratePackagingExample(t, todoMain, stringkitPad, nil)
+	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, stringkitPad, nil)
 
 	data, _ := os.ReadFile(entryPath)
 	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
@@ -639,7 +638,7 @@ fn main()
   Unit
 end
 `
-	todoRoot, _, entryPath := writeCratePackagingExample(t, todoMain, stringkitPad, nil)
+	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, stringkitPad, nil)
 
 	data, _ := os.ReadFile(entryPath)
 	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
@@ -680,7 +679,7 @@ fn main()
   Unit
 end
 `
-	todoRoot, _, entryPath := writeCratePackagingExample(t, todoMain, stringkitPad, nil)
+	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, stringkitPad, nil)
 
 	data, _ := os.ReadFile(entryPath)
 	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
@@ -716,7 +715,7 @@ fn main()
   Unit
 end
 `
-	todoRoot, _, entryPath := writeCratePackagingExample(t, todoMain, "", nil)
+	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, "", nil)
 
 	data, _ := os.ReadFile(entryPath)
 	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
@@ -754,7 +753,7 @@ fn main()
   Unit
 end
 `
-	todoRoot, _, entryPath := writeCratePackagingExample(t, todoMain, stringkitPad, nil)
+	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, stringkitPad, nil)
 
 	data, _ := os.ReadFile(entryPath)
 	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
@@ -982,7 +981,7 @@ fn main()
   Unit
 end
 `
-	todoRoot, _, entryPath := writeCratePackagingExample(t, todoMain, stringkitPad, nil)
+	todoRoot, _, entryPath := writeTwoPackageExample(t, todoMain, stringkitPad, nil)
 
 	data, _ := os.ReadFile(entryPath)
 	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))

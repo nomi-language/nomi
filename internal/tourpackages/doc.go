@@ -36,7 +36,7 @@
 // sections of a project that names packages: each package the block imports,
 // and each tour package those name, under PackagesDir/<name>, and a
 // [dependencies] table that names each one by its directory there
-// (`sqlite = { dir = "./tour_modules/sqlite" }`). A block with a nomi.toml
+// (`sqlite = { dir = "./tour_packages/sqlite" }`). A block with a nomi.toml
 // section of its own gains the table at the end of that section; one
 // without gets a root nomi.toml that names the package `tour` and its
 // entry. A block that names packages of its own already (virtualproject's
