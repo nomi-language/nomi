@@ -1057,8 +1057,8 @@ end
 
 /// `text` as quoted-printable: printable ASCII as it is, every other byte
 /// of its UTF-8 as `=XX`, each line break as CRLF, whitespace that ends a
-/// line encoded, and no line longer than 76 characters. It is Go's
-/// `quotedprintable.Writer`.
+/// line encoded, and no line longer than 76 characters: a longer one is
+/// broken with `=` and a line break, which a reader removes (RFC 2045).
 //! assert quoted_printable("a=b ö") == "a=3Db =C3=B6"
 //! assert quoted_printable("end \nnext") == "end=20\r\nnext"
 //! assert quoted_printable(String.repeat("x", 80)) == "${String.repeat("x", 75)}=\r\nxxxxx"

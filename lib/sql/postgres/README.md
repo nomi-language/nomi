@@ -2,13 +2,17 @@
 
 The Postgres driver for Nomi's `std/sql`, written in Nomi: it speaks
 Postgres's frontend/backend protocol (version 3) over `std::net` and
-`std::tls`, so a program that uses it needs no Go toolchain, no C
-compiler and no `libpq`. `postgres.pool(url)` returns a `Conn`, std/sql's
+`std::tls`, so a program that uses it needs no C compiler and no
+`libpq`. `postgres.pool(url)` returns a `Conn`, std/sql's
 interface, so code written against `Conn` runs on it unchanged.
 
 ```sh
 nomi add github.com/nomi-language/nomi/lib/sql/postgres
 ```
+
+A release `nomi` adds it with that command; before the first release, or with a
+`nomi` built from source, add it by its directory in a checkout of the
+repository: `nomi add ../nomi/lib/sql/postgres`.
 
 ```nomi
 import
@@ -210,13 +214,9 @@ examples.
 
 ## Tests
 
-```sh
-nomi test lib/sql/postgres
-```
-
-The tests run on `postgres.scratch()`'s throwaway server, so they need
-`initdb` and `postgres` on `PATH`. Without them the tests fail, since a
-Nomi test cannot skip itself; `TestLibModules` (`cmd/nomi`) skips this
-module instead. `wire_test.nomi` answers a client's password with a server
-written in the test, for each method, and `messages_test.nomi` and
+`nomi test` in this directory runs the tests on `postgres.scratch()`'s
+throwaway server, so they need `initdb` and `postgres` on `PATH`. Without
+them the tests fail, since a Nomi test cannot skip itself.
+`wire_test.nomi` answers a client's password with a server written in the
+test, for each method, and `messages_test.nomi` and
 `types_test.nomi` read recorded bytes.
