@@ -2051,8 +2051,8 @@ Taught in [Modules & Imports](/modules-and-imports/#opaque-types).
 
 `opaque` before `struct`, `enum` or `type` keeps a type's representation
 private to its defining file. It is written with `pub`, which makes the
-name visible to other modules; `opaque type T Int` without `pub` is
-internal, its name seen by the other files of its module and its inside by none. Outside
+name visible to other packages; `opaque type T Int` without `pub` is
+internal, its name seen by the other files of its package and its inside by none. Outside
 the defining file the type may be named in signatures, fields and type
 arguments, passed around, compared with `==` and given to interface
 functions. These are rejected:
@@ -3955,7 +3955,7 @@ keyword declarations (`phrase`, `noun`, `embed`). A binding, an expression or an
 level is an error; code runs inside a function. `x = 3` at top level is
 `` a binding cannot be written at file level: a file binds a value only with `once` ``.
 
-A top-level declaration is internal to its module unless it is `pub` or `private` (§14 *Visibility*).
+A top-level declaration is internal to its package unless it is `pub` or `private` (§14 *Visibility*).
 
 ### Bindings
 
@@ -7335,7 +7335,7 @@ end
 
 - **The impl is on the target.** `From<E>` is implemented for F, not for E:
   `impl From<sql.Error> for ApiError`. E is an input of `From` (§12 *Foreign
-  Types*), so a module may also write `impl From<MyError> for String`.
+  Types*), so a package may also write `impl From<MyError> for String`.
 - **One conversion.** The `?` looks up F's impl at E only. It does not
   follow `impl From<IoError> for DbError` and then `impl From<DbError> for
   ApiError`; a `?` on an `IoError` there is the mismatch.
@@ -8348,7 +8348,7 @@ Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#one-impl-per-type-
 
 An impl may implement an imported interface for a local type, a local
 interface for an imported type, or both local, as the orphan rule permits. A
-std generic container is an imported type like any other: a module's own
+std generic container is an imported type like any other: a package's own
 interface may be implemented for it generically (`impl Show for List<T> where
 T: Show`), at a partly concrete instance (`impl Show for Map<String, V> where V:
 Show`) or at a concrete one (`impl Sized for List<Int>`). A concrete instance
@@ -8365,16 +8365,16 @@ one impl per interface, type and type arguments program-wide, so a call never
 depends on which file it is in.
 
 **Orphan rule.** An `impl Iface for T` block must have `Iface` or `T` declared
-in the current module (§14). A program outside any module is one module, rooted
+in the current package (§14). A program outside any package is one package, rooted
 at its project root ([tooling reference](/tooling/projects/#project-root-discovery)),
 so `impl Debug for Bool` in a lone script is an orphan impl: `orphan impl:
 `Debug` (declared in package "std") for `Bool` (declared in package "std") cannot
-be implemented in module "..." (function `inspect`): the interface, the
+be implemented in package "..." (function `inspect`): the interface, the
 implementing type, or a type heading a type argument the interface's functions
 take must be declared in the implementing package`.
 
 **A local type argument.** An impl of a foreign interface for a foreign
-receiver is also allowed when a type the module declares heads one of the
+receiver is also allowed when a type the package declares heads one of the
 interface's type arguments, and that argument is an input: the interface names
 its type parameter in a parameter type of one of its functions (`Rhs` in
 `Multiply<Rhs, Out>`, `T` in `Contains<T>`). One named only in results (`Out`)
@@ -8404,7 +8404,7 @@ inputs). The orphan error names the one it breaks:
 - **The local type heads the argument.** `Rate` and `Rate<Int>` count;
   `List<Rate>` does not, since std keeps the freedom to implement an interface
   generically over its own container there: `` `Rate` is declared in this
-  module but does not head the type argument `List<Rate>` ``.
+  package but does not head the type argument `List<Rate>` ``.
 - **No bare type parameter comes first.** Neither the receiver nor a type
   argument before the local one is a bare type parameter: `impl<T> Multiply<Rate,
   T> for T` is ``its receiver is the bare type parameter `T` ``.
@@ -8414,7 +8414,7 @@ inputs). The orphan error names the one it breaks:
 A local type in a result-only position is an orphan impl, since it would compete
 for calls that exist: `` `Rate` stands in `Multiply`'s type parameter `Out`,
 which only results name ``. std's `Literal` admits no impl this way (``a typed
-literal's handler is chosen by its type alone``, §18). Only the module that
+literal's handler is chosen by its type alone``, §18). Only the package that
 declares `Rate` can write an impl naming it, which keeps coherence.
 
 Two libraries may each add an instantiation to one std interface and receiver
@@ -9291,13 +9291,13 @@ A fold or loop takes its starting value before the callback:
 
 ## 14. Files, modules and imports
 
-### Files and modules
+### Modules and packages
 
-Taught in [Modules & Imports](/modules-and-imports/#files-and-modules).
+Taught in [Modules & Imports](/modules-and-imports/#modules-and-packages).
 
-A **file** is one `.nomi` source file. It is the unit of import, scope and visibility. A **Nomi module** is the directory tree rooted at a `nomi.toml`, whose `[dependencies]` table names the modules it uses. It is what ships together, and it is the unit the orphan rule (§12) checks. Projects, `nomi.toml` and dependencies are in the [tooling reference](/tooling/modules-and-dependencies/).
+A **module** is one `.nomi` source file, named by its import path (`users::helpers`, `std::fs`). It is what an `import` names, and the unit of scope and of private visibility. A **package** is the directory tree rooted at a `nomi.toml`, whose `[dependencies]` table names the packages it uses. It is what ships together under one version, the unit of internal visibility, and the unit the orphan rule (§12) checks. The standard library is one package of many modules. Projects, `nomi.toml` and dependencies are in the [tooling reference](/tooling/packages-and-dependencies/).
 
-A file's import path is its path from the module root, without `.nomi`, with `::` between directories. Nothing in the file declares it, so renaming the file renames the path.
+A file's import path is its path from the package root, without `.nomi`, with `::` between directories. Nothing in the file declares it, so renaming the file renames the path.
 
 | File | Import path |
 |---|---|
@@ -9309,7 +9309,7 @@ File names are snake_case. A file cannot be reopened or split across files. Impo
 
 A **file API object** is the qualifier a path-only import binds: `import http::request` binds `request`, and `request.get(...)` calls its `pub fn get`. Inside a file, the last segment of its own path is also that file's qualifier when no top-level declaration of the file has that name: `users.nomi` may call its own `pub fn new` as `users.new(...)`. In `main.nomi`, `fn main` owns the name, so there is no `main` qualifier.
 
-**Import paths across modules.** Within a module, a path names a file of that module. A file may also start the path with its own module's short name, the `name` in its `nomi.toml` (`import my_app::models::user` inside `my_app`). A path into another module starts with the name the importing module gives it: the key of its entry in the importing module's `[dependencies]`. With `sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.4.0" }`, `import sqlite::driver` names `driver.nomi` at the root of that module. The name is the importer's, so each module's files import through its own `[dependencies]`: a dependency's own files never see the names its consumer chose, and two dependencies with the same `[package].name` can both be used under different keys. An import that is a short name alone is an ordinary path inside its own module: inside `sqlite`, `import sqlite` names `sqlite.nomi` at the root, and with no such file and no directory `sqlite/`, the module's root directory (*Directory imports* below). From another module, a dependency's name alone names the file of that name at the dependency's root, so `import sqlite` is `import sqlite::sqlite` when the module holds `sqlite.nomi`, and binds `sqlite` either way. A dependency's name wins over a file of the same name in the importing module. A module with no such file is its root directory under its name alone: `import sqlite`, then `sqlite::driver.open(path)`.
+**Import paths across packages.** Within a package, a path names a file of that package. A file may also start the path with its own package's short name, the `name` in its `nomi.toml` (`import my_app::models::user` inside `my_app`). A path into another package starts with the name the importing package gives it: the key of its entry in the importing package's `[dependencies]`. With `sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.4.0" }`, `import sqlite::driver` names `driver.nomi` at the root of that package. The name is the importer's, so each package's files import through its own `[dependencies]`: a dependency's own files never see the names its consumer chose, and two dependencies with the same `[package].name` can both be used under different keys. An import that is a short name alone is an ordinary path inside its own package: inside `sqlite`, `import sqlite` names `sqlite.nomi` at the root, and with no such file and no directory `sqlite/`, the package's root directory (*Directory imports* below). From another package, a dependency's name alone names the file of that name at the dependency's root, so `import sqlite` is `import sqlite::sqlite` when the package holds `sqlite.nomi`, and binds `sqlite` either way. A dependency's name wins over a file of the same name in the importing package. A package with no such file is its root directory under its name alone: `import sqlite`, then `sqlite::driver.open(path)`.
 
 ### Import forms
 
@@ -9348,7 +9348,7 @@ The rules:
 - A selector list cannot hold another: `import shapes.{self, Shape.{Circle, Square}}` is the error `a selector list cannot hold another list`. Write `shapes` and `shapes.Shape.{Circle, Square}` as two entries of a block.
 - A variant is imported through its enum. `import shape.Circle` is the error `` cannot import variant 'Circle' directly — use 'import shape.Shape.{Circle}' to lift specific variants, or 'import shape.{Shape}' and qualify as 'Shape.Circle' ``.
 - There is no glob import (`import path.*`).
-- Standard library files start with `std::`: `import std::io`. A module that helps test another is nested in that module's directory as `testing`: `import std::fs::testing` binds `testing`, beside `import std::fs`, which binds `fs`. `std` alone names the standard library's root directory: `import std` binds it, and `std::io.print(x)` reaches `io.nomi` (*Directory imports*). A directory has no members to select, so `import std.io` is the error `` `std` is a package, not a file; an import names a file in it ``, with the hint ``did you mean `import std::io`?``.
+- Standard library modules start with `std::`: `import std::io`. A module that helps test another is nested in that module's directory as `testing`: `import std::fs::testing` binds `testing`, beside `import std::fs`, which binds `fs`. `std` alone names the standard library's root directory: `import std` binds it, and `std::io.print(x)` reaches `io.nomi` (*Directory imports*). A directory has no members to select, so `import std.io` is the error `` `std` is a package, not a file; an import names a file in it ``, with the hint ``did you mean `import std::io`?``.
 
 Two imports that bind one name to two declarations are an error at the second: `import a.{Thing}` then `import b.{Thing}` is `'Thing' is already imported on line 1 from another file; two imports cannot bind one name`, with the hint to import one under another name (`Thing as OtherThing`). Importing the same declaration twice is an unused import.
 
@@ -9361,7 +9361,7 @@ Taught in [Modules & Imports](/modules-and-imports/#short-names-and-directory-im
 A path-only import binds one name, its **short name**: the last segment of its path or its `as` alias. `import db::posts` binds `posts`, and `posts.post_by_id(1)` calls the file's `pub fn post_by_id`. The import's path is not a name at a use: after `import db::posts`, `db::posts.post_by_id(1)` is the error `` `db::posts` is not a name in this file: `import db::posts` binds the file as `posts` ``, with the hint `` write `posts.post_by_id`, or import its directory (`import db`) and keep `db::posts.post_by_id` ``. The editor's quick fix, and its `source.fixAll`, write the short name. A path at a use starts with the name a directory import binds (*Directory imports* below); any other path is the error `` `views::admin::reports` is not imported ``, whose hint names the file import and the directory import that would reach the file.
 
 - **Two imports may not bind one name.** `import db::notifications` beside `import jobs::notifications` is the error at the second, `'notifications' is already imported on line 1 from db::notifications; two imports cannot bind one name`, with the hint `` import the directories (`import db` and `import jobs`) and write `db::notifications` and `jobs::notifications`, or import one under another name with `as` ``. A file and a directory of one name are the same error. The same file imported twice is an unused import. Two std modules nested under their parents (`std::fs::testing` and `std::process::testing`) have no directory to import, since `std::fs` is a file, so the hint renames one after its parent: `` import one under another name, as in `import std::process::testing as process_testing` ``.
-- **A declaration keeps its name.** A top-level declaration of the file named like an import's short name is what the name means, and the import is the error ``'users' is already defined in this scope as a function on line 3, so `import views::admin::users` cannot bind it``, with the hint `` import its directory (`import views::admin`) and write `admin::users`, or import it under another name with `as` ``. A file at the module root is reached through the module's root: `import my_app`, then `my_app::users`.
+- **A declaration keeps its name.** A top-level declaration of the file named like an import's short name is what the name means, and the import is the error ``'users' is already defined in this scope as a function on line 3, so `import views::admin::users` cannot bind it``, with the hint `` import its directory (`import views::admin`) and write `admin::users`, or import it under another name with `as` ``. A file at the package root is reached through the package's root: `import my_app`, then `my_app::users`.
 - **A local keeps its name.** A local, a parameter or a pattern binding named like an import's short name wins in its scope, and `name.member` there reads the local. When a member access on it fails and the file imports a file of that short name, the error's hint says how to reach the file: `schema.post(1)` where `schema` is a local and `db::schema` is imported is `` Int has no field 'post' ``, with the hint `` `schema` here is the binding on line 4, not the file db::schema; import its directory (`import db`) and write `db::schema.post`, or import the file under another name with `as` ``.
 - An import that binds nothing, since another import or a declaration holds its name, is that error alone and not also an unused import.
 - An alias is a short name. `import jobs::mail as notifications` binds the file as `notifications` only.
@@ -9387,8 +9387,8 @@ end
 - **A path that names no file** is an error at the use that says what is there: `admin::user.render(u)` is `` `admin::user` names no file: views::admin has no user.nomi ``, with the hint `` did you mean `admin::users`? ``, or a list of the directory's files and directories when no name is close. A path that names a directory, `admin::reports.total()`, is `` `admin::reports` is a directory, not a file ``, whose hint names a file in it.
 - **Only the files a path reaches are part of the program.** Importing a directory loads no file under it. Each path the import's scope writes below the name loads the file it names, as an import of that file would, and the file's impls come with it. A directory import through which no path reaches a file is unused: `imported directory 'admin' is unused — remove the import`.
 - **A file wins over a directory of its name.** Where `views/admin.nomi` sits beside `views/admin/`, `import views::admin` names the file, since a parent file beside the directory of its children is the usual layout (*Cyclic imports* below). The directory is reached from its parent: `import views`, then `views::admin::users.index(rows)`.
-- **Module roots.** A module's own name alone names its root directory when the root holds no file and no directory of that name: inside module `my_app`, `import my_app` binds the root, and `my_app::users.count()` reaches `users.nomi` there. A dependency's name alone is its root in the same way when the dependency has no file of its name (*Files and modules* above), and `import std` binds the standard library's root: `std::io.print(x)`. A path through `std` reaches an internal std module no more than an import does: `` `std::phrase::format` is internal to std::phrase ``.
-- **Another module's directory.** A directory that holds its own `nomi.toml` is another module's root, which no path of this module reaches. `import plugins::billing` is the error `` `plugins::billing` is another package's directory: it holds a nomi.toml ``, whose hint says to add the module with `nomi add` and import it by its name, and a path through it at a use is `` `plugins::billing::pay` is in another package's directory: plugins/billing/ holds a nomi.toml ``.
+- **Package roots.** A package's own name alone names its root directory when the root holds no file and no directory of that name: inside package `my_app`, `import my_app` binds the root, and `my_app::users.count()` reaches `users.nomi` there. A dependency's name alone is its root in the same way when the dependency has no file of its name (*Modules and packages* above), and `import std` binds the standard library's root: `std::io.print(x)`. A path through `std` reaches an internal std module no more than an import does: `` `std::phrase::format` is internal to std::phrase ``.
+- **Another package's directory.** A directory that holds its own `nomi.toml` is another package's root, which no path of this package reaches. `import plugins::billing` is the error `` `plugins::billing` is another package's directory: it holds a nomi.toml ``, whose hint says to add the package with `nomi add` and import it by its name, and a path through it at a use is `` `plugins::billing::pay` is in another package's directory: plugins/billing/ holds a nomi.toml ``.
 - **Scope.** The directory's name is a short name like a file's (*Short names* above): an alias renames it (`import views::admin as pages`, then `pages::users.index(rows)`), an import at the top of a block binds it in that block only, and a local, a parameter or a pattern binding of the name wins in its scope, where a path through the name is the error `` `admin` here is the parameter on line 3, not the directory views::admin ``.
 
 **Placement.** Imports come first: at the top of a file, before any declaration, and at the top of a block, before any other statement. An import after a declaration is the error `imports must appear at the top of the file — 'std::io' came after another statement`, and one after a statement in a block is `imports must appear at the top of this block — 'std::io' came after another statement`.
@@ -9460,7 +9460,7 @@ An import path that names no file is an error at the path, in every import form,
 | A dependency whose directory has no `nomi.toml` | ``no module `csvdata`: [dependencies] csvdata is the directory ./generators/csvdata, which has no nomi.toml`` |
 | A published dependency with no `nomi.toml` | ``no module `csvdata`: package `example.com/csvdata` has no nomi.toml, so it is not a Nomi package`` |
 
-A hint names a sibling file the path misspells (``did you mean 'helpers'?``), or, for an import that selects names from a path that is a directory, a file inside it (`` `sub` is a directory; import a file in it, such as `sub::inner` ``). When the project needs a package the package cache does not hold, the hint says to run `nomi fetch` (`` the project needs package example.com/greet v0.1.0, which is not in the package cache; run `nomi fetch` to download it ``). When the first name is neither a file nor a directory and `nomi.toml` has no dependency of that name, the hint says to run `nomi add`, with the directory when exactly one directory under the project root (at most three levels down) or beside it holds a Nomi module of that name (`` run `nomi add ../csvdata` to add the package in that directory ``), and otherwise `` run `nomi add <repository>` to add a published package, such as `nomi add github.com/owner/name`, or `nomi add <directory>` for one on disk ``.
+A hint names a sibling file the path misspells (``did you mean 'helpers'?``), or, for an import that selects names from a path that is a directory, a file inside it (`` `sub` is a directory; import a file in it, such as `sub::inner` ``). When the project needs a package the package cache does not hold, the hint says to run `nomi fetch` (`` the project needs package example.com/greet v0.1.0, which is not in the package cache; run `nomi fetch` to download it ``). When the first name is neither a file nor a directory and `nomi.toml` has no dependency of that name, the hint says to run `nomi add`, with the directory when exactly one directory under the project root (at most three levels down) or beside it holds a package of that name (`` run `nomi add ../csvdata` to add the package in that directory ``), and otherwise `` run `nomi add <repository>` to add a published package, such as `nomi add github.com/owner/name`, or `nomi add <directory>` for one on disk ``.
 
 
 A selected name the file does not export is an error at the name: `file 'std::io' has no exported name 'nosuchname'`.
@@ -9501,11 +9501,11 @@ A top-level declaration has one of three levels of visibility, which say which f
 
 | Written | Level | Named from |
 |---|---|---|
-| `pub fn f()` | public | every file of every module |
-| `fn f()` | internal | every file of its own module |
+| `pub fn f()` | public | every file of every package |
+| `fn f()` | internal | every file of its own package |
 | `private fn f()` | private | its own file |
 
-A module is the directory tree under a `nomi.toml` (*Files and modules* above), and all of the standard library is one module. A file run with no `nomi.toml` is in the module its project root holds, the directory project-root discovery finds: the first directory up from the file that holds a `main.nomi`, else the file's own directory ([tooling reference](/tooling/projects/#project-root-discovery)). Other files reach a declaration through its file's qualifier (`io.print(...)`, `io.Error.NotFound{...}`) or by importing it by name. Inside the declaring file, its declarations are bare.
+A package is the directory tree under a `nomi.toml` (*Modules and packages* above), and all of the standard library is one package. A file run with no `nomi.toml` is in the package its project root holds, the directory project-root discovery finds: the first directory up from the file that holds a `main.nomi`, else the file's own directory ([tooling reference](/tooling/projects/#project-root-discovery)). Other files reach a declaration through its file's qualifier (`io.print(...)`, `io.Error.NotFound{...}`) or by importing it by name. Inside the declaring file, its declarations are bare.
 
 ```nomi
 pub struct Config
@@ -9519,7 +9519,7 @@ end
 
 fn validate(c: Config) -> Bool
     ...
-end // internal: every file of this module may call it
+end // internal: every file of this package may call it
 
 private fn trim_all(s: String) -> String
     ...
@@ -9531,14 +9531,14 @@ end // private to this file
 - **What does not.** Interface impl functions take their interface's visibility, and struct fields and enum variants their owner's. A declaration inside a body (a function's, a lambda's, a test's, a `once` initializer's) is local to that body, and a modifier there is the error `` `pub` applies to top-level declarations only ``, or the same for `private`. An `export fn` (§7 *Exported Functions*) is callable from outside the program, which is a different thing; `pub export fn` is the error `` an exported function takes no `pub`: write `export fn` ``, and `private export fn` the same with `private`.
 - **A file qualifier is not a value.** `io` alone, as a statement, a binding's value or an argument, is the error `` `io` is a file, not a value ``.
 - **File API is top-level functions.** A file's functions and host functions are reached through its qualifier (`users.find(...)`). A function or `once` declared in an `impl` block is reached through its owner (`Duration.seconds(1)`, `Display.to_string(n)`). A file-qualified spelling of one, `duration.seconds(1)`, is the error `file 'duration' has no member 'seconds'`, whose hint names the owner.
-- **A declaration is invisible where its level does not reach.** No file outside its reach can name it in any position: a call, a type annotation or type argument, a struct literal or pattern, a variant, an interface bound or `impl` header, an owner function (`Gear.spin`), or an import. Naming a private declaration from another file is the error `` `helper` is private to `engine.nomi` ``, whose hint says to drop `private` or write `pub`. Naming an internal declaration from another module is `` `checksum` is internal to package `sqlite` ``, whose hint says to write `pub`. The hint is shown only when the declaring module is one the reader can edit: the program's own, or a dependency named by `dir`. A dependency fetched into the module cache gets the message with no hint, since its files are not the reader's to change.
-- **A test of a private declaration is in its file.** A test of a private declaration, or of an opaque type's inside, is a `test` block in the declaring file (§17 *Tests*), since `shapes_test.nomi` sees `shapes.nomi` as every other file of the module does.
+- **A declaration is invisible where its level does not reach.** No file outside its reach can name it in any position: a call, a type annotation or type argument, a struct literal or pattern, a variant, an interface bound or `impl` header, an owner function (`Gear.spin`), or an import. Naming a private declaration from another file is the error `` `helper` is private to `engine.nomi` ``, whose hint says to drop `private` or write `pub`. Naming an internal declaration from another package is `` `checksum` is internal to package `sqlite` ``, whose hint says to write `pub`. The hint is shown only when the declaring package is one the reader can edit: the program's own, or a dependency named by `dir`. A dependency fetched into the package cache gets the message with no hint, since its files are not the reader's to change.
+- **A test of a private declaration is in its file.** A test of a private declaration, or of an opaque type's inside, is a `test` block in the declaring file (§17 *Tests*), since `shapes_test.nomi` sees `shapes.nomi` as every other file of the package does.
 
 - **A type may be a type argument where it cannot be named.** A file may pass its own private type to another file's public generic (`other.ident(Point{x: 1})`). Only the files that see the type name it.
 - **Impl functions follow the interface.** An impl's functions are called from every file that sees the interface. There is no per-function modifier in an `impl Iface for Type` block.
 - **No renames at the declaration.** A declaration is published under its own name. An imported item is re-exported under its local name.
-- **`opaque`.** `pub opaque struct`, `pub opaque enum` and `pub opaque type Name Inner` publish the type's name and keep its construction, destructuring and field access to its file (§4 *Opaque distinct types*), and `opaque` with no modifier does the same within the module. `opaque` on anything else is an error: `'pub opaque' must be followed by 'struct', 'enum', or 'type'`, and on a zero-sized type `` cannot declare 'Marker' as opaque — zero-sized distinct types have no representation to hide ``.
-- **Std's internals.** All of the standard library is one module, so a std declaration without `pub` is internal to it, as any module's is. Naming one from a program is the error `` `compiled` is internal to package `std` ``, with the help `` `compiled` is not part of std's public surface ``, since no program can change std; when one public std module declares a type of the name, the help gives that module's reference page. The modules that hold std's plumbing (`std::fs::host`, `std::money::format`) declare nothing public.
+- **`opaque`.** `pub opaque struct`, `pub opaque enum` and `pub opaque type Name Inner` publish the type's name and keep its construction, destructuring and field access to its file (§4 *Opaque distinct types*), and `opaque` with no modifier does the same within the package. `opaque` on anything else is an error: `'pub opaque' must be followed by 'struct', 'enum', or 'type'`, and on a zero-sized type `` cannot declare 'Marker' as opaque — zero-sized distinct types have no representation to hide ``.
+- **Std's internals.** All of the standard library is one package, so a std declaration without `pub` is internal to it, as any package's is. Naming one from a program is the error `` `compiled` is internal to package `std` ``, with the help `` `compiled` is not part of std's public surface ``, since no program can change std; when one public std module declares a type of the name, the help gives that module's reference page. The modules that hold std's plumbing (`std::fs::host`, `std::money::format`) declare nothing public.
 
 ### Visibility consistency
 
@@ -9585,7 +9585,7 @@ end
 
 - **Items only, never a file.** `pub import leaf`, `pub import leaf as lf` and a brace list whose `self` is the file (`pub import std::io.{self, Error}`) are each the error `` `leaf` is a file, and a file cannot be re-exported ``, with a hint to list the items or have importers import the file. A `self` after an owner type (`Bool.{self, False, True}`) is the type, and is re-exported like any item.
 - A file that a facade imports is not one of the facade's items: `import facade.{leaf}` is the error `` `leaf` is a file that `facade` imports, not an item it exports; import `leaf` directly ``.
-- The upstream item must be public. A re-export cannot widen a declaration: `pub import other.{helper}`, where `helper` is internal, is `` `helper` is internal, and `pub import` re-exports public items only ``, though a plain `import other.{helper}` in the same module is allowed. An item the file cannot import at all is the error that import is (`` `helper` is private to `other.nomi` ``).
+- The upstream item must be public. A re-export cannot widen a declaration: `pub import other.{helper}`, where `helper` is internal, is `` `helper` is internal, and `pub import` re-exports public items only ``, though a plain `import other.{helper}` in the same package is allowed. An item the file cannot import at all is the error that import is (`` `helper` is private to `other.nomi` ``).
 - `pub import` applies only to imported names. To publish a local declaration under another name, rename it or write a wrapper.
 
 ### Member access is fail-loud
@@ -10105,7 +10105,7 @@ Long-lived background work is owned by a `Supervisor`, from `std::supervisors`. 
 
 A supervisor is created only while `boot` builds the application value, in boot or in something boot calls, and is usually kept in an application field. Anywhere else, `Supervisor.new` is the error `` a supervisor here would be a new one every time this runs, and each is kept for the life of the program with a `max_running` of its own — so the bound would be per call rather than per downstream. Create it while `boot` builds the app value: in boot, or in something boot calls ``.
 
-The checker follows this across the whole program, std included. A function is *boot-only* when it calls `Supervisor.new` or another boot-only function, directly or through any chain of calls in any module: std::jobs's `Worker.new` is one, and so is an app's function that calls it. Code starts running outside boot in `fn main`, in a test body, in a lambda or capture (wherever it is written, since it runs whenever it is called), and in a private function nothing calls. Each call such code makes to a boot-only function is an error at that call, naming the chain down to `Supervisor.new`: `` `make_worker` creates a supervisor (through `Worker.new` at workers.nomi:4, then `Supervisor.new` at jobs.nomi:483), so it can only be called while `boot` builds the app value ``. A call inside a boot-only function is not itself an error; the call into that function is. A `pub` function nothing calls is not checked from inside: it is another module's to call. `boot`, and a function a test group's `boot` calls, runs inside boot, and so does an entry boot a test calls. A boot-only function named as a value (`f = Worker.new`) is an error where it is named, in boot too, since a function value may be called anywhere. The runtime traps with the same message as a backstop.
+The checker follows this across the whole program, std included. A function is *boot-only* when it calls `Supervisor.new` or another boot-only function, directly or through any chain of calls in any module: std::jobs's `Worker.new` is one, and so is an app's function that calls it. Code starts running outside boot in `fn main`, in a test body, in a lambda or capture (wherever it is written, since it runs whenever it is called), and in a private function nothing calls. Each call such code makes to a boot-only function is an error at that call, naming the chain down to `Supervisor.new`: `` `make_worker` creates a supervisor (through `Worker.new` at workers.nomi:4, then `Supervisor.new` at jobs.nomi:483), so it can only be called while `boot` builds the app value ``. A call inside a boot-only function is not itself an error; the call into that function is. A `pub` function nothing calls is not checked from inside: it is another package's to call. `boot`, and a function a test group's `boot` calls, runs inside boot, and so does an entry boot a test calls. A boot-only function named as a value (`f = Worker.new`) is an error where it is named, in boot too, since a function value may be called anywhere. The runtime traps with the same message as a backstop.
 
 ```nomi
 import
@@ -10677,7 +10677,7 @@ end
 
 #### Coherence
 
-A handler is an ordinary interface impl, so the impl rules apply (§12). There is at most one `Literal` or `CheckedLiteral` impl for a type in a program, and the orphan rule requires the interface or the prefix type to be declared in the implementing module. Unlike other impls (§12 *Foreign Types*), a `Literal` impl is not admitted by a type argument the module declares: `impl Literal for List<Mine>` is an orphan impl even when `Mine` is the module's, since the handler is chosen by the prefix alone.
+A handler is an ordinary interface impl, so the impl rules apply (§12). There is at most one `Literal` or `CheckedLiteral` impl for a type in a program, and the orphan rule requires the interface or the prefix type to be declared in the implementing package. Unlike other impls (§12 *Foreign Types*), a `Literal` impl is not admitted by a type argument the package declares: `impl Literal for List<Mine>` is an orphan impl even when `Mine` is the package's, since the handler is chosen by the prefix alone.
 
 #### HTML templates
 
@@ -10947,7 +10947,7 @@ fn home() -> String
 end
 ```
 
-The body is one or more patterns, separated by white space; a pattern that holds a space is written in double quotes (`"my notes.txt"`), which take no escapes. A pattern is a list of names separated by `/`, and names files from the module root, as an import path names a file (§14 *Files and modules*), whatever directory the declaring file is in, so moving the file never changes what its patterns name. It never reaches outside the module. Each name of the pattern matches a name in the tree at the same depth, so no wildcard crosses a `/`:
+The body is one or more patterns, separated by white space; a pattern that holds a space is written in double quotes (`"my notes.txt"`), which take no escapes. A pattern is a list of names separated by `/`, and names files from the package root, as an import path names a file (§14 *Modules and packages*), whatever directory the declaring file is in, so moving the file never changes what its patterns name. It never reaches outside the package. Each name of the pattern matches a name in the tree at the same depth, so no wildcard crosses a `/`:
 
 - `*` matches any run of code points, the empty run included, and `?` matches one code point.
 - `[...]`, a class, matches one code point it lists, and `[^...]` one it does not. A class lists single code points (`[abc]`) and ranges (`[a-z]`), each range holding both its ends and every code point between them. A class lists at least one entry. It cannot list `-` or `]`, since nothing escapes them; `*`, `?` and `[` inside one are ordinary code points, so `[*]` matches a `*`.
@@ -10957,9 +10957,9 @@ The body is one or more patterns, separated by white space; a pattern that holds
 What a pattern embeds:
 
 - A pattern that matches a file embeds it, whatever its name. One that matches a directory embeds every file under it, except names that start with `.` or `_`; a pattern that starts with `all:` embeds those too (`all:static`).
-- A directory holding a `nomi.toml` of its own is another module: a directory walk leaves it out, and a pattern that names it, or a file under it, is an error.
-- A path in the tree is the file's path from the module root (`static/index.html`), whatever pattern matched it, and two patterns that match one file embed it once.
-- A pattern whose base does not exist, from the module root or from the declaring file's directory, is a warning rather than an error, except in a build. The base is the path its names spell before the first one holding a wildcard, the whole pattern when none does: `web/dist` for `web/dist` and for `web/dist/*.js`. The tree holds the base as an empty directory, so `Files.sub(site, "web/dist")` is an empty tree, and a read under it returns `NotFound`. This is the state of a frontend's build folder before its first build: `nomi run`, `nomi check`, `nomi test`, the REPL and the language server report ``the `embed` pattern `web/dist` matches no file: `web/dist` does not exist, so `site` is empty until it does`` at the pattern and go on, and `nomi build` refuses it, for every target, so a built program holds the files its patterns name. A pattern that matches nothing in a base that exists (`static/*.png` in a `static` with no `.png`) is an error everywhere.
+- A directory holding a `nomi.toml` of its own is another package: a directory walk leaves it out, and a pattern that names it, or a file under it, is an error.
+- A path in the tree is the file's path from the package root (`static/index.html`), whatever pattern matched it, and two patterns that match one file embed it once.
+- A pattern whose base does not exist, from the package root or from the declaring file's directory, is a warning rather than an error, except in a build. The base is the path its names spell before the first one holding a wildcard, the whole pattern when none does: `web/dist` for `web/dist` and for `web/dist/*.js`. The tree holds the base as an empty directory, so `Files.sub(site, "web/dist")` is an empty tree, and a read under it returns `NotFound`. This is the state of a frontend's build folder before its first build: `nomi run`, `nomi check`, `nomi test`, the REPL and the language server report ``the `embed` pattern `web/dist` matches no file: `web/dist` does not exist, so `site` is empty until it does`` at the pattern and go on, and `nomi build` refuses it, for every target, so a built program holds the files its patterns name. A pattern that matches nothing in a base that exists (`static/*.png` in a `static` with no `.png`) is an error everywhere.
 
 | Violation | Error, at the pattern |
 |---|---|
@@ -10971,7 +10971,7 @@ What a pattern embeds:
 | A malformed class | ``the `embed` pattern `static/[a` is not a valid pattern: a `[` has no `]` to close its class``; for `static/[]`, ``the class `[]` is empty``; for `static/[a-]`, ``a `-` in a class does not join two characters into a range`` |
 | A directory with nothing to embed | ``cannot embed `empty`: it holds no file to embed`` |
 | A symbolic link or other irregular file | ``cannot embed `link.html`: it is a symbolic link`` |
-| Another module's directory | ``cannot embed `tools`: it is another package, with its own nomi.toml`` |
+| Another package's directory | ``cannot embed `tools`: it is another package, with its own nomi.toml`` |
 | No body, parameters or a result type | ``an `embed` names the files it holds`` |
 
 **Literal paths are checked.** A call to `Files.read`, `read_text`, `metadata`, `list`, `walk` or `sub` whose path is a string literal, and whose tree is an `embed` declaration (`site`, `web.site`) or a `Files.sub` of one with a literal directory, unwrapped with `!` or `?` (`Files.sub(site, "static")!`, nested or piped), is checked against the files the declaration holds. `read` and `read_text` name a file, `list`, `walk` and `sub` a directory, and `metadata` either. The path is cleaned as the run time cleans it, so `./static//a.css` is `static/a.css`. A path built at run time (an interpolation, a variable, a parameter) is not checked and stays a run-time `Result`, and neither `exists` nor `paths` is checked. A literal at or under the base of a pattern whose base does not exist is not checked either, since its files are not there to check it against; the build refuses the pattern itself.
@@ -11011,7 +11011,7 @@ host fn abs(n: Int) -> Int
 A Go program that embeds Nomi implements the `host fn`s its Nomi program declares from a host table it passes in ([the `vmhost` package doc](../vmhost/doc.go) covers the Go API). A program built as a WASI reactor has its `host fn`s answered by the program that loads the reactor, in any language, through the reactor's one import, `nomi.host_call` (the tooling reference's *Calling exported functions*). There each argument crosses as JSON by its type's `ToJson` and the answer by the result's `FromJson`, as an `export fn`'s do the other way, so a `host fn` whose parameter is a function value, an opaque `host type` or another type with no JSON form has no JSON host and is answered only from Go.
 
 - A plain `host type` in such a program is an opaque handle. The table's functions create and read its values; Nomi code passes them around and stores them. The type needs no registration.
-- A table implements each function by its declaration's key: its name in the entry file, and in another file the file's path within its module, `/`-separated and without `.nomi`, then `.` and the name. `helpers/util.nomi`'s `host fn greet` is `helpers/util.greet`, a file at the module's root gives `util.greet`, and a dependency's file is under the dependency's name in the program: `lib/sub/thing.nomi` of the dependency `lib` gives `lib/sub/thing.ping`. Two files with one base name never share a key.
+- A table implements each function by its declaration's key: its name in the entry file, and in another file the file's path within its package, `/`-separated and without `.nomi`, then `.` and the name. `helpers/util.nomi`'s `host fn greet` is `helpers/util.greet`, a file at the package's root gives `util.greet`, and a dependency's file is under the dependency's name in the program: `lib/sub/thing.nomi` of the dependency `lib` gives `lib/sub/thing.ping`. Two files with one base name never share a key.
 - A program's own host functions never implement a std call, nor the reverse, even when a file of the program has a std module's name: a project's `regex.nomi` may declare a `host fn` named `compile` beside `std::regex`'s.
 - A `host fn`'s default is Nomi code like a `fn`'s, evaluated before the call leaves Nomi.
 
