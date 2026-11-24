@@ -46,7 +46,7 @@ func runPhrases(args []string) error {
 // the source of locale's translation of it, in the module holding dir. It
 // answers what it did.
 func acceptTranslation(dir, locale, name string) (string, error) {
-	root := moduleRootOf(dir)
+	root := packageRootOf(dir)
 	if root == "" {
 		return "", fmt.Errorf("%s is in no package: there is no nomi.toml above it", dir)
 	}
@@ -126,8 +126,8 @@ func acceptTranslation(dir, locale, name string) (string, error) {
 	return fmt.Sprintf("%s: the %s translation of `%s` is current", filepath.ToSlash(rel), locale, msgName), nil
 }
 
-// moduleRootOf is the nearest directory at or above dir holding nomi.toml.
-func moduleRootOf(dir string) string {
+// packageRootOf is the nearest directory at or above dir holding nomi.toml.
+func packageRootOf(dir string) string {
 	for d := dir; ; d = filepath.Dir(d) {
 		if _, err := os.Stat(filepath.Join(d, "nomi.toml")); err == nil {
 			return d

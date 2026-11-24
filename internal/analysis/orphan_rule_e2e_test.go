@@ -17,7 +17,7 @@ import (
 // BuildProjectWithCache pipeline over testdata/orphan_violator, an on-disk
 // project whose nomi.toml names a sibling orphan_dep package and whose entry
 // implements `Display` (std) for `Pad` (orphan_dep). It is the on-disk
-// counterpart to TestOrphanImpl_CrossModuleRejected, so it also covers
+// counterpart to TestOrphanImpl_CrossPackageRejected, so it also covers
 // nomi.toml parsing and project-root discovery.
 func TestOrphanRule_RejectsForeignIfaceForForeignType_E2E(t *testing.T) {
 	_, thisFile, _, ok := runtime.Caller(0)
@@ -140,11 +140,11 @@ func TestOrphanRule_RejectsForeignIfaceForNonPreludeStdlibType_E2E(t *testing.T)
 // short-circuit (added with the primitives-move, when the prelude began
 // pulling std/int into every build closure).
 //
-// Failure mode it pins: declaringModuleIndex collapses declarations by BASE
+// Failure mode it pins: declaringPackageIndex collapses declarations by BASE
 // name with project-wins precedence. A project type sharing a base name with
 // a NON-prelude stdlib type (here `PosCount`, also declared in
 // std/int.nomi — non-prelude names are legal to redeclare) steals the
-// stdlib name's mapping, so declModule["PosCount"] points at the project
+// stdlib name's mapping, so declPackage["PosCount"] points at the project
 // module. std/int.nomi's own `PosCount` type-body functions then compare
 // receiver-module ("the project") against implementing-module ("std") and —
 // without the declaredLocally short-circuit — are falsely

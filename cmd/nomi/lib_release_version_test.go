@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// TestModules_AReleaseTakesTheLibModulesAtItsVersion: a release `nomi`
+// TestPackages_AReleaseTakesTheLibPackagesAtItsVersion: a release `nomi`
 // takes a first-party library at its own version whatever version
 // nomi.toml or the command line names, and `nomi add` writes that version
 // and says so. A `nomi` built from source takes the version written. A
@@ -16,7 +16,7 @@ import (
 // nomi.toml. A dir entry keeps its repository and version and has no lock
 // line. A library the release's tag does not hold is refused with the
 // directory named.
-func TestModules_AReleaseTakesTheLibModulesAtItsVersion(t *testing.T) {
+func TestPackages_AReleaseTakesTheLibPackagesAtItsVersion(t *testing.T) {
 	c := newModuleCLI(t)
 	c.bin = releaseNomi(t)
 	c.env = append(c.env, "NOMI_RELEASE_BASE_URL="+unreachableRelease)

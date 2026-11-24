@@ -43,7 +43,7 @@ func reachMain(modules ...string) string {
 // with no [effects] tables gets the reach and nothing else, and a
 // project that does not check gets the add and one line saying why the
 // reach is not known.
-func TestModules_AddSaysWhatTheModuleReaches(t *testing.T) {
+func TestPackages_AddSaysWhatThePackageReaches(t *testing.T) {
 	c := newModuleCLI(t)
 	work := t.TempDir()
 	c.must(work, "new", "app")
@@ -81,7 +81,7 @@ func TestModules_AddSaysWhatTheModuleReaches(t *testing.T) {
 // every call the program reaches. With entries_required it writes the
 // added package's tightest entry under [effects.deps.packages] and says
 // so, but writes none for a package nothing imports yet.
-func TestModules_AddWritesTheModulesEntry(t *testing.T) {
+func TestPackages_AddWritesThePackagesEntry(t *testing.T) {
 	c := newModuleCLI(t)
 	work := t.TempDir()
 	c.must(work, "new", "app")
@@ -121,7 +121,7 @@ func TestModules_AddWritesTheModulesEntry(t *testing.T) {
 // reaches and how that differs from the old one: each std name it now also
 // reaches or no longer reaches; a package nothing imports is not imported yet. With tables it says whether nomi
 // check still passes them.
-func TestModules_UpdateSaysWhatChangedInTheReach(t *testing.T) {
+func TestPackages_UpdateSaysWhatChangedInTheReach(t *testing.T) {
 	c := newModuleCLI(t)
 	greet := func(src string) map[string]string {
 		return map[string]string{

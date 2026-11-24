@@ -17,8 +17,8 @@ func notAllowedLines(p *vmhost.Program, r vmhost.Roots, lists *vmhost.Effects) [
 	var out []string
 	for _, n := range p.EffectCallsNotAllowed(r, lists) {
 		over := map[vmhost.EffectList]string{vmhost.OverSelf: "self", vmhost.OverSelfEntry: "self entry", vmhost.OverDeps: "deps", vmhost.OverEntry: "entry", vmhost.OverDeclared: "own"}[n.List]
-		if n.Module != "" {
-			over += " " + n.Module
+		if n.Package != "" {
+			over += " " + n.Package
 		}
 		if n.Entry != "" {
 			over += " " + n.Entry
@@ -54,7 +54,7 @@ func selfAllows(names ...string) *vmhost.SelfEffects {
 // depsCeiling is an [effects.deps] whose std is names, none for nil,
 // with entries.
 func depsCeiling(names []string, entries map[string][]string) *vmhost.DepsEffects {
-	d := &vmhost.DepsEffects{Modules: entries}
+	d := &vmhost.DepsEffects{Packages: entries}
 	if names != nil {
 		d.Std = append([]string{}, names...)
 	}
@@ -143,7 +143,7 @@ func TestEffectCallsNotAllowed_TheSelfAndDepsTables(t *testing.T) {
 		{"an entry with no ceiling", vmhost.Effects{Deps: depsCeiling(nil, map[string][]string{"pricing": io})}, []string{
 			"std::fs | entry pricing | rules.nomi:7:17 | [std::io]",
 		}},
-		{"an entry allowed nothing, the callback it is handed the program's", vmhost.Effects{Deps: &vmhost.DepsEffects{Modules: map[string][]string{"pricing": {}}}}, []string{
+		{"an entry allowed nothing, the callback it is handed the program's", vmhost.Effects{Deps: &vmhost.DepsEffects{Packages: map[string][]string{"pricing": {}}}}, []string{
 			"std::fs | entry pricing | rules.nomi:7:17 | []",
 			"std::io | entry pricing | rules.nomi:11:13 | []",
 		}},
@@ -393,7 +393,7 @@ func TestEffectCallsNotAllowed_DepsInTests(t *testing.T) {
 		"std::fs | deps pricing | rules.nomi:7:17 | [std::io]",
 	)
 	entry := &vmhost.Effects{Deps: &vmhost.DepsEffects{Std: []string{"std::io"}, StdInTests: []string{"std::fs"},
-		Modules: map[string][]string{"pricing": {"std::io"}}}}
+		Packages: map[string][]string{"pricing": {"std::io"}}}}
 	checkNotAllowed(t, p, tests, entry,
 		"std::fs | entry pricing | rules.nomi:7:17 | [std::io]",
 	)

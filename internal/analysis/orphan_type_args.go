@@ -46,15 +46,15 @@ type implTypeArgsLookup func(fn *ast.FuncDef, iface, recv string) (*ImplTypeArgs
 // index to admit an impl through a local type argument: the impl's resolved
 // type arguments, and the package a declaration's build key belongs to.
 type orphanFacts struct {
-	typeArgs     implTypeArgsLookup
-	originModule func(origin string) string
+	typeArgs      implTypeArgsLookup
+	originPackage func(origin string) string
 }
 
 // verdict says whether an impl whose interface and receiver are
-// both foreign to implMod is admitted by a local type argument. When it is
+// both foreign to implPkg is admitted by a local type argument. When it is
 // not and a type argument is local, reason says which condition failed.
-func (r *orphanFacts) verdict(fn *ast.FuncDef, iface, recv, implMod string) (admitted bool, reason string) {
-	if r == nil || r.typeArgs == nil || r.originModule == nil {
+func (r *orphanFacts) verdict(fn *ast.FuncDef, iface, recv, implPkg string) (admitted bool, reason string) {
+	if r == nil || r.typeArgs == nil || r.originPackage == nil {
 		return false, ""
 	}
 	info, it := r.typeArgs(fn, iface, recv)
@@ -63,7 +63,7 @@ func (r *orphanFacts) verdict(fn *ast.FuncDef, iface, recv, implMod string) (adm
 	}
 	local := func(t Type) bool {
 		origin, ok := nominalOrigin(t)
-		return ok && origin != OriginUnresolved && r.originModule(origin) == implMod
+		return ok && origin != OriginUnresolved && r.originPackage(origin) == implPkg
 	}
 	firstReason := ""
 	for k, arg := range info.Args {

@@ -583,7 +583,7 @@ func load() *StdLib {
 	// rejects when loaded as a user project — without this, the synthetic
 	// entry would fail discovery with "[package] name 'std' is reserved".
 	// Stdlib lookups still resolve via the always-on stdlib injection in
-	// discovery.go (ModuleIndex["std"] = StdlibPath()), and file content
+	// discovery.go (PackageIndex["std"] = StdlibPath()), and file content
 	// comes from MakeLoader which reads embed first.
 	_, cache, extendedNodes := analysis.BuildProjectWithCache(
 		entryNodes,

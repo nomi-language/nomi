@@ -115,11 +115,11 @@ type Program struct {
 	// (EffectCallsNotAllowed).
 	effects *analysis.Effects
 	// modules is each dependency whose files the program holds, by its
-	// root directory, worked out once (moduleAt).
+	// root directory, worked out once (packageAt).
 	modulesMu sync.Mutex
-	modules   map[string]*requiredModule
+	modules   map[string]*requiredPackage
 	// project is the project's module path, worked out once
-	// (projectModule).
+	// (projectPackage).
 	projectOnce sync.Once
 	project     string
 	// currencyModules is what each directory's module allows custom

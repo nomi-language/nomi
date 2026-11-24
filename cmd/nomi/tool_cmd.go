@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
@@ -30,11 +30,11 @@ func toolPath(dir, module, name string) (path, root string, err error) {
 	if name == "" || strings.ContainsAny(name, `\`) || strings.Contains(name, "..") || filepath.IsAbs(name) {
 		return "", "", fmt.Errorf("%q is not a tool name", name)
 	}
-	root = moduleRootOf(dir)
+	root = packageRootOf(dir)
 	if root == "" {
 		return "", "", fmt.Errorf("%s is in no package: there is no nomi.toml above it", dir)
 	}
-	modRoot, err := analysis.ModuleRoot(root, module)
+	modRoot, err := analysis.PackageRoot(root, module)
 	if err != nil {
 		return "", "", err
 	}
@@ -64,7 +64,7 @@ func runTool(args []string) error {
 	// A dependency's tool runs in this project's build: its packages are the
 	// ones this project's nomi.toml and nomi.lock select, and the nomi.toml
 	// at the tool's own root is not read as the main package's.
-	if err := os.Setenv(modcache.MainPackageEnv, root); err != nil {
+	if err := os.Setenv(pkgcache.MainPackageEnv, root); err != nil {
 		return err
 	}
 	// The tool reads its table, and writes its imports, under the name

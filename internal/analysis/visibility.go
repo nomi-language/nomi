@@ -15,7 +15,7 @@ import (
 //
 //   - A public declaration is seen from every file.
 //   - An internal one, a declaration with no modifier, from every file of
-//     its package (Symbol.Module, FileAnalysis.Module).
+//     its package (Symbol.Package, FileAnalysis.Package).
 //   - A private one from its own file alone (inside).
 //
 // An imported name is judged by the declaration it imports. A symbol with
@@ -32,7 +32,7 @@ func (fa *FileAnalysis) Sees(sym *Symbol) bool {
 	if fa != nil && sym.SourceFile == "" && fa.Definitions[sym.Pos] == sym {
 		return true
 	}
-	return fa.SeesDeclaration(sym.Visibility, sym.Module, sym.SourceFile)
+	return fa.SeesDeclaration(sym.Visibility, sym.Package, sym.SourceFile)
 }
 
 // SeesDeclaration is Sees for a declaration known by its level, the package
@@ -44,7 +44,7 @@ func (fa *FileAnalysis) SeesDeclaration(vis ast.Visibility, module, file string)
 		return true
 	case fa == nil:
 		return false
-	case vis == ast.Internal && module == fa.Module:
+	case vis == ast.Internal && module == fa.Package:
 		return true
 	}
 	return file != "" && fa.inside(file)
@@ -67,9 +67,9 @@ const InternalDeclarationCode = "internal-declaration"
 // internal to package `std`", but its help says it is not part of std's
 // public surface, since no edit of the program's reaches it
 // (stdSurfaceHint). A declaration of a package modules says a fetch
-// supplied (ModuleIndex.Fetched) gets no help: its file is in the package
+// supplied (PackageIndex.Fetched) gets no help: its file is in the package
 // cache, not the reader's to edit.
-func (fa *FileAnalysis) unseen(modules ModuleIndex, sym *Symbol, name string, line, col int) TypeError {
+func (fa *FileAnalysis) unseen(modules PackageIndex, sym *Symbol, name string, line, col int) TypeError {
 	for sym.Resolved != nil {
 		sym = sym.Resolved
 	}
@@ -84,20 +84,20 @@ func (fa *FileAnalysis) unseen(modules ModuleIndex, sym *Symbol, name string, li
 		hint = "drop `private` to name it from the other files of its package, or write `pub` to name it from any package"
 	} else {
 		module := "the program's own package"
-		if sym.Module != "" {
-			module = "package `" + sym.Module + "`"
+		if sym.Package != "" {
+			module = "package `" + sym.Package + "`"
 		}
 		e = TypeError{
 			Line: line, Col: col, Code: InternalDeclarationCode,
 			Message: fmt.Sprintf("`%s` is internal to %s", name, module),
-			Args:    []string{name, sym.Module},
+			Args:    []string{name, sym.Package},
 		}
 		hint = "write `pub` on its declaration to name it from another package"
 	}
 	switch {
-	case sym.Module == "std":
+	case sym.Package == "std":
 		hint = stdSurfaceHint(sym, name)
-	case modules.Fetched[sym.Module]:
+	case modules.Fetched[sym.Package]:
 		return e
 	}
 	return e.WithHint(hint)
@@ -138,7 +138,7 @@ func (fa *FileAnalysis) SeesDeclarationIn(vis ast.Visibility, home *FileAnalysis
 	if home == nil {
 		return vis == ast.Public
 	}
-	return fa.SeesDeclaration(vis, home.Module, home.FilePath)
+	return fa.SeesDeclaration(vis, home.Package, home.FilePath)
 }
 
 // isHiddenImportAlias reports whether alias names a hidden import an

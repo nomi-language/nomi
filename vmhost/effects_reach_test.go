@@ -86,8 +86,8 @@ func listsText(c *Effects) string {
 	parts = append(parts,
 		fmt.Sprintf("deps.std=%v", c.Deps.Std), fmt.Sprintf("deps.std_in_tests=%v", c.Deps.StdInTests),
 	)
-	for _, m := range slices.Sorted(maps.Keys(c.Deps.Modules)) {
-		parts = append(parts, fmt.Sprintf("%s=%v", m, c.Deps.Modules[m]))
+	for _, m := range slices.Sorted(maps.Keys(c.Deps.Packages)) {
+		parts = append(parts, fmt.Sprintf("%s=%v", m, c.Deps.Packages[m]))
 	}
 	return strings.Join(parts, " ")
 }
@@ -127,9 +127,9 @@ func withoutName(c *Effects, list, name string) *Effects {
 	case "deps.std_in_tests":
 		drop(&out.Deps.StdInTests)
 	default:
-		entry := out.Deps.Modules[list]
+		entry := out.Deps.Packages[list]
 		drop(&entry)
-		out.Deps.Modules[list] = entry
+		out.Deps.Packages[list] = entry
 	}
 	return out
 }
@@ -157,7 +157,7 @@ func TestTightestLists_PassAndEveryNameIsNeeded(t *testing.T) {
 				"self.std": tight.Self.Std, "self.std_in_tests": tight.Self.StdInTests,
 				"deps.std": tight.Deps.Std, "deps.std_in_tests": tight.Deps.StdInTests,
 			}
-			maps.Copy(lists, tight.Deps.Modules)
+			maps.Copy(lists, tight.Deps.Packages)
 			for key, entry := range tight.Self.Modules {
 				lists["self.modules."+key] = entry
 			}

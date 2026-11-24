@@ -1403,14 +1403,14 @@ func collisionAnchor(group []implBlockAt) int {
 //
 //   - index: the interface-method-impl index (Program.IfaceMethodImpls
 //     unioned with stdlib).
-//   - declModule: base-name → declaring short-package-name, as built
-//     by declaringModuleIndex. A missing entry on EITHER side means
+//   - declPackage: base-name → declaring short-package-name, as built
+//     by declaringPackageIndex. A missing entry on EITHER side means
 //     the analyzer couldn't resolve that name; we silently skip
 //     rather than double-fire as "orphan" on already-broken code or
 //     emit a confusing `for X (declared in package "")` message.
-//   - implModuleOf: returns the short-package-name owning a given
+//   - implPackageOf: returns the short-package-name owning a given
 //     impl FuncDef. Caller derives this from its files-map + the
-//     same first-segment / entry-package logic declaringModuleIndex
+//     same first-segment / entry-package logic declaringPackageIndex
 //     uses for project files. A "" return means unkeyable —
 //     conservative skip (same posture as funcDefReceiverBaseName == "").
 //   - fileOf: returns the path of the file declaring a given impl
@@ -1423,8 +1423,8 @@ func collisionAnchor(group []implBlockAt) int {
 // property the package ecosystem can rely on.
 func detectOrphanImpls(
 	index map[string]map[string][]*ast.FuncDef,
-	declModule map[string][]string,
-	implModuleOf func(*ast.FuncDef) string,
+	declPackage map[string][]string,
+	implPackageOf func(*ast.FuncDef) string,
 	receivers map[*ast.FuncDef]string,
 	facts *orphanFacts,
 	fileOf func(*ast.FuncDef) string,
@@ -1437,7 +1437,7 @@ func detectOrphanImpls(
 	sort.Strings(ifaceNames)
 
 	for _, iface := range ifaceNames {
-		ifaceMod, ifaceKnown := declaringModuleOf(declModule, iface)
+		ifacePkg, ifaceKnown := declaringPackageOf(declPackage, iface)
 		byMethod := index[iface]
 		methodNames := make([]string, 0, len(byMethod))
 		for m := range byMethod {
@@ -1451,7 +1451,7 @@ func detectOrphanImpls(
 				if recv == "" {
 					continue // unkeyable; collision check skips these too
 				}
-				recvMod, recvKnown := declaringModuleOf(declModule, recv)
+				recvPkg, recvKnown := declaringPackageOf(declPackage, recv)
 				// Plan called for `&&` (skip only when BOTH unresolved).
 				// `||` is the shipped behavior: emitting an orphan error
 				// with one side unresolved would print `(declared in
@@ -1466,13 +1466,13 @@ func detectOrphanImpls(
 					// that is the impl's own type parameter is declared
 					// nowhere, and claims every type, so only a local
 					// interface admits the impl.
-					recvKnown, recvMod = true, ""
+					recvKnown, recvPkg = true, ""
 				}
 				if !ifaceKnown || !recvKnown {
 					continue
 				}
-				implMod := implModuleOf(fn)
-				if implMod == "" {
+				implPkg := implPackageOf(fn)
+				if implPkg == "" {
 					continue // unkeyable; conservative skip
 				}
 				// Membership, not equality: a name declared in two
@@ -1480,16 +1480,16 @@ func detectOrphanImpls(
 				// impl.s package. Comparing against one chosen package
 				// made a user.s own type look foreign whenever it
 				// shared a base name with a stdlib one.
-				if declaredInModule(declModule, iface, implMod) || declaredInModule(declModule, recv, implMod) {
+				if declaredInPackage(declPackage, iface, implPkg) || declaredInPackage(declPackage, recv, implPkg) {
 					continue // local on at least one side — rule satisfied
 				}
 				// Neither side is local: a type argument the package
 				// declares may still admit the impl (orphan_type_args.go).
-				admitted, reason := facts.verdict(fn, iface, recv, implMod)
+				admitted, reason := facts.verdict(fn, iface, recv, implPkg)
 				if admitted {
 					continue
 				}
-				e := orphanImplError(iface, method, recv, ifaceMod, recvMod, implMod, reason, fn)
+				e := orphanImplError(iface, method, recv, ifacePkg, recvPkg, implPkg, reason, fn)
 				if fileOf != nil {
 					e.File = fileOf(fn)
 				}
@@ -1507,13 +1507,13 @@ func detectOrphanImpls(
 //
 // reason, when not empty, says why a type argument the package declares does
 // not admit the impl either.
-func orphanImplError(iface, method, recv, ifaceMod, recvMod, implMod, reason string, fn *ast.FuncDef) TypeError {
+func orphanImplError(iface, method, recv, ifacePkg, recvPkg, implPkg, reason string, fn *ast.FuncDef) TypeError {
 	why := "the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package"
 	if reason != "" {
 		why = reason
 	}
-	forRecv := fmt.Sprintf("`%s` (declared in package %q)", recv, recvMod)
-	if recvMod == "" {
+	forRecv := fmt.Sprintf("`%s` (declared in package %q)", recv, recvPkg)
+	if recvPkg == "" {
 		forRecv = fmt.Sprintf("the type parameter `%s`", recv)
 	}
 	return TypeError{
@@ -1521,7 +1521,7 @@ func orphanImplError(iface, method, recv, ifaceMod, recvMod, implMod, reason str
 		Col:  fn.Col,
 		Message: fmt.Sprintf(
 			"orphan impl: `%s` (declared in package %q) for %s cannot be implemented in package %q (function `%s`): %s",
-			iface, ifaceMod, forRecv, implMod, method, why),
+			iface, ifacePkg, forRecv, implPkg, method, why),
 	}
 }
 

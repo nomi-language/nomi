@@ -61,7 +61,7 @@ const (
 	// their machine would before `nomi run`: the files the tool writes
 	// replace the block's, in its editor too, and what it prints comes
 	// before the run's output (vmhost.ToolMarked). The module is one the
-	// tour links (tourmodules.Modules); the word may repeat, and the tools run
+	// tour links (tourpackages.Packages); the word may repeat, and the tools run
 	// in order.
 	InfoTool = "tool:"
 )

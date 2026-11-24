@@ -136,7 +136,7 @@ type ProgramInterfaces struct {
 	diags map[string][]TypeError
 	// manifestName and index classify an import as discovery does.
 	manifestName string
-	index        ModuleIndex
+	index        PackageIndex
 	// paths holds each project file's path by key, and headers each file's
 	// impl headers once worked out (implHeaders).
 	paths   map[string]string
@@ -160,7 +160,7 @@ func NewProgramInterfaces(sp *SourceProgram) *ProgramInterfaces {
 		pi.manifestName = sp.Manifest.Name
 	}
 	if sp.Root != "" {
-		pi.index, _ = BuildModuleIndex(sp.Root)
+		pi.index, _ = BuildPackageIndex(sp.Root)
 	}
 	ifaces := map[string]*FileInterface{}
 	for key, fa := range sp.Files {
@@ -238,7 +238,7 @@ func NewStoredInterfaces(sp *SourceProgram, files map[string]StoredInterface) *P
 		pi.manifestName = sp.Manifest.Name
 	}
 	if sp.Root != "" {
-		pi.index, _ = BuildModuleIndex(sp.Root)
+		pi.index, _ = BuildPackageIndex(sp.Root)
 	}
 	for key, f := range files {
 		pi.encoded[key] = f.Encoded
@@ -326,10 +326,10 @@ func (pi *ProgramInterfaces) Keys() []string {
 
 // projectKeys answers the module keys of the program's files that paths,
 // the imports of the file keyed from, name, as discovery classifies an
-// import (ModuleIndex.target), in order and without repeats.
+// import (PackageIndex.target), in order and without repeats.
 func (pi *ProgramInterfaces) projectKeys(from string, paths [][]string) []string {
 	var keys []string
-	in := pi.index.moduleOfKey(from)
+	in := pi.index.packageOfKey(from)
 	for _, mp := range paths {
 		if len(mp) == 0 {
 			continue

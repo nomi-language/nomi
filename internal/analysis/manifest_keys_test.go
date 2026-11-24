@@ -96,7 +96,7 @@ std_in_tests = ["std::instant"]
 		{"Self.StdInTests", c.Self.StdInTests, []string{"std::process"}},
 		{"Deps.Std", c.Deps.Std, []string{"std::fs", "std::http"}},
 		{"Deps.StdInTests", c.Deps.StdInTests, []string{"std::instant"}},
-		{"pg's entry", c.Deps.Modules["pg"], []string{"std::fs"}},
+		{"pg's entry", c.Deps.Packages["pg"], []string{"std::fs"}},
 	} {
 		if !slices.Equal(l.got, l.want) {
 			t.Errorf("%s: %v, want %v", l.name, l.got, l.want)
@@ -105,7 +105,7 @@ std_in_tests = ["std::instant"]
 	if !c.Deps.EntriesRequired {
 		t.Error("EntriesRequired is false; the table sets it")
 	}
-	if got := c.Deps.Modules["pricing"]; got == nil || len(got) != 0 {
+	if got := c.Deps.Packages["pricing"]; got == nil || len(got) != 0 {
 		t.Errorf("pricing's list: %#v, want an empty list", got)
 	}
 
@@ -135,7 +135,7 @@ std_in_tests = ["std::instant"]
 		t.Errorf("deps with std = []: %+v, %v; want a ceiling that allows nothing", m.Effects, err)
 	}
 	m, err = ParseManifestData([]byte("[package]\nname = \"app\"\n[effects.deps.packages]\n\"pg\" = []\n"), "m.toml")
-	if err != nil || m.Effects == nil || m.Effects.Deps == nil || m.Effects.Deps.Modules["pg"] == nil {
+	if err != nil || m.Effects == nil || m.Effects.Deps == nil || m.Effects.Deps.Packages["pg"] == nil {
 		t.Errorf("deps.packages alone: %+v, %v; want a deps table with the entry", m.Effects, err)
 	}
 	// [effects.self.modules] is under [effects.self]: alone it

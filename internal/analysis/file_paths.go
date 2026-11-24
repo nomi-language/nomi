@@ -88,10 +88,10 @@ func (b *builder) importParentDir(n *ast.ImportStmt) string {
 	if len(spelled) > 1 {
 		return strings.Join(spelled[:len(spelled)-1], ast.PathSeparator)
 	}
-	if t := b.importDest(spelled); t.named && t.module != b.inModule {
+	if t := b.importDest(spelled); t.named && t.pkg != b.inPackage {
 		return spelled[0]
 	}
-	return b.moduleIndex.selfName(b.inModule, b.currentModuleName)
+	return b.packageIndex.selfName(b.inPackage, b.currentPackageName)
 }
 
 // bindShortName binds sym, a path-only import's file or directory, under
@@ -238,7 +238,7 @@ func (b *builder) directoryOf(path []string, miss *importMiss) *DirectoryError {
 		return nil
 	}
 	if miss.dir != nil {
-		if miss.dir.Module {
+		if miss.dir.Package {
 			return nil
 		}
 		return miss.dir
@@ -250,7 +250,7 @@ func (b *builder) directoryOf(path []string, miss *importMiss) *DirectoryError {
 	switch {
 	case len(miss.path) == 0 && miss.dep != "":
 		root = miss.root
-	case len(path) == 1 && path[0] != "" && path[0] == b.moduleIndex.selfName(b.inModule, b.currentModuleName):
+	case len(path) == 1 && path[0] != "" && path[0] == b.packageIndex.selfName(b.inPackage, b.currentPackageName):
 		root = b.projectRoot
 	default:
 		return nil
@@ -386,7 +386,7 @@ func (b *builder) reachAccessError(full []string, spelled string) string {
 		return ""
 	}
 	for end := 1; end < len(rel); end++ {
-		if isModuleRoot(filepath.Join(append([]string{root}, rel[:end]...)...)) {
+		if isPackageRoot(filepath.Join(append([]string{root}, rel[:end]...)...)) {
 			return fmt.Sprintf("`%s` is in another package's directory: %s/ holds a nomi.toml", spelled, strings.Join(rel[:end], "/"))
 		}
 	}
@@ -401,7 +401,7 @@ func (b *builder) reachError(dirSym *Symbol, segs, full []string, miss *importMi
 		return strings.Join(append([]string{dirSym.Name}, parts...), ast.PathSeparator)
 	}
 	written := spell(segs...)
-	if miss.dir != nil && miss.dir.Module {
+	if miss.dir != nil && miss.dir.Package {
 		return TypeError{Message: fmt.Sprintf("`%s` is another package's directory: it holds a nomi.toml", written)}.
 			WithHint("a package is reached by its own name: add it with `nomi add` and import it by that name")
 	}

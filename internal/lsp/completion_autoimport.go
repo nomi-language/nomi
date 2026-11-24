@@ -237,7 +237,7 @@ func (r *completionRequest) importEdit(m analysis.MissingImport) (protocol.TextE
 func (r *completionRequest) seesProjectDecl(vis ast.Visibility, file string) bool {
 	module := ""
 	if r.fa != nil {
-		module = r.fa.Module
+		module = r.fa.Package
 	}
 	return r.fa.SeesDeclaration(vis, module, file)
 }

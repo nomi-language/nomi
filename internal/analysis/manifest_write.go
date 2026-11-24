@@ -32,7 +32,7 @@ const (
 )
 
 // EffectChange is one name a list gains or loses from one table to
-// another: List is one of the List constants, Module the key of the entry
+// another: List is one of the List constants, Key the key of the entry
 // for one of EntryLists, and Name the std name. Name is "" for a whole
 // table (ListSelf,
 // ListDeps), an entry with no names, and deps.std with no names, whose key
@@ -43,7 +43,7 @@ const (
 type EffectChange struct {
 	Change string
 	List   string
-	Module string
+	Key    string
 	Name   string
 }
 
@@ -60,9 +60,9 @@ type effectChangeJSON struct {
 func (c EffectChange) MarshalJSON() ([]byte, error) {
 	j := effectChangeJSON{Change: c.Change, List: c.List, Name: c.Name}
 	if c.List == ListDepsPackages {
-		j.Package = c.Module
+		j.Package = c.Key
 	} else {
-		j.Module = c.Module
+		j.Module = c.Key
 	}
 	return json.Marshal(j)
 }
@@ -72,14 +72,14 @@ func (c *EffectChange) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &j); err != nil {
 		return err
 	}
-	*c = EffectChange{Change: j.Change, List: j.List, Module: j.Module + j.Package, Name: j.Name}
+	*c = EffectChange{Change: j.Change, List: j.List, Key: j.Module + j.Package, Name: j.Name}
 	return nil
 }
 
 // Label is the list a change is to, as the report prints it.
 func (c EffectChange) Label() string {
 	if slices.Contains(EntryLists, c.List) {
-		return fmt.Sprintf("%s %q", c.List, c.Module)
+		return fmt.Sprintf("%s %q", c.List, c.Key)
 	}
 	return c.List
 }
@@ -100,9 +100,9 @@ func EffectChanges(old, to *Effects) []EffectChange {
 	var adds, removes []EffectChange
 	change := func(add bool, list, module, name string) {
 		if add {
-			adds = append(adds, EffectChange{Change: "add", List: list, Module: module, Name: name})
+			adds = append(adds, EffectChange{Change: "add", List: list, Key: module, Name: name})
 		} else {
-			removes = append(removes, EffectChange{Change: "remove", List: list, Module: module, Name: name})
+			removes = append(removes, EffectChange{Change: "remove", List: list, Key: module, Name: name})
 		}
 	}
 	diff := func(list, module string, from, into []string) {
@@ -238,7 +238,7 @@ func WriteEffectTables(dir string, data []byte, c *Effects) ([]byte, string, err
 	}
 	if c.Deps != nil {
 		tables[2].text = writeEffectTable(lines, tables[2].at, header(tables[2]), depsKeys(c.Deps, cmpDeps(old.Deps)))
-		if len(c.Deps.Modules) > 0 || tables[3].at.Header > 0 {
+		if len(c.Deps.Packages) > 0 || tables[3].at.Header > 0 {
 			entries(3, ListDepsPackages)
 		}
 	}
@@ -565,7 +565,7 @@ func (c *Effects) Clone() *Effects {
 	if c.Deps != nil {
 		d := *c.Deps
 		d.Std, d.StdInTests = slices.Clone(c.Deps.Std), slices.Clone(c.Deps.StdInTests)
-		d.Modules = cloneEntries(c.Deps.Modules)
+		d.Packages = cloneEntries(c.Deps.Packages)
 		out.Deps = &d
 	}
 	return out
@@ -588,10 +588,10 @@ func (c *Effects) SetEntry(list, key string, names []string) {
 		if c.Deps == nil {
 			c.Deps = &DepsEffects{}
 		}
-		if c.Deps.Modules == nil {
-			c.Deps.Modules = map[string][]string{}
+		if c.Deps.Packages == nil {
+			c.Deps.Packages = map[string][]string{}
 		}
-		c.Deps.Modules[key] = names
+		c.Deps.Packages[key] = names
 	}
 }
 
@@ -626,7 +626,7 @@ func AllowEffects(path string, data []byte, c *Effects, title string, adds []Eff
 			to.Self = &SelfEffects{}
 		}
 		if !isSelf && to.Deps == nil {
-			to.Deps = &DepsEffects{Modules: map[string][]string{}}
+			to.Deps = &DepsEffects{Packages: map[string][]string{}}
 		}
 		switch a.List {
 		case ListSelfStd:

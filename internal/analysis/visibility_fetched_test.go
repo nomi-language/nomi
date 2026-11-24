@@ -7,9 +7,9 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/lexer"
-	"github.com/nomi-language/nomi/internal/modcache"
-	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/pkgcache"
+	"github.com/nomi-language/nomi/internal/pkgfetch/pkgfetchtest"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -57,13 +57,13 @@ func vaultUseErrors(t *testing.T, fn, dir string) []analysis.TypeError {
 // either way. The help that says to edit the declaration is shown for a
 // dependency named by `dir`, whose files are the reader's, and left off for
 // one fetched into the package cache, whose files are not.
-func TestVisibilityHelp_OnlyForAModuleTheReaderCanEdit(t *testing.T) {
-	modfetchtest.CacheRepo(t, modfetchtest.Cache(t), "example.com/vault", "v0.1.0", vaultFiles)
+func TestVisibilityHelp_OnlyForAPackageTheReaderCanEdit(t *testing.T) {
+	pkgfetchtest.CacheRepo(t, pkgfetchtest.Cache(t), "example.com/vault", "v0.1.0", vaultFiles)
 	dir := filepath.Join(t.TempDir(), "vault")
 	for name, text := range vaultFiles {
 		writeTestFile(t, filepath.Join(dir, name), text)
 	}
-	if _, err := os.Stat(modcache.RepoDir(os.Getenv(modcache.CacheEnv), "example.com/vault", "v0.1.0")); err != nil {
+	if _, err := os.Stat(pkgcache.RepoDir(os.Getenv(pkgcache.CacheEnv), "example.com/vault", "v0.1.0")); err != nil {
 		t.Fatalf("vault is not in the module cache: %v", err)
 	}
 	for _, c := range []struct {

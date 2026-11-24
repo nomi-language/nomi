@@ -137,7 +137,7 @@
 //
 // A hover on a key under [effects.self.modules] or
 // [effects.deps.packages] shows the effects the module's own files
-// have as `nomi add` prints them (vmhost.Reach.EntryReaches, vmhost.WriteModuleReach),
+// have as `nomi add` prints them (vmhost.Reach.EntryReaches, vmhost.WritePackageReach),
 // or that no program imports it yet. The error entries_required reports,
 // in either table, for a module with no entry carries its fix from where
 // vmhost builds it (entryFix): the

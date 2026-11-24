@@ -9,7 +9,7 @@ import (
 // A test file's std/fs calls take a relative path under its package root,
 // the directory of the nearest nomi.toml, wherever `nomi test` runs: from
 // the package root, from above it, and on one file of a subdirectory.
-func TestTestCommand_RelativePathsAreUnderTheModuleRoot(t *testing.T) {
+func TestTestCommand_RelativePathsAreUnderThePackageRoot(t *testing.T) {
 	outer := t.TempDir()
 	root := filepath.Join(outer, "app")
 	mustWrite(t, filepath.Join(root, "nomi.toml"), "[package]\nname = \"app\"\n")

@@ -126,7 +126,7 @@ func TestBuildCommand_EmbeddedFilesTravelInWasmModules(t *testing.T) {
 // `assets` is the root's assets, never web/assets. The kept program tracks
 // what the patterns can match: an edit to an embedded file is read on the
 // next run, and an edit outside the patterns' folders keeps the program.
-func TestRunCommand_ANestedEmbedReadsFromTheModuleRoot(t *testing.T) {
+func TestRunCommand_ANestedEmbedReadsFromThePackageRoot(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs nomi; -short")
 	}

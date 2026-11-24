@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // BuildProject is the project-wide build entry point. Given an entry
@@ -174,7 +174,7 @@ type buildInputs struct {
 
 // NomiVersionCode is the error of a build that reaches a package whose
 // nomi.toml's [package].nomi names a later release than the running nomi
-// (modcache.NomiVersionError). Its Args are the package as the message
+// (pkgcache.NomiVersionError). Its Args are the package as the message
 // names it, the release it needs and the running release.
 const NomiVersionCode = "nomi-version"
 
@@ -189,9 +189,9 @@ const ManifestCode = "manifest"
 // Line and column 1 stand for no place in the entry: the message names the
 // nomi.toml.
 func manifestTypeError(err error) TypeError {
-	if tooOld := (*modcache.NomiVersionError)(nil); errors.As(err, &tooOld) {
+	if tooOld := (*pkgcache.NomiVersionError)(nil); errors.As(err, &tooOld) {
 		return TypeError{Line: 1, Col: 1, Message: tooOld.Error(), Code: NomiVersionCode,
-			Args: []string{tooOld.Module, tooOld.Needs, tooOld.Running}}
+			Args: []string{tooOld.Package, tooOld.Needs, tooOld.Running}}
 	}
 	return TypeError{Line: 1, Col: 1, Message: err.Error(), Code: ManifestCode}
 }
@@ -372,34 +372,34 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 			moduleSyms[name] = &Symbol{Name: name, Kind: SymbolModule, Pos: Pos{Line: 1, Col: 1}}
 			localModules[name] = scope
 		}
-		currentModuleName := ""
+		currentPackageName := ""
 		if proj != nil && proj.Manifest != nil {
-			currentModuleName = proj.Manifest.Name
+			currentPackageName = proj.Manifest.Name
 		}
-		var moduleIndex ModuleIndex
+		var packageIndex PackageIndex
 		if proj != nil {
-			moduleIndex = proj.ModuleIndex
+			packageIndex = proj.PackageIndex
 		}
 		// A dependency's file is built in its own package: at its root,
 		// resolving its imports through its package's names.
-		in, root := moduleIndex.moduleOfKey(key), projectRoot
-		fa.Module = fileModule(fa.Origin, in)
+		in, root := packageIndex.packageOfKey(key), projectRoot
+		fa.Package = filePackage(fa.Origin, in)
 		if in != "" && in != "std" {
-			root = moduleIndex.Roots[in]
+			root = packageIndex.Roots[in]
 		}
 		b := &builder{
-			file:              fa,
-			modules:           localModules,
-			moduleSyms:        moduleSyms,
-			loader:            loader,
-			projectRoot:       root,
-			moduleAlias:       moduleAliasForFile(key, filePath),
-			currentModuleName: currentModuleName,
-			moduleIndex:       moduleIndex,
-			inModule:          in,
-			cache:             cache,
-			loading:           loading,
-			stdlibFAs:         stdlibFAs,
+			file:               fa,
+			modules:            localModules,
+			moduleSyms:         moduleSyms,
+			loader:             loader,
+			projectRoot:        root,
+			moduleAlias:        moduleAliasForFile(key, filePath),
+			currentPackageName: currentPackageName,
+			packageIndex:       packageIndex,
+			inPackage:          in,
+			cache:              cache,
+			loading:            loading,
+			stdlibFAs:          stdlibFAs,
 		}
 		if key != "" {
 			cache[key] = fa
@@ -433,7 +433,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	// prelude.nomi's drill-through structure (e.g. `std/option.Option.{self,
 	// None, Some}`) is what lets the variant names land in user scope
 	// without tripping the "cannot import variant 'X' directly" check.
-	preludeStmts, preludeErr := preludeImports(proj.ModuleIndex.Roots["std"], loader)
+	preludeStmts, preludeErr := preludeImports(proj.PackageIndex.Roots["std"], loader)
 	var preludePaths [][]string
 	for _, stmt := range preludeStmts {
 		preludePaths = append(preludePaths, importStmtPath(stmt))
@@ -747,9 +747,9 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		fb.builder.registerImplDefaults(fb.fa.ModuleScope)
 	}
 
-	currentModuleName := ""
+	currentPackageName := ""
 	if proj != nil && proj.Manifest != nil {
-		currentModuleName = proj.Manifest.Name
+		currentPackageName = proj.Manifest.Name
 	}
 
 	// Project-wide IfaceMethodImpls index. Walks every file's `impl Iface for
@@ -1232,7 +1232,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 			programErrs, detectInherentImplBlockCollisions(inherentBlocks, pathOf)...,
 		)
 
-		// Orphan rule check fires later in this function (declaringModuleIndex
+		// Orphan rule check fires later in this function (declaringPackageIndex
 		// + detectOrphanImpls below) — see the cross-module-segments setup
 		// and the detectOrphanImpls call site for the orphan-check body.
 		//
@@ -1242,41 +1242,41 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		// detectImplCollisions would have nothing to compare them against
 		// at any single user's build. Post-stdlib-as-package cutover, stdlib
 		// files are in `filesByKey` just like any other module, so
-		// declaringModuleIndex picks up stdlib-declared names from the
+		// declaringPackageIndex picks up stdlib-declared names from the
 		// regular files walk — the helper's stdlibInterfaces/stdlibTypes
 		// parameters are passed nil (legacy signature, kept for
 		// backwards-compat with hand-rolled callers in tests).
-		crossModuleSegments := map[string]bool{}
+		crossPackageSegments := map[string]bool{}
 		if proj != nil {
-			for name := range proj.ModuleIndex.Roots {
-				crossModuleSegments[name] = true
+			for name := range proj.PackageIndex.Roots {
+				crossPackageSegments[name] = true
 			}
 		}
-		ownModule := orphanRuleModule(currentModuleName, proj)
-		var declModule map[string][]string
+		ownPackage := orphanRulePackage(currentPackageName, proj)
+		var declPackage map[string][]string
 		if share != nil {
-			declModule = share.declaringModules(orphanRuleNames(ifaceImpls, implBlockReceivers), ownModule, crossModuleSegments)
+			declPackage = share.declaringPackages(orphanRuleNames(ifaceImpls, implBlockReceivers), ownPackage, crossPackageSegments)
 		} else {
-			declModule = declaringModuleIndex(filesByKey, ownModule, crossModuleSegments)
+			declPackage = declaringPackageIndex(filesByKey, ownPackage, crossPackageSegments)
 		}
-		implModuleOf := func(fn *ast.FuncDef) string {
-			return moduleNameFromKey(ifaceImplFiles[fn], ownModule, crossModuleSegments)
+		implPackageOf := func(fn *ast.FuncDef) string {
+			return packageNameFromKey(ifaceImplFiles[fn], ownPackage, crossPackageSegments)
 		}
 		facts := &orphanFacts{
 			typeArgs: func(fn *ast.FuncDef, iface, recv string) (*ImplTypeArgs, *InterfaceType) {
 				return implTypeArgsIn(filesByKey[ifaceImplFiles[fn]], fn, iface, recv)
 			},
-			originModule: func(origin string) string {
+			originPackage: func(origin string) string {
 				key := origin
 				if origin == OriginEntry {
 					key = ""
 				}
-				return moduleNameFromKey(key, ownModule, crossModuleSegments)
+				return packageNameFromKey(key, ownPackage, crossPackageSegments)
 			},
 		}
 		programErrs = append(
 			programErrs,
-			detectOrphanImpls(ifaceImpls, declModule, implModuleOf, implBlockReceivers, facts, func(fn *ast.FuncDef) string {
+			detectOrphanImpls(ifaceImpls, declPackage, implPackageOf, implBlockReceivers, facts, func(fn *ast.FuncDef) string {
 				return pathOf(ifaceImplFiles[fn])
 			})...,
 		)
@@ -1364,7 +1364,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		AppTypes:            appTypes,
 		ContextType:         contextType,
 		StdlibModuleScopes:  stdlibScopes,
-		Modules:             proj.ModuleIndex,
+		Packages:            proj.PackageIndex,
 		unindexedImpls:      unionImpls(unindexed),
 		unindexedOrigins:    originsOf(unindexed),
 		Errors:              programErrs,

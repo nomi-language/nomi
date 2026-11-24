@@ -6,7 +6,7 @@
 # library under lib/. A project names a library by this repository, its
 # directory and the tag (`sqlite = { repo = "github.com/nomi-language/nomi",
 # subdir = "lib/sql/sqlite", version = "v0.5.0" }`), and a release `nomi`
-# takes the libraries at its own version (internal/modfetch's Options.Release),
+# takes the libraries at its own version (internal/pkgcache's SetRelease),
 # so a release without its tag fails each `nomi add` of a library with the tag
 # it lacks.
 #
@@ -20,7 +20,7 @@
 #     entry with this repository's version would pin a library to an older
 #     release of its neighbors.
 #
-# It lists each problem and exits 1. TestReleaseTagsChecksTheLibModules
+# It lists each problem and exits 1. TestReleaseTagsChecksTheLibPackages
 # (cmd/nomi) runs it on this tree and on a tree with each problem.
 #
 # Usage:

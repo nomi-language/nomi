@@ -22,15 +22,15 @@ func TestWriteEffectTables_RulesForComments(t *testing.T) {
 	tight := func() *Effects {
 		return &Effects{
 			Self: &SelfEffects{Std: []string{"std::fs", "std::io"}, StdInTests: []string{"std::instant"}},
-			Deps: &DepsEffects{Std: []string{"std::fs"}, Modules: map[string][]string{"pricing": {"std::fs"}, "pure": {}}},
+			Deps: &DepsEffects{Std: []string{"std::fs"}, Packages: map[string][]string{"pricing": {"std::fs"}, "pure": {}}},
 		}
 	}
 	withoutPure := tight()
-	delete(withoutPure.Deps.Modules, "pure")
+	delete(withoutPure.Deps.Packages, "pure")
 	withKit := tight()
-	withKit.Deps.Modules = map[string][]string{"kit": {}, "pricing": {"std::fs"}}
+	withKit.Deps.Packages = map[string][]string{"kit": {}, "pricing": {"std::fs"}}
 	withAll := tight()
-	withAll.Deps.Modules["kit"] = []string{}
+	withAll.Deps.Packages["kit"] = []string{}
 	withProcess := tight()
 	withProcess.Self.Std = []string{"std::fs", "std::io", "std::process"}
 	// self, deps and mods are the three tables as tight writes them.
@@ -198,14 +198,14 @@ func TestWriteEffectTables_SelfModules(t *testing.T) {
 func TestEffectChanges_TablesAndCeilings(t *testing.T) {
 	to := &Effects{
 		Self: &SelfEffects{Std: []string{"std::io"}},
-		Deps: &DepsEffects{Std: []string{}, Modules: map[string][]string{"pure": {}}},
+		Deps: &DepsEffects{Std: []string{}, Packages: map[string][]string{"pure": {}}},
 	}
-	got := EffectChanges(&Effects{Deps: &DepsEffects{Modules: map[string][]string{}}}, to)
+	got := EffectChanges(&Effects{Deps: &DepsEffects{Packages: map[string][]string{}}}, to)
 	want := []EffectChange{
 		{Change: "add", List: ListSelf},
 		{Change: "add", List: ListSelfStd, Name: "std::io"},
 		{Change: "add", List: ListDepsStd},
-		{Change: "add", List: ListDepsPackages, Module: "pure"},
+		{Change: "add", List: ListDepsPackages, Key: "pure"},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("changes %+v\nwant %+v", got, want)
@@ -219,10 +219,10 @@ func TestEffectChanges_TablesAndCeilings(t *testing.T) {
 	into := &Effects{Self: &SelfEffects{Modules: map[string][]string{"main": {"std::io"}, "pricing": {}}}, Deps: &DepsEffects{}}
 	got = EffectChanges(from, into)
 	want = []EffectChange{
-		{Change: "add", List: ListSelfModules, Module: "pricing"},
+		{Change: "add", List: ListSelfModules, Key: "pricing"},
 		{Change: "add", List: ListDeps},
-		{Change: "remove", List: ListSelfModules, Module: "main", Name: "std::net"},
-		{Change: "remove", List: ListSelfModules, Module: "old"},
+		{Change: "remove", List: ListSelfModules, Key: "main", Name: "std::net"},
+		{Change: "remove", List: ListSelfModules, Key: "old"},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("changes %+v\nwant %+v", got, want)

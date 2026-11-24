@@ -6,14 +6,14 @@ import (
 	"testing"
 )
 
-// TestModules_AReleaseRefusesAModuleThatNeedsALaterNomi: `nomi new` on a
+// TestPackages_AReleaseRefusesAPackageThatNeedsALaterNomi: `nomi new` on a
 // release writes its release as [package].nomi, and one built from source
 // writes none. A release refuses a project, or a dependency, whose
 // [package].nomi names a later release: `nomi add` leaves nomi.toml as it
 // was, and `nomi check` reports one error, with its code, and checks
 // nothing else. A `nomi` built from source refuses neither and prints
 // nothing about it.
-func TestModules_AReleaseRefusesAModuleThatNeedsALaterNomi(t *testing.T) {
+func TestPackages_AReleaseRefusesAPackageThatNeedsALaterNomi(t *testing.T) {
 	c := newModuleCLI(t)
 	c.bin = releaseNomi(t)
 	c.env = append(c.env, "NOMI_RELEASE_BASE_URL="+unreachableRelease)

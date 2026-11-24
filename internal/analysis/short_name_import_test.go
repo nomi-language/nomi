@@ -9,9 +9,9 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/lexer"
-	"github.com/nomi-language/nomi/internal/modcache"
-	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/pkgcache"
+	"github.com/nomi-language/nomi/internal/pkgfetch/pkgfetchtest"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -90,7 +90,7 @@ func projectErrors(t *testing.T, root, entry string) []string {
 
 // `import greet` from another module names greet's root file greet.nomi
 // (spec §14), in every import form, and dedups with `greet/greet`.
-func TestShortNameImport_NamesTheModulesRootFile(t *testing.T) {
+func TestShortNameImport_NamesThePackagesRootFile(t *testing.T) {
 	dep := filepath.Join(t.TempDir(), "greet")
 	greetModule(t, dep, true)
 	for _, src := range []string{
@@ -113,7 +113,7 @@ func TestShortNameImport_NamesTheModulesRootFile(t *testing.T) {
 // A module without a root file of its name is a directory under its short
 // name alone: `import greet` binds its root, and `greet::words` reaches
 // words.nomi there.
-func TestShortNameImport_AModuleWithoutARootFileIsItsRootDirectory(t *testing.T) {
+func TestShortNameImport_APackageWithoutARootFileIsItsRootDirectory(t *testing.T) {
 	dep := filepath.Join(t.TempDir(), "greet")
 	greetModule(t, dep, false)
 	root, entry := shortNameProject(t, "import greet\n\nfn main()\n    _ = greet::words.word()\nend\n", dep)
@@ -134,9 +134,9 @@ func TestShortNameImport_AModuleWithoutARootFileIsItsRootDirectory(t *testing.T)
 // A package in the package cache resolves as a local replace does, and one the
 // cache lacks is an import error whose hint says to run `nomi fetch`. Nothing
 // is downloaded: the analysis never fetches.
-func TestShortNameImport_FromTheModuleCacheAndMissingFromIt(t *testing.T) {
-	cache := modfetchtest.CacheDir(t)
-	t.Setenv(modcache.CacheEnv, cache)
+func TestShortNameImport_FromThePackageCacheAndMissingFromIt(t *testing.T) {
+	cache := pkgfetchtest.CacheDir(t)
+	t.Setenv(pkgcache.CacheEnv, cache)
 	src := "import\n    greet\n    std::io\nend\n\nfn main()\n    io.print(greet.hello(\"you\"))\nend\n"
 
 	root, entry := shortNameProject(t, src, "")
@@ -153,7 +153,7 @@ func TestShortNameImport_FromTheModuleCacheAndMissingFromIt(t *testing.T) {
 	}
 
 	// Put greet in the cache as nomi fetch lays it out.
-	modfetchtest.CacheRepo(t, cache, "example.com/greet", "v0.1.0", greetFiles(true))
+	pkgfetchtest.CacheRepo(t, cache, "example.com/greet", "v0.1.0", greetFiles(true))
 	if errs := projectErrors(t, root, entry); len(errs) != 0 {
 		t.Errorf("with greet in the module cache:\n  %s", strings.Join(errs, "\n  "))
 	}

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modfetch/modfetchtest"
+	"github.com/nomi-language/nomi/internal/pkgfetch/pkgfetchtest"
 )
 
 // TestRealHost_FetchesTheFixture fetches modules from a real host: the
@@ -43,7 +43,7 @@ func TestRealHost_FetchesTheFixture(t *testing.T) {
 			env = append(env, kv)
 		}
 	}
-	c := &moduleCLI{t: t, bin: nomiBin, env: append(env, "NOMI_COLOR=never", "NOMI_PACKAGE_CACHE="+modfetchtest.CacheDir(t))}
+	c := &moduleCLI{t: t, bin: nomiBin, env: append(env, "NOMI_COLOR=never", "NOMI_PACKAGE_CACHE="+pkgfetchtest.CacheDir(t))}
 	app := t.TempDir()
 	mustWrite(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\nentry_points = [\"main\"]\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    greet\n    std::io\n    words\nend\n\n"+

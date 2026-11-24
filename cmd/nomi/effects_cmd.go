@@ -237,7 +237,7 @@ func (rep effectsReport) writeText(w io.Writer) {
 	fmt.Fprintln(w, "deps")
 	fmt.Fprintln(w, effects.Wrapped("  std            ", t.Deps.Std))
 	fmt.Fprintln(w, effects.Wrapped("  std_in_tests   ", t.Deps.StdInTests))
-	modules := rep.r.ModuleReaches()
+	modules := rep.r.PackageReaches()
 	if len(modules) == 0 {
 		fmt.Fprintln(w, "  packages       (none)")
 	} else {
@@ -245,7 +245,7 @@ func (rep effectsReport) writeText(w io.Writer) {
 	}
 	for _, u := range modules {
 		fmt.Fprintln(w, "    "+u.Path)
-		vmhost.WriteModuleReach(w, "      ", u)
+		vmhost.WritePackageReach(w, "      ", u)
 	}
 	fmt.Fprintln(w)
 	rep.writeTable(w, false)
@@ -346,12 +346,12 @@ func (rep effectsReport) writeChanges(w io.Writer, add, remove string) {
 func (rep effectsReport) writeDeclaredLess(w io.Writer) {
 	seen := map[string]bool{}
 	for _, n := range rep.r.NotAllowed(rep.tight) {
-		key := n.Module + "\x00" + n.Name
+		key := n.Package + "\x00" + n.Name
 		if n.List != vmhost.OverDeclared || seen[key] {
 			continue
 		}
 		seen[key] = true
-		fmt.Fprintf(w, "%s declares fewer effects than its code has: its own [effects.self] does not allow %s, and nomi check refuses it until it does\n", n.Module, n.Name)
+		fmt.Fprintf(w, "%s declares fewer effects than its code has: its own [effects.self] does not allow %s, and nomi check refuses it until it does\n", n.Package, n.Name)
 	}
 }
 
@@ -394,9 +394,9 @@ type selfJSON struct {
 // dependency has, from which its entry under [effects.deps.packages] is
 // written.
 type depsJSON struct {
-	Std        []string             `json:"std"`
-	StdInTests []string             `json:"std_in_tests"`
-	Modules    []vmhost.ModuleReach `json:"packages"`
+	Std        []string              `json:"std"`
+	StdInTests []string              `json:"std_in_tests"`
+	Packages   []vmhost.PackageReach `json:"packages"`
 }
 
 type effectsTableJSON struct {
@@ -409,8 +409,8 @@ type effectsTableJSON struct {
 }
 
 type declaredLessJSON struct {
-	Module string `json:"package"`
-	Name   string `json:"name"`
+	Package string `json:"package"`
+	Name    string `json:"name"`
 }
 
 func (rep effectsReport) writeJSON(w io.Writer) error {
@@ -424,7 +424,7 @@ func (rep effectsReport) writeJSON(w io.Writer) error {
 	out := effectsJSON{
 		Project: rep.r.Project,
 		Self:    selfJSON{Std: orEmpty(t.Self.Std), StdInTests: orEmpty(t.Self.StdInTests)},
-		Deps:    depsJSON{Std: orEmpty(t.Deps.Std), StdInTests: orEmpty(t.Deps.StdInTests), Modules: rep.r.ModuleReaches()},
+		Deps:    depsJSON{Std: orEmpty(t.Deps.Std), StdInTests: orEmpty(t.Deps.StdInTests), Packages: rep.r.PackageReaches()},
 		Written: rep.written != "", DeclaredLess: []declaredLessJSON{},
 	}
 	if rep.r.Lists != nil {
@@ -438,7 +438,7 @@ func (rep effectsReport) writeJSON(w io.Writer) error {
 	}
 	seen := map[declaredLessJSON]bool{}
 	for _, n := range rep.r.NotAllowed(rep.tight) {
-		d := declaredLessJSON{Module: n.Module, Name: n.Name}
+		d := declaredLessJSON{Package: n.Package, Name: n.Name}
 		if n.List == vmhost.OverDeclared && !seen[d] {
 			seen[d] = true
 			out.DeclaredLess = append(out.DeclaredLess, d)

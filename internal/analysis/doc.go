@@ -121,7 +121,7 @@
 // import by a package's name and every dependency resolve through them,
 // so any error past it would follow from it. A package, the project or one
 // it depends on, whose [package].nomi names a later release than the
-// running nomi (modcache.NomiVersionError) stops the build the same way,
+// running nomi (pkgcache.NomiVersionError) stops the build the same way,
 // with its own code (NomiVersionCode), since its files are written for
 // that release.
 //
@@ -1262,10 +1262,10 @@
 // unseenTypeMethod), the "did you mean" lists, and completion and
 // auto-import in package lsp.
 //
-// A file's package is FileAnalysis.Module, the key name ModuleIndex gives
+// A file's package is FileAnalysis.Package, the key name PackageIndex gives
 // it ("" for the program's own, "std", or a dependency's), set where its
 // builder is made; define writes it onto each symbol the file declares
-// (Symbol.Module), as it writes SourceFile, so the comparison needs no
+// (Symbol.Package), as it writes SourceFile, so the comparison needs no
 // path arithmetic. A std symbol, which has no SourceFile, is in a file when
 // that file defines it at its position.
 //
@@ -1278,9 +1278,9 @@
 // program's own package or of a dependency loaded from a directory says to
 // write `pub` (or drop `private`). A dependency a fetch put in the package
 // cache is not the reader's to edit, so a message about its declaration
-// ends with no help. That fact is ModuleIndex.Fetched, from
-// modcache.Dep.Local; the builder holds the index and the checker reads
-// it as Program.Modules. A name reached through an expansion's hidden
+// ends with no help. That fact is PackageIndex.Fetched, from
+// pkgcache.Dep.Local; the builder holds the index and the checker reads
+// it as Program.Packages. A name reached through an expansion's hidden
 // import (`phrase$.compiled`, isHiddenImportAlias) is the expansion's, and
 // is not judged. A `pub import` of an item that is not public is
 // ReexportNotPublicCode: a re-export never widens. Its help, to write

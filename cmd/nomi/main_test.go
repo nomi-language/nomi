@@ -264,12 +264,12 @@ end
 	}
 }
 
-// TestRunCommand_ModuleProjectEntryPoints runs both entry points of
+// TestRunCommand_PackageProjectEntryPoints runs both entry points of
 // testdata/modules/todo: main, which its nomi.toml lists, and the tool
 // tools/seed, which it need not list. Each imports a file under an
 // `internal/` directory it may reach, and main also imports a sibling Nomi
 // package, stringkit, which nomi.toml names by its directory.
-func TestRunCommand_ModuleProjectEntryPoints(t *testing.T) {
+func TestRunCommand_PackageProjectEntryPoints(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}

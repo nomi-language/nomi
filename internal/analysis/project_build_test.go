@@ -407,7 +407,7 @@ stringkit = { dir = "../stringkit" }
 	return todoRoot, stringkitRoot, entryPath
 }
 
-// TestBuildProject_CrossModuleImportResolves is the happy-path test
+// TestBuildProject_CrossPackageImportResolves is the happy-path test
 // for cross-module imports: an `import stringkit::pad` in todo/main.nomi must resolve
 // against ../stringkit/pad.nomi (per todo/nomi.toml's dir entry)
 // and bring pad.nomi's symbols into the import-time scope of main.nomi.
@@ -416,7 +416,7 @@ stringkit = { dir = "../stringkit" }
 // declares `pad_left(s, w, p)` and main.nomi calls it. If
 // resolution worked, no "module not found" or "undefined name" type
 // errors should fire on the entry file.
-func TestBuildProject_CrossModuleImportResolves(t *testing.T) {
+func TestBuildProject_CrossPackageImportResolves(t *testing.T) {
 	stringkitPad := `pub fn pad_left(s: String, _width: Int, _pad: String) -> String
   s
 end
@@ -545,7 +545,7 @@ end
 	}
 }
 
-// TestOrphanImpl_CrossModuleRejected exercises the orphan-rule check
+// TestOrphanImpl_CrossPackageRejected exercises the orphan-rule check
 // wired into BuildProjectWithCache: the todo entry
 // module declares `impl Display for Pad { fn to_string(p: pad.Pad) }` — Display
 // belongs to stdlib, Pad belongs to the stringkit sibling module, so
@@ -554,9 +554,9 @@ end
 //
 // Drives BuildProjectWithCache through the same writeCratePackagingExample
 // helper the cross-module import tests use, so the assertion exercises
-// the full wiring: discovery → declaringModuleIndex over filesByKey →
-// implModuleOf via moduleNameFromKey → detectOrphanImpls.
-func TestOrphanImpl_CrossModuleRejected(t *testing.T) {
+// the full wiring: discovery → declaringPackageIndex over filesByKey →
+// implPackageOf via packageNameFromKey → detectOrphanImpls.
+func TestOrphanImpl_CrossPackageRejected(t *testing.T) {
 	stringkitPad := `pub struct Pad
   width: Int
 end
@@ -584,7 +584,7 @@ end
 	// Production-style loader: serves stdlib from the embedded FS first,
 	// disk under projectRoot for everything else. Post-stdlib-as-package,
 	// the orphan-rule check derives stdlib name buckets from
-	// declaringModuleIndex's walk of discovery-loaded stdlib files (not
+	// declaringPackageIndex's walk of discovery-loaded stdlib files (not
 	// from package globals anymore), so a disk-only loader would leave
 	// `Display` unresolved and silently skip the orphan diagnostic.
 	loader := std.MakeLoader()
@@ -944,7 +944,7 @@ end
 // This test deletes the explicit `import std::display.{Display}` and
 // uses `Display` purely via the prelude. The entry FA's orphan
 // diagnostic must still fire — proof that the cache-side fold makes
-// declaringModuleIndex see Display even when the user never wrote a
+// declaringPackageIndex see Display even when the user never wrote a
 // `std/display` import.
 //
 // The test passes `nil, nil` for `primitives, modules` to force the
@@ -967,7 +967,7 @@ end
 `
 	// todo's main.nomi uses Display purely via the prelude — no
 	// explicit `import std::display.{Display}`. This is the key
-	// difference from TestOrphanImpl_CrossModuleRejected.
+	// difference from TestOrphanImpl_CrossPackageRejected.
 	todoMain := `import
   stringkit::pad.{Pad}
 end

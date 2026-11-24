@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // WriteRequirements keeps every line outside [dependencies], and inside it
@@ -12,32 +12,32 @@ import (
 // changes only the entries that change, adds new ones at the table's end,
 // and drops removed ones with their comments.
 func TestWriteRequirements_KeepsTheLayout(t *testing.T) {
-	sqlite := modcache.Requirement{Name: "sqlite", ID: modcache.ID{Repo: "example.com/sqlite"}, Version: "v0.4.0"}
-	local := modcache.Requirement{Name: "local", Dir: "../local"}
+	sqlite := pkgcache.Requirement{Name: "sqlite", ID: pkgcache.ID{Repo: "example.com/sqlite"}, Version: "v0.4.0"}
+	local := pkgcache.Requirement{Name: "local", Dir: "../local"}
 	text := "# The shop.\n[package]\nname = \"shop\" # its name\n\n" +
 		"[dependencies]\n# The driver.\nsqlite = { repo = \"example.com/sqlite\", version = \"v0.3.0\" } # pinned\n\n" +
 		"# Kept as it is.\nlocal   =   { dir = \"../local\" }\n# Goes.\nold = { dir = \"../old\" }\n\n[i18n]\nlocales = [\"en\"]\n"
 	for _, tc := range []struct {
 		name, text, want string
-		deps             []modcache.Requirement
+		deps             []pkgcache.Requirement
 	}{
 		{"change, keep, remove and add", text,
 			"# The shop.\n[package]\nname = \"shop\" # its name\n\n" +
 				"[dependencies]\n# The driver.\nsqlite = { repo = \"example.com/sqlite\", version = \"v0.4.0\" } # pinned\n\n" +
 				"# Kept as it is.\nlocal   =   { dir = \"../local\" }\n\nnew = { repo = \"example.com/new\", version = \"v1.0.0\" }\n\n[i18n]\nlocales = [\"en\"]\n",
-			[]modcache.Requirement{local, {Name: "new", ID: modcache.ID{Repo: "example.com/new"}, Version: "v1.0.0"}, sqlite}},
+			[]pkgcache.Requirement{local, {Name: "new", ID: pkgcache.ID{Repo: "example.com/new"}, Version: "v1.0.0"}, sqlite}},
 		{"no table: after [package]", "[package]\nname = \"shop\"\n\n[i18n]\nlocales = [\"en\"]\n",
 			"[package]\nname = \"shop\"\n\n[dependencies]\nsqlite = { repo = \"example.com/sqlite\", version = \"v0.4.0\" }\n\n[i18n]\nlocales = [\"en\"]\n",
-			[]modcache.Requirement{sqlite}},
+			[]pkgcache.Requirement{sqlite}},
 		{"no table, [package] last", "[package]\nname = \"shop\"\n",
 			"[package]\nname = \"shop\"\n\n[dependencies]\nlocal = { dir = \"../local\" }\n",
-			[]modcache.Requirement{local}},
+			[]pkgcache.Requirement{local}},
 		{"the last entry goes with its table", "[package]\nname = \"shop\"\n\n[dependencies]\nlocal = { dir = \"../local\" }\n\n[i18n]\nlocales = [\"en\"]\n",
 			"[package]\nname = \"shop\"\n\n[i18n]\nlocales = [\"en\"]\n",
 			nil},
 		{"CRLF", "[package]\r\nname = \"shop\"\r\n\r\n[dependencies]\r\nsqlite = { repo = \"example.com/sqlite\", version = \"v0.3.0\" }\r\n",
 			"[package]\r\nname = \"shop\"\r\n\r\n[dependencies]\r\nsqlite = { repo = \"example.com/sqlite\", version = \"v0.4.0\" }\r\nlocal = { dir = \"../local\" }\r\n",
-			[]modcache.Requirement{sqlite, local}},
+			[]pkgcache.Requirement{sqlite, local}},
 	} {
 		got, err := WriteRequirements([]byte(tc.text), tc.deps, nil)
 		if err != nil {
@@ -54,11 +54,11 @@ func TestWriteRequirements_KeepsTheLayout(t *testing.T) {
 // goes after [dependencies], an entry that changes keeps its comment, one
 // that goes takes its comments, and a table left empty goes.
 func TestWriteRequirements_Indirect(t *testing.T) {
-	kit := modcache.Requirement{Name: "kit", ID: modcache.ID{Repo: "example.com/kit"}, Version: "v1.0.0"}
+	kit := pkgcache.Requirement{Name: "kit", ID: pkgcache.ID{Repo: "example.com/kit"}, Version: "v1.0.0"}
 	base := "[package]\nname = \"shop\"\n\n[dependencies]\nkit = { repo = \"example.com/kit\", version = \"v1.0.0\" }\n\n[i18n]\nlocales = [\"en\"]\n"
-	strutil := modcache.Floor{Repo: "example.com/strutil", Version: "v1.1.0"}
-	words := modcache.Floor{Repo: "example.com/words", Version: "v0.3.0"}
-	added, err := WriteRequirements([]byte(base), []modcache.Requirement{kit}, []modcache.Floor{strutil})
+	strutil := pkgcache.Floor{Repo: "example.com/strutil", Version: "v1.1.0"}
+	words := pkgcache.Floor{Repo: "example.com/words", Version: "v0.3.0"}
+	added, err := WriteRequirements([]byte(base), []pkgcache.Requirement{kit}, []pkgcache.Floor{strutil})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,14 +67,14 @@ func TestWriteRequirements_Indirect(t *testing.T) {
 		t.Errorf("a new [indirect]:\n%s\nwant\n%s", added, want)
 	}
 	commented := strings.Replace(string(added), "\"example.com/strutil\" = \"v1.1.0\"\n", "# raised by nomi update\n\"example.com/strutil\" = \"v1.1.0\" # was v1.0.0\n", 1)
-	changed, err := WriteRequirements([]byte(commented), []modcache.Requirement{kit}, []modcache.Floor{{Repo: strutil.Repo, Version: "v1.2.0"}, words})
+	changed, err := WriteRequirements([]byte(commented), []pkgcache.Requirement{kit}, []pkgcache.Floor{{Repo: strutil.Repo, Version: "v1.2.0"}, words})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if want := "[indirect]\n# raised by nomi update\n\"example.com/strutil\" = \"v1.2.0\" # was v1.0.0\n\"example.com/words\" = \"v0.3.0\"\n\n[i18n]"; !strings.Contains(string(changed), want) {
 		t.Errorf("a changed [indirect]:\n%s\nwant it to hold\n%s", changed, want)
 	}
-	gone, err := WriteRequirements(changed, []modcache.Requirement{kit}, nil)
+	gone, err := WriteRequirements(changed, []pkgcache.Requirement{kit}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestWriteRequirements_Indirect(t *testing.T) {
 // error that says to edit the table by hand.
 func TestWriteRequirements_AnEntryOfItsOwnTable(t *testing.T) {
 	text := "[package]\nname = \"shop\"\n\n[dependencies.sqlite]\nrepo = \"example.com/sqlite\"\nversion = \"v0.3.0\"\n"
-	keep := []modcache.Requirement{{Name: "sqlite", ID: modcache.ID{Repo: "example.com/sqlite"}, Version: "v0.3.0"}, {Name: "local", Dir: "../local"}}
+	keep := []pkgcache.Requirement{{Name: "sqlite", ID: pkgcache.ID{Repo: "example.com/sqlite"}, Version: "v0.3.0"}, {Name: "local", Dir: "../local"}}
 	got, err := WriteRequirements([]byte(text), keep, nil)
 	if err != nil {
 		t.Fatalf("adding beside a dependency of its own table: %v", err)
@@ -95,7 +95,7 @@ func TestWriteRequirements_AnEntryOfItsOwnTable(t *testing.T) {
 	if !strings.Contains(string(got), "[dependencies.sqlite]\nrepo = \"example.com/sqlite\"\nversion = \"v0.3.0\"\n") || !strings.Contains(string(got), "local = { dir = \"../local\" }") {
 		t.Errorf("wrote\n%s", got)
 	}
-	_, err = WriteRequirements([]byte(text), []modcache.Requirement{{Name: "sqlite", ID: modcache.ID{Repo: "example.com/sqlite"}, Version: "v0.4.0"}}, nil)
+	_, err = WriteRequirements([]byte(text), []pkgcache.Requirement{{Name: "sqlite", ID: pkgcache.ID{Repo: "example.com/sqlite"}, Version: "v0.4.0"}}, nil)
 	if err == nil {
 		t.Fatal("WriteRequirements changed a dependency written as a table of its own")
 	}

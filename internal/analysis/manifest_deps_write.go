@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 )
 
 // WriteRequirements is data, a nomi.toml's text, with its [dependencies]
@@ -17,23 +17,23 @@ import (
 // nothing is written.
 //
 // Only those two tables are checked, before and after
-// (modcache.ParseModuleFile). The rest of the file is analysis's to check
+// (pkgcache.ParseManifest). The rest of the file is analysis's to check
 // when a command reads the project (LoadManifest), so an error there, or
 // one the edit itself resolves, such as a tool's table for a dependency
 // the edit adds, never blocks an edit.
-func WriteRequirements(data []byte, deps []modcache.Requirement, floors []modcache.Floor) ([]byte, error) {
-	was, err := modcache.ParseModuleFile(data)
+func WriteRequirements(data []byte, deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]byte, error) {
+	was, err := pkgcache.ParseManifest(data)
 	if err != nil {
 		return nil, fmt.Errorf("the file does not parse (%v); edit its [dependencies] table by hand", err)
 	}
-	depEntries := func(reqs []modcache.Requirement) []tableEntry {
+	depEntries := func(reqs []pkgcache.Requirement) []tableEntry {
 		out := make([]tableEntry, len(reqs))
 		for i, d := range reqs {
 			out[i] = tableEntry{key: d.Name, keyText: d.Name, value: dependencyValue(d)}
 		}
 		return out
 	}
-	floorEntries := func(fls []modcache.Floor) []tableEntry {
+	floorEntries := func(fls []pkgcache.Floor) []tableEntry {
 		out := make([]tableEntry, len(fls))
 		for i, f := range fls {
 			out[i] = tableEntry{key: f.Repo, keyText: fmt.Sprintf("%q", f.Repo), value: fmt.Sprintf("%q", f.Version)}
@@ -47,12 +47,12 @@ func WriteRequirements(data []byte, deps []modcache.Requirement, floors []modcac
 	if edited, err = writeEntries(edited, "indirect", "repository", []string{"dependencies", "package"}, floorEntries(floors), floorEntries(was.Indirect)); err != nil {
 		return nil, err
 	}
-	m, err := modcache.ParseModuleFile(edited)
+	m, err := pkgcache.ParseManifest(edited)
 	if err != nil {
 		return nil, fmt.Errorf("the edited file does not parse (%v); edit its [dependencies] table by hand", err)
 	}
 	sortedFloors := slices.Clone(floors)
-	slices.SortFunc(sortedFloors, func(a, b modcache.Floor) int { return strings.Compare(a.Repo, b.Repo) })
+	slices.SortFunc(sortedFloors, func(a, b pkgcache.Floor) int { return strings.Compare(a.Repo, b.Repo) })
 	if !slices.Equal(m.Requires, sortedRequirements(deps)) || !slices.Equal(m.Indirect, sortedFloors) {
 		return nil, errors.New("the edited file does not hold the dependencies written; edit its [dependencies] table by hand")
 	}
@@ -187,7 +187,7 @@ func writeEntries(data []byte, name, noun string, after []string, want, was []ta
 // dependencyValue is d's entry as WriteRequirements writes it: an inline
 // table of its repo, subdir, version or commit, and dir, each when it has
 // one.
-func dependencyValue(d modcache.Requirement) string {
+func dependencyValue(d pkgcache.Requirement) string {
 	var parts []string
 	if d.Repo != "" {
 		parts = append(parts, fmt.Sprintf("repo = %q", d.Repo))
@@ -196,7 +196,7 @@ func dependencyValue(d modcache.Requirement) string {
 		parts = append(parts, fmt.Sprintf("subdir = %q", d.Subdir))
 	}
 	switch {
-	case modcache.IsCommit(d.Version):
+	case pkgcache.IsCommit(d.Version):
 		parts = append(parts, fmt.Sprintf("commit = %q", d.Version))
 	case d.Version != "":
 		parts = append(parts, fmt.Sprintf("version = %q", d.Version))
@@ -208,8 +208,8 @@ func dependencyValue(d modcache.Requirement) string {
 }
 
 // sortedRequirements is deps sorted by name, as a manifest holds them.
-func sortedRequirements(deps []modcache.Requirement) []modcache.Requirement {
+func sortedRequirements(deps []pkgcache.Requirement) []pkgcache.Requirement {
 	out := slices.Clone(deps)
-	slices.SortFunc(out, func(a, b modcache.Requirement) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortFunc(out, func(a, b pkgcache.Requirement) int { return strings.Compare(a.Name, b.Name) })
 	return out
 }

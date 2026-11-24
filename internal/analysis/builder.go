@@ -998,7 +998,7 @@ func buildFileWithStdlibAtPath(nodes []ast.Node, primitives *Scope, modules map[
 			ModuleScope: moduleScope,
 			FilePath:    filePath,
 			Origin:      originForStandalonePath(filePath),
-			Module:      fileModule(originForStandalonePath(filePath), ""),
+			Package:     filePackage(originForStandalonePath(filePath), ""),
 			References:  make(map[Pos]*Symbol),
 			Definitions: make(map[Pos]*Symbol),
 		},
@@ -1020,18 +1020,18 @@ type builder struct {
 	file *FileAnalysis
 	// qualifier is the identifier a field access is walking as its object,
 	// which may name a module (`todo.create`) where a bare `todo` could not.
-	qualifier         *ast.Ident
-	modules           map[string]*Scope        // module name -> scope (stdlib + resolved user modules)
-	moduleSyms        map[string]*Symbol       // module name -> synthetic symbol for go-to-def
-	blockImports      map[*ast.ImportStmt]bool // imports at the top of a block, which bind only inside it
-	loader            FileLoader
-	projectRoot       string
-	currentModuleName string      // the program's own [package].name from nomi.toml; "" when no manifest
-	moduleIndex       ModuleIndex // the modules the program's files import by name
-	// inModule is the key name of the module this file is in ("" for the
+	qualifier          *ast.Ident
+	modules            map[string]*Scope        // module name -> scope (stdlib + resolved user modules)
+	moduleSyms         map[string]*Symbol       // module name -> synthetic symbol for go-to-def
+	blockImports       map[*ast.ImportStmt]bool // imports at the top of a block, which bind only inside it
+	loader             FileLoader
+	projectRoot        string
+	currentPackageName string       // the program's own [package].name from nomi.toml; "" when no manifest
+	packageIndex       PackageIndex // the packages the program's files import by name
+	// inPackage is the key name of the package this file is in ("" for the
 	// program's own), whose names its imports resolve through
-	// (ModuleIndex.target).
-	inModule    string
+	// (PackageIndex.target).
+	inPackage   string
 	cache       map[string]*FileAnalysis // shared cache for resolved modules
 	loading     map[string]bool          // cycle detection: modules currently being loaded
 	moduleAlias string                   // implicit file import alias (usually the file basename)
@@ -1157,7 +1157,7 @@ func (b *builder) validateInlineOpaqueDecls(nodes []ast.Node) {
 // resolveImport attempts to resolve a user module import via the loader.
 // Returns the module's scope and the resolved file path, or nil if unresolved.
 //
-// What the path names is ModuleIndex.target's answer for the module this
+// What the path names is PackageIndex.target's answer for the module this
 // file is in: a first name that names a module (the program's own by its
 // name, or a dependency by a name this file's module gives it) leads into
 // that module's root; any other path is a file of this file's module. A
@@ -1171,9 +1171,9 @@ func (b *builder) resolveImport(modulePath []string) (*Scope, string) {
 }
 
 // importDest is what path, an import path written in this file, names
-// (ModuleIndex.target).
+// (PackageIndex.target).
 func (b *builder) importDest(path []string) importDest {
-	return b.moduleIndex.target(b.inModule, b.currentModuleName, b.projectRoot, path)
+	return b.packageIndex.target(b.inPackage, b.currentPackageName, b.projectRoot, path)
 }
 
 // resolveImportOrMiss is resolveImport that also says, when it finds no
@@ -1190,7 +1190,7 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 	// dep is the module name the path starts with, for a path into
 	// another module, std, or a module's root directory.
 	dep := ""
-	if t.named && (t.module != b.inModule || t.module == "std" || len(loadPath) == 0) {
+	if t.named && (t.pkg != b.inPackage || t.pkg == "std" || len(loadPath) == 0) {
 		dep = modulePath[0]
 	}
 	if len(loadPath) == 0 {
@@ -1198,7 +1198,7 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 			// The path is a module's name and nothing below it: `import
 			// std`, or `import std.io`, which selects `io` from a file
 			// `std`. A module is a directory, so there is no file.
-			return nil, "", &importMiss{root: loadRoot, dep: dep, std: t.module == "std"}
+			return nil, "", &importMiss{root: loadRoot, dep: dep, std: t.pkg == "std"}
 		}
 		return nil, "", nil
 	}
@@ -1243,18 +1243,18 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 			Definitions: make(map[Pos]*Symbol),
 			FilePath:    filePath,
 			Origin:      originForKey(cacheKey),
-			Module:      fileModule(originForKey(cacheKey), t.module),
+			Package:     filePackage(originForKey(cacheKey), t.pkg),
 		},
-		modules:           make(map[string]*Scope),
-		moduleSyms:        make(map[string]*Symbol),
-		loader:            b.loader,
-		projectRoot:       loadRoot,
-		moduleAlias:       moduleAliasForFile(cacheKey, filePath),
-		currentModuleName: b.currentModuleName,
-		moduleIndex:       b.moduleIndex,
-		inModule:          t.module,
-		cache:             b.cache,
-		loading:           b.loading,
+		modules:            make(map[string]*Scope),
+		moduleSyms:         make(map[string]*Symbol),
+		loader:             b.loader,
+		projectRoot:        loadRoot,
+		moduleAlias:        moduleAliasForFile(cacheKey, filePath),
+		currentPackageName: b.currentPackageName,
+		packageIndex:       b.packageIndex,
+		inPackage:          t.pkg,
+		cache:              b.cache,
+		loading:            b.loading,
 	}
 	// Lower derive declarations BEFORE BuildTypes so any synthesized impl blocks
 	// get FuncTypes attached consistently. buildModule lowers its own local copy
@@ -3810,17 +3810,17 @@ func (b *builder) define(pos Pos, sym *Symbol) {
 	if sym == nil {
 		return
 	}
-	if sym.Module == "" {
-		sym.Module = b.file.Module
+	if sym.Package == "" {
+		sym.Package = b.file.Package
 	}
 	if sym.SourceFile == "" && b.stampsSourceFile() {
 		sym.SourceFile = b.file.FilePath
 	}
 }
 
-// fileModule is the module a file whose origin is origin is in, when it is
-// built in the module keyed in: a std file is in std whatever builds it.
-func fileModule(origin, in string) string {
+// filePackage is the package a file whose origin is origin is in, when it is
+// built in the package keyed in: a std file is in std whatever builds it.
+func filePackage(origin, in string) string {
 	if IsStdlibKey(origin) {
 		return "std"
 	}
@@ -4052,7 +4052,7 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			}
 			b.file.References[Pos{Line: seg.LineNum(), Col: b.nodeCol(seg)}] = ownerSym
 			if !b.file.Sees(ownerSym) {
-				b.file.TypeErrors = append(b.file.TypeErrors, b.file.unseen(b.moduleIndex, ownerSym, ownerSym.Name, seg.LineNum(), b.nodeCol(seg)))
+				b.file.TypeErrors = append(b.file.TypeErrors, b.file.unseen(b.packageIndex, ownerSym, ownerSym.Name, seg.LineNum(), b.nodeCol(seg)))
 			}
 			if ownerSym.ModuleScope != nil {
 				ownerScope = ownerSym.ModuleScope
