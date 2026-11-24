@@ -1,4 +1,4 @@
-package tourmodules
+package tourpackages
 
 //go:generate go run ./gen
 
@@ -12,8 +12,8 @@ import (
 	"github.com/nomi-language/nomi/internal/virtualproject"
 )
 
-// Module is one package the tour links for its blocks.
-type Module struct {
+// Package is one package the tour links for its blocks.
+type Package struct {
 	// Name is the package's name, its nomi.toml's, which a block imports
 	// (`import sqlite`, `import sqlite::describe`).
 	Name string
@@ -23,7 +23,7 @@ type Module struct {
 	// Source attaches with it (sqlkit's generate tool imports sqlite).
 	Requires []string
 	// Files is the text of its nomi.toml and Nomi files, its tests left
-	// out, by their path in Dir: modules_sources_gen.go's copy of the tree.
+	// out, by their path in Dir: packages_sources_gen.go's copy of the tree.
 	Files map[string]string
 	// Embedded is the files its `embed` declarations name, by their path
 	// in Dir, each in base64 as its `// FILE: <path> (base64)` section
@@ -31,30 +31,30 @@ type Module struct {
 	Embedded map[string]string
 }
 
-// Modules is every package the tour links.
-var Modules = []Module{
+// Packages is every package the tour links.
+var Packages = []Package{
 	// sqlkit's generate tool imports postgres/describe beside
 	// sqlite/describe. The driver is Nomi alone over std::net, which has no
 	// sockets in the browser, so there every call answers that Postgres
 	// cannot be reached.
-	{Name: "postgres", Dir: "lib/sql/postgres", Files: moduleSources["postgres"], Embedded: moduleEmbedded["postgres"]},
-	{Name: "sqlite", Dir: "lib/sql/sqlite", Files: moduleSources["sqlite"], Embedded: moduleEmbedded["sqlite"]},
+	{Name: "postgres", Dir: "lib/sql/postgres", Files: packageSources["postgres"], Embedded: packageEmbedded["postgres"]},
+	{Name: "sqlite", Dir: "lib/sql/sqlite", Files: packageSources["sqlite"], Embedded: packageEmbedded["sqlite"]},
 	// migrate is sqlkit's migration runner. Its nomi.toml also names the
 	// postgres driver, for its tools and tests.
-	{Name: "migrate", Dir: "lib/sql/migrate", Requires: []string{"postgres", "sqlite"}, Files: moduleSources["migrate"], Embedded: moduleEmbedded["migrate"]},
-	{Name: "sqlkit", Dir: "lib/sql/sqlkit", Requires: []string{"migrate", "postgres", "sqlite"}, Files: moduleSources["sqlkit"], Embedded: moduleEmbedded["sqlkit"]},
+	{Name: "migrate", Dir: "lib/sql/migrate", Requires: []string{"postgres", "sqlite"}, Files: packageSources["migrate"], Embedded: packageEmbedded["migrate"]},
+	{Name: "sqlkit", Dir: "lib/sql/sqlkit", Requires: []string{"migrate", "postgres", "sqlite"}, Files: packageSources["sqlkit"], Embedded: packageEmbedded["sqlkit"]},
 }
 
-// ModulesDir is the directory of a block's project that Source writes the
+// PackagesDir is the directory of a block's project that Source writes the
 // packages it imports under, one directory each, named by the package.
-const ModulesDir = "tour_modules"
+const PackagesDir = "tour_modules"
 
 // Source is a tour block's source as the tour loads it: src unchanged,
-// unless its Nomi files import one of Modules and it names no packages of
+// unless its Nomi files import one of Packages and it names no packages of
 // its own (virtualproject's namesModules), which would be the block's to
 // state. Then it is src's files (a single-file block's as main.nomi), with
 // a [dependencies] table that names each package the block imports and each
-// tour package those name, by its directory under ModulesDir,
+// tour package those name, by its directory under PackagesDir,
 // in the block's own nomi.toml or in one Source writes, and each package's
 // files there, its embedded ones as base64 sections.
 func Source(src string) string {
@@ -73,7 +73,7 @@ func Source(src string) string {
 	}
 	deps := "[dependencies]\n"
 	for _, m := range used {
-		deps += m.Name + " = { dir = \"./" + ModulesDir + "/" + m.Name + "\" }\n"
+		deps += m.Name + " = { dir = \"./" + PackagesDir + "/" + m.Name + "\" }\n"
 
 	}
 	if project.Manifest != nil {
@@ -85,8 +85,8 @@ func Source(src string) string {
 		b.WriteString("\n// FILE: nomi.toml\n[package]\nname = \"tour\"\nentry_points = [\"" + project.EntryName + "\"]\n\n" + deps)
 	}
 	for _, m := range used {
-		dir := ModulesDir + "/" + m.Name
-		for _, name := range moduleFiles(m) {
+		dir := PackagesDir + "/" + m.Name
+		for _, name := range packageFiles(m) {
 			text := m.Files[name]
 			b.WriteString("\n// FILE: " + dir + "/" + name + "\n")
 			b.WriteString(text)
@@ -130,7 +130,7 @@ func Imported(src string) []string {
 }
 
 // importedBy is src's project and the packages Source attaches to it.
-func importedBy(src string) (virtualproject.Project, []Module) {
+func importedBy(src string) (virtualproject.Project, []Package) {
 	project, err := virtualproject.FromMarkedSource(src)
 	if err != nil || project.Files != nil {
 		return project, nil
@@ -148,11 +148,11 @@ func importedBy(src string) (virtualproject.Project, []Module) {
 			return
 		}
 		needed[name] = true
-		for _, dep := range moduleNamed(name).Requires {
+		for _, dep := range packageNamed(name).Requires {
 			need(dep)
 		}
 	}
-	for _, m := range Modules {
+	for _, m := range Packages {
 		for _, text := range sources {
 			if imports(text, m.Name) {
 				need(m.Name)
@@ -160,8 +160,8 @@ func importedBy(src string) (virtualproject.Project, []Module) {
 			}
 		}
 	}
-	var used []Module
-	for _, m := range Modules {
+	var used []Package
+	for _, m := range Packages {
 		if needed[m.Name] {
 			used = append(used, m)
 		}
@@ -169,18 +169,18 @@ func importedBy(src string) (virtualproject.Project, []Module) {
 	return project, used
 }
 
-// moduleNamed is the package of Modules named name.
-func moduleNamed(name string) Module {
-	for _, m := range Modules {
+// packageNamed is the package of Packages named name.
+func packageNamed(name string) Package {
+	for _, m := range Packages {
 		if m.Name == name {
 			return m
 		}
 	}
-	panic("tourmodules: no tour module " + name)
+	panic("tourpackages: no tour package " + name)
 }
 
-// moduleFiles is the paths of m's files, in order.
-func moduleFiles(m Module) []string { return sortedKeys(m.Files) }
+// packageFiles is the paths of m's files, in order.
+func packageFiles(m Package) []string { return sortedKeys(m.Files) }
 
 // sortedKeys is files' paths, in order.
 func sortedKeys(files map[string]string) []string {
@@ -193,12 +193,12 @@ func sortedKeys(files map[string]string) []string {
 }
 
 // imports reports whether the Nomi source text imports a file of the
-// package named module: an import whose path starts with that segment
+// package named name: an import whose path starts with that segment
 // (`sqlite`, `sqlite/describe`, `sqlite.{memory}`). A file that does not
 // parse is read as far as it does, so an example being edited keeps its
 // packages.
-func imports(text, module string) bool {
-	if !strings.Contains(text, module) {
+func imports(text, name string) bool {
+	if !strings.Contains(text, name) {
 		return false
 	}
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(text))
@@ -215,7 +215,7 @@ func imports(text, module string) bool {
 		if len(s.ModulePath) == 0 {
 			continue
 		}
-		if id, ok := s.ModulePath[0].(*ast.Ident); ok && id.Name == module {
+		if id, ok := s.ModulePath[0].(*ast.Ident); ok && id.Name == name {
 			return true
 		}
 	}

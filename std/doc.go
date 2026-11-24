@@ -36,7 +36,7 @@
 // generated-code check and `nomi effects --check` on each. Its postgres
 // runs skip without `initdb` and `postgres` on PATH and on
 // Windows. The tour attaches the Nomi sources of each lib package a block
-// imports (internal/tourmodules package doc).
+// imports (internal/tourpackages package doc).
 //
 // # What host means
 //

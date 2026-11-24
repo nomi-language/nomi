@@ -854,12 +854,12 @@ packages; with no root `nomi.toml` and a `nomi.toml` in two or more
 top-level directories, it is a block of sibling projects. A block's entry is its first
 file with a `fn main`, else its first Nomi file that declares tests, else
 its first Nomi file. After editing a `lib/` package the tour links
-(`tourmodules.Modules`), run `go generate ./internal/tourmodules`;
-`TestGeneratedFileIsCurrent` (`internal/tourmodules/tourmodulesgen`) fails until you
+(`tourpackages.Packages`), run `go generate ./internal/tourpackages`;
+`TestGeneratedFileIsCurrent` (`internal/tourpackages/tourpackagesgen`) fails until you
 do. A block that imports a linked package runs with the package's files
 attached, in `TestTourDoctests` as on the page. How blocks of packages,
 sibling projects and the linked packages run is in the
-[`internal/tourmodules` package doc](internal/tourmodules/doc.go); the live editor's
+[`internal/tourpackages` package doc](internal/tourpackages/doc.go); the live editor's
 layout is in [`tour/README.md`](tour/README.md).
 
 The stdlib reference (`src/content/docs/reference/`, gitignored) is generated

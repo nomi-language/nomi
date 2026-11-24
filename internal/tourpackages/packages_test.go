@@ -1,4 +1,4 @@
-package tourmodules_test
+package tourpackages_test
 
 import (
 	"path/filepath"
@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/pkgcache"
-	"github.com/nomi-language/nomi/internal/tourmodules"
+	"github.com/nomi-language/nomi/internal/tourpackages"
 )
 
 const root = "../.."
@@ -39,38 +39,38 @@ end
 // A block that imports a tour package gets the package's files attached,
 // with nothing in the block that names where they come from, and a block
 // that imports none is left as it is.
-func TestSourceAttachesTheModulesABlockImports(t *testing.T) {
-	src := tourmodules.Source(firstQuery)
-	if !strings.Contains(src, "// FILE: main.nomi\n") || !strings.Contains(src, "// FILE: "+tourmodules.ModulesDir+"/sqlite/sqlite.nomi\n") ||
-		!strings.Contains(src, "sqlite = { dir = \"./"+tourmodules.ModulesDir+"/sqlite\" }\n") ||
+func TestSourceAttachesThePackagesABlockImports(t *testing.T) {
+	src := tourpackages.Source(firstQuery)
+	if !strings.Contains(src, "// FILE: main.nomi\n") || !strings.Contains(src, "// FILE: "+tourpackages.PackagesDir+"/sqlite/sqlite.nomi\n") ||
+		!strings.Contains(src, "sqlite = { dir = \"./"+tourpackages.PackagesDir+"/sqlite\" }\n") ||
 		strings.Contains(src, "sqlite_test.nomi") {
-		t.Fatalf("the source with its modules:\n%s", src)
+		t.Fatalf("the source with its packages:\n%s", src)
 	}
-	if got := tourmodules.Imported(firstQuery); strings.Join(got, ",") != "sqlite" {
+	if got := tourpackages.Imported(firstQuery); strings.Join(got, ",") != "sqlite" {
 		t.Fatalf("Imported: %q", got)
 	}
 	plain := "import std::io\n\nfn main()\n    io.print(\"sqlite\")\nend\n"
-	if got := tourmodules.Source(plain); got != plain {
-		t.Fatalf("a block that imports no tour module changed:\n%s", got)
+	if got := tourpackages.Source(plain); got != plain {
+		t.Fatalf("a block that imports no tour package changed:\n%s", got)
 	}
 }
 
-// TestModulesAreTheirManifests holds each of tourmodules.Modules to the
+// TestPackagesAreTheirManifests holds each of tourpackages.Packages to the
 // nomi.toml in its directory: its name, and the tour packages that file
 // names by their directories, which Source attaches with it.
-func TestModulesAreTheirManifests(t *testing.T) {
-	for _, m := range tourmodules.Modules {
+func TestPackagesAreTheirManifests(t *testing.T) {
+	for _, m := range tourpackages.Packages {
 		dir := filepath.Join(root, m.Dir)
 		mf, err := pkgcache.ReadManifest(dir)
 		if err != nil || mf == nil {
 			t.Fatalf("%s/nomi.toml: %v", m.Dir, err)
 		}
 		if mf.Name != m.Name {
-			t.Errorf("%s/nomi.toml is module %s; tourmodules.Modules says %s", m.Dir, mf.Name, m.Name)
+			t.Errorf("%s/nomi.toml is package %s; tourpackages.Packages says %s", m.Dir, mf.Name, m.Name)
 		}
 		var requires []string
 		for _, r := range mf.Requires {
-			for _, other := range tourmodules.Modules {
+			for _, other := range tourpackages.Packages {
 				if r.Dir != "" && r.LocalDir(dir) == filepath.Join(root, other.Dir) {
 					requires = append(requires, other.Name)
 				}
@@ -78,7 +78,7 @@ func TestModulesAreTheirManifests(t *testing.T) {
 		}
 
 		if strings.Join(requires, " ") != strings.Join(m.Requires, " ") {
-			t.Errorf("%s/nomi.toml names the tour modules %q; tourmodules.Modules says %q", m.Dir, requires, m.Requires)
+			t.Errorf("%s/nomi.toml names the tour packages %q; tourpackages.Packages says %q", m.Dir, requires, m.Requires)
 		}
 	}
 }
