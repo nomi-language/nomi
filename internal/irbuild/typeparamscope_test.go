@@ -2,8 +2,6 @@ package irbuild
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -369,52 +367,48 @@ end
 	}
 }
 
-// A type that names itself at a strictly larger argument has endless
-// instances. The builder builds them inside one another, and past
-// typeInstCap refuses the next, so the program declines instead of the
-// compiler running until it is killed. The front end accepts the program;
-// the test fails if it starts rejecting it, and fails if the lowering
-// starts retaining main, since nothing can lay `Nested<Int>` out.
-func TestTypeInstCap_ATypeThatGrowsDeclines(t *testing.T) {
-	if testing.Short() {
-		t.Skip("integration; -short")
+// An instance built inside typeInstCap others is refused, with the reason
+// that names the chain, and interned refused, so a later mention gets the
+// same answer; one built inside fewer is laid out. A type whose parts hold
+// itself at a larger argument is the checker's polymorphic-recursion
+// error, so no checked program of that shape reaches the bound, and the
+// bound is held here by setting the count where such a chain would have
+// taken it.
+func TestTypeInstCap_TheInstancePastTheBoundIsRefused(t *testing.T) {
+	g := lowerableGen(t, "pub struct Box<T>\n  item: T\nend\n\nfn peek(b: Box<Int>) -> Int\n  b.item\nend\n")
+	tpl := g.genericTemplates["Box"]
+	if tpl == nil {
+		t.Fatal("no `Box` template, so the bound has nothing to refuse")
 	}
-	defer lowersWithin(t, 5*time.Minute)()
-	path := filepath.Join(t.TempDir(), "main.nomi")
-	src := `import std::io
-
-struct Nested<T>
-    value: T
-    inner: Option<Nested<List<T>>>
-end
-
-fn main()
-    n = Nested{value: 1, inner: None}
-    io.print(n.value)
-end
-`
-	if err := os.WriteFile(path, []byte(src), 0600); err != nil {
-		t.Fatal(err)
-	}
-	p, err := Analyze(path)
-	if err != nil {
-		t.Fatalf("the front end rejects the fixture, so nothing below is tested: %v", err)
-	}
-	declined := map[string]string{}
-	p.Declines.Observed = func(fn, reason string) { declined[fn] = reason }
-	res, _, err := GenerateIR(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, m := range res.IR {
-		for _, f := range m.Funcs() {
-			if f.Name() == "main" {
-				t.Fatalf("main was retained, but no instance of Nested can be laid out (declines: %v)", declined)
+	instanceAt := func(arg kind) *typeDef {
+		for _, d := range g.genericInstOrder {
+			if d.genericOf == tpl && samePartsSlice(d.genericArgs, []kind{arg}) {
+				return d
 			}
 		}
+		return nil
 	}
-	if reason := declined["main"]; !strings.Contains(reason, "Nested") {
-		t.Fatalf("main declined with %q; want a reason naming Nested (declines: %v)", reason, declined)
+	g.genericInstNesting = typeInstCap
+	if k, built := g.genericInstance(tpl, []kind{kindString}, nil); built || k != kindInvalid {
+		t.Fatalf("Box<String> was built inside %d other instances, the bound", typeInstCap)
+	}
+	if d := instanceAt(kindString); d == nil || d.lowerable || d.why != "generic instantiation depth" ||
+		!strings.Contains(d.whyDetail, "Box<String>") {
+		t.Fatalf("the refused instance is not interned with the reason that names it: %+v", d)
+	}
+	if g.genericInstNesting != typeInstCap {
+		t.Fatalf("the refusal left the count at %d, want %d", g.genericInstNesting, typeInstCap)
+	}
+	g.genericInstNesting = 0
+	if _, built := g.genericInstance(tpl, []kind{kindString}, nil); built {
+		t.Fatal("a later mention of the refused Box<String> was built")
+	}
+	g.genericInstNesting = typeInstCap - 1
+	if _, built := g.genericInstance(tpl, []kind{kindFloat}, nil); !built {
+		t.Fatalf("Box<Float> inside %d other instances, under the bound, was refused: %+v", typeInstCap-1, instanceAt(kindFloat))
+	}
+	if g.genericInstNesting != typeInstCap-1 {
+		t.Fatalf("building Box<Float> left the count at %d, want %d", g.genericInstNesting, typeInstCap-1)
 	}
 }
 
