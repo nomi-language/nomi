@@ -148,7 +148,7 @@ import
     std::json.ToJson
 end
 
-pub struct Todo
+struct Todo
     id:    Int
     title: String
     done:  Bool
@@ -156,7 +156,7 @@ end
 
 derive ToJson for Todo
 
-pub fn list_todos(Request) -> Response
+fn list_todos(Request) -> Response
     todos = [
         Todo{id: 1, title: "Write the API", done: True},
         Todo{id: 2, title: "Write the page", done: False},
@@ -280,7 +280,7 @@ import
     std::json.ToJson
 end
 
-pub struct Todo
+struct Todo
     id:    Int
     title: String
     done:  Bool
@@ -288,7 +288,7 @@ end
 
 derive ToJson for Todo
 
-pub fn list_todos(Request) -> Response
+fn list_todos(Request) -> Response
     todos = [
         Todo{id: 1, title: "Write the API", done: True},
         Todo{id: 2, title: "Write the page", done: False},
