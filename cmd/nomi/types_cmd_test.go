@@ -19,31 +19,49 @@ var typesFixture = filepath.Join("cmd", "nomi", "testdata", "types", "shop")
 // ToJson. NOMI_REGENERATE_EXPECTATIONS=1 writes it.
 var typesGolden = filepath.Join("cmd", "nomi", "testdata", "types", "shop.d.ts.golden")
 
+// requestsGolden is what `nomi types requests.nomi` writes in typesFixture:
+// types that derive FromJson and have no ToJson, whose Option fields and
+// fields with a default are optional properties, Presence fields in each
+// kind of type, and a Presence outside a field.
+var requestsGolden = filepath.Join("cmd", "nomi", "testdata", "types", "requests.d.ts.golden")
+
 func TestTypesCommand_WritesTheFixturesDeclarations(t *testing.T) {
+	checkTypesGolden(t, typesGolden, "models.nomi", "api")
+}
+
+func TestTypesCommand_ATypeOnlyReadIsWhatFromJsonReads(t *testing.T) {
+	checkTypesGolden(t, requestsGolden, "requests.nomi")
+}
+
+// checkTypesGolden runs `nomi types paths...` in typesFixture and holds its
+// output, and what -o writes, to golden. NOMI_REGENERATE_EXPECTATIONS=1
+// writes golden.
+func checkTypesGolden(t *testing.T, golden string, paths ...string) {
+	t.Helper()
 	dir, err := filepath.Abs(typesFixture)
 	if err != nil {
 		t.Fatal(err)
 	}
-	stdout, stderr, err := runNomiSplit(t, t.TempDir(), dir, "types", "models.nomi", "api")
+	stdout, stderr, err := runNomiSplit(t, t.TempDir(), dir, append([]string{"types"}, paths...)...)
 	if err != nil || stderr != "" {
 		t.Fatalf("nomi types: %v\n%s%s", err, stdout, stderr)
 	}
 	if os.Getenv("NOMI_REGENERATE_EXPECTATIONS") == "1" {
-		if err := os.WriteFile(typesGolden, []byte(stdout), 0o644); err != nil {
+		if err := os.WriteFile(golden, []byte(stdout), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	want, err := os.ReadFile(typesGolden)
+	want, err := os.ReadFile(golden)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if stdout != string(want) {
-		t.Errorf("nomi types wrote:\n%s\nwant (%s):\n%s", stdout, typesGolden, want)
+		t.Errorf("nomi types wrote:\n%s\nwant (%s):\n%s", stdout, golden, want)
 	}
 
 	// -o writes the same text to a file, and nothing to stdout.
 	out := filepath.Join(t.TempDir(), "api.ts")
-	stdout, stderr, err = runNomiSplit(t, t.TempDir(), dir, "types", "models.nomi", "api", "-o", out)
+	stdout, stderr, err = runNomiSplit(t, t.TempDir(), dir, append(append([]string{"types"}, paths...), "-o", out)...)
 	if err != nil || stdout != "" || stderr != "" {
 		t.Fatalf("nomi types -o: %v\n%s%s", err, stdout, stderr)
 	}

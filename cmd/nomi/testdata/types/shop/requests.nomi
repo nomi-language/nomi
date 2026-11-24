@@ -1,0 +1,36 @@
+import
+    std::json.{FromJson, Json, ToJson}
+    std::presence.Presence
+end
+
+/// A new account, as the signup form sends it.
+pub struct Signup
+    email:        String
+    title:        Option<String>
+    plan:         String = "free"
+    display_name: Presence<String>
+    bio:          Presence<Option<String>>
+    tags:         Presence<List<String>>
+    role:         Request
+end
+
+derive FromJson for Signup with FromJson.Options{rename_all: Json.Case.Camel}
+
+pub enum Request
+    Join
+    Invite {code: String, note: Option<String>, days: Int = 7}
+end
+
+derive FromJson for Request
+
+/// A profile, as the backend writes it and reads it back.
+pub struct Profile
+    nickname: Presence<String>
+    bio:      Presence<Option<String>>
+    title:    Option<String>
+    plan:     String = "free"
+    scores:   List<Presence<Int>>
+end
+
+derive ToJson for Profile
+derive FromJson for Profile

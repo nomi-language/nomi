@@ -69,8 +69,11 @@ type decl struct {
 	jsonKey func(string) string
 	// handWritten reports an `impl ToJson` the file writes by hand.
 	handWritten bool
-	used        bool
-	tsName      string
+	// read reports a type that derives FromJson and has no ToJson: one a
+	// frontend sends, so its declaration is the JSON its FromJson reads.
+	read   bool
+	used   bool
+	tsName string
 }
 
 // Writer collects the declarations a set of root types reaches and writes
@@ -142,12 +145,13 @@ func (w *Writer) declOf(p *Program, m Module, n ast.Node) *decl {
 	}
 	d := &decl{key: declKey{m.Path, name}, prog: p, node: n, typ: sym.Type, root: sym.Visibility != ast.Private, alias: alias}
 	if !alias {
+		toJSON := m.FA.Impls[name]["ToJson"]
 		if key, ok := analysis.DerivedJSONKeys(n, "ToJson"); ok {
 			d.jsonKey = key
 		} else if key, ok := analysis.DerivedJSONKeys(n, "FromJson"); ok {
-			d.jsonKey = key
+			d.jsonKey, d.read = key, !toJSON
 		} else {
-			d.handWritten = m.FA.Impls[name]["ToJson"]
+			d.handWritten = toJSON
 		}
 	}
 	return d
@@ -269,11 +273,17 @@ func (w *Writer) Declarations() string {
 	var b strings.Builder
 	for _, d := range w.order {
 		doc := docOf(d.node)
-		if !d.alias && d.jsonKey == nil {
-			note := d.key.name + " has no JSON encoding the declarations can read."
-			if d.handWritten {
-				note = d.key.name + "'s ToJson is written by hand, so its JSON is not known here."
-			}
+		var note string
+		switch {
+		case d.alias:
+		case d.handWritten:
+			note = d.key.name + "'s ToJson is written by hand, so its JSON is not known here."
+		case d.jsonKey == nil:
+			note = d.key.name + " has no JSON encoding the declarations can read."
+		case d.read:
+			note = d.key.name + " has FromJson and no ToJson, so this is the JSON it reads."
+		}
+		if note != "" {
 			doc = strings.TrimSpace(doc + "\n\n" + note)
 		}
 		b.WriteString(jsDoc(doc, ""))
@@ -327,14 +337,30 @@ func (w *Writer) body(d *decl) string {
 }
 
 // fields is an object type of fields under d's JSON keys: one field per
-// line when sep is "\n", else on one line.
+// line when sep is "\n", else on one line. A derived impl writes and reads
+// a struct's fields, and a struct variant's, with the field type's
+// `to_json_field` and `from_missing`, so a `Presence<T>` field is an
+// optional property of T: `Absent` leaves its key out, and a missing key
+// reads as `Absent`. In a type d.read marks, a field whose missing key
+// FromJson fills is optional too: an `Option` (None) or one with a default.
 func (w *Writer) fields(d *decl, fields []analysis.FieldDef, sep string, depth int) string {
 	if len(fields) == 0 {
 		return "{}"
 	}
 	parts := make([]string, len(fields))
 	for i, f := range fields {
-		parts[i] = field(d.jsonKey(f.Name)) + ": " + w.ts(d.prog, f.Type, depth+1)
+		t, optional := f.Type, false
+		if inner, ok := stdArg(f.Type, "Presence"); ok {
+			t, optional = inner, true
+		} else if d.read {
+			_, isOption := stdArg(f.Type, "Option")
+			optional = isOption || f.HasDefault
+		}
+		key := field(d.jsonKey(f.Name))
+		if optional {
+			key += "?"
+		}
+		parts[i] = key + ": " + w.ts(d.prog, t, depth+1)
 	}
 	if sep == "\n" {
 		return "{\n  " + strings.Join(parts, ";\n  ") + ";\n}"
@@ -435,6 +461,22 @@ func (w *Writer) ts(p *Program, t analysis.Type, depth int) string {
 
 func isStd(origin string) bool { return strings.HasPrefix(origin, "std/") || origin == "std" }
 
+// stdArg is the type argument of t when t is the std enum name of one type
+// parameter (Option, Presence).
+func stdArg(t analysis.Type, name string) (analysis.Type, bool) {
+	switch v := t.(type) {
+	case *analysis.TypeVar:
+		if v.Resolved != nil {
+			return stdArg(v.Resolved, name)
+		}
+	case *analysis.EnumType:
+		if v.Name == name && isStd(v.Origin) && len(v.TypeArgs) == 1 {
+			return v.TypeArgs[0], true
+		}
+	}
+	return nil, false
+}
+
 // std is a std type as the JSON its std impl writes, or unknown for a std
 // type with no ToJson; ok is false for a type std does not declare.
 func (w *Writer) std(p *Program, origin, name string, args []analysis.Type, depth int) (string, bool) {
@@ -451,6 +493,10 @@ func (w *Writer) std(p *Program, origin, name string, args []analysis.Type, dept
 	case "Bool":
 		return "boolean", true
 	case "Option":
+		return arg() + " | null", true
+	case "Presence":
+		// Outside a struct field (fields), Present(v) writes v and Absent
+		// writes null.
 		return arg() + " | null", true
 	case "Set", "Vector":
 		return array(arg()), true
