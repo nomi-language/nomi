@@ -79,28 +79,34 @@
 // WorkspaceFile): `members`, the member directories, `exclude`, the
 // directories whose packages are on their own, each in which `*` matches
 // within one path segment, and [indirect]. ParseWorkspace checks the
-// entries' form and the floors; the keys the file may hold, and the line
-// of each problem, are the analysis package's, which installs them as a
-// WorkspaceReader since this package cannot import it. readWorkspace is
-// the one place that reads the file, and expand the one that turns its
-// entries into member directories: an entry with no `*` must name a
-// directory with a nomi.toml, an entry with `*` skips one without, and
-// every member's nomi.toml names a package. The root holds no nomi.toml,
-// no member holds a nomi-workspace.toml, and no exclude entry names a
-// member or a directory above one.
+// entries' form and the floors; the text an editor holds, the keys the
+// file may hold, and the line of each problem are the analysis package's,
+// which installs them as a WorkspaceReader since this package cannot
+// import it. readWorkspace is the one place that reads the file, declOf
+// the one that checks its text, EntryDirs the one that answers the
+// directories an entry names, and expand the one that turns the entries
+// into member directories: an entry with no `*` must name a directory
+// with a nomi.toml, an entry with `*` skips one without, and every
+// member's nomi.toml names a package. The root holds no nomi.toml, no
+// member holds a nomi-workspace.toml, and no exclude entry names a member
+// or a directory above one. CheckWorkspace is the same checks of a text
+// an editor holds, which the language server reports in the file.
 //
 // WorkspaceOf answers which workspace governs a package root, and every
 // place that finds a lock asks it: walk reads the lock and floors at the
 // workspace's root, and internal/pkgfetch's fetcher reads and writes that
-// lock. It walks from the package's root upward to the file system's root
-// with no bound, and the nearest nomi-workspace.toml decides, with nothing
-// further up read: the package is a member when a members entry names it,
-// on its own when an exclude entry names it or a directory above it, and
-// else an UnlistedError, which analysis reports at the package's nomi.toml
-// with a fix that adds it to members. With no file above, or a directory
-// the walk cannot read, the package is on its own. A member's own
-// nomi.lock is an error. The answer is
-// read from the disk each time, as the nearest nomi.toml is.
+// lock. It is NearestWorkspace when the package is a member. That walks
+// from the package's root upward to the file system's root with no bound,
+// and the nearest nomi-workspace.toml decides, with nothing further up
+// read: the package is a member when a members entry names it, on its own
+// when an exclude entry names it or a directory above it
+// (Workspace.Excludes), and else an UnlistedError, which analysis reports
+// at the package's nomi.toml with a fix that adds it to members. With no
+// file above, or a directory the walk cannot read, the package is on its
+// own. A member's own nomi.lock is an error. The answer is read each time,
+// as the nearest nomi.toml is. WorkspaceAt answers the workspace whose
+// root a directory is, which the commands that act on every member at the
+// root ask (internal/frontend.WorkspaceMembers).
 //
 // A member is its own main package for names (Graph.Names), entry points
 // and effects; only selection is the workspace's. Walk of a member is its

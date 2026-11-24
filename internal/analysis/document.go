@@ -7,6 +7,7 @@ import (
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/pkgcache"
 	"os"
 	"path/filepath"
 	"slices"
@@ -1147,13 +1148,42 @@ func programOf(nodes []ast.Node, root string, rec *loadRecord, files map[string]
 	return p
 }
 
-// manifestText is root's nomi.toml, or "" when it has none.
-func manifestText(root string) string {
-	data, err := ReadManifest(root)
-	if err != nil {
-		return ""
+// manifestText is ManifestTexts(root).
+func manifestText(root string) string { return ManifestTexts(root) }
+
+// ManifestTexts is what decides the build of the package at root beside
+// its source files, as one text: its nomi.toml as ReadManifest reads it
+// ("" when it has none), then each of the files that select the versions
+// of its packages that is there, its own nomi.lock and the nearest
+// nomi-workspace.toml above it with the nomi.lock beside that
+// (pkgcache.WorkspaceOf), each after its name. A program the language
+// server keeps, and a lowering it keeps (analyzedlowering.Memo), is the
+// package's while this text is the same, so an edit of the workspace or of
+// a lock checks its members again.
+func ManifestTexts(root string) string {
+	data, _ := ReadManifest(root)
+	var b strings.Builder
+	b.Write(data)
+	add := func(path string) bool {
+		text, err := ReadManifestFile(path)
+		if err == nil {
+			fmt.Fprintf(&b, "\x00%s\x00%s", filepath.Base(path), text)
+		}
+		return err == nil
 	}
-	return string(data)
+	add(filepath.Join(root, pkgcache.LockName))
+	for dir := root; ; {
+		if add(filepath.Join(dir, pkgcache.WorkspaceName)) {
+			add(filepath.Join(dir, pkgcache.LockName))
+			break
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			break
+		}
+		dir = parent
+	}
+	return b.String()
 }
 
 // importsProjectFile reports whether a project build reached a file other

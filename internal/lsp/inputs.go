@@ -175,9 +175,10 @@ func (s *Server) inputChanged(uri string) {
 	}()
 }
 
-// isManifestURI reports whether uri is a package's nomi.toml.
+// isManifestURI reports whether uri is a manifest document: a package's
+// nomi.toml, or a workspace's nomi-workspace.toml (isWorkspaceURI).
 func isManifestURI(uri string) bool {
-	return filepath.Base(uriToPath(uri)) == "nomi.toml"
+	return filepath.Base(uriToPath(uri)) == "nomi.toml" || isWorkspaceURI(uri)
 }
 
 // manifestChanged rechecks after a nomi.toml changed, on disk or in an
