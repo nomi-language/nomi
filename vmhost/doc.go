@@ -420,7 +420,7 @@
 // The record names what the program was built from (Program.inputs): the
 // project root's tree and each dependency module's, walked for every
 // `.nomi` file by presence and for the text of every other file a build
-// reads there (manifests, catalogs, go.mod: sourceTree); each of the
+// reads there (manifests, catalogs, nomi.lock: sourceTree); each of the
 // program's own files with its text; each `embed` pattern's base as a tree
 // of every file (analysis.EmbedInfo.Bases); each embedded file on its own,
 // since a tree walk skips the hidden names and node_modules an `all:`

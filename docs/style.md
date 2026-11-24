@@ -2406,3 +2406,77 @@ under a load average of 12 to 15. Their bytes compare with the other
 rows'; their times run about 1.5 times high, as the tail call's push did
 in the same run (148 ns per step at 10⁵). A named function as the fold's
 step measures as the lambda does.
+
+## Concurrency
+
+### 56. Reach for a task function before a channel
+
+Running a few things at once, a batch, a race or a wait with a limit is a
+call to `std::tasks` (spec §16 *`concurrent` and tasks*; tour:
+[Concurrency](/concurrency/)). Built by hand from a channel, each is a
+close, a timer and a cancel that std already gets right:
+
+```nomi
+quote = Task.within(Duration.seconds(2), fetch_quote)
+```
+
+### 57. Use an `Agent` for a value and an `Actor` for a protocol
+
+State that several callers change lives in one task from `std::actors`
+(tour: [Background Work](/background-work/#where-mutable-state-lives)).
+When every message is a change to one value, such as a counter or a cache,
+make it an `Agent`; when the messages mean different things, an `Actor`
+with a message enum:
+
+```nomi
+_ = Agent.update(App.hits, &(&1 + 1))
+```
+
+### 58. Await in the block where you spawn
+
+Settle each task in the `concurrent` block that starts it, so one place
+shows the whole life of every task (spec §16 *Static guarantees*). A helper
+that spawns into its caller's block and leaves the waiting to the caller
+splits that life across two functions:
+
+```nomi
+priced =
+    concurrent
+        validation = Task.spawn(fn -> validate(id))
+        pricing = Task.spawn(fn -> price(id))
+        Ok((Task.await(validation)?, Task.await(pricing)?))
+    end
+```
+
+### 59. Give every batch a `max_running`
+
+Start a batch with `Task.spawn_all`, whose `max_running` bounds what the
+tasks talk to, never with a `Task.spawn` per item, which runs them all at
+once (tour: [Running a batch](/concurrency/#running-a-batch)):
+
+```nomi
+ids |> Task.spawn_all(fetch_user, max_running: 8) |> Task.await_all()
+```
+
+### 60. Use a channel for a stream of events or for `select`
+
+A channel is for values that arrive over time, such as signals, file
+changes or a websocket's messages, and for waiting on several different
+things with `Channel.select` (spec §16 *Channels*):
+
+```nomi
+signals.receiver([Signal.Hangup])?
+|> Receiver.iter()
+|> Iter.each(fn _ -> reload())
+```
+
+### 61. Let std own the close
+
+Read a channel with `Receiver.iter`, which ends at the close, rather than a
+loop that receives and breaks on `None`. Where std made the channel, as
+`signals.receiver` and a file watcher do, std closes it, and a channel of
+your own that should end at shutdown takes `Sender.close_on_drain`:
+
+```nomi
+total = Receiver.iter(inbox) |> Iter.sum()
+```

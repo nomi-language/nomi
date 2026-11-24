@@ -227,13 +227,14 @@ func stdInstLinkArgs(inst *stdInst) string {
 	return b.String()
 }
 
-// substLinkKey spells the type-parameter substitution this gen is under
-// (genericSubst), innermost frame last, each frame's names sorted: what tells
-// one instance's impl functions from another's when they share a
-// declaration. "" outside any.
+// substLinkKey spells the type-parameter substitution the declaration being
+// built is under (visibleSubst), innermost frame last, each frame's names
+// sorted: what tells one instance's impl functions from another's when they
+// share a declaration. "" outside any. The frames of the declaration whose
+// lowering asked for the instance are no part of it.
 func (g *gen) substLinkKey() string {
 	var b strings.Builder
-	for _, f := range g.genericSubst {
+	for _, f := range g.visibleSubst() {
 		frame := f.kinds
 		names := make([]string, 0, len(frame))
 		for n := range frame {

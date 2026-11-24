@@ -64,7 +64,6 @@ func runTool(args []string) error {
 	// A dependency's tool runs in this project's build: its modules are the
 	// ones this project's nomi.toml and nomi.lock select, and the nomi.toml
 	// at the tool's own root is not read as the main module's.
-
 	if err := os.Setenv(modcache.MainModuleEnv, root); err != nil {
 		return err
 	}

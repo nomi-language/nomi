@@ -470,20 +470,130 @@ func TestAdd_ADirectoryWithNoNomiTomlIsNotAModule(t *testing.T) {
 	}
 }
 
-// Extraction installs regular files and directories only: a link is
-// refused, and so is a path that escapes, and an archive with two top
-// directories.
-func TestExtract_RefusesLinksAndPathsThatEscape(t *testing.T) {
-	s := serve(t)
-	s.TagWithLinks("example.com/linky", "v1.0.0", map[string]string{"nomi.toml": "[module]\nname = \"linky\"\n"},
-		map[string]string{"secret": "/etc/passwd"})
-	app, cache := setup(t)
-	_, err := Add(app, "", "example.com/linky", Options{})
-	if err == nil || !strings.Contains(err.Error(), "the archive holds secret, a link, and nomi installs only files and directories") {
-		t.Fatalf("Add of a repository holding a link: %v", err)
+// linkFiles is a repository of two modules in directories, lib/a naming
+// its neighbor lib/b by its directory, and no module at its root.
+func linkFiles() map[string]string {
+	return map[string]string{
+		"README.md":       "a repository with links\n",
+		"lib/a/nomi.toml": "[module]\nname = \"a\"\n\n[dependencies]\nb = { dir = \"../b\" }\n",
+		"lib/a/a.nomi":    "pub fn one() -> Int\n    1\nend\n",
+		"lib/b/nomi.toml": "[module]\nname = \"b\"\n",
+		"lib/b/b.nomi":    "pub fn two() -> Int\n    2\nend\n",
 	}
-	if _, statErr := os.Stat(modcache.RepoDir(cache, "example.com/linky", "v1.0.0")); statErr == nil {
-		t.Error("a repository holding a link was installed")
+}
+
+// A link elsewhere in a repository changes nothing for a module: it is not
+// installed, the list of the repository's files records it, and the
+// module's hash covers its regular files alone.
+func TestFetch_ALinkOutsideTheModuleIsNotInstalled(t *testing.T) {
+	s := serve(t)
+	files := linkFiles()
+	commit := s.TagWithLinks("example.com/links", "v1.0.0", files, map[string]string{"docs/latest": "../README.md"})
+	app, cache := setup(t)
+	if _, err := Add(app, "", "example.com/links/lib/b", Options{}); err != nil {
+		t.Fatalf("Add of a module beside a link: %v", err)
+	}
+	wantLock := lockHeader() +
+		"example.com/links lib/b v1.0.0 " + commit + " " + modfetchtest.Hash(files, "lib/b") + " direct\n"
+	if lock := readFile(t, filepath.Join(app, "nomi.lock")); lock != wantLock {
+		t.Errorf("nomi.lock is\n%s\nwant\n%s", lock, wantLock)
+	}
+	repo := modcache.RepoDir(cache, "example.com/links", "v1.0.0")
+	if _, err := os.Lstat(filepath.Join(repo, "docs", "latest")); err == nil {
+		t.Error("the link was installed")
+	}
+	_, listed, err := modcache.ReadRepoFiles(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	links := 0
+	for _, f := range listed {
+		if f.Link {
+			links++
+			if f.Path != "docs/latest" || f.Sum != "" {
+				t.Errorf("the list records the link as %+v", f)
+			}
+		}
+	}
+	if links != 1 || len(listed) != len(files)+1 {
+		t.Errorf("the list records %d links among %d entries, want the one link among %d", links, len(listed), len(files)+1)
+	}
+	if _, err := Fetch(app, Options{Offline: true}); err != nil {
+		t.Errorf("a fetch from the cache: %v", err)
+	}
+}
+
+// A module whose own directory holds a link is an error when it is
+// resolved, naming the link: as the module added, as a neighbor another
+// module names by its directory, and as a repository's root module, whose
+// directory is the whole repository. The repository is installed, since
+// its other modules may hold no link, and nomi.toml is left as it was.
+func TestFetch_ALinkInTheModulesDirectoryIsAnError(t *testing.T) {
+	const why = ", a link: nomi installs only files and directories, so a module's directory may hold no link"
+	for _, tc := range []struct {
+		name, repo, add string
+		files           map[string]string
+		links           map[string]string
+		want            string
+	}{
+		{"the module added", "example.com/links", "example.com/links/lib/b", linkFiles(),
+			map[string]string{"lib/b/current": "b.nomi"},
+			"example.com/links/lib/b v1.0.0 holds lib/b/current" + why},
+		{"a neighbor", "example.com/links", "example.com/links/lib/a", linkFiles(),
+			map[string]string{"lib/b/current": "b.nomi"},
+			"example.com/links/lib/b v1.0.0 holds lib/b/current" + why},
+		{"the root module", "example.com/linky", "example.com/linky",
+			map[string]string{"nomi.toml": "[module]\nname = \"linky\"\n"},
+			map[string]string{"docs/secret": "/etc/passwd"},
+			"example.com/linky v1.0.0 holds docs/secret" + why},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := serve(t)
+			s.TagWithLinks(tc.repo, "v1.0.0", tc.files, tc.links)
+			app, cache := setup(t)
+			_, err := Add(app, "", tc.add, Options{})
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("Add of %s: %v, want an error holding %q", tc.add, err, tc.want)
+			}
+			if manifest := readFile(t, filepath.Join(app, "nomi.toml")); manifest != "[module]\nname = \"app\"\n" {
+				t.Errorf("a refused Add left nomi.toml as\n%s", manifest)
+			}
+			if _, err := os.Stat(modcache.RepoDir(cache, tc.repo, "v1.0.0")); err != nil {
+				t.Errorf("the repository was not installed: %v", err)
+			}
+		})
+	}
+}
+
+// Extraction installs regular files and directories only: a link, symbolic
+// or hard, is answered as a link and not installed; a path that escapes,
+// and an archive with two top directories, are refused.
+func TestExtract_RecordsLinksAndRefusesPathsThatEscape(t *testing.T) {
+	var buf bytes.Buffer
+	tw := tar.NewWriter(&buf)
+	_ = tw.WriteHeader(&tar.Header{Typeflag: tar.TypeDir, Name: "top/", Mode: 0o755})
+	_ = tw.WriteHeader(&tar.Header{Typeflag: tar.TypeReg, Name: "top/a", Mode: 0o644, Size: 1})
+	_, _ = tw.Write([]byte("x"))
+	_ = tw.WriteHeader(&tar.Header{Typeflag: tar.TypeLink, Name: "top/hard", Linkname: "top/a"})
+	_ = tw.WriteHeader(&tar.Header{Typeflag: tar.TypeSymlink, Name: "top/soft", Linkname: "/etc/passwd"})
+	_ = tw.Close()
+	dest := t.TempDir()
+	files, err := extract(&buf, false, dest)
+	if err != nil {
+		t.Fatalf("extract of a file and two links: %v", err)
+	}
+	want := []modcache.RepoFile{
+		{Path: "a", Sum: "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"},
+		{Path: "hard", Link: true},
+		{Path: "soft", Link: true},
+	}
+	if len(files) != len(want) || files[0] != want[0] || files[1] != want[1] || files[2] != want[2] {
+		t.Errorf("extract answered %+v, want %+v", files, want)
+	}
+	for _, name := range []string{"hard", "soft"} {
+		if _, err := os.Lstat(filepath.Join(dest, name)); err == nil {
+			t.Errorf("extract installed the link %s", name)
+		}
 	}
 
 	for _, tc := range []struct {

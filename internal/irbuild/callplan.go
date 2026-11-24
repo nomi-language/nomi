@@ -438,7 +438,7 @@ func (g *gen) instanceFA() *analysis.FileAnalysis {
 // frame), or an interface default lowered for one implementor, whose
 // `self` the implementor binds (genericSubstType).
 func (g *gen) inInstance() bool {
-	return len(g.genericSubst) > 0 || g.defaultSelf != nil
+	return len(g.visibleSubst()) > 0 || g.defaultSelf != nil
 }
 
 // genericSubstType_ is genericSubstType in the form the checker's

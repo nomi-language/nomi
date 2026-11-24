@@ -486,9 +486,15 @@ func (g *gen) popGenericSubst() { g.popSubst() }
 // up from a kind. A call's and an operator's record is read at these types
 // (calleeAt, operatorUseAt); under test pushSubst holds each to its kind
 // (verifySubst).
+//
+// opens marks the frame of a declaration the builder entered while it was
+// lowering another one (substOpens): the frames below it are that other
+// declaration's, which this one cannot name, so a lookup stops at it
+// (visibleSubst).
 type substFrame struct {
 	kinds   map[string]kind
 	checked map[string]analysis.Type
+	opens   bool
 }
 
 // newSubstFrame is the frame binding params to args and, where types has
@@ -527,8 +533,12 @@ const (
 	// substMethod is an impl function with type parameters of its own
 	// (methodInstance), under its block's frame.
 	substMethod
+	// substIface is a generic interface's instance while its declaration
+	// resolves (ifaceInstAtTyped).
+	substIface
 	// substIfaceImpl is the generic interface an impl block implements
-	// (`impl Holds<Int> for Box`), at the block's arguments.
+	// (`impl Holds<Int> for Box`), at the block's arguments, over the
+	// block's own frame.
 	substIfaceImpl
 	// substIfaceDefault is an interface default instantiated per receiver.
 	substIfaceDefault
@@ -547,17 +557,57 @@ const (
 	substEntries
 )
 
-var substEntryNames = [substEntries]string{
-	substMono: "program generic fn", substNested: "generic nested fn",
-	substType: "generic type fields", substImpl: "impl of a generic type",
-	substMethod: "generic impl fn", substIfaceImpl: "generic interface of an impl",
-	substIfaceDefault: "interface default", substParamDefault: "parameter default at a call",
-	substStd:   "std generic fn",
-	substAlias: "generic typealias", substRefinement: "generic refinement",
-	substProbe: "probe",
+// substScope is what an entry's frame says about the frames below it.
+//
+// A type parameter is its declaration, not its spelling. The checker
+// resolves a written type name in a lexical scope, innermost declaration
+// first, and records the parameter it found by its spelling
+// (analysis.TypeParam_), which names one declaration among those in scope
+// there. The frame stack is the builder's copy of that scope: it holds the
+// frames of the declaration being built and of the declarations it is
+// written inside. The builder also enters a declaration while it lowers
+// another one: `Box<Option<Int>>`'s impl functions are registered while
+// the call in `fn mk<S>` that first names the instance is lowered, so
+// mk's frame is below the block's. Box's block declares `fn make<S>`,
+// whose `S` no frame of the block binds, and mk's `S` must not answer for
+// it. So an entry that opens a declaration hides the frames below it.
+type substScope uint8
+
+const (
+	substScopeUnset substScope = iota
+	// substOpens: the frame binds every type parameter its declaration can
+	// name, and the frames below it are another declaration's, which a
+	// lookup does not reach.
+	substOpens
+	// substNests: the frame binds the parameters of a declaration written
+	// inside the one whose frames are below it, which it can name: a
+	// nested fn inside its enclosing fn, the interface an impl block
+	// implements over the block.
+	substNests
+)
+
+// substEntryInfo is each entry's census name and scope. Every entry has
+// both (TestEverySubstEntryHasANameAndAScope).
+var substEntryInfo = [substEntries]struct {
+	name  string
+	scope substScope
+}{
+	substMono:         {"program generic fn", substOpens},
+	substNested:       {"generic nested fn", substNests},
+	substType:         {"generic type fields", substOpens},
+	substImpl:         {"impl of a generic type", substOpens},
+	substMethod:       {"generic impl fn", substOpens},
+	substIface:        {"generic interface", substOpens},
+	substIfaceImpl:    {"generic interface of an impl", substNests},
+	substIfaceDefault: {"interface default", substOpens},
+	substParamDefault: {"parameter default at a call", substOpens},
+	substStd:          {"std generic fn", substOpens},
+	substAlias:        {"generic typealias", substOpens},
+	substRefinement:   {"generic refinement", substOpens},
+	substProbe:        {"probe", substOpens},
 }
 
-func (e substEntry) String() string { return substEntryNames[e] }
+func (e substEntry) String() string { return substEntryInfo[e].name }
 
 // pushSubst enters f, the frame of owner's instance (a template, an
 // instance or a declaration: what tells one instance from another in the
@@ -566,11 +616,24 @@ func (g *gen) pushSubst(entry substEntry, owner any, f substFrame) {
 	if substVerify {
 		g.verifySubst(entry, owner, f)
 	}
+	f.opens = substEntryInfo[entry].scope == substOpens
 	g.genericSubst = append(g.genericSubst, f)
 }
 
 func (g *gen) popSubst() {
 	g.genericSubst = g.genericSubst[:len(g.genericSubst)-1]
+}
+
+// visibleSubst is the frames the declaration being built can name: the
+// innermost frame that opens a declaration (substOpens) and the frames
+// above it, innermost last. Every read of the stack goes through it.
+func (g *gen) visibleSubst() []substFrame {
+	for i := len(g.genericSubst) - 1; i >= 0; i-- {
+		if g.genericSubst[i].opens {
+			return g.genericSubst[i:]
+		}
+	}
+	return g.genericSubst
 }
 
 // genericSubstKind is the argument a type parameter stands for inside the
@@ -585,8 +648,9 @@ func (g *gen) genericSubstKind(name string) (kind, bool) {
 		// No gen (projectShared), so no instance's frame.
 		return kindInvalid, false
 	}
-	for i := len(g.genericSubst) - 1; i >= 0; i-- {
-		if k, found := g.genericSubst[i].kinds[name]; found {
+	frames := g.visibleSubst()
+	for i := len(frames) - 1; i >= 0; i-- {
+		if k, found := frames[i].kinds[name]; found {
 			return k, true
 		}
 	}
@@ -597,8 +661,9 @@ func (g *gen) genericSubstKind(name string) (kind, bool) {
 // the instance being built, from the frame genericSubstKind reads the
 // parameter's kind from, and whether that frame's entry had one.
 func (g *gen) genericSubstType(name string) (analysis.Type, bool) {
-	for i := len(g.genericSubst) - 1; i >= 0; i-- {
-		f := g.genericSubst[i]
+	frames := g.visibleSubst()
+	for i := len(frames) - 1; i >= 0; i-- {
+		f := frames[i]
 		if _, found := f.kinds[name]; found {
 			t, ok := f.checked[name]
 			return t, ok
