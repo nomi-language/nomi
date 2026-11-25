@@ -4033,7 +4033,7 @@ struct Money
 end
 
 impl Money
-    pub once zero = Money{cents: 0}
+    once zero = Money{cents: 0}
 end
 
 fn main()
@@ -9542,7 +9542,7 @@ end // private to this file
 
 ### Visibility consistency
 
-A declaration may not expose a type fewer files see than see the declaration: a public declaration may name no internal or private type, and an internal one no private type, whether the type is its own file's or one it imports or reaches through a qualifier. A function or `once` of an inherent `impl` block is held to its own level as a top-level one is. A private declaration exposes nothing. Each of these is an error, with the type's level in it:
+A declaration may not expose a type fewer files see than see the declaration: a public declaration may name no internal or private type, and an internal one no private type, whether the type is its own file's or one it imports or reaches through a qualifier. A function or `once` of an inherent `impl` block is held to its own level as a top-level one is. It also may not be seen by more files than see its type, whatever its signature names: a `pub` member of an internal or private type, or an internal member of a private type, is one error at the member's name, in place of an error at each place its signature names its type. A private declaration exposes nothing. Each of these is an error, with the type's level in it:
 
 | Exposure | Error |
 |---|---|
@@ -9556,6 +9556,8 @@ A declaration may not expose a type fewer files see than see the declaration: a 
 | An internal `fn`'s result | `function return exposes private type Secret` |
 | An internal `struct`'s field | `internal struct field exposes private type Secret` |
 | A `pub once` whose type is declared in a body | `public once binding exposes private type Box, which is declared inside a body` |
+| A `pub fn` or `pub once` of an internal type's inherent `impl` | `` `double` is `pub`, but its type `Money` is internal: drop `pub`, or write `pub struct Money` `` |
+| An internal `fn` or `once` of a private type's inherent `impl` | `` `double` is internal, but its type `Money` is private: write `private fn double`, or drop `private` from `struct Money` `` |
 
 ```nomi
 struct Secret
