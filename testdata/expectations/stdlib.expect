@@ -1708,7 +1708,7 @@ T
 C sql
 E 0
 N 22
-H 9cefcae76c459202a1d1d2e84b895a41f84a888a92b883bc0faccba85a29e344
+H b7ca6110a7c5157a5488dce4ccda1001a857f395b3bebc8f69c554c8e0a5333d
 T ok <root>/std/sql.nomi :: Statement //! test lines 109-112
 T ok <root>/std/sql.nomi :: impl / from_fragments //! test lines 143-147
 T ok <root>/std/sql.nomi :: impl //! test lines 171-174
@@ -1729,8 +1729,8 @@ T ok <root>/std/sql.nomi :: impl / value //! test lines 711-713
 T ok <root>/std/sql.nomi :: impl / value_position //! test lines 726-730
 T ok <root>/std/sql.nomi :: impl / get //! test lines 754-762
 T ok <root>/std/sql.nomi :: impl / to_string //! test lines 807-809
-T ok <root>/std/sql.nomi :: impl / to_string //! test lines 887-897
-T ok <root>/std/sql.nomi :: close_quietly //! test lines 1025-1049
+T ok <root>/std/sql.nomi :: impl / to_string //! test lines 898-911
+T ok <root>/std/sql.nomi :: close_quietly //! test lines 1042-1066
 T test result: ok. 22 passed, 0 failed
 T
 C sql/testing
