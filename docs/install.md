@@ -34,12 +34,13 @@ PS> irm https://nomi-lang.org/install.ps1 | iex
 ```
 
 Run it in PowerShell. It puts `nomi.exe` in `%USERPROFILE%\.nomi\bin` and
-adds that directory to your user `PATH`, so a new terminal has it.
+adds that directory to your user `PATH`, so this window and new ones have
+it.
 
 <!-- end tabs -->
 
 Each script installs the latest release: for macOS and Linux on amd64 or
-arm64, and for Windows on amd64. Homebrew, a download by hand and building
+arm64, and the amd64 build for Windows, which arm64 Windows runs too. Homebrew, a download by hand and building
 from source are under "Other ways to install" below.
 
 ## 2. Set up your editor
@@ -120,7 +121,9 @@ profile (zsh, bash or fish) and says which file it changed.
 `NOMI_VERSION=v0.0.1` installs that release in place of the latest, and
 `NOMI_INSTALL_DIR` names another directory. `NOMI_NO_MODIFY_PATH=1`
 changes no profile and prints the line to add instead, as the script does
-for a shell other than zsh, bash and fish.
+for a shell other than zsh, bash and fish. Windows' script, `install.ps1`
+("Windows" below), takes the same variables, and with
+`NOMI_NO_MODIFY_PATH=1` it leaves the user `PATH` as it is.
 
 ### Homebrew
 
@@ -155,9 +158,10 @@ downloaded with a browser and refuses to run the unsigned `nomi` from it;
 `xattr -d com.apple.quarantine nomi` clears it. The script and Homebrew
 download with tools that set no quarantine.
 
-On Windows, download `nomi_<version>_windows_amd64.zip` from the release
-page and unzip `nomi.exe` into a directory on your `PATH`. Windows is
-exercised by automated tests only ("Windows" below).
+On Windows the install script does this ("Windows" below). By hand,
+download `nomi_<version>_windows_amd64.zip` from the release page, check
+it with `Get-FileHash` against its line in the checksums file, and unzip
+`nomi.exe` into a directory on your `PATH`.
 
 A release `nomi` needs nothing else installed.
 
@@ -272,12 +276,19 @@ $ CGO_ENABLED=1 go install -C nomi -ldflags=-linkmode=external ./cmd/nomi
 
 Nomi builds for Windows (amd64), and CI runs the compiler's Go tests there
 on every push to `main`; the js/wasm, tour and editor checks run on Linux
-only. That is all the testing Windows gets. A release installs with the
-PowerShell script (step 1 above) or from its zip ("By hand" above);
-Homebrew is for macOS and Linux. The source commands above are the same in PowerShell, and
-`go install` writes `nomi.exe` to `%USERPROFILE%\go\bin`. Set Git's `core.autocrlf` to `false`
-before cloning if you will run the tests, since their recorded output has
-LF line ends; Nomi itself reads source with either.
+only. That is all the testing Windows gets. The PowerShell script of step
+1 above runs in Windows PowerShell 5.1 and PowerShell 7 with no change to
+the execution policy. It checks the release's zip against its SHA-256 and
+puts `nomi.exe` in `%USERPROFILE%\.nomi\bin`. When that directory is not
+on `PATH`, it adds it to your user `PATH` and to the window's, so `nomi`
+works in the same window. On arm64 Windows it installs the amd64 build,
+which Windows runs under emulation. Run again, it replaces `nomi.exe`,
+even one that is running. The zip ("By hand" above) is the manual way.
+Homebrew is for macOS and Linux. The source commands above are the same in
+PowerShell, and `go install` writes `nomi.exe` to `%USERPROFILE%\go\bin`.
+Set Git's `core.autocrlf` to `false` before cloning if you will run the
+tests, since their recorded output has LF line ends; Nomi itself reads
+source with either.
 
 Where Windows differs:
 

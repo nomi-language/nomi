@@ -18,7 +18,7 @@
 # time keeps its file, and adds no second line to a profile. It
 # prints the new `nomi --version`, which names each editor whose Nomi
 # support is from another version; it rewrites no editor's files.
-# Windows has no script: its release is a zip (docs/install.md).
+# scripts/install.ps1 installs on Windows and takes the same variables.
 #
 # Variables:
 #
@@ -47,7 +47,7 @@ nomi_install() {
 	Darwin) goos=darwin ;;
 	Linux) goos=linux ;;
 	MINGW* | MSYS* | CYGWIN* | Windows*)
-		nomi_fail "this script installs on macOS and Linux, and found $os. On Windows, download the zip from the release page: $install_page"
+		nomi_fail "this script installs on macOS and Linux, and found $os. On Windows, run in PowerShell: irm https://nomi-lang.org/install.ps1 | iex"
 		;;
 	*) nomi_fail "there is no release of nomi for the operating system $os. $install_page lists the other ways to install it" ;;
 	esac

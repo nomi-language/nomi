@@ -448,9 +448,13 @@ func TestUpgrade_ReplacingAnExecutable(t *testing.T) {
 	})
 }
 
+// dirNames is the names of what dir holds, nil when there is no dir.
 func dirNames(t *testing.T, dir string) []string {
 	t.Helper()
 	entries, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

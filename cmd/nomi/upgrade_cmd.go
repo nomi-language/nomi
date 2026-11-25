@@ -296,6 +296,8 @@ func replaceExecutable(exe string, data []byte, goos string) error {
 }
 
 // asideName is where an upgrade on Windows moves the running exe.
+// scripts/install.ps1 moves an installed nomi.exe to the same name, so
+// removeUpgradeAside removes what either left.
 func asideName(exe string) string { return exe + ".old" }
 
 // removeUpgradeAside removes the nomi an upgrade on Windows set aside, which

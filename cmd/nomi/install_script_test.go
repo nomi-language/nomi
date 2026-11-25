@@ -24,11 +24,13 @@ import (
 
 // releaseHost stands in for the GitHub releases of the compiler's
 // repository: /releases/latest redirects to the latest tag's page, and
-// /releases/download/<version>/<name> serves a release's files.
+// /releases/download/<version>/<name> serves a release's files. It stands
+// in for the site too, serving script, when set, at /install.ps1 as text.
 type releaseHost struct {
 	mu       sync.Mutex
 	latest   string
 	files    map[string][]byte // "<version>/<name>"
+	script   []byte
 	requests []string
 	url      string
 }
@@ -38,6 +40,9 @@ func (h *releaseHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer h.mu.Unlock()
 	h.requests = append(h.requests, r.URL.Path)
 	switch {
+	case r.URL.Path == "/install.ps1" && h.script != nil:
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = w.Write(h.script)
 	case r.URL.Path == "/releases/latest" && h.latest != "":
 		http.Redirect(w, r, h.url+"/releases/tag/"+h.latest, http.StatusFound)
 	case strings.HasPrefix(r.URL.Path, "/releases/download/"):
@@ -73,18 +78,25 @@ func (h *releaseHost) publish(t *testing.T, version, goos, goarch, line, wrongSu
 	if err := gz.Close(); err != nil {
 		t.Fatal(err)
 	}
-	archive = fmt.Sprintf("nomi_%s_%s_%s.tar.gz", version, goos, goarch)
-	sum := sha256.Sum256(buf.Bytes())
+	return h.add(version, fmt.Sprintf("nomi_%s_%s_%s", version, goos, goarch), ".tar.gz", buf.Bytes(), wrongSum)
+}
+
+// add makes data the archive stem+ext of the release of version, with a
+// checksums file that gives its SHA-256, or wrongSum in its place when that
+// is not empty, and returns the archive's name.
+func (h *releaseHost) add(version, stem, ext string, data []byte, wrongSum string) (archive string) {
+	archive = stem + ext
+	sum := sha256.Sum256(data)
 	got := hex.EncodeToString(sum[:])
 	if wrongSum != "" {
 		got = wrongSum
 	}
 	// As scripts/release.sh writes it: every archive of the release, each
 	// named with a leading ./.
-	sums := fmt.Sprintf("%s  ./nomi_%s_%s_%s_runners.tar.gz\n%s  ./%s\n", strings.Repeat("0", 64), version, goos, goarch, got, archive)
+	sums := fmt.Sprintf("%s  ./%s_runners%s\n%s  ./%s\n", strings.Repeat("0", 64), stem, ext, got, archive)
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	h.files[version+"/"+archive] = buf.Bytes()
+	h.files[version+"/"+archive] = data
 	h.files[version+"/nomi_"+version+"_checksums.txt"] = []byte(sums)
 	return archive
 }
@@ -131,7 +143,7 @@ type installRun struct {
 //     with a message that names what was found.
 func TestInstallScript(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("install.sh is for macOS and Linux; Windows installs from the release's zip")
+		t.Skip("install.sh is for macOS and Linux; TestInstallPowerShellScript runs Windows' install.ps1")
 	}
 	goos, goarch := runtime.GOOS, runtime.GOARCH
 	if (goos != "darwin" && goos != "linux") || (goarch != "amd64" && goarch != "arm64") {
@@ -186,21 +198,7 @@ func testInstallScriptUnder(t *testing.T, shell, script, goos, goarch string) {
 		}
 		return r
 	}
-	entries := func(t *testing.T, dir string) []string {
-		t.Helper()
-		list, err := os.ReadDir(dir)
-		if errors.Is(err, os.ErrNotExist) {
-			return nil
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		var names []string
-		for _, e := range list {
-			names = append(names, e.Name())
-		}
-		return names
-	}
+	entries := dirNames
 	runNomi := func(t *testing.T, bin string) string {
 		t.Helper()
 		out, err := exec.Command(bin).Output()
@@ -308,7 +306,7 @@ func testInstallScriptUnder(t *testing.T, shell, script, goos, goarch string) {
 		{"architecture", []string{"NOMI_INSTALL_OS=Linux", "NOMI_INSTALL_ARCH=riscv64"},
 			[]string{"there is no release of nomi for the architecture riscv64", "https://nomi-lang.org/tooling/install/"}},
 		{"windows", []string{"NOMI_INSTALL_OS=MINGW64_NT-10.0-26100", "NOMI_INSTALL_ARCH=x86_64"},
-			[]string{"found MINGW64_NT-10.0-26100", "download the zip"}},
+			[]string{"found MINGW64_NT-10.0-26100", "irm https://nomi-lang.org/install.ps1 | iex"}},
 	}
 	for _, c := range refusals {
 		t.Run("unsupported "+c.name, func(t *testing.T) {
