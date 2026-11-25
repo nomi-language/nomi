@@ -78,7 +78,7 @@ func TestVisibility_EveryPlacementTakesEachLevel(t *testing.T) {
 
 // A function or `once` of an inherent impl block takes each level too.
 func TestVisibility_InherentImplItemsTakeEachLevel(t *testing.T) {
-	src := "struct P\n    x: Int\nend\n\nimpl P\n    pub fn a() -> Int\n        1\n    end\n\n" +
+	src := "pub struct P\n    x: Int\nend\n\nimpl P\n    pub fn a() -> Int\n        1\n    end\n\n" +
 		"    fn b() -> Int\n        2\n    end\n\n    private fn c() -> Int\n        3\n    end\n\n" +
 		"    private once d: Int = 4\n\n    private host fn e() -> Int\nend\n"
 	nodes := parse(t, src)

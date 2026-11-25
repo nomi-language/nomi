@@ -15,7 +15,7 @@ private struct Hidden
 end
 
 impl Hidden
-  pub fn make() -> Hidden
+  private fn make() -> Hidden
     Hidden{v: 3}
   end
 end
@@ -200,6 +200,7 @@ func TestSelectiveImportOfPrivateDeclarationIsRejected(t *testing.T) {
 func TestPrivateTypeOwnFileAndPublicTypesAcrossFilesAreAccepted(t *testing.T) {
 	sibling := strings.NewReplacer(
 		"\nprivate struct Hidden", "\npub struct Hidden",
+		"\n  private fn make", "\n  pub fn make",
 		"\nprivate enum Color", "\npub enum Color",
 		"\nprivate interface Shape", "\npub interface Shape",
 		"\nprivate typealias Meters", "\npub typealias Meters",
