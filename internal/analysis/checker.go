@@ -5186,35 +5186,83 @@ func (c *checker) checkMapUpdateLit(n *ast.MapLit, expected Type) Type {
 		}
 		return containsTypeVar(want) && c.unify(want, got, nil) == nil
 	}
+	// With no closed map expected, the entries meet the spreads as values:
+	// a refinement the spreads gave is no rule for an entry, and a key or
+	// value of an ancestor joins with them at it (refinementJoin), as a
+	// list's elements join with its spreads (checkSpreadLitItems).
+	join := !shapeExpected(expected, mapSpreads)
+	keyTy, valTy := mt.Key, mt.Val
+	var keyNodes, valNodes []ast.Node
+	var keyTys, valTys []Type
+	enters := func(have *Type, node ast.Node, got Type) bool {
+		if fits(*have, got) || c.litElemFits(*have, got, node) {
+			return true
+		}
+		if join {
+			if joined := c.refinementJoin(*have, got); joined != nil {
+				*have = joined
+				return true
+			}
+		}
+		return false
+	}
+	partWant := func(have Type) Type {
+		if join {
+			return eraseRefinements(resolveTypeVar(have), 0)
+		}
+		return have
+	}
 	// An entry that does not fit as written may still enter an interface
 	// K or V, as a plain map literal's entry does (checkMapLitExpecting):
 	// a List entering an `Iter<Int>` value, viewed through the IterView
 	// recordCoercions records for it.
 	for i, entry := range n.Entries {
-		kt := c.checkNodeExpecting(entry.Key, mt.Key)
-		if kt != nil && !fits(mt.Key, kt) && !c.litElemFits(mt.Key, kt, entry.Key) {
+		kt := c.checkNodeExpecting(entry.Key, partWant(keyTy))
+		if kt != nil {
+			keyNodes, keyTys = append(keyNodes, entry.Key), append(keyTys, kt)
+		}
+		if kt != nil && !enters(&keyTy, entry.Key, kt) {
 			line, col := nodeLineCol(entry.Key)
-			c.addMismatch(line, col, mt.Key, kt, c.typef("map spread key type mismatch: expected %s, got %s", resolveTypeVar(mt.Key), kt))
+			c.addMismatch(line, col, keyTy, kt, c.typef("map spread key type mismatch: expected %s, got %s", resolveTypeVar(keyTy), kt))
 		}
 		// An entry after a spread is an update position: the maps
 		// before it may lack the key, so a bare `..` there may have no
 		// value to start from. An entry before every spread has no value
 		// to update.
 		if n.Spreads[0].At <= i {
-			c.atUpdatePosition(entry.Value, resolveTypeVar(mt.Val), true)
+			c.atUpdatePosition(entry.Value, resolveTypeVar(valTy), true)
 		}
-		vt := c.checkNodeExpecting(entry.Value, mt.Val)
-		if vt != nil && !fits(mt.Val, vt) && !c.litElemFits(mt.Val, vt, entry.Value) {
+		vt := c.checkNodeExpecting(entry.Value, partWant(valTy))
+		if vt != nil {
+			valNodes, valTys = append(valNodes, entry.Value), append(valTys, vt)
+		}
+		if vt != nil && !enters(&valTy, entry.Value, vt) {
 			line, col := nodeLineCol(entry.Value)
-			err := TypeError{Line: line, Col: col, Message: c.typef("map spread value type mismatch: expected %s, got %s", resolveTypeVar(mt.Val), vt)}.
-				WithHint(c.mismatchHint(mt.Val, vt))
+			err := TypeError{Line: line, Col: col, Message: c.typef("map spread value type mismatch: expected %s, got %s", resolveTypeVar(valTy), vt)}.
+				WithHint(c.mismatchHint(valTy, vt))
 			if nested, ok := entry.Value.(*ast.StructLit); ok {
-				err = err.WithHint(c.wholeValueHint(nested, resolveTypeVar(mt.Val)))
+				err = err.WithHint(c.wholeValueHint(nested, resolveTypeVar(valTy)))
 			}
 			c.report(err)
 		}
 	}
-	return mt
+	if !join || (keyTy == mt.Key && valTy == mt.Val) {
+		return mt
+	}
+	// A literal key or value beside the spreads' std numeric refinement it
+	// satisfies is that refinement, as a list's element is.
+	head0 := n.Spreads[0].Head
+	keyTy = c.narrowLiteralJoin(resolveTypeVar(keyTy), append([]ast.Node{head0}, keyNodes...), append([]Type{resolveTypeVar(mt.Key)}, keyTys...))
+	valTy = c.narrowLiteralJoin(resolveTypeVar(valTy), append([]ast.Node{head0}, valNodes...), append([]Type{resolveTypeVar(mt.Val)}, valTys...))
+	return &MapType{Key: keyTy, Val: valTy}
+}
+
+// shapeExpected reports whether expected is a closed type of shape, which
+// a literal of that shape is checked as: its spreads and elements enter it
+// rather than meeting one another.
+func shapeExpected(expected Type, shape spreadShape) bool {
+	e := resolveTypeVar(expected)
+	return e != nil && shape.of(e) && !ContainsTypeParam(e) && !containsTypeVar(e)
 }
 
 // spreadShape is what a list, vector, set or map literal's spreads must
@@ -5320,11 +5368,19 @@ func (c *checker) checkSpreadHeads(spreads []ast.Spread, items []ast.Node, expec
 			continue
 		}
 		if shape.elemOf == nil {
-			if err := UnifyWithImpls(lit, ty, nil, c.implsContext(), c.implTypeArgsContext()); err != nil {
-				c.report(spreadErr(sp, c.typef("%s spread type mismatch: expected %s, got %s", shape.name, resolveTypeVar(lit), ty)))
-				return nil, false
+			if err := UnifyWithImpls(lit, ty, nil, c.implsContext(), c.implTypeArgsContext()); err == nil {
+				continue
 			}
-			continue
+			// Maps whose keys or values differ where a refinement meets an
+			// ancestor join at it, as a list's elements do: `{..counts,
+			// ..sizes}` with a `Map<K, Int>` and a `Map<K, PositiveInt>` is a
+			// `Map<K, Int>`.
+			if joined := c.refinementJoin(lit, ty); joined != nil {
+				lit = joined
+				continue
+			}
+			c.report(spreadErr(sp, c.typef("%s spread type mismatch: expected %s, got %s", shape.name, resolveTypeVar(lit), ty)))
+			return nil, false
 		}
 		litElem, _ := shape.elemOf(lit)
 		elem, _ := shape.elemOf(ty)
@@ -7535,6 +7591,16 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		// range types it as a std numeric refinement where it proves one
 		// (range_typing.go).
 		left, right = RefinementBase(left), RefinementBase(right)
+	}
+	if _, isOp := operatorInterfaceForOp(n.Op); isOp && !comparison && left != nil && right != nil && !TypesIdentical(left, right) &&
+		(refinementInType(left) || refinementInType(right)) {
+		// Operands that differ where a refinement inside them meets an
+		// ancestor are values of their join, which the operator takes
+		// both as, in either order: `counts + sizes` with a `List<Int>`
+		// and a `List<PositiveInt>` adds two `List<Int>`s.
+		if joined := c.refinementJoin(left, right); joined != nil {
+			left, right = joined, joined
+		}
 	}
 	if comparison && (refinementInType(left) || refinementInType(right)) {
 		// A refinement inside a compared value compares as its base, the
@@ -16892,9 +16958,18 @@ func (c *checker) checkSpreadLit(n *ast.ListLit, shape spreadShape, elemTy Type)
 // to the ancestor they share (refinementJoin). It answers the element type
 // after the elements.
 func (c *checker) checkSpreadLitItems(n *ast.ListLit, shape spreadShape, elemTy Type, join bool) Type {
+	spreadElem := elemTy
+	var itemNodes []ast.Node
+	var itemTys []Type
 	for _, h := range n.Items {
 		var ty Type
 		want := resolveTypeVar(elemTy)
+		if join {
+			// A refinement the spreads gave is no rule for an element, as
+			// for an element after earlier ones (checkLitElem): a literal is
+			// its base's until the values have joined (narrowLiteralJoin).
+			want = eraseRefinements(want, 0)
+		}
 		if _, open := want.(*TypeVar); open {
 			ty = c.checkNode(h)
 		} else {
@@ -16903,6 +16978,7 @@ func (c *checker) checkSpreadLitItems(n *ast.ListLit, shape spreadShape, elemTy 
 		if ty == nil {
 			continue
 		}
+		itemNodes, itemTys = append(itemNodes, h), append(itemTys, ty)
 		if join {
 			if containsTypeVar(elemTy) && c.unify(elemTy, ty, nil) == nil {
 				continue
@@ -16919,6 +16995,16 @@ func (c *checker) checkSpreadLitItems(n *ast.ListLit, shape spreadShape, elemTy 
 		}
 		want = resolveTypeVar(elemTy)
 		c.report(errAt(h, c.typef(shape.elemMismatch, want, ty)).WithHint(c.typedLiteralHint(want, ty, h)).WithHint(numberLiteralHint(want, ty, h)).WithHint(c.mismatchHint(want, ty)))
+	}
+	if join && len(n.Spreads) > 0 && len(itemNodes) > 0 {
+		// A literal element beside the spreads' std numeric refinement it
+		// satisfies is that refinement, wherever it is written: `[..ps, 1]`
+		// with ps a `List<PositiveInt>` is a `List<PositiveInt>`, and
+		// `[..ps, 0]` and `[0, ..ps]` are `List<NonNegativeInt>`s. The spreads
+		// stand as one value of their element type.
+		elemTy = c.narrowLiteralJoin(resolveTypeVar(elemTy),
+			append([]ast.Node{n.Spreads[0].Head}, itemNodes...),
+			append([]Type{resolveTypeVar(spreadElem)}, itemTys...))
 	}
 	return resolveTypeVar(elemTy)
 }

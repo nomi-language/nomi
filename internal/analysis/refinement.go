@@ -396,7 +396,7 @@ func refinementJoinShape(a, b Type, depth int) (Type, bool) {
 		return a, true
 	}
 	if refinementOf(a) != nil || refinementOf(b) != nil {
-		j := nearestSharedAncestor(a, b)
+		j := nearestSharedAncestor(a, b, depth)
 		return j, j != nil
 	}
 	if st, ok := a.(*StructType); ok && st.Rule != "" {
@@ -440,18 +440,21 @@ func refinementJoinShape(a, b Type, depth int) (Type, bool) {
 // no other shared ancestor refines, and where several are that near
 // (two refinements each of NonNegativeInt and NonZeroInt), the nearest
 // ancestor those share, so the walk ends at the base at the latest
-// (NonNegativeInt and NonZeroInt meet at Int). Nil when the two share
-// nothing: refinements of different bases, or a refinement and an
-// unrelated type.
-func nearestSharedAncestor(a, b Type) Type {
+// (NonNegativeInt and NonZeroInt meet at Int). Two ancestors of one
+// declaration whose type arguments differ are shared at their arguments
+// joined (sharedAt): `NonEmptyList<PositiveInt>` beside `List<Int>` meets
+// at `List<Int>`, and `NonEmptyList<String>` beside `List<?>`, an empty
+// literal's, at `List<String>`. Nil when the two share nothing:
+// refinements of different bases, or a refinement and an unrelated type.
+func nearestSharedAncestor(a, b Type, depth int) Type {
 	up := func(t Type) []Type {
 		return append([]Type{t}, RefinementAncestors(t)...)
 	}
 	var shared []Type
 	for _, x := range up(a) {
 		for _, y := range up(b) {
-			if TypesIdentical(x, y) {
-				shared = append(shared, x)
+			if j, ok := sharedAt(x, y, depth); ok {
+				shared = append(shared, j)
 				break
 			}
 		}
@@ -494,6 +497,37 @@ func nearestSharedAncestor(a, b Type) Type {
 		shared = above
 	}
 	return nil
+}
+
+// sharedAt answers the type x and y, an ancestor of each side of a join,
+// share: x itself when the two are one type, and when both are of one
+// declaration (sameTypeShape), that declaration at their parts joined as
+// refinementJoinShape joins them, a part one side leaves open taking the
+// other's. ok is false when they share nothing. Whether each side converts
+// to the answer is refinementJoin's check, which an invariant part fails.
+func sharedAt(x, y Type, depth int) (Type, bool) {
+	if TypesIdentical(x, y) {
+		return x, true
+	}
+	if depth > 16 || !sameTypeShape(resolveTypeVar(x), resolveTypeVar(y)) {
+		return nil, false
+	}
+	if refinementOf(x) == nil {
+		return refinementJoinShape(x, y, depth+1)
+	}
+	xs, ys := typeChildren(x), typeChildren(y)
+	if len(xs) == 0 || len(xs) != len(ys) {
+		return nil, false
+	}
+	out := make([]Type, len(xs))
+	for i := range xs {
+		j, ok := refinementJoinShape(xs[i], ys[i], depth+1)
+		if !ok {
+			return nil, false
+		}
+		out[i] = j
+	}
+	return withTypeChildren(x, out), true
 }
 
 // intersectionOrigin is the Origin of every intersection of refinements,

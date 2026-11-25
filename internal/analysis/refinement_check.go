@@ -969,7 +969,9 @@ func refinementLiteralsTakeExpected(args []ast.Node, expected Type) bool {
 
 // holdsRefinementLiteral reports whether n is a literal a refinement
 // position checks, or a collection, tuple or map literal or a call's
-// argument list with one inside.
+// argument list with one inside. An empty collection literal, `[]` or
+// `{}`, is one: a refinement position checks it as a whole, and its rule
+// may refuse it (checkCollectionRefinementLit).
 func holdsRefinementLiteral(n ast.Node) bool {
 	if refinementLiteral(n) {
 		return true
@@ -978,6 +980,9 @@ func holdsRefinementLiteral(n ast.Node) bool {
 	case *ast.NamedArg:
 		return holdsRefinementLiteral(v.Value)
 	case *ast.ListLit:
+		if len(v.Items) == 0 && len(v.Spreads) == 0 {
+			return true
+		}
 		for _, item := range v.Items {
 			if holdsRefinementLiteral(item) {
 				return true
@@ -990,6 +995,9 @@ func holdsRefinementLiteral(n ast.Node) bool {
 			}
 		}
 	case *ast.MapLit:
+		if len(v.Entries) == 0 && len(v.Spreads) == 0 {
+			return true
+		}
 		for _, e := range v.Entries {
 			if holdsRefinementLiteral(e.Key) || holdsRefinementLiteral(e.Value) {
 				return true

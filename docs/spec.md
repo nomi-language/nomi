@@ -731,17 +731,25 @@ spread of other elements, `[..xs, ..words]` with `words: List<String>`, is
 (or `vector`, `set`). An element or later spread of an ancestor of that
 type, or of a refinement that shares one with it, joins with it as the
 nearest shared ancestor (§4 *Chains and conversion*): with
-`ps: List<PositiveInt>` and `n: Int`, `[..ps, n]` is a `List<Int>`. With
+`ps: List<PositiveInt>` and `n: Int`, `[..ps, n]` is a `List<Int>`, and a
+literal element is its base's before it joins, so `[..ps, 0]` is a
+`List<NonNegativeInt>`. With
 `routes: List<(Route, Handler)>`, ``[(Route`GET /`, home), ..routes]`` is a
 `List<(Route, Handler)>` though `home` is a `(Request) -> Response`.
 
 A map spread is a map. Each spread must be a `Map<K, V>`
 (``map spread `..` requires a map, got Point``), all of one type
 (`map spread type mismatch: expected Map<String, Int>, got Map<Int, Int>`),
-and the first spread's type is the literal's. Each entry's key must be a `K`
+and the first spread's type is the literal's. Spreads whose keys or values
+differ where a refinement meets an ancestor join as the nearest shared
+ancestor (§4 *Chains and conversion*): with `counts: Map<String, Int>` and
+`sizes: Map<String, PositiveInt>`, `{..counts, ..sizes}` and `{..sizes,
+..counts}` are `Map<String, Int>`s. Each entry's key must be a `K`
 and its value a `V`, with the coercions any map literal's entries get from
 an expected type: `map spread key type mismatch: expected String, got Int`
-(or `value`). A base whose types are still open, such as `{}`, takes them
+(or `value`). With no map expected, an entry of an ancestor joins with the
+spreads the same way: `{..sizes, "c" => 0}` is a `Map<String,
+NonNegativeInt>`. A base whose types are still open, such as `{}`, takes them
 from the entries. An entry may repeat a key of a spread; two equal constant
 keys among the literal's own entries are the error of *Repeated keys*.
 
@@ -2217,21 +2225,32 @@ all its parents, so a value of every parent converts into it. With
 where a `Strict` is expected, and a `NonNegativeInt` does not.
 
 Where values meet with no type written for them (the branches of an `if`
-or `case`, the elements of a list, vector or set literal and a map
-literal's keys and values, a lambda's results, two arguments of one type
-parameter, a range's endpoints), a refinement and an ancestor of it, or
-two refinements that share one, join as the nearest ancestor they share,
-which is the base when nothing nearer is. `if c then List.length(xs) else
+or `case`, the elements and spreads of a list, vector or set literal and a
+map literal's keys, values and spreads, a lambda's results, two arguments
+of one type parameter, the two operands of an operator, a range's
+endpoints), a refinement and an ancestor of it, or two refinements that
+share one, join as the nearest ancestor they share, which is the base when
+nothing nearer is, whatever their order. `if c then List.length(xs) else
 -1` is an `Int`; `PositiveInt` beside `NonZeroInt` is a `NonZeroInt`, and
 `NonNegativeInt` beside `NonZeroInt` is an `Int`. They join the same way
 at every position a value converts at: `[Some(List.length(xs)), Some(-1)]`
-is a `List<Option<Int>>`. A literal beside values of a refinement there, in
+is a `List<Option<Int>>`, `{..counts, ..sizes}` with a `Map<String, Int>`
+and a `Map<String, PositiveInt>` is a `Map<String, Int>`, and `ints +
+positives` with a `List<Int>` and a `List<PositiveInt>` adds two
+`List<Int>`s. A collection literal beside a value of a refinement of a
+collection is its base's, so with `names` a `NonEmptyList<String>`, `if c
+then [] else names`, `if c then names else []` and
+`Option.with_default(found, [])` with `found` an
+`Option<NonEmptyList<String>>` are `List<String>`s, and
+`Iter.group_by(xs, f) |> Map.get(k) |> Option.with_default([])` is a
+`List` of `xs`'s elements. A literal beside values of a refinement there, in
 any order, is the nearest of that refinement and its ancestors that is a std
 numeric refinement (*Value ranges*) whose rules the literal
 satisfies, which the compiler decides as it checks the program, and the
 values join as that type: with `n` a `NonNegativeInt`, `if c then n else
 0`, `if c then 0 else n`, `[0, n]` and `Option.with_default(Iter.find_index(xs,
-f), 0)` are `NonNegativeInt`s, and with `s` a `refine Small NonNegativeInt
+f), 0)` are `NonNegativeInt`s, with `ps` a `List<PositiveInt>`, `[..ps, 0]`
+and `[0, ..ps]` are `List<NonNegativeInt>`s, and with `s` a `refine Small NonNegativeInt
 when fn n -> n < 10`, `if c then s else 1` is a `NonNegativeInt`. A
 literal that satisfies none is its base's, so
 `Option.with_default(Iter.find_index(xs, f), -1)` is an `Int`, and so is a
@@ -2239,7 +2258,8 @@ literal beside a refinement whose rule only the built program runs: with `p`
 a `Port`, `if c then p else 80` is an `Int`. A range with no type written
 ranges over its endpoints' base: `0..List.length(xs)` is a `Range<Int>`. A type written
 for the value still decides it, so `m: NonNegativeInt = if c then 1 else
-2` checks each literal against the rule. A type parameter solved to a
+2` checks each literal against the rule, and `all: List<PositiveInt> =
+[..ps, 0]` is ``0 is not a PositiveInt: PositiveInt is a refinement of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false``. A type parameter solved to a
 refinement widens to the ancestor only where every argument it was solved
 from converts to it: with `fn apply<T>(f: (T) -> Int, x: T)`, `count` a
 `(NonNegativeInt) -> Int` and `i` an `Int`, `apply(count, i)` is
@@ -2265,7 +2285,9 @@ and `>>>` is the exception: an impl of `Divide`, `Remainder`, `ShiftLeft`
 or `ShiftRight` may take a refinement there, which states the operands the
 operator takes, as std's `impl Divide<NonZeroInt, Int> for Int` does
 (§8 *Integer division and remainder*). An operand of a refinement is its
-base's value: `p + 1.0` is a `Float`, `port == 80` compares Ints, and a
+base's value: `p + 1.0` is a `Float`, `port == 80` compares Ints, a
+collection literal beside one is built as the base (`names + ["Dorothy"]`
+with `names` a `NonEmptyVector<String>` adds two Vectors), and a
 literal pattern matches a narrowed value as it matches the base's, one
 value of it, so a `case` over a `Port` whose arms are literals needs a
 `_` or `Port(n)` arm. The std numeric refinements are
@@ -2317,7 +2339,10 @@ under a bound of an interface that makes a value, is called at the base
 instead: with `ports` a `List<Port>`,
 `Iter.sum(ports)` is an `Int` and `Discrete.next(p)` an `Option<Int>`, so
 `total: Port = Iter.sum(ports)` is ``type mismatch: expected Port, got Int``,
-checked with `Port.try_from` as any Int is. A range iterates through
+checked with `Port.try_from` as any Int is. A generic function named as a
+value is instantiated the same way, at the base, when its position solves
+such a parameter to a refinement: with `groups` a `List<List<Port>>`,
+`Iter.map(groups, Iter.sum)` sums Ints, as `Iter.sum(ports)` does. A range iterates through
 `Discrete`, so a `Range<NonNegativeInt>` is no `Iter`; `0..n` ranges
 over Ints, and its elements keep their range. An interface whose
 functions that name `self` in their result are all defaults it writes
@@ -2592,10 +2617,11 @@ form over a record value, a patch of one (`{..span, low: 0}`,
 that is no literal or a spread (`[1, n]` as a `Pair`), except one of the
 std non-empty collections above, are errors naming
 `try_from` the same way. An operand of a comparison is the exception: a
-collection literal compared with a value whose type holds a refinement is
-checked against that type with its refinements erased when it does not
-check against it, as a later branch is, so with `p` a `Pair`, `p == [1,
-n]` compares Lists. A refinement named as a function value, `Iter.map(xs, Port)`, is the error ``` `Port` is a refinement and has no constructor function: its call form `Port(...)` takes only a literal ```.
+literal compared with a value whose type holds a refinement is checked
+against that type with its refinements erased, the type the two are
+compared at, so with `p` a `Pair`, `p == [1, n]` and `p == [1, 2, 3]`
+compare Lists, and with `names` a `NonEmptyList<String>`, `names == []`,
+`[] == names` and `Some(names) == Some([])` are `False`. A refinement named as a function value, `Iter.map(xs, Port)`, is the error ``` `Port` is a refinement and has no constructor function: its call form `Port(...)` takes only a literal ```.
 The names `try_from` and `unchecked` are the refinement's: an inherent
 block that declares either is an error.
 
@@ -4684,6 +4710,10 @@ bound, passed and returned (`Iter.map(users, format_user)`).
 A generic function used as a value is instantiated against the function type
 its position expects, and its `where` bounds are checked at those types:
 `Iter.each(names, io.print)` passes `io.print` at `(String) -> Unit`. A
+parameter the position solves to a refinement, under a bound of an
+interface that makes a value, is solved to the base, as a call's arguments
+solve it (§4 *Chains and conversion*): `Iter.map(rows, Iter.sum)` with
+`rows` a `List<List<NonNegativeInt>>` sums Ints. A
 position that leaves a type parameter unsolved, as `f = ident` does, is
 ``cannot infer type parameter T of generic function 'ident' used as a value: nothing here gives it a function type; annotate one (`f: (Int) -> Int = ident`) or pass it where a function type is expected``.
 
@@ -5113,9 +5143,14 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
   built as that operand's type, on either side, as a literal is under an
   annotation (§5 *Covariant conversion*): with `routes: List<(Route,
   Handler)>`, ``[(Route`GET /`, home)] + routes`` is a `List<(Route,
-  Handler)>` though `home` is a `(Request) -> Response`. Two operands that
-  each have a type of their own must have one type: with ``mine =
-  [(Route`GET /`, home)]``, `mine + routes` is the error that `+` needs two values of one type.
+  Handler)>` though `home` is a `(Request) -> Response`. The literal beside
+  a refinement of a collection is built as its base: `names + ["Dorothy"]`
+  with `names` a `NonEmptyVector<String>` is a `Vector<String>`. Two
+  operands that each have a type of their own must have one type, or types
+  that differ where a refinement meets an ancestor, which join (§4 *Chains
+  and conversion*): with ``mine = [(Route`GET /`, home)]``, `mine + routes`
+  is the error that `+` needs two values of one type, and `ints +
+  positives` with a `List<Int>` and a `List<PositiveInt>` is a `List<Int>`.
 
 #### Integer arithmetic is exact
 
@@ -5440,7 +5475,10 @@ passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`).
   An operand held as an interface value has no order, `Comparable` itself
   included (§12 *Interface values*).
 - The operands are a determining position for each other (§5): `k == .Deposit`
-  resolves `.Deposit` against `k`'s enum.
+  resolves `.Deposit` against `k`'s enum. A refinement in one operand's type
+  is no rule for the other, which is compared as the base
+  (§4 *Literals, `try_from` and `unchecked`*): `names == []` with `names` a
+  `NonEmptyList<String>` is `False`.
 
 ### Logical operators
 
