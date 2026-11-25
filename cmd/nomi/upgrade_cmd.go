@@ -325,8 +325,9 @@ func removeAside(exe string) { _ = os.Remove(asideName(exe)) }
 // staleEditorLines are what `nomi --version` prints after its line: one per
 // editor whose Nomi support nomi wrote from another version, with what
 // rewrites it. An editor nomi did not write, or whose directory cannot be
-// read, gets none. It reads one marker file per editor and nothing else
-// unless one is stale.
+// read, gets none, and so does one a build from source wrote when this nomi
+// is one too. It reads one marker file per editor and nothing else unless
+// one is stale.
 func staleEditorLines() []string {
 	written, _ := editors.Found()
 	name := buildversion.Name()
@@ -334,6 +335,11 @@ func staleEditorLines() []string {
 	upgrades := -1 // whether this nomi upgrades itself, once an editor needs it
 	for _, w := range written {
 		if w.Version == name {
+			continue
+		}
+		if buildversion.Release() == "" && buildversion.ReleaseOfName(w.Version) == "" {
+			// Two builds from source, which differ at every commit: a
+			// developer's rebuilds are not a version to catch up to.
 			continue
 		}
 		if upgrades < 0 {
