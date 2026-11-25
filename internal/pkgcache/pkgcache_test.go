@@ -611,7 +611,7 @@ func TestPrune_RemovesWhatNothingResolves(t *testing.T) {
 	if _, held := Lookup(cache, Package{ID: ID{Repo: "example.com/used"}, Version: "v1.0.0"}); held != Present {
 		t.Fatal("the used repository is not in the cache")
 	}
-	Prune(cache)
+	Prune(cache, false)
 	for p, kept := range map[string]bool{old: false, old + filesSuffix: false, partial: false, used: true, used + filesSuffix: true, fresh: true} {
 		if _, err := os.Stat(p); (err == nil) != kept {
 			t.Errorf("after Prune, %s is there: %v, want %v", p, err == nil, kept)
