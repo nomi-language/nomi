@@ -35,6 +35,112 @@ type editor struct {
 	install, uninstall func(p *plan) error
 	// status is what `nomi editor` says of the editor after its name.
 	status func(version string) []string
+	// find is what the editor's directory holds of Nomi support, nil for
+	// VS Code, whose install writes no marker: `code` keeps its extension.
+	find func() found
+}
+
+// found is what an editor's directory holds of Nomi support.
+type found struct {
+	// dir is the directory `nomi editor` names for the editor.
+	dir string
+	// version is what the marker an install writes names, "" when there is
+	// none.
+	version string
+	// other says what holds Nomi support there that nomi did not write,
+	// which an install leaves alone (Zed's dev extension); "" otherwise.
+	other string
+	// err is why the directory is unknown or its marker unreadable.
+	err error
+}
+
+// markerIn is what markerDir's marker says, for the editor whose directory
+// is dir.
+func markerIn(markerDir, dir string) found {
+	data, err := os.ReadFile(filepath.Join(markerDir, markerName))
+	switch {
+	case err != nil && errors.Is(err, fs.ErrNotExist):
+		return found{dir: dir}
+	case err != nil:
+		return found{dir: dir, err: err}
+	}
+	return found{dir: dir, version: strings.TrimSpace(string(data))}
+}
+
+// Written is an editor's Nomi support that `nomi editor install` wrote.
+type Written struct {
+	// Editor is the editor's name.
+	Editor string
+	// Version is the version of nomi that wrote it, as Options.Version
+	// spells it.
+	Version string
+	// Dir is the directory `nomi editor` names for it.
+	Dir string
+}
+
+// Other is an editor's Nomi support that nomi did not write and an install
+// leaves alone, such as Zed's dev extension.
+type Other struct {
+	// Editor is the editor's name, and What says what is there.
+	Editor, What string
+}
+
+// Found answers each editor whose Nomi support `nomi editor install` wrote,
+// and each whose Nomi support nomi did not write, in table order. An editor
+// whose directory is unknown or unreadable is in neither, and so is VS
+// Code, whose extension records no version (VSCodeListed).
+func Found() (written []Written, others []Other) {
+	for _, e := range table {
+		if e.find == nil {
+			continue
+		}
+		f := e.find()
+		switch {
+		case f.err != nil:
+		case f.other != "":
+			others = append(others, Other{e.name, f.other})
+		case f.version != "":
+			written = append(written, Written{e.name, f.version, f.dir})
+		}
+	}
+	return written, others
+}
+
+// Refresh rewrites the Nomi support of each editor `nomi editor install`
+// wrote whose version is not opts.Version, and VS Code's extension too when
+// withVSCode is set and `code` lists it (VSCodeListed). It prints a line to
+// opts.Out per editor rewritten, and per editor whose Nomi support nomi did
+// not write, which it leaves alone, and answers how many it rewrote. What
+// the install of an editor prints goes to opts.Out only when it fails, in the
+// error, which names each editor not rewritten after every other was tried.
+func Refresh(opts Options, withVSCode bool) (int, error) {
+	written, others := Found()
+	var names []string
+	for _, w := range written {
+		if w.Version != opts.Version {
+			names = append(names, w.Editor)
+		}
+	}
+	if withVSCode && VSCodeListed() {
+		names = append(names, vscodeEditor.name)
+	}
+	for _, o := range others {
+		fmt.Fprintf(opts.Out, "Left %s alone: %s\n", o.Editor, o.What)
+	}
+	rewrote := 0
+	var errs []error
+	for _, name := range names {
+		var log strings.Builder
+		quiet := opts
+		quiet.Out = &log
+		if err := Install(name, quiet); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %s%w", name, log.String(), err))
+			continue
+		}
+		rewrote++
+		fmt.Fprintf(opts.Out, "Rewrote %s's Nomi support\n", name)
+	}
+	return rewrote, errors.Join(errs...)
 }
 
 // table is every editor, in the order `nomi editor` lists them.
@@ -225,20 +331,25 @@ func (p *plan) writeMarker(dir string) {
 	p.write(filepath.Join(dir, markerName), []byte(p.opts.Version+"\n"))
 }
 
-// markerStatus says whether dir holds an install and from which version:
-// the first line of an editor's status.
-func markerStatus(dir, version, name string) string {
-	data, err := os.ReadFile(filepath.Join(dir, markerName))
+// statusOf is an editor's status for what its directory holds: whether
+// nomi installed its support, from which version, and where it goes.
+func statusOf(f found, version, name string) []string {
+	var first string
 	switch {
-	case err != nil && errors.Is(err, fs.ErrNotExist):
-		return "not installed"
-	case err != nil:
-		return err.Error()
+	case f.dir == "":
+		return []string{f.err.Error()}
+	case f.err != nil:
+		first = f.err.Error()
+	case f.other != "":
+		first = f.other
+	case f.version == "":
+		first = "not installed"
+	case f.version != version:
+		first = fmt.Sprintf("installed from another version (%s); run `nomi editor install %s` again", f.version, name)
+	default:
+		first = "installed, from " + version
 	}
-	if got := strings.TrimSpace(string(data)); got != version {
-		return fmt.Sprintf("installed from another version (%s); run `nomi editor install %s` again", got, name)
-	}
-	return "installed, from " + version
+	return []string{first, f.dir}
 }
 
 // dirs are where each editor reads its files, from the environment of a

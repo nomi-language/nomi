@@ -13,7 +13,9 @@
 # publishes, and puts `nomi` in ~/.nomi/bin. It needs curl, tar, and
 # sha256sum or shasum. It never needs sudo, writes nothing outside the
 # install directory and changes no shell profile. Run again, it replaces
-# `nomi` with a rename, so a `nomi` running at the time keeps its file.
+# `nomi` with a rename, so a `nomi` running at the time keeps its file. It
+# prints the new `nomi --version`, which names each editor whose Nomi
+# support is from another version; it rewrites no editor's files.
 # Windows has no script: its release is a zip (docs/install.md).
 #
 # Variables:
@@ -133,7 +135,11 @@ nomi_install() {
 	chmod 755 "$work/unpack/nomi"
 	mv -f "$work/unpack/nomi" "$dir/nomi" || nomi_fail "could not move nomi into $dir"
 
-	echo "Installed $("$dir/nomi" --version 2>/dev/null || echo "nomi $version") at $dir/nomi"
+	# `nomi --version` prints its line, then one per editor whose Nomi
+	# support is from another version, with the command that rewrites it.
+	about="$("$dir/nomi" --version 2>/dev/null)" || about="nomi $version"
+	echo "Installed $(printf '%s\n' "$about" | sed -n 1p) at $dir/nomi"
+	printf '%s\n' "$about" | sed 1d
 	case ":${PATH:-}:" in
 	*":$dir:"*)
 		echo

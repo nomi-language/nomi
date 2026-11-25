@@ -180,6 +180,11 @@ const usage = `usage:
                                         remove that; with no words, list each
                                         editor and whether it is set up; --force
                                         replaces a Zed extension nomi did not write
+  nomi upgrade [--check] [<version>]    replace this nomi with the latest release,
+                                        or the one named, checked against the
+                                        release's checksums, then rewrite the
+                                        editors' support nomi set up; --check
+                                        prints what it would do
   nomi phrases accept <locale> <phrase> mark a locale's translation of a phrase
                                         current, recording the phrase's text as
                                         the source it was translated from
@@ -191,7 +196,8 @@ const usage = `usage:
                                         has used for long enough
   nomi help [command]                   print this, or a command's usage, as
                                         nomi <command> --help does
-  nomi version                          print the version
+  nomi version                          print the version, and each editor whose
+                                        Nomi support is from another version
 `
 
 // command is one `nomi` subcommand. main runs the one its first argument
@@ -281,6 +287,8 @@ func commandTable() []command {
 			run: func(args []string, _ bool) error { return runTool(args) }},
 		{name: "editor", usage: editorUsage,
 			run: func(args []string, _ bool) error { return runEditor(args) }},
+		{name: "upgrade", usage: upgradeUsage,
+			run: func(args []string, _ bool) error { return runUpgrade(os.Stdout, os.Stderr, args) }},
 		{name: "phrases", usage: phrasesUsage,
 			run: func(args []string, _ bool) error { return runPhrases(args) }},
 		{name: "version", aliases: []string{"--version"}, usage: versionUsage,
@@ -338,7 +346,7 @@ func runHelp(args []string, _ bool) error {
 // alreadyReported reports whether err says that the command printed its
 // reasons already, so main prints nothing more.
 func alreadyReported(err error) bool {
-	for _, done := range []error{errCheckFailed, errTestsFailed, errBuildRefused, errTypesFailed, errFormatFailed} {
+	for _, done := range []error{errCheckFailed, errTestsFailed, errBuildRefused, errTypesFailed, errFormatFailed, errUpgradeRefused} {
 		if errors.Is(err, done) {
 			return true
 		}
@@ -347,6 +355,7 @@ func alreadyReported(err error) bool {
 }
 
 func main() {
+	removeUpgradeAside()
 	if len(os.Args) < 2 {
 		enableDownloads(false, os.Stderr)
 		runReplVM()

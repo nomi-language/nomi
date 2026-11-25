@@ -26,19 +26,18 @@ needs.
 
 ## Update
 
-Run the same two commands:
-
 ```console
-$ curl -fsSL https://nomi-lang.org/install.sh | sh
+$ nomi upgrade
 ```
 
-```console
-$ nomi editor install zed    # or helix, nvim, vscode
-```
+It replaces `nomi` with the latest release and rewrites the files of each
+editor `nomi editor install` set up, so the two match; restart the editor
+afterwards. `nomi --version` names an editor whose files are from another
+version.
 
-The first replaces `nomi` with the latest release. The second writes the
-editor's files from the new `nomi`, so the two match; restart the editor
-afterwards. `nomi editor` lists what is installed and from which version.
+A `nomi` from Homebrew or built from source is updated the way it was
+installed, `brew upgrade nomi` or the commands below, and then `nomi editor
+install <editor>` writes the editor's files from it.
 
 ## Run a program
 

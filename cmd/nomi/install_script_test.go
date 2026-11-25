@@ -243,14 +243,20 @@ func testInstallScriptUnder(t *testing.T, shell, script, goos, goarch string) {
 			t.Fatalf("the first install left no nomi: %v", err)
 		}
 		defer old.Close()
-		host.publish(t, "v0.0.2", goos, goarch, "nomi v0.0.2 (second)", "")
+		// The new nomi's --version names an editor whose support is stale,
+		// which the script prints after its line.
+		stale := "nvim: its Nomi support is from v0.0.1 (first); run `nomi upgrade`"
+		host.publish(t, "v0.0.2", goos, goarch, "nomi v0.0.2 (second)\n"+stale, "")
 		latest := host.requested("/releases/latest")
 		r := run(t, false, dir+string(os.PathListSeparator)+path, "NOMI_VERSION=v0.0.2")
 		if r.exit != 0 {
 			t.Fatalf("install.sh exits %d:\n%s%s", r.exit, r.stdout, r.stderr)
 		}
-		if got := runNomi(t, bin); got != "nomi v0.0.2 (second)\n" {
-			t.Errorf("the reinstalled nomi prints %q, want the second release's line", got)
+		if got := runNomi(t, bin); got != "nomi v0.0.2 (second)\n"+stale+"\n" {
+			t.Errorf("the reinstalled nomi prints %q, want the second release's lines", got)
+		}
+		if want := "Installed nomi v0.0.2 (second) at " + bin + "\n" + stale + "\n"; !strings.Contains(r.stdout, want) {
+			t.Errorf("install.sh prints\n%s\nwant\n%s", r.stdout, want)
 		}
 		var kept bytes.Buffer
 		if _, err := kept.ReadFrom(old); err != nil {
