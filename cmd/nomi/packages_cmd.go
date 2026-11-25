@@ -693,11 +693,14 @@ func plural(n int) string {
 	return "s"
 }
 
+// vmDisplay is how a command names path, which may be relative to the
+// working directory: as a report does (vmhost.DisplayPath), relative to the
+// working directory with `/` when under it, else absolute. A workspace's
+// members are named this way, so at its root each is named as
+// nomi-workspace.toml writes it on every platform.
 func vmDisplay(path string) string {
-	if wd, err := os.Getwd(); err == nil {
-		if rel, err := filepath.Rel(wd, path); err == nil && !strings.HasPrefix(rel, "..") {
-			return rel
-		}
+	if abs, err := filepath.Abs(path); err == nil {
+		path = abs
 	}
-	return path
+	return vmhost.DisplayPath(path)
 }
