@@ -778,7 +778,9 @@ and commits the two pins on `next`.
 <editor>` (`internal/editors`); `make install-helix`, `install-nvim`,
 `install-vscode` and `install-zed` run it from this checkout, building the
 VS Code and Zed extensions first. `make dev-editors` installs `nomi` from
-this checkout and sets up each editor's dev install. `make enable-hooks` enables, once per
+this checkout and sets up each editor's dev install. `make use-release`
+puts the release's `nomi` and editor files on this machine in place of
+the build from this checkout, and `make use-source` goes back. `make enable-hooks` enables, once per
 clone, the `post-merge` hook, which does the parts of that a merge
 into `main` needs, and the `pre-push` hook, which refuses any push to `main`
 (the grammar mirror's excepted) that `make publish-main` does not make.
