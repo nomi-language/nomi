@@ -128,6 +128,13 @@ func (c *rpcClient) labels(w jsonrpc2.Waiter) ([]string, time.Time) {
 	return itemLabels(list.Items), time.Now()
 }
 
+// waitDiagnostics waits for any publication for uri. The closed-file pass
+// may publish a file from its disk text before the server has handled the
+// file's didOpen, so a publication does not mean the opened text has been
+// analyzed. A test that then reads the server's state, edits the text
+// itself, or needs an earlier analysis to answer from waits with
+// waitAnalyzed instead; one followed by a request needs neither, since
+// the request waits by its freshness.
 func (c *rpcClient) waitDiagnostics(uri string) published {
 	c.t.Helper()
 	return c.waitPublished(uri, 0)
@@ -299,7 +306,7 @@ func TestRPC_CompletionLatencyAfterEdit(t *testing.T) {
 	s := NewServer()
 	c := startRPC(t, s, dir)
 	c.open(uri, text)
-	c.waitDiagnostics(uri)
+	waitAnalyzed(t, s, uri)
 
 	var lat []time.Duration
 	for i := range 10 {
@@ -329,7 +336,7 @@ func TestRPC_TypingBurstAnswersFromTheLatestText(t *testing.T) {
 	s := NewServer()
 	c := startRPC(t, s, dir)
 	c.open(uri, text)
-	c.waitDiagnostics(uri)
+	waitAnalyzed(t, s, uri)
 
 	type sentReq struct {
 		typed string
@@ -373,7 +380,7 @@ func TestRPC_CancelRequest(t *testing.T) {
 	s := NewServer()
 	c := startRPC(t, s, dir)
 	c.open(uri, text)
-	c.waitDiagnostics(uri)
+	waitAnalyzed(t, s, uri)
 	s.docs.SetText(uri, text+"\n")
 
 	id := jsonrpc2.ID{Str: "hover-to-cancel", IsString: true}
@@ -403,7 +410,7 @@ func TestRPC_EditingRequestFailsWhenAnalysisIsNotReady(t *testing.T) {
 	s.sched.wait = 100 * time.Millisecond
 	c := startRPC(t, s, dir)
 	c.open(uri, text)
-	c.waitDiagnostics(uri)
+	waitAnalyzed(t, s, uri)
 	s.docs.SetText(uri, text+"\n")
 
 	err := c.conn.Call(context.Background(), "textDocument/rename", map[string]any{
