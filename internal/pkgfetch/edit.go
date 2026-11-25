@@ -40,6 +40,18 @@ type Added struct {
 	// Moved are the names of the project's other entries of the package's
 	// repository that Add moved to the version named with it.
 	Moved []string
+	// MovedIn are the other members of the project's workspace whose
+	// entries of the repository Add moved to the version named, in the
+	// workspace's order.
+	MovedIn []MovedIn
+}
+
+// MovedIn is a member of a workspace whose entries Add moved: its
+// directory from the workspace's root, as members writes it, and the names
+// of the entries.
+type MovedIn struct {
+	Member string
+	Names  []string
 }
 
 // editDependencies writes the [dependencies] and [indirect] tables of
@@ -84,6 +96,35 @@ func editDependencies(path string, edit func([]pkgcache.Requirement, []pkgcache.
 // fetch that followed failed, and answers err.
 func restore(file string, old []byte, err error) error {
 	_ = writeFileAtomic(file, old, 0o644)
+	return err
+}
+
+// edits is the files one command edits (editDependencies), each with its
+// text before the command's first edit of it, which undo puts back.
+type edits struct {
+	olds  map[string][]byte
+	order []string
+}
+
+// edit is editDependencies of file, remembering its text before.
+func (e *edits) edit(file string, fn func([]pkgcache.Requirement, []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error)) error {
+	was, err := editDependencies(file, fn)
+	if _, ok := e.olds[file]; !ok && was != nil {
+		if e.olds == nil {
+			e.olds = map[string][]byte{}
+		}
+		e.olds[file] = was
+		e.order = append(e.order, file)
+	}
+	return err
+}
+
+// undo puts every file edited back as it was, after what followed the
+// edits failed with err, and answers err.
+func (e *edits) undo(err error) error {
+	for _, file := range e.order {
+		err = restore(file, e.olds[file], err)
+	}
 	return err
 }
 
@@ -139,8 +180,10 @@ func put(deps []pkgcache.Requirement, r pkgcache.Requirement) ([]pkgcache.Requir
 // then needs and writes nomi.lock. The package must hold a nomi.toml. When
 // the fetch fails, nomi.toml is left as it was. In a workspace, the
 // version held is the one the workspace's members take the repository at,
-// and Add edits the nomi.toml at root alone and writes the workspace's
-// nomi.lock.
+// a version named moves every member's entries of the repository with
+// it, editing each of those members' nomi.toml (Added.MovedIn), and Add
+// writes the workspace's nomi.lock; with no version named it edits the
+// nomi.toml at root alone.
 func Add(root, name, arg string, opts Options) (Added, error) {
 	opts.Update = true
 	f, err := newFetcher(root, opts)
@@ -201,23 +244,50 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 		}
 	}
 	name = cmp.Or(name, kept.Name, file.Name)
+	to := map[string]string{id.Repo: version}
 	var moved []string
-	old, err := editDependencies(manifestOf(root), func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
+	var e edits
+	if err := e.edit(manifestOf(root), func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
 		deps, err := put(deps, pkgcache.Requirement{Name: name, ID: id, Version: version, Dir: kept.Dir})
 		if err != nil {
 			return nil, nil, err
 		}
-		moved = moveTo(deps, map[string]string{id.Repo: version})
+		moved = moveTo(deps, to)
 		return deps, floors, nil
-	})
-	if err != nil {
-		return Added{}, err
+	}); err != nil {
+		return Added{}, e.undo(err)
+	}
+	// A version named moves every member's entries of the repository, as it
+	// moves the project's own: the workspace takes one version of it.
+	var movedIn []MovedIn
+	if f.ws != nil && query != "" {
+		for _, member := range f.ws.Members {
+			mf, err := pkgcache.ReadManifest(member)
+			if err != nil {
+				return Added{}, e.undo(err)
+			}
+			if same(member, root) || len(moveTo(slices.Clone(mf.Requires), to)) == 0 {
+				continue
+			}
+			rel, err := filepath.Rel(f.ws.Root, member)
+			if err != nil {
+				return Added{}, e.undo(err)
+			}
+			in := MovedIn{Member: filepath.ToSlash(rel)}
+			if err := e.edit(manifestOf(member), func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {
+				in.Names = moveTo(deps, to)
+				return deps, floors, nil
+			}); err != nil {
+				return Added{}, e.undo(err)
+			}
+			movedIn = append(movedIn, in)
+		}
 	}
 	g, err := f.fetch(root)
 	if err != nil {
-		return Added{}, restore(manifestOf(root), old, err)
+		return Added{}, e.undo(err)
 	}
-	added := Added{Name: name, Package: m, Held: held, Pinned: pinned, Moved: moved}
+	added := Added{Name: name, Package: m, Held: held, Pinned: pinned, Moved: moved, MovedIn: movedIn}
 	if g != nil {
 		if d, ok := g.Find(id); ok {
 			added.Package, added.Dir = d.Package, d.Dir
@@ -594,24 +664,9 @@ func Update(root, only string, opts Options) (Updated, error) {
 		}
 	}
 	slices.SortFunc(out.Later, func(a, b Later) int { return strings.Compare(a.Entry.Repo, b.Entry.Repo) })
-	// olds is each file's text before Update's first edit of it, which a
-	// failure puts back.
-	olds := map[string][]byte{}
-	var order []string
-	edit := func(file string, e func([]pkgcache.Requirement, []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error)) error {
-		was, err := editDependencies(file, e)
-		if _, ok := olds[file]; !ok && was != nil {
-			olds[file] = was
-			order = append(order, file)
-		}
-		return err
-	}
-	failed := func(err error) (Updated, error) {
-		for _, file := range order {
-			err = restore(file, olds[file], err)
-		}
-		return Updated{}, err
-	}
+	var e edits
+	edit := e.edit
+	failed := func(err error) (Updated, error) { return Updated{}, e.undo(err) }
 	for _, dir := range edited {
 		if len(moveTo(slices.Clone(owns[dir].Requires), to)) > 0 {
 			if err := edit(manifestOf(dir), func(deps []pkgcache.Requirement, floors []pkgcache.Floor) ([]pkgcache.Requirement, []pkgcache.Floor, error) {

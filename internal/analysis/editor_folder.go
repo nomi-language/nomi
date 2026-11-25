@@ -16,9 +16,10 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
-// The workspace a client opens may hold hundreds of .nomi files. An editor
+// The folder an editor opens, the editor folder, may hold hundreds of .nomi
+// files. An editor
 // holds a handful open. The manager analyzes and keeps only the open ones;
-// for every other workspace file it keeps an index entry (IndexedFile)
+// for every other file of the folder it keeps an index entry (IndexedFile)
 // built from a parse, and it analyzes such a file only when a request needs
 // its analysis, keeping the last closedCacheSize of those analyses.
 //
@@ -26,12 +27,13 @@ import (
 // the project it was built in: several megabytes. Keeping one for every file
 // under this repository's root held about 4 GB.
 
-// IndexedFile is what the manager knows of a closed workspace file without
+// IndexedFile is what the manager knows of a closed file of the editor
+// folder without
 // analyzing it.
 type IndexedFile struct {
 	URI string
 	// Root is the file's project root (ProjectRoot, bounded by the
-	// workspace root).
+	// editor folder).
 	Root string
 	// Imports are the absolute paths of the project files the file
 	// imports, whether or not they exist.
@@ -55,29 +57,29 @@ type IndexedDecl struct {
 	Return     ast.TypeExpr
 }
 
-// SkipWorkspaceDir reports whether the workspace scan leaves out a
+// SkipEditorFolderDir reports whether the editor folder's scan leaves out a
 // directory with this name. It follows the go tool's rule for package
 // patterns: a directory whose name starts with "." or "_", or is named
 // "testdata", holds no sources of the project; node_modules is the same
 // for JavaScript tooling. Such files are still analyzed when opened, and a
 // project rooted inside one indexes nothing from the scan.
-func SkipWorkspaceDir(name string) bool {
+func SkipEditorFolderDir(name string) bool {
 	return strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") ||
 		name == "testdata" || name == "node_modules"
 }
 
-// WorkspaceNomiFiles lists the .nomi files under root the workspace scan
-// covers, in walk order: SkipWorkspaceDir prunes directories below root,
+// EditorFolderNomiFiles lists the .nomi files under root the editor folder's scan
+// covers, in walk order: SkipEditorFolderDir prunes directories below root,
 // and standard-library sources are left out, because the stdlib is
 // analyzed once per process from its embedded copy.
-func WorkspaceNomiFiles(root string) []string {
+func EditorFolderNomiFiles(root string) []string {
 	var out []string
 	filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}
 		if d.IsDir() {
-			if path != root && SkipWorkspaceDir(d.Name()) {
+			if path != root && SkipEditorFolderDir(d.Name()) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -94,16 +96,17 @@ func WorkspaceNomiFiles(root string) []string {
 	return out
 }
 
-// IndexWorkspace indexes every workspace file (WorkspaceNomiFiles) that is
+// IndexEditorFolder indexes every file of the editor folder
+// (EditorFolderNomiFiles) that is
 // not open, and returns their URIs. It parses one file at a time and
 // yields between files; it stops when ctx ends.
-func (dm *DocumentManager) IndexWorkspace(ctx context.Context) []string {
-	root := dm.WorkspaceRoot()
+func (dm *DocumentManager) IndexEditorFolder(ctx context.Context) []string {
+	root := dm.EditorFolder()
 	if root == "" {
 		return nil
 	}
 	var uris []string
-	for _, path := range WorkspaceNomiFiles(root) {
+	for _, path := range EditorFolderNomiFiles(root) {
 		if ctx.Err() != nil {
 			return uris
 		}
@@ -236,10 +239,10 @@ func (dm *DocumentManager) FileDecls(path string) []IndexedDecl {
 	return TopLevelDecls(nodes)
 }
 
-// RemoveWorkspaceFile forgets a deleted file: its index entry, its cached
+// RemoveEditorFolderFile forgets a deleted file: its index entry, its cached
 // analysis and its import edges. The files that import it keep their edges
 // to it, so creating it again reaches them.
-func (dm *DocumentManager) RemoveWorkspaceFile(uri string) {
+func (dm *DocumentManager) RemoveEditorFolderFile(uri string) {
 	dm.invalidateClosed(uri)
 	dm.mu.Lock()
 	delete(dm.docs, uri)
@@ -499,12 +502,12 @@ func (dm *DocumentManager) Importers(uri string) []string {
 	return out
 }
 
-// Covers reports whether the workspace scan covers uri's file: a .nomi
-// file under the workspace root, in no directory SkipWorkspaceDir leaves
+// Covers reports whether the editor folder's scan covers uri's file: a .nomi
+// file under the editor folder, in no directory SkipEditorFolderDir leaves
 // out, and not a stdlib source. A watcher event for any other file updates
 // no index entry.
 func (dm *DocumentManager) Covers(uri string) bool {
-	root := dm.WorkspaceRoot()
+	root := dm.EditorFolder()
 	path := fileuri.ToPath(uri)
 	if root == "" || filepath.Ext(path) != ".nomi" {
 		return false
@@ -514,7 +517,7 @@ func (dm *DocumentManager) Covers(uri string) bool {
 		return false
 	}
 	for _, dir := range strings.Split(filepath.Dir(rel), string(filepath.Separator)) {
-		if dir != "." && SkipWorkspaceDir(dir) {
+		if dir != "." && SkipEditorFolderDir(dir) {
 			return false
 		}
 	}

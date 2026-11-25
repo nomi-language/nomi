@@ -150,8 +150,8 @@ func TestCompletion_ConstructorImportsItsOwner(t *testing.T) {
 	})
 	s := NewServer()
 	s.snippetSupport = true
-	s.docs.SetWorkspaceRoot(dir)
-	s.docs.IndexWorkspace(context.Background())
+	s.docs.SetEditorFolder(dir)
+	s.docs.IndexEditorFolder(context.Background())
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 	list := completeIn(t, s, uri, "import lib\n\nfn f() -> Int\n    lib.wait("+cursorMark+")\nend\n")
 	it := mustItem(t, list.Items, "Duration.seconds")

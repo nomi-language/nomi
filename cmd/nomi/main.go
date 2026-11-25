@@ -389,6 +389,10 @@ func main() {
 // dev loop's (run_web.go), whose flags may also follow the file.
 func runCommand(args []string) error {
 	args = takeProfileFlag(args)
+	if len(args) < 1 && atWorkspaceRoot() {
+		// The root names its members (projectEntry).
+		args = []string{"."}
+	}
 	if len(args) < 1 {
 		return errors.New(runUsage)
 	}
@@ -440,9 +444,9 @@ var checkJSONFormat bool
 var checkHints bool
 
 // parseCheckArgs reads `nomi check [--format full|short|json] [--hints] <path>`:
-// exactly one path, and the diagnostics format, which it selects for the
-// process through NOMI_DIAGNOSTICS. With json, runCheck writes the
-// records.
+// exactly one path, or none at a workspace's root, which is then the path,
+// and the diagnostics format, which it selects for the process through
+// NOMI_DIAGNOSTICS. With json, runCheck writes the records.
 const checkUsage = "usage: nomi check [--format full|short|json] [--hints] <path>"
 
 func parseCheckArgs(args []string) (string, error) {
@@ -477,6 +481,9 @@ func parseCheckArgs(args []string) (string, error) {
 			return "", unknownFlag("nomi check", arg, checkUsage)
 		}
 		paths = append(paths, arg)
+	}
+	if len(paths) == 0 && atWorkspaceRoot() {
+		return ".", nil
 	}
 	if len(paths) == 0 {
 		return "", errors.New(checkUsage)
@@ -636,9 +643,13 @@ func programEntry(cmd, path string) (string, error) {
 
 // projectEntry is the file of the one entry point that dir's nomi.toml
 // lists (frontend.EntryFile), as `nomi check dir` finds its entries, or why
-// dir names no one program: it has no nomi.toml, its nomi.toml lists no
-// entry point, or it lists several, which the error names.
+// dir names no one program: it is a workspace's root, which names its
+// members (workspaceRootError), it has no nomi.toml, its nomi.toml lists
+// no entry point, or it lists several, which the error names.
 func projectEntry(cmd, dir string) (string, error) {
+	if err := workspaceRootError(cmd, dir, "name a member's directory or program"); err != nil {
+		return "", err
+	}
 	mfst, err := analysis.LoadManifest(dir)
 	if errors.Is(err, analysis.ErrManifestMissing) || err == nil && len(mfst.EntryPoints) == 0 {
 		return "", fmt.Errorf("nomi %s: %s is a directory; name the program's .nomi file", cmd, dir)

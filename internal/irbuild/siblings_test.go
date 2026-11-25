@@ -13,8 +13,8 @@ import (
 // returns the entry's path.
 //
 // Not testdata/, and the reason is a property of testdata/ worth keeping: the
-// LSP's workspace scan analyzes every `.nomi` in the repository except five
-// named directories, and one of its tests asserts the whole workspace
+// LSP's scan of its editor folder analyzes every `.nomi` in the repository except five
+// named directories, and one of its tests asserts the whole folder
 // publishes NO diagnostics. Every file in testdata/ is a differential fixture
 // — a program that runs both ways — so "testdata/ is diagnostic-free" is true
 // today and worth not spending. A program the ANALYZER rejects, and a program

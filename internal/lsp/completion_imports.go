@@ -96,7 +96,7 @@ func (r *completionRequest) importNameCandidates() []candidate {
 
 // filePublicNames lists the public top-level names of the file a module path
 // names: from the standard library's analyzed scopes, from a project file's
-// analyzed snapshot when the workspace tracks it, and otherwise from a parse
+// analyzed snapshot when the manager tracks it, and otherwise from a parse
 // of the file.
 func (r *completionRequest) filePublicNames(segs []string) []candidate {
 	if len(segs) == 0 {

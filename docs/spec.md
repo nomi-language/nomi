@@ -9295,7 +9295,7 @@ A fold or loop takes its starting value before the callback:
 
 Taught in [Modules & Imports](/modules-and-imports/#modules-and-packages).
 
-A **module** is one `.nomi` source file, named by its import path (`users::helpers`, `std::fs`). It is what an `import` names, and the unit of scope and of private visibility. A **package** is the directory tree rooted at a `nomi.toml`, whose `[dependencies]` table names the packages it uses. It is what ships together under one version, the unit of internal visibility, and the unit the orphan rule (§12) checks. The standard library is one package of many modules. Projects, `nomi.toml` and dependencies are in the [tooling reference](/tooling/packages-and-dependencies/).
+A **module** is one `.nomi` source file, named by its import path (`users::helpers`, `std::fs`). It is what an `import` names, and the unit of scope and of private visibility. A **package** is the directory tree rooted at a `nomi.toml`, whose `[dependencies]` table names the packages it uses. It is what ships together under one version, the unit of internal visibility, and the unit the orphan rule (§12) checks. The standard library is one package of many modules. A **workspace** is several packages developed together, named by a `nomi-workspace.toml` above them, whose builds take one version of each dependency; each member is still its own package for names and visibility ([Workspaces](/tooling/packages-and-dependencies/#workspaces)). Projects, `nomi.toml` and dependencies are in the [tooling reference](/tooling/packages-and-dependencies/).
 
 A file's import path is its path from the package root, without `.nomi`, with `::` between directories. Nothing in the file declares it, so renaming the file renames the path.
 

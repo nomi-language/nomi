@@ -186,7 +186,9 @@ func TestWorkspaceOf_Refuses(t *testing.T) {
 		{"a member excluded", "members = [\"billing\"]\nexclude = [\"bill*\"]\n", nil,
 			"exclude: bill* takes in billing, which members names; a package is a member or excluded, not both"},
 		{"a member below an excluded directory", "members = [\"lib/a\"]\nexclude = [\"lib\"]\n",
-			func(root string) { writeFile(t, filepath.Join(root, "lib", "a", ManifestName), "[package]\nname = \"a\"\n") },
+			func(root string) {
+				writeFile(t, filepath.Join(root, "lib", "a", ManifestName), "[package]\nname = \"a\"\n")
+			},
 			"exclude: lib takes in lib/a, which members names"},
 		{"a member's own lock", "members = [\"billing\"]\n",
 			func(root string) { writeFile(t, filepath.Join(root, "billing", LockName), lockHeader) },

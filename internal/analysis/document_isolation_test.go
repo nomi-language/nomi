@@ -38,7 +38,7 @@ func TestDocumentManager_BuildLeavesOtherDocumentsNodesAlone(t *testing.T) {
 	lib := loadStd()
 	dm := analysis.NewDocumentManager()
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
-	dm.SetWorkspaceRoot(dir)
+	dm.SetEditorFolder(dir)
 	hop := fileuri.FromPath(filepath.Join(dir, "hop.nomi"))
 	decls := fileuri.FromPath(filepath.Join(dir, "decls.nomi"))
 	dm.Open(hop, files["hop.nomi"])

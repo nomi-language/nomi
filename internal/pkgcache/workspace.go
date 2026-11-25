@@ -34,14 +34,17 @@ type Workspace struct {
 }
 
 // WorkspaceReader is how a process reads the text of a nomi-workspace.toml
-// beyond what ParseWorkspace checks: Keys answers the first key of data,
-// the text of the file at path, that the file may not hold, at its line,
-// or nil, and Place answers problem, found in that file, at its line. The
-// analysis package holds the reporting of unknown keys and the finding of
-// lines that nomi.toml's own errors use, and installs its reader
-// (SetWorkspaceReader) when it starts. With none, a problem names the file
-// and not its line, and no key is refused.
+// beyond what ParseWorkspace checks: Read answers the text of the file at
+// path, Keys answers the first key of data, the text of the file at path,
+// that the file may not hold, at its line, or nil, and Place answers
+// problem, found in that file, at its line. The analysis package holds the
+// text an editor has open (analysis.ReadManifestFile), the reporting of
+// unknown keys and the finding of lines that nomi.toml's own errors use,
+// and installs its reader (SetWorkspaceReader) when it starts. With none,
+// the file is read from the disk, a problem names the file and not its
+// line, and no key is refused.
 type WorkspaceReader struct {
+	Read  func(path string) ([]byte, error)
 	Keys  func(path string, data []byte) error
 	Place func(path string, data []byte, problem *ManifestProblem) error
 }
@@ -171,24 +174,35 @@ func (d *workspaceDecl) problem(p *ManifestProblem) error {
 var errUnreadable = errors.New("cannot read")
 
 // readWorkspace reads the nomi-workspace.toml in dir, or answers nil when
-// dir has none: every key one the file may hold (WorkspaceReader.Keys),
-// then ParseWorkspace's checks. A directory that holds a nomi.toml too is
-// an error: a workspace's root is not a package.
+// dir has none (declOf).
 func readWorkspace(dir string) (*workspaceDecl, error) {
 	file := filepath.Join(dir, WorkspaceName)
-	data, err := os.ReadFile(file)
+	read := workspaceReader().Read
+	if read == nil {
+		read = os.ReadFile
+	}
+	data, err := read(file)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) || isDir(file) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("%w: %s: %v", errUnreadable, file, err)
 	}
+	return declOf(file, data)
+}
+
+// declOf is data, the text of the nomi-workspace.toml at file, as a
+// declaration: every key one the file may hold (WorkspaceReader.Keys),
+// then ParseWorkspace's checks. A directory that holds a nomi.toml too is
+// an error: a workspace's root is not a package.
+func declOf(file string, data []byte) (*workspaceDecl, error) {
 	if keys := workspaceReader().Keys; keys != nil {
 		if err := keys(file, data); err != nil {
 			return nil, err
 		}
 	}
 	d := &workspaceDecl{path: file, data: data}
+	var err error
 	d.WorkspaceEntries, err = ParseWorkspace(data)
 	var problem *ManifestProblem
 	switch {
@@ -196,11 +210,48 @@ func readWorkspace(dir string) (*workspaceDecl, error) {
 		return nil, d.problem(problem)
 	case err != nil:
 		return nil, fmt.Errorf("%s: %w", file, err)
-	case isFile(filepath.Join(dir, ManifestName)):
+	case isFile(filepath.Join(filepath.Dir(file), ManifestName)):
 		return nil, d.problem(&ManifestProblem{Key: []string{"members"}, Msg: "this directory holds a nomi.toml too: a workspace's root is not a package; " +
 			"move the package into a directory of its own and name it in members"})
 	}
 	return d, nil
+}
+
+// CheckWorkspace is the workspace that data, the text of the
+// nomi-workspace.toml at path, declares, as the lookup reads it from the
+// disk (WorkspaceOf), with each problem at its line: what the language
+// server reports in the file while an editor holds it.
+func CheckWorkspace(path string, data []byte) (*Workspace, error) {
+	d, err := declOf(path, data)
+	if err != nil {
+		return nil, err
+	}
+	ws, err := expand(filepath.Dir(path), d)
+	if err != nil {
+		return nil, err
+	}
+	return ws, ws.strayLock()
+}
+
+// EntryDirs is the directories under root that entry, an entry of a
+// nomi-workspace.toml's members or exclude, names, sorted: the directory it
+// writes, or each one its `*` matches within a path segment. expand takes
+// the members among them, and the language server's hover on an entry
+// names them.
+func EntryDirs(root, entry string) []string {
+	pattern := filepath.Join(root, filepath.FromSlash(entry))
+	matches := []string{pattern}
+	if strings.Contains(entry, "*") {
+		matches, _ = filepath.Glob(pattern)
+	}
+	var dirs []string
+	for _, m := range matches {
+		if isDir(m) {
+			dirs = append(dirs, m)
+		}
+	}
+	sort.Strings(dirs)
+	return dirs
 }
 
 // expand is the workspace dir declares with d: each members entry's
@@ -217,20 +268,14 @@ func expand(dir string, d *workspaceDecl) (*Workspace, error) {
 		at := func(format string, args ...any) error {
 			return d.problem(&ManifestProblem{Key: []string{"members"}, Value: entry, Msg: "members: " + fmt.Sprintf(format, args...)})
 		}
-		pattern := filepath.Join(dir, filepath.FromSlash(entry))
 		var dirs []string
-		if !strings.Contains(entry, "*") {
-			if !isFile(filepath.Join(pattern, ManifestName)) {
-				return nil, at("%s holds no nomi.toml; a member is a package's directory", entry)
+		for _, m := range EntryDirs(dir, entry) {
+			if isFile(filepath.Join(m, ManifestName)) {
+				dirs = append(dirs, m)
 			}
-			dirs = []string{pattern}
-		} else {
-			matches, _ := filepath.Glob(pattern)
-			for _, m := range matches {
-				if isFile(filepath.Join(m, ManifestName)) {
-					dirs = append(dirs, m)
-				}
-			}
+		}
+		if len(dirs) == 0 && !strings.Contains(entry, "*") {
+			return nil, at("%s holds no nomi.toml; a member is a package's directory", entry)
 		}
 		for _, member := range dirs {
 			rel := filepath.ToSlash(relTo(dir, member))
@@ -267,6 +312,28 @@ func expand(dir string, d *workspaceDecl) (*Workspace, error) {
 	return ws, nil
 }
 
+// Excludes reports whether dir, an absolute directory, is one an exclude
+// entry of w names or below one: a package there is on its own.
+func (w *Workspace) Excludes(dir string) bool {
+	rel, err := filepath.Rel(w.Root, dir)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return false
+	}
+	rel = filepath.ToSlash(rel)
+	return slices.ContainsFunc(w.exclude, func(e string) bool { return excludes(e, rel) })
+}
+
+// WorkspaceAt answers the workspace whose root is dir: the one the
+// nomi-workspace.toml in dir declares, or nil when dir holds none. The
+// commands that act on a whole workspace at its root ask it (cmd/nomi's
+// root commands, frontend.WorkspaceMembers).
+func WorkspaceAt(dir string) (*Workspace, error) {
+	if !isFile(filepath.Join(dir, WorkspaceName)) {
+		return nil, nil
+	}
+	return WorkspaceOf(dir)
+}
+
 // has reports whether the directory info describes is one of w's members.
 func (w *Workspace) has(info os.FileInfo) bool {
 	for _, m := range w.Members {
@@ -293,63 +360,82 @@ func (e *UnlistedError) Error() string {
 }
 
 // WorkspaceOf answers the workspace that governs the package rooted at
-// root, or nil. The walk goes from root upward through every parent
+// root, or nil: NearestWorkspace's when root is its member. Every place
+// that finds a project's lock asks it: walk and internal/pkgfetch's
+// fetcher read the lock at the workspace's root.
+//
+// A member that holds a nomi.lock of its own is an error: the
+// workspace's root holds the one lock.
+func WorkspaceOf(root string) (*Workspace, error) {
+	ws, member, err := NearestWorkspace(root)
+	if err != nil || !member {
+		return nil, err
+	}
+	return ws, ws.strayLock()
+}
+
+// NearestWorkspace answers the workspace whose nomi-workspace.toml is
+// nearest above the package rooted at root, or at root, and whether root
+// is its member. The walk goes from root upward through every parent
 // directory to the file system's root, with no bound (not an editor's
 // folder, not a repository's top), and stops at the nearest
 // nomi-workspace.toml, with nothing further up read: the workspace it
 // declares governs root when root is its own directory or one of its
 // members entries names root. A package an exclude entry names, or one
-// below a directory an exclude entry names, is on its own, and a package
-// neither list names is an *UnlistedError, at any depth below the
-// workspace's root. With no nomi-workspace.toml above it, or a directory
-// the walk cannot read, root is on its own too. A directory that holds neither a nomi.toml nor a
-// nomi-workspace.toml is no package, and in no workspace. Every place
-// that finds a project's lock asks it: walk and internal/pkgfetch's
-// fetcher read the lock at the workspace's root. Like the nearest
-// nomi.toml (analysis.ProjectRoot), the answer is read from the disk each
-// time.
-//
-// A member that holds a nomi.lock of its own is an error: the
-// workspace's root holds the one lock.
-func WorkspaceOf(root string) (*Workspace, error) {
+// below a directory an exclude entry names, is on its own: the answer is
+// the workspace, and not a member. A package neither list names is an
+// *UnlistedError, at any depth below the workspace's root. With no
+// nomi-workspace.toml above it, or a directory the walk cannot read, root
+// is on its own too, and the answer is nil. A directory that holds
+// neither a nomi.toml nor a nomi-workspace.toml is no package, and in no
+// workspace. Like the nearest nomi.toml (analysis.ProjectRoot), the
+// answer is read from the disk each time. The language server's hover on
+// a package's [package] says which of these it is.
+func NearestWorkspace(root string) (ws *Workspace, member bool, err error) {
 	abs, err := filepath.Abs(root)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	info, err := os.Stat(abs)
 	if err != nil || !isFile(filepath.Join(abs, ManifestName)) && !isFile(filepath.Join(abs, WorkspaceName)) {
-		return nil, nil
+		return nil, false, nil
 	}
 	for dir := abs; ; {
 		d, err := readWorkspace(dir)
 		switch {
 		case errors.Is(err, errUnreadable):
-			return nil, nil
+			return nil, false, nil
 		case err != nil:
-			return nil, err
+			return nil, false, err
 		case d != nil:
 			ws, err := expand(dir, d)
 			if err != nil {
-				return nil, err
+				return nil, false, err
 			}
-			if rel := filepath.ToSlash(relTo(dir, abs)); dir != abs && !ws.has(info) {
-				if slices.ContainsFunc(ws.exclude, func(e string) bool { return excludes(e, rel) }) {
-					return nil, nil
+			if dir != abs && !ws.has(info) {
+				if ws.Excludes(abs) {
+					return ws, false, nil
 				}
-				return nil, &UnlistedError{Manifest: filepath.Join(abs, ManifestName), Decl: ws.Decl, Entry: rel}
+				return nil, false, &UnlistedError{Manifest: filepath.Join(abs, ManifestName), Decl: ws.Decl, Entry: filepath.ToSlash(relTo(dir, abs))}
 			}
-			for _, m := range ws.Members {
-				if lock := filepath.Join(m, LockName); isFile(lock) {
-					return nil, fmt.Errorf("%s: %s is a member of the workspace at %s, whose nomi.lock locks every member's packages; delete this nomi.lock, and `nomi fetch` writes the workspace's",
-						lock, filepath.ToSlash(relTo(ws.Root, m)), ws.Root)
-				}
-			}
-			return ws, nil
+			return ws, true, nil
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
-			return nil, nil
+			return nil, false, nil
 		}
 		dir = parent
 	}
+}
+
+// strayLock is the error for a member of w that holds a nomi.lock of its
+// own, or nil.
+func (w *Workspace) strayLock() error {
+	for _, m := range w.Members {
+		if lock := filepath.Join(m, LockName); isFile(lock) {
+			return fmt.Errorf("%s: %s is a member of the workspace at %s, whose nomi.lock locks every member's packages; delete this nomi.lock, and `nomi fetch` writes the workspace's",
+				lock, filepath.ToSlash(relTo(w.Root, m)), w.Root)
+		}
+	}
+	return nil
 }

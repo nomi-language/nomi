@@ -345,11 +345,29 @@ type ManifestLines struct {
 }
 
 // ManifestTableLayout is how nomi.toml's text data writes the table at
-// path (ManifestTable).
+// path (ManifestTable). With no path it is the keys written outside any
+// table, before the first header, such as nomi-workspace.toml's members:
+// Header is 0, and Body runs from the first line.
 func ManifestTableLayout(data []byte, path ...string) ManifestTable {
 	want := strings.Join(path, "\x00")
 	lines := strings.Split(string(data), "\n")
 	var t ManifestTable
+	if len(path) == 0 {
+		top := len(lines)
+		for i, line := range lines {
+			if strings.HasPrefix(strings.TrimSpace(stripTomlComment(line)), "[") {
+				top = i
+				break
+			}
+		}
+		t.Body = manifestRuns(lines, 1, top, false)
+		for _, run := range t.Body {
+			if run.Key != nil {
+				t.Last = run.Last
+			}
+		}
+		return t
+	}
 	for i, line := range lines {
 		text := strings.TrimSpace(stripTomlComment(line))
 		if text == "" {

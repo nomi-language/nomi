@@ -287,13 +287,20 @@ func projectReach(root string) (r *vmhost.Reach) {
 	return vmhost.ReachedAll(files, nil, vmhost.WithWarnings(io.Discard))
 }
 
-// manifestHover is the hover at pos in the nomi.toml at uri: on a std name
-// in an effects list, the calls that need it there (nameHover); on a key
-// in a table of entries, what that code reaches (moduleHover); nil
-// anywhere else.
+// manifestHover is the hover at pos in the manifest at uri: in a
+// nomi-workspace.toml, workspaceHover's; on [package] or its name, the
+// workspace the package is in (packageHover); on a std name in an effects
+// list, the calls that need it there (nameHover); on a key in a table of
+// entries, what that code reaches (moduleHover); nil anywhere else.
 func (s *Server) manifestHover(uri string, pos protocol.Position) *protocol.Hover {
+	if isWorkspaceURI(uri) {
+		return s.workspaceHover(uri, pos)
+	}
 	text, _ := s.contentForURI(protocol.DocumentUri(uri))
 	at := manifestPlaceAt(text, pos)
+	if h := packageHover(uriToPath(uri), text, at); h != nil {
+		return h
+	}
 	name, start, end, ok := at.quoted()
 	if !ok {
 		return nil

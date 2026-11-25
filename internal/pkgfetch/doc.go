@@ -154,7 +154,11 @@
 //
 // In a workspace, Add, AddLocal and Remove edit the nomi.toml of the
 // member they run in, and Add holds a repository at the version the
-// workspace's members take it at; Update with no entry named moves every
+// workspace's members take it at. A version named to Add moves every
+// member's entries of the repository with it, into another line too, as it
+// moves the project's own, since the workspace takes one version of each
+// repository; each command's edits are undone together when its fetch
+// fails (edits). Update with no entry named moves every
 // member's entries and writes the floors into the workspace's
 // nomi-workspace.toml (editDependencies writes either file); Outdated
 // covers every member (pkgcache.WalkAll). The lock each writes is the

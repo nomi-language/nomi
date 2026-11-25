@@ -123,12 +123,45 @@ func parseEffectsArgs(args []string) (effectsArgs, error) {
 	return parsed, nil
 }
 
-// runEffects is `nomi effects`, writing its report to w.
+// runEffects is `nomi effects`, writing its report to w. Each package has
+// its own [effects] tables, so at a workspace's root it reports on each
+// member in turn (frontend.WorkspaceMembers), each report as `nomi effects`
+// in the member gives it, and fails when one of them does.
 func runEffects(w io.Writer, args []string) error {
 	parsed, err := parseEffectsArgs(args)
 	if err != nil {
 		return err
 	}
+	members, err := frontend.WorkspaceMembers(parsed.path)
+	if err != nil {
+		return fmt.Errorf("nomi effects: %w", err)
+	}
+	if members == nil {
+		return effectsOf(w, parsed)
+	}
+	var failed error
+	for i, m := range members {
+		if !parsed.json {
+			// A JSON report names its project; a text one is headed by
+			// the member it is about.
+			if i > 0 {
+				fmt.Fprintln(w)
+			}
+			fmt.Fprintf(w, "%s:\n", filepath.ToSlash(m))
+		}
+		one := parsed
+		one.path = m
+		if err := effectsOf(w, one); errors.Is(err, errCheckFailed) {
+			failed = err
+		} else if err != nil {
+			return err
+		}
+	}
+	return failed
+}
+
+// effectsOf is `nomi effects` on one package's, or one file's, programs.
+func effectsOf(w io.Writer, parsed effectsArgs) error {
 	r, err := reachOf(parsed.path, os.Stderr)
 	if err != nil {
 		return err

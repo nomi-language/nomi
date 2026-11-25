@@ -144,8 +144,8 @@ func TestCompletion_AutoImportProjectFiles(t *testing.T) {
 		"main.nomi":   "fn main() end\n",
 	})
 	s := NewServer()
-	s.docs.SetWorkspaceRoot(dir)
-	s.docs.IndexWorkspace(context.Background())
+	s.docs.SetEditorFolder(dir)
+	s.docs.IndexEditorFolder(context.Background())
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 
 	items := completeIn(t, s, uri, "fn main()\n    start_s"+cursorMark+"\nend\n").Items
@@ -168,8 +168,8 @@ func TestCompletion_OffersThePackagesInternalDeclarations(t *testing.T) {
 		"main.nomi": "fn main() end\n",
 	})
 	s := NewServer()
-	s.docs.SetWorkspaceRoot(dir)
-	s.docs.IndexWorkspace(context.Background())
+	s.docs.SetEditorFolder(dir)
+	s.docs.IndexEditorFolder(context.Background())
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 
 	items := completeIn(t, s, uri, "fn main()\n    spin_"+cursorMark+"\nend\n").Items

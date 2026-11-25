@@ -16,12 +16,21 @@ import (
 // finds the workspace that governs a package (pkgcache.WorkspaceOf), and
 // checked with this package's reporting of unknown keys and finding of
 // lines, the ones nomi.toml's errors use, which pkgcache cannot import:
-// this package installs them as pkgcache's WorkspaceReader when it starts.
-// A problem in the file is then a ManifestError at its line, and a build
-// of a member that meets one stops with that one `manifest` error
+// this package installs them as pkgcache's WorkspaceReader when it starts,
+// with ReadManifestFile, so the lookup reads the text an editor holds. A
+// problem in the file is then a ManifestError at its line, and a build of
+// a member that meets one stops with that one `manifest` error
 // (manifestTypeError), as a build whose nomi.toml is in error does.
 func init() {
-	pkgcache.SetWorkspaceReader(pkgcache.WorkspaceReader{Keys: workspaceKeys, Place: placeManifestProblem})
+	pkgcache.SetWorkspaceReader(pkgcache.WorkspaceReader{Read: ReadManifestFile, Keys: workspaceKeys, Place: placeManifestProblem})
+}
+
+// WorkspaceKeys is the keys a nomi-workspace.toml may hold outside any
+// table, and its tables, as its schema declares them (manifestTables):
+// what the language server completes in the file.
+func WorkspaceKeys() (keys, tables []string) {
+	all := manifestTables(workspaceSchema.shape)
+	return all[""].keys, topTables(all)
 }
 
 // workspaceKeys is the error for the first key of data, the text of the
@@ -51,14 +60,7 @@ func AddWorkspaceMember(path string, data []byte, entry string) (*parser.Fix, er
 		return nil, fmt.Errorf("members lists %s", entry)
 	}
 	lines := strings.Split(string(data), "\n")
-	top := len(lines)
-	for i, l := range lines {
-		if strings.HasPrefix(strings.TrimSpace(stripTomlComment(l)), "[") {
-			top = i
-			break
-		}
-	}
-	for _, run := range manifestRuns(lines, 1, top, false) {
+	for _, run := range ManifestTableLayout(data).Body {
 		if slices.Equal(run.Key, []string{"members"}) {
 			edited := slices.Concat(lines[:run.First-1], writeListValue(lines, run, members, append(slices.Clone(members), entry)), lines[run.Last:])
 			title := fmt.Sprintf("Add %q to the workspace's members", entry)

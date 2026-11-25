@@ -152,6 +152,13 @@ entry_points = ["main"]
 program. A file in the package's `tools/` directory is a
 [tool](/generating-code/), which is an entry point without being listed.
 
+Packages developed together can form a workspace: a `nomi-workspace.toml`
+in a directory above them lists them as `members`, and they share one
+`nomi.lock`, so every member builds with the same version of each
+dependency. Each member is still a package of its own, and `nomi check` or
+`nomi test` at the workspace's root covers every member
+([Workspaces](/tooling/packages-and-dependencies/#workspaces)).
+
 ## Short names and directory imports
 
 A file is used by its short name, the last part of its path: after

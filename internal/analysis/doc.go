@@ -126,12 +126,15 @@
 // that release. So does a problem in the nomi-workspace.toml of the
 // workspace the project is a member of, which internal/pkgcache reads
 // (pkgcache.WorkspaceOf) with this package's reporting of unknown keys
-// and finding of lines, installed as its WorkspaceReader when this
-// package starts (manifest_workspace.go), so the error is at its line in
-// that file, and so does a package under a workspace that lists it in
-// neither members nor exclude (pkgcache.UnlistedError), reported at the
-// package's nomi.toml with a fix that adds it to members
-// (AddWorkspaceMember).
+// and finding of lines, and its reading of the text an editor holds
+// (ReadManifestFile), installed as its WorkspaceReader when this package
+// starts (manifest_workspace.go), so the error is at its line in that
+// file, and so does a package under a workspace that lists it in neither
+// members nor exclude (pkgcache.UnlistedError), reported at the package's
+// nomi.toml with a fix that adds it to members (AddWorkspaceMember). The
+// DocumentManager keeps a program while ManifestTexts, the package's
+// nomi.toml with the lock and workspace that select its versions, is the
+// same.
 //
 // One writer edits the [effects.self], [effects.self.modules],
 // [effects.deps] and [effects.deps.packages] tables of a

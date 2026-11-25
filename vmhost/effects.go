@@ -1032,13 +1032,14 @@ func (p *Program) ownModules() []string {
 
 // projectModules is each module of the project, by its import path, sorted:
 // each .nomi file under its root outside another module's directory
-// (analysis.WorkspaceNomiFiles), with the modules the program holds
+// (analysis.EditorFolderNomiFiles, the files a scan of root as an editor
+// folder covers), with the modules the program holds
 // (ownModules), which a program held in memory has alone. A key under
 // [effects.self.modules] names one of them.
 func (p *Program) projectModules() []string {
 	out := p.ownModules()
 	if root := p.prog.Root; root != "" {
-		for _, file := range analysis.WorkspaceNomiFiles(root) {
+		for _, file := range analysis.EditorFolderNomiFiles(root) {
 			if dir, ok := manifestDirAbove(filepath.Dir(file)); !ok || !sameDir(dir, root) {
 				continue
 			}

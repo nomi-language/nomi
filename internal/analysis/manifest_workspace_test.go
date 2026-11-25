@@ -148,7 +148,7 @@ func TestDocumentManager_AMemberReadsTheWorkspacesLock(t *testing.T) {
 	lib := loadStd()
 	dm := analysis.NewDocumentManager()
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
-	dm.SetWorkspaceRoot(billing)
+	dm.SetEditorFolder(billing)
 	dm.Open(fileuri.FromPath(main), src)
 	doc := dm.Get(fileuri.FromPath(main))
 	if doc == nil || doc.Analysis == nil {

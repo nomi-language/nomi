@@ -74,7 +74,7 @@ func TestEmbed_APatternThatMatchesNothingIsADiagnosticAtIt(t *testing.T) {
 	files["main.nomi"] = strings.Replace(embedMain, "page.html", "static/*.png", 1)
 	root := writeProject(t, files)
 	s, published := recordingServer()
-	s.docs.SetWorkspaceRoot(root)
+	s.docs.SetEditorFolder(root)
 	uri := pathToURI(filepath.Join(root, "main.nomi"))
 	s.docs.Open(uri, files["main.nomi"])
 	s.publish(s.notify, uri)
@@ -101,7 +101,7 @@ func TestEmbed_APatternWhoseBaseDoesNotExistIsAWarningAtIt(t *testing.T) {
 	files["main.nomi"] = main
 	root := writeProject(t, files)
 	s, published := recordingServer()
-	s.docs.SetWorkspaceRoot(root)
+	s.docs.SetEditorFolder(root)
 	uri := pathToURI(filepath.Join(root, "main.nomi"))
 	s.docs.Open(uri, main)
 	s.publish(s.notify, uri)
@@ -153,7 +153,7 @@ func TestEmbed_ALiteralPathNamingNoEmbeddedFileIsADiagnosticAtIt(t *testing.T) {
 	files["main.nomi"] = main
 	root := writeProject(t, files)
 	s, published := recordingServer()
-	s.docs.SetWorkspaceRoot(root)
+	s.docs.SetEditorFolder(root)
 	uri := pathToURI(filepath.Join(root, "main.nomi"))
 	s.docs.Open(uri, main)
 	s.publish(s.notify, uri)
