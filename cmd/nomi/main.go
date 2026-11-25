@@ -63,7 +63,8 @@ const usage = `usage:
                                         .nomi or starts with #!; with a first line of
                                         #!/usr/bin/env nomi it runs as an executable script
   nomi test [path] [--line N] [--run <regexp>] [--reaching <file>:<line>] [--format text|json] [--timeout <duration>] [--all | --changed] [--watch]
-                                        run test files on the VM; --run runs only the
+                                        run test files on the VM; --line runs the test
+                                        declared on line N of the file given; --run only the
                                         cases whose names (as the report prints them,
                                         after "file :: ") the regexp matches; --reaching
                                         only those whose code can run the function at
@@ -80,7 +81,8 @@ const usage = `usage:
                                         analyze and lower without running, test
                                         files and their cases included; short prints
                                         path:line:col: lines, not source snippets
-                                        (NOMI_DIAGNOSTICS=short does so for every command);
+                                        (NOMI_DIAGNOSTICS=short does so for every command),
+                                        and json JSON Lines for a tool;
                                         --hints also reports the editor's hints
   nomi effects [--write | --check | --why <name> | --tree [--tests]] [--format text|json|mermaid] [path]
                                         print the effects the program has,
@@ -92,7 +94,8 @@ const usage = `usage:
                                         --why lists the calls that have an effect,
                                         or that a module's files make; --tree prints
                                         the calls from main and the tests down to
-                                        each effect, as text or mermaid
+                                        each effect, as text or mermaid; json prints
+                                        the report as one JSON object
   nomi types <paths> [-o <file>]        write TypeScript declarations of the JSON that
                                         the types of the named files and directories
                                         cross as, for a frontend; stdout by default
@@ -153,7 +156,9 @@ const usage = `usage:
   nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
                                         write nomi-vm itself, with no program (default nomi-vm);
                                         --no-network writes the smaller one for programs
-                                        that make no network or WebAssembly call
+                                        that make no network or WebAssembly call, and
+                                        --compiler the one that runs programs importing
+                                        std::compiler
   nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
                                         write the WASI reactor with no program (default nomi-vm-reactor.wasm),
                                         which a runner instantiates per .nomic and hands it
