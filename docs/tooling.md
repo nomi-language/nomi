@@ -2222,6 +2222,9 @@ $ nomi editor install zed
   is installed, from which version.
 - `nomi editor uninstall <editor>` removes what `install` wrote, and
   `--dry-run` on either prints what it would do.
+- `nomi editor install --installed` takes no editor. It installs for each
+  editor that has Nomi support already, VS Code when `code
+  --list-extensions` lists the extension.
 - `nomi upgrade` rewrites the support after updating `nomi`, and `nomi
   --version` names each editor whose support is from another version.
 

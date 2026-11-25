@@ -22,8 +22,15 @@
 # nomi.exe.old, which the next nomi to start removes. `nomi upgrade` uses
 # the same name (asideName and removeUpgradeAside in
 # cmd/nomi/upgrade_cmd.go). It prints the new `nomi --version`, which names
-# each editor whose Nomi support is from another version; it rewrites no
-# editor's files.
+# each editor whose Nomi support is from another version. Outside replace
+# mode it rewrites no editor's files.
+#
+# When the window's PATH finds another nomi.exe before this one, it says
+# which file that is, what it is and what removes it (Find-OtherNomi).
+# Replace mode, NOMI_REPLACE=1, moves a machine with a build from source
+# onto the release: after the install it removes each other nomi.exe on
+# PATH that is a build from source, leaves and names any other, and has the
+# new nomi.exe write the Nomi support of each editor that has any.
 #
 # Variables:
 #
@@ -32,6 +39,9 @@
 #	NOMI_INSTALL_DIR       the directory nomi.exe goes in,
 #	                       %USERPROFILE%\.nomi\bin when unset
 #	NOMI_NO_MODIFY_PATH    1 changes no PATH and prints what to add
+#	NOMI_REPLACE           1 is replace mode: it removes each other
+#	                       nomi.exe on PATH built from source and sets up
+#	                       the editors from this one
 #	NOMI_INSTALL_BASE_URL  the releases root, in place of
 #	                       https://github.com/nomi-language/nomi/releases;
 #	                       for tests
@@ -116,6 +126,156 @@ function Install-Nomi {
 		# afterwards has the new PATH. This one is set and removed for that.
 		[Environment]::SetEnvironmentVariable('NOMI_INSTALL_PATH_CHANGED', '1', 'User')
 		[Environment]::SetEnvironmentVariable('NOMI_INSTALL_PATH_CHANGED', [NullString]::Value, 'User')
+	}
+
+	# Resolve-Links is the file $path with its links followed.
+	function Resolve-Links([string]$path) {
+		for ($hop = 0; $hop -lt 40; $hop++) {
+			$item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+			if ($null -eq $item -or -not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+				break
+			}
+			$target = [string](@($item.Target)[0])
+			if (-not $target) {
+				break
+			}
+			if (-not [IO.Path]::IsPathRooted($target)) {
+				$target = Join-Path (Split-Path -Parent $path) $target
+			}
+			$path = [IO.Path]::GetFullPath($target)
+		}
+		return $path
+	}
+
+	# Get-NomiKind says what the nomi.exe at $file is, $real being the file
+	# with its links followed: in Is, in words in What, and in Removal what
+	# removes one this script leaves. scripts/install.sh's nomi_kind reads
+	# the same lines the same way.
+	#
+	#	homebrew  under a Homebrew Cellar
+	#	release   its --version names a release and the commit it was cut
+	#	          from, as a release archive's nomi does
+	#	source    any other `nomi --version` line: built in a clone, which
+	#	          names a commit alone, or with `go install ...@version`,
+	#	          which names a version alone
+	#	unknown   it does not run, or prints something else
+	function Get-NomiKind([string]$file, [string]$real) {
+		$kind = @{ Is = 'unknown'; What = 'which this script cannot identify'; Removal = 'Remove it yourself if it is not wanted.' }
+		if (($real -split '[\\/]') -ccontains 'Cellar') {
+			$kind.Is = 'homebrew'
+			$kind.What = 'installed by Homebrew'
+			$kind.Removal = 'To remove it, run: brew uninstall nomi'
+			return $kind
+		}
+		$line = ''
+		try {
+			$lines = @(& $file --version 2>$null)
+			if ($lines.Count -gt 0) {
+				$line = [string]$lines[0]
+			}
+		} catch {
+		}
+		if ($line -cmatch '^nomi v[0-9].* \(.*, .*\)$') {
+			$kind.Is = 'release'
+			$kind.What = "a release installed another way ($line)"
+		} elseif ($line -cmatch '^nomi .+ \(.*\)$') {
+			$kind.Is = 'source'
+			$kind.What = "a build from source ($line)"
+		}
+		return $kind
+	}
+
+	# Find-OtherNomi looks at each nomi.exe the PATH list $search finds
+	# other than the one installed in $dir, a file once however many
+	# entries reach it, its links followed. It looks only at a file named
+	# nomi.exe in a directory of the list.
+	#
+	# Without $replace it changes nothing: when the first nomi.exe on the
+	# list is another one, it says which file that is, what it is
+	# (Get-NomiKind) and what removes it.
+	#
+	# With $replace it removes each one that is a build from source and
+	# says so, and names each one it leaves: one Homebrew installed, a
+	# release, and one it cannot identify. Then the installed nomi.exe
+	# writes the Nomi support of each editor that has any (`nomi editor
+	# install --installed --force`). A file it cannot remove, and an editor
+	# command that fails, are each an error line, and the script goes on
+	# and fails at its end.
+	function Find-OtherNomi([string]$dir, [string]$search, [string]$separator, [bool]$replace) {
+		$exe = Join-Path $dir 'nomi.exe'
+		$ours = Resolve-Links $exe
+		$seen = @()
+		$failed = $false
+		$said = $false
+		foreach ($entry in ($search -split [regex]::Escape($separator))) {
+			$entry = [Environment]::ExpandEnvironmentVariables($entry.Trim().Trim('"'))
+			if (-not $entry -or -not [IO.Path]::IsPathRooted($entry)) {
+				continue
+			}
+			$file = Join-Path $entry 'nomi.exe'
+			if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+				continue
+			}
+			$real = Resolve-Links $file
+			if ($seen -contains $real) {
+				continue
+			}
+			$seen += $real
+			if ($real -eq $ours) {
+				if ($replace) {
+					continue
+				}
+				return
+			}
+			$kind = Get-NomiKind $file $real
+			if (-not $replace) {
+				Write-Host ''
+				Write-Host "Your PATH finds another nomi first: $file, $($kind.What)."
+				if ($kind.Is -eq 'source') {
+					Write-Host 'To remove it and move your editors to this release, run: $env:NOMI_REPLACE=1; irm https://nomi-lang.org/install.ps1 | iex'
+				} elseif ($kind.Is -eq 'homebrew') {
+					Write-Host $kind.Removal
+				} else {
+					Write-Host "Remove it yourself, or put $dir ahead of it on your PATH."
+				}
+				return
+			}
+			if (-not $said) {
+				Write-Host ''
+				$said = $true
+			}
+			if ($kind.Is -ne 'source') {
+				Write-Host "Left $file, $($kind.What). $($kind.Removal)"
+				continue
+			}
+			try {
+				Remove-Item -LiteralPath $file -Force
+				Write-Host "Removed $file, $($kind.What)"
+			} catch {
+				# Windows removes no executable that is running.
+				[Console]::Error.WriteLine("install.ps1: could not remove $file, $($kind.What). If it is running, close the editor that started it and run this again.")
+				$failed = $true
+			}
+		}
+		if (-not $replace) {
+			return
+		}
+		Write-Host ''
+		$installed = $false
+		try {
+			& $exe editor install --installed --force | ForEach-Object { Write-Host $_ }
+			$installed = $LASTEXITCODE -eq 0
+		} catch {
+		}
+		if (-not $installed) {
+			[Console]::Error.WriteLine("install.ps1: $exe editor install --installed --force failed. Set up each editor with: $exe editor install <editor>")
+			$failed = $true
+		}
+		Write-Host ''
+		Write-Host "A clone of the repository that an old nomi was built in can be deleted by hand. Nomi's caches clear themselves."
+		if ($failed) {
+			Fail 'replace mode did not finish: the lines above say which steps failed'
+		}
 	}
 
 	$base = $env:NOMI_INSTALL_BASE_URL
@@ -300,20 +460,29 @@ function Install-Nomi {
 		Write-Host $line
 	}
 
+	# Replace mode sets up the editors itself, so it names no command to.
+	$replace = $env:NOMI_REPLACE -eq '1'
 	$separator = [string][IO.Path]::PathSeparator
 	if (Test-PathHolds $env:Path $separator $dir) {
-		Write-Host ''
-		Write-Host 'Next, set up your editor:'
-		Write-Host "  $nextCommand"
+		if (-not $replace) {
+			Write-Host ''
+			Write-Host 'Next, set up your editor:'
+			Write-Host "  $nextCommand"
+		}
+		Find-OtherNomi $dir $env:Path $separator $replace
 		return
 	}
 	if ($env:NOMI_NO_MODIFY_PATH -eq '1' -or $dir.Contains(';')) {
 		Write-Host ''
 		Write-Host "$dir is not on your PATH. Add it to your user PATH (""Edit environment variables for your account"" in Settings), and run this in this window:"
 		Write-Host "  `$env:Path = ""$dir$separator`$env:Path"""
-		Write-Host ''
-		Write-Host 'Then set up your editor:'
-		Write-Host "  $nextCommand"
+		if (-not $replace) {
+			Write-Host ''
+			Write-Host 'Then set up your editor:'
+			Write-Host "  $nextCommand"
+		}
+		# The PATH that line gives.
+		Find-OtherNomi $dir "$dir$separator$env:Path" $separator $replace
 		return
 	}
 	$userPath = Get-UserPath
@@ -326,9 +495,12 @@ function Install-Nomi {
 		Write-Host "Added $dir to your user PATH, which terminals opened from now on have."
 	}
 	$env:Path = "$dir$separator$env:Path"
-	Write-Host ''
-	Write-Host 'Next, set up your editor:'
-	Write-Host "  $nextCommand"
+	if (-not $replace) {
+		Write-Host ''
+		Write-Host 'Next, set up your editor:'
+		Write-Host "  $nextCommand"
+	}
+	Find-OtherNomi $dir $env:Path $separator $replace
 }
 
 Install-Nomi

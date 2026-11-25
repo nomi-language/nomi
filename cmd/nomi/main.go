@@ -180,12 +180,14 @@ const usage = `usage:
                                         format and search Nomi through the compiler
   nomi tool <package> <name> [args]     run a package's tool, tools/<name>.nomi,
                                         such as a code generator
-  nomi editor [install [--force] | uninstall] [--dry-run] [<editor>]
+  nomi editor [install [--force] [--installed] | uninstall] [--dry-run] [<editor>]
                                         set up Helix, Neovim, VS Code or Zed for
                                         Nomi from the files this nomi carries, or
                                         remove that; with no words, list each
                                         editor and whether it is set up; --force
-                                        replaces a Zed extension nomi did not write
+                                        replaces a Zed extension nomi did not write;
+                                        install --installed, with no editor, is every
+                                        editor that has Nomi support already
   nomi upgrade [--check] [<version>]    replace this nomi with the latest release,
                                         or the one named, checked against the
                                         release's checksums, then rewrite the

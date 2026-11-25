@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"testing"
@@ -24,19 +25,30 @@ import (
 // which the test appends to the built program, past the end any loader
 // reads; one build then serves every release. Given `hold`, it says
 // "held" and runs until its stdin closes, to stand for a nomi.exe that is
-// running when the installer replaces it.
+// running when the installer replaces it. Given `editor`, it appends its
+// arguments, as one line, to the file NOMI_TEST_LOG names.
 const fakeNomiSource = `package main
 
 import (
 	"bytes"
 	"io"
 	"os"
+	"strings"
 )
 
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "hold" {
 		os.Stdout.WriteString("held\n")
 		_, _ = io.Copy(io.Discard, os.Stdin)
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "editor" {
+		log, err := os.OpenFile(os.Getenv("NOMI_TEST_LOG"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+		if err != nil {
+			os.Exit(2)
+		}
+		_, _ = log.WriteString(strings.Join(os.Args[1:], " ") + "\n")
+		_ = log.Close()
 		return
 	}
 	exe, err := os.Executable()
@@ -84,6 +96,9 @@ const fakeNomiMarker = "\n#fake-nomi-lines\n"
 //     entries stay as they were, and in the window's PATH, so `nomi.exe`
 //     resolves in the same window; a rerun, or a user PATH that holds the
 //     directory already, adds nothing.
+//   - Another nomi.exe on PATH is named when it comes first, and
+//     NOMI_REPLACE=1 removes one built from source
+//     (testInstallPowerShellScriptOthers).
 func TestInstallPowerShellScript(t *testing.T) {
 	var shells []string
 	for _, name := range []string{"pwsh", "powershell"} {
@@ -426,6 +441,182 @@ func testInstallPowerShellScriptUnder(t *testing.T, shell string, script, fake [
 	}
 
 	testInstallPowerShellScriptPath(t, run)
+	testInstallPowerShellScriptOthers(t, run, publish, fake)
+}
+
+// testInstallPowerShellScriptOthers: what install.ps1 does about another
+// nomi.exe on PATH, as testInstallScriptOthers checks of install.sh. Each
+// case has a USERPROFILE of its own and a PATH of its own directories
+// alone, since replace mode removes files it finds on PATH. The other
+// nomi.exe files are the fake, printing the version line each kind of
+// build prints (versionLineFor).
+//
+//   - With no NOMI_REPLACE it changes nothing. When PATH finds another
+//     nomi.exe first, it names the file, what it is and what removes it;
+//     it says nothing when this one is first, when its directory is on
+//     PATH twice, and when its directory is not on PATH yet.
+//   - NOMI_REPLACE=1 removes each nomi.exe built from source and names
+//     each it leaves: one under a Cellar, a release, one that does not
+//     run. It leaves a directory named nomi.exe and every other file. Then
+//     it runs the installed nomi.exe's `editor install --installed
+//     --force`, and names no editor command.
+//   - After a checksum mismatch replace mode removes nothing and runs
+//     nothing.
+func testInstallPowerShellScriptOthers(t *testing.T, run func(*testing.T, psRun) installRun, publish func(version, lines, wrongSum string) string, fake []byte) {
+	sep := string(os.PathListSeparator)
+	rev := &debug.BuildInfo{
+		Main:     debug.Module{Version: "(devel)"},
+		Settings: []debug.BuildSetting{{Key: "vcs.revision", Value: "e8635380091fdebf6ee103ebbd8a47a70eeb0fea"}},
+	}
+	clone := versionLineFor("", rev, "")
+	goInstall := versionLineFor("v0.0.1", &debug.BuildInfo{Main: debug.Module{Version: "v0.0.1"}}, "")
+	release := versionLineFor("v0.0.1", rev, "")
+	publish("v0.2.0", versionLineFor("v0.2.0", rev, "")+"\n", "")
+	publish("v0.2.2", versionLineFor("v0.2.2", rev, "")+"\n", strings.Repeat("cd", 32))
+
+	// other writes a nomi.exe that prints line into the directory name
+	// under home, or one that does not run when line is "".
+	other := func(t *testing.T, home, name, line string) string {
+		t.Helper()
+		file := filepath.Join(home, name, "nomi.exe")
+		data := "not a program\n"
+		if line != "" {
+			data = string(fake) + fakeNomiMarker + line + "\n"
+		}
+		mustWrite(t, file, data)
+		if err := os.Chmod(file, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		return file
+	}
+	cellar := filepath.Join("brew", "Cellar", "nomi", "0.0.1", "bin")
+	pathOf := func(files ...string) string {
+		dirs := make([]string, len(files))
+		for i, f := range files {
+			dirs[i] = filepath.Dir(f)
+		}
+		return strings.Join(dirs, sep)
+	}
+	env := func(home, version string, more ...string) []string {
+		return append([]string{"NOMI_VERSION=" + version, "NOMI_NO_MODIFY_PATH=1", "NOMI_TEST_LOG=" + filepath.Join(home, "log")}, more...)
+	}
+	const replaceCommand = "$env:NOMI_REPLACE=1; irm https://nomi-lang.org/install.ps1 | iex"
+
+	notices := []struct {
+		name, dir, line string
+		want            string // after the file's name; <dir> is the install directory
+	}{
+		{"a build in a clone", "clone", clone,
+			", a build from source (" + clone + ").\nTo remove it and move your editors to this release, run: " + replaceCommand + "\n"},
+		{"one under a Cellar", cellar, release, ", installed by Homebrew.\nTo remove it, run: brew uninstall nomi\n"},
+		{"one that does not run", "broken", "",
+			", which this script cannot identify.\nRemove it yourself, or put <dir> ahead of it on your PATH.\n"},
+	}
+	for _, c := range notices {
+		t.Run("another nomi.exe first, "+c.name, func(t *testing.T) {
+			home := t.TempDir()
+			dir := filepath.Join(home, ".nomi", "bin")
+			first := other(t, home, c.dir, c.line)
+			r := run(t, psRun{home: home, path: pathOf(first, filepath.Join(dir, "nomi.exe")), env: env(home, "v0.2.0")})
+			if r.exit != 0 {
+				t.Fatalf("install.ps1 exits %d:\n%s%s", r.exit, r.stdout, r.stderr)
+			}
+			want := "\nYour PATH finds another nomi first: " + first + strings.ReplaceAll(c.want, "<dir>", dir)
+			if !strings.HasSuffix(r.stdout, want) {
+				t.Errorf("install.ps1 prints\n%s\nwant it to end\n%s", r.stdout, want)
+			}
+			if !exists(first) || exists(filepath.Join(home, "log")) {
+				t.Errorf("without NOMI_REPLACE install.ps1 removed %s or ran the installed nomi.exe", first)
+			}
+		})
+	}
+
+	quiet := []struct {
+		name string
+		path func(t *testing.T, home, bin string) string
+	}{
+		{"no other nomi.exe", func(t *testing.T, home, bin string) string { return pathOf(bin) }},
+		{"another nomi.exe after this one", func(t *testing.T, home, bin string) string {
+			return pathOf(bin, other(t, home, "clone", clone))
+		}},
+		{"its directory not on PATH yet", func(t *testing.T, home, bin string) string {
+			return pathOf(other(t, home, "clone", clone))
+		}},
+		{"its directory on PATH twice", func(t *testing.T, home, bin string) string {
+			return filepath.Dir(bin) + string(filepath.Separator) + sep + pathOf(bin, other(t, home, "clone", clone))
+		}},
+	}
+	for _, c := range quiet {
+		t.Run("this nomi.exe first, "+c.name, func(t *testing.T) {
+			home := t.TempDir()
+			bin := filepath.Join(home, ".nomi", "bin", "nomi.exe")
+			r := run(t, psRun{home: home, path: c.path(t, home, bin), env: env(home, "v0.2.0")})
+			if r.exit != 0 {
+				t.Fatalf("install.ps1 exits %d:\n%s%s", r.exit, r.stdout, r.stderr)
+			}
+			if strings.Contains(r.stdout, "another nomi") || !strings.Contains(r.stdout, "nomi editor install <editor>") {
+				t.Errorf("install.ps1 prints\n%s\nwant no line about another nomi, and the editor command", r.stdout)
+			}
+		})
+	}
+
+	t.Run("replace", func(t *testing.T) {
+		home := t.TempDir()
+		bin := filepath.Join(home, ".nomi", "bin", "nomi.exe")
+		cloned := other(t, home, "clone", clone)
+		beside := filepath.Join(filepath.Dir(cloned), "nomi-vm.exe")
+		mustWrite(t, beside, "a runner\n")
+		gobin := other(t, home, "gobin", goInstall)
+		brew := other(t, home, cellar, release)
+		released := other(t, home, "release", release)
+		broken := other(t, home, "broken", "")
+		folder := filepath.Join(home, "folder", "nomi.exe")
+		mustWrite(t, filepath.Join(folder, "kept"), "kept\n")
+		// The Cellar's directory is on PATH twice, and is named once.
+		path := pathOf(cloned, gobin, brew, released, broken, folder, brew, bin)
+
+		r := run(t, psRun{home: home, path: path, env: env(home, "v0.2.0", "NOMI_REPLACE=1")})
+		if r.exit != 0 {
+			t.Fatalf("install.ps1 in replace mode exits %d:\n%s%s", r.exit, r.stdout, r.stderr)
+		}
+		for _, gone := range []string{cloned, gobin} {
+			if exists(gone) {
+				t.Errorf("replace mode left %s, a build from source", gone)
+			}
+		}
+		for _, kept := range []string{beside, brew, released, broken, filepath.Join(folder, "kept"), bin} {
+			if !exists(kept) {
+				t.Errorf("replace mode removed %s", kept)
+			}
+		}
+		want := "Removed " + cloned + ", a build from source (" + clone + ")\n" +
+			"Removed " + gobin + ", a build from source (" + goInstall + ")\n" +
+			"Left " + brew + ", installed by Homebrew. To remove it, run: brew uninstall nomi\n" +
+			"Left " + released + ", a release installed another way (" + release + "). Remove it yourself if it is not wanted.\n" +
+			"Left " + broken + ", which this script cannot identify. Remove it yourself if it is not wanted.\n" +
+			"\n\nA clone of the repository that an old nomi was built in can be deleted by hand. Nomi's caches clear themselves.\n"
+		if !strings.HasSuffix(r.stdout, want) {
+			t.Errorf("install.ps1 in replace mode prints\n%s\nwant it to end\n%s", r.stdout, want)
+		}
+		if strings.Contains(r.stdout, "nomi editor install <editor>") {
+			t.Errorf("install.ps1 in replace mode names the editor command, which it ran:\n%s", r.stdout)
+		}
+		if got := mustRead(t, filepath.Join(home, "log")); got != "editor install --installed --force\n" {
+			t.Errorf("the installed nomi.exe was run with %q, want its editor install --installed --force alone", got)
+		}
+	})
+
+	t.Run("replace, checksum mismatch", func(t *testing.T) {
+		home := t.TempDir()
+		cloned := other(t, home, "clone", clone)
+		r := run(t, psRun{home: home, path: pathOf(cloned), env: env(home, "v0.2.2", "NOMI_REPLACE=1")})
+		if r.exit != 1 || !strings.Contains(r.stderr, "nothing was installed") {
+			t.Fatalf("install.ps1 over an archive whose checksum does not match exits %d:\n%s%s", r.exit, r.stdout, r.stderr)
+		}
+		if !exists(cloned) || exists(filepath.Join(home, "log")) || strings.Contains(r.stdout, "Removed") {
+			t.Errorf("after a refused install, replace mode acted: the other nomi.exe is there: %v\n%s", exists(cloned), r.stdout)
+		}
+	})
 }
 
 // testInstallPowerShellScriptPath: with its directory not on the window's

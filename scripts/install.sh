@@ -17,7 +17,16 @@
 # Run again, it replaces `nomi` with a rename, so a `nomi` running at the
 # time keeps its file, and adds no second line to a profile. It
 # prints the new `nomi --version`, which names each editor whose Nomi
-# support is from another version; it rewrites no editor's files.
+# support is from another version. Outside replace mode it rewrites no
+# editor's files.
+#
+# When the PATH a new shell has finds another `nomi` before this one, it
+# says which file that is, what it is and what removes it (nomi_others).
+# Replace mode, NOMI_REPLACE=1, moves a machine with a build from source
+# onto the release: after the install it removes each other `nomi` on PATH
+# that is a build from source, leaves and names any other, and has the new
+# `nomi` write the Nomi support of each editor that has any.
+#
 # scripts/install.ps1 installs on Windows and takes the same variables.
 #
 # Variables:
@@ -26,6 +35,9 @@
 #	                       latest release when unset
 #	NOMI_INSTALL_DIR       the directory `nomi` goes in, ~/.nomi/bin when unset
 #	NOMI_NO_MODIFY_PATH    1 changes no profile and prints the line to add
+#	NOMI_REPLACE           1 is replace mode: it removes each other nomi on
+#	                       PATH built from source and sets up the editors
+#	                       from this one
 #	NOMI_INSTALL_BASE_URL  the releases root, in place of
 #	                       https://github.com/nomi-language/nomi/releases;
 #	                       for tests
@@ -140,34 +152,196 @@ nomi_install() {
 
 	# `nomi --version` prints its line, then one per editor whose Nomi
 	# support is from another version, with the command that rewrites it.
-	about="$("$dir/nomi" --version 2>/dev/null)" || about="nomi $version"
+	about="$("$dir/nomi" --version 2>/dev/null </dev/null)" || about="nomi $version"
 	echo "Installed $(printf '%s\n' "$about" | sed -n 1p) at $dir/nomi"
 	printf '%s\n' "$about" | sed 1d
-	case ":${PATH:-}:" in
+
+	# Replace mode sets up the editors itself, so it names no command to.
+	replace=""
+	if [ "${NOMI_REPLACE:-}" = 1 ]; then
+		replace=1
+	fi
+	next="nomi editor install <editor>    # helix, nvim, vscode or zed"
+	# search is the PATH a new shell has: this one's, with the directory
+	# first when it is not on it, where the profile's line puts it.
+	search="${PATH:-}"
+	case ":$search:" in
 	*":$dir:"*)
-		echo
-		echo "Next, set up your editor:"
-		echo "  nomi editor install <editor>    # helix, nvim, vscode or zed"
-		return
+		if [ -z "$replace" ]; then
+			echo
+			echo "Next, set up your editor:"
+			echo "  $next"
+		fi
+		;;
+	*)
+		search="$dir${search:+:$search}"
+		shown="$dir"
+		case "$dir" in
+		"${HOME:-}"/*) [ -n "${HOME:-}" ] && shown="\$HOME/${dir#"$HOME"/}" ;;
+		esac
+		if nomi_add_to_path "$dir" "$shown" "$goos"; then
+			# This shell keeps the PATH it started with.
+			echo
+			if [ -n "$replace" ]; then
+				echo "Open a new terminal to have nomi on your PATH."
+			else
+				echo "Open a new terminal to have nomi on your PATH. In this one, set up your editor with:"
+				echo "  $dir/$next"
+			fi
+		else
+			echo
+			echo "$dir is not on your PATH. Add this line to your shell's profile, and run it in this shell:"
+			echo "  export PATH=\"$shown:\$PATH\""
+			if [ -z "$replace" ]; then
+				echo
+				echo "Then set up your editor:"
+				echo "  $next"
+			fi
+		fi
 		;;
 	esac
-	shown="$dir"
-	case "$dir" in
-	"${HOME:-}"/*) [ -n "${HOME:-}" ] && shown="\$HOME/${dir#"$HOME"/}" ;;
-	esac
-	if nomi_add_to_path "$dir" "$shown" "$goos"; then
-		# This shell keeps the PATH it started with.
-		echo
-		echo "Open a new terminal to have nomi on your PATH. In this one, set up your editor with:"
-		echo "  $dir/nomi editor install <editor>    # helix, nvim, vscode or zed"
-		return
+	nomi_others "$dir" "$search" "$replace"
+}
+
+# nomi_others looks at each `nomi` the PATH list $2 finds other than the one
+# installed in the directory $1, a file once however many entries reach it,
+# its links followed. It looks only at a file named nomi in a directory of
+# the list.
+#
+# With $3 empty it changes nothing: when the first nomi on the list is
+# another one, it says which file that is, what it is (nomi_kind) and what
+# removes it.
+#
+# With $3 set, replace mode, it removes each one that is a build from source
+# and says so, and names each one it leaves: one Homebrew installed, a
+# release, and one it cannot identify. Then the installed nomi writes the
+# Nomi support of each editor that has any (`nomi editor install
+# --installed --force`). A file it cannot remove, and an editor command that
+# fails, are each an error line, and the script goes on and exits 1.
+nomi_others() {
+	nomi_ours="$(nomi_resolve "$1/nomi")"
+	nomi_seen=":"
+	nomi_failed=""
+	nomi_said=""
+	nomi_rest="$2:"
+	while [ -n "$nomi_rest" ]; do
+		nomi_entry="${nomi_rest%%:*}"
+		nomi_rest="${nomi_rest#*:}"
+		nomi_file="$nomi_entry/nomi"
+		case "$nomi_entry" in
+		/*) ;;
+		*) continue ;;
+		esac
+		if [ ! -f "$nomi_file" ] || [ ! -x "$nomi_file" ]; then
+			continue
+		fi
+		nomi_real="$(nomi_resolve "$nomi_file")"
+		case "$nomi_seen" in
+		*":$nomi_real:"*) continue ;;
+		esac
+		nomi_seen="$nomi_seen$nomi_real:"
+		if [ "$nomi_real" = "$nomi_ours" ]; then
+			if [ -n "$3" ]; then
+				continue
+			fi
+			return 0
+		fi
+		nomi_kind "$nomi_file" "$nomi_real"
+		if [ -z "$3" ]; then
+			echo
+			echo "Your PATH finds another nomi first: $nomi_file, $nomi_what."
+			case "$nomi_is" in
+			source) echo "To remove it and move your editors to this release, run: curl -fsSL https://nomi-lang.org/install.sh | NOMI_REPLACE=1 sh" ;;
+			homebrew) echo "$nomi_removal" ;;
+			*) echo "Remove it yourself, or put $1 ahead of it on your PATH." ;;
+			esac
+			return 0
+		fi
+		if [ -z "$nomi_said" ]; then
+			echo
+			nomi_said=1
+		fi
+		case "$nomi_is" in
+		source)
+			if rm -f "$nomi_file" 2>/dev/null; then
+				echo "Removed $nomi_file, $nomi_what"
+			else
+				echo "install.sh: could not remove $nomi_file, $nomi_what" >&2
+				nomi_failed=1
+			fi
+			;;
+		*) echo "Left $nomi_file, $nomi_what. $nomi_removal" ;;
+		esac
+	done
+	if [ -z "$3" ]; then
+		return 0
 	fi
 	echo
-	echo "$dir is not on your PATH. Add this line to your shell's profile, and run it in this shell:"
-	echo "  export PATH=\"$shown:\$PATH\""
+	if ! "$1/nomi" editor install --installed --force </dev/null; then
+		echo "install.sh: $1/nomi editor install --installed --force failed. Set up each editor with: $1/nomi editor install <editor>" >&2
+		nomi_failed=1
+	fi
 	echo
-	echo "Then set up your editor:"
-	echo "  nomi editor install <editor>    # helix, nvim, vscode or zed"
+	echo "A clone of the repository that an old nomi was built in can be deleted by hand. Nomi's caches clear themselves."
+	if [ -n "$nomi_failed" ]; then
+		exit 1
+	fi
+}
+
+# nomi_kind says what the nomi at $1 is, $2 being the file with its links
+# followed: in nomi_is, in words in nomi_what, and what removes one this
+# script leaves in nomi_removal:
+#
+#	homebrew  under a Homebrew Cellar
+#	release   its `--version` names a release and the commit it was cut
+#	          from, as a release archive's nomi does
+#	source    any other `nomi --version` line: built in a clone, which
+#	          names a commit alone, or with `go install ...@version`, which
+#	          names a version alone
+#	unknown   it does not run, or prints something else
+nomi_kind() {
+	nomi_removal="Remove it yourself if it is not wanted."
+	case "$2" in
+	*/Cellar/*)
+		nomi_is=homebrew
+		nomi_what="installed by Homebrew"
+		nomi_removal="To remove it, run: brew uninstall nomi"
+		return 0
+		;;
+	esac
+	nomi_line="$("$1" --version 2>/dev/null </dev/null | sed -n 1p)" || nomi_line=""
+	case "$nomi_line" in
+	"nomi v"[0-9]*" ("*", "*")")
+		nomi_is=release
+		nomi_what="a release installed another way ($nomi_line)"
+		;;
+	"nomi "?*" ("*")")
+		nomi_is=source
+		nomi_what="a build from source ($nomi_line)"
+		;;
+	*)
+		nomi_is=unknown
+		nomi_what="which this script cannot identify"
+		;;
+	esac
+}
+
+# nomi_resolve prints the file $1 with the links in its path followed.
+nomi_resolve() {
+	nomi_path="$1"
+	nomi_hops=0
+	while [ -L "$nomi_path" ] && [ "$nomi_hops" -lt 40 ]; do
+		nomi_target="$(readlink "$nomi_path" 2>/dev/null)" || break
+		case "$nomi_target" in
+		/*) nomi_path="$nomi_target" ;;
+		*) nomi_path="$(dirname "$nomi_path")/$nomi_target" ;;
+		esac
+		nomi_hops=$((nomi_hops + 1))
+	done
+	if nomi_parent="$(cd -P "$(dirname "$nomi_path")" 2>/dev/null && pwd -P)"; then
+		nomi_path="${nomi_parent%/}/$(basename "$nomi_path")"
+	fi
+	printf '%s\n' "$nomi_path"
 }
 
 # nomi_add_to_path puts the directory $1, spelled $2 in a profile, on the
