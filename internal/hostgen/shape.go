@@ -141,6 +141,9 @@ type Resolver struct {
 	// Modules is every module a name may resolve in, by module name.
 	Modules map[string]*Module
 	cache   map[string]*Shape
+	// bound holds the type arguments of the generic refinement whose
+	// parent is being resolved, by its type parameters' names.
+	bound map[string]*Shape
 }
 
 // NewResolver indexes modules.
@@ -232,6 +235,9 @@ func (r *Resolver) named(mod *Module, name string, params []ast.TypeExpr) (*Shap
 		}
 		return out, nil
 	}
+	if s, ok := r.bound[name]; ok && len(params) == 0 {
+		return s, nil
+	}
 	scalar := map[string]ShapeKind{
 		"Int": SInt, "Float": SFloat, "Bool": SBool, "String": SString,
 		"Byte": SByte, "Bytes": SBytes, "Unit": SUnit,
@@ -260,6 +266,30 @@ func (r *Resolver) named(mod *Module, name string, params []ast.TypeExpr) (*Shap
 		return nil, fmt.Errorf("type %s: the adapter generator does not convert this type yet", name)
 	}
 	home, decl := r.lookup(mod, name)
+	if d, ok := decl.(*ast.TypeDef); ok && d.Refinement && d.InnerTypeExpr != nil && len(params) != 0 {
+		// A generic refinement is its parent's value at run time, as any
+		// refinement is (below): `NonEmptyList<Bytes>` crosses as
+		// `List<Bytes>`, its parent with the type arguments bound.
+		if err := arity(len(d.TypeParams)); err != nil {
+			return nil, err
+		}
+		elems, err := args()
+		if err != nil {
+			return nil, err
+		}
+		bound := map[string]*Shape{}
+		for i, tp := range d.TypeParams {
+			bound[tp.Name] = elems[i]
+		}
+		saved := r.bound
+		r.bound = bound
+		inner, err := r.Shape(home, d.InnerTypeExpr)
+		r.bound = saved
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		return inner, nil
+	}
 	if _, isHost := decl.(*ast.ExternType); len(params) != 0 && !isHost {
 		// A generic host type is one Go handle whatever its type arguments
 		// (std/regex's `Regex<C>`, whose argument only the checker reads), so

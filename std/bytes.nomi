@@ -13,7 +13,7 @@ import
     hashable.Hashable
     int.{Int, NonNegativeInt}
     iter.Iter
-    lists.List
+    lists.{List, NonEmptyList}
     option.Option
     option.Option.{None, Some}
     results.Result
@@ -422,13 +422,15 @@ impl Bytes
     /// The parts of `data` between occurrences of `separator`, found from
     /// the left without overlapping. Each part is a slice of `data`, not a
     /// copy. An empty separator splits `data` into its bytes, and an empty
-    /// `data` is one empty part, as `String.split` answers.
+    /// `data` is one empty part, as `String.split` answers. There is always
+    /// a part, so the result is a NonEmptyList.
     //! comma = String.to_bytes(",")
     //! lengths = Bytes.split(String.to_bytes("a,,bc"), comma) |> Iter.map(Bytes.length) |> Iter.to_list()
     //! assert lengths == [1, 0, 2]
     //! assert Bytes.split(Bytes.from_list([]), comma) == [Bytes.from_list([])]
+    //! assert Bytes.split(String.to_bytes("k=v"), String.to_bytes("=")) |> NonEmptyList.first() == String.to_bytes("k")
     //
-    pub host fn split(data: Bytes, separator: Bytes) -> List<Bytes>
+    pub host fn split(data: Bytes, separator: Bytes) -> NonEmptyList<Bytes>
 
     /// How many times `needle` occurs in `data` without overlapping, found
     /// from the left. An empty needle occurs before, between and after the

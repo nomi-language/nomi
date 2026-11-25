@@ -13,7 +13,7 @@ import
     hashable.Hashable
     int.{Int, Int64, NonNegativeInt, PositiveInt}
     iter.Iter
-    lists.List
+    lists.{List, NonEmptyList}
     locale.Locale
     matcher.Matcher
     option.Option.{self, None, Some}
@@ -489,7 +489,9 @@ impl String
     /// are not in the result. Two matches side by side, or one at either
     /// end, leave an empty string between them, and a string with no match
     /// comes back as the one piece, so `String.split("", ",")` is `[""]`.
-    /// An empty `separator` splits `s` into its code points.
+    /// An empty `separator` splits `s` into its code points, and the empty
+    /// string into one empty piece. There is always a piece, so the result
+    /// is a NonEmptyList, whose first and last pieces are Strings.
     /// `String.join` with the same separator puts the pieces back together.
     //! import std::regex.Regex
     //!
@@ -498,15 +500,23 @@ impl String
     //! assert String.split(",a,", ",") == ["", "a", ""]
     //! assert String.split("abc", "-") == ["abc"]
     //! assert String.split("hello", "") == ["h", "e", "l", "l", "o"]
+    //! assert String.split("", "") == [""]
+    //! assert String.split("", Regex.compile("")!) == [""]
     //! assert String.split("a, b,c", Regex`,\s*`) == ["a", "b", "c"]
     //! assert "one  two\tthree" |> String.split(Regex`\s+`) == ["one", "two", "three"]
+    //! assert "key=value" |> String.split("=") |> NonEmptyList.first() == "key"
     //!
     //! // Named as a value, a generic search function needs its type.
-    //! split: (String, String) -> List<String> = String.split
+    //! split: (String, String) -> NonEmptyList<String> = String.split
     //! assert split("a,b", ",") == ["a", "b"]
     //
-    pub fn split<M>(s: String, separator: M) -> List<String> where M: Matcher
-        M.split_in(separator, s)
+    pub fn split<M>(s: String, separator: M) -> NonEmptyList<String> where M: Matcher
+        // A Matcher of the program's own may give no piece; the text is
+        // then the one piece, as a text with no match is.
+        case NonEmptyList.try_from(M.split_in(separator, s))
+            Some(pieces) -> pieces
+            None         -> [s]
+        end
     end
 
     /// Every non-overlapping match of `needle` in `s`, left to right. With a
