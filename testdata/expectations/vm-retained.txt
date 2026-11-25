@@ -743,6 +743,9 @@
 10-generics-and-type-wrappers/refined_types_test.nomi:load	ran
 10-generics-and-type-wrappers/refined_types_test.nomi:smallest	ran
 10-generics-and-type-wrappers/refined_types_test.nomi:swap	ran
+10-generics-and-type-wrappers/refinement_joins_test.nomi:long	ran
+10-generics-and-type-wrappers/refinement_joins_test.nomi:pick	ran
+10-generics-and-type-wrappers/refinement_joins_test.nomi:words	ran
 10-generics-and-type-wrappers/refinement_modules/refinement_modules_test.nomi:Hill.try_from	ran
 10-generics-and-type-wrappers/refinement_modules/refinement_modules_test.nomi:Hill.unchecked	ran
 10-generics-and-type-wrappers/refinement_modules/refinement_modules_test.nomi:total	ran
