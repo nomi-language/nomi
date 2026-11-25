@@ -126,6 +126,17 @@ TOML, JSON as JSON, and anything else (data) uncoloured. The build's static rend
 the page shows until the editor opens (`prehighlight.mjs`), colours each file
 the same way (`renderFiles`).
 
+**Copy buttons.** Every code block has one Copy button, made by
+`copyButton` in `src/lib/tour-client.mjs`: a static block's at its top
+right, shown on hover, on focus and always on a touch screen, and a live
+editor's in its controls, where it copies the open file as edited. A
+` ```console ` block copies only its commands, which `rehype-shiki.mjs`
+picks out (each `$ ` line without its prompt, and the lines a trailing `\`
+continues) and carries as `data-nomi-commands`; a console block of output
+alone and a ` ```tree ` block get no button, and any other block copies its
+text as written. A browser that will not let the page write the clipboard
+shows no button.
+
 **Tests.** `npm --prefix tour test` loads recorded, manual and unrecorded
 blocks into headless Chrome with a fake worker and holds them to the rules
 above, and holds a multi-file block's files to their languages (`test/`; the

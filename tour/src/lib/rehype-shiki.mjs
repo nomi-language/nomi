@@ -109,16 +109,37 @@ function consoleLine(line, severity) {
   return { nodes: [{ type: "text", value: line }], severity };
 }
 
+// consoleBlock also decides what the block's copy button copies
+// (copyControls in tour-client.mjs), which it carries as data-nomi-commands:
+// the commands alone, each `$ ` line without its prompt and a line after
+// one that ends in `\` as written, since it continues the command. Output
+// lines are left out. A block with no command, only output, carries "",
+// and gets no button.
 function consoleBlock(code) {
   const children = [];
+  const commands = [];
   let severity = null;
+  let continued = false;
   code.split("\n").forEach((line, i) => {
     if (i > 0) children.push({ type: "text", value: "\n" });
-    const out = consoleLine(line, severity);
-    severity = out.severity;
-    children.push(...out.nodes);
+    if (continued) {
+      commands.push(line);
+      children.push(span("con-cmd", line));
+    } else {
+      const out = consoleLine(line, severity);
+      severity = out.severity;
+      children.push(...out.nodes);
+      if (!line.startsWith("$ ")) return;
+      commands.push(line.slice(2));
+    }
+    continued = line.endsWith("\\");
   });
-  return { type: "element", tagName: "pre", properties: { className: "nomi-tour nomi-console" }, children };
+  return {
+    type: "element",
+    tagName: "pre",
+    properties: { className: "nomi-tour nomi-console", dataNomiCommands: commands.join("\n") },
+    children,
+  };
 }
 
 // A ```text block is plain text that is neither code nor what a terminal
