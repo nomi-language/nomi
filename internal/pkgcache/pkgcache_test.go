@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nomi-language/nomi/internal/artifactcache"
 	"github.com/nomi-language/nomi/internal/buildversion"
 )
 
@@ -32,7 +33,7 @@ func useCache(t *testing.T) string {
 	t.Helper()
 	cache := filepath.Join(t.TempDir(), "packages")
 	t.Setenv(CacheEnv, cache)
-	t.Cleanup(func() { _ = RemoveTree(cache) })
+	t.Cleanup(func() { _ = artifactcache.RemoveTree(cache) })
 	return cache
 }
 
@@ -502,7 +503,7 @@ func TestLinkIn_IsThePackagesOwnLinks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = RemoveTree(cache) })
+	t.Cleanup(func() { _ = artifactcache.RemoveTree(cache) })
 	if err := Install(cache, "example.com/links", "v1.0.0", "c0ffee", tmp, files); err != nil {
 		t.Fatal(err)
 	}
@@ -607,7 +608,7 @@ func TestPrune_RemovesWhatNothingResolves(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if Cached(cache, Package{ID: ID{Repo: "example.com/used"}, Version: "v1.0.0"}) == "" {
+	if _, held := Lookup(cache, Package{ID: ID{Repo: "example.com/used"}, Version: "v1.0.0"}); held != Present {
 		t.Fatal("the used repository is not in the cache")
 	}
 	Prune(cache)
