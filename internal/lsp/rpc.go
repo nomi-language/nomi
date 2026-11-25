@@ -42,9 +42,10 @@ const analysisWait = 2 * time.Second
 type freshness int
 
 const (
-	// anyAnalysis answers from the latest finished analysis, possibly one
-	// edit old. The handler reads the cursor's surroundings from the
-	// latest text and maps positions into the older analysis itself.
+	// anyAnalysis answers at once from the latest finished analysis,
+	// possibly one edit old. The handler reads the cursor's surroundings
+	// from the latest text and maps positions into the older analysis
+	// itself.
 	anyAnalysis freshness = iota
 	// preferCurrent waits up to analysisWait for the current analysis,
 	// then answers from the older one. For read-only answers whose ranges
@@ -58,8 +59,11 @@ const (
 )
 
 // requestFreshness is the staleness policy per request that reads a
-// document's analysis. A listed request on a document whose first analysis
-// has not finished is answered with null. A method not listed reads no
+// document's analysis. Every listed request on a document with no finished
+// analysis waits for its first one, starting it at once when an edit's
+// delay holds it (awaitAnalysis). When none has finished within
+// analysisWait, a requireCurrent request fails as below and any other is
+// answered with null. A method not listed reads no
 // document analysis (formatting edits the latest text only), or no single
 // document's (completionItem/resolve, workspace requests).
 //
@@ -170,7 +174,7 @@ func (h *rpcHandler) Handle(ctx context.Context, conn *jsonrpc2.Conn, req *jsonr
 func (h *rpcHandler) run(ctx context.Context, gctx *glsp.Context, req *jsonrpc2.Request) (any, error) {
 	if policy, ok := requestFreshness[req.Method]; ok {
 		uri := paramsURI(gctx.Params)
-		if policy != anyAnalysis && uri != "" && !h.s.awaitAnalysis(ctx, uri, h.s.sched.maxWait()) {
+		if uri != "" && !h.s.awaitAnalysis(ctx, uri, policy, h.s.sched.maxWait()) {
 			if ctx.Err() != nil {
 				return nil, nil
 			}
