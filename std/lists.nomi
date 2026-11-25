@@ -558,15 +558,20 @@ impl NonEmptyList<T>
     end
 
     /// The elements sorted by the key `key` returns for each, from the
-    /// least key to the greatest, as `Iter.sort_by` sorts them; the sort is
-    /// stable.
-    //! assert NonEmptyList.sort_by(["bb", "a", "ccc"], String.length) == ["a", "bb", "ccc"]
+    /// least key to the greatest, or from the greatest with `.Descending`,
+    /// as `Iter.sort_by` sorts them; the sort is stable. A call may leave
+    /// `direction` out when `key` is written as a lambda, a capture or a
+    /// field accessor.
+    //! assert NonEmptyList.sort_by(["bb", "a", "ccc"], &String.length(&1)) == ["a", "bb", "ccc"]
+    //! assert NonEmptyList.sort_by([{k: 2}, {k: 1}], .k) == [{k: 1}, {k: 2}]
+    //! assert NonEmptyList.sort_by(["bb", "a", "ccc"], .Descending, String.length) == ["ccc", "bb", "a"]
     //
     pub fn sort_by<T, K>(
-        list: NonEmptyList<T>,
-        key:  (T) -> K,
+        list:      NonEmptyList<T>,
+        direction: Direction = Direction.Ascending,
+        key:       (T) -> K,
     ) -> NonEmptyList<T> where K: Comparable
-        NonEmptyList.unchecked(Iter.sort_by(list, key:))
+        NonEmptyList.unchecked(Iter.sort_by(list, direction, key))
     end
 
     /// The elements in the order `compare` gives, as `Iter.sort_with` sorts
