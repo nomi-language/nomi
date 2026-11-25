@@ -191,9 +191,13 @@
 // in a process with no artifact, the sources the first such diagnostic
 // parses once. A
 // name two or three modules export lists each import; four or more get none
-// (`Wide` in TestStdImportHints). Internal modules and the prelude are
-// never named. The language server's "Add import" fix (FindMissingImports)
-// reads the same index (TestCodeAction_AddImport_IsTheImportTheHelpNames).
+// (`Wide` in TestStdImportHints). A module that declares nothing public
+// (std's plumbing) and the prelude are never named: whether std offers a
+// module is analysis.IsPublicStdModule, which the did-you-mean of a module
+// path, the listing of `std`, the language server's completion and the
+// reference's pages ask too. The language server's "Add import" fix
+// (FindMissingImports) reads the same index
+// (TestCodeAction_AddImport_IsTheImportTheHelpNames).
 // A phrase parameter whose type names nothing gets that error alone:
 // checkPhrase skips the text and wrapping checks, which would repeat it.
 //
