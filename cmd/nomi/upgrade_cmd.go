@@ -248,7 +248,8 @@ func alreadyLine(release, exe string, named bool) string {
 // extension when withVSCode is set. stale and install, when not nil, have
 // another nomi write the files (editors.Refresh).
 func rewriteEditors(out io.Writer, withVSCode bool, stale func(editors.Written) bool, install func(string, io.Writer) error) error {
-	n, err := editors.Refresh(editors.Options{Out: out, Version: buildversion.Name()}, withVSCode, stale, install)
+	n, err := editors.Refresh(editors.Options{Out: out, Version: buildversion.Name()},
+		editors.Refreshing{VSCode: withVSCode, Stale: stale, Install: install})
 	if n > 0 {
 		fmt.Fprintln(out, "Restart your editor to load the new files.")
 	}
