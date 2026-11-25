@@ -7324,7 +7324,7 @@ H 0705ac138e952a20316e87e75e86af891f0a2b829d9db6e0f1f3aabcc5937341
 T mine(1)
 T mine(2)
 T
-C internal/irbuild/testdata/std_option_boundary.nomi@bc1f7ee3c6d71139
+C internal/irbuild/testdata/std_option_boundary.nomi@244c72ae3c3b2a06
 E 0
 N 0
 H 125f27e8deb6802e3ee7d3acbb94b34cd3885423634c516d0e83fdebb9bf6e92
@@ -7382,7 +7382,7 @@ T items:2
 T named:1
 T empty
 T
-C internal/irbuild/testdata/stdkey_overloads.nomi@1733faa36d2f9ed9
+C internal/irbuild/testdata/stdkey_overloads.nomi@0de717fde4a7b2e2
 E 0
 N 0
 H 57b62b41730cc01c3a84ed271038223d23e7fae579b65f50741732aa6d7a4f09
