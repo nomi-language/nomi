@@ -303,12 +303,14 @@ const pruneEvery = 24 * time.Hour
 
 // Prune removes from the package cache the repositories nothing has
 // resolved for artifactcache.Unused, and extractions left unfinished for
-// an hour, at most once a day (artifactcache.Due). A repository's entries
-// are `<path>@<tag>` and its list beside it, at any depth under its host,
-// so the walk goes down to them.
-func Prune(cache string) {
-	if !isDir(cache) || !artifactcache.Due(cache, pruneEvery) {
-		return
+// an hour, at most once a day (artifactcache.Due), or now when force is
+// set, and answers what it removed. A repository's entries are
+// `<path>@<tag>` and its list beside it, at any depth under its host, so
+// the walk goes down to them.
+func Prune(cache string, force bool) artifactcache.Pruned {
+	var pruned artifactcache.Pruned
+	if !isDir(cache) || !artifactcache.Due(cache, pruneEvery, force) {
+		return pruned
 	}
 	now := time.Now()
 	var walk func(dir string)
@@ -328,9 +330,10 @@ func Prune(cache string) {
 				continue
 			}
 			if info, err := e.Info(); err == nil && artifactcache.Expired(name, info, artifactcache.Unused, now) {
-				_ = artifactcache.RemoveTree(p)
+				pruned.Remove(p)
 			}
 		}
 	}
 	walk(cache)
+	return pruned
 }

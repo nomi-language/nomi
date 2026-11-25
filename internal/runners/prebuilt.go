@@ -344,9 +344,8 @@ func releaseRunner(target Target, v Variant, progress io.Writer) (string, error)
 }
 
 // useRelease marks version's directory under releases used
-// (artifactcache.Touch), and at most once a day (sweepEvery,
-// artifactcache.Due) removes the other releases' directories nothing has
-// used for artifactcache.Unused (artifactcache.Prune). A release whose
+// (artifactcache.Touch), and prunes the other releases' directories
+// (pruneReleases). A release whose
 // directory is removed unpacks or downloads its runners again the next time
 // a build needs one. Windows removes no file another process holds open,
 // such as a runner a build of that release is copying: the prune leaves
@@ -357,9 +356,19 @@ func useRelease(releases, version string) {
 	if info, err := os.Stat(dir); err == nil {
 		artifactcache.Touch(dir, info)
 	}
-	if artifactcache.Due(releases, sweepEvery) {
-		artifactcache.Prune(releases, version, artifactcache.Unused)
+	pruneReleases(releases, version, false)
+}
+
+// pruneReleases removes the releases' directories under releases other
+// than keep that nothing has used for artifactcache.Unused
+// (artifactcache.Prune), at most once a day (sweepEvery,
+// artifactcache.Due) or now when force is set, and answers what it
+// removed.
+func pruneReleases(releases, keep string, force bool) artifactcache.Pruned {
+	if !artifactcache.Due(releases, sweepEvery, force) {
+		return artifactcache.Pruned{}
 	}
+	return artifactcache.Prune(releases, keep, artifactcache.Unused)
 }
 
 // releaseRunnerIn answers the runner of variant v for target in dir, the

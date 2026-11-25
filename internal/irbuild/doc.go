@@ -1402,7 +1402,7 @@
 // other binary uses the artifact cache (internal/artifactcache:
 // os.UserCacheDir()/nomi/artifacts/std/, or $NOMI_ARTIFACT_CACHE) under a
 // name from its Go build ID. Writes go through a temporary file renamed
-// into place and prune bundles unused for a day (`stdBundleUnused`). Under
+// into place and prune bundles unused for a day (`artifactcache.StdUnused`). Under
 // `go test`, and in a child a test starts, the cache is under the system
 // temp directory.
 //

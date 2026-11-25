@@ -154,7 +154,7 @@ func (f *fetcher) fetch(root string) (*pkgcache.Graph, error) {
 		g, err = pkgcache.Walk(root, f.materialize)
 	}
 	if f.cacheErr == nil {
-		pkgcache.Prune(f.cache)
+		pkgcache.Prune(f.cache, false)
 	}
 	if err != nil || g == nil {
 		return nil, err

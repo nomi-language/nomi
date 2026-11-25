@@ -2,12 +2,15 @@ package main
 
 import (
 	"bytes"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nomi-language/nomi/internal/artifactcache"
 	"github.com/nomi-language/nomi/internal/hoverdoc"
@@ -214,8 +217,8 @@ func TestCacheClean_RemovesTheCacheNamed(t *testing.T) {
 }
 
 // A variable that names a directory holding something its cache does not
-// write is refused, and nothing in any cache is removed: the directory may
-// be someone's files.
+// write is refused by clean and by prune, and nothing in any cache is
+// removed: the directory may be someone's files.
 func TestCacheClean_RefusesADirectoryThatIsNotTheCache(t *testing.T) {
 	for _, tc := range []struct{ name, foreign string }{
 		{"packages", "example.com/README.md"},
@@ -242,9 +245,9 @@ func TestCacheClean_RefusesADirectoryThatIsNotTheCache(t *testing.T) {
 			if tc.foreign == "example.com/greet@v1.0.0+files/x" {
 				named = filepath.Dir(foreign)
 			}
-			want := "nomi cache clean: " + dirs[tc.name] + " holds " + named + ", which the " + tc.name +
-				" cache does not write, so " + env + " may name a directory that is not the cache. Nothing was removed"
-			for _, args := range [][]string{{"clean"}, {"clean", tc.name}} {
+			for _, args := range [][]string{{"clean"}, {"clean", tc.name}, {"prune"}, {"prune", tc.name}} {
+				want := "nomi cache " + args[0] + ": " + dirs[tc.name] + " holds " + named + ", which the " + tc.name +
+					" cache does not write, so " + env + " may name a directory that is not the cache. Nothing was removed"
 				var out bytes.Buffer
 				err := runCache(&out, args)
 				if err == nil || err.Error() != want {
@@ -283,6 +286,264 @@ func TestCache_AnArtifactCacheTurnedOffAndWordsItDoesNotTake(t *testing.T) {
 	for _, args := range [][]string{{"remove"}, {"clean", "std", "runners"}} {
 		if err := runCache(&out, args); err == nil || err.Error() != cacheUsage {
 			t.Errorf("nomi cache %s: %v, want the usage", strings.Join(args, " "), err)
+		}
+	}
+}
+
+// agedEntries adds to testCaches' caches an entry past each age rule its
+// cache prunes by and one short of it, ages each with os.Chtimes, and
+// answers, per cache, the entries a prune removes and those it keeps.
+// testCaches' own entries are fresh, so a prune keeps them too.
+func agedEntries(t *testing.T, parent string, dirs map[string]string) (old, kept map[string][]string) {
+	t.Helper()
+	t.Setenv("NOMI_RUNNER_CACHE_MAX_ENTRIES", "2")
+	day := 24 * time.Hour
+	old, kept = map[string][]string{}, map[string][]string{}
+	var ages []func()
+	// entry ages path, or stamp when it is not "", the file whose time is
+	// path's last use.
+	entry := func(name, path, stamp string, age time.Duration, removed bool) {
+		if removed {
+			old[name] = append(old[name], path)
+		} else {
+			kept[name] = append(kept[name], path)
+		}
+		if stamp == "" {
+			stamp = path
+		}
+		ages = append(ages, func() {
+			when := time.Now().Add(-age)
+			if err := os.Chtimes(stamp, when, when); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+
+	// packages: a repository nothing resolved for two weeks, and an
+	// extraction left for an hour.
+	host := filepath.Dir(pkgcache.RepoDir(dirs["packages"], "example.com/greet", "v1.0.0"))
+	listed, err := os.ReadDir(host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range listed {
+		if strings.Contains(e.Name(), "@") {
+			entry("packages", filepath.Join(host, e.Name()), "", artifactcache.Unused+time.Hour, true)
+		}
+	}
+	mustWrite(t, filepath.Join(host, ".tmp-old", "nomi.toml"), "unfinished")
+	entry("packages", filepath.Join(host, ".tmp-old"), "", 2*time.Hour, true)
+	mustWrite(t, filepath.Join(host, ".tmp-new", "nomi.toml"), "being extracted")
+	entry("packages", filepath.Join(host, ".tmp-new"), "", 10*time.Minute, false)
+
+	// artifacts: std's a day, a program's five days, a record of a sibling
+	// kind's five days, and a compiled module's two weeks.
+	art := dirs["artifacts"]
+	files := []struct {
+		path, text string
+		age        time.Duration
+		removed    bool
+	}{
+		{filepath.Join("std", strings.Repeat("1b", 16)+".bundle"), strings.Repeat("b", 900), day + time.Hour, true},
+		{filepath.Join("std", strings.Repeat("1b", 16)+".state"), strings.Repeat("s", 90), day - time.Hour, false},
+		{filepath.Join("programs", "cd", strings.Repeat("cd", 32)), strings.Repeat("p", 400), 5*day + time.Hour, true},
+		{filepath.Join("programs", "ef", strings.Repeat("ef", 32)), strings.Repeat("p", 40), 5*day - time.Hour, false},
+		{filepath.Join("files", "12", strings.Repeat("12", 32)), strings.Repeat("f", 300), 5*day + time.Hour, true},
+	}
+	for _, f := range files {
+		mustWrite(t, filepath.Join(art, f.path), f.text)
+		entry("artifacts", filepath.Join(art, f.path), "", f.age, f.removed)
+	}
+	for _, m := range []struct {
+		sum     string
+		age     time.Duration
+		removed bool
+	}{{"34", artifactcache.Unused + time.Hour, true}, {"56", artifactcache.Unused - time.Hour, false}} {
+		dir := filepath.Join(art, "wasm", strings.Repeat(m.sum, 32))
+		mustWrite(t, filepath.Join(dir, "wazero-1", "module"), strings.Repeat("w", 600))
+		entry("artifacts", dir, "", m.age, m.removed)
+	}
+
+	// runners: a build whose compiler root is gone, one nothing used for
+	// two weeks, the least recently used of those over the bound of two,
+	// and a release nothing used for two weeks. A build's last use is the
+	// time of the record of its compiler root.
+	run := dirs["runners"]
+	for _, b := range []struct {
+		key, root string
+		age       time.Duration
+		removed   bool
+	}{
+		{"aaaaaaaaaaaaaaaa", filepath.Join(parent, "gone"), 2 * time.Hour, true},
+		{"bbbbbbbbbbbbbbbb", parent, artifactcache.Unused + time.Hour, true},
+		{"cccccccccccccccc", parent, 2 * time.Hour, false},
+		{"dddddddddddddddd", parent, 3 * time.Hour, true},
+	} {
+		dir := filepath.Join(run, b.key)
+		record := filepath.Join(dir, "origin.json")
+		mustWrite(t, filepath.Join(dir, "nomi-vm"), strings.Repeat("v", 200))
+		mustWrite(t, record, `{"compiler_root":`+strconv.Quote(b.root)+`,"kind":"vm"}`)
+		entry("runners", dir, record, b.age, b.removed)
+	}
+	release := filepath.Join(run, "nomi-vm", "v0.0.0")
+	mustWrite(t, filepath.Join(release, "darwin_arm64", "nomi-vm"), strings.Repeat("r", 800))
+	entry("runners", release, "", artifactcache.Unused+time.Hour, true)
+
+	// std: a version directory nothing used for two weeks, read-only as
+	// every one is, and a temporary one left for an hour.
+	version := filepath.Join(dirs["std"], "fedcba9876543210")
+	mustWrite(t, filepath.Join(version, "option.nomi"), "pub enum Option<T>\n    Some(T)\n    None\nend\n")
+	if err := os.Chmod(filepath.Join(version, "option.nomi"), 0o444); err != nil {
+		t.Fatal(err)
+	}
+	entry("std", version, "", artifactcache.Unused+time.Hour, true)
+	half := filepath.Join(dirs["std"], ".tmp-fedcba9876543210-1")
+	mustWrite(t, filepath.Join(half, "option.nomi"), "half")
+	entry("std", half, "", 2*time.Hour, true)
+
+	for _, age := range ages {
+		age()
+	}
+	return old, kept
+}
+
+// pruneLine is the words `nomi cache prune` prints after a cache's
+// directory when it removed entries.
+func pruneLine(t *testing.T, entries []string) []string {
+	t.Helper()
+	var size int64
+	for _, e := range entries {
+		size += filesSize(t, e)
+	}
+	switch len(entries) {
+	case 0:
+		return []string{"nothing", "old", "enough"}
+	case 1:
+		return append([]string{"removed", "1", "entry,"}, strings.Fields(hoverdoc.ByteSize(size))...)
+	}
+	return append([]string{"removed", strconv.Itoa(len(entries)), "entries,"}, strings.Fields(hoverdoc.ByteSize(size))...)
+}
+
+// `nomi cache prune` removes from every cache what its own prune removes
+// by age, whatever its daily marker says, keeps the rest, prints the
+// count and size it removed, touches nothing outside the caches, and
+// finds nothing old enough when run again.
+func TestCachePrune_RemovesWhatEachCachesAgesRemove(t *testing.T) {
+	parent, dirs := testCaches(t)
+	old, kept := agedEntries(t, parent, dirs)
+	var all []string
+	want := map[string][]string{}
+	for _, name := range cacheNames {
+		all = append(all, dirs[name])
+		want[name] = append([]string{dirs[name]}, pruneLine(t, old[name])...)
+	}
+	outside := snapshot(t, parent, all...)
+	var out bytes.Buffer
+	if err := runCache(&out, []string{"prune"}); err != nil {
+		t.Fatalf("nomi cache prune: %v", err)
+	}
+	lines := cacheLines(t, out.String())
+	removed, notOld := 0, 0
+	for _, name := range cacheNames {
+		notOld += len(kept[name])
+		if got := lines[name]; !reflect.DeepEqual(got, want[name]) {
+			t.Errorf("nomi cache prune's line for %s is %v, want %v", name, got, want[name])
+		}
+		for _, p := range old[name] {
+			if _, err := os.Lstat(p); !os.IsNotExist(err) {
+				t.Errorf("nomi cache prune left %s (%v)", p, err)
+			}
+			removed++
+		}
+		for _, p := range kept[name] {
+			if _, err := os.Lstat(p); err != nil {
+				t.Errorf("nomi cache prune removed %s, which is not old enough: %v", p, err)
+			}
+		}
+	}
+	for _, p := range []string{
+		filepath.Join(dirs["artifacts"], "std", strings.Repeat("0a", 16)+".iface"),
+		filepath.Join(dirs["artifacts"], "programs", "ab", strings.Repeat("ab", 32)),
+		filepath.Join(dirs["artifacts"], "wasm", strings.Repeat("cd", 32)),
+		filepath.Join(dirs["runners"], "0123456789abcdef"),
+		filepath.Join(dirs["runners"], "nomi-vm", "v0.0.1"),
+		filepath.Join(dirs["std"], "0123456789abcdef"),
+		pkgcache.RepoDir(dirs["packages"], "example.com/group/mono", "v0.1.0"),
+	} {
+		if _, err := os.Lstat(p); err != nil {
+			t.Errorf("nomi cache prune removed %s, which was just written: %v", p, err)
+		}
+	}
+	if after := snapshot(t, parent, all...); !reflect.DeepEqual(after, outside) {
+		t.Errorf("nomi cache prune changed what is outside the caches:\n%v\nwant\n%v", after, outside)
+	}
+	t.Logf("%d old entries removed, %d short of their age kept", removed, notOld)
+	out.Reset()
+	if err := runCache(&out, []string{"prune"}); err != nil {
+		t.Fatalf("a second nomi cache prune: %v", err)
+	}
+	for name, words := range cacheLines(t, out.String()) {
+		if want := []string{dirs[name], "nothing", "old", "enough"}; !reflect.DeepEqual(words, want) {
+			t.Errorf("a second nomi cache prune printed %v for %s, want %v", words, name, want)
+		}
+	}
+}
+
+// `nomi cache prune packages` prunes that cache alone.
+func TestCachePrune_PrunesTheCacheNamed(t *testing.T) {
+	parent, dirs := testCaches(t)
+	old, _ := agedEntries(t, parent, dirs)
+	want := dirs["packages"] + "  " + strings.Join(pruneLine(t, old["packages"]), " ") + "\n"
+	rest := snapshot(t, parent, dirs["packages"])
+	var out bytes.Buffer
+	if err := runCache(&out, []string{"prune", "packages"}); err != nil {
+		t.Fatalf("nomi cache prune packages: %v", err)
+	}
+	if out.String() != "packages  "+want {
+		t.Errorf("nomi cache prune packages printed %q, want %q", out.String(), "packages  "+want)
+	}
+	for _, p := range old["packages"] {
+		if _, err := os.Lstat(p); !os.IsNotExist(err) {
+			t.Errorf("nomi cache prune packages left %s (%v)", p, err)
+		}
+	}
+	if after := snapshot(t, parent, dirs["packages"]); !reflect.DeepEqual(after, rest) {
+		t.Error("nomi cache prune packages changed another cache, or what is outside them")
+	}
+}
+
+// `nomi cache prune` marks each daily prune it ran done, so the next
+// process that would prune that directory finds the prune not due.
+func TestCachePrune_MarksTheDailyPrunesDone(t *testing.T) {
+	_, dirs := testCaches(t)
+	marked := []string{
+		dirs["packages"],
+		filepath.Join(dirs["artifacts"], "programs"),
+		filepath.Join(dirs["artifacts"], "wasm"),
+		dirs["runners"],
+		filepath.Join(dirs["runners"], "nomi-vm"),
+	}
+	stale := time.Now().Add(-48 * time.Hour)
+	for _, dir := range marked {
+		marker := filepath.Join(dir, ".pruned")
+		if _, err := os.Stat(marker); err == nil {
+			if err := os.Chtimes(marker, stale, stale); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	start := time.Now().Add(-time.Minute)
+	if err := runCache(io.Discard, []string{"prune"}); err != nil {
+		t.Fatalf("nomi cache prune: %v", err)
+	}
+	for _, dir := range marked {
+		info, err := os.Stat(filepath.Join(dir, ".pruned"))
+		if err != nil || info.ModTime().Before(start) {
+			t.Errorf("after nomi cache prune, %s's marker is %v (%v), want one written now", dir, info, err)
+			continue
+		}
+		if artifactcache.Due(dir, 24*time.Hour, false) {
+			t.Errorf("after nomi cache prune, a daily prune of %s is due", dir)
 		}
 	}
 }

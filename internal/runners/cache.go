@@ -45,7 +45,7 @@ func CacheDirForKey(key, compilerRoot, kind string) (string, error) {
 		return "", fmt.Errorf("creating cache dir %s: %w", dir, err)
 	}
 	_ = recordOrigin(dir, compilerRoot, kind)
-	_, _ = evictCache(root, hash)
+	_, _ = evictCache(root, hash, false)
 	return dir, nil
 }
 
@@ -88,6 +88,16 @@ func CacheRoot() (string, error) {
 // releasesDir is the directory under the root that holds a directory per
 // release, of the runners it carries or downloads (releaseRunner).
 const releasesDir = "nomi-vm"
+
+// Prune sweeps root, a CacheRoot, now: it evicts the runner builds that
+// eviction's rules remove (evictCache) and the releases' directories
+// nothing has used for artifactcache.Unused (pruneReleases), keeping
+// none for this process, and answers what it removed.
+func Prune(root string) artifactcache.Pruned {
+	pruned, _ := evictCache(root, "", true)
+	pruned.Add(pruneReleases(filepath.Join(root, releasesDir), "", true))
+	return pruned
+}
 
 // Foreign answers the path of the first entry under dir that the runner
 // cache does not write (artifactcache.ForeignEntry), or "": a directory

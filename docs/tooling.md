@@ -36,7 +36,7 @@ usage, and `nomi help` lists them all:
 | `nomi lsp` | The language server editors start ([The language server](#the-language-server)). |
 | `nomi dap` | The debugger editors start ([Debugging](#debugging)). |
 | `nomi mcp` | The compiler as tools for a coding agent ([Coding agents](#coding-agents-nomi-mcp)). |
-| `nomi cache [clean [name]]` | List the caches `nomi` keeps, with their sizes, or remove what they hold ([Clearing the caches](#clearing-the-caches-nomi-cache)). |
+| `nomi cache [clean\|prune [name]]` | List the caches `nomi` keeps, with their sizes, remove what they hold, or remove now what nothing has used for long enough ([Clearing the caches](#clearing-the-caches-nomi-cache)). |
 | `nomi help [command]` | List the commands, or print one's usage. |
 | `nomi version` | Print the version, as `nomi --version` does: the release's tag and the commit for a release ([Distribution](#distribution) says which builds are releases), the commit for a `nomi` built from source, and the platform. |
 
@@ -662,11 +662,30 @@ $ nomi cache clean packages
 packages  /Users/me/Library/Caches/nomi/packages  removed 2.1 MiB
 ```
 
+Each cache also removes on its own, from time to time, what nothing has
+used for long enough: a package, a runner or a compiled module after two
+weeks, a kept program after five days, a build's standard library
+artifacts after a day, and a version of the standard library's source two
+weeks after a language server last used it. `nomi cache prune` does that
+now for every cache, and `nomi cache prune <name>` for one. Each line says
+how many entries it removed and their size, or `nothing old enough`. Use
+`prune` to free space and keep what recent commands use, and `clean` to
+start over.
+
+```console
+$ nomi cache prune
+packages   /Users/me/Library/Caches/nomi/packages   removed 3 entries, 1.4 MiB
+artifacts  /Users/me/Library/Caches/nomi/artifacts  removed 41 entries, 96.0 MiB
+runners    /Users/me/Library/Caches/nomi/builds     nothing old enough
+std        /Users/me/.cache/nomi/std                removed 1 entry, 1.2 MiB
+```
+
 A variable that names a directory holding something its cache does not
-write, such as a project or a home directory, is refused before anything
-is removed: `nomi cache clean: /Users/me holds /Users/me/notes.txt, which
-the packages cache does not write, so NOMI_PACKAGE_CACHE may name a
-directory that is not the cache. Nothing was removed`.
+write, such as a project or a home directory, is refused by `clean` and
+`prune` before anything is removed: `nomi cache clean: /Users/me holds
+/Users/me/notes.txt, which the packages cache does not write, so
+NOMI_PACKAGE_CACHE may name a directory that is not the cache. Nothing was
+removed`.
 
 ## Projects
 

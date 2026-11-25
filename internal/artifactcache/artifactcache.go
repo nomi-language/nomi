@@ -278,16 +278,73 @@ func Touch(path string, info os.FileInfo) {
 	}
 }
 
+// StdDir is the directory under Root that holds the standard library's
+// interfaces, state and bundle of each compiler build, and StdUnused how
+// long they are kept after the last process of that build used them (the
+// package doc, "Pruning").
+const (
+	StdDir    = "std"
+	StdUnused = 24 * time.Hour
+)
+
+// Pruned is what a prune removed: how many entries, and the size of their
+// files.
+type Pruned struct {
+	Entries int
+	Size    int64
+}
+
+// Add adds q to p.
+func (p *Pruned) Add(q Pruned) {
+	p.Entries += q.Entries
+	p.Size += q.Size
+}
+
+// Remove removes the entry at path with RemoveTree and, when it is gone,
+// adds it to p.
+func (p *Pruned) Remove(path string) {
+	size, _ := TreeSize(path)
+	if RemoveTree(path) == nil {
+		p.Entries++
+		p.Size += size
+	}
+}
+
+// TreeSize is the size of the regular files under path, which links are
+// not followed to; 0 when path does not exist.
+func TreeSize(path string) (int64, error) {
+	var size int64
+	err := filepath.WalkDir(path, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			if p == path && errors.Is(err, fs.ErrNotExist) {
+				return fs.SkipAll
+			}
+			return err
+		}
+		if d.Type().IsRegular() {
+			info, err := d.Info()
+			if err != nil {
+				return err
+			}
+			size += info.Size()
+		}
+		return nil
+	})
+	return size, err
+}
+
 // Prune removes the entries of dir, files and directories, other than
 // keep, that nothing has used for unused, and temporary ones left for an
-// hour. An entry's last use is its modification time: a file's moves when
-// it is written, and a directory's only when an entry is added to or
-// removed from it, so a cache whose entries are directories touches each
-// as it reads it. Errors are ignored; pruning is housekeeping.
-func Prune(dir, keep string, unused time.Duration) {
+// hour, and answers what it removed. An entry's last use is its
+// modification time: a file's moves when it is written, and a directory's
+// only when an entry is added to or removed from it, so a cache whose
+// entries are directories touches each as it reads it. Errors are
+// ignored; pruning is housekeeping.
+func Prune(dir, keep string, unused time.Duration) Pruned {
+	var pruned Pruned
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return
+		return pruned
 	}
 	now := time.Now()
 	for _, e := range entries {
@@ -300,9 +357,10 @@ func Prune(dir, keep string, unused time.Duration) {
 			continue
 		}
 		if Expired(name, info, unused, now) {
-			os.RemoveAll(filepath.Join(dir, name))
+			pruned.Remove(filepath.Join(dir, name))
 		}
 	}
+	return pruned
 }
 
 // Expired reports whether the cache entry name, whose file info is info,
@@ -320,13 +378,20 @@ func Expired(name string, info os.FileInfo, unused time.Duration, now time.Time)
 const dueMarker = ".pruned"
 
 // Due reports whether a prune of dir is due, its last one being every ago
-// or more, and if so marks it done now, so of the processes that ask
-// within every, one prunes. It answers false when the mark cannot be
-// written.
-func Due(dir string, every time.Duration) bool {
+// or more, or force being set, and if so marks it done now, so of the
+// processes that ask within every, one prunes. `nomi cache prune` forces
+// it. It answers false when the mark cannot be written, and when dir does
+// not exist, since it holds nothing to prune.
+func Due(dir string, every time.Duration, force bool) bool {
 	marker := filepath.Join(dir, dueMarker)
-	if info, err := os.Stat(marker); err == nil && time.Since(info.ModTime()) < every {
+	info, err := os.Stat(marker)
+	switch {
+	case err == nil && !force && time.Since(info.ModTime()) < every:
 		return false
+	case err != nil:
+		if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+			return false
+		}
 	}
 	return WriteFile(marker, nil) == nil
 }

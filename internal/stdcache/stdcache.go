@@ -18,8 +18,9 @@
 // directory or one edited since (frontend.StdlibFile, which finds the
 // directory with Locate).
 //
-// `nomi cache clean std` empties the root, and refuses a NOMI_STD_CACHE_ROOT
-// whose `std` holds anything but version directories (Foreign).
+// `nomi cache clean std` empties the root, `nomi cache prune std` runs
+// Prune keeping no version, and both refuse a NOMI_STD_CACHE_ROOT whose
+// `std` holds anything but version directories (Foreign).
 package stdcache
 
 import (
@@ -211,8 +212,16 @@ func (d *Dir) ensure(rel string) {
 	}
 	if !d.pruned {
 		d.pruned = true
-		artifactcache.Prune(d.root, d.version, staleAfter)
+		Prune(d.root, d.version)
 	}
+}
+
+// Prune removes the entries of root, a DefaultRoot, other than keep, that
+// nothing has used for staleAfter, and temporary ones left for an hour
+// (artifactcache.Prune), and answers what it removed. A server runs it
+// once, keeping its own version; `nomi cache prune` runs it keeping none.
+func Prune(root, keep string) artifactcache.Pruned {
+	return artifactcache.Prune(root, keep, staleAfter)
 }
 
 // write materializes the version into a temporary sibling and renames it to
