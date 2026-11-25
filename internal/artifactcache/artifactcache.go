@@ -5,6 +5,7 @@ import (
 	"debug/elf"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -198,6 +199,20 @@ func WriteFile(path string, data []byte) error {
 		return err
 	}
 	return nil
+}
+
+// RemoveTree removes path and everything under it, making each directory
+// writable first: the package cache keeps an extracted repository
+// read-only, and a directory's mode decides whether its entries can be
+// removed. A read-only file is removed as any other.
+func RemoveTree(path string) error {
+	_ = filepath.WalkDir(path, func(p string, d fs.DirEntry, err error) error {
+		if err == nil && d.IsDir() {
+			_ = os.Chmod(p, 0o755)
+		}
+		return nil
+	})
+	return os.RemoveAll(path)
 }
 
 // Unused is how long an entry nothing has used is kept, where its kind

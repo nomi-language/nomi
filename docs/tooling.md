@@ -1288,6 +1288,13 @@ there were no lock.
   names it: `package github.com/owner/greet v0.2.0 is not in the package
   cache, and --offline forbids fetching it`.
 
+A repository the package cache holds only part of is fetched again, once,
+and the line that names it ends `(the cached copy was incomplete)`. `rm
+-rf` of the cache leaves that state, since it removes the list of files
+beside each repository and cannot remove the read-only repository itself.
+With `--offline` it is an error that says to run the command without
+`--offline`.
+
 `nomi add` and `nomi update` then print the effects each package they
 added or moved has, from its own files, as `nomi effects` prints them
 under `packages`
