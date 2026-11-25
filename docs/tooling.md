@@ -332,10 +332,9 @@ or kept no program.
 
 A package is a directory tree with a `nomi.toml` at its root. This page
 covers starting one, how its files are laid out, how a command finds a
-file's project root, and every table and key `nomi.toml` holds. The
-effects tables have [their own page](#effects-lists), and
-`[dependencies]` is covered under [Packages and
-dependencies](#packages-and-dependencies).
+file's project root, and what `nomi.toml` holds. The effects tables have
+[their own page](#effects), and `[dependencies]` is covered under
+[Packages and dependencies](#packages-and-dependencies).
 
 ### Starting a project: `nomi new` and `nomi init`
 
@@ -346,41 +345,21 @@ next: cd hello && nomi run main.nomi
 ```
 
 `nomi new <name> [dir]` starts a package in `dir`, or in a new directory
-named `name` when `dir` is left out. It writes:
+named `name`. It writes:
 
 - `nomi.toml`, with the `name`, `entry_points = ["main"]`, and as `nomi`
   the release of the `nomi` that wrote it ([The nomi a package
-  needs](#the-nomi-a-package-needs)). A `nomi` built from source has no
-  release and leaves `nomi` out.
-- `main.nomi`, a program that prints `hello`.
+  needs](#the-nomi-a-package-needs));
+- `main.nomi`, a program that prints `hello`;
 - `AGENTS.md`, for coding agents: it names the commands and links the
   [cheat sheet](https://nomi-lang.org/cheatsheet.md).
 
-A `main.nomi` or `AGENTS.md` already there is kept. It prints what it
-wrote and the next command to run.
-
 A name is lowercase letters, digits and `_`, not starting with a digit,
-which is the form an import path starts with: `hello_world`, not
-`hello-world`. It may not be `std`. A package does not say where it is
-published, since a project that depends on it names its repository
-([Distribution](#distribution)). So `nomi new` refuses a repository as
-its argument:
+as an import path starts: `hello_world`, not `hello-world`.
 
-```console
-$ nomi new github.com/you/hello
-nomi new: "github.com/you/hello" is not a package name: a name is lowercase letters, digits and _, not starting with a digit, such as hello_world; a package names no repository: a project that depends on it names the repository it is published in
-```
-
-`nomi new` also refuses a directory that holds a `nomi.toml` already. It
-writes nothing when it refuses.
-
-`nomi init <name>` makes the current directory a package. It writes a
-`nomi.toml` as `nomi new` does, with `entry_points` listing every file
-under the directory with a top-level `fn main`. Tools, test files, hidden
-directories and directories with their own `nomi.toml` are skipped. With
-no such file and no tools, `entry_points` is `["main"]`. It writes no
-source file, refuses a directory that holds a `nomi.toml` already, and
-asks for a name when none is given.
+`nomi init <name>` makes the current directory a package. It writes only
+a `nomi.toml`, with `entry_points` listing every file under the directory
+that has a top-level `fn main`.
 
 ```console
 $ nomi init shop
@@ -416,22 +395,15 @@ $ nomi tool my_app seed     # runs tools/seed.nomi
 
 **Entry points.** `entry_points` in `nomi.toml` lists the files with a
 `fn main`, by their path from the root without `.nomi` (`"main"`,
-`"cli/admin"`). Each entry point must have exactly one `fn main`, and
-every other file must have none. A file with a `fn main` that is not
-listed is an error that says to add it.
+`"cli/admin"`). Every other file must have no `fn main`.
 
 **Tools.** Every `.nomi` file under `tools/` is a tool and an entry point
 without being listed: `nomi tool <package> <name>` runs it ([Tools](#tools-nomi-tool)).
-Test files there are not tools, and neither are files under a directory
-named `internal` there, which is where a tool's helpers go. Listing a
-tool in `entry_points` is allowed and changes nothing.
+A tool's helpers go under `tools/internal/`, which holds no tools.
 
-**A directory in place of a file.** `nomi run`, `nomi run --watch`,
-`nomi run --web` and `nomi build` take a package's directory in place of
-a file when `entry_points` lists one file (tools are not counted). When it
-lists several, the error names each and asks for one. A directory with no
-`nomi.toml`, or with an empty `entry_points`, is refused: `nomi run: <dir>
-is a directory; name the program's .nomi file`.
+**A directory in place of a file.** `nomi run`, `nomi build` and their
+modes take a package's directory in place of a file when `entry_points`
+lists one file.
 
 ### Project root discovery
 
@@ -450,16 +422,14 @@ directory above holds `main.nomi` or `nomi.toml`.
 `nomi run`, `nomi test`, `nomi check`, the language server and the other
 tools share this rule, so a file opened in an editor resolves its imports
 to the files `nomi run` loads. In the editor, the walk stops at the
-folder the editor opened and never goes above it. For a script without
-`.nomi`, the walk stops at its own directory ([Scripts](#scripts-nomi-file)).
+folder the editor opened.
 
 ### `nomi.toml`
 
 `nomi.toml` is what a package says about itself: its name, its entry
 points and its dependencies. `nomi.lock` beside it records the version,
 commit and hash of each dependency fetched for it ([`nomi.lock`](#nomilock)).
-`nomi new`, `nomi init`, `nomi add`, `nomi remove`, `nomi update` and
-`nomi fetch` write them, and a project commits both.
+The `nomi` commands write both, and a project commits both.
 
 ```toml
 # nomi.toml
@@ -474,38 +444,24 @@ sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", ve
 helpers = { dir = "../helpers" }
 ```
 
-Every table and key `nomi.toml` accepts:
-
 | Table | Key | What it holds |
 |---|---|---|
-| `[package]` | `name` | The package's own name. Its own files may start an import path with it (`import shop::orders`), and `nomi add` gives the package this name by default in a project that adds it. Required in a dependency. |
-| | `nomi` | The lowest `nomi` release the package's source needs. Optional ([The nomi a package needs](#the-nomi-a-package-needs)). |
+| `[package]` | `name` | The package's own name. Its own files may start an import path with it (`import shop::orders`), and `nomi add` gives the package this name by default. Required in a dependency. |
+| | `nomi` | The lowest `nomi` release the package needs ([The nomi a package needs](#the-nomi-a-package-needs)). |
 | | `entry_points` | The files with a `fn main`, other than tools ([Project layout](#project-layout)). |
-| `[dependencies]` | one key per dependency | The name the package's files import the dependency by, and where it comes from: `repo` with `version` or `commit` and an optional `subdir`, or `dir`, or both ([Dependencies](#dependencies)). An entry may also hold `effects` and `effects_in_tests` ([The tables](#the-tables)). |
+| `[dependencies]` | one key per dependency | The name the package's files import the dependency by, and where it comes from ([Dependencies](#dependencies)). |
 | `[i18n]` | `locales` | The locales every phrase is translated into, whose CLDR data the program carries ([`[i18n]`](#i18n)). |
-| | `partial_locales` | Locales whose catalogs may leave a phrase out. |
-| | `source_locale` | The language of `phrase` declarations' own text. `en` when left out. |
+| | `partial_locales` | Locales whose catalogs may leave a phrase out, which then shows in the source locale. Needs `locales`. |
+| | `source_locale` | The locale of `phrase` declarations' own text. `en` when left out. |
 | | `catalogs` | The catalog directory under the package root. `locales` when left out. |
-| | `web_embedded` | The locales a browser build puts in `app.wasm` ([Locales in the browser](#locales-in-the-browser)). |
-| `[money]` | `custom_currencies` | The custom currencies the package's literals may write ([`[money]`](#money)). |
+| | `web_embedded` | The locales a browser build puts in `app.wasm`, the source locale when left out ([Locales in the browser](#locales-in-the-browser)). |
+| `[money]` | `custom_currencies` | The custom currencies the package's literals may write, each as its literal writes it: `["PTS:0", "BTC:8"]` ([std::currency](/reference/currency/)). Each package's list covers its own literals only. |
 | `[effects.self]` | `effects`, `effects_in_tests`, `entries_required` | The effects the package's own code may have ([The tables](#the-tables)). |
 | `[effects.self.modules]` | one key per module | The effects one module's own file may have. |
-| `[effects.dependencies]` | `effects`, `effects_in_tests`, `entries_required` | The most effects any dependency may have. A dependency's own `nomi.toml` needs none of this. |
+| `[effects.dependencies]` | `effects`, `effects_in_tests`, `entries_required` | The most effects any dependency may have. |
+| a package's own name, or a `[dependencies]` key | anything | That package's tools' settings ([Tools](#tools-nomi-tool)). |
 
-A `[dependencies]` key is lowercase letters, digits and `_`. It may not be
-`std` or the package's own name, and two keys may not name one package.
-An entry no file imports is allowed: a package uses one to ask for a
-higher version of a repository it reaches through a dependency
-([Dependencies](#dependencies)).
-
-**Tools' tables.** A top-level table named for the package itself, or for
-a key of its `[dependencies]`, belongs to that package's tools, which
-read it by that name ([Tools](#tools-nomi-tool)). A dependency's own
-`[package].name` names no table unless the project's key for it is the
-same.
-
-**Errors.** Any other table or key is an error at its line, naming the
-nearest key when one is close in spelling:
+Any other table or key is an error at its line:
 
 ```console
 $ nomi check main.nomi
@@ -516,41 +472,10 @@ error: [package] has no key `entry_point`; did you mean `entry_points`?
   | ^^^^^^^^^^^^^^^^^^^^^^
 ```
 
-In the `[effects]` tables the error says what each key holds, and a key
-directly under `[effects]` is an error that names the two tables. A value
-a key refuses, such as a locale tag in `[i18n]` or a currency in `[money]`,
-is an error at the line that writes it, and text that is not TOML at the
-line the TOML reader stops on.
-
-Every `nomi.toml` a build reads is held to these rules: the project's,
-each dependency's at any depth, whether named by `dir` or fetched, and
-each workspace member's. A dependency's `[effects]`, `[i18n]` and
-`[money]` tables are checked as the project's are, though only
-`[effects.self]` means anything while it is a dependency. In a
-dependency's `nomi.toml`, its tools' tables are those named for its own
-`[package].name` or a key of its own `[dependencies]`.
-
-A `nomi.toml` with an error stops `nomi check`, `run`, `test`, `build`
-and the language server before they check anything, with that one error,
-whose code is `manifest`. Imports resolve through `nomi.toml`, so the
-files' own errors would only follow from it. The error is at its line in
-the file it is in, as an error in a Nomi file is, and `--format json`
-gives that file and line.
-
-- For a dependency's `nomi.toml`, the error is in that file, with a note
-  at the `[dependencies]` entry that names the package. For a
-  dependency of a dependency the note also names the project's entry the
-  build reached it through, and for a workspace member it is at the
-  workspace's `members` entry.
-- A fetched package's file is its place in the package cache. The note
-  names the repository, directory and version it came from and says the
-  file is not yours to edit, with no fix to apply.
-- The language server shows the error in the file it is in at its line.
-  A dependency's is also in the project's `nomi.toml` at the entry that
-  leads to the package, and a member's in `nomi-workspace.toml` at the
-  member's entry. Each open Nomi file the error stops shows it on its
-  first line, naming the file and line. A fix the error carries is
-  offered in each of those places and edits the manifest.
+A `nomi.toml` in error stops `nomi check`, `run`, `test`, `build` and the
+language server with that one error, since imports resolve through it. An
+error in a dependency's `nomi.toml` is in that file, with a note at the
+project's entry that reaches it.
 
 ### `[i18n]`
 
@@ -567,32 +492,11 @@ partial_locales = ["de"]
 catalogs = "locales"
 ```
 
-| Key | What it holds |
-|---|---|
-| `locales` | The locales every phrase is translated into. A locale here must have a translation of every phrase. |
-| `partial_locales` | Locales whose catalogs may leave a phrase out, which then shows in the source locale. Needs `locales`. The program carries their data too. |
-| `source_locale` | The locale a `phrase` declaration's own text is in. `en` when left out. |
-| `catalogs` | The directory under the package root that holds a directory of catalogs per locale. `locales` when left out. It must stay under the root. |
-| `web_embedded` | The locales a browser build compiles into `app.wasm` ([Locales in the browser](#locales-in-the-browser)). The source locale when left out. Needs `locales`, and each entry must be in `locales` or `partial_locales`. |
+Each locale is a BCP 47 tag, and `Locale.available()` returns them in the
+order written. A program with no `[i18n]` table carries every locale.
 
-Each locale is a BCP 47 tag, read as `Locale.parse` reads one and kept in
-its canonical spelling (`"PL"` is `pl`), in the order written, which is
-the order `Locale.available()` returns. A program with no `[i18n]` table
-carries every locale. Each of these is an error that `nomi check`, `nomi
-run` and the editor report:
-
-- an empty list;
-- an entry that is not a tag, such as `"pt_BR"`, whose error suggests
-  `pt-BR`;
-- a tag listed twice once spelled canonically, or a partial locale that
-  repeats one in `locales`;
-- `und`, CLDR's root, which every program carries;
-- a tag for which neither CLDR nor any parent of it but root has data,
-  such as `qaa`.
-
-The program carries the data of one pinned CLDR release, 48.2. Each
-translation is an entry in a catalog: a TOML file at the declaring file's
-path under the catalog directory, in a directory per locale. So
+Each translation is an entry in a catalog: a TOML file at the declaring
+file's path under the catalog directory, in a directory per locale. So
 `shop/cart.nomi`'s Polish catalog is `locales/pl/shop/cart.toml`. What a
 catalog holds is in [std::phrase](/reference/phrase/).
 
@@ -602,33 +506,6 @@ the translation was made from. Run it once the translation says what the
 current text says. `<phrase>` is the name of a `phrase` declaration, or
 `path/to/file:name` when two files of the package declare a phrase of
 that name.
-
-### `[money]`
-
-`[money]` lists the custom currencies ([std::currency](/reference/currency/))
-the package's source may write as a literal:
-
-```toml
-# nomi.toml
-[money]
-custom_currencies = ["PTS:0", "BTC:8"]
-```
-
-Each entry is a custom currency as its literal writes it: the code, a
-colon and the number of minor digits. It must be one `Currency.custom`
-accepts. Each of these is an error:
-
-- an entry with no digits (`"PTS"`);
-- a malformed code (`"pts:0"`);
-- an ISO 4217 code (`"EUR:2"`);
-- digits that are not a whole number from 0 to 18 written without
-  leading zeros (`"PTS:19"`, `"PTS:00"`);
-- an entry listed twice.
-
-A package with no `[money]` table, or an empty list, writes no custom
-currency literal. The table is the package's own: a dependency's literals
-are governed by the dependency's `nomi.toml`, and the application's list
-does not reach them.
 
 ## Effects
 
