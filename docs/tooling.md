@@ -18,19 +18,19 @@ usage, and `nomi help` lists them all:
 
 | Command | What it does |
 |---|---|
-| `nomi run <file>` | Run a program ([Running a program](#running-a-program)), in a package one of its entry points, or name the package's directory to run its one entry point ([Project mode](#project-mode)); `nomi <file>` runs a script ([Scripts](#scripts-nomi-file)), `--watch` runs it again on every change ([`--watch`](#running-again-on-every-change---watch)), and `--profile` reports where its time went ([`--profile`](#where-the-time-goes---profile)). |
+| `nomi run <file>` | Run a program ([Running a program](#running-a-program)), in a package one of its entry points, or name the package's directory to run its one entry point ([Project mode](#project-mode)); `nomi <file>` runs a script ([Scripts](#scripts-nomi-file)), `--watch` runs it again on every change ([`--watch`](#running-again-on-every-change---watch)), and `--profile` reports where its time went ([`--profile`](#where-the-time-goes---profile)). At a workspace's root it lists the members to name ([Workspaces](#workspaces)). |
 | `nomi run --web <file>` | Serve a browser build on localhost and rebuild it on a change ([A program in the browser](#a-program-in-the-browser)). |
-| `nomi test [path]` | Run tests ([Running tests](#running-tests)). |
-| `nomi check <path>` | Check a program without running it, as text or JSON ([Checking](#checking-nomi-check)). |
-| `nomi effects [path]` | Print the effects a program's own code and its dependencies have, and with `--write` write the `[effects]` tables that allow them ([The effects a program has](#the-effects-a-program-has-nomi-effects)). |
-| `nomi fmt [-w\|-l\|-d\|-check] <paths>` | Format source ([Formatting](#formatting)). |
+| `nomi test [path]` | Run tests ([Running tests](#running-tests)), every member's at a workspace's root ([Workspaces](#workspaces)). |
+| `nomi check <path>` | Check a program without running it, as text or JSON ([Checking](#checking-nomi-check)); at a workspace's root, with no path, every member ([Workspaces](#workspaces)). |
+| `nomi effects [path]` | Print the effects a program's own code and its dependencies have, and with `--write` write the `[effects]` tables that allow them ([The effects a program has](#the-effects-a-program-has-nomi-effects)); each member's at a workspace's root ([Workspaces](#workspaces)). |
+| `nomi fmt [-w\|-l\|-d\|-check] <paths>` | Format source ([Formatting](#formatting)); with a flag and no path at a workspace's root, every member ([Workspaces](#workspaces)). |
 | `nomi` | The REPL ([The REPL](#the-repl)). |
-| `nomi build <file>` | Write an executable from a file or a package's directory ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
+| `nomi build <file>` | Write an executable from a file or a package's directory ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). At a workspace's root it lists the members to name. |
 | `nomi build-vm` | Write `nomi-vm`, or with `--reactor` the WASI reactor, with no program ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
-| `nomi new`, `nomi init` | Start a project ([Starting a project](#starting-a-project-nomi-new-and-nomi-init)). |
-| `nomi add`, `nomi remove`, `nomi update`, `nomi fetch`, `nomi outdated` | Change, fetch and list dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
-| `nomi tool <package> <name>` | Run a package's tool ([Tools](#tools-nomi-tool)). |
-| `nomi types <paths>` | Write TypeScript declarations of the JSON a backend's types cross as ([TypeScript types](#typescript-types-nomi-types)). |
+| `nomi new`, `nomi init` | Start a project ([Starting a project](#starting-a-project-nomi-new-and-nomi-init)), a member when under a workspace's root ([Workspaces](#workspaces)). |
+| `nomi add`, `nomi remove`, `nomi update`, `nomi fetch`, `nomi outdated` | Change, fetch and list dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)); a workspace has one lock for every member ([Workspaces](#workspaces)). |
+| `nomi tool <package> <name>` | Run a package's tool ([Tools](#tools-nomi-tool)). At a workspace's root it lists the members to run it in. |
+| `nomi types <paths>` | Write TypeScript declarations of the JSON a backend's types cross as ([TypeScript types](#typescript-types-nomi-types)). At a workspace's root it lists the members to name. |
 | `nomi phrases accept <locale> <phrase>` | Mark a translation current ([`[i18n]`](#i18n)). |
 | `nomi editor install <editor>` | Set up Helix, Neovim, VS Code or Zed from the files `nomi` carries ([Setting up an editor](#setting-up-an-editor-nomi-editor)). |
 | `nomi lsp` | The language server editors start ([The language server](#the-language-server)). |
@@ -1727,14 +1727,62 @@ when one is close in spelling, as in `nomi.toml`.
   own, with the versions the workspace's lock and floors select. So does
   the language server, whose folder may be the member: the walk reads
   past it.
-- **Commands.** `nomi fetch`, `nomi update` and `nomi outdated`, run at
-  the workspace's root or anywhere in a member, act on the whole
-  workspace. `nomi update` moves every member's entries and writes
-  `[indirect]` into `nomi-workspace.toml`, keeping its other lines;
-  `nomi update <name>` moves the entry of the member it runs in. `nomi
-  add` and `nomi remove` in a member edit that member's `nomi.toml` and
-  the workspace's `nomi.lock`; at the root, which is no package, they are
-  an error that names the members.
+- **Commands at the root.** At the workspace's root, with no path or
+  with the root named, `nomi check`, `nomi test`, `nomi fmt` with a mode
+  flag (`-w`, `-l`, `-d`, `-check`) and `nomi effects` act on every
+  member, in order of the members' directories, and on no excluded
+  package and nothing else under the root. Each gives one report in its
+  usual form: `check` prints an `ok` or `FAIL` line per file with its
+  path from the root, `test` one summary of every member's cases, `fmt`
+  one list, and `effects` each member's report under its directory (with
+  `--format json`, one object per member). A member that fails fails the
+  run, and the others are still checked. `nomi fmt` with no flag and no
+  path still formats standard input. `nomi run`, `build`, `tool` and
+  `types` there name no one package, so they are an error that lists the
+  members.
+
+  ```console
+  $ nomi check
+  ok billing/main.nomi
+  $ nomi run
+  nomi run: . is a workspace's root, which is not a package; name a member's directory or program: billing, lib/money and shop
+  ```
+
+- **Commands on the lock.** `nomi fetch`, `nomi update` and `nomi
+  outdated`, run at the workspace's root or anywhere in a member, act on
+  the whole workspace. `nomi update` moves every member's entries and
+  writes `[indirect]` into `nomi-workspace.toml`, keeping its other
+  lines; `nomi update <name>` moves the entry of the member it runs in.
+  `nomi add` and `nomi remove` in a member edit that member's
+  `nomi.toml` and the workspace's `nomi.lock`; at the root, which is no
+  package, they are an error that names the members.
+- **Crossing a line.** The workspace takes one version of a repository,
+  so `nomi add <repository>@<version>` in a member moves every member's
+  entry of that repository to the version, into another major version
+  too, edits each of those members' `nomi.toml`, and says which; `nomi
+  add` of a repository no other member names changes only the member it
+  runs in.
+
+  ```console
+  $ nomi add github.com/owner/kit@v2.0.0
+  added kit, github.com/owner/kit v2.0.0 (import kit)
+  moved kit in shop to v2.0.0 with it, since the workspace takes one version of github.com/owner/kit
+  ```
+
+- **New members.** `nomi new <name>` under a workspace's root, and `nomi
+  init <name>` in a directory under it, add the new package's directory
+  to `members` when no entry names it yet, and say so. At the root
+  itself, which is no package, both are an error.
+- **In an editor.** The language server reads an open
+  `nomi-workspace.toml` as it reads a `nomi.toml`: its errors at their
+  lines, completion of its keys, and a hover on an entry of `members` or
+  `exclude` that names the package directories it takes in. A hover on
+  `[package]` or its `name` in a member's `nomi.toml` names the
+  workspace it is a member of, or says it is excluded. The unlisted
+  package's error carries the fix that adds it to `members`, and a change
+  to `nomi-workspace.toml` or the root's `nomi.lock` checks the open
+  members again. Helix, Neovim and VS Code send the file to the server
+  as they send `nomi.toml`.
 - **A member someone else fetches.** A project that names a member by
   `repo` and `subdir` reads it alone, as any package: the
   `nomi-workspace.toml` and `nomi.lock` published beside it are not read.

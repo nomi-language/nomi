@@ -23,6 +23,15 @@
 // directory whose nomi.toml lists one entry point (programEntry, over
 // frontend.EntryFile, which `nomi check` resolves entries with).
 //
+// A workspace's root (a directory with a nomi-workspace.toml) is no
+// package. There `nomi check`, `test`, `fmt` and `effects` act on every
+// member through the enumerations they share (frontend.WorkspaceFiles),
+// `effects` one member at a time since each has its own tables; `run`,
+// `build`, `tool`, `types`, `new`, `init` and the one-package edits of
+// `add`, `remove` and `update` answer workspaceRootError, which lists the
+// members. `nomi new` and `nomi init` under a root add the new package to
+// its members (joinWorkspace).
+//
 // # nomi build
 //
 // `nomi build` writes one executable: the nomi-vm binary with the program's
