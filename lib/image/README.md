@@ -45,8 +45,13 @@ end
 
 A failure to read is an `image.Error`: `UnsupportedFormat` for bytes that
 are no JPEG, PNG or WebP, `Corrupt{message:}` for one that starts as an
-image and does not decode, and `TooLarge{width:, height:}` for one whose
-header declares more pixels than allowed. A JPEG must reach its
+image and does not decode, `TooLarge{width:, height:}` for one whose
+header declares more pixels than allowed, and `Trapped{message:}` when the
+bytes set off a fault in the decoder's C code itself, such as a read past
+a buffer. The engine's sandbox holds such a fault, so the caller gets an
+`Err` and nothing outside the call is touched, but it is a bug in the
+decoder, kept apart from `Corrupt` so it can be seen and reported. No
+file is known to cause one. A JPEG must reach its
 end-of-image marker and a PNG its last chunk, with every chunk's checksum
 matching, so a file cut short or damaged in transit is `Corrupt`. Sizes
 are `image.Pixels` (at least 1), crop offsets `image.Offset` (at least 0)
