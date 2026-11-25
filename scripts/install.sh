@@ -283,6 +283,7 @@ nomi_others() {
 	fi
 	echo
 	echo "A clone of the repository that an old nomi was built in can be deleted by hand. Nomi's caches clear themselves."
+	echo "If Neovim loads Nomi's plugin through a plugin manager, remove that entry from your Neovim configuration and run: nomi editor install nvim"
 	if [ -n "$nomi_failed" ]; then
 		exit 1
 	fi

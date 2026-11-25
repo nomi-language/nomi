@@ -26,7 +26,11 @@ one.
 release and the build from this checkout, one `nomi` at a time:
 
 - `make use-release` (`VERSION=v0.0.1` names a release) runs
-  `scripts/install.sh` from this checkout in replace mode. It installs the
+  `make clean-legacy`, then `scripts/install.sh` from this checkout in
+  replace mode. `make clean-legacy` removes the binaries older install
+  instructions left in Go's bin directory (`nomi-lsp`, `nomi-vm`,
+  `nomi-runner`, `nomi-docgen`), so `git pull && make use-release` in an
+  old clone moves that machine onto the release. It installs the
   release in `~/.nomi/bin`, removes each `nomi` on `PATH` built from
   source, and has the release write the support of every editor that has
   any, over Zed's dev extension too.
