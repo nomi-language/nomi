@@ -965,10 +965,17 @@ type FileLoader func(projectRoot string, modulePath []string) ([]ast.Node, error
 // The `primitives` parameter is historical naming; today it holds the scope produced by
 // loading `stdlib/prelude.nomi`, whose imports define every name a user file gets implicitly.
 // Pass `nil` for files that should not receive the prelude (stdlib modules themselves).
+//
+// It builds and stops: nothing is typed or checked, and the build completes
+// the declarations in a copy it keeps. Tests call it to look at one pass
+// over a file they build. Code that checks a file on its own calls
+// CheckStandaloneFile, which TestOnlyCheckStandaloneFileBuildsAFileOnItsOwn
+// holds.
 func BuildFileWithStdlib(nodes []ast.Node, primitives *Scope, modules map[string]*Scope, projectRoot string, loader FileLoader) *FileAnalysis {
 	return buildFileWithStdlibAtPath(nodes, primitives, modules, projectRoot, loader, "")
 }
 
+// BuildFileWithStdlibAtPath is BuildFileWithStdlib for the file at filePath.
 func BuildFileWithStdlibAtPath(nodes []ast.Node, primitives *Scope, modules map[string]*Scope, projectRoot string, loader FileLoader, filePath string) *FileAnalysis {
 	return buildFileWithStdlibAtPath(nodes, primitives, modules, projectRoot, loader, filePath)
 }
@@ -3165,6 +3172,7 @@ func (b *builder) defineImplBlockStub(n *ast.ImplBlock, scope *Scope) {
 		if sym.OwningType == "" {
 			sym.OwningType = recv
 		}
+		recordWrittenFor(sym, n)
 		// Inherent (`impl T { pub fn f }`) beats interface-impl
 		// (`impl Iface for T { fn f }`) on a name clash for one type — the rule
 		// preferTypeMethodSymbol states for the identity table.

@@ -411,6 +411,12 @@ corpus by default and every input under the variable
 - A build over the stdlib's base matches one that folds every file:
   `TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile`,
   `NOMI_CORPUS_WALKS=full` (`internal/analysis/std_base_test.go`).
+- A file checked on its own (a std document, a std module's source,
+  std/compiler's `hover`) is built, typed and checked by
+  `analysis.CheckStandaloneFile`, and no shipped code calls the
+  single-file builder any other way:
+  `TestOnlyCheckStandaloneFileBuildsAFileOnItsOwn`
+  (`internal/analysis/standalone_check_test.go`).
 - The language server survives typing: `TestLSPSurvivesTyping`,
   `FuzzLSPSurvivesEdits`, `knownTypingGaps`, `NOMI_LSP_TYPING=full`
   (`internal/lsp/typing_test.go`).
