@@ -24,6 +24,13 @@
 // directory whose nomi.toml lists one entry point (programEntry, over
 // frontend.EntryFile, which `nomi check` resolves entries with).
 //
+// `run`, `check`, `build`, `test` and `effects` with no path act on the
+// current directory. Each reads its path through pathOrHere, which gives
+// `.` for none, so everything after is what the command does with a
+// directory. `run` takes no path only when no word follows but nomi's own
+// flags: its first word that is no flag is the path, and the words after
+// it are the program's.
+//
 // A workspace's root (a directory with a nomi-workspace.toml) is no
 // package. There `nomi check`, `test`, `fmt` and `effects` act on every
 // member through the enumerations they share (frontend.WorkspaceFiles),

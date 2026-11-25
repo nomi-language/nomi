@@ -41,8 +41,7 @@ type effectsArgs struct {
 }
 
 func parseEffectsArgs(args []string) (effectsArgs, error) {
-	parsed := effectsArgs{path: "."}
-	pathSet := false
+	var parsed effectsArgs
 	value := func(i *int, arg, flag string) (string, bool, error) {
 		if v, ok := strings.CutPrefix(arg, flag+"="); ok {
 			return v, true, nil
@@ -97,11 +96,12 @@ func parseEffectsArgs(args []string) (effectsArgs, error) {
 		if isFlag(arg) {
 			return parsed, unknownFlag("nomi effects", arg, effectsUsage)
 		}
-		if pathSet {
+		if parsed.path != "" {
 			return parsed, fmt.Errorf("nomi effects: unexpected argument %q\n%s", arg, effectsUsage)
 		}
-		parsed.path, pathSet = arg, true
+		parsed.path = arg
 	}
+	parsed.path = pathOrHere(parsed.path)
 	var modes []string
 	for flag, on := range map[string]bool{"--check": parsed.check, "--tree": parsed.tree, "--why": parsed.why != "", "--write": parsed.write} {
 		if on {

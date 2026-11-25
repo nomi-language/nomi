@@ -97,8 +97,8 @@ Then set up your editor with `nomi editor install helix` (or `nvim`,
 
 ```sh
 nomi new hello                             # start a project in hello/: nomi.toml and main.nomi
-nomi run app.nomi                          # run a program
-nomi run hello                             # run a project's one entry point
+cd hello && nomi run                       # run the project in the current directory
+nomi run app.nomi                          # run a program by its file
 ./app.nomi a b                             # run a file whose first line is #!/usr/bin/env nomi
 nomi test                                  # run every test under the current directory
 nomi                                       # an interactive REPL
