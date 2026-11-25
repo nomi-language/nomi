@@ -58,7 +58,7 @@ func referenceFunctions(lib *std.StdLib) []referenceFunction {
 	return out
 }
 
-// effectTableHeader opens the table in docs/tooling.md's "Effects lists"
+// effectTableHeader opens the table in docs/tooling.md's "What counts as an effect"
 // that names the functions with effects.
 const effectTableHeader = "| Module | Functions with effects |"
 
