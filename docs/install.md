@@ -1,30 +1,70 @@
 # Installing Nomi
 
-Installing Nomi is three steps: put `nomi` on your `PATH`, set up your
-editor with it, and run a program. `nomi` is one file. It is the compiler,
-the test runner, the formatter, the language server (`nomi lsp`) and the
-debugger (`nomi dap`).
+`nomi` is one file: the compiler, the test runner, the formatter, the
+language server (`nomi lsp`) and the debugger (`nomi dap`). Nomi is
+pre-release, and every `0.0.x` release may break the one before, so update
+often.
 
-Nomi is pre-release: every `0.0.x` release may break the one before.
+## Install
 
-## Install `nomi`
-
-### From a release
-
-On macOS and Linux, on amd64 or arm64:
+On macOS and Linux, on amd64 or arm64, install `nomi`:
 
 ```console
 $ curl -fsSL https://nomi-lang.org/install.sh | sh
 ```
 
-The script downloads the release archive for your machine, checks its
-SHA-256 against the release's checksums, and puts `nomi` in `~/.nomi/bin`.
-It changes no shell profile: when that directory is not on your `PATH`, it
-prints the line to add. `NOMI_VERSION=v0.0.1` installs that release in
-place of the latest, and `NOMI_INSTALL_DIR` names another directory. Run it
-again to update.
+Then set up your editor:
 
-With Homebrew, on macOS or Linux:
+```console
+$ nomi editor install zed    # or helix, nvim, vscode
+```
+
+The script puts `nomi` in `~/.nomi/bin` and prints the line to add when
+that directory is not on your `PATH`. "Other ways to install" below covers
+Homebrew, Windows and building from source, and "Editors" what each editor
+needs.
+
+## Update
+
+Run the same two commands:
+
+```console
+$ curl -fsSL https://nomi-lang.org/install.sh | sh
+```
+
+```console
+$ nomi editor install zed    # or helix, nvim, vscode
+```
+
+The first replaces `nomi` with the latest release. The second writes the
+editor's files from the new `nomi`, so the two match; restart the editor
+afterwards. `nomi editor` lists what is installed and from which version.
+
+## Run a program
+
+```console
+$ nomi new hello
+$ nomi run hello/main.nomi
+$ nomi build hello/main.nomi -o hello/hello
+$ hello/hello
+```
+
+`nomi new` starts a project (`nomi init` makes an existing directory one).
+`nomi` with no arguments starts the REPL. The executable `nomi build`
+writes needs nothing installed where it runs.
+
+## Other ways to install
+
+### The install script's options
+
+The script downloads the release archive for your machine and checks its
+SHA-256 against the release's checksums. It changes no shell profile.
+`NOMI_VERSION=v0.0.1` installs that release in place of the latest, and
+`NOMI_INSTALL_DIR` names another directory.
+
+### Homebrew
+
+On macOS or Linux:
 
 ```console
 $ brew install nomi-language/nomi/nomi
@@ -32,7 +72,9 @@ $ brew install nomi-language/nomi/nomi
 
 `brew upgrade nomi` updates it.
 
-To install by hand, download the archive for your platform from the
+### By hand
+
+Download the archive for your platform from the
 [release page](https://github.com/nomi-language/nomi/releases). A release
 is one archive per platform, holding `nomi` alone:
 `nomi_<version>_<os>_<arch>.tar.gz`, or `.zip` for Windows, with
@@ -96,14 +138,11 @@ commit of `main`. `nomi --version` prints the release it was built at:
 nomi v0.0.1 (darwin/arm64)
 ```
 
-## Set up your editor
+## Editors
 
-`nomi` carries each editor's files and writes them where the editor reads
-them, so they match the compiler's version:
-
-```console
-$ nomi editor install helix    # or nvim, vscode, zed
-```
+`nomi` carries each editor's files and `nomi editor install <editor>`
+writes them where the editor reads them, so they match the compiler's
+version.
 
 | Editor | Also needs |
 |---|---|
@@ -113,9 +152,8 @@ $ nomi editor install helix    # or nvim, vscode, zed
 | Zed | Nothing. Restart Zed afterwards. |
 
 On macOS the C compiler is the Xcode Command Line Tools
-(`xcode-select --install`). Run the command again after updating `nomi`.
-`nomi editor` lists what is installed and from which version, and
-`nomi editor uninstall <editor>` removes it. The tooling reference's
+(`xcode-select --install`). `nomi editor uninstall <editor>` removes an
+editor's files. The tooling reference's
 "Setting up an editor" says what each install writes.
 
 A release `nomi` carries the VS Code extension and the Zed extension's
@@ -123,19 +161,6 @@ compiled code. A `nomi` built from source carries neither, since they are
 built with Node and Rust: from a clone, `make install-vscode` (Node 22+)
 and `make install-zed` (Rust through rustup, with the `wasm32-wasip2`
 target) build and install them.
-
-## Run a program
-
-```console
-$ nomi new hello
-$ nomi run hello/main.nomi
-$ nomi build hello/main.nomi -o hello/hello
-$ hello/hello
-```
-
-`nomi new` starts a project (`nomi init` makes an existing directory one).
-`nomi` with no arguments starts the REPL. The executable `nomi build`
-writes needs nothing installed where it runs.
 
 ## What `nomi` needs besides itself
 
@@ -197,7 +222,7 @@ $ CGO_ENABLED=1 go install -C nomi -ldflags=-linkmode=external ./cmd/nomi
 Nomi builds for Windows (amd64), and CI runs the compiler's Go tests there
 on every push to `main`; the js/wasm, tour and editor checks run on Linux
 only. That is all the testing Windows gets. A release installs from its zip
-("From a release" above), as the install script and Homebrew are for macOS
+("By hand" above), as the install script and Homebrew are for macOS
 and Linux. The source commands above are the same in PowerShell, and
 `go install` writes `nomi.exe` to `%USERPROFILE%\go\bin`. Set Git's `core.autocrlf` to `false`
 before cloning if you will run the tests, since their recorded output has
