@@ -1,12 +1,13 @@
 # Nomi tooling reference
 
 This reference covers the `nomi` command and the files around a program:
-the commands and their flags, `nomi.toml`, packages and dependencies, the test
-runner, what each kind of build writes, environment variables,
-and the editor and debugger support. What the language does is in the
-[specification](spec.md), and the standard library's types and functions are
-in the [standard library reference](/reference/). To install `nomi`, see
-[Installing Nomi](install.md).
+the commands and their flags, `nomi.toml`, effects lists, packages and
+dependencies, the test runner, the formatter, what each kind of build
+writes, environment variables, and the editor and debugger support. What
+the language does is in the [specification](spec.md), and the standard
+library's types and functions are in the [standard library
+reference](/reference/). To install `nomi`, see [Installing
+Nomi](install.md).
 
 ## Commands
 
@@ -4363,43 +4364,61 @@ returns at once.
 
 ## Environment variables
 
-These variables change what `nomi` does.
+These variables change what `nomi`, and a program `nomi build` wrote, do.
+
+**Output and diagnostics.**
+
+| Variable | What it does |
+|---|---|
+| `NOMI_COLOR` | `always` (or `1`, `true`, `yes`, `force`) colors diagnostics and test reports even into a pipe. `never` (or `0`, `false`, `no`) never colors them. When it is unset, `NO_COLOR` or `TERM=dumb` turns color off, `CLICOLOR_FORCE` turns it on, and otherwise color goes only to a terminal. A program's `terminal.supports_color` follows the same rule. |
+| `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
+| `NOMI_ALL_CALLS` | Any value prints every call the effects lists refuse, not the first of each name, as `--all-calls` does ([When it is checked](#when-it-is-checked)). |
+| `NOMI_DEBUG_LOWERING` | Any value but `0` adds the compiler's own reason to each "not supported yet" error, which helps a bug report ([When code cannot run yet](#when-code-cannot-run-yet)). |
+| `NOMI_DEBUG_ARTIFACT_CACHE` | `1` says on standard error whether each command read a kept program and why not, whether it kept one, and why each test ran ([The artifact cache](#the-artifact-cache)). |
+
+**Running programs.**
 
 | Variable | What it does |
 |---|---|
 | `NOMI_ENV` | `nomi test` sets it to `test` unless it is set ([The test environment](#the-test-environment)). Programs read it from `startup.env`. |
-| `NOMI_TOOL_PACKAGE` | `nomi tool <package> <name>` sets it to `<package>`, the name the project gives the tool's package, which the tool reads its table in `nomi.toml` by and imports the package by in code it generates ([Tools](#tools-nomi-tool)). |
-| `NOMI_MAIN_PACKAGE` | `nomi tool` sets it to the project's directory, so the tool, and any process it starts, builds with the project's dependencies rather than the ones its own package's `nomi.toml` names. |
-| `NOMI_COLOR` | `always` (or `1`, `true`, `yes`, `force`) colours diagnostics and test reports even into a pipe; `never` (or `0`, `false`, `no`) never colours them. Otherwise `NO_COLOR` or `TERM=dumb` turns colour off, `CLICOLOR_FORCE` turns it on, and colour goes only to a terminal. A program's `terminal.supports_color` follows the same rule. |
-| `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
-| `NOMI_ALL_CALLS` | Any value prints every call `[effects]` lists refuse, not the first of each name, as `--all-calls` does ([Effects lists](#effects-lists)). |
-| `LISTEN_PID`, `LISTEN_FDS`, `LISTEN_FDNAMES` | systemd's socket activation, which other service managers and restarting parents follow too. When `LISTEN_PID` is the process's id, `net.inherited_listeners` and `udp.inherited_sockets` take the `LISTEN_FDS` sockets passed from descriptor 3 on, named by `LISTEN_FDNAMES`, in a program `nomi run` runs or one `nomi build` wrote. Not on Windows. |
-| `NOMI_HASH_SEED` | Fixes the seed a run keys its hashes by, which it otherwise draws at random when it starts: any text, and the same text gives every run the same `Hashable.hash` of a String, a collection or a struct. `nomi` and a built program both read it. Use it to reproduce a run that printed a hash; a program that keeps a seed fixed lets whoever knows it choose keys that collide. |
-| `NOMI_DEBUG_LOWERING` | Any value but `0` adds the compiler's own reason to each "not supported yet" error ([When code cannot run yet](#when-code-cannot-run-yet)), which helps a report of the gap. |
-| `NOMI_GO` | The `go` command, or a Go root, that a `nomi` built from source builds a `nomi-vm` with, ahead of the `go` on `PATH` ([Installing Nomi](install.md)). |
-| `NOMI_COMPILER_SOURCE` | A checkout of the compiler that a `nomi` built from source builds a `nomi-vm` from, in place of the checkout or the version it was built from ([Installing Nomi](install.md)). |
-| `NOMI_RUNNER_CACHE_ROOT` | The directory that holds the `nomi-vm` runners `nomi build` builds or downloads, in place of `<user cache>/nomi/builds`. `nomi cache clean runners` empties it ([Clearing the caches](#clearing-the-caches-nomi-cache)). |
-| `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps before it removes the oldest (256 unless set); zero or less keeps every one. |
-| `NOMI_PACKAGE_CACHE` | The directory, in place of `<user cache>/nomi/packages`, that holds each repository fetched for a project's dependencies, extracted at its tag ([Dependencies](#dependencies)). Its files are read-only, and `nomi cache clean packages` empties it ([Clearing the caches](#clearing-the-caches-nomi-cache)). |
-| `NOMI_STD_CACHE_ROOT` | The directory, in place of `~/.cache/nomi`, under which the language server writes the standard library's source for go-to-definition into std, in `std`. `nomi cache clean std` empties that ([Clearing the caches](#clearing-the-caches-nomi-cache)). |
-| `NOMI_ARTIFACT_CACHE` | The directory, in place of `<user cache>/nomi/artifacts`, where `nomi` keeps what it compiles once and reads back in later runs: each program `nomi run`, `check`, `test` and `build` compiled ([The artifact cache](#the-artifact-cache)), the machine code of each WebAssembly module a program compiled, which a built program reads and writes too, and for a `nomi` built from source the standard library's interfaces and its lowering, which a release embeds instead. `off` keeps nothing. `nomi cache clean artifacts` empties it ([Clearing the caches](#clearing-the-caches-nomi-cache)). |
-| `NOMI_DEBUG_ARTIFACT_CACHE` | `1` reports on stderr whether each command read a kept program, and why not, and whether it kept one. |
-| `NOMI_PROFILE` | `1` profiles a run as `nomi run --profile` does and prints the table on standard error when it ends; a file name also writes the profile there in pprof's format, as `--profile=<file>` does ([`--profile`](#where-the-time-goes---profile)). It works for `nomi run` and for an executable `nomi build` wrote. |
+| `NOMI_PROFILE` | `1` profiles a run as `nomi run --profile` does and prints the table on standard error when it ends. A file name also writes the profile there in pprof's format, as `--profile=<file>` does ([`--profile`](#where-the-time-goes---profile)). It works for `nomi run` and for an executable `nomi build` wrote. |
+| `NOMI_HASH_SEED` | Fixes the seed a run keys its hashes by, which it otherwise draws at random when it starts. Any text: the same text gives every run the same `Hashable.hash` of a String, a collection or a struct. `nomi` and a built program both read it. Use it to reproduce a run that printed a hash. A program that keeps a seed fixed lets whoever knows it choose keys that collide. |
+| `LISTEN_PID`, `LISTEN_FDS`, `LISTEN_FDNAMES` | systemd's socket activation, which other service managers and restarting parents use too. When `LISTEN_PID` is the process's id, `net.inherited_listeners` and `udp.inherited_sockets` take the `LISTEN_FDS` sockets passed from descriptor 3 on, named by `LISTEN_FDNAMES`, in a program `nomi run` runs or one `nomi build` wrote. Not on Windows. |
+| `NOMI_TOOL_PACKAGE` | `nomi tool <package> <name>` sets it to `<package>`, the name the project gives the tool's package. The tool reads its table in `nomi.toml` by that name, and code it generates imports the package by it ([Tools](#tools-nomi-tool)). |
+| `NOMI_MAIN_PACKAGE` | `nomi tool` sets it to the project's directory, so the tool, and any process it starts, builds with the project's dependencies, not those its own package's `nomi.toml` names. |
+
+**Caches.** `nomi cache` prints where each cache is ([Clearing the
+caches](#clearing-the-caches-nomi-cache)).
+
+| Variable | What it does |
+|---|---|
+| `NOMI_ARTIFACT_CACHE` | The directory of the artifact cache, in place of `<user cache>/nomi/artifacts`: kept programs, compiled WebAssembly modules (which a built program reads and writes too), and for a `nomi` built from source the standard library's artifacts, which a release embeds ([The artifact cache](#the-artifact-cache)). `off` keeps nothing. |
+| `NOMI_PACKAGE_CACHE` | The directory of the package cache, in place of `<user cache>/nomi/packages`: each repository fetched for a project's dependencies, extracted at its tag, read-only ([Dependencies](#dependencies)). |
+| `NOMI_RUNNER_CACHE_ROOT` | The directory that holds the `nomi-vm` runners `nomi build` builds, unpacks or downloads, in place of `<user cache>/nomi/builds`. |
+| `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps before it removes the oldest, 256 unless set. Zero or less keeps every one. |
+| `NOMI_STD_CACHE_ROOT` | The directory, in place of `~/.cache/nomi`, under whose `std` the language server writes the standard library's source for go-to-definition ([The language server](#the-language-server)). |
+
+**Building runners from source.** These apply to a `nomi` built from
+source, which builds `nomi-vm` itself ([Where `nomi-vm` comes
+from](#where-nomi-vm-comes-from)).
+
+| Variable | What it does |
+|---|---|
+| `NOMI_GO` | The `go` command, or a Go root, to build `nomi-vm` with, ahead of the `go` on `PATH` ([Installing Nomi](install.md)). |
+| `NOMI_COMPILER_SOURCE` | A checkout of the compiler to build `nomi-vm` from, in place of the checkout or the version `nomi` was built from ([Installing Nomi](install.md)). |
 
 ## Editors and debugger
 
-`nomi editor install <editor>` sets up an editor
-([Setting up an editor](#setting-up-an-editor-nomi-editor)). Each
-editor's README has the rest:
+Editors work with Nomi through three servers in `nomi`: the language
+server `nomi lsp`, which reports what `nomi check` reports
+([Checking](#checking-nomi-check)) and formats on save with `nomi fmt`
+([Formatting](#formatting)); the debugger `nomi dap`; and `nomi mcp`, the
+compiler as tools for a coding agent. `nomi editor install <editor>` sets
+up an editor. Each editor's README has the rest:
 [VS Code](../editors/vscode/README.md),
 [Neovim](../editors/nvim/README.md) and
 [Helix](../editors/helix/README.md). The Zed extension is
-[`editors/zed`](../editors/zed/extension.toml). An editor formats on save
-with `nomi fmt` ([Formatting](#formatting)), reports what `nomi check`
-reports ([Checking](#checking-nomi-check)) through the language server
-`nomi lsp`, debugs through `nomi dap` ([Debugging](#debugging)), and a
-coding agent asks the compiler through `nomi mcp`
-([Coding agents](#coding-agents-nomi-mcp)).
+[`editors/zed`](../editors/zed/extension.toml).
 
 ### Setting up an editor: `nomi editor`
 
@@ -4416,138 +4435,154 @@ $ nomi editor install zed
 
 | Editor | What `install` does |
 |---|---|
-| `helix` | Writes the queries and the grammar's C into Helix's configuration directory (`~/.config/helix`, `$XDG_CONFIG_HOME/helix`, or `%AppData%\helix` on Windows), and Nomi's entries into its `languages.toml` between `# BEGIN NOMI HELIX SUPPORT` and `# END NOMI HELIX SUPPORT`, with the grammar's source that copy. Then it builds only Nomi's grammar with `hx --grammar build` and runs `hx --health nomi`. |
+| `helix` | Writes the queries and the grammar's C into Helix's configuration directory (`~/.config/helix`, `$XDG_CONFIG_HOME/helix`, or `%AppData%\helix` on Windows), and Nomi's entries into its `languages.toml` between `# BEGIN NOMI HELIX SUPPORT` and `# END NOMI HELIX SUPPORT`, with the grammar's source pointing at that copy. Then it builds only Nomi's grammar with `hx --grammar build` and runs `hx --health nomi`. |
 | `nvim` | Writes the plugin into `site/pack/nomi/start/nomi` in Neovim's data directory (`~/.local/share/nvim`, `$XDG_DATA_HOME/nvim`, or `%LocalAppData%\nvim-data` on Windows), and compiles the parser into it with `$CC`, else `cc`. |
 | `vscode` | Installs the extension with `code --install-extension`. |
 | `zed` | Writes the extension into `extensions/installed/nomi` in Zed's data directory (`~/Library/Application Support/Zed` on macOS, `~/.local/share/zed` or `$XDG_DATA_HOME/zed` on Linux, `%LocalAppData%\Zed` on Windows). Restart Zed to load it. |
 
-The `nomi` in a release archive carries the VS Code extension and the Zed extension's
-compiled WebAssembly. A `nomi` built from source carries neither, since
-they are built with Node and with Rust; from a clone, `make
+- `nomi editor` with no words lists each editor, whether its support is
+  installed and from which version, and where it goes.
+- `nomi editor uninstall <editor>` removes what `install` wrote, and in
+  Helix's `languages.toml` only the marked block.
+- `--dry-run` on either prints every path it would write or remove and
+  every command it would run, and changes nothing.
+- When a step cannot run, because `hx`, a C compiler or `code` is
+  missing, the rest is installed. The command says what is missing and
+  the command to run again, and exits 1.
+- Each install writes `nomi-version` into the directory it owns. Run it
+  again after updating `nomi`.
+
+The `nomi` in a release archive carries the VS Code extension and the Zed
+extension's compiled WebAssembly. A `nomi` built from source carries
+neither, since they are built with Node and with Rust. From a clone, `make
 install-vscode` and `make install-zed` build them and install them the
 same way.
 
 The Zed install writes the layout Zed unpacks a registry extension into.
-That layout is Zed's own and not a documented interface, and whether
-Zed's extension update check ever removes an extension its registry does
-not list has not been checked. An `extensions/installed/nomi` that `nomi`
-did not write, a dev extension's link or a registry install, is left alone
+That layout is Zed's own, not a documented interface, and it is not known
+whether Zed's extension update check removes an extension its registry
+does not list. An `extensions/installed/nomi` that `nomi` did not write,
+such as a dev extension's link or a registry install, is left alone
 unless `install` is given `--force`.
 
-Neovim and Helix wrap comments at `nomi fmt`'s 100 columns (`textwidth`
-and `text-width`). A Zed extension cannot set a line length or indent
-guides, so these go in Zed's `settings.json`: `"languages": { "Nomi": {
-"preferred_line_length": 100 } }` for "editor: rewrap", and `"languages":
-{ "Nomi": { "indent_guides": { "enabled": false } } }` to turn indent
-guides off. Zed attaches a language server by language, not by path, so it
-sends every TOML buffer to `nomi lsp`, which answers only a `nomi.toml` and
-a package's phrase catalogs; `"languages": { "TOML": { "language_servers":
-["!nomi", "..."] } }` stops that.
+**Settings an extension cannot make.** Neovim and Helix wrap comments at
+`nomi fmt`'s 100 columns (`textwidth` and `text-width`). A Zed extension
+cannot set a line length or indent guides, so these go in Zed's
+`settings.json`:
 
-`nomi editor` with no words lists each editor, whether its support is
-installed and from which version, and where it goes. `nomi editor
-uninstall <editor>` removes what `install` wrote, and in Helix's
-`languages.toml` only the marked block. `--dry-run` on either prints
-every path it would write or remove and every command it would run, and
-changes nothing. When a step cannot run, because `hx`, a C compiler or
-`code` is missing, the rest is installed, the command says what is
-missing and the command to run again, and it exits 1.
-
-Each install writes `nomi-version` into the directory it owns. Run it
-again after updating `nomi`.
+- `"languages": { "Nomi": { "preferred_line_length": 100 } }` for
+  "editor: rewrap";
+- `"languages": { "Nomi": { "indent_guides": { "enabled": false } } }` to
+  turn indent guides off;
+- `"languages": { "TOML": { "language_servers": ["!nomi", "..."] } }` to
+  stop Zed sending every TOML buffer to `nomi lsp`. Zed attaches a
+  language server by language, not by path, and `nomi lsp` answers only a
+  `nomi.toml` and a package's phrase catalogs.
 
 ### The language server
 
-`nomi lsp` serves the Language Server Protocol on stdin and stdout until the
-editor sends `exit` or closes its input. Every editor starts it from the
-`nomi` on `PATH`, so it needs nothing else from the install. It
-takes no argument but `--stdio`, the transport it always uses, which
-VS Code's client adds. It logs to standard error.
+`nomi lsp` serves the Language Server Protocol on standard input and
+output until the editor sends `exit` or closes its input. Every editor
+starts it from the `nomi` on `PATH`, so it needs nothing else from the
+install. It takes no argument but `--stdio`, the transport it always
+uses, which VS Code's client adds. It logs to standard error.
 
-It gives diagnostics, hover, go-to-definition, completion, rename
-and code actions. Its diagnostics are `nomi check`'s, including code the
-program reaches that type-checks but cannot be compiled to run yet, and it
-reports each `todo` and `dbg` as a warning, and each string that writes
-`$name` where a `name` is in scope, with a quick fix that writes `${name}`.
+It gives diagnostics, hover, go-to-definition, completion, rename and
+code actions. Its diagnostics are `nomi check`'s, including code the
+program reaches that type-checks but cannot be compiled to run yet. It
+also reports each `todo` and `dbg` as a warning, and each string that
+writes `$name` where a `name` is in scope, with a quick fix that writes
+`${name}`.
 
-Go-to-definition into the standard library opens the module's file in its
-source tree. Where there is none, as in an installed `nomi`, it opens a
-read-only copy of this `nomi`'s standard library, written under `<user
-cache>/nomi/std/<version>/` (`NOMI_STD_CACHE_ROOT` replaces `<user
-cache>/nomi`). `nomi test`, `nomi check` and `nomi run` treat a file of
-that copy as the module it is a copy of, as they do the module's file in
-the source tree. A file of another version's copy, or one changed since it
-was written, is no module of this `nomi`'s, and each refuses it in one error
-that says so.
+**Go-to-definition into std** opens the module's file in its source
+tree. Where there is none, as in an installed `nomi`, it opens a read-only
+copy of this `nomi`'s standard library, written under
+`~/.cache/nomi/std/<version>/` on every platform (`NOMI_STD_CACHE_ROOT`
+replaces `~/.cache/nomi`). `nomi test`, `nomi check` and `nomi run` treat
+a file of that copy as the module it copies, as they do the module's file
+in the source tree. A file of another version's copy, or one changed
+since it was written, is no module of this `nomi`'s, and each command
+refuses it with one error that says so.
 
-**`nomi.toml`.** Each editor sends a package's `nomi.toml` to the server,
-which keeps the editor's TOML highlighting for it. The server checks the
-program against the text as you type it, saved or not, and reports in the
-file the errors `nomi check` reports there, each at its line: an unknown
-table or key, a list name of the wrong form or listed twice, a std name
-that is no std module with the nearest one, a key under
-`[effects.self.modules]` that is no module of the project with the
-nearest one, and `entries_required` naming a module with no entry or a
-`[dependencies]` entry with no `effects` key. The errors that need the
-program, such as an entry with no `effects` key, come from the programs of
-the Nomi files you have open. Inside every list of std names (`effects`
-and `effects_in_tests` in either table and on a `[dependencies]` entry,
-and an entry under `[effects.self.modules]`), completion offers the std
-modules. As a key under `[effects.self.modules]` it offers each module of
-the project with its whole entry, the effects its own files have, written
-as the fix for a missing entry writes it: `"pricing" = ["std::fs"]`. At a
-key's place in a `[dependencies]` entry's inline table with no `effects`
-key, it offers the key with the effects the code the entry covers has:
-`effects = ["std::fs"]`. The modules and entries offered are those the
-programs load files from, as `entries_required` counts them, and one the
-table already names is not offered. These come from the effects the
-project's programs have, so they wait for every program to check. Hover
-on a std name in a list shows the calls that list holds it for, as `nomi
-effects --why` prints them, up to ten and a count of the rest: the
-project's own calls under `[effects.self]`, the dependencies' under
-`[effects.dependencies]`, the module's own under its entry, and those of
-every package a `[dependencies]` entry covers under its effects keys. A
-name none of them has says so, and find references lists the same calls. A
-std name that `nomi effects --check` reports unused is a hint at the
-name, saying why: nothing the list is for has the effect, only the tests
-have it, or `effects` already allows it to the tests. Its quick fix takes
-the name out, or moves it to `effects_in_tests` when only the tests have
-it. Hover on a key under `[effects.self.modules]` shows the effects that
-module's own files have, as `nomi add` prints them. These come from every
-program `nomi check` checks in the project, as the Nomi files are saved,
-and wait for each of them to check. A module or `[dependencies]` entry
-`entries_required` finds with no entry has a quick fix that writes it with
-the effects its code has, as `nomi add` writes a dependency's. On a call
-`nomi.toml`'s lists do not allow ([Effects lists](#effects-lists)),
-the quick fix edits the key its help names: "Allow std::http for this
-package in nomi.toml" adds to `[effects.self]`'s `effects`, "Allow
-std::http for pricing in nomi.toml" to the entry of the project's module
-`pricing`, "Allow std::http for fetch in nomi.toml" to the `effects` of
-the `[dependencies]` entry for `fetch`, each to its table's `effects` too
-when the call is over both, and "Allow std::fs for dependencies in
-nomi.toml" to `[effects.dependencies]`' `effects` alone; each keeps the
-file's comments as `nomi effects --write` does. The diagnostic clears once
-the edit is in the editor, before it is saved. A call over a dependency's
-own list has no such fix, since the edit is in that package. A refused
-call in a dependency's file is marked in the file being checked at each of
-its calls that leads there, the places the error's note names, with the
-call in the dependency as the mark's related location and the same quick
-fix; the marks clear together. A file that holds none of those places
-shows the error at its top.
+#### `nomi.toml` in the editor
 
-**Hover.** On a keyword, hover shows the construct it starts, what it does
-there and a link to the page that teaches it, following the place it
-stands in: `as` in an import or a pattern, `case` as an expression or a
-pipe stage, the function a `return` leaves, the iteration a `break`
-leaves, what a `pub` publishes. Hover also states rules the text leaves
-implicit:
+Each editor sends a package's `nomi.toml` to the server, and keeps its
+own TOML highlighting for it. The server checks the program against the
+text as you type, saved or not.
+
+- **Errors.** It reports in the file the errors `nomi check` reports
+  there, each at its line: an unknown table or key, a list name of the
+  wrong form or listed twice, a std name that is no std module with the
+  nearest one, a key under `[effects.self.modules]` that is no module of
+  the project with the nearest one, and `entries_required` naming a module
+  with no entry or a `[dependencies]` entry with no `effects` key. The
+  errors that need the program, such as an entry with no `effects` key,
+  come from the programs of the Nomi files you have open.
+- **Completion.** Inside every list of std names (`effects` and
+  `effects_in_tests` in either table and on a `[dependencies]` entry, and
+  an entry under `[effects.self.modules]`), it offers the std modules. As
+  a key under `[effects.self.modules]` it offers each module of the
+  project with its whole entry, the effects its own file has, as the fix
+  for a missing entry writes it: `"pricing" = ["std::fs"]`. In a
+  `[dependencies]` entry with no `effects` key, it offers the key with the
+  effects the code the entry covers has: `effects = ["std::fs"]`. It
+  offers the modules and entries the programs load files from, as
+  `entries_required` counts them, and none the table already names.
+- **Hover.** On a std name in a list it shows the calls that list holds
+  it for, as `nomi effects --why` prints them, up to ten and a count of
+  the rest: the project's own calls under `[effects.self]`, the
+  dependencies' under `[effects.dependencies]`, the module's own under its
+  entry, and those of every package a `[dependencies]` entry covers under
+  its effects keys. A name none of them has says so, and find references
+  lists the same calls. On a key under `[effects.self.modules]` it shows
+  the effects that module's own file has, as `nomi add` prints them.
+- **Unused names.** A std name that `nomi effects --check` reports unused
+  is a hint at the name, saying why: nothing the list is for has the
+  effect, only the tests have it, or `effects` already allows it to the
+  tests. Its quick fix takes the name out, or moves it to
+  `effects_in_tests` when only the tests have it.
+- **Missing entries.** A module or `[dependencies]` entry that
+  `entries_required` finds with no entry has a quick fix that writes it
+  with the effects its code has, as `nomi add` writes a dependency's.
+
+Completion, hover and the hints come from the effects of every program
+`nomi check` checks in the project, as the Nomi files are saved, so they
+wait for each of those programs to check.
+
+**Quick fixes on a refused call.** On a call `nomi.toml`'s lists do not
+allow ([Effects lists](#effects-lists)), the quick fix edits the key its
+help names, keeping the file's comments as `nomi effects --write` does:
+
+| Quick fix | Adds the name to |
+|---|---|
+| "Allow std::http for this package in nomi.toml" | `[effects.self]`'s `effects` |
+| "Allow std::http for pricing in nomi.toml" | the entry of the project's module `pricing` |
+| "Allow std::http for fetch in nomi.toml" | the `effects` of the `[dependencies]` entry for `fetch` |
+| "Allow std::fs for dependencies in nomi.toml" | `[effects.dependencies]`' `effects` alone |
+
+Each also adds to its table's `effects` when the call is over both. The
+diagnostic clears once the edit is in the editor, before it is saved. A
+call over a dependency's own list has no such fix, since the edit is in
+that package. A refused call in a dependency's file is marked in the file
+being checked at each of its calls that leads there (the places the
+error's note names), with the call in the dependency as the mark's
+related location and the same quick fix. The marks clear together. A file
+that holds none of those places shows the error at its top.
+
+#### Hover
+
+On a keyword, hover shows the construct it starts, what it does there and
+a link to the page that teaches it, following the place it stands in:
+`as` in an import or a pattern, `case` as an expression or a pipe stage,
+the function a `return` leaves, the iteration a `break` leaves, what a
+`pub` publishes. Hover also states rules the text leaves implicit:
 
 - an `if` without `else` says it is a statement and when its branch runs;
 - a binding's `else` says when it runs and whether it must leave;
 - the `[` or `{` of a collection literal says which collection it builds
   and what expected it;
 - a punned `name:` shows both the field or parameter it labels and the
-  binding it reads, and go to definition on it offers both targets;
+  binding it reads, and go-to-definition on it offers both;
 - a value that converts to a wider type (a `List<Option<Int>>` where a
   `List<Display>` is expected) ends with what the conversion does at run
   time: one pass over a collection's elements, one match of an Option,
@@ -4555,129 +4590,154 @@ implicit:
   function. A conversion that leaves the value as it is says nothing;
 - a typed literal (`Html"<p>${name}</p>"`) says what type it is, that it
   is not a `String`, what builds it and what each `${}` takes, and a hover
-  on a slot's expression ends with what that slot takes;
-- a call that has an effect ([Effects lists](#effects-lists)) ends
-  with the effect it has and whether `nomi.toml` allows it, naming the
-  table: "Has effects: `std::http`, which `nomi.toml` allows in
-  `[effects.self]`", "Has effects: `std::fs`, which `nomi.toml`
-  allows in `[effects.dependencies]` and in the entry for
-  `pricing`", or "Has effects: `std::fs`, which no table in
-  `nomi.toml` holds". A read of a `once` whose initializer has
-  an effect is such a place too: `io.stdout` ends with "Has effects:
-  `std::io`", since its initializer asks for the standard output;
-- a call that can act and has no effect a list names, since it acts only
-  through a handle it is passed, ends with "Has effects on what it is
-  passed.": `Writer.print(to, text)`, `Channel.send`, and a function that
-  calls them with a writer it was given. A call through an interface
-  value only some of whose implementations can act ends with "May have
-  effects: `UserStore.find` is not pure in every implementation.";
-- a function of the program or of a dependency, at its name and at each
+  on a slot's expression ends with what that slot takes.
+
+**Effects in hover.** These lines say what a call or a function can do:
+
+- A call that has an effect ([Effects lists](#effects-lists)) ends with
+  the effect and whether `nomi.toml` allows it, naming the table: "Has
+  effects: `std::http`, which `nomi.toml` allows in `[effects.self]`",
+  "Has effects: `std::fs`, which `nomi.toml` allows in
+  `[effects.dependencies]` and in the entry for `pricing`", or "Has
+  effects: `std::fs`, which no table in `nomi.toml` holds". A read of a
+  `once` whose initializer has an effect is such a place too: `io.stdout`
+  ends with "Has effects: `std::io`", since its initializer asks for the
+  standard output.
+- A call that acts only through a handle it is passed ends with "Has
+  effects on what it is passed.": `Writer.print(to, text)`,
+  `Channel.send`, and a function that calls them with a writer it was
+  given. A call through an interface value only some of whose
+  implementations can act ends with "May have effects: `UserStore.find`
+  is not pure in every implementation."
+- A function of the program or of a dependency, at its name and at each
   call of it, ends with the effects it can have, and so does a `once` of
   the program, at its name and at each read of it. One effect is said in
-  full, through the functions on the way: "Has effects: `std::fs`
-  through `read_settings`, which `nomi.toml` allows in
-  `[effects.self]`". Several are kept short: each one the lists
-  refuse is said in full, four at most, and the rest follow in one line
-  by name, "Also has effects: `std::fs`, `std::io`"; `nomi effects --why`
-  has the way to each. A call through an interface counts every
-  implementation, as the check does. A generic function's name holds the
-  effects any of its instances has, and a call of it those of that call's
-  instance. A pure function has no line;
-- the same places then say which app fields the function reads or
+  full, through the functions on the way: "Has effects: `std::fs` through
+  `read_settings`, which `nomi.toml` allows in `[effects.self]`". Several
+  are kept short: each one the lists refuse is said in full, four at most,
+  and the rest follow in one line by name, "Also has effects: `std::fs`,
+  `std::io`". `nomi effects --why` has the way to each. A call through an
+  interface counts every implementation, as the check does. A generic
+  function's name holds the effects any of its instances has, and a call
+  of it those of that call's instance. A pure function has no line.
+- The same places then say which app fields the function reads or
   replaces, itself or through what it calls: "Uses `App.limit`,
   `App.logger`", the first five by name and a count of the rest. An app
-  field is an input, not an effect, so this line is information: no
+  field is an input, not an effect, so this line is information only: no
   table holds it and no mark shows it. A function that uses none has no
   line.
 
-These lines come from the last lowering of an open file whose program
-holds the code, so they show in every file of the program and in a
-dependency's file too, once the lowering the server runs in the
-background after an open or an edit has finished. They cover every
-function the program holds, not only those `main`, an export or a test
-reaches, so a function you have just written and nothing calls yet shows
-its effects too; its calls are held to the tables outside tests, and none
-of them is an error, since nothing runs it. A generic function that no
-call instantiates, and a function of an `impl` block over a generic type,
-has its line from its body read for every type, as the check reads it,
-private or not; a body the compiler cannot lower yet has none. The editors on nomi-lang.org show the same lines, from
-a lowering of the block's program.
+These lines come from the last compilation of an open file whose program
+holds the code, which the server runs in the background after an open or
+an edit. So they show in every file of the program, and in a dependency's
+file too, once that compilation has finished. They cover every function
+the program holds, not only those `main`, an export or a test reaches, so
+a function you have just written that nothing calls shows its effects
+too. Its calls are held to the tables outside tests, and none of them is
+an error, since nothing runs it. A generic function that no call
+instantiates, and a function of an `impl` block over a generic type, has
+its line from its body read for every type, as the check reads it,
+private or not. A body the compiler cannot compile yet has none. The
+editors on nomi-lang.org show the same lines.
 
-**Marks.** Bold marks a call the compiler cannot show is pure: running
-it can do something besides compute its result. The server gives the
-token the semantic token modifier `effect`: the name a call calls
-(`read_text` in `fs.read_text(path)`, `print` in `Writer.print(to, text)`,
-`report` in `report(io.stdout, 3)`), and the name of a function whose
-body holds such a call, where it is declared, so the mark climbs from
-the call through every caller up to `main`. It says the call can act,
-not that it does: `report(buffer, 3)` with a writer into memory, as a
-test passes, is marked as `report(io.stdout, 3)` is. A call is marked
-when what it calls can reach a host function that is not pure, a write
-through a handle it is passed included: the rule `nomi test` uses to
-decide that a case is pure. A call through an interface value counts
-every implementation the program has, and a call passed a function
-counts that function (`Iter.each(xs, io.print)`). The hover says which
-of three it is: "Has effects: `std::fs`." for an effect a list names,
-"Has effects on what it is passed." for a call that acts only through a
-handle or a function it is given, and "May have effects: `UserStore.find`
-is not pure in every implementation." for a call through an interface
-some of whose implementations are pure. A `dbg` is the call that prints:
-its hover, after the keyword's text, says "Has effects: `dbg`.", with
-nothing about the lists, which need no entry for it. Its keyword is not
-drawn bold, since it already shows the effect on its line; a call of a
-function that holds a `dbg` is, as is that function's name. An `assert`, a `refute`, a `todo`, an `unreachable` and a `?`
-stop the run or leave the function and act on nothing, so they are not
-marked. In `defer io.print("bye")` the mark is on `print`, as on any
-call. A read is not marked, since it
-gets a value rather than acting: a read of a `once` (`io.stdout`, whose
-hover still names its effect), an app field, a parameter, and a function
-named as a value. Neither is a `once`'s name; the call in its
-initializer is. A qualifier such as `fs` is not marked. Effects lists
-answer a different question: where a module or package may obtain access. One
-whose entry is empty can still act through the handles it is passed, and
-its calls are marked. The marks arrive with the hover lines, when the
-background lowering finishes, and the server then asks the editor for the
-tokens again. A program with a compile error in a function or a test keeps
-the marks and lines of every function and test that checks. The one with
-the error has none, and a call of it says nothing of its effects, since
-they are not known until it compiles. An error outside every function and
-test, such as in a type or an import, leaves no marks until it is fixed. Each editor extension draws them bold: Neovim with no
-setting, VS Code in any theme that makes `markup.bold` bold, as the
-default themes do, and Zed once semantic tokens are on, as for phrase
-bodies below. Helix does not read semantic tokens. A theme that already
-makes every function name bold shows no mark at a declaration; the hover
-there still says what the function can do. To style the mark yourself, use the
-modifier's name: in VS Code,
-`"editor.semanticTokenColorCustomizations": { "rules": { "*.effect:nomi":
-{ "underline": true } } }`; in Zed, a rule under `semantic_token_rules`
-with `"token_modifiers": ["effect"]` and `"underline": true` or
-`"font_weight": "bold"`; in Neovim, the highlight group
-`@lsp.mod.effect.nomi`. The editors on nomi-lang.org draw the same marks
-bold.
+#### Bold calls
 
-**Quick fixes.** They include:
+The server draws bold each call the compiler cannot show is pure: running
+it can do something besides compute its result. It does this with the
+semantic token modifier `effect`, on the name a call calls (`read_text`
+in `fs.read_text(path)`, `print` in `Writer.print(to, text)`, `report` in
+`report(io.stdout, 3)`), and on the name of a function whose body holds
+such a call, where it is declared. So the mark climbs from the call
+through every caller up to `main`.
+
+A mark says the call can act, not that it does: `report(buffer, 3)` with
+a writer into memory, as a test passes, is marked as `report(io.stdout,
+3)` is. A call is marked when what it calls can reach a host function that
+is not pure, a write through a handle it is passed included. This is the
+rule `nomi test` uses to decide that a test is pure. A call through an
+interface value counts every implementation the program has, and a call
+passed a function counts that function (`Iter.each(xs, io.print)`). The
+hover says which of the three it is: "Has effects: `std::fs`." for an
+effect a list names, "Has effects on what it is passed." for a call that
+acts only through a handle or a function it is given, and "May have
+effects: `UserStore.find` is not pure in every implementation." for a call
+through an interface some of whose implementations are pure.
+
+What is not marked:
+
+- the `dbg` keyword, since it shows the effect on its line. Its hover,
+  after the keyword's text, says "Has effects: `dbg`.", with nothing about
+  the lists, which need no entry for it. A call of a function that holds a
+  `dbg` is marked, and so is that function's name;
+- `assert`, `refute`, `todo`, `unreachable` and `?`, which stop the run or
+  leave the function and act on nothing;
+- a read, which gets a value rather than acting: a read of a `once`
+  (`io.stdout`, whose hover names its effect), an app field, a parameter,
+  and a function named as a value;
+- a `once`'s name (the call in its initializer is marked) and a qualifier
+  such as `fs`.
+
+In `defer io.print("bye")` the mark is on `print`, as on any call.
+Effects lists answer a different question, where a module or package may
+obtain access. A module whose entry is empty can act through the handles
+it is passed, and its calls are marked.
+
+The marks arrive with the hover lines, when the background compilation
+finishes, and the server then asks the editor for the tokens again. A
+program with a compile error in a function or a test keeps the marks and
+lines of every function and test that checks. The one with the error has
+none, and a call of it says nothing of its effects until it compiles. An
+error outside every function and test, such as in a type or an import,
+leaves no marks until it is fixed.
+
+Each editor extension draws the marks bold: Neovim with no setting, VS
+Code in any theme that makes `markup.bold` bold, as the default themes do,
+and Zed once semantic tokens are on ([Phrase catalogs in the
+editor](#phrase-catalogs-in-the-editor) shows the setting). Helix does not
+read semantic tokens. A theme that makes every function name bold shows
+no mark at a declaration; the hover there says what the function can do.
+To style the mark yourself, use the modifier's name:
+
+- in VS Code, `"editor.semanticTokenColorCustomizations": { "rules": {
+  "*.effect:nomi": { "underline": true } } }`;
+- in Zed, a rule under `semantic_token_rules` with `"token_modifiers":
+  ["effect"]` and `"underline": true` or `"font_weight": "bold"`;
+- in Neovim, the highlight group `@lsp.mod.effect.nomi`.
+
+The editors on nomi-lang.org draw the same marks bold.
+
+#### Quick fixes and refactors
+
+Quick fixes include:
 
 - append `()` to a pipe stage that names a function without calling it;
 - insert `then` before a lambda written as a pipe stage;
-- insert `|> Display.to_string()` before a stage that takes a `String` when the piped value implements `Display`;
-- put `|> Iter.take(todo)` before a terminal stage over an infinite iterator;
+- insert `|> Display.to_string()` before a stage that takes a `String`
+  when the piped value implements `Display`;
+- put `|> Iter.take(todo)` before a terminal stage over an infinite
+  iterator;
 - write a tuple read by number by its ordinal, `t.0` as `t.first`;
-- name a struct literal's values written without field names, in declaration order;
-- add `else None` to an `if` without `else` whose branch is an `Option`, or write `_ = ` before a branch's value where a statement drops it;
-- write missing functions, fields and `case` arms, each filled with `todo`, so the result checks;
-- write a type parameter used once as a parameter's type, under one bound, as an interface value (`fn label<T>(value: T) where T: Named` becomes `fn label(value: Named)`), which the server reports as a hint.
+- name a struct literal's values written without field names, in
+  declaration order;
+- add `else None` to an `if` without `else` whose branch is an `Option`,
+  or write `_ = ` before a branch's value where a statement drops it;
+- write missing functions, fields and `case` arms, each filled with
+  `todo`, so the result checks;
+- write a type parameter used once as a parameter's type, under one bound,
+  as an interface value (`fn label<T>(value: T) where T: Named` becomes
+  `fn label(value: Named)`), which the server reports as a hint.
 
-**Refactors.** "Remove type annotation" is offered on a field or parameter
-whose default already has the written type (`limit: Int = 10` becomes
-`limit = 10`), and "Add type annotation" writes the type a default gives
-(`limit = 10` becomes `limit: Int = 10`). Neither is offered as a fix or
-run by fix-all.
+"Remove type annotation" is offered on a field or parameter whose default
+already has the written type (`limit: Int = 10` becomes `limit = 10`), and
+"Add type annotation" writes the type a default gives (`limit = 10`
+becomes `limit: Int = 10`). Neither is offered as a fix or run by
+fix-all.
 
 ### Coding agents: `nomi mcp`
 
-`nomi mcp` serves the Model Context Protocol on stdin and stdout, so a
-coding agent asks the compiler what an editor asks it. To add it to Claude
-Code:
+`nomi mcp` serves the Model Context Protocol on standard input and
+output, so a coding agent can ask the compiler what an editor asks it. To
+add it to Claude Code:
 
 ```console
 $ claude mcp add nomi -- nomi mcp
@@ -4694,107 +4754,172 @@ arguments is read from there.
 | `type_at` | `file`, `line`, `col` | The hover text the language server shows there: a type, a signature, a doc comment. |
 | `definition` | `file`, `line`, `col` | The `locations` the name there is declared at. |
 | `references` | `file`, `line`, `col` | Every use of the name there, its declaration included. |
-| `search_std` | `query`, `limit` | The standard library's public functions that match, each as a program calls it (`String.split`), with its signature and first doc paragraph. |
-| `run_tests` | `path`, `line`, `all`, `changed`, `unchanged` | `nomi test --format json`'s records, with `all` and `changed` as `--all` and `--changed`: `tests` that ran or failed, each with `decided` and `pure`, `unchanged_tests`, the count of tests a stored pass answered (listed in `tests` too with `unchanged`), `files` that failed to load, `summary` with `ran`, the cases that ran, plus `ok`. |
+| `search_std` | `query`, `limit` | The standard library's public functions that match, each as a program calls it (`String.split`), with its signature and first doc paragraph. `limit` is 20 by default. |
+| `run_tests` | `path`, `line`, `all`, `changed`, `unchanged` | `nomi test --format json`'s records, with `all` and `changed` as `--all` and `--changed`: `tests` that ran or failed, each with `decided` and `pure`; `unchanged_tests`, the count of tests a stored pass answered (listed in `tests` too with `unchanged`); `files` that failed to load; `summary` with `ran`, the cases that ran; and `ok`. |
 | `tests_reaching` | `file`, `line`, `path`, `all`, `changed` | The tests under `path` (the working directory by default) whose code can run the function at that line, as `nomi test --reaching` finds and runs them: each with its file, line, name, outcome, `decided` and `pure`, then `summary` and `ok`. |
 | `format` | `source` or `file` | The formatted text and whether it changed. It never writes the file. |
 | `explain` | `code` | What a diagnostic's `code` means and how to fix it; with no code, the codes. |
 
-A position is a 1-based line and a 1-based byte column, as `check` reports
-them, and a location is a `file` with a span in the same form. A tool that
-fails returns its error as text with `isError` set, for the agent to read.
+- A position is a 1-based line and a 1-based byte column, as `check`
+  reports them, and a location is a `file` with a span in the same form.
+- A tool that fails returns its error as text with `isError` set, for the
+  agent to read.
+- A test is `pure` when its result depends on its code alone ([Unchanged
+  tests](#unchanged-tests)), so after an edit that leaves its code as it
+  was, it passes as it did. A large suite answers mostly
+  `unchanged_tests`, such as 3 tests in `tests` and 4,213 unchanged, since
+  an edit reaches few tests.
+- `check`, `run_tests` and `tests_reaching` run `nomi check` and `nomi
+  test` as child processes of the same `nomi`, and fetch the packages a
+  project needs as those commands do. The other tools run in the server
+  itself, reading each file from disk when a tool names it.
 
-A `search_std` query with `->` is a signature, such as `String, String ->
-List<String>`. Its parameters match in any order, a parameter with a
-default may be left out, and a single capital letter stands for any type:
-`List<T> -> Option<T>` finds `List.first`, and so does `List<Int> ->
-Option<Int>`. A query type also matches an interface it implements, so
-`List<T> -> Int` finds `Iter.count`, whose parameter is an `Iter<T>`, and
-`List<String> -> String` finds `String.join`; a result matches the
-interface a query asks for. A refinement matches where its base is asked
-for, so `List<T> -> Int` finds `Iter.count` though it returns a
-`NonNegativeInt`. Exact matches come first, then generic ones, then ones
-through an impl or a refinement's base. Any other query matches names and
-the text of doc comments.
+**Searching by signature.** A `search_std` query with `->` is a
+signature, such as `String, String -> List<String>`:
 
-A test is `pure` when its result depends on its code alone ([Unchanged
-tests](#unchanged-tests)), so after an edit that leaves its code as it was,
-it passes as it did. A large suite answers mostly `unchanged_tests`, such
-as 3 tests in `tests` and 4,213 unchanged, since an edit reaches few tests.
+- its parameters match in any order, and a parameter with a default may
+  be left out;
+- a single capital letter stands for any type: `List<T> -> Option<T>`
+  finds `List.first`, and so does `List<Int> -> Option<Int>`;
+- a query type also matches an interface it implements, so `List<T> ->
+  Int` finds `Iter.count`, whose parameter is an `Iter<T>`, and
+  `List<String> -> String` finds `String.join`. A result matches the
+  interface a query asks for;
+- a refinement matches where its base is asked for, so `List<T> -> Int`
+  finds `Iter.count` though it returns a `NonNegativeInt`.
 
-`check`, `run_tests` and `tests_reaching` run `nomi check` and `nomi test`
-as child processes of the same `nomi`, and fetch the packages a project
-needs as those commands do. The other tools run in process: the language server's
-analysis for positions, which reads each file from the disk when a tool
-names it, and the formatter.
+Exact matches come first, then generic ones, then ones through an impl or
+a refinement's base. Any other query matches names and the text of doc
+comments.
 
 ### Debugging
 
-`nomi dap` is a Debug Adapter Protocol server that editors start: VS Code's
-extension, Neovim through nvim-dap, Zed's extension and Helix's
+`nomi dap` is a Debug Adapter Protocol server that editors start: VS
+Code's extension, Neovim through nvim-dap, Zed's extension and Helix's
 `:debug-start` templates. It debugs a file's `main`, its tests, or the one
 test `--line` would select, as `nomi run` and `nomi test` run them.
 
-- **Breakpoints.** Line breakpoints (one on a line with no statement lands
-  on the next statement), each with an optional condition, hit count (`5`,
-  `>= 5`, `% 10`) or log message with `{expression}` parts. Function
-  breakpoints take a name as the call stack shows it (`transact`,
-  `Account.deposit`, `Display.to_string for Card`), as code calls it
-  (`Card.to_string`), `Display.to_string` for every impl, or file-qualified,
-  and stop at its first statement in every instance of a generic function.
-  The call stack, profiles, effect messages and `nomi effects` name an
-  impl's function by its interface and the type it is for,
-  `Display.to_string for Card`, and an inherent one as `Card.total`.
-- **Exception stops.** A trap, a failed assertion and an `Err` returned from
-  `main` stop by default; an uncaught task failure, where it reaches the
-  `Task.await` that awaits it, can be turned on.
-- **Stepping.** Step over, into and out, step into target (pick one call on
-  the line, lambdas passed to `Iter` adapters included), pause, and restart
-  frame. Stepping passes through the standard library unless the launch sets
-  `justMyCode` to false.
+- **Breakpoints.** Line breakpoints, each with an optional condition, hit
+  count (`5`, `>= 5`, `% 10`) or log message with `{expression}` parts. A
+  breakpoint on a line with no statement lands on the next statement.
+  Function breakpoints take a name as the call stack shows it
+  (`transact`, `Account.deposit`, `Display.to_string for Card`), as code
+  calls it (`Card.to_string`), `Display.to_string` for every impl, or
+  file-qualified, and stop at its first statement in every instance of a
+  generic function. The call stack, profiles, effect messages and `nomi
+  effects` name an impl's function by its interface and the type it is
+  for, `Display.to_string for Card`, and an inherent one as `Card.total`.
+- **Exception stops.** A trap, a failed assertion and an `Err` returned
+  from `main` stop by default. An uncaught task failure, where it reaches
+  the `Task.await` that awaits it, can be turned on.
+- **Stepping.** Step over, into and out, step into target (pick one call
+  on the line, lambdas passed to `Iter` adapters included), pause, and
+  restart frame. Stepping passes through the standard library unless the
+  launch sets `justMyCode` to false.
 - **Step back and reverse continue.** Going back replays the program from
-  its start, supplying input, the clock, randomness and files from what the
-  session recorded, so nothing is printed or read twice. A program that
-  starts a task, a `concurrent` block, a supervisor or a channel cannot go
-  back, and says why.
-- **Inspecting.** The call stack shows a callback under the operation that
-  called it (`main`, then `Iter.map`, then the lambda) and marks a frame a
-  tail call replaced. Each frame's locals appear by their Nomi names, as a
-  tree whose lists page. A struct's children are its fields, and a tuple's
-  or a named tuple's are its items by the names that read them, `first`,
-  `second` and on to `twentieth`; an item past the twentieth, which has no
-  name, shows as `[20]`, its index counted from zero. A **Pipeline** scope shows each stage of the `|>`
-  chain the frame is in, and inside `io.capture` or `io.replay` a
-  **Captured output** scope shows what the code printed into the capture.
-- **Evaluating.** Watches, hovers and the debug console evaluate Nomi in the
-  selected frame. An expression with an effect (printing, files, the clock),
-  or one that calls a function whose cost grows with its argument
-  (`String.repeat`), is refused unless it ends with `// allow effects`, and
-  a hover never runs one. An expression reads the app fields in force in the
-  frame, which is no effect. Each evaluation stops after 1,000,000 steps or
-  2 seconds.
+  its start, supplying input, the clock, randomness and files from what
+  the session recorded, so nothing is printed or read twice. A program
+  that starts a task, a `concurrent` block, a supervisor or a channel
+  cannot go back, and says why.
+- **Inspecting.** The call stack shows a callback under the operation
+  that called it (`main`, then `Iter.map`, then the lambda) and marks a
+  frame a tail call replaced. Each frame's locals appear by their Nomi
+  names, as a tree whose lists page. A struct's children are its fields,
+  and a tuple's or a named tuple's are its items by the names that read
+  them, `first`, `second` and on to `twentieth`. An item past the
+  twentieth, which has no name, shows as `[20]`, its index counted from
+  zero. A **Pipeline** scope shows each stage of the `|>` chain the frame
+  is in, and inside `io.capture` or `io.replay` a **Captured output**
+  scope shows what the code printed into the capture.
+- **Evaluating.** Watches, hovers and the debug console evaluate Nomi in
+  the selected frame. An expression with an effect (printing, files, the
+  clock), or one that calls a function whose cost grows with its argument
+  (`String.repeat`), is refused unless it ends with `// allow effects`,
+  and a hover never runs one. An expression reads the app fields in force
+  in the frame, which is no effect. Each evaluation stops after 1,000,000
+  steps or 2 seconds.
 - **Input and output.** With `console` set to `"integratedTerminal"` (the
   default for a program) the program reads and writes in the editor's
-  terminal; with `"internalConsole"` (the default for tests) its output goes
-  to the debug console and it reads end of input.
+  terminal. With `"internalConsole"` (the default for tests) its output
+  goes to the debug console and it reads end of input.
 
 A launch configuration takes `mode` (`"run"` or `"test"`), `program`,
-`line`, `args`, `cwd`, `env`, `console`, `justMyCode` and `stopOnEntry`;
-the [VS Code README](../editors/vscode/README.md) has the table.
+`line`, `args`, `cwd`, `env`, `console`, `justMyCode` and `stopOnEntry`.
+The [VS Code README](../editors/vscode/README.md) has the table.
 
 ### Embedded files in the editor
 
-Hover on an `embed` declaration's name, or on a use of it, shows its patterns, how many files and bytes it holds, and the first files with their sizes; hover on one pattern shows what that pattern matched. Go to definition on a pattern opens the file or folder it names, every match for a glob. A pattern that matches nothing, or that a rule refuses, is a diagnostic at the pattern: a warning when the path it names does not exist yet, an error otherwise. The server finds the files without reading them, and it rechecks the declaration when the declaring file changes, not when a file it embeds is added or removed.
+Hover on an `embed` declaration's name, or on a use of it, shows its
+patterns, how many files and bytes it holds, and the first files with
+their sizes. Hover on one pattern shows what that pattern matched. Go to
+definition on a pattern opens the file or folder it names, every match
+for a glob. A pattern that matches nothing, or that a rule refuses, is a
+diagnostic at the pattern: a warning when the path it names does not
+exist yet, an error otherwise. The server finds the files without reading
+them. It checks the declaration again when the declaring file changes,
+not when a file it embeds is added or removed.
 
 ### Phrase catalogs in the editor
 
-The language server reports a catalog's errors in the catalog file, open or not, and rechecks when a catalog changes. Go to definition on a call of a phrase lands on its declaration, and go to implementations lists its catalog entries. Hover on a phrase shows its signature, its doc comment and its text in the source locale and in each listed and partial locale, naming the locale whose text a locale with no current translation shows. In a catalog it completes the file's phrase names in a table's header, the phrase's parameters after `$`, and a variant's keys: the plural categories the locale's rules select for the selector, the enum's variants, or the genders the module's nouns have; in a noun's entry, its `gender` and cases, the language's genders as its `gender`, and the cases after `case=`. Hover on a noun shows its gender and forms in each locale, and go to implementations lists its catalog entries. Its quick fixes add a listed locale's missing translation (the source text as `source`, and as `text` with every arm the locale needs), mark a stale translation current as `nomi phrases accept` does, add the plural, enum or gender arms a translation lacks, and add each form a noun lacks that the locale's phrases ask for, a copy of its nominative. An editor attaches the server to the TOML files under `[i18n].catalogs` and to `nomi.toml`; the server serves no other TOML file.
+The language server reports a catalog's errors in the catalog file, open
+or not, and checks again when a catalog changes. An editor attaches the
+server to the TOML files under `[i18n].catalogs` and to `nomi.toml`; the
+server serves no other TOML file.
 
-The server colors the MessageFormat 2 in a `phrase` or `noun` body and in a catalog's `source`, `text` and form strings with semantic tokens, since no editor ships an MF2 grammar: `.input`, `.local` and `.match` as keywords, `$count` as a parameter (a `.local` as a variable), `:integer` and the whole of `:nomi:noun` as functions, `count=` and `case=` as properties, keys such as `one` and `*` and name literals such as `genitive` as enum members, and the braces `{{`, `}}`, `{` and `}` as operators. The text between them keeps the string color. A body with a syntax error is colored up to the error. VS Code and Neovim show the tokens with no setting. Zed shows them only with semantic tokens on, `"languages": { "Nomi": { "semantic_tokens": "combined" } }` in its settings, and for catalogs the same under `"TOML"`. Helix does not read semantic tokens, so a body there stays one string.
+- **Navigation.** Go to definition on a call of a phrase lands on its
+  declaration, and go to implementations lists its catalog entries. Go
+  to implementations on a noun lists its catalog entries too.
+- **Hover.** On a phrase it shows its signature, its doc comment and its
+  text in the source locale and in each listed and partial locale, naming
+  the locale whose text a locale with no current translation shows. On a
+  noun it shows its gender and forms in each locale.
+- **Completion.** In a catalog it completes the file's phrase names in a
+  table's header, the phrase's parameters after `$`, and a variant's
+  keys: the plural categories the locale's rules select for the selector,
+  the enum's variants, or the genders the module's nouns have. In a
+  noun's entry it completes `gender` and the cases, the language's genders
+  as its `gender`, and the cases after `case=`.
+- **Quick fixes.** They add a listed locale's missing translation (the
+  source text as `source`, and as `text` with every arm the locale needs),
+  mark a stale translation current as `nomi phrases accept` does, add the
+  plural, enum or gender arms a translation lacks, and add each form a
+  noun lacks that the locale's phrases ask for, a copy of its nominative.
 
-Hover works inside that MessageFormat 2 too, in a body and in a catalog alike. A `$name` shows the parameter with its type and comment, a noun's `$count` what passes it, and a `.local` the expression it names. A function such as `:integer` or `:nomi:noun` shows what it writes, the types it takes, how it selects under `.match` and its options, and an option such as `case=` what it does, with the cases of the text's locale. A variant key shows its plural category in the text's locale (the source locale in a body, the catalog's in a catalog) with example numbers, `few` in Polish being 2–4, 22–24, 32–34, …; an exact key such as `0` matches only that number; a gender key names the gender; and `*` lists the categories or genders it covers that no arm names. `.input`, `.local` and `.match` show one line each.
+**Colors.** No editor ships a MessageFormat 2 grammar, so the server
+colors the MF2 in a `phrase` or `noun` body and in a catalog's `source`,
+`text` and form strings with semantic tokens: `.input`, `.local` and
+`.match` as keywords, `$count` as a parameter (a `.local` as a variable),
+`:integer` and the whole of `:nomi:noun` as functions, `count=` and
+`case=` as properties, keys such as `one` and `*` and name literals such
+as `genitive` as enum members, and the braces `{{`, `}}`, `{` and `}` as
+operators. The text between them keeps the string color. A body with a
+syntax error is colored up to the error. VS Code and Neovim show the
+tokens with no setting. Zed shows them only with semantic tokens on,
+`"languages": { "Nomi": { "semantic_tokens": "combined" } }` in its
+settings, and for catalogs the same under `"TOML"`. Helix does not read
+semantic tokens, so a body there stays one string.
 
-On a `phrase` whose text has no `.match`, the refactor "Add plural forms for `$count`" is offered for each `Int` parameter, and on a `noun` for its `$count`. It rewrites the text to select on the parameter, with an arm for each plural category the source locale's rules give a whole number and the catch-all, each holding the old text for you to edit:
+**Hover inside MF2**, in a body and in a catalog alike:
+
+- a `$name` shows the parameter with its type and comment, a noun's
+  `$count` what passes it, and a `.local` the expression it names;
+- a function such as `:integer` or `:nomi:noun` shows what it writes, the
+  types it takes, how it selects under `.match` and its options, and an
+  option such as `case=` what it does, with the cases of the text's
+  locale;
+- a variant key shows its plural category in the text's locale (the
+  source locale in a body, the catalog's in a catalog) with example
+  numbers, `few` in Polish being 2–4, 22–24, 32–34, …; an exact key such
+  as `0` matches only that number; a gender key names the gender; and `*`
+  lists the categories or genders it covers that no arm names;
+- `.input`, `.local` and `.match` show one line each.
+
+**Adding plural forms.** On a `phrase` whose text has no `.match`, the
+refactor "Add plural forms for `$count`" is offered for each `Int`
+parameter, and on a `noun` for its `$count`. It rewrites the text to
+select on the parameter, with an arm for each plural category the source
+locale's rules give a whole number and the catch-all, each holding the
+old text for you to edit:
 
 ```nomi
 phrase cart_items(count: Int) `
@@ -4805,4 +4930,6 @@ phrase cart_items(count: Int) `
     `
 ```
 
-An existing `.input {$count ...}` stays. In a Polish project the arms are `one`, `few`, `many` and `*`. In a catalog the same refactor rewrites the translation or noun form under the cursor with that locale's categories.
+An existing `.input {$count ...}` stays. In a Polish project the arms are
+`one`, `few`, `many` and `*`. In a catalog the same refactor rewrites the
+translation or noun form under the cursor with that locale's categories.
