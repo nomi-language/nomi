@@ -2148,46 +2148,26 @@ docs cover the Go API.
 These environment variables change how `nomi` and the programs it builds
 behave.
 
-**Output and diagnostics.**
-
 | Variable | What it does |
 |---|---|
-| `NOMI_COLOR` | `always` (or `1`, `true`, `yes`, `force`) colors diagnostics and test reports even into a pipe. `never` (or `0`, `false`, `no`) never colors them. When it is unset, `NO_COLOR` or `TERM=dumb` turns color off, `CLICOLOR_FORCE` turns it on, and otherwise color goes only to a terminal. A program's `terminal.supports_color` follows the same rule. |
+| `NOMI_COLOR` | `always` colors diagnostics and test reports even into a pipe, and `never` turns color off. When it is unset, `NO_COLOR` or `TERM=dumb` turns color off, `CLICOLOR_FORCE` turns it on, and otherwise color goes only to a terminal. A program's `terminal.supports_color` follows the same rule. |
 | `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
-| `NOMI_ALL_CALLS` | Any value prints every call the effects lists refuse, not the first of each name, as `--all-calls` does ([When it is checked](#when-it-is-checked)). |
-| `NOMI_DEBUG_LOWERING` | Any value but `0` adds the compiler's own reason to each "not supported yet" error, which helps a bug report ([When code cannot run yet](#when-code-cannot-run-yet)). |
-| `NOMI_DEBUG_ARTIFACT_CACHE` | `1` says on standard error whether each command read a kept program and why not, whether it kept one, and why each test ran ([The artifact cache](#caches-nomi-cache)). |
-
-**Running programs.**
-
-| Variable | What it does |
-|---|---|
-| `NOMI_ENV` | `nomi test` sets it to `test` unless it is set ([The test environment](#the-test-environment)). Programs read it from `startup.env`. |
-| `NOMI_PROFILE` | `1` profiles a run as `nomi run --profile` does and prints the table on standard error when it ends. A file name also writes the profile there in pprof's format, as `--profile=<file>` does ([`--profile`](#where-the-time-goes---profile)). It works for `nomi run` and for an executable `nomi build` wrote. |
-| `NOMI_HASH_SEED` | Fixes the seed a run keys its hashes by, which it otherwise draws at random when it starts. Any text: the same text gives every run the same `Hashable.hash` of a String, a collection or a struct. `nomi` and a built program both read it. Use it to reproduce a run that printed a hash. A program that keeps a seed fixed lets whoever knows it choose keys that collide. |
-| `LISTEN_PID`, `LISTEN_FDS`, `LISTEN_FDNAMES` | systemd's socket activation, which other service managers and restarting parents use too. When `LISTEN_PID` is the process's id, `net.inherited_listeners` and `udp.inherited_sockets` take the `LISTEN_FDS` sockets passed from descriptor 3 on, named by `LISTEN_FDNAMES`, in a program `nomi run` runs or one `nomi build` wrote. Not on Windows. |
-| `NOMI_TOOL_PACKAGE` | `nomi tool <package> <name>` sets it to `<package>`, the name the project gives the tool's package. The tool reads its table in `nomi.toml` by that name, and code it generates imports the package by it ([Tools](#tools-nomi-tool)). |
-| `NOMI_MAIN_PACKAGE` | `nomi tool` sets it to the project's directory, so the tool, and any process it starts, builds with the project's dependencies, not those its own package's `nomi.toml` names. |
-
-**Caches.** `nomi cache` prints where each cache is ([Clearing the
-caches](#caches-nomi-cache)).
-
-| Variable | What it does |
-|---|---|
-| `NOMI_ARTIFACT_CACHE` | The directory of the artifact cache, in place of `<user cache>/nomi/artifacts`: kept programs, compiled WebAssembly modules (which a built program reads and writes too), and for a `nomi` built from source the standard library's artifacts, which a release embeds ([The artifact cache](#caches-nomi-cache)). `off` keeps nothing. |
-| `NOMI_PACKAGE_CACHE` | The directory of the package cache, in place of `<user cache>/nomi/packages`: each repository fetched for a project's dependencies, extracted at its tag, read-only ([Dependencies](#dependencies)). |
-| `NOMI_RUNNER_CACHE_ROOT` | The directory that holds the `nomi-vm` runners `nomi build` builds, unpacks or downloads, in place of `<user cache>/nomi/builds`. |
-| `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps before it removes the oldest, 256 unless set. Zero or less keeps every one. |
-| `NOMI_STD_CACHE_ROOT` | The directory, in place of `~/.cache/nomi`, under whose `std` the language server writes the standard library's source for go-to-definition ([The language server](#the-language-server)). |
-
-**Building runners from source.** These apply to a `nomi` built from
-source, which builds `nomi-vm` itself ([Where `nomi-vm` comes
-from](#where-nomi-vm-comes-from)).
-
-| Variable | What it does |
-|---|---|
-| `NOMI_GO` | The `go` command, or a Go root, to build `nomi-vm` with, ahead of the `go` on `PATH` ([Installing Nomi](install.md)). |
-| `NOMI_COMPILER_SOURCE` | A checkout of the compiler to build `nomi-vm` from, in place of the checkout or the version `nomi` was built from ([Installing Nomi](install.md)). |
+| `NOMI_ALL_CALLS` | Any value prints every call the effects lists refuse, as `--all-calls` does ([When it is checked](#when-it-is-checked)). |
+| `NOMI_DEBUG_LOWERING` | `1` adds the compiler's own reason to each "not supported yet" error, for a bug report ([When code cannot run yet](#when-code-cannot-run-yet)). |
+| `NOMI_DEBUG_ARTIFACT_CACHE` | `1` says on standard error why a command read or kept no program, and why each test ran ([Caches](#caches-nomi-cache)). |
+| `NOMI_ENV` | `nomi test` sets it to `test` unless it is set ([The test environment](#the-test-environment)). |
+| `NOMI_PROFILE` | `1` profiles a run, of `nomi run` or of an executable `nomi build` wrote, as `--profile` does. A file name also writes the profile there ([`--profile`](#where-the-time-goes---profile)). |
+| `NOMI_HASH_SEED` | Fixes the seed a run keys its hashes by, which it otherwise draws at random, to reproduce a run that printed a hash. Whoever knows a fixed seed can choose keys that collide. |
+| `LISTEN_PID`, `LISTEN_FDS`, `LISTEN_FDNAMES` | systemd's socket activation: `net.inherited_listeners` and `udp.inherited_sockets` take the sockets passed. Not on Windows. |
+| `NOMI_TOOL_PACKAGE` | `nomi tool` sets it to the name the project gives the tool's package ([Tools](#tools-nomi-tool)). |
+| `NOMI_MAIN_PACKAGE` | `nomi tool` sets it to the project's directory, so the tool, and any `nomi` it starts, builds with the project's dependencies. |
+| `NOMI_ARTIFACT_CACHE` | The artifact cache's directory, or `off` to keep nothing ([Caches](#caches-nomi-cache)). |
+| `NOMI_PACKAGE_CACHE` | The package cache's directory. |
+| `NOMI_RUNNER_CACHE_ROOT` | The runner cache's directory. |
+| `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps, 256 unless set; zero or less keeps every one. |
+| `NOMI_STD_CACHE_ROOT` | The directory, in place of `~/.cache/nomi`, under whose `std` the language server writes the standard library's source. |
+| `NOMI_GO` | For a `nomi` built from source, the `go` command or Go root to build `nomi-vm` with ([Installing Nomi](install.md)). |
+| `NOMI_COMPILER_SOURCE` | For a `nomi` built from source, a checkout of the compiler to build `nomi-vm` from ([Installing Nomi](install.md)). |
 
 ## Editors and debugger
 
