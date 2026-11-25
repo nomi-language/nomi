@@ -906,6 +906,12 @@ pre.nomi-tour {
   padding: 0 0.4em;
   color: var(--tour-ok);
 }
+/* Starlight gives an element after a sibling in page content a top margin,
+   which would drop the check below the text. */
+button.nomi-copy > svg + svg {
+  margin-top: 0;
+  flex: none;
+}
 .nomi-copy.is-copied > svg:first-child {
   display: none;
 }
