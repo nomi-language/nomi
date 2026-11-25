@@ -257,7 +257,7 @@ end
 //! none: Vector<Int> = []
 //! assert NonEmptyVector.try_from(none) == None
 //
-pub refine NonEmptyVector<T> Vector<T> when fn vector -> Vector.length(vector) > 0
+pub subtype NonEmptyVector<T> Vector<T> when fn vector -> Vector.length(vector) > 0
 
 impl NonEmptyVector<T>
     /// A NonEmptyVector of `first` followed by the elements of `rest`, which

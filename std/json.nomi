@@ -70,7 +70,7 @@ end
 //! assert JsonObject.fields(object) == {"id" => Json.Int(7)}
 //! assert JsonObject.try_from(Json.Int(7)) == None
 //
-pub refine JsonObject Json when fn json ->
+pub subtype JsonObject Json when fn json ->
     case json
         .Obj(_) -> True
         _       -> False

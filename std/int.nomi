@@ -31,7 +31,7 @@ end
 //# `Int`, the one integer type, and its operations. An Int is exact at any
 //# size: `+`, `-` and `*` never overflow.
 //#
-//# - **Refinements.** `NonZeroInt`, `NonNegativeInt` and `PositiveInt` (all in
+//# - **Subtypes.** `NonZeroInt`, `NonNegativeInt` and `PositiveInt` (all in
 //#   the prelude), `Radix` and `Int64` are Ints that passed a check. `/` and
 //#   `%` take a `NonZeroInt` divisor, `Int.pow` a `NonNegativeInt` exponent
 //#   and `Int.to_digits` a `Radix`, so none of them can fail while the
@@ -773,7 +773,7 @@ end
 //! assert NonZeroInt.try_from(5) == Some(5)
 //! assert NonZeroInt.try_from(0) == None
 //
-pub refine NonZeroInt Int when fn n -> n != 0
+pub subtype NonZeroInt Int when fn n -> n != 0
 
 /// An Int that is zero or more: a count, an index, an exponent. A literal is
 /// checked when the program is compiled; `NonNegativeInt.try_from(n)` checks
@@ -783,9 +783,9 @@ pub refine NonZeroInt Int when fn n -> n != 0
 //! assert NonNegativeInt.try_from(0) == Some(0)
 //! assert NonNegativeInt.try_from(-1) == None
 //
-pub refine NonNegativeInt Int when fn n -> n >= 0
+pub subtype NonNegativeInt Int when fn n -> n >= 0
 
-/// An Int greater than zero. It is a refinement of both `NonNegativeInt` and
+/// An Int greater than zero. It is a subtype of both `NonNegativeInt` and
 /// `NonZeroInt`, so a PositiveInt passes wherever either, or an Int, is
 /// expected. It is in the prelude.
 //! p: PositiveInt = 4
@@ -795,7 +795,7 @@ pub refine NonNegativeInt Int when fn n -> n >= 0
 //! assert PositiveInt.try_from(-3) == None
 //! assert PositiveInt.try_from(0) == None
 //
-pub refine PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0
+pub subtype PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0
 
 /// A base to write digits in: an Int of 2 or more, which `Int.to_digits`
 /// and `Int.from_digits` take. A literal is checked when the program is
@@ -803,7 +803,7 @@ pub refine PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0
 //! assert Int.to_digits(5, 2) == [1, 0, 1]
 //! assert Radix.try_from(1) == None
 //
-pub refine Radix Int when fn b -> b >= 2
+pub subtype Radix Int when fn b -> b >= 2
 
 /// An Int that fits in a signed 64-bit integer, from
 /// -9223372036854775808 to 9223372036854775807. A std function or field
@@ -816,4 +816,4 @@ pub refine Radix Int when fn b -> b >= 2
 //! assert Int64.try_from(-9223372036854775808) == Some(-9223372036854775808)
 //! assert Int64.try_from(9223372036854775808) == None
 //
-pub refine Int64 Int when fn n -> n >= -9223372036854775808 and n <= 9223372036854775807
+pub subtype Int64 Int when fn n -> n >= -9223372036854775808 and n <= 9223372036854775807

@@ -1394,7 +1394,7 @@ impl Iter<T>
     /// The element type's `Averageable` impl decides the result type and the
     /// rounding: Ints give a Float rounded once from the exact sum, Floats
     /// are summed with compensation, Decimals divide their exact sum with
-    /// Decimal's `/`, and Durations give the nearest nanosecond. A refinement is
+    /// Decimal's `/`, and Durations give the nearest nanosecond. A subtype is
     /// averaged as its base, so the mean of `NonNegativeInt` lengths is a
     /// Float. It reads the source once, so it works on a lazy source or a
     /// stream's; it traps on an infinite one.

@@ -80,9 +80,9 @@ func (c *checker) checkComparisonOperands(n *ast.Binary) (left, right Type) {
 // a type that differs from the other only by `embeds` in either direction
 // (differsByEmbeds), the operand keeps its own type, as `[c] == [s]` does, and
 // the equality compares the two at the wider type. The other's type is
-// taken with its refinements erased, the type the comparison compares at,
-// so a literal compared with a refined value is its base's and never
-// breaks the refinement's rule. Otherwise the errors of the check against
+// taken with its subtypes erased, the type the comparison compares at,
+// so a literal compared with a value of a subtype is its base's and never
+// breaks the subtype's rule. Otherwise the errors of the check against
 // the other type stand.
 func (c *checker) checkOperandAgainst(operand ast.Node, other Type) Type {
 	other = resolveTypeVar(other)
@@ -90,10 +90,10 @@ func (c *checker) checkOperandAgainst(operand ast.Node, other Type) Type {
 		return c.checkNode(operand)
 	}
 	// A comparison compares its operands as their bases (checkBinary), so a
-	// refinement the other operand gave is no rule for this one:
+	// subtype the other operand gave is no rule for this one:
 	// `chunks == [[p, p], [q]]` with chunks a List<NonEmptyList<Point>>,
 	// and `xs == []` with xs a NonEmptyList, compare Lists.
-	other = eraseRefinements(other, 0)
+	other = eraseSubtypes(other, 0)
 	mark, undeterminedMark := len(c.errors), len(c.undetermined)
 	t := c.checkNodeExpecting(operand, other)
 	if len(c.errors) == mark {
