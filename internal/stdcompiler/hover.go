@@ -79,7 +79,9 @@ func HoverContent(source, root string, virtualFiles map[string]string) (rt.Hover
 // reports the errors instead of a position that was resolved against a broken
 // program.
 func hoverAnalysis(nodes []ast.Node, root string, loader analysis.FileLoader) (*analysis.FileAnalysis, []analysis.TypeError) {
-	nodes, lowerErrs := analysis.LowerDerives(nodes)
+	// The declarations completed as a checked tree's are, so the functions
+	// written for them (a subtype's `try_from` and `unchecked`) are typed.
+	nodes, lowerErrs := PrepareNodes(nodes)
 	// Every stdlib module: a checked program's own build reaches the ones
 	// it imports, and std/compiler is rare enough to build them all.
 	lib := std.All()
