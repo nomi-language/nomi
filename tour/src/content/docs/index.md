@@ -25,14 +25,17 @@ hero:
     light: ../../assets/nomi-wordmark.svg
     dark: ../../assets/nomi-wordmark-dark.svg
   # First Steps for a reader new to this kind of language, the Language
-  # Tour for one who wants the language itself, Install for one already
-  # convinced. "Pick your way in" below says who each is for.
+  # Tour for one who wants the language itself, Coming from… for one who
+  # knows another well. "Pick your way in" below says who each is for.
   actions:
     - text: First Steps
       link: /learn/values/
-      variant: primary
+      variant: secondary
     - text: Language Tour
       link: /introduction/
+      variant: secondary
+    - text: Coming from…
+      link: /coming-from/
       variant: secondary
 ---
 
@@ -477,7 +480,7 @@ money.
 ## Pick your way in
 
 <div class="nomi-home-paths">
-<a class="nomi-home-path is-primary" href="/learn/values/">
+<a class="nomi-home-path" href="/learn/values/">
 <span class="nomi-home-path-for">New to programming, or to types</span>
 <span class="nomi-home-path-name">First Steps</span>
 <span class="nomi-home-path-what">Seventeen short lessons from the very start, each with a task you check in the page. Good too if types, values that never change or <code>Option</code> are new to you.</span>

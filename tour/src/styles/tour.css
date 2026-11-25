@@ -1967,8 +1967,54 @@ dialog.nomi-modal::backdrop {
   max-width: 46ch;
   line-height: 1.55;
 }
+/* The hero's buttons are one group: three segments in one outline, tinted
+   with the accent, each as wide as its text. */
 .hero .actions {
   justify-content: center;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+.hero .actions > .sl-link-button {
+  justify-content: center;
+  padding-inline: 1.25rem;
+  border-radius: 0;
+  white-space: nowrap;
+}
+.hero .actions > .sl-link-button + .sl-link-button {
+  margin-inline-start: -1px;
+}
+.hero .actions > .sl-link-button:first-child {
+  border-start-start-radius: 999rem;
+  border-end-start-radius: 999rem;
+}
+.hero .actions > .sl-link-button:last-child {
+  border-start-end-radius: 999rem;
+  border-end-end-radius: 999rem;
+}
+.hero .actions > .sl-link-button:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+.hero .actions > .sl-link-button {
+  transition: background-color 120ms ease-out;
+}
+.hero .actions > .sl-link-button.secondary {
+  border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
+  background: var(--sl-color-accent-low);
+}
+.hero .actions > .sl-link-button.secondary:hover {
+  background: color-mix(in srgb, var(--sl-color-accent-low) 70%, var(--sl-color-accent));
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero .actions > .sl-link-button {
+    transition: none;
+  }
+}
+@media (max-width: 30rem) {
+  .hero .actions > .sl-link-button {
+    padding-inline: 0.8rem;
+    font-size: var(--sl-text-sm);
+  }
 }
 
 /* The install command under the hero's buttons: the install page's first
@@ -2184,10 +2230,6 @@ dialog.nomi-modal::backdrop {
 .sl-markdown-content a.nomi-home-path:focus-visible {
   border-color: var(--sl-color-accent);
   transform: translateY(-2px);
-}
-.sl-markdown-content a.nomi-home-path.is-primary {
-  border-color: var(--sl-color-accent);
-  background: color-mix(in srgb, var(--sl-color-bg) 85%, var(--sl-color-accent) 15%);
 }
 .nomi-home-path-for {
   color: var(--sl-color-gray-3);
