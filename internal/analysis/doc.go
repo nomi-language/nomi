@@ -22,13 +22,27 @@
 // entry candidate another document reads, and every program under a root
 // goes once no document there is open (forgetClosed).
 //
-// A std file is no program's. It is analyzed on its own (buildAnalysis),
+// A std file is no program's. It is checked on its own (buildAnalysis),
 // with no prelude, against the std the manager was given, as the front end
-// checks a std module. That analysis, like a program's check of a file, is
-// of the document's declarations completed with the impl blocks the front
-// end writes for them ([SynthesizeUniversalDebug]), so the functions written
-// for a declaration are typed and their bodies checked, and a std file open
-// in an editor reports what `nomi check` reports for it.
+// checks a std module.
+//
+// One function checks a file on its own, [CheckStandaloneFile], for its
+// three callers: the manager for a std document, the front end for a std
+// module's source (frontend.Checker.AnalyzeStdlibModule) and std/compiler's
+// `hover` for the source it is asked about (stdcompiler). It completes the
+// file's declarations with the impl blocks the front end writes for them
+// ([SynthesizeUniversalDebug]), builds that slice, and runs BuildTypes and
+// the checks over the same one, so the functions written for a declaration
+// are typed and their bodies checked, as in a program's check of a file,
+// and a std file open in an editor reports what `nomi check` reports for
+// it. The caller gets the completed declarations back and says what
+// differs: the prelude, the std impls the file sees (the shared ones, or
+// an edited module's own in place of its shared copy), and whether
+// FinalizeCoherence runs. A build alone completes the declarations in a
+// copy it keeps, and a caller that typed and checked its own slice left
+// those functions untyped, so no shipped code calls the single-file
+// builder but this function
+// (TestOnlyCheckStandaloneFileBuildsAFileOnItsOwn).
 //
 // # Rechecks
 //

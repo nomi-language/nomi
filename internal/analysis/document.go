@@ -868,20 +868,20 @@ func (dm *DocumentManager) build(uri, content string) builtAnalysis {
 // program. wantProgram is false when the text already has an error, so
 // that no program is offered and its other files need no check.
 //
-// Every branch builds and checks prog: the document's declarations
-// completed with the impl blocks the front end writes for them
-// (SynthesizeUniversalDebug: an opaque type's Debug, a subtype's
-// `try_from` and `unchecked`), as the front end's Prepare completes a
-// file's. A build given a slice without them writes them into a copy it
-// keeps to itself, and the checks here would run over the slice that lacks
-// them: the written functions would have symbols and no types, so a call of
-// one would not resolve, and their bodies, a subtype's rule among them,
-// would go unchecked. With prog the analysis is the one `nomi check` builds
-// from this text, and the lowering check reads it (EntryProgram). The
-// document's own Nodes stay the source's declarations. Synthesis only
-// appends, so they are a prefix of prog.
+// A std file is checked on its own (CheckStandaloneFile), which completes
+// its declarations. The other two branches build and check prog: the
+// document's declarations completed with the impl blocks the front end
+// writes for them (SynthesizeUniversalDebug: an opaque type's Debug, a
+// subtype's `try_from` and `unchecked`), as the front end's Prepare
+// completes a file's. A project build given a slice without them writes
+// them into a copy it keeps to itself, and the checks here would run over
+// the slice that lacks them: the written functions would have symbols and
+// no types, so a call of one would not resolve, and their bodies, a
+// subtype's rule among them, would go unchecked. With prog the analysis is
+// the one `nomi check` builds from this text, and the lowering check reads
+// it (EntryProgram). The document's own Nodes stay the source's
+// declarations. Synthesis only appends, so they are a prefix of prog.
 func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, docPath string, wantProgram bool) (fa *FileAnalysis, program *EntryProgram) {
-	prog := SynthesizeUniversalDebug(nodes)
 	// Stdlib files (~/.cache/nomi/std/<version>/<mod>.nomi for jump-to-def
 	// materialization, std/<mod>.nomi for direct repo opens) must not
 	// receive the prelude — they import their dependencies by hand, and
@@ -889,43 +889,33 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 	// stdlib type the prelude itself re-exports (Option / Result / Display /
 	// Debug / ...). Detected by stdlibModuleForPath's directory rule.
 	if dm.isStdlibFile(uri) {
-		fa = BuildFileWithStdlibAtPath(prog, nil, dm.modules, root, dm.makeLoaderWithOverride(uri, prog), docPath)
-		// Attach the cached stdlib Program().ImplIndex index so the checker's
-		// dispatch-return-type resolution (via `ImplFuncTypes`) sees the
-		// other stdlib impls when type-checking this stdlib file.
-		// Without this, a bare `add(value, ...)` inside std/calendar's
-		// `impl Add<Weeks, DateTime> for DateTime` function can pick an
-		// arbitrary `add` impl's signature and surface a
-		// spurious "expected OffsetDateTime, got DateTime" return-type
-		// mismatch (the runtime dispatches correctly; the LSP-only
-		// analyzer pass is the only place this surfaces).
-		AttachStdlibProjectImpls(fa, dm.stdlibFAs)
-		// BuildFileWithStdlib stops before Sweep C (BuildTypes); the project
-		// branches below get Sweep C for free via BuildProjectFromEntry. Run
-		// it here too, or *inferred* types never resolve for this file — e.g. a
-		// distinct-destructure binding (`Duration(ns) = d` → `ns: Int`) stays
-		// untyped because the checker can't see the distinct type's Inner,
-		// and hover shows a bare name instead of `ns: Int`.
-		typeErrs := BuildTypes(fa, prog)
-		checkErrs := CheckTypes(fa, prog)
-		checkErrs = append(checkErrs, CheckAppRoots(fa, prog)...)
-		iterErrs := AnalyzeIterSensitivity(fa, prog)
-		MarkTailCalls(prog)
-		fa.TypeErrors = append(fa.TypeErrors, typeErrs...)
-		fa.TypeErrors = append(fa.TypeErrors, checkErrs...)
-		fa.TypeErrors = append(fa.TypeErrors, iterErrs...)
-		// Concurrency layer 1 structural rules.
-		fa.TypeErrors = append(fa.TypeErrors, CheckConcurrentScope(fa, prog)...)
-		fa.TypeErrors = append(fa.TypeErrors, CheckBootScope(fa, prog)...)
-		fa.TypeErrors = append(fa.TypeErrors, CheckOnceCycles(fa, prog)...)
-		fa.TypeErrors = append(fa.TypeErrors, CheckTaskLifetime(fa, prog)...)
-		// FinalizeCoherence: now exercises the attached ProjectImpls
-		// (above), so missing-impl diagnostics that recordings inside a
-		// stdlib file demand surface here. Listed for parity with the
-		// project branches below.
+		checked := CheckStandaloneFile(StandaloneFile{
+			Nodes:   nodes,
+			Path:    docPath,
+			Root:    root,
+			Modules: dm.modules,
+			Loader:  func(completed []ast.Node) FileLoader { return dm.makeLoaderWithOverride(uri, completed) },
+			// The std's impls, so the checker's dispatch-return-type
+			// resolution (ImplFuncTypes) sees the other std impls. Without
+			// them a bare `add(value, ...)` inside std/calendar's `impl
+			// Add<Weeks, DateTime> for DateTime` can take another `add`
+			// impl's signature and report "expected OffsetDateTime, got
+			// DateTime".
+			Built: func(fa *FileAnalysis, _ []ast.Node) []TypeError {
+				AttachStdlibProjectImpls(fa, dm.stdlibFAs)
+				return nil
+			},
+		})
+		fa = checked.FA
+		MarkTailCalls(checked.Nodes)
+		fa.TypeErrors = append(fa.TypeErrors, checked.CheckErrors...)
+		// The missing-impl diagnostics the file's recordings demand, over
+		// the impls attached above, as the project branches below report
+		// them.
 		fa.TypeErrors = append(fa.TypeErrors, FinalizeCoherence(fa)...)
 		return
 	}
+	prog := SynthesizeUniversalDebug(nodes)
 
 	// Prefer building the project from an entry file when the open doc is
 	// a file an entry imports rather than an entry itself: main.nomi, then
