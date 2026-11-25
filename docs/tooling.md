@@ -1431,25 +1431,24 @@ no path it formats standard input.
 | `-w` | Writes the result to each file. |
 | `-l` | Lists the files that would change, and exits 0. |
 | `-check` | Lists the files that would change, and exits 1 when there are any. This is the check for a CI step. |
-| `-d` | For each file that would change, prints a unified diff of the file against its formatted text, with three lines of context, and exits 0. A formatted file prints nothing. |
+| `-d` | Prints a unified diff of each file that would change, and exits 0. |
 
-Editors format on save through `nomi lsp`. At a workspace's root, a flag
-with no path formats every member ([Workspaces](#workspaces)).
+Editors format on save through `nomi lsp`.
 
 `nomi fmt` indents 4 spaces per level and breaks lines at 100 columns. It
 keeps a few layout choices of the author's, which Writing Nomi lists
 ([Let `nomi fmt` own the layout](/writing/files-and-layout/#1-let-nomi-fmt-own-the-layout)),
 and decides the rest from the syntax and the width. It never changes the
-text of a string, a template's markup included.
+text of a string.
 
 ### Blank lines
 
 - A statement that spans more than one line gets a blank line before it,
   unless it opens its block, and after it, unless it closes its block. A
   block's final expression counts as a statement.
-- Whether a statement spans lines is decided as rendered at the block's
-  indent, so a call that fits in a shallow block may break, and be set
-  apart, in a deeper one.
+- Whether a statement spans lines is decided at the block's indent, so a
+  call that fits in a shallow block may break, and be set apart, in a
+  deeper one.
 - A `case`, a nested block, a triple-quoted string written across lines
   and a literal broken after its opening bracket always span lines.
 - A stacked pipeline, or one broken because it does not fit, is set
@@ -1464,30 +1463,15 @@ text of a string, a template's markup included.
 
 ### Strings and templates
 
-A string is never split. A double-quoted one, typed (`Html"..."`) or not,
-stays on its line however long. A triple-quoted one written on one line,
-`Html"""<i>${n}</i>"""`, stays on one line when it fits, and is framed,
-its body on lines of its own, when it does not.
+A string is never split. A triple-quoted one written on one line stays on
+one line when it fits, and is framed, its body on lines of its own, when
+it does not.
 
-A framed triple-quoted or multi-line backtick string's body and closing
-delimiter share one indent, taken from the line the opening delimiter is
-on. A literal that starts its line (a statement, a function's result, an
-argument on a line of its own) puts them at that line's indent:
-
-```nomi
-fn footer() -> Html
-    Html"""
-    <footer class="site">
-      <p>Made with Nomi</p>
-    </footer>
-    """
-end
-```
-
-A literal that follows code on its line (after a binding's `=`, a struct
-field's `:`, a map entry's `=>`, a case arm's or lambda's `->`, `return`,
-or a declaration's header) puts them one level in, the way a broken
-pipeline continues after `=`:
+A framed string's body and closing delimiter share one indent: the
+indent of its line when the literal starts the line, and one level in
+when it follows code on its line (after `=`, `:`, `=>`, `->`, `return` or
+a declaration's header). A case arm's or a lambda's literal stays on the
+`->` line.
 
 ```nomi
 fn page(name: String, avatar: Option<String>) -> Html
@@ -1507,24 +1491,18 @@ fn page(name: String, avatar: Option<String>) -> Html
 end
 ```
 
-- A case arm's or a lambda's literal stays on the `->` line.
-- `nomi fmt` moves a body written at another indent to this one, with its
-  closing delimiter, so the lines keep their nesting relative to each
-  other and the string's value is unchanged.
-- A `${...}` written on one line stays on one line, however long the line
-  of text around it, since that text cannot break either. One whose
-  expression spans lines, in a triple-quoted body, is laid out from the
-  column of its `${`, so its lines stay with the text around it.
+A `${...}` written on one line stays on one line. One whose expression
+spans lines is laid out from the column of its `${`.
 
 ### Pipes
 
 A pipe written on one line stays inline, and one written across lines
 stays stacked, each `|>` aligned with the subject. An inline chain breaks
-only when it overflows, and a stacked one is never joined. An
-overflowing chain bound to a name moves under the binding, one indent in.
-A pipeline with a `then` or `tap` stage is always stacked, since that
-lambda's body ends at the next `|>`. The arms or branches of a `|> case`
-or `|> if` stage sit one indent in from the line its `|>` is on.
+only when it overflows, and a stacked one is never joined. An overflowing
+chain bound to a name moves under the binding, one indent in. A pipeline
+with a `then` or `tap` stage is always stacked. The arms or branches of a
+`|> case` or `|> if` stage sit one indent in from the line its `|>` is
+on.
 
 ### Values bound to a name
 
@@ -1533,19 +1511,8 @@ struct field's value in a literal and a field's default in a declaration
 stay on the name's line when they fit there.
 
 A value the grammar closes with `end` (an `if`, a `case`, a lambda, a
-`begin` or `concurrent` block, with or without a `?` or `!` after its
-`end`) that does not fit moves to the lines below, one indent in, so its
-keyword and its `end` share a column. `nomi fmt` rewrites this:
-
-```text
-misses = if String.contains(game.word, letter) then
-    game.misses
-else
-    game.misses + 1
-end
-```
-
-as this:
+`begin` or `concurrent` block) that does not fit moves to the lines
+below, one indent in, so its keyword and its `end` share a column:
 
 ```nomi
 misses =
@@ -1558,9 +1525,7 @@ misses =
 
 - A value closed by a bracket (a struct literal, a call, a list or a map)
   stays on the name's line and breaks inside its brackets. So does a
-  lambda whose body is a struct or triple-quoted literal, since it ends
-  with the literal's closer.
-- An overflowing pipeline moves under the name, as above.
+  lambda whose body is a struct or triple-quoted literal.
 - An `if` or a lambda that does not fit on the name's line but fits on
   one line below it is written there on one line.
 - A binding `else` keeps its value on the binding's line, and so do a
@@ -1574,59 +1539,41 @@ below its header, one indent in, closed by `end` at the header's indent.
 An empty one is `end` on the header's line.
 
 - A guard (`if n < 0 then return 0`) and a binding `else` stay on one
-  line whenever they fit, so a run of guards reads as a run of one-line
-  statements.
+  line whenever they fit.
 - A two-branch `if` is written inline (`if c then a else b`) up to 50
   columns, or up to the line's width when its `else` is one atom such as
-  `None`, `0`, `""` or `[]`. An inline `if` too wide for its line is
-  written in block form.
+  `None`, `0`, `""` or `[]`.
 - An `else if` chain is always in block form. So is a binding `else`
-  whose statement holds an `if` or a `case`, so `else`, `return`, `if`
-  and `then` never share a line.
-- An inline `if` that something follows on its line, as a binary
-  operator's left operand or a pipe's head, goes in parentheses. An `if`
-  stage that another stage follows is written in block form.
-- In a block `if`, `else` and `else if c then` start their own lines at
-  the `if`'s indent.
+  whose statement holds an `if` or a `case`.
+- An inline `if` that something follows on its line goes in parentheses.
+  An `if` stage that another stage follows is written in block form.
 - A single-expression lambda whose body is an `if` holding `break`,
   `continue` or `return` goes below the header, closed by `end`, as does a
-  value-producing lambda body that does not fit. A call it ends closes
-  with `end)`.
-- A lambda body written below its `->` stays there, closed by `end`, even
-  when it would fit on the header's line. So the layout does not change
-  between one run of `nomi fmt` and the next.
+  lambda body that does not fit. A lambda body written below its `->`
+  stays there.
 
 ### `case` arms
 
 When every arm fits on one line as `pattern -> body` and no body is a
 block, the arms sit on consecutive lines. Otherwise every arm breaks,
-with one blank line between every two arms:
-
-- a triple-quoted body keeps its `"""` on the pattern's line;
-- any other body, a block's statements included, goes on the lines below
-  the `->`, one indent in.
-
-A triple-quoted body or a stacked pipeline breaks the arms as a block
-does. A binding `else` with arms is laid out the same way. So the arms of
-one `case` always share one layout. Blank lines the source puts between
-arms are ignored, and a comment stays above its arm. A long `or` pattern
-breaks after each `or`.
+with one blank line between every two arms, and each body goes on the
+lines below the `->`, one indent in (a triple-quoted body keeps its `"""`
+on the pattern's line). So the arms of one `case` always share one
+layout. A comment stays above its arm, and a long `or` pattern breaks
+after each `or`.
 
 ### Alignment
 
 Consecutive one-line items of one construct line up:
 
-- a `case`'s arms, with or without a subject, at their `->`;
-- a struct declaration's fields, their types after `name:`
-  (`at:       Place`); a default's `= value` is not a column of its own;
-- a multi-line struct or record literal's fields, a multi-line call's
-  named arguments and a multi-line parameter list's parameters, the value
-  or type after `name:` (`name:   "goblin",`);
+- a `case`'s arms, at their `->`;
+- a struct declaration's fields, their types after `name:`;
+- a multi-line struct literal's fields, a multi-line call's named
+  arguments and a multi-line parameter list's parameters, after `name:`;
 - a multi-line map literal's entries, at `=>`;
 - rows: a multi-line list or argument list whose items are all tuples of
-  one length, or all calls of one callee with one argument count, pads
-  each column after its comma to the column's widest entry
-  (`("Mei",    100),`), as a `subtests` table is written;
+  one length, or all calls of one callee with one argument count, each
+  column after its comma, as a `subtests` table is written;
 - comments that end consecutive lines of code at one indent;
 - consecutive `once` declarations, at their `=`.
 
@@ -1645,83 +1592,51 @@ fn label(n: Int) -> String
 end
 ```
 
-A run of such items on consecutive lines at one indent aligns on its own.
-A blank line, a comment line or an item over several lines ends the run,
-so a `case` whose arms put their bodies below `->` aligns nothing.
-
-Within a run, two neighboring items whose left parts are both at most 40
-columns wide always align. Past that, an item starts a new section when
-its left part is 2.5 times wider or narrower than the geometric mean of
-its section's so far. Each section aligns on its own, so one long item
-leaves the lines around it aligned. Rows have no such limit. Widths are
-display columns, as line width is measured.
-
-Alignment comes after the line breaks and never changes one: a run that
-padding would take past 100 columns stays unaligned. Local bindings' `=`,
-enum variants' payloads, one-line literals and pipelines are not aligned.
+A blank line, a comment line or an item over several lines ends a run.
+In a run, an item much wider or narrower than the ones before it starts a
+new section that aligns on its own. A run that padding would take past
+100 columns stays unaligned. Local bindings' `=`, enum variants'
+payloads, one-line literals and pipelines are not aligned.
 
 ### Declarations and imports
 
 - Declarations with bodies get a blank line between them.
 - Bodyless declarations of one kind (`once`, `type`, `typealias`, `host
-  type`, `host fn`, a run of `derive`s for one type) may sit together,
-  and a blank line written within a kind is kept. Different kinds are
-  separated by a blank line. A bodyless declaration with a doc comment
-  stands apart.
-- The same holds inside `impl` and `interface` blocks.
-- Consecutive `derive`s for one type lose the blank lines between them.
+  type`, `host fn`, a run of `derive`s for one type) may sit together.
+  Different kinds are separated by a blank line, and a bodyless
+  declaration with a doc comment stands apart. The same holds inside
+  `impl` and `interface` blocks.
 - A test group's `clock`, `boot` and `setup` move to the top of the group,
   in that order.
 
-A file's or block's imports are combined into one `import` block:
-`import` alone on its line, one entry per line, and `end`, sorted with
-`std::` paths first. A lone import stays bare.
-
-- Separate `import` lines of one path merge into a selector list (`import
-  std::calendar.{Date, Months}`). Two entries of one block do not.
-- A comment line between two `import` statements keeps them apart, and
-  each side is combined and sorted on its own.
-- A file with both writes an `import` block and then a `pub import`
-  block.
-- An import inside a block moves to the top of that block.
+A file's or block's imports are combined into one `import` block, one
+entry per line, sorted with `std::` paths first. A lone import stays
+bare. Separate `import` lines of one path merge into a selector list
+(`import std::calendar.{Date, Months}`). A comment line between two
+imports keeps them apart. An import inside a block moves to the top of
+that block.
 
 ### Other rules
 
-**Tail `return`.** A `return` that is the last thing a function, lambda
-or test body does is removed, including the last expression of each
-branch of a tail `if` and each arm of a tail `case`. A bare `return` at
-the end of a `Unit` body goes when an expression statement comes before
-it. Two cases keep their `return value`s: a tail `if` or `case` in a test
-body, since its branches' values need not share a type there, and a tail
-`if` with no final `else`, since such an `if` is a statement and has no
-value.
-
-**Trailing commas.** A multi-line call has a trailing comma after its last
-argument when it has more than one argument, and none when it has one.
-
-**Struct literals and anonymous struct types** stay on one line when
-short, and break one field per line, each with a comma, when long. The
-break is made at the braces, so a long anonymous struct in a parameter's
-type breaks itself, not the parameter list. An anonymous struct type or
-variant written across lines keeps one field per line.
-
-**Literals.** A literal written with a line break after its opening
-bracket stays broken, its first element on the line below the bracket;
-delete that line break to join it again. A list of number literals is
-filled, as many elements to a line as fit; a list of other literals is
-not. When literals (lists, maps, sets, struct literals) nest three deep,
-the outermost breaks, and the ones inside it stay on one line when they
-fit. A comment inside a bracketed list stays with its item, and a list
-that holds a comment is written one item per line.
-
-**Operators.** A long comparison or `and`/`or` chain breaks before the
-operator, the right operand one indent in, and a broken chain puts each
-operator on a line of its own. One space follows `not`, and parentheses
-written around it or its operand stay. A `?` or `!` sits against its
-expression.
-
-**Comments.** A trailing comment is never moved to make room, so it may
-run past 100 columns.
+- **Tail `return`.** A `return` that is the last thing a function,
+  lambda or test body does is removed, in each branch of a tail `if` and
+  each arm of a tail `case` too. A tail `if` or `case` in a test body, and
+  a tail `if` with no final `else`, keep theirs.
+- **Trailing commas.** A multi-line call has a trailing comma after its
+  last argument when it has more than one argument, and none when it has
+  one.
+- **Struct literals and anonymous struct types** stay on one line when
+  short, and break one field per line, each with a comma, when long.
+- **Literals.** A literal written with a line break after its opening
+  bracket stays broken; delete that line break to join it again. A list
+  of number literals is filled, as many elements to a line as fit. When
+  literals nest three deep, the outermost breaks. A list that holds a
+  comment is written one item per line.
+- **Operators.** A long comparison or `and`/`or` chain breaks before each
+  operator, the right operand one indent in. A `?` or `!` sits against
+  its expression.
+- **Comments.** A trailing comment is never moved to make room, so it may
+  run past 100 columns.
 
 ## Building
 
