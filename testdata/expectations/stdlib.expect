@@ -1206,7 +1206,7 @@ T
 C lists
 E 0
 N 44
-H 46cdda2335a17529bc25f2150272e0ab399c7585d228d3d34d07500fd1529a74
+H 9e2bb3879b5bb2b017d3cb122e540978fc48ac8df6471646943d233e7f0104b2
 T ok <root>/std/lists.nomi :: List //! test lines 66-86
 T ok <root>/std/lists.nomi :: impl / next_item //! test lines 100-101
 T ok <root>/std/lists.nomi :: impl / length //! test lines 109-110
@@ -1239,18 +1239,18 @@ T ok <root>/std/lists.nomi :: impl / map //! test line 522
 T ok <root>/std/lists.nomi :: impl / with_index //! test line 532
 T ok <root>/std/lists.nomi :: impl / reverse //! test line 542
 T ok <root>/std/lists.nomi :: impl / sort //! test lines 550-551
-T ok <root>/std/lists.nomi :: impl / sort_by //! test line 563
-T ok <root>/std/lists.nomi :: impl / sort_with //! test line 574
-T ok <root>/std/lists.nomi :: impl / scan //! test line 582
-T ok <root>/std/lists.nomi :: impl / zip //! test line 593
-T ok <root>/std/lists.nomi :: impl / intersperse //! test lines 603-604
-T ok <root>/std/lists.nomi :: impl / group_by //! test lines 615-616
-T ok <root>/std/lists.nomi :: impl / frequencies //! test line 627
-T ok <root>/std/lists.nomi :: impl / to_vector //! test line 634
-T ok <root>/std/lists.nomi :: impl / to_set //! test line 642
-T ok <root>/std/lists.nomi :: impl / prepend //! test lines 649-650
-T ok <root>/std/lists.nomi :: impl / push //! test lines 657-658
-T ok <root>/std/lists.nomi :: impl / concat //! test lines 667-668
+T ok <root>/std/lists.nomi :: impl / sort_by //! test lines 565-567
+T ok <root>/std/lists.nomi :: impl / sort_with //! test line 579
+T ok <root>/std/lists.nomi :: impl / scan //! test line 587
+T ok <root>/std/lists.nomi :: impl / zip //! test line 598
+T ok <root>/std/lists.nomi :: impl / intersperse //! test lines 608-609
+T ok <root>/std/lists.nomi :: impl / group_by //! test lines 620-621
+T ok <root>/std/lists.nomi :: impl / frequencies //! test line 632
+T ok <root>/std/lists.nomi :: impl / to_vector //! test line 639
+T ok <root>/std/lists.nomi :: impl / to_set //! test line 647
+T ok <root>/std/lists.nomi :: impl / prepend //! test lines 654-655
+T ok <root>/std/lists.nomi :: impl / push //! test lines 662-663
+T ok <root>/std/lists.nomi :: impl / concat //! test lines 672-673
 T test result: ok. 44 passed, 0 failed
 T
 C literals
@@ -2062,7 +2062,7 @@ T
 C vectors
 E 0
 N 40
-H 35bfb87e1b57736e8746852dd384a9c2b5f0e198e2ef81f4d314c25b0afb1988
+H 3f390935f29b60b4e9a84045f92d47d694422fa436af771681ed1c2c6abb4932
 T ok <root>/std/vectors.nomi :: impl / length //! test line 35
 T ok <root>/std/vectors.nomi :: impl / get //! test lines 43-46
 T ok <root>/std/vectors.nomi :: impl / push //! test lines 54-56
@@ -2093,16 +2093,16 @@ T ok <root>/std/vectors.nomi :: impl / map //! test line 354
 T ok <root>/std/vectors.nomi :: impl / with_index //! test line 364
 T ok <root>/std/vectors.nomi :: impl / reverse //! test line 374
 T ok <root>/std/vectors.nomi :: impl / sort //! test lines 385-386
-T ok <root>/std/vectors.nomi :: impl / sort_by //! test line 401
-T ok <root>/std/vectors.nomi :: impl / sort_with //! test line 415
-T ok <root>/std/vectors.nomi :: impl / scan //! test line 426
-T ok <root>/std/vectors.nomi :: impl / zip //! test line 437
-T ok <root>/std/vectors.nomi :: impl / intersperse //! test lines 447-448
-T ok <root>/std/vectors.nomi :: impl / group_by //! test lines 459-460
-T ok <root>/std/vectors.nomi :: impl / frequencies //! test line 471
-T ok <root>/std/vectors.nomi :: impl / to_list //! test line 478
-T ok <root>/std/vectors.nomi :: impl / to_set //! test line 486
-T ok <root>/std/vectors.nomi :: impl / concat //! test line 495
+T ok <root>/std/vectors.nomi :: impl / sort_by //! test lines 403-407
+T ok <root>/std/vectors.nomi :: impl / sort_with //! test line 422
+T ok <root>/std/vectors.nomi :: impl / scan //! test line 433
+T ok <root>/std/vectors.nomi :: impl / zip //! test line 444
+T ok <root>/std/vectors.nomi :: impl / intersperse //! test lines 454-455
+T ok <root>/std/vectors.nomi :: impl / group_by //! test lines 466-467
+T ok <root>/std/vectors.nomi :: impl / frequencies //! test line 478
+T ok <root>/std/vectors.nomi :: impl / to_list //! test line 485
+T ok <root>/std/vectors.nomi :: impl / to_set //! test line 493
+T ok <root>/std/vectors.nomi :: impl / concat //! test line 502
 T test result: ok. 40 passed, 0 failed
 T
 C wasm
