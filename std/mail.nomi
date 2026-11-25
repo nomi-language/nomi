@@ -53,7 +53,7 @@ import
     int.Int
     io.{Reader, Writer}
     iter.Iter
-    lists.List
+    lists.{List, NonEmptyList}
     mail::host
     net.{self, Connection}
     option.Option.{self, None, Some}
@@ -942,7 +942,7 @@ pub fn render(
 end
 
 fn new_message_id(from: Address) -> String
-    domain = String.split(from.email, "@") |> Iter.last() |> Option.with_default("localhost")
+    domain = String.split(from.email, "@") |> NonEmptyList.last()
     "<${hex.encode(random.secure_bytes(16))}@${domain}>"
 end
 

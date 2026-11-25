@@ -59,7 +59,7 @@ import
     io.{Reader, Writer}
     iter.Iter
     json.{FromJson, Json, ToJson}
-    lists.List
+    lists.{List, NonEmptyList}
     literals.{CheckedLiteral, Fragment, Literal, LiteralError}
     log.{self, Logger}
     maps.Map
@@ -3097,7 +3097,7 @@ end
 /// `/` in it is no method, and Go's own check names it.
 fn method_rule(text: String) -> Option<String>
     spaced = String.replace(text, "\t", " ")
-    word = String.split(spaced, " ") |> List.first() |> Option.with_default("")
+    word = String.split(spaced, " ") |> NonEmptyList.first()
 
     if not String.contains(spaced, " ") or word == "" or String.contains(word, "/") then
         None

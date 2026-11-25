@@ -158,8 +158,8 @@ embed recorded `engine/image.wasm.sha256`
 test "the embedded engine is the one engine/build.sh recorded"
     line = Files.read_text(recorded, "engine/image.wasm.sha256")!
 
-    assert Some(Files.sum(image.engine_wasm, "engine/image.wasm")!)
-        == List.first(String.split(line, " "))
+    assert Files.sum(image.engine_wasm, "engine/image.wasm")!
+        == NonEmptyList.first(String.split(line, " "))
 end
 
 test "fitted keeps the shape, rounds to the nearest pixel and never scales up"
