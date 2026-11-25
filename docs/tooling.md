@@ -3087,7 +3087,7 @@ no path it formats standard input.
 | `-w` | Writes the result to each file. |
 | `-l` | Lists the files that would change, and exits 0. |
 | `-check` | Lists the files that would change, and exits 1 when there are any. This is the check for a CI step. |
-| `-d` | For each file that would change, prints a `--- <file>` line and then the file as formatted. It prints the whole file, not a line diff. |
+| `-d` | For each file that would change, prints a unified diff of the file against its formatted text, with three lines of context, and exits 0. A formatted file prints nothing. |
 
 Editors format on save through `nomi lsp`. At a workspace's root, a flag
 with no path formats every member ([Workspaces](#workspaces)).
