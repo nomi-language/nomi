@@ -14,7 +14,7 @@ const pointDecls = `struct Point
 end
 
 impl Point
-    pub fn origin() -> Point
+    fn origin() -> Point
         Point{x: 0, y: 0}
     end
 end
@@ -185,7 +185,7 @@ const appDecls = `struct App
 end
 
 impl App
-    pub fn describe() -> String
+    fn describe() -> String
         "app"
     end
 end

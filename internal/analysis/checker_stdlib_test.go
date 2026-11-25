@@ -1340,14 +1340,20 @@ end
 
 // Break at top level — INVALID.
 func TestCheckerBreakAtTopLevel(t *testing.T) {
+	// The function is private, so no other file can pass it as a callback
+	// and this file's uses are all there are.
 	_, errs := checkSourceWithStdlib(`
-fn main()
+private fn stop() -> Int
     break 0
 end
 `)
-	if len(errs) == 0 {
-		t.Fatal("expected compile error for break at top level")
+	want := "'stop' uses break/continue but has no iter-callback call site"
+	for _, e := range errs {
+		if strings.HasPrefix(e.Message, want) {
+			return
+		}
 	}
+	t.Fatalf("want %q, got %v", want, errs)
 }
 
 // A helper's break does not pass through another function that calls it:

@@ -9626,6 +9626,7 @@ func (p *Parser) parseImplBlockBody(blockNoun string, allowPub bool) ([]ast.Node
 			if !allowPub {
 				return nil, nil, closeTok, errorAt(tk.Line, tk.Col, "interface impl blocks hold only `fn` / `host fn` implementation items; write `once` as a file or inherent impl declaration")
 			}
+			start := p.pos
 			vis, modified := p.visibilityModifier()
 			if modified {
 				p.advance() // consume the modifier
@@ -9634,6 +9635,9 @@ func (p *Parser) parseImplBlockBody(blockNoun string, allowPub bool) ([]ast.Node
 			if err != nil {
 				return nil, nil, closeTok, err
 			}
+			// Its extent starts at the modifier, as a function's does
+			// (parseImplBlockItem).
+			p.recordSpan(item, start)
 			if err := attachTypeBodyItemMeta(item, doc, attachedTests, leading); err != nil {
 				return nil, nil, closeTok, err
 			}

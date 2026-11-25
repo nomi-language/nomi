@@ -3,6 +3,7 @@ package analysis
 import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/parser"
 	"maps"
 	"regexp"
 	"slices"
@@ -1902,7 +1903,7 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 	for _, node := range nodes {
 		switch n := node.(type) {
 		case *ast.FuncDef, *ast.ExternFunc:
-			c.checkFunctionExposure(n)
+			c.checkFunctionExposure(n, nil)
 		case *ast.ImplBlock:
 			// An inherent impl's functions and onces carry their own level;
 			// an interface impl's take the interface's, whose signature the
@@ -1910,12 +1911,14 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 			if n.Interface != nil || IsSynthesizedLine(n.Line) {
 				continue
 			}
+			owner, _, _, _ := c.writtenTypeDecl(n.Receiver)
 			for _, item := range n.Items {
+				c.checkMemberLevel(item, owner)
 				switch it := item.(type) {
 				case *ast.FuncDef, *ast.ExternFunc:
-					c.checkFunctionExposure(it)
+					c.checkFunctionExposure(it, owner)
 				case *ast.OnceBinding:
-					c.checkOnceExposure(it)
+					c.checkOnceExposure(it, owner)
 				}
 			}
 		case *ast.StructDef:
@@ -1974,38 +1977,122 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 				c.checkPublicTypeExpr(parent, exposure{level: level, what: "refinement parent"})
 			}
 		case *ast.OnceBinding:
-			c.checkOnceExposure(n)
+			c.checkOnceExposure(n, nil)
 		}
 	}
 }
 
 // checkFunctionExposure is checkVisibilityConsistency for one function, a
-// `fn` or a `host fn`, at the top of a file or in an inherent impl: its
-// parameters and its result, at its own level.
-func (c *checker) checkFunctionExposure(fn ast.Node) {
+// `fn` or a `host fn`, at the top of a file or in an inherent impl of
+// owner: its parameters and its result, at its own level.
+func (c *checker) checkFunctionExposure(fn ast.Node, owner *Symbol) {
 	switch n := fn.(type) {
 	case *ast.FuncDef:
 		for _, p := range n.Params {
-			c.checkPublicParam(p, exposure{level: n.Visibility, what: "function parameter", bare: true})
+			c.checkPublicParam(p, exposure{level: n.Visibility, what: "function parameter", bare: true, owner: owner})
 		}
-		c.checkPublicTypeExpr(n.ReturnTypeExpr, exposure{level: n.Visibility, what: "function return", bare: true})
+		c.checkPublicTypeExpr(n.ReturnTypeExpr, exposure{level: n.Visibility, what: "function return", bare: true, owner: owner})
 	case *ast.ExternFunc:
 		for _, p := range n.Params {
-			c.checkPublicParam(p, exposure{level: n.Visibility, what: "host function parameter", bare: true})
+			c.checkPublicParam(p, exposure{level: n.Visibility, what: "host function parameter", bare: true, owner: owner})
 		}
-		c.checkPublicTypeExpr(n.ReturnTypeExpr, exposure{level: n.Visibility, what: "host function return", bare: true})
+		c.checkPublicTypeExpr(n.ReturnTypeExpr, exposure{level: n.Visibility, what: "host function return", bare: true, owner: owner})
 	}
 }
 
-// checkOnceExposure is checkVisibilityConsistency for one `once`: its
-// type, written or, unannotated, its value's, which another file reads as
-// surely as a written one.
-func (c *checker) checkOnceExposure(n *ast.OnceBinding) {
+// checkOnceExposure is checkVisibilityConsistency for one `once`, at the
+// top of a file or in an inherent impl of owner: its type, written or,
+// unannotated, its value's, which another file reads as surely as a
+// written one.
+func (c *checker) checkOnceExposure(n *ast.OnceBinding, owner *Symbol) {
 	if n.TypeAnnotation != nil {
-		c.checkPublicTypeExpr(n.TypeAnnotation, exposure{level: n.Visibility, what: "once binding"})
+		c.checkPublicTypeExpr(n.TypeAnnotation, exposure{level: n.Visibility, what: "once binding", owner: owner})
 		return
 	}
-	c.checkPublicInferredType(n, n.Visibility)
+	c.checkPublicInferredType(n, exposure{level: n.Visibility, what: "once binding", owner: owner})
+}
+
+// MemberMoreVisibleThanTypeCode is the code of the error for a function or
+// `once` of an inherent impl that more files see than see the type it
+// belongs to. Args are the member's name, its level, the type's name and
+// the type's level.
+const MemberMoreVisibleThanTypeCode = "member-more-visible-than-type"
+
+// checkMemberLevel reports item, a function or `once` of an inherent impl
+// of owner, when more files see it than see owner: a public member of an
+// internal or private type, an internal member of a private type. The
+// member is held to its type's level whatever its signature names, so
+// checkVisibilityConsistency does not report owner again where the
+// member's signature names it (exposure.owner). The fix gives the member
+// its type's level; the message also names the edit to the type.
+func (c *checker) checkMemberLevel(item ast.Node, owner *Symbol) {
+	if owner == nil {
+		return
+	}
+	var name, keyword string
+	var level ast.Visibility
+	var line, col int
+	switch it := item.(type) {
+	case *ast.FuncDef:
+		name, keyword, level, line, col = it.Name, "fn", it.Visibility, it.Line, it.Col
+	case *ast.ExternFunc:
+		name, keyword, level, line, col = it.Name, "host fn", it.Visibility, it.Line, it.Col
+	case *ast.OnceBinding:
+		name, keyword, level, line, col = it.Name, "once", it.Visibility, it.Line, it.Col
+	default:
+		return
+	}
+	if visibilityRank(level) <= visibilityRank(owner.Visibility) {
+		return
+	}
+	decl := typeDeclKeyword(owner.Node) + " " + owner.Name
+	member, typeFix := "internal", fmt.Sprintf("drop `private` from `%s`", decl)
+	if level == ast.Public {
+		member, typeFix = "`pub`", fmt.Sprintf("write `pub %s`", decl)
+	}
+	memberFix, title, text := "drop `pub`", "Drop `pub`", keyword+" "
+	if owner.Visibility == ast.Private {
+		written := fmt.Sprintf("private %s %s", keyword, name)
+		memberFix, title, text = "write `"+written+"`", "Write `"+written+"`", "private "+keyword+" "
+	}
+	e := TypeError{Line: line, Col: col, EndLine: line, EndCol: col + len(name),
+		Message: fmt.Sprintf("`%s` is %s, but its type `%s` is %s: %s, or %s", name, member, owner.Name, owner.Visibility, memberFix, typeFix)}.
+		coded(MemberMoreVisibleThanTypeCode, name, level.String(), owner.Name, owner.Visibility.String())
+	// The member's extent starts at its modifier, which stands on the line
+	// of its name, so the fix writes the words before the name again.
+	if sp, ok := spanOf(item); ok && sp.StartLine == line {
+		e.Fix = parser.Replace(title, sp.StartLine, sp.StartCol, line, col, text)
+	}
+	c.report(e)
+}
+
+// typeDeclKeyword is the keyword a type's declaration n is written with,
+// `opaque` included: "struct", "opaque enum", "refine", "host type".
+func typeDeclKeyword(n ast.Node) string {
+	opaque := func(o bool, kw string) string {
+		if o {
+			return "opaque " + kw
+		}
+		return kw
+	}
+	switch d := n.(type) {
+	case *ast.StructDef:
+		return opaque(d.Opaque, "struct")
+	case *ast.EnumDef:
+		return opaque(d.Opaque, "enum")
+	case *ast.TypeDef:
+		if d.Refinement {
+			return "refine"
+		}
+		return opaque(d.Opaque, "type")
+	case *ast.InterfaceDef:
+		return "interface"
+	case *ast.TypeAlias:
+		return "typealias"
+	case *ast.ExternType:
+		return "host type"
+	}
+	return "type"
 }
 
 // symbolIsOpaque returns true if the named top-level symbol in the
@@ -2030,11 +2117,14 @@ func (c *checker) symbolIsOpaque(name string) bool {
 // exposure is a declaration whose signature checkVisibilityConsistency
 // reads: its level, and what part of it a type stands in ("struct
 // field"), which the error names after the level unless bare (a
-// function's parameter or return, named without it).
+// function's parameter or return, named without it). owner is the type
+// whose inherent impl declares it, which checkMemberLevel holds it to, so
+// naming owner exposes nothing.
 type exposure struct {
 	level ast.Visibility
 	what  string
 	bare  bool
+	owner *Symbol
 }
 
 // subject is what the error says exposes the type: "function return",
@@ -2051,17 +2141,17 @@ func (e exposure) subject() string {
 // are the type's name and its level.
 const ExposesTypeCode = "exposes-type"
 
-// exposes reports the type name at line:col, whose level is typeLevel,
-// when fewer files see it than see the declaration e describes: a public
-// declaration exposes an internal or private type, an internal one a
-// private type. A private declaration exposes nothing.
-func (c *checker) exposes(e exposure, name string, typeLevel ast.Visibility, line, col int) {
-	if visibilityRank(typeLevel) >= visibilityRank(e.level) {
+// exposes reports the type name at line:col, declared by decl, when fewer
+// files see it than see the declaration e describes: a public declaration
+// exposes an internal or private type, an internal one a private type. A
+// private declaration exposes nothing, and a member its own type nothing.
+func (c *checker) exposes(e exposure, decl *Symbol, name string, line, col int) {
+	if visibilityRank(decl.Visibility) >= visibilityRank(e.level) || e.owner != nil && (decl == e.owner || decl.Node != nil && decl.Node == e.owner.Node) {
 		return
 	}
 	c.report(TypeError{Line: line, Col: col,
-		Message: fmt.Sprintf("%s exposes %s type %s", e.subject(), typeLevel, name)}.
-		coded(ExposesTypeCode, name, typeLevel.String()))
+		Message: fmt.Sprintf("%s exposes %s type %s", e.subject(), decl.Visibility, name)}.
+		coded(ExposesTypeCode, name, decl.Visibility.String()))
 }
 
 // visibilityRank orders the levels by how many files see a declaration.
@@ -2088,9 +2178,9 @@ func (c *checker) checkPublicParam(p ast.Param, e exposure) {
 }
 
 // checkPublicInferredType is checkPublicTypeOf for the inferred type of
-// the unannotated `once` n, whose level is level.
-func (c *checker) checkPublicInferredType(n *ast.OnceBinding, level ast.Visibility) {
-	if level == ast.Private {
+// the unannotated `once` n, which e describes.
+func (c *checker) checkPublicInferredType(n *ast.OnceBinding, e exposure) {
+	if e.level == ast.Private {
 		return
 	}
 	sym := c.fa.Definitions[Pos{Line: n.Line, Col: n.Col}]
@@ -2098,7 +2188,7 @@ func (c *checker) checkPublicInferredType(n *ast.OnceBinding, level ast.Visibili
 		return
 	}
 	c.ensureOnceType(sym)
-	c.checkPublicTypeOf(sym.Type, exposure{level: level, what: "once binding"}, n.Line, n.Col)
+	c.checkPublicTypeOf(sym.Type, e, n.Line, n.Col)
 }
 
 // checkPublicTypeOf reports each type t names that the declaration e
@@ -2133,7 +2223,7 @@ func (c *checker) checkPublicTypeOf(t Type, e exposure, line, col int) {
 			return
 		}
 		reported[name] = true
-		c.exposes(e, name, top.Visibility, line, col)
+		c.exposes(e, top, name, line, col)
 	}
 	// The types t is built from before t itself, so a private type
 	// argument is reported before the private type it is an argument of.
@@ -2180,33 +2270,15 @@ func (c *checker) checkPublicTypeExpr(te ast.TypeExpr, e exposure) {
 	if ast.IsNilNode(te) || e.level == ast.Private {
 		return
 	}
-	switch t := te.(type) {
-	case *ast.SimpleType:
-		c.exposesWritten(e, c.writtenType(t.Name), t.Name, t.Line, t.Col)
-	case *ast.GenericType:
-		c.exposesWritten(e, c.writtenType(t.Name), t.Name, t.Line, t.Col)
-	case *ast.QualifiedType:
-		// `other.Secret` names the declaration the file `other` holds,
-		// and a generic member's arguments can name any type.
-		var name string
-		var line, col int
-		switch m := t.Member.(type) {
-		case *ast.SimpleType:
-			name, line, col = m.Name, m.Line, m.Col
-		case *ast.GenericType:
-			name, line, col = m.Name, m.Line, m.Col
-			for _, p := range m.Params {
+	if decl, name, line, col := c.writtenTypeDecl(te); decl != nil {
+		c.exposes(e, decl, name, line, col)
+	}
+	if q, ok := te.(*ast.QualifiedType); ok {
+		// A generic member's arguments can name any type; the member's
+		// own name is the qualifier's file's, which writtenTypeDecl read.
+		if g, ok := q.Member.(*ast.GenericType); ok {
+			for _, p := range g.Params {
 				c.checkPublicTypeExpr(p, e)
-			}
-		}
-		if name != "" && !strings.Contains(t.Module, ".") {
-			if file := c.fa.ModuleScope.Lookup(t.Module); file != nil {
-				for file.Resolved != nil {
-					file = file.Resolved
-				}
-				if file.Kind == SymbolModule && file.ModuleScope != nil {
-					c.exposesWritten(e, file.ModuleScope.LookupLocal(name), name, line, col)
-				}
 			}
 		}
 		return
@@ -2216,6 +2288,45 @@ func (c *checker) checkPublicTypeExpr(te ast.TypeExpr, e exposure) {
 			c.checkPublicTypeExpr(part, e)
 		}
 	})
+}
+
+// writtenTypeDecl is the declaration of the type te names by its own name,
+// with the name and its position: for a simple or generic type the file's
+// own declaration or the one an import binds (writtenType), and for
+// `other.Secret` the declaration the file `other` holds. The declaration is
+// nil when the name declares no type here (a primitive, a type the prelude
+// binds) and when te has no name of its own (a function type, a tuple).
+func (c *checker) writtenTypeDecl(te ast.TypeExpr) (decl *Symbol, name string, line, col int) {
+	switch t := te.(type) {
+	case *ast.SimpleType:
+		decl, name, line, col = c.writtenType(t.Name), t.Name, t.Line, t.Col
+	case *ast.GenericType:
+		decl, name, line, col = c.writtenType(t.Name), t.Name, t.Line, t.Col
+	case *ast.QualifiedType:
+		switch m := t.Member.(type) {
+		case *ast.SimpleType:
+			name, line, col = m.Name, m.Line, m.Col
+		case *ast.GenericType:
+			name, line, col = m.Name, m.Line, m.Col
+		}
+		if name != "" && !strings.Contains(t.Module, ".") {
+			if file := c.fa.ModuleScope.Lookup(t.Module); file != nil {
+				for file.Resolved != nil {
+					file = file.Resolved
+				}
+				if file.Kind == SymbolModule && file.ModuleScope != nil {
+					decl = file.ModuleScope.LookupLocal(name)
+				}
+			}
+		}
+	}
+	for decl != nil && decl.Resolved != nil {
+		decl = decl.Resolved
+	}
+	if decl != nil && !isTypeSymbolKind(decl.Kind) {
+		decl = nil
+	}
+	return decl, name, line, col
 }
 
 // checkNamingConventions enforces spec §2 *Naming Conventions*: types and enum variants are
@@ -2500,18 +2611,6 @@ func (c *checker) writtenType(name string) *Symbol {
 		return sym
 	}
 	return c.fa.ModuleScope.LookupLocal(name)
-}
-
-// exposesWritten is exposes for sym, the declaration a signature names as
-// name at line:col, when it declares a type.
-func (c *checker) exposesWritten(e exposure, sym *Symbol, name string, line, col int) {
-	for sym != nil && sym.Resolved != nil {
-		sym = sym.Resolved
-	}
-	if sym == nil || !isTypeSymbolKind(sym.Kind) {
-		return
-	}
-	c.exposes(e, name, sym.Visibility, line, col)
 }
 
 func (c *checker) addError(line, col int, msg string) {
