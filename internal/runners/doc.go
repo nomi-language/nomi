@@ -62,7 +62,9 @@
 // is reused only when every field matches (Cached). Each directory records
 // the root it belongs to; one whose root is gone, or that nothing has used
 // for artifactcache.Unused, is removed, and the count is bounded by
-// NOMI_RUNNER_CACHE_MAX_ENTRIES (evict.go).
+// NOMI_RUNNER_CACHE_MAX_ENTRIES (evict.go). `nomi cache clean runners`
+// empties the root (CacheRoot), and refuses a NOMI_RUNNER_CACHE_ROOT that
+// holds anything but these directories (Foreign).
 //
 // A release's directory, nomi-vm/<version>/, follows the artifact cache's
 // rule (internal/artifactcache package doc, "Pruning"): answering one of its

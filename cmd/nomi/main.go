@@ -178,6 +178,11 @@ const usage = `usage:
   nomi phrases accept <locale> <phrase> mark a locale's translation of a phrase
                                         current, recording the phrase's text as
                                         the source it was translated from
+  nomi cache [clean [packages|artifacts|runners|std]]
+                                        print each cache's directory and size;
+                                        clean removes what every cache holds, or
+                                        the one named, read-only package trees
+                                        included
   nomi help [command]                   print this, or a command's usage, as
                                         nomi <command> --help does
   nomi version                          print the version
@@ -246,6 +251,8 @@ func commandTable() []command {
 			run: func(args []string, _ bool) error { return runUpdate(args) }},
 		{name: "fetch", usage: fetchUsage, offline: true, downloads: true, run: runFetch},
 		{name: "outdated", usage: outdatedUsage, downloads: true, run: runOutdated},
+		{name: "cache", usage: cacheUsage,
+			run: func(args []string, _ bool) error { return runCache(os.Stdout, args) }},
 		{name: "build-vm", usage: buildVMUsage, downloads: true,
 			run: func(args []string, _ bool) error { return runBuildVM(args) }},
 		{name: "lsp", usage: lspUsage,
