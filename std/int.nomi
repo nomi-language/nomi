@@ -23,7 +23,7 @@ import
     remainder.Remainder
     results.Result.{self, Err, Ok}
     steppable.Steppable
-    strings.String
+    strings.{NonEmptyString, String}
     subtract.Subtract
     summable.Summable
 end
@@ -500,7 +500,12 @@ impl Int
     //! assert Int.format(7, Locale"en", True, 0) == "7"
     //! assert Int.format(Int.pow(10, 21), Locale"de") == "1.000.000.000.000.000.000.000"
     //
-    pub fn format(n: Int, locale: Locale, grouping = True, min_digits: NonNegativeInt = 1) -> String
+    pub fn format(
+        n:      Int,
+        locale: Locale,
+        grouping = True,
+        min_digits: NonNegativeInt = 1,
+    ) -> NonEmptyString
         int_format(locale, n, grouping, min_digits)
     end
 
@@ -538,7 +543,7 @@ host fn int_to_digits(n: Int, base: Int) -> NonEmptyList<NonNegativeInt>
 
 host fn int_from_digits(digits: List<Int>, base: Int) -> Option<NonNegativeInt>
 
-host fn int_format(locale: Locale, n: Int, grouping: Bool, min_digits: Int) -> String
+host fn int_format(locale: Locale, n: Int, grouping: Bool, min_digits: Int) -> NonEmptyString
 
 host fn int_parse_in(text: String, locale: Locale, lenient: Bool) -> Result<Int, NumberParseError>
 
