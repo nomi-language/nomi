@@ -574,11 +574,11 @@ Client | covered | phase 5 | `tls.client(conn: Connection, config: ClientConfig)
 Server | covered | phase 5 | `tls.server(conn: Connection, config: ServerConfig) -> Result<Connection, Error>`
 ClientAuthType | covered | phase 5 | `ClientAuth` enum: `NoCertificate`, `Request`, `RequireAny`, `VerifyIfGiven`, `Require`
 ClientAuthType.String | covered | phase 5 | `Display for ClientAuth`
-ClientHelloInfo | covered | phase 6 | `ClientHello` struct passed to `ServerConfig.certificate_for`
-ClientHelloInfo.ServerName | covered | phase 6 | `ClientHello.server_name: String`
-ClientHelloInfo.SupportedProtos | covered | phase 6 | `ClientHello.protocols: List<String>`
-ClientHelloInfo.SupportedVersions | covered | phase 6 | `ClientHello.versions: List<Version>`
-ClientHelloInfo.CipherSuites | covered | phase 6 | `ClientHello.cipher_suites: List<Int>`
+ClientHelloInfo | covered | phase 6 | `ClientHello`, an opaque struct passed to `ServerConfig.certificate_for`
+ClientHelloInfo.ServerName | covered | phase 6 | `ClientHello.server_name(hello) -> String`
+ClientHelloInfo.SupportedProtos | covered | phase 6 | `ClientHello.protocols(hello) -> List<String>`
+ClientHelloInfo.SupportedVersions | covered | phase 6 | `ClientHello.versions(hello) -> List<Version>`
+ClientHelloInfo.CipherSuites | covered | phase 6 | `ClientHello.cipher_suites(hello) -> List<Int>`
 ClientHelloInfo.SupportedCurves | skipped | Read by Go when it picks a curve.
 ClientHelloInfo.SupportedPoints | skipped | Read by Go when it picks a curve.
 ClientHelloInfo.SignatureSchemes | skipped | Read by Go when it picks a scheme.
