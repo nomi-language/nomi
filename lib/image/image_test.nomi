@@ -217,36 +217,61 @@ test "a file cut short anywhere is an Error"
     end
 end
 
-// Each byte of each file set to 0 and then to 255: every decode and every
-// header read answers an image or an Error, never a trap; an image that
-// decodes has a header that reads; and a PNG's checksums find every change.
-test "a damaged file is an Error, never a trap"
-    ["gradient.jpg", "gradient.png", "gradient.webp", "huge-header.png"]
+// What the copies of a fixture with one byte damaged answer: how many
+// copies differ from the file, how many of them decode, and how many decode
+// although their header does not read.
+struct Damage
+    copies:  Int
+    decoded: Int
+    unread:  Int
+end
+
+// Each byte of the fixture `name` set to 0 and then to 255, and each copy
+// that differs read for its header and decoded. Every read and every decode
+// answers an image or an Error, never a trap.
+fn damage(name: String) -> Damage
+    data = fixture(name)
+
+    damaged =
+        0..Bytes.length(data)
+        |> Iter.flat_map(fn at -> [patched(data, at, bytes([0])), patched(data, at, bytes([255]))])
+        |> Iter.filter(&(&1 != data))
+        |> Iter.to_list()
+
+    answers =
+        damaged
+        |> Iter.map(fn d -> (image.dimensions(d) is Ok(_), image.decode(d) is Ok(_)))
+        |> Iter.to_list()
+
+    Damage{
+        copies:  List.length(damaged),
+        decoded: Iter.count_by(answers, &(&1.second)),
+        unread:  Iter.count_by(answers, fn (read, decodes) -> decodes and not read),
+    }
+end
+
+// The damaged copies of each format are a test of their own, so that each
+// has its own time limit. An image that decodes has a header that reads.
+test "a damaged JPEG is an Error or an image, never a trap"
+    d = damage("gradient.jpg")
+    assert d.unread == 0
+    assert d.decoded < d.copies
+end
+
+// A PNG's checksums find every change, so no damaged copy decodes.
+test "a damaged PNG is an Error, never a trap"
+    ["gradient.png", "huge-header.png"]
     |> subtests name, name
-        data = fixture(name)
-
-        damaged =
-            0..Bytes.length(data)
-            |> Iter.flat_map(fn at ->
-                [patched(data, at, bytes([0])), patched(data, at, bytes([255]))]
-            end)
-            |> Iter.filter(&(&1 != data))
-            |> Iter.to_list()
-
-        answers =
-            damaged
-            |> Iter.map(fn d -> (image.dimensions(d) is Ok(_), image.decode(d) is Ok(_)))
-            |> Iter.to_list()
-
-        decoded = Iter.count_by(answers, &(&1.second))
-        assert Iter.count_by(answers, fn (read, decodes) -> decodes and not read) == 0
-
-        if String.ends_with(name, ".png") then
-            assert decoded == 0
-        else
-            assert decoded < Iter.count(damaged)
-        end
+        d = damage(name)
+        assert d.unread == 0
+        assert d.decoded == 0
     end
+end
+
+test "a damaged WebP is an Error or an image, never a trap"
+    d = damage("gradient.webp")
+    assert d.unread == 0
+    assert d.decoded < d.copies
 end
 
 test "each format's header that declares too many pixels is refused"
