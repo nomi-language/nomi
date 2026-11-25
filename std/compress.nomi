@@ -144,7 +144,7 @@ derive Equatable for GzipMember
 /// input the stream took.
 pub struct Decoded
     data:     Bytes
-    consumed: Int
+    consumed: NonNegativeInt
 end
 
 derive Equatable for Decoded

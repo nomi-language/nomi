@@ -379,7 +379,7 @@ pub opaque struct ClientHello
     server_name:   String
     protocols:     List<String>
     versions:      List<Version>
-    cipher_suites: List<Int>
+    cipher_suites: List<NonNegativeInt>
     handle:        http_host.Handle
 end
 
@@ -399,8 +399,8 @@ impl ClientHello
         hello.versions
     end
 
-    /// The IDs of the cipher suites it offers.
-    pub fn cipher_suites(hello: ClientHello) -> List<Int>
+    /// The IDs of the cipher suites it offers, each 0 to 65535.
+    pub fn cipher_suites(hello: ClientHello) -> List<NonNegativeInt>
         hello.cipher_suites
     end
 
@@ -417,7 +417,11 @@ impl ClientHello
             versions: versions
             |> Iter.flat_map(fn v -> String.to_int(v) |> Option.flat_map(Version.of_number))
             |> Iter.to_list(),
-            cipher_suites: suites |> Iter.flat_map(String.to_int) |> Iter.to_list(),
+            cipher_suites: suites
+            |> Iter.flat_map(fn s ->
+                String.to_int(s) |> Option.flat_map(fn n -> NonNegativeInt.try_from(n))
+            end)
+            |> Iter.to_list(),
             handle:,
         }
     end

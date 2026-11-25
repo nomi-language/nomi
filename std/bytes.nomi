@@ -11,7 +11,7 @@ import
     equatable.Equatable
     float.Float
     hashable.Hashable
-    int.{Int, NonNegativeInt}
+    int.{Int, NonNegativeInt, PositiveInt}
     iter.Iter
     lists.{List, NonEmptyList}
     option.Option
@@ -565,7 +565,7 @@ impl Bytes
     //! assert Bytes.uvarint_at(data, 2) == Some((7, 3))
     //! assert Bytes.uvarint_at(Bytes.from_list([0x80]), 0) == None
     //
-    pub host fn uvarint_at(data: Bytes, index: Int) -> Option<(NonNegativeInt, NonNegativeInt)>
+    pub host fn uvarint_at(data: Bytes, index: Int) -> Option<(NonNegativeInt, PositiveInt)>
 
     /// The zigzag varint starting at `index`, and the index after it: an
     /// unsigned varint (`Bytes.uvarint_at`) whose 0, 1, 2, 3 stand for 0,
@@ -573,7 +573,7 @@ impl Bytes
     //! assert Bytes.varint_at(Bytes.from_list([0x03]), 0) == Some((-2, 1))
     //! assert Bytes.varint_at(Bytes.from_list([0x04]), 0) == Some((2, 1))
     //
-    pub host fn varint_at(data: Bytes, index: Int) -> Option<(Int, NonNegativeInt)>
+    pub host fn varint_at(data: Bytes, index: Int) -> Option<(Int, PositiveInt)>
 
     /// The code point whose UTF-8 encoding starts at `offset` and the
     /// count of its bytes, 1 to 4, or None when `offset` is outside the
@@ -589,7 +589,7 @@ impl Bytes
     //! assert Bytes.code_point_at(data, 6) == None
     //! assert Bytes.code_point_at(Bytes.from_list([0xE2, 0x82]), 0) == None
     //
-    pub host fn code_point_at(data: Bytes, offset: Int) -> Option<(Codepoint, NonNegativeInt)>
+    pub host fn code_point_at(data: Bytes, offset: Int) -> Option<(Codepoint, PositiveInt)>
 
     /// Each byte of `a` XOR the byte of `b` at the same index, or None
     /// when their lengths differ.
