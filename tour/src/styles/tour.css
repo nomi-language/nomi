@@ -1972,18 +1972,41 @@ dialog.nomi-modal::backdrop {
 }
 
 /* The install box under the hero's buttons: the install page's first step
-   as a tab group of its own, centered under the buttons. */
+   as a tab group of its own, in a card centered under the buttons. The
+   tabs are the card's top row, the command sits in it with no box of its
+   own, and the link to the install page is its bottom row. */
 .nomi-home-install {
   max-width: 40rem;
   margin-inline: auto;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 12px;
+  background: var(--sl-color-black);
+  box-shadow: var(--sl-shadow-sm);
+  overflow: hidden;
 }
 .sl-markdown-content .nomi-home-install > .nomi-tabgroup {
   margin-top: 0;
 }
+.nomi-home-install .nomi-tabs {
+  padding-inline: 0.5rem;
+}
+.nomi-home-install .nomi-tabpanel {
+  padding: 0.35rem 0.5rem;
+}
+.nomi-home-install .nomi-copyable {
+  margin: 0;
+}
+.nomi-home-install pre.nomi-console {
+  border: 0;
+  background: none;
+}
 .sl-markdown-content .nomi-home-install-more {
-  margin-top: 0.75rem;
+  margin-top: 0;
+  padding: 0.55rem 1.1rem;
+  border-top: 1px solid var(--sl-color-hairline);
+  background: var(--tour-out-bg);
   font-size: var(--sl-text-sm);
-  text-align: center;
+  text-align: right;
 }
 
 .nomi-home-showcase,
