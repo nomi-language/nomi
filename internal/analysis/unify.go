@@ -1587,7 +1587,14 @@ func widenToRefinementAncestor(m unifyMode, existing, have Type, impls []ImplTab
 		return nil, false
 	}
 	joined, ok := refinementJoinShape(existing, have, 0)
-	if !ok || joined == nil || containsTypeVar(joined) || ContainsTypeParam(joined) {
+	// A type parameter of the body being checked is a type there like any
+	// other: `Option.with_default(Map.get(groups, k), [])` with groups a
+	// `Map<K, NonEmptyList<T>>` solves to `List<T>`. One the unification
+	// solves is not.
+	if !ok || joined == nil || containsTypeVar(joined) || typeHolds(joined, func(t Type) bool {
+		tp, isParam := t.(*TypeParam_)
+		return isParam && rigid[tp.Name_] != tp
+	}) {
 		return nil, false
 	}
 	if m == unifyAssignExact {
