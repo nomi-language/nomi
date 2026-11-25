@@ -34,9 +34,6 @@ hero:
     - text: Language Tour
       link: /introduction/
       variant: secondary
-    - text: Install
-      link: /tooling/install/
-      variant: minimal
 ---
 
 <!-- The home page's sections are plain HTML around Markdown, styled in
