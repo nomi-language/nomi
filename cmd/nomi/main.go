@@ -43,16 +43,18 @@ func usageText() string {
 // usageText names the commands that take those flags.
 const usage = `usage:
   nomi                                  start the REPL (bindings, functions and types carry between inputs)
-  nomi run <file> [args]                run a program on the VM, from its source or
+  nomi run [file|dir] [args]            run a program on the VM, from its source or
                                         from a compiled program (.nomic) nomi build --no-vm wrote;
-                                        a project directory whose nomi.toml lists one
-                                        entry point runs that entry
-  nomi run --watch <file> [args]        run the program, and stop it and run it again
+                                        a package's directory whose nomi.toml lists one
+                                        entry point runs that entry, and with no file
+                                        or directory the current directory is the one
+                                        named
+  nomi run --watch [file|dir] [args]    run the program, and stop it and run it again
                                         whenever a file it is built from changes
-  nomi run --profile[=<file>] <file> [args]
+  nomi run --profile[=<file>] [file|dir] [args]
                                         run the program and report where its time went
                                         when it ends; =<file> also writes a pprof profile
-  nomi run --web [--port N] [--open] [--static <dir>] <file>
+  nomi run --web [--port N] [--open] [--static <dir>] [file|dir]
                                         serve the program in a browser on localhost
                                         (port 8000 or the next free one), and rebuild
                                         and reload the page when its source changes;
@@ -77,9 +79,10 @@ const usage = `usage:
                                         and is reported unchanged; --all runs every
                                         case, --changed skips unchanged cases with
                                         effects too
-  nomi check [--format full|short|json] [--hints] <path>
+  nomi check [--format full|short|json] [--hints] [path]
                                         analyze and lower without running, test
-                                        files and their cases included; short prints
+                                        files and their cases included, the current
+                                        directory's with no path; short prints
                                         path:line:col: lines, not source snippets
                                         (NOMI_DIAGNOSTICS=short does so for every command),
                                         and json JSON Lines for a tool;
@@ -139,17 +142,20 @@ const usage = `usage:
   --all-calls                           on {allCalls}: print every call
                                         nomi.toml's [effects] lists refuse, not
                                         the first of each name
-  nomi build <file> [-o <out>] [--target <os>/<arch>] [--allow-unsupported <class>]
+  nomi build [file|dir] [-o <out>] [--target <os>/<arch>] [--allow-unsupported <class>]
                                         build a single executable: nomi-vm with the
                                         program's IR appended (runs at nomi run speed);
-                                        a project directory builds its one entry point;
+                                        a package's directory builds its one entry point,
+                                        and with no file or directory the current
+                                        directory is the one named;
                                         a program that reaches a call its target cannot
                                         make (files in a browser) is refused, unless
                                         --allow-unsupported names the call's class
-  nomi build <file> --no-vm [-o <out>]  write the compiled program alone, as <file>.nomic,
+  nomi build [file|dir] --no-vm [-o <out>]
+                                        write the compiled program alone, as <file>.nomic,
                                         which any nomi-vm of the same program format
                                         runs: nomi-vm app.nomic [args]
-  nomi build <file> --web [-o <dir>] [--static <dir>]
+  nomi build [file|dir] --web [-o <dir>] [--static <dir>]
                                         build a folder that runs the program in a browser,
                                         with the files of its web/ folder (or --static's)
                                         copied in
@@ -410,15 +416,14 @@ func main() {
 
 // runCommand is `nomi run`. Everything after the file is the program's own
 // arguments. A flag before it is --watch's (watch_cmd.go) or the browser
-// dev loop's (run_web.go), whose flags may also follow the file.
+// dev loop's (run_web.go), whose flags may also follow the file. With no
+// word but nomi's own flags, the program is the current directory's
+// (pathOrHere).
 func runCommand(args []string) error {
 	args = takeProfileFlag(args)
-	if len(args) < 1 && atWorkspaceRoot() {
-		// The root names its members (projectEntry).
-		args = []string{"."}
-	}
-	if len(args) < 1 {
-		return errors.New(runUsage)
+	if len(args) == 0 {
+		runFileVM(programOrHere(""))
+		return nil
 	}
 	if isFlag(args[0]) {
 		watch, entry, progArgs, err := parseRunWatchArgs(args)
@@ -467,14 +472,15 @@ var checkJSONFormat bool
 // hints the language server shows (vmhost.WithHints).
 var checkHints bool
 
-// parseCheckArgs reads `nomi check [--format full|short|json] [--hints] <path>`:
-// exactly one path, or none at a workspace's root, which is then the path,
-// and the diagnostics format, which it selects for the process through
+// parseCheckArgs reads `nomi check [--format full|short|json] [--hints] [path]`:
+// one path, or none for the current directory (pathOrHere), and the
+// diagnostics format, which it selects for the process through
 // NOMI_DIAGNOSTICS. With json, runCheck writes the records.
-const checkUsage = "usage: nomi check [--format full|short|json] [--hints] <path>"
+const checkUsage = "usage: nomi check [--format full|short|json] [--hints] [path]\n\n" +
+	"With no path, it checks the current directory: the package there, or\nevery member at a workspace's root."
 
 func parseCheckArgs(args []string) (string, error) {
-	var paths []string
+	path := ""
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		value, isFormat := strings.CutPrefix(arg, "--format=")
@@ -504,18 +510,12 @@ func parseCheckArgs(args []string) (string, error) {
 		if isFlag(arg) {
 			return "", unknownFlag("nomi check", arg, checkUsage)
 		}
-		paths = append(paths, arg)
+		if path != "" {
+			return "", fmt.Errorf("nomi check: unexpected argument %q\n%s", arg, checkUsage)
+		}
+		path = arg
 	}
-	if len(paths) == 0 && atWorkspaceRoot() {
-		return ".", nil
-	}
-	if len(paths) == 0 {
-		return "", errors.New(checkUsage)
-	}
-	if len(paths) > 1 {
-		return "", fmt.Errorf("nomi check: unexpected argument %q\n%s", paths[1], checkUsage)
-	}
-	return paths[0], nil
+	return pathOrHere(path), nil
 }
 
 func runCheck(path string) error {
@@ -624,6 +624,38 @@ func pathError(path string, err error) error {
 	return err
 }
 
+// pathOrHere is the path a command acts on: the one its command line
+// names, or the current directory when it names none. `nomi run`, `check`,
+// `build`, `test` and `effects` each read their path through it, so one of
+// them with no path is that command with `.`.
+func pathOrHere(named string) string {
+	if named == "" {
+		return "."
+	}
+	return named
+}
+
+// programOrHere is pathOrHere for the commands that need a program, `nomi
+// run` and `nomi build`: with no path named it is the package the current
+// directory is in, the nearest directory upward with a nomi.toml, so the
+// command means the same anywhere inside a package. Outside one it is the
+// current directory, which says why it has no program. A path that is named
+// is taken as written: `nomi run sub` is the directory sub and no other.
+func programOrHere(named string) string {
+	if named != "" {
+		return named
+	}
+	if cwd, err := os.Getwd(); err == nil {
+		if dir, ok := analysis.NearestPackageDir(cwd); ok {
+			if rel, err := filepath.Rel(cwd, dir); err == nil {
+				return rel
+			}
+			return dir
+		}
+	}
+	return pathOrHere(named)
+}
+
 // programEntry is the absolute path of the program `nomi <cmd> path` runs
 // or builds from source, or why path cannot be one. path is a .nomi file, a
 // file of any name whose first line is a `#!` line (an extensionless
@@ -668,18 +700,24 @@ func programEntry(cmd, path string) (string, error) {
 // projectEntry is the file of the one entry point that dir's nomi.toml
 // lists (frontend.EntryFile), as `nomi check dir` finds its entries, or why
 // dir names no one program: it is a workspace's root, which names its
-// members (workspaceRootError), it has no nomi.toml, its nomi.toml lists
-// no entry point, or it lists several, which the error names.
+// members (workspaceRootError), it has no nomi.toml, where the error ends
+// with the command's usage, its nomi.toml lists no entry point, or it
+// lists several, which the error names.
 func projectEntry(cmd, dir string) (string, error) {
 	if err := workspaceRootError(cmd, dir, "name a member's directory or program"); err != nil {
 		return "", err
 	}
 	mfst, err := analysis.LoadManifest(dir)
-	if errors.Is(err, analysis.ErrManifestMissing) || err == nil && len(mfst.EntryPoints) == 0 {
-		return "", fmt.Errorf("nomi %s: %s is a directory; name the program's .nomi file", cmd, dir)
-	}
-	if err != nil {
+	switch {
+	case errors.Is(err, analysis.ErrManifestMissing):
+		c, _ := lookupCommand(cmd)
+		return "", fmt.Errorf("nomi %s: %s is not a package (it has no nomi.toml), so it has no entry point to %s\n%s",
+			cmd, dir, cmd, c.usage)
+	case err != nil:
 		return "", fmt.Errorf("nomi %s: %w", cmd, err)
+	case len(mfst.EntryPoints) == 0:
+		return "", fmt.Errorf("nomi %s: %s lists no entry point in its nomi.toml; add the file with the program's fn main to entry_points",
+			cmd, dir)
 	}
 	files := make([]string, len(mfst.EntryPoints))
 	for i, entry := range mfst.EntryPoints {
@@ -757,7 +795,7 @@ type testArgs struct {
 }
 
 func parseTestArgs(args []string) (testArgs, error) {
-	parsed := testArgs{root: ".", format: vmhost.TestFormatText, timeout: vmhost.DefaultTestTimeout}
+	parsed := testArgs{format: vmhost.TestFormatText, timeout: vmhost.DefaultTestTimeout}
 	usage := func() (testArgs, error) { return testArgs{}, errors.New(testUsage) }
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
@@ -845,12 +883,13 @@ func parseTestArgs(args []string) (testArgs, error) {
 		case isFlag(arg):
 			return testArgs{}, unknownFlag("nomi test", arg, testUsage)
 		default:
-			if parsed.root != "." {
+			if parsed.root != "" {
 				return testArgs{}, fmt.Errorf("nomi test: unexpected argument %q\n%s", arg, testUsage)
 			}
 			parsed.root = arg
 		}
 	}
+	parsed.root = pathOrHere(parsed.root)
 	return parsed, nil
 }
 

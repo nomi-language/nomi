@@ -492,7 +492,7 @@ published by pushing a version tag, such as `v1.2.0`, to its git
 repository, and fetched from that repository's host.
 
 - `nomi new myproject` starts a project in a new directory, and `nomi init myproject`
-  makes the current directory one.
+  makes the current directory one. `nomi run` in a project runs its program.
 - `nomi add github.com/user/somelib` fetches a dependency from its host,
   locks it and writes `somelib = { repo = "github.com/user/somelib", version = "v1.2.0" }`.
   `nomi add ../shared` adds a package beside yours by its directory.

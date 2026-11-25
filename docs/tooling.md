@@ -23,14 +23,14 @@ a program, the REPL, `nomi check`, tools and the caches.
 
 | Command | What it does |
 |---|---|
-| `nomi run <file>` | Run a program ([Running a program](#running-a-program)). |
+| `nomi run [file]` | Run a program, or with no file the current package's ([Running a program](#running-a-program)). |
 | `nomi <file>` | Run a script, as `nomi run` does ([Scripts](#scripts-nomi-file)). |
 | `nomi` | Start the REPL ([The REPL](#the-repl)). |
-| `nomi check <path>` | Check a program without running it ([Checking](#checking-nomi-check)). |
+| `nomi check [path]` | Check a program without running it, or with no path the current directory ([Checking](#checking-nomi-check)). |
 | `nomi test [path]` | Run tests ([Running tests](#running-tests)). |
 | `nomi fmt [-w\|-l\|-d\|-check] [paths]` | Format source ([Formatting](#formatting)). |
 | `nomi effects [path]` | Print the effects a program has, and write or check the lists that allow them ([`nomi effects`](#nomi-effects)). |
-| `nomi build <file>` | Write an executable ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs](#compiled-programs-and-nomi-vm)). |
+| `nomi build [file]` | Write an executable ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs](#compiled-programs-and-nomi-vm)). With no file, it builds the current package's program. |
 | `nomi build-vm` | Write `nomi-vm`, or with `--reactor` the WASI reactor, with no program in it ([`nomi build-vm`](#nomi-build-vm)). |
 | `nomi new`, `nomi init` | Start a package ([Starting a project](#starting-a-project-nomi-new-and-nomi-init)). |
 | `nomi add`, `nomi remove`, `nomi update`, `nomi fetch`, `nomi outdated` | Change, fetch and list dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
@@ -68,8 +68,16 @@ my_project/
 ```
 
 In a package (a directory with a `nomi.toml`), the file must be one of the
-package's entry points, and `nomi run <dir>` runs a package's one entry
-point ([Project layout](#project-layout)).
+package's entry points. `nomi run <dir>` runs a package's one entry
+point, and `nomi run` with no file or directory runs the current
+directory's ([Project layout](#project-layout)):
+
+```console
+$ nomi run
+```
+
+A first word that is not a flag is always the file or directory, so the
+program's arguments follow one: `nomi run . a b`.
 
 | Flag, before the file | What it does |
 |---|---|
@@ -169,8 +177,9 @@ it everywhere.
 
 ### Checking: `nomi check`
 
-`nomi check <path>` checks a program and compiles it without running it.
-It exits 1 when it finds an error.
+`nomi check [path]` checks a program and compiles it without running it.
+It exits 1 when it finds an error. With no path it checks the current
+directory.
 
 ```console
 $ nomi check main.nomi
@@ -343,7 +352,7 @@ file's project root, and what `nomi.toml` holds. The effects tables have
 ```console
 $ nomi new hello
 wrote hello/nomi.toml, hello/main.nomi and hello/AGENTS.md
-next: cd hello && nomi run main.nomi
+next: cd hello && nomi run
 ```
 
 `nomi new <name> [dir]` starts a package in `dir`, or in a new directory
@@ -366,7 +375,7 @@ that has a top-level `fn main`.
 ```console
 $ nomi init shop
 wrote nomi.toml
-next: nomi run app.nomi
+next: nomi run
 ```
 
 ### Project layout
@@ -390,8 +399,8 @@ my_project/
 
 ```console
 $ cd my_project
-$ nomi run main.nomi        # runs the entry main.nomi
-$ nomi run .                # the same: entry_points lists one file
+$ nomi run                  # runs the entry main.nomi: entry_points lists one file
+$ nomi run main.nomi        # the same, by its file
 $ nomi tool my_app seed     # runs tools/seed.nomi
 ```
 
@@ -405,7 +414,11 @@ A tool's helpers go under `tools/internal/`, which holds no tools.
 
 **A directory in place of a file.** `nomi run`, `nomi build` and their
 modes take a package's directory in place of a file when `entry_points`
-lists one file.
+lists one file. With no file or directory they take the package the
+current directory is in, the nearest directory upward with a `nomi.toml`,
+so `nomi run`, `nomi run --watch` and `nomi build` anywhere inside a
+package act on its one entry point. With several entry points the error
+names them, to name one.
 
 ### Project root discovery
 
@@ -1667,7 +1680,8 @@ not native code.
 The executable goes in the working directory, named after the file
 without `.nomi`, unless `-o` names it. `nomi build <dir>` builds the one
 entry point of a package's directory and names the executable after the
-directory.
+directory. `nomi build` with no file or directory builds the current
+directory's.
 
 `nomi build` refuses what `nomi run` would refuse, and also:
 
