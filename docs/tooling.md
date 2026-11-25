@@ -1283,26 +1283,17 @@ file that declares tests.
 
 | Flag | Runs |
 |---|---|
-| `--line N` | The test whose declaration starts on line `N` or `N + 1`, in the file given. |
+| `--line N` | The test, attached `//!` test or `group` whose declaration starts on line `N`, in the file given. |
 | `--run <regexp>` | The tests whose names the regular expression matches. |
 | `--reaching <file>:<line>` | The tests whose code can run the function at that line. |
 | `--all` | Every test, including unchanged ones ([Unchanged tests](#unchanged-tests)). |
 | `--changed` | Skips unchanged tests that have effects too. |
 | `--timeout <duration>` | Sets how long each test may run ([Timeouts](#timeouts)). |
-| `--format json` | Reports as JSON Lines ([JSON Lines](#json-lines)). |
-| `--watch` | Runs the tests again on every change ([`--watch`](#nomi-test---watch)). |
+| `--format json` | Reports as JSON Lines ([Output for tools](#nomi-test---format-json)). |
+| `--watch` | Runs the tests again whenever a `.nomi` file under the path, or a file the tests import, changes. |
 
-**`--line N`** selects a `test`, an attached `//!` test (any of its `//!`
-lines), or a `group`, whose header line runs every test in it. In a
-group's `subtests` block (spec §17 *Subtests in a group*), the block's
-line runs the whole group, and a test's line runs that test once for
-every row, each row a test of its own in the report: `todo api [sqlite] /
-creates a todo`. When no test starts there, `nomi test` runs nothing and
-exits nonzero with `no test at <file>:<N>` and the line the nearest test
-starts on.
-
-**`--run <regexp>`** matches the name the report prints after `<file> ::
-`, in RE2 syntax as std::regex reads it:
+`--run` matches anywhere in the name the report prints after `<file> ::
+`, in RE2 syntax:
 
 | Test | Name |
 |---|---|
@@ -1311,48 +1302,15 @@ starts on.
 | an attached test | `double //! test line 4` |
 | a test in a group's `subtests` block | `todo api [sqlite] / creates a todo` |
 
-The pattern matches anywhere in the name. So `--run 'creates'` runs that
-test for every row, `--run '\[sqlite\]'` runs the sqlite row's tests, and
-`--run '^dates / '` runs one group. The ` / ` between a group and its test
-is part of the name, spaces included. A row whose tests all miss is never
-booted. The rows of a `subtests` statement inside a test's body are
-computed as the test runs, so they cannot be selected on their own: a test
-that matches runs all its rows.
-
-**`--reaching <file>:<line>`** selects the function declared at that
-line, or the innermost one whose body holds the line, with every instance
-of a generic one. A test reaches it when its body, its group's `boot` or
-anything they call can call it, directly or through an impl a dispatch
-may choose. This is the same walk that decides whether a test is
-unchanged. Every test file under the path is loaded to answer it. Each
-test that runs says whether it has effects (`"effects": true` in its JSON
-record). A line no test reaches is the error `no test reaches
-<file>:<line>`.
-
-**Combining.** `--run` and `--line` both narrow: `--line 12 --run sqlite`
-runs the test on line 12 for the sqlite row only. A file in which the
-pattern selects no test is not loaded. The count, the summary line and
-the exit status cover only the tests that ran. A pattern that selects
-nothing is the error `no test matches --run "<regexp>"`, not an empty
-pass. With `--format json`, each of these errors is a `"type":"file"`
-failure record.
-
-### `nomi test --watch`
-
-`nomi test --watch [path]`, with any of the other flags, runs the tests,
-then runs them again whenever a `.nomi` file under the path, or a file
-the tests import, changes. It works as `nomi run --watch` does
-([`--watch`](#running-again-on-every-change---watch)): tests still running
-are stopped, `<file> changed; running again` is printed on standard
-error, and a file that fails to compile is reported as `nomi test`
-reports it. A test file added under the path is picked up by the next
-run.
+So `--run '\[sqlite\]'` runs the sqlite row's tests, and `--run '^dates /
+'` runs one group. `--run` and `--line` both narrow, and a selection that
+matches no test is an error, not an empty pass.
 
 ### Unchanged tests
 
 `nomi test` does not run a test again when nothing it can run has changed
-since it last passed. It reports the test as passed and unchanged, with
-the cases it counted:
+since it last passed, and the test has no effects. It reports the test as
+passed and unchanged:
 
 ```text
 ok a_test.nomi :: adds (unchanged)
@@ -1360,62 +1318,29 @@ ok a_test.nomi :: rounds (9 cases, unchanged)
 test result: ok. 4216 passed, 0 failed; 3 ran, 4213 unchanged
 ```
 
-When a test passes, the artifact cache keeps a fingerprint of everything
-that decides its result: the code of every function it can reach, with no
-source positions; the `once` values it reads; its group's `boot`, `setup`
-and `clock`; the `--timeout`; the project's locales; and the build of
-`nomi`. On the next run, a test with no effects whose fingerprint matches
-is not run.
-
-A test has no effects when everything it can reach computes its results
-from its operands alone. Nothing it reaches writes output (`dbg`
+A test has no effects when nothing it can reach writes output (`dbg`
 included), reads input, the clock, files, the network or the system's
-randomness, makes a channel or a task, or starts a process. Such a test's
-result depends on its code alone, so unchanged code cannot pass one run
-and fail the next.
-
-- Reading a hash counts as an effect here. `String.hash`, or
-  `Hashable.hash` of a String, a collection or a struct, is keyed by a
-  seed each run draws, so the next run may hash the same value
-  differently.
-- An app field its group's `boot` publishes is not an effect, since the
-  boot is part of the test's code.
-- A test with effects always runs, since what it reads may have changed.
-- Only a pass is kept. A test that failed, was blocked or timed out runs
-  every time until it passes.
-- A test is skipped after lines move above it, unless an assertion whose
-  failure it reads as a value (a `testing.check`) moved, or a typed
-  literal it reaches moved.
-
-A file whose every selected test is unchanged and has no effects is not
-loaded at all, as long as none of the files its program is built from
-changed. Its tests are reported from what the cache kept, as they would
-be if it were loaded. This starts with the second run after its program
-last changed, since the first run decides each test on the program the
-cache kept.
+randomness, makes a channel or a task, starts a process, or reads a
+hash. Its result then depends on its code alone, so unchanged code cannot
+pass one run and fail the next. A test with effects always runs, and so
+does a test that last failed.
 
 | To | Do |
 |---|---|
 | run every test, and keep what passes | `--all` |
-| also skip an unchanged test that has effects | `--changed`. Its code is the code that passed, but the files, clock or network it reads may not be. |
-| see why each test ran | `NOMI_DEBUG_ARTIFACT_CACHE=1`, which says on standard error: no stored pass, its effects, or which function's code differs; and for each file, that it was answered from the cache, or why it was loaded. |
+| also skip an unchanged test that has effects | `--changed` |
+| see why each test ran | `NOMI_DEBUG_ARTIFACT_CACHE=1` |
 
-A run with no cache (`NOMI_ARTIFACT_CACHE=off`, a fresh CI machine, the
-browser) runs every test. A standard library module's tests always run.
+A run with no artifact cache (`NOMI_ARTIFACT_CACHE=off`, a fresh CI
+machine, the browser) runs every test.
 
 ### Timeouts
 
 Each test may run for 10 seconds of wall-clock time, counting its group's
-`clock`, `boot` and `setup` with its body. A `group` with `clock
-Clock.Virtual` is held to real time too. `--timeout <duration>` changes
-the limit, written as `30s`, `2m` or `500ms`, and `--timeout 0` removes
-it.
-
-A test still running when its limit passes is stopped, with the tasks it
-started, and fails. The tests after it run as usual. Its failure is at
-the line it was running in its own file, outside the standard library,
-and lists where it was running, innermost call first, each as
-`<path>:<line> in <function>` (a test body is named by its test):
+`clock`, `boot` and `setup`, and under `Clock.Virtual` too. `--timeout <duration>`
+changes the limit, written as `30s`, `2m` or `500ms`, and `--timeout 0`
+removes it. A test still running at its limit is stopped and fails, with
+where it was running:
 
 ```console
 FAIL coins_test.nomi :: flips forever
@@ -1426,44 +1351,9 @@ FAIL coins_test.nomi :: flips forever
   help: `nomi test --timeout <duration>` sets how long a case may run (10s unless given), and `--timeout 0` removes the limit
 ```
 
-- A `subtests` table is one test, so its rows share the limit.
-- `nomi run` has no limit, and neither has a test run under the debugger
-  (`nomi dap`), where a paused test must not time out.
-- Work inside a single host function call cannot be stopped until the
-  call returns.
-
-**A virtual-clock test waiting outside the program.** A test under `clock
-Clock.Virtual` that is still waiting on a socket or a process when its
-limit passes cannot be stopped, since the virtual clock cannot wake such a
-wait. The test fails, naming where it waits. No test after it starts in
-that run, since a virtual-clock test beside it is not safe. `nomi test`
-reports the tests before it, reports each test after it as not run, and
-exits nonzero:
-
-```console
-FAIL server_test.nomi :: waits for a client
-  did not finish within 10s and could not be stopped: it was waiting outside the program
-  it was waiting at:
-    std/net.nomi:545 in Listener.accept
-  help: `nomi test --timeout <duration>` sets how long a case may run (10s unless given), and `--timeout 0` removes the limit
-FAIL server_test.nomi :: answers
-  did not run: a case before it was still waiting outside the program when its time ran out, and no other case can start beside it
-```
-
-Under the real clock the same wait is stopped like any other, and the
-tests after it run.
-
-**Deadlock.** A test whose every task waits for another of its tasks, on
-either clock, fails at once rather than at its limit (spec §16
-*Deadlock*). Its failure is at the line the test waits on, and lists each
-task's wait, the test's own first:
-
-```console
-FAIL queue_test.nomi :: drains the queue
-  line 9: every task is waiting, so none can run again:
-    the test waits for a task to end at queue_test.nomi:9
-    the task spawned at queue_test.nomi:6 waits to receive on a channel at queue_test.nomi:4
-```
+A `subtests` table is one test, so its rows share the limit. A test under
+the debugger has no limit. A test whose every task waits for another of
+its tasks fails at once (spec §16 *Deadlock*).
 
 ### Output
 
@@ -1481,26 +1371,13 @@ FAIL a_test.nomi :: fails
     assert False
 ```
 
-- A test's output includes what its group's `boot` and `setup`, its body,
-  the tasks it starts, and a `once` initializer it is the first to force
-  write.
-- A failing test's output comes before its failure. A test stopped early
-  keeps what it wrote before stopping.
-- Tests run one at a time, so outputs never interleave.
-- `dbg` lines keep their color when the report is colored.
-- In a test outside any `io.capture`, standard error is part of the
-  test's output. Output inside an `io.capture` belongs to the capture, as
-  anywhere, except `dbg`, which goes to the test.
-- Output a task writes after its test has finished goes to standard
-  output in text mode, and to standard error in JSON mode.
-- An unchanged test does not run and writes nothing. It has no effects,
-  so it had nothing to write.
+Tests run one at a time, so outputs never interleave.
 
 ### Line diffs
 
-When `assert a == b` fails, both operands are Strings and at least one
-holds a line break, the report shows a line diff in place of the two
-values:
+When `assert a == b` fails on two Strings and one holds a line break, the
+report shows a line diff. The left operand is the actual value and the
+right the expected, so put the value under test on the left:
 
 ```console
   line 7: assertion failed
@@ -1515,93 +1392,6 @@ values:
            + │ bye  $
              │ ($ ends a line that ends in whitespace)
 ```
-
-The left operand is the actual value and the right the expected, so put
-the value under test on the left. Each row is a marker, `│`, then the
-line as it is:
-
-- `-` marks a line only the expected side has, `+` a line only the actual
-  side has, and a blank marker a line both have.
-- When the expected side is a `"""` literal in the file, each of its lines
-  carries its line number in the file. A line only the actual side has
-  carries none. The assertion line shows the literal collapsed, `"""
-  lines 8-10 """`, or `""" ... """` when its lines cannot be numbered (an
-  interpolated value with a line break changed their count).
-- A changed empty line reads `(empty line)`.
-- More than three unchanged lines away from a change collapse to `... N
-  lines match ...`.
-- A changed line that ends in whitespace ends in `$`, and a trailing tab
-  reads `\t`. A carriage return reads `\r`. When only one side ends in a
-  newline, the other's last line is followed by `\ no newline at end`.
-- The report has no `values:` row for a String equal to either side line
-  for line, with trailing whitespace and final newlines set aside. When no
-  row is left, the `values:` heading goes too.
-
-A failed `refute a == b` or `assert a != b` means the two were equal, so
-it has no diff. An `Assertable` whose `AssertionDetails` sets `actual` and
-`expected` to different values gets a line diff of the two in place of
-its `actual:` row.
-
-### JSON Lines
-
-`nomi test --format json` reports as JSON Lines on standard output in
-place of text (`--format text` is the default). Each test produces one
-record, and a summary record comes last:
-
-```json
-{"type":"test","file":"/abs/path/a_test.nomi","line":14,"end_line":17,"name":"a_test.nomi :: fails","status":"failed","message":"  line 16: assertion failed\n    assert x == 4","error_line":16,"output":"dbg line 15: x = 3\n","report":"FAIL a_test.nomi :: fails\n  dbg line 15: x = 3\n  line 16: assertion failed\n    assert x == 4\n"}
-{"type":"file","file":"/abs/path/b_test.nomi","name":"b_test.nomi","status":"failed","message":"...","report":"..."}
-{"type":"test","file":"/abs/path/a_test.nomi","line":20,"end_line":22,"name":"a_test.nomi :: counts","status":"blocked","message":"a_test.nomi:9:20: this call to `skip_odd` is not supported yet, so `fn evens` cannot run","error_line":9}
-{"type":"summary","passed":3,"failed":2,"blocked":1}
-```
-
-| Field | What it holds |
-|---|---|
-| `file` | The absolute path. |
-| `line`, `end_line` | The declaration's first line, which `--line` matches, and its last. A tool should find a result by `file` and `line`: `name` is the report's label, and an attached test's label holds display wording and line numbers. |
-| `name` | The label the text report prints. A test in a `subtests` block has one record per row, all at the test's `line`, each `name` carrying its row. |
-| `status` | `passed`, `failed` or `blocked`. |
-| `message` | The block the text report prints under a failing test, without color. Empty for a passing test. |
-| `error_line` | The line the failure points at. Left out when there is none. |
-| `output` | What the test wrote while it ran, without color. Left out when it wrote nothing. |
-| `report` | What the text report prints for the record, trailing newline included: `ok <name>`, the `FAIL` line and its block, or the `BLOCKED` lines, each with the test's output under it. |
-| `cases`, `failed_cases` | For a test that runs `subtests`, the rows it ran and the rows that failed (spec §17 *Subtests*). |
-| `decided`, `effects` | Why the test ran or did not ([below](#json-lines)). |
-
-- A `blocked` test is one the VM could not run ([When code cannot run
-  yet](#when-code-cannot-run-yet)). Its `message` is the `BLOCKED` lines'
-  text: for code the compiler could not compile, the error `nomi check`
-  reports, as `<path>:<line>:<col>: <message>` with a
-  `<path>:<line>:<col>: help: ...` line per hint, the path relative to the
-  working directory when it is under it. Its `error_line` is that code's
-  line when it is in the test's own file. A test that cannot run counts as
-  one blocked test, whatever its rows.
-- `report` is colored, with its source lines highlighted, when text mode
-  would color standard output, which `NOMI_COLOR=always` forces even
-  though standard output is a pipe. Otherwise it is plain. `message` is
-  never colored. An editor shows `report` in an output panel and uses
-  `message` for diagnostics.
-- A `"type":"file"` record is a failure that stopped a whole file from
-  running, such as a type error: the text report's `FAIL <file>: <error>`
-  line. It has no `line`.
-- The summary counts cases, not tests.
-- When the artifact cache holds the program ([Unchanged tests](#unchanged-tests)),
-  each passed or failed test's record carries `decided`: `unchanged` for a
-  test that did not run, and for one that ran, why: `new` (no stored
-  pass), `changed` (its code or settings differ), `moved` (an assertion
-  whose failure is a value moved), `effects` (it has effects or reads a
-  hash) or `all` (`--all`). `effects` is `true` for a test whose code can
-  have effects or read a hash, as `--reaching` records also carry it. The
-  summary counts the unchanged cases, which `passed` includes, as
-  `unchanged`. These fields are left out when no cache was used or nothing
-  was unchanged.
-
-In JSON mode, standard output carries only records: a test's output is in
-its record. The exit status is the same as in text mode.
-
-`--line`, an editor's test lens and the debugger treat a test that runs
-`subtests` as one test. A breakpoint in a `subtests` body stops once per
-row, in a frame of its own.
 
 ### The test environment
 
