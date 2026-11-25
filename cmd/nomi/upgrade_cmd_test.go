@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -62,7 +63,7 @@ func newUpgradeSandbox(t *testing.T, stamp, latest string) *upgradeSandbox {
 	oldExe, oldRun := upgradeExecutable, runNewNomi
 	t.Cleanup(func() { upgradeExecutable, runNewNomi = oldExe, oldRun })
 	upgradeExecutable = func() (string, error) { return s.exe, nil }
-	runNewNomi = func(exe string, args ...string) error {
+	runNewNomi = func(_ io.Writer, exe string, args ...string) error {
 		s.newRuns = append(s.newRuns, append([]string{exe}, args...))
 		return nil
 	}
@@ -194,17 +195,20 @@ func (s *upgradeSandbox) upgrade(t *testing.T, args ...string) (string, string, 
 func TestUpgrade_ReplacesAnOlderRelease(t *testing.T) {
 	s := newUpgradeSandbox(t, "v0.0.1", "v0.0.2")
 	s.publish(t, "v0.0.2", "the new nomi", false)
+	s.markNvim(t, "v0.0.1 (aaaaaaaaaaaa)")
 	out, errOut, err := s.upgrade(t)
 	if err != nil {
 		t.Fatalf("nomi upgrade: %v\n%s%s", err, out, errOut)
 	}
-	if want := "Upgraded nomi from v0.0.1 to v0.0.2 at " + s.exe + "\n"; out != want {
+	if want := "Upgraded nomi from v0.0.1 to v0.0.2 at " + s.exe + "\n" +
+		"Rewrote nvim's Nomi support\n" +
+		"Restart your editor to load the new files.\n"; out != want {
 		t.Errorf("nomi upgrade prints\n%s\nwant\n%s", out, want)
 	}
 	if got, others := s.installed(t); got != "the new nomi" || len(others) != 0 {
 		t.Errorf("the installed nomi holds %q, beside %q", got, others)
 	}
-	if want := [][]string{{s.exe, "upgrade", upgradeEditorsFlag}}; !slices.EqualFunc(s.newRuns, want, slices.Equal) {
+	if want := [][]string{{s.exe, "editor", "install", "nvim"}}; !slices.EqualFunc(s.newRuns, want, slices.Equal) {
 		t.Errorf("the new nomi ran %q, want %q", s.newRuns, want)
 	}
 }

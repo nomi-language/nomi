@@ -704,7 +704,7 @@ func TestRefresh(t *testing.T) {
 	}
 
 	var out bytes.Buffer
-	n, err := Refresh(Options{Out: &out, Version: testVersion}, true)
+	n, err := Refresh(Options{Out: &out, Version: testVersion}, true, nil, nil)
 	if err != nil || n != 2 {
 		t.Fatalf("rewrote %d, %v:\n%s", n, err, out.String())
 	}
@@ -729,7 +729,7 @@ func TestRefresh(t *testing.T) {
 	}
 
 	out.Reset()
-	if n, err := Refresh(Options{Out: &out, Version: testVersion}, false); err != nil || n != 0 {
+	if n, err := Refresh(Options{Out: &out, Version: testVersion}, false, nil, nil); err != nil || n != 0 {
 		t.Errorf("a second Refresh rewrote %d, %v:\n%s", n, err, out.String())
 	}
 }

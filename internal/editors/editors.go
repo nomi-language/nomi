@@ -113,11 +113,27 @@ func Found() (written []Written, others []Other) {
 // not write, which it leaves alone, and answers how many it rewrote. What
 // the install of an editor prints goes to opts.Out only when it fails, in the
 // error, which names each editor not rewritten after every other was tried.
-func Refresh(opts Options, withVSCode bool) (int, error) {
+//
+// stale and install are for a caller that has another nomi write the files,
+// as `nomi upgrade` does after it replaces itself: stale says whether an
+// editor's support is to be rewritten, and install rewrites one editor,
+// its output to the writer. Nil, they are a version other than opts.Version
+// and Install by this process.
+func Refresh(opts Options, withVSCode bool, stale func(Written) bool, install func(name string, out io.Writer) error) (int, error) {
+	if stale == nil {
+		stale = func(w Written) bool { return w.Version != opts.Version }
+	}
+	if install == nil {
+		install = func(name string, out io.Writer) error {
+			quiet := opts
+			quiet.Out = out
+			return Install(name, quiet)
+		}
+	}
 	written, others := Found()
 	var names []string
 	for _, w := range written {
-		if w.Version != opts.Version {
+		if stale(w) {
 			names = append(names, w.Editor)
 		}
 	}
@@ -131,9 +147,7 @@ func Refresh(opts Options, withVSCode bool) (int, error) {
 	var errs []error
 	for _, name := range names {
 		var log strings.Builder
-		quiet := opts
-		quiet.Out = &log
-		if err := Install(name, quiet); err != nil {
+		if err := install(name, &log); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %s%w", name, log.String(), err))
 			continue
 		}

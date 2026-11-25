@@ -33,18 +33,12 @@ const upgradeUsage = `usage: nomi upgrade [--check] [<version>]
 Replaces this nomi with the latest release, or with the release named, an
 older one too, once the download matches the release's checksums. Then the
 new nomi rewrites the Nomi support of each editor nomi editor install set
-up from another version. --check prints this version, the latest release
+up from another version (it runs nomi editor install for each). --check prints this version, the latest release
 and the editors an upgrade would rewrite, and changes nothing.
 
 A nomi installed by Homebrew or built from source is not replaced: upgrade
 prints the command that updates it, rewrites the editors' support from this
 nomi, and exits 1.`
-
-// upgradeEditorsFlag is the hidden word the old nomi runs the new one with
-// after replacing it: rewrite the editors' support, VS Code's extension
-// included, and nothing else. The editor files are the new binary's, so the
-// new binary writes them.
-const upgradeEditorsFlag = "--rewrite-editors"
 
 // errUpgradeRefused is a nomi that a package manager or a build from source
 // updates; runUpgrade printed the command that does.
@@ -54,11 +48,11 @@ var errUpgradeRefused = errors.New("nomi upgrade refused")
 // stand in an installed nomi.
 var upgradeExecutable = os.Executable
 
-// runNewNomi runs the nomi an upgrade wrote, its output to this process's.
-// A variable so a test can record the call.
-var runNewNomi = func(exe string, args ...string) error {
+// runNewNomi runs the nomi an upgrade wrote, its output to out. A variable
+// so a test can record the call.
+var runNewNomi = func(out io.Writer, exe string, args ...string) error {
 	cmd := exec.Command(exe, args...)
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	cmd.Stdout, cmd.Stderr = out, out
 	return cmd.Run()
 }
 
@@ -123,14 +117,12 @@ func thisInstall() (string, installKind, error) {
 // runUpgrade is `nomi upgrade`, its report to out and a refusal's command
 // to errOut.
 func runUpgrade(out, errOut io.Writer, args []string) error {
-	var check, rewrite bool
+	var check bool
 	version := ""
 	for _, arg := range args {
 		switch {
 		case arg == "--check":
 			check = true
-		case arg == upgradeEditorsFlag:
-			rewrite = true
 		case isFlag(arg):
 			return unknownFlag("nomi upgrade", arg, upgradeUsage)
 		case version != "":
@@ -138,9 +130,6 @@ func runUpgrade(out, errOut io.Writer, args []string) error {
 		default:
 			version = arg
 		}
-	}
-	if rewrite {
-		return rewriteEditors(out, true)
 	}
 	if version != "" && !strings.HasPrefix(version, "v") {
 		version = "v" + version
@@ -157,7 +146,7 @@ func runUpgrade(out, errOut io.Writer, args []string) error {
 	}
 	if kind != installRelease {
 		fmt.Fprintln(errOut, kind.updateCommand(version))
-		if err := rewriteEditors(out, false); err != nil {
+		if err := rewriteEditors(out, false, nil, nil); err != nil {
 			fmt.Fprintln(errOut, err)
 		}
 		return errUpgradeRefused
@@ -171,7 +160,7 @@ func runUpgrade(out, errOut io.Writer, args []string) error {
 	}
 	if version == current {
 		fmt.Fprintln(out, alreadyLine(current, exe, named))
-		return rewriteEditors(out, false)
+		return rewriteEditors(out, false, nil, nil)
 	}
 	data, err := runners.ReleaseNomi(version, runners.HostTarget())
 	if err != nil {
@@ -181,8 +170,14 @@ func runUpgrade(out, errOut io.Writer, args []string) error {
 		return fmt.Errorf("nomi upgrade: %w", err)
 	}
 	fmt.Fprintf(out, "Upgraded nomi from %s to %s at %s\n", current, version, exe)
-	if err := runNewNomi(exe, "upgrade", upgradeEditorsFlag); err != nil {
-		return fmt.Errorf("nomi upgrade: nomi %s is installed, and rewriting the editors' support with it failed: %w", version, err)
+	// The editor files are the new binary's, so the new binary writes them,
+	// by the command every release has.
+	stale := func(w editors.Written) bool { return buildversion.ReleaseOfName(w.Version) != version }
+	install := func(name string, log io.Writer) error {
+		return runNewNomi(log, exe, "editor", "install", name)
+	}
+	if err := rewriteEditors(out, true, stale, install); err != nil {
+		return fmt.Errorf("nomi %s is installed; %w", version, err)
 	}
 	return nil
 }
@@ -243,9 +238,10 @@ func alreadyLine(release, exe string, named bool) string {
 
 // rewriteEditors rewrites, from this nomi's files, the Nomi support of each
 // editor nomi wrote from another version (editors.Refresh), and VS Code's
-// extension when withVSCode is set.
-func rewriteEditors(out io.Writer, withVSCode bool) error {
-	n, err := editors.Refresh(editors.Options{Out: out, Version: buildversion.Name()}, withVSCode)
+// extension when withVSCode is set. stale and install, when not nil, have
+// another nomi write the files (editors.Refresh).
+func rewriteEditors(out io.Writer, withVSCode bool, stale func(editors.Written) bool, install func(string, io.Writer) error) error {
+	n, err := editors.Refresh(editors.Options{Out: out, Version: buildversion.Name()}, withVSCode, stale, install)
 	if n > 0 {
 		fmt.Fprintln(out, "Restart your editor to load the new files.")
 	}
@@ -341,7 +337,12 @@ func staleEditorLines() []string {
 		if upgrades == 1 {
 			fix = "nomi upgrade"
 		}
-		lines = append(lines, fmt.Sprintf("%s: its Nomi support is from %s; run `%s`", w.Editor, w.Version, fix))
+		from := w.Version
+		if from == "unknown" {
+			// A source build with no commit stamped wrote it.
+			from = "another version"
+		}
+		lines = append(lines, fmt.Sprintf("%s: its Nomi support is from %s; run `%s`", w.Editor, from, fix))
 	}
 	return lines
 }
