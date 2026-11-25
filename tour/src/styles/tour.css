@@ -1943,8 +1943,6 @@ dialog.nomi-modal::backdrop {
 .hero {
   grid-template-columns: 100%;
   padding-block: 2.5rem 1rem;
-  background: radial-gradient(ellipse 50% 48% at 50% 50%,
-    color-mix(in srgb, var(--sl-color-accent) 24%, transparent), transparent 70%);
 }
 .hero > img {
   order: 0;
@@ -2127,6 +2125,106 @@ dialog.nomi-modal::backdrop {
       content: none;
     }
   }
+}
+
+/* The waves between the hero and the first example: three lines of swell
+   in the accent, each the tile public/home-wave.svg repeated as a mask, so
+   they take the theme's color, set off from one another and fading out
+   toward both edges. Decoration only. */
+.nomi-home-waves {
+  position: relative;
+  max-width: 72rem;
+  height: 3.25rem;
+  margin-inline: auto;
+  mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+}
+.sl-markdown-content .nomi-home-waves {
+  margin-top: 3.5rem;
+}
+.nomi-home-waves > span {
+  position: absolute;
+  /* One tile wider than the box, so a drift of one tile shows no seam. */
+  inset-inline: -96px 0;
+  height: 20px;
+  margin: 0;
+  background: var(--sl-color-accent);
+  mask: url("/home-wave.svg") repeat-x;
+  mask-size: 96px 20px;
+}
+.nomi-home-waves > span:nth-child(1) {
+  top: 0;
+  opacity: 0.25;
+  mask-position: 0 0;
+}
+.nomi-home-waves > span:nth-child(2) {
+  top: 14px;
+  opacity: 0.45;
+  mask-position: 32px 0;
+}
+.nomi-home-waves > span:nth-child(3) {
+  top: 28px;
+  opacity: 0.7;
+  mask-position: 64px 0;
+}
+/* The waves drift slowly all the time, each line at its own pace and the
+   middle one the other way. The page's script raises one swell (is-swelling)
+   when the install command is copied and when the pointer or the focus
+   arrives on one of the hero's buttons, and takes the class off when the
+   swell ends. A reader who asked for less motion gets none. */
+@keyframes nomi-wave-drift {
+  to {
+    translate: 96px 0;
+  }
+}
+@keyframes nomi-mark-bob {
+  0% {
+    filter: hue-rotate(0deg);
+  }
+  30% {
+    translate: 0 -9px;
+  }
+  60% {
+    translate: 0 3px;
+  }
+  80% {
+    translate: 0 0;
+  }
+  100% {
+    filter: hue-rotate(360deg);
+  }
+}
+@keyframes nomi-wave-swell {
+  35% {
+    scale: 1 1.7;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nomi-home-waves {
+    transform-origin: center bottom;
+  }
+  .nomi-home-waves > span {
+    animation: nomi-wave-drift 26s linear infinite;
+  }
+  .nomi-home-waves > span:nth-child(2) {
+    animation-duration: 18s;
+    animation-direction: reverse;
+  }
+  .nomi-home-waves > span:nth-child(3) {
+    animation-duration: 12s;
+  }
+  .nomi-home-waves.is-swelling {
+    animation: nomi-wave-swell 900ms ease-in-out;
+  }
+  /* The wordmark rides that swell when the pointer arrives on it: up, a
+     little under, and back, while the narwhal goes once round the color
+     wheel. The mark is an image, so the hue turns for all of it, and its
+     black or white letters have no hue to turn. */
+  .hero > img.is-bobbing {
+    animation: nomi-mark-bob 1200ms ease-in-out;
+  }
+}
+.sl-markdown-content .nomi-home-waves + .nomi-home-showcase {
+  margin-top: 3rem;
 }
 
 .nomi-home-showcase,

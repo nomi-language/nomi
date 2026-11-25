@@ -87,6 +87,8 @@ PS> irm https://nomi-lang.org/install.ps1 | iex
 
 </div>
 
+<div class="nomi-home-waves" aria-hidden="true"><span></span><span></span><span></span></div>
+
 <div class="nomi-home-showcase">
 
 <div class="nomi-home-showcase-text">

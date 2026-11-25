@@ -2853,6 +2853,40 @@ clipboardWritable.then((writable) => {
   if (writable) copyControls();
 });
 
+// --- the home page's waves ---
+// The waves under the hero raise one swell, and the wordmark above them
+// rides it (tour.css: .nomi-home-waves.is-swelling, .hero > img.is-bobbing),
+// when the pointer or the focus arrives on one of the hero's buttons, when
+// the pointer arrives on the wordmark or the waves, and when the install
+// command's Copy button is pressed. Each class stays until its animation ends, so a pointer
+// that leaves at once does not cut the movement short, and one under way is
+// not started again.
+{
+  const waves = document.querySelector(".nomi-home-waves");
+  if (waves) {
+    // The hero holds a wordmark for each theme and shows one.
+    const marks = [...document.querySelectorAll(".hero > img")];
+    const moving = [[waves, "is-swelling"], ...marks.map((mark) => [mark, "is-bobbing"])];
+    for (const [el, name] of moving) {
+      el.addEventListener("animationend", (ev) => {
+        if (ev.target === el) el.classList.remove(name);
+      });
+    }
+    // Only what is shown: a hidden wordmark runs no animation to end.
+    const swell = () => {
+      for (const [el, name] of moving) if (el.offsetParent) el.classList.add(name);
+    };
+    for (const link of document.querySelectorAll(".hero .actions a")) {
+      link.addEventListener("pointerenter", swell);
+      link.addEventListener("focus", swell);
+    }
+    for (const el of [waves, ...marks]) el.addEventListener("pointerenter", swell);
+    document.querySelector(".nomi-home-install")?.addEventListener("click", (ev) => {
+      if (ev.target.closest(".nomi-copy")) swell();
+    });
+  }
+}
+
 // --- tab groups (cmd/nomi-docgen/tabs.go writes them) ---
 // A group is a div.nomi-tabgroup whose data-tabs names its key (`os`,
 // `editor`), holding a div.nomi-tabpanel per tab, whose data-tab is its
