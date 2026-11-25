@@ -4951,3 +4951,123 @@ phrase cart_items(count: Int) `
 An existing `.input {$count ...}` stays. In a Polish project the arms are
 `one`, `few`, `many` and `*`. In a catalog the same refactor rewrites the
 translation or noun form under the cursor with that locale's categories.
+## Output for tools
+
+`nomi check`, `nomi test` and `nomi effects` take `--format json` and
+write records for a tool or a coding agent. Standard output then carries
+only the records, and the exit status is the same as in text mode.
+`nomi mcp` answers with the same records ([Coding
+agents](#coding-agents-nomi-mcp)).
+
+### `nomi check --format json`
+
+One JSON object per line: a record per error, one per file checked, and
+a summary last.
+
+```json
+{"type":"diagnostic","file":"/abs/main.nomi","line":5,"col":12,"end_line":5,"end_col":15,"start_byte":54,"end_byte":57,"severity":"error","message":"List<Int> has no field 'len'","hints":["Nomi has no method calls: write `List.length(xs)`"],"fix":{"title":"Call `List.length`","edits":[{"line":5,"col":9,"end_line":5,"end_col":9,"start_byte":51,"end_byte":51,"text":"List.length("},{"line":5,"col":11,"end_line":5,"end_col":16,"start_byte":53,"end_byte":58,"text":""}]}}
+{"type":"file","file":"/abs/main.nomi","status":"failed"}
+{"type":"summary","files":1,"failed":1,"diagnostics":1}
+```
+
+| Field | What it holds |
+|---|---|
+| `file` | The absolute path, or `std/<module>.nomi` for an error in the standard library. |
+| `line`, `col`, `end_line`, `end_col` | The span. Lines and columns are 1-based, a column counts bytes, and the end is one past the last byte. A point has no end. |
+| `start_byte`, `end_byte` | The same span as 0-based byte offsets. |
+| `severity` | `error`; `warning`, which fails no file and is not counted in the summary; or `hint`, only under `--hints`. |
+| `code` | The diagnostic's class, such as `unused-import`. `nomi mcp`'s `explain` tool says what each code means. |
+| `args` | When present, what the message names that a tool acts on, in the order the code's explanation gives. |
+| `message` | The error's text. |
+| `hints` | The `help:` lines. |
+| `related` | Other places the error names, each with its own `file`, span and `message`. |
+| `fix` | When present, the rewrite the error knows: `edits` that replace each span's text with `text`, applied together. An edit in another file names it as its `file`. |
+
+A `"type":"file"` record's `status` is `ok` or `failed`, and a file
+checked through an importer names it as `through`.
+
+**Refused effects.** A call the effects lists refuse
+([Effects](#effects)) has the code `effect-not-allowed`, its `file` is
+`nomi.toml` (where its fix edits), and its `related` lists each place in
+the project's own code that leads to it. Its `args` are:
+
+1. the name, such as `std::http`;
+2. the list: `effects.self`, `effects.self.modules`,
+   `effects.dependencies`, or `dependencies` for the entries the package
+   is reached through;
+3. whose files hold the call: the project's `[package].name`, the
+   dependency's name, or the module's key;
+4. each name the list allows.
+
+So `"args":["std::http","effects.self","app","std::io","std::fs"]`. A
+call over the `[effects.self]` a dependency declares itself has the code
+`effect-not-declared`, with the same `args`.
+
+### `nomi test --format json`
+
+One record per test, and a summary last:
+
+```json
+{"type":"test","file":"/abs/path/a_test.nomi","line":14,"end_line":17,"name":"a_test.nomi :: fails","status":"failed","message":"  line 16: assertion failed\n    assert x == 4","error_line":16,"output":"dbg line 15: x = 3\n","report":"FAIL a_test.nomi :: fails\n  dbg line 15: x = 3\n  line 16: assertion failed\n    assert x == 4\n"}
+{"type":"file","file":"/abs/path/b_test.nomi","name":"b_test.nomi","status":"failed","message":"...","report":"..."}
+{"type":"test","file":"/abs/path/a_test.nomi","line":20,"end_line":22,"name":"a_test.nomi :: counts","status":"blocked","message":"a_test.nomi:9:20: this call to `skip_odd` is not supported yet, so `fn evens` cannot run","error_line":9}
+{"type":"summary","passed":3,"failed":2,"blocked":1}
+```
+
+| Field | What it holds |
+|---|---|
+| `file` | The absolute path. |
+| `line`, `end_line` | The declaration's first line, which `--line` matches, and its last. Find a result by `file` and `line`, not by `name`. |
+| `name` | The label the text report prints. A test in a `subtests` block has one record per row, all at the test's `line`. |
+| `status` | `passed`, `failed` or `blocked` ([When code cannot run yet](#when-code-cannot-run-yet)). |
+| `message` | What the text report prints under a failing or blocked test, never colored. Empty for a pass. |
+| `error_line` | The line the failure points at, when there is one. |
+| `output` | What the test wrote, when it wrote anything. |
+| `report` | What the text report prints for the record. It is colored when text mode would color it (`NOMI_COLOR=always` forces it). |
+| `cases`, `failed_cases` | For a test that runs `subtests`, the rows it ran and the rows that failed. |
+| `decided` | Why the test ran: `new`, `changed`, `moved`, `effects` or `all`, or `unchanged` when it did not run ([Unchanged tests](#unchanged-tests)). Left out when no cache was used. |
+| `effects` | `true` for a test whose code can have effects. |
+
+A `"type":"file"` record is a failure that stopped a whole file, such as
+a type error, and has no `line`. The summary counts cases, and
+`unchanged` counts those a stored pass answered.
+
+### `nomi effects --format json`
+
+One object with the facts the text report prints ([`nomi
+effects`](#nomi-effects)):
+
+```json
+{
+  "project": "app",
+  "self": {"effects": ["std::fs", "std::io"], "effects_in_tests": ["std::process"]},
+  "dependencies": {
+    "effects": ["std::fs", "std::http"],
+    "effects_in_tests": [],
+    "entries": [
+      {"package": "fetch", "effects": ["std::http"], "effects_in_tests": []},
+      {"package": "pg", "effects": ["std::fs"], "effects_in_tests": []}
+    ]
+  },
+  "table": {"changes": [{"change": "add", "list": "effects.dependencies.effects", "name": "std::http"}], "left_out": [], "refused": 1, "problems": []},
+  "written": false,
+  "declared_less": []
+}
+```
+
+| Field | What it holds |
+|---|---|
+| `self` | The tightest `[effects.self]`. |
+| `dependencies` | The tightest `[effects.dependencies]`, and in `entries` each `[dependencies]` entry by its key as `package`, with the keys `--write` writes on it. |
+| `table` | `null` when `nomi.toml` has no lists. |
+| `table.changes` | How the lists differ from the tightest ones, or with `--write` what it changed: each a `change` (`add` or `remove`), a `list` (the key's path, such as `effects.self.effects`), a `name`, and the `module` or `package` for an entry. |
+| `table.left_out` | Each table the file does not have whose code has effects. |
+| `table.refused` | How many calls `nomi check` refuses under the lists. |
+| `table.problems` | Each problem `nomi check` finds in the lists themselves. |
+| `written` | Whether `--write` wrote `nomi.toml`. |
+| `declared_less` | Each `package` and `name` a dependency's own `[effects.self]` does not allow its own code. |
+
+With `--why`, the object is the `name` asked about and its `calls`, each
+with `name`, `package`, `site`, `callee`, `tests`, `reach` (the chain in
+words) and, for a dependency's call, `through`. At a workspace's root
+there is one object per member.
