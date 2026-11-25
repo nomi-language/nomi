@@ -815,7 +815,10 @@ error: /work/shop/nomi.toml:3: [package] has no key `entry_point`; did you mean 
 ```
 
 In the `[effects]` tables the error says what each key holds, and a key
-directly under `[effects]` is an error that names the two tables.
+directly under `[effects]` is an error that names the two tables. A value
+a key refuses, such as a locale tag in `[i18n]` or a currency in `[money]`,
+is an error at the line that writes it, and text that is not TOML at the
+line the TOML reader stops on.
 
 Every `nomi.toml` a build reads is held to these rules: the project's,
 each dependency's at any depth, whether named by `dir` or fetched, and

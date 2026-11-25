@@ -601,6 +601,17 @@ func (e *ManifestError) Error() string {
 	return e.Path + ": " + e.Message
 }
 
+// notTOML is err, the TOML decoder's refusal of the text of the manifest at
+// path, as a ManifestError at the line the decoder names.
+func notTOML(path string, err error) error {
+	me := &ManifestError{Path: path, Message: err.Error()}
+	var pe toml.ParseError
+	if errors.As(err, &pe) {
+		me.Line = pe.Position.Line
+	}
+	return me
+}
+
 // with is e with its message formatted from format and args.
 func (e *ManifestError) with(format string, args ...any) error {
 	e.Message = fmt.Sprintf(format, args...)
