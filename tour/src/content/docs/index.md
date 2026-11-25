@@ -292,7 +292,7 @@ main.nomi:8:5: help: add an arm for each missing variant, or a `_` arm
 
 ## A type can carry its rule
 
-A [refinement](/structs-enums-distinct/#refinements) is the values of another
+A [`subtype`](/structs-enums-distinct/#subtypes) is the values of another
 type that a rule allows. A literal is checked when the program compiles:
 change `8080` to `0` and it won't run. A value known only when the program
 runs, such as text a user typed, goes through `try_from`, which gives back
@@ -305,7 +305,7 @@ that cannot be zero, so `share` needs no check of its own.
 </div>
 
 ```nomi-run
-refine Port Int when fn p -> p >= 1 and p <= 65535
+subtype Port Int when fn p -> p >= 1 and p <= 65535
 
 fn serve(port: Port) -> String
     "listening on ${port}"
