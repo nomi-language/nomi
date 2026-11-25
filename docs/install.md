@@ -86,14 +86,16 @@ It needs a C compiler, to build the grammar.
 
 ```console
 $ nomi new hello
-$ nomi run hello/main.nomi
-$ nomi build hello/main.nomi -o hello/hello
-$ hello/hello
+$ cd hello
+$ nomi run main.nomi
+hello
 ```
 
-`nomi new` starts a project (`nomi init` makes an existing directory one).
-`nomi` with no arguments starts the REPL. The executable `nomi build`
-writes needs nothing installed where it runs.
+`nomi new` writes `main.nomi`, which prints `hello`, and a `nomi.toml`.
+Edit `main.nomi` and run it again. From here, [First Steps](/learn/values/)
+teaches the language, `nomi` with no arguments starts the REPL, and
+`nomi build main.nomi` writes an executable that needs nothing installed
+where it runs.
 
 ## Update
 
