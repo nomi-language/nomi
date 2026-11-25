@@ -114,7 +114,7 @@ const usage = `usage:
                                         effects its code has
   nomi add [<name>=]<directory>         add the Nomi package in a directory, such as
                                         nomi add ../shared
-  nomi remove <name>                    remove a dependency no file imports any more
+  nomi remove <name>                    remove a dependency that no file imports
   nomi update [name]                    move one dependency, or all of them, to its
                                         repository's latest release of the same line:
                                         the same major version, or from v0.1 to v1 the
