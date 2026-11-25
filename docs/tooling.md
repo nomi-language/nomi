@@ -723,7 +723,7 @@ Every key `nomi.toml` accepts:
 
 Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In the `[effects]` tables it says what each key holds instead, and a key directly under `[effects]` is an error that names the two tables. The exception is a top-level table named for the package itself or by a key of its `[dependencies]`, which belongs to that package's tools: `nomi tool` runs them under that name, and they read the table by it ([Tools](#tools-nomi-tool)). A dependency's own `[package].name` names no table unless the project's key for it is the same.
 
-A `nomi.toml` with an error, the project's or a dependency's, stops `nomi check`, `run`, `test`, `build` and the language server before they check anything, with that one error, whose code is `manifest`. Imports by the package's name and by its dependencies' names resolve through it, so the files' own errors would only follow from it.
+Every `nomi.toml` a build reads is held to these tables and keys and to the same checks of their values: the project's, each dependency's at any depth, named by `dir` or fetched, and each member's of its workspace. In a dependency's own `nomi.toml` its tools' tables are those named for its own `[package].name` or a key of its own `[dependencies]`, and its `[effects]`, `[i18n]` and `[money]` tables are checked as the project's are, though only `[effects.self]` means anything while it is a dependency. A `nomi.toml` with an error stops `nomi check`, `run`, `test`, `build` and the language server before they check anything, with that one error, whose code is `manifest`. Imports by the package's name and by its dependencies' names resolve through it, so the files' own errors would only follow from it. For a dependency's `nomi.toml` the error names the file and its line, then the `[dependencies]` entry that names the package and, for a dependency of a dependency, the project's entry the build reached it through, or for a member the workspace's `members` entry. A fetched package's file is its place in the package cache, and the error names the repository, directory and version it came from and says the file is not yours to edit, with no fix to apply. The language server shows the error in the project's `nomi.toml` at the entry that leads to the package, in the dependency's own `nomi.toml` at its line when you open it, and in `nomi-workspace.toml` at the member's entry.
 
 ### Effects lists
 
@@ -1343,6 +1343,10 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
   the repository: `vX.Y.Z`, or a prerelease `vX.Y.Z-...`. The package is
   that directory of the repository at that tag, and it must hold a
   `nomi.toml`.
+- **A dependency's `nomi.toml` is checked as the project's is.** Every
+  table, key and value of it, with its `[package].name` required, and an
+  error in it stops the build with one `manifest` error that names the
+  entry leading to it ([`nomi.toml`](#nomitoml)).
 - **A package at a commit.** `commit` in place of `version` takes the
   package at that commit, all 40 hex digits of it: a short commit is an
   error that says to write all 40, and an entry with both `version` and
@@ -1699,8 +1703,10 @@ when one is close in spelling, as in `nomi.toml`.
   listed once. `*` matches within one path segment, and the matches are
   sorted; no entry matches across segments. An entry with `*` skips a
   directory that holds no `nomi.toml`; an entry without one names a
-  directory that must hold one. Each member is a package: its `nomi.toml`
-  has a `[package]` name.
+  directory that must hold one. Each member is a package, and every
+  member's `nomi.toml` is read with the workspace and checked as any
+  `nomi.toml` is ([`nomi.toml`](#nomitoml)), so a member in error stops
+  the build of every other member too, naming its `members` entry.
 - **Excluded packages.** `exclude` is for a package under the root that
   cannot share the workspace's versions, such as vendored code, a test
   fixture or a template: it is on its own, with its own `nomi.lock`, as if
