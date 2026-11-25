@@ -7592,6 +7592,16 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		// (range_typing.go).
 		left, right = RefinementBase(left), RefinementBase(right)
 	}
+	if _, isOp := operatorInterfaceForOp(n.Op); isOp && !comparison && left != nil && right != nil && !TypesIdentical(left, right) &&
+		(refinementInType(left) || refinementInType(right)) {
+		// Operands that differ where a refinement inside them meets an
+		// ancestor are values of their join, which the operator takes
+		// both as, in either order: `counts + sizes` with a `List<Int>`
+		// and a `List<PositiveInt>` adds two `List<Int>`s.
+		if joined := c.refinementJoin(left, right); joined != nil {
+			left, right = joined, joined
+		}
+	}
 	if comparison && (refinementInType(left) || refinementInType(right)) {
 		// A refinement inside a compared value compares as its base, the
 		// value it is: `NonZeroInt.try_from(5) == Some(5)`.
