@@ -12,10 +12,8 @@ Nomi](install.md).
 ## Commands
 
 `nomi` is the one tool: it runs, checks, tests, formats and builds Nomi
-programs, and manages a project's dependencies. This page lists the
-commands and covers running a program, the REPL, `nomi check` and the
-caches. The pages after it cover projects, effects, dependencies, tests,
-formatting and builds.
+programs, and manages a project's dependencies. This page covers running
+a program, the REPL, `nomi check`, tools and the caches.
 
 ### The `nomi` command
 
@@ -31,8 +29,8 @@ formatting and builds.
 | `nomi test [path]` | Run tests ([Running tests](#running-tests)). |
 | `nomi fmt [-w\|-l\|-d\|-check] [paths]` | Format source ([Formatting](#formatting)). |
 | `nomi effects [path]` | Print the effects a program has, and write or check the lists that allow them ([`nomi effects`](#nomi-effects)). |
-| `nomi build <file>` | Write an executable ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
-| `nomi build-vm` | Write `nomi-vm`, or with `--reactor` the WASI reactor, with no program in it ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
+| `nomi build <file>` | Write an executable ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs](#compiled-programs-and-nomi-vm)). |
+| `nomi build-vm` | Write `nomi-vm`, or with `--reactor` the WASI reactor, with no program in it ([`nomi build-vm`](#nomi-build-vm)). |
 | `nomi new`, `nomi init` | Start a package ([Starting a project](#starting-a-project-nomi-new-and-nomi-init)). |
 | `nomi add`, `nomi remove`, `nomi update`, `nomi fetch`, `nomi outdated` | Change, fetch and list dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
 | `nomi tool <package> <name>` | Run a package's tool ([Tools](#tools-nomi-tool)). |
@@ -42,18 +40,9 @@ formatting and builds.
 | `nomi lsp` | The language server an editor starts ([The language server](#the-language-server)). |
 | `nomi dap` | The debugger an editor starts ([Debugging](#debugging)). |
 | `nomi mcp` | The compiler as tools for a coding agent ([Coding agents](#coding-agents-nomi-mcp)). |
-| `nomi cache [clean\|prune [name]]` | List the caches and their sizes, empty them, or remove what nothing has used for a while ([Clearing the caches](#clearing-the-caches-nomi-cache)). |
+| `nomi cache [clean\|prune [name]]` | List the caches and their sizes, empty them, or remove what nothing has used for a while ([Caches](#caches-nomi-cache)). |
 | `nomi help [command]` | List the commands, or print one's usage. |
 | `nomi version` | Print the version, as `nomi --version` does. |
-
-`nomi version` prints the commit and the platform, such as `nomi
-53a8955203fa (darwin/arm64)`. A release prints its tag before the commit
-([Distribution](#distribution) says which builds are releases).
-
-At a workspace's root, `nomi check`, `nomi test`, `nomi effects` and
-`nomi fmt` with a mode flag act on every member, and `nomi run`, `nomi
-build`, `nomi tool` and `nomi types` list the members to name
-([Workspaces](#workspaces)).
 
 ### Running a program
 
@@ -77,50 +66,26 @@ my_project/
 ```
 
 In a package (a directory with a `nomi.toml`), the file must be one of the
-package's entry points. `nomi run <dir>` runs a package's one entry point
-([Project layout](#project-layout)).
+package's entry points, and `nomi run <dir>` runs a package's one entry
+point ([Project layout](#project-layout)).
 
-One engine runs every Nomi program: a VM, under `nomi run`, `nomi test`,
-the REPL, a built executable and the tour's editors. The compiler checks
-the program and compiles its functions to bytecode for the VM, not to
-native code.
+| Flag, before the file | What it does |
+|---|---|
+| `--watch` | Run again on every change ([below](#running-again-on-every-change---watch)). |
+| `--profile[=<file>]` | Report where the time went ([below](#where-the-time-goes---profile)). |
+| `--offline` | Fetch no dependency ([`--offline`](#--offline)). |
+| `--all-calls` | Print every call the effects lists refuse ([When it is checked](#when-it-is-checked)). |
+| `--web` | Serve the program in a browser ([`nomi run --web`](#working-on-it-nomi-run---web)). |
 
-A program whose functions a host calls (spec §7 *Exported Functions*)
-has no `main`. `nomi run` refuses it and says to build it with `nomi
-build --web` or `--target wasip1/wasm` ([Calling exported
-functions](#calling-exported-functions)).
-
-Before the file, `nomi run` takes `--watch`, `--profile`, `--offline`
-([Add, update and remove dependencies](#add-update-and-remove-dependencies))
-and `--all-calls` ([When it is checked](#when-it-is-checked)), or `--web`
-and its flags ([A program in the browser](#a-program-in-the-browser)).
-`nomi run <file.nomic>` runs a compiled program ([Compiled programs and
-`nomi-vm`](#compiled-programs-and-nomi-vm)).
+`nomi run <file.nomic>` runs a compiled program ([Compiled
+programs](#compiled-programs-and-nomi-vm)).
 
 #### Running again on every change: `--watch`
 
-`nomi run --watch <file> [args]` runs the program, then runs it again
-each time a file it is built from changes:
-
-- It watches the entry, every file the entry imports (not the standard
-  library's) and the project's `nomi.toml`, checking them every 250 ms.
-  It works out the files again on each run, so a file the program starts
-  importing is watched from then on.
-- Once a burst of saves has settled, it stops the run if it is still
-  going, prints `<file> changed; running again` on standard error, and
-  runs the program again with the same arguments.
-- A stopped run stops at its next call or loop iteration, or stops
-  waiting on input, a timer, a channel or a task. What it would still
-  have written is dropped.
-- A program that fails to compile is reported as `nomi run` reports it,
-  and the next change runs it again.
-
-The program reads standard input as under `nomi run`. A read still
-waiting when a file changes ends with the run, and a line typed while the
-program restarts goes to the new run. Ctrl-C stops the run and exits with
-status 130. A compiled program (`.nomic`) has no source to watch and is
-refused. Embedded files are not watched: a change to one is picked up at
-the next run.
+`nomi run --watch <file> [args]` runs the program, and runs it again with
+the same arguments each time the entry, a file it imports or the
+project's `nomi.toml` changes. A run still going when a file changes is
+stopped first. Ctrl-C stops it and exits with status 130.
 
 #### Where the time goes: `--profile`
 
@@ -141,35 +106,20 @@ garbage collector: 0.70s of CPU over 51 cycles, on threads beside the program
    ...
 ```
 
-- A function's self time is spent in its own code. Its total time adds
-  what the functions it calls spent.
-- A second table, after the functions, names the lines the time was
-  spent at.
-- A lambda is `<lambda>` at its line and column. A std function written
-  in Nomi is marked `std`, and a function the runtime implements, such as
-  `Map.get` or `String.join`, is marked `(host)`.
+A function's self time is spent in its own code, and its total time adds
+what the functions it calls spent. A second table names the lines.
+`(host)` marks a function the runtime implements, and `std` a std
+function written in Nomi.
+
+- A profile measures wall time, so a call that waits for input, a timer
+  or a task is charged with its wait.
+- A function that ends in a tail call is replaced by the function it
+  calls, and drops out of the profile.
 
 `--profile=<file>` also writes the profile to `<file>` in pprof's format,
-a gzipped `profile.proto`, which any pprof viewer reads: `pprof -http=:
-<file>` shows it as a call graph and a flame graph. `NOMI_PROFILE`
-profiles an executable `nomi build` wrote ([Environment
+which `pprof -http=: <file>` shows as a call graph and a flame graph.
+`NOMI_PROFILE` profiles an executable `nomi build` wrote ([Environment
 variables](#environment-variables)).
-
-What the numbers mean:
-
-- The VM takes a sample every millisecond, at the program's next call or
-  loop iteration and when a host function returns. So a profile measures
-  wall time: a call that waits for input, a timer or a task is charged
-  with its wait.
-- A function that ends in a tail call is replaced on the stack by the
-  function it calls, and drops out of the profile. A tail call into a std
-  function, such as an `Iter` pipeline at the end of a function, keeps
-  the caller under it.
-- A caller is shown by its function, not the line it called from.
-- The garbage collector runs on threads beside the program, so its time
-  is a total, not a share.
-- A profiled run is a few percent slower. A run without `--profile` pays
-  nothing.
 
 ### Scripts: `nomi <file>`
 
@@ -189,90 +139,31 @@ $ ./hi.nomi a b
 hi
 ```
 
-The operating system runs `./hi.nomi a b` as `nomi ./hi.nomi a b`. Every
-argument after the file, flags included, is the program's own. `boot`
-reads them as `startup.args` (spec §15 *Scoped application fields*), here
-`["a", "b"]`.
-
-`nomi` reads its first argument this way:
+Every argument after the file, flags included, is the program's own, so
+`boot` reads `["a", "b"]` as `startup.args` (spec §15 *Scoped application
+fields*). `nomi` reads its first argument this way:
 
 1. A command name, such as `test`, is the command.
 2. An argument that ends in `.nomi` is a file, whether or not it exists.
-   So `nomi test.nomi` runs that file, and a missing `x.nomi` is reported
-   as a missing file.
 3. Any other argument is a file when it exists and starts with `#!`.
 4. Anything else is an unknown command.
 
-A script runs exactly as `nomi run` would run it, with the same project
-root discovery. A script alone in a directory such as `~/bin` is its own
-project, and sibling scripts do not affect it unless it imports them. A
-`.nomi` script inside a package must be listed in `entry_points`, unless
-it is one of the package's tools under `tools/`.
-
-**Scripts without `.nomi`.** A file without the extension is a program
-when it starts with `#!`, so a command can be named like any other:
-
-```console
-$ head -1 ~/bin/greet
-#!/usr/bin/env nomi
-$ greet world        # runs as nomi /home/me/bin/greet world
-```
-
-`nomi run`, `nomi check`, `nomi test` and `nomi build` accept such a file
-by path. These rules keep a command on `PATH` working the same wherever
-it is:
-
-- Its project root is its own directory. Root discovery looks for
-  `nomi.toml` or `main.nomi` there and nowhere above, so a `main.nomi` in
-  a home directory or a package around the script never changes it.
-- It imports `.nomi` files from its own directory and below, so `import
-  greeting` reads `greeting.nomi` beside it. Nothing above it is read.
-- Its module name is the file name, so a `greet.nomi` beside `greet` is a
-  different file, which `import greet` would read.
-- In a package, a script in a subdirectory is not an entry point and
-  needs no `entry_points` line. One beside the package's `nomi.toml` is,
-  and is listed by its bare name.
-- `nomi check` and `nomi test` on a directory look only at `.nomi` files.
+So a script can drop the extension and be named like any other command
+(`~/bin/greet`). Its project root is its own directory, and it imports
+the `.nomi` files beside it and below it.
 
 ### The REPL
 
-`nomi` with no arguments starts the REPL. Each input is compiled as one
-more file of the session's program, and runs on one live VM:
+`nomi` with no arguments starts the REPL. Each input may be any
+declaration a file may hold, or a statement. An input sees the
+declarations and bindings of the inputs before it, and an input that
+fails changes nothing. An input continues onto the next line while a
+bracket, a body or a string is open, or while the line ends in an
+operator, a pipe or a comma.
 
-- An input sees the declarations and bindings of the inputs before it.
-- An earlier input is never checked, compiled or run again, so an input
-  takes as long in a long session as in a new one. A later input reads
-  the value an earlier binding computed, and a closure keeps the value it
-  captured.
-- An input that fails to check, faults or is blocked prints its error
-  and changes nothing.
-
-An input may be any declaration a file may hold: `fn`, `host fn`, a type,
-an interface, an `impl` or `derive`, an `import`, `once`, `embed`, `test`
-and `group`, and `phrase` and `noun` declarations. An input continues
-onto the next line while a `{`, `(` or `[` is open, while a body it opens
-has no `end` yet, while the line ends in an operator, a pipe or a comma,
-and while a backtick or `"""` string is open.
-
-**Redefining.** Redefining a function affects later inputs only. So does
-a `phrase`, `noun` or `embed`: an earlier function keeps the one it was
-written against. Redeclaring a type with a different declaration also
-affects later inputs only. Earlier values, functions and impls keep the
-old type, and a later input that names the type gets the new one, which
-starts with no impls. When the two meet in an error, each is named by the
-input that declared it: `equality type mismatch: Point (input 5) vs Point
-(input 3)`. Redeclaring a type exactly as it is keeps it. Redefining an
-impl replaces it everywhere.
-
-**One file.** The inputs of a session are one file to `private` and
-`opaque`. A later input calls an earlier input's `private` function,
-reads its `private` once, and builds, reads and destructures its opaque
-types. A position the REPL shows, in an error, a `dbg`, a `todo` or a
-failed assertion, is a line of the input it was typed in, counted from
-that input's first line.
-
-The REPL is not a project, so its source locale is `en` and it reads no
-catalogs, as a file run outside a project does.
+Redefining a function or a type affects later inputs only: an earlier
+function keeps what it was written against. Redefining an impl replaces
+it everywhere.
 
 ### Checking: `nomi check`
 
@@ -289,113 +180,43 @@ error: List<Int> has no field 'len'
   = help: Nomi has no method calls: write `List.length(xs)`
 ```
 
-The path is a file or a directory:
-
-- A test file is checked as `nomi test` loads it: each case is compiled
-  and none runs. A directory's test files, and a package's test files
-  beside its entries, are checked with the rest.
-- In a directory without `entry_points`, a file another file there
-  imports is checked through that importer, as `nomi run` loads it, and
-  listed as `ok <file> (through <importer>)`. A file nothing there imports
-  is checked on its own.
-- A failed check of a directory prints `FAIL <file>` for each file that
-  holds errors, with its errors below it. That includes a file the program
-  imports and a phrase catalog. An error two programs share is printed
-  once.
-
-A file that does not parse reports every syntax error it holds in one
-run: the first error of each declaration, and the first of each statement
-inside a body. A statement after a damaged one is read on its own, so one
-mistake gives one error. Type errors are reported once the file parses.
-
-Code the compiler cannot compile yet is reported as an error at its
-source ([When code cannot run yet](#when-code-cannot-run-yet)).
+The path is a file or a directory. A test file is checked as `nomi test`
+loads it, with each case compiled and none run. A directory checks every
+program in it, and prints `FAIL <file>` with its errors for each file
+that holds any.
 
 | Flag | What it does |
 |---|---|
 | `--format full` | Each error with its source lines. The default. |
 | `--format short` | Each error as one `path:line:col: message` line. `NOMI_DIAGNOSTICS=short` does this for every command. |
-| `--format json` | JSON Lines on standard output, for a tool or an agent ([below](#checking-nomi-check)). |
+| `--format json` | JSON Lines on standard output ([Output for tools](#nomi-check---format-json)). |
 | `--hints` | Also report the hints the editor shows. |
-| `--offline` | Fetch no dependency ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
+| `--offline` | Fetch no dependency ([`--offline`](#--offline)). |
 | `--all-calls` | Print every call the effects lists refuse ([When it is checked](#when-it-is-checked)). |
 
-`--hints` reports, each as a `hint:` line that fails no file:
+`--hints` reports each of these as a `hint:` line that fails no file:
 
-- a `value as Type` whose value has the type without it (code
-  `redundant-ascription`);
-- an operand in a field's new value that reads the field's current value
-  by its path, which `..` writes (code `restated-current-value`);
-- a call that returns an `Option` the value's refinement answers for
-  sure: `List.first(names)` for a `NonEmptyList` `names`, whose
-  `NonEmptyList.first(names)` is the element (code `plain-counterpart`).
-
-**JSON.** `--format json` writes one record per error, one per file
-checked, and a summary last, as `nomi test --format json` does:
-
-```json
-{"type":"diagnostic","file":"/abs/main.nomi","line":5,"col":12,"end_line":5,"end_col":15,"start_byte":54,"end_byte":57,"severity":"error","message":"List<Int> has no field 'len'","hints":["Nomi has no method calls: write `List.length(xs)`"],"fix":{"title":"Call `List.length`","edits":[{"line":5,"col":9,"end_line":5,"end_col":9,"start_byte":51,"end_byte":51,"text":"List.length("},{"line":5,"col":11,"end_line":5,"end_col":16,"start_byte":53,"end_byte":58,"text":""}]}}
-{"type":"file","file":"/abs/main.nomi","status":"failed"}
-{"type":"summary","files":1,"failed":1,"diagnostics":1}
-```
-
-| Field | What it holds |
-|---|---|
-| `file` | The absolute path, or `std/<module>.nomi` for an error in the standard library. |
-| `line`, `col`, `end_line`, `end_col` | The span. Lines and columns are 1-based, a column counts bytes, and the end is one past the last byte. A span that is a point has no end. |
-| `start_byte`, `end_byte` | The same span as 0-based byte offsets into the file. |
-| `severity` | `error`, `warning` or `hint` (below). |
-| `code` | The diagnostic's class, when it has one, such as `unused-import`, `undefined-variable` or `missing-field`. `nomi mcp`'s `explain` tool lists every code and says what each means. |
-| `args` | When present, what the message names that a tool acts on, in the order the code's explanation gives: an `undefined-variable`'s name. |
-| `message` | The error's text. |
-| `hints` | The `help:` lines. |
-| `related` | Other places the error names, each with its own `file`, span and `message`. A refused effect in a dependency's file lists each place in the project's own code that leads there ([The errors](#the-errors)). |
-| `fix` | When present, the rewrite the error knows. Its `edits` replace each span's text with `text` (an empty span inserts), applied together. A fix whose edits are in another file names it as its `file`. |
-
-- An `error` stops the program. A `warning` fails no file and is not
-  counted in the summary: an `embed` pattern whose folder does not exist
-  yet (code `embed-missing`), a string that writes `$name` where a value
-  named `name` is in scope, with the fix that writes `${name}` (code
-  `dollar-interpolation`), or a type parameter the style guide writes as
-  an interface value, with the fix that does (code
-  `interface-value-parameter`, from `nomi check` only). A `hint` appears
-  only under `--hints` and fails no file either.
-- Source written as another language writes it (`let x = 1`, `xs.len()`,
-  `match`, `Point{x: 1}`, `nil`) carries a fix, which the editor offers as
-  a quick fix. A call the effects lists refuse carries a fix in
-  `nomi.toml`.
-- A `"type":"file"` record's `status` is `ok` or `failed`. A file checked
-  through an importer names the importer as `through`.
-
-The exit status is the same as in text mode.
+- `redundant-ascription`: a `value as Type` whose value has the type
+  without it;
+- `restated-current-value`: a field's new value that reads the field's
+  current value by its path, which `..` writes;
+- `plain-counterpart`: a call that returns an `Option` the value's
+  refinement answers for sure, such as `List.first` of a `NonEmptyList`.
 
 ### When code cannot run yet
 
 The compiler cannot yet compile every program the checker accepts. A
-program that reaches such code fails before its first effect, and the
-error says where:
+program that reaches such code fails before its first effect:
 
-- `nomi run` prints an error at the code the compiler stopped at, with
-  its source line and any hint, such as ``this call to `skip_odd` is not
-  supported yet, so `fn evens` cannot run``, and exits 1. Its last hint
-  says the gap is in Nomi, not in your program, and links the issue
-  tracker.
-- `nomi check` reports the same errors, for everything `main` or a test
-  reaches, without running anything.
+- `nomi run` prints an error at the code, such as ``this call to
+  `skip_odd` is not supported yet, so `fn evens` cannot run``, and exits 1.
+- `nomi check` reports the same error, for everything `main` or a test
+  reaches.
 - `nomi test` runs every test it can and reports each one it cannot as
-  `BLOCKED <file> :: <test> <path>:<line>:<col>: <message>`, with any hint
-  on the line below. The location is in the file that holds the code: a
-  module the test imports, or for a standard library module's tests, the
-  std file the test reaches. The summary adds `, K blocked`, and the exit
-  status is nonzero.
-- A run stopped for another reason, such as a host function no host table
-  answers or a VM limit, prints `BLOCKED <file> [<function>] <reason>`.
+  `BLOCKED`, with the location, and exits nonzero.
 
-A program the checker rejects is never blocked. `nomi test` fails the
-file with the errors `nomi check` reports, including an error in another
-standard library module that a std module's tests reach.
-`NOMI_DEBUG_LOWERING=1` adds the compiler's own reason to each of these
-errors as a hint, which helps a bug report.
+The gap is in Nomi, not in your program. `NOMI_DEBUG_LOWERING=1` adds
+the compiler's own reason to the error, which helps a bug report.
 
 ### Tools: `nomi tool`
 
@@ -428,11 +249,6 @@ imports the package's files by it. So a project with `db = { repo =
 its settings under `[db.database.main]`, runs `nomi tool db generate`, and
 gets code that imports `db::sqlkit` and `db::runtime`.
 
-sqlkit's generator ([Databases](/databases/)) writes ordinary `.nomi`
-files a program commits. A generator passes its text through
-`compiler.format` ([std::compiler](/reference/compiler/)) before writing
-it, so `nomi fmt -check` finds the files formatted.
-
 ### TypeScript types: `nomi types`
 
 `nomi types <paths> [-o <file>]` writes TypeScript declarations for the
@@ -443,32 +259,15 @@ shares its API's shapes:
 $ nomi types models.nomi api -o ../web/src/api-types.ts
 ```
 
-- Each path is a `.nomi` file or a directory. A directory names every
-  `.nomi` file under it except those of another package (a directory with
-  its own `nomi.toml`).
-- The output declares each struct, enum, distinct type and `typealias`
-  those files declare that becomes JSON (it derives `ToJson` or
-  `FromJson`, or implements `ToJson` by hand) and is public or internal.
-  So an application, which writes no `pub`, gets its types.
-- It also declares every type those reach, in any file, std types and
-  `private` ones included, each once, in the order they are reached. A
-  `private` type nothing else reaches is not written.
-- The output goes to standard output, or to the file `-o` names.
-- The files are checked as `nomi check` checks their project: in each of
-  its programs that loads one of them, so a file that reads an
-  application field is checked under the entry whose `fn boot` returns the
-  application. An error stops the command with its diagnostics. A path
-  whose files declare no such type is an error.
-
-The command writes types only: no client, fetch wrapper or validation.
-
-A type maps to the JSON its `ToJson` writes. A type that derives
-`FromJson` and has no `ToJson`, such as a request body, maps to the JSON
-its `FromJson` reads.
+It declares each type the named files and directories declare that
+becomes JSON (it derives or implements `ToJson`, or derives `FromJson`),
+and every type those reach, each once. The output goes to standard
+output, or to the file `-o` names, and holds types only: no client and no
+validation.
 
 | Nomi | TypeScript |
 |---|---|
-| `Int`, `Float` | `number` |
+| `Int`, `Float` | `number`. An Int past 2^53 loses precision in JavaScript, so send such Ints as `String`s. |
 | `String` | `string` |
 | `Bool` | `boolean` |
 | `Decimal` | `string`, its exact digits (`"12.50"`) |
@@ -486,91 +285,20 @@ its `FromJson` reads.
 | a distinct type | a `type` of its inner type |
 | `typealias A B` | `type A = B` |
 | a generic type | a generic `interface` or `type`: `Page<T>`, referred to as `Page<User>` |
-| a type whose `ToJson` is written by hand, in any file | `unknown`, with a comment that says so |
+| a type whose `ToJson` is written by hand | `unknown`, with a comment that says so |
 
-**Numbers.** An `Int` is a `number` because `JSON.parse` reads every JSON
-number as one, so an Int past 2^53 loses precision in JavaScript. An app
-that sends such Ints, such as 64-bit IDs, should send them as `String`s.
+A type that only derives `FromJson`, such as a request body, maps to the
+JSON its `FromJson` reads, and its JSDoc comment says so. A `///` comment
+becomes the JSDoc comment. Two types of one name in different files are
+prefixed with their file's name (`ModelsUser`, `OrdersUser`).
 
-**Optional properties.** A derived `FromJson` reads a missing key as
-`None` for an `Option` field, as the default for a field with one, and as
-`Absent` for a `Presence` field. A derived `ToJson` leaves out the key of
-an `Absent` field. So:
-
-- a `Presence` field is optional in every declaration;
-- an `Option` field or a field with a default is optional in a type only
-  `FromJson` reads;
-- in a type with `ToJson`, an `Option` field is always present, even when
-  the type derives `FromJson` too.
-
-A type only `FromJson` reads says so in its JSDoc comment.
-
-**Generic types.** A generic type is declared once for every use, so a
-field whose type is a type parameter cannot follow the argument. When
-some use the command reaches puts a `Presence` at that parameter,
-directly (`Slot<Presence<String>>`) or through another generic type, the
-property is optional (`value?: T`) in a type with `ToJson`, which leaves
-the key out for `Absent`. In a type only `FromJson` reads it stays
-required: each use's `FromJson` takes the key, and a `Presence` there
-reads `null` as `Absent`.
-
-**Names.** A declaration takes its Nomi name. When two files each declare
-a type of one name, each is prefixed with its file's name (`ModelsUser`,
-`OrdersUser`), and with its directories' when the files share a name. A
-Nomi type named `Record` is prefixed too, since the declarations use
-TypeScript's own `Record`. A `///` comment on a type becomes its JSDoc
-comment.
-
-### The artifact cache
+### Caches: `nomi cache`
 
 `nomi run`, `nomi check`, `nomi test` and `nomi build` keep each program
-they check and compile in the artifact cache. The next command over the
-same files reads it and checks and compiles nothing: an unchanged program
-of 50,000 lines runs in about 0.06 s instead of 2 s. A program is kept only
-when it checks with no error and every part a run or its tests reach can
-run, so a command that reads one prints exactly what it would otherwise.
-
-The cache is `<user cache>/nomi/artifacts`, where `<user cache>` is
-`~/Library/Caches` on macOS, `~/.cache` on Linux and `%LocalAppData%` on
-Windows. `NOMI_ARTIFACT_CACHE` names another directory, and
-`NOMI_ARTIFACT_CACHE=off` keeps and reads nothing.
-
-A kept program is used only while the files its build can read are as
-they were:
-
-- the `.nomi` files it loads;
-- `nomi.toml`, the other `.toml` files (phrase catalogs) and `nomi.lock`,
-  in its project and its dependencies;
-- the files under a folder an `embed` pattern names;
-- any `nomi.toml`, `main.nomi`, `nomi-workspace.toml` or `nomi.lock` above
-  the project.
-
-A `.nomi` file the program does not load changes it only by being added
-or removed, since that can change what an import names. Any such change,
-or a different build of `nomi`, builds the program again. After an edit to
-`.nomi` files alone, it checks and compiles only the files the edit
-reaches. An edit to another test file of the same project leaves a test
-file's kept program as it is. Other files, such as what a run writes,
-change nothing, and a file saved with the same text is not a change. The
-`NOMI_` variables' settings are part of what is kept, so a command with
-other settings builds again.
-
-The cache holds three directories:
-
-| Directory | What it holds | Removed when |
-|---|---|---|
-| `programs` | Kept programs. | Nothing has read it for five days. The next command that keeps a program looks, at most once an hour. |
-| `wasm` | The machine code of each WebAssembly module a program compiled with `wasm.compile`, one directory per module by the SHA-256 of its bytes, so a later process reads the code instead of compiling the module again. | Nothing has compiled the module for two weeks. A later compile looks, at most once a day. |
-| `std` | Each build of `nomi`'s standard library artifacts. A `nomi` built from source writes them on its first run. | A day after the last command of that build read them, when another build writes its own. |
-
-`NOMI_DEBUG_ARTIFACT_CACHE=1` says on standard error, for each command,
-whether it read a kept program and why not, and whether it kept one.
-`nomi cache clean artifacts` empties the cache.
-
-### Clearing the caches: `nomi cache`
-
-`nomi` keeps four caches. `nomi cache` prints each one's directory and the
-size of what it holds, or `empty`:
+they check and compile, and the next command over the same files reads it
+instead: an unchanged program of 50,000 lines runs in about 0.06 s
+instead of 2 s. `nomi` keeps four caches, and `nomi cache` prints where
+each is and its size:
 
 ```console
 $ nomi cache
@@ -580,51 +308,25 @@ runners    /Users/me/Library/Caches/nomi/builds     41.0 MiB
 std        /Users/me/.cache/nomi/std                1.2 MiB
 ```
 
-| Cache | Directory | What it holds |
+| Cache | What it holds | Moved by |
 |---|---|---|
-| `packages` | `<user cache>/nomi/packages`, or `NOMI_PACKAGE_CACHE` | Each repository fetched for a project's dependencies, read-only ([Dependencies](#dependencies)). |
-| `artifacts` | `<user cache>/nomi/artifacts`, or `NOMI_ARTIFACT_CACHE` | Kept programs, compiled WebAssembly and the standard library's artifacts ([The artifact cache](#the-artifact-cache)). |
-| `runners` | `<user cache>/nomi/builds`, or `NOMI_RUNNER_CACHE_ROOT` | The `nomi-vm` runners `nomi build` builds, unpacks or downloads ([Executables](#executables)). |
-| `std` | `~/.cache/nomi/std`, or `$NOMI_STD_CACHE_ROOT/std` | The standard library's source the language server writes for go-to-definition ([The language server](#the-language-server)). |
+| `packages` | Each repository fetched for a project's dependencies ([Dependencies](#dependencies)). | `NOMI_PACKAGE_CACHE` |
+| `artifacts` | Kept programs, compiled WebAssembly modules and the standard library's artifacts. | `NOMI_ARTIFACT_CACHE`, and `NOMI_ARTIFACT_CACHE=off` keeps nothing |
+| `runners` | The `nomi-vm` runners `nomi build` builds, unpacks or downloads ([Executables](#executables)). | `NOMI_RUNNER_CACHE_ROOT` |
+| `std` | The standard library's source, for go-to-definition ([The language server](#the-language-server)). | `NOMI_STD_CACHE_ROOT` |
 
-`nomi cache clean` removes what every cache holds, and `nomi cache clean
-<name>` what one holds. Each cache's directory stays, and each line says
-what was removed. Use it, not `rm -rf`, which cannot remove the package
-cache's read-only repositories.
+The user cache directory is `~/Library/Caches` on macOS, `~/.cache` on
+Linux and `%LocalAppData%` on Windows. Each cache removes what nothing has
+used for a while on its own.
 
-```console
-$ nomi cache clean packages
-packages  /Users/me/Library/Caches/nomi/packages  removed 2.1 MiB
-```
+- `nomi cache clean` empties every cache, and `nomi cache clean <name>`
+  one. Use it, not `rm -rf`, which cannot remove the package cache's
+  read-only files.
+- `nomi cache prune [name]` removes now what nothing has used for long
+  enough, and keeps what recent commands use.
 
-A later command rebuilds what it needs: a fetch fetches its packages
-again, and the first command of a `nomi` built from source rebuilds the
-standard library's artifacts.
-
-Each cache also removes, from time to time, what nothing has used for a
-while: a package, a runner or a compiled module after two weeks, a kept
-program after five days, a build's standard library artifacts after a
-day, and a version of the standard library's source two weeks after a
-language server last used it. `nomi cache prune` applies those rules to
-every cache at once, and `nomi cache prune <name>` to one. Each line says
-how many entries it removed and their size, or `nothing old enough`. Use
-`prune` to free space and keep what recent commands use, and `clean` to
-start over.
-
-```console
-$ nomi cache prune
-packages   /Users/me/Library/Caches/nomi/packages   removed 3 entries, 1.4 MiB
-artifacts  /Users/me/Library/Caches/nomi/artifacts  removed 41 entries, 96.0 MiB
-runners    /Users/me/Library/Caches/nomi/builds     nothing old enough
-std        /Users/me/.cache/nomi/std                removed 1 entry, 1.2 MiB
-```
-
-`clean` and `prune` refuse, before removing anything, a directory a cache
-variable names that holds something the cache does not write, such as a
-project or a home directory: `nomi cache clean: /Users/me holds
-/Users/me/notes.txt, which the packages cache does not write, so
-NOMI_PACKAGE_CACHE may name a directory that is not the cache. Nothing was
-removed`.
+`NOMI_DEBUG_ARTIFACT_CACHE=1` says on standard error why a command read
+or kept no program.
 
 ## Projects
 
@@ -2040,7 +1742,7 @@ and the line that names it ends `(the cached copy was incomplete)`. `rm
 -rf` of the cache leaves that state, since it removes the list of files
 beside each repository and cannot remove the read-only repository itself.
 `nomi cache clean packages` removes both ([Clearing the
-caches](#clearing-the-caches-nomi-cache)). With `--offline`, a partial
+caches](#caches-nomi-cache)). With `--offline`, a partial
 copy is an error that says to run the command without `--offline`.
 
 #### The effects of an added dependency
@@ -4392,7 +4094,7 @@ behave.
 | `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
 | `NOMI_ALL_CALLS` | Any value prints every call the effects lists refuse, not the first of each name, as `--all-calls` does ([When it is checked](#when-it-is-checked)). |
 | `NOMI_DEBUG_LOWERING` | Any value but `0` adds the compiler's own reason to each "not supported yet" error, which helps a bug report ([When code cannot run yet](#when-code-cannot-run-yet)). |
-| `NOMI_DEBUG_ARTIFACT_CACHE` | `1` says on standard error whether each command read a kept program and why not, whether it kept one, and why each test ran ([The artifact cache](#the-artifact-cache)). |
+| `NOMI_DEBUG_ARTIFACT_CACHE` | `1` says on standard error whether each command read a kept program and why not, whether it kept one, and why each test ran ([The artifact cache](#caches-nomi-cache)). |
 
 **Running programs.**
 
@@ -4406,11 +4108,11 @@ behave.
 | `NOMI_MAIN_PACKAGE` | `nomi tool` sets it to the project's directory, so the tool, and any process it starts, builds with the project's dependencies, not those its own package's `nomi.toml` names. |
 
 **Caches.** `nomi cache` prints where each cache is ([Clearing the
-caches](#clearing-the-caches-nomi-cache)).
+caches](#caches-nomi-cache)).
 
 | Variable | What it does |
 |---|---|
-| `NOMI_ARTIFACT_CACHE` | The directory of the artifact cache, in place of `<user cache>/nomi/artifacts`: kept programs, compiled WebAssembly modules (which a built program reads and writes too), and for a `nomi` built from source the standard library's artifacts, which a release embeds ([The artifact cache](#the-artifact-cache)). `off` keeps nothing. |
+| `NOMI_ARTIFACT_CACHE` | The directory of the artifact cache, in place of `<user cache>/nomi/artifacts`: kept programs, compiled WebAssembly modules (which a built program reads and writes too), and for a `nomi` built from source the standard library's artifacts, which a release embeds ([The artifact cache](#caches-nomi-cache)). `off` keeps nothing. |
 | `NOMI_PACKAGE_CACHE` | The directory of the package cache, in place of `<user cache>/nomi/packages`: each repository fetched for a project's dependencies, extracted at its tag, read-only ([Dependencies](#dependencies)). |
 | `NOMI_RUNNER_CACHE_ROOT` | The directory that holds the `nomi-vm` runners `nomi build` builds, unpacks or downloads, in place of `<user cache>/nomi/builds`. |
 | `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps before it removes the oldest, 256 unless set. Zero or less keeps every one. |
