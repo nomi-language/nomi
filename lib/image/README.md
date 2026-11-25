@@ -106,18 +106,18 @@ them about half as large again.
 
 The module imports nothing, not even WASI. Each call runs in a fresh
 instance through `wasm.run`, which acts on nothing, so the package's
-functions are pure, and an app's effects list gives it no effects:
+functions are pure, and an app's `[dependencies]` entry gives it no effects:
 
 ```toml
-[effects.deps.packages]
-"image" = []
+[dependencies]
+image = { repo = "github.com/nomi-language/nomi", subdir = "lib/image", version = "v0.0.1", effects = [] }
 ```
 
 An `Image` holds its pixels, 8-bit RGBA. `decode` takes them out of the
 engine, and `fit`, `fill`, `crop` and the encoders hand them back in: on a
 12-megapixel image that copy is about 48 MB each way, 9 to 17 ms a call.
-A call on a small image costs about 0.3 ms, most of it making the
-instance. The module compiles once a process, from the artifact cache
+A call on a small image costs about 0.2 ms. The module compiles once a
+process, from the artifact cache
 after the first: about 10 ms, and 0.2 to 0.3 s the first time on a
 machine. The engine is 490 KB.
 
