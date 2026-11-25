@@ -2181,7 +2181,7 @@ dialog.nomi-modal::backdrop {
     translate: 0 -9px;
   }
   45% {
-    filter: hue-rotate(-28deg) saturate(1.15);
+    filter: var(--nomi-mark-shade);
   }
   60% {
     translate: 0 3px;
@@ -2213,9 +2213,17 @@ dialog.nomi-modal::backdrop {
     animation: nomi-wave-swell 900ms ease-in-out;
   }
   /* The wordmark rides that swell: up, a little under, and back, while the
-     narwhal's blue leans toward teal and returns. The mark is an image, so
-     the hue turns for all of it, and its black or white letters have no
-     hue to turn. */
+     narwhal leans toward the other theme's accent and returns: the light
+     theme's blue toward the dark theme's lighter one, and the dark theme's
+     back toward the light one's (17 degrees of hue apart). The mark is an
+     image, so the filter is on all of it; a turn of hue leaves its black or
+     white letters as they are, which a change of brightness would not. */
+  .hero > img {
+    --nomi-mark-shade: hue-rotate(-17deg);
+  }
+  .hero > img.light\:sl-hidden {
+    --nomi-mark-shade: hue-rotate(17deg);
+  }
   .hero > img.is-bobbing {
     animation: nomi-mark-bob 1200ms ease-in-out;
   }
