@@ -283,6 +283,12 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 			movedIn = append(movedIn, in)
 		}
 	}
+	// A version named sets the repository's version, lower than the lock's
+	// too, so the lock no longer holds it; a dependency that asks for more
+	// still does, and the lock's other versions stay.
+	if query != "" {
+		delete(f.from, id.Repo)
+	}
 	g, err := f.fetch(root)
 	if err != nil {
 		return Added{}, e.undo(err)
@@ -541,11 +547,38 @@ func Remove(root, name string, opts Options) (Removed, error) {
 	return out, nil
 }
 
-// Change is one package of the build list Update moved: From is "" for one
-// it added, To "" for one the project no longer needs.
+// Change is one package of the build list that moved from the one
+// nomi.lock held (Update, Reselect): From is "" for one added, To "" for
+// one the project no longer needs.
 type Change struct {
 	ID       pkgcache.ID
 	From, To string
+}
+
+// changes is each package of g's build list that differs from the one
+// f.lock held, sorted by package.
+func (f *fetcher) changes(g *pkgcache.Graph) []Change {
+	var out []Change
+	was := map[pkgcache.ID]string{}
+	for _, m := range f.lock.Packages {
+		was[m.ID] = m.Version
+	}
+	if g != nil {
+		for _, d := range g.Deps {
+			if d.Local || d.ID.IsZero() {
+				continue
+			}
+			if old := was[d.ID]; old != d.Version {
+				out = append(out, Change{ID: d.ID, From: old, To: d.Version})
+			}
+			delete(was, d.ID)
+		}
+	}
+	for id, old := range was {
+		out = append(out, Change{ID: id, From: old})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID.String() < out[j].ID.String() })
+	return out
 }
 
 // Updated is what Update did.
@@ -680,7 +713,7 @@ func Update(root, only string, opts Options) (Updated, error) {
 	if only == "" {
 		raised := map[string]string{}
 		for {
-			g, err := pkgcache.Resolve(root, f.materialize)
+			g, err := pkgcache.Resolve(root, f.materialize, f.from)
 			if err != nil {
 				return failed(err)
 			}
@@ -739,25 +772,7 @@ func Update(root, only string, opts Options) (Updated, error) {
 	if err != nil {
 		return failed(err)
 	}
-	was := map[pkgcache.ID]string{}
-	for _, m := range f.lock.Packages {
-		was[m.ID] = m.Version
-	}
-	if g != nil {
-		for _, d := range g.Deps {
-			if d.Local || d.ID.IsZero() {
-				continue
-			}
-			if old := was[d.ID]; old != d.Version {
-				out.Changes = append(out.Changes, Change{ID: d.ID, From: old, To: d.Version})
-			}
-			delete(was, d.ID)
-		}
-	}
-	for id, old := range was {
-		out.Changes = append(out.Changes, Change{ID: id, From: old})
-	}
-	sort.Slice(out.Changes, func(i, j int) bool { return out.Changes[i].ID.String() < out.Changes[j].ID.String() })
+	out.Changes = f.changes(g)
 	return out, nil
 }
 

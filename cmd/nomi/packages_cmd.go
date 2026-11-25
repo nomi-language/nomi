@@ -11,6 +11,8 @@ import (
 	"strings"
 	"text/tabwriter"
 
+	"golang.org/x/mod/semver"
+
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/frontend"
@@ -103,15 +105,21 @@ func isTerminal(f *os.File) bool {
 	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
 
-const fetchUsage = "usage: nomi fetch [--offline] [dir]"
+const fetchUsage = "usage: nomi fetch [--offline] [--update] [dir]"
 
 // runFetch is `nomi fetch`: everything the project needs, so that a later
 // `--offline` command succeeds. It fetches the repositories of the packages
 // the project needs and writes nomi.lock, their versions, commits and
-// hashes.
+// hashes, keeping each version nomi.lock holds. With --update it selects
+// the versions from the manifests alone (pkgfetch.Reselect) and prints a
+// line for each package whose version went down.
 func runFetch(args []string, offline bool) error {
-	dir := "."
+	dir, update := ".", false
 	for _, arg := range args {
+		if arg == "--update" {
+			update = true
+			continue
+		}
 		if isFlag(arg) {
 			return unknownFlag("nomi fetch", arg, fetchUsage)
 		}
@@ -124,9 +132,21 @@ func runFetch(args []string, offline bool) error {
 	if err != nil {
 		return err
 	}
-	g, err := pkgfetch.Fetch(root, pkgfetch.Options{Offline: offline, Update: true, Log: os.Stderr})
+	opts := pkgfetch.Options{Offline: offline, Update: true, Log: os.Stderr}
+	var g *pkgcache.Graph
+	var changes []pkgfetch.Change
+	if update {
+		g, changes, err = pkgfetch.Reselect(root, opts)
+	} else {
+		g, err = pkgfetch.Fetch(root, opts)
+	}
 	if err != nil {
 		return fmt.Errorf("nomi fetch: %w", err)
+	}
+	for _, c := range changes {
+		if pkgcache.IsVersion(c.From) && pkgcache.IsVersion(c.To) && semver.Compare(c.To, c.From) < 0 {
+			fmt.Printf("%s %s -> %s (down: no package asks for more)\n", c.ID, c.From, c.To)
+		}
 	}
 	n := 0
 	if g != nil {

@@ -3,6 +3,7 @@ package pkgcache
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -120,7 +121,7 @@ func MainPackage(root string) string {
 	if main == "" || sameDir(main, root) {
 		return root
 	}
-	g, err := walk(main, cacheOnly, true, false)
+	g, err := walk(main, cacheOnly, true, false, nil)
 	if err != nil || g == nil {
 		return root
 	}
@@ -150,14 +151,16 @@ func MainPackage(root string) string {
 // requirement, a lock line or a floor names (Pinned), so requirements on
 // it never conflict by version.
 func Walk(root string, materialize Materialize) (*Graph, error) {
-	return walk(MainPackage(root), materialize, true, false)
+	return walk(MainPackage(root), materialize, true, false, nil)
 }
 
-// Resolve is Walk without the lock, over the whole workspace when root is
-// in one: the versions the requirements alone select, which `nomi fetch`,
-// `add`, `remove` and `update` lock (WalkAll).
-func Resolve(root string, materialize Materialize) (*Graph, error) {
-	return walk(MainPackage(root), materialize, false, true)
+// Resolve is WalkAll with the selection starting from the versions from
+// holds, by repository, in place of the lock's: what `nomi fetch`, `add`,
+// `remove` and `update` lock. They start from the lock's versions
+// (Lock.Versions), changed where the command means to change them; `nomi
+// fetch --update` starts from none, so the requirements alone select.
+func Resolve(root string, materialize Materialize, from map[string]string) (*Graph, error) {
+	return walk(MainPackage(root), materialize, false, true, from)
 }
 
 // WalkAll is Walk over the whole workspace root is in, or root's own when
@@ -170,7 +173,7 @@ func Resolve(root string, materialize Materialize) (*Graph, error) {
 // package from two places, a directory and a repository or two
 // directories, are an error that names both.
 func WalkAll(root string, materialize Materialize) (*Graph, error) {
-	return walk(MainPackage(root), materialize, true, true)
+	return walk(MainPackage(root), materialize, true, true, nil)
 }
 
 // start is one package a walk starts from: its root and its nomi.toml.
@@ -187,7 +190,10 @@ type pass struct {
 	conflict error
 }
 
-func walk(root string, materialize Materialize, locked, whole bool) (*Graph, error) {
+// walk is the selection for the main package at root, or with whole the
+// workspace's: starting from the versions of the nomi.lock that governs
+// root when locked, else from from's, and raised by the requirements.
+func walk(root string, materialize Materialize, locked, whole bool, from map[string]string) (*Graph, error) {
 	mf, err := ReadManifest(root)
 	if tooOld := (*NomiVersionError)(nil); errors.As(err, &tooOld) {
 		tooOld.Package += " (this project)"
@@ -220,17 +226,16 @@ func walk(root string, materialize Materialize, locked, whole bool) (*Graph, err
 	if mains[0].mf == nil {
 		return nil, nil
 	}
-	selected := map[string]string{}
+	selected := maps.Clone(from)
 	if locked {
 		lock, err := ReadLock(lockDir)
 		if err != nil {
 			return nil, err
 		}
-		for _, m := range lock.Packages {
-			if v := Takes(m.Repo, m.Version); semver.Compare(v, selected[m.Repo]) > 0 {
-				selected[m.Repo] = v
-			}
-		}
+		selected = lock.Versions()
+	}
+	if selected == nil {
+		selected = map[string]string{}
 	}
 	for {
 		passes := make([]pass, len(mains))

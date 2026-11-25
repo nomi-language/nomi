@@ -100,13 +100,25 @@
 // lacks is an error that names it.
 //
 // A plain fetch walks with the lock (pkgcache.Walk), so a run reads the
-// locked versions. An updating one selects versions from the requirements
-// alone (pkgcache.Resolve) and writes nomi.lock as that build list: each
-// fetched package at its selected version with its commit and hash, marked
-// `direct` when the project names it. A file with the same text is not
-// written again. In a workspace (pkgcache.WorkspaceOf, which newFetcher
-// asks) the lock is the one at the workspace's root, and an updating fetch
-// from the root or any member resolves and locks every member's build.
+// locked versions. An updating one (pkgcache.Resolve) selects versions
+// starting from the lock's (fetcher.from, pkgcache.Lock.Versions) and
+// writes nomi.lock as that build list: each fetched package at its
+// selected version with its commit and hash, marked `direct` when the
+// project names it. A file with the same text is not written again. In a
+// workspace (pkgcache.WorkspaceOf, which newFetcher asks) the lock is the
+// one at the workspace's root, and an updating fetch from the root or any
+// member resolves and locks every member's build.
+//
+// # Where a selection starts
+//
+// Every command that writes nomi.lock starts from the lock's versions and
+// changes only what it must, so a version the lock holds above what the
+// requirements ask for stays through `nomi fetch`, `add`, `remove` and
+// `update`. Add with a version named drops the lock's version of that
+// repository, so the version named holds even below it. Reselect (`nomi
+// fetch --update`) starts from none, so the requirements alone select, and
+// answers the changes, which the CLI prints for each version that went
+// down.
 //
 // # Editing [dependencies] and [indirect]
 //

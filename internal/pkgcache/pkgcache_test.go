@@ -323,7 +323,8 @@ func TestWalk_ADirectoryPackagesDirEntriesResolve(t *testing.T) {
 	pkg("sqlite", "")
 	app := filepath.Join(tmp, "app")
 	writeFile(t, filepath.Join(app, ManifestName), "[package]\nname = \"app\"\n\n[dependencies]\nsqlkit = { dir = \"../lib/sqlkit\" }\n")
-	for name, walk := range map[string]func(string, Materialize) (*Graph, error){"Walk": Walk, "Resolve": Resolve} {
+	resolve := func(root string, m Materialize) (*Graph, error) { return Resolve(root, m, nil) }
+	for name, walk := range map[string]func(string, Materialize) (*Graph, error){"Walk": Walk, "Resolve": resolve} {
 		g, err := walk(app, cacheOnly)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)

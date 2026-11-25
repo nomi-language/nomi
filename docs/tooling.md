@@ -1128,6 +1128,15 @@ after `[package]`. They check only `[dependencies]`: an error elsewhere in
 in a project whose `[sqlkit]` table is an error until `sqlkit` is a
 dependency.
 
+Each starts from the versions `nomi.lock` holds and changes only what it
+must, so a version the lock holds above what the requirements ask for
+stays. `nomi add`, `nomi remove`, `nomi update <name>` and `nomi fetch`
+keep every version the lock holds that they do not need to move; `nomi
+add` with a version named takes that version, below the lock's too.
+`nomi update` with no name raises every repository of the build within
+its line. `nomi fetch --update` alone selects from the manifests as if
+there were no lock.
+
 - `nomi add [<name>=]<repository>[/<subdir>][@version]`: name a published
   package in `[dependencies]`, at its repository's latest release when no
   version is given (or `@latest`), else at the tag named, such as `v1.2.3`
@@ -1248,8 +1257,15 @@ dependency.
       no change
   ```
 - `nomi fetch [dir]`: fetch the packages the project needs and write
-  `nomi.lock`. It prints `2 packages in the package cache for .`. A later
-  command with `--offline` then needs no network.
+  `nomi.lock`, keeping each version it holds. It prints `2 packages in the
+  package cache for .`. A later command with `--offline` then needs no
+  network.
+- `nomi fetch --update [dir]`: select the versions from the manifests
+  alone, as with no `nomi.lock`, and write the lock. A repository the lock
+  holds above what the requirements ask for returns to the highest
+  version a requirement asks for, and each version that goes down gets a
+  line: `github.com/owner/strutil v1.1.0 -> v1.0.0 (down: no package asks
+  for more)`.
 - `nomi outdated [dir]`: list each repository of the build, as
   `nomi.lock` locks it, that has a later release than the one it is
   taken at: its version, the latest release in its line, which
@@ -1368,11 +1384,13 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
   repository by `repo` and `version`.
 - **Which versions.** For each repository the build reaches, the version
   is the highest any reached package's `[dependencies]` asks for of any
-  package in it, and in a plain `run`, `test`, `check` or `build` at least
-  the version `nomi.lock` locks. Every package of the repository is taken
-  at that one tag. Only the selected versions' own `[dependencies]` are
-  read, and the selection repeats until no package asks for a higher
-  version. With `nomi.lock` current, that is the lock's list.
+  package in it, and at least the version `nomi.lock` locks, in every
+  command but `nomi fetch --update`
+  ([Add, update and remove dependencies](#add-update-and-remove-dependencies)).
+  Every package of the repository is taken at that one tag. Only the
+  selected versions' own `[dependencies]` are read, and the selection
+  repeats until no package asks for a higher version. With `nomi.lock`
+  current, that is the lock's list.
 - **One line per repository.** A repository's line is its major version
   from v1 on (`v1`, `v2`); from v0.1 to v1 its minor version (`v0.1`,
   `v0.2`), since each 0.x line may break the one before, as each major
@@ -1824,7 +1842,9 @@ github.com/owner/strutil . v1.1.0 52bd494d04551f4b4025aba1e7387a8b14230e68 sha25
 ```
 
 `nomi fetch`, `nomi add`, `nomi remove` and `nomi update` write it, from
-the versions the requirements select. `run`, `test`, `check` and `build`
+the versions the requirements select starting from the ones it holds, so
+a version it holds above what the requirements ask for stays until `nomi
+fetch --update` selects from the requirements alone. `run`, `test`, `check` and `build`
 read it and never write it: they fetch a package it locks that the cache
 lacks, and refuse one it does not hold:
 

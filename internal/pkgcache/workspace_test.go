@@ -59,7 +59,7 @@ func TestWorkspace_MembersShareOneSelection(t *testing.T) {
 	root := workspace(t, "members = [\"billing\", \"shop\"]\n\n[indirect]\n\"example.com/util\" = \"v1.1.0\"\n",
 		map[string]string{"billing": kitAt("v1.2.0"), "shop": kitAt("v1.3.0")})
 
-	g, err := Resolve(filepath.Join(root, "billing"), cacheOnly)
+	g, err := Resolve(filepath.Join(root, "billing"), cacheOnly, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestWorkspace_MembersInTwoLinesFail(t *testing.T) {
 	cached(t, cache, "example.com/util", "v1.0.0", utilFiles)
 	root := workspace(t, "members = [\"billing\", \"shop\"]\n",
 		map[string]string{"billing": kitAt("v1.2.0"), "shop": "kit2 = { repo = \"example.com/kit\", version = \"v2.0.0\" }\n"})
-	_, err := Resolve(root, cacheOnly)
+	_, err := Resolve(root, cacheOnly, nil)
 	want := "workspace members billing and shop cannot share one build: billing ([dependencies] kit) requires example.com/kit v1.2.0 and " +
 		"shop ([dependencies] kit2) requires example.com/kit v2.0.0: one tag versions a whole repository"
 	if err == nil || !strings.HasPrefix(err.Error(), want) {
@@ -119,7 +119,7 @@ func TestWorkspace_APackageFromTwoPlacesFails(t *testing.T) {
 		"shop":    kitAt("v1.2.0"),
 	})
 	writeFile(t, filepath.Join(filepath.Dir(root), "kit", ManifestName), "[package]\nname = \"kit\"\n")
-	_, err := Resolve(root, cacheOnly)
+	_, err := Resolve(root, cacheOnly, nil)
 	want := "workspace members billing and shop take example.com/kit from two places: billing from the directory ../kit, and shop fetched at v1.2.0; a workspace takes each package from one place"
 	if err == nil || err.Error() != want {
 		t.Fatalf("a package from a directory and from its repository: %v\nwant %s", err, want)
@@ -287,14 +287,14 @@ func TestWorkspace_AnExcludedPackageIsOnItsOwn(t *testing.T) {
 			t.Errorf("WorkspaceOf(%s) answered %v, %v; want none", dir, ws, err)
 		}
 	}
-	g, err := Resolve(root, cacheOnly)
+	g, err := Resolve(root, cacheOnly, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if want := map[string]string{"example.com/util": "v1.0.0"}; !reflect.DeepEqual(versionsOf(g), want) {
 		t.Errorf("the workspace resolves to %v, want %v", versionsOf(g), want)
 	}
-	if g, err := Resolve(old, cacheOnly); err != nil || !reflect.DeepEqual(versionsOf(g), map[string]string{"example.com/util": "v2.0.0"}) || !sameDir(g.Root, old) {
+	if g, err := Resolve(old, cacheOnly, nil); err != nil || !reflect.DeepEqual(versionsOf(g), map[string]string{"example.com/util": "v2.0.0"}) || !sameDir(g.Root, old) {
 		t.Errorf("the excluded package resolves to %v, %v; want its own graph at util v2.0.0", g, err)
 	}
 
@@ -302,7 +302,7 @@ func TestWorkspace_AnExcludedPackageIsOnItsOwn(t *testing.T) {
 		"util = { repo = \"example.com/util\", version = \"v1.0.0\" }\n")
 	writeFile(t, filepath.Join(root, "shop", ManifestName), "[package]\nname = \"shop\"\n\n[dependencies]\nkit = { dir = \"../vendor/kit\" }\n")
 	writeFile(t, filepath.Join(root, WorkspaceName), "members = [\"billing\", \"shop\"]\nexclude = [\"vendor/*\", \"templates\"]\n")
-	g, err = Resolve(root, cacheOnly)
+	g, err = Resolve(root, cacheOnly, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

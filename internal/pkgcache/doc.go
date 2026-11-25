@@ -174,9 +174,15 @@
 // repository: a floor puts no package in the build. Each Dep records the
 // package whose [dependencies] first reached it (Via), which `nomi
 // outdated` names.
-// Resolve is the same walk without the lock, over the whole workspace in
-// one: the versions the requirements alone select, which `nomi fetch`,
-// `add`, `remove` and `update` lock.
+//
+// The versions a selection starts from are the lock's (Lock.Versions), so
+// a version the lock holds above what the requirements ask for stays. A
+// starting version only raises a repository a requirement reaches; it puts
+// nothing in the build. Resolve is the same walk over the whole workspace
+// in one from versions its caller gives: the commands that write
+// nomi.lock (internal/pkgfetch) pass the lock's, changed where the command
+// means to change them, and `nomi fetch --update` passes none, so the
+// requirements alone select.
 // Missing lists the selected packages the cache lacks.
 //
 // The compiler's own repository (CompilerRepo) holds the first-party
