@@ -13,16 +13,17 @@ On macOS and Linux, on amd64 or arm64, install `nomi`:
 $ curl -fsSL https://nomi-lang.org/install.sh | sh
 ```
 
-Then set up your editor:
+Then, in a new terminal, set up your editor:
 
 ```console
 $ nomi editor install zed    # or helix, nvim, vscode
 ```
 
-The script puts `nomi` in `~/.nomi/bin` and prints the line to add when
-that directory is not on your `PATH`. "Other ways to install" below covers
-Homebrew, Windows and building from source, and "Editors" what each editor
-needs.
+The script puts `nomi` in `~/.nomi/bin`. When that directory is not on
+your `PATH`, it adds a line that puts it there to your shell's profile
+(zsh, bash or fish) and says which file it changed. "Other ways to
+install" below covers Homebrew, Windows and building from source, and
+"Editors" what each editor needs.
 
 ## Update
 
@@ -57,9 +58,11 @@ writes needs nothing installed where it runs.
 ### The install script's options
 
 The script downloads the release archive for your machine and checks its
-SHA-256 against the release's checksums. It changes no shell profile.
-`NOMI_VERSION=v0.0.1` installs that release in place of the latest, and
-`NOMI_INSTALL_DIR` names another directory.
+SHA-256 against the release's checksums. `NOMI_VERSION=v0.0.1` installs
+that release in place of the latest, and `NOMI_INSTALL_DIR` names another
+directory. `NOMI_NO_MODIFY_PATH=1` changes no profile and prints the line
+to add instead, as the script does for a shell other than zsh, bash and
+fish.
 
 ### Homebrew
 

@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -170,7 +171,10 @@ func testInstallScriptUnder(t *testing.T, shell, script, goos, goarch string) {
 			cmd = exec.Command(shell)
 			cmd.Stdin = f
 		}
-		cmd.Env = append([]string{"PATH=" + path, "HOME=" + home, "NOMI_INSTALL_BASE_URL=" + srv.URL + "/releases"}, env...)
+		// A shell the script writes no profile for, unless a case names
+		// another: bash, as macOS's /bin/sh, sets SHELL to the user's login
+		// shell when it is unset.
+		cmd.Env = append([]string{"PATH=" + path, "HOME=" + home, "SHELL=/bin/sh", "NOMI_INSTALL_BASE_URL=" + srv.URL + "/releases"}, env...)
 		var out, errOut strings.Builder
 		cmd.Stdout, cmd.Stderr = &out, &errOut
 		err := cmd.Run()
@@ -349,6 +353,121 @@ func testInstallScriptUnder(t *testing.T, shell, script, goos, goarch string) {
 			t.Errorf("install.sh downloaded something with no way to check it")
 		}
 	})
+
+	testInstallScriptProfiles(t, host, run, path, goarch)
+}
+
+// testInstallScriptProfiles: with its directory not on PATH, install.sh
+// adds one line to the profile of the shell $SHELL names, in a home of its
+// own per case, and says which file it changed: zsh's .zshrc (under
+// ZDOTDIR when set), bash's .bashrc, and on macOS also .bash_profile, or
+// .profile when that is the one there; fish's conf.d. A rerun adds nothing.
+// Another shell, and NOMI_NO_MODIFY_PATH=1, change no file and print the
+// line. A custom NOMI_INSTALL_DIR is the directory the line names.
+func testInstallScriptProfiles(t *testing.T, host *releaseHost, run func(*testing.T, bool, string, ...string) installRun, path, goarch string) {
+	arch := map[string]string{"amd64": "x86_64", "arm64": "arm64"}[goarch]
+	host.publish(t, "v0.1.0", "linux", goarch, "nomi v0.1.0 (linux)", "")
+	host.publish(t, "v0.1.1", "darwin", goarch, "nomi v0.1.1 (darwin)", "")
+	block := func(line string) string { return "\n# nomi\n" + line + "\n" }
+	sh := block(`export PATH="$HOME/.nomi/bin:$PATH"`)
+	cases := []struct {
+		name  string
+		env   []string
+		macOS bool
+		dir   string            // NOMI_INSTALL_DIR under the home, "" for the default
+		pre   map[string]string // the home's files before
+		want  map[string]string // the home's files after, but for the install directory
+		said  string            // the files the script names, "" when it prints the line
+	}{
+		{"zsh", []string{"SHELL=/bin/zsh"}, false, "", nil, map[string]string{".zshrc": sh}, "~/.zshrc"},
+		{"zsh with ZDOTDIR", []string{"SHELL=/usr/local/bin/zsh", "ZDOTDIR=<home>/zdot"}, false, "",
+			map[string]string{"zdot/.zshrc": "setopt autocd\n"}, map[string]string{"zdot/.zshrc": "setopt autocd\n" + sh}, "~/zdot/.zshrc"},
+		{"bash on Linux", []string{"SHELL=/bin/bash"}, false, "", nil, map[string]string{".bashrc": sh}, "~/.bashrc"},
+		{"bash on macOS", []string{"SHELL=/bin/bash"}, true, "", nil,
+			map[string]string{".bashrc": sh, ".bash_profile": sh}, "~/.bashrc and ~/.bash_profile"},
+		{"bash on macOS with a .profile", []string{"SHELL=/bin/bash"}, true, "",
+			map[string]string{".profile": "umask 022\n"}, map[string]string{".bashrc": sh, ".profile": "umask 022\n" + sh}, "~/.bashrc and ~/.profile"},
+		{"fish", []string{"SHELL=/opt/homebrew/bin/fish"}, true, "", nil,
+			map[string]string{".config/fish/conf.d/nomi.fish": block(`fish_add_path --path "$HOME/.nomi/bin"`)}, "~/.config/fish/conf.d/nomi.fish"},
+		{"another shell", []string{"SHELL=/bin/ksh"}, false, "", nil, map[string]string{}, ""},
+		{"NOMI_NO_MODIFY_PATH", []string{"SHELL=/bin/zsh", "NOMI_NO_MODIFY_PATH=1"}, false, "", nil, map[string]string{}, ""},
+		{"a custom directory", []string{"SHELL=/bin/zsh"}, false, "tools/bin", nil,
+			map[string]string{".zshrc": block(`export PATH="$HOME/tools/bin:$PATH"`)}, "~/.zshrc"},
+	}
+	for _, c := range cases {
+		t.Run("profile, "+c.name, func(t *testing.T) {
+			home := t.TempDir()
+			for name, content := range c.pre {
+				mustWrite(t, filepath.Join(home, name), content)
+			}
+			dir := filepath.Join(home, ".nomi", "bin")
+			env := []string{"HOME=" + home, "NOMI_INSTALL_ARCH=" + arch, "NOMI_INSTALL_OS=Linux", "NOMI_VERSION=v0.1.0"}
+			if c.macOS {
+				env = append(env, "NOMI_INSTALL_OS=Darwin", "NOMI_VERSION=v0.1.1")
+			}
+			if c.dir != "" {
+				dir = filepath.Join(home, c.dir)
+				env = append(env, "NOMI_INSTALL_DIR="+dir)
+			}
+			for _, kv := range c.env {
+				env = append(env, strings.ReplaceAll(kv, "<home>", home))
+			}
+			r := run(t, false, path, env...)
+			if r.exit != 0 {
+				t.Fatalf("install.sh exits %d:\n%s%s", r.exit, r.stdout, r.stderr)
+			}
+			files := homeFiles(t, home, dir)
+			if !maps.Equal(files, c.want) {
+				t.Errorf("the home holds %q, want %q", files, c.want)
+			}
+			if c.said == "" {
+				if !strings.Contains(r.stdout, dir+" is not on your PATH") || strings.Contains(r.stdout, "Added ") {
+					t.Errorf("install.sh changes no profile and prints\n%s\nwant the PATH line", r.stdout)
+				}
+				return
+			}
+			for _, want := range []string{
+				"Added " + dir + " to PATH in " + c.said + "\n",
+				"Open a new terminal to have nomi on your PATH",
+				dir + "/nomi editor install <editor>    # helix, nvim, vscode or zed\n",
+			} {
+				if !strings.Contains(r.stdout, want) {
+					t.Errorf("install.sh prints\n%s\nwant a line holding %q", r.stdout, want)
+				}
+			}
+			again := run(t, false, path, env...)
+			if again.exit != 0 || strings.Contains(again.stdout, "Added ") {
+				t.Errorf("a rerun exits %d and prints\n%s", again.exit, again.stdout)
+			}
+			if files := homeFiles(t, home, dir); !maps.Equal(files, c.want) {
+				t.Errorf("after a rerun the home holds %q, want %q", files, c.want)
+			}
+		})
+	}
+}
+
+// homeFiles is every file under home but in the install directory dir, by
+// slash path, with its content.
+func homeFiles(t *testing.T, home, dir string) map[string]string {
+	t.Helper()
+	files := map[string]string{}
+	err := filepath.WalkDir(home, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && p == dir {
+			return filepath.SkipDir
+		}
+		if !d.IsDir() {
+			rel, _ := filepath.Rel(home, p)
+			files[filepath.ToSlash(rel)] = mustRead(t, p)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
 }
 
 // TestHomebrewFormulaRendersFromTheChecksums: scripts/homebrew-formula.sh
