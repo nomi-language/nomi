@@ -717,7 +717,7 @@ entry says. The project's own modules
 can have entries too, under `[effects.self.modules]`, each keyed by
 the module as an import names it. To keep a module from obtaining access
 to anything, give it an empty entry, such as `"pricing" = []`.
-[Effects lists](/tooling/projects/#effects-lists)
+[Effects lists](/tooling/effects/#effects-lists)
 in the tooling reference covers lists for tests and for each dependency, and
 what counts as an effect.
 
