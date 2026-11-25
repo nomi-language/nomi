@@ -236,8 +236,8 @@ func TestParseManifest_Entries(t *testing.T) {
 
 // A repository is taken at one point in a build: two requirements at the
 // same commit are one, and a commit and a tag, or two commits, are an
-// error that names both requirers, as two lines are. A commit is taken as
-// it is named, whatever the lock holds.
+// error that names both requirers, as two lines are. A lock at a tag where
+// the requirements name a commit is the same error, naming the lock.
 func TestWalk_ARepositoryAtACommitIsAtThatCommitEverywhere(t *testing.T) {
 	cache := useCache(t)
 	c1, c2 := strings.Repeat("1", 40), strings.Repeat("2", 40)
@@ -260,6 +260,13 @@ func TestWalk_ARepositoryAtACommitIsAtThatCommitEverywhere(t *testing.T) {
 	}
 	write(c1, c1)
 	writeFile(t, filepath.Join(app, LockName), lockHeader+"example.com/mono a v1.0.0 "+c2+" sha256:"+strings.Repeat("0", 64)+" direct\n")
+	_, err := Walk(app, cacheOnly)
+	if want := "nomi.lock holds example.com/mono at v1.0.0 and app requires example.com/mono at commit " + c1 + ": " +
+		"a build takes a repository at one point, so its requirements are all at tags or all at one commit; " +
+		"`nomi fetch --update` selects again from the manifests"; err == nil || err.Error() != want {
+		t.Fatalf("a lock at a tag under requirements at a commit: %v\nwant %s", err, want)
+	}
+	writeFile(t, filepath.Join(app, LockName), lockHeader+"example.com/mono a commit "+c1+" sha256:"+strings.Repeat("0", 64)+" direct\n")
 	g, err := Walk(app, cacheOnly)
 	if err != nil {
 		t.Fatal(err)
@@ -534,6 +541,50 @@ func TestWalk_OneVersionPerRepository(t *testing.T) {
 	_, err = Walk(app, cacheOnly)
 	if err == nil || !strings.HasPrefix(err.Error(), "app requires example.com/mono v1.0.0 and app requires example.com/mono v2.0.0: one tag versions a whole repository") {
 		t.Errorf("two major versions of one repository: %v", err)
+	}
+}
+
+// lockLine is a nomi.lock line for repo's root package at version v.
+func lockLine(repo, v string) string {
+	return repo + " . " + v + " " + strings.Repeat("a", 40) + " sha256:" + strings.Repeat("b", 64) + " direct\n"
+}
+
+// A nomi.lock that holds a repository in another line than the manifest
+// asks for, as after an edit of nomi.toml by hand, is an error that names
+// the lock, in the walk that reads it and in a resolve that starts from
+// its versions; a resolve from none (`nomi fetch --update`) selects from
+// the manifest. A lower version in the lock's line is a raise it keeps.
+func TestWalk_ALockInAnotherLineThanTheManifestIsAnError(t *testing.T) {
+	cache := useCache(t)
+	for _, v := range []string{"v1.0.0", "v1.1.0", "v2.0.0"} {
+		cached(t, cache, "example.com/util", v, utilFiles)
+	}
+	app := t.TempDir()
+	writeFile(t, filepath.Join(app, ManifestName), "[package]\nname = \"app\"\n\n[dependencies]\n"+
+		"util = { repo = \"example.com/util\", version = \"v1.0.0\" }\n")
+	writeFile(t, filepath.Join(app, LockName), lockHeader+lockLine("example.com/util", "v2.0.0"))
+	want := "nomi.lock holds example.com/util at v2.0.0 and app requires example.com/util v1.0.0: " +
+		"one tag versions a whole repository, so every requirement on it must be in one line: " +
+		"a major version from v1 on, a minor version from v0.1 on, and below v0.1 one release; " +
+		"`nomi fetch --update` selects again from the manifests"
+	for what, walk := range map[string]func() (*Graph, error){
+		"Walk": func() (*Graph, error) { return Walk(app, cacheOnly) },
+		"Resolve from the lock": func() (*Graph, error) {
+			return Resolve(app, cacheOnly, map[string]string{"example.com/util": "v2.0.0"})
+		},
+	} {
+		_, err := walk()
+		var clash *ClashError
+		if !errors.As(err, &clash) || !clash.Held || clash.Repo != "example.com/util" || err.Error() != want {
+			t.Errorf("%s with the lock in another line: %v\nwant %s", what, err, want)
+		}
+	}
+	if g, err := Resolve(app, cacheOnly, nil); err != nil || versionsOf(g)["example.com/util"] != "v1.0.0" {
+		t.Errorf("a resolve from no versions: %v, %v; want util at v1.0.0", err, g)
+	}
+	writeFile(t, filepath.Join(app, LockName), lockHeader+lockLine("example.com/util", "v1.1.0"))
+	if g, err := Walk(app, cacheOnly); err != nil || versionsOf(g)["example.com/util"] != "v1.1.0" {
+		t.Errorf("a lock above the manifest in its line: %v, %v; want util at v1.1.0", err, g)
 	}
 }
 

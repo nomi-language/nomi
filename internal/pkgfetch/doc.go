@@ -136,7 +136,9 @@
 // nomi.toml under the name given, else the name an entry already gives
 // it, else the package's own [package].name. With no version written after
 // `@`, it takes the version the project's entries already take the
-// repository at (Added.Held), else the repository's latest release; a
+// repository at (Added.Held), else the version nomi.lock holds for a
+// repository the build takes through a dependency, else the repository's
+// latest release; a
 // version written, `latest` among them, or a commit, which the entry
 // writes as its `commit`, moves the repository's other entries to it
 // (Added.Moved), into another line too (pkgcache.Line). AddLocal
