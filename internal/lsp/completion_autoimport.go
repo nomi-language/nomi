@@ -27,13 +27,14 @@ type importSource struct {
 	file string
 }
 
-// importSources lists the standard library's files and the project's
-// open and indexed files other than the document itself, by module path.
+// importSources lists the standard library's public files
+// (analysis.IsPublicStdModule) and the project's open and indexed files
+// other than the document itself, by module path.
 func (r *completionRequest) importSources() []importSource {
 	var out []importSource
 	if r.s.std != nil {
 		for name, scope := range r.s.std.Modules {
-			if name != "prelude" {
+			if analysis.IsPublicStdModule(name) {
 				out = append(out, importSource{path: "std/" + name, name: name, scope: scope})
 			}
 		}

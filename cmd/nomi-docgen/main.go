@@ -88,12 +88,14 @@ func main() {
 }
 
 // referenceCandidates are the std modules a page may be written for,
-// sorted: every module. One that declares nothing public, as std's
-// plumbing (std/money/format) does, renders no page.
+// sorted: every public one (analysis.IsPublicStdModule). std's plumbing
+// (std/money/format) declares nothing public and has no page.
 func referenceCandidates(lib *std.StdLib) []string {
 	names := make([]string, 0, len(lib.Modules))
 	for name := range lib.Modules {
-		names = append(names, name)
+		if analysis.IsPublicStdModule(name) {
+			names = append(names, name)
+		}
 	}
 	sort.Strings(names)
 	return names
