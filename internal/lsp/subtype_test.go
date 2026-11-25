@@ -136,3 +136,60 @@ end
 		}
 	}
 }
+
+// subtypeStdDoc is a std file, which names what it imports by hand, that
+// declares a subtype and calls the functions written for it.
+const subtypeStdDoc = `import
+    std::int.Int
+    std::option.Option
+end
+
+pub subtype Positive Int when fn n -> n > 0
+
+pub fn one() -> Positive
+    Positive.unchecked(1)
+end
+
+pub fn positive(n: Int) -> Option<Positive>
+    Positive.try_from(n)
+end
+`
+
+const subtypeStdURI = "file:///path/to/std/positive.nomi"
+
+// In a std document, as in any other, hover on a call of a subtype's
+// `unchecked` or `try_from` shows the function's signature.
+func TestSubtype_HoverOnAWrittenFunctionInAStdDocument(t *testing.T) {
+	for name, want := range map[string]string{
+		"unchecked": "fn unchecked(value: Int) -> Positive",
+		"try_from":  "fn try_from(value: Int) -> Option<Positive>",
+	} {
+		input, pos := hoverMarkerPosition(t, strings.Replace(subtypeStdDoc, "Positive."+name+"(", "Positive.▮"+name+"(", 1))
+		s := NewServer()
+		s.docs.Open(subtypeStdURI, input)
+		doc := s.docs.Get(subtypeStdURI)
+		if len(doc.Errors) > 0 || len(doc.Analysis.TypeErrors) > 0 {
+			t.Fatalf("the std document reports %v %v", doc.Errors, doc.Analysis.TypeErrors)
+		}
+		sym := doc.Analysis.SymbolAt(pos)
+		if sym == nil {
+			t.Fatalf("no symbol at the %s call", name)
+		}
+		if got := renderHover(sym); !strings.Contains(got, want) {
+			t.Errorf("hover on %s lacks %q:\n%s", name, want, got)
+		}
+	}
+}
+
+// Completion after the subtype's name in the std file that declares it
+// offers both functions.
+func TestSubtype_CompletionOffersTheWrittenFunctionsInAStdDocument(t *testing.T) {
+	src := strings.Replace(subtypeStdDoc, "    Positive.unchecked(1)", "    Positive.", 1)
+	s := NewServer()
+	s.docs.Open(subtypeStdURI, src)
+	line := strings.Count(src[:strings.Index(src, "    Positive.\n")], "\n")
+	labels := completionLabels(t, s, subtypeStdURI, line, len("    Positive."))
+	if !labels["try_from"] || !labels["unchecked"] {
+		t.Errorf("completion after `Positive.` in its std file offers try_from %v and unchecked %v: %v", labels["try_from"], labels["unchecked"], labels)
+	}
+}
