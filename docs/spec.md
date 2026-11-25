@@ -6488,10 +6488,13 @@ callback (§13 *Named Functions as Callbacks*).
 - They may be a `case` arm's body or an `if` branch's.
 - Outside an iteration callback they are an error. In a lambda that is not one
   the error is `'break' can only be used inside an iter-callback (e.g. a lambda
-  passed to Iter.map/Iter.filter/Iter.loop/etc.)`. In a named function never
-  passed as a callback it is `'main' uses break/continue but has no
-  iter-callback call site — break/continue can only be used where an
-  iter-callback (Iter.map/Iter.filter/Iter.loop/etc.) can catch them`.
+  passed to Iter.map/Iter.filter/Iter.loop/etc.)`. In a function the run
+  calls itself, `main`, `boot` or an `export fn`, at any visibility, and in
+  a `private` function its file never passes as a callback, it is `'main'
+  uses break/continue but has no iter-callback call site — break/continue
+  can only be used where an iter-callback (Iter.map/Iter.filter/Iter.loop/etc.)
+  can catch them`. An internal or `pub` function no use in its own file
+  passes is no error there, since another file may pass it.
 
 ```nomi
 fn main()
@@ -9285,9 +9288,11 @@ A fold or loop takes its starting value before the callback:
 - A `break` or `continue` in a lambda or capture that is not itself an
   iteration callback, in a nested `fn`, or directly in a `concurrent` block is
   an error (§9 *`break` and `continue`*).
-- An iter-sensitive function may be `pub`. Which of `break` and `continue` it
-  uses is part of how other files may use it, and their uses are checked as the
-  declaring file's are.
+- An iter-sensitive function may be internal or `pub`. Which of `break` and
+  `continue` it uses is part of how other files may use it, and their uses are
+  checked as the declaring file's are. `main`, `boot` and an `export fn` may
+  not be iter-sensitive: the run calls them, and no iteration catches their
+  signal (§9 *`break` and `continue`*).
 
 ## 14. Files, modules and imports
 
