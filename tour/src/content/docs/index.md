@@ -387,12 +387,12 @@ name = "pricing"
 entry_points = ["main"]
 
 [effects.self]
-std = ["std::io"]
+effects = ["std::io"]
 ```
 <!-- expect
 main.nomi:12:8: this package's own code has the effect std::fs, and [effects.self] allows it only std::io
 main.nomi:12:8: help: reached from `main`; `main` calls `saved_rate`
-main.nomi:12:8: help: add "std::fs" to std under [effects.self] in nomi.toml, or remove the call
+main.nomi:12:8: help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 -->
 
 </div>

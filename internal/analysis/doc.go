@@ -144,25 +144,34 @@
 // nomi.toml with the lock and workspace that select its versions, is the
 // same.
 //
-// One writer edits the [effects.self], [effects.self.modules],
-// [effects.deps] and [effects.deps.packages] tables of a
-// nomi.toml's text (WriteEffectTables, over ManifestTableLayout):
-// `nomi effects --write`, which writes the tightest tables, and the
-// fix of an effect-not-allowed error (AllowEffects), which adds
-// one name. The two tables of entries (EntryLists) are
-// read, compared and written by the same code, given which table
-// (Effects.Entries, SetEntry). Both keep every line outside the four
-// tables, and the
-// comments and layout inside them, by the same rules. Which keys a table
-// holds is manifestFile's, nested tables included, and an unknown key is
-// an error that says what the table's keys hold (unknownManifestKey). The
-// same reporting holds nomi-workspace.toml to pkgcache.WorkspaceFile's
-// keys (manifestSchema).
+// A nomi.toml's effects lists are [effects.self] with
+// [effects.self.modules], [effects.dependencies], and the `effects` and
+// `effects_in_tests` keys of its [dependencies] entries (Effects). The
+// entries' keys are read once, by pkgcache's entry parser
+// (pkgcache.DependencyEntry, pkgcache.Requirement), which manifestFile
+// declares the [dependencies] table with, so the keys analysis accepts in
+// an entry are the ones pkgcache reads; effectLists checks their names as
+// it checks the tables'. One writer edits the [effects.self],
+// [effects.self.modules] and [effects.dependencies] tables of a
+// nomi.toml's text (WriteEffectTables, over ManifestTableLayout): `nomi
+// effects --write`, which writes the tightest lists, and the fix of an
+// effect-not-allowed error (AllowEffects), which adds one name. The
+// entries of [effects.self.modules] and of the [dependencies] entries'
+// effects keys (EntryLists) are read, compared and set by the same code,
+// given which list (Effects.Entries, SetEntry), and WriteEffectTables
+// writes the [dependencies] entries' keys through WriteRequirements, the
+// one writer of that table. Both keep every line outside what they write,
+// and the comments and layout inside it, by the same rules. Which keys a
+// table holds is manifestFile's, nested tables included, and an unknown
+// key is an error that says what the table's keys hold
+// (unknownManifestKey). The same reporting holds nomi-workspace.toml to
+// pkgcache.WorkspaceFile's keys (manifestSchema).
 // WriteRequirements (manifest_deps_write.go) writes the [dependencies]
 // table for `nomi add`, `remove` and `update` by the same layout rules,
-// over ManifestTableLayout (writeEntries), keeping every line outside it,
-// and checks only that table, so an error elsewhere in the file never
-// blocks the edit. A
+// over ManifestTableLayout (writeEntries), keeping every line outside it
+// and each entry's effects keys (pkgcache.Requirement carries them), and
+// checks only that table, so an error elsewhere in the file never blocks
+// the edit. A
 // top-level table named by the text's own [package].name or a key of its
 // own [dependencies] is a tool's (toolTables), read from the text and not
 // from a package graph, so the edit that adds a dependency is the one that

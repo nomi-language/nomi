@@ -38,8 +38,8 @@ import (
 //     `Iter.take`" for a pipe stage that drains an infinite iterator, and
 //     from the document's last lowering, "Allow std::fs in nomi.toml" for
 //     a call the [effects] lists do not allow, an edit to nomi.toml.
-//   - in nomi.toml, "Remove std::net from std" for a name its lists hold
-//     that nothing reaches, and "Move std::fs to std_in_tests" for one only
+//   - in nomi.toml, "Remove std::net from effects" for a name its lists
+//     hold that nothing reaches, and "Move std::fs to effects_in_tests" for one only
 //     the tests reach (manifest_reach.go).
 //   - "Add the pl translation of `m`" for a `phrase` a listed locale has
 //     no translation of, and in a catalog, marking a stale translation

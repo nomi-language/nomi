@@ -105,19 +105,20 @@
 // (manifestDiagnostics). The lists' errors therefore follow the programs
 // of the open documents, as `nomi check` of those files reports them.
 // Completion in nomi.toml offers std module names inside a list of std
-// names (effects.StdNames), and as a key in a table of entries
-// (analysis.EntryLists: under [effects.self.modules] or
-// [effects.deps.packages]) each module of the project or dependency with
-// its whole entry, the effects its own
+// names (effects.StdNames), a [dependencies] entry's `effects` and
+// `effects_in_tests` among them, and as a key under [effects.self.modules]
+// each module of the project with its whole entry, the effects its own
 // files have, in the text the fix of a missing entry writes
 // (analysis.ModuleEntryText over vmhost.Reach.Entries), from the effects
-// the project's programs have (projectReaches, below): the keys they load
-// files from (vmhost.Reach.EntryKeys), less those the table already names
-// (manifestCompletion). The code for the two tables is one, given which
-// table the place is in (manifestPlace.entries).
+// the project's programs have (projectReaches, below): the modules they
+// load files from (vmhost.Reach.EntryKeys), less those the table already
+// names. At a key's place in a [dependencies] entry's inline table with no
+// `effects` key it offers the key with what the code the entry covers has
+// (effectsKeyCompletion).
 // Completion, hover and references find what the cursor is on the same way
-// (manifestPlaceAt): the table, the key whose value holds it, and the
-// string under it.
+// (manifestPlaceAt, manifestPlace.list): the table, the key whose value
+// holds it, the list a [dependencies] entry's inline table has open there,
+// and the string under it.
 //
 // # The effects a project has, in nomi.toml
 //
@@ -136,8 +137,9 @@
 // A hover on a std name shows the calls that list holds it for, as `nomi
 // effects --why` prints them (vmhost.Reach.Why and WriteWhy), at most
 // maxHoverCalls with a count of the rest: the project's own calls under
-// [effects.self], the dependencies' under [effects.deps], and the
-// module's own under its entry (neededBy). A name none of them has says
+// [effects.self], the dependencies' under [effects.dependencies], the
+// module's own under its entry, and those of every package reached
+// through a [dependencies] entry under its effects keys (neededBy). A name none of them has says
 // so (nothingReaches). References answer the same calls, at their callees.
 //
 // Each open nomi.toml has a hint, tagged unnecessary, at each std name its
@@ -145,21 +147,21 @@
 // from its tables to the tightest ones (analysis.EffectChanges) that
 // --check holds them to (vmhost.HeldChanges), each a removal of a name
 // from a list of std names (unusedHints). The message says why: nothing
-// the list holds has the effect, only the tests have a name std holds, or std
-// already allows a name std_in_tests holds. Its fix, offered from the
+// the list holds has the effect, only the tests have a name effects holds, or
+// effects already allows a name effects_in_tests holds. Its fix, offered from the
 // code actions in nomi.toml (manifestFixes), writes the tables without the
 // name with the writer `nomi effects --write` uses
 // (analysis.EffectsFix), moving a name only the tests have to
-// std_in_tests. The hints are published under their own source
+// effects_in_tests. The hints are published under their own source
 // (unusedSource) after each change (reachChanged), the newest refresh
 // winning, and cleared when the file closes. A project with a program
 // that does not check has none.
 //
-// A hover on a key under [effects.self.modules] or
-// [effects.deps.packages] shows the effects the module's own files
-// have as `nomi add` prints them (vmhost.Reach.EntryReaches, vmhost.WritePackageReach),
+// A hover on a key under [effects.self.modules] shows the effects the
+// module's own files have as `nomi add` prints them (vmhost.Reach.EntryReaches, vmhost.WritePackageReach),
 // or that no program imports it yet. The error entries_required reports,
-// in either table, for a module with no entry carries its fix from where
+// for a module with no entry or a [dependencies] entry with no `effects`
+// key, carries its fix from where
 // vmhost builds it (entryFix): the
 // entry with the effects the module has in the lowered program, written as
 // `nomi add` writes it. The lowering keeps the fixes of its errors in a

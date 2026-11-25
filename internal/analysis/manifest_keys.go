@@ -20,14 +20,14 @@ import (
 // table's struct, and a field at the top that is neither is a key outside
 // any table (nomi-workspace.toml's `members`). A field whose
 // type is a struct is a table nested in its own (`[effects.self]`),
-// and a map's keys are free, as `[effects.deps.packages]`'s dependency
-// names are. A table or key the manifest holds and manifestFile does not
+// and a map's keys are free, as `[effects.self.modules]`'s module names
+// and `[dependencies]`' package names are. A table or key the manifest holds and manifestFile does not
 // is an error at its line, so a misspelled key is never read as nothing.
 // The error names the nearest key when one is close in spelling, except in
 // a table whose field carries a `keys` tag: there it says what each key
 // holds instead, since a key written wrong there is often close in
 // spelling to one far from it in meaning (`allow_in_tests` and
-// `std_in_tests`).
+// `effects_in_tests`).
 //
 // A top-level table named for a package the project requires, or for the
 // project's own package, belongs to that package's tools (`nomi tool`), which
@@ -77,7 +77,7 @@ func manifestTables(shape reflect.Type) map[string]manifestTable {
 				path, ft = path+".*", ft.Elem()
 			} else if ft.Kind() == reflect.Map {
 				// A table of values under free keys
-				// ([effects.deps.packages]).
+				// ([effects.self.modules]).
 				out[path] = manifestTable{about: f.Tag.Get("keys")}
 				continue
 			}
