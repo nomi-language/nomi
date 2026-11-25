@@ -1353,7 +1353,9 @@ FAIL coins_test.nomi :: flips forever
 ```
 
 A `subtests` table is one test, so its rows share the limit. A test under
-the debugger has no limit. A test whose every task waits for another of
+the debugger has no limit. A test under `Clock.Virtual` that is waiting on
+a socket or a process at its limit cannot be stopped: it fails, and no
+later test of the run starts. A test whose every task waits for another of
 its tasks fails at once (spec §16 *Deadlock*).
 
 ### Output
