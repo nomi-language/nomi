@@ -1697,15 +1697,24 @@
 // never convert to each other, and nothing converts down.
 //
 // Where values meet with no type written (an `if`'s or `case`'s branches,
-// a collection literal's elements, a lambda's results, a range's
-// endpoints), a refinement beside an ancestor of it, or beside another
-// refinement they share an ancestor with, joins as the nearest shared
-// ancestor, at the top and at each position a value converts at
-// (refinementJoin, nearestSharedAncestor; branchesJoin tries it first when
-// no type is expected), and a range with no type written ranges over the
-// base (checkRangeLit). A later arm or element is checked against the
-// earlier ones' type with its refinements erased (earlierArmsExpected,
-// checkLitElem), so a literal there is its base's, until the values have
+// a collection literal's elements and spreads, a lambda's results, a
+// range's endpoints, an operator's operands), a refinement beside an
+// ancestor of it, or beside another refinement they share an ancestor
+// with, joins as the nearest shared ancestor, at the top and at each
+// position a value converts at, in either order (refinementJoin,
+// nearestSharedAncestor; branchesJoin tries it first when no type is
+// expected). Two ancestors of one declaration whose parts differ meet at
+// their parts joined, a part one side leaves open taking the other's
+// (sharedAt), so an empty literal's `List<?>` beside a
+// `NonEmptyList<String>` is a `List<String>`, and a
+// `NonEmptyList<PositiveInt>` beside a `List<Int>` a `List<Int>`. A range
+// with no type written ranges over the base (checkRangeLit). A later arm
+// or element is checked against the earlier ones' type with its
+// refinements erased (earlierArmsExpected, checkLitElem), and so is a
+// list's element or a map's entry against its spreads' with no
+// collection expected (checkSpreadLitItems, checkMapUpdateLit), and a
+// comparison's operand against the other's always (checkOperandAgainst),
+// so a literal there is its base's, until the values have
 // joined: then the literals among them, in any position, are the nearest
 // std numeric refinement at or above what the other values join to whose
 // rules each literal satisfies, decided in the checker, since those rules
@@ -1747,9 +1756,12 @@
 // once's type. Every other
 // operation on a refinement is its base's. A type parameter bound
 // to a refinement widens the same way when a later argument is an
-// ancestor (widenToRefinementAncestor). A generic call, direct or piped,
+// ancestor (widenToRefinementAncestor), to a type that may name the
+// checked body's own type parameters (`List<T>` in a generic body). A
+// generic call, direct or piped,
 // solves its arguments through argSolving, which checks a literal
-// argument against what earlier arguments solved with refinements
+// argument (an empty collection literal among them, holdsRefinementLiteral)
+// against what earlier arguments solved with refinements
 // erased, or against the std numeric refinement they solved when the literal
 // satisfies it (a numeric literal argument is checked after the arguments
 // that solve its parameter on their own, deferredNumericLiteral, so the
@@ -1839,7 +1851,9 @@
 // (blockReadsRefinement, implReceiverMatches). A generic call
 // whose arguments solve a type parameter to a refinement under a bound of
 // such an interface is called at the base (widenPastMadeSelf), so
-// `Iter.sum(ports)` is an Int. At run time a refinement is its base's
+// `Iter.sum(ports)` is an Int, and so is a generic function named as a
+// value, which is called with the expected parameters' values
+// (instantiateFuncRef): `Iter.map(rows, Iter.sum)` sums Ints. At run time a refinement is its base's
 // value (irbuild erases it). So every
 // record the checker makes of a value's run-time shape reads a distinct
 // refinement as its base: the Iter view a source becomes (iterViewOf), a
