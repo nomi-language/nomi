@@ -36,6 +36,7 @@ usage, and `nomi help` lists them all:
 | `nomi lsp` | The language server editors start ([The language server](#the-language-server)). |
 | `nomi dap` | The debugger editors start ([Debugging](#debugging)). |
 | `nomi mcp` | The compiler as tools for a coding agent ([Coding agents](#coding-agents-nomi-mcp)). |
+| `nomi cache [clean [name]]` | List the caches `nomi` keeps, with their sizes, or remove what they hold ([Clearing the caches](#clearing-the-caches-nomi-cache)). |
 | `nomi help [command]` | List the commands, or print one's usage. |
 | `nomi version` | Print the version, as `nomi --version` does: the release's tag and the commit for a release ([Distribution](#distribution) says which builds are releases), the commit for a `nomi` built from source, and the platform. |
 
@@ -607,10 +608,50 @@ compile, which looks at most once a day. A program nothing has read for
 five days is removed by the next command that keeps one, which looks at
 most once an hour. A build of `nomi` keeps
 its own standard library artifacts, which go a day after the last command
-of that build read them, when another build writes its own. The cache is
-safe to delete. `NOMI_ARTIFACT_CACHE=off` keeps and reads nothing, and
+of that build read them, when another build writes its own. `nomi cache
+clean artifacts` empties the cache ([Clearing the
+caches](#clearing-the-caches-nomi-cache)). `NOMI_ARTIFACT_CACHE=off` keeps and reads nothing, and
 `NOMI_DEBUG_ARTIFACT_CACHE=1` says on stderr, for each command, whether it
 read a kept program and why not.
+
+### Clearing the caches: `nomi cache`
+
+`nomi` keeps four caches. `nomi cache` prints each one's directory and the
+size of the files it holds, from the environment variable that moves it
+when one is set:
+
+| Cache | Directory | What it holds |
+|---|---|---|
+| `packages` | `<user cache>/nomi/packages`, or `NOMI_PACKAGE_CACHE` | Each repository fetched for a project's dependencies, read-only ([Dependencies](#dependencies)). |
+| `artifacts` | `<user cache>/nomi/artifacts`, or `NOMI_ARTIFACT_CACHE` | Kept programs, compiled WebAssembly and the standard library's artifacts ([The artifact cache](#the-artifact-cache)). |
+| `runners` | `<user cache>/nomi/builds`, or `NOMI_RUNNER_CACHE_ROOT` | The `nomi-vm` runners `nomi build` builds, unpacks or downloads. |
+| `std` | `~/.cache/nomi/std`, or `NOMI_STD_CACHE_ROOT/std` | The standard library's source the language server writes for go-to-definition. |
+
+```console
+$ nomi cache
+packages   /Users/me/Library/Caches/nomi/packages   2.1 MiB
+artifacts  /Users/me/Library/Caches/nomi/artifacts  184.3 MiB
+runners    /Users/me/Library/Caches/nomi/builds     41.0 MiB
+std        /Users/me/.cache/nomi/std                1.2 MiB
+```
+
+`nomi cache clean` removes what every cache holds, and `nomi cache clean
+<name>` what one holds. Each cache's directory stays, and each line says
+what was removed. A cache rebuilds what a later command needs: a fetch
+fetches its packages again, and the first command of a `nomi` built from
+source rebuilds the standard library's artifacts. Use it rather than `rm
+-rf`, which cannot remove the package cache's read-only repositories.
+
+```console
+$ nomi cache clean packages
+packages  /Users/me/Library/Caches/nomi/packages  removed 2.1 MiB
+```
+
+A variable that names a directory holding something its cache does not
+write, such as a project or a home directory, is refused before anything
+is removed: `nomi cache clean: /Users/me holds /Users/me/notes.txt, which
+the packages cache does not write, so NOMI_PACKAGE_CACHE may name a
+directory that is not the cache. Nothing was removed`.
 
 ## Projects
 
@@ -1291,9 +1332,10 @@ there were no lock.
 A repository the package cache holds only part of is fetched again, once,
 and the line that names it ends `(the cached copy was incomplete)`. `rm
 -rf` of the cache leaves that state, since it removes the list of files
-beside each repository and cannot remove the read-only repository itself.
-With `--offline` it is an error that says to run the command without
-`--offline`.
+beside each repository and cannot remove the read-only repository itself;
+`nomi cache clean packages` removes both ([Clearing the
+caches](#clearing-the-caches-nomi-cache)). With `--offline` it is an error
+that says to run the command without `--offline`.
 
 `nomi add` and `nomi update` then print the effects each package they
 added or moved has, from its own files, as `nomi effects` prints them
@@ -3090,11 +3132,11 @@ These variables change what `nomi` does.
 | `NOMI_DEBUG_LOWERING` | Any value but `0` adds the compiler's own reason to each "not supported yet" error ([When code cannot run yet](#when-code-cannot-run-yet)), which helps a report of the gap. |
 | `NOMI_GO` | The `go` command, or a Go root, that a `nomi` built from source builds a `nomi-vm` with, ahead of the `go` on `PATH` ([Installing Nomi](install.md)). |
 | `NOMI_COMPILER_SOURCE` | A checkout of the compiler that a `nomi` built from source builds a `nomi-vm` from, in place of the checkout or the version it was built from ([Installing Nomi](install.md)). |
-| `NOMI_RUNNER_CACHE_ROOT` | The directory that holds the `nomi-vm` runners `nomi build` builds or downloads, in place of `<user cache>/nomi/builds`. The cache is safe to delete. |
+| `NOMI_RUNNER_CACHE_ROOT` | The directory that holds the `nomi-vm` runners `nomi build` builds or downloads, in place of `<user cache>/nomi/builds`. `nomi cache clean runners` empties it ([Clearing the caches](#clearing-the-caches-nomi-cache)). |
 | `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps before it removes the oldest (256 unless set); zero or less keeps every one. |
-| `NOMI_PACKAGE_CACHE` | The directory, in place of `<user cache>/nomi/packages`, that holds each repository fetched for a project's dependencies, extracted at its tag ([Dependencies](#dependencies)). Its files are read-only. |
-| `NOMI_STD_CACHE_ROOT` | The directory, in place of `<user cache>/nomi`, under which the language server writes the standard library's source for go-to-definition into std. |
-| `NOMI_ARTIFACT_CACHE` | The directory, in place of `<user cache>/nomi/artifacts`, where `nomi` keeps what it compiles once and reads back in later runs: each program `nomi run`, `check`, `test` and `build` compiled ([The artifact cache](#the-artifact-cache)), the machine code of each WebAssembly module a program compiled, which a built program reads and writes too, and for a `nomi` built from source the standard library's interfaces and its lowering, which a release embeds instead. `off` keeps nothing. The cache is safe to delete. |
+| `NOMI_PACKAGE_CACHE` | The directory, in place of `<user cache>/nomi/packages`, that holds each repository fetched for a project's dependencies, extracted at its tag ([Dependencies](#dependencies)). Its files are read-only, and `nomi cache clean packages` empties it ([Clearing the caches](#clearing-the-caches-nomi-cache)). |
+| `NOMI_STD_CACHE_ROOT` | The directory, in place of `~/.cache/nomi`, under which the language server writes the standard library's source for go-to-definition into std, in `std`. `nomi cache clean std` empties that ([Clearing the caches](#clearing-the-caches-nomi-cache)). |
+| `NOMI_ARTIFACT_CACHE` | The directory, in place of `<user cache>/nomi/artifacts`, where `nomi` keeps what it compiles once and reads back in later runs: each program `nomi run`, `check`, `test` and `build` compiled ([The artifact cache](#the-artifact-cache)), the machine code of each WebAssembly module a program compiled, which a built program reads and writes too, and for a `nomi` built from source the standard library's interfaces and its lowering, which a release embeds instead. `off` keeps nothing. `nomi cache clean artifacts` empties it ([Clearing the caches](#clearing-the-caches-nomi-cache)). |
 | `NOMI_DEBUG_ARTIFACT_CACHE` | `1` reports on stderr whether each command read a kept program, and why not, and whether it kept one. |
 | `NOMI_PROFILE` | `1` profiles a run as `nomi run --profile` does and prints the table on standard error when it ends; a file name also writes the profile there in pprof's format, as `--profile=<file>` does ([`--profile`](#where-the-time-goes---profile)). It works for `nomi run` and for an executable `nomi build` wrote. |
 

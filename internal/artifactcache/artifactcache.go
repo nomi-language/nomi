@@ -215,6 +215,57 @@ func RemoveTree(path string) error {
 	return os.RemoveAll(path)
 }
 
+// ForeignEntry answers the path of the first entry of dir, a cache's
+// directory, that the cache does not write, or "" when there is none or no
+// dir. own answers that for each entry: "" for one the cache writes, or
+// the path of what it does not, which may be below the entry when own
+// looks inside it (with ForeignEntry again). A temporary entry (TempPrefix)
+// and a prune's marker (Due) are every cache's. `nomi cache clean` refuses
+// a directory an environment variable names when it holds a foreign entry,
+// since it would remove someone's files.
+func ForeignEntry(dir string, own func(path string, e fs.DirEntry) (string, error)) (string, error) {
+	info, err := os.Stat(dir)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return "", nil
+	case err != nil:
+		return "", err
+	case !info.IsDir():
+		return dir, nil
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return "", err
+	}
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), TempPrefix) || e.Name() == dueMarker && e.Type().IsRegular() {
+			continue
+		}
+		if foreign, err := own(filepath.Join(dir, e.Name()), e); foreign != "" || err != nil {
+			return foreign, err
+		}
+	}
+	return "", nil
+}
+
+// Foreign answers the path of the first entry under dir that the artifact
+// cache does not write (ForeignEntry), or "": the cache holds a directory
+// per kind (the package doc, "Pruning"), and each holds entries named by a
+// hash, in hex, with an extension or none.
+func Foreign(dir string) (string, error) {
+	return ForeignEntry(dir, func(kind string, e fs.DirEntry) (string, error) {
+		if !e.IsDir() {
+			return kind, nil
+		}
+		return ForeignEntry(kind, func(p string, e fs.DirEntry) (string, error) {
+			if hash, _, _ := strings.Cut(e.Name(), "."); len(hash) < 2 || strings.Trim(hash, "0123456789abcdef") != "" {
+				return p, nil
+			}
+			return "", nil
+		})
+	})
+}
+
 // Unused is how long an entry nothing has used is kept, where its kind
 // keeps none shorter (the package doc, "Pruning").
 const Unused = 14 * 24 * time.Hour

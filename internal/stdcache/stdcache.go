@@ -17,6 +17,9 @@
 // file treats it as that module, and refuses a file of another version's
 // directory or one edited since (frontend.StdlibFile, which finds the
 // directory with Locate).
+//
+// `nomi cache clean std` empties the root, and refuses a NOMI_STD_CACHE_ROOT
+// whose `std` holds anything but version directories (Foreign).
 package stdcache
 
 import (
@@ -89,6 +92,17 @@ func IsVersion(name string) bool {
 		}
 	}
 	return true
+}
+
+// Foreign answers the path of the first entry under root, a DefaultRoot,
+// that is no version directory (artifactcache.ForeignEntry), or "".
+func Foreign(root string) (string, error) {
+	return artifactcache.ForeignEntry(root, func(p string, e fs.DirEntry) (string, error) {
+		if e.IsDir() && IsVersion(e.Name()) {
+			return "", nil
+		}
+		return p, nil
+	})
 }
 
 // IsVersionDir reports whether dir is shaped like a version directory under

@@ -275,6 +275,29 @@ func Install(cache, repo, tag, commit, tmp string, files []RepoFile) error {
 	return nil
 }
 
+// Foreign answers the path of the first entry under dir that the package
+// cache does not write (artifactcache.ForeignEntry), or "": below the
+// directories of hosts and paths there are only `<path>@<tag>` trees and
+// the `+files` list beside each.
+func Foreign(dir string) (string, error) {
+	return artifactcache.ForeignEntry(dir, func(p string, e fs.DirEntry) (string, error) {
+		name := e.Name()
+		switch {
+		case !strings.Contains(name, "@"):
+			if e.IsDir() {
+				return Foreign(p)
+			}
+		case strings.HasSuffix(name, filesSuffix):
+			if e.Type().IsRegular() {
+				return "", nil
+			}
+		case e.IsDir():
+			return "", nil
+		}
+		return p, nil
+	})
+}
+
 // pruneEvery is how often a process that fetches prunes the package cache.
 const pruneEvery = 24 * time.Hour
 

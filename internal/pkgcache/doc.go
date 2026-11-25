@@ -168,7 +168,8 @@
 // used, and Prune removes the repositories nothing has resolved for two
 // weeks, as every Nomi cache prunes (internal/artifactcache package doc,
 // "Pruning"); artifactcache.RemoveTree makes a read-only tree writable to
-// remove it.
+// remove it. `nomi cache clean packages` empties the cache, and refuses a
+// NOMI_PACKAGE_CACHE that holds anything a fetch does not write (Foreign).
 //
 // # The walk
 //
