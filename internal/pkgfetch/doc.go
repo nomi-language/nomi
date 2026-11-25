@@ -100,18 +100,32 @@
 // lacks is an error that names it.
 //
 // A plain fetch walks with the lock (pkgcache.Walk), so a run reads the
-// locked versions. An updating one selects versions from the requirements
-// alone (pkgcache.Resolve) and writes nomi.lock as that build list: each
-// fetched package at its selected version with its commit and hash, marked
-// `direct` when the project names it. A file with the same text is not
-// written again. In a workspace (pkgcache.WorkspaceOf, which newFetcher
-// asks) the lock is the one at the workspace's root, and an updating fetch
-// from the root or any member resolves and locks every member's build.
+// locked versions. An updating one (pkgcache.Resolve) selects versions
+// starting from the lock's (fetcher.from, pkgcache.Lock.Versions) and
+// writes nomi.lock as that build list: each fetched package at its
+// selected version with its commit and hash, marked `direct` when the
+// project names it. A file with the same text is not written again. In a
+// workspace (pkgcache.WorkspaceOf, which newFetcher asks) the lock is the
+// one at the workspace's root, and an updating fetch from the root or any
+// member resolves and locks every member's build.
 //
-// # Editing [dependencies] and [indirect]
+// # Where a selection starts
+//
+// Every command that writes nomi.lock starts from the lock's versions and
+// changes only what it must, so a version the lock holds above what the
+// requirements ask for, as `nomi update` leaves a repository only a
+// dependency names, stays through `nomi fetch`, `add`, `remove` and
+// `update <name>`. Add with a version named drops the lock's version of
+// that repository, so the version named holds even below it. Update with
+// no entry named raises the starting version of each repository only a
+// dependency names. Reselect (`nomi fetch --update`) starts from none, so
+// the requirements alone select, and answers the changes, which the CLI
+// prints for each version that went down.
+//
+// # Editing [dependencies]
 //
 // Add, AddLocal, Remove and Update change the project's entries and write
-// the tables back through analysis.WriteRequirements, which keeps the
+// the table back through analysis.WriteRequirements, which keeps the
 // file's comments, blank lines and other tables, keeps an entry's comment
 // when the entry changes, and puts a new entry at the end of the table.
 // Each then fetches with Update, so nomi.lock follows, and puts nomi.toml
@@ -139,13 +153,11 @@
 // `nomi outdated` lists, from the same computation (latest). An entry at
 // a commit has no later release: Update leaves it as it is and answers it
 // (Updated.AtCommit). With no entry named, Update then covers the whole
-// build: it resolves it, raises each repository
-// only a dependency names to its latest release in its line (newest, the
-// rule the entries move by), writes each into the project's [indirect]
-// table, and resolves again until none rises, then drops the floors of
-// repositories the build no longer reaches. editDependencies writes both
-// tables, and drops the floor of a repository an entry then names, so Add
-// of a package of a floored repository takes its floor out. Outdated is
+// build: it resolves it, raises each repository only a dependency names
+// to its latest release in its line (newest, the rule the entries move
+// by) as a starting version of the selection, and resolves again until
+// none rises (Updated.Raised). nomi.lock alone records those versions; no
+// manifest changes for them. Outdated is
 // the read-only view of the same rule: each repository of the locked
 // build with a later release, the latest in its line and of all, and the
 // packages that reach it (pkgcache.Dep.Via). It reads tags from the hosts
@@ -158,11 +170,9 @@
 // member's entries of the repository with it, into another line too, as it
 // moves the project's own, since the workspace takes one version of each
 // repository; each command's edits are undone together when its fetch
-// fails (edits). Update with no entry named moves every
-// member's entries and writes the floors into the workspace's
-// nomi-workspace.toml (editDependencies writes either file); Outdated
-// covers every member (pkgcache.WalkAll). The lock each writes is the
-// workspace's.
+// fails (edits). Update with no entry named moves every member's entries;
+// Outdated covers every member (pkgcache.WalkAll). The lock each writes is
+// the workspace's.
 //
 // The first-party libraries are directories of the compiler's own
 // repository (pkgcache.CompilerRepo), versioned by its release tags, and
@@ -174,9 +184,8 @@
 // question, so the manifest states the version the build uses: Add of a
 // library takes the release's version, for a version named or `latest`
 // too (Added.Pinned), and Update moves the libraries to it, down from a
-// later tag too. Every edit of nomi.toml writes that version into an
-// [indirect] floor on the repository as well (editDependencies). A commit
-// named, or held by the project's entries, is taken as it is. A repository without the release's tag is a
+// later tag too. A commit named, or held by the project's entries, is
+// taken as it is. A repository without the release's tag is a
 // releaseTagError naming the tag. A plain fetch whose nomi.lock locks the
 // repository at another version finds no line for the release's version,
 // and noEntry says why. A `nomi` built from source takes the versions as

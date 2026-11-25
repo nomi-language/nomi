@@ -53,8 +53,12 @@ func TestWorkspaceFile_AProblemStopsAMembersBuild(t *testing.T) {
 		{"an unknown key", "member = [\"billing\"]\n", nil,
 			":1: nomi-workspace.toml has no key `member`; did you mean `members`?"},
 		{"an unknown table", "members = [\"billing\"]\n\n[package]\nname = \"ws\"\n", nil,
-			":3: nomi-workspace.toml has no [package] table; its tables are [indirect]"},
-		{"no members", "[indirect]\n", nil,
+			":3: nomi-workspace.toml has no [package] table; it has no tables, only the keys `members`, `exclude`"},
+		{"an [indirect] table", "members = [\"billing\"]\n\n[indirect]\n\"example.com/kit\" = \"v1.0.0\"\n", nil,
+			":3: nomi-workspace.toml has no [indirect] table; it has no tables, only the keys `members`, `exclude`"},
+		{"an unknown key, with no table to list", "members = [\"billing\"]\nfloors = 1\n", nil,
+			":2: nomi-workspace.toml has no key `floors`; its keys are `members`, `exclude`"},
+		{"no members", "exclude = [\"vendor\"]\n", nil,
 			": a workspace needs members, the directories of its packages from here, such as members = [\"billing\", \"lib/*\"]"},
 		{"a literal entry with no nomi.toml", "members = [\n    \"billing\",\n    \"shop\",\n]\n", nil,
 			":3: members: shop holds no nomi.toml; a member is a package's directory"},
@@ -69,8 +73,6 @@ func TestWorkspaceFile_AProblemStopsAMembersBuild(t *testing.T) {
 			":1: members: shop holds a nomi-workspace.toml of its own; a member is a package, and holds no workspace"},
 		{"a member excluded", "members = [\"billing\"]\nexclude = [\n    \"vendor/*\",\n    \"bill*\",\n]\n", nil,
 			":4: exclude: bill* takes in billing, which members names; a package is a member or excluded, not both"},
-		{"an [indirect] floor that is not a version", "members = [\"billing\"]\n\n[indirect]\n\"example.com/kit\" = \"1.0\"\n", nil,
-			":4: [indirect] example.com/kit: \"1.0\" is not a version a tag names"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			root, errs := memberBuildErrors(t, c.ws, c.setup)

@@ -17,11 +17,13 @@ func TestManifest_UnknownKeysAreErrors(t *testing.T) {
 		{"a misspelled table", "[package]\nname = \"app\"\n\n[i18m]\nlocales = [\"en\"]\n",
 			"m.toml:4: nomi.toml has no [i18m] table; did you mean [i18n]?"},
 		{"a table far from every other", "[package]\nname = \"app\"\n[bogus]\nx = 1\n",
-			"m.toml:3: nomi.toml has no [bogus] table; its tables are [dependencies], [effects], [i18n], [indirect], [money], [package]"},
+			"m.toml:3: nomi.toml has no [bogus] table; its tables are [dependencies], [effects], [i18n], [money], [package]"},
 		{"a [module] table, which is no table of nomi.toml's", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
-			"m.toml:1: nomi.toml has no [module] table; its tables are [dependencies], [effects], [i18n], [indirect], [money], [package]"},
+			"m.toml:1: nomi.toml has no [module] table; its tables are [dependencies], [effects], [i18n], [money], [package]"},
+		{"an [indirect] table, which is no table of nomi.toml's", "[package]\nname = \"app\"\n\n[indirect]\n\"example.com/strutil\" = \"v1.1.0\"\n",
+			"m.toml:4: nomi.toml has no [indirect] table; its tables are [dependencies], [effects], [i18n], [money], [package]"},
 		{"a key outside every table", "top = 1\n[package]\nname = \"app\"\n",
-			"m.toml:1: nomi.toml has no top-level key `top`; every key is in a table ([dependencies], [effects], [i18n], [indirect], [money], [package])"},
+			"m.toml:1: nomi.toml has no top-level key `top`; every key is in a table ([dependencies], [effects], [i18n], [money], [package])"},
 		{"a key far from every other", "[package]\nname = \"app\"\nwhatever = true\n",
 			"m.toml:3: [package] has no key `whatever`; its keys are `name`, `nomi`, `entry_points`"},
 		{"a dotted key", "[package]\nname = \"app\"\ni18n.localez = [\"en\"]\n",
@@ -43,9 +45,9 @@ func TestManifest_UnknownKeysAreErrors(t *testing.T) {
 	// manifest names, or says what names one when it names none.
 	projectCases := []struct{ name, toml, want string }{
 		{"a [module] table, in a manifest that names no package", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
-			":1: nomi.toml has no [module] table; its tables are [dependencies], [effects], [i18n], [indirect], [money], [package], and its tools' tables, each named for the package or a dependency"},
+			":1: nomi.toml has no [module] table; its tables are [dependencies], [effects], [i18n], [money], [package], and its tools' tables, each named for the package or a dependency"},
 		{"a table far from every other, with dependencies", "[package]\nname = \"app\"\n\n[dependencies]\nsqlkit = { dir = \"../sqlkit\" }\nkit = { dir = \"../kit\" }\n\n[bogus]\nx = 1\n",
-			":8: nomi.toml has no [bogus] table; its tables are [dependencies], [effects], [i18n], [indirect], [money], [package], and its tools' tables [app], [kit] and [sqlkit]"},
+			":8: nomi.toml has no [bogus] table; its tables are [dependencies], [effects], [i18n], [money], [package], and its tools' tables [app], [kit] and [sqlkit]"},
 	}
 	for _, c := range projectCases {
 		t.Run(c.name, func(t *testing.T) {
@@ -264,9 +266,9 @@ func TestManifest_ARequiredModulesTableIsItsTools(t *testing.T) {
 	}
 	for _, c := range []struct{ manifest, want string }{
 		{"[package]\nname = \"app\"\n\n[dependencies]\ntools = { dir = \"../kit\" }\n\n[kit.database.main]\ndialect = \"sqlite\"\n",
-			":7: nomi.toml has no [kit] table; its tables are [dependencies], [effects], [i18n], [indirect], [money], [package], and its tools' tables [app] and [tools]"},
+			":7: nomi.toml has no [kit] table; its tables are [dependencies], [effects], [i18n], [money], [package], and its tools' tables [app] and [tools]"},
 		{"[package]\nname = \"app\"\n\n[kitt.database.main]\ndialect = \"sqlite\"\n",
-			":4: nomi.toml has no [kitt] table; its tables are [dependencies], [effects], [i18n], [indirect], [money], [package], and its tools' tables [app]"},
+			":4: nomi.toml has no [kitt] table; its tables are [dependencies], [effects], [i18n], [money], [package], and its tools' tables [app]"},
 	} {
 		writeManifestFile(t, app, "nomi.toml", c.manifest)
 		_, err := LoadManifest(app)

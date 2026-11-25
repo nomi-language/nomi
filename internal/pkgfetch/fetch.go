@@ -24,10 +24,10 @@ type Options struct {
 	// Offline refuses the network: a package the cache lacks is an error that
 	// names it.
 	Offline bool
-	// Update lets the fetch select versions from the requirements alone
-	// (pkgcache.Resolve) and write nomi.lock: the build list, and the
-	// commit and hash of each package nomi.lock does not hold yet. `nomi
-	// fetch`, `add`, `remove` and `update` set it.
+	// Update lets the fetch select versions the lock does not hold
+	// (pkgcache.Resolve, from the lock's versions) and write nomi.lock: the
+	// build list, and the commit and hash of each package nomi.lock does
+	// not hold yet. `nomi fetch`, `add`, `remove` and `update` set it.
 	Update bool
 	// Log receives one line per repository fetched. Nil is silent.
 	Log io.Writer
@@ -56,6 +56,10 @@ type fetcher struct {
 	ws   *pkgcache.Workspace
 	root string
 	lock *pkgcache.Lock
+	// from is the versions an updating fetch's selection starts from
+	// (pkgcache.Resolve): the lock's, which a command changes where it means
+	// to change them, and none for Reselect.
+	from map[string]string
 	// found is each package this fetch verified that nomi.lock does not
 	// hold, with its commit and hash, which an updating fetch locks.
 	found map[pkgcache.Package]pkgcache.Locked
@@ -92,6 +96,7 @@ func newFetcher(root string, opts Options) (*fetcher, error) {
 		ws:       ws,
 		root:     root,
 		lock:     lock,
+		from:     lock.Versions(),
 		found:    map[pkgcache.Package]pkgcache.Locked{},
 		tags:     map[string]map[string]string{},
 		viaGit:   map[string]transport{},
@@ -101,9 +106,10 @@ func newFetcher(root string, opts Options) (*fetcher, error) {
 
 // Fetch puts every package the project at root needs into the package cache,
 // verifying each against nomi.lock, and answers the project's package graph.
-// With Update it selects versions from the requirements and writes
-// nomi.lock, for every member of root's workspace when root is in one
-// (pkgcache.Resolve), into the nomi.lock at the workspace's root.
+// With Update it selects versions from the lock's and the requirements and
+// writes nomi.lock, for every member of root's workspace when root is in
+// one (pkgcache.Resolve), into the nomi.lock at the workspace's root: a
+// version the lock holds above what the requirements ask for stays.
 func Fetch(root string, opts Options) (*pkgcache.Graph, error) {
 	f, err := newFetcher(root, opts)
 	if err != nil {
@@ -112,12 +118,33 @@ func Fetch(root string, opts Options) (*pkgcache.Graph, error) {
 	return f.fetch(root)
 }
 
-func (f *fetcher) fetch(root string) (*pkgcache.Graph, error) {
-	walk := pkgcache.Walk
-	if f.update {
-		walk = pkgcache.Resolve
+// Reselect is Fetch with Update and the selection made from the
+// requirements alone, as with no nomi.lock (`nomi fetch --update`): a
+// repository only a dependency names that the lock holds higher returns
+// to the highest version a dependency asks for. It answers each package
+// of the build list that changed from the lock (Change).
+func Reselect(root string, opts Options) (*pkgcache.Graph, []Change, error) {
+	opts.Update = true
+	f, err := newFetcher(root, opts)
+	if err != nil {
+		return nil, nil, err
 	}
-	g, err := walk(root, f.materialize)
+	f.from = nil
+	g, err := f.fetch(root)
+	if err != nil {
+		return nil, nil, err
+	}
+	return g, f.changes(g), nil
+}
+
+func (f *fetcher) fetch(root string) (*pkgcache.Graph, error) {
+	var g *pkgcache.Graph
+	var err error
+	if f.update {
+		g, err = pkgcache.Resolve(root, f.materialize, f.from)
+	} else {
+		g, err = pkgcache.Walk(root, f.materialize)
+	}
 	if f.cacheErr == nil {
 		pkgcache.Prune(f.cache)
 	}

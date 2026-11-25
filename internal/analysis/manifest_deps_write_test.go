@@ -39,7 +39,7 @@ func TestWriteRequirements_KeepsTheLayout(t *testing.T) {
 			"[package]\r\nname = \"shop\"\r\n\r\n[dependencies]\r\nsqlite = { repo = \"example.com/sqlite\", version = \"v0.4.0\" }\r\nlocal = { dir = \"../local\" }\r\n",
 			[]pkgcache.Requirement{sqlite, local}},
 	} {
-		got, err := WriteRequirements([]byte(tc.text), tc.deps, nil)
+		got, err := WriteRequirements([]byte(tc.text), tc.deps)
 		if err != nil {
 			t.Errorf("%s: %v", tc.name, err)
 			continue
@@ -50,52 +50,19 @@ func TestWriteRequirements_KeepsTheLayout(t *testing.T) {
 	}
 }
 
-// [indirect] is written by the same rules as [dependencies]: a new table
-// goes after [dependencies], an entry that changes keeps its comment, one
-// that goes takes its comments, and a table left empty goes.
-func TestWriteRequirements_Indirect(t *testing.T) {
-	kit := pkgcache.Requirement{Name: "kit", ID: pkgcache.ID{Repo: "example.com/kit"}, Version: "v1.0.0"}
-	base := "[package]\nname = \"shop\"\n\n[dependencies]\nkit = { repo = \"example.com/kit\", version = \"v1.0.0\" }\n\n[i18n]\nlocales = [\"en\"]\n"
-	strutil := pkgcache.Floor{Repo: "example.com/strutil", Version: "v1.1.0"}
-	words := pkgcache.Floor{Repo: "example.com/words", Version: "v0.3.0"}
-	added, err := WriteRequirements([]byte(base), []pkgcache.Requirement{kit}, []pkgcache.Floor{strutil})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := "[package]\nname = \"shop\"\n\n[dependencies]\nkit = { repo = \"example.com/kit\", version = \"v1.0.0\" }\n\n" +
-		"[indirect]\n\"example.com/strutil\" = \"v1.1.0\"\n\n[i18n]\nlocales = [\"en\"]\n"; string(added) != want {
-		t.Errorf("a new [indirect]:\n%s\nwant\n%s", added, want)
-	}
-	commented := strings.Replace(string(added), "\"example.com/strutil\" = \"v1.1.0\"\n", "# raised by nomi update\n\"example.com/strutil\" = \"v1.1.0\" # was v1.0.0\n", 1)
-	changed, err := WriteRequirements([]byte(commented), []pkgcache.Requirement{kit}, []pkgcache.Floor{{Repo: strutil.Repo, Version: "v1.2.0"}, words})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := "[indirect]\n# raised by nomi update\n\"example.com/strutil\" = \"v1.2.0\" # was v1.0.0\n\"example.com/words\" = \"v0.3.0\"\n\n[i18n]"; !strings.Contains(string(changed), want) {
-		t.Errorf("a changed [indirect]:\n%s\nwant it to hold\n%s", changed, want)
-	}
-	gone, err := WriteRequirements(changed, []pkgcache.Requirement{kit}, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(gone) != base {
-		t.Errorf("an [indirect] with no entry left:\n%s\nwant\n%s", gone, base)
-	}
-}
-
 // An entry written as a table of its own is kept, and changing it is an
 // error that says to edit the table by hand.
 func TestWriteRequirements_AnEntryOfItsOwnTable(t *testing.T) {
 	text := "[package]\nname = \"shop\"\n\n[dependencies.sqlite]\nrepo = \"example.com/sqlite\"\nversion = \"v0.3.0\"\n"
 	keep := []pkgcache.Requirement{{Name: "sqlite", ID: pkgcache.ID{Repo: "example.com/sqlite"}, Version: "v0.3.0"}, {Name: "local", Dir: "../local"}}
-	got, err := WriteRequirements([]byte(text), keep, nil)
+	got, err := WriteRequirements([]byte(text), keep)
 	if err != nil {
 		t.Fatalf("adding beside a dependency of its own table: %v", err)
 	}
 	if !strings.Contains(string(got), "[dependencies.sqlite]\nrepo = \"example.com/sqlite\"\nversion = \"v0.3.0\"\n") || !strings.Contains(string(got), "local = { dir = \"../local\" }") {
 		t.Errorf("wrote\n%s", got)
 	}
-	_, err = WriteRequirements([]byte(text), []pkgcache.Requirement{{Name: "sqlite", ID: pkgcache.ID{Repo: "example.com/sqlite"}, Version: "v0.4.0"}}, nil)
+	_, err = WriteRequirements([]byte(text), []pkgcache.Requirement{{Name: "sqlite", ID: pkgcache.ID{Repo: "example.com/sqlite"}, Version: "v0.4.0"}})
 	if err == nil {
 		t.Fatal("WriteRequirements changed a dependency written as a table of its own")
 	}

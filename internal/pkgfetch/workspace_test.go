@@ -119,38 +119,42 @@ func TestWorkspace_AddAndRemoveInAMember(t *testing.T) {
 	}
 }
 
-// `nomi update` in a member moves every member's entries and writes the
-// floors of the repositories only a dependency names into the workspace's
-// nomi-workspace.toml, keeping its other text; selection reads them for
-// every member.
-func TestWorkspace_UpdateWritesTheFloorsIntoTheWorkspaceFile(t *testing.T) {
-	publishIndirect(t)
+// `nomi update` in a member raises the repositories only a dependency
+// names in the workspace's nomi.lock, and writes neither
+// nomi-workspace.toml nor a member's nomi.toml for them; every member's
+// build reads the lock.
+func TestWorkspace_UpdateRaisesInTheWorkspaceLock(t *testing.T) {
+	publishThroughGreet(t)
 	root := newWorkspace(t, "greet = { repo = \"example.com/greet\", version = \"v0.1.0\" }\n", "")
 	billing := filepath.Join(root, "billing")
 	if _, err := Fetch(billing, Options{Update: true}); err != nil {
 		t.Fatal(err)
 	}
+	files := map[string]string{}
+	for _, f := range []string{pkgcache.WorkspaceName, "billing/nomi.toml", "shop/nomi.toml"} {
+		files[f] = readFile(t, filepath.Join(root, f))
+	}
 	updated, err := Update(filepath.Join(root, "shop"), "", Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantFloors := []pkgcache.Floor{{Repo: "example.com/strutil", Version: "v1.1.0"}, {Repo: "example.com/words", Version: "v1.3.0"}}
-	if !reflect.DeepEqual(updated.Indirect, wantFloors) {
-		t.Fatalf("Update answered floors %+v, want %+v", updated.Indirect, wantFloors)
+	if want := []string{"example.com/strutil", "example.com/words"}; !reflect.DeepEqual(updated.Raised, want) {
+		t.Fatalf("Update raised %v, want %v", updated.Raised, want)
 	}
-	want := "# the workspace\nmembers = [\"billing\", \"shop\"]\n\n[indirect]\n\"example.com/strutil\" = \"v1.1.0\"\n\"example.com/words\" = \"v1.3.0\"\n"
-	if text := readFile(t, filepath.Join(root, pkgcache.WorkspaceName)); text != want {
-		t.Errorf("nomi-workspace.toml after update:\n%s\nwant\n%s", text, want)
+	for f, was := range files {
+		if text := readFile(t, filepath.Join(root, f)); text != was {
+			t.Errorf("%s after update:\n%s\nwant it unchanged:\n%s", f, text, was)
+		}
 	}
-	if manifest := readFile(t, filepath.Join(billing, "nomi.toml")); strings.Contains(manifest, "[indirect]") {
-		t.Errorf("update wrote floors into billing's nomi.toml:\n%s", manifest)
+	if v, _ := lockedAt(t, root, "example.com/strutil"); v != "v1.1.0" {
+		t.Errorf("the workspace's nomi.lock takes strutil at %q, want v1.1.0", v)
 	}
 	g, err := Fetch(billing, Options{Offline: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if d, _ := g.Find(pkgcache.ID{Repo: "example.com/strutil"}); d.Version != "v1.1.0" {
-		t.Errorf("billing's build takes strutil at %s, want the workspace's floor v1.1.0", d.Version)
+		t.Errorf("billing's build takes strutil at %s, want the lock's v1.1.0", d.Version)
 	}
 
 	behind, err := Outdated(billing, Options{})
@@ -198,14 +202,14 @@ func TestWorkspace_AMembersOwnLockIsRefused(t *testing.T) {
 
 // A member another project fetches by its repository and subdir is read
 // alone: the workspace's file and lock, published beside it, are not
-// read, so the floor and the lock they hold change nothing.
+// read, so the lock they hold changes nothing.
 func TestWorkspace_AMemberFetchedByAConsumerIsReadAlone(t *testing.T) {
 	s := serve(t)
 	s.Tag("example.com/strutil", "v1.0.0", strutilFiles)
 	s.Tag("example.com/strutil", "v1.1.0", strutilFiles)
 	s.Tag("example.com/mono", "v1.0.0", map[string]string{
-		pkgcache.WorkspaceName: "members = [\"billing\"]\n\n[indirect]\n\"example.com/strutil\" = \"v1.1.0\"\n",
-		"nomi.lock":            "this is not a lock\n",
+		pkgcache.WorkspaceName: "members = [\"billing\"]\n",
+		"nomi.lock":            "example.com/strutil . v1.1.0 " + strings.Repeat("a", 40) + " sha256:" + strings.Repeat("b", 64) + "\n",
 		"billing/nomi.toml":    "[package]\nname = \"billing\"\n\n[dependencies]\nstrutil = { repo = \"example.com/strutil\", version = \"v1.0.0\" }\n",
 		"billing/billing.nomi": "pub fn total() -> Int\n    1\nend\n",
 	})

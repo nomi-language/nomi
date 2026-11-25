@@ -300,11 +300,7 @@ type manifestFile struct {
 		EntryPoints []string `toml:"entry_points"`
 	} `toml:"package"`
 	Dependencies map[string]pkgcache.DependencyEntry `toml:"dependencies"`
-	// Indirect is [indirect], which pkgcache.ParseManifest checks: a
-	// repository's key, quoted, and the lowest version the build takes it
-	// at.
-	Indirect map[string]string `toml:"indirect"`
-	I18n     struct {
+	I18n         struct {
 		Locales        *[]string `toml:"locales"`
 		SourceLocale   *string   `toml:"source_locale"`
 		PartialLocales *[]string `toml:"partial_locales"`

@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -645,5 +646,59 @@ func TestExtract_RecordsLinksAndRefusesPathsThatEscape(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(filepath.Dir(dest), "escape")); err == nil {
 			t.Errorf("extract of %v wrote outside its directory", tc.names)
 		}
+	}
+}
+
+// lockedAt answers the version nomi.lock in dir locks repo's root package
+// at, and whether the line says `direct`; "" when it has no line.
+func lockedAt(t *testing.T, dir, repo string) (string, bool) {
+	t.Helper()
+	lock, err := pkgcache.ReadLock(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l, ok := lock.Find(pkgcache.ID{Repo: repo})
+	if !ok {
+		return "", false
+	}
+	return l.Version, l.Direct
+}
+
+// Every command that writes nomi.lock starts from the versions it holds,
+// so a repository the lock holds above what the requirements now ask for,
+// as after Remove of the entry that asked for more, stays through Remove
+// and a fetch. Reselect selects from the manifests alone, lowers it, and
+// answers the change.
+func TestFetch_TheLockHoldsAVersionUntilReselect(t *testing.T) {
+	s := serve(t)
+	publishGreet(s, "v0.1.0")
+	s.Tag("example.com/strutil", "v1.1.0", strutilFiles)
+	app, _ := setup(t)
+	for _, arg := range []string{"example.com/greet@v0.1.0", "example.com/strutil@v1.1.0"} {
+		if _, err := Add(app, "", arg, Options{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := Remove(app, "strutil", Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if v, direct := lockedAt(t, app, "example.com/strutil"); v != "v1.1.0" || direct {
+		t.Errorf("after Remove nomi.lock takes strutil at %q (direct %v), want v1.1.0, not direct", v, direct)
+	}
+	if _, err := Fetch(app, Options{Update: true}); err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := lockedAt(t, app, "example.com/strutil"); v != "v1.1.0" {
+		t.Errorf("after a fetch nomi.lock takes strutil at %q, want v1.1.0", v)
+	}
+	_, changes, err := Reselect(app, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []Change{{ID: pkgcache.ID{Repo: "example.com/strutil"}, From: "v1.1.0", To: "v1.0.0"}}; !reflect.DeepEqual(changes, want) {
+		t.Errorf("Reselect answered %+v, want %+v", changes, want)
+	}
+	if v, _ := lockedAt(t, app, "example.com/strutil"); v != "v1.0.0" {
+		t.Errorf("after Reselect nomi.lock takes strutil at %q, want v1.0.0", v)
 	}
 }

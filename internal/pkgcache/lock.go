@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"golang.org/x/mod/semver"
 )
 
 // LockName is the file beside nomi.toml that locks the project's build
@@ -52,6 +54,20 @@ func (l *Lock) Find(id ID) (Locked, bool) {
 		}
 	}
 	return Locked{}, false
+}
+
+// Versions is the version l takes each repository at, as this nomi takes
+// it (Takes): where a selection that reads the lock starts (Walk), and
+// where a command that writes it starts (Resolve), so a version the lock
+// holds above what the requirements ask for stays.
+func (l *Lock) Versions() map[string]string {
+	out := map[string]string{}
+	for _, m := range l.Packages {
+		if v := Takes(m.Repo, m.Version); semver.Compare(v, out[m.Repo]) > 0 {
+			out[m.Repo] = v
+		}
+	}
+	return out
 }
 
 // ReadLock reads the nomi.lock in dir: an empty lock when there is none.

@@ -20,12 +20,8 @@ type Workspace struct {
 	// Root is the directory that holds the workspace's nomi-workspace.toml
 	// (Decl) and the nomi.lock of every member.
 	Root string
-	// Decl is the workspace's nomi-workspace.toml, whose [indirect] `nomi
-	// update` writes.
+	// Decl is the workspace's nomi-workspace.toml.
 	Decl string
-	// Indirect is its [indirect] floors, which selection reads as
-	// requirements of every member.
-	Indirect []Floor
 	// Members are the root directories of its packages, sorted.
 	Members []string
 	// exclude is its exclude entries as written: the directories whose
@@ -68,19 +64,17 @@ func workspaceReader() WorkspaceReader {
 }
 
 // WorkspaceEntries is what ParseWorkspace reads of a nomi-workspace.toml:
-// its members and exclude entries as written, and its [indirect] floors.
+// its members and exclude entries as written.
 type WorkspaceEntries struct {
 	Members, Exclude []string
-	Indirect         []Floor
 }
 
 // ParseWorkspace reads data, a nomi-workspace.toml's text, for its
-// entries and its [indirect] floors. members is required, with at least
-// one entry, and exclude is optional; each entry of either is listed once
-// and is a clean slash path below the file's directory in which `*` is the
-// only pattern character (entryProblem). [indirect] is checked as a
-// package's is. Which directories the entries name is the disk's to answer
-// (expand), and the keys the file may hold the installed reader's
+// entries. members is required, with at least one entry, and exclude is
+// optional; each entry of either is listed once and is a clean slash path
+// below the file's directory in which `*` is the only pattern character
+// (entryProblem). Which directories the entries name is the disk's to
+// answer (expand), and the keys the file may hold the installed reader's
 // (WorkspaceReader).
 func ParseWorkspace(data []byte) (*WorkspaceEntries, error) {
 	var raw WorkspaceFile
@@ -112,11 +106,7 @@ func ParseWorkspace(data []byte) (*WorkspaceEntries, error) {
 			seen[e] = true
 		}
 	}
-	indirect, err := parseIndirect(raw.Indirect, nil)
-	if err != nil {
-		return nil, err
-	}
-	return &WorkspaceEntries{Members: raw.Members, Exclude: raw.Exclude, Indirect: indirect}, nil
+	return &WorkspaceEntries{Members: raw.Members, Exclude: raw.Exclude}, nil
 }
 
 // entryProblem says what is wrong with e as an entry of members or
@@ -153,7 +143,7 @@ func excludes(e, rel string) bool {
 }
 
 // workspaceDecl is a nomi-workspace.toml as readWorkspace reads it: its
-// path and text, and its entries and floors.
+// path and text, and its entries.
 type workspaceDecl struct {
 	path string
 	data []byte
@@ -262,7 +252,7 @@ func EntryDirs(root, entry string) []string {
 // An exclude entry with no `*` names a directory, and no exclude entry
 // names a member or a directory above one.
 func expand(dir string, d *workspaceDecl) (*Workspace, error) {
-	ws := &Workspace{Root: dir, Decl: d.path, Indirect: d.Indirect, exclude: d.Exclude}
+	ws := &Workspace{Root: dir, Decl: d.path, exclude: d.Exclude}
 	seen := map[string]bool{}
 	for _, entry := range d.Members {
 		at := func(format string, args ...any) error {

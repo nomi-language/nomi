@@ -23,11 +23,12 @@
 // ManifestProblem places an error in the table at its key, so analysis
 // can report it at its line.
 //
-// [indirect] maps a repository the package reaches only through its
-// dependencies to the lowest version it takes it at (Floor), a tag;
-// a repository its [dependencies] names with no dir has none, since the
-// entry gives its version. `nomi update` writes the project's, or its
-// workspace's.
+// The [dependencies] table is the only place a package asks for a version.
+// A package that needs a repository it reaches through its dependencies at
+// a higher version than they ask for lists it there too: an entry no file
+// imports is allowed, and it is a requirement like any other. A higher
+// version that `nomi update` takes for a repository only a dependency
+// names is held by nomi.lock alone (Lock.Versions).
 //
 // A package does not declare where it is published: [package] has no path.
 // A fetched package's identity in the graph is its ID, the repository and
@@ -78,8 +79,8 @@
 // (workspace.go). Its root holds a nomi-workspace.toml (WorkspaceName,
 // WorkspaceFile): `members`, the member directories, `exclude`, the
 // directories whose packages are on their own, each in which `*` matches
-// within one path segment, and [indirect]. ParseWorkspace checks the
-// entries' form and the floors; the text an editor holds, the keys the
+// within one path segment; it has no other key. ParseWorkspace checks the
+// entries' form; the text an editor holds, the keys the
 // file may hold, and the line of each problem are the analysis package's,
 // which installs them as a WorkspaceReader since this package cannot
 // import it. readWorkspace is the one place that reads the file, declOf
@@ -93,7 +94,7 @@
 // an editor holds, which the language server reports in the file.
 //
 // WorkspaceOf answers which workspace governs a package root, and every
-// place that finds a lock asks it: walk reads the lock and floors at the
+// place that finds a lock asks it: walk reads the lock at the
 // workspace's root, and internal/pkgfetch's fetcher reads and writes that
 // lock. It is NearestWorkspace when the package is a member. That walks
 // from the package's root upward to the file system's root with no bound,
@@ -110,7 +111,7 @@
 //
 // A member is its own main package for names (Graph.Names), entry points
 // and effects; only selection is the workspace's. Walk of a member is its
-// own graph at the versions the workspace's lock and floors select.
+// own graph at the versions the workspace's lock selects.
 // Resolve and WalkAll cover the whole workspace: every member's
 // requirements are the roots of one selection (one explore per member
 // over a shared selection, repeated until none rises), and the answer is
@@ -168,22 +169,26 @@
 // so a commit and a tag on one repository anywhere in the graph, or two
 // different commits, are an error naming both requirers, and two
 // requirements at one commit are one (clash, which holds all three
-// rules). Each package's [indirect] floors are requirements by that package
-// on their repositories, which raise and are held to the others by the
-// same rules, once the pass finds a requirement that reaches the
-// repository: a floor puts no package in the build. Each Dep records the
-// package whose [dependencies] first reached it (Via), which `nomi
-// outdated` names.
-// Resolve is the same walk without the lock, over the whole workspace in
-// one: the versions the requirements alone select, which `nomi fetch`,
-// `add`, `remove` and `update` lock.
+// rules). Each Dep records the package whose [dependencies] first reached
+// it (Via), which `nomi outdated` names.
+//
+// The versions a selection starts from are the lock's (Lock.Versions), so
+// a version the lock holds above what the requirements ask for stays: the
+// raise `nomi update` makes to a repository only a dependency names lives
+// in nomi.lock and nowhere else. A starting version only raises a
+// repository a requirement reaches; it puts nothing in the build. Resolve
+// is the same walk over the whole workspace in one from versions its
+// caller gives: the commands that write nomi.lock (internal/pkgfetch) pass
+// the lock's, changed where the command means to change them, and `nomi
+// fetch --update` passes none, so the requirements alone select and such a
+// repository returns to the highest version a dependency asks for.
 // Missing lists the selected packages the cache lacks.
 //
 // The compiler's own repository (CompilerRepo) holds the first-party
 // libraries under lib/, which share its release tags, and a library at
 // one release is written against that release's std. So a release nomi
-// takes the repository at its own version whatever tag a requirement, a
-// lock line or a floor names, from the project or from any fetched package
+// takes the repository at its own version whatever tag a requirement or a
+// lock line names, from the project or from any fetched package
 // (Pinned, Takes): requirements on it never conflict by version, the lock
 // records that version, and a package that needs a later compiler says so
 // through its [package].nomi. A commit is an explicit request and is taken

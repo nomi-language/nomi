@@ -123,12 +123,14 @@ const usage = `usage:
                                         of its own, so it stays, and a later release
                                         is named; with no name, raise every
                                         repository only a dependency names too,
-                                        recorded under [indirect]
+                                        recorded in nomi.lock
   nomi outdated [dir]                   list each repository of the build with a
                                         later release: its version, the latest in its
                                         line, the latest of all, and what reaches it
-  nomi fetch [dir]                      fetch the packages the project needs and lock
-                                        them in nomi.lock, so --offline works later
+  nomi fetch [--update] [dir]           fetch the packages the project needs and lock
+                                        them in nomi.lock, so --offline works later;
+                                        --update selects the versions from the
+                                        manifests alone, as with no nomi.lock
   --offline                             on {offline}:
                                         fetch nothing, and name what is missing
 

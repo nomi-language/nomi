@@ -3,6 +3,7 @@ package pkgcache
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -120,7 +121,7 @@ func MainPackage(root string) string {
 	if main == "" || sameDir(main, root) {
 		return root
 	}
-	g, err := walk(main, cacheOnly, true, false)
+	g, err := walk(main, cacheOnly, true, false, nil)
 	if err != nil || g == nil {
 		return root
 	}
@@ -137,27 +138,28 @@ func MainPackage(root string) string {
 //
 // A version is selected for each repository the walk reaches, since one
 // tag versions a whole repository: the highest of the version the
-// nomi.lock locks it at (the workspace's, for a member of one: WorkspaceOf),
-// the versions any reached package's [dependencies] asks for, and the
-// floors of the main package's [indirect] and its workspace's, and every
-// package of that repository is taken at it. The walk reads the requirements of the selected versions only,
-// and repeats until no reached package asks for a higher one. With the lock
-// current, that is the lock's build list, read without a version the lock
-// does not hold. Two requirements on one repository in different lines
-// (Line: a major version from v1 on, a minor version from v0.1 on, one
-// release below v0.1) are an error that names both requirers. A release
-// nomi takes the compiler's repository at its own version whatever tag a
-// requirement, a lock line or a floor names (Pinned), so requirements on
-// it never conflict by version.
+// nomi.lock locks it at (the workspace's, for a member of one: WorkspaceOf)
+// and the versions any reached package's [dependencies] asks for, and every
+// package of that repository is taken at it. The walk reads the
+// requirements of the selected versions only, and repeats until no reached
+// package asks for a higher one. With the lock current, that is the lock's
+// build list, read without a version the lock does not hold. Two
+// requirements on one repository in different lines (Line: a major version
+// from v1 on, a minor version from v0.1 on, one release below v0.1) are an
+// error that names both requirers. A release nomi takes the compiler's
+// repository at its own version whatever tag a requirement or a lock line
+// names (Pinned), so requirements on it never conflict by version.
 func Walk(root string, materialize Materialize) (*Graph, error) {
-	return walk(MainPackage(root), materialize, true, false)
+	return walk(MainPackage(root), materialize, true, false, nil)
 }
 
-// Resolve is Walk without the lock, over the whole workspace when root is
-// in one: the versions the requirements alone select, which `nomi fetch`,
-// `add`, `remove` and `update` lock (WalkAll).
-func Resolve(root string, materialize Materialize) (*Graph, error) {
-	return walk(MainPackage(root), materialize, false, true)
+// Resolve is WalkAll with the selection starting from the versions from
+// holds, by repository, in place of the lock's: what `nomi fetch`, `add`,
+// `remove` and `update` lock. They start from the lock's versions
+// (Lock.Versions), changed where the command means to change them; `nomi
+// fetch --update` starts from none, so the requirements alone select.
+func Resolve(root string, materialize Materialize, from map[string]string) (*Graph, error) {
+	return walk(MainPackage(root), materialize, false, true, from)
 }
 
 // WalkAll is Walk over the whole workspace root is in, or root's own when
@@ -170,7 +172,7 @@ func Resolve(root string, materialize Materialize) (*Graph, error) {
 // package from two places, a directory and a repository or two
 // directories, are an error that names both.
 func WalkAll(root string, materialize Materialize) (*Graph, error) {
-	return walk(MainPackage(root), materialize, true, true)
+	return walk(MainPackage(root), materialize, true, true, nil)
 }
 
 // start is one package a walk starts from: its root and its nomi.toml.
@@ -187,7 +189,10 @@ type pass struct {
 	conflict error
 }
 
-func walk(root string, materialize Materialize, locked, whole bool) (*Graph, error) {
+// walk is the selection for the main package at root, or with whole the
+// workspace's: starting from the versions of the nomi.lock that governs
+// root when locked, else from from's, and raised by the requirements.
+func walk(root string, materialize Materialize, locked, whole bool, from map[string]string) (*Graph, error) {
 	mf, err := ReadManifest(root)
 	if tooOld := (*NomiVersionError)(nil); errors.As(err, &tooOld) {
 		tooOld.Package += " (this project)"
@@ -220,17 +225,16 @@ func walk(root string, materialize Materialize, locked, whole bool) (*Graph, err
 	if mains[0].mf == nil {
 		return nil, nil
 	}
-	selected := map[string]string{}
+	selected := maps.Clone(from)
 	if locked {
 		lock, err := ReadLock(lockDir)
 		if err != nil {
 			return nil, err
 		}
-		for _, m := range lock.Packages {
-			if v := Takes(m.Repo, m.Version); semver.Compare(v, selected[m.Repo]) > 0 {
-				selected[m.Repo] = v
-			}
-		}
+		selected = lock.Versions()
+	}
+	if selected == nil {
+		selected = map[string]string{}
 	}
 	for {
 		passes := make([]pass, len(mains))
@@ -300,7 +304,7 @@ func joined(ws *Workspace, passes []pass) (*Graph, error) {
 			}
 		}
 	}
-	g := &Graph{Root: ws.Root, Manifest: &Manifest{Indirect: ws.Indirect}, Names: map[string]string{}}
+	g := &Graph{Root: ws.Root, Manifest: &Manifest{}, Names: map[string]string{}}
 	from := func(d Dep) string {
 		if d.Local {
 			return "from the directory " + filepath.ToSlash(relTo(ws.Root, d.Dir))
@@ -491,9 +495,9 @@ func clash(repo string, a, b ask) error {
 // asked for, of the tags asked for, with the first ask on each. conflict
 // is the error for two requirements on one repository that one build
 // cannot take together (clash), which walk answers when the pass is its
-// last. ws is the workspace root is a member of, or nil: its floors are
-// requirements of root's too, and an ask by root names its entry, so an
-// error between two members says which entries.
+// last. ws is the workspace root is a member of, or nil: an ask by root
+// then names its entry, so an error between two members says which
+// entries.
 func explore(root string, mf *Manifest, ws *Workspace, selected map[string]string, materialize Materialize) (g *Graph, want map[string]string, asked map[string]ask, conflict, err error) {
 	g = &Graph{Root: root, Manifest: mf, Names: map[string]string{}}
 	want = map[string]string{}
@@ -544,22 +548,6 @@ func explore(root string, mf *Manifest, ws *Workspace, selected map[string]strin
 	}
 	byKey := map[depKey]int{}
 	asked = map[string]ask{}
-	// floors are the [indirect] entries of every package read, each an ask
-	// on its repository by the package that writes it, which counts once
-	// the pass knows the repository is reached.
-	type floor struct {
-		repo string
-		ask
-	}
-	var floors []floor
-	for _, fl := range mf.Indirect {
-		floors = append(floors, floor{fl.Repo, ask{Takes(fl.Repo, fl.Version), project}})
-	}
-	if ws != nil {
-		for _, fl := range ws.Indirect {
-			floors = append(floors, floor{fl.Repo, ask{Takes(fl.Repo, fl.Version), "the workspace's [indirect]"}})
-		}
-	}
 	for len(queue) > 0 {
 		it := queue[0]
 		queue = queue[1:]
@@ -642,9 +630,6 @@ func explore(root string, mf *Manifest, ws *Workspace, selected map[string]strin
 			if l != nil {
 				requires, dirs = l.requires, l.dirs
 			}
-			for _, fl := range file.Indirect {
-				floors = append(floors, floor{fl.Repo, ask{Takes(fl.Repo, fl.Version), by}})
-			}
 			for _, sub := range requires {
 				subBy := by
 				if l == nil && sub.Dir != "" {
@@ -661,20 +646,6 @@ func explore(root string, mf *Manifest, ws *Workspace, selected map[string]strin
 
 		}
 		g.Deps = append(g.Deps, dep)
-	}
-	// A floor raises a repository a requirement reaches, and is held to
-	// the requirements on it as another requirement is (clash).
-	for _, fl := range floors {
-		first, reached := asked[fl.repo]
-		if !reached {
-			continue
-		}
-		if conflict == nil {
-			conflict = clash(fl.repo, first, fl.ask)
-		}
-		if semver.Compare(fl.version, want[fl.repo]) > 0 {
-			want[fl.repo] = fl.version
-		}
 	}
 	return g, want, asked, conflict, nil
 }
