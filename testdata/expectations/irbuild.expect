@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 383
+records 384
 declared-cases 0
-failing 88
+failing 89
 C assert_subject_test.nomi@cbda3e84c0be00e0
 E 1
 N 0
@@ -448,6 +448,30 @@ S
 S
 T ok <dir>/control_test.nomi :: the module-qualified spelling
 T test result: ok. 1 passed, 0 failed
+T
+C control_test.nomi@280393c78b83a987
+E 1
+N 0
+H bd0eb7ff12a7ba55fcb725775f96bbddea0356bffb93e9c71f2a2c62b96f15f1
+S -- control_test.nomi 401 --
+S test "a positional operand past a generic std function's omitted default"
+S   assert NonEmptyList.sort_by(["bb", "a", "ccc"], fn s -> String.length(s)) == ["a", "bb", "ccc"]
+S   assert (["bb", "a"] |> NonEmptyVector.sort_by(&String.length(&1))) == Vector["a", "bb"]
+S end
+S
+S test "a failing one reports the call's value"
+S   assert NonEmptyList.sort_by(["bb", "a"], fn s -> String.length(s)) == ["bb", "a"]
+S end
+S
+S
+T ok <dir>/control_test.nomi :: a positional operand past a generic std function's omitted default
+T FAIL <dir>/control_test.nomi :: a failing one reports the call's value
+T   line 7: assertion failed
+T     assert NonEmptyList.sort_by(["bb", "a"], fn s -> String.length(s)) == ["bb", "a"]
+T     values:
+T       NonEmptyList.sort_by(["bb", "a"], fn s -> String.length(s))
+T         = ["a", "bb"]
+T test result: FAILED. 1 passed, 1 failed
 T
 C control_test.nomi@2bc1f725d06b0884
 E 1
