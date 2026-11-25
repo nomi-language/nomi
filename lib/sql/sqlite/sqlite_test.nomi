@@ -13,6 +13,8 @@ import
     std::timer
     std::uuid.Uuid
     sqlite
+    sqlite::internal::engine.{self, Failure}
+    sqlite::internal::vfs
 end
 
 test "the driver passes std/sql/testing's conformance suite"
@@ -411,6 +413,30 @@ test "a path that cannot be opened is a Connection error"
         end
 
     assert opened == "Connection"
+end
+
+// No statement is known to trap the engine, so its fault is handed to the
+// functions that make a failure a sql.Error: a statement's, and an open's
+// or a close's.
+test "the engine's fault is an Engine error, not a Connection one"
+    e = engine.start(vfs.Place{})?
+    defer engine.stop(e)
+
+    shared = sqlite.Shared{
+        engine: e,
+        handle: 0,
+        turn:   Channel.buffered<Unit>(1),
+        state:  Channel.buffered<sqlite.State>(1),
+    }
+
+    fault = Failure.Fault{message: "an access was outside the module's memory or table"}
+    answer = sql.Error.Engine{message: "an access was outside the module's memory or table"}
+
+    assert sqlite.failure(shared, fault, "SELECT 1", []) == answer
+    assert sqlite.unconnected(fault) == answer
+
+    assert "${answer}"
+        == "the database engine failed: an access was outside the module's memory or table"
 end
 
 test "an Array parameter is refused, since SQLite has no arrays"
