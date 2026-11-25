@@ -691,7 +691,7 @@ until you do).
 5. `go test ./internal/hostpair ./internal/stdlibadapters ./internal/hostgen/...`.
 6. A row that is neither `Pure` nor `Held` has an effect, and each public
    std function that reaches it is in the tooling reference's table of
-   functions with effects (`docs/tooling.md`, "What counts as an effect"), which
+   functions with effects (`docs/tooling.md`, "Functions with effects"), which
    holds what the stdlib reference marks "Has effects";
    `TestEffectTableMatchesTheReference` (`cmd/nomi-docgen`) fails
    until the table holds it, and prints the table to paste.
