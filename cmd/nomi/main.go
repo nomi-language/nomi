@@ -178,11 +178,12 @@ const usage = `usage:
   nomi phrases accept <locale> <phrase> mark a locale's translation of a phrase
                                         current, recording the phrase's text as
                                         the source it was translated from
-  nomi cache [clean [packages|artifacts|runners|std]]
+  nomi cache [clean|prune [packages|artifacts|runners|std]]
                                         print each cache's directory and size;
                                         clean removes what every cache holds, or
                                         the one named, read-only package trees
-                                        included
+                                        included; prune removes what nothing
+                                        has used for long enough
   nomi help [command]                   print this, or a command's usage, as
                                         nomi <command> --help does
   nomi version                          print the version
