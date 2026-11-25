@@ -42,7 +42,7 @@ formatting and builds.
 | `nomi lsp` | The language server an editor starts ([The language server](#the-language-server)). |
 | `nomi dap` | The debugger an editor starts ([Debugging](#debugging)). |
 | `nomi mcp` | The compiler as tools for a coding agent ([Coding agents](#coding-agents-nomi-mcp)). |
-| `nomi cache [clean\|prune [name]]` | List the caches and their sizes, or empty them ([Clearing the caches](#clearing-the-caches-nomi-cache)). |
+| `nomi cache [clean\|prune [name]]` | List the caches and their sizes, empty them, or remove what nothing has used for a while ([Clearing the caches](#clearing-the-caches-nomi-cache)). |
 | `nomi help [command]` | List the commands, or print one's usage. |
 | `nomi version` | Print the version, as `nomi --version` does. |
 
@@ -3182,7 +3182,7 @@ A pipeline with a `then` or `tap` stage is always stacked, since that
 lambda's body ends at the next `|>`. The arms or branches of a `|> case`
 or `|> if` stage sit one indent in from the line its `|>` is on.
 
-### Values after `=` and `:`
+### Values bound to a name
 
 A value bound to a name (a local binding, a destructuring, a `once`), a
 struct field's value in a literal and a field's default in a declaration
@@ -4364,7 +4364,8 @@ returns at once.
 
 ## Environment variables
 
-These variables change what `nomi`, and a program `nomi build` wrote, do.
+These environment variables change how `nomi` and the programs it builds
+behave.
 
 **Output and diagnostics.**
 
