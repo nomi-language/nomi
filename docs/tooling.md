@@ -807,11 +807,11 @@ nearest key when one is close in spelling:
 
 ```console
 $ nomi check main.nomi
-error: /work/shop/nomi.toml:3: [package] has no key `entry_point`; did you mean `entry_points`?
- --> main.nomi:1:1
+error: [package] has no key `entry_point`; did you mean `entry_points`?
+ --> nomi.toml:3:1
   |
-1 | import std::io
-  | ^^^^^^
+3 | entry_point = ["main"]
+  | ^^^^^^^^^^^^^^^^^^^^^^
 ```
 
 In the `[effects]` tables the error says what each key holds, and a key
@@ -831,20 +831,24 @@ dependency's `nomi.toml`, its tools' tables are those named for its own
 A `nomi.toml` with an error stops `nomi check`, `run`, `test`, `build`
 and the language server before they check anything, with that one error,
 whose code is `manifest`. Imports resolve through `nomi.toml`, so the
-files' own errors would only follow from it.
+files' own errors would only follow from it. The error is at its line in
+the file it is in, as an error in a Nomi file is, and `--format json`
+gives that file and line.
 
-- For a dependency's `nomi.toml`, the error names the file and its line,
-  then the `[dependencies]` entry that names the package. For a
-  dependency of a dependency it also names the project's entry the build
-  reached it through, and for a workspace member, the workspace's
-  `members` entry.
-- A fetched package's file is its place in the package cache. The error
+- For a dependency's `nomi.toml`, the error is in that file, with a note
+  at the `[dependencies]` entry that names the package. For a
+  dependency of a dependency the note also names the project's entry the
+  build reached it through, and for a workspace member it is at the
+  workspace's `members` entry.
+- A fetched package's file is its place in the package cache. The note
   names the repository, directory and version it came from and says the
   file is not yours to edit, with no fix to apply.
-- The language server shows the error in the project's `nomi.toml` at the
-  entry that leads to the package, in the dependency's own `nomi.toml` at
-  its line when you open it, and in `nomi-workspace.toml` at the member's
-  entry.
+- The language server shows the error in the file it is in at its line.
+  A dependency's is also in the project's `nomi.toml` at the entry that
+  leads to the package, and a member's in `nomi-workspace.toml` at the
+  member's entry. Each open Nomi file the error stops shows it on its
+  first line, naming the file and line. A fix the error carries is
+  offered in each of those places and edits the manifest.
 
 ### `[i18n]`
 
@@ -2552,14 +2556,15 @@ directory and version:
 
 ```console
 $ nomi check main.nomi
-error: package github.com/owner/kit/table v1.2.0 needs nomi v0.0.2 or later, and this nomi is v0.0.1; install a newer nomi
- --> main.nomi:1:1
+error: package app (this project) needs nomi v0.0.2 or later, and this nomi is v0.0.1; install a newer nomi
+ --> nomi.toml:3:1
   |
-1 | import std::io
-  | ^^^^^^
+3 | nomi = "v0.0.2"
+  | ^^^^^^^^^^^^^^^
 ```
 
-- Its code is `nomi-version`. `nomi add` of such a package leaves
+- Its code is `nomi-version`. It is at the `nomi` line of the package's
+  `nomi.toml`, for a dependency its file in the package cache. `nomi add` of such a package leaves
   `nomi.toml` as it was.
 - The key is optional, and a package without it is never refused. There
   is no upper bound.

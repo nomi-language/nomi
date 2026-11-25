@@ -172,9 +172,13 @@
 // key, carries its fix from where
 // vmhost builds it (entryFix): the
 // entry with the effects the module has in the lowered program, written as
-// `nomi add` writes it. The lowering keeps the fixes of its errors in a
-// nomi.toml beside them (manifestDiagnostics, loweringChecks.manifestFixes),
-// and the code actions in the file offer them with the hints' fixes.
+// `nomi add` writes it. Every diagnostic published in a nomi.toml or
+// nomi-workspace.toml is kept with its fix (inputReport): the lowering's
+// errors (manifestDiagnostics), the hints, and the error there that stops
+// a build (inputDiagnosticsOf). The code actions in the file offer them
+// (manifestFixes). The error that stops a build is also shown at the top
+// of each Nomi document it stops, naming its file and line, with a fix
+// that edits the manifest (analysis.ErrorsInFile, errorsInDocument).
 //
 // # The effects a call has
 //

@@ -1,6 +1,7 @@
 package analysis_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -48,13 +49,24 @@ func buildErrors(t *testing.T, root string) []analysis.TypeError {
 }
 
 // wantOneManifestError fails t unless errs is one `manifest` error whose
-// message is want.
+// place and message (placedMessage) are want.
 func wantOneManifestError(t *testing.T, errs []analysis.TypeError, want string) analysis.TypeError {
 	t.Helper()
-	if len(errs) != 1 || errs[0].Code != analysis.ManifestCode || errs[0].Message != want {
+	if len(errs) != 1 || errs[0].Code != analysis.ManifestCode || placedMessage(errs[0]) != want {
 		t.Fatalf("the errors are %+v\nwant one %s error:\n%s", errs, analysis.ManifestCode, want)
 	}
 	return errs[0]
+}
+
+// placedMessage is e's file, line and message, as `path:line: message`,
+// then the message of each related location after a `; `: the entry that
+// names a reached package.
+func placedMessage(e analysis.TypeError) string {
+	s := fmt.Sprintf("%s:%d: %s", e.File, e.Line, e.Message)
+	for _, r := range e.Related {
+		s += "; " + r.Message
+	}
+	return s
 }
 
 // A dependency's nomi.toml is held to the schema and the checks the
@@ -145,7 +157,7 @@ func TestDependencyManifest_AMemberInErrorStopsAnotherMembersBuild(t *testing.T)
 	}{
 		{"a misspelled table", "[package]\nname = \"shop\"\n\n[dependency]\nkit = { dir = \"../kit\" }\n",
 			":4: nomi.toml has no [dependency] table; did you mean [dependencies]?"},
-		{"no package name", "[dependencies]\n", ": [package] name is required (non-empty, non-whitespace)"},
+		{"no package name", "[dependencies]\n", ":1: [package] name is required (non-empty, non-whitespace)"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			root, errs := memberBuildErrors(t, "members = [\n    \"billing\",\n    \"shop\",\n]\n", func(root string) {
