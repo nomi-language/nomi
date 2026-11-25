@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 746
-declared-cases 4254
+records 747
+declared-cases 4260
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2049,6 +2049,18 @@ T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: a rul
 T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: an intersection of refinements takes a value of each
 T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: a generic alias is its target
 T ok <root>/tests/10-generics-and-type-wrappers/refined_types_test.nomi :: the checker refuses what converts nowhere
+T test result: ok. 6 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/refinement_joins_test.nomi
+E 0
+N 6
+H a62be1a42f1e2db44668e074e4a418b76ae8efce3a0d83a63603e6afda36eb4c
+T ok <root>/tests/10-generics-and-type-wrappers/refinement_joins_test.nomi :: a literal compared with a refined value is its base's
+T ok <root>/tests/10-generics-and-type-wrappers/refinement_joins_test.nomi :: branches join in either order
+T ok <root>/tests/10-generics-and-type-wrappers/refinement_joins_test.nomi :: arguments of one type parameter join in either order
+T ok <root>/tests/10-generics-and-type-wrappers/refinement_joins_test.nomi :: a literal beside spreads of a refinement joins with them
+T ok <root>/tests/10-generics-and-type-wrappers/refinement_joins_test.nomi :: a refined element reaches a sum as a function value
+T ok <root>/tests/10-generics-and-type-wrappers/refinement_joins_test.nomi :: an operator's operands join in either order
 T test result: ok. 6 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/refinement_modules/refinement_modules_test.nomi
