@@ -780,7 +780,9 @@ and commits the two pins on `next`.
 VS Code and Zed extensions first. `make dev-editors` installs `nomi` from
 this checkout and sets up each editor's dev install. `make use-release`
 puts the release's `nomi` and editor files on this machine in place of
-the build from this checkout, and `make use-source` goes back. `make enable-hooks` enables, once per
+the build from this checkout, after `make clean-legacy` removes the
+binaries older install instructions left in Go's bin directory, and
+`make use-source` goes back. `make enable-hooks` enables, once per
 clone, the `post-merge` hook, which does the parts of that a merge
 into `main` needs, and the `pre-push` hook, which refuses any push to `main`
 (the grammar mirror's excepted) that `make publish-main` does not make.

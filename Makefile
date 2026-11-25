@@ -1,6 +1,6 @@
 NODE22_BIN ?= /opt/homebrew/opt/node@22/bin
 
-.PHONY: test test-go test-std test-programs test-tour fmt build build-tour-grammar-wasm deploy-tour start-tour build-cli build-zed build-zed-queries build-helix install-helix build-nvim build-nvim-parser install-nvim test-nvim build-vscode install-vscode test-vscode install-zed dev-editors dev-nvim dev-helix dev-zed use-release use-source enable-hooks check-full fuzz publish-main
+.PHONY: test test-go test-std test-programs test-tour fmt build build-tour-grammar-wasm deploy-tour start-tour build-cli build-zed build-zed-queries build-helix install-helix build-nvim build-nvim-parser install-nvim test-nvim build-vscode install-vscode test-vscode install-zed dev-editors dev-nvim dev-helix dev-zed use-release use-source clean-legacy enable-hooks check-full fuzz publish-main
 
 test: test-std test-programs test-go
 
@@ -203,8 +203,15 @@ dev-zed:
 # otherwise), and runs dev-editors.
 RELEASE_NOMI := $(or $(NOMI_INSTALL_DIR),$(HOME)/.nomi/bin)/nomi
 
-use-release:
+use-release: clean-legacy
 	NOMI_REPLACE=1 $(if $(VERSION),NOMI_VERSION=$(VERSION)) sh scripts/install.sh
+
+# clean-legacy removes the binaries older install instructions left in Go's
+# bin directory (scripts/clean-legacy.sh names them). use-release runs it
+# first, so `git pull && make use-release` in an old clone moves that
+# machine onto the release.
+clean-legacy:
+	./scripts/clean-legacy.sh
 
 use-source:
 	@if [ -f "$(RELEASE_NOMI)" ]; then \

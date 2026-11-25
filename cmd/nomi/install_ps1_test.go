@@ -594,7 +594,7 @@ func testInstallPowerShellScriptOthers(t *testing.T, run func(*testing.T, psRun)
 			"Left " + brew + ", installed by Homebrew. To remove it, run: brew uninstall nomi\n" +
 			"Left " + released + ", a release installed another way (" + release + "). Remove it yourself if it is not wanted.\n" +
 			"Left " + broken + ", which this script cannot identify. Remove it yourself if it is not wanted.\n" +
-			"\n\nA clone of the repository that an old nomi was built in can be deleted by hand. Nomi's caches clear themselves.\n"
+			"\n\nA clone of the repository that an old nomi was built in can be deleted by hand. Nomi's caches clear themselves.\nIf Neovim loads Nomi's plugin through a plugin manager, remove that entry from your Neovim configuration and run: nomi editor install nvim\n"
 		if !strings.HasSuffix(r.stdout, want) {
 			t.Errorf("install.ps1 in replace mode prints\n%s\nwant it to end\n%s", r.stdout, want)
 		}
