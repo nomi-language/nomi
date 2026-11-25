@@ -264,7 +264,7 @@ The exit status is the same as in text mode.
 
 `nomi effects [path]` prints the effects the programs `nomi check
 path` checks have, whether or not `nomi.toml` has
-`[effects]` tables ([Effects lists](#effects-lists)). The path
+effects lists ([Effects lists](#effects-lists)). The path
 is a project directory or a file, the current directory by default. It
 counts what the check counts: `main`, the boot, the exported functions and
 the public functions ([When it is checked](#when-it-is-checked)), then
@@ -272,14 +272,14 @@ the test cases.
 
 ```console
 self: github.com/nomi-language/nomi/lib/sql/examples/shop
-  std            std::io
-  std_in_tests   std::instant
+  effects            std::io
+  effects_in_tests   std::instant
 
-deps
-  std            std::channels, std::fs, std::instant, std::random, std::timer,
-                 std::wasm
-  std_in_tests   (none)
-  packages
+dependencies
+  effects            std::channels, std::fs, std::instant, std::random, std::timer,
+                     std::wasm
+  effects_in_tests   (none)
+  entries
     migrate
       no effects
     sqlite
@@ -287,31 +287,33 @@ deps
     sqlkit
       std::channels, std::fs (tests only)
 
-nomi.toml has no [effects.self] or [effects.deps] table; nomi effects --write writes these
+nomi.toml has no [effects.self] or [effects.dependencies] table; nomi effects --write writes these
 ```
 
-The report is the tightest tables the check passes, in their own words.
-Under `self`, the project's own code: `std` holds the effects `main`, the
-boot, the exported functions and the public functions have in the
+The report is the tightest lists the check passes, in their own words.
+Under `self`, the project's own code: `effects` holds the effects `main`,
+the boot, the exported functions and the public functions have in the
 project's own files, and
-`std_in_tests` those only the tests have beyond that. Under `deps`, the
-code of the packages it depends on: the same lists over every
-dependency's files, and under `packages` each dependency the program's
-code comes from, with the effects its own files have; `(tests only)`
-marks those only the tests have. When `nomi.toml` has tables, the report
+`effects_in_tests` those only the tests have beyond that. Under
+`dependencies`, the code of the packages it depends on: the same lists
+over every dependency's files, and under `entries` each `[dependencies]`
+entry through which the program's code comes, with the effects the code
+it covers has, its package's and those of the packages it brings in
+([What an entry covers](#what-an-entry-covers)); `(tests only)` marks
+those only the tests have. When `nomi.toml` has lists, the report
 ends with how they differ, one name per line: `missing` for an effect the
 program has that a list lacks, and `unused` for a name a list holds
 that nothing there needs. An unused name is not an error. The last line
-says whether `nomi check` passes the tables, after any problem it finds in
-the tables themselves.
+says whether `nomi check` passes the lists, after any problem it finds in
+the lists themselves.
 
-`--write` writes those tables into `nomi.toml`: `[effects.self]`
-with `std`, then `std_in_tests` when it holds a name; `[effects.deps]`
-with `std`, then `std_in_tests` when it holds a name; and under
-`[effects.deps.packages]` an entry for each package the project
-needs whose Nomi files the program loads, keyed by its name in the program
-([Dependencies](#dependencies)), `[]` for one with no
-effects. When the file has `[effects.self.modules]`, or
+`--write` writes those lists into `nomi.toml`: `[effects.self]`
+with `effects`, then `effects_in_tests` when it holds a name;
+`[effects.dependencies]` with `effects`, then `effects_in_tests` when it
+holds a name; and on each `[dependencies]` entry through which the
+program loads Nomi files an `effects` key, `[]` for one with no effects,
+then `effects_in_tests` when the tests have more there. When the file has
+`[effects.self.modules]`, or
 `entries_required` under `[effects.self]`, it writes an entry there
 for each module of the project whose files the programs load too; with
 neither it writes no such table, since an entry for a module of the
@@ -321,8 +323,8 @@ blank lines:
 
 - A comment on a key's line, or directly above it with no blank line
   between, belongs to that key. It stays while the key stays and goes when
-  the key goes: the entry of a module or package the program no longer loads, or a
-  list other than `std` that no longer holds a name.
+  the key goes: the entry of a module the program no longer loads, or a
+  list other than `effects` that no longer holds a name.
 - A list keeps the names it had, in their order, and new names follow. In a
   list written one name per line, each name keeps its own comments. A list
   laid out any other way is written again whole, and a comment inside it
@@ -331,40 +333,46 @@ blank lines:
   between keys that both stay are kept.
 - A key a table lacks goes after the keys it has, with no comment.
   `entries_required` stays as the file has it.
+- A `[dependencies]` entry whose effects keys change is written again by
+  the writer `nomi add` uses, on its one line, keeping the comments above
+  it and the comment after it, and the other entries stay as they were.
+  The effects keys of an entry through which the program loads no Nomi
+  file go, and the entry stays.
 
-Every line outside the four tables stays as it was. A table the file
-lacks goes after the table before it, or before the first one the file
-has, or at the end of the file when it has none. A file with CRLF line
-endings gets them on the lines it writes. If the edited file would not
-read back as exactly the tables, it writes nothing and says to edit the
-tables by hand. It prints the tables as written, and when the file had
-any, each name it added and removed, so a wider table never goes
+Every line outside the three tables and the entries whose keys change
+stays as it was. A table the file lacks goes after the table before it,
+or before the first one the file has, or at the end of the file when it
+has none. A file with CRLF line endings gets them on the lines it writes.
+If the edited file would not read back as exactly the lists, it writes
+nothing and says to edit the tables by hand. It prints what it wrote, the
+`[dependencies]` table first when an entry changed, and when the file had
+lists, each name it added and removed, so a wider list never goes
 unnoticed. A second run with no change to the code writes nothing and
 says the tables are current. A program a dependency's own `nomi.toml`
 holds to fewer effects than its code has is still refused, and the report
 names each such call, since only that package's table can allow it.
 
-`--check` holds `nomi.toml`'s tables to the tightest ones, for CI. It
-prints only how the tables differ, the same `missing` and `unused` lines
+`--check` holds `nomi.toml`'s lists to the tightest ones, for CI. It
+prints only how the lists differ, the same `missing` and `unused` lines
 and the line about `nomi check`, and exits 1 when there is any. A problem
-`nomi check` finds in the tables themselves, such as a name that is no std
-module or a module or package `entries_required` finds with no entry, is printed
+`nomi check` finds in the lists themselves, such as a name that is no std
+module or a module or entry `entries_required` finds with no entry, is printed
 as `nomi check` prints it, the last line says `nomi check fails on the
-problem above` instead of whether it passes, and `--check` exits 1. A table
+problem above` instead of whether it passes, and `--check` exits 1. A list
 with a name the program needs and lacks fails, as `nomi check` does, and
-so does a table with a name nothing has, so a table cannot grow
+so does a list with a name nothing has, so a list cannot grow
 without the change that needs it. What the file leaves out is a choice
-and not a difference: a table it does not have, `[effects.deps]`'
-`std` when the table leaves it out, and the entry of a module of the
-project or a dependency it gives none, unless `entries_required` is set in
-the table above that entry. Exact tables print one line and
-exit 0. A project with no `[effects]` tables has nothing to hold,
-which `--check` says, and exits 0. With `--format json` it prints the
-object below and exits the same way.
+and not a difference: a table it does not have, `[effects.dependencies]`'
+`effects` when the table leaves it out, the entry of a module of the
+project it gives none, and the effects keys of a `[dependencies]` entry
+that has none, unless `entries_required` is set in the table above. Exact
+lists print one line and exit 0. A project with no lists has nothing to
+hold, which `--check` says, and exits 0. With `--format json` it prints
+the object below and exits the same way.
 
 ```console
 nomi.toml's [effects] tables differ:
-  unused   self.std  std::net
+  unused   effects.self.effects  std::net
 nomi check passes; an unused name allows an effect nothing here has
 ```
 
@@ -401,7 +409,7 @@ main.nomi: 2 tests, 1 of which has the effect std::fs
 A function reached by several paths is expanded once and named with
 `(above)` after that. A chain of functions that each lead on to one thing
 is one line, joined with arrows. Each call with an effect ends with the
-std module an effects list names it by, and, when `nomi.toml` has tables,
+std module an effects list names it by, and, when `nomi.toml` has lists,
 the list that refuses it. A dependency's function names its package, and
 a step that is not a plain call says how it is reached: `as a value`,
 `through an interface`, `displays a value`, `inspects a value`, `compares
@@ -428,36 +436,41 @@ A program that does not check prints the check's errors and exits 1, as
 ```json
 {
   "project": "app",
-  "self": {"std": ["std::fs", "std::io"], "std_in_tests": ["std::process"]},
-  "deps": {
-    "std": ["std::fs", "std::http"],
-    "std_in_tests": [],
-    "packages": [
-      {"path": "fetch", "std": ["std::http"], "std_tests_only": []},
-      {"path": "pg", "std": ["std::fs"], "std_tests_only": []}
+  "self": {"effects": ["std::fs", "std::io"], "effects_in_tests": ["std::process"]},
+  "dependencies": {
+    "effects": ["std::fs", "std::http"],
+    "effects_in_tests": [],
+    "entries": [
+      {"package": "fetch", "effects": ["std::http"], "effects_in_tests": []},
+      {"package": "pg", "effects": ["std::fs"], "effects_in_tests": []}
     ]
   },
-  "table": {"changes": [{"change": "add", "list": "deps.std", "name": "std::http"}], "refused": 1, "problems": []},
+  "table": {"changes": [{"change": "add", "list": "effects.dependencies.effects", "name": "std::http"}], "refused": 1, "problems": []},
   "written": false,
   "declared_less": []
 }
 ```
 
-- `self` is the tightest `[effects.self]`: its `std` and `std_in_tests`
-  lists.
-- `deps` is the tightest `[effects.deps]`: its two lists, and in
-  `packages` each dependency with its name in the program as `path`, `std`
-  for every std module its files reach and `std_tests_only` for those only
-  the tests reach. An entry `--write` writes is a package's `std`.
-- `table` is null when `nomi.toml` has neither table. Its `changes` are
+- `self` is the tightest `[effects.self]`: its `effects` and
+  `effects_in_tests` lists.
+- `dependencies` is the tightest `[effects.dependencies]`: its two lists,
+  and in `entries` each `[dependencies]` entry through which the program's
+  code comes, by its key as `package`, `effects` for every std module the
+  code it covers reaches from `main` and the other roots, and
+  `effects_in_tests` for those only the tests reach: the keys `--write`
+  writes on the entry.
+- `table` is null when `nomi.toml` has no lists. Its `changes` are
   what `--write` adds to and removes from it: `change` is `add` or
-  `remove`; `list` is the key's path below `[effects]`
-  (`self.std`, `self.std_in_tests`, `deps.std`, `deps.std_in_tests`, or
-  `self.modules` with the entry's key as `module`, or `deps.packages` with
-  the entry's key as `package`), or
-  `self` or `deps` for a whole table; and `name` is the name, empty for a
-  table, an entry with no names, or `deps.std` with no names. `refused` is how many calls `nomi check` refuses under the
-  tables, and `problems` each problem `nomi check` finds in the tables
+  `remove`; `list` is the key's path in `nomi.toml`
+  (`effects.self.effects`, `effects.self.effects_in_tests`,
+  `effects.dependencies.effects`, `effects.dependencies.effects_in_tests`),
+  `effects.self.modules` with the entry's key as `module`,
+  `dependencies.effects` or `dependencies.effects_in_tests` with the
+  `[dependencies]` entry's key as `package`, or `effects.self` or
+  `effects.dependencies` for a whole table; and `name` is the name, empty
+  for a table, an entry with no names, or `effects.dependencies.effects`
+  with no names. `refused` is how many calls `nomi check` refuses under the
+  lists, and `problems` each problem `nomi check` finds in the lists
   themselves, in the short form it prints.
 - `written` says whether `--write` wrote `nomi.toml`.
 - `declared_less` is each `package` and `name` a dependency's own
@@ -465,7 +478,9 @@ A program that does not check prints the check's errors and exits 1, as
 
 With `--why`, the object is the `name` asked about and its `calls`, each
 with its `name`, `package` (the dependency whose files hold it, or the
-project), `site`, `callee`, `tests` and `reach`, the chain in words.
+project), `site`, `callee`, `tests` and `reach`, the chain in words, and
+for a dependency's call `through`, the `[dependencies]` entries the
+project reaches its package through.
 
 ### Tools: `nomi tool`
 
@@ -692,34 +707,62 @@ helpers = { dir = "../helpers" }
 - An entry holds `repo` and `version`, or `repo` and `commit`, with
   `subdir` for a package that is not at the repository's root; or `dir`, a
   directory relative to this `nomi.toml`'s that holds the package; or all
-  of them ([Dependencies](#dependencies)).
+  of them ([Dependencies](#dependencies)). It may also hold `effects` and
+  `effects_in_tests`, the most effects the package, and every package the
+  project reaches through it, may have ([Effects lists](#effects-lists)).
 - A package that needs a repository it reaches through a dependency at a
   higher version than the dependency asks for names it in its own
   `[dependencies]`; an entry no file imports is allowed
   ([Dependencies](#dependencies)).
 
-Every key `nomi.toml` accepts:
+Every table `nomi.toml` accepts, with each of its keys:
 
-| Table | Key | What it holds |
-|---|---|---|
-| `[package]` | `name` | The package's own name, which its own files' import paths may start with and which `nomi add` gives it by default. |
-| `[package]` | `nomi` | The lowest `nomi` release the package's source needs ([The nomi a package needs](#the-nomi-a-package-needs)). |
-| `[package]` | `entry_points` | The files with a `fn main`, other than tools ([Project mode](#project-mode)). |
-| `[dependencies]` | a dependency's name, as its imports write it | `repo`, `subdir` and `version` or `commit`, `dir`, or all of them ([Dependencies](#dependencies)). |
-| `[i18n]` | `locales` | The locales every phrase is translated into, and whose CLDR data the program carries ([`[i18n]`](#i18n)). |
-| `[i18n]` | `partial_locales` | Locales whose catalogs may leave a phrase out. |
-| `[i18n]` | `source_locale` | The language of `phrase` declarations' own text; `en` when left out. |
-| `[i18n]` | `catalogs` | The catalog directory under the package root; `locales` when left out. |
-| `[i18n]` | `web_embedded` | The locales a browser build puts in `app.wasm` ([Locales in the browser](#locales-in-the-browser)). |
-| `[money]` | `custom_currencies` | The custom currencies the package's literals may write ([`[money]`](#money)). |
-| `[effects.self]` | `std` | The effects this package's own code may have, by std module ([Effects lists](#effects-lists)). |
-| `[effects.self]` | `std_in_tests` | More effects that only its tests may have. |
-| `[effects.self]` | `entries_required` | Whether every module of the project must have an entry. |
-| `[effects.self.modules]` | a module of the project, as its own code imports it | The effects that module's own files may have. |
-| `[effects.deps]` | `std` | The most effects any dependency may have. |
-| `[effects.deps]` | `std_in_tests` | More effects dependencies may have in tests only. |
-| `[effects.deps]` | `entries_required` | Whether this file must hold an entry for every dependency. A dependency's own nomi.toml needs none. |
-| `[effects.deps.packages]` | a dependency's name, as `[dependencies]` gives it | The effects that dependency's own files may have. |
+```toml
+[package]
+name = "shop"
+nomi = "v0.0.1"
+entry_points = ["main"]
+
+[dependencies]
+reports = { repo = "github.com/owner/reports", version = "v0.0.1", effects = ["std::fs"] }
+fetch = { repo = "github.com/owner/fetch", version = "v0.0.1", effects = ["std::http"], effects_in_tests = ["std::process"] }
+sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.0.1" }
+pricing = { dir = "../pricing", effects = [] }
+
+[i18n]
+locales = ["en", "fr"]
+partial_locales = ["de"]
+source_locale = "en"
+catalogs = "locales"
+web_embedded = ["en"]
+
+[money]
+custom_currencies = ["PTS:0"]
+
+[effects.self]
+entries_required = true
+effects = ["std::io", "std::fs"]
+effects_in_tests = ["std::process"]
+
+[effects.self.modules]
+"main" = ["std::io", "std::fs"]
+"totals" = []
+
+[effects.dependencies]
+entries_required = true
+effects = ["std::fs", "std::http"]
+effects_in_tests = ["std::process"]
+```
+
+| Table | What it holds |
+|---|---|
+| `[package]` | `name`, the package's own name, which its own files' import paths may start with and which `nomi add` gives it by default; `nomi`, the lowest `nomi` release its source needs ([The nomi a package needs](#the-nomi-a-package-needs)); `entry_points`, the files with a `fn main` other than tools ([Project mode](#project-mode)). |
+| `[dependencies]` | An entry for each dependency, keyed by the name its imports write: `repo`, `subdir` and `version` or `commit`, `dir`, or all of them ([Dependencies](#dependencies)); and `effects` and `effects_in_tests`, the most effects the dependency and every package the project reaches through it may have, the second for its tests ([Effects lists](#effects-lists)). |
+| `[i18n]` | `locales`, the locales every phrase is translated into, whose CLDR data the program carries ([`[i18n]`](#i18n)); `partial_locales`, locales whose catalogs may leave a phrase out; `source_locale`, the language of `phrase` declarations' own text, `en` when left out; `catalogs`, the catalog directory under the package root, `locales` when left out; `web_embedded`, the locales a browser build puts in `app.wasm` ([Locales in the browser](#locales-in-the-browser)). |
+| `[money]` | `custom_currencies`, the custom currencies the package's literals may write ([`[money]`](#money)). |
+| `[effects.self]` | `effects`, the effects this package's own code may have, by std module; `effects_in_tests`, more that only its tests may have; `entries_required`, whether every module of the project must have an entry under `[effects.self.modules]` ([Effects lists](#effects-lists)). |
+| `[effects.self.modules]` | An entry for each module of the project that has one, keyed as its own code imports it: the effects that module's own files may have. |
+| `[effects.dependencies]` | `effects`, the most effects any dependency may have; `effects_in_tests`, more that dependencies may have in tests; `entries_required`, whether every `[dependencies]` entry must have an `effects` key. A dependency's own `nomi.toml` needs none of this. |
 
 Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In the `[effects]` tables it says what each key holds instead, and a key directly under `[effects]` is an error that names the two tables. The exception is a top-level table named for the package itself or by a key of its `[dependencies]`, which belongs to that package's tools: `nomi tool` runs them under that name, and they read the table by it ([Tools](#tools-nomi-tool)). A dependency's own `[package].name` names no table unless the project's key for it is the same.
 
@@ -727,18 +770,28 @@ Every `nomi.toml` a build reads is held to these tables and keys and to the same
 
 ### Effects lists
 
-A function is pure, or it has effects. A project can list the effects its program may have, in two tables in `nomi.toml`, each with a table of entries under it, and `nomi check`, `run`, `test` and `build` refuse a program that has more, before it runs. `[effects.self]` holds the calls written in the project's own files, and an entry under `[effects.self.modules]` narrows that for one of its modules. `[effects.deps]` holds the calls written in the files of the packages it depends on, directly or through other packages, and an entry under `[effects.deps.packages]` narrows that for one dependency. Code in the project that has an effect it was not meant to, such as a helper that starts making network requests, is a compile error at the call. So is a dependency that has a new effect after an upgrade, with the package named. A table the project leaves out holds nothing, so a project with neither is held to nothing. [Effect classes](#effect-classes) are a different thing: what a build target lacks, where these lists are what a project allows.
+A function is pure, or it has effects. A project can list the effects its program may have in `nomi.toml`, and `nomi check`, `run`, `test` and `build` refuse a program that has more, before it runs. `[effects.self]` holds the calls written in the project's own files, and an entry under `[effects.self.modules]` narrows that for one of its modules. `[effects.dependencies]` holds the calls written in the files of the packages it depends on, directly or through other packages, and an `effects` key on a `[dependencies]` entry narrows that for that dependency and every package the project reaches through it. Code in the project that has an effect it was not meant to, such as a helper that starts making network requests, is a compile error at the call. So is a dependency that has a new effect after an upgrade, with the package named. A list the project leaves out holds nothing, so a project with none is held to nothing. [Effect classes](#effect-classes) are a different thing: what a build target lacks, where these lists are what a project allows.
 
-**Starting.** Run `nomi effects --write` in the project ([The effects a program has](#the-effects-a-program-has-nomi-effects)). It writes the tightest tables the program passes, from the effects it has today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. To keep a module from obtaining access to anything, give it an empty entry under `[effects.self.modules]`, such as `"pricing" = []`: a call in its files that has an effect a list names is then an error, and the module acts only through the handles it is passed. Once the file has that table, `--write` writes an entry for each of the project's modules. Later, `nomi effects` says how the tables and the program differ, and `--why <name>` says which calls have an effect. In the editor, a call the tables do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments, a hover on a name in `nomi.toml` shows the calls that need it, and a name nothing needs is a hint with a fix that takes it out. A hover on a call, or on a function of the program and its calls, says the effects it has and whether the tables allow them, and the editor draws bold each call that can act ([The language server](#the-language-server)).
+**Starting.** Run `nomi effects --write` in the project ([The effects a program has](#the-effects-a-program-has-nomi-effects)). It writes the tightest lists the program passes, from the effects it has today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. To keep a module from obtaining access to anything, give it an empty entry under `[effects.self.modules]`, such as `"pricing" = []`: a call in its files that has an effect a list names is then an error, and the module acts only through the handles it is passed. Once the file has that table, `--write` writes an entry for each of the project's modules. Later, `nomi effects` says how the lists and the program differ, and `--why <name>` says which calls have an effect. In the editor, a call the lists do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments, a hover on a name in `nomi.toml` shows the calls that need it, and a name nothing needs is a hint with a fix that takes it out. A hover on a call, or on a function of the program and its calls, says the effects it has and whether the lists allow them, and the editor draws bold each call that can act ([The language server](#the-language-server)).
 
-These tables are for a project whose `[package].name` is `app` and whose `[dependencies]` names four packages, `pricing`, `reports`, `fetch` and `pg`, and whose own code is in `main.nomi`, `totals.nomi` and the test file `main_test.nomi`:
+These lists are for a project whose `[package].name` is `app`, whose `[dependencies]` names four packages, `pricing`, `reports`, `fetch` and `pg`, and whose own code is in `main.nomi`, `totals.nomi` and the test file `main_test.nomi`:
 
 ```toml
+[dependencies]
+# computes, and has no effects
+pricing = { dir = "../pricing", effects = [] }
+# reads and writes files
+reports = { repo = "github.com/owner/reports", version = "v0.0.1", effects = ["std::fs"] }
+# the one dependency that may make HTTP requests; its tests start a server
+fetch = { repo = "github.com/owner/fetch", version = "v0.0.1", effects = ["std::http"], effects_in_tests = ["std::process"] }
+# reads its configuration file
+pg = { repo = "github.com/owner/pg", version = "v0.0.1", effects = ["std::fs"] }
+
 [effects.self]
 # the effects this package's own code may have
-std = ["std::io", "std::fs"]
-# added to std for its tests
-std_in_tests = ["std::process"]
+effects = ["std::io", "std::fs"]
+# added to effects for its tests
+effects_in_tests = ["std::process"]
 
 [effects.self.modules]
 # prints and reads files
@@ -748,35 +801,27 @@ std_in_tests = ["std::process"]
 # the test file, which starts a process
 "main_test" = ["std::process"]
 
-[effects.deps]
-# every dependency must have an entry below
+[effects.dependencies]
+# every [dependencies] entry must have an effects key
 entries_required = true
 # no dependency may have more effects than this
-std = ["std::fs", "std::http"]
-
-[effects.deps.packages]
-# computes, and has no effects
-"pricing" = []
-# reads and writes files
-"reports" = ["std::fs"]
-# the one dependency that may make HTTP requests
-"fetch" = ["std::http"]
-# reads its configuration file
-"pg" = ["std::fs"]
+effects = ["std::fs", "std::http"]
+# added to effects for the tests
+effects_in_tests = ["std::process"]
 ```
 
-The project's own code may print and use files, and its tests may also start processes. Each of its modules has an entry, which narrows that for the code in its own files: `main` prints and reads files, `totals` has no effects, and the test file `main_test` starts a process. No dependency may have more effects than files and HTTP requests. Each dependency has an entry, which narrows that for the code in its own files: `pricing` has no effects, `reports` uses files, `fetch` is the only one that may use the network, and `pg` reads its configuration file. No code in the program may read the clock or open a socket, since no list names `std::instant` or `std::net`.
+The project's own code may print and use files, and its tests may also start processes. Each of its modules has an entry, which narrows that for the code in its own files: `main` prints and reads files, `totals` has no effects, and the test file `main_test` starts a process. No dependency may have more effects than files and HTTP requests, and processes in the tests. Each `[dependencies]` entry has an `effects` key, which narrows that for the dependency and the packages it brings in: `pricing` has no effects, `reports` uses files, `fetch` is the only one that may use the network, and in the tests start a process, and `pg` reads its configuration file. No code in the program may read the clock or open a socket, since no list names `std::instant` or `std::net`.
 
 Suppose an upgrade of `reports` starts sending a request each time it saves a report. `nomi run main.nomi` prints this and exits 1 before `main` starts, and `nomi check` and `nomi build` refuse the program in the same words:
 
 ```console
-error: reports has the effect std::http, and its entry under [effects.deps.packages] allows it only std::fs
+error: reports has the effect std::http, and its entry under [dependencies] allows it only std::fs
  --> /work/reports/summary.nomi:9:9
   |
 9 |     _ = http.get(Url"https://stats.example.com/saved")
   |         ^^^^
   = help: reached from `main`; `main` calls `save`
-  = help: add "std::http" to "reports" under [effects.deps.packages] in nomi.toml, or remove the call
+  = help: add "std::http" to effects of reports under [dependencies] in nomi.toml, or remove the call
   = note: your code has the effect std::http in reports here: `main` calls `save`: main.nomi:14:5
 ```
 
@@ -786,21 +831,30 @@ error: reports has the effect std::http, and its entry under [effects.deps.packa
 
 `[effects.self]` holds the calls written in the project's own files:
 
-- `std` is the effects they may have, by std module. The table with no `std` allows no std call.
-- `std_in_tests` is added to `std` for the effects the test cases have.
+- `effects` is the effects they may have, by std module. The table with no `effects` allows no std call.
+- `effects_in_tests` is added to `effects` for the effects the test cases have.
 - `entries_required = true` makes every module of the project whose files the program loads have an entry under `[effects.self.modules]`. A module with none is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the module has. The key is false when left out.
 
-`[effects.self.modules]` gives one of the project's modules an entry, for the calls written in that module's files: a call there must be in its entry, and in `[effects.self]`' `std`, with `std_in_tests` for the effects the test cases have. An empty entry allows no effects: the module obtains access to nothing, and acts only through the handles it is passed. An entry holds the module's calls from every root, tests included. A module with no entry is held by `[effects.self]` alone. The table is under `[effects.self]`, so a file with this table and no `std` there allows no std call.
+`[effects.self.modules]` gives one of the project's modules an entry, for the calls written in that module's files: a call there must be in its entry, and in `[effects.self]`'s `effects`, with `effects_in_tests` for the effects the test cases have. An empty entry allows no effects: the module obtains access to nothing, and acts only through the handles it is passed. An entry holds the module's calls from every root, tests included. A module with no entry is held by `[effects.self]` alone. The table is under `[effects.self]`, so a file with this table and no `effects` there allows no std call.
 
 A key is a module of the project as its own code imports it: the path of its file from the project's root, without `.nomi`, with `::` between directories (spec §14 *Modules and packages*). `pricing.nomi` is `pricing`, `reports/daily.nomi` is `reports::daily`, a test file `pricing_test.nomi` is `pricing_test`, and a nested testing module `fs/testing.nomi` is `fs::testing`. A test file is a module of its own and has its own entry. A file under a directory that holds its own `nomi.toml` is another package's, and no key here. A key that names no module of the project is an error at the key, naming the nearest.
 
-`[effects.deps]` holds the calls written in the files of every package the program's code comes from other than the project:
+`[effects.dependencies]` holds the calls written in the files of every package the program's code comes from other than the project:
 
-- `std` is the most effects any dependency may have: a call in a dependency's files must be in it. Left out, there is no such ceiling, and only the entries hold. `std = []` lets no dependency have any effect.
-- `std_in_tests` is added to `std` for the effects the test cases have. It is set only beside `std`.
-- `entries_required = true` makes every dependency whose Nomi files the program loads have an entry under `[effects.deps.packages]`, or an `[effects.self]` in its own `nomi.toml`. A dependency with neither is an error at that key, one per package, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the package has. The packages counted are those whose Nomi files the program loads, whether or not it runs their code, and not every package the project needs. The key is false when left out.
+- `effects` is the most effects any dependency may have: a call in a dependency's files must be in it. Left out, there is no such ceiling, and only the entries hold. `effects = []` lets no dependency have any effect.
+- `effects_in_tests` is added to `effects` for the effects the test cases have. It is set only beside `effects`.
+- `entries_required = true` makes every `[dependencies]` entry through which the program loads Nomi files, the dependency's own or those of a package it brings in, have an `effects` key, or its package an `[effects.self]` in its own `nomi.toml`. An entry with neither is an error at that key, one per entry, whose `fix` in `nomi check --format json` and quick fix in the editor write the key on the entry with the effects the code it covers has, and `effects_in_tests` when its tests have more. The entries counted are those through which the program loads files, whether or not it runs their code, and not every entry the file holds. The key is false when left out.
 
-`[effects.deps.packages]` gives a dependency an entry, keyed by its name in the program ([Dependencies](#dependencies)): the name the project's `[dependencies]` gives it (`"pricing" = []`). The entry is for the calls written in that package's files: a call there must be in its entry, and in `[effects.deps]`' `std` when it is set. An empty entry allows no effects. An entry holds the package's calls from every root, tests included. The project's own name is not a key here, since `[effects.self]` and its entries hold its code.
+A `[dependencies]` entry's `effects` and `effects_in_tests` are its own keys, beside `repo` or `dir` (`fetch = { repo = "github.com/owner/fetch", version = "v0.0.1", effects = ["std::http"] }`), and both are optional:
+
+- `effects` is the most effects the entry's package, and every package the project reaches through it, may have: a call in those packages' files must be in it, and in `[effects.dependencies]`' `effects` when that is set. An empty list allows no effects. An entry may list a name the ceiling does not; a call must be in both, so that name allows nothing.
+- `effects_in_tests` is added to `effects` for the effects the test cases have there. It is set only beside `effects`.
+
+Either key turns the project's hold on its dependencies on, as an `[effects.dependencies]` table does. `nomi add`, `nomi remove` and `nomi update` keep an entry's keys when they write its version, and `nomi remove` takes them out with the entry.
+
+#### What an entry covers
+
+An entry covers the package it names and every package that package's `[dependencies]` name, at any depth: a dependency of a dependency is held by the entry of the project's that leads to it. A package the project reaches through several entries may have what any of them allows, so `fetch = { ..., effects = ["std::http"] }` and `reports = { ..., effects = ["std::fs"] }` let a package both bring in have both. A package the project reaches through an entry with no `effects` key is held on that path by `[effects.dependencies]` alone, as a dependency with no entry is, so when any of the entries that lead to a package has no `effects` key, no entry holds the package, and only the ceiling and its own `[effects.self]` do. The packages an entry covers are the ones its package's `nomi.toml` names, whether or not the program's code calls them through it.
 
 #### A dependency's own list
 
@@ -812,19 +866,19 @@ A package the project needs can declare the effects its own code has, in an `[ef
 name = "pg"
 
 [effects.self]
-std = ["std::fs"]
+effects = ["std::fs"]
 ```
 
-When the project has an `[effects.deps]` table too, it holds the package to what the package declared:
+When the project holds its dependencies, with an `[effects.dependencies]` table or an `effects` key on an entry, it holds the package to what the package declared:
 
-- A call written in the package's files must be in the package's own `std`, in its own entry for the file's module under its `[effects.self.modules]` if there is one, in the project's entry for the package if there is one, and in the project's `[effects.deps]` `std` when that is set. The lists intersect, so a project entry longer than the package's own is not an error.
-- The rest of the package's tables are for its own builds and are not read: its `std_in_tests`, its `entries_required` and its whole `[effects.deps]`.
+- A call written in the package's files must be in the package's own `effects`, in its own entry for the file's module under its `[effects.self.modules]` if there is one, in the project's entries that lead to the package if they hold it, and in the project's `[effects.dependencies]` `effects` when that is set. The lists intersect, so a project entry longer than the package's own is not an error.
+- The rest of the package's tables are for its own builds and are not read: its `effects_in_tests`, its `entries_required`, its whole `[effects.dependencies]`, and the `effects` and `effects_in_tests` keys of its own `[dependencies]` entries, which are its limits on its own dependencies when it is the project.
 
-A package with no `[effects.self]` and no entry in the project is held by the project's `[effects.deps]` `std` alone. A project with no `[effects.deps]` table does not hold its dependencies, and reads none of their tables.
+A package with no `[effects.self]` and no entry that holds it is held by the project's `[effects.dependencies]` `effects` alone. A project with no `[effects.dependencies]` table and no `effects` key on an entry does not hold its dependencies, and reads none of their tables.
 
 #### Names
 
-A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `host:` name (which only a program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a key under `[effects.self.modules]` that is no module of the project (naming the nearest), and, as a key under `[effects.deps.packages]`, a name that names no package the project needs, or the project's own name. A dependency is named by the key the project's `[dependencies]` gives it, so its repository or its own `[package].name` there is an error whose help names that key (`did you mean "pg"?`). A name that is allowed and that nothing has is not an error, and neither is a std module whose functions have no effects, which allows nothing. A dependency's own `std` and entries are held to the same rules, and an error in them is reported at its line in the dependency's `nomi.toml`. A key directly under `[effects]` is an error that names the two tables.
+A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `host:` name (which only a program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a key under `[effects.self.modules]` that is no module of the project (naming the nearest), and an `effects_in_tests` on a `[dependencies]` entry with no `effects`. A name that is allowed and that nothing has is not an error, and neither is a std module whose functions have no effects, which allows nothing. A dependency's own `effects` and entries are held to the same rules, and an error in them is reported at its line in the dependency's `nomi.toml`. A key directly under `[effects]` is an error that names the two tables, and any other key in these tables is an error that says what the table's keys hold.
 
 #### What counts as an effect
 
@@ -884,7 +938,7 @@ A call is named by the std module the code called, not the one that crosses: std
 
 #### Which list holds a call
 
-A call is charged to the file that holds it, and each list holds only the calls of its files: `[effects.self]` the project's files, an entry under `[effects.self.modules]` its module's file, and `[effects.deps]` and its entries the dependencies' files. When `pricing` calls a helper in `net::fetch` that sends a request, the request is in `net::fetch`'s file, so `net::fetch`'s entry must allow `std::http`, and `"pricing" = []` still holds. A callback the program passes to a dependency is the program's code, so the dependency is not charged when it calls it.
+A call is charged to the file that holds it, and each list holds only the calls of its files: `[effects.self]` the project's files, an entry under `[effects.self.modules]` its module's file, `[effects.dependencies]` the dependencies' files, and a `[dependencies]` entry's `effects` the files of the packages it covers. When `pricing` calls a helper in `net::fetch` that sends a request, the request is in `net::fetch`'s file, so `net::fetch`'s entry must allow `std::http`, and `"pricing" = []` still holds. A callback the program passes to a dependency is the program's code, so the dependency is not charged when it calls it.
 
 #### Authority by handle
 
@@ -900,16 +954,16 @@ end
 ```
 
 ```toml
-[effects.deps.packages]
+[dependencies]
 # writes its files through the Dir it is handed, and opens none itself
-"reports" = []
+reports = { repo = "github.com/owner/reports", version = "v0.0.1", effects = [] }
 ```
 
 In `reports`, `write_daily(dir: Dir)` writes with `Dir.write_text(dir, "daily.csv", text)`, which the empty entry allows; a call there to `fs.write_text` or `fs.open_dir` is refused at the call. The SQLite driver's `sqlite.open_in(dir, name)` works this way. A `Dir` from `std::fs::testing.dir` holds files in memory, for the dependency's tests.
 
 #### When it is checked
 
-`nomi check` holds `main`, the boot, the exported functions and the project's public functions to each table's `std`, and the test cases to it with `std_in_tests`. A public function is one another package can call: a `pub fn` at the top of a file or in an inherent `impl`, outside a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`, since another package can build a value of it. The check also counts the `impl` bodies of each type a value of which a public function's code makes, since the value can leave through the function. So a library with no `main` is held to its `[effects.self]` by everything it publishes, and `std_in_tests` holds what only its tests reach. A public function `main` reaches is reported reached from `main`. A public generic function runs at whatever types its callers give it, so it is read with each type parameter held as its bounds, whether or not anything instantiates the function: a call through a bound counts every implementation the program has, as a call through an interface value does, and that holds for a function of the bound that takes no value of the type (`T.from_sql(v)`) too. A type parameter with no bound is held as any value. A generic function it calls at its type parameters, or at a type made of them (`Option<T>`), is read the same way, and so is each function of an `impl` block over a generic type and each generic function of any `impl` block. A use of `Comparable`, `Debug` or `Display` through a bound counts every implementation in the program, whatever file declares it; a derived or built-in one acts on nothing. Under `[effects.self]`, a public generic function whose body the compiler cannot yet read that way is an error at its name (`effects-not-determined`), with the reason as its help: the list cannot hold what it does at types no call gives it. A dependency's public functions are not roots: `[effects.deps]` holds a dependency's code where the program reaches it, so a library function the program never calls never refuses it. `nomi effects`, the editor and `nomi mcp` read the same roots. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. They print one diagnostic per name and list: the first call in source order, with its chain and fix, and a help line `and 14 more calls have the effect std::io; --all-calls lists them` for the rest. `--all-calls` on those four commands prints every call, and `--format json` and the editor always give every call. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` changes, as you type in it or when it is saved.
+`nomi check` holds `main`, the boot, the exported functions and the project's public functions to each list's `effects`, and the test cases to it with `effects_in_tests`. A public function is one another package can call: a `pub fn` at the top of a file or in an inherent `impl`, outside a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`, since another package can build a value of it. The check also counts the `impl` bodies of each type a value of which a public function's code makes, since the value can leave through the function. So a library with no `main` is held to its `[effects.self]` by everything it publishes, and `effects_in_tests` holds what only its tests reach. A public function `main` reaches is reported reached from `main`. A public generic function runs at whatever types its callers give it, so it is read with each type parameter held as its bounds, whether or not anything instantiates the function: a call through a bound counts every implementation the program has, as a call through an interface value does, and that holds for a function of the bound that takes no value of the type (`T.from_sql(v)`) too. A type parameter with no bound is held as any value. A generic function it calls at its type parameters, or at a type made of them (`Option<T>`), is read the same way, and so is each function of an `impl` block over a generic type and each generic function of any `impl` block. A use of `Comparable`, `Debug` or `Display` through a bound counts every implementation in the program, whatever file declares it; a derived or built-in one acts on nothing. Under `[effects.self]`, a public generic function whose body the compiler cannot yet read that way is an error at its name (`effects-not-determined`), with the reason as its help: the list cannot hold what it does at types no call gives it. A dependency's public functions are not roots: `[effects.dependencies]` and the entries hold a dependency's code where the program reaches it, so a library function the program never calls never refuses it. `nomi effects`, the editor and `nomi mcp` read the same roots. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. They print one diagnostic per name and list: the first call in source order, with its chain and fix, and a help line `and 14 more calls have the effect std::io; --all-calls lists them` for the rest. `--all-calls` on those four commands prints every call, and `--format json` and the editor always give every call. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` changes, as you type in it or when it is saved.
 
 #### Why a call counts though it may never run
 
@@ -922,25 +976,25 @@ error: this package's own code has the effect std::http, and [effects.self] allo
 8 |     case http.get(Url"https://rates.example.com/today")
   |          ^^^^
   = help: reached from `main`; `main` calls `rates`
-  = help: add "std::http" to std under [effects.self] in nomi.toml, or remove the call
+  = help: add "std::http" to effects under [effects.self] in nomi.toml, or remove the call
 ```
 
 A call that cannot happen still counts. Allow its name, or move the call out of the code the program reaches: out of a `Display` body, an interface implementation or a function value the program does not need.
 
 #### The errors
 
-Each refusal names the module or package and the table whose list does not allow the call, and its help names the key to add to:
+Each refusal names the module or package and the list that does not allow the call, and its help names the key to add to:
 
-- A call in the project's own files over `[effects.self]`: `this package's own code has the effect std::http, and [effects.self] allows it only std::io, std::fs`, and `add "std::http" to std under [effects.self] in nomi.toml`. A test's call is `this package's tests have the effect ...`, and the help names `std_in_tests`. A list with no names says `allows it no effects`.
-- A call in one of the project's modules over its entry: `` `pricing` has the effect std::http, and its entry under [effects.self.modules] allows it no effects ``, and `add "std::http" to "pricing" under [effects.self.modules] in nomi.toml`. When `[effects.self]`' `std` does not allow it either, a help line says `std under [effects.self] does not allow std::http either`, and the help adds `and to std under [effects.self]`.
-- A call in a dependency's files over its entry: `reports has the effect std::http, and its entry under [effects.deps.packages] allows it only std::fs`, and `add "std::http" to "reports" under [effects.deps.packages] in nomi.toml`. When the ceiling does not allow it either, a help line says `std under [effects.deps] does not allow std::http either`, and the help adds `and to std under [effects.deps]`.
-- A call in a dependency's files over the ceiling: `fetch has the effect std::net, and [effects.deps] allows dependencies only std::fs, std::http`, and `add "std::net" to std under [effects.deps] in nomi.toml`, or `std_in_tests` for a test's call.
+- A call in the project's own files over `[effects.self]`: `this package's own code has the effect std::http, and [effects.self] allows it only std::io, std::fs`, and `add "std::http" to effects under [effects.self] in nomi.toml`. A test's call is `this package's tests have the effect ...`, and the help names `effects_in_tests`. A list with no names says `allows it no effects`.
+- A call in one of the project's modules over its entry: `` `pricing` has the effect std::http, and its entry under [effects.self.modules] allows it no effects ``, and `add "std::http" to "pricing" under [effects.self.modules] in nomi.toml`. When `[effects.self]`'s `effects` does not allow it either, a help line says `effects under [effects.self] does not allow std::http either`, and the help adds `and to effects under [effects.self]`.
+- A call in a dependency's files over its entry: `reports has the effect std::http, and its entry under [dependencies] allows it only std::fs`, and `add "std::http" to effects of reports under [dependencies] in nomi.toml`, or `effects_in_tests` for a test's call. For a package the project reaches through another's entry, the headline names that entry: `core has the effect std::fs, and the entry for fetch under [dependencies], through which the project reaches it, allows it only std::http`; through several, `the entries for fetch and reports under [dependencies], through which the project reaches it, allow it ...`, and a help line says the package may have what any of them allows, and the help names the first. When the ceiling does not allow it either, a help line says `effects under [effects.dependencies] does not allow std::http either`, and the help adds `and to effects under [effects.dependencies]`.
+- A call in a dependency's files over the ceiling: `fetch has the effect std::net, and [effects.dependencies] allows dependencies only std::fs, std::http`, and `add "std::net" to effects under [effects.dependencies] in nomi.toml`, or `effects_in_tests` for a test's call.
 
 A refused call in a dependency's files is one error, at the call, and it ends with a note at the place in the project's own code that leads there: the last step out of the project's files on the way, a call, a function used as a value, a call through an interface or a value displayed, in the words the help's chain uses. When several places lead there, the note names the first and counts the rest; `--all-calls`, `--format json`'s `related` and the editor give each. The editor marks each place in the project's file with the refusal and offers the same quick fix there, and the mark's related location is the dependency's call.
 
-`nomi check --format json` gives each such diagnostic the code `effect-not-allowed` and its `args`: the name; the list it is over, `self`, `self.modules`, `deps` or `deps.packages`; the module or package whose files hold the call, the project's own `[package].name` (else its entry's name) for its own files, a dependency's name in the program for a dependency's, and the entry's key for `self.modules`; then what that list allows: `"args":["std::http","self","app","std::io","std::fs"]`. Its `fix` adds what the help says to add to each list the call is over, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
+`nomi check --format json` gives each such diagnostic the code `effect-not-allowed` and its `args`: the name; the list it is over, named by its table, `effects.self`, `effects.self.modules`, `effects.dependencies`, or `dependencies` for the entries the package is reached through; the module or package whose files hold the call, the project's own `[package].name` (else its entry's name) for its own files, a dependency's name in the program for a dependency's, and the entry's key for `effects.self.modules`; then what that list allows: `"args":["std::http","effects.self","app","std::io","std::fs"]`. Its `fix` adds what the help says to add to each list the call is over, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
 
-A call over the `[effects.self]` a dependency declares in its own `nomi.toml` has the code `effect-not-declared`, with the same `args` and the list `self`: the name, `self`, the package, then each name its own `std` holds. Over its own entry for the file's module under its `[effects.self.modules]`, the list is `self.modules` and the names are the entry's, and the headline names the entry: `` pricing's `calc` has the effect std::fs, and its entry under the package's own [effects.self.modules] allows it no effects ``. The package declares fewer effects than its code has, so the help says the fix is in that package, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the package's own list first, then the project's entry for the package, then `[effects.deps]`, and the help names the others it is over.
+A call over the `[effects.self]` a dependency declares in its own `nomi.toml` has the code `effect-not-declared`, with the same `args` and the list `effects.self`: the name, `effects.self`, the package, then each name its own `effects` holds. Over its own entry for the file's module under its `[effects.self.modules]`, the list is `effects.self.modules` and the names are the entry's, and the headline names the entry: `` pricing's `calc` has the effect std::fs, and its entry under the package's own [effects.self.modules] allows it no effects ``. The package declares fewer effects than its code has, so the help says the fix is in that package, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the package's own list first, then the project's entries for the package, then `[effects.dependencies]`, and the help names the others it is over.
 
 ```console
 error: pricing has the effect std::fs, and its own [effects.self] allows it only std::io
@@ -949,14 +1003,14 @@ error: pricing has the effect std::fs, and its own [effects.self] allows it only
 5 |     _ = fs.read_text("rates.txt")
   |         ^^
   = help: reached from `main`; `main` calls `total`
-  = help: the project's nomi.toml does not allow std::fs to it either; to allow it there, add "std::fs" to "pricing" under [effects.deps.packages]
-  = help: pricing declares fewer effects than its code has, and the fix is in that package: add "std::fs" to std under [effects.self] in /work/pricing/nomi.toml, or remove the call
+  = help: the project's nomi.toml does not allow std::fs to it either; to allow it there, add "std::fs" to effects of pricing under [dependencies]
+  = help: pricing declares fewer effects than its code has, and the fix is in that package: add "std::fs" to effects under [effects.self] in /work/pricing/nomi.toml, or remove the call
   = note: your code has the effect std::fs in pricing here: `main` calls `total`: main.nomi:11:20
 ```
 
 #### A host's own list
 
-A Go program that loads Nomi with the `vmhost` package holds it to a list with `vmhost.WithEffects`, whose names are those of a std list, plus `host:<key>` for a function the Go program's own host tables answer, by the key spec §19 *`host` declarations and embedders* gives it (`host:stamp` in the entry file, `host:helpers/util.greet` in helpers/util.nomi). With no names the program may have no effects. A host's list holds the whole program it loads, its own code and its dependencies' alike.
+A Go program that loads Nomi with the `vmhost` package holds it to a list with `vmhost.WithEffects`, whose names are those of an `effects` list, plus `host:<key>` for a function the Go program's own host tables answer, by the key spec §19 *`host` declarations and embedders* gives it (`host:stamp` in the entry file, `host:helpers/util.greet` in helpers/util.nomi). With no names the program may have no effects. A host's list holds the whole program it loads, its own code and its dependencies' alike.
 
 ```go
 p, err := vmhost.LoadSource("rule", src, vmhost.WithEffects())
@@ -1253,9 +1307,6 @@ there were no lock.
     greet
       no effects
       no change
-    strutil
-      no effects
-      no change
   ```
 - `nomi fetch [dir]`: fetch the packages the project needs and write
   `nomi.lock`, keeping each version it holds. It prints `2 packages in the
@@ -1288,12 +1339,16 @@ there were no lock.
   names it: `package github.com/owner/greet v0.2.0 is not in the package
   cache, and --offline forbids fetching it`.
 
-`nomi add` and `nomi update` then print the effects each package they
-added or moved has, from its own files, as `nomi effects` prints them
-under `packages`
+`nomi add` and `nomi update` then print the effects the code of each
+`[dependencies]` entry they added or moved has, its package's files and
+those of the packages the project reaches through it, as `nomi effects`
+prints them under `entries`
 ([The effects a program has](#the-effects-a-program-has-nomi-effects)):
-its std modules, or `no effects`. A package no file imports yet has no
-effects in this program and is `not imported yet`. `nomi update` adds what
+its std modules, or `no effects`. `nomi update` names each entry through
+which the project reaches a package that moved, so a package only a
+dependency names is reported under the entry that brings it in. An entry
+through which no file is imported yet has no effects in this program and
+is `not imported yet`. `nomi update` adds what
 changed from the old version, one line each: `now also has the effect
 std::http`, `no longer has the effect std::fs`, or `no change`.
 
@@ -1306,19 +1361,24 @@ packages
   files
     std::fs
 
-wrote "files" = ["std::fs"] under [effects.deps.packages] in nomi.toml
+wrote effects = ["std::fs"] on files under [dependencies] in nomi.toml
 nomi.toml's [effects] tables allow every effect the program has
 ```
 
-When `nomi.toml` has `[effects]` tables
+When `nomi.toml` has effects lists
 ([Effects lists](#effects-lists)), the last line says whether the
-tables allow every call the program reaches, or how many calls `nomi
-check` refuses. When `[effects.deps]` sets `entries_required = true`,
-`nomi add` writes the added package's entry under
-`[effects.deps.packages]`, the tightest one, and says so; a package no
-file imports yet gets its entry from `nomi effects --write` once one
-does. With no `[effects.deps]` table `nomi add` writes nothing to `nomi.toml` beyond
-the entry, and with no tables the reach is all they print. If the program
+lists allow every call the program reaches, or how many calls `nomi
+check` refuses. When the project holds its dependencies and the added
+entry has no `effects` key, `nomi add` writes the tightest one on the
+entry, with `effects_in_tests` when the tests reach more, and says so,
+when `[effects.dependencies]` sets `entries_required = true`; without it,
+it prints the key it would write and that `nomi effects --write` writes
+it. An entry through which no file is imported yet gets its key from
+`nomi effects --write` once one is. When the project does not hold its
+dependencies `nomi add` writes nothing to `nomi.toml` beyond the entry,
+and with no lists the reach is all they print. `nomi add`, `nomi remove`
+and `nomi update` keep an entry's `effects` and `effects_in_tests` when
+they write its version, and `nomi remove` takes them out with the entry. If the program
 does not check, they print one line saying so in place of the reach, and
 the add or update stands.
 
@@ -1462,9 +1522,9 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
   only another dependency needs, has the name the first package that
   reaches it gives it, with `~2`, `~3` and so on added when another
   package, or a file or directory at the project's root, already has that
-  name. That name keys its entry under `[effects.deps.packages]` and names
-  it in `nomi effects`' report and its errors
-  ([Effects lists](#effects-lists)).
+  name. That name names it in `nomi effects`' report and its errors
+  ([Effects lists](#effects-lists)), and its `effects` key is on the
+  project's entry that brings it in ([What an entry covers](#what-an-entry-covers)).
 - **Fetching.** `run`, `test`, `check` and `build` fetch what is missing,
   and name each repository they fetch on a terminal (`nomi: fetching
   github.com/owner/greet v0.2.0`). A repository's tags come from git's
@@ -2848,7 +2908,7 @@ not take is an error result naming it: `` nomi_load_with has no option
 "allow"; its options are "std", "host", "host_calls" and "timeout_ms" ``.
 
 - `"std"` (`nomi_load_with`): the effects the program may have, named
-  as an [effects list](#effects-lists)'s `std` names them (`std::io`, `std::fs`, `std::startup`). An empty array allows
+  as an [effects list](#effects-lists)'s `effects` names them (`std::io`, `std::fs`, `std::startup`). An empty array allows
   no effects; without the key these calls are not held. The load refuses,
   before the program runs anything, a program that has an effect
   the names do not allow from `main`, the boot or any exported function.
@@ -3190,52 +3250,55 @@ which keeps the editor's TOML highlighting for it. The server checks the
 program against the text as you type it, saved or not, and reports in the
 file the errors `nomi check` reports there, each at its line: an unknown
 table or key, a list name of the wrong form or listed twice, a std name
-that is no std module with the nearest one, a name that is no package the
-project needs or the project's own name among the dependencies, a key under
+that is no std module with the nearest one, a key under
 `[effects.self.modules]` that is no module of the project with the
-nearest one, and `entries_required` naming a module or package with no entry. The
-errors that need the program, such as a dependency with no entry, come
-from the programs of the Nomi files you have open. Inside every std list
-(`std` and `std_in_tests` in either table, and an entry under
-`[effects.self.modules]` or `[effects.deps.packages]`), completion
-offers the std modules. As a key
-under `[effects.self.modules]` it offers each module of the project,
-and under `[effects.deps.packages]` each dependency, with its whole
-entry, the effects its own files have, written as the fix for a missing
-entry writes it: `"pg" = ["std::fs"]`. The keys are the modules and packages the
+nearest one, and `entries_required` naming a module with no entry or a
+`[dependencies]` entry with no `effects` key. The errors that need the
+program, such as an entry with no `effects` key, come from the programs of
+the Nomi files you have open. Inside every list of std names (`effects`
+and `effects_in_tests` in either table and on a `[dependencies]` entry,
+and an entry under `[effects.self.modules]`), completion offers the std
+modules. As a key under `[effects.self.modules]` it offers each module of
+the project with its whole entry, the effects its own files have, written
+as the fix for a missing entry writes it: `"pricing" = ["std::fs"]`. At a
+key's place in a `[dependencies]` entry's inline table with no `effects`
+key, it offers the key with the effects the code the entry covers has:
+`effects = ["std::fs"]`. The modules and entries offered are those the
 programs load files from, as `entries_required` counts them, and one the
-list or table already names is not offered. These come from the effects the
+table already names is not offered. These come from the effects the
 project's programs have, so they wait for every program to check. Hover
 on a std name in a list shows the calls that list holds it for, as `nomi
 effects --why` prints them, up to ten and a count of the rest: the
 project's own calls under `[effects.self]`, the dependencies' under
-`[effects.deps]`, and the module's or package's own under its entry. A name none
-of them has says so, and find references lists the same calls. A
+`[effects.dependencies]`, the module's own under its entry, and those of
+every package a `[dependencies]` entry covers under its effects keys. A
+name none of them has says so, and find references lists the same calls. A
 std name that `nomi effects --check` reports unused is a hint at the
 name, saying why: nothing the list is for has the effect, only the tests
-have it, or `std` already allows it to the tests. Its quick fix takes the
-name out, or moves it to `std_in_tests` when only the tests have it.
-Hover on a key under `[effects.self.modules]` or
-`[effects.deps.packages]` shows the
-effects that module's or package's own files have, as `nomi add` prints them. These come from
-every program `nomi check` checks in the project, as the Nomi files are
-saved, and wait for each of them to check. A module or package `entries_required`
-finds with no entry has a quick fix that writes its entry with the
-effects it has, as `nomi add` writes a dependency's. On a call
-`nomi.toml`'s tables do not allow ([Effects lists](#effects-lists)),
+have it, or `effects` already allows it to the tests. Its quick fix takes
+the name out, or moves it to `effects_in_tests` when only the tests have
+it. Hover on a key under `[effects.self.modules]` shows the effects that
+module's own files have, as `nomi add` prints them. These come from every
+program `nomi check` checks in the project, as the Nomi files are saved,
+and wait for each of them to check. A module or `[dependencies]` entry
+`entries_required` finds with no entry has a quick fix that writes it with
+the effects its code has, as `nomi add` writes a dependency's. On a call
+`nomi.toml`'s lists do not allow ([Effects lists](#effects-lists)),
 the quick fix edits the key its help names: "Allow std::http for this
-package in nomi.toml" adds to `[effects.self]`' `std`, "Allow std::http
-for pricing in nomi.toml" to the entry of the project's module `pricing`,
-"Allow std::http for fetch in nomi.toml" to the dependency's
-entry, each to its table's `std` too when the call is over both, and "Allow std::fs
-for dependencies in nomi.toml" to that `std` alone; each keeps the file's
-comments as `nomi effects --write` does. The diagnostic clears once the edit is in the editor, before it is
-saved. A call over a dependency's own list has no such fix, since the edit
-is in that package. A refused call in a dependency's file is marked in the
-file being checked at each of its calls that leads there, the places the
-error's note names, with the call in the dependency as the mark's related
-location and the same quick fix; the marks clear together. A file that
-holds none of those places shows the error at its top.
+package in nomi.toml" adds to `[effects.self]`'s `effects`, "Allow
+std::http for pricing in nomi.toml" to the entry of the project's module
+`pricing`, "Allow std::http for fetch in nomi.toml" to the `effects` of
+the `[dependencies]` entry for `fetch`, each to its table's `effects` too
+when the call is over both, and "Allow std::fs for dependencies in
+nomi.toml" to `[effects.dependencies]`' `effects` alone; each keeps the
+file's comments as `nomi effects --write` does. The diagnostic clears once
+the edit is in the editor, before it is saved. A call over a dependency's
+own list has no such fix, since the edit is in that package. A refused
+call in a dependency's file is marked in the file being checked at each of
+its calls that leads there, the places the error's note names, with the
+call in the dependency as the mark's related location and the same quick
+fix; the marks clear together. A file that holds none of those places
+shows the error at its top.
 
 **Hover.** On a keyword, hover shows the construct it starts, what it does
 there and a link to the page that teaches it, following the place it
@@ -3262,7 +3325,7 @@ implicit:
   with the effect it has and whether `nomi.toml` allows it, naming the
   table: "Has effects: `std::http`, which `nomi.toml` allows in
   `[effects.self]`", "Has effects: `std::fs`, which `nomi.toml`
-  allows in `[effects.deps]` and in the entry for
+  allows in `[effects.dependencies]` and in the entry for
   `pricing`", or "Has effects: `std::fs`, which no table in
   `nomi.toml` holds". A read of a `once` whose initializer has
   an effect is such a place too: `io.stdout` ends with "Has effects:
