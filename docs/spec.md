@@ -2633,12 +2633,16 @@ NonZeroInt`); `NonZeroFloat` (neither zero nor NaN), `NonNegativeFloat` and
 the collections too: `NonEmptyList<T>`, `NonEmptyVector<T>`,
 `NonEmptyMap<K, V>` and `NonEmptySet<T>`. Each has functions that need no
 `Option` because a value is there (`NonEmptyList.first`, `NonEmptyList.max`,
-`NonEmptyList.reduce` with no starting value, `NonEmptyMap.first_entry`),
-functions whose result keeps the guarantee (`NonEmptyList.map`,
-`NonEmptyList.prepend` onto any List, `NonEmptyMap.put` into any Map,
-`NonEmptySet.union` with any Set), a constructor that cannot fail
+`NonEmptyList.reduce` with no starting value, `NonEmptyMap.first_entry`,
+`NonEmptyVector.pop`), functions whose result keeps the guarantee
+(`NonEmptyList.map`, `NonEmptyList.sort_by`, `NonEmptyList.prepend` onto
+any List, `NonEmptySet.union` with any Set), a constructor that cannot fail
 (`NonEmptyList.of(first, rest)`), and a length or size that is a
-`PositiveInt`. Outside the prelude, std::int's `Int64` is the Ints
+`PositiveInt`. A std function returns the most precise of these types its
+result always has: `Vector.push`, `Set.insert`, `Map.put` and
+`Map.update` return the non-empty refinement whatever they were given,
+`String.split` a `NonEmptyList<String>`, and `Iter.frequencies` a
+`Map<T, PositiveInt>`. Outside the prelude, std::int's `Int64` is the Ints
 from -2^63 to 2^63 - 1. A std
 function whose limit is 64 bits takes one, so `Int64.try_from(n)` checks a
 computed value before the call. A std function whose argument

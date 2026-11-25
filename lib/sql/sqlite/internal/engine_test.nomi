@@ -143,8 +143,8 @@ embed recorded `engine/sqlite3.wasm.sha256`
 test "the embedded module is the one engine/build.sh recorded"
     line = Files.read_text(recorded, "engine/sqlite3.wasm.sha256")!
 
-    assert Some(Files.sum(engine.sqlite_wasm, "engine/sqlite3.wasm")!)
-        == List.first(String.split(line, " "))
+    assert Files.sum(engine.sqlite_wasm, "engine/sqlite3.wasm")!
+        == NonEmptyList.first(String.split(line, " "))
 end
 
 // The options build.sh compiles SQLite with.

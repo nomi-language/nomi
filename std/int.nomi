@@ -14,7 +14,7 @@ import
     equatable.Equatable
     float.Float
     hashable.Hashable
-    lists.List
+    lists.{List, NonEmptyList}
     locale.Locale
     localize.NumberParseError
     multiply.Multiply
@@ -23,7 +23,7 @@ import
     remainder.Remainder
     results.Result.{self, Err, Ok}
     steppable.Steppable
-    strings.String
+    strings.{NonEmptyString, String}
     subtract.Subtract
     summable.Summable
 end
@@ -448,16 +448,18 @@ impl Int
     pub host fn lcm(a: Int, b: Int) -> NonNegativeInt
 
     /// The digits of `n` in `base`, most significant first: `[1, 2, 3]` for
-    /// `123`, and `[0]` for `0`. The digits are of a `NonNegativeInt`;
-    /// `Int.abs` a value first when its sign does not matter. `base` is a
-    /// `Radix`, 2 or more. `Int.from_digits` reads them back.
+    /// `123`, and `[0]` for `0`, so there is always a digit and the result
+    /// is a NonEmptyList. The digits are of a `NonNegativeInt`; `Int.abs` a
+    /// value first when its sign does not matter. `base` is a `Radix`, 2 or
+    /// more. `Int.from_digits` reads them back.
     //! assert Int.to_digits(123) == [1, 2, 3]
     //! assert Int.to_digits(0) == [0]
     //! assert Int.to_digits(10, 2) == [1, 0, 1, 0]
     //! assert Int.to_digits(255, 16) == [15, 15]
     //! assert Int.to_digits(18_446_744_073_709_551_616, 65_536) == [1, 0, 0, 0, 0]
+    //! assert Int.to_digits(4096) |> NonEmptyList.first() == 4
     //
-    pub fn to_digits(n: NonNegativeInt, base: Radix = 10) -> List<NonNegativeInt>
+    pub fn to_digits(n: NonNegativeInt, base: Radix = 10) -> NonEmptyList<NonNegativeInt>
         int_to_digits(n, base)
     end
 
@@ -498,7 +500,12 @@ impl Int
     //! assert Int.format(7, Locale"en", True, 0) == "7"
     //! assert Int.format(Int.pow(10, 21), Locale"de") == "1.000.000.000.000.000.000.000"
     //
-    pub fn format(n: Int, locale: Locale, grouping = True, min_digits: NonNegativeInt = 1) -> String
+    pub fn format(
+        n:      Int,
+        locale: Locale,
+        grouping = True,
+        min_digits: NonNegativeInt = 1,
+    ) -> NonEmptyString
         int_format(locale, n, grouping, min_digits)
     end
 
@@ -532,11 +539,11 @@ impl Int
     end
 end
 
-host fn int_to_digits(n: Int, base: Int) -> List<NonNegativeInt>
+host fn int_to_digits(n: Int, base: Int) -> NonEmptyList<NonNegativeInt>
 
 host fn int_from_digits(digits: List<Int>, base: Int) -> Option<NonNegativeInt>
 
-host fn int_format(locale: Locale, n: Int, grouping: Bool, min_digits: Int) -> String
+host fn int_format(locale: Locale, n: Int, grouping: Bool, min_digits: Int) -> NonEmptyString
 
 host fn int_parse_in(text: String, locale: Locale, lenient: Bool) -> Result<Int, NumberParseError>
 

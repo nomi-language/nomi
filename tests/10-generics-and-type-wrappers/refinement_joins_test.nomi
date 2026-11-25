@@ -68,7 +68,7 @@ test "a refined element reaches a sum as a function value"
 end
 
 test "an operator's operands join in either order"
-    names = NonEmptyVector.push(Vector["a"], "b")
+    names = Vector.push(Vector["a"], "b")
     assert names + ["Dorothy"] == Vector["a", "b", "Dorothy"]
     assert ["Dorothy"] + names == Vector["Dorothy", "a", "b"]
     ints: List<Int> = [0]
