@@ -11,13 +11,17 @@
 // The server never applies an edit computed from an analysis older than
 // the text it edits. didChange stores the text and returns, and the
 // document is analyzed analysisDelay (50 ms) after the last edit
-// (docsched.go). Each request has a freshness (requestFreshness, rpc.go).
+// (docsched.go). Each request that reads the analysis of the document it
+// names has a freshness (requestFreshness, rpc.go), and its handler reads
+// the document through requestDoc, which refuses a request with none.
 // Completion and signature help answer at once from the last finished
 // analysis, with positions mapped into it, since waiting makes menus
-// arrive too late. Hover, definition, implementation, references, symbols,
-// semantic tokens and inlay hints wait up to analysisWait (2 s) for the
-// current analysis, then answer from the older one. Rename and code
-// actions fail with ContentModified rather than answer from an older one.
+// arrive too late. The requests whose answers are ranges in the text
+// (hover, the navigation requests, highlights, symbols, code lenses,
+// links, semantic tokens and hints among them) wait up to analysisWait
+// (2 s) for the current analysis, then answer from the older one. Rename
+// and code actions fail with ContentModified rather than answer from an
+// older one.
 // A document with no finished analysis, just opened or edited before its
 // first analysis started, has nothing older to answer from, so every one
 // of these requests waits up to analysisWait for its first analysis,

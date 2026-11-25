@@ -26,7 +26,7 @@ func (s *Server) textDocumentHover(ctx *glsp.Context, params *protocol.HoverPara
 		}
 		return nil, nil
 	}
-	doc := s.docs.Snapshot(uri)
+	doc := s.requestDoc(ctx, uri)
 	if doc == nil {
 		return nil, nil
 	}
