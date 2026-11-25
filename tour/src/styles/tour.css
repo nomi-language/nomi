@@ -869,8 +869,10 @@ pre.nomi-tour {
   min-width: 0;
 }
 
-/* The button that opens a block in the large view. */
-.nomi-expand {
+/* The button that opens a block in the large view, and every block's Copy
+   button (copyButton in tour-client.mjs). */
+.nomi-expand,
+.nomi-copy {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -883,13 +885,98 @@ pre.nomi-tour {
   color: color-mix(in srgb, var(--tour-fg) 70%, transparent);
   cursor: pointer;
 }
-.nomi-expand:hover {
+.nomi-expand:hover,
+.nomi-copy:hover {
   border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
   color: var(--sl-color-accent);
 }
-.nomi-expand:focus-visible {
+.nomi-expand:focus-visible,
+.nomi-copy:focus-visible {
   outline: 2px solid var(--sl-color-accent);
   outline-offset: 1px;
+}
+/* After a copy the button shows a check and says "Copied". */
+.nomi-copy > svg + svg,
+.nomi-copy-done {
+  display: none;
+}
+.nomi-copy.is-copied {
+  width: auto;
+  gap: 0.3em;
+  padding: 0 0.4em;
+  color: var(--tour-ok);
+}
+/* Starlight gives an element after a sibling in page content a top margin,
+   which would drop the check below the text. */
+button.nomi-copy > svg + svg {
+  margin-top: 0;
+  flex: none;
+}
+.nomi-copy.is-copied > svg:first-child {
+  display: none;
+}
+.nomi-copy.is-copied > svg + svg,
+.nomi-copy.is-copied > .nomi-copy-done {
+  display: inline;
+}
+.nomi-copy-done {
+  font-family: var(--sl-font);
+  font-size: 0.75rem;
+  line-height: 1;
+}
+/* A static block's box (copyControls in tour-client.mjs) holds its Copy
+   button in the top-right corner, with the language chip beside it. The
+   button shows while the pointer is over the block or focus is in it, and
+   always on a screen with no hover. The <pre>'s right padding is the
+   corner's width; a block whose first line reaches into it is-crowded, and
+   its code starts below the corner. */
+.nomi-copyable {
+  position: relative;
+  margin: 1em 0;
+}
+.nomi-copyable > pre,
+.nomi-copyable > .nomi-chip {
+  margin: 0;
+}
+.nomi-copyable > pre {
+  padding-right: calc(1em + 26px);
+}
+.nomi-copyable > .nomi-chip > pre.nomi-tour {
+  padding-right: calc(4.75em + 26px);
+}
+.nomi-copyable.is-crowded pre {
+  padding-top: calc(0.75em + 24px);
+}
+.nomi-copyable > .nomi-chip::before {
+  right: calc(0.45rem + 26px);
+}
+.nomi-copyable:has(.nomi-copy.is-copied) > .nomi-chip::before {
+  visibility: hidden;
+}
+.nomi-copyable > .nomi-copy {
+  position: absolute;
+  z-index: 2;
+  top: 0.4rem;
+  right: 0.45rem;
+  margin: 0;
+  background: var(--tour-bg);
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+.nomi-copyable:hover > .nomi-copy,
+.nomi-copyable:focus-within > .nomi-copy,
+.nomi-copyable > .nomi-copy.is-copied {
+  opacity: 1;
+}
+@media (hover: none) {
+  .nomi-copyable > .nomi-copy {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nomi-copyable > .nomi-copy {
+    transition: none;
+  }
 }
 
 /* The output area: a header with its heading and a manual block's Run
