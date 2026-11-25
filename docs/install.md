@@ -123,9 +123,40 @@ profile (zsh, bash or fish) and says which file it changed.
 `NOMI_VERSION=v0.0.1` installs that release in place of the latest, and
 `NOMI_INSTALL_DIR` names another directory. `NOMI_NO_MODIFY_PATH=1`
 changes no profile and prints the line to add instead, as the script does
-for a shell other than zsh, bash and fish. Windows' script, `install.ps1`
+for a shell other than zsh, bash and fish. `NOMI_REPLACE=1` is replace
+mode ("Moving from a source build" below). Windows' script, `install.ps1`
 ("Windows" below), takes the same variables, and with
 `NOMI_NO_MODIFY_PATH=1` it leaves the user `PATH` as it is.
+
+When your `PATH` finds another `nomi` before the one just installed, the
+script names that file, says what it is and gives the command that removes
+it. It changes nothing.
+
+### Moving from a source build
+
+One command installs the release and removes a `nomi` built from source:
+
+```console
+$ curl -fsSL https://nomi-lang.org/install.sh | NOMI_REPLACE=1 sh
+```
+
+On Windows:
+
+```console
+PS> $env:NOMI_REPLACE=1; irm https://nomi-lang.org/install.ps1 | iex
+```
+
+After the install, the script looks at every other `nomi` on your `PATH`:
+
+- It removes one built in a clone or with `go install`, and names each
+  file it removed.
+- It leaves one from Homebrew, which `brew uninstall nomi` removes, and
+  one that is another release or that it cannot identify. It names each.
+
+Then the new `nomi` rewrites the files of each editor that has Nomi
+support, a Zed dev extension included (`nomi editor install --installed
+--force`). Restart the editor afterwards. The clone stays where it is, and
+you can delete it. Nomi's caches clear themselves.
 
 ### Homebrew
 

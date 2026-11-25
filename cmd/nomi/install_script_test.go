@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"sync"
@@ -62,10 +63,15 @@ func (h *releaseHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // SHA-256, or wrongSum in its place when that is not empty.
 func (h *releaseHost) publish(t *testing.T, version, goos, goarch, line, wrongSum string) (archive string) {
 	t.Helper()
+	return h.publishScript(t, version, goos, goarch, "#!/bin/sh\necho '"+line+"'\n", wrongSum)
+}
+
+// publishScript is publish for a `nomi` that is the shell script body.
+func (h *releaseHost) publishScript(t *testing.T, version, goos, goarch, body, wrongSum string) (archive string) {
+	t.Helper()
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)
 	tw := tar.NewWriter(gz)
-	body := "#!/bin/sh\necho '" + line + "'\n"
 	if err := tw.WriteHeader(&tar.Header{Name: "./nomi", Mode: 0o755, Size: int64(len(body)), Typeflag: tar.TypeReg}); err != nil {
 		t.Fatal(err)
 	}
@@ -141,6 +147,10 @@ type installRun struct {
 //   - an operating system or architecture with no release, and a machine
 //     with neither sha256sum nor shasum, are refused before any download,
 //     with a message that names what was found.
+//
+// testInstallScriptProfiles covers the profile it adds its directory to, and
+// testInstallScriptOthers what it does about another `nomi` on PATH, with
+// and without NOMI_REPLACE.
 func TestInstallScript(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("install.sh is for macOS and Linux; TestInstallPowerShellScript runs Windows' install.ps1")
@@ -353,6 +363,313 @@ func testInstallScriptUnder(t *testing.T, shell, script, goos, goarch string) {
 	})
 
 	testInstallScriptProfiles(t, host, run, path, goarch)
+	testInstallScriptOthers(t, host, run, goos, goarch)
+}
+
+// installTools is a directory holding links to the commands install.sh
+// runs, and to nothing else, so a case whose PATH is that directory and the
+// case's own finds no `nomi` of the machine the test runs on. Replace mode
+// removes files it finds on PATH, so its cases never run with the real one.
+func installTools(t *testing.T) string {
+	t.Helper()
+	tools := t.TempDir()
+	link := func(name string) bool {
+		target, err := exec.LookPath(name)
+		if err != nil {
+			return false
+		}
+		if err := os.Symlink(target, filepath.Join(tools, name)); err != nil {
+			t.Fatal(err)
+		}
+		return true
+	}
+	for _, name := range []string{"uname", "curl", "tar", "awk", "sed", "mktemp", "mkdir", "mv", "rm", "chmod", "dirname", "basename", "readlink"} {
+		if !link(name) {
+			t.Skipf("no %s on PATH", name)
+		}
+	}
+	if !link("sha256sum") && !link("shasum") {
+		t.Skip("no sha256sum or shasum on PATH")
+	}
+	// GNU tar runs gzip, and macOS under Rosetta is asked with sysctl.
+	link("gzip")
+	link("sysctl")
+	return tools
+}
+
+// testInstallScriptOthers: what install.sh does about another `nomi` on
+// PATH, each case in a home of its own with a PATH of its own directories
+// and installTools. The other nomis are scripts that print the version line
+// each kind of build prints (versionLineFor).
+//
+//   - With no NOMI_REPLACE it changes nothing. When the PATH a new shell
+//     has finds another nomi first, it names the file, what it is and what
+//     removes it, per kind; it says nothing when this nomi is first, when
+//     the first is a link to this one, and when its directory is not on
+//     PATH yet, since the profile's line puts it first.
+//   - NOMI_REPLACE=1 removes each nomi built from source, a link to one
+//     too, and names each it leaves: Homebrew's, a release, one that does
+//     not answer. It leaves a link to the nomi it installed, a directory
+//     named nomi and every other file. Then it runs the installed nomi's
+//     `editor install --installed --force`, and names no editor command.
+//   - A nomi it cannot remove, and an editor command that fails, are each
+//     an error line, the rest is still done, and the script exits 1.
+//   - After a checksum mismatch replace mode removes nothing and runs
+//     nothing.
+func testInstallScriptOthers(t *testing.T, host *releaseHost, run func(*testing.T, bool, string, ...string) installRun, goos, goarch string) {
+	tools := installTools(t)
+	sep := string(os.PathListSeparator)
+	rev := &debug.BuildInfo{
+		Main:     debug.Module{Version: "(devel)"},
+		Settings: []debug.BuildSetting{{Key: "vcs.revision", Value: "e8635380091fdebf6ee103ebbd8a47a70eeb0fea"}},
+	}
+	lines := map[string]string{
+		"clone":      versionLineFor("", rev, ""),
+		"go install": versionLineFor("v0.0.1", &debug.BuildInfo{Main: debug.Module{Version: "v0.0.1"}}, ""),
+		"release":    versionLineFor("v0.0.1", rev, ""),
+	}
+	// The installed nomi answers --version as a release does, and appends
+	// any other arguments to the file NOMI_TEST_LOG names. failing exits 3
+	// for them.
+	stub := func(version string, failing bool) string {
+		body := "#!/bin/sh\nif [ \"$1\" = --version ]; then echo '" + versionLineFor(version, rev, "") + "'; exit 0; fi\n" +
+			"printf '%s\\n' \"$*\" >> \"$NOMI_TEST_LOG\"\n"
+		if failing {
+			body += "exit 3\n"
+		}
+		return body
+	}
+	host.publishScript(t, "v0.2.0", goos, goarch, stub("v0.2.0", false), "")
+	host.publishScript(t, "v0.2.1", goos, goarch, stub("v0.2.1", true), "")
+	host.publishScript(t, "v0.2.2", goos, goarch, stub("v0.2.2", false), strings.Repeat("cd", 32))
+
+	// sandbox is one case's home, with the nomi a kind of build leaves in
+	// the directory of that name under it.
+	type sandbox struct{ home, dir, log string }
+	newSandbox := func(t *testing.T) sandbox {
+		home := t.TempDir()
+		return sandbox{home: home, dir: filepath.Join(home, ".nomi", "bin"), log: filepath.Join(home, "log")}
+	}
+	other := func(t *testing.T, s sandbox, name, body string) string {
+		t.Helper()
+		file := filepath.Join(s.home, name, "nomi")
+		mustWrite(t, file, body)
+		if err := os.Chmod(file, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		return file
+	}
+	printing := func(line string) string { return "#!/bin/sh\necho '" + line + "'\n" }
+	// homebrew is a nomi in a Cellar and the link to it Homebrew puts on
+	// PATH, which it returns.
+	homebrew := func(t *testing.T, s sandbox) string {
+		t.Helper()
+		cellar := other(t, s, filepath.Join("brew", "Cellar", "nomi", "0.0.1", "bin"), printing(lines["release"]))
+		link := filepath.Join(s.home, "brew", "bin", "nomi")
+		if err := os.MkdirAll(filepath.Dir(link), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(cellar, link); err != nil {
+			t.Fatal(err)
+		}
+		return link
+	}
+	pathOf := func(files ...string) string {
+		dirs := make([]string, len(files))
+		for i, f := range files {
+			dirs[i] = filepath.Dir(f)
+		}
+		return strings.Join(append(dirs, tools), sep)
+	}
+	env := func(s sandbox, version string, more ...string) []string {
+		return append([]string{"HOME=" + s.home, "NOMI_VERSION=" + version, "NOMI_TEST_LOG=" + s.log}, more...)
+	}
+	const replaceCommand = "curl -fsSL https://nomi-lang.org/install.sh | NOMI_REPLACE=1 sh"
+
+	notices := []struct {
+		name  string
+		first func(t *testing.T, s sandbox) string
+		want  string // after the file's name; <dir> is the install directory
+	}{
+		{"a build in a clone", func(t *testing.T, s sandbox) string { return other(t, s, "clone", printing(lines["clone"])) },
+			", a build from source (" + lines["clone"] + ").\nTo remove it and move your editors to this release, run: " + replaceCommand + "\n"},
+		{"a go install build", func(t *testing.T, s sandbox) string { return other(t, s, "gobin", printing(lines["go install"])) },
+			", a build from source (" + lines["go install"] + ").\nTo remove it and move your editors to this release, run: " + replaceCommand + "\n"},
+		{"Homebrew's", homebrew, ", installed by Homebrew.\nTo remove it, run: brew uninstall nomi\n"},
+		{"a release", func(t *testing.T, s sandbox) string { return other(t, s, "release", printing(lines["release"])) },
+			", a release installed another way (" + lines["release"] + ").\nRemove it yourself, or put <dir> ahead of it on your PATH.\n"},
+		{"one that does not answer", func(t *testing.T, s sandbox) string { return other(t, s, "broken", "#!/bin/sh\nexit 1\n") },
+			", which this script cannot identify.\nRemove it yourself, or put <dir> ahead of it on your PATH.\n"},
+	}
+	for _, c := range notices {
+		t.Run("another nomi first, "+c.name, func(t *testing.T) {
+			s := newSandbox(t)
+			first := c.first(t, s)
+			before := mustRead(t, first)
+			r := run(t, false, pathOf(first, filepath.Join(s.dir, "nomi")), env(s, "v0.2.0")...)
+			if r.exit != 0 {
+				t.Fatalf("install.sh exits %d:\n%s%s", r.exit, r.stdout, r.stderr)
+			}
+			want := "\nYour PATH finds another nomi first: " + first + strings.ReplaceAll(c.want, "<dir>", s.dir)
+			if !strings.HasSuffix(r.stdout, want) {
+				t.Errorf("install.sh prints\n%s\nwant it to end\n%s", r.stdout, want)
+			}
+			if got := mustRead(t, first); got != before {
+				t.Errorf("without NOMI_REPLACE install.sh changed %s", first)
+			}
+			if exists(s.log) {
+				t.Errorf("without NOMI_REPLACE install.sh ran the installed nomi with %q", mustRead(t, s.log))
+			}
+		})
+	}
+
+	quiet := []struct {
+		name string
+		path func(t *testing.T, s sandbox) string
+	}{
+		{"no other nomi", func(t *testing.T, s sandbox) string { return pathOf(filepath.Join(s.dir, "nomi")) }},
+		{"another nomi after this one", func(t *testing.T, s sandbox) string {
+			return pathOf(filepath.Join(s.dir, "nomi"), other(t, s, "clone", printing(lines["clone"])))
+		}},
+		{"its directory not on PATH yet", func(t *testing.T, s sandbox) string {
+			return pathOf(other(t, s, "clone", printing(lines["clone"])))
+		}},
+		{"a link to this nomi first", func(t *testing.T, s sandbox) string {
+			link := filepath.Join(s.home, "links", "nomi")
+			if err := os.MkdirAll(filepath.Dir(link), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(filepath.Join(s.dir, "nomi"), link); err != nil {
+				t.Fatal(err)
+			}
+			return pathOf(link, filepath.Join(s.dir, "nomi"))
+		}},
+	}
+	for _, c := range quiet {
+		t.Run("this nomi first, "+c.name, func(t *testing.T) {
+			s := newSandbox(t)
+			r := run(t, false, c.path(t, s), env(s, "v0.2.0")...)
+			if r.exit != 0 {
+				t.Fatalf("install.sh exits %d:\n%s%s", r.exit, r.stdout, r.stderr)
+			}
+			if strings.Contains(r.stdout, "another nomi") || !strings.Contains(r.stdout, "nomi editor install <editor>") {
+				t.Errorf("install.sh prints\n%s\nwant no line about another nomi, and the editor command", r.stdout)
+			}
+		})
+	}
+
+	t.Run("replace", func(t *testing.T) {
+		s := newSandbox(t)
+		ours := filepath.Join(s.dir, "nomi")
+		clone := other(t, s, "clone", printing(lines["clone"]))
+		beside := filepath.Join(filepath.Dir(clone), "nomi-vm")
+		mustWrite(t, beside, "a runner\n")
+		gobin := other(t, s, "gobin", printing(lines["go install"]))
+		// A link on PATH to a build from source elsewhere.
+		built := other(t, s, "checkout", printing(lines["clone"]))
+		builtLink := filepath.Join(s.home, "linked", "nomi")
+		// A link on PATH to the nomi the script installs.
+		oursLink := filepath.Join(s.home, "links", "nomi")
+		for link, target := range map[string]string{builtLink: built, oursLink: ours} {
+			if err := os.MkdirAll(filepath.Dir(link), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(target, link); err != nil {
+				t.Fatal(err)
+			}
+		}
+		brew := homebrew(t, s)
+		release := other(t, s, "release", printing(lines["release"]))
+		broken := other(t, s, "broken", "#!/bin/sh\necho 'not a nomi'\n")
+		folder := filepath.Join(s.home, "folder", "nomi")
+		mustWrite(t, filepath.Join(folder, "kept"), "kept\n")
+		// Homebrew's directory is on PATH twice, and is named once.
+		path := pathOf(clone, gobin, builtLink, oursLink, brew, release, broken, folder, brew, ours)
+
+		r := run(t, true, path, env(s, "v0.2.0", "NOMI_REPLACE=1")...)
+		if r.exit != 0 {
+			t.Fatalf("install.sh in replace mode exits %d:\n%s%s", r.exit, r.stdout, r.stderr)
+		}
+		for _, gone := range []string{clone, gobin, builtLink} {
+			if exists(gone) {
+				t.Errorf("replace mode left %s, a build from source", gone)
+			}
+		}
+		for _, kept := range []string{beside, built, oursLink, brew, release, broken, filepath.Join(folder, "kept"), ours} {
+			if !exists(kept) {
+				t.Errorf("replace mode removed %s", kept)
+			}
+		}
+		if target, err := filepath.EvalSymlinks(brew); err != nil || !strings.Contains(target, "Cellar") {
+			t.Errorf("Homebrew's nomi is now %q, %v", target, err)
+		}
+		want := "Removed " + clone + ", a build from source (" + lines["clone"] + ")\n" +
+			"Removed " + gobin + ", a build from source (" + lines["go install"] + ")\n" +
+			"Removed " + builtLink + ", a build from source (" + lines["clone"] + ")\n" +
+			"Left " + brew + ", installed by Homebrew. To remove it, run: brew uninstall nomi\n" +
+			"Left " + release + ", a release installed another way (" + lines["release"] + "). Remove it yourself if it is not wanted.\n" +
+			"Left " + broken + ", which this script cannot identify. Remove it yourself if it is not wanted.\n" +
+			"\n\nA clone of the repository that an old nomi was built in can be deleted by hand. Nomi's caches clear themselves.\n"
+		if !strings.HasSuffix(r.stdout, want) {
+			t.Errorf("install.sh in replace mode prints\n%s\nwant it to end\n%s", r.stdout, want)
+		}
+		if strings.Contains(r.stdout, "nomi editor install <editor>") {
+			t.Errorf("install.sh in replace mode names the editor command, which it ran:\n%s", r.stdout)
+		}
+		if got := mustRead(t, s.log); got != "editor install --installed --force\n" {
+			t.Errorf("the installed nomi was run with %q, want its editor install --installed --force alone", got)
+		}
+	})
+
+	t.Run("replace, with steps that fail", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("root removes a file from a directory it cannot write")
+		}
+		s := newSandbox(t)
+		locked := other(t, s, "locked", printing(lines["clone"]))
+		clone := other(t, s, "clone", printing(lines["clone"]))
+		if err := os.Chmod(filepath.Dir(locked), 0o555); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(filepath.Dir(locked), 0o755) })
+		r := run(t, false, pathOf(locked, clone), env(s, "v0.2.1", "NOMI_REPLACE=1")...)
+		if r.exit != 1 {
+			t.Fatalf("install.sh, unable to remove a nomi, exits %d, want 1:\n%s%s", r.exit, r.stdout, r.stderr)
+		}
+		ours := filepath.Join(s.dir, "nomi")
+		for _, want := range []string{
+			"install.sh: could not remove " + locked + ", a build from source (" + lines["clone"] + ")\n",
+			"install.sh: " + ours + " editor install --installed --force failed. Set up each editor with: " + ours + " editor install <editor>\n",
+		} {
+			if !strings.Contains(r.stderr, want) {
+				t.Errorf("install.sh says\n%s\nwant a line %q", r.stderr, want)
+			}
+		}
+		if !exists(locked) || exists(clone) {
+			t.Errorf("after a nomi it could not remove, install.sh left the next one: %v", exists(clone))
+		}
+		if !strings.Contains(r.stdout, "Removed "+clone+", ") || !strings.Contains(r.stdout, "can be deleted by hand") {
+			t.Errorf("install.sh prints\n%s\nwant the nomi it removed and its closing line", r.stdout)
+		}
+		if got := mustRead(t, s.log); got != "editor install --installed --force\n" {
+			t.Errorf("the installed nomi was run with %q", got)
+		}
+	})
+
+	t.Run("replace, checksum mismatch", func(t *testing.T) {
+		s := newSandbox(t)
+		clone := other(t, s, "clone", printing(lines["clone"]))
+		r := run(t, false, pathOf(clone), env(s, "v0.2.2", "NOMI_REPLACE=1")...)
+		if r.exit != 1 || !strings.Contains(r.stderr, "nothing was installed") {
+			t.Fatalf("install.sh over an archive whose checksum does not match exits %d:\n%s%s", r.exit, r.stdout, r.stderr)
+		}
+		if !exists(clone) || exists(s.log) || strings.Contains(r.stdout, "Removed") {
+			t.Errorf("after a refused install, replace mode acted: the other nomi is there: %v, the installed nomi ran: %v\n%s", exists(clone), exists(s.log), r.stdout)
+		}
+		if got := dirNames(t, s.dir); len(got) != 0 {
+			t.Errorf("after a refused install %s holds %q", s.dir, got)
+		}
+	})
 }
 
 // testInstallScriptProfiles: with its directory not on PATH, install.sh
