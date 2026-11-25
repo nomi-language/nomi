@@ -6013,13 +6013,23 @@ end
 
 /// One part of a multipart body, read as it arrives. Reading the next
 /// part ends this one.
-pub struct Part
+pub opaque struct Part
     headers: Headers
     body:    Reader
     handle:  http_host.Handle
 end
 
 impl Part
+    /// The part's own headers.
+    pub fn headers(part: Part) -> Headers
+        part.headers
+    end
+
+    /// A reader of the part's content, which ends at the part's end.
+    pub fn body(part: Part) -> Reader
+        part.body
+    end
+
     /// The `name` of its `form-data` `Content-Disposition`, if any.
     pub fn form_name(part: Part) -> Option<String>
         case http_host.part_form_name(part.handle)
