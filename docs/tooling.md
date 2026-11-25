@@ -693,8 +693,9 @@ helpers = { dir = "../helpers" }
   `subdir` for a package that is not at the repository's root; or `dir`, a
   directory relative to this `nomi.toml`'s that holds the package; or all
   of them ([Dependencies](#dependencies)).
-- `[indirect]`, which `nomi update` writes, holds the lowest version the
-  build takes each repository at that only a dependency names
+- A package that needs a repository it reaches through a dependency at a
+  higher version than the dependency asks for names it in its own
+  `[dependencies]`; an entry no file imports is allowed
   ([Dependencies](#dependencies)).
 
 Every key `nomi.toml` accepts:
@@ -705,7 +706,6 @@ Every key `nomi.toml` accepts:
 | `[package]` | `nomi` | The lowest `nomi` release the package's source needs ([The nomi a package needs](#the-nomi-a-package-needs)). |
 | `[package]` | `entry_points` | The files with a `fn main`, other than tools ([Project mode](#project-mode)). |
 | `[dependencies]` | a dependency's name, as its imports write it | `repo`, `subdir` and `version` or `commit`, `dir`, or all of them ([Dependencies](#dependencies)). |
-| `[indirect]` | a repository only a dependency names, quoted | The lowest version the build takes it at, which `nomi update` writes ([Dependencies](#dependencies)). |
 | `[i18n]` | `locales` | The locales every phrase is translated into, and whose CLDR data the program carries ([`[i18n]`](#i18n)). |
 | `[i18n]` | `partial_locales` | Locales whose catalogs may leave a phrase out. |
 | `[i18n]` | `source_locale` | The language of `phrase` declarations' own text; `en` when left out. |
@@ -1224,10 +1224,10 @@ there were no lock.
   of its own`. With
   no name, it then covers the whole build: each repository only a
   dependency names rises to its highest release in its line too, as each
-  one that version then needs does, and each is recorded in the project's
-  `[indirect]` table ([Dependencies](#dependencies)), so the choice is in
-  `nomi.toml` and not only in `nomi.lock`. A floor of a repository the
-  build no longer reaches goes. With a name, it moves that entry alone.
+  one that version then needs does. `nomi.lock` records those versions,
+  and no `nomi.toml` changes for them
+  ([Repositories only a dependency names](#dependencies)). With a name, it
+  moves that entry alone.
   `nomi add <repository>@<version>` is how a project crosses a line.
   An entry at a commit has no later release, so `nomi update` leaves it as
   it is and says so: `fix is at commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13, which nomi update
@@ -1246,7 +1246,7 @@ there were no lock.
   nomi: fetching github.com/owner/greet v0.2.3
   nomi: fetching github.com/owner/strutil v1.1.0
   github.com/owner/greet v0.2.0 -> v0.2.3
-  github.com/owner/strutil v1.0.0 -> v1.1.0 (under [indirect]: only a dependency names it)
+  github.com/owner/strutil v1.0.0 -> v1.1.0 (only a dependency names it)
 
   packages
     greet
@@ -1261,9 +1261,9 @@ there were no lock.
   package cache for .`. A later command with `--offline` then needs no
   network.
 - `nomi fetch --update [dir]`: select the versions from the manifests
-  alone, as with no `nomi.lock`, and write the lock. A repository the lock
-  holds above what the requirements ask for returns to the highest
-  version a requirement asks for, and each version that goes down gets a
+  alone, as with no `nomi.lock`, and write the lock. A repository only a
+  dependency names that `nomi update` raised returns to the highest
+  version a dependency asks for, and each version that goes down gets a
   line: `github.com/owner/strutil v1.1.0 -> v1.0.0 (down: no package asks
   for more)`.
 - `nomi outdated [dir]`: list each repository of the build, as
@@ -1411,24 +1411,25 @@ fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4
   by a release of the dependency.
 - **Repositories only a dependency names.** A repository the project
   reaches only through its dependencies is taken at the highest version
-  they ask for, so it rises only when one of them asks for more. The
-  project's `[indirect]` table holds the lowest version it takes such a
-  repository at, by the repository, quoted:
+  they ask for, so it rises only when one of them asks for more, or when
+  `nomi update` raises it within its line. `nomi.lock` alone records that
+  raise, and every later command keeps it
+  ([Add, update and remove dependencies](#add-update-and-remove-dependencies)).
+  Deleting `nomi.lock`, or `nomi fetch --update`, returns such a
+  repository to the highest version a dependency asks for. A package that
+  needs it at a higher version names it in its own `[dependencies]`, as
+  any requirement is named:
 
   ```toml
-  [indirect]
-  "github.com/owner/strutil" = "v1.1.0"
+  [dependencies]
+  greet = { repo = "github.com/owner/greet", version = "v0.2.0" }
+  # needed at v1.1.0, though no file imports it
+  strutil = { repo = "github.com/owner/strutil", version = "v1.1.0" }
   ```
 
-  `nomi update` writes it ([Add, update and remove
-  dependencies](#add-update-and-remove-dependencies)). An entry is a
-  requirement on the repository by the package that writes it, held to the
-  others on it as any is: in one line, and not beside a commit. It puts
-  nothing in the build that no requirement reaches. A version is a tag,
-  never a commit, and a repository the package's `[dependencies]` names,
-  with no `dir`, may not have an entry, since the entry there gives its
-  version; `nomi add` of a package of the repository takes its entry out.
-  A fetched package's own `[indirect]` counts as its requirements do.
+  An entry no file imports is allowed. It is a requirement like any other,
+  for the package's consumers too: held to the others on the repository,
+  in one line and not beside a commit.
 - **First-party libraries.** The packages under `lib/` of
   `github.com/nomi-language/nomi` (the SQLite driver, sqlkit, Markdown,
   ...) live in the compiler's own repository, so they share the
@@ -1658,14 +1659,11 @@ reads:
 # nomi-workspace.toml
 members = ["billing", "shop", "lib/*"]
 exclude = ["vendor/*"]
-
-[indirect]
-"github.com/owner/strutil" = "v1.1.0"
 ```
 
 ```tree
 store/
-├── nomi-workspace.toml  # the members, and the floors nomi update writes
+├── nomi-workspace.toml  # the members
 ├── nomi.lock            # the versions, commits and hashes every member takes
 ├── billing/
 │   ├── nomi.toml
@@ -1688,7 +1686,6 @@ Every key `nomi-workspace.toml` accepts:
 |---|---|
 | `members` | The members' directories, relative to this file. Required, with at least one entry. |
 | `exclude` | Directories whose packages, and every package below them, are not members and are on their own, relative to this file. |
-| `[indirect]` | The lowest version every member's build takes each repository at that only a dependency names, which `nomi update` writes ([Dependencies](#dependencies)). |
 
 Any other key or table is an error at its line, naming the nearest key
 when one is close in spelling, as in `nomi.toml`.
@@ -1742,7 +1739,7 @@ when one is close in spelling, as in `nomi.toml`.
   dependencies by the names its own `nomi.toml` gives them, and its entry
   points, effects lists and tools are its own. `nomi check`, `run`,
   `test`, `build` and `nomi tool` in a member work as in a package on its
-  own, with the versions the workspace's lock and floors select. So does
+  own, with the versions the workspace's lock selects. So does
   the language server, whose folder may be the member: the walk reads
   past it.
 - **Commands at the root.** At the workspace's root, with no path or
@@ -1769,8 +1766,10 @@ when one is close in spelling, as in `nomi.toml`.
 - **Commands on the lock.** `nomi fetch`, `nomi update` and `nomi
   outdated`, run at the workspace's root or anywhere in a member, act on
   the whole workspace. `nomi update` moves every member's entries and
-  writes `[indirect]` into `nomi-workspace.toml`, keeping its other
-  lines; `nomi update <name>` moves the entry of the member it runs in.
+  raises each repository only a dependency names in the workspace's
+  `nomi.lock`, which alone records it; `nomi update <name>` moves the
+  entry of the member it runs in. A member that needs such a repository
+  at a version names it in its own `[dependencies]`.
   `nomi add` and `nomi remove` in a member edit that member's
   `nomi.toml` and the workspace's `nomi.lock`; at the root, which is no
   package, they are an error that names the members.

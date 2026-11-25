@@ -76,7 +76,8 @@ func manifestTables(shape reflect.Type) map[string]manifestTable {
 				out[path] = manifestTable{about: f.Tag.Get("keys")}
 				path, ft = path+".*", ft.Elem()
 			} else if ft.Kind() == reflect.Map {
-				// A table of values under free keys ([indirect]).
+				// A table of values under free keys
+				// ([effects.deps.packages]).
 				out[path] = manifestTable{about: f.Tag.Get("keys")}
 				continue
 			}
@@ -130,10 +131,16 @@ func unknownManifestKey(data []byte, undecoded []toml.Key, md toml.MetaData, sou
 				case near != "":
 					return at.with("%s has no key `%s`; did you mean `%s`?", schema.file, k[0], near)
 				}
+				if len(topTables(tables)) == 0 {
+					return at.with("%s has no key `%s`; its keys are %s", schema.file, k[0], keyList(top.keys))
+				}
 				return at.with("%s has no key `%s`; its keys are %s, and its tables %s", schema.file, k[0], keyList(top.keys), tableList(tables))
 			}
 			if near := suggest.Closest(k[0], topTables(tables)); near != "" {
 				return at.with("%s has no [%s] table; did you mean [%s]?", schema.file, k[0], near)
+			}
+			if len(topTables(tables)) == 0 {
+				return at.with("%s has no [%s] table; it has no tables, only the keys %s", schema.file, k[0], keyList(tables[""].keys))
 			}
 			return at.with("%s has no [%s] table; its tables are %s%s", schema.file, k[0], tableList(tables), toolTableList(tools, toolNames))
 		}

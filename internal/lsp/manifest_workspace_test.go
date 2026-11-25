@@ -78,7 +78,7 @@ func TestManifestDocument_WorkspaceDiagnostics(t *testing.T) {
 	wait("the clean text", func(ds []protocol.Diagnostic) bool { return len(ds) == 0 })
 }
 
-// Completion in nomi-workspace.toml offers the keys and the table its
+// Completion in nomi-workspace.toml offers the keys and the tables its
 // schema declares that the text does not write yet, where a key goes
 // outside any table, and nothing inside a table or a value.
 func TestManifestDocument_WorkspaceCompletion(t *testing.T) {
@@ -93,10 +93,10 @@ func TestManifestDocument_WorkspaceCompletion(t *testing.T) {
 		return out
 	}
 	text := "members = [\"app\"]\nex\n"
-	if got, want := labels(text, protocol.Position{Line: 1, Character: 2}), []string{"exclude => exclude = []", "indirect => [indirect]"}; !slices.Equal(got, want) {
+	if got, want := labels(text, protocol.Position{Line: 1, Character: 2}), []string{"exclude => exclude = []"}; !slices.Equal(got, want) {
 		t.Errorf("completion of a key offers %q; want %q", got, want)
 	}
-	if got := labels("\n", protocol.Position{Line: 0}); !slices.Equal(got, []string{"members => members = []", "exclude => exclude = []", "indirect => [indirect]"}) {
+	if got := labels("\n", protocol.Position{Line: 0}); !slices.Equal(got, []string{"members => members = []", "exclude => exclude = []"}) {
 		t.Errorf("completion in an empty file offers %q", got)
 	}
 	for _, pos := range []protocol.Position{{Line: 0, Character: 12}} {
@@ -104,9 +104,9 @@ func TestManifestDocument_WorkspaceCompletion(t *testing.T) {
 			t.Errorf("completion in a value offers %q; want none", got)
 		}
 	}
-	inTable := "members = [\"app\"]\n\n[indirect]\n\n"
+	inTable := "members = [\"app\"]\n\n[bogus]\n\n"
 	if got := labels(inTable, protocol.Position{Line: 3}); len(got) != 0 {
-		t.Errorf("completion in [indirect] offers %q; want none", got)
+		t.Errorf("completion in a table offers %q; want none", got)
 	}
 }
 

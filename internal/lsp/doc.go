@@ -85,7 +85,7 @@
 //
 // A nomi-workspace.toml's own diagnostic is what the workspace lookup
 // finds in its text (pkgcache.CheckWorkspace), at its line; completion
-// offers the keys and table its schema declares (analysis.WorkspaceKeys)
+// offers the keys and tables its schema declares (analysis.WorkspaceKeys)
 // that the text does not write; a hover on an entry of members or exclude
 // names the package directories it takes in (pkgcache.EntryDirs). In a
 // package's nomi.toml, a hover on [package] or its name says whether the

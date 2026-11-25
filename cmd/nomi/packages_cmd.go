@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"text/tabwriter"
 
@@ -404,10 +405,6 @@ func runUpdate(args []string) error {
 	for _, r := range updated.AtCommit {
 		fmt.Printf("%s is at commit %s, which nomi update leaves as it is\n", r.Name, r.Version)
 	}
-	floor := map[string]bool{}
-	for _, f := range updated.Indirect {
-		floor[f.Repo] = true
-	}
 	changes := updated.Changes
 	if len(changes) == 0 {
 		switch {
@@ -431,8 +428,8 @@ func runUpdate(args []string) error {
 			fmt.Printf("%s %s (removed: nothing needs it any more)\n", c.ID, c.From)
 			continue
 		}
-		if floor[c.ID.Repo] {
-			fmt.Printf("%s %s -> %s (under [indirect]: only a dependency names it)\n", c.ID, c.From, c.To)
+		if slices.Contains(updated.Raised, c.ID.Repo) {
+			fmt.Printf("%s %s -> %s (only a dependency names it)\n", c.ID, c.From, c.To)
 			continue
 		}
 		fmt.Printf("%s %s -> %s\n", c.ID, c.From, c.To)

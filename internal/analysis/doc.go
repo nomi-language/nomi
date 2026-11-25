@@ -151,10 +151,10 @@
 // same reporting holds nomi-workspace.toml to pkgcache.WorkspaceFile's
 // keys (manifestSchema).
 // WriteRequirements (manifest_deps_write.go) writes the [dependencies]
-// and [indirect] tables for `nomi add`, `remove` and `update` by the same
-// layout rules, over ManifestTableLayout, one writer for both tables of
-// entries (writeEntries), keeping every line outside them, and checks only
-// those tables, so an error elsewhere in the file never blocks the edit. A
+// table for `nomi add`, `remove` and `update` by the same layout rules,
+// over ManifestTableLayout (writeEntries), keeping every line outside it,
+// and checks only that table, so an error elsewhere in the file never
+// blocks the edit. A
 // top-level table named by the text's own [package].name or a key of its
 // own [dependencies] is a tool's (toolTables), read from the text and not
 // from a package graph, so the edit that adds a dependency is the one that

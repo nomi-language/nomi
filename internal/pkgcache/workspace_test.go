@@ -46,8 +46,9 @@ func versionsOf(g *Graph) map[string]string {
 // Two members that need one repository at two versions of one line take
 // the higher, together: the workspace's resolve has every member's
 // requirements as its roots, marks a package direct when any member names
-// it, and a member's own walk reads the lock at the workspace's root and
-// the workspace's [indirect] floors.
+// it, and a member's own walk reads the lock at the workspace's root,
+// which holds a repository only a dependency names above what it asks for.
+// A resolve starts from the versions it is given and from nothing else.
 func TestWorkspace_MembersShareOneSelection(t *testing.T) {
 	cache := useCache(t)
 	for _, v := range []string{"v1.2.0", "v1.3.0"} {
@@ -56,15 +57,21 @@ func TestWorkspace_MembersShareOneSelection(t *testing.T) {
 	for _, v := range []string{"v1.0.0", "v1.1.0"} {
 		cached(t, cache, "example.com/util", v, utilFiles)
 	}
-	root := workspace(t, "members = [\"billing\", \"shop\"]\n\n[indirect]\n\"example.com/util\" = \"v1.1.0\"\n",
+	root := workspace(t, "members = [\"billing\", \"shop\"]\n",
 		map[string]string{"billing": kitAt("v1.2.0"), "shop": kitAt("v1.3.0")})
 
 	g, err := Resolve(filepath.Join(root, "billing"), cacheOnly, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := map[string]string{"example.com/kit": "v1.3.0", "example.com/util": "v1.1.0"}; !reflect.DeepEqual(versionsOf(g), want) {
+	if want := map[string]string{"example.com/kit": "v1.3.0", "example.com/util": "v1.0.0"}; !reflect.DeepEqual(versionsOf(g), want) {
 		t.Errorf("the workspace resolves to %v, want %v", versionsOf(g), want)
+	}
+	raised := map[string]string{"example.com/util": "v1.1.0", "example.com/unused": "v1.0.0"}
+	if g, err := Resolve(root, cacheOnly, raised); err != nil {
+		t.Fatal(err)
+	} else if want := map[string]string{"example.com/kit": "v1.3.0", "example.com/util": "v1.1.0"}; !reflect.DeepEqual(versionsOf(g), want) {
+		t.Errorf("the workspace resolved from %v is %v, want %v", raised, versionsOf(g), want)
 	}
 	if !sameDir(g.Root, root) {
 		t.Errorf("the workspace's graph is rooted at %s, want %s", g.Root, root)
@@ -75,9 +82,11 @@ func TestWorkspace_MembersShareOneSelection(t *testing.T) {
 		}
 	}
 
-	// billing alone asks for v1.2.0; the workspace's lock holds v1.3.0.
+	// billing alone asks for v1.2.0; the workspace's lock holds v1.3.0, and
+	// util at v1.1.0, above the v1.0.0 kit asks for.
 	writeFile(t, filepath.Join(root, LockName), lockHeader+
-		"example.com/kit . v1.3.0 "+strings.Repeat("a", 40)+" sha256:"+strings.Repeat("b", 64)+" direct\n")
+		"example.com/kit . v1.3.0 "+strings.Repeat("a", 40)+" sha256:"+strings.Repeat("b", 64)+" direct\n"+
+		"example.com/util . v1.1.0 "+strings.Repeat("c", 40)+" sha256:"+strings.Repeat("d", 64)+"\n")
 	g, err = Walk(filepath.Join(root, "billing"), cacheOnly)
 	if err != nil {
 		t.Fatal(err)
@@ -162,7 +171,7 @@ func TestWorkspaceOf_Refuses(t *testing.T) {
 		setup    func(root string)
 		want     string
 	}{
-		{"no members", "[indirect]\n", nil, "a workspace needs members"},
+		{"no members", "exclude = [\"vendor\"]\n", nil, "a workspace needs members"},
 		{"empty members", "members = []\n", nil, "members lists no package"},
 		{"an entry above the root", "members = [\"../billing\"]\n", nil, "members: \"../billing\" is not a directory below the workspace's root"},
 		{"a pattern character", "members = [\"lib/?\"]\n", nil, "members: \"lib/?\" holds a pattern character other than `*`"},

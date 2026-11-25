@@ -513,11 +513,13 @@ func TestFetch_AReleaseTakesTheCompilersRepositoryAtItsVersion(t *testing.T) {
 	if lock := readFile(t, filepath.Join(app, "nomi.lock")); !strings.Contains(lock, pkgcache.CompilerRepo+" lib/markdown v0.0.4 ") {
 		t.Errorf("nomi.lock does not record the release's version:\n%s", lock)
 	}
-	floored := project(old + "\n[indirect]\n\"" + pkgcache.CompilerRepo + "\" = \"v0.0.5\"\n")
-	if g, err := Fetch(floored, Options{Update: true}); err != nil {
-		t.Errorf("a release fetching a floor on its repository: %v", err)
+	lockedLater := project(old)
+	writeFile(t, filepath.Join(lockedLater, "nomi.lock"), lockHeader()+
+		pkgcache.CompilerRepo+" lib/markdown v0.0.5 "+strings.Repeat("a", 40)+" sha256:"+strings.Repeat("b", 64)+"\n")
+	if g, err := Fetch(lockedLater, Options{Update: true}); err != nil {
+		t.Errorf("a release fetching with a lock at a later tag of its repository: %v", err)
 	} else if d, _ := g.Find(pkgcache.ID{Repo: pkgcache.CompilerRepo, Subdir: "lib/markdown"}); d.Version != "v0.0.4" {
-		t.Errorf("a release v0.0.4 took markdown under a floor at %s", d.Version)
+		t.Errorf("a release v0.0.4 took markdown locked at v0.0.5 at %s", d.Version)
 	}
 
 	_, err = Fetch(project(markdown("v0.0.4")+later), Options{Update: true})
@@ -625,47 +627,5 @@ func TestUpdate_AReleaseKeepsTheLibrariesAtItsVersion(t *testing.T) {
 	asRelease(t, "v0.6.0")
 	if _, err := Update(app, "markdown", Options{}); err == nil || !strings.Contains(err.Error(), "has no tag v0.6.0: the release was published without it") {
 		t.Errorf("Update to a release the repository lacks: %v", err)
-	}
-}
-
-// An [indirect] floor on the compiler's repository, as a `nomi` built from
-// source writes it, states the release's version once a release's Update
-// or Add writes nomi.toml, as an entry in [dependencies] does: the build
-// takes the repository at that version whatever the floor names. A `nomi`
-// built from source leaves the floor as written.
-func TestEdit_AReleaseWritesItsVersionIntoAnIndirectFloor(t *testing.T) {
-	s := serveLib(t, "v0.5.0", "v0.5.1")
-	useHosts(t, map[string]host{
-		"github.com":  {base: s.URL, archive: knownHosts["github.com"].archive, depth: 2},
-		"example.com": {base: s.URL, archive: knownHosts["github.com"].archive},
-	})
-	s.Tag("example.com/kit", "v1.0.0", map[string]string{"nomi.toml": "[package]\nname = \"kit\"\n\n[dependencies]\n" +
-		"markdown = { repo = \"" + pkgcache.CompilerRepo + "\", subdir = \"lib/markdown\", version = \"v0.5.0\" }\n"})
-	s.Tag("example.com/other", "v1.0.0", map[string]string{"nomi.toml": "[package]\nname = \"other\"\n"})
-	floor := func(v string) string { return "\n[indirect]\n\"" + pkgcache.CompilerRepo + "\" = \"" + v + "\"\n" }
-	project := func() string {
-		app, _ := setup(t)
-		writeFile(t, filepath.Join(app, "nomi.toml"), "[package]\nname = \"app\"\n\n[dependencies]\n"+
-			"kit = { repo = \"example.com/kit\", version = \"v1.0.0\" }\n"+floor("v0.5.1"))
-		return app
-	}
-	edits := []struct {
-		name string
-		run  func(app string) error
-	}{
-		{"Update", func(app string) error { _, err := Update(app, "", Options{}); return err }},
-		{"Add", func(app string) error { _, err := Add(app, "", "example.com/other@v1.0.0", Options{}); return err }},
-	}
-	for _, release := range []struct{ version, floor string }{{"v0.5.0", "v0.5.0"}, {"", "v0.5.1"}} {
-		asRelease(t, release.version)
-		for _, edit := range edits {
-			app := project()
-			if err := edit.run(app); err != nil {
-				t.Fatalf("%s by release %q: %v", edit.name, release.version, err)
-			}
-			if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.HasSuffix(manifest, floor(release.floor)) {
-				t.Errorf("%s by release %q wrote\n%s\nwant the floor at %s", edit.name, release.version, manifest, release.floor)
-			}
-		}
 	}
 }
