@@ -1794,213 +1794,245 @@ module is an error that names the nearest, as in `nomi.toml`.
 
 ## Packages and dependencies
 
-A package names its dependencies in its `nomi.toml`'s `[dependencies]`
-table ([`nomi.toml`](#nomitoml)), and `nomi.lock` beside it locks the
-version, commit and hash of each one fetched ([`nomi.lock`](#nomilock)),
-or beside the `nomi-workspace.toml` of the workspace it is a member of
-([Workspaces](#workspaces)). A
-published package is a directory of a git repository at a version tag,
-fetched from the repository's host over HTTPS.
-`nomi publish` is a reserved name with no command behind it
-([Distribution](#distribution)), and the compiler does not check semantic
-versions.
+A package names the packages it uses in its `nomi.toml`'s
+`[dependencies]` table ([`nomi.toml`](#nomitoml)). `nomi` fetches each one
+from its repository's host over HTTPS and records its version, commit and
+hash in `nomi.lock` ([`nomi.lock`](#nomilock)). This page covers the
+commands that change dependencies, how a build chooses versions,
+workspaces, private repositories and publishing.
 
 ### Add, update and remove dependencies
 
-These commands work on the project of the nearest `nomi.toml` at or above
-the current directory. With none, they say so and name the two commands
-that start a project:
-
 ```console
-nomi add: no nomi.toml in <dir> or above it, so there is no project to change; start one with `nomi new <name>`, or make this directory one with `nomi init <name>`
+$ nomi add github.com/owner/kit/table
+nomi: fetching github.com/owner/kit v0.3.0
+added table, github.com/owner/kit/table v0.3.0 (import table)
+
+packages
+  table
+    not imported yet
 ```
 
-They write `nomi.toml`'s `[dependencies]` and `nomi.lock`,
-which the project commits. An edit keeps the file's comments, blank lines
-and other tables: an entry that changes keeps its comment, a new entry goes
-at the end of `[dependencies]`, and a file with no such table gets one
-after `[package]`. They check only `[dependencies]`: an error elsewhere in
-`nomi.toml` is `nomi check`'s to report, so `nomi add sqlkit=<dir>` works
-in a project whose `[sqlkit]` table is an error until `sqlkit` is a
+That wrote `table = { repo = "github.com/owner/kit", subdir = "table",
+version = "v0.3.0" }` into `[dependencies]` and the package's line into
+`nomi.lock`. A file of the project can then `import table::<file>`.
+
+The commands work on the project of the nearest `nomi.toml` at or above
+the current directory. With none, they say so:
+
+```console
+nomi add: no nomi.toml in . or above it, so there is no project to change; start one with `nomi new <name>`, or make this directory one with `nomi init <name>`
+```
+
+They write `nomi.toml`'s `[dependencies]` and `nomi.lock`, which the
+project commits. An edit keeps the file's comments, blank lines and other
+tables. An entry that changes keeps its comment, a new entry goes at the
+end of `[dependencies]`, and a file with no such table gets one after
+`[package]`. They check only `[dependencies]`. An error elsewhere in
+`nomi.toml` is for `nomi check` to report, so `nomi add sqlkit=<dir>`
+works in a project whose `[sqlkit]` table is an error until `sqlkit` is a
 dependency.
 
-Each starts from the versions `nomi.lock` holds and changes only what it
-must, so a version the lock holds above what the requirements ask for
-stays. `nomi add`, `nomi remove`, `nomi update <name>` and `nomi fetch`
-keep every version the lock holds that they do not need to move; `nomi
-add` with a version named takes that version, below the lock's too.
-`nomi update` with no name raises every repository of the build within
-its line. `nomi fetch --update` alone selects from the manifests as if
-there were no lock.
+| Command | What it does |
+|---|---|
+| `nomi add [<name>=]<repository>[/<subdir>][@<version>]` | Add a published package at a release ([below](#nomi-add)). |
+| `nomi add [<name>=]<repository>[/<subdir>]@<commit>` | Add a package at a commit. |
+| `nomi add [<name>=]<directory>` | Add the package in a directory. |
+| `nomi remove <name>` | Take a dependency out. |
+| `nomi update [name]` | Move one dependency, or all, to the latest release of its line. |
+| `nomi fetch [--update] [dir]` | Fetch what the project needs and write `nomi.lock`. |
+| `nomi outdated [dir]` | List each repository with a later release. |
 
-- `nomi add [<name>=]<repository>[/<subdir>][@version]`: name a published
-  package in `[dependencies]`, at its repository's latest release when no
-  version is given (or `@latest`), else at the tag named, such as `v1.2.3`
-  or a prerelease such as `v1.3.0-rc.1`; fetch it and what it needs; and
-  write `nomi.lock`. A repository is a host and a path, with no scheme and
-  no `.git`: `github.com/owner/name`. A path past the repository names the
-  package in that directory of it, which the entry writes as `subdir`. On
-  GitHub, Codeberg, Bitbucket and sourcehut a repository is the first two
-  path elements after the host; elsewhere `nomi add` takes the longest
-  prefix of the path whose host answers for its tags. The entry's name is
-  `<name>` when given, else the name an entry already gives that package,
-  else the package's own `[package].name`. A directory with no `nomi.toml`
-  at that tag is refused: `github.com/owner/kit v1.0.0 has no nomi.toml,
-  so it is not a Nomi package`. A short version is refused with the full one
-  (`write the full version, v0.1.0`), and so is a branch name, since a
-  version is a tag. One tag versions a whole repository, so with no
-  version given, a package of a repository the project already takes at a
-  version, by its own entries or through a dependency as `nomi.lock`
-  holds it, is added at that version, and the line says so: `added b,
-  github.com/owner/kit/b v0.3.0 (import b), at the version the project
-  already takes github.com/owner/kit at`. A version named (or `@latest`)
-  moves the project's other entries of that repository to it too, into
-  another line as well ([Dependencies](#dependencies)), and prints `moved
-  a to v1.0.0 with it, since one
-  tag versions github.com/owner/kit` for each. A first-party library
-  ([Dependencies](#dependencies)) is taken at the version of the release
-  `nomi` was installed from, and that version is written, for a version
-  named or `@latest` too: `added markdown,
-  github.com/nomi-language/nomi/lib/markdown v0.0.2 (import markdown), at
-  this nomi's own release: a release takes the first-party libraries at
-  its version`. A commit named is taken as it is. A `nomi` built from
-  source takes a library at the version named, else at the repository's
-  latest release.
+Each command starts from the versions `nomi.lock` holds and changes only
+what it must, so a version the lock holds above what the requirements ask
+for stays. `nomi add` with a version named takes that version, even below
+the lock's. `nomi update` with no name raises every repository of the
+build within its line. `nomi fetch --update` alone selects from the
+manifests as if there were no lock.
 
-  ```console
-  $ nomi add github.com/owner/kit/table
-  nomi: fetching github.com/owner/kit v0.3.0
-  added table, github.com/owner/kit/table v0.3.0 (import table)
+#### `nomi add`
 
-  packages
-    table
-      not imported yet
-  ```
+`nomi add <repository>` names a published package in `[dependencies]`,
+fetches it and what it needs, and writes `nomi.lock`.
 
-  That wrote `table = { repo = "github.com/owner/kit", subdir = "table",
-  version = "v0.3.0" }`.
-- `nomi add [<name>=]<repository>[/<subdir>]@<commit>`, with a commit's
-  40 hex digits: name the package at that commit, written as the entry's
-  `commit` (`fix = { repo = "github.com/owner/fix", commit = "..." }`),
-  and move the project's other entries of the repository to it, as a
-  version named does. A short commit is refused: `` nomi add:
-  github.com/owner/fix@4f1c0b7e9d2a: "4f1c0b7e9d2a" is a short commit:
-  write all 40 hex digits of it ``.
-- `nomi add [<name>=]<directory>`, for an argument that starts with `./`,
-  `../` or `/`: name the package in that directory with a `dir` entry,
-  relative to the project root (`csvdata = { dir = "../csvdata" }`). An
-  entry of that name that names a repository keeps its repository and
-  version and gains the `dir`. A directory with no `nomi.toml` is refused.
-  It prints `added csvdata from ../csvdata (import csvdata)`.
-- `nomi remove <name>`: take the entry out of `[dependencies]`, and write
-  `nomi.lock` without it and the packages only it needed. `<name>` is the
-  entry's name or its package (`github.com/owner/kit/table`). It refuses
-  while a Nomi file of the project imports the dependency, and names the
-  file and line: `` nomi remove: main.nomi:2 imports greet; remove the
-  import first ``. It prints `removed table (github.com/owner/kit/table
-  v0.3.0)` or `removed csvdata (from ../csvdata)`, and
-  `removed github.com/owner/kit/csv v0.3.0, which nothing else needs` for
-  each package that went with it.
-- `nomi update [name]`: move one entry, named by its name or its package, or
-  every entry with a version and no `dir`, to its repository's highest
-  release in the same line ([Dependencies](#dependencies)): from `v1.0.0`
-  it takes the highest `v1.x.y` and not `v2.0.0`, from `v0.1.0` the
-  highest `v0.1.x` and not `v0.2.0`, and from `v0.0.3` nothing, since each
-  0.0.x release is a line of its own. It never takes a prerelease, so an
-  entry that names a prerelease later than every release stays at it, and
-  one at `v0.0.4-rc.1` moves to `v0.0.4` once that is out. One tag
-  versions a whole repository, so the entries of one repository move
-  together. A repository the project names that has a release past its
-  line gets one line that names its latest release, the latest `nomi
-  outdated` lists, with the rule of the line's tier and the command that
-  takes it: `` github.com/owner/kit has v0.0.5, past the v0.0.3 the project
-  takes; below v0.1.0 each release is a line of its own, which nomi update
-  does not leave: `nomi add github.com/owner/kit@v0.0.5` takes it ``. From
-  `v0.1.0` the rule is `below v1.0.0 each minor version is a line of its
-  own`, and from `v1.0.0` it is `from v1.0.0 each major version is a line
-  of its own`. With
-  no name, it then covers the whole build: each repository only a
-  dependency names rises to its highest release in its line too, as each
-  one that version then needs does. `nomi.lock` records those versions,
-  and no `nomi.toml` changes for them
-  ([Repositories only a dependency names](#dependencies)). With a name, it
-  moves that entry alone.
-  `nomi add <repository>@<version>` is how a project crosses a line.
-  An entry at a commit has no later release, so `nomi update` leaves it as
-  it is and says so: `fix is at commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13, which nomi update
-  leaves as it is`. It writes `nomi.lock` and prints each
-  package of the build list that changed, such as
-  `github.com/owner/strutil v1.1.0 (added: an updated package requires it)`
-  or `github.com/owner/strutil v1.0.0 (removed: nothing needs it any
-  more)`, or `every repository of the build is at the latest release of its line` when nothing
-  moved. A first-party library moves to the version of the release `nomi`
-  was installed from, down from a later tag too, so `nomi.toml` states the
-  version the build takes; from a `nomi` built from source it moves within
-  its line like any other.
+- **The repository** is a host and a path, with no scheme and no `.git`:
+  `github.com/owner/name`. On GitHub, Codeberg, Bitbucket and sourcehut a
+  repository is the first two path elements after the host. Elsewhere
+  `nomi add` takes the longest prefix of the path whose host answers for
+  its tags. A path past the repository names the package in that
+  directory, which the entry writes as `subdir`.
+- **The version** is the repository's latest release when none is given
+  (or with `@latest`), or else the tag named, such as `@v1.2.3` or a
+  prerelease such as `@v1.3.0-rc.1`. A short version is refused with the
+  full one (`write the full version, v0.1.0`), and so is a branch name,
+  since a version is a tag.
+- **The name** is `<name>` when given, else the name an entry already
+  gives that package, else the package's own `[package].name`.
+- A directory with no `nomi.toml` at that tag is refused:
+  `github.com/owner/kit v1.0.0 has no nomi.toml, so it is not a Nomi
+  package`.
 
-  ```console
-  $ nomi update
-  nomi: fetching github.com/owner/greet v0.2.3
-  nomi: fetching github.com/owner/strutil v1.1.0
-  github.com/owner/greet v0.2.0 -> v0.2.3
-  github.com/owner/strutil v1.0.0 -> v1.1.0 (only a dependency names it)
+One tag versions a whole repository ([Which versions a build
+takes](#which-versions-a-build-takes)). So with no version given, a
+package of a repository the project already takes, by its own entries or
+through a dependency, is added at that version, and the line says so:
+`added b, github.com/owner/kit/b v0.3.0 (import b), at the version the
+project already takes github.com/owner/kit at`. A version named (or
+`@latest`) moves the project's other entries of that repository to it
+too, into another line as well, and prints `moved a to v1.0.0 with it,
+since one tag versions github.com/owner/kit` for each.
 
-  packages
-    greet
-      no effects
-      no change
-  ```
-- `nomi fetch [dir]`: fetch the packages the project needs and write
-  `nomi.lock`, keeping each version it holds. It prints `2 packages in the
-  package cache for .`. A later command with `--offline` then needs no
-  network.
-- `nomi fetch --update [dir]`: select the versions from the manifests
-  alone, as with no `nomi.lock`, and write the lock. A repository only a
-  dependency names that `nomi update` raised returns to the highest
-  version a dependency asks for, and each version that goes down gets a
-  line: `github.com/owner/strutil v1.1.0 -> v1.0.0 (down: no package asks
-  for more)`.
-- `nomi outdated [dir]`: list each repository of the build, as
-  `nomi.lock` locks it, that has a later release than the one it is
-  taken at: its version, the latest release in its line, which
-  `nomi update` would take, the latest release of all, and `direct` for a
-  repository the project names or `through` the packages whose
-  `[dependencies]` reach it. A repository taken at a commit is not listed.
-  It changes nothing, and exits 0 whether or not anything is behind. It
-  reads each repository's tags from its host each time, so it needs the
-  network and takes no `--offline`.
+A first-party library is taken at the version of the release `nomi` was
+installed from, whatever version is named
+([First-party libraries](#first-party-libraries)): `added markdown,
+github.com/nomi-language/nomi/lib/markdown v0.0.2 (import markdown), at
+this nomi's own release: a release takes the first-party libraries at its
+version`.
 
-  ```console
-  $ nomi outdated
-  repository                version  latest in its line  latest  reached
-  github.com/owner/greet    v0.2.3   v0.2.3              v0.3.0  direct
-  github.com/owner/strutil  v1.1.0   v1.1.0              v2.0.0  through greet
-  ```
-- `--offline` on `run`, `test`, `check`, `build`, `fetch`, `add`, `types`
-  and `effects`: fetch nothing. A package the cache lacks is an error that
-  names it: `package github.com/owner/greet v0.2.0 is not in the package
-  cache, and --offline forbids fetching it`.
+**At a commit.** `nomi add <repository>@<commit>`, with a commit's 40 hex
+digits, names the package at that commit, written as the entry's
+`commit` (`fix = { repo = "github.com/owner/fix", commit = "..." }`). It
+moves the project's other entries of the repository to the commit, as a
+version named does. A short commit is refused: `` nomi add:
+github.com/owner/fix@4f1c0b7e9d2a: "4f1c0b7e9d2a" is a short commit:
+write all 40 hex digits of it ``.
+
+**From a directory.** An argument that starts with `./`, `../` or `/` is
+a directory. `nomi add ../csvdata` names the package there with a `dir`
+entry relative to the project root (`csvdata = { dir = "../csvdata" }`)
+and prints `added csvdata from ../csvdata (import csvdata)`. An entry of
+that name that names a repository keeps its repository and version and
+gains the `dir`. A directory with no `nomi.toml` is refused.
+
+#### `nomi remove`
+
+`nomi remove <name>` takes the entry out of `[dependencies]`, and writes
+`nomi.lock` without it and without the packages only it needed. `<name>`
+is the entry's name or its package (`github.com/owner/kit/table`). It
+prints `removed table (github.com/owner/kit/table v0.3.0)` or `removed
+csvdata (from ../csvdata)`, and `removed github.com/owner/kit/csv v0.3.0,
+which nothing else needs` for each package that went with it.
+
+It refuses while a file of the project imports the dependency, and names
+the file and line:
+
+```console
+$ nomi remove greet
+nomi remove: main.nomi:2 imports greet; remove the import first
+```
+
+#### `nomi update`
+
+`nomi update [name]` moves one entry, named by its name or its package,
+or every entry with a version and no `dir`, to its repository's highest
+release in the same line ([One line per repository](#one-line-per-repository)):
+
+| From | It takes | Not |
+|---|---|---|
+| `v1.0.0` | the highest `v1.x.y` | `v2.0.0` |
+| `v0.1.0` | the highest `v0.1.x` | `v0.2.0` |
+| `v0.0.3` | nothing: each `v0.0.x` release is a line of its own | `v0.0.4` |
+
+```console
+$ nomi update
+nomi: fetching github.com/owner/greet v0.2.3
+nomi: fetching github.com/owner/strutil v1.1.0
+github.com/owner/greet v0.2.0 -> v0.2.3
+github.com/owner/strutil v1.0.0 -> v1.1.0 (only a dependency names it)
+
+packages
+  greet
+    no effects
+    no change
+```
+
+- It never takes a prerelease. An entry at a prerelease later than every
+  release stays at it, and one at `v0.0.4-rc.1` moves to `v0.0.4` once
+  that is out.
+- The entries of one repository move together, since one tag versions
+  the repository.
+- With no name, it then raises each repository only a dependency names to
+  its highest release in its line, and each one that version needs.
+  `nomi.lock` records those versions, and no `nomi.toml` changes for
+  them. With a name, it moves that entry alone.
+- An entry at a commit has no later release. `nomi update` leaves it and
+  says so: `fix is at commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13,
+  which nomi update leaves as it is`.
+- A first-party library moves to the version of the release `nomi` was
+  installed from, down from a later tag too, so `nomi.toml` states the
+  version the build takes. From a `nomi` built from source it moves
+  within its line like any other.
+
+It prints each package of the build that changed, such as
+`github.com/owner/strutil v1.1.0 (added: an updated package requires it)`
+or `github.com/owner/strutil v1.0.0 (removed: nothing needs it any
+more)`, or `every repository of the build is at the latest release of its
+line` when nothing moved.
+
+A repository the project names that has a release past its line gets one
+line naming that release, as `nomi outdated` lists it, with the rule of
+the line and the command that takes it: `` github.com/owner/kit has
+v0.0.5, past the v0.0.3 the project takes; below v0.1.0 each release is a
+line of its own, which nomi update does not leave: `nomi add
+github.com/owner/kit@v0.0.5` takes it ``. From `v0.1.0` the rule reads
+`below v1.0.0 each minor version is a line of its own`, and from `v1.0.0`
+`from v1.0.0 each major version is a line of its own`. `nomi add
+<repository>@<version>` is how a project crosses a line.
+
+#### `nomi fetch` and `nomi outdated`
+
+`nomi fetch [dir]` fetches the packages the project needs and writes
+`nomi.lock`, keeping each version it holds. It prints `2 packages in the
+package cache for .`. A later command with `--offline` then needs no
+network.
+
+`nomi fetch --update [dir]` selects the versions from the manifests
+alone, as if there were no `nomi.lock`, and writes the lock. A repository
+only a dependency names that `nomi update` raised returns to the highest
+version a dependency asks for, and each version that goes down gets a
+line: `github.com/owner/strutil v1.1.0 -> v1.0.0 (down: no package asks
+for more)`.
+
+`nomi outdated [dir]` lists each repository of the build, as `nomi.lock`
+locks it, that has a later release than the one it is taken at:
+
+```console
+$ nomi outdated
+repository                version  latest in its line  latest  reached
+github.com/owner/greet    v0.2.3   v0.2.3              v0.3.0  direct
+github.com/owner/strutil  v1.1.0   v1.1.0              v2.0.0  through greet
+```
+
+"Latest in its line" is what `nomi update` would take. "Reached" is
+`direct` for a repository the project names, or `through` the packages
+whose `[dependencies]` reach it. A repository taken at a commit is not
+listed. With nothing behind, it prints `every repository of the build is
+at its latest release`. It changes nothing and exits 0 either way. It
+reads each repository's tags from its host every time, so it needs the
+network and takes no `--offline`.
+
+#### `--offline`
+
+`--offline` on `run`, `test`, `check`, `build`, `effects`, `types`,
+`add` and `fetch` fetches nothing. A package the cache lacks is an error
+that names it: `package github.com/owner/greet v0.2.0 is not in the
+package cache, and --offline forbids fetching it`.
 
 A repository the package cache holds only part of is fetched again, once,
 and the line that names it ends `(the cached copy was incomplete)`. `rm
 -rf` of the cache leaves that state, since it removes the list of files
-beside each repository and cannot remove the read-only repository itself;
+beside each repository and cannot remove the read-only repository itself.
 `nomi cache clean packages` removes both ([Clearing the
-caches](#clearing-the-caches-nomi-cache)). With `--offline` it is an error
-that says to run the command without `--offline`.
+caches](#clearing-the-caches-nomi-cache)). With `--offline`, a partial
+copy is an error that says to run the command without `--offline`.
 
-`nomi add` and `nomi update` then print the effects the code of each
-`[dependencies]` entry they added or moved has, its package's files and
-those of the packages the project reaches through it, as `nomi effects`
-prints them under `entries`
-([`nomi effects`](#nomi-effects)):
-its std modules, or `no effects`. `nomi update` names each entry through
-which the project reaches a package that moved, so a package only a
-dependency names is reported under the entry that brings it in. An entry
-through which no file is imported yet has no effects in this program and
-is `not imported yet`. `nomi update` adds what
-changed from the old version, one line each: `now also has the effect
-std::http`, `no longer has the effect std::fs`, or `no change`.
+#### The effects a new dependency has
+
+`nomi add` and `nomi update` then print the effects of each
+`[dependencies]` entry they added or moved, as `nomi effects` prints them
+under `entries` ([`nomi effects`](#nomi-effects)): the std modules that
+the code of its package, and of the packages the project reaches through
+it, may reach, or `no effects`.
 
 ```console
 $ nomi add github.com/owner/files
@@ -2015,28 +2047,33 @@ wrote effects = ["std::fs"] on files under [dependencies] in nomi.toml
 nomi.toml's [effects] tables allow every effect the program has
 ```
 
-When `nomi.toml` has effects lists
-([Effects lists](#effects-lists)), the last line says whether the
-lists allow every call the program reaches, or how many calls `nomi
-check` refuses. When the project holds its dependencies and the added
-entry has no `effects` key, `nomi add` writes the tightest one on the
-entry, with `effects_in_tests` when the tests reach more, and says so,
-when `[effects.dependencies]` sets `entries_required = true`; without it,
-it prints the key it would write and that `nomi effects --write` writes
-it. An entry through which no file is imported yet gets its key from
-`nomi effects --write` once one is. When the project does not hold its
-dependencies `nomi add` writes nothing to `nomi.toml` beyond the entry,
-and with no lists the reach is all they print. `nomi add`, `nomi remove`
-and `nomi update` keep an entry's `effects` and `effects_in_tests` when
-they write its version, and `nomi remove` takes them out with the entry. If the program
-does not check, they print one line saying so in place of the reach, and
-the add or update stands.
+- An entry through which no file is imported yet has no effects in this
+  program, and prints `not imported yet`.
+- `nomi update` names each entry through which the project reaches a
+  package that moved, so a package only a dependency names is reported
+  under the entry that brings it in. It adds what changed from the old
+  version, one line each: `now also has the effect std::http`, `no longer
+  has the effect std::fs`, or `no change`.
+- When `nomi.toml` has effects lists ([Effects lists](#effects-lists)),
+  the last line says whether they allow every call the program reaches,
+  or how many calls `nomi check` refuses.
+- When the project holds its dependencies and the added entry has no
+  `effects` key, `nomi add` writes the tightest one on the entry, with
+  `effects_in_tests` when the tests reach more, if `[effects.dependencies]`
+  sets `entries_required = true`, and says so. Without that setting it
+  prints the key it would write and that `nomi effects --write` writes it.
+  An entry through which no file is imported yet gets its key from `nomi
+  effects --write` once one is.
+- When the project does not hold its dependencies, `nomi add` writes
+  nothing to `nomi.toml` beyond the entry.
+- If the program does not check, they print one line saying so in place
+  of the effects, and the add or update stands.
 
 ### Dependencies
 
-An entry of `[dependencies]` names a package by `repo` and `version`, or
+A `[dependencies]` entry names a package by `repo` and `version`, or
 `repo` and `commit`, with `subdir` for a package that is not at the
-repository's root; by `dir`; or by all of them:
+repository's root; by `dir`; or by both:
 
 ```toml
 [dependencies]
@@ -2047,332 +2084,283 @@ kit = { repo = "example.com/kit", version = "v1.2.0", dir = "../kit" }
 fix = { repo = "github.com/owner/fix", commit = "4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13" }
 ```
 
-- **A package is a repository and a directory.** `repo` is a host and a
-  path, with no scheme and no `.git`. `subdir` is a slash path below the
-  repository's root, never empty, `.` or with `..`. A version is a tag of
-  the repository: `vX.Y.Z`, or a prerelease `vX.Y.Z-...`. The package is
-  that directory of the repository at that tag, and it must hold a
-  `nomi.toml`.
-- **A dependency's `nomi.toml` is checked as the project's is.** Every
-  table, key and value of it, with its `[package].name` required, and an
-  error in it stops the build with one `manifest` error that names the
-  entry leading to it ([`nomi.toml`](#nomitoml)).
-- **A package at a commit.** `commit` in place of `version` takes the
-  package at that commit, all 40 hex digits of it: a short commit is an
-  error that says to write all 40, and an entry with both `version` and
-  `commit` is an error. A build takes a repository at one point, so a
-  requirement on a repository at a commit and one on it at a tag,
-  anywhere in the graph, are an error that names both requirers, as two
-  lines are, and so are two different commits: `` app requires
-  github.com/owner/fix v1.0.0 and github.com/owner/kit v1.0.0 requires
-  github.com/owner/fix at commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13: a build takes a repository at one point, so its
-  requirements are all at tags or all at one commit ``. Two requirements
-  at the same commit are one. A fetched package's own entries at a commit
-  are read the same way. A commit is fetched by its id: from the host's
-  archive of the commit on the five known hosts
-  ([Distribution](#distribution)), and through `git` otherwise
-  ([Private packages](#private-packages)).
-- **Names are the importer's.** The key is the name the package's own files
-  import the dependency by (`import sqlite::driver`). Each package's files
-  import through that package's own `[dependencies]`: a dependency's files
-  use the names its `nomi.toml` gives, never its consumer's. A
-  dependency's own `[package].name` is only the name `nomi add` gives it by
-  default, so two dependencies with the same own name are both usable
-  under different keys.
-- **`dir` is read where the directory is.** A `dir` applies in the package
-  being built, the main package (the project of `nomi run`, `test`,
-  `check` or `build`), and in every package loaded from a directory. There
-  the directory, relative to that package's own `nomi.toml`, holds the
-  package. An entry with a `repo` and a `dir` makes the directory stand for
-  that package wherever another package requires it. So a project with only
-  `sqlkit = { dir = "../nomi/lib/sql/sqlkit" }` also takes `migrate`,
-  `postgres` and `sqlite` from the directories sqlkit's own `nomi.toml`
-  names. The main package's own entry for a package wins over a
-  dependency's `dir` for it, whether that entry is a `dir` or a version.
-- **A fetched package's `dir` names its neighbor.** In a package fetched
-  from its repository, a `dir` entry names the package in that directory of
-  the same repository at the same tag: sqlkit's
-  `sqlite = { dir = "../sqlite" }` is `lib/sql/sqlite` at sqlkit's
-  version. So packages of one repository name each other with no version,
-  in a checkout and fetched alike. A fetched package's `dir` entry that
+| Key | What it holds |
+|---|---|
+| `repo` | A host and a path, with no scheme and no `.git`. |
+| `version` | A tag of the repository: `vX.Y.Z`, or a prerelease `vX.Y.Z-...`. |
+| `commit` | In place of `version`, a commit, all 40 hex digits of it. A short commit is an error that says to write all 40, and an entry with both `version` and `commit` is an error. |
+| `subdir` | The package's directory in the repository: a slash path, never empty, `.` or with `..`. |
+| `dir` | A directory relative to this `nomi.toml` that holds the package. |
+| `effects`, `effects_in_tests` | The most effects the package may have ([The tables](#the-tables)). |
+
+The package is that directory of the repository at that tag or commit,
+and it must hold a `nomi.toml`. A dependency's `nomi.toml` is checked as
+the project's is, every table, key and value of it, with its
+`[package].name` required. An error in it stops the build with one
+`manifest` error that names the entry leading to it ([`nomi.toml`](#nomitoml)).
+
+**Names are the importer's.** The key is the name the package's own files
+import the dependency by (`import sqlite::driver` reads `driver.nomi` at
+that package's root; spec §14 *Modules and packages*). Each package's
+files import through that package's own `[dependencies]`: a dependency's
+files use the names its `nomi.toml` gives, never its consumer's. A
+dependency's own `[package].name` is only the name `nomi add` gives it by
+default, so two dependencies with the same own name can both be used
+under different keys.
+
+**A package the project does not name**, which only another dependency
+needs, has the name the first package that reaches it gives it, with
+`~2`, `~3` and so on added when another package, or a file or directory
+at the project's root, already has that name. That name is the one
+`nomi effects`' report and its errors use, and its `effects` key is on
+the project's entry that brings it in ([What an entry
+covers](#what-an-entry-covers)).
+
+**`dir` is read where the directory is.** A `dir` entry applies in the
+package being built (the project of `nomi run`, `test`, `check` or
+`build`) and in every package loaded from a directory. There the
+directory, relative to that package's own `nomi.toml`, holds the package.
+
+- An entry with both a `repo` and a `dir` makes the directory stand for
+  that package wherever another package requires it. So a project with
+  only `sqlkit = { dir = "../nomi/lib/sql/sqlkit" }` also takes
+  `migrate`, `postgres` and `sqlite` from the directories sqlkit's own
+  `nomi.toml` names.
+- The project's own entry for a package wins over a dependency's `dir`
+  for it, whether that entry is a `dir` or a version.
+- In a package fetched from its repository, a `dir` entry names the
+  package in that directory of the same repository at the same tag:
+  sqlkit's `sqlite = { dir = "../sqlite" }` is `lib/sql/sqlite` at
+  sqlkit's version. So packages of one repository name each other with no
+  version, in a checkout and fetched alike. A fetched package's `dir` that
   leaves its repository is an error: a package names a package of another
   repository by `repo` and `version`.
-- **Which versions.** For each repository the build reaches, the version
-  is the highest any reached package's `[dependencies]` asks for of any
-  package in it, and at least the version `nomi.lock` locks, in every
-  command but `nomi fetch --update`
-  ([Add, update and remove dependencies](#add-update-and-remove-dependencies)).
-  Every package of the repository is taken at that one tag. Only the
-  selected versions' own `[dependencies]` are read, and the selection
-  repeats until no package asks for a higher version. With `nomi.lock`
-  current, that is the lock's list.
-- **One line per repository.** A repository's line is its major version
-  from v1 on (`v1`, `v2`); from v0.1 to v1 its minor version (`v0.1`,
-  `v0.2`), since each 0.x line may break the one before, as each major
-  version may; and below v0.1 the release itself (`v0.0.3`), since every
-  0.0.x release may break the one before. A prerelease is in the line of
-  its release: `v0.0.4-rc.1` in `v0.0.4`'s, `v0.2.0-rc.1` in `v0.2`,
-  `v2.0.0-rc.1` in `v2`. Two requirements on one repository in different
-  lines are an error that names both, as `nomi update` never moves a
-  repository into another line: `` hello requires github.com/owner/strutil
-  v2.0.0 and github.com/owner/greet v0.2.0 requires github.com/owner/strutil
-  v1.1.0: one tag versions a whole repository, so every requirement on it
-  must be in one line: a major version from v1 on, a minor version from
-  v0.1 on, and below v0.1 one release ``. So `v0.1.0` and `v0.2.0` of one
-  repository are an error, `v0.1.0` and `v0.1.3` take `v0.1.3`, and
-  `v0.0.3` and `v0.0.4` are an error. A project whose dependency asks for
-  another line of a repository than the project does builds once one of
-  them moves to the other's line, by `nomi add <repository>@<version>` or
-  by a release of the dependency.
-- **Repositories only a dependency names.** A repository the project
-  reaches only through its dependencies is taken at the highest version
-  they ask for, so it rises only when one of them asks for more, or when
-  `nomi update` raises it within its line. `nomi.lock` alone records that
-  raise, and every later command keeps it
-  ([Add, update and remove dependencies](#add-update-and-remove-dependencies)).
-  Deleting `nomi.lock`, or `nomi fetch --update`, returns such a
-  repository to the highest version a dependency asks for. A package that
-  needs it at a higher version names it in its own `[dependencies]`, as
-  any requirement is named:
 
-  ```toml
-  [dependencies]
-  greet = { repo = "github.com/owner/greet", version = "v0.2.0" }
-  # needed at v1.1.0, though no file imports it
-  strutil = { repo = "github.com/owner/strutil", version = "v1.1.0" }
-  ```
+**Fetching.** `run`, `test`, `check` and `build` fetch what is missing,
+and name each repository they fetch on a terminal (`nomi: fetching
+github.com/owner/greet v0.2.0`). On the five hosts in
+[Distribution](#distribution), a repository's tags come from git's smart
+HTTP advertisement and its files from the host's archive of the tag: two
+HTTPS requests, with no `git`. A commit comes from the host's archive of
+the commit. Any other host is read through `git` ([Private
+packages](#private-packages)).
 
-  An entry no file imports is allowed. It is a requirement like any other,
-  for the package's consumers too: held to the others on the repository,
-  in one line and not beside a commit.
-- **First-party libraries.** The packages under `lib/` of
-  `github.com/nomi-language/nomi` (the SQLite driver, sqlkit, Markdown,
-  ...) live in the compiler's own repository, so they share the
-  compiler's version: a library at one release is written against that
-  release's standard library. A release `nomi` takes them at its own
-  version, and every requirement on `github.com/nomi-language/nomi`, from
-  the project or from any package it fetches, at any version or line,
-  resolves to that version and never conflicts with another. A version an
-  entry names for a library is advisory under a release, and `nomi.lock`
-  records the version taken. A package that needs a newer compiler says so
-  with its `[package].nomi` ([The nomi a package needs](#the-nomi-a-package-needs)),
-  so a package written for v0.0.2's libraries, fetched by v0.0.1, fails
-  with that error and not with a version conflict. A `commit` entry for a
-  library is taken at that commit, and beside a version entry for the
-  repository it is the usual conflict. While `nomi.lock` takes the
-  libraries at another version, as after installing a new release, `run`,
-  `test`, `check` and `build` stop: `` nomi.lock has no entry for package
-  github.com/nomi-language/nomi/lib/markdown v0.0.2: this nomi is release
-  v0.0.2, and takes the first-party libraries at that version; run `nomi
-  fetch` to add it ``. A library loaded from a `dir` entry is read from
-  its directory, and a `nomi` built from source takes the versions as
-  written.
-- **Names in the program.** A package the project's `[dependencies]` names
-  has that name in the program. A package the project does not name, which
-  only another dependency needs, has the name the first package that
-  reaches it gives it, with `~2`, `~3` and so on added when another
-  package, or a file or directory at the project's root, already has that
-  name. That name names it in `nomi effects`' report and its errors
-  ([Effects lists](#effects-lists)), and its `effects` key is on the
-  project's entry that brings it in ([What an entry covers](#what-an-entry-covers)).
-- **Fetching.** `run`, `test`, `check` and `build` fetch what is missing,
-  and name each repository they fetch on a terminal (`nomi: fetching
-  github.com/owner/greet v0.2.0`). A repository's tags come from git's
-  smart HTTP advertisement and its files from the host's archive of the
-  tag, two HTTPS requests with no git, on the five hosts in
-  [Distribution](#distribution); any other host is read through `git`
-  ([Private packages](#private-packages)).
-- **The package cache.** A repository at a tag is extracted once, whole,
-  into `<user cache>/nomi/packages/<host>/<path>@<tag>` (`~/Library/Caches`
-  on macOS, `~/.cache` on Linux, `%LocalAppData%` on Windows), or under
-  `NOMI_PACKAGE_CACHE`, and every package of it is read from there. Its
-  files are read-only. A package already there is not fetched again, so a
-  command whose `nomi.lock` is current and whose packages are cached makes
-  no network request. A repository nothing has read for two weeks is
-  removed by a later fetch, which looks at most once a day.
-- **Verification.** Every package, fetched or already in the cache, is
-  checked against the commit and hash `nomi.lock` holds for it. A
-  different hash, or a tag that names another commit, is a
-  `SECURITY ERROR` ([`nomi.lock`](#nomilock)), and a fetch that finds one
-  installs nothing.
-- **The language server** reads only the package cache and never fetches.
-  An import of a package the project needs and the cache lacks is an error
-  whose hint says to run `nomi fetch`.
+**The package cache.** A repository at a tag is extracted once, whole,
+into `<user cache>/nomi/packages/<host>/<path>@<tag>`, or under
+`NOMI_PACKAGE_CACHE`, and every package of it is read from there
+(`<user cache>` is `~/Library/Caches` on macOS, `~/.cache` on Linux,
+`%LocalAppData%` on Windows). Its files are read-only. A package already
+there is not fetched again, so a command whose `nomi.lock` is current and
+whose packages are cached makes no network request. A repository nothing
+has read for two weeks is removed by a later fetch, which looks at most
+once a day.
 
-### The nomi a package needs
+**Verification.** Every package, fetched or already in the cache, is
+checked against the commit and hash `nomi.lock` holds for it. A different
+hash, or a tag that names another commit, is a `SECURITY ERROR`
+([`nomi.lock`](#nomilock)), and a fetch that finds one installs nothing.
 
-Nomi makes no compatibility promise yet, so a package written for a later
-`nomi` can fail on an earlier one with errors that have nothing to do with
-the cause. A package says which release it needs in `[package]`:
+**The language server** reads only the package cache and never fetches.
+An import of a package the project needs and the cache lacks is an error
+whose hint says to run `nomi fetch`.
 
-```toml
-[package]
-name = "kit"
-nomi = "v0.0.2"
+### Which versions a build takes
+
+For each repository the build reaches, the version is the highest any
+reached package's `[dependencies]` asks for, of any package in it, and at
+least the version `nomi.lock` locks (in every command but `nomi fetch
+--update`). Every package of the repository is taken at that one tag. Only
+the selected versions' own `[dependencies]` are read, and the selection
+repeats until no package asks for a higher version. With `nomi.lock`
+current, the result is the lock's list.
+
+#### One line per repository
+
+Releases that may break each other are in different lines, and every
+requirement on a repository must be in one line:
+
+| Versions | Line | Example |
+|---|---|---|
+| `v1.0.0` and up | the major version | `v1`, `v2` |
+| `v0.1.0` to `v1.0.0` | the minor version | `v0.1`, `v0.2` |
+| below `v0.1.0` | the release itself | `v0.0.3` |
+
+A prerelease is in the line of its release: `v0.0.4-rc.1` in `v0.0.4`'s,
+`v0.2.0-rc.1` in `v0.2`, `v2.0.0-rc.1` in `v2`. So `v0.1.0` and `v0.1.3`
+of one repository take `v0.1.3`, while `v0.1.0` and `v0.2.0`, or `v0.0.3`
+and `v0.0.4`, are an error that names both requirements:
+
+```console
+hello requires github.com/owner/strutil v2.0.0 and github.com/owner/greet v0.2.0 requires github.com/owner/strutil v1.1.0: one tag versions a whole repository, so every requirement on it must be in one line: a major version from v1 on, a minor version from v0.1 on, and below v0.1 one release
 ```
 
-When the running `nomi` is a release older than that, every command that
-reads the package (`check`, `run`, `test`, `build`, `fetch`, `add`,
-`update` and the language server) stops before checking anything, with one
-error that names the package, the release it needs and the one running.
-The package is the project itself or a dependency, which the error names by
-its repository, directory and version:
+A project whose dependency asks for another line of a repository than the
+project does builds once one of them moves to the other's line: by `nomi
+add <repository>@<version>`, or by a release of the dependency.
+
+A build takes a repository at one point, so its requirements are all at
+tags or all at one commit. A requirement at a commit and one at a tag,
+anywhere in the graph, are an error that names both requirers, and so are
+two different commits: `` app requires github.com/owner/fix v1.0.0 and
+github.com/owner/kit v1.0.0 requires github.com/owner/fix at commit
+4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13: a build takes a repository at
+one point, so its requirements are all at tags or all at one commit ``.
+Two requirements at the same commit are one. A fetched package's own
+entries at a commit are read the same way.
+
+#### Repositories only a dependency names
+
+A repository the project reaches only through its dependencies is taken
+at the highest version they ask for. It rises only when one of them asks
+for more, or when `nomi update` raises it within its line. `nomi.lock`
+alone records that raise, and every later command keeps it. Deleting
+`nomi.lock`, or `nomi fetch --update`, returns the repository to the
+highest version a dependency asks for.
+
+A package that needs such a repository at a higher version names it in
+its own `[dependencies]`, as any requirement is named:
+
+```toml
+[dependencies]
+greet = { repo = "github.com/owner/greet", version = "v0.2.0" }
+# needed at v1.1.0, though no file imports it
+strutil = { repo = "github.com/owner/strutil", version = "v1.1.0" }
+```
+
+An entry no file imports is allowed. It is a requirement like any other,
+for the package's consumers too: it must be in one line with the other
+requirements on the repository, and not beside a commit.
+
+#### First-party libraries
+
+The packages under `lib/` of `github.com/nomi-language/nomi` (the SQLite
+driver, sqlkit, Markdown and others) live in the compiler's own
+repository, so they share the compiler's version. A library at one
+release is written against that release's standard library.
+
+- A release `nomi` takes them at its own version. Every requirement on
+  `github.com/nomi-language/nomi`, from the project or from any package it
+  fetches, at any version or line, resolves to that version and never
+  conflicts with another. A version an entry names for a library is only
+  advisory under a release, and `nomi.lock` records the version taken.
+- A package that needs a newer compiler says so with `[package].nomi`
+  ([The nomi a package needs](#the-nomi-a-package-needs)). So a package
+  written for v0.0.2's libraries, fetched by v0.0.1, fails with that error
+  and not with a version conflict.
+- A `commit` entry for a library is taken at that commit, and beside a
+  version entry for the repository it is the usual conflict.
+- While `nomi.lock` takes the libraries at another version, as after
+  installing a different release, `run`, `test`, `check` and `build` stop:
+  `` nomi.lock has no entry for package
+  github.com/nomi-language/nomi/lib/markdown v0.0.2: this nomi is release
+  v0.0.2, and takes the first-party libraries at that version; run `nomi
+  fetch` to add it ``.
+- A library loaded from a `dir` entry is read from its directory. A
+  `nomi` built from source takes the versions as written, and adds a
+  library at the repository's latest release.
+
+In a checkout of the compiler, a project reaches `lib/` by `dir`
+entries.
+
+### `nomi.lock`
+
+`nomi.lock` beside `nomi.toml` locks the build. It has one line per
+fetched package the project needs, sorted by repository and directory:
+
+```text
+# nomi.lock locks each package this project fetches: its repository, its
+# directory there (. for the root), the tag (or `commit` for a package taken
+# at a commit), the commit and the hash of its files. nomi fetch, add,
+# remove and update write it; commit it.
+github.com/owner/fix . commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13 sha256:5d1e6a0f3c9b8e7d2a4f6c1b0e9d8a7f3c2b1a0e9f8d7c6b5a4f3e2d1c0b9a87 direct
+github.com/owner/greet . v0.2.0 b59dd9377cf60b87eaf6825df22d7e32875e2d23 sha256:c02f53f71111860cd71831c5b9871bdb5d96af575fb40c3733eadec79e03ff10 direct
+github.com/owner/kit csv v0.3.0 ecfeb371a6f410df58c279acc94dd013d841c73c sha256:fe3e9fed62198abf1023eb6a167b4388179529bd39358a0d4b5a2019212dde32
+github.com/owner/kit table v0.3.0 ecfeb371a6f410df58c279acc94dd013d841c73c sha256:cc7cf8a18fb19398707c83c76b239ee7e02b5ad9ae899c6e63f1186d04872e30 direct
+github.com/owner/strutil . v1.1.0 52bd494d04551f4b4025aba1e7387a8b14230e68 sha256:7ae190245d125b235bae549084a7642cd9cc3dd551ed9572f641dfe05fff7a72
+```
+
+Each line holds:
+
+1. the repository;
+2. the package's directory there, `.` for the root;
+3. the selected version, or the word `commit` for a package taken at a
+   commit (no tag can be that word, since a tag is a version `vX.Y.Z`);
+4. the commit the tag named, or the commit itself;
+5. the hash of the package's files;
+6. `direct` when the project's `nomi.toml` names the package.
+
+The hash is `sha256:` and the SHA-256 of a line `<sum>  <path>` for each
+regular file in the package's directory, as `sha256sum` prints them,
+sorted by path, each path from the package's directory. The repository,
+the version and file modes are not part of it.
+
+A package loaded from a directory, by the project's `dir` entry or by one
+of a package loaded that way, has no line. So a project whose
+dependencies are all directories gets no `nomi.lock`, and one already
+there is written with no lines. A workspace member has none: the
+workspace's `nomi.lock` locks every member's build ([Workspaces](#workspaces)).
+
+**Who writes it.** `nomi fetch`, `nomi add`, `nomi remove` and `nomi
+update` write it, from the versions the requirements select starting from
+the ones it holds. So a version it holds above what the requirements ask
+for stays until `nomi fetch --update` selects from the requirements
+alone. `run`, `test`, `check` and `build` read it and never write it. They
+fetch a package it locks that the cache lacks, and refuse one it does not
+hold:
 
 ```console
 $ nomi check main.nomi
-error: package github.com/owner/kit/table v1.2.0 needs nomi v0.0.2 or later, and this nomi is v0.0.1; install a newer nomi
+error: nomi.lock has no entry for package github.com/owner/strutil v1.1.0; run `nomi fetch` to add it
  --> main.nomi:1:1
   |
 1 | import std::io
   | ^^^^^^
+
+error: no module `greet::greeting`: no file greeting.nomi in greet/
+ --> main.nomi:2:8
+  |
+2 | import greet::greeting
+  |        ^^^^^^^^^^^^^^^
+  = help: the project needs package github.com/owner/strutil v1.1.0, which is not in the package cache; run `nomi fetch` to download it
 ```
 
-Its code is `nomi-version`. `nomi add` of such a package leaves `nomi.toml`
-as it was. The key is optional, and a package without it is never refused.
-There is no upper bound. A `nomi` built from source has no release, so it
-refuses no package and prints nothing about it. `nomi new` and `nomi init`
-write the key with the release of the `nomi` that runs them, and leave it
-out on a `nomi` built from source.
-
-### Private packages
-
-A private repository is read through `git`, which must be on `PATH`. When
-one of the five known hosts refuses a repository's tags or archive with
-401, 403, 404 or 410, as it refuses a private repository, `nomi` asks `git`
-instead, and a repository on any other host is always read through `git`:
-`git ls-remote --tags https://<repo>`, then a depth-1 fetch of the tag into
-a temporary repository and `git archive` of it. A package at a commit needs
-no tag listing: `git` fetches the commit by its id at depth 1. A server
-serves a commit by its id when a branch or tag reaches it and it speaks
-git's protocol version 2, which `git` asks for and current servers speak,
-or sets `uploadpack.allowReachableSHA1InWant`. One that does not, or a
-commit the repository lacks, is an error that says so, with `git`'s own
-message: `` the server of git.example.com/team/kit does not serve commit
-... ``; push a branch or tag that reaches the commit, or take a tag. `git` reads your own
-configuration, so your credential helper answers for the repository, and
-your `url.<base>.insteadOf` rules apply. `nomi` runs it with
-`GIT_TERMINAL_PROMPT=0`, so it never asks for a password on the terminal.
-
-When `git` fails over HTTPS because it has no credentials for the host, or
-the host refuses the ones it sent, `nomi` reads the repository over SSH
-instead, as `ssh://git@<repo>`, with your SSH key. Its tags and its files
-then both come over SSH, and so does every other repository on that host
-for the rest of the command, with no HTTPS try first. `nomi` runs ssh with
-`-o BatchMode=yes` added to the command `git` would run (`GIT_SSH_COMMAND`,
-`core.sshCommand`, `GIT_SSH`, else `ssh`), so it never asks for a
-passphrase and never accepts a host key it does not know: load your key
-into the SSH agent, and connect to the host once with `ssh` to record its
-key. When SSH fails too, the error names the repository and gives both of
-`git`'s messages:
+A lock that disagrees with the requirements, as after editing `nomi.toml`
+by hand, is an error in every command: a version in another line than a
+requirement on that repository, or a tag where a requirement names a
+commit or the reverse. In a workspace, every member's requirements count.
+`nomi fetch --update`, or `nomi add` with a version of that repository,
+selects it again:
 
 ```console
-nomi add: fetching github.com/owner/private@v1.0.0: git could not read repository github.com/owner/private over HTTPS or over SSH:
-	git ls-remote --tags https://github.com/owner/private: fatal: could not read Username for 'https://github.com': terminal prompts disabled
-	git ls-remote --tags ssh://git@github.com/owner/private: git@github.com: Permission denied (publickey).
-	    fatal: Could not read from remote repository.
-	    ...
-git reads a private repository over SSH with a key the host accepts, or over HTTPS with a credential helper (`git help credentials`)
+nomi.lock holds github.com/owner/kit at v2.0.0 and app requires github.com/owner/kit v1.0.0: one tag versions a whole repository, ...; `nomi fetch --update` selects again from the manifests
 ```
 
-`nomi` reads no token variable and no `.netrc` of its own, and looks up no
-vanity path.
+**When files do not match.** Files whose hash differs from their line
+fail with `checksum mismatch` and a `SECURITY ERROR`, and nothing is
+installed:
 
-With no `git` on `PATH`, such a repository is an error that says it needs
-git: `` repository github.com/owner/private was refused by github.com (404
-Not Found), as a private repository is, which nomi reads through git, and
-git is not on PATH ``, or, on another host, `` repository
-git.example.com/team/kit is on git.example.com, a host nomi reads only
-through git, and git is not on PATH ``.
+```console
+$ nomi fetch
+nomi: fetching github.com/owner/greet v0.2.0
+nomi fetch: fetching github.com/owner/greet v0.2.0: verifying github.com/owner/greet v0.2.0: checksum mismatch
+	files:     sha256:c02f53f71111860cd71831c5b9871bdb5d96af575fb40c3733eadec79e03ff10
+	nomi.lock: sha256:d02f53f71111860cd71831c5b9871bdb5d96af575fb40c3733eadec79e03ff10
 
-### Distribution
+SECURITY ERROR
+The files do not match the hash nomi.lock records for them. So the repository's tag, the host or nomi.lock has been changed. Nothing was installed
+```
 
-Publishing a package is pushing a version tag to its repository: `v1.2.3`,
-or a prerelease such as `v1.3.0-rc.1`, which `nomi add` takes only when
-it is named. Others add it by its repository, and by its
-directory there when it is not at the root. A package says nothing in its
-`nomi.toml` about where it is published.
-
-One tag versions the whole repository. Several packages may share one
-repository, each a directory with its own `nomi.toml`, and every one of
-them is at the tag the repository is at: there are no tags per directory.
-They name each other by `dir` entries, which need no version
-([Dependencies](#dependencies)). A new major version is a tag such as
-`v2.0.0` of the same repository. Below v1 a new minor version such as
-`v0.2.0` starts a new line too, and below v0.1 every release does, so a
-project takes `v0.0.4` after `v0.0.3` with `nomi add
-<repository>@v0.0.4`, never with `nomi update`.
-
-A host must serve two things over HTTPS: the tag advertisement of git's
-smart HTTP protocol, at `https://<repo>.git/info/refs?service=git-upload-pack`
-(sourcehut's without `.git`), which every git host serves, and an archive
-of a tag or a commit, a `.tar.gz` with one top directory. `nomi` knows
-the archive URL of five hosts, each with `<ref>` the tag, or for a package
-at a commit the commit's 40 hex digits:
-
-| Host | Archive of a tag or a commit |
-|---|---|
-| `github.com` | `https://github.com/<owner>/<repo>/archive/refs/tags/<tag>.tar.gz`, and `https://github.com/<owner>/<repo>/archive/<commit>.tar.gz` for a commit |
-| `gitlab.com` | `https://gitlab.com/<path>/-/archive/<ref>/<name>-<ref>.tar.gz`, `<name>` the last element of `<path>` |
-| `codeberg.org` | `https://codeberg.org/<owner>/<repo>/archive/<ref>.tar.gz` |
-| `bitbucket.org` | `https://bitbucket.org/<owner>/<repo>/get/<ref>.tar.gz` |
-| `git.sr.ht` | `https://git.sr.ht/~<user>/<repo>/archive/<ref>.tar.gz` |
-
-A repository on any other host, a self-hosted Gitea or GitLab among them,
-is read through `git` ([Private packages](#private-packages)), so a package
-there needs `git` on its users' `PATH`. Only regular files and
-directories are installed from an archive. A link, symbolic or hard, is
-not installed: a package whose own directory holds one is an error that
-names it, and a link elsewhere in the repository is skipped. An archive
-that holds a device file or a path that escapes its directory is refused.
-
-This way of publishing has costs to know:
-
-- **The first fetch of a version trusts the host.** There is no checksum
-  database. The first `nomi add` or `nomi fetch` of a version records the
-  commit and hash it got in `nomi.lock`, and every later fetch, in any
-  clone of the project, must match them. So `nomi.lock` catches a tag
-  moved, or files changed, after that first fetch, but not a host that
-  served the wrong files to it.
-- **A version lives as long as its tag.** A repository or a tag deleted
-  from its host cannot be fetched again. A machine whose package cache
-  still holds it builds on, and a fresh clone or an emptied cache fails:
-
-  ```console
-  $ nomi fetch
-  nomi fetch: fetching github.com/owner/files v1.2.0: repository github.com/owner/files has no tag v1.2.0
-  ```
-- **Every package in one repository shares its version.** A release of one
-  is a release of all of them, and a project takes them all at one tag.
-
-The first-party libraries are directories of the compiler's repository,
-`github.com/nomi-language/nomi`, under `lib/`, published this way. A
-release of `nomi` is one tag of that repository (`v0.0.2`), so a
-library's version is the running `nomi`'s: a release builds, adds and
-updates the libraries at that tag, whatever version `nomi.toml` names
-([Dependencies](#dependencies)). If the repository lacks the tag, `nomi
-add` and `nomi update` stop and say the release was published without
-it; a commit (`nomi add
-github.com/nomi-language/nomi/lib/markdown@<commit>`) or a checkout
-(`nomi add <directory>`) still works. A `nomi` is a release when it was
-installed from a release archive, installed with `go install
-github.com/nomi-language/nomi/cmd/nomi@v0.0.2`, or built with `go build`
-in a clean checkout at a release tag; `nomi --version` names its tag. Any
-other build is a `nomi` built from source, with no release version: it
-takes the libraries at the versions written, adds
-one at the latest release tag, and while the repository has none, `nomi
-add` of a library says so: ``github.com/nomi-language/nomi has no
-release yet, so its first-party libraries have no version to take; add
-one from a checkout with `nomi add <directory>` ``. In a checkout of the
-compiler, a project reaches `lib/` by `dir` entries.
-
-There is no Nomi-specific registry, and none is planned.
+A tag that names another commit than its line is a `SECURITY ERROR` too
+(`tag v0.2.0 names commit ..., and nomi.lock records ...`): the tag was
+moved after the lock was written. Files in the package cache that do not
+match their line are one as well, and the error says the cache or
+`nomi.lock` has been changed.
 
 ### Workspaces
 
 A workspace is several packages developed together with one `nomi.lock`.
-Its root directory holds a `nomi-workspace.toml`, which names the
-packages, its members, and the `nomi.lock` that every member's build
-reads:
+Its root holds a `nomi-workspace.toml`, which names the packages that are
+its members:
 
 ```toml
 # nomi-workspace.toml
@@ -2399,218 +2387,319 @@ store/
         └── nomi.lock
 ```
 
-Every key `nomi-workspace.toml` accepts:
-
 | Key | What it holds |
 |---|---|
 | `members` | The members' directories, relative to this file. Required, with at least one entry. |
-| `exclude` | Directories whose packages, and every package below them, are not members and are on their own, relative to this file. |
+| `exclude` | Directories whose packages, and every package below them, are not members and stand on their own, relative to this file. |
 
 Any other key or table is an error at its line, naming the nearest key
-when one is close in spelling, as in `nomi.toml`.
+when one is close in spelling.
 
-- **Members.** An entry is a clean slash path below the workspace's root,
-  listed once. `*` matches within one path segment, and the matches are
-  sorted; no entry matches across segments. An entry with `*` skips a
-  directory that holds no `nomi.toml`; an entry without one names a
-  directory that must hold one. Each member is a package, and every
-  member's `nomi.toml` is read with the workspace and checked as any
-  `nomi.toml` is ([`nomi.toml`](#nomitoml)), so a member in error stops
-  the build of every other member too, naming its `members` entry.
-- **Excluded packages.** `exclude` is for a package under the root that
-  cannot share the workspace's versions, such as vendored code, a test
-  fixture or a template: it is on its own, with its own `nomi.lock`, as if
-  no `nomi-workspace.toml` were above it, and the workspace's commands do
-  not visit it. Its entries take the same forms as `members`'; an entry
-  with no `*` names a directory, which need not hold a `nomi.toml`, and
-  an entry that names a member, or a directory above one, is an error. A
-  member may still name an excluded package by `dir`, as any directory
-  package.
-- **The root is not a package.** A directory that holds a
+**Members.** An entry is a clean slash path below the workspace's root,
+listed once. `*` matches within one path segment, and the matches are
+sorted; no entry matches across segments. An entry with `*` skips a
+directory with no `nomi.toml`, and an entry without one names a directory
+that must hold one. Every member's `nomi.toml` is read with the workspace
+and checked as any `nomi.toml` is, so a member in error stops the build
+of every other member too, and the error names its `members` entry.
+
+**Excluded packages.** `exclude` is for a package under the root that
+cannot share the workspace's versions, such as vendored code, a test
+fixture or a template. It stands on its own, with its own `nomi.lock`, as
+if no `nomi-workspace.toml` were above it, and the workspace's commands do
+not visit it. Its entries take the same forms as `members`'. An entry
+with no `*` names a directory, which need not hold a `nomi.toml`, and an
+entry that names a member, or a directory above one, is an error. A
+member may still name an excluded package by `dir`.
+
+**Which workspace a package is in.** `nomi` walks up from the package's
+root to the file system's root, and the nearest `nomi-workspace.toml`
+decides; no file further up is read. With none, or a directory the walk
+cannot read, the package stands on its own. The package is a member when
+`members` names it, and on its own when `exclude` names it or a directory
+above it. A package below the root that neither list names, at any depth,
+is an error at its `nomi.toml` that says to add it to `members`, or to
+`exclude` if it keeps a lock of its own. The error's fix adds it to
+`members`.
+
+**Rules.**
+
+- The workspace root is not a package. A directory with both a
   `nomi-workspace.toml` and a `nomi.toml` is an error, and so is a member
   that holds a `nomi-workspace.toml`.
-- **Which workspace a package is in.** `nomi` walks from the package's
-  root up through every parent directory to the file system's root, with
-  no bound, and the nearest `nomi-workspace.toml` decides, with no file
-  further up read; with none, or a directory the walk cannot read, the
-  package is on its own. The package is a member when `members` names it
-  and on its own when `exclude` names it or a directory above it, and a
-  package neither list names, at any depth below the root, is an error at
-  its `nomi.toml` that says to add it to `members`, or to `exclude` if it
-  keeps a lock of its own; the error's fix adds it to `members`.
-- **One lock.** The workspace's `nomi.lock` is beside
-  `nomi-workspace.toml`, in the same form as a package's, and `direct`
-  marks a package some member names ([`nomi.lock`](#nomilock)). A member
-  that holds a `nomi.lock` of its own is an error that says to delete it.
-- **One version of each repository.** Selection takes every member's
-  requirements together, as one project's ([Dependencies](#dependencies)),
-  so every member's build takes a repository at one version: two members
-  that need it at `v1.2.0` and `v1.3.0` both take `v1.3.0`. Two members
-  whose entries one build cannot hold are an error that names both
-  members and both entries: two lines of one repository, a tag beside a
-  commit, or one package taken from a directory in one member and from its
-  repository, or another directory, in the other.
+- The workspace's `nomi.lock` is beside `nomi-workspace.toml`, in the
+  same form as a package's, and `direct` marks a package some member
+  names. A member that holds a `nomi.lock` of its own is an error that
+  says to delete it.
+- An error in `nomi-workspace.toml` stops a member's `nomi check`, `run`,
+  `test`, `build` and the language server with that one error at its
+  line, whose code is `manifest`.
+- A project outside the workspace that names a member by `repo` and
+  `subdir` reads it as any package: the `nomi-workspace.toml` and
+  `nomi.lock` published beside it are not read.
 
-  ```console
-  $ nomi fetch
-  nomi fetch: workspace members billing and shop cannot share one build: billing ([dependencies] kit) requires example.com/kit v1.2.0 and shop ([dependencies] kit) requires example.com/kit v2.0.0: one tag versions a whole repository, so every requirement on it must be in one line: a major version from v1 on, a minor version from v0.1 on, and below v0.1 one release
-  ```
+**One version of each repository.** Selection takes every member's
+requirements together, as one project's ([Which versions a build
+takes](#which-versions-a-build-takes)). So every member's build takes a
+repository at one version: two members that need it at `v1.2.0` and
+`v1.3.0` both take `v1.3.0`. Two members whose entries one build cannot
+hold are an error that names both members and both entries: two lines of
+one repository, a tag beside a commit, or one package taken from a
+directory in one member and from its repository, or another directory, in
+the other.
 
-- **Each member is its own project.** A member's files import its
-  dependencies by the names its own `nomi.toml` gives them, and its entry
-  points, effects lists and tools are its own. `nomi check`, `run`,
-  `test`, `build` and `nomi tool` in a member work as in a package on its
-  own, with the versions the workspace's lock selects. So does
-  the language server, whose folder may be the member: the walk reads
-  past it.
-- **Commands at the root.** At the workspace's root, with no path or
-  with the root named, `nomi check`, `nomi test`, `nomi fmt` with a mode
-  flag (`-w`, `-l`, `-d`, `-check`) and `nomi effects` act on every
-  member, in order of the members' directories, and on no excluded
-  package and nothing else under the root. Each gives one report in its
-  usual form: `check` prints an `ok` or `FAIL` line per file with its
-  path from the root, `test` one summary of every member's cases, `fmt`
-  one list, and `effects` each member's report under its directory (with
-  `--format json`, one object per member). A member that fails fails the
-  run, and the others are still checked. `nomi fmt` with no flag and no
-  path still formats standard input. `nomi run`, `build`, `tool` and
-  `types` there name no one package, so they are an error that lists the
-  members.
-
-  ```console
-  $ nomi check
-  ok billing/main.nomi
-  $ nomi run
-  nomi run: . is a workspace's root, which is not a package; name a member's directory or program: billing, lib/money and shop
-  ```
-
-- **Commands on the lock.** `nomi fetch`, `nomi update` and `nomi
-  outdated`, run at the workspace's root or anywhere in a member, act on
-  the whole workspace. `nomi update` moves every member's entries and
-  raises each repository only a dependency names in the workspace's
-  `nomi.lock`, which alone records it; `nomi update <name>` moves the
-  entry of the member it runs in. A member that needs such a repository
-  at a version names it in its own `[dependencies]`.
-  `nomi add` and `nomi remove` in a member edit that member's
-  `nomi.toml` and the workspace's `nomi.lock`; at the root, which is no
-  package, they are an error that names the members.
-- **Crossing a line.** The workspace takes one version of a repository,
-  so `nomi add <repository>@<version>` in a member moves every member's
-  entry of that repository to the version, into another major version
-  too, edits each of those members' `nomi.toml`, and says which; `nomi
-  add` of a repository no other member names changes only the member it
-  runs in.
-
-  ```console
-  $ nomi add github.com/owner/kit@v2.0.0
-  added kit, github.com/owner/kit v2.0.0 (import kit)
-  moved kit in shop to v2.0.0 with it, since the workspace takes one version of github.com/owner/kit
-  ```
-
-- **New members.** `nomi new <name>` under a workspace's root, and `nomi
-  init <name>` in a directory under it, add the new package's directory
-  to `members` when no entry names it yet, and say so. At the root
-  itself, which is no package, both are an error.
-- **In an editor.** The language server reads an open
-  `nomi-workspace.toml` as it reads a `nomi.toml`: its errors at their
-  lines, completion of its keys, and a hover on an entry of `members` or
-  `exclude` that names the package directories it takes in. A hover on
-  `[package]` or its `name` in a member's `nomi.toml` names the
-  workspace it is a member of, or says it is excluded. The unlisted
-  package's error carries the fix that adds it to `members`, and a change
-  to `nomi-workspace.toml` or the root's `nomi.lock` checks the open
-  members again. Helix, Neovim and VS Code send the file to the server
-  as they send `nomi.toml`.
-- **A member someone else fetches.** A project that names a member by
-  `repo` and `subdir` reads it alone, as any package: the
-  `nomi-workspace.toml` and `nomi.lock` published beside it are not read.
-- **Errors.** An error in `nomi-workspace.toml` stops a member's `nomi
-  check`, `run`, `test`, `build` and the language server with that one
-  error at its line, whose code is `manifest`, as an error in a
-  `nomi.toml` does.
-
-### `nomi.lock`
-
-`nomi.lock` beside `nomi.toml` locks the build: one line per fetched
-package the project needs, with its repository, its directory there (`.`
-for the root), its selected version, the commit the tag named, the hash of
-its files, and `direct` when the project's `nomi.toml` names it. A package
-taken at a commit has the word `commit` as its version, which no tag can
-be since a tag is a version `vX.Y.Z`, and the commit beside it. The hash
-is `sha256:` and the SHA-256 of a line `<sum>  <path>` per regular file in
-the package's directory at that tag, as `sha256sum` prints them, sorted by
-path, each path from the package's directory. The repository and the
-version are not part of it, and neither are file modes. Lines are sorted
-by repository and directory. A package loaded from a directory, by the
-project's `dir` entry or by one of a package so loaded, has no line, so a
-project whose dependencies are all directories gets no `nomi.lock`, and
-one already there is written with no lines. The project commits it. A
-member of a workspace has none: the workspace's `nomi.lock`, beside its
-`nomi-workspace.toml`, locks every member's build
-([Workspaces](#workspaces)).
-
-```text
-# nomi.lock locks each package this project fetches: its repository, its
-# directory there (. for the root), the tag (or `commit` for a package taken
-# at a commit), the commit and the hash of its files. nomi fetch, add,
-# remove and update write it; commit it.
-github.com/owner/fix . commit 4f1c0b7e9d2a6c3b8e5f0a1d7c9b2e4f6a8d0c13 sha256:5d1e6a0f3c9b8e7d2a4f6c1b0e9d8a7f3c2b1a0e9f8d7c6b5a4f3e2d1c0b9a87 direct
-github.com/owner/greet . v0.2.0 b59dd9377cf60b87eaf6825df22d7e32875e2d23 sha256:c02f53f71111860cd71831c5b9871bdb5d96af575fb40c3733eadec79e03ff10 direct
-github.com/owner/kit csv v0.3.0 ecfeb371a6f410df58c279acc94dd013d841c73c sha256:fe3e9fed62198abf1023eb6a167b4388179529bd39358a0d4b5a2019212dde32
-github.com/owner/kit table v0.3.0 ecfeb371a6f410df58c279acc94dd013d841c73c sha256:cc7cf8a18fb19398707c83c76b239ee7e02b5ad9ae899c6e63f1186d04872e30 direct
-github.com/owner/strutil . v1.1.0 52bd494d04551f4b4025aba1e7387a8b14230e68 sha256:7ae190245d125b235bae549084a7642cd9cc3dd551ed9572f641dfe05fff7a72
+```console
+$ nomi fetch
+nomi fetch: workspace members billing and shop cannot share one build: billing ([dependencies] kit) requires example.com/kit v1.2.0 and shop ([dependencies] kit) requires example.com/kit v2.0.0: one tag versions a whole repository, so every requirement on it must be in one line: a major version from v1 on, a minor version from v0.1 on, and below v0.1 one release
 ```
 
-`nomi fetch`, `nomi add`, `nomi remove` and `nomi update` write it, from
-the versions the requirements select starting from the ones it holds, so
-a version it holds above what the requirements ask for stays until `nomi
-fetch --update` selects from the requirements alone. A version it holds
-in another line than a requirement on that repository, or a tag where a
-requirement names a commit or the reverse, as after editing `nomi.toml`
-by hand, is an error in every command, every member's requirements
-counted in a workspace: `` nomi.lock holds github.com/owner/kit at v2.0.0
-and app requires github.com/owner/kit v1.0.0: one tag versions a whole
-repository, ...; `nomi fetch --update` selects again from the manifests ``.
-`nomi fetch --update`, and `nomi add` with a version of that repository,
-select it again. `run`, `test`, `check` and `build`
-read it and never write it: they fetch a package it locks that the cache
-lacks, and refuse one it does not hold:
+**Each member is its own project.** A member's files import its
+dependencies by the names its own `nomi.toml` gives them, and its entry
+points, effects lists and tools are its own. `nomi check`, `run`, `test`,
+`build` and `nomi tool` in a member work as in a package on its own, with
+the versions the workspace's lock selects. So does the language server,
+whose folder may be the member: the walk reads past it.
+
+**Commands at the root.** At the workspace's root, with no path or with
+the root named, these act on every member, in the order of the members'
+directories, and on no excluded package and nothing else under the root:
+
+| Command | Report |
+|---|---|
+| `nomi check` | An `ok` or `FAIL` line per file, with its path from the root. |
+| `nomi test` | One summary of every member's tests. |
+| `nomi fmt` with `-w`, `-l`, `-d` or `-check` | One list. With no flag and no path, `nomi fmt` formats standard input. |
+| `nomi effects` | Each member's report under its directory, or one JSON object per member with `--format json`. |
+
+A member that fails fails the run, and the others are still checked.
+`nomi run`, `build`, `tool` and `types` name no single package there, so
+they are an error that lists the members:
+
+```console
+$ nomi check
+ok billing/main.nomi
+$ nomi run
+nomi run: . is a workspace's root, which is not a package; name a member's directory or program: billing, lib/money and shop
+```
+
+**Commands on the lock.** `nomi fetch`, `nomi update` and `nomi outdated`,
+run at the root or anywhere in a member, act on the whole workspace.
+
+- `nomi update` moves every member's entries and raises each repository
+  only a dependency names, in the workspace's `nomi.lock`. `nomi update
+  <name>` moves the entry of the member it runs in.
+- `nomi add` and `nomi remove` in a member edit that member's `nomi.toml`
+  and the workspace's `nomi.lock`. At the root, which is no package, they
+  are an error that names the members.
+- The workspace takes one version of a repository, so `nomi add
+  <repository>@<version>` in a member moves every member's entry of that
+  repository to the version, into another major version too, edits each
+  of those members' `nomi.toml`, and says which. `nomi add` of a
+  repository no other member names changes only the member it runs in.
+
+```console
+$ nomi add github.com/owner/kit@v2.0.0
+added kit, github.com/owner/kit v2.0.0 (import kit)
+moved kit in shop to v2.0.0 with it, since the workspace takes one version of github.com/owner/kit
+```
+
+**New members.** `nomi new <name>` under a workspace's root, and `nomi
+init <name>` in a directory under it, add the new package's directory to
+`members` when no entry names it yet, and say so. At the root itself,
+which is no package, both are an error.
+
+**In an editor.** The language server reads an open `nomi-workspace.toml`
+as it reads a `nomi.toml`: its errors at their lines, completion of its
+keys, and a hover on a `members` or `exclude` entry that names the package
+directories it takes in. A hover on `[package]` or its `name` in a
+member's `nomi.toml` names the workspace it is a member of, or says it is
+excluded. The unlisted package's error carries the fix that adds it to
+`members`. A change to `nomi-workspace.toml` or to the root's `nomi.lock`
+checks the open members again. Helix, Neovim and VS Code send the file to
+the server as they send `nomi.toml`.
+
+### The nomi a package needs
+
+Nomi makes no compatibility promise yet, so a package written for a later
+`nomi` can fail on an earlier one with errors that have nothing to do with
+the cause. A package says which release it needs in `[package]`:
+
+```toml
+[package]
+name = "kit"
+nomi = "v0.0.2"
+```
+
+When the running `nomi` is an older release, every command that reads the
+package (`check`, `run`, `test`, `build`, `fetch`, `add`, `update` and
+the language server) stops before checking anything. The one error names
+the package, the release it needs and the one running. The package is the
+project itself or a dependency, which the error names by its repository,
+directory and version:
 
 ```console
 $ nomi check main.nomi
-error: nomi.lock has no entry for package github.com/owner/strutil v1.1.0; run `nomi fetch` to add it
+error: package github.com/owner/kit/table v1.2.0 needs nomi v0.0.2 or later, and this nomi is v0.0.1; install a newer nomi
  --> main.nomi:1:1
   |
 1 | import std::io
   | ^^^^^^
-
-error: no module `greet::greeting`: no file greeting.nomi in greet/
- --> main.nomi:2:8
-  |
-2 | import greet::greeting
-  |        ^^^^^^^^^^^^^^^
-  = help: the project needs package github.com/owner/strutil v1.1.0, which is not in the package cache; run `nomi fetch` to download it
 ```
 
-Files whose hash differs from their line fail with `checksum mismatch`
-and a `SECURITY ERROR`, and install nothing:
+- Its code is `nomi-version`. `nomi add` of such a package leaves
+  `nomi.toml` as it was.
+- The key is optional, and a package without it is never refused. There
+  is no upper bound.
+- A `nomi` built from source has no release, so it refuses no package and
+  prints nothing about it.
+- `nomi new` and `nomi init` write the key with the release of the `nomi`
+  that runs them, and leave it out on a `nomi` built from source.
+
+### Private packages
+
+A private repository is read through `git`, which must be on `PATH`.
+`nomi` uses `git` in two cases:
+
+- One of the five known hosts ([Distribution](#distribution)) refuses a
+  repository's tags or archive with 401, 403, 404 or 410, as it refuses a
+  private repository.
+- The repository is on any other host.
+
+`nomi` runs `git ls-remote --tags https://<repo>`, then fetches the tag at
+depth 1 into a temporary repository and runs `git archive` on it. A
+package at a commit needs no tag listing: `git` fetches the commit by its
+id at depth 1. A server serves a commit by its id when a branch or tag
+reaches it and the server speaks git's protocol version 2 (which `git`
+asks for and current servers speak), or sets
+`uploadpack.allowReachableSHA1InWant`. One that does not, or a commit the
+repository lacks, is an error that says so with `git`'s own message (``
+the server of git.example.com/team/kit does not serve commit ... ``). Push
+a branch or tag that reaches the commit, or take a tag.
+
+`git` reads your own configuration, so your credential helper answers for
+the repository and your `url.<base>.insteadOf` rules apply. `nomi` runs it
+with `GIT_TERMINAL_PROMPT=0`, so it never asks for a password on the
+terminal.
+
+**Over SSH.** When `git` fails over HTTPS because it has no credentials
+for the host, or the host refuses the ones it sent, `nomi` reads the
+repository over SSH as `ssh://git@<repo>`, with your SSH key. Its tags
+and files then both come over SSH, and so does every other repository on
+that host for the rest of the command, with no HTTPS attempt first. `nomi`
+adds `-o BatchMode=yes` to the ssh command `git` would run
+(`GIT_SSH_COMMAND`, `core.sshCommand`, `GIT_SSH`, else `ssh`), so it
+never asks for a passphrase and never accepts a host key it does not
+know. Load your key into the SSH agent, and connect to the host once with
+`ssh` to record its key. When SSH fails too, the error names the
+repository and gives both of `git`'s messages:
 
 ```console
-$ nomi fetch
-nomi: fetching github.com/owner/greet v0.2.0
-nomi fetch: fetching github.com/owner/greet v0.2.0: verifying github.com/owner/greet v0.2.0: checksum mismatch
-	files:     sha256:c02f53f71111860cd71831c5b9871bdb5d96af575fb40c3733eadec79e03ff10
-	nomi.lock: sha256:d02f53f71111860cd71831c5b9871bdb5d96af575fb40c3733eadec79e03ff10
-
-SECURITY ERROR
-The files do not match the hash nomi.lock records for them. So the repository's tag, the host or nomi.lock has been changed. Nothing was installed
+nomi add: fetching github.com/owner/private@v1.0.0: git could not read repository github.com/owner/private over HTTPS or over SSH:
+	git ls-remote --tags https://github.com/owner/private: fatal: could not read Username for 'https://github.com': terminal prompts disabled
+	git ls-remote --tags ssh://git@github.com/owner/private: git@github.com: Permission denied (publickey).
+	    fatal: Could not read from remote repository.
+	    ...
+git reads a private repository over SSH with a key the host accepts, or over HTTPS with a credential helper (`git help credentials`)
 ```
 
-A tag that names another commit than its line is a `SECURITY ERROR` too
-(`tag v0.2.0 names commit ..., and nomi.lock records ...`): the tag moved
-after the lock was written. Files in the package cache that do not match
-their line are one as well, which says the cache or `nomi.lock` has been
-changed.
+`nomi` reads no token variable and no `.netrc` of its own, and looks up
+no vanity path.
+
+With no `git` on `PATH`, such a repository is an error that says it needs
+`git`: `` repository github.com/owner/private was refused by github.com
+(404 Not Found), as a private repository is, which nomi reads through git,
+and git is not on PATH ``, or on another host, `` repository
+git.example.com/team/kit is on git.example.com, a host nomi reads only
+through git, and git is not on PATH ``.
+
+### Distribution
+
+To publish a package, push a version tag to its repository: `v1.2.3`, or
+a prerelease such as `v1.3.0-rc.1`, which `nomi add` takes only when it is
+named. There is no `nomi publish` command and no registry. Others add the
+package by its repository, and by its directory there when it is not at
+the root. A package's `nomi.toml` says nothing about where it is
+published. `nomi` does not check that a release follows semantic
+versioning.
+
+**One tag versions the whole repository.** Several packages may share a
+repository, each a directory with its own `nomi.toml`, and every one of
+them is at the tag the repository is at. There are no tags per directory.
+The packages name each other by `dir` entries, which need no version
+([Dependencies](#dependencies)). A new major version is a tag such as
+`v2.0.0` of the same repository. Below v1 a new minor version such as
+`v0.2.0` starts a new line too, and below v0.1 every release does, so a
+project takes `v0.0.4` after `v0.0.3` with `nomi add
+<repository>@v0.0.4`, never with `nomi update` ([One line per
+repository](#one-line-per-repository)).
+
+**What a host serves.** A host must serve two things over HTTPS: the tag
+advertisement of git's smart HTTP protocol, at
+`https://<repo>.git/info/refs?service=git-upload-pack` (sourcehut's
+without `.git`), which every git host serves, and an archive of a tag or a
+commit, a `.tar.gz` with one top directory. `nomi` knows the archive URL
+of five hosts, each with `<ref>` the tag, or the commit's 40 hex digits
+for a package at a commit:
+
+| Host | Archive of a tag or a commit |
+|---|---|
+| `github.com` | `https://github.com/<owner>/<repo>/archive/refs/tags/<tag>.tar.gz`, and `https://github.com/<owner>/<repo>/archive/<commit>.tar.gz` for a commit |
+| `gitlab.com` | `https://gitlab.com/<path>/-/archive/<ref>/<name>-<ref>.tar.gz`, `<name>` the last element of `<path>` |
+| `codeberg.org` | `https://codeberg.org/<owner>/<repo>/archive/<ref>.tar.gz` |
+| `bitbucket.org` | `https://bitbucket.org/<owner>/<repo>/get/<ref>.tar.gz` |
+| `git.sr.ht` | `https://git.sr.ht/~<user>/<repo>/archive/<ref>.tar.gz` |
+
+A repository on any other host, a self-hosted Gitea or GitLab among them,
+is read through `git` ([Private packages](#private-packages)), so a
+package there needs `git` on its users' `PATH`.
+
+Only regular files and directories are installed from an archive. A link,
+symbolic or hard, is not installed: a package whose own directory holds
+one is an error that names it, and a link elsewhere in the repository is
+skipped. An archive that holds a device file or a path that escapes its
+directory is refused.
+
+**What to know about this way of publishing:**
+
+- **The first fetch of a version trusts the host.** There is no checksum
+  database. The first `nomi add` or `nomi fetch` of a version records the
+  commit and hash it got in `nomi.lock`, and every later fetch, in any
+  clone of the project, must match them. So `nomi.lock` catches a tag
+  moved, or files changed, after that first fetch, but not a host that
+  served the wrong files to it.
+- **A version lives as long as its tag.** A repository or a tag deleted
+  from its host cannot be fetched again. A machine whose package cache
+  holds it builds on, and a fresh clone or an emptied cache fails:
+
+  ```console
+  $ nomi fetch
+  nomi fetch: fetching github.com/owner/files v1.2.0: repository github.com/owner/files has no tag v1.2.0
+  ```
+- **Every package in one repository shares its version.** A release of
+  one is a release of all of them, and a project takes them all at one
+  tag.
+
+**The first-party libraries** are directories of the compiler's
+repository, `github.com/nomi-language/nomi`, under `lib/`, published this
+way. A release of `nomi` is one tag of that repository (`v0.0.2`), so a
+library's version is the running `nomi`'s: a release builds, adds and
+updates the libraries at that tag, whatever version `nomi.toml` names
+([First-party libraries](#first-party-libraries)). If the repository
+lacks the tag, `nomi add` and `nomi update` stop and say the release was
+published without it. A commit (`nomi add
+github.com/nomi-language/nomi/lib/markdown@<commit>`) or a checkout
+(`nomi add <directory>`) still works.
+
+**Which builds are releases.** A `nomi` is a release when it was
+installed from a release archive, installed with `go install
+github.com/nomi-language/nomi/cmd/nomi@v0.0.2`, or built with `go build`
+in a clean checkout at a release tag. `nomi --version` names its tag. Any
+other build is a `nomi` built from source, with no release version. It
+takes the libraries at the versions written and adds one at the latest
+release tag. While the repository has no release, `nomi add` of a library
+says so: ``github.com/nomi-language/nomi has no release yet, so its
+first-party libraries have no version to take; add one from a checkout
+with `nomi add <directory>` ``.
 
 ## Running tests
 
