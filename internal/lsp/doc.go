@@ -373,4 +373,34 @@
 // parameter's declaration and the binding's, except on a pattern's pun,
 // which declares the binding and offers the field; rename of either side
 // unpuns it (rename.go).
+//
+// # Functions the source does not write
+//
+// A function the front end writes for a declaration (a subtype's, a
+// validated struct's and a validated type's `try_from` and `unchecked`, an
+// opaque type's Debug, a derive's function) stands at a synthesized
+// position (analysis.IsSynthesizedLine), which is no line of any file. The
+// checker records where the source declares it (analysis.WrittenFor: the
+// interface its `derive` names, else the name of the type whose declaration
+// it comes with), and every request that answers a place for a symbol reads
+// that through definitionLocationForSymbol, which answers nothing for a
+// synthesized position with no record. The type's name is the answer and
+// not its `when` rule: every declaration answers its name, a subtype
+// without a rule of its own has no `when`, and `unchecked` does not run
+// the rule.
+//
+// The file is the one that declares the symbol (declaringURI): the file a
+// user file's symbol records, the document itself for a declaration of its
+// own, which a std file open as a document has, and else the std module
+// that declares it.
+//
+// Go-to-definition answers that place. Go-to-implementation lists a derived impl at its `derive` entry, read from
+// the block in the file the impl index names (implLocationFor,
+// shapeBlockLocations), and does not list an impl a type's declaration
+// supplies. Rename refuses such a function (renameTarget): the source holds
+// its uses and no declaration to rename with them. References and
+// highlights answer its uses and leave out its synthesized position.
+// Document and workspace symbols list what the source's top-level nodes
+// declare, so none of these functions. Call hierarchy offers no item for
+// one, since it has no body in the source.
 package lsp

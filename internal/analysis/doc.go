@@ -1680,6 +1680,15 @@
 // checked through a `T.try_from(v)` call typed in the literal's file
 // (subtypeCheckCall), which reaches the impl.
 //
+// A function the front end writes for a declaration, these and a derive's
+// and an opaque type's Debug, stands at a synthesized position, which is no
+// line of the file. [WrittenFor] answers where the source declares what
+// its block was written for: the interface a `derive` names, else the name
+// of the type whose declaration the block comes with. The builder records
+// that on each function's symbol (Symbol.DefinitionLine), and the language
+// server answers it wherever it answers a place for the symbol
+// (internal/lsp package doc, "Functions the source does not write").
+//
 // Whether a `type` with no rule of its own is over a subtype is a fact
 // about names, which the front end writes its functions before any
 // resolve: it writes the impl and the block with `unchecked` for every

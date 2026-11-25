@@ -3165,6 +3165,7 @@ func (b *builder) defineImplBlockStub(n *ast.ImplBlock, scope *Scope) {
 		if sym.OwningType == "" {
 			sym.OwningType = recv
 		}
+		recordWrittenFor(sym, n)
 		// Inherent (`impl T { pub fn f }`) beats interface-impl
 		// (`impl Iface for T { fn f }`) on a name clash for one type — the rule
 		// preferTypeMethodSymbol states for the identity table.
