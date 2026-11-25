@@ -153,6 +153,10 @@ var explanations = map[string]string{
 		"names an internal or private type, or an internal one a private type. A file that may name the declaration could not " +
 		"name the type it takes or returns. Raise the type's visibility, lower the declaration's, or make the type `opaque` " +
 		"where only its representation names the narrower type.",
+	"member-more-visible-than-type": "A function or `once` of an inherent `impl` block is seen by more files than see its type: " +
+		"a `pub` member of an internal or private type, or an internal member of a private type. A file that sees the member " +
+		"but not the type could not name the owner it is reached through (`Money.double`). Give the member its type's level " +
+		"(drop `pub`, or write `private`), or raise the type's. A `private` member is never this error.",
 	"once-shadow": "A name in a pattern names a `once` in scope. A pattern name always binds a new name, " +
 		"so it matches every value instead of comparing with the `once`. Bind another name and compare in a guard " +
 		"(`x when x == limit ->`), or rename the binding if no comparison was meant.",

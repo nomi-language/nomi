@@ -1301,10 +1301,15 @@
 // consistency (checkVisibilityConsistency) ranks the levels and refuses,
 // as ExposesTypeCode, a signature that names a type fewer files see than
 // see the declaration, the type's level read from its declaration in this
-// file, through an import or a qualifier, or, for an inferred type, in the
-// file its origin names. A top-level declaration and each function and
-// `once` of an inherent impl are held at their own level
-// (checkFunctionExposure, checkOnceExposure).
+// file, through an import or a qualifier (writtenTypeDecl), or, for an
+// inferred type, in the file its origin names. A top-level declaration and
+// each function and `once` of an inherent impl are held at their own level
+// (checkFunctionExposure, checkOnceExposure). A member of an inherent impl
+// is also held to its type's level whatever its signature names
+// (checkMemberLevel): one that outranks the type is
+// MemberMoreVisibleThanTypeCode at its name, with a fix that gives it the
+// type's level, and its signature's mentions of the type are not reported
+// again (exposure.owner).
 //
 // # Diagnostic codes
 //
