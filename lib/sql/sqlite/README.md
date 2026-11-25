@@ -161,6 +161,15 @@ foreign keys deferred, asks SQLite's `foreign_key_check` which key the
 statement breaks, and rolls the savepoint back. Any other error is
 `sql.Error.Database` with SQLite's result code (`SQLITE_ERROR`) and message.
 
+A trap in the engine is `sql.Error.Engine` with the trap's text
+(`an access was outside the module's memory or table`). It is a fault in
+SQLite's C code that the WebAssembly sandbox held, so nothing outside the
+engine was touched, but the engine has a bug, and its instance is dead.
+Every later operation of the connection that reaches the engine, `ping`
+and `close` included, is `sql.Error.Engine` too, and after the `close` the
+connection is `sql.Error.Closed`. An engine that cannot start is
+`sql.Error.Engine` as well.
+
 ## How it runs
 
 `engine/sqlite3.wasm` is SQLite 3.54.1 compiled with `engine/shim.c` by
