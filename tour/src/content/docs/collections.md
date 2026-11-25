@@ -127,8 +127,10 @@ A function that needs at least one element takes a
 [`NonEmptyList`](/structs-enums-distinct/#refinements), whose
 `NonEmptyList.first` and `NonEmptyList.max` return the element rather than an
 `Option`; `NonEmptyVector`, `NonEmptyMap` and `NonEmptySet` do the same for
-the other collections. `List.first` on a NonEmptyList is still an `Option`,
-and the editor hints `NonEmptyList.first` there.
+the other collections. `Vector.push`, `Set.insert` and `Map.put` return
+these types, since the result holds what they were given, and
+`String.split` returns a `NonEmptyList`. `List.first` on a NonEmptyList is
+still an `Option`, and the editor hints `NonEmptyList.first` there.
 
 ## Vectors
 

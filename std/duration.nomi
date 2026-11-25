@@ -39,7 +39,7 @@ import
     option.Option.{self, None, Some}
     remainder.Remainder
     results.Result.{self, Err, Ok}
-    strings.String
+    strings.{NonEmptyString, String}
     subtract.Subtract
     summable.Summable
     unit.Unit
@@ -212,7 +212,7 @@ impl Duration
     //! assert Duration.clock(Duration.milliseconds(1_999)) == "00:00:01"
     //! assert Duration.clock(Duration.milliseconds(1_250), fraction_digits: 3) == "00:00:01.250"
     //
-    pub fn clock(d: Duration, fraction_digits: NonNegativeInt = 0) -> String
+    pub fn clock(d: Duration, fraction_digits: NonNegativeInt = 0) -> NonEmptyString
         Duration(ns) = d
         whole = Int.abs(ns / 1_000_000_000)
         digits = Int.min(fraction_digits, 9)

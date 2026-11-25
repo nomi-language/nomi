@@ -961,8 +961,8 @@ end
 fn trim_code(st: Ist, parts: List<(Int, Int)>) -> List<(Int, Int)>
     blank = Iter.all_match(parts, fn (a, b) -> text.is_blank(st.lines.buf, a, b))
     if blank or parts == [] then return parts
-    (fa, fb) = List.first(parts)!
-    (la, lb) = parts |> Iter.reverse() |> List.first()!
+    (fa, fb) = NonEmptyList.first(parts)
+    (la, lb) = NonEmptyList.last(parts)
 
     trims = fb > fa
         and space_or_newline(at(st, fa))
