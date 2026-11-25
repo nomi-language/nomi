@@ -199,7 +199,7 @@ func TestParseManifest_Entries(t *testing.T) {
 		t.Fatalf("ParseManifest answered %+v", f.Requires)
 	}
 	for i := range want {
-		if f.Requires[i] != want[i] {
+		if !f.Requires[i].Same(want[i]) {
 			t.Errorf("entry %d is %+v, want %+v", i, f.Requires[i], want[i])
 		}
 	}
@@ -232,7 +232,7 @@ func TestParseManifest_Entries(t *testing.T) {
 	}
 	c := strings.Repeat("0123456789", 4)
 	f, err = ParseManifest([]byte("[dependencies]\na = { repo = \"github.com/o/r\", subdir = \"x\", commit = \"" + c + "\" }\n"))
-	if err != nil || len(f.Requires) != 1 || f.Requires[0] != (Requirement{Name: "a", ID: ID{Repo: "github.com/o/r", Subdir: "x"}, Version: c}) {
+	if err != nil || len(f.Requires) != 1 || !f.Requires[0].Same(Requirement{Name: "a", ID: ID{Repo: "github.com/o/r", Subdir: "x"}, Version: c}) {
 		t.Errorf("an entry at a commit: %+v, %v", f, err)
 	}
 }

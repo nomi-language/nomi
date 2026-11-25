@@ -159,8 +159,8 @@ func isLocalPath(arg string) bool {
 // directory with a dir entry. The entry's name, the name imports use, is
 // the package's own [package].name, or the name before `=` (`nomi add
 // db=github.com/owner/sqlite`).
-// Then it prints what the package's own files reach, and what nomi.toml's
-// [effects.deps] table needs for it (dependencyReach).
+// Then it prints what the code its entry covers reaches, and what nomi.toml's
+// effects lists need for it (dependencyReach).
 func runAdd(args []string, offline bool) error {
 	var pkgs []string
 	for _, arg := range args {
@@ -411,9 +411,9 @@ func runUpdate(args []string) error {
 		fmt.Printf("%s %s -> %s\n", c.ID, c.From, c.To)
 	}
 	printLater(updated.Later)
-	if nomi := nomiPackages(root, ids); len(nomi) > 0 {
+	if entries := changedEntries(root, ids); len(entries) > 0 {
 		d.reachAfter()
-		d.write(os.Stdout, nomi, nil)
+		d.write(os.Stdout, entries, nil)
 	}
 	return nil
 }

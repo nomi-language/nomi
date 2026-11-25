@@ -86,7 +86,7 @@ const usage = `usage:
                                         print the effects the program has,
                                         its own code and its dependencies; --write writes
                                         the tightest [effects.self] and
-                                        [effects.deps] tables that pass into
+                                        [effects.dependencies] tables that pass into
                                         nomi.toml; --check exits 1 when nomi.toml's
                                         tables are not those, wider or narrower;
                                         --why lists the calls that have an effect,

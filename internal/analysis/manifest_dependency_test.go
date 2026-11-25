@@ -74,8 +74,8 @@ func TestDependencyManifest_ADirDependencyIsCheckedAsTheProjectIs(t *testing.T) 
 			": [package] name is required (non-empty, non-whitespace)"},
 		{"an unknown key", "[package]\nname = \"kit\"\nauthors = [\"me\"]\n",
 			":3: [package] has no key `authors`; its keys are `name`, `nomi`, `entry_points`"},
-		{"an [effects.self] of the wrong shape", "[package]\nname = \"kit\"\n\n[effects.self]\nstd = [\"fs\"]\n",
-			":5: [effects.self] std: \"fs\" is not a std module; write one as an import does, such as \"std::fs\""},
+		{"an [effects.self] of the wrong shape", "[package]\nname = \"kit\"\n\n[effects.self]\neffects = [\"fs\"]\n",
+			":5: [effects.self] effects: \"fs\" is not a std module; write one as an import does, such as \"std::fs\""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			pkgfetchtest.Cache(t)
@@ -167,7 +167,7 @@ func TestDependencyManifest_AValidDependencyWithToolTablesAndEffectsBuilds(t *te
 	app := appUsingKit(t, base, "{ dir = \"../kit\" }")
 	kit := filepath.Join(base, "kit")
 	writeTestFile(t, filepath.Join(kit, "nomi.toml"), "[package]\nname = \"kit\"\n\n[dependencies]\nhelper = { dir = \"../helper\" }\n\n"+
-		"[kit]\nout = \"gen\"\n\n[helper]\nlevel = 2\n\n[effects.self]\nstd = [\"std::io\"]\n")
+		"[kit]\nout = \"gen\"\n\n[helper]\nlevel = 2\n\n[effects.self]\neffects = [\"std::io\"]\n")
 	writeTestFile(t, filepath.Join(kit, "kit.nomi"), kitFile)
 	writeTestFile(t, filepath.Join(base, "helper", "nomi.toml"), "[package]\nname = \"helper\"\n")
 	writeTestFile(t, filepath.Join(base, "helper", "helper.nomi"), "pub fn one() -> Int\n    1\nend\n")
@@ -175,7 +175,7 @@ func TestDependencyManifest_AValidDependencyWithToolTablesAndEffectsBuilds(t *te
 		t.Fatalf("the build's errors are %+v; want none", errs)
 	}
 	m, err := analysis.LoadManifest(kit)
-	if err != nil || m.Effects == nil || m.Effects.Self == nil || strings.Join(m.Effects.Self.Std, ",") != "std::io" {
+	if err != nil || m.Effects == nil || m.Effects.Self == nil || strings.Join(m.Effects.Self.Effects, ",") != "std::io" {
 		t.Fatalf("kit's manifest is %+v, %v; want its [effects.self] std read", m, err)
 	}
 }

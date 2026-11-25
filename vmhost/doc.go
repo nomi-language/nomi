@@ -120,32 +120,41 @@
 //
 // One rule holds a call to a list (effects.Allows, through
 // standingsOf, which notAllowedBy filters to the refusals): by its name,
-// which the list must hold. nomi.toml has two tables, each with a table of
-// entries under it, and each holds the calls written in the files it
-// names; an entry is a std list that narrows its table for one key's
-// files. standingsOf picks the table and its entries by the module whose
-// file holds the call, and decides both the same way. [effects.self]
-// holds the project's own files: its std, with std_in_tests for the
-// tests, and the entry for the file's module under
-// [effects.self.modules], keyed by the file's import path (importOf).
-// [effects.deps] holds the files of every module the program's code comes
-// from other than the project: its std, a ceiling when the table sets
-// one, with std_in_tests for the tests, and the project's entry for the
-// module under [effects.deps.packages]. When the project has
-// [effects.deps], a dependency's calls are held too to the
+// which the list must hold. nomi.toml has two tables, each with entries
+// that narrow it, and each holds the calls written in the files it names;
+// an entry is a std list that narrows its table for one key's code.
+// standingsOf picks the table and its entries by the package whose file
+// holds the call, and decides both the same way. [effects.self] holds the
+// project's own files: its effects, with effects_in_tests for the tests,
+// and the entry for the file's module under [effects.self.modules], keyed
+// by the file's import path (importOf). [effects.dependencies] holds the
+// files of every package the program's code comes from other than the
+// project: its effects, a ceiling when the table sets one, with
+// effects_in_tests for the tests. Its entries are the `effects` and
+// `effects_in_tests` keys of the project's [dependencies] entries, read by
+// pkgcache's entry parser (pkgcache.Requirement) and checked by analysis:
+// an entry covers the package it names and every package the project
+// reaches through it (pkgcache.Graph.Through, EffectCall.Through), and a
+// package reached through several entries is held to what they allow
+// together (dependencyEntry). On a path through an entry with no `effects`
+// key only the ceiling holds the package, as it holds a dependency with no
+// entry, so such a package's entries hold nothing. When the project holds
+// its dependencies, a dependency's calls are held too to the
 // [effects.self] in its own nomi.toml (packageAt reads it, once per
-// module), whose std and entries declare its own code. A table the
-// project leaves out holds nothing. A call over several lists is reported once,
-// over the module's own list first (EffectNotDeclaredCode, whose help
-// puts the fix in that module), then the entry, then the table the entry
-// is under (EffectCallsNotAllowed). The dependency's own std names are
-// checked by the code that checks the project's, at its own nomi.toml. A
-// key under [effects.self.modules] must name a module of the project
-// (projectModules), and entries_required is checked in each table over the
-// modules and packages whose files the program holds (ownModules,
-// requiredPackages). A host's list holds the whole program and is never a
-// dependency's: a program held only by WithEffects reads no dependency's
-// table.
+// package), whose effects and entries declare its own code; the effects
+// keys of its own [dependencies] entries are its limits for its own builds
+// and are not read. A table the project leaves out holds nothing. A call
+// over several lists is reported once, over the package's own list first
+// (EffectNotDeclaredCode, whose help puts the fix in that package), then
+// the entries, then the table the entries are under
+// (EffectCallsNotAllowed). The dependency's own std names are checked by
+// the code that checks the project's, at its own nomi.toml. A key under
+// [effects.self.modules] must name a module of the project
+// (projectModules), and entries_required is checked over the modules whose
+// files the program holds (ownModules) and the [dependencies] entries
+// through which it holds a package's files (dependencyEntries). A host's
+// list holds the whole program and is never a dependency's: a program held
+// only by WithEffects reads no dependency's table.
 //
 // The roots `nomi check` holds to the lists (checkedRoots) are main and
 // the boot, the exported functions, the project's public functions and
@@ -157,7 +166,7 @@
 // main's chain, and then from the bodies a value of each type their code
 // makes may run (vm's madeBodies), since such a value can leave through a
 // public function. So a library with no main is held to its own
-// [effects.self] by everything it publishes, and std_in_tests holds what
+// [effects.self] by everything it publishes, and effects_in_tests holds what
 // only its tests reach. A dependency's public functions are not roots:
 // its calls count where the program reaches them. A public generic
 // function is a root through its abstract body as well as its instances

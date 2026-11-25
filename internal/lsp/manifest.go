@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -202,16 +203,17 @@ func (s *Server) manifestDiagnostics(problems, err error) (map[string][]protocol
 }
 
 // manifestCompletion is what completes at pos in text, the nomi.toml at
-// uri: a std module's name inside a list of std names; and as a key under
-// [effects.self.modules] or
-// [effects.deps.packages], each module of the project or dependency
-// with its whole entry, what its own files reach, as the fix of a missing
-// entry writes it (Reach.Entries, analysis.ModuleEntryText). The keys are
-// those the project's programs load files from (Reach.EntryKeys), from
-// what they reach (projectReaches), so none is offered while a program
-// does not check, and none the list or table already names. A name is
-// quoted unless the cursor is inside a string; a key's entry replaces its
-// quotes.
+// uri: a std module's name inside a list of std names; as a key under
+// [effects.self.modules], each module of the project with its whole entry,
+// what its own files reach, as the fix of a missing entry writes it
+// (Reach.Entries, analysis.ModuleEntryText); and at a key's place in a
+// [dependencies] entry's inline table that has no `effects` key, the key
+// with what the code the entry covers reaches (effectsKeyCompletion). The
+// modules are those the project's programs load files from
+// (Reach.EntryKeys), from what they reach (projectReaches), so none is
+// offered while a program does not check, and none the table already
+// names. A name is quoted unless the cursor is inside a string; a key's
+// entry replaces its quotes.
 func (s *Server) manifestCompletion(uri, text string, pos protocol.Position) []protocol.CompletionItem {
 	if isWorkspaceURI(uri) {
 		return workspaceCompletion(text, pos)
@@ -223,9 +225,11 @@ func (s *Server) manifestCompletion(uri, text string, pos protocol.Position) []p
 	var names []string
 	var entries map[string][]string
 	kind := protocol.CompletionItemKindModule
-	switch list := at.list(); {
+	switch list, key := at.list(); {
 	case isStdList(list):
 		names = effects.StdNames()
+	case list == "" && key != "" && strings.Join(at.table, ".") == "dependencies":
+		return effectsKeyCompletion(reach, at, key)
 	case at.entryList() != "":
 		kind = protocol.CompletionItemKindFolder
 		if r := reach(); r != nil {
@@ -278,6 +282,39 @@ func (s *Server) manifestCompletion(uri, text string, pos protocol.Position) []p
 	return items
 }
 
+// effectsKeyWritten finds an `effects` key written in an inline table.
+var effectsKeyWritten = regexp.MustCompile(`(^|[{,\s])effects\s*=`)
+
+// effectsKeyCompletion is the `effects` key, at a key's place in the inline
+// table of key's [dependencies] entry (after its `{` or a comma),
+// with the std names the code the entry covers reaches from a walk from
+// main, as entries_required's fix writes it (Reach.Entries); nothing when
+// the entry has the key already, the place is not a key's, or the
+// project's programs do not check.
+func effectsKeyCompletion(reach func() *vmhost.Reach, at manifestPlace, key string) []protocol.CompletionItem {
+	before := strings.TrimRight(at.lineText[:at.col], " \t")
+	word := len(before)
+	for word > 0 && (before[word-1] == '_' || 'a' <= before[word-1] && before[word-1] <= 'z') {
+		word--
+	}
+	if prev := strings.TrimRight(before[:word], " \t"); !strings.HasSuffix(prev, "{") && !strings.HasSuffix(prev, ",") || effectsKeyWritten.MatchString(at.lineText) {
+		return nil
+	}
+	r := reach()
+	if r == nil || !slices.Contains(r.Dependencies, key) {
+		return nil
+	}
+	quoted := make([]string, 0)
+	for _, n := range r.Entries(analysis.ListEntryEffects)[key] {
+		quoted = append(quoted, fmt.Sprintf("%q", n))
+	}
+	kind := protocol.CompletionItemKindProperty
+	insert := "effects = [" + strings.Join(quoted, ", ") + "]"
+	replace := at.lines.utf16Range(posRange(at.line, word+1, at.line, len(before)+1))
+	return []protocol.CompletionItem{{Label: "effects", Kind: &kind, Detail: &insert,
+		TextEdit: protocol.TextEdit{Range: replace, NewText: insert}}}
+}
+
 // manifestPlace is where a position stands in a nomi.toml's text: its
 // 1-based line, that line's text and the position's byte offset in it,
 // the table the line is in, and the key whose value holds the position,
@@ -308,50 +345,69 @@ func manifestPlaceAt(text string, pos protocol.Position) manifestPlace {
 }
 
 // list is the effects list whose value holds the place, as a change
-// names it (analysis.ListSelfStd): a list of std names, or one of
-// analysis.EntryLists for an entry, whose module is the key. It is
-// "" anywhere else.
-func (at manifestPlace) list() string {
-	switch strings.Join(at.table, ".") {
-	case "effects.self":
+// names it (analysis.ListSelfEffects), and for an entry its key: a list of
+// std names in [effects.self] or [effects.dependencies];
+// [effects.self.modules], whose key is the module; or a [dependencies]
+// entry's `effects` or `effects_in_tests`, in its inline table or its own
+// table, whose key is the entry's. Both are "" anywhere else.
+func (at manifestPlace) list() (list, key string) {
+	table := strings.Join(at.table, ".")
+	switch {
+	case table == analysis.ListSelf || table == analysis.ListDependencies:
 		switch at.key {
-		case "std":
-			return analysis.ListSelfStd
-		case "std_in_tests":
-			return analysis.ListSelfStdInTests
+		case "effects", "effects_in_tests":
+			return table + "." + at.key, ""
 		}
-	case "effects.deps":
-		switch at.key {
-		case "std":
-			return analysis.ListDepsStd
-		case "std_in_tests":
-			return analysis.ListDepsStdInTests
-		}
+	case table == analysis.ListSelfModules && at.key != "":
+		return analysis.ListSelfModules, at.key
+	case table == "dependencies" && at.key != "":
+		return dependencyList(inlineKeyAt(at.lineText[:at.col])), at.key
+	case len(at.table) == 2 && at.table[0] == "dependencies":
+		return dependencyList(at.key), at.table[1]
 	}
-	if list := at.entries(); list != "" && at.key != "" {
-		return list
+	return "", ""
+}
+
+// dependencyList is the list a [dependencies] entry's key holds: `effects` or
+// `effects_in_tests`, or "" for any other key.
+func dependencyList(key string) string {
+	switch key {
+	case "effects":
+		return analysis.ListEntryEffects
+	case "effects_in_tests":
+		return analysis.ListEntryEffectsInTests
 	}
 	return ""
 }
 
-// entries is the list of the table of entries the place is in, one of
-// analysis.EntryLists, or "".
-func (at manifestPlace) entries() string {
-	list, ok := strings.CutPrefix(strings.Join(at.table, "."), "effects.")
-	if !ok || !slices.Contains(analysis.EntryLists, list) {
+// inlineKeyAt is the key of an inline table whose list is open at the end
+// of prefix, the text of a line up to a place (`{ dir = "../x", effects =
+// ["std::`), or "" when no list is open there.
+func inlineKeyAt(prefix string) string {
+	open := strings.LastIndex(prefix, "[")
+	if open < 0 || strings.Contains(prefix[open:], "]") {
 		return ""
 	}
-	return list
+	before, ok := strings.CutSuffix(strings.TrimRight(prefix[:open], " \t"), "=")
+	if !ok {
+		return ""
+	}
+	before = strings.TrimRight(before, " \t")
+	start := len(before)
+	for start > 0 && (before[start-1] == '_' || 'a' <= before[start-1] && before[start-1] <= 'z') {
+		start--
+	}
+	return before[start:]
 }
 
-// entryList is the list of the table of entries whose key the place is
-// on, left of its `=`, where a module of the project or a dependency's path
-// is written; "" anywhere else.
+// entryList is the list of [effects.self.modules] when the place is on a
+// key of that table, left of its `=`, where a module of the project is
+// written; "" anywhere else.
 func (at manifestPlace) entryList() string {
-	if at.key != "" || strings.Contains(at.lineText[:at.col], "=") {
+	if at.key != "" || strings.Contains(at.lineText[:at.col], "=") || strings.Join(at.table, ".") != analysis.ListSelfModules {
 		return ""
 	}
-	return at.entries()
+	return analysis.ListSelfModules
 }
 
 // quoted is the string on the place's line that holds it, without its

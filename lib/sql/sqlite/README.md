@@ -204,11 +204,11 @@ open on a machine compiles it, about half a second.
   `std::calendar` (the machine's zone), `std::channels`, `std::instant`,
   `std::random`, `std::timer` and `std::wasm` in the driver's code, and no
   `std::fs`: the files are reached through the `Dir`, which the program's
-  own `fs.open_dir` opened. Its entry can say so:
+  own `fs.open_dir` opened. Its `[dependencies]` entry can say so:
 
   ```toml
-  [effects.deps.packages]
-  "sqlite" = ["std::calendar", "std::channels", "std::instant", "std::random", "std::timer", "std::wasm"]
+  [dependencies]
+  sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.0.1", effects = ["std::calendar", "std::channels", "std::instant", "std::random", "std::timer", "std::wasm"] }
   ```
 
   `sqlite.open` and `sqlite.memory` open their directories themselves, so
