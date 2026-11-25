@@ -423,6 +423,42 @@ func TestPackages_AddAnotherPackageOfARepository(t *testing.T) {
 	}
 }
 
+// A nomi.toml edited by hand to another line than nomi.lock holds stops
+// `nomi check` and `nomi fetch` with an error that names the lock and the
+// command that selects again; `nomi fetch --update` then takes the
+// manifest's version.
+func TestPackages_ALockInAnotherLineThanTheManifestStops(t *testing.T) {
+	c := newModuleCLI(t)
+	greet := map[string]string{
+		"nomi.toml":  "[package]\nname = \"greet\"\n",
+		"greet.nomi": "pub fn hello() -> String\n    \"hello\"\nend\n",
+	}
+	c.host.Tag("example.com/greet", "v1.0.0", greet)
+	c.host.Tag("example.com/greet", "v2.0.0", greet)
+	work := t.TempDir()
+	c.must(work, "new", "app")
+	app := filepath.Join(work, "app")
+	c.must(app, "add", "example.com/greet@v2.0.0")
+	manifest := filepath.Join(app, "nomi.toml")
+	if err := os.WriteFile(manifest, []byte(strings.Replace(mustRead(t, manifest), "v2.0.0", "v1.0.0", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	clash := "nomi.lock holds example.com/greet at v2.0.0 and app requires example.com/greet v1.0.0: " +
+		"one tag versions a whole repository, so every requirement on it must be in one line: " +
+		"a major version from v1 on, a minor version from v0.1 on, and below v0.1 one release; " +
+		"`nomi fetch --update` selects again from the manifests"
+	for _, args := range [][]string{{"fetch"}, {"check", "."}, {"run", "."}} {
+		_, stderr, err := c.run(app, args...)
+		if err == nil || !strings.Contains(stderr, clash) {
+			t.Errorf("nomi %s with the lock in another line: %v\n%s", args[0], err, stderr)
+		}
+	}
+	c.must(app, "fetch", "--update")
+	if lock := mustRead(t, filepath.Join(app, "nomi.lock")); !strings.Contains(lock, "example.com/greet . v1.0.0 ") {
+		t.Errorf("nomi.lock after nomi fetch --update:\n%s", lock)
+	}
+}
+
 // With no nomi.toml, the package commands say to start a project with nomi
 // new.
 func TestPackages_CommandsWithNoManifestNameNomiNew(t *testing.T) {

@@ -1154,7 +1154,8 @@ there were no lock.
   (`write the full version, v0.1.0`), and so is a branch name, since a
   version is a tag. One tag versions a whole repository, so with no
   version given, a package of a repository the project already takes at a
-  version is added at that version, and the line says so: `added b,
+  version, by its own entries or through a dependency as `nomi.lock`
+  holds it, is added at that version, and the line says so: `added b,
   github.com/owner/kit/b v0.3.0 (import b), at the version the project
   already takes github.com/owner/kit at`. A version named (or `@latest`)
   moves the project's other entries of that repository to it too, into
@@ -1843,7 +1844,15 @@ github.com/owner/strutil . v1.1.0 52bd494d04551f4b4025aba1e7387a8b14230e68 sha25
 `nomi fetch`, `nomi add`, `nomi remove` and `nomi update` write it, from
 the versions the requirements select starting from the ones it holds, so
 a version it holds above what the requirements ask for stays until `nomi
-fetch --update` selects from the requirements alone. `run`, `test`, `check` and `build`
+fetch --update` selects from the requirements alone. A version it holds
+in another line than a requirement on that repository, or a tag where a
+requirement names a commit or the reverse, as after editing `nomi.toml`
+by hand, is an error in every command, every member's requirements
+counted in a workspace: `` nomi.lock holds github.com/owner/kit at v2.0.0
+and app requires github.com/owner/kit v1.0.0: one tag versions a whole
+repository, ...; `nomi fetch --update` selects again from the manifests ``.
+`nomi fetch --update`, and `nomi add` with a version of that repository,
+select it again. `run`, `test`, `check` and `build`
 read it and never write it: they fetch a package it locks that the cache
 lacks, and refuse one it does not hold:
 

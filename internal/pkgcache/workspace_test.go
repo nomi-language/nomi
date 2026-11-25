@@ -117,6 +117,34 @@ func TestWorkspace_MembersInTwoLinesFail(t *testing.T) {
 	}
 }
 
+// The workspace's nomi.lock is held to every member's requirements: one in
+// another line than a member's entry is an error naming that member and
+// entry, in the whole workspace's walk and in that member's own.
+func TestWorkspace_ALockInAnotherLineThanAMemberFails(t *testing.T) {
+	cache := useCache(t)
+	for _, v := range []string{"v1.2.0", "v2.0.0"} {
+		cached(t, cache, "example.com/kit", v, kitFiles)
+	}
+	cached(t, cache, "example.com/util", "v1.0.0", utilFiles)
+	root := workspace(t, "members = [\"billing\", \"shop\"]\n",
+		map[string]string{"billing": "", "shop": kitAt("v1.2.0")})
+	writeFile(t, filepath.Join(root, LockName), lockHeader+lockLine("example.com/kit", "v2.0.0"))
+	want := "nomi.lock holds example.com/kit at v2.0.0 and shop ([dependencies] kit) requires example.com/kit v1.2.0: one tag versions a whole repository"
+	for what, walk := range map[string]func() (*Graph, error){
+		"WalkAll":     func() (*Graph, error) { return WalkAll(root, cacheOnly) },
+		"shop's Walk": func() (*Graph, error) { return Walk(filepath.Join(root, "shop"), cacheOnly) },
+	} {
+		_, err := walk()
+		var clash *ClashError
+		if !errors.As(err, &clash) || !clash.Held || !strings.HasPrefix(err.Error(), want) {
+			t.Errorf("%s with the lock in another line than shop: %v\nwant %s...", what, err, want)
+		}
+	}
+	if _, err := Walk(filepath.Join(root, "billing"), cacheOnly); err != nil {
+		t.Errorf("billing, which names no kit, walks: %v", err)
+	}
+}
+
 // One member taking a package from a directory and another fetching it is
 // an error naming both: a workspace takes each package from one place.
 func TestWorkspace_APackageFromTwoPlacesFails(t *testing.T) {

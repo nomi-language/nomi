@@ -161,7 +161,8 @@ func put(deps []pkgcache.Requirement, r pkgcache.Requirement) ([]pkgcache.Requir
 // under the name an entry already gives the package, else the package's own
 // [package].name. One tag versions a repository, so with no version Add
 // takes the version the project's entries already take the repository at
-// (versions), and with none, the latest release; `@latest` is the latest
+// (versions), else the one nomi.lock holds for it, which the build takes
+// through a dependency, and with neither, the latest release; `@latest` is the latest
 // release. A release `nomi` takes the compiler's repository at its own
 // version whatever version is named or held (pkgcache.Pinned), and writes
 // that version, unless a commit is. A version named, `@latest` among them,
@@ -209,6 +210,11 @@ func Add(root, name, arg string, opts Options) (Added, error) {
 		return Added{}, err
 	}
 	current := versions(all)[id.Repo]
+	if current == "" {
+		// A repository the build takes only through a dependency is at
+		// the version nomi.lock holds.
+		current = f.from[id.Repo]
+	}
 	version, err := f.version(id, query, current)
 	if err != nil {
 		return Added{}, err

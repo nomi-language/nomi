@@ -3,6 +3,7 @@ package pkgfetch
 import (
 	"archive/tar"
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -700,5 +701,73 @@ func TestFetch_TheLockHoldsAVersionUntilReselect(t *testing.T) {
 	}
 	if v, _ := lockedAt(t, app, "example.com/strutil"); v != "v1.0.0" {
 		t.Errorf("after Reselect nomi.lock takes strutil at %q, want v1.0.0", v)
+	}
+}
+
+// A nomi.toml edited by hand from v2.0.0 to v1.0.0 under a lock that holds
+// v2.0.0 is an error that names the lock, for a plain fetch and an
+// updating one, and leaves the lock as it was; `nomi fetch --update`
+// (Reselect) selects from the manifest, and `nomi add` of a version of the
+// repository takes that version.
+func TestFetch_ALockInAnotherLineThanTheManifestStops(t *testing.T) {
+	s := serve(t)
+	s.Tag("example.com/strutil", "v1.0.0", strutilFiles)
+	s.Tag("example.com/strutil", "v2.0.0", strutilFiles)
+	app, _ := setup(t)
+	if _, err := Add(app, "", "example.com/strutil@v2.0.0", Options{}); err != nil {
+		t.Fatal(err)
+	}
+	edit := func(from, to string) {
+		writeFile(t, filepath.Join(app, "nomi.toml"), strings.Replace(readFile(t, filepath.Join(app, "nomi.toml")), from, to, 1))
+	}
+	edit("v2.0.0", "v1.0.0")
+	locked := readFile(t, filepath.Join(app, "nomi.lock"))
+	for _, opts := range []Options{{}, {Update: true}} {
+		_, err := Fetch(app, opts)
+		var clash *pkgcache.ClashError
+		if !errors.As(err, &clash) || !clash.Held || clash.Repo != "example.com/strutil" ||
+			!strings.HasPrefix(err.Error(), "nomi.lock holds example.com/strutil at v2.0.0 and app requires example.com/strutil v1.0.0: ") {
+			t.Errorf("a fetch (update %v) with the lock in another line: %v", opts.Update, err)
+		}
+	}
+	if lock := readFile(t, filepath.Join(app, "nomi.lock")); lock != locked {
+		t.Errorf("a refused fetch rewrote nomi.lock:\n%s", lock)
+	}
+	if _, _, err := Reselect(app, Options{}); err != nil {
+		t.Fatalf("Reselect: %v", err)
+	}
+	if v, _ := lockedAt(t, app, "example.com/strutil"); v != "v1.0.0" {
+		t.Errorf("after Reselect nomi.lock takes strutil at %q, want v1.0.0", v)
+	}
+
+	edit("v1.0.0", "v2.0.0")
+	if _, err := Add(app, "", "example.com/strutil@v1.0.0", Options{}); err != nil {
+		t.Fatalf("Add of a version of the repository the lock holds in another line: %v", err)
+	}
+	if v, _ := lockedAt(t, app, "example.com/strutil"); v != "v1.0.0" {
+		t.Errorf("after Add @v1.0.0 nomi.lock takes strutil at %q, want v1.0.0", v)
+	}
+}
+
+// `nomi add` with no version of a repository the build takes only through
+// a dependency takes the version nomi.lock holds for it, not its latest
+// release.
+func TestAdd_ARepositoryADependencyNamesIsAtTheLocksVersion(t *testing.T) {
+	s := serve(t)
+	publishGreet(s, "v0.1.0")
+	s.Tag("example.com/strutil", "v1.1.0", strutilFiles)
+	app, _ := setup(t)
+	if _, err := Add(app, "", "example.com/greet@v0.1.0", Options{}); err != nil {
+		t.Fatal(err)
+	}
+	added, err := Add(app, "", "example.com/strutil", Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if added.Package.Version != "v1.0.0" || !added.Held {
+		t.Errorf("Add of strutil, which greet takes at v1.0.0: %+v, want v1.0.0 held", added)
+	}
+	if manifest := readFile(t, filepath.Join(app, "nomi.toml")); !strings.Contains(manifest, "strutil = { repo = \"example.com/strutil\", version = \"v1.0.0\" }") {
+		t.Errorf("nomi.toml after adding strutil:\n%s", manifest)
 	}
 }

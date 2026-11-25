@@ -164,16 +164,20 @@
 // leaving a line. A prerelease is in its release's line. `nomi update` moves
 // within a line by the same Line, so selection and update agree on what
 // may break. A requirement at a commit takes its repository at that
-// commit, whatever the lock or another tag holds: a build takes a
-// repository at one point,
+// commit: a build takes a repository at one point,
 // so a commit and a tag on one repository anywhere in the graph, or two
 // different commits, are an error naming both requirers, and two
 // requirements at one commit are one (clash, which holds all three
 // rules). Each Dep records the package whose [dependencies] first reached
 // it (Via), which `nomi outdated` names.
 //
-// The versions a selection starts from are the lock's (Lock.Versions), so
-// a version the lock holds above what the requirements ask for stays: the
+// The versions a selection starts from are the lock's (Lock.Versions),
+// each one more ask on its repository that clash holds to the
+// requirements, every member's in a workspace: a lock in another line
+// than the manifests, or at a tag where they name a commit, is a
+// ClashError naming nomi.lock, which `nomi fetch --update` and `nomi add`
+// of a version of that repository get out of. Within its line, a version
+// the lock holds above what the requirements ask for stays: the
 // raise `nomi update` makes to a repository only a dependency names lives
 // in nomi.lock and nowhere else. A starting version only raises a
 // repository a requirement reaches; it puts nothing in the build. Resolve

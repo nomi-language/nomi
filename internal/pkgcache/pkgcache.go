@@ -146,7 +146,13 @@ func MainPackage(root string) string {
 // build list, read without a version the lock does not hold. Two
 // requirements on one repository in different lines (Line: a major version
 // from v1 on, a minor version from v0.1 on, one release below v0.1) are an
-// error that names both requirers. A release nomi takes the compiler's
+// error that names both requirers. The lock's version is held to the
+// requirements the same way: one in another line than a requirement on its
+// repository, or a tag where a requirement names a commit or the reverse,
+// is a ClashError that names nomi.lock, since the manifests changed after
+// it was written, and `nomi fetch --update` selects again from them. A
+// requirement lower in the lock's line is a raise the lock keeps. A
+// release nomi takes the compiler's
 // repository at its own version whatever tag a requirement or a lock line
 // names (Pinned), so requirements on it never conflict by version.
 func Walk(root string, materialize Materialize) (*Graph, error) {
@@ -157,7 +163,9 @@ func Walk(root string, materialize Materialize) (*Graph, error) {
 // holds, by repository, in place of the lock's: what `nomi fetch`, `add`,
 // `remove` and `update` lock. They start from the lock's versions
 // (Lock.Versions), changed where the command means to change them; `nomi
-// fetch --update` starts from none, so the requirements alone select.
+// fetch --update` starts from none, so the requirements alone select. The
+// versions from holds are held to the requirements as the lock's are
+// (Walk).
 func Resolve(root string, materialize Materialize, from map[string]string) (*Graph, error) {
 	return walk(MainPackage(root), materialize, false, true, from)
 }
@@ -236,6 +244,9 @@ func walk(root string, materialize Materialize, locked, whole bool, from map[str
 	if selected == nil {
 		selected = map[string]string{}
 	}
+	// Each version the selection starts from is one more ask on its
+	// repository, held to the requirements as they are held to each other.
+	held := maps.Clone(selected)
 	for {
 		passes := make([]pass, len(mains))
 		want := map[string]string{}
@@ -261,6 +272,15 @@ func walk(root string, materialize Materialize, locked, whole bool, from map[str
 		}
 		if raised {
 			continue
+		}
+		for _, p := range passes {
+			for _, repo := range slices.Sorted(maps.Keys(p.asked)) {
+				if v, ok := held[repo]; ok {
+					if err := clash(repo, ask{version: v, held: true}, p.asked[repo]); err != nil {
+						return nil, err
+					}
+				}
+			}
 		}
 		for _, p := range passes {
 			if p.conflict != nil {
@@ -457,22 +477,46 @@ func localPackages(root string, mf *Manifest) (top map[string]*local, byID map[I
 }
 
 // ask is a requirement on a repository at a version, a tag or a commit,
-// and who asked.
-type ask struct{ version, by string }
-
-// atText is v as an error names a requirement at it: its tag, or `at commit`
-// and the commit.
-func atText(v string) string {
-	if IsCommit(v) {
-		return "at commit " + v
-	}
-	return v
+// and who asked; or with held set, the version the selection starts from,
+// which nomi.lock holds.
+type ask struct {
+	version, by string
+	held        bool
 }
+
+// text is a as an error names it: who requires repo at what, or what
+// nomi.lock holds it at.
+func (a ask) text(repo string) string {
+	at := a.version
+	if IsCommit(at) {
+		at = "at commit " + at
+	}
+	switch {
+	case !a.held:
+		return fmt.Sprintf("%s requires %s %s", a.by, repo, at)
+	case IsCommit(a.version):
+		return fmt.Sprintf("%s holds %s %s", LockName, repo, at)
+	}
+	return fmt.Sprintf("%s holds %s at %s", LockName, repo, at)
+}
+
+// ClashError is two asks on one repository that one build cannot take
+// together (clash).
+type ClashError struct {
+	Repo string
+	// Held is set when one of them is the version nomi.lock holds: the
+	// manifests changed since it was written.
+	Held bool
+	msg  string
+}
+
+func (e *ClashError) Error() string { return e.msg }
 
 // clash is the error for asks a and b on repo, which one build cannot take
 // together, or nil. A build takes a repository at one point: one tag, so
 // every requirement on it is in one line (Line), or one commit, which
-// every requirement on it names.
+// every requirement on it names. The version nomi.lock holds is held to
+// the requirements the same way.
 func clash(repo string, a, b ask) error {
 	var why string
 	switch ca, cb := IsCommit(a.version), IsCommit(b.version); {
@@ -485,7 +529,12 @@ func clash(repo string, a, b ask) error {
 	default:
 		return nil
 	}
-	return fmt.Errorf("%s requires %s %s and %s requires %s %s: %s", a.by, repo, atText(a.version), b.by, repo, atText(b.version), why)
+	msg := a.text(repo) + " and " + b.text(repo) + ": " + why
+	held := a.held || b.held
+	if held {
+		msg += "; `nomi fetch --update` selects again from the manifests"
+	}
+	return &ClashError{Repo: repo, Held: held, msg: msg}
 }
 
 // explore is one pass of walk: the packages reached from root's
@@ -569,9 +618,9 @@ func explore(root string, mf *Manifest, ws *Workspace, selected map[string]strin
 			version = Takes(r.Repo, r.Version)
 			if it.by != "" {
 				if first, ok := asked[r.Repo]; !ok {
-					asked[r.Repo] = ask{version, it.by}
+					asked[r.Repo] = ask{version: version, by: it.by}
 				} else if conflict == nil {
-					conflict = clash(r.Repo, first, ask{version, it.by})
+					conflict = clash(r.Repo, first, ask{version: version, by: it.by})
 				}
 				if semver.Compare(version, want[r.Repo]) > 0 {
 					want[r.Repo] = version
