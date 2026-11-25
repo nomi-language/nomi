@@ -22,6 +22,14 @@
 // entry candidate another document reads, and every program under a root
 // goes once no document there is open (forgetClosed).
 //
+// A std file is no program's. It is analyzed on its own (buildAnalysis),
+// with no prelude, against the std the manager was given, as the front end
+// checks a std module. That analysis, like a program's check of a file, is
+// of the document's declarations completed with the impl blocks the front
+// end writes for them ([SynthesizeUniversalDebug]), so the functions written
+// for a declaration are typed and their bodies checked, and a std file open
+// in an editor reports what `nomi check` reports for it.
+//
 // # Rechecks
 //
 // [DocumentManager.RecheckEdits] takes a checked program and edits to its

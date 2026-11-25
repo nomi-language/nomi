@@ -867,7 +867,21 @@ func (dm *DocumentManager) build(uri, content string) builtAnalysis {
 // the document's EntryProgram, or nil when the analysis is not of that
 // program. wantProgram is false when the text already has an error, so
 // that no program is offered and its other files need no check.
+//
+// Every branch builds and checks prog: the document's declarations
+// completed with the impl blocks the front end writes for them
+// (SynthesizeUniversalDebug: an opaque type's Debug, a subtype's
+// `try_from` and `unchecked`), as the front end's Prepare completes a
+// file's. A build given a slice without them writes them into a copy it
+// keeps to itself, and the checks here would run over the slice that lacks
+// them: the written functions would have symbols and no types, so a call of
+// one would not resolve, and their bodies, a subtype's rule among them,
+// would go unchecked. With prog the analysis is the one `nomi check` builds
+// from this text, and the lowering check reads it (EntryProgram). The
+// document's own Nodes stay the source's declarations. Synthesis only
+// appends, so they are a prefix of prog.
 func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, docPath string, wantProgram bool) (fa *FileAnalysis, program *EntryProgram) {
+	prog := SynthesizeUniversalDebug(nodes)
 	// Stdlib files (~/.cache/nomi/std/<version>/<mod>.nomi for jump-to-def
 	// materialization, std/<mod>.nomi for direct repo opens) must not
 	// receive the prelude — they import their dependencies by hand, and
@@ -875,7 +889,7 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 	// stdlib type the prelude itself re-exports (Option / Result / Display /
 	// Debug / ...). Detected by stdlibModuleForPath's directory rule.
 	if dm.isStdlibFile(uri) {
-		fa = BuildFileWithStdlibAtPath(nodes, nil, dm.modules, root, dm.makeLoaderWithOverride(uri, nodes), docPath)
+		fa = BuildFileWithStdlibAtPath(prog, nil, dm.modules, root, dm.makeLoaderWithOverride(uri, prog), docPath)
 		// Attach the cached stdlib Program().ImplIndex index so the checker's
 		// dispatch-return-type resolution (via `ImplFuncTypes`) sees the
 		// other stdlib impls when type-checking this stdlib file.
@@ -892,19 +906,19 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 		// distinct-destructure binding (`Duration(ns) = d` → `ns: Int`) stays
 		// untyped because the checker can't see the distinct type's Inner,
 		// and hover shows a bare name instead of `ns: Int`.
-		typeErrs := BuildTypes(fa, nodes)
-		checkErrs := CheckTypes(fa, nodes)
-		checkErrs = append(checkErrs, CheckAppRoots(fa, nodes)...)
-		iterErrs := AnalyzeIterSensitivity(fa, nodes)
-		MarkTailCalls(nodes)
+		typeErrs := BuildTypes(fa, prog)
+		checkErrs := CheckTypes(fa, prog)
+		checkErrs = append(checkErrs, CheckAppRoots(fa, prog)...)
+		iterErrs := AnalyzeIterSensitivity(fa, prog)
+		MarkTailCalls(prog)
 		fa.TypeErrors = append(fa.TypeErrors, typeErrs...)
 		fa.TypeErrors = append(fa.TypeErrors, checkErrs...)
 		fa.TypeErrors = append(fa.TypeErrors, iterErrs...)
 		// Concurrency layer 1 structural rules.
-		fa.TypeErrors = append(fa.TypeErrors, CheckConcurrentScope(fa, nodes)...)
-		fa.TypeErrors = append(fa.TypeErrors, CheckBootScope(fa, nodes)...)
-		fa.TypeErrors = append(fa.TypeErrors, CheckOnceCycles(fa, nodes)...)
-		fa.TypeErrors = append(fa.TypeErrors, CheckTaskLifetime(fa, nodes)...)
+		fa.TypeErrors = append(fa.TypeErrors, CheckConcurrentScope(fa, prog)...)
+		fa.TypeErrors = append(fa.TypeErrors, CheckBootScope(fa, prog)...)
+		fa.TypeErrors = append(fa.TypeErrors, CheckOnceCycles(fa, prog)...)
+		fa.TypeErrors = append(fa.TypeErrors, CheckTaskLifetime(fa, prog)...)
 		// FinalizeCoherence: now exercises the attached ProjectImpls
 		// (above), so missing-impl diagnostics that recordings inside a
 		// stdlib file demand surface here. Listed for parity with the
@@ -927,7 +941,7 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 		if mainContent, err := os.ReadFile(mainPath); err == nil {
 			mainTokens := lexer.Lex(string(mainContent))
 			mainNodes, _ := parser.ParseWithRecovery(mainTokens)
-			loader := dm.makeLoaderWithOverride(uri, nodes)
+			loader := dm.makeLoaderWithOverride(uri, prog)
 			// The entry is built under its module key, as the document is when
 			// it is its own entry, so each file's analysis is the same
 			// whichever file the build starts from.
@@ -936,24 +950,24 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 			docKey := relModuleKey(root, docPath)
 			if cached, ok := cache[docKey]; ok && cached != nil {
 				fa = cached
-				checkErrs := CheckTypes(fa, nodes)
-				checkErrs = append(checkErrs, CheckAppRoots(fa, nodes)...)
-				iterErrs := AnalyzeIterSensitivity(fa, nodes)
+				checkErrs := CheckTypes(fa, prog)
+				checkErrs = append(checkErrs, CheckAppRoots(fa, prog)...)
+				iterErrs := AnalyzeIterSensitivity(fa, prog)
 				// MarkTailCalls mutates the AST in place, setting
 				// Call.IsTailCall on every call in tail position, which the
 				// IR carries as ir.Call.Tail. Must run
-				// on the same `nodes` slice the doc holds.
-				MarkTailCalls(nodes)
+				// on the nodes the doc holds, which prog's prefix is.
+				MarkTailCalls(prog)
 				// The program's own errors about this file (an orphan or
 				// duplicate impl in it), which the entry carries.
 				fa.TypeErrors = append(fa.TypeErrors, errorsNamingFile(fa.FilePath, fa.Program().Errors)...)
 				fa.TypeErrors = append(fa.TypeErrors, checkErrs...)
 				fa.TypeErrors = append(fa.TypeErrors, iterErrs...)
 				// Concurrency layer 1 structural rules.
-				fa.TypeErrors = append(fa.TypeErrors, CheckConcurrentScope(fa, nodes)...)
-				fa.TypeErrors = append(fa.TypeErrors, CheckBootScope(fa, nodes)...)
-				fa.TypeErrors = append(fa.TypeErrors, CheckOnceCycles(fa, nodes)...)
-				fa.TypeErrors = append(fa.TypeErrors, CheckTaskLifetime(fa, nodes)...)
+				fa.TypeErrors = append(fa.TypeErrors, CheckConcurrentScope(fa, prog)...)
+				fa.TypeErrors = append(fa.TypeErrors, CheckBootScope(fa, prog)...)
+				fa.TypeErrors = append(fa.TypeErrors, CheckOnceCycles(fa, prog)...)
+				fa.TypeErrors = append(fa.TypeErrors, CheckTaskLifetime(fa, prog)...)
 				// Post-CheckTypes coherence: missing-impl diagnostic et
 				// al. Must come AFTER CheckTypes — the LSP runs
 				// CheckTypes only on the focused doc here, so it checks
@@ -961,7 +975,7 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 				// Diagnostics for missing impls demanded only by other
 				// files won't surface until those files are opened.
 				fa.TypeErrors = append(fa.TypeErrors, MissingImpls(fa.Program(), []*FileAnalysis{fa})...)
-				fa.TypeErrors = append(fa.TypeErrors, checkDocImplImports(fa, nodes, entryFA, mainNodes, cache, siblingNodes)...)
+				fa.TypeErrors = append(fa.TypeErrors, checkDocImplImports(fa, prog, entryFA, mainNodes, cache, siblingNodes)...)
 				docChecks := programDeclarationChecks(relModuleKey(root, mainPath), mainNodes, siblingNodes)[docKey]
 				fa.TypeErrors = append(fa.TypeErrors, docChecks...)
 				return
@@ -980,20 +994,10 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 	// BuildProjectFromEntry runs Sweep C (BuildTypes) internally and
 	// populates fa.TypeErrors with its results. CheckTypes
 	// and AnalyzeIterSensitivity layer additional diagnostics on top.
-	//
-	// The derive and universal-Debug impls are synthesized here, as the
-	// front end's Prepare synthesizes them, rather than only inside the
-	// build: every check below then runs over them too, so the analysis
-	// and `prog` are the program `nomi check` builds from this file, and
-	// the lowering check reads them (EntryProgram). The document's own
-	// Nodes stay the source's declarations. Synthesis only appends, so
-	// they are a prefix of prog.
 	fallbackDocPath := fileuri.ToPath(uri)
 	entryModRel := relModuleKey(root, fallbackDocPath)
-	prog := nodes
-	prog = SynthesizeUniversalDebug(prog)
 	rec := &loadRecord{}
-	docEntryFA, docSiblings, docSiblingNodes := BuildProjectFromEntryWithManifest(fallbackDocPath, prog, dm.primitives, dm.modules, dm.stdlibFAs, root, dm.makeRecordingLoaderWithOverride(uri, nodes, rec), nil, entryModRel, true)
+	docEntryFA, docSiblings, docSiblingNodes := BuildProjectFromEntryWithManifest(fallbackDocPath, prog, dm.primitives, dm.modules, dm.stdlibFAs, root, dm.makeRecordingLoaderWithOverride(uri, prog, rec), nil, entryModRel, true)
 	dm.countBuilt(docSiblings)
 	fa = docEntryFA
 	// The program's own errors (duplicate and orphan impls) are carried by
