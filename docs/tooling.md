@@ -38,12 +38,13 @@ a program, the REPL, `nomi check`, tools and the caches.
 | `nomi types <paths>` | Write TypeScript declarations for the JSON a backend's types become ([TypeScript types](#typescript-types-nomi-types)). |
 | `nomi phrases accept <locale> <phrase>` | Mark a translation current ([`[i18n]`](#i18n)). |
 | `nomi editor install <editor>` | Set up Helix, Neovim, VS Code or Zed ([Setting up an editor](#setting-up-an-editor-nomi-editor)). |
+| `nomi upgrade [--check] [<version>]` | Install the latest release, or the one named, and rewrite the editors' support ([Updating: `nomi upgrade`](#updating-nomi-upgrade)). |
 | `nomi lsp` | The language server an editor starts ([The language server](#the-language-server)). |
 | `nomi dap` | The debugger an editor starts ([Debugging](#debugging)). |
 | `nomi mcp` | The compiler as tools for a coding agent ([Coding agents](#coding-agents-nomi-mcp)). |
 | `nomi cache [clean\|prune [name]]` | List the caches and their sizes, empty them, or remove what nothing has used for a while ([Caches](#caches-nomi-cache)). |
 | `nomi help [command]` | List the commands, or print one's usage. |
-| `nomi version` | Print the version, as `nomi --version` does. |
+| `nomi version` | Print the version, as `nomi --version` does, and a line for each editor whose Nomi support is from another version. |
 
 ### Running a program
 
@@ -2207,13 +2208,35 @@ $ nomi editor install zed
   is installed, from which version.
 - `nomi editor uninstall <editor>` removes what `install` wrote, and
   `--dry-run` on either prints what it would do.
-- Run `install` again after updating `nomi`.
+- `nomi upgrade` rewrites the support after updating `nomi`, and `nomi
+  --version` names each editor whose support is from another version.
 
 The `nomi` in a release archive carries the VS Code and Zed extensions.
 A `nomi` built from source carries neither, and `make install-vscode` and
 `make install-zed` in a clone build them. An `extensions/installed/nomi`
 that `nomi` did not write, such as a dev extension, is left alone unless
 `install` is given `--force`.
+
+### Updating: `nomi upgrade`
+
+```console
+$ nomi upgrade
+```
+
+`nomi upgrade` downloads the latest release for this platform, checks it
+against the release's checksums, and renames it over the running `nomi`.
+The new `nomi` then rewrites the support of each editor that `nomi editor
+install` set up from another version; restart the editor afterwards.
+`nomi upgrade v0.0.1` installs that release, an older one too. `--check`
+prints this version, the latest release and the editors it would rewrite,
+and changes nothing.
+
+A `nomi` installed by Homebrew, or built from source, is not replaced:
+`nomi upgrade` prints the command that updates it (`brew upgrade nomi`,
+`git pull` and `go install`, or `go install ...@latest`) and rewrites the
+editors' support from the running `nomi`. A dev extension, and any other
+support `nomi` did not write, is left alone. VS Code's extension records no
+version, so it is rewritten only when `nomi` was replaced.
 
 **Settings an extension cannot make.** Neovim and Helix wrap comments at
 `nomi fmt`'s 100 columns. A Zed extension cannot set a line length or

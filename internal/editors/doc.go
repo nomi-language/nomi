@@ -76,9 +76,15 @@
 //
 // Each install writes a marker, nomi-version, with this `nomi`'s version
 // into the directory it owns (Helix's grammar copy, Neovim's package
-// directory, Zed's extension), which `nomi editor` reads to say whether
-// the installed files are this version's, and which tells Zed's
-// uninstall that the extension is this command's.
+// directory, Zed's extension), which tells Zed's uninstall that the
+// extension is this command's. Each editor's find reads what its directory
+// holds: the marker's version, or support nomi did not write. `nomi
+// editor` says from it whether the files are this version's, `nomi
+// --version` names each editor whose files are from another (Found), and
+// `nomi upgrade` has the new `nomi` rewrite those (Refresh). VS Code's
+// extension is kept by `code` and carries no marker, so Refresh rewrites it
+// only when asked, which `nomi upgrade` does after replacing `nomi`, and
+// only when `code --list-extensions` lists it.
 //
 // scripts/sync-helix-runtime.sh --dev, behind `make dev-helix`, runs this
 // install from the checkout and then links the query directories to it.

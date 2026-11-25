@@ -668,3 +668,68 @@ func TestUnknownEditor(t *testing.T) {
 		t.Errorf("install emacs: %v", err)
 	}
 }
+
+// TestRefresh: Refresh rewrites the support nomi wrote from another
+// version, and VS Code's extension when asked and `code` lists it; it leaves
+// this version's support as it is, names a dev extension in one line and
+// changes nothing of it, and installs nothing for an editor with none.
+func TestRefresh(t *testing.T) {
+	s := newSandbox(t)
+	withExtensions(t)
+	s.fake(t, "cc", fakeCC)
+	s.fake(t, "hx", fakeHx)
+	s.fake(t, "code", `if [ "$1" = --list-extensions ]; then echo other.extension; echo `+vscodeExtension+`; fi`)
+	mustRun(t, true, "nvim", Options{Version: "v0.0.1 (aaaaaaaaaaaa)"})
+	mustRun(t, true, "helix", Options{})
+	dir := zedTestDir(s.home)
+	checkout := filepath.Join(s.home, "nomi", "editors", "zed")
+	write(t, filepath.Join(checkout, "extension.toml"), "id = \"nomi\"\n")
+	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(checkout, dir); err != nil {
+		t.Fatal(err)
+	}
+	written, others := Found()
+	if len(written) != 2 || written[0].Editor != "helix" || written[0].Version != testVersion ||
+		written[1].Editor != "nvim" || written[1].Version != "v0.0.1 (aaaaaaaaaaaa)" {
+		t.Errorf("found %+v", written)
+	}
+	if len(others) != 1 || others[0] != (Other{"zed", "a dev extension, linked to " + checkout}) {
+		t.Errorf("found others %+v", others)
+	}
+	helixBefore := tree(t, filepath.Join(s.home, ".config", "helix"))
+	if err := os.Remove(s.log); err != nil {
+		t.Fatal(err)
+	}
+
+	var out bytes.Buffer
+	n, err := Refresh(Options{Out: &out, Version: testVersion}, true)
+	if err != nil || n != 2 {
+		t.Fatalf("rewrote %d, %v:\n%s", n, err, out.String())
+	}
+	want := "Left zed alone: a dev extension, linked to " + checkout + "\n" +
+		"Rewrote nvim's Nomi support\n" +
+		"Rewrote vscode's Nomi support\n"
+	if out.String() != want {
+		t.Errorf("Refresh prints\n%s\nwant\n%s", out.String(), want)
+	}
+	if written, _ := Found(); len(written) != 2 || written[1].Version != testVersion {
+		t.Errorf("after Refresh, found %+v", written)
+	}
+	sameTree(t, "helix, from this version", tree(t, filepath.Join(s.home, ".config", "helix")), helixBefore)
+	if target, err := os.Readlink(dir); err != nil || target != checkout {
+		t.Errorf("the dev extension is now %q, %v", target, err)
+	}
+	got := s.logged(t)
+	installedVSIX := slices.ContainsFunc(got, func(l string) bool { return strings.HasPrefix(l, "code --install-extension ") })
+	ranHx := slices.ContainsFunc(got, func(l string) bool { return strings.HasPrefix(l, "hx ") })
+	if !installedVSIX || ranHx {
+		t.Errorf("commands run:\n%s", strings.Join(got, "\n"))
+	}
+
+	out.Reset()
+	if n, err := Refresh(Options{Out: &out, Version: testVersion}, false); err != nil || n != 0 {
+		t.Errorf("a second Refresh rewrote %d, %v:\n%s", n, err, out.String())
+	}
+}
