@@ -351,37 +351,67 @@ func (r *Reach) WriteWhy(w io.Writer, name string, calls []WhyCall, limit int) {
 }
 
 // HeldChanges is changes, from lists to the tightest tables
-// (analysis.EffectChanges), without those `nomi effects --check` does not
-// hold the tables to, since leaving them out is a choice and not a
-// difference: a table the file leaves out, [effects.dependencies]' ceiling
-// when the table leaves out its effects, and the entry of a module of the
-// project or the effects keys of a [dependencies] entry the file gives
-// none, which only the table above (and a dependency's own table) holds,
-// unless entries_required there asks every one for an entry. An entry the
-// file does give is held to the tightest one, like every list, and so are
-// the effects_in_tests of a [dependencies] entry with an `effects` key.
-// Nil lists hold nothing back.
+// (analysis.EffectChanges), without those nomi.toml does not hold the
+// tables to, since leaving them out is a choice and not a difference
+// (heldBy). `nomi effects` reports these, and `--check` fails on them. Nil
+// lists hold nothing back.
 func HeldChanges(changes []analysis.EffectChange, lists *Effects) []analysis.EffectChange {
 	if lists == nil {
 		return changes
 	}
 	var out []analysis.EffectChange
 	for _, c := range changes {
-		self := strings.HasPrefix(c.List, analysis.ListSelf)
-		entry := c.List
-		if entry == analysis.ListEntryEffectsInTests {
-			entry = analysis.ListEntryEffects
-		}
-		switch {
-		case self && lists.Self == nil:
-		case !self && lists.Dependencies == nil:
-		case (c.List == analysis.ListDependenciesEffects || c.List == analysis.ListDependenciesEffectsInTests) && lists.Dependencies.Effects == nil:
-		case slices.Contains(analysis.EntryLists, c.List) && c.Change == "add" && !entriesRequired(lists, c.List) && !hasEntry(lists, entry, c.Key):
-		default:
+		if held, _ := heldBy(c, lists); held {
 			out = append(out, c)
 		}
 	}
 	return out
+}
+
+// LeftOutTables are the tables, analysis.ListSelf and
+// analysis.ListDependencies, that lists leave out and that a change among
+// changes would add to: what the program has that nomi.toml does not hold
+// because it has no such table. Nil lists answer none.
+func LeftOutTables(changes []analysis.EffectChange, lists *Effects) []string {
+	if lists == nil {
+		return nil
+	}
+	var out []string
+	for _, c := range changes {
+		if _, table := heldBy(c, lists); table != "" && !slices.Contains(out, table) {
+			out = append(out, table)
+		}
+	}
+	return out
+}
+
+// heldBy reports whether lists hold the tables to c, a change from lists
+// to the tightest ones, and when the reason they do not is a table the file
+// leaves out, which one. What the file leaves out is not held: a table it
+// does not have, [effects.dependencies]' ceiling when the table leaves out
+// its effects, and the entry of a module of the project or the effects
+// keys of a [dependencies] entry the file gives none, which only the table
+// above (and a dependency's own table) holds, unless entries_required
+// there asks every one for an entry. An entry the file does give is held
+// to the tightest one, like every list, and so are the effects_in_tests of
+// a [dependencies] entry with an `effects` key.
+func heldBy(c analysis.EffectChange, lists *Effects) (held bool, leftOut string) {
+	self := strings.HasPrefix(c.List, analysis.ListSelf)
+	entry := c.List
+	if entry == analysis.ListEntryEffectsInTests {
+		entry = analysis.ListEntryEffects
+	}
+	switch {
+	case self && lists.Self == nil:
+		return false, analysis.ListSelf
+	case !self && lists.Dependencies == nil:
+		return false, analysis.ListDependencies
+	case (c.List == analysis.ListDependenciesEffects || c.List == analysis.ListDependenciesEffectsInTests) && lists.Dependencies.Effects == nil:
+		return false, ""
+	case slices.Contains(analysis.EntryLists, c.List) && c.Change == "add" && !entriesRequired(lists, c.List) && !hasEntry(lists, entry, c.Key):
+		return false, ""
+	}
+	return true, ""
 }
 
 // entriesRequired reports whether lists set entries_required in the table

@@ -92,10 +92,17 @@ const (
 )
 
 // changeLine is one line of the report's differences, its label padded to
-// the width of `dependencies.effects "pricing"`, the longest
-// effectsProject's reports print.
+// the width of `dependencies.effects "pricing"`, the longest label
+// effectsProject's reports print, which those that change an entry's
+// effects key have.
 func changeLine(word, label, name string) string {
-	return fmt.Sprintf("  %-8s %-30s  %s\n", word, label, name)
+	return changeLineIn(30, word, label, name)
+}
+
+// changeLineIn is changeLine with its label padded to width, the longest
+// label of its report.
+func changeLineIn(width int, word, label, name string) string {
+	return fmt.Sprintf("  %-8s %-*s  %s\n", word, width, label, name)
 }
 
 // With no lists, the command prints what the program reaches and says
@@ -140,19 +147,19 @@ func TestEffects_CommandWritesATableTheCheckPasses(t *testing.T) {
 
 // Tables looser than the program needs pass, and the report says which
 // names nothing needs; ones tighter are refused by check, and the report
-// says what is missing. --write prints each name it adds and removes, so
-// a widening is never silent.
+// says what is missing. A [dependencies] entry with no effects key is a
+// choice, as in --check, and nothing in the report. --write prints each
+// name it adds and removes, the entries' keys among them, so a widening is
+// never silent.
 func TestEffects_CommandComparesWithTheTable(t *testing.T) {
 	loose := effectsApp + "\n[effects.self]\neffects = [\"std::io\", \"std::net\"]\neffects_in_tests = [\"std::instant\", \"std::process\"]\n\n" +
 		"[effects.dependencies]\neffects = [\"std::fs\", \"std::io\"]\n"
 	app := effectsProject(t, loose)
 	plain := runNomiIn(t, app, "off", "effects")
 	want := effectsReached + "\nnomi.toml's [effects] tables differ:\n" +
-		changeLine("missing", `dependencies.effects "pricing"`, "std::fs") +
-		changeLine("missing", `dependencies.effects "pure"`, "(an empty entry)") +
-		changeLine("unused", "effects.self.effects", "std::net") +
-		changeLine("unused", "effects.self.effects_in_tests", "std::process") +
-		changeLine("unused", "effects.dependencies.effects", "std::io") +
+		changeLineIn(29, "unused", "effects.self.effects", "std::net") +
+		changeLineIn(29, "unused", "effects.self.effects_in_tests", "std::process") +
+		changeLineIn(29, "unused", "effects.dependencies.effects", "std::io") +
 		"nomi check passes; an unused name allows an effect nothing here has\n"
 	if plain.exit != 0 || plain.stdout != want {
 		t.Errorf("nomi effects with looser tables:\n%s\nwant stdout:\n%s", plain, want)
@@ -173,7 +180,7 @@ func TestEffects_CommandComparesWithTheTable(t *testing.T) {
 		t.Fatalf("nomi check with tighter tables passes:\n%s", check)
 	}
 	plain = runNomiIn(t, app, "off", "effects")
-	if !strings.Contains(plain.stdout, changeLine("missing", "effects.dependencies.effects", "std::fs")) ||
+	if !strings.Contains(plain.stdout, changeLineIn(29, "missing", "effects.dependencies.effects", "std::fs")) ||
 		!strings.HasSuffix(plain.stdout, "nomi check refuses 2 calls; nomi effects --write writes the tables above\n") {
 		t.Errorf("nomi effects with tighter tables:\n%s", plain)
 	}
@@ -349,18 +356,17 @@ func TestEffects_CommandJSON(t *testing.T) {
 		len(m[0].EffectsInTests) != 0 || m[1].Key != "pure" || len(m[1].Effects) != 0 {
 		t.Errorf("entries: %+v", m)
 	}
+	// The [effects.dependencies] table the file leaves out holds nothing,
+	// so its names are no difference, and left_out names it.
 	wantChanges := []analysis.EffectChange{
 		{Change: "add", List: "effects.self.effects_in_tests", Name: "std::instant"},
-		{Change: "add", List: "effects.dependencies"},
-		{Change: "add", List: "effects.dependencies.effects", Name: "std::fs"},
-		{Change: "add", List: "dependencies.effects", Key: "pricing", Name: "std::fs"},
-		{Change: "add", List: "dependencies.effects", Key: "pure"},
 	}
-	if got.Table == nil || got.Table.Refused != 1 || fmt.Sprint(got.Table.Changes) != fmt.Sprint(wantChanges) {
+	if got.Table == nil || got.Table.Refused != 1 || fmt.Sprint(got.Table.Changes) != fmt.Sprint(wantChanges) ||
+		strings.Join(got.Table.LeftOut, " ") != "effects.dependencies" {
 		t.Errorf("table: %+v", got.Table)
 	}
-	// A change to a [dependencies] entry's effects names its key a
-	// package, since the key is a dependency.
+	// An entry names its [dependencies] key a package, since the key is a
+	// dependency.
 	for _, field := range []string{`"self": {`, `"dependencies": {`, `"entries": [`, `"effects_in_tests"`, `"declared_less": []`, `"problems": []`, `"package": "pricing"`} {
 		if !strings.Contains(r.stdout, field) {
 			t.Errorf("the output has no %s:\n%s", field, r.stdout)
@@ -415,20 +421,30 @@ func TestEffects_Check(t *testing.T) {
 
 	// Lists that leave out the entries' effects keys, the ceiling, or all
 	// of [effects.dependencies], hold the dependencies by what is left,
-	// which --check does not count as a difference.
+	// which --check does not count as a difference, and the report counts
+	// none either: it lists nothing missing, and says in one line which
+	// table the file leaves out holds code with effects.
 	selfTable, depsTable, _ := strings.Cut(effectsTables, "\n[effects.dependencies]")
 	depsTable = "[effects.dependencies]" + depsTable
-	for name, manifest := range map[string]string{
-		"no entries":                      effectsApp + "\n" + effectsTables,
-		"no ceiling":                      strings.Replace(effectsTight, "[effects.dependencies]\neffects = [\"std::fs\"]\n", "[effects.dependencies]\n", 1),
-		"no deps":                         effectsApp + "\n" + selfTable,
-		"entries and no deps table":       effectsModule + "\n" + effectsEntries + "\n" + selfTable,
-		"no self":                         effectsModule + "\n" + effectsEntries + "\n" + depsTable,
-		"an empty [effects.dependencies]": effectsApp + "\n[effects.dependencies]\n",
+	const (
+		noSelf = "nomi.toml has no [effects.self] table, so the project's own code is not held; nomi effects --write writes one\n"
+		noDeps = "nomi.toml has no [effects.dependencies] table and no [dependencies] entry with an effects key, so the dependencies are not held; nomi effects --write writes them\n"
+	)
+	for name, c := range map[string]struct{ manifest, leftOut string }{
+		"no entries":                      {effectsApp + "\n" + effectsTables, ""},
+		"no ceiling":                      {strings.Replace(effectsTight, "[effects.dependencies]\neffects = [\"std::fs\"]\n", "[effects.dependencies]\n", 1), ""},
+		"no deps":                         {effectsApp + "\n" + selfTable, noDeps},
+		"entries and no deps table":       {effectsModule + "\n" + effectsEntries + "\n" + selfTable, ""},
+		"no self":                         {effectsModule + "\n" + effectsEntries + "\n" + depsTable, noSelf},
+		"an empty [effects.dependencies]": {effectsApp + "\n[effects.dependencies]\n", noSelf},
 	} {
-		mustWrite(t, filepath.Join(app, "nomi.toml"), manifest)
+		mustWrite(t, filepath.Join(app, "nomi.toml"), c.manifest)
 		if r := runNomiIn(t, app, "off", "effects", "--check"); r.exit != 0 || r.stdout != exactly {
 			t.Errorf("--check with %s:\n%s", name, r)
+		}
+		want := "nomi.toml's [effects] tables allow exactly this\n" + c.leftOut
+		if r := runNomiIn(t, app, "off", "effects"); r.exit != 0 || !strings.HasSuffix(r.stdout, "\n\n"+want) {
+			t.Errorf("nomi effects with %s:\n%s\nwant it to end:\n%s", name, r, want)
 		}
 	}
 

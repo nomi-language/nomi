@@ -227,8 +227,9 @@
 // program frontend.CheckedFiles names, Why and WriteWhy are `--why`,
 // Trees is `--tree`, each root's calls down to each effect, read from
 // the edges the same walk recorded (vm.EffectWalk.Tree), each call
-// standing as the check holds it, HeldChanges the differences `--check`
-// holds a table to, and
+// standing as the check holds it, HeldChanges the differences the report
+// and `--check` hold a table to, LeftOutTables the tables the file leaves
+// out that would hold something, and
 // PackageReaches and WritePackageReach the effects each dependency has, as
 // `nomi add` prints them. reachedCalls is what an editor's hover says of
 // the effects code has, read from editorWalks: the walks `nomi check`

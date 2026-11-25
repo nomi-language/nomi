@@ -815,7 +815,10 @@ error: /work/shop/nomi.toml:3: [package] has no key `entry_point`; did you mean 
 ```
 
 In the `[effects]` tables the error says what each key holds, and a key
-directly under `[effects]` is an error that names the two tables.
+directly under `[effects]` is an error that names the two tables. A value
+a key refuses, such as a locale tag in `[i18n]` or a currency in `[money]`,
+is an error at the line that writes it, and text that is not TOML at the
+line the TOML reader stops on.
 
 Every `nomi.toml` a build reads is held to these rules: the project's,
 each dependency's at any depth, whether named by `dir` or fetched, and
@@ -1548,7 +1551,11 @@ The report gives the tightest lists the check passes:
 - When `nomi.toml` has lists, the report ends with how they differ, one
   name per line: `missing` for an effect the program has that a list
   lacks, and `unused` for a name a list holds that nothing needs. An
-  unused name is not an error.
+  unused name is not an error. The lists are held as `--check` holds
+  them, so what the file leaves out, such as a table it does not have or
+  a `[dependencies]` entry with no `effects` key, is not a difference.
+  A table it leaves out whose code has effects gets one line that says
+  that code is not held and that `--write` writes the table.
 - The last line says whether `nomi check` passes the lists, after any
   problem it finds in the lists themselves.
 
@@ -1713,7 +1720,7 @@ each effect its tests have.
       {"package": "pg", "effects": ["std::fs"], "effects_in_tests": []}
     ]
   },
-  "table": {"changes": [{"change": "add", "list": "effects.dependencies.effects", "name": "std::http"}], "refused": 1, "problems": []},
+  "table": {"changes": [{"change": "add", "list": "effects.dependencies.effects", "name": "std::http"}], "left_out": [], "refused": 1, "problems": []},
   "written": false,
   "declared_less": []
 }
@@ -1723,22 +1730,27 @@ each effect its tests have.
 |---|---|
 | `self` | The tightest `[effects.self]`: its `effects` and `effects_in_tests`. |
 | `dependencies` | The tightest `[effects.dependencies]`: its two lists, and in `entries` each `[dependencies]` entry the program's code comes through, by its key as `package`, with the `effects` and `effects_in_tests` that `--write` writes on it. |
-| `table` | `null` when `nomi.toml` has no lists. Otherwise `changes`, `refused` and `problems`, below. |
+| `table` | `null` when `nomi.toml` has no lists. Otherwise `changes`, `left_out`, `refused` and `problems`, below. |
 | `written` | Whether `--write` wrote `nomi.toml`. |
 | `declared_less` | Each `package` and `name` a dependency's own `[effects.self]` does not allow its own code. |
 
-`table.changes` lists what `--write` adds and removes. Each has a
-`change`, `add` or `remove`, and a `list`, the key's path in `nomi.toml`:
+`table.changes` lists how the lists differ from the tightest ones, as
+the report does, and with `--write` what it added and removed, the tables
+the file left out included. Each has a `change`, `add` or `remove`, and a
+`list`, the key's path in `nomi.toml`:
 
 - `effects.self.effects`, `effects.self.effects_in_tests`,
   `effects.dependencies.effects` or `effects.dependencies.effects_in_tests`;
 - `effects.self.modules`, with the entry's key as `module`;
 - `dependencies.effects` or `dependencies.effects_in_tests`, with the
   `[dependencies]` entry's key as `package`;
-- `effects.self` or `effects.dependencies` for a whole table.
+- `effects.self` or `effects.dependencies` for a whole table, which
+  only `--write` lists.
 
 Its `name` is the name, empty for a table, for an entry with no names, or
-for `effects.dependencies.effects` with no names. `table.refused` is how
+for `effects.dependencies.effects` with no names. `table.left_out` is
+each table the file does not have whose code has effects,
+`effects.self` or `effects.dependencies`. `table.refused` is how
 many calls `nomi check` refuses under the lists, and `table.problems`
 each problem `nomi check` finds in the lists themselves, in the short form
 it prints.
@@ -3087,7 +3099,7 @@ no path it formats standard input.
 | `-w` | Writes the result to each file. |
 | `-l` | Lists the files that would change, and exits 0. |
 | `-check` | Lists the files that would change, and exits 1 when there are any. This is the check for a CI step. |
-| `-d` | For each file that would change, prints a `--- <file>` line and then the file as formatted. It prints the whole file, not a line diff. |
+| `-d` | For each file that would change, prints a unified diff of the file against its formatted text, with three lines of context, and exits 0. A formatted file prints nothing. |
 
 Editors format on save through `nomi lsp`. At a workspace's root, a flag
 with no path formats every member ([Workspaces](#workspaces)).

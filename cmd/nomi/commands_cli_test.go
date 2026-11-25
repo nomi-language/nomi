@@ -12,15 +12,19 @@ import (
 	"github.com/nomi-language/nomi/internal/dap"
 )
 
-// TestHelp_TheSummaryNamesEachCommandsFlags: every flag in a command's usage
-// line is in the lines `nomi help` gives that command (the lines that start
-// `nomi <name>` and the description under each). --offline and --all-calls
+// TestHelp_TheSummaryNamesEachCommandsFlags: every flag and subcommand word
+// in a command's usage line is in the lines `nomi help` gives that command
+// (the lines that start `nomi <name>` and the description under each). The
+// summary is written apart from each usage, so this is what keeps the two
+// naming the same words. --offline and --all-calls
 // are named once for every command that takes them, from the command table,
 // and the summary's line for each names exactly those commands.
 func TestHelp_TheSummaryNamesEachCommandsFlags(t *testing.T) {
 	summary := usageText()
 	lines := strings.Split(summary, "\n")
 	flag := regexp.MustCompile(`(?:^|[\s\[|])(--?[a-z][a-z-]*)`)
+	placeholder := regexp.MustCompile(`<[^>]*>|[a-z]+\.\.\.|--?[a-z][a-z-]*`)
+	word := regexp.MustCompile(`(?:^|[\s\[|(])([a-z][a-z-]*)`)
 	var offline, allCalls []string
 	for _, c := range commandTable() {
 		if c.offline {
@@ -50,6 +54,15 @@ func TestHelp_TheSummaryNamesEachCommandsFlags(t *testing.T) {
 			}
 			if !strings.Contains(own.String(), f) {
 				t.Errorf("nomi %s's usage names %s, and nomi help's lines for it do not:\n%s", c.name, f, own.String())
+			}
+		}
+		// The words of the synopsis that are not flags or placeholders
+		// (`<file>`, `paths...`) are the command's own words, a subcommand
+		// such as `nomi cache prune`, and the summary names each.
+		words := placeholder.ReplaceAllString(strings.TrimPrefix(synopsis, "usage: nomi "+c.name), " ")
+		for _, m := range word.FindAllStringSubmatch(words, -1) {
+			if !regexp.MustCompile(`\b` + m[1] + `\b`).MatchString(own.String()) {
+				t.Errorf("nomi %s's usage names the word %s, and nomi help's lines for it do not:\n%s", c.name, m[1], own.String())
 			}
 		}
 	}

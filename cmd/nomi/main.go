@@ -114,7 +114,7 @@ const usage = `usage:
                                         effects its code has
   nomi add [<name>=]<directory>         add the Nomi package in a directory, such as
                                         nomi add ../shared
-  nomi remove <name>                    remove a dependency no file imports any more
+  nomi remove <name>                    remove a dependency that no file imports
   nomi update [name]                    move one dependency, or all of them, to its
                                         repository's latest release of the same line:
                                         the same major version, or from v0.1 to v1 the
@@ -178,11 +178,12 @@ const usage = `usage:
   nomi phrases accept <locale> <phrase> mark a locale's translation of a phrase
                                         current, recording the phrase's text as
                                         the source it was translated from
-  nomi cache [clean [packages|artifacts|runners|std]]
+  nomi cache [clean|prune [packages|artifacts|runners|std]]
                                         print each cache's directory and size;
                                         clean removes what every cache holds, or
                                         the one named, read-only package trees
-                                        included
+                                        included; prune removes what nothing
+                                        has used for long enough
   nomi help [command]                   print this, or a command's usage, as
                                         nomi <command> --help does
   nomi version                          print the version
