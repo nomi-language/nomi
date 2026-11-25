@@ -18,6 +18,10 @@
 // semantic tokens and inlay hints wait up to analysisWait (2 s) for the
 // current analysis, then answer from the older one. Rename and code
 // actions fail with ContentModified rather than answer from an older one.
+// A document with no finished analysis, just opened or edited before its
+// first analysis started, has nothing older to answer from, so every one
+// of these requests waits up to analysisWait for its first analysis,
+// completion and signature help included.
 //
 // Checking a std module's bodies (std.StdLib.Bodies, which a process's
 // first lowering, an instance of a generic std function and hover's
