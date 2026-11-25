@@ -293,7 +293,9 @@
 // copying the upstream body, flushing per `flush_interval`.
 // `std::http::host.Handle` (rt.HTTPHandle) holds Go values with no handle type of
 // their own: a ClientHello, a tracer, a read message, a multipart reader
-// and its parts.
+// and its parts. Like every type in std/http/host it is internal to std:
+// the public types that hold one (`Tracer`, `Part`, `tls.ClientHello`) are
+// opaque, and give what a program reads through functions.
 //
 // # WebSocket
 //
