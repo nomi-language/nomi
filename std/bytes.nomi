@@ -428,7 +428,8 @@ impl Bytes
     //! lengths = Bytes.split(String.to_bytes("a,,bc"), comma) |> Iter.map(Bytes.length) |> Iter.to_list()
     //! assert lengths == [1, 0, 2]
     //! assert Bytes.split(Bytes.from_list([]), comma) == [Bytes.from_list([])]
-    //! assert Bytes.split(String.to_bytes("k=v"), String.to_bytes("=")) |> NonEmptyList.first() == String.to_bytes("k")
+    //! parts = Bytes.split(String.to_bytes("k=v"), String.to_bytes("="))
+    //! assert NonEmptyList.first(parts) == String.to_bytes("k")
     //
     pub host fn split(data: Bytes, separator: Bytes) -> NonEmptyList<Bytes>
 
