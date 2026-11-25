@@ -61,9 +61,10 @@
 // checks that the nomi.toml names itself.
 //
 // [package].nomi is the lowest nomi release the package's source needs
-// (nomi.go). The running nomi's release is what cmd/nomi records as it
-// starts (SetRelease, Release): a release's version, or "" for a `nomi`
-// built from source and for every other process. A release older than a
+// (nomi.go). The running nomi's release is buildversion.Release: a
+// release's version, or "" for a `nomi` built from source (the
+// internal/buildversion package doc says which builds are releases). A
+// release older than a
 // package's [package].nomi refuses the package (NomiNeeded,
 // NomiVersionError), and ParseManifest checks that before anything else
 // in the file, since a package written for a later nomi may write the rest
