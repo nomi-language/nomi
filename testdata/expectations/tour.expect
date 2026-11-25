@@ -2089,7 +2089,14 @@ H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4
 T ok the server shouts back
 T test result: ok. 1 passed, 0 failed
 T
-C index.md:L120
+C index.md:L112
+E 0
+N 0
+H d52e862f6629c564a8684fb261dffd4155eeeb7fdae6481404329218fd260cb8
+T dbg line 24: total_paid(cart) = 4
+T dbg line 25: total_paid(settled) = 13
+T
+C index.md:L164
 E 0
 N 0
 H 2be5f73a0964bc4775793735c49d15df33cc39375fb44828a5776b92fab5386f
@@ -2097,7 +2104,7 @@ T dbg line 18: spent = 80
 T dbg line 19: label(0) = "free"
 T dbg line 20: label(250) = "expensive"
 T
-C index.md:L170
+C index.md:L214
 E 0
 N 1
 H 46433e6a3ec31a706d2232ed47bec7f0076b3237549f8c026be455f1fdcc5b2f
@@ -2105,7 +2112,7 @@ T ok initials //! test line 1
 T ok one word gives one letter
 T test result: ok. 2 passed, 0 failed
 T
-C index.md:L261
+C index.md:L305
 E 0
 N 0
 H 762c8c84c98e73b1587598b76f98eaffbd00bbd462a69744636bc88d3825cfa9
@@ -2113,19 +2120,12 @@ T dbg line 16: serve(8080) = "listening on 8080"
 T dbg line 17: port_from("70000") = None
 T dbg line 18: share(120, 4) = 30
 T
-C index.md:L313
+C index.md:L357
 E 0
 N 0
 H 0b83e6dd47e8a942f7b1bb5ddac365f26f66727bc3ab943e189b80a67deae160
 T dbg line 17: price_tag(200) = "216 USD"
 T dbg line 20: price_tag(200) = "240 USD"
-T
-C index.md:L68
-E 0
-N 0
-H d52e862f6629c564a8684fb261dffd4155eeeb7fdae6481404329218fd260cb8
-T dbg line 24: total_paid(cart) = 4
-T dbg line 25: total_paid(settled) = 13
 T
 C input-and-output.md:L121
 E 0

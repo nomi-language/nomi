@@ -43,6 +43,50 @@ hero:
 tour.css under "Home page". A blank line after each opening tag lets the
 Markdown inside it render, the live example included. -->
 
+<!-- The install box under the hero's buttons: a tab group as
+cmd/nomi-docgen/tabs.go writes one for docs/install.md's first step, with
+the same key, so a system chosen here is chosen there too. -->
+
+<div class="nomi-home-install">
+
+<div class="nomi-tabgroup" data-tabs="os">
+
+<div class="nomi-tabpanel" data-tab="macOS">
+
+<p class="nomi-tablabel">macOS</p>
+
+```console
+$ curl -fsSL https://nomi-lang.org/install.sh | sh
+```
+
+</div>
+
+<div class="nomi-tabpanel" data-tab="Linux">
+
+<p class="nomi-tablabel">Linux</p>
+
+```console
+$ curl -fsSL https://nomi-lang.org/install.sh | sh
+```
+
+</div>
+
+<div class="nomi-tabpanel" data-tab="Windows">
+
+<p class="nomi-tablabel">Windows</p>
+
+```console
+PS> irm https://nomi-lang.org/install.ps1 | iex
+```
+
+</div>
+
+</div>
+
+<p class="nomi-home-install-more"><a href="/tooling/install/">More ways to install</a></p>
+
+</div>
+
 <div class="nomi-home-showcase">
 
 <div class="nomi-home-showcase-text">

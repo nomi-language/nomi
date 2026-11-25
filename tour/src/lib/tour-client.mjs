@@ -418,7 +418,10 @@ function readOnlyMark(reason) {
 }
 
 // tabsNav lays a block's files out as a tab strip in its bar: one tab per
-// file, arrows move along it. select(i, focus) shows file i's pane.
+// file, each naming its pane, and the arrow keys, Home and End move along
+// it. select(i, focus) shows file i's pane. A page's tab groups use it too
+// (tabGroup), each panel a pane.
+let tabSeq = 0;
 function tabsNav(widget, bar, panes, first, select, controls = null) {
   const tabBar = document.createElement("div");
   tabBar.className = "nomi-tabs";
@@ -442,6 +445,10 @@ function tabsNav(widget, bar, panes, first, select, controls = null) {
       btn.append(readOnlyMark(p.readOnly));
     }
     p.pane.setAttribute("role", "tabpanel");
+    btn.id = `nomi-tab-${++tabSeq}`;
+    if (!p.pane.id) p.pane.id = `${btn.id}-panel`;
+    btn.setAttribute("aria-controls", p.pane.id);
+    p.pane.setAttribute("aria-labelledby", btn.id);
     slot.append(btn);
     tabBar.appendChild(slot);
     btn.addEventListener("click", () => {
@@ -467,13 +474,15 @@ function tabsNav(widget, bar, panes, first, select, controls = null) {
   };
   activate(first);
   tabBar.addEventListener("keydown", (ev) => {
-    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    const step = { ArrowLeft: -1, ArrowRight: 1, Home: 1, End: -1 }[ev.key];
+    if (!step) return;
     const at = btns.indexOf(document.activeElement);
     if (at < 0) return;
     ev.preventDefault();
-    let next = at;
+    // Home looks from before the first tab, End from after the last.
+    let next = { Home: -1, End: btns.length }[ev.key] ?? at;
     do {
-      next = (next + (ev.key === "ArrowLeft" ? -1 : 1) + btns.length) % btns.length;
+      next = (next + step + btns.length) % btns.length;
     } while (slots[next].hidden && next !== at);
     activate(next);
     select(next, false);
@@ -2843,6 +2852,79 @@ const cornerFit = new ResizeObserver((entries) => fitCorners(entries.map((e) => 
 clipboardWritable.then((writable) => {
   if (writable) copyControls();
 });
+
+// --- tab groups (cmd/nomi-docgen/tabs.go writes them) ---
+// A group is a div.nomi-tabgroup whose data-tabs names its key (`os`,
+// `editor`), holding a div.nomi-tabpanel per tab, whose data-tab is its
+// label and whose first child (p.nomi-tablabel) shows it. Without this
+// script every panel shows under its label. tabGroup gives a group the tab
+// strip a multi-file editor has (tabsNav) and shows one panel. A choice
+// belongs to the key: picking a tab shows that label in every group of the
+// page with the key, and is kept (TAB_STORE), so a later page opens on it.
+// With nothing kept, a key with a detector in TAB_DETECT opens on what it
+// answers, and any other on its first tab. tour.css stacks a group's panels
+// in one cell, the tallest setting its height, and holds the strip's height
+// from first paint, so choosing a tab moves nothing on the page.
+
+const TAB_STORE = (key) => `nomi-tab-${key}`;
+const TAB_DETECT = { os: detectOS };
+const tabGroups = []; // { key, show(label) }
+
+// detectOS answers the `os` label for the reader's system: Windows, Linux
+// (Android and ChromeOS too, whose shells are Linux), and macOS for an
+// Apple system or one it cannot tell.
+function detectOS() {
+  const platform = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || "";
+  if (/mac|iphone|ipad|ipod/i.test(platform)) return "macOS";
+  if (/win/i.test(platform)) return "Windows";
+  if (/linux|android|cros|chrome os|x11|bsd/i.test(platform)) return "Linux";
+  return "macOS";
+}
+
+function keptTab(key) {
+  try {
+    return localStorage.getItem(TAB_STORE(key));
+  } catch {
+    return null;
+  }
+}
+
+// chooseTab shows label in every group with key and keeps it.
+function chooseTab(key, label) {
+  try {
+    localStorage.setItem(TAB_STORE(key), label);
+  } catch {
+    // The choice holds for this page.
+  }
+  for (const g of tabGroups) if (g.key === key) g.show(label);
+}
+
+function tabGroup(group) {
+  const key = group.dataset.tabs;
+  const panels = [...group.children].filter((el) => el.classList.contains("nomi-tabpanel"));
+  const labels = panels.map((p) => p.dataset.tab);
+  const strip = document.createDocumentFragment();
+  const nav = tabsNav(
+    group,
+    strip,
+    panels.map((pane, i) => ({ file: { name: labels[i] }, pane })),
+    0,
+    (i) => chooseTab(key, labels[i]),
+  );
+  group.prepend(strip);
+  const show = (label) => {
+    const at = labels.indexOf(label);
+    if (at < 0) return;
+    nav.activate(at);
+    panels.forEach((p, i) => {
+      p.hidden = i !== at;
+    });
+  };
+  tabGroups.push({ key, show });
+  show([keptTab(key), TAB_DETECT[key]?.()].find((l) => labels.includes(l)) ?? labels[0]);
+  group.classList.add("is-ready");
+}
+document.querySelectorAll(".nomi-tabgroup:not(.is-ready)").forEach(tabGroup);
 
 // --- lazy activation: enhance/highlight each block as it nears the viewport ---
 
