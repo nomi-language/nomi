@@ -509,6 +509,13 @@ func ProjectRoot(filePath, bound string) string {
 	return fileDir
 }
 
+// NearestPackageDir is the nearest directory from dir upward that holds a
+// nomi.toml: the package dir is in, which `nomi run` and `nomi build` with
+// no path act on.
+func NearestPackageDir(dir string) (string, bool) {
+	return nearestAncestorWith(dir, "nomi.toml", "")
+}
+
 // nearestAncestorWith is the nearest directory from dir upward, stopping at
 // bound when it is non-empty, that holds a file named name.
 func nearestAncestorWith(dir, name, bound string) (string, bool) {

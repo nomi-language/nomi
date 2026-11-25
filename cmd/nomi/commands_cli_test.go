@@ -321,6 +321,24 @@ func TestRun_NoPathRunsTheCurrentPackage(t *testing.T) {
 	if want := "nomi run: a: no such file or directory\n"; o.exit != 1 || o.stdout+o.stderr != want {
 		t.Errorf("nomi run a: exit %d\n%s\nwant exit 1 and\n%s", o.exit, o.transcript(), want)
 	}
+	// With no path, a directory inside the package runs the package's
+	// program (programOrHere); named, a directory is itself and no other.
+	deep := filepath.Join(one, "src", "deep")
+	if err := os.MkdirAll(deep, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	o = runProcess(t, env, deep, "typed\n", nomiBin, "run")
+	if want := "args: []\nread: typed\n"; o.exit != 0 || o.stdout != want {
+		t.Errorf("nomi run inside the package: exit %d\n%s\nwant exit 0 and stdout\n%s", o.exit, o.transcript(), want)
+	}
+	o = runProcess(t, env, deep, "", nomiBin, "run", ".")
+	if !strings.HasPrefix(o.stderr, "nomi run: . is not a package (it has no nomi.toml)") || o.exit != 1 {
+		t.Errorf("nomi run . inside the package: exit %d\n%s\nwant exit 1 and that . is not a package", o.exit, o.transcript())
+	}
+	o = runProcess(t, env, deep, "", nomiBin, "build")
+	if _, err := os.Stat(filepath.Join(deep, exe("one"))); err != nil || o.exit != 0 {
+		t.Errorf("nomi build inside the package: exit %d, %v\n%s\nwant the package's executable in the current directory", o.exit, err, o.transcript())
+	}
 }
 
 // `nomi check` with no path checks the current directory, as `nomi check .`

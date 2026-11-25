@@ -414,8 +414,9 @@ A tool's helpers go under `tools/internal/`, which holds no tools.
 
 **A directory in place of a file.** `nomi run`, `nomi build` and their
 modes take a package's directory in place of a file when `entry_points`
-lists one file. With no file or directory they take the current
-directory, so `nomi run`, `nomi run --watch` and `nomi build` in a
+lists one file. With no file or directory they take the package the
+current directory is in, the nearest directory upward with a `nomi.toml`,
+so `nomi run`, `nomi run --watch` and `nomi build` anywhere inside a
 package act on its one entry point. With several entry points the error
 names them, to name one.
 

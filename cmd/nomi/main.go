@@ -420,7 +420,7 @@ func main() {
 func runCommand(args []string) error {
 	args = takeProfileFlag(args)
 	if len(args) == 0 {
-		runFileVM(pathOrHere(""))
+		runFileVM(programOrHere(""))
 		return nil
 	}
 	if isFlag(args[0]) {
@@ -631,6 +631,27 @@ func pathOrHere(named string) string {
 		return "."
 	}
 	return named
+}
+
+// programOrHere is pathOrHere for the commands that need a program, `nomi
+// run` and `nomi build`: with no path named it is the package the current
+// directory is in, the nearest directory upward with a nomi.toml, so the
+// command means the same anywhere inside a package. Outside one it is the
+// current directory, which says why it has no program. A path that is named
+// is taken as written: `nomi run sub` is the directory sub and no other.
+func programOrHere(named string) string {
+	if named != "" {
+		return named
+	}
+	if cwd, err := os.Getwd(); err == nil {
+		if dir, ok := analysis.NearestPackageDir(cwd); ok {
+			if rel, err := filepath.Rel(cwd, dir); err == nil {
+				return rel
+			}
+			return dir
+		}
+	}
+	return pathOrHere(named)
 }
 
 // programEntry is the absolute path of the program `nomi <cmd> path` runs

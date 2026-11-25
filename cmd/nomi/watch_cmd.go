@@ -67,7 +67,7 @@ func parseRunWatchArgs(args []string) (watch bool, entry string, progArgs []stri
 		return false, "", nil, unknownFlag("nomi run", unknown, runUsage)
 	}
 	if i >= len(args) {
-		return true, pathOrHere(""), nil, nil
+		return true, programOrHere(""), nil, nil
 	}
 	return true, args[i], args[i+1:], nil
 }
