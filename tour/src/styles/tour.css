@@ -2177,20 +2177,17 @@ dialog.nomi-modal::backdrop {
   }
 }
 @keyframes nomi-mark-bob {
-  0% {
-    filter: hue-rotate(0deg);
-  }
   30% {
     translate: 0 -9px;
+  }
+  45% {
+    filter: hue-rotate(-28deg) saturate(1.15);
   }
   60% {
     translate: 0 3px;
   }
   80% {
     translate: 0 0;
-  }
-  100% {
-    filter: hue-rotate(360deg);
   }
 }
 @keyframes nomi-wave-swell {
@@ -2215,10 +2212,10 @@ dialog.nomi-modal::backdrop {
   .nomi-home-waves.is-swelling {
     animation: nomi-wave-swell 900ms ease-in-out;
   }
-  /* The wordmark rides that swell when the pointer arrives on it: up, a
-     little under, and back, while the narwhal goes once round the color
-     wheel. The mark is an image, so the hue turns for all of it, and its
-     black or white letters have no hue to turn. */
+  /* The wordmark rides that swell: up, a little under, and back, while the
+     narwhal's blue leans toward teal and returns. The mark is an image, so
+     the hue turns for all of it, and its black or white letters have no
+     hue to turn. */
   .hero > img.is-bobbing {
     animation: nomi-mark-bob 1200ms ease-in-out;
   }
