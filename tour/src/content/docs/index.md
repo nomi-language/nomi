@@ -24,12 +24,16 @@ hero:
     alt: Nomi Lang
     light: ../../assets/nomi-wordmark.svg
     dark: ../../assets/nomi-wordmark-dark.svg
-  # One way in here; "Pick your way in" below holds all three, one per
-  # reader. Install is for a reader already convinced.
+  # First Steps for a reader new to this kind of language, the Language
+  # Tour for one who wants the language itself, Install for one already
+  # convinced. "Pick your way in" below says who each is for.
   actions:
     - text: First Steps
       link: /learn/values/
       variant: primary
+    - text: Language Tour
+      link: /introduction/
+      variant: secondary
     - text: Install
       link: /tooling/install/
       variant: minimal

@@ -61,7 +61,7 @@
 //
 // A host that is not Go answers a program's `host fn`s in JSON instead,
 // through the WASI reactor's one import, nomi.host_call (vmrunner's
-// WithHostCalls; the tooling reference's "Calling exported functions"):
+// WithHostCalls; the tooling reference's "Embedding"):
 // each argument is encoded by its type's ToJson and the answer decoded by
 // the result's FromJson, std/json's conversions an `export fn`'s arguments
 // and result cross by. The checker records which `host fn`s have that form

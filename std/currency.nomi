@@ -23,7 +23,7 @@
 //# A custom currency needs no setup, so a typo makes another one. In a file
 //# of a package (one with a `nomi.toml` above it), a `Currency"…"` or
 //# `Money"…"` literal naming a custom currency must name one its package's
-//# [`[money].custom_currencies`](/tooling/projects/#money) lists, code and
+//# [`[money].custom_currencies`](/tooling/projects/#nomitoml) lists, code and
 //# digits; otherwise it is a compile error at the literal that suggests a
 //# listed entry with the same code or one edit away:
 //# ``typed literal Currency"PST:0": `PST:0` is a custom currency this package
