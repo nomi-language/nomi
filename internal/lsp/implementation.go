@@ -30,7 +30,7 @@ import (
 // interface method, not the other way around.
 func (s *Server) textDocumentImplementation(ctx *glsp.Context, params *protocol.ImplementationParams) (any, error) {
 	uri := string(params.TextDocument.URI)
-	doc := s.docs.Snapshot(uri)
+	doc := s.requestDoc(ctx, uri)
 	if doc == nil || doc.Analysis == nil {
 		return nil, nil
 	}

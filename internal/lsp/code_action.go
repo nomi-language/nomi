@@ -48,7 +48,7 @@ import (
 // and the actions over the requested range (code_action_refactor.go), and
 // "Remove type annotation" and "Add type annotation" on a field or
 // parameter with a default (code_action_default_type.go).
-func (s *Server) textDocumentCodeAction(_ *glsp.Context, params *protocol.CodeActionParams) (any, error) {
+func (s *Server) textDocumentCodeAction(gctx *glsp.Context, params *protocol.CodeActionParams) (any, error) {
 	uri := string(params.TextDocument.URI)
 	only := params.Context.Only
 	if isManifestURI(uri) {
@@ -79,7 +79,7 @@ func (s *Server) textDocumentCodeAction(_ *glsp.Context, params *protocol.CodeAc
 		}
 		return actions, nil
 	}
-	snap := s.docs.Snapshot(uri)
+	snap := s.requestDoc(gctx, uri)
 	if snap == nil || snap.Analysis == nil {
 		return nil, nil
 	}

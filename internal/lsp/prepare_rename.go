@@ -16,9 +16,9 @@ import (
 // textDocumentPrepareRename answers the identifier under the cursor and
 // its name as the placeholder when rename can rename it, and an error
 // saying why otherwise (VS Code and Neovim show the message).
-func (s *Server) textDocumentPrepareRename(_ *glsp.Context, params *protocol.PrepareRenameParams) (any, error) {
+func (s *Server) textDocumentPrepareRename(gctx *glsp.Context, params *protocol.PrepareRenameParams) (any, error) {
 	uri := string(params.TextDocument.URI)
-	doc := s.docs.Snapshot(uri)
+	doc := s.requestDoc(gctx, uri)
 	if doc == nil || doc.Analysis == nil {
 		return nil, nil
 	}
