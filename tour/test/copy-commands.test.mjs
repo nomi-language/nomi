@@ -1,8 +1,9 @@
-// A ```console block's Copy button copies its commands alone: each `$ `
-// line without its prompt, with the lines that continue it after a `\`,
-// and none of the output. rehype-shiki.mjs decides them and carries them
-// as the block's data-nomi-commands, which tour-client.mjs's copyControls
-// copies; a block of output alone carries "" and gets no button.
+// A ```console block's Copy button copies its commands alone: each line
+// after a prompt (`$ `, or PowerShell's `PS> `) without it, with the lines
+// that continue it after a `\`, and none of the output. rehype-shiki.mjs
+// decides them and carries them as the block's data-nomi-commands, which
+// tour-client.mjs's copyControls copies; a block of output alone carries ""
+// and gets no button.
 //
 //   npm --prefix tour test
 import { test } from "node:test";
@@ -38,6 +39,13 @@ test("a prompt line is copied without its prompt", async () => {
   assert.equal(
     await commandsOf("$ curl -fsSL https://nomi-lang.org/install.sh | sh"),
     "curl -fsSL https://nomi-lang.org/install.sh | sh",
+  );
+});
+
+test("a PowerShell prompt line is copied without its prompt", async () => {
+  assert.equal(
+    await commandsOf("PS> irm https://nomi-lang.org/install.ps1 | iex"),
+    "irm https://nomi-lang.org/install.ps1 | iex",
   );
 });
 
