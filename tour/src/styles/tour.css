@@ -1971,42 +1971,116 @@ dialog.nomi-modal::backdrop {
   justify-content: center;
 }
 
-/* The install box under the hero's buttons: the install page's first step
-   as a tab group of its own, in a card centered under the buttons. The
-   tabs are the card's top row, the command sits in it with no box of its
-   own, and the link to the install page is its bottom row. */
+/* The install command under the hero's buttons: the install page's first
+   step as a tab group of its own, drawn as part of the hero. The command
+   is one outlined pill, like the buttons above it, and one line of small
+   text under it holds the systems, which are the group's tabs, and the
+   link to the install page. Without scripting the panels stack as they do
+   anywhere. */
 .nomi-home-install {
-  max-width: 40rem;
+  max-width: 38rem;
   margin-inline: auto;
-  border: 1px solid var(--sl-color-hairline);
-  border-radius: 12px;
-  background: var(--sl-color-black);
-  box-shadow: var(--sl-shadow-sm);
-  overflow: hidden;
 }
 .sl-markdown-content .nomi-home-install > .nomi-tabgroup {
   margin-top: 0;
-}
-.nomi-home-install .nomi-tabs {
-  padding-inline: 0.5rem;
-}
-.nomi-home-install .nomi-tabpanel {
-  padding: 0.35rem 0.5rem;
 }
 .nomi-home-install .nomi-copyable {
   margin: 0;
 }
 .nomi-home-install pre.nomi-console {
-  border: 0;
-  background: none;
+  padding: 0.8rem 1.5rem;
+  border: 1px solid var(--sl-color-white);
+  border-radius: 1.75rem;
+  background: var(--sl-color-black);
+}
+.nomi-home-install .nomi-copyable > pre {
+  padding-right: calc(1.5rem + 30px);
+}
+.nomi-home-install .nomi-copyable > .nomi-copy {
+  top: 50%;
+  right: 0.9rem;
+  translate: 0 -50%;
+  background: var(--sl-color-black);
 }
 .sl-markdown-content .nomi-home-install-more {
-  margin-top: 0;
-  padding: 0.55rem 1.1rem;
-  border-top: 1px solid var(--sl-color-hairline);
-  background: var(--tour-out-bg);
+  margin-top: 0.75rem;
   font-size: var(--sl-text-sm);
-  text-align: right;
+  text-align: center;
+}
+@media (scripting: enabled) {
+  .nomi-home-install {
+    display: grid;
+    grid-template-columns: 1fr auto auto 1fr;
+    grid-template-rows: auto 2rem;
+    align-items: center;
+    row-gap: 0.6rem;
+  }
+  .nomi-home-install > .nomi-tabgroup {
+    display: contents;
+  }
+  .nomi-home-install > .nomi-tabgroup::before {
+    display: none;
+  }
+  .nomi-home-install .nomi-tabpanel {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+  .nomi-home-install .nomi-tabs {
+    grid-row: 2;
+    grid-column: 2;
+    height: auto;
+    box-shadow: none;
+  }
+  .nomi-home-install .nomi-tab {
+    height: auto;
+    padding: 0.25rem 0.5rem;
+    border-bottom: 0;
+  }
+  .nomi-home-install .nomi-tab.is-active {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--sl-color-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.35em;
+  }
+  .nomi-home-install .nomi-tab:focus-visible {
+    border-radius: 4px;
+  }
+  .sl-markdown-content .nomi-home-install-more {
+    grid-row: 2;
+    grid-column: 3;
+    margin: 0;
+  }
+  .nomi-home-install-more::before {
+    content: "\00b7";
+    margin-inline: 0.35rem 0.85rem;
+    color: var(--sl-color-gray-3);
+  }
+  /* A narrow screen has no room for the systems and the link in one line:
+     the link goes under them. */
+  @media (max-width: 34rem) {
+    .nomi-home-install {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 2rem auto;
+      row-gap: 0.4rem;
+    }
+    .nomi-home-install .nomi-tabpanel,
+    .nomi-home-install .nomi-tabs,
+    .sl-markdown-content .nomi-home-install-more {
+      grid-column: 1;
+    }
+    .nomi-home-install .nomi-tabs {
+      justify-self: center;
+      max-width: 100%;
+    }
+    .sl-markdown-content .nomi-home-install-more {
+      grid-row: 3;
+    }
+    .nomi-home-install-more::before {
+      content: none;
+    }
+  }
 }
 
 .nomi-home-showcase,
