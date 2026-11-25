@@ -168,7 +168,12 @@ func stdTypeModules(name string) []string {
 // IsPublicStdModule reports whether name is a public std module: one that
 // declares something public, which a program can import and the reference
 // documents. A module of std's plumbing (`fs::host`) declares nothing
-// public. False when std's exports are not installed (SetStdExports).
+// public, and neither does the prelude. It is the one answer to whether
+// std offers a module to code outside std: the import help, the
+// did-you-mean of a module path, the listing of `std`, the language
+// server's completion and auto-import, hover and the reference's pages
+// all ask it, and a type or function they offer is one declared `pub`.
+// False when std's exports are not installed (SetStdExports).
 func IsPublicStdModule(name string) bool {
 	idx := stdExports()
 	return idx != nil && idx.modules[name]

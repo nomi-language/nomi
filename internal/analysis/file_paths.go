@@ -282,21 +282,14 @@ func (b *builder) stdDirectory() *DirectoryError {
 
 // publicStdModules is the std modules a program may import, sorted, each
 // spelled from std's root with `::` (`io`, `storage::testing`): every
-// module that declares something public (IsPublicStdModule, when std's
-// exports are installed) but the prelude and one under a directory or file
-// whose name starts with `_`. A module of std's plumbing (`fs::host`)
-// declares nothing public.
+// module IsPublicStdModule answers for. A module of std's plumbing
+// (`fs::host`) declares nothing public.
 func (b *builder) publicStdModules() []string {
 	var out []string
-	exports := stdExports()
 	for _, name := range b.stdlibModuleNames() {
-		if name == "prelude" || strings.HasPrefix(name, "_") || strings.Contains(name, "/_") {
-			continue
+		if IsPublicStdModule(name) {
+			out = append(out, strings.ReplaceAll(name, "/", ast.PathSeparator))
 		}
-		if exports != nil && !exports.modules[name] {
-			continue
-		}
-		out = append(out, strings.ReplaceAll(name, "/", ast.PathSeparator))
 	}
 	return out
 }

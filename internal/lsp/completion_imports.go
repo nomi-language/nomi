@@ -22,8 +22,8 @@ func (r *completionRequest) projectRoot() string {
 
 // importPathCandidates offers the next segment of an import path: `std` and
 // the project's top-level files and directories first, then the standard
-// library's files after `std/`, or the files and directories of a project
-// directory.
+// library's public files (analysis.IsPublicStdModule) after `std/`, or the
+// files and directories of a project directory.
 func (r *completionRequest) importPathCandidates() []candidate {
 	stmt, seg := r.ctx.importStmt, r.ctx.importSeg
 	var segs []string
@@ -39,7 +39,7 @@ func (r *completionRequest) importPathCandidates() []candidate {
 			return nil
 		}
 		for name := range r.s.std.Modules {
-			if name == "prelude" {
+			if !analysis.IsPublicStdModule(name) {
 				continue
 			}
 			out = append(out, candidate{label: name, kind: protocol.CompletionItemKindModule, detail: "std::" + name, locality: 2})

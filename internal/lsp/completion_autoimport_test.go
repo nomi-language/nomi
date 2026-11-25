@@ -92,6 +92,24 @@ func TestCompletion_AutoImportStdlib(t *testing.T) {
 	}
 }
 
+// std's plumbing modules (`fs/host`), which declare nothing public, are
+// never offered: not after `import std::`, and not as a file object to
+// import. The public modules beside them are.
+func TestCompletion_OffersOnlyPublicStdModules(t *testing.T) {
+	paths := map[string]bool{}
+	for _, label := range itemLabels(complete(t, "import std::f"+cursorMark+"\n\nfn main()\nend\n")) {
+		paths[label] = true
+	}
+	if !paths["fs"] || !paths["fs/testing"] || paths["fs/host"] || paths["prelude"] {
+		t.Errorf("after `import std::`: want fs and fs/testing, and neither fs/host nor prelude; got %v", paths)
+	}
+	for _, it := range complete(t, "fn f()\n    hos"+cursorMark+"\nend\n") {
+		if it.Detail != nil && *it.Detail == "import std::fs::host" {
+			t.Errorf("std::fs::host offered as an import: %q", it.Label)
+		}
+	}
+}
+
 func TestCompletion_AutoImportFunctionInsertsQualifiedCall(t *testing.T) {
 	items := completeWith(t, true, "fn f()\n    read_li"+cursorMark+"\nend\n")
 	it := mustItem(t, items, "io.read_line")
