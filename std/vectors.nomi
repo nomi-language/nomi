@@ -396,16 +396,23 @@ impl NonEmptyVector<T>
     end
 
     /// The elements sorted by the key `key` returns for each, from the
-    /// least key to the greatest, as `Iter.sort_by` sorts them; the sort is
-    /// stable.
-    //! assert NonEmptyVector.sort_by(["bb", "a", "ccc"], String.length) == Vector["a", "bb", "ccc"]
+    /// least key to the greatest, or from the greatest with `.Descending`,
+    /// as `Iter.sort_by` sorts them; the sort is stable. A call may leave
+    /// `direction` out when `key` is written as a lambda, a capture or a
+    /// field accessor.
+    //! assert NonEmptyVector.sort_by(["bb", "a", "ccc"], &String.length(&1)) == Vector["a", "bb", "ccc"]
+    //! assert NonEmptyVector.sort_by([{k: 2}, {k: 1}], .k) == Vector[{k: 1}, {k: 2}]
+    //!
+    //! longest = NonEmptyVector.sort_by(["bb", "a", "ccc"], .Descending, String.length)
+    //! assert longest == Vector["ccc", "bb", "a"]
     //
     pub fn sort_by<T, K>(
-        vector: NonEmptyVector<T>,
-        key:    (T) -> K,
+        vector:    NonEmptyVector<T>,
+        direction: Direction = Direction.Ascending,
+        key:       (T) -> K,
     ) -> NonEmptyVector<T> where K: Comparable
         NonEmptyVector.unchecked(
-            Iter.sort_by(vector, key:)
+            Iter.sort_by(vector, direction, key)
             |> Iter.to_vector()
         )
     end
