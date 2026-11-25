@@ -668,6 +668,7 @@ func parseManifestData(data []byte, sourceLabel string, isStd func() bool, tools
 	// does not read; any other problem there is reported in its turn.
 	mf, mfErr := pkgcache.ParseManifest(data)
 	if tooOld := (*pkgcache.NomiVersionError)(nil); errors.As(mfErr, &tooOld) {
+		tooOld.Path = sourceLabel
 		return nil, tooOld
 	}
 	if err := unknownManifestKey(data, md.Undecoded(), md, sourceLabel, tools, packageSchema); err != nil {

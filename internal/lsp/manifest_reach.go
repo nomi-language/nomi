@@ -49,11 +49,10 @@ func (s *Server) reachChanged() {
 }
 
 // unusedNames holds the open nomi.toml files, each with the count of its
-// hints' refreshes, and the fixes of the hints published in each.
+// hints' refreshes.
 type unusedNames struct {
-	mu    sync.Mutex
-	open  map[string]int
-	fixes map[string][]parser.ParseError
+	mu   sync.Mutex
+	open map[string]int
 }
 
 // opened notes that the nomi.toml at uri is open in an editor; its hints
@@ -62,7 +61,7 @@ func (u *unusedNames) opened(uri string) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.open == nil {
-		u.open, u.fixes = map[string]int{}, map[string][]parser.ParseError{}
+		u.open = map[string]int{}
 	}
 	if _, ok := u.open[uri]; !ok {
 		u.open[uri] = 0
@@ -75,22 +74,16 @@ func (s *Server) closeUnused(uri string) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	delete(u.open, uri)
-	delete(u.fixes, uri)
 	s.publishInputDiagnostics(unusedSource(uri), nil)
 }
 
-// fixesIn are the fixes of the hints published in the nomi.toml at uri.
-func (u *unusedNames) fixesIn(uri string) []parser.ParseError {
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	return u.fixes[uri]
-}
-
-// manifestFixes are the fixes the code actions in the nomi.toml at uri
-// offer: those of its hints (unusedHints), and those of the errors the
-// open documents' lowerings found in it (manifestDiagnostics).
+// manifestFixes are the fixes the code actions in the manifest at uri
+// offer: those of every diagnostic published in it, its hints
+// (unusedHints), the errors the open documents' lowerings found in it
+// (manifestDiagnostics) and the error in it that stops a build
+// (inputDiagnosticsOf).
 func (s *Server) manifestFixes(uri string) []parser.ParseError {
-	return append(s.unused.fixesIn(uri), s.lowering.manifestFixesIn(uri)...)
+	return s.inputDiags.fixesIn(uri)
 }
 
 // unusedSource is the source key the hints in the nomi.toml at uri are
@@ -111,8 +104,7 @@ func (s *Server) publishUnused(uri string, seq int) {
 	if at, open := u.open[uri]; !open || at != seq {
 		return
 	}
-	u.fixes[uri] = fixes
-	s.publishInputDiagnostics(unusedSource(uri), map[string][]protocol.Diagnostic{uri: diags})
+	s.publishInputDiagnostics(unusedSource(uri), map[string]inputReport{uri: {diags: diags, fixes: fixes}})
 }
 
 // unusedHints are the hints in text, the nomi.toml at path, r being what

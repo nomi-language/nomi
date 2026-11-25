@@ -92,7 +92,7 @@ func (s *Server) publishManifestText(uri, text string) {
 			diags = append(diags, manifestDiagnostic(text, line, message))
 		}
 	}
-	s.publishInputDiagnostics(manifestSource(uri), map[string][]protocol.Diagnostic{uri: diags})
+	s.publishInputDiagnostics(manifestSource(uri), map[string]inputReport{uri: {diags: diags}})
 }
 
 // manifestGraphError is the problem the walk of the package graph a build
@@ -122,23 +122,18 @@ func loweringSource(uri string) string { return "lowering " + uri }
 
 // publishLoweringManifests publishes what uri's last lowering found in each
 // nomi.toml, by its URI; nil clears what it found.
-func (s *Server) publishLoweringManifests(uri string, manifests map[string][]protocol.Diagnostic) {
+func (s *Server) publishLoweringManifests(uri string, manifests map[string]inputReport) {
 	s.publishInputDiagnostics(loweringSource(uri), manifests)
 }
 
 // publishInputDiagnostics records what source says about inputs and
 // publishes each input whose diagnostics changed.
-func (s *Server) publishInputDiagnostics(source string, inputs map[string][]protocol.Diagnostic) {
+func (s *Server) publishInputDiagnostics(source string, inputs map[string]inputReport) {
 	changed := s.inputDiags.update(source, inputs)
 	if s.notify == nil {
 		return
 	}
-	for uri, diags := range changed {
-		s.notify(protocol.ServerTextDocumentPublishDiagnostics, &protocol.PublishDiagnosticsParams{
-			URI:         protocol.DocumentUri(uri),
-			Diagnostics: diags,
-		})
-	}
+	s.notifyInputs(s.notify, changed)
 }
 
 // manifestDiagnostic is an error at line (1-based, 0 for none) of text, a
@@ -163,13 +158,12 @@ func manifestDiagnostic(text string, line int, message string) protocol.Diagnost
 // diagnostic's start, which a code action in the file offers
 // (manifestFixes): the entry of a dependency entries_required finds with
 // none.
-func (s *Server) manifestDiagnostics(problems, err error) (map[string][]protocol.Diagnostic, map[string][]parser.ParseError) {
+func (s *Server) manifestDiagnostics(problems, err error) map[string]inputReport {
 	var ds frontend.Diagnostics
 	if err != nil || !errors.As(problems, &ds) {
-		return nil, nil
+		return nil
 	}
-	var out map[string][]protocol.Diagnostic
-	var fixes map[string][]parser.ParseError
+	var out map[string]inputReport
 	for _, d := range ds {
 		if !filepath.IsAbs(d.Path) || filepath.Base(d.Path) != "nomi.toml" {
 			continue
@@ -185,21 +179,20 @@ func (s *Server) manifestDiagnostics(problems, err error) (map[string][]protocol
 			diag.Code = &protocol.IntegerOrString{Value: d.Code}
 		}
 		if out == nil {
-			out = map[string][]protocol.Diagnostic{}
+			out = map[string]inputReport{}
 		}
-		out[uri] = append(out[uri], diag)
+		report := out[uri]
+		report.diags = append(report.diags, diag)
 		if d.Fix != nil {
-			if fixes == nil {
-				fixes = map[string][]parser.ParseError{}
-			}
 			start := diag.Range.Start
-			fixes[uri] = append(fixes[uri], parser.ParseError{
+			report.fixes = append(report.fixes, parser.ParseError{
 				Line: int(start.Line) + 1, Col: newLineIndex(text).byteCol(start.Line, start.Character),
 				Message: d.Message, Fix: d.Fix,
 			})
 		}
+		out[uri] = report
 	}
-	return out, fixes
+	return out
 }
 
 // manifestCompletion is what completes at pos in text, the nomi.toml at

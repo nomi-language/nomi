@@ -188,9 +188,12 @@ type PackageManifestError struct {
 	Main, Top string
 }
 
-func (e *PackageManifestError) Error() string {
+func (e *PackageManifestError) Error() string { return e.Err.Error() + e.NamedBy() }
+
+// NamedBy is what Error adds to Err's message: the entry that names the
+// package, and for a fetched package, that it is not the reader's to edit.
+func (e *PackageManifestError) NamedBy() string {
 	var b strings.Builder
-	b.WriteString(e.Err.Error())
 	fetched := !e.Fetched.ID.IsZero()
 	switch {
 	case e.Member:
@@ -535,6 +538,7 @@ func readManifest(dir string, check bool) (*Manifest, error) {
 	f, err := ParseManifest(data)
 	var tooOld *NomiVersionError
 	if errors.As(err, &tooOld) {
+		tooOld.Path = path
 		return nil, tooOld
 	}
 	if err != nil {

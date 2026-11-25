@@ -129,13 +129,15 @@
 // nomi.toml, a reached package's, or the package graph they make has a
 // problem, checks nothing, and the entry answers that one error
 // (ManifestCode): an import by a package's name and every dependency
-// resolve through them, so any error past it would follow from it. Its
+// resolve through them, so any error past it would follow from it. The
+// error is at its line in the file it is in (TypeError.File), and each
+// file the build stops shows it at its start (ErrorsInFile). Its
 // fixes are the project's own nomi.toml's, and a fetched package's
 // nomi.toml, not the reader's to edit, gets none. A package, the project
 // or one it depends on, whose [package].nomi names a later release than
 // the running nomi (pkgcache.NomiVersionError) stops the build the same
-// way, with its own code (NomiVersionCode), since its files are written
-// for that release. So does a problem in the nomi-workspace.toml of the
+// way, with its own code (NomiVersionCode), at its [package] nomi line,
+// since its files are written for that release. So does a problem in the nomi-workspace.toml of the
 // workspace the project is a member of, at its line in that file, and so
 // does a package under a workspace that lists it in neither
 // members nor exclude (pkgcache.UnlistedError), reported at the package's
