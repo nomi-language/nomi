@@ -675,12 +675,12 @@ until you do).
    (`files`), which `nomi build` checks against the target
    (`vmhost.TargetLacks`, `vmhost.Program.CheckTarget`). A function that
    computes its answer from its operands alone and acts on nothing outside
-   the machine gets `Pure`, so a refinement rule or a typed literal's
+   the machine gets `Pure`, so a subtype rule or a typed literal's
    handler may call it; unset, a call to it is an effect. A `Pure` function
    whose one call costs more as an operand's value grows also gets
    `Unbounded`, and those evaluations refuse it as unbounded. A `Pure`
    function whose answer is a hash keyed by the run's seed also gets
-   `Seeded`, and a refinement rule, a typed literal's handler and a `check`
+   `Seeded`, and a subtype rule, a typed literal's handler and a `check`
    refuse it, since their answer must hold in every run. A row that is not
    `Pure` sets `World: Inside` or `World: Outside`, whether a call to it
    acts on or reads from anything outside the machine (the

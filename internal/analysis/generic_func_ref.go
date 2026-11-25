@@ -185,7 +185,7 @@ func (c *checker) instantiateFuncRef(node ast.Node, ty, expected Type) Type {
 		subs[tp] = resolveTypeVar(subs[tp])
 	}
 	// The reference is called with values of the expected parameters, so a
-	// parameter they solve to a refinement under a bound of an interface
+	// parameter they solve to a subtype under a bound of an interface
 	// that makes a value is solved to its base, as a call's arguments solve
 	// it (widenPastMadeSelf): `Iter.map(xss, Iter.sum)` with xss a
 	// `List<List<NonNegativeInt>>` sums Ints, as `Iter.sum(xs)` does.

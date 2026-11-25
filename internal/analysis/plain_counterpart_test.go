@@ -8,11 +8,11 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
-// A call whose Option the value's refinement answers plainly is a hint
-// naming the refinement's function. Unwrapped with `!`, its fix calls that
+// A call whose Option the value's subtype answers plainly is a hint
+// naming the subtype's function. Unwrapped with `!`, its fix calls that
 // function and drops the `!`, and the fixed program checks with no hint;
 // read as an Option, it has no fix.
-func TestPlainCounterpart_HintsTheRefinementsFunction(t *testing.T) {
+func TestPlainCounterpart_HintsTheSubtypesFunction(t *testing.T) {
 	const names = "names: NonEmptyList<String>"
 	for _, tc := range []struct {
 		name, params, body, hint, fixed string
@@ -77,8 +77,8 @@ func TestPlainCounterpart_HintsTheRefinementsFunction(t *testing.T) {
 	}
 }
 
-// No hint where the refinement has no plain function of that name and
-// arity, or the value is no refinement.
+// No hint where the subtype has no plain function of that name and
+// arity, or the value is no subtype.
 func TestPlainCounterpart_NoHintWithoutACounterpart(t *testing.T) {
 	for _, tc := range []struct{ name, params, body string }{
 		{"a plain List", "xs: List<String>", `List.first(xs) |> Option.with_default("")`},

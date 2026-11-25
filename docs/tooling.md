@@ -203,7 +203,7 @@ that holds any.
 - `restated-current-value`: a field's new value that reads the field's
   current value by its path, which `..` writes;
 - `plain-counterpart`: a call that returns an `Option` the value's
-  refinement answers for sure, such as `List.first` of a `NonEmptyList`.
+  subtype answers for sure, such as `List.first` of a `NonEmptyList`.
 
 ### When code cannot run yet
 

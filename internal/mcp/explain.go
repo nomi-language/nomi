@@ -4,15 +4,15 @@ package mcp
 // TestEveryDiagnosticCodeIsExplained holds it to the codes the compiler
 // declares.
 var explanations = map[string]string{
-	"literal-breaks-rule": "A literal stands where a refinement or a validated type is expected (`refine Port Int when fn p -> p >= 1`, " +
+	"literal-breaks-rule": "A literal stands where a subtype or a validated type is expected (`subtype Port Int when fn p -> p >= 1`, " +
 		"`type Email String when is_email`), and the type's rule, or a rule up its chain, is false for it: `Port(0)`, or `0` passed where a " +
 		"`Port` is expected. The rule runs when the program is compiled. Change the literal, or, for a value known only when the program runs, " +
 		"check it with `Port.try_from(x)`, which answers an `Option<Port>`.",
-	"unchecked-literal": "A literal of a refinement or a validated type could not be checked against its rule when the program was compiled, " +
+	"unchecked-literal": "A literal of a subtype or a validated type could not be checked against its rule when the program was compiled, " +
 		"so the program is refused rather than run with a value no rule vouched for. A message that starts `internal:` is a bug in Nomi: " +
 		"the compiler lost the function that checks the rule; report it. Otherwise the rule reaches something the compiler does not " +
 		"support yet; until it does, build the value with the type's `try_from`, which answers an `Option`.",
-	"seeded-hash": "A refinement's rule, a typed literal's handler or a checked literal's `check` can reach a hash: `Hashable.hash`, " +
+	"seeded-hash": "A subtype's rule, a typed literal's handler or a checked literal's `check` can reach a hash: `Hashable.hash`, " +
 		"`String.hash` or `Bytes.hash`, or a derived `Hashable` of a String, a collection or a struct. The compiler runs these once, when it " +
 		"checks the program, and a hash is keyed by a seed each run draws, so the same value can hash to another Int when the program runs " +
 		"and a literal the compiler accepted could break its rule then. Compare the values themselves instead of their hashes. Building a " +
@@ -27,17 +27,17 @@ var explanations = map[string]string{
 		"`NonZeroDecimal`, `NonZeroDuration`; a `Duration` divided by an `Int` takes a `NonZeroInt`), and `<<<` and `>>>` a " +
 		"`NonNegativeInt` count, so a checked program never divides by zero or shifts by a negative count. The operand here is not " +
 		"shown to be one. Check it first: after `if d == 0 then return ...`, or in the `else` of `if d == 0`, `d` is a `NonZeroInt`. " +
-		"Or take the refinement as the parameter's type (`fn per(total: Int, d: NonZeroInt)`), or check a computed value with " +
+		"Or take the subtype as the parameter's type (`fn per(total: Int, d: NonZeroInt)`), or check a computed value with " +
 		"`NonZeroInt.try_from(...)`, which answers an `Option`. A non-zero literal, and a value whose range rules zero out " +
 		"(`n + 1` with `n` a `NonNegativeInt`), pass as they are.",
-	"refinement-impl-makes-base": "A refinement has its base's impls, except those of an interface with a function that makes a value " +
+	"inherited-impl-makes-base": "A subtype has its base's impls, except those of an interface with a function that makes a value " +
 		"of its type: `Parse`, `FromSql`, `Summable`, `Productable`, `Discrete`, `Steppable`, `From`, `TryFrom`. The " +
-		"base's impl makes a value of the base, which no rule of the refinement has checked, so `Parse.parse<Port>(text)` and " +
+		"base's impl makes a value of the base, which no rule of the subtype has checked, so `Parse.parse<Port>(text)` and " +
 		"`Summable.empty_sum<Port>()` are refused. Make a value " +
 		"of the base and check it: `Port.try_from(n)` answers an `Option<Port>`. A call whose type argument nothing pins to the " +
-		"refinement is made at the base instead, so with `ports` a `List<Port>`, `Iter.sum(ports)` is an `Int`. `FromJson` is a " +
-		"reader: it reads a refinement at its base and checks its rules, a value that breaks one being the read's shape error, and a " +
-		"record read from texts reads a field of a refinement with its base's `Parse` and checks it the same way.",
+		"subtype is made at the base instead, so with `ports` a `List<Port>`, `Iter.sum(ports)` is an `Int`. `FromJson` is a " +
+		"reader: it reads a subtype at its base and checks its rules, a value that breaks one being the read's shape error, and a " +
+		"record read from texts reads a field of a subtype with its base's `Parse` and checks it the same way.",
 	"effect-not-allowed": "The project's nomi.toml lists the effects its program may have (files, the network, " +
 		"processes, output and input, the clock, randomness, the environment, tasks, channels and other state it makes) in two tables " +
 		"and on its `[dependencies]` entries. " +

@@ -40,14 +40,14 @@ once engine: Module = wasm.compile(Files.read(engine_wasm, "engine/image.wasm")!
 
 /// A number of pixels: a width, a height, or how many an image may hold.
 /// It is at least 1, and at most a signed 64-bit integer.
-pub refine Pixels PositiveInt and Int64
+pub subtype Pixels PositiveInt and Int64
 
 /// How far into an image a crop starts, in pixels: 0 at the left or top
 /// edge.
-pub refine Offset NonNegativeInt and Int64
+pub subtype Offset NonNegativeInt and Int64
 
 /// A JPEG's quality, 1 to 100: higher keeps more detail in a larger file.
-pub refine Quality Int when fn n -> n >= 1 and n <= 100
+pub subtype Quality Int when fn n -> n >= 1 and n <= 100
 
 /// The file format an image was decoded from.
 pub enum Format

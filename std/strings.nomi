@@ -883,7 +883,7 @@ end
 //! assert NonEmptyString.try_from(String.trim("  ")) == None
 //! assert NonEmptyString.try_from(String.trim(" x ")) == Some("x")
 //
-pub refine NonEmptyString String when fn s -> s != ""
+pub subtype NonEmptyString String when fn s -> s != ""
 
 impl NonEmptyString
     /// The first character, a grapheme cluster, as `Iter.first` reads it
