@@ -1003,9 +1003,12 @@
 // builds the accessor, in a gen of the declaring module at the call's type
 // arguments (`stdInstances.defaultAccessor`), whether the function's body
 // is instantiated from std's source or the builder lowers the operation
-// itself. A short call of an instance the program builds (`Reader.chunks(r)`)
-// fills its omitted slots with the same accessors at the instance's type
-// arguments (`stdDefaultAccessors`, `fillStdInstDefaults`). A default is
+// itself. A call of an instance the program builds that leaves slots out,
+// trailing (`Reader.chunks(r)`) or before an operand written positionally
+// after them (`NonEmptyList.sort_by(xs, fn n -> n)`), places each written
+// operand at the slot the checker's record gives it and fills the rest
+// with the same accessors at the instance's type arguments
+// (`stdInstCall`, `stdDefaultAccessors`, `fillStdInstDefaults`). A default is
 // never written into the call as an argument, whatever its shape: every
 // one runs through an accessor or the declaring scope's `callDefaults`.
 //
