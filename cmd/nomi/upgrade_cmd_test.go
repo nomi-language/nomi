@@ -327,9 +327,9 @@ func TestUpgrade_HomebrewAndSourceBuildsRefuse(t *testing.T) {
 		args        []string
 		want        string
 	}{
-		{"homebrew", "v0.0.1", true, nil, "nomi is installed by Homebrew, which updates it: brew upgrade nomi\n"},
-		{"go install", "", false, nil, "nomi is built with go install, which updates it: go install github.com/nomi-language/nomi/cmd/nomi@latest\n"},
-		{"go install of a version", "", false, []string{"v0.0.1"}, "nomi is built with go install, which updates it: go install github.com/nomi-language/nomi/cmd/nomi@v0.0.1\n"},
+		{"homebrew", "v0.0.1", true, nil, "This nomi was installed by Homebrew, so nomi upgrade does not replace it.\nTo update it: brew upgrade nomi\n"},
+		{"go install", "", false, nil, "This nomi was built with go install, so nomi upgrade does not replace it.\nTo update it: go install github.com/nomi-language/nomi/cmd/nomi@latest\n"},
+		{"go install of a version", "", false, []string{"v0.0.1"}, "This nomi was built with go install, so nomi upgrade does not replace it.\nTo update it: go install github.com/nomi-language/nomi/cmd/nomi@v0.0.1\n"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -373,8 +373,12 @@ func TestUpgrade_WhoUpdatesEachInstall(t *testing.T) {
 		{"/opt/homebrew/Cellar/nomi/0.0.1/bin/nomi", true, nil, installHomebrew, "brew upgrade nomi"},
 		{"/home/linuxbrew/.linuxbrew/Cellar/nomi/0.0.1/bin/nomi", false, clone, installHomebrew, "brew upgrade nomi"},
 		{"/home/me/.nomi/bin/nomi", true, clone, installRelease, ""},
-		{"/home/me/go/bin/nomi", false, clone, installCheckout, "git pull, then go install ./cmd/nomi"},
+		{"/home/me/go/bin/nomi", false, clone, installCheckout, "git pull && make build-cli"},
 		{"/home/me/go/bin/nomi", false, proxy, installGoInstall, "go install github.com/nomi-language/nomi/cmd/nomi@latest"},
+	}
+	if runtime.GOOS == "windows" {
+		// Windows has no make.
+		cases[3].update = "git pull && go install ./cmd/nomi"
 	}
 	for _, c := range cases {
 		got := installKindOf(c.exe, c.stamp, c.info)

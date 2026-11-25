@@ -708,7 +708,7 @@ func TestRefresh(t *testing.T) {
 	if err != nil || n != 2 {
 		t.Fatalf("rewrote %d, %v:\n%s", n, err, out.String())
 	}
-	want := "Left zed alone: a dev extension, linked to " + checkout + "\n" +
+	want := "zed: left alone (a dev extension, linked to " + checkout + ")\n" +
 		"Rewrote nvim's Nomi support\n" +
 		"Rewrote vscode's Nomi support\n"
 	if out.String() != want {

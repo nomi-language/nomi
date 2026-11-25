@@ -39,7 +39,7 @@ func findZed() found {
 	case zedLinked:
 		return found{dir: dir, other: "a dev extension, linked to " + target}
 	case zedOther:
-		return found{dir: dir, other: "installed, not by nomi editor install"}
+		return found{dir: dir, other: "not installed by nomi editor install"}
 	}
 	return markerIn(dir, dir)
 }

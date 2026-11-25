@@ -88,16 +88,23 @@ func installKindOf(exe string, stamped bool, info *debug.BuildInfo) installKind 
 // updateCommand is what updates a nomi of kind that does not upgrade
 // itself, to version when it is not "".
 func (k installKind) updateCommand(version string) string {
+	const notReplaced = ", so nomi upgrade does not replace it.\n"
 	switch k {
 	case installHomebrew:
-		return "nomi is installed by Homebrew, which updates it: brew upgrade nomi"
+		return "This nomi was installed by Homebrew" + notReplaced + "To update it: brew upgrade nomi"
 	case installCheckout:
-		return "nomi is built from a clone of the repository; in the clone, run git pull, then go install ./cmd/nomi"
+		// make build-cli installs nomi as the repository's own builds do;
+		// Windows has no make.
+		build := "make build-cli"
+		if runtime.GOOS == "windows" {
+			build = "go install ./cmd/nomi"
+		}
+		return "This nomi was built from source" + notReplaced + "To update it, in the clone: git pull && " + build
 	}
 	if version == "" {
 		version = "latest"
 	}
-	return "nomi is built with go install, which updates it: go install " + runners.CompilerModulePath + "/cmd/nomi@" + version
+	return "This nomi was built with go install" + notReplaced + "To update it: go install " + runners.CompilerModulePath + "/cmd/nomi@" + version
 }
 
 // thisInstall is the running nomi's executable, its symlinks resolved, and
@@ -222,7 +229,7 @@ func checkUpgrade(out io.Writer, exe string, kind installKind, version string) e
 		fmt.Fprintf(out, "It would rewrite the Nomi support of %s\n", joinAnd(names))
 	}
 	for _, o := range others {
-		fmt.Fprintf(out, "It would leave %s alone: %s\n", o.Editor, o.What)
+		fmt.Fprintf(out, "It would leave %s alone (%s)\n", o.Editor, o.What)
 	}
 	return nil
 }

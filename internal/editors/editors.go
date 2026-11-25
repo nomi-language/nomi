@@ -141,7 +141,7 @@ func Refresh(opts Options, withVSCode bool, stale func(Written) bool, install fu
 		names = append(names, vscodeEditor.name)
 	}
 	for _, o := range others {
-		fmt.Fprintf(opts.Out, "Left %s alone: %s\n", o.Editor, o.What)
+		fmt.Fprintf(opts.Out, "%s: left alone (%s)\n", o.Editor, o.What)
 	}
 	rewrote := 0
 	var errs []error
