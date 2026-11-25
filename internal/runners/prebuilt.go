@@ -330,11 +330,11 @@ func releaseRunner(target Target, v Variant, progress io.Writer) (string, error)
 	if strings.ContainsAny(version, `/\`) || strings.Contains(version, "..") {
 		return "", fmt.Errorf("release version %q cannot name a cache directory", version)
 	}
-	root, err := cacheRoot()
+	root, err := CacheRoot()
 	if err != nil {
 		return "", err
 	}
-	releases := filepath.Join(root, "nomi-vm")
+	releases := filepath.Join(root, releasesDir)
 	bin, err := releaseRunnerIn(filepath.Join(releases, version, target.GOOS+"_"+target.GOARCH), version, target, v, progress)
 	if err != nil {
 		return "", err

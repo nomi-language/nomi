@@ -51,6 +51,14 @@
 //     resolve that finds it marks used, at most once a day when a fetch
 //     runs (pkgcache.Prune, which uses Expired).
 //
+// `nomi cache clean` empties the artifact, package, runner and std caches
+// (cmd/nomi's cache_cmd.go). It removes each entry with RemoveTree, which
+// makes a read-only tree writable first, and refuses a directory an
+// environment variable names when ForeignEntry finds an entry there of a
+// shape the cache does not write (Foreign here, and pkgcache's, runners'
+// and stdcache's), so a variable that names a project or a home directory
+// removes nothing.
+//
 // A test process runs the same code over os.TempDir()/nomi-test-cache, and
 // internal/parser's tree-sitter tests keep a compiled grammar per checkout
 // under os.TempDir()/nomi-tree-sitter-lib by the same rule. A test's

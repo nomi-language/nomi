@@ -769,7 +769,8 @@ func cacheOnly(m Package) (string, error) {
 	if err != nil {
 		return "", nil
 	}
-	return Cached(cache, m), nil
+	dir, _ := Lookup(cache, m)
+	return dir, nil
 }
 
 // CacheOnly is the Materialize that reads the package cache and never
