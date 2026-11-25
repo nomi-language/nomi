@@ -71,7 +71,7 @@ func TestDependencyManifest_ADirDependencyIsCheckedAsTheProjectIs(t *testing.T) 
 		{"a misspelled table", "[package]\nname = \"kit\"\n\n[dependancies]\nother = { dir = \"../other\" }\n",
 			":4: nomi.toml has no [dependancies] table; did you mean [dependencies]?"},
 		{"no package name", "[package]\nentry_points = [\"main\"]\n",
-			": [package] name is required (non-empty, non-whitespace)"},
+			":1: [package] name is required (non-empty, non-whitespace)"},
 		{"an unknown key", "[package]\nname = \"kit\"\nauthors = [\"me\"]\n",
 			":3: [package] has no key `authors`; its keys are `name`, `nomi`, `entry_points`"},
 		{"an [effects.self] of the wrong shape", "[package]\nname = \"kit\"\n\n[effects.self]\neffects = [\"fs\"]\n",

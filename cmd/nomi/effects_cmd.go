@@ -181,11 +181,13 @@ func effectsOf(w io.Writer, parsed effectsArgs) error {
 		return nil
 	}
 	tight := r.Tightest()
-	report := effectsReport{r: r, tight: tight, changes: analysis.EffectChanges(r.Lists, tight)}
-	if parsed.check {
-		report.changes = vmhost.HeldChanges(report.changes, r.Lists)
-	}
+	// The report and --check give the differences the lists are held to;
+	// --write writes the tightest tables whole, those the file leaves out
+	// among them.
+	all := analysis.EffectChanges(r.Lists, tight)
+	report := effectsReport{r: r, tight: tight, changes: vmhost.HeldChanges(all, r.Lists), leftOut: vmhost.LeftOutTables(all, r.Lists)}
 	if parsed.write {
+		report.changes = all
 		if report.written, err = writeTightest(r, tight, report.changes); err != nil {
 			return err
 		}
@@ -249,9 +251,15 @@ func reachOf(path string, report io.Writer) (*vmhost.Reach, error) {
 
 // effectsReport is one run's report.
 type effectsReport struct {
-	r       *vmhost.Reach
-	tight   *vmhost.Effects
+	r     *vmhost.Reach
+	tight *vmhost.Effects
+	// changes are how nomi.toml's tables differ from the tightest ones,
+	// those they are held to (vmhost.HeldChanges), and for --write every
+	// one.
 	changes []analysis.EffectChange
+	// leftOut are the tables nomi.toml does not have that the program
+	// would fill (vmhost.LeftOutTables).
+	leftOut []string
 	// written is the text of the tables --write wrote, "" when it wrote
 	// nothing, the tables being current.
 	written string
@@ -284,13 +292,15 @@ func (rep effectsReport) writeText(w io.Writer) {
 	rep.writeTable(w, false)
 }
 
-// writeTable prints how nomi.toml's tables differ from the tightest ones:
-// one line for no tables or exact ones, else each name the table lacks
-// (missing) and each it holds that nothing here has (unused), and whether
-// nomi check passes it. The problems nomi check finds in the lists
-// themselves come after (writeListProblems), and then the check fails on
-// them whatever the calls. check is --check's report, which prints no
-// table above it.
+// writeTable prints how nomi.toml's tables differ from the tightest ones
+// they are held to: one line for no tables or exact ones, else each name
+// a list lacks (missing) and each it holds that nothing here has (unused),
+// and whether nomi check passes it. What the file leaves out is a choice,
+// not a difference, and the report, not --check, gives a line for each
+// table it leaves out whose code has effects (writeLeftOut). The problems
+// nomi check finds in the lists themselves come after
+// (writeListProblems), and then the check fails on them whatever the
+// calls. check is --check's report, which prints no table above it.
 func (rep effectsReport) writeTable(w io.Writer, check bool) {
 	switch {
 	case rep.r.Lists == nil && check:
@@ -316,8 +326,24 @@ func (rep effectsReport) writeTable(w io.Writer, check bool) {
 			fmt.Fprintln(w, "nomi check passes; an unused name allows an effect nothing here has")
 		}
 	}
+	if !check {
+		rep.writeLeftOut(w)
+	}
 	rep.writeListProblems(w)
 	rep.writeDeclaredLess(w)
+}
+
+// writeLeftOut prints a line for each table nomi.toml leaves out whose
+// code has effects, and so is not held: what --write would start holding.
+func (rep effectsReport) writeLeftOut(w io.Writer) {
+	for _, table := range rep.leftOut {
+		switch table {
+		case analysis.ListSelf:
+			fmt.Fprintln(w, "nomi.toml has no [effects.self] table, so the project's own code is not held; nomi effects --write writes one")
+		case analysis.ListDependencies:
+			fmt.Fprintln(w, "nomi.toml has no [effects.dependencies] table and no [dependencies] entry with an effects key, so the dependencies are not held; nomi effects --write writes them")
+		}
+	}
 }
 
 // writeListProblems prints each problem nomi check finds in the lists
@@ -434,6 +460,9 @@ type depsJSON struct {
 
 type effectsTableJSON struct {
 	Changes []analysis.EffectChange `json:"changes"`
+	// LeftOut is each table nomi.toml does not have whose code has effects,
+	// "effects.self" or "effects.dependencies", which holds nothing.
+	LeftOut []string `json:"left_out"`
 	// Refused is how many calls `nomi check` refuses under the table.
 	Refused int `json:"refused"`
 	// Problems is each problem `nomi check` finds in the lists themselves,
@@ -461,7 +490,7 @@ func (rep effectsReport) writeJSON(w io.Writer) error {
 		Written:      rep.written != "", DeclaredLess: []declaredLessJSON{},
 	}
 	if rep.r.Lists != nil {
-		out.Table = &effectsTableJSON{Changes: rep.changes, Refused: len(rep.r.NotAllowed(rep.r.Lists)), Problems: []string{}}
+		out.Table = &effectsTableJSON{Changes: rep.changes, LeftOut: orEmpty(rep.leftOut), Refused: len(rep.r.NotAllowed(rep.r.Lists)), Problems: []string{}}
 		for _, d := range rep.r.ListProblems {
 			out.Table.Problems = append(out.Table.Problems, d.String())
 		}
