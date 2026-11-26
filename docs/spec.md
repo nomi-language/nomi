@@ -1882,7 +1882,9 @@ takes the forms `V`'s own shape takes and widens the result into the enum:
   `Shape.Circle({radius: 2.0})`, prefix or piped, with defaults filling
   omitted fields.
 - An embedded distinct that wraps a value: the distinct's call form,
-  `Session.UserId("alice")`, from the wrapped value.
+  `Session.UserId("alice")`, from the wrapped value. One over a tuple
+  takes the tuple or its elements, as its own call form does:
+  `Shape.Pair((1, 2))` and `Shape.Pair(1, 2)`.
 - An embedded zero-sized type: the value alone, `Session.Expired`.
   `Session.Expired()` is
   `Session.Expired is a zero-sized variant and takes no arguments; write Session.Expired`.
