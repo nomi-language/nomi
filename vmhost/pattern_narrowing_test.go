@@ -161,3 +161,50 @@ end
 		t.Fatalf("output:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// Spec §4 *Narrowing*: a binding of a user's subtype of a List or a String
+// that a check proves holds something keeps its type and passes where the
+// std non-empty subtype is expected, alone and as a member of an
+// intersection. The program runs as written.
+func TestNarrowing_AUsersCollectionSubtypeRuns(t *testing.T) {
+	const src = `import std::io
+
+subtype Short List<Int> when fn xs -> Iter.count(xs) < 4
+
+subtype Lower String when fn s -> String.lowercase(s) == s
+
+fn total(xs: Short) -> Int
+    Iter.sum(xs)
+end
+
+fn first_of(xs: NonEmptyList<Int> and Short) -> Int
+    NonEmptyList.first(xs)
+end
+
+fn head(s: Short) -> Int
+    if s == [] then return 0
+    NonEmptyList.first(s) + first_of(s) + total(s)
+end
+
+fn last(s: Short) -> Int
+    case s
+        []      -> -1
+        [_, ..] -> NonEmptyList.last(s)
+    end
+end
+
+fn initial(low: Lower) -> String
+    if low is "" then return "?"
+    String.take(NonEmptyString.first(low), 1)
+end
+
+fn main()
+    io.print("${head([4, 5])} ${head([])} ${last([7, 8])} ${last([])}")
+    io.print("${initial("abc")} ${initial("")}")
+end
+`
+	const want = "17 0 8 -1\na ?\n"
+	if got := runSourceOutput(t, src); got != want {
+		t.Fatalf("output:\n%s\nwant:\n%s", got, want)
+	}
+}

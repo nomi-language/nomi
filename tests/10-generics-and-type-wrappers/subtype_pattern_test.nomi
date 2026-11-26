@@ -189,6 +189,23 @@ fn halve_piped(n: Int) -> Int
     half(n)
 end
 
+fn first_few(xs: Short<Int>) -> Int
+    if xs == [] then return 0
+    NonEmptyList.first(xs)
+end
+
+fn last_few(xs: Short<Int>) -> Int
+    case xs
+        []      -> -1
+        [_, ..] -> NonEmptyList.last(xs)
+    end
+end
+
+fn initial(low: Lower) -> String
+    if low is "" then return "?"
+    String.take(NonEmptyString.first(low), 1)
+end
+
 fn first_error(source: String) -> String
     case compiler.check(source)
         [d, ..] -> d.message
@@ -274,6 +291,15 @@ test "a call of a subtype's rule narrows to it"
     assert halve_checked(7) == 7
     assert halve_piped(6) == 3
     assert halve_piped(5) == 5
+end
+
+test "a user's subtype of a collection holds something where a check proves it"
+    assert first_few([4, 5]) == 4
+    assert first_few([]) == 0
+    assert last_few([7, 8]) == 8
+    assert last_few([]) == -1
+    assert initial("abc") == "a"
+    assert initial("") == "?"
 end
 
 test "a pattern that tests needs another arm"

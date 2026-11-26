@@ -2571,7 +2571,8 @@ read of a binding that holds something, a block whose last expression
 holds something, or an `if` with an `else` or a `case` whose every
 branch that finishes holds something. With `names = ["a", "b"]`, `names`
 and `[..names]` pass where a `NonEmptyList<String>` is expected, with
-nothing run when the program does; `names` is still a `List<String>`
+nothing run when the program does, and so does a binding of a user's
+subtype of a List that a check proved holds something (*Narrowing*); `names` is still a `List<String>`
 wherever else it is read, as `x = 3` is an Int. With `label = "n=${n}"`,
 `label` passes where a `NonEmptyString` is expected the same way. An
 unannotated `once` whose value holds something is the non-empty subtype:
@@ -3002,7 +3003,8 @@ nothing of a Float that may be NaN, since `NonZeroFloat` holds no NaN.
 `Iter.is_empty(x)` false, `x != e` true and `x == e` false, with `e` an
 empty literal, `[]`, `{}` or `""`, narrow a List, Vector, Map, Set or
 String to `NonEmptyList`, `NonEmptyVector`, `NonEmptyMap`, `NonEmptySet`
-or `NonEmptyString` at its type arguments; `xs |> Iter.is_empty()` is
+or `NonEmptyString` at its type arguments, and prove that a binding of a
+user's subtype of one holds something (below); `xs |> Iter.is_empty()` is
 `Iter.is_empty(xs)`. So do `x == e` true and `x != e` false with `e` a
 literal that holds something (*Literals, `try_from` and `unchecked`*):
 after `if s == "yes"`, `s` is a `NonEmptyString`.
@@ -3149,6 +3151,12 @@ always matches (a parameter's, a lambda's, a binding's with no `else`)
 checks nothing. A binding of a user's subtype keeps
 its type, though its range narrows: after `s > 0` with `s` a `Small`,
 `s` is a `Small` that passes where a `PositiveInt` is expected. A
+binding of a user's subtype of a List, Vector, Set, Map or String keeps
+its type the same way and gains that it holds something: with `subtype
+Short List<Int> when ...` and `s` a `Short`, after `if s == [] then
+return 0`, and in a `case` arm `[_, ..]`, `s` is a `Short` that passes
+where a `NonEmptyList<Int>` is expected, and where a `NonEmptyList<Int>
+and Short` is. A
 narrowed value is its base at run time, as every subtype's is.
 
 ### Validated types

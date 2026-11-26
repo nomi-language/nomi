@@ -137,9 +137,9 @@ func TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt(t *testing.T) {
 }
 
 // The intersection asks each member what the member alone answers. A value
-// of a user's subtype of a collection that a check found not empty is not
-// taken where a std non-empty subtype is expected, so it is not taken where
-// an intersection with one is either.
+// of a user's subtype of a collection that a check found not empty is
+// taken where a std non-empty subtype is expected, so it is taken where an
+// intersection with one is; with no check it is taken at neither.
 func TestSubtypeIntersection_AMemberAnswersAsItDoesAlone(t *testing.T) {
 	const decls = `subtype Short List<Int> when fn xs -> Iter.count(xs) < 4
 
@@ -156,8 +156,11 @@ end
 		{"the member alone", "head(s)", "argument 1: expected NonEmptyList<Int>, got Short"},
 		{"the intersection", "short_head(s)", "argument 1: expected NonEmptyList<Int> and Short, got Short"},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(decls + "fn f(s: Short) -> Int\n    if s == [] then return 0\n    " + tc.call + "\nend\n")
+		t.Run(tc.name+", checked", func(t *testing.T) {
+			expectChecks(t, decls+"fn f(s: Short) -> Int\n    if s == [] then return 0\n    "+tc.call+"\nend\n")
+		})
+		t.Run(tc.name+", not checked", func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(decls + "fn f(s: Short) -> Int\n    " + tc.call + "\nend\n")
 			expectOnlyError(t, errs, tc.want)
 		})
 	}

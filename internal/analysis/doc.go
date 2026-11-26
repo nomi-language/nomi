@@ -1879,7 +1879,13 @@
 // same map holds a case arm's `embeds` narrowing
 // (narrowing.go), which the IR builder lowers as a projection; a subtype
 // narrowing is a static fact, since the value is its base at run time. A
-// binding of a user's subtype keeps its type, though its range narrows.
+// binding of a user's subtype keeps its type, though its range narrows,
+// and one of a user's subtype of a collection or String keeps its type and
+// holds something (mayHoldNothing: holdsFact makes the fact of it,
+// narrowedSubtype keeps it as the nonEmpty fact bindRange keeps for a
+// binding with no type written, and provenNonEmpty converts the read to
+// the std non-empty subtype of its base where one is expected, alone or
+// as a member of an intersection).
 //
 // Every parent
 // reaches one base (checkSubtypeParents), so SubtypeBase follows

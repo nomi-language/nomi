@@ -223,14 +223,22 @@ func (c *checker) subtypeFacts(sym *Symbol, s Type, truth bool) []subtypeFact {
 	return []subtypeFact{{sym: sym, fam: fam, rng: out}}
 }
 
-// holdsFact is the fact that sym, a List, Vector, Map, Set or String that
-// is no subtype, holds something, or nil for a binding of any other type
-// and for no binding.
+// holdsFact is the fact that sym, a List, Vector, Map, Set or String, or a
+// user's subtype of one, holds something, or nil for a binding of any
+// other type, for one whose type says so already and for no binding.
 func (c *checker) holdsFact(sym *Symbol) []subtypeFact {
-	if sym == nil || c.nonEmptySubtypeOf(c.bindingType(sym)) == nil {
+	if sym == nil || !c.mayHoldNothing(c.bindingType(sym)) {
 		return nil
 	}
 	return []subtypeFact{{sym: sym, nonEmpty: true}}
+}
+
+// mayHoldNothing reports whether t is a List, Vector, Map, Set or String,
+// or a subtype of one, whose type does not say its values hold something:
+// a fact that one does says more of it. A std non-empty subtype, and a
+// subtype below one, is not.
+func (c *checker) mayHoldNothing(t Type) bool {
+	return !nonEmptyByType(t) && c.nonEmptySubtypeOf(SubtypeBase(t)) != nil
 }
 
 // comparedFact is what `sym op other` proves of the binding sym where it
@@ -434,7 +442,10 @@ func negatedComparison(op string) string {
 // narrowedSubtype is the type f gives its binding, whose type is t, and
 // the range it has there, or nil when f narrows neither. A binding proven a
 // subtype of its base is that subtype with what t already says
-// (subtypeMeet), and has the range the subtype states. A numeric fact meets
+// (subtypeMeet), and has the range the subtype states. A List, Vector,
+// Map, Set or String that holds something is its std non-empty subtype,
+// and a user's subtype of one keeps its type and holds something, which
+// its range records (famRange.nonEmpty). A numeric fact meets
 // the binding's range, and the binding is the narrowest std numeric subtype
 // the range proves when that is below its type and the type is the base or
 // a std subtype of its family (a user's subtype keeps its type, since no
@@ -454,6 +465,10 @@ func (c *checker) narrowedSubtype(t Type, f subtypeFact) (Type, *famRange) {
 	if f.nonEmpty {
 		if ne := c.nonEmptySubtypeOf(t); ne != nil {
 			nt = ne
+		} else if c.mayHoldNothing(t) {
+			// A user's subtype of a collection or String keeps its type,
+			// as one of a number does, and holds something.
+			return nt, &famRange{nonEmpty: true}
 		}
 		return nt, nil
 	}
