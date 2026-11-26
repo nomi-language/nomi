@@ -76,7 +76,10 @@ func (c *checker) resolveShapeTarget(te ast.TypeExpr, line, col int, spelled, sh
 // named literal's check starts here, and namedHead reads it with its
 // errors dropped.
 func (c *checker) literalHead(te ast.TypeExpr, line, col int) (enum *EnumType, payload, named Type, ok bool) {
-	enum, payload, _, ok = c.resolveVariantPrefixInValuePos(te, line, col)
+	enum, payload, variant, ok := c.resolveVariantPrefixInValuePos(te, line, col)
+	if ok && c.refuseOpaqueVariant(line, col, enum, variant) {
+		return nil, nil, nil, false
+	}
 	if !ok || enum != nil {
 		return enum, payload, nil, ok
 	}

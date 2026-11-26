@@ -2091,7 +2091,18 @@ functions. These are rejected:
 | `Struct.update(d, {year: 1})`, `{..d, year: 1}` (a patch naming a field) | rejected |
 
 Inside the defining file every form works. An opaque enum's variants are
-unreachable outside it for construction, matching and payload access alike.
+unreachable outside it for construction, matching and payload access alike,
+in every spelling: `Status.Active`, `.Active` where a `Status` is expected,
+a call, a pipe, the variant as a function value, and a variant's name in
+front of a literal. Each is
+``constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function``
+for a `Status` declared in `status.nomi`. An enum that embeds an opaque
+type (*Embedded Types*) builds none outside the type's file either: with
+`enum Len` embedding an opaque `Meters`, `Len.Meters(5)`, `5 |>
+Len.Meters()`, `.Meters(5)` where a `Len` is expected and `Len.Meters` as a
+function value are each that error for `Meters`, and so are an embedded
+opaque struct's `Len.Box{...}` and `Len.Box({...})`. A value the type's
+file built widens into the enum anywhere.
 The `try_from` and `unchecked` the compiler provides for a type with a rule
 in its chain (*Validated types*) build a value of it, so for an opaque type
 they are construction too: outside its file a call of either, or either

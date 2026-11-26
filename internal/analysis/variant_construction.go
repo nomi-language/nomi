@@ -359,9 +359,10 @@ func (c *checker) checkDistinctEmbedArgs(n *ast.Call, form variantCtor, dt *Dist
 // embedChecksRule reports whether the embedded spelling `Enum.D(...)`
 // checks its argument as D's call form does: D has a rule in its chain
 // (checkedDistinctOf) and this file may build it. Outside an opaque D's
-// file the call form's checks refuse nothing here, since they leave that
-// to the refusal of the construction, so the argument keeps the check
-// against the inner type.
+// file the construction is refused where the variant's name is resolved
+// (refuseOpaqueVariant), and the argument keeps the check against the
+// inner type, which adds no second error about a value that is refused
+// anyway.
 func (c *checker) embedChecksRule(dt *DistinctType) bool {
 	if checkedDistinctOf(dt) == nil {
 		return false

@@ -368,8 +368,7 @@
 // stage takes through the same function: the callee's type (callCallee,
 // which makes an open inference variable a function of the arguments, the
 // piped value counted), std/testing's `check` under any name it is
-// imported as (checkTestingCheckCall), an opaque
-// enum's variant (checkOpaqueEnumVariantCall), the function a
+// imported as (checkTestingCheckCall), the function a
 // function-wrapping distinct value calls (calledFunction), a callee that
 // is no function or a variant with no payload (checkCallOfNoFunction), a
 // positional variant's named payload (rejectNamedVariantArgs), a bare
@@ -2046,7 +2045,11 @@
 // For an opaque T the generated `try_from` and `unchecked` are
 // construction, refused outside T's file as T's call
 // form is: one rule, refuseOpaqueConstruction, answers every construction
-// form of an opaque type. A function value of either is refused where the
+// form of an opaque type. A variant's name outside a pattern is one of
+// them, for its enum and for the type an `embeds` variant embeds: every
+// resolution of the name, in an expression or in front of a literal, asks
+// refuseOpaqueVariant, so no spelling of it (bare, qualified, dot-leading,
+// called, piped into, a function value) builds the type. A function value of either is refused where the
 // checker resolves `T.try_from`, and a call once its impl is chosen
 // (refuseProvidedConversionCalls), so a `T.try_from` chosen among T's
 // `TryFrom` impls is refused too. The provided `TryFrom` impl counts toward

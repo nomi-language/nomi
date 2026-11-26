@@ -1177,6 +1177,7 @@ func (c *checker) checkDotVariant(n *ast.DotVariant) Type {
 			// expected-type derivation.
 			n.ResolvedEnum = et.Name
 			c.recordDotVariantReference(n.Name, n.Line, n.Col, et)
+			c.refuseOpaqueVariant(n.Line, n.Col, et, n.Name)
 			// Substitute generic type parameters into the variant's payload
 			// shape if the enum is instantiated (TypeArgs set).
 			dataType := vd.DataType
@@ -5958,16 +5959,10 @@ func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 		if real.Resolved != nil {
 			real = real.Resolved
 		}
-		// Opaque-types: bare-variant reference (`Active` for a nullary
-		// variant, used at value position) outside its file
-		// exposes the variant shape. The non-nullary case is caught at
-		// the call site by checkOpaqueEnumVariantCall; this branch
-		// handles the bare-variant value case where the expression
-		// itself produces the enum value.
+		// A variant named bare builds a value of its enum
+		// (refuseOpaqueVariant).
 		if real.Kind == SymbolEnumVariant {
-			if et, ok := real.Type.(*EnumType); ok {
-				c.refuseOpaqueConstruction(n.Line, n.Col, et, "")
-			}
+			c.refuseOpaqueVariant(n.Line, n.Col, enumOfVariantSymbol(real), real.Name)
 		}
 		ty = real.Type
 	} else if sym, ok := c.fa.Definitions[pos]; ok {
@@ -7771,7 +7766,6 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			if c.isTestingCheckCall(pipeCall) {
 				return c.checkTestingCheckCall(pipeCall, &pipedHead{pipe: n, ty: left})
 			}
-			c.checkOpaqueEnumVariantCall(pipeCall, right)
 			if form, ok := c.variantCtorCallee(pipeCall.Func, right); ok {
 				return c.openVariantEnum(c.checkPipedVariantCtor(pipeCall, n.Left, left, form))
 			}
@@ -8637,55 +8631,6 @@ func (c *checker) checkBitwiseNot(n *ast.Unary, operand Type) Type {
 	return operand
 }
 
-// checkOpaqueEnumVariantCall reports an error when calling a variant
-// constructor of an inline-body opaque enum from outside its owning
-// module. Variant calls (`Active(...)` / `Status.Active(...)`) resolve
-// to a FuncType whose Return is the enum type; this function inspects
-// the return and the callee's References-table symbol to decide whether
-// the call is a variant constructor that needs blocking.
-func (c *checker) checkOpaqueEnumVariantCall(n *ast.Call, fnTy Type) {
-	ft, ok := fnTy.(*FuncType)
-	if !ok || ft == nil {
-		return
-	}
-	et, ok := ft.Return.(*EnumType)
-	if !ok {
-		return
-	}
-	if name, _ := c.opaqueOutside(et); name == "" {
-		return
-	}
-	// Confirm the callee is a variant constructor (not a top-level
-	// function that happens to return the enum). Resolve via the
-	// References table the builder populates for the callee identifier.
-	var pos Pos
-	switch fn := n.Func.(type) {
-	case *ast.Ident:
-		pos = Pos{Line: fn.Line, Col: fn.Col}
-	case *ast.TypeIdent:
-		pos = Pos{Line: fn.Line, Col: fn.Col}
-	case *ast.FieldAccess:
-		if fn.Field != nil {
-			pos = Pos{Line: fn.Field.Line, Col: fn.Field.Col}
-		}
-	}
-	if pos == (Pos{}) || c.fa == nil {
-		return
-	}
-	sym, found := c.fa.References[pos]
-	if !found {
-		return
-	}
-	real := sym
-	if real.Resolved != nil {
-		real = real.Resolved
-	}
-	if real.Kind != SymbolEnumVariant {
-		return
-	}
-	c.refuseOpaqueConstruction(pos.Line, pos.Col, et, "")
-}
-
 // opaqueOutside answers the name of t and the file it is declared in, as a
 // message names it (fileNamed), when t is an opaque struct, enum or
 // distinct type this file may not build: one declared in a file this one is
@@ -8742,6 +8687,28 @@ func (c *checker) refuseOpaqueConstruction(line, col int, t Type, member string)
 	}
 	c.report(TypeError{Line: line, Col: col, Message: msg}.coded(OpaqueConstructionCode, name))
 	return true
+}
+
+// refuseOpaqueVariant reports, at line and col, the variant named variant
+// of et where naming it builds a value this file may not build, and
+// answers whether it did: et is opaque, or the variant embeds an opaque
+// type, which the enum's spelling builds as the type's own forms do
+// (`Len.Meters(5)` builds a Meters). Every resolution of a variant's name
+// outside a pattern asks it, so every spelling is refused: a name in an
+// expression, bare, qualified or dot-leading, called, piped into or named
+// as a function value (checkTypeIdent, checkFieldAccess, checkDotVariant),
+// and a name in front of a literal (checkStructVariantLit, literalHead).
+func (c *checker) refuseOpaqueVariant(line, col int, et *EnumType, variant string) bool {
+	if et == nil {
+		return false
+	}
+	if c.refuseOpaqueConstruction(line, col, et, "") {
+		return true
+	}
+	if vd := variantDefNamed(et, variant); vd != nil && vd.Kind == VariantEmbedded {
+		return c.refuseOpaqueConstruction(line, col, vd.Embedded, "")
+	}
+	return false
 }
 
 // checkOpaqueConstructor reports the call form of an opaque distinct type
@@ -9078,14 +9045,6 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 			skipReturnInfer = true
 		}
 	}
-
-	// Opaque enum variant constructor: `Active(...)` or
-	// `Status.Active(...)` where Status is an inline-body opaque enum.
-	// The variant constructor exposes the variant shape, so block it
-	// outside the type's file. Mirrors checkOpaqueConstructor for
-	// distinct types and the StructLit/StructCallForm branches for
-	// opaque structs. Construction in the type's file is the owner's right.
-	c.checkOpaqueEnumVariantCall(n, fnTy)
 
 	// A struct-shaped or embedded variant takes its shape's construction
 	// forms (`Shape.Rect({...})`, `Shape.Id(5)`); see variant_construction.go.
@@ -15153,13 +15112,9 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 			real = real.Resolved
 		}
 		if real.Kind == SymbolEnumVariant {
-			// Opaque-types: qualified bare-variant access (`Status.Active`)
-			// outside the owning module exposes the variant. Block it.
-			// Mirrors the bare-name TypeIdent path in checkTypeIdent and
-			// the call-site path in checkOpaqueEnumVariantCall.
-			if et, ok := sym.Type.(*EnumType); ok {
-				c.refuseOpaqueConstruction(fieldPos.Line, fieldPos.Col, et, "")
-			}
+			// A variant named through its enum builds a value of the enum
+			// (refuseOpaqueVariant).
+			c.refuseOpaqueVariant(fieldPos.Line, fieldPos.Col, enumOfVariantSymbol(real), real.Name)
 			if _, isEnum := sym.Type.(*EnumType); isEnum {
 				inst := instantiateUnboundCalleeParams(sym.Type, c.fnTypeParams, c)
 				if et, isInst := inst.(*EnumType); isInst && len(et.TypeArgs) > 0 {
@@ -20115,6 +20070,12 @@ func (c *checker) checkStructVariantLit(n *ast.StructLit, et *EnumType, variantN
 		}
 		c.report(TypeError{Line: nameLine, Col: nameCol, Message: "no variant '" + variantName + "' on enum " + et.Name}.WithHint(didYouMean(variantName, variantNames(et))))
 		return nil
+	}
+	// A literal with the variant's name in front is where the name is
+	// resolved. The record of the call form `Enum.V({...})` has none: its
+	// callee is the name, refused where it was checked.
+	if n.TypeName != nil {
+		c.refuseOpaqueVariant(nameLine, nameCol, et, variantName)
 	}
 	fields := variantStructFields(vd)
 	if len(n.Positional) > 0 {
