@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 749
-declared-cases 4283
+declared-cases 4284
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2095,14 +2095,15 @@ T nomi run: <root>/tests/10-generics-and-type-wrappers/subtype_modules/units.nom
 T
 C 10-generics-and-type-wrappers/subtype_pattern_test.nomi
 E 0
-N 15
-H 7d633dd5309e6ba55e6b46274bea285f16d95e9d56b4d2a40329e7a962bee14b
+N 16
+H 38e6ab5f955944e12a24360f52d99c0f1377f5c3b03e77e57fc27d95b1371d63
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a subtype's pattern tests its rule
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: it nests, and takes as, or and a guard
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: two tests of one value make an intersection
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a subtype of a collection, a String and an enum
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a failed test of a range proves the other side
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: over a value of the subtype it always matches
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: it binds the value as the subtype, whatever the value's type
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: an is test narrows as its pattern does
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a call of a subtype's rule narrows to it
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a user's subtype of a collection holds something where a check proves it
@@ -2112,7 +2113,7 @@ T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: the
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a validated type's pattern takes apart only its own values
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a test that failed proves nothing of a rule that is no range
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a function that calls the rule narrows nothing
-T test result: ok. 15 passed, 0 failed
+T test result: ok. 16 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/subtype_rules_test.nomi
 E 0
