@@ -2863,10 +2863,18 @@ fn last_index(size: Int) -> PositiveInt
     size - 1 // size is 2 and up here
 end
 
+fn longest(words: List<String>) -> String
+    case words
+        []      -> ""
+        [_, ..] -> NonEmptyList.max_by(words, String.length)
+    end
+end
+
 fn main()
-    dbg divide(7, 2)    // Some(3)
-    dbg first_or([], 0) // 0
-    dbg last_index(4)   // 3
+    dbg divide(7, 2)          // Some(3)
+    dbg first_or([], 0)       // 0
+    dbg last_index(4)         // 3
+    dbg longest(["a", "bcd"]) // "bcd"
     n = 3
     dbg if n >= 0 then Int.pow(2, n) else 0 // 8
 end
@@ -2891,7 +2899,39 @@ nothing of a Float that may be NaN, since `NonZeroFloat` holds no NaN.
 empty literal, `[]`, `{}` or `""`, narrow a List, Vector, Map, Set or
 String to `NonEmptyList`, `NonEmptyVector`, `NonEmptyMap`, `NonEmptySet`
 or `NonEmptyString` at its type arguments; `xs |> Iter.is_empty()` is
-`Iter.is_empty(xs)`.
+`Iter.is_empty(xs)`. So do `x == e` true and `x != e` false with `e` a
+literal that holds something (*Literals, `try_from` and `unchecked`*):
+after `if s == "yes"`, `s` is a `NonEmptyString`.
+
+A `case` arm's pattern is a check of the case's subject, and narrows a
+subject that is a parameter or local binding as that check does:
+
+- a number or string literal `k` is `x == k`, so the arm `3` proves `x`
+  is 3 and the arm `"yes"` that `x` is a `NonEmptyString`;
+- `[]`, over a List, Vector or Set, is `x == []`;
+- a pattern only a value that holds something matches proves, where it
+  matched, what `x != []` does: a bracket pattern with an element (`[a]`,
+  `[first, ..rest]`, `[_, ..]`, `[.., last]`, a Set's `["admin", ..]`), a
+  map pattern with a key (`{"port" => p}`) and a string prefix with text
+  (`"/users/" + id`). Where it did not match it proves nothing, since
+  the value may hold something the pattern does not take;
+- `A or B` is the `or` of its alternatives' checks, so it proves
+  something only where it did not match, and `P as name` is `P`.
+
+Any other pattern narrows nothing: a name, `_`, `[..rest]`, `{}`, which
+matches every map, a tuple, struct or variant pattern, and a pattern that
+names a type (`Path[a, ..]`). A name the pattern binds has the type of
+its position, so `rest` in `[first, ..rest]` is a List.
+
+A name bound with `as` (§10 *Naming the Whole Match: `as`*) is a binding
+of the value its pattern matched, so in `P as name` the pattern narrows
+`name` as it would a subject, wherever a pattern stands and at any
+depth: in `Some([_, ..] as words)` over an `Option<List<String>>`,
+`words` is a `NonEmptyList<String>`, and in `Some(0 as n)`, `n` is 0. A
+name for an arm's whole pattern is the subject's value, so it also has
+what the earlier arms prove of a subject that is a binding. A name
+inside an alternative of an `or` pattern is one binding whichever
+alternative matched, and is not narrowed.
 
 `not c` proves what `c` proves when it has the other value; `a and b` that
 is true proves what each proves true, and `a or b` that is false what each
@@ -2903,9 +2943,13 @@ checked `!= 0` is a `PositiveInt`. A check narrows:
   `else` branch, with each `else if` after it, where it is false;
 - the right operand of `and` where the left one is true, and of `or`
   where it is false: `d != 0 and n % d == 0` is no error;
-- a `case` arm's body after its `when` guard, and in a `case` with no
-  subject, an arm's body where its condition is true and every earlier
-  unguarded condition false;
+- a `case` arm's guard and body where its pattern matched, or in a
+  `case` with no subject its condition is true, and where no earlier arm
+  without a guard did: after an arm `[]` the subject is not empty in every
+  later arm, after `0` it is not zero, and after `""` it is a
+  `NonEmptyString`. An earlier arm with a `when` guard proves nothing
+  there, since its guard may have failed. The arm's body is also where
+  its own guard is true;
 - the rest of the block after an `if` whose first branch leaves (`return`,
   `break`, `continue`, a trap or another expression of type `Infallible`)
   where the condition is false, after an `if` whose `else` leaves where it
@@ -2916,12 +2960,16 @@ checked `!= 0` is a `PositiveInt`. A check narrows:
 Bindings are immutable, so a narrowed binding holds its value everywhere
 in that code, a lambda's body included, and a name rebound there is a new
 binding with its own type. Nothing else narrows: a value that is no
-binding (`if n + 1 > 0` says nothing of `n + 1`), a field read, an `is`
-test, and a comparison of two bindings neither of which is a constant
-(`a > b`). A binding of a user's subtype keeps its type, though its range
-narrows: after `s > 0` with `s` a `Small`, `s` is a `Small` that passes
-where a `PositiveInt` is expected. A narrowed value is its base at run
-time, as every subtype's is.
+binding (`if n + 1 > 0` says nothing of `n + 1`, and `case user.tags`
+nothing of the field), a field read, a piped `case`, an `is` test, and a
+comparison of two bindings neither of which is a constant (`a > b`). A
+pattern outside a `case` arm (a pattern `if`, a binding with `else`)
+narrows the names its `as` binds and not its subject, and so does a
+pattern inside another: `Some([_, ..] as words)` leaves the case's
+subject an `Option<List<String>>`. A binding of a user's subtype keeps
+its type, though its range narrows: after `s > 0` with `s` a `Small`,
+`s` is a `Small` that passes where a `PositiveInt` is expected. A
+narrowed value is its base at run time, as every subtype's is.
 
 ### Validated types
 
@@ -6071,6 +6119,10 @@ Taught in [Pattern Matching](/pattern-matching/#binding-patterns-and-guards).
 against each arm's pattern in order and has the value of the first arm that
 matches. An arm is `Pattern -> body` or `Pattern when guard -> body` (§10
 *Guards*). The arms must be exhaustive (§10 *Exhaustiveness checking*).
+When the value is a parameter or local binding, an arm's pattern narrows
+it in the arm, and so does each earlier arm without a guard, which did
+not match (§4 *Narrowing*): after an arm `[]`, a List is a `NonEmptyList`
+in the arms below.
 
 `case` alone on its line, with no value, is a conditional. Each arm is `condition ->
 body`, and the first arm whose condition is `True` runs. A condition is a
@@ -7065,8 +7117,11 @@ end
   error, with `got "_"` and `got "("`.
 - **Its type is the type of the position**: the scrutinee's at the top of an
   arm, the payload's inside a variant, the element's inside a list, the field's
-  inside a struct pattern. `P` does not narrow it: `Ok(_) as r` over a
-  `Result<Int, String>` binds a `Result<Int, String>`.
+  inside a struct pattern. `P` narrows it to no variant: `Ok(_) as r` over
+  a `Result<Int, String>` binds a `Result<Int, String>`. A literal or
+  collection pattern narrows it to a std subtype, as it would a `case`'s
+  subject (§4 *Narrowing*): `[_, ..] as all` over a `List<Int>` binds a
+  `NonEmptyList<Int>`.
 - **It never changes what matches.** `P as name` is refutable exactly when `P`
   is.
 - **It must add a name.** `y as x` is ``` `y as x` binds the same value twice;
@@ -7159,8 +7214,9 @@ end
   nothing.
 - A narrowed value may still be passed where the enum is expected.
 - A `value is Pattern` test narrows nothing, in an `if` condition or
-  anywhere; `if Pattern = name` is the form that narrows. A condition
-  narrows a binding's range, and so its std subtype, by its own rule (§4 *Narrowing*).
+  anywhere; `if Pattern = name` is the form that narrows. A condition,
+  and a `case` arm's literal or collection pattern, narrow a binding to a
+  std subtype by a rule of their own (§4 *Narrowing*).
 
 ### Bindings with `else`
 

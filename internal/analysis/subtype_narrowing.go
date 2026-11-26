@@ -5,9 +5,9 @@ import "github.com/nomi-language/nomi/internal/ast"
 // Narrowing (spec §4 *Narrowing*). A condition the checker recognizes
 // proves a fact of a parameter or local binding, and the binding holds it
 // in the code the condition guards: the branch it is true in, the branch it
-// is false in, the right operand of an `and` or `or`, a `case` arm's body
-// after its guard or condition, and the rest of a block after an `if` whose
-// branch leaves or after an `assert`. In
+// is false in, the right operand of an `and` or `or`, a `case` arm's guard
+// and body, and the rest of a block after an `if` whose branch leaves or
+// after an `assert`. In
 //
 //	if d == 0 then
 //	    return None
@@ -15,19 +15,29 @@ import "github.com/nomi-language/nomi/internal/ast"
 //	Some(Int.divide(n, d))
 //
 // `d` is a NonZeroInt on the last line. A comparison of a numeric binding
-// with a constant (comparisonFact) narrows its range (ranges.go), and the
-// binding has the narrowest std numeric subtype the range proves;
+// with a constant (comparisonFactOf) narrows its range (ranges.go), and
+// the binding has the narrowest std numeric subtype the range proves;
 // `Iter.is_empty` of a List, Vector, Map, Set or String, or an `==` or
-// `!=` with an empty literal, proves it holds something; `not`, `and` and
-// `or` combine them. A binding of a user's subtype keeps its type, since no
-// std subtype is below it, though its range narrows. Bindings are
-// immutable, so a narrowed binding holds its value everywhere in the
-// region, a lambda's body included. A subtype is its base at run time, so
-// a narrowed read is recorded with the subtype (FileAnalysis.ExprTypes) and
-// lowers as any read does.
+// `!=` with a literal that says whether it is empty (holdsProved), proves
+// it holds something; `not`, `and` and `or` combine them (condFacts). A
+// `case` arm's pattern is the check it makes of the case's subject, when
+// that is a binding, and proves what that check does (patternFacts): in
+//
+//	case words
+//	    []      -> ""
+//	    [_, ..] -> NonEmptyList.max_by(words, String.length)
+//	end
+//
+// `words` is a NonEmptyList in the second arm, by its own pattern and by
+// the first arm's not having matched. A binding of a user's subtype keeps
+// its type, since no std subtype is below it, though its range narrows.
+// Bindings are immutable, so a narrowed binding holds its value everywhere
+// in the region, a lambda's body included. A subtype is its base at run
+// time, so a narrowed read is recorded with the subtype
+// (FileAnalysis.ExprTypes) and lowers as any read does.
 
-// subtypeFact is what a condition proves of one binding: a range its value
-// lies in (fam set), or that it holds something.
+// subtypeFact is what a condition or a pattern proves of one binding: a
+// range its value lies in (fam set), or that it holds something.
 type subtypeFact struct {
 	sym      *Symbol
 	fam      *numericFamily
@@ -41,11 +51,11 @@ type subtypeFact struct {
 //   - `not c` proves what c proves where it has the other value;
 //   - `a and b` true proves what each proves true, and `a or b` false what
 //     each proves false; the other two prove nothing;
-//   - `x op k` or `k op x`, a comparison of a binding of Int, Float,
-//     Decimal or Duration with a constant of its type (comparisonFact);
-//   - `Iter.is_empty(x)` false, `x != empty` true and `x == empty` false,
-//     with empty `[]`, `{}` or `""`, prove x holds something, when x is a
-//     List, Vector, Map, Set or String.
+//   - `x op k` or `k op x`, a comparison of a binding with a literal that
+//     says whether it is empty or with a constant of its type
+//     (comparedFact);
+//   - `Iter.is_empty(x)` false proves x holds something, when x is a List,
+//     Vector, Map, Set or String (holdsFact).
 func (c *checker) condFacts(cond ast.Node, truth bool) []subtypeFact {
 	switch n := ungroupExpr(cond).(type) {
 	case *ast.Unary:
@@ -60,26 +70,105 @@ func (c *checker) condFacts(cond ast.Node, truth bool) []subtypeFact {
 			}
 			return mergeSubtypeFacts(c.condFacts(n.Left, truth), c.condFacts(n.Right, truth))
 		case "==", "!=", "<", "<=", ">", ">=":
-			if f, ok := c.emptinessFact(n, truth); ok {
-				return []subtypeFact{f}
+			if facts := c.comparedFact(c.narrowableBinding(n.Left), n.Right, n.Op, truth); facts != nil {
+				return facts
 			}
-			if f, ok := c.comparisonFact(n, truth); ok {
-				return []subtypeFact{f}
-			}
+			return c.comparedFact(c.narrowableBinding(n.Right), n.Left, mirroredComparison(n.Op), truth)
 		case "|>":
 			// `xs |> Iter.is_empty()`.
 			if call, ok := ungroupExpr(n.Right).(*ast.Call); ok && len(call.Args) == 0 && c.isIterIsEmpty(call.Func) && !truth {
-				if sym := c.narrowableBinding(n.Left); sym != nil && c.nonEmptySubtypeOf(c.bindingType(sym)) != nil {
-					return []subtypeFact{{sym: sym, nonEmpty: true}}
-				}
+				return c.holdsFact(c.narrowableBinding(n.Left))
 			}
 		}
 	case *ast.Call:
 		if len(n.Args) == 1 && c.isIterIsEmpty(n.Func) && !truth {
-			if sym := c.narrowableBinding(n.Args[0]); sym != nil && c.nonEmptySubtypeOf(c.bindingType(sym)) != nil {
-				return []subtypeFact{{sym: sym, nonEmpty: true}}
-			}
+			return c.holdsFact(c.narrowableBinding(n.Args[0]))
 		}
+	}
+	return nil
+}
+
+// patternFacts answers what pattern, matched against the binding subject,
+// proves of it where it matched (truth) or did not: what the check that
+// asks the same of the binding proves, through the functions that read
+// that check (comparedFact, holdsFact).
+//
+//   - a number or string literal `k` is `subject == k`;
+//   - a bracket pattern with no element and no `..`, which only an empty
+//     value matches, is `subject == []`;
+//   - a pattern only a value that holds something matches (a bracket
+//     pattern with an element, a map pattern with a key, a string prefix
+//     with text) proves where it matched what `subject != []` does. Where
+//     it did not match it proves nothing: the value may hold something
+//     the pattern does not take;
+//   - `A or B` is the `or` of its alternatives, so where it did not match
+//     neither did;
+//   - `P as name` is P.
+//
+// Any other pattern proves nothing. A fact is of a binding whose type is
+// the collection or number itself, so a pattern over a variant or a
+// distinct type, which names it (`.Items[x, ..]`, `Path[a, ..]`), proves
+// nothing either.
+func (c *checker) patternFacts(subject *Symbol, pattern ast.Node, truth bool) []subtypeFact {
+	if subject == nil {
+		return nil
+	}
+	// Whether the subject holds something here.
+	holds := false
+	switch p := ast.WithoutAs(pattern).(type) {
+	case *ast.OrPattern:
+		if truth {
+			return nil
+		}
+		var facts []subtypeFact
+		for _, alt := range p.Alternatives {
+			facts = mergeSubtypeFacts(facts, c.patternFacts(subject, alt, false))
+		}
+		return facts
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.StringLit:
+		return c.comparedFact(subject, p, "==", truth)
+	case *ast.ListPattern:
+		if len(p.Heads)+len(p.Tails) > 0 {
+			holds = truth
+		} else if p.TailSpread == nil {
+			holds = !truth
+		}
+	case *ast.MapPattern:
+		holds = truth && len(p.Entries) > 0
+	case *ast.Binary:
+		// `"prefix" + rest`.
+		lit, ok := p.Left.(*ast.StringLit)
+		holds = truth && ok && p.Op == "+" && lit.Value != ""
+	}
+	if !holds {
+		return nil
+	}
+	return c.holdsFact(subject)
+}
+
+// holdsFact is the fact that sym, a List, Vector, Map, Set or String that
+// is no subtype, holds something, or nil for a binding of any other type
+// and for no binding.
+func (c *checker) holdsFact(sym *Symbol) []subtypeFact {
+	if sym == nil || c.nonEmptySubtypeOf(c.bindingType(sym)) == nil {
+		return nil
+	}
+	return []subtypeFact{{sym: sym, nonEmpty: true}}
+}
+
+// comparedFact is what `sym op other` proves of the binding sym where it
+// is truth, or nil: whether sym holds something, when other is a literal
+// that says so (holdsProved), or a range, when other is a constant of
+// sym's numeric base (comparisonFactOf).
+func (c *checker) comparedFact(sym *Symbol, other ast.Node, op string, truth bool) []subtypeFact {
+	if sym == nil {
+		return nil
+	}
+	if c.holdsProved(other, op, truth) {
+		return c.holdsFact(sym)
+	}
+	if f, ok := c.comparisonFactOf(sym, other, op, truth); ok {
+		return []subtypeFact{f}
 	}
 	return nil
 }
@@ -138,28 +227,24 @@ func (c *checker) isIterIsEmpty(callee ast.Node) bool {
 	return c.fa.stdFuncNamed(callee) == iterOwnerFunc("is_empty")
 }
 
-// emptinessFact is what `x == empty` or `x != empty` proves, with empty
-// an empty list, map or string literal on either side.
-func (c *checker) emptinessFact(n *ast.Binary, truth bool) (subtypeFact, bool) {
-	if n.Op != "==" && n.Op != "!=" {
-		return subtypeFact{}, false
+// holdsProved reports whether `x op other` being truth proves x holds
+// something, whatever x is: other is an empty literal, `[]`, `{}` or `""`,
+// and x differs from it (`x != []` true, `x == []` false), or other is a
+// literal that holds something (literalHoldsSomething) and x equals it
+// (`x == "a"` true, `x != "a"` false).
+func (c *checker) holdsProved(other ast.Node, op string, truth bool) bool {
+	if op != "==" && op != "!=" {
+		return false
 	}
-	binding, other := n.Left, n.Right
-	if emptyLiteral(binding) {
-		binding, other = other, binding
+	equal := (op == "==") == truth
+	if emptyLiteral(other) {
+		return !equal
 	}
-	if !emptyLiteral(other) {
-		return subtypeFact{}, false
+	switch ungroupExpr(other).(type) {
+	case *ast.ListLit, *ast.MapLit, *ast.StringLit, *ast.StringInterp:
+		return equal && c.literalHoldsSomething(other)
 	}
-	// `x != []` true, or `x == []` false.
-	if (n.Op == "!=") != truth {
-		return subtypeFact{}, false
-	}
-	sym := c.narrowableBinding(binding)
-	if sym == nil || c.nonEmptySubtypeOf(c.bindingType(sym)) == nil {
-		return subtypeFact{}, false
-	}
-	return subtypeFact{sym: sym, nonEmpty: true}, true
+	return false
 }
 
 // emptyLiteral reports whether n is `[]`, `{}` or `""`.
@@ -175,32 +260,17 @@ func emptyLiteral(n ast.Node) bool {
 	return false
 }
 
-// comparisonFact is what `x op k` proves where it is truth, with x a
-// binding of Int, Float, Decimal or Duration, possibly one of their
-// subtypes, and k a constant of its base on either side: an expression
-// whose range is one value (a literal, possibly negated, or a binding of
-// one). The comparison states a range: `x > k` is (k, +inf), `x <= k` is
-// (-inf, k], `x == k` is k alone, and `x != k` excludes k. A false
-// comparison of an Int, Decimal or Duration is its opposite one true. A
-// Float comparison but `!=` is false for NaN, so a true one proves what it
-// says and that x is no NaN, and of a false one only `x != k` false, which
-// is `x == k`, proves anything, unless x's range already rules NaN out;
-// `x != 0.0` true proves nothing of a Float that may be NaN, since NaN is
-// no NonZeroFloat.
-func (c *checker) comparisonFact(n *ast.Binary, truth bool) (subtypeFact, bool) {
-	if sym := c.narrowableBinding(n.Left); sym != nil {
-		if f, ok := c.comparisonFactOf(sym, n.Right, n.Op, truth); ok {
-			return f, true
-		}
-	}
-	if sym := c.narrowableBinding(n.Right); sym != nil {
-		return c.comparisonFactOf(sym, n.Left, mirroredComparison(n.Op), truth)
-	}
-	return subtypeFact{}, false
-}
-
-// comparisonFactOf is comparisonFact with the binding sym on the left and
-// other, which must be a constant, on the right.
+// comparisonFactOf is what `sym op other` proves where it is truth, with
+// sym a binding of Int, Float, Decimal or Duration, possibly one of their
+// subtypes, and other a constant of its base: an expression whose range is
+// one value (a literal, possibly negated, or a binding of one). The
+// comparison states a range: `x > k` is (k, +inf), `x <= k` is (-inf, k],
+// `x == k` is k alone, and `x != k` excludes k. A false comparison of an
+// Int, Decimal or Duration is its opposite one true. A Float comparison
+// but `!=` is false for NaN, so a true one proves what it says and that x
+// is no NaN, and of a false one only `x != k` false, which is `x == k`,
+// proves anything, unless x's range already rules NaN out; `x != 0.0` true
+// proves nothing of a Float that may be NaN, since NaN is no NonZeroFloat.
 func (c *checker) comparisonFactOf(sym *Symbol, other ast.Node, op string, truth bool) (subtypeFact, bool) {
 	fam := familyOfBase(SubtypeBase(c.bindingType(sym)))
 	if fam == nil {
@@ -382,6 +452,30 @@ func (c *checker) stdSubtypeDecl(origin, name string) *DistinctType {
 		return is(c.reg.Lookup(name))
 	}
 	return nil
+}
+
+// bindFacts gives sym, a name a pattern binds, what facts prove of the
+// value it is bound to, for as long as it lives: facts are of sym, or of
+// another binding of the same value. The name's type is the subtype they
+// prove (narrowedSubtype) and its range is kept as a binding's value's is
+// (bindRange). A nil sym, a discard's, takes nothing.
+func (c *checker) bindFacts(sym *Symbol, facts []subtypeFact) {
+	if sym == nil || sym.Type == nil {
+		return
+	}
+	for _, f := range facts {
+		f.sym = sym
+		nt, fr := c.narrowedSubtype(sym.Type, f)
+		if nt != nil {
+			sym.Type = nt
+		}
+		if fr != nil {
+			if c.symRanges == nil {
+				c.symRanges = map[*Symbol]famRange{}
+			}
+			c.symRanges[sym] = *fr
+		}
+	}
 }
 
 // narrowSubtypes narrows the bindings facts name until the returned func
