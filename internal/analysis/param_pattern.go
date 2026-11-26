@@ -300,11 +300,11 @@ func (c *checker) checkParamPatternRefutable(pattern ast.Node, ty Type, addError
 		}
 		if sp, named := c.columnSubtypePattern(p, ty); named {
 			// `Even(e)` over an Int tests Even's rules; over an Even it
-			// reads the value as Even's parent.
+			// matches its payload against the same value, an Even still.
 			if sp.Tests {
 				addError(p.Line, p.Col, refutableParamMsg)
 			} else if p.Payload != nil {
-				c.checkParamPatternRefutable(p.Payload, SubtypeParents(sp.Subtype)[0], addError)
+				c.checkParamPatternRefutable(p.Payload, ty, addError)
 			}
 			return
 		}
@@ -339,6 +339,11 @@ func (c *checker) checkParamPatternRefutable(pattern ast.Node, ty Type, addError
 		}
 
 	case *ast.TuplePattern:
+		if p.Flat {
+			// `Asc(lo, hi)`: the flat payload of a subtype's pattern takes
+			// the base's tuple apart (checkDistinctPayload).
+			ty = resolveTypeVar(SubtypeBase(ty))
+		}
 		if tt, ok := ty.(*TupleType); ok && len(tt.Elems) == len(p.Patterns) {
 			for i, sub := range p.Patterns {
 				c.checkParamPatternRefutable(sub, tt.Elems[i], addError)

@@ -84,7 +84,7 @@ func TestSubtype_Accepted(t *testing.T) {
 		{"try_from", "fn f(n: Int) -> Option<Port>\n    Port.try_from(n)\nend\n"},
 		{"try_from up a chain", "fn f(x: Float) -> Option<Positive>\n    Positive.try_from(x)\nend\n"},
 		{"unchecked in the declaring file", "fn f(n: Int) -> Port\n    Port.unchecked(n)\nend\n"},
-		{"destructuring reads the parent", "fn f(p: Positive) -> NonNegative\n    Positive(x) = p\n    x\nend\n"},
+		{"its pattern binds the subtype", "fn f(p: Positive) -> Positive\n    Positive(x) = p\n    x\nend\n"},
 		{"an inherent function", "impl Port\n    fn is_privileged(port: Port) -> Bool\n        port < 1024\n    end\nend\n"},
 		{"a struct literal of literals", "fn main()\n    _ = Span{low: 1, high: 2}\nend\n"},
 		{"a struct try_from", "fn f(a: Int, b: Int) -> Option<Span>\n    Span.try_from({low: a, high: b})\nend\n"},

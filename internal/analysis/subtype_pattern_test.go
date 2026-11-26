@@ -9,10 +9,10 @@ import (
 )
 
 // A subtype is a pattern that tests its rule (spec §4 *Subtype patterns*).
-// `S(p)` over a value of S's base, or of another subtype of that base,
-// matches a value that satisfies S's rules and matches p against it as an
-// S; over a value that is an S already it always matches. Each body is
-// subtypePatternSource's.
+// `S(p)` matches p against the same value as an S with what its type
+// already said. Over a value of S's base, or of another subtype of that
+// base, it matches a value that satisfies S's rules; over a value that is
+// an S already it always matches. Each body is subtypePatternSource's.
 
 const subtypePatternDecls = `fn is_even(n: Int) -> Bool
     n % 2 == 0
@@ -138,26 +138,101 @@ func TestSubtypePattern_TestsItsRuleWhereverAPatternCanFail(t *testing.T) {
 	}
 }
 
+// `S(k)` binds k as the value's type met with S, whatever the value: S
+// over its base, the value's own type over a value that is an S already or
+// a subtype below S, and both over another subtype of the base. Each body
+// passes k where a String is expected, and the error names k's type.
+func TestSubtypePattern_BindsTheValueAsTheSubtype(t *testing.T) {
+	for _, tc := range []struct{ name, body, binds string }{
+		{"over the base", "    if Even(k) = n then text(k) else 0", "Even"},
+		{"over the subtype itself", "    Even(k) = even\n    text(k)", "Even"},
+		{"over a subtype below it", "    NonZeroInt(k) = p\n    text(k)", "PositiveInt"},
+		{"over a subtype below another ancestor", "    NonNegativeInt(k) = p\n    text(k)", "PositiveInt"},
+		{"over another subtype of the base", "    if Port(k) = even then text(k) else 0", "Even and Port"},
+		{"a test under one that always matches", "    if Even(Port(k)) = even then text(k) else 0", "Even and Port"},
+		{"nested in itself", "    Even(Even(k)) = even\n    text(k)", "Even"},
+		{"with as", "    Even(_) as k = even\n    text(k)", "Even"},
+		{"a std collection subtype over its base", "    if NonEmptyList(k) = xs then text(k) else 0", "NonEmptyList<Int>"},
+		{"a std collection subtype over itself", "    NonEmptyList(ys) = xs else return 0\n    NonEmptyList(k) = ys\n    text(k)", "NonEmptyList<Int>"},
+		{"a generic subtype over its base", "    if Short(k) = xs then text(k) else 0", "Short<Int>"},
+		{"a generic subtype over itself", "    Short(ys) = xs else return 0\n    Short(k) = ys\n    text(k)", "Short<Int>"},
+		{"a std numeric subtype over its base", "    if PositiveInt(k) = n then text(k) else 0", "PositiveInt"},
+		{"a std numeric subtype over itself", "    PositiveInt(k) = p\n    text(k)", "PositiveInt"},
+		{"a subtype of an enum over itself", "    Round(r) = shape else return 0\n    Round(k) = r\n    text(k)", "Round"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(subtypePatternSource(tc.body) + "\nfn text(s: String) -> Int\n    String.length(s)\nend\n")
+			expectOnlyError(t, errs, "expected String, got "+tc.binds)
+		})
+	}
+}
+
 // Over a value that is the subtype already, or a subtype below it, the
-// pattern always matches and reads the value as the subtype's parent.
+// pattern always matches, and what it binds is used as the subtype.
 func TestSubtypePattern_OverItsOwnValuesAlwaysMatches(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
-		{"the subtype itself", "    Even(k) = even\n    k"},
-		{"an ancestor of the value's subtype", "    NonZeroInt(k) = p\n    k"},
-		{"another ancestor", "    NonNegativeInt(k) = p\n    k"},
-		{"in a case with no other arm", "    case p\n        NonZeroInt(k) -> k\n    end"},
+		{"the subtype itself", "    Even(k) = even\n    half(k)"},
+		{"an ancestor of the value's subtype", "    NonZeroInt(k) = p\n    pos(k)"},
+		{"another ancestor", "    NonNegativeInt(k) = p\n    pos(k)"},
+		{"in a case with no other arm", "    case p\n        NonZeroInt(k) -> pos(k)\n    end"},
+		{"nested in itself, in a case with no other arm", "    case even\n        Even(Even(k)) -> half(k)\n    end"},
+		{"it still converts to the base", "    Even(k) = even\n    k + 1"},
+		{"a std numeric subtype's operation keeps its range", "    PositiveInt(k) = p\n    pos(k + 1)"},
+		{"a literal under it, with another arm", "    case even\n        Even(0) -> 0\n        Even(k) -> half(k)\n    end"},
+		{"a collection pattern under it", "    NonEmptyList(ys) = xs else return 0\n    if NonEmptyList([y, ..]) = ys then y else 0"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			expectChecks(t, subtypePatternSource(tc.body))
 		})
 	}
 	for _, tc := range []struct{ name, body, want string }{
-		{"it reads the parent, not the subtype", "    Even(k) = even\n    half(k)", "expected Even, got Int"},
+		{"it binds the subtype, which is no other", "    Even(k) = even\n    port(k)", "expected Port, got Even"},
 		{"an is test of it", "    if even is Even(_) then 1 else 0", "`Even(_)` matches every value of type Even, so this test is always True"},
 		{"an else on it", "    Even(k) = even else return 0\n    k", "this pattern always matches; remove the else"},
+		{"a literal under it can fail", "    Even(0) = even\n    0", "this pattern can fail to match a value of type Even"},
+		{"a literal nested twice can fail", "    Even(Even(0)) = even\n    0", "this pattern can fail to match a value of type Even"},
+		{"a case of literals under it", "    case even\n        Even(0) -> 0\n    end", "non-exhaustive case: add a `_` arm"},
+		{"a test under it covers only what passes", "    case even\n        Even(Port(k)) -> port(k)\n    end", "non-exhaustive case: add a `_` arm"},
+		{"a variant pattern under it", "    Round(r) = shape else return 0\n    case r\n        Round(.Circle(_)) -> 1\n        _                 -> 0\n    end", "pattern names Circle, but the value is a Round"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(subtypePatternSource(tc.body))
+			expectOnlyError(t, errs, tc.want)
+		})
+	}
+}
+
+// A parameter's pattern over a value that is the subtype already binds the
+// subtype, and a literal under it can fail there as anywhere.
+func TestSubtypePattern_AParameterOverItsOwnValue(t *testing.T) {
+	expectChecks(t, subtypePatternDecls+"fn g(Even(e): Even) -> Int\n    half(e)\nend\n")
+	_, errs := checkSourceWithStdlib(subtypePatternDecls + "fn g(Even(0): Even) -> Int\n    0\nend\n")
+	expectOnlyError(t, errs, "refutable pattern in parameter")
+}
+
+// A subtype of a tuple is matched as one value, so a tuple pattern under
+// its name is a pattern over the subtype. The flat form `Asc(lo, hi)` takes
+// the base's tuple apart, and its parts cover what they cover in a tuple.
+func TestSubtypePattern_AFlatPayloadTakesTheBasesTupleApart(t *testing.T) {
+	const decl = "subtype Asc (Int, Int) when fn p -> p.first <= p.second\n\n"
+	for _, tc := range []struct{ name, src string }{
+		{"a binding", "fn f(a: Asc) -> Int\n    Asc(lo, hi) = a\n    hi - lo\nend\n"},
+		{"a parameter", "fn f(Asc(lo, hi): Asc) -> Int\n    hi - lo\nend\n"},
+		{"a case with a literal part and another arm", "fn f(a: Asc) -> Int\n    case a\n        Asc(0, hi) -> hi\n        Asc(lo, _) -> lo\n    end\nend\n"},
+		{"over the base, where it tests", "fn f(t: (Int, Int)) -> Int\n    if Asc(lo, hi) = t then hi - lo else 0\nend\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			expectChecks(t, decl+tc.src)
+		})
+	}
+	for _, tc := range []struct{ name, src, want string }{
+		{"a literal part can fail", "fn f(a: Asc) -> Int\n    Asc(0, hi) = a\n    hi\nend\n", "this pattern can fail to match a value of type Asc"},
+		{"a case of literal parts", "fn f(a: Asc) -> Int\n    case a\n        Asc(0, hi) -> hi\n    end\nend\n", "non-exhaustive case"},
+		{"a literal part in a parameter", "fn f(Asc(0, hi): Asc) -> Int\n    hi\nend\n", "refutable pattern in parameter"},
+		{"a tuple pattern under the name", "fn f(a: Asc) -> Int\n    Asc((lo, hi)) = a\n    hi - lo\nend\n", "tuple pattern requires a tuple type, got Asc"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(decl + tc.src)
 			expectOnlyError(t, errs, tc.want)
 		})
 	}
