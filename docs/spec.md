@@ -3293,7 +3293,11 @@ the type (*Embedded Types*): with `enum Amount` embedding `type Percent
 Int when fn n -> n <= 100`, `Amount.Percent(150)` and `150 |>
 Amount.Percent()` are ``150 is not a Percent: `fn n -> n <= 100` is false``,
 and `Amount.Percent(n)` is the error naming `Percent.try_from(n)`. The call form named as a
-function value is an error as a subtype's is. Destructuring,
+function value is an error as a subtype's is, and so is the embedded
+spelling made a function, `Iter.map(ns, Amount.Percent)` or
+`&Amount.Percent(&1)`:
+`` `Amount.Percent` builds a Percent, a validated type, and has no constructor function: its call form `Amount.Percent(...)` takes only a literal ``,
+with the help that names `Percent.try_from`. Destructuring,
 `Email(s) = e`, reads the inner value as any distinct type's does. A plain
 `type UserId Int`, with no rule anywhere, keeps its plain call form and
 has no `try_from`. So does a `type` whose inner type holds a subtype

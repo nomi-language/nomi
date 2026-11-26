@@ -106,3 +106,51 @@ func TestValidatedEmbed_AComputedValueIsRefused(t *testing.T) {
 		})
 	}
 }
+
+// The embedded spelling of a checked type's call form is no function, as
+// the type's own name is none: named as a value, or called with an open
+// `&N`, it would build the type from any value. Each is the one error, at
+// the variant's name, with the help that names `try_from`.
+func TestValidatedEmbed_TheCallFormIsNoFunction(t *testing.T) {
+	msg := func(name string) string {
+		return "`Amount." + name + "` builds " + map[string]string{"Percent": "a", "UserId": "a", "Ordered": "an"}[name] + " " + name +
+			", a validated type, and has no constructor function: its call form `Amount." + name + "(...)` takes only a literal"
+	}
+	for _, tc := range []struct{ name, src, at, want, help string }{
+		{"named as a value", "fn f(ns: List<Int>) -> List<Amount>\n    Iter.map(ns, Amount.Percent) |> Iter.to_list()\nend\n", "Percent)",
+			msg("Percent"), "to check values when the program runs, pass `Percent.try_from`, a `(Int) -> Option<Percent>`"},
+		{"a partial capture", "fn f(ns: List<Int>) -> List<Amount>\n    Iter.map(ns, &Amount.Percent(&1)) |> Iter.to_list()\nend\n", "Percent(&1)",
+			msg("Percent"), "to check values when the program runs, pass `Percent.try_from`, a `(Int) -> Option<Percent>`"},
+		{"bound to a name", "fn f() -> (Int) -> Amount\n    Amount.Percent\nend\n", "Percent\nend",
+			msg("Percent"), "to check values when the program runs, pass `Percent.try_from`, a `(Int) -> Option<Percent>`"},
+		{"a type over a subtype", "fn f(ns: List<PositiveInt>) -> List<Amount>\n    Iter.map(ns, Amount.UserId) |> Iter.to_list()\nend\n", "UserId)",
+			msg("UserId"), "to check values when the program runs, pass `UserId.try_from`, a `(Int) -> Option<UserId>`"},
+		{"a tuple's elements", "fn f() -> (Int, Int) -> Amount\n    &Amount.Ordered(&1, &2)\nend\n", "Ordered(&1",
+			msg("Ordered"), "to check values when the program runs, pass `Ordered.try_from`, a `((Int, Int)) -> Option<Ordered>`"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := validatedEmbedDecls + tc.src
+			_, errs := checkSubtypeLits(src)
+			if len(errs) == 0 {
+				t.Fatalf("the checker admits this, and the function builds the type unchecked; want %q", tc.want)
+			}
+			if len(errs) != 1 || errs[0].Message != tc.want || strings.Join(errs[0].Hints, "\n") != tc.help {
+				t.Fatalf("errors %v, want the one %q with the help %q", errs, tc.want, tc.help)
+			}
+			if line, col := sourcePos(t, src, tc.at); errs[0].Line != line || errs[0].Col != col {
+				t.Errorf("reported at %d:%d, want %d:%d", errs[0].Line, errs[0].Col, line, col)
+			}
+		})
+	}
+}
+
+// A variant that is a function of its payload stays one: a positional
+// variant, and an embedded distinct with no rule in its chain.
+func TestValidatedEmbed_AnUncheckedVariantStaysAFunction(t *testing.T) {
+	_, errs := checkSubtypeLits("type Id Int\n\nenum Key\n    embeds Id\n    Flat(Int)\nend\n\n" +
+		"fn f(ns: List<Int>) -> (List<Key>, List<Key>, List<Key>)\n" +
+		"    (Iter.map(ns, Key.Id) |> Iter.to_list(), Iter.map(ns, &Key.Id(&1)) |> Iter.to_list(), Iter.map(ns, Key.Flat) |> Iter.to_list())\nend\n")
+	if len(errs) != 0 {
+		t.Fatalf("the checker rejects a variant with no rule as a function: %v", errs)
+	}
+}

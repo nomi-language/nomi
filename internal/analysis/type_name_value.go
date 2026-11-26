@@ -172,14 +172,11 @@ func (c *checker) distinctCtorValue(n ast.Node) (Type, bool) {
 		// as a function it would take any value unchecked
 		// (subtype_check.go). An opaque one outside its file has no
 		// function to name instead.
-		base := subtypeBaseOf(dt)
 		if !refused {
 			line, col := startOf(n)
-			c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-				"`%s` is %s and has no constructor function: its call form `%s(...)` takes only a literal", dt.Name, checkedKindText(dt), dt.Name)}.WithHint(fmt.Sprintf(
-				"to check values when the program runs, pass `%s.try_from`, a `(%s) -> Option<%s>`", dt.Name, formatTypeForError(base), dt.Name)))
+			c.report(checkedCtorFunctionError(line, col, dt.Name, dt))
 		}
-		return &FuncType{Params: []Type{base}, Return: dt}, true
+		return &FuncType{Params: []Type{subtypeBaseOf(dt)}, Return: dt}, true
 	}
 	// A generic distinct's constructor (`Wrap` for `type Wrap<T> T`) is
 	// the function of a fresh instance, which the use solves.
@@ -187,6 +184,21 @@ func (c *checker) distinctCtorValue(n ast.Node) (Type, bool) {
 	ft := &FuncType{Params: []Type{distinctInnerOf(dt)}, Return: dt}
 	c.attachCallType(n, ft)
 	return ft, true
+}
+
+// checkedCtorFunctionError is the error at line and col for the call form
+// of dt, a subtype or a type with a rule in its chain, made a function.
+// label spells the call form as the program names it: the type's own name,
+// or `Enum.Name` through an enum that embeds it. The help names the
+// function that checks a value, the type's `try_from`.
+func checkedCtorFunctionError(line, col int, label string, dt *DistinctType) TypeError {
+	subject := fmt.Sprintf("`%s` is %s and", dt.Name, checkedKindText(dt))
+	if label != dt.Name {
+		subject = fmt.Sprintf("`%s` builds %s %s, %s, and", label, ArticleFor(dt.Name), dt.Name, checkedKindText(dt))
+	}
+	return TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+		"%s has no constructor function: its call form `%s(...)` takes only a literal", subject, label)}.WithHint(fmt.Sprintf(
+		"to check values when the program runs, pass `%s.try_from`, a `(%s) -> Option<%s>`", dt.Name, formatTypeForError(subtypeBaseOf(dt)), dt.Name))
 }
 
 // checkTypeNameCall reports `T(args)` for a type name T that is neither a

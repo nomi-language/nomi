@@ -123,7 +123,7 @@ type checker struct {
 	returnTy          Type                   // expected return type of current function boundary
 	iterBreakTy       Type                   // expected type of `break v` in the current iter-callback lambda
 	iterStateless     bool                   // the current iter callback is a stateless `Iter.loop(fn -> …)`: its state, every `break` and its result are Unit
-	calleeNode        ast.Node               // the callee checkCallee is checking, which a struct-shaped variant may be; see rejectStructVariantValue
+	calleeNode        ast.Node               // the callee checkCallee is checking, which a struct-shaped variant may be; see rejectVariantValue
 	qualifierNode     ast.Node               // the object of the field access being checked, which a type name may be; see rejectTypeNameValue
 	funcRefNode       ast.Node               // the name checkNodeExpecting is instantiating against an expected function type; see generic_func_ref.go
 	fnTypeParams      map[string]*TypeParam_ // outer function's type params, accessible to lambda annotations
@@ -4811,7 +4811,7 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 	// just been set above, when expected is *EnumType).
 	if dv, ok := node.(*ast.DotVariant); ok {
 		ty := c.checkDotVariant(dv)
-		return c.rejectStructVariantValue(dv, ty)
+		return c.rejectVariantValue(dv, ty)
 	}
 	// A field accessor `.name` is typed from the expected function type's
 	// parameter (field_accessor.go).
@@ -5505,7 +5505,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		// directly in checkNodeExpecting; this case emits the no-context
 		// diagnostic when there's no staged enum to resolve against.
 		ty := c.checkDotVariant(n)
-		return c.rejectStructVariantValue(n, ty)
+		return c.rejectVariantValue(n, ty)
 
 	case *ast.FieldAccessor:
 		// Reached where no expected type was pushed: the no-function
@@ -5671,7 +5671,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return c.checkIf(n, nil)
 
 	case *ast.FieldAccess:
-		ty := c.rejectStructVariantValue(n, c.checkFieldAccess(n))
+		ty := c.rejectVariantValue(n, c.checkFieldAccess(n))
 		if node != c.calleeNode && node != c.qualifierNode {
 			if ft, isCtor := c.distinctCtorValue(n); isCtor {
 				return ft
