@@ -222,7 +222,9 @@ func (c *checker) checkEmptyNamedMap(n *ast.StructLit) (Type, bool) {
 		c.reportSubtypeHead(n, n.TypeName, dt, &ast.MapLit{})
 		return c.freshDistinct(dt, nil), true
 	}
-	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, n.TypeName.TypeString()+"{}", "map", "Map<K, V>", isMapType)
+	// An empty map solves nothing from an expected instance: its type
+	// arguments stay open for the position to solve.
+	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, n.TypeName.TypeString()+"{}", "map", "Map<K, V>", isMapType, nil)
 	if !ok {
 		return nil, true
 	}
@@ -295,11 +297,11 @@ func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 			n.Kind = c.namedSeqKind(n)
 			switch n.Kind {
 			case ast.SeqVector:
-				return c.checkNamedVectorLit(n)
+				return c.checkNamedVectorLit(n, expected)
 			case ast.SeqSet:
-				return c.checkNamedSetLit(n)
+				return c.checkNamedSetLit(n, expected)
 			}
-			return c.checkListLit(n)
+			return c.checkNamedListLit(n, expected)
 		}
 		// `Short[1, 2]` is reported, and checked as `[1, 2]` where a Short
 		// is expected.

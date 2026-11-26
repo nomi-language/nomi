@@ -2181,7 +2181,9 @@
 // the builder made has no record (`madeLiteral`) and takes the kind of the
 // position it is lowered for, which lowerTypedOperand passes: a copy of a
 // literal under a type's name (`Query[]` over its list, `Kvs{}` over its
-// map, `Json.Obj{...}`'s anonymous map), the items of a constructor's tuple
+// map, `Json.Obj{...}`'s anonymous map), the copy an unnamed literal is
+// built from under the distinct type its position expects, spreads and
+// all (`ids: Ids = [..xs, 9]`), the items of a constructor's tuple
 // payload, a run of a literal with spreads, a derived body's literal, and a
 // generic struct's field default (`items: List<T> = []`), recorded in terms
 // of the struct's `T` and built for an instance. A std field's empty default
@@ -2436,13 +2438,20 @@
 // collection, a typed literal (`Duration"15m"`), a Decimal, a codepoint,
 // or any of these grouped or negated, has a Build instead, a function of
 // no arguments that makes the value as its literal lowers
-// (subtypeBuild). The value a rule is checked on is a value of the base.
-// A collection literal that builds a `type` with a rule in its chain,
-// named for it or written where it is expected (`Ids[1, 2]`, `ids: Ids =
-// [1, 2]`), lowers to the type's value, and its check takes what that
-// wraps. A call the checker recorded builds a type over a tuple from the
-// tuple's elements, `Ordered(1, 2)` over `type Ordered (Int, Int) when
-// ...`, and its check takes the tuple of its arguments (checkedValue). A
+// (subtypeBuild). The value a step's rule is checked on is a value of the
+// kind the checker gave its check (stepReads): the type of the argument
+// of a check call, and a subtype's own kind, which is its base's, for a
+// `try_from` called by name. The literal's value is taken out of each
+// `type` it builds above that kind (checkedValue). A collection literal
+// that builds a `type` with a rule in its chain, named for it or written
+// where it is expected (`Ids[1, 2]`, `ids: Ids = [1, 2]`), lowers to the
+// type's value, and its check reads what that wraps. The steps of one
+// literal need not read one kind: in `B([1, 2])`, with `type B A when
+// ...` over a validated `type A List<Int> when ...`, the list is an A,
+// which B's check reads as it is and A's check reads the list of. A call
+// the checker recorded builds a type over a tuple from the tuple's
+// elements, `Ordered(1, 2)` over `type Ordered (Int, Int) when ...`, and
+// its check reads the tuple of its arguments. A
 // subtype's call form lowers to its argument, and to the tuple of its
 // arguments where a subtype of a tuple is given the tuple's elements,
 // `Asc(1, 2)` (subtypeCall, tupleOfArgs). The builds run in source order:

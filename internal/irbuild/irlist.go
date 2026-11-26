@@ -103,7 +103,7 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 			return no()
 		}
 		// A tail that is another Iter (`[x, ..option]`) is made a List.
-		p, ok := bl.collectSpread(at, spreadPart{at: tail, v: v, k: tk}, listSpreadJoin)
+		p, ok := bl.collectSpread(at, spreadPart{at: tail, v: v, k: tk}, listSpreadJoin, want)
 		if !ok {
 			return no()
 		}
@@ -486,7 +486,7 @@ func (bl *irScalarBuilder) bracketLitOf(t *ast.ListLit, want kind) (ir.Temp, kin
 		// `[x, ..xs]`: the elements consed onto the spread.
 		return bl.listMakeOf(t, t.Items, t.Spreads[0].Head, want)
 	}
-	return bl.listSpreadLit(t)
+	return bl.listSpreadLit(t, want)
 }
 
 // lowerItemsAt lowers a collection literal's items, left to right, each

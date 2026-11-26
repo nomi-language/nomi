@@ -268,7 +268,11 @@ func (bl *irScalarBuilder) distinctMakeOf(at ast.Node, args []ast.Node, d *typeD
 // tuple inner, and `Headers({...})` over a map inner: the inner value,
 // built at the declared inner type, wrapped by MakeDistinct. The named
 // literals `Headers{...}` and `Path[...]` reach it through attachedVariant
-// as the call of the constructor on the anonymous literal.
+// as the call of the constructor on the anonymous literal, and an enum
+// that embeds a distinct builds it here in each form, a scalar's
+// `Session.UserId("alice")` included (variantCallOf). The value is marked
+// a pure construction when its inner value has no effect, so widening it
+// into a variant forces no copy (effectFree).
 func (bl *irScalarBuilder) compositeDistinctMake(at ast.Node, args []ast.Node, d *typeDef) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	var inner ast.Node
@@ -281,14 +285,14 @@ func (bl *irScalarBuilder) compositeDistinctMake(at ast.Node, args []ast.Node, d
 	default:
 		return no()
 	}
-	src, _, _, ok := bl.lowerWant(inner, d.inner)
+	src, _, pure, ok := bl.lowerWant(inner, d.inner)
 	if !ok {
 		return no()
 	}
 	m := ir.NewMakeDistinct(bl.g.irNodePos(at), bl.f.NewTemp(), bl.g.irTypeSym(d), src)
 	bl.b.Append(m)
 	out := named(d)
-	bl.side(m.Dst(), irScalarSide{k: out})
+	bl.side(m.Dst(), irScalarSide{k: out, pureMake: pure})
 	return m.Dst(), out, false, true
 }
 

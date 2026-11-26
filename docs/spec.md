@@ -1882,7 +1882,9 @@ takes the forms `V`'s own shape takes and widens the result into the enum:
   `Shape.Circle({radius: 2.0})`, prefix or piped, with defaults filling
   omitted fields.
 - An embedded distinct that wraps a value: the distinct's call form,
-  `Session.UserId("alice")`, from the wrapped value.
+  `Session.UserId("alice")`, from the wrapped value. One over a tuple
+  takes the tuple or its elements, as its own call form does:
+  `Shape.Pair((1, 2))` and `Shape.Pair(1, 2)`.
 - An embedded zero-sized type: the value alone, `Session.Expired`.
   `Session.Expired()` is
   `Session.Expired is a zero-sized variant and takes no arguments; write Session.Expired`.
@@ -1965,7 +1967,9 @@ form solves them from the value it wraps, as a generic struct's literal
 does: `Tagged(("n", 1))` is a `Tagged<Int>`. Where the call is expected
 to be an instance of the type, it builds that instance, and the value is
 checked against what that instance wraps: `t: Tagged<PositiveInt> =
-Tagged(("n", 1))` checks `1` as a `PositiveInt`. A zero-sized type takes none:
+Tagged(("n", 1))` checks `1` as a `PositiveInt`. The named literal builds
+the expected instance the same way: `ids: Ids<PositiveInt> = Ids[1, 2]`. A
+zero-sized type takes none:
 `type Marker<T>` is
 ``zero-sized `type Marker` takes no type parameters: it has no value for them to describe``.
 
@@ -2060,6 +2064,8 @@ none.
 Where a distinct type over a list, vector, set or map is expected, the
 unnamed literal builds it as the named one does: `p: Path = [1, 2]` and
 `k: Kvs = {"a" => 1}` (§3 *Literal forms*). `Kvs{}` is the empty `Kvs`.
+The unnamed literal may hold spreads, wherever they stand: `p: Path =
+[..base, 9]` (§3 *Spreads*).
 A `type` with a rule, or over a subtype, keeps both forms, and each is a
 literal checked against its rules (*Validated types*).
 
@@ -2091,7 +2097,18 @@ functions. These are rejected:
 | `Struct.update(d, {year: 1})`, `{..d, year: 1}` (a patch naming a field) | rejected |
 
 Inside the defining file every form works. An opaque enum's variants are
-unreachable outside it for construction, matching and payload access alike.
+unreachable outside it for construction, matching and payload access alike,
+in every spelling: `Status.Active`, `.Active` where a `Status` is expected,
+a call, a pipe, the variant as a function value, and a variant's name in
+front of a literal. Each is
+``constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function``
+for a `Status` declared in `status.nomi`. An enum that embeds an opaque
+type (*Embedded Types*) builds none outside the type's file either: with
+`enum Len` embedding an opaque `Meters`, `Len.Meters(5)`, `5 |>
+Len.Meters()`, `.Meters(5)` where a `Len` is expected and `Len.Meters` as a
+function value are each that error for `Meters`, and so are an embedded
+opaque struct's `Len.Box{...}` and `Len.Box({...})`. A value the type's
+file built widens into the enum anywhere.
 The `try_from` and `unchecked` the compiler provides for a type with a rule
 in its chain (*Validated types*) build a value of it, so for an opaque type
 they are construction too: outside its file a call of either, or either
@@ -3276,7 +3293,11 @@ the type (*Embedded Types*): with `enum Amount` embedding `type Percent
 Int when fn n -> n <= 100`, `Amount.Percent(150)` and `150 |>
 Amount.Percent()` are ``150 is not a Percent: `fn n -> n <= 100` is false``,
 and `Amount.Percent(n)` is the error naming `Percent.try_from(n)`. The call form named as a
-function value is an error as a subtype's is. Destructuring,
+function value is an error as a subtype's is, and so is the embedded
+spelling made a function, `Iter.map(ns, Amount.Percent)` or
+`&Amount.Percent(&1)`:
+`` `Amount.Percent` builds a Percent, a validated type, and has no constructor function: its call form `Amount.Percent(...)` takes only a literal ``,
+with the help that names `Percent.try_from`. Destructuring,
 `Email(s) = e`, reads the inner value as any distinct type's does. A plain
 `type UserId Int`, with no rule anywhere, keeps its plain call form and
 has no `try_from`. So does a `type` whose inner type holds a subtype
@@ -3303,6 +3324,14 @@ one of the std non-empty collections that adds no rule needs no literal
 elements where the literal's shape proves it holds something, as a literal
 of that collection needs none (*Literals, `try_from` and `unchecked`*):
 `Ids[a, b]` and `ids: Ids = [a]`.
+
+A `type` with a rule may wrap a validated type. Its call form takes a
+literal of the type it wraps, checked against that type's rule and then
+its own: with `type B Few when fn f -> f != Few[]`, `B([1, 2])` and
+`B(Few[1])` each build one, `B([1, 2, 3])` is
+``this B literal breaks the rule of Few: B wraps Few, and its rule `fn xs -> List.length(xs) < 3` is false``,
+and `B([])` is ``this B literal breaks its rule: `fn f -> f != Few[]` is false``.
+Its `try_from` takes a `Few`.
 
 A validated type, and a `type` over a subtype, is declared at the top of
 a file, as a subtype is, since its `try_from` comes with an impl and an
@@ -4935,7 +4964,10 @@ not nesting.
 An `&N` outside every capture is
 `` `&1` is a capture's parameter: write the function as `&(...)` or `&f(...)` ``,
 whose help writes the capture it most likely belongs to
-(`Iter.map(xs, Int.max(&1, 0))` suggests `&Int.max(&1, 0)`). A capture with
+(`Iter.map(xs, Int.max(&1, 0))` suggests `&Int.max(&1, 0)`). In the call
+form of a subtype or a validated type, which takes no value the program
+computes, the help writes the type's `try_from`: `Port(&1)` suggests
+`&Port.try_from(&1)`. A capture with
 no `&N` is ``a capture uses at least `&1` ``, whose help writes `fn -> f()`.
 `_` is not a parameter: as an argument, `add(1, _)` is
 `` `_` is a discard name, not a value ``, whose help writes `&add(1, &1)`;
@@ -9330,6 +9362,12 @@ Variants ``.
   ([std::json](/reference/json/)). A field of a subtype is read at its
   base and checked against the subtype's rules, a value that breaks one
   the shape error `port: expected Port, got 0` (§4 *Subtypes*).
+- `derive FromJson` for a `type` with a rule (§4 *Validated types*) is an
+  error at the derive, since the value read may break the rule:
+  `` `derive FromJson for Percent`: `Percent` is a validated type, and a
+  value read from JSON may not satisfy its rule `fn n -> n <= 100`; write
+  `impl FromJson for Percent` by hand, and build the value with
+  `Percent.try_from(...)` ``.
 - std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since a
   JSON object's keys are strings, and a tuple implements neither (*Tuples,
   anonymous structs and functions*). A derive over a field that holds either,

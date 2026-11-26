@@ -454,7 +454,12 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 		return
 	}
 	argTy := c.checkNode(arg)
-	if argTy != nil && TypeAssignable(dt, argTy) {
+	if argTy == nil {
+		// The argument has an error of its own (`Port(&1)` outside a
+		// capture), and no type to say anything more about.
+		return
+	}
+	if TypeAssignable(dt, argTy) {
 		// `Port(port)`: already a Port.
 		return
 	}

@@ -368,8 +368,7 @@
 // stage takes through the same function: the callee's type (callCallee,
 // which makes an open inference variable a function of the arguments, the
 // piped value counted), std/testing's `check` under any name it is
-// imported as (checkTestingCheckCall), an opaque
-// enum's variant (checkOpaqueEnumVariantCall), the function a
+// imported as (checkTestingCheckCall), the function a
 // function-wrapping distinct value calls (calledFunction), a callee that
 // is no function or a variant with no payload (checkCallOfNoFunction), a
 // positional variant's named payload (rejectNamedVariantArgs), a bare
@@ -406,7 +405,9 @@
 // none written, a generic distinct type's or subtype's call form builds
 // the instance its position expects, where that is an instance of the
 // type with every argument decided, as an unnamed literal there does, and
-// otherwise its argument solves fresh type variables (freshDistinct).
+// otherwise its argument solves fresh type variables (freshDistinct). A
+// generic distinct type's named literal builds that instance the same way
+// (distinctTarget, given the type the literal's position expects).
 //
 // A function of an interface impl block may name every type parameter of
 // the block in its body, whatever its signature names, since a call
@@ -750,7 +751,8 @@
 // type its derived one;
 // else OperatorStructural where the receiver's shape answers it (a
 // tuple, an anonymous struct, a collection with no block, a function
-// value: shapeUse) or the receiver is a declared type with no block of
+// value, and a subtype of one, whose value is its base's: shapeUse) or
+// the receiver is a declared type with no block of
 // the interface that meets it all the same (the Equatable and Hashable
 // of a type with no impl of its own, the Debug of a type with no written
 // or derived one, a struct's Struct: noImplUse); OperatorDispatched on an
@@ -2046,7 +2048,11 @@
 // For an opaque T the generated `try_from` and `unchecked` are
 // construction, refused outside T's file as T's call
 // form is: one rule, refuseOpaqueConstruction, answers every construction
-// form of an opaque type. A function value of either is refused where the
+// form of an opaque type. A variant's name outside a pattern is one of
+// them, for its enum and for the type an `embeds` variant embeds: every
+// resolution of the name, in an expression or in front of a literal, asks
+// refuseOpaqueVariant, so no spelling of it (bare, qualified, dot-leading,
+// called, piped into, a function value) builds the type. A function value of either is refused where the
 // checker resolves `T.try_from`, and a call once its impl is chosen
 // (refuseProvidedConversionCalls), so a `T.try_from` chosen among T's
 // `TryFrom` impls is refused too. The provided `TryFrom` impl counts toward

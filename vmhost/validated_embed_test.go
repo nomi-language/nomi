@@ -97,3 +97,44 @@ func TestValidatedEmbed_AComputedValueDoesNotCompile(t *testing.T) {
 		})
 	}
 }
+
+// The embedded spelling made a function, named as a value or called with
+// an open `&N`, does not compile: it would build the type from any value.
+// A variant with no rule stays a function and runs.
+func TestValidatedEmbed_TheCallFormIsNoFunction(t *testing.T) {
+	const percent = "`Amount.Percent` builds a Percent, a validated type, and has no constructor function: its call form `Amount.Percent(...)` takes only a literal"
+	for _, tc := range []struct{ name, body, want string }{
+		{"named as a value", "    dbg Iter.map([150], Amount.Percent) |> Iter.to_list()\n", percent},
+		{"a partial capture", "    f: (Int) -> Amount = &Amount.Percent(&1)\n    dbg f(150)\n", percent},
+		{"a type over a subtype", "    ps: List<PositiveInt> = [1]\n    dbg Iter.map(ps, Amount.UserId) |> Iter.to_list()\n",
+			"`Amount.UserId` builds a UserId, a validated type, and has no constructor function: its call form `Amount.UserId(...)` takes only a literal"},
+		{"a tuple's elements", "    f: (Int, Int) -> Amount = &Amount.Ordered(&1, &2)\n    dbg f(2, 1)\n",
+			"`Amount.Ordered` builds an Ordered, a validated type, and has no constructor function: its call form `Amount.Ordered(...)` takes only a literal"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ds := literalDiagnostics(t, validatedEmbeds+"fn main()\n"+tc.body+"end\n")
+			if len(ds) != 1 || ds[0].Message != tc.want {
+				t.Fatalf("diagnostics = %v, want one reading %q", ds, tc.want)
+			}
+			if help := strings.Join(ds[0].Hints, "\n"); !strings.Contains(help, ".try_from`") {
+				t.Errorf("help = %q, want it to name try_from", help)
+			}
+		})
+	}
+
+	p, err := LoadSource("main", "import std::io\n\n"+validatedEmbeds+`fn main()
+    io.inspect(Iter.map([1, 2], Amount.Flat) |> Iter.to_list())
+    io.inspect(Iter.map([50, 150], &Percent.try_from(&1)) |> Iter.to_list())
+end
+`)
+	if err != nil {
+		t.Fatalf("the front end accepts this, and it does not load: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	if want := "[Flat(1), Flat(2)]\n[Some(Percent(50)), None]\n"; out.String() != want {
+		t.Errorf("output = %q, want %q", out.String(), want)
+	}
+}

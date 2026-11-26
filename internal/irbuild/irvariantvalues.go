@@ -964,19 +964,17 @@ func (bl *irScalarBuilder) variantCallOf(call *ast.Call, d *typeDef, v *variantD
 	if irStructShapedVariant(v) {
 		return bl.variantCallForm(call, d, v)
 	}
-	if irEmbedsValueDistinct(v) && len(call.Args) == 1 && namedArgNode(call.Args) == nil {
-		// `Identifier.UserId("bob")`, `Shape.Wrapped(Circle{r: 1})`: the
-		// embedded distinct built from its inner value, widened into its
-		// variant.
-		src, k, mobile, vok := bl.lowerWant(call.Args[0], v.embeds.inner)
-		if !vok || k != v.embeds.inner {
+	if irEmbedsValueDistinct(v) && namedArgNode(call.Args) == nil {
+		// `Identifier.UserId("bob")`, `Shape.Wrapped(Circle{r: 1})`,
+		// `Shape.Pair(1, 2)`: the embedded distinct built from its inner
+		// value, or from the elements of the tuple it wraps, as its own
+		// call form builds it (compositeDistinctMake), and widened into
+		// its variant.
+		made, _, _, ok := bl.compositeDistinctMake(call, call.Args, v.embeds)
+		if !ok {
 			return ir.NoTemp, kindInvalid, false, false
 		}
-		m := ir.NewMakeDistinct(bl.g.irNodePos(call), bl.f.NewTemp(), bl.g.irTypeSym(v.embeds), src)
-		bl.b.Append(m)
-		inner := named(v.embeds)
-		bl.side(m.Dst(), irScalarSide{k: inner, pureMake: mobile})
-		dst, wk, wok := bl.embedWiden(call, m.Dst(), d, v)
+		dst, wk, wok := bl.embedWiden(call, made, d, v)
 		return dst, wk, true, wok
 	}
 	if v.kind != "positional" || len(call.Args) == 0 {

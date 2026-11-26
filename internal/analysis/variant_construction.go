@@ -130,7 +130,9 @@ func embeddedZeroSized(vd *VariantDef) bool {
 // checkVariantCtorCall checks `Enum.V(args)` for a struct-shaped or embedded
 // variant. It returns false only for the shapes it leaves to the ordinary
 // call path: a placeholder (partial application) of a distinct embed, and a
-// distinct embed whose inner type mentions a type parameter.
+// distinct embed whose inner type mentions a type parameter. A placeholder
+// of a distinct embed with a rule in its chain is refused: it would make
+// the call form a function of any value (refuseCheckedEmbedFunction).
 func (c *checker) checkVariantCtorCall(n *ast.Call, form variantCtor) (Type, bool) {
 	c.recordPositional(n, false)
 	form, failed := c.variantCtorInstance(n, form)
@@ -148,6 +150,10 @@ func (c *checker) checkVariantCtorCall(n *ast.Call, form variantCtor) (Type, boo
 		if dt, ok := vd.Embedded.(*DistinctType); ok {
 			if c.reportNamedCtorArgs(n.Args, distinctValueNameHint) {
 				return form.et, true
+			}
+			if callHasPlaceholder(n.Args) && c.refuseCheckedEmbedFunction(form) {
+				c.checkArgs(n.Args)
+				return nil, true
 			}
 			if callHasPlaceholder(n.Args) || ContainsTypeParam(dt.Inner) {
 				return nil, false
@@ -359,9 +365,10 @@ func (c *checker) checkDistinctEmbedArgs(n *ast.Call, form variantCtor, dt *Dist
 // embedChecksRule reports whether the embedded spelling `Enum.D(...)`
 // checks its argument as D's call form does: D has a rule in its chain
 // (checkedDistinctOf) and this file may build it. Outside an opaque D's
-// file the call form's checks refuse nothing here, since they leave that
-// to the refusal of the construction, so the argument keeps the check
-// against the inner type.
+// file the construction is refused where the variant's name is resolved
+// (refuseOpaqueVariant), and the argument keeps the check against the
+// inner type, which adds no second error about a value that is refused
+// anyway.
 func (c *checker) embedChecksRule(dt *DistinctType) bool {
 	if checkedDistinctOf(dt) == nil {
 		return false
@@ -418,7 +425,7 @@ func (c *checker) checkPipedVariantCtor(call *ast.Call, piped ast.Node, pipedTy 
 }
 
 // checkCallee checks a call's callee. A struct-shaped variant is allowed there
-// and nowhere else; see rejectStructVariantValue.
+// and nowhere else; see rejectVariantValue.
 func (c *checker) checkCallee(callee ast.Node) Type {
 	prev := c.calleeNode
 	c.calleeNode = callee
@@ -426,14 +433,18 @@ func (c *checker) checkCallee(callee ast.Node) Type {
 	return c.checkNode(callee)
 }
 
-// rejectStructVariantValue rejects a struct-shaped variant, inline or
-// embedded, named anywhere but a call's callee: `f = Shape.Rect`,
-// `Iter.map(recs, Shape.Rect)`. A struct has no function value — `Circle` is
-// not one — so neither does a variant shaped like one. Its record call form
-// `Shape.Rect({...})` is a construction syntax, not a call of a function the
-// variant names. A positional variant (`Shape.Dot`) and an embedded distinct
-// (`Shape.Id`) are functions of their payload and stay first-class.
-func (c *checker) rejectStructVariantValue(node ast.Node, ty Type) Type {
+// rejectVariantValue rejects a variant that is no function, named anywhere
+// but a call's callee. A struct-shaped variant, inline or embedded, is
+// none: `f = Shape.Rect`, `Iter.map(recs, Shape.Rect)`. A struct has no
+// function value — `Circle` is not one — so neither does a variant shaped
+// like one. Its record call form `Shape.Rect({...})` is a construction
+// syntax, not a call of a function the variant names. An embedded distinct
+// with a rule in its chain is none either, as the type's own name is none
+// (refuseCheckedEmbedFunction): `Iter.map(ns, Amount.Percent)` would build
+// a Percent from any Int. A positional variant (`Shape.Dot`) and any other
+// embedded distinct (`Shape.Id`) are functions of their payload and stay
+// first-class.
+func (c *checker) rejectVariantValue(node ast.Node, ty Type) Type {
 	if ty == nil || node == c.calleeNode {
 		return ty
 	}
@@ -448,6 +459,9 @@ func (c *checker) rejectStructVariantValue(node ast.Node, ty Type) Type {
 	case VariantStruct:
 	case VariantEmbedded:
 		if _, isStruct := form.vd.Embedded.(*StructType); !isStruct {
+			// Reported or not, the name keeps its function type, so that
+			// the position it stands in draws no second error.
+			c.refuseCheckedEmbedFunction(form)
 			return ty
 		}
 	default:
@@ -459,6 +473,23 @@ func (c *checker) rejectStructVariantValue(node ast.Node, ty Type) Type {
 	// Untyped, so a later call of the rejected value does not add a second
 	// error about the arguments it was given.
 	return nil
+}
+
+// refuseCheckedEmbedFunction reports form, the embedded spelling of the
+// call form of a distinct type with a rule in its chain, made a function:
+// named as a value (`Amount.Percent`) or called with an open `&N`
+// (`&Amount.Percent(&1)`). The call form takes a literal or a value already
+// checked, and as a function it would build the type from any value, so it
+// is the error the type's own name draws there (checkedCtorFunctionError).
+// It answers false, and reports nothing, for any other variant, and outside
+// an opaque type's file, where naming the variant is refused already.
+func (c *checker) refuseCheckedEmbedFunction(form variantCtor) bool {
+	dt, ok := form.vd.Embedded.(*DistinctType)
+	if !ok || form.vd.Kind != VariantEmbedded || !c.embedChecksRule(dt) {
+		return false
+	}
+	c.report(checkedCtorFunctionError(form.line, form.col, form.label, dt))
+	return true
 }
 
 func zeroSizedCallMessage(form variantCtor) string {
