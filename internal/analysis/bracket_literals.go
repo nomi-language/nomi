@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -24,6 +25,14 @@ import (
 // is one already: `List[1]`, `Map{"a" => 1}` and `Map{}` are each an error
 // whose fix removes the name (reportNamedLit), and each is checked as the
 // unnamed literal it would be.
+//
+// A subtype has no named form either. A named literal builds the type it
+// names from the elements, and a subtype adds no type to build: its value
+// is its base's. `Short[1, 2]`, `Scores{"a" => 1}` and `Scores{}` with
+// `Short` and `Scores` subtypes of a list and a map are each an error whose
+// fix writes the subtype's call form on the literal, `Short([1, 2])`
+// (reportSubtypeHead), and each is checked as the unnamed literal where the
+// subtype is expected.
 
 // stdShapeHeadName reports whether te is written as one of the std
 // collections a literal may name: `List`, `Vector`, `Set` or `Map`.
@@ -140,45 +149,67 @@ func (c *checker) buildsDistinct(dt *DistinctType) bool {
 	return !dt.Opaque || c.fa != nil && c.fa.inside(dt.OwningSourceFile)
 }
 
+// namedHead is what te, the name in front of a literal at line:col, heads,
+// without reporting anything about it: built is the shape the literal's
+// elements build, a variant's payload, a distinct type's inner type or a
+// subtype's base, and subtype is the subtype te names, nil for any other
+// name. built is nil when te names none of them.
+func (c *checker) namedHead(te ast.TypeExpr, line, col int) (built Type, subtype *DistinctType) {
+	mark, undeterminedMark := len(c.errors), len(c.undetermined)
+	defer func() { c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark] }()
+	et, payload, _, ok := c.resolveVariantPrefixInValuePos(te, line, col)
+	if !ok {
+		return nil, nil
+	}
+	if et != nil {
+		return payload, nil
+	}
+	dt, ok := c.reg.Lookup(te.TypeString()).(*DistinctType)
+	if !ok || dt.Inner == nil {
+		return nil, nil
+	}
+	if subtypeOf(dt) != nil {
+		return SubtypeBase(dt), dt
+	}
+	return dt.Inner, nil
+}
+
 // namedSeqKind is the kind of the collection the type or variant a named
 // bracket literal heads is built on, a List when the name says nothing
 // (its check reports why).
 func (c *checker) namedSeqKind(n *ast.ListLit) ast.SeqKind {
-	mark, undeterminedMark := len(c.errors), len(c.undetermined)
-	defer func() { c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark] }()
-	et, payload, _, ok := c.resolveVariantPrefixInValuePos(n.TypeName, n.Line, n.Col)
-	if !ok {
-		return ast.SeqList
-	}
-	if et != nil {
-		return seqKindOf(payload)
-	}
-	if dt, ok := c.reg.Lookup(n.TypeName.TypeString()).(*DistinctType); ok && dt.Inner != nil {
-		return seqKindOf(dt.Inner)
+	if built, _ := c.namedHead(n.TypeName, n.Line, n.Col); built != nil {
+		return seqKindOf(built)
 	}
 	return ast.SeqList
 }
 
 func isMapType(t Type) bool { _, ok := resolveTypeVar(t).(*MapType); return ok }
 
+// isSeqType reports whether t is a List, a Vector or a Set.
+func isSeqType(t Type) bool { return isListType(t) || isVectorType(t) || isSetType(t) }
+
 // namedIsMap reports whether te, the name of an empty brace literal
-// `Name{}`, names std's `Map`, a distinct type over a map or a variant
-// whose payload is one, without reporting anything about it.
+// `Name{}`, names std's `Map`, a distinct type over a map, a subtype of
+// one or a variant whose payload is one, without reporting anything about
+// it.
 func (c *checker) namedIsMap(te ast.TypeExpr, line, col int) bool {
 	if c.stdShapeHead(te) {
 		return te.TypeString() == "Map"
 	}
-	mark, undeterminedMark := len(c.errors), len(c.undetermined)
-	defer func() { c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark] }()
-	et, payload, _, ok := c.resolveVariantPrefixInValuePos(te, line, col)
-	if !ok {
-		return false
+	built, _ := c.namedHead(te, line, col)
+	return built != nil && isMapType(built)
+}
+
+// subtypeHead is the subtype te, the name in front of a literal at
+// line:col, names when the subtype's base has the literal's shape (fits),
+// or nil. Such a literal has no meaning (reportSubtypeHead). A subtype of
+// another shape is reported as any type the literal does not fit.
+func (c *checker) subtypeHead(te ast.TypeExpr, line, col int, fits func(Type) bool) *DistinctType {
+	if built, dt := c.namedHead(te, line, col); dt != nil && fits(built) {
+		return dt
 	}
-	if et != nil {
-		return isMapType(payload)
-	}
-	dt, ok := c.reg.Lookup(te.TypeString()).(*DistinctType)
-	return ok && dt.Inner != nil && isMapType(dt.Inner)
+	return nil
 }
 
 // checkEmptyNamedMap types `Name{}` when Name is a type over a map: the
@@ -193,6 +224,10 @@ func (c *checker) checkEmptyNamedMap(n *ast.StructLit) (Type, bool) {
 	if c.stdShapeHead(n.TypeName) {
 		c.reportNamedLit(n.TypeName, "map", &ast.MapLit{})
 		return &MapType{Key: c.freshTypeVar(), Val: c.freshTypeVar()}, true
+	}
+	if dt := c.subtypeHead(n.TypeName, n.Line, n.Col, isMapType); dt != nil {
+		c.reportSubtypeHead(n, n.TypeName, dt, &ast.MapLit{})
+		return c.freshDistinct(dt), true
 	}
 	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, n.TypeName.TypeString()+"{}", "map", "Map<K, V>", isMapType, true)
 	if !ok {
@@ -260,14 +295,24 @@ func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 			}
 			return c.checkSeqLit(n, n.Kind, expected)
 		}
-		n.Kind = c.namedSeqKind(n)
-		switch n.Kind {
-		case ast.SeqVector:
-			return c.checkNamedVectorLit(n)
-		case ast.SeqSet:
-			return c.checkNamedSetLit(n)
+		dt := c.subtypeHead(n.TypeName, n.Line, n.Col, isSeqType)
+		if dt == nil {
+			n.Kind = c.namedSeqKind(n)
+			switch n.Kind {
+			case ast.SeqVector:
+				return c.checkNamedVectorLit(n)
+			case ast.SeqSet:
+				return c.checkNamedSetLit(n)
+			}
+			return c.checkListLit(n)
 		}
-		return c.checkListLit(n)
+		// `Short[1, 2]` is reported, and checked as `[1, 2]` where a Short
+		// is expected.
+		bare := *n
+		bare.TypeName = nil
+		c.reportSubtypeHead(n, n.TypeName, dt, &bare)
+		n.ShapeHead = true
+		expected = c.freshDistinct(dt)
 	}
 	kind, target, inner := c.seqKindExpected(expected)
 	if kind == ast.SeqList && target == nil && len(n.Spreads) > 0 && !isListType(expected) {
@@ -304,6 +349,56 @@ func (c *checker) reportNamedLit(name ast.TypeExpr, kind string, bare ast.Node) 
 		e.Fix = parser.Replace("Remove "+head, st.Line, st.Col, st.Line, st.Col+len(st.Name), "")
 	}
 	c.report(e.WithHint(hint))
+}
+
+// SubtypeNamedLitCode tags the error for a literal with a subtype's name
+// in front.
+const SubtypeNamedLitCode = "subtype-named-literal"
+
+// reportSubtypeHead reports lit, a list, vector, set or map literal with
+// the name of the subtype dt in front, `Short[1, 2]`, at the name. A named
+// literal builds the type it names from the elements, and a subtype adds
+// no type to build, so what checks a literal as a dt is its call form,
+// `Short([1, 2])`. bare is the literal without the name: the help shows
+// the call form on it when that fits on a line, and the fix puts the
+// literal in the call form's parentheses.
+func (c *checker) reportSubtypeHead(lit ast.Node, name ast.TypeExpr, dt *DistinctType, bare ast.Node) {
+	head := name.TypeString()
+	e := errAt(name, fmt.Sprintf("`%s` is a subtype and has no named literal: its call form `%s(...)` takes the literal", dt.Name, head))
+	e.Code = SubtypeNamedLitCode
+	call := head + "(...)"
+	if text := format.RenderNode(bare); !strings.Contains(text, "\n") {
+		call = head + "(" + text + ")"
+	}
+	checked := fmt.Sprintf("which is checked as %s %s when the program is compiled", ArticleFor(dt.Name), dt.Name)
+	if line, col, endCol, ok := headSpan(name); ok {
+		e.Line, e.Col, e.EndLine, e.EndCol = line, col, line, endCol
+		if hs, spanned := lit.(ast.HasSpan); spanned && !hs.GetSpan().IsZero() {
+			end := hs.GetSpan()
+			open := parser.Pos{Line: line, Col: endCol}
+			closing := parser.Pos{Line: end.EndLine, Col: end.EndCol}
+			e.Fix = &parser.Fix{Title: "Write `" + head + "(...)`", Edits: []parser.Edit{
+				{Start: open, End: open, Text: "("},
+				{Start: closing, End: closing, Text: ")"},
+			}}
+		}
+	}
+	c.report(e.WithHint("write `" + call + "`, " + checked))
+}
+
+// headSpan is the extent of te, the name in front of a literal, on its
+// line: a name, or a name qualified by its module (`lib.Short`). ok is
+// false for any other type expression.
+func headSpan(te ast.TypeExpr) (line, col, endCol int, ok bool) {
+	switch v := te.(type) {
+	case *ast.SimpleType:
+		return v.Line, v.Col, v.Col + len(v.Name), true
+	case *ast.QualifiedType:
+		if m, simple := v.Member.(*ast.SimpleType); simple && m.Line == v.ModuleLine && m.Col > v.ModuleCol {
+			return v.ModuleLine, v.ModuleCol, m.Col + len(m.Name), true
+		}
+	}
+	return 0, 0, 0, false
 }
 
 // spreadKind is the kind of an unnamed bracket literal with spreads whose

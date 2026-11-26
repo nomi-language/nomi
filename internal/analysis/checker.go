@@ -5077,19 +5077,27 @@ func typeWitnessNameFromFieldAccess(n *ast.FieldAccess) string {
 // when the expected types are unresolved (TypeParam or TypeVar).
 // checkMapLitAt types a map literal where expected is the type its
 // position expects, nil for none. `Map{...}` is an error checked as the
-// unnamed literal (reportNamedLit), and an unnamed one where a distinct type over a map is expected builds that
-// type.
+// unnamed literal (reportNamedLit), a literal with a subtype's name in
+// front an error checked as the unnamed literal where the subtype is
+// expected (reportSubtypeHead), and an unnamed one where a distinct type
+// over a map is expected builds that type.
 func (c *checker) checkMapLitAt(n *ast.MapLit, expected Type) Type {
 	return c.checkCollectionSubtypeLit(n, c.checkMapLitAs(n, expected))
 }
 
 // checkMapLitAs is checkMapLitAt before a subtype it builds is checked.
 func (c *checker) checkMapLitAs(n *ast.MapLit, expected Type) Type {
-	if n.TypeName != nil && c.stdShapeHead(n.TypeName) && n.TypeName.TypeString() == "Map" {
-		n.ShapeHead = true
+	if n.TypeName != nil {
 		bare := *n
 		bare.TypeName = nil
-		c.reportNamedLit(n.TypeName, "map", &bare)
+		if c.stdShapeHead(n.TypeName) && n.TypeName.TypeString() == "Map" {
+			n.ShapeHead = true
+			c.reportNamedLit(n.TypeName, "map", &bare)
+		} else if dt := c.subtypeHead(n.TypeName, n.Line, n.Col, isMapType); dt != nil {
+			n.ShapeHead = true
+			c.reportSubtypeHead(n, n.TypeName, dt, &bare)
+			expected = c.freshDistinct(dt)
+		}
 	}
 	return c.checkMapLitExpected(n, expected)
 }

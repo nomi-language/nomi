@@ -1980,11 +1980,16 @@
 //     (checkCollectionSubtypeLit, literalInnerOf, subtypeCtorArg).
 //     A literal headed by a collection's name (`Vector[x]`, `Set[x]`)
 //     builds a subtype of that collection as the unnamed one does
-//     (shapeHeadSubtype). A literal of NonEmptyList, NonEmptyVector,
-//     NonEmptySet or NonEmptyMap themselves needs no literal parts when
-//     it writes an element or spreads a value that holds something
-//     (literalHoldsSomething): its shape proves the rule, so it is not
-//     recorded and no rule runs on it. Otherwise the rule is
+//     (shapeHeadSubtype). One headed by the subtype's own name
+//     (`Short[x]`, `Scores{k => v}`) is an error whose fix writes the
+//     call form, since a subtype adds no type for a named literal to
+//     build, and is then checked as the unnamed literal where the
+//     subtype is expected (subtypeHead, reportSubtypeHead). A literal
+//     of NonEmptyList, NonEmptyVector, NonEmptySet or NonEmptyMap
+//     themselves needs no literal parts when it writes an element or
+//     spreads a value that holds something (literalHoldsSomething): its
+//     shape proves the rule, so it is not recorded and no rule runs on
+//     it. Otherwise the rule is
 //     evaluated when the program is compiled (vmhost's checkSubtypes
 //     over irbuild's SubtypeSites). A chain that reaches no base, its
 //     parent naming no type or a declaration cycle, is reported where it
