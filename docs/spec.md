@@ -2775,11 +2775,13 @@ A pattern that tests is refutable, and covers only the values that pass:
 - Over an enum, a name that is one of the enum's variants is the variant.
 - An intersection has no pattern of its own. A value is `A and B` when it
   passes each test: the patterns nest, `Even(Port(_) as port)`, or follow
-  one another, and what they prove of one value meets (*Narrowing*).
+  one another, `n is Even(_) and n is Port(_)`, and what they prove of
+  one value meets (*Narrowing*).
 - A subtype cannot be opaque, so its pattern is as public as its name.
 
 A pattern that tests narrows the value it is matched against
-(*Narrowing*): in the arm `Even(_)` of `case n`, `n` is an `Even`.
+(*Narrowing*): in the arm `Even(_)` of `case n`, and where `n is Even(_)`
+is true, `n` is an `Even`.
 
 #### Value ranges
 
@@ -3008,7 +3010,8 @@ after `if s == "yes"`, `s` is a `NonEmptyString`.
 A pattern is a check of the value it is matched against, and narrows a
 value that is a parameter or local binding as that check does, wherever
 it can fail: in a `case` arm, `if Pattern = value`, a binding with `else`
-and the arms of that `else`, and `assert Pattern = value`. With `x` the
+and the arms of that `else`, `assert Pattern = value`, and an `is` test,
+`x is Pattern`, which is a condition wherever one stands. With `x` the
 value:
 
 - a number or string literal `k` is `x == k`, so the pattern `3` proves
@@ -3047,9 +3050,14 @@ what the earlier arms prove of a subject that is a binding. A name
 inside an alternative of an `or` pattern is one binding whichever
 alternative matched, and is not narrowed.
 
-`not c` proves what `c` proves when it has the other value; `a and b` that
+`x is P` that is true proves what `P` proves where it matched, and one
+that is false what `P` proves where it did not: in `if n is Even(_) then
+half(n) else 0`, `n` is an `Even` in the first branch, and after `if xs is
+[] then return 0`, `xs` is a `NonEmptyList`. `not c` proves what `c`
+proves when it has the other value; `a and b` that
 is true proves what each proves true, and `a or b` that is false what each
-proves false. Two facts about one binding meet: two ranges as the values
+proves false. So `n is Even(_) and n is Port(_)` proves `n` is an `Even
+and Port`. Two facts about one binding meet: two ranges as the values
 in both, and two subtypes as their intersection. A binding that is a std
 subtype already narrows further the same way, so a `NonNegativeInt`
 checked `!= 0` is a `PositiveInt`. A check, a condition or a pattern,
@@ -3085,7 +3093,7 @@ Bindings are immutable, so a narrowed binding holds its value everywhere
 in that code, a lambda's body included, and a name rebound there is a new
 binding with its own type. Nothing else narrows: a value that is no
 binding (`if n + 1 > 0` says nothing of `n + 1`, and `case user.tags`
-nothing of the field), a field read, a piped `case`, an `is` test, and a
+nothing of the field), a field read, a piped `case`, and a
 comparison of two bindings neither of which is a constant (`a > b`). A
 pattern inside another narrows the names its `as` binds and not the
 value the outer pattern is matched against: `Some([_, ..] as words)`
@@ -5745,6 +5753,12 @@ end
   `.Variant` resolves against the value's type, and `n is "x"` over an `Int`
   is `pattern "x" is a String, but the value is an Int`. A map pattern's keys
   are evaluated where the test is.
+- **It narrows its value.** A value that is a parameter or local binding
+  has, where the test is true, what the pattern proves where it matched,
+  and where it is false what it proves where it did not (§4 *Narrowing*):
+  in `if n is Even(_) then half(n) else 0`, `n` is an `Even` in the first
+  branch. It narrows the value to no `embeds` variant (§10 *Type
+  Narrowing*).
 - **It binds nothing.** A name in the pattern is the error `` an `is` test
   binds nothing, so its pattern cannot name `n` ``, whose help names the
   binding form, `if Some(n) = m then ...`. When the whole pattern is the name,
@@ -7372,10 +7386,11 @@ end
   `embeds`, the `else` branch, a binding with `else` and a piped `case` narrow
   nothing.
 - A narrowed value may still be passed where the enum is expected.
-- A `value is Pattern` test narrows nothing, in an `if` condition or
-  anywhere; `if Pattern = name` is the form that narrows. A condition,
-  and a literal or collection pattern wherever it can fail, narrow a
-  binding to a std subtype by a rule of their own (§4 *Narrowing*).
+- A `value is Pattern` test narrows the name to no embedded type, in an
+  `if` condition or anywhere; `if Pattern = name` is the form that does. A
+  condition, an `is` test among them, and a literal, collection or
+  subtype pattern wherever it can fail, narrow a binding to a subtype by a
+  rule of their own (§4 *Narrowing*).
 
 ### Bindings with `else`
 

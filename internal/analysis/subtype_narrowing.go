@@ -33,11 +33,13 @@ import (
 //	end
 //
 // `words` is a NonEmptyList in the second arm, by its own pattern and by
-// the first arm's not having matched. Every place a pattern can fail asks
-// the same of it: a `case` arm and an arm of a binding's `else` (armFacts),
-// `if Pattern = value` (ifProves), and for the rest of the block a binding
-// with `else` and `assert Pattern = value` (factsAfter). A binding of a
-// user's subtype keeps
+// the first arm's not having matched. A pattern that tests a subtype's
+// rules, `Even(_)` over an Int, proves the binding is that subtype
+// (subtypeFacts). Every place a pattern can fail asks the same of it: a
+// `case` arm and an arm of a binding's `else` (armFacts), `if Pattern =
+// value` (ifProves), an `is` test wherever a condition stands (condFacts),
+// and for the rest of the block a binding with `else` and `assert Pattern
+// = value` (factsAfter). A binding of a user's subtype keeps
 // its type, since no std subtype is below it, though its range narrows.
 // Bindings are immutable, so a narrowed binding holds its value everywhere
 // in the region, a lambda's body included. A subtype is its base at run
@@ -66,7 +68,9 @@ type subtypeFact struct {
 //     says whether it is empty or with a constant of its type
 //     (comparedFact);
 //   - `Iter.is_empty(x)` false proves x holds something, when x is a List,
-//     Vector, Map, Set or String (holdsFact).
+//     Vector, Map, Set or String (holdsFact);
+//   - `x is P` proves what the pattern P does of x, where it matched and
+//     where it did not (patternFacts).
 func (c *checker) condFacts(cond ast.Node, truth bool) []subtypeFact {
 	switch n := ungroupExpr(cond).(type) {
 	case *ast.Unary:
@@ -95,6 +99,9 @@ func (c *checker) condFacts(cond ast.Node, truth bool) []subtypeFact {
 		if len(n.Args) == 1 && c.isIterIsEmpty(n.Func) && !truth {
 			return c.holdsFact(c.narrowableBinding(n.Args[0]))
 		}
+	case *ast.Is:
+		// `x is P` is the check P makes of x.
+		return c.patternFacts(c.narrowableBinding(n.Value), n.Pattern, truth)
 	}
 	return nil
 }

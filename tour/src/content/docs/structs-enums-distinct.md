@@ -564,11 +564,12 @@ A list literal with an element is a `NonEmptyList` whatever its elements
 are, so `greet([name])` needs no check, and the same holds for vector, set and map literals and their non-empty subtypes.
 A binding with no type written keeps that: after `names = [name]`, and for `once names = ["Ada"]`, `greet(names)` needs no check either.
 
-A check narrows a binding to the std subtype it proves, where it holds:
+A check narrows a binding to the subtype it proves, where it holds:
 past `if typed == [] then return`, `typed` is a `NonEmptyList`, and in
 `if n > 0 then ...`, `n` is a `PositiveInt`. A pattern is such a check:
 `names` is a `NonEmptyList` in the `case` arm `[_, ..]`, in any arm after
-`[]`, and past `[first, ..] = names else return`. So a value the code checks
+`[]`, and past `[first, ..] = names else return`, and `n` is a `Port` in
+the first branch of `if n is Port(_) then ...`. So a value the code checks
 already needs no `try_from`. The compiler follows each number's range
 through comparisons with constants and arithmetic, so after `if size > 1`,
 `size - 1` is a `PositiveInt` too. Division leans on this: `/` and `%`

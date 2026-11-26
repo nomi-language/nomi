@@ -92,3 +92,72 @@ end
 		t.Fatalf("output:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// Spec §4 *Narrowing*: `x is P` narrows the binding `x` as its pattern
+// does, in the branches of an `if`, the right operand of `and` and `or`,
+// under `not`, in a `case` with no subject and past an `if` that leaves.
+// Two tests of a subtype joined by `and` make the binding both. The
+// program runs as written, with no `try_from`.
+func TestNarrowing_AnIsTestRuns(t *testing.T) {
+	const src = `import std::io
+
+subtype Even Int when fn n -> n % 2 == 0
+
+subtype Port Int when fn port -> port >= 1 and port <= 65535
+
+fn half(n: Even) -> Int
+    n / 2
+end
+
+fn open(port: Even and Port) -> String
+    "open ${port}"
+end
+
+fn halve(n: Int) -> Int
+    if n is Even(_) then half(n) else n
+end
+
+fn serve(n: Int) -> String
+    if n is Even(_) and n is Port(_) then open(n) else "closed"
+end
+
+fn big(n: Int) -> Bool
+    n is Even(_) and half(n) > 2
+end
+
+fn first(xs: List<Int>) -> Int
+    if xs is [] then 0 else NonEmptyList.first(xs)
+end
+
+fn last(xs: List<Int>) -> Int
+    if not xs is [_, ..] then return 0
+    NonEmptyList.last(xs)
+end
+
+fn share(total: Int, n: Int) -> Int
+    if n is (0 or 1) then return total
+    total / n
+end
+
+fn kind(n: Int) -> String
+    case
+        n is 0       -> "zero"
+        n is Even(_) -> "half ${half(n)}, ${100 / n}"
+        _            -> "odd ${100 / n}"
+    end
+end
+
+fn main()
+    io.print("${halve(10)} ${halve(7)}")
+    io.print("${serve(8080)} ${serve(7)} ${serve(0)}")
+    io.print("${big(12)} ${big(4)} ${big(13)}")
+    io.print("${first([4, 5])} ${first([])} ${last([4, 5])} ${last([])}")
+    io.print("${share(12, 4)} ${share(12, 0)}")
+    io.print("${kind(0)} ${kind(4)} ${kind(5)}")
+end
+`
+	const want = "5 7\nopen 8080 closed closed\nTrue False False\n4 0 5 0\n3 12\nzero half 2, 25 odd 20\n"
+	if got := runSourceOutput(t, src); got != want {
+		t.Fatalf("output:\n%s\nwant:\n%s", got, want)
+	}
+}

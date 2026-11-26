@@ -155,6 +155,31 @@ fn widen(p: PositiveInt) -> Int
     n
 end
 
+fn halve_if(n: Int) -> Int
+    if n is Even(_) then half(n) else n
+end
+
+fn serve_if(n: Int) -> String
+    if n is Even(_) and n is Port(_) then
+        open(n)
+    else
+        "closed"
+    end
+end
+
+fn big(n: Int) -> Bool
+    n is Even(_) and half(n) > 2
+end
+
+fn first_or_zero(xs: List<Int>) -> Int
+    if xs is [] then 0 else NonEmptyList.first(xs)
+end
+
+fn share(total: Int, n: Int) -> Int
+    if n is (0 or 1) then return total
+    total / n
+end
+
 fn first_error(source: String) -> String
     case compiler.check(source)
         [d, ..] -> d.message
@@ -219,6 +244,20 @@ end
 
 test "over a value of the subtype it always matches"
     assert widen(5) == 5
+end
+
+test "an is test narrows as its pattern does"
+    assert halve_if(10) == 5
+    assert halve_if(7) == 7
+    assert serve_if(8080) == "open 8080"
+    assert serve_if(7) == "closed"
+    assert big(12)
+    refute big(4)
+    refute big(13)
+    assert first_or_zero([4, 5]) == 4
+    assert first_or_zero([]) == 0
+    assert share(12, 4) == 3
+    assert share(12, 0) == 12
 end
 
 test "a pattern that tests needs another arm"
