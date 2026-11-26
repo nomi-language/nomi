@@ -258,3 +258,61 @@ Wrap{shape: Circle{radius: 2.0}, n: 1}
 		t.Fatalf("output:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// Spec §10 *Bindings with `else`*: an arm of a binding's `else` is a `case`
+// arm. A pattern that matches one `embeds` variant narrows the value's name
+// to the embedded type in the arm, and the arm's guard narrows its body.
+func TestTypeNarrowing_AnElseArmNarrowsAsACaseArmDoes(t *testing.T) {
+	got := runSourceOutput(t, `import std::io
+
+struct Circle
+    radius: Float
+end
+
+struct Square
+    side: Float
+end
+
+enum Shape
+    embeds Circle
+    embeds Square
+    Point
+end
+
+fn area(c: Circle) -> Float
+    3.0 * c.radius * c.radius
+end
+
+fn side(s: Square) -> Float
+    s.side
+end
+
+fn measure(shape: Shape) -> Float
+    .Point = shape else
+        .Circle{radius: r} when r > 9.0 -> return -1.0
+        .Circle{radius: _}              -> return area(shape)
+        .Square{side: _}                -> return side(shape)
+    end
+
+    0.0
+end
+
+fn share(found: Option<Int>, n: Int) -> Int
+    Some(total) = found else
+        None when n != 0 -> return 100 / n
+        None             -> return 0
+    end
+
+    total
+end
+
+fn main()
+    io.print("${measure(Circle{radius: 2.0})} ${measure(Circle{radius: 10.0})} ${measure(Square{side: 5.0})} ${measure(Shape.Point)}")
+    io.print("${share(None, 4)} ${share(None, 0)} ${share(Some(7), 0)}")
+end
+`)
+	const want = "12.0 -1.0 5.0 0.0\n25 0 7\n"
+	if got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}

@@ -94,6 +94,7 @@ func (fb FileBodies) clone() FileBodies {
 	out.PatternTypes = maps.Clone(fb.PatternTypes)
 	out.PatternVariants = maps.Clone(fb.PatternVariants)
 	out.IrrefutablePatterns = maps.Clone(fb.IrrefutablePatterns)
+	out.SubtypePatterns = maps.Clone(fb.SubtypePatterns)
 	out.BindingFallbacks = maps.Clone(fb.BindingFallbacks)
 	out.HostJSONForms = maps.Clone(fb.HostJSONForms)
 	out.OperatorImpls = maps.Clone(fb.OperatorImpls)

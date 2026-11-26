@@ -546,7 +546,8 @@ func checkedNeedsCheck(line, col int, dt *DistinctType, got Type, label string, 
 
 // subtypeNeedsCheck is the error for a value of a subtype's base, or
 // of an ancestor, where the subtype is expected: its rules are checked
-// only on a literal, so the value goes through `try_from`.
+// only on a literal, so the value goes through `try_from`, or through the
+// subtype's pattern, which tests them.
 func subtypeNeedsCheck(line, col int, dt *DistinctType, got Type, what string) TypeError {
 	msg := fmt.Sprintf("%s takes a literal: %s is a subtype, and %s %s computed when the program runs may not satisfy its rule",
 		what, dt.Name, ArticleFor(formatTypeForError(got)), formatTypeForError(got))
@@ -554,7 +555,8 @@ func subtypeNeedsCheck(line, col int, dt *DistinctType, got Type, what string) T
 		msg = fmt.Sprintf("type mismatch: expected %s, got %s", dt.Name, formatTypeForError(got))
 	}
 	return TypeError{Line: line, Col: col, Message: msg}.WithHint(fmt.Sprintf(
-		"check the value with `%s.try_from(...)`, which is `Some` %s", dt.Name, tryFromSomeWhen(dt)))
+		"check the value with `%s.try_from(...)`, which is `Some` %s", dt.Name, tryFromSomeWhen(dt))).WithHint(fmt.Sprintf(
+		"or test it with the pattern `%s(name)`: in a `case` arm, as `if %s(name) = value`, or as `value is %s(_)`", dt.Name, dt.Name, dt.Name))
 }
 
 // tryFromSomeWhen says when dt's try_from answers Some: when its rule
@@ -583,19 +585,23 @@ func subtypeMismatchHint(want, have Type) (string, bool) {
 	if dt.Intersection {
 		// The members have's type does not give it, named when it gives
 		// the others: an Even where `Even and Port` is expected lacks Port.
-		var lacks []string
+		var lacks, tests []string
 		parents := SubtypeParents(dt)
 		for _, p := range parents {
 			if !TypesIdentical(have, p) && !subtypeWidensTo(have, p) {
 				lacks = append(lacks, ArticleFor(formatTypeForError(p))+" "+formatTypeForError(p))
+				tests = append(tests, "value is "+subtypeOf(p).Name+"(_)")
 			}
 		}
 		which := ""
 		if len(lacks) > 0 && len(lacks) < len(parents) {
 			which = fmt.Sprintf(", and %s %s need not be %s", ArticleFor(formatTypeForError(have)), formatTypeForError(have), strings.Join(lacks, " or "))
 		}
-		return fmt.Sprintf("a value is %s when it is each of them%s: check it with `try_from` on each, or pass a subtype below all of them",
-			dt.Name, which), true
+		// A test per member narrows the value to each, and what they prove
+		// meets; `try_from` on one member answers a value that is no longer
+		// the others.
+		return fmt.Sprintf("a value is %s when it is each of them%s: test it with a pattern for each it is not yet, as in `if %s`, which narrows it, or pass a subtype below all of them",
+			dt.Name, which, strings.Join(tests, " and ")), true
 	}
 	for _, anc := range SubtypeAncestors(dt) {
 		// A generic call's NonEmptyList<T> given a List<String>: the

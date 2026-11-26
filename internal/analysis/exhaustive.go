@@ -23,6 +23,9 @@ import (
 //   - Every other type (Int, String, Codepoint, Map, Set, ...) has no finite
 //     constructor set, so a literal, a string prefix, a map pattern or a set
 //     pattern never covers it: only rows with a catch-all there go on.
+//   - A pattern that tests a subtype's rules, `Even(e)` over an Int, covers
+//     only the values that pass, at any type: it names no constructor and is
+//     no catch-all (patternTestsSubtype).
 //
 // When the column's patterns name every constructor, each constructor is
 // checked on the rows that match it. Otherwise only the catch-all rows can
@@ -124,7 +127,7 @@ func (c *checker) uncoveredValue(tys []Type, rows [][]ast.Node) ([]string, bool)
 	}
 	var def [][]ast.Node
 	for _, r := range rows {
-		if !isUnenumerableConstraint(t, r[0]) {
+		if !isUnenumerableConstraint(t, r[0]) && !c.patternTestsSubtype(r[0], t) {
 			def = append(def, r[1:])
 		}
 	}
@@ -189,10 +192,15 @@ func withoutAsColumn(rows [][]ast.Node) [][]ast.Node {
 // ctors, matches every value: a catch-all, or a pattern that fits none of the
 // constructors (a type error checkPattern reports). A literal or a string
 // prefix over a subtype fits: its value is its base's (spec §4
-// *Subtypes*), so `80` over a Port tests the value as it would an Int.
+// *Subtypes*), so `80` over a Port tests the value as it would an Int. A
+// pattern that tests a subtype's rules (patternTestsSubtype) covers only the
+// values that pass.
 func (c *checker) coversColumn(t Type, ctors []patCtor, p ast.Node) bool {
 	if isCatchAllPattern(p) {
 		return true
+	}
+	if c.patternTestsSubtype(p, t) {
+		return false
 	}
 	if dt, isDistinct := t.(*DistinctType); isDistinct && dt.Subtype && isUnenumerableConstraint(dt.Inner, p) {
 		return false
@@ -562,7 +570,13 @@ func (c *checker) specializePattern(t Type, ctor patCtor, p ast.Node) ([]ast.Nod
 		var inner ast.Node
 		switch v := p.(type) {
 		case *ast.EnumPattern:
-			if !c.patternMayNameDistinct(v.Variant, tt) {
+			// `Port(n)` over a Port, and over a subtype below Port, takes
+			// the value apart; one that tests its rules is no constructor.
+			if sp, named := c.columnSubtypePattern(v, tt); named {
+				if sp.Tests {
+					return nil, false
+				}
+			} else if !c.patternMayNameDistinct(v.Variant, tt) {
 				return nil, false
 			}
 			inner = payloadOfVariantPattern(v)

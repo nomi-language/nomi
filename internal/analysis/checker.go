@@ -11075,15 +11075,23 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		}
 	}
 
-	var seed expectedSeed
+	// seed is what the arguments may take of the expected type's solutions,
+	// and proofSeed what an argument's value may prove of them
+	// (provenSeededSlot): the same solutions, which an expected type with a
+	// subtype in it gives whatever the arguments are.
+	var seed, proofSeed expectedSeed
+	argsTakeSeed := flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || subtypeLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)
 	if concreteExpected(expected) && !skipReturnInfer &&
-		ContainsTypeParam(resultTy) && (flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || subtypeLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)) {
+		ContainsTypeParam(resultTy) && (argsTakeSeed || subtypeInType(expected)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v
 		}
 		if c.unifyInto(expected, resultTy, trial) == nil {
-			seed = seedFromTrial(trial, subs)
+			proofSeed = seedFromTrial(trial, subs)
+			if argsTakeSeed {
+				seed = proofSeed
+			}
 		}
 	} else if expected != nil && !skipReturnInfer &&
 		ContainsTypeParam(resultTy) && callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) {
@@ -11221,6 +11229,13 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		argTy := c.checkNodeExpecting(arg, expectedParamTy)
 		if argTy == nil {
 			continue
+		}
+		// A value whose range proves the subtype the call's expected type
+		// gives its slot is that subtype, as it is where the subtype is
+		// expected with no call between: `Some(n)` where an Option<Port>
+		// is expected, with n checked to be 1 to 65535.
+		if proven := c.provenSeededSlot(arg, argTy, ft.Params[slot], subs, proofSeed); proven != nil {
+			argTy = proven
 		}
 		slotArgs[slot] = arg
 		slotTypes[slot] = argTy
@@ -14339,8 +14354,8 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 	}
 	// The `else` runs where the pattern did not match, which narrows what
 	// that proves of a value that is a binding (patternFacts), and each of
-	// its arms where its own pattern matched and no arm's before it did, as
-	// a `case` arm does (armFacts).
+	// its arms is checked as a `case` arm is (checkArm), with the binding's
+	// pattern an earlier arm that did not match.
 	earlier := c.patternFacts(c.narrowableBinding(n.Value), n.Pattern, false)
 	if block := n.Else.Block; block != nil {
 		restore := c.narrowSubtypes(earlier)
@@ -14366,16 +14381,7 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 	}
 	c.checkPatternCoverage(n.Else.Line, n.Else.Col, nil, "`else`", patterns, valTy)
 	for _, arm := range n.Else.Arms {
-		if arm.Pattern != nil && valTy != nil {
-			c.checkPattern(arm.Pattern, valTy)
-			c.notePatternBindings(patternSites(arm.Pattern), n.Value)
-		}
-		restore := c.narrowSubtypes(c.armFacts(n.Value, valTy, arm, &earlier))
-		if arm.Guard != nil {
-			c.checkCondition(arm.Guard, "`when` guard")
-		}
-		ty := c.checkNodeExpecting(arm.Body, expected)
-		restore()
+		ty := c.checkArm(n.Value, valTy, arm, &earlier, expected)
 		line, col := arm.Line, arm.Col
 		if arm.Body != nil {
 			line, col = exprStartLineCol(arm.Body)
@@ -17376,6 +17382,34 @@ func (c *checker) checkAsPattern(n *ast.AsPattern, expectedTy Type) {
 	}
 }
 
+// checkDistinctPayload checks what n, a pattern whose head names the
+// distinct type dt, writes after the head, against inner, the type of the
+// value the head exposes: a payload pattern, a flat one that takes a tuple
+// apart with it, or a name.
+func (c *checker) checkDistinctPayload(n *ast.EnumPattern, dt *DistinctType, inner Type) {
+	if tp, flat := n.Payload.(*ast.TuplePattern); flat && tp.Flat {
+		// `Pair(a, b)` takes the distinct apart and its tuple with
+		// it, as `Pair((a, b))` does.
+		tuple, isTuple := resolveTypeVar(SubtypeBase(inner)).(*TupleType)
+		if !isTuple {
+			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+				"%s wraps %s, which is not a tuple; match it as one value: `%s(x)`", dt.Name, dt.Inner, n.Variant.TypeString())})
+			c.checkPattern(n.Payload, nil)
+			return
+		}
+		c.checkPattern(n.Payload, tuple)
+		return
+	}
+	if n.Payload != nil {
+		c.checkPattern(n.Payload, inner)
+	} else if n.Binding != "" {
+		sym := c.fa.Definitions[Pos{Line: n.Line, Col: n.BindingCol}]
+		if sym != nil && inner != nil {
+			sym.Type = inner
+		}
+	}
+}
+
 // checkPattern checks a pattern against expectedTy, the type of the value it
 // matches, records that type for it (PatternTypes) and types the names it
 // binds. It handles Wildcard, Ident, Tuple, Enum, Struct, List, and Map
@@ -17473,6 +17507,11 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		if expectedTy == nil {
 			return
 		}
+		if sp, ok := c.subtypePatternOf(n, expectedTy); ok {
+			// `Even(e)` over an Int, an Even or another subtype of Int.
+			c.checkSubtypePattern(n, sp, expectedTy)
+			return
+		}
 		// Extract variant/type name from the TypeExpr.
 		variantName := ""
 		var variantPos Pos
@@ -17514,7 +17553,6 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		// Handle distinct types matched with TypeName(binding) or bare TypeName.
 		if dt, ok := expectedTy.(*DistinctType); ok {
-			patternName := n.Variant.TypeString()
 			if !c.patternNamesDistinct(n.Variant, dt, n.Line, n.Col) {
 				return
 			}
@@ -17525,26 +17563,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				c.addError(n.Line, n.Col, opaqueDestructureMessage(name, home))
 				return
 			}
-			if tp, flat := n.Payload.(*ast.TuplePattern); flat && tp.Flat {
-				// `Pair(a, b)` takes the distinct apart and its tuple with
-				// it, as `Pair((a, b))` does.
-				if _, isTuple := resolveTypeVar(distinctInnerOf(dt)).(*TupleType); !isTuple {
-					c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
-						"%s wraps %s, which is not a tuple; match it as one value: `%s(x)`", dt.Name, dt.Inner, patternName)})
-					c.checkPattern(n.Payload, nil)
-					return
-				}
-				c.checkPattern(n.Payload, distinctInnerOf(dt))
-				return
-			}
-			if n.Payload != nil {
-				c.checkPattern(n.Payload, distinctInnerOf(dt))
-			} else if n.Binding != "" {
-				sym := c.fa.Definitions[Pos{Line: n.Line, Col: n.BindingCol}]
-				if inner := distinctInnerOf(dt); sym != nil && inner != nil {
-					sym.Type = inner
-				}
-			}
+			c.checkDistinctPayload(n, dt, distinctInnerOf(dt))
 			return
 		}
 		et, ok := expectedTy.(*EnumType)
@@ -18663,23 +18682,7 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 	// they prove (armFacts).
 	var earlier []subtypeFact
 	for _, branch := range n.Branches {
-		if branch.Pattern != nil && scrutineeTy != nil {
-			c.checkPattern(branch.Pattern, scrutineeTy)
-			c.notePatternBindings(patternSites(branch.Pattern), n.Value)
-		}
-		var bodyTy Type
-		armFacts := c.armFacts(n.Value, scrutineeTy, branch, &earlier)
-		narrowSym, narrowTy := c.narrowingFor(n.Value, scrutineeTy, branch.Pattern)
-		c.withNarrowing(narrowSym, narrowTy, func() {
-			restore := c.narrowSubtypes(armFacts)
-			defer restore()
-			if branch.Guard != nil {
-				c.checkCondition(branch.Guard, "`when` guard")
-			}
-			c.withCondition(branch.Guard, true, func() {
-				bodyTy = c.checkNodeExpecting(branch.Body, earlierArmsExpected(expected, resultTy, branch.Body))
-			})
-		})
+		bodyTy := c.checkArm(n.Value, scrutineeTy, branch, &earlier, earlierArmsExpected(expected, resultTy, branch.Body))
 		if bodyTy == nil {
 			continue
 		}
@@ -18749,6 +18752,34 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 	}
 	c.registerControlFlowHover(n.Line, n.Col, "case", scrutineeTy, resultTy, scrutineeTy != nil, false)
 	return resultTy
+}
+
+// checkArm checks arm, an arm of a `case` over subject or of the `else` of
+// a binding of subject, whose value has the type subjectTy, and answers its
+// body's type, checked against expected. The arm's pattern is checked
+// against subjectTy; its guard and body run where the pattern matched and
+// no earlier unguarded arm's did, which narrows what that proves
+// (armFacts) and, for a pattern that matches one `embeds` variant, the
+// subject's name to the embedded type (narrowingFor); and the body runs
+// where the guard is true as well.
+func (c *checker) checkArm(subject ast.Node, subjectTy Type, arm ast.CaseBranch, earlier *[]subtypeFact, expected Type) (bodyTy Type) {
+	if arm.Pattern != nil && subjectTy != nil {
+		c.checkPattern(arm.Pattern, subjectTy)
+		c.notePatternBindings(patternSites(arm.Pattern), subject)
+	}
+	facts := c.armFacts(subject, subjectTy, arm, earlier)
+	narrowSym, narrowTy := c.narrowingFor(subject, subjectTy, arm.Pattern)
+	c.withNarrowing(narrowSym, narrowTy, func() {
+		restore := c.narrowSubtypes(facts)
+		defer restore()
+		if arm.Guard != nil {
+			c.checkCondition(arm.Guard, "`when` guard")
+		}
+		c.withCondition(arm.Guard, true, func() {
+			bodyTy = c.checkNodeExpecting(arm.Body, expected)
+		})
+	})
+	return bodyTy
 }
 
 // armFacts answers what holds of bindings in branch, an arm of a `case`

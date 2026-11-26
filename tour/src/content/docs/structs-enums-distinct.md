@@ -498,6 +498,33 @@ exponent and the counts of `String.repeat` and `Iter.take` are
 `Iter.chunks` takes a `PositiveInt`, so `Iter.chunks(xs, 0)` does not
 compile.
 
+A subtype's name is also a pattern. Over an `Int`, `Port(port)` matches a
+value that passes the rule and binds it as a `Port`:
+
+```nomi-run
+subtype Port Int when fn p -> p >= 1 and p <= 65535
+
+fn serve(port: Port) -> String
+    "listening on ${port}"
+end
+
+fn start(n: Int) -> String
+    case n
+        Port(port) -> serve(port)
+        _          -> "${n} is not a port"
+    end
+end
+
+fn main()
+    dbg start(8080)
+    dbg start(0)
+end
+```
+<!-- expect
+dbg line 15: start(8080) = "listening on 8080"
+dbg line 16: start(0) = "0 is not a port"
+-->
+
 A subtype can take type parameters. The prelude's `NonEmptyList<T>` is a
 List with at least one element, so its first element is a `T`, not an
 `Option<T>`:
@@ -537,11 +564,12 @@ A list literal with an element is a `NonEmptyList` whatever its elements
 are, so `greet([name])` needs no check, and the same holds for vector, set and map literals and their non-empty subtypes.
 A binding with no type written keeps that: after `names = [name]`, and for `once names = ["Ada"]`, `greet(names)` needs no check either.
 
-A check narrows a binding to the std subtype it proves, where it holds:
+A check narrows a binding to the subtype it proves, where it holds:
 past `if typed == [] then return`, `typed` is a `NonEmptyList`, and in
 `if n > 0 then ...`, `n` is a `PositiveInt`. A pattern is such a check:
 `names` is a `NonEmptyList` in the `case` arm `[_, ..]`, in any arm after
-`[]`, and past `[first, ..] = names else return`. So a value the code checks
+`[]`, and past `[first, ..] = names else return`, and `n` is a `Port` in
+the first branch of `if n is Port(_) then ...`. So a value the code checks
 already needs no `try_from`. The compiler follows each number's range
 through comparisons with constants and arithmetic, so after `if size > 1`,
 `size - 1` is a `PositiveInt` too. Division leans on this: `/` and `%`
@@ -813,8 +841,8 @@ passes `e` to a function that takes a `Click`.
 - Where the two meet with no direction, such as the branches of an `if`,
   the result is the enum.
 - Narrowing needs a plain name: `case e` narrows `e`, `case load()` and
-  `case w.event` narrow nothing. An `or` pattern and a binding with
-  `else` narrow nothing.
+  `case w.event` narrow nothing. An `or` pattern narrows nothing, and a
+  binding with `else` narrows only in the arms of its `else`.
 - Only a struct or a distinct type can be embedded. An enum is carried in
   a payload variant instead: `Shape Shape`.
 

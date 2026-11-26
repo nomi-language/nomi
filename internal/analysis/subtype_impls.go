@@ -347,8 +347,10 @@ func subtypeMakesBaseHelp(t Type) string {
 	base := formatTypeForError(SubtypeBase(t))
 	dt := subtypeOf(t)
 	if dt.Intersection {
-		// An intersection has no try_from of its own: its members do.
-		return fmt.Sprintf("make %s %s and check it with the `try_from` of each of %s",
+		// An intersection has no try_from of its own, and a member's
+		// answers a value that is no longer the others: a test per member
+		// narrows the value to each.
+		return fmt.Sprintf("make %s %s and test it with a pattern for each of %s",
 			ArticleFor(base), base, subtypeParentsText(dt))
 	}
 	return fmt.Sprintf("make %s %s and check it with `%s.try_from(...)`, which is `Some` %s",

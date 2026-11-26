@@ -298,6 +298,16 @@ func (c *checker) checkParamPatternRefutable(pattern ast.Node, ty Type, addError
 			}
 			return
 		}
+		if sp, named := c.columnSubtypePattern(p, ty); named {
+			// `Even(e)` over an Int tests Even's rules; over an Even it
+			// reads the value as Even's parent.
+			if sp.Tests {
+				addError(p.Line, p.Col, refutableParamMsg)
+			} else if p.Payload != nil {
+				c.checkParamPatternRefutable(p.Payload, SubtypeParents(sp.Subtype)[0], addError)
+			}
+			return
+		}
 		// Distinct heads are irrefutable; multi-variant enum variants are not.
 		switch ty := ty.(type) {
 		case *DistinctType:

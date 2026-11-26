@@ -2407,6 +2407,12 @@ is expected, as it does where a declared `subtype EvenPort Even and Port`
 is. A literal there is checked against every member's rule, and the error
 names the member whose rule fails: `half(0)` below is
 ``0 is not a NonZeroInt, as NonNegativeInt and NonZeroInt requires: `fn n -> n != 0` is false``.
+A value that is not every member is refused, and the help names the test
+that makes it one (*Subtype patterns*): an `Even` where `Even and Port` is
+expected is `expected Even and Port, got Even`, with the help
+``a value is Even and Port when it is each of them, and an Even need not be a Port: test it with a pattern for each it is not yet, as in `if value is Port(_)`, which narrows it, or pass a subtype below all of them``.
+An intersection has no `try_from` of its own, and a member's answers a
+value that is no longer the others.
 
 ```nomi
 fn half(n: NonNegativeInt and NonZeroInt) -> Int
@@ -2571,7 +2577,8 @@ read of a binding that holds something, a block whose last expression
 holds something, or an `if` with an `else` or a `case` whose every
 branch that finishes holds something. With `names = ["a", "b"]`, `names`
 and `[..names]` pass where a `NonEmptyList<String>` is expected, with
-nothing run when the program does; `names` is still a `List<String>`
+nothing run when the program does, and so does a binding of a user's
+subtype of a List that a check proved holds something (*Narrowing*); `names` is still a `List<String>`
 wherever else it is read, as `x = 3` is an Int. With `label = "n=${n}"`,
 `label` passes where a `NonEmptyString` is expected the same way. An
 unannotated `once` whose value holds something is the non-empty subtype:
@@ -2615,7 +2622,10 @@ it holds something (above), is an error that names `try_from`: with `n: Int`, `p
 `type mismatch: expected Port, got Int` with the help
 ``Port is a subtype of Int; check the value with `Port.try_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
 and `Port(n)` is
-`Port(...) takes a literal: Port is a subtype, and an Int computed when the program runs may not satisfy its rule`.
+`Port(...) takes a literal: Port is a subtype, and an Int computed when the program runs may not satisfy its rule`,
+whose help names `Port.try_from(...)` and the pattern that tests the rule
+(*Subtype patterns*),
+``or test it with the pattern `Port(name)`: in a `case` arm, as `if Port(name) = value`, or as `value is Port(_)` ``.
 A validated struct's literal with a field that is no literal, its call
 form over a record value, a patch of one (`{..span, low: 0}`,
 `Struct.update`), and a collection subtype's literal with an element
@@ -2686,9 +2696,102 @@ needs no `try_from`. A group or a run is a `NonEmptyList`:
 Float, since the absolute value of NaN is NaN, which is no
 `NonNegativeFloat`.
 
-Destructuring reads a subtype's parent, its first when it has
-several, as it reads a distinct type's inner value: `Positive(x) = p`
-binds a `NonNegative`.
+#### Subtype patterns
+
+A subtype's name is a pattern, `S(p)`, wherever a pattern stands (§10).
+What it does depends on the value it is matched against:
+
+- **A value that is an `S` already,** of type `S` or of a subtype below
+  it. The pattern always matches, and matches `p` against the value as
+  S's parent, its first when it has several, as a distinct type's pattern
+  reads its inner value: `Positive(x) = p` with `p` a `Positive` binds a
+  `NonNegative`, and `NonZeroInt(n) = count` with `count` a `PositiveInt`
+  binds an `Int`.
+- **Any other value of S's base,** the base itself or another subtype of
+  it. The pattern tests the rule: it matches a value that satisfies the
+  rule of every ancestor of `S` and S's own, as `S.try_from` checks them,
+  and matches `p` against that value as an `S` with what its type already
+  said. Over an `Int`, `Even(e)` binds an `Even`; over a `Port` it binds
+  an `Even and Port`.
+
+```nomi
+subtype Even Int when fn n -> n % 2 == 0
+
+subtype Port Int when fn port -> port >= 1 and port <= 65535
+
+fn half(n: Even) -> Int
+    n / 2
+end
+
+fn open(port: Even and Port) -> String
+    "open ${port}"
+end
+
+fn halve(n: Int) -> Int
+    case n
+        Even(e) -> half(e)
+        _       -> n
+    end
+end
+
+fn first_even(found: Option<Int>) -> Int
+    Some(Even(e)) = found else return 0
+    half(e)
+end
+
+fn serve(n: Int) -> String
+    case n
+        Even(Port(_) as port) -> open(port)
+        _                     -> "closed"
+    end
+end
+
+fn longest(words: List<String>) -> String
+    if NonEmptyList(some) = words then NonEmptyList.max_by(some, String.length) else ""
+end
+
+fn main()
+    dbg halve(10)             // 5
+    dbg halve(7)              // 7
+    dbg first_even(Some(6))   // 3
+    dbg serve(8080)           // "open 8080"
+    dbg serve(0)              // "closed"
+    dbg longest(["a", "bcd"]) // "bcd"
+end
+```
+
+A pattern that tests is refutable, and covers only the values that pass:
+
+- It stands where a pattern can fail: a `case` arm, a pattern `if`, a
+  binding with `else`, an `assert`, an `is` test, and inside any pattern
+  there, with `as`, `or` and a `when` guard as any pattern takes them. A
+  `case` whose only arm is `Even(e)` over an `Int` is
+  ``non-exhaustive case: add a `_` arm``, a binding with no `else` is
+  ``this pattern can fail to match a value of type Int``, and a
+  parameter's is ``refutable pattern in parameter``. No fallback can
+  stand in for a value that failed a rule, so every path of a binding's
+  `else` leaves.
+- The rule runs each time the pattern is tested, through the subtype's
+  `try_from`, so a rule that traps on the value counts as not matching.
+- A generic subtype is named with no type arguments and tested at the
+  value's: `NonEmptyList(some)` over a `List<String>` binds a
+  `NonEmptyList<String>`, and a `subtype Short<T> List<T> when ...` is
+  matched as `Short(xs)`.
+- The name must be a subtype of the value's base. A subtype of another
+  type is ``pattern names Even, but the value is a String``. A validated
+  type is a new type, so its pattern takes apart only a value of that
+  type: `Email(s)` over a `String` is that error too, and
+  `Email.try_from` is the check.
+- Over an enum, a name that is one of the enum's variants is the variant.
+- An intersection has no pattern of its own. A value is `A and B` when it
+  passes each test: the patterns nest, `Even(Port(_) as port)`, or follow
+  one another, `n is Even(_) and n is Port(_)`, and what they prove of
+  one value meets (*Narrowing*).
+- A subtype cannot be opaque, so its pattern is as public as its name.
+
+A pattern that tests narrows the value it is matched against
+(*Narrowing*): in the arm `Even(_)` of `case n`, and where `n is Even(_)`
+is true, `n` is an `Even`.
 
 #### Value ranges
 
@@ -2789,6 +2892,15 @@ literals joined by `and`, as std::int's `Int64` is. With `k = 60 * 60`,
 n -> n >= 0 and n <= 9`, neither does `digit(n)` after `if n >= 0 and n
 <= 9`. A subtype whose rule is of any other form, or whose parent is
 another subtype, is checked through `try_from` as before.
+
+An argument of a generic call converts the same way where the call's
+expected type gives its parameter the subtype, as a literal there is
+checked against it (*Literals, `try_from` and `unchecked`*): with `n`
+checked to be 1 to 65535, `Some(n)` is an `Option<Port>` where one is
+expected, `Ok(n)` a `Result<Port, E>`, and `wrap(n)` a `List<Port>` for a
+`fn wrap<T>(value: T) -> List<T>`. The expected type reaches one call: in
+`Some(Some(n))` the inner call's argument has the type its range gives it
+alone.
 
 A user-declared subtype gets no arithmetic of its own; its value is a
 value of its ancestors, so with `s` a `subtype Small NonNegativeInt when
@@ -2909,15 +3021,64 @@ nothing of a Float that may be NaN, since `NonZeroFloat` holds no NaN.
 `Iter.is_empty(x)` false, `x != e` true and `x == e` false, with `e` an
 empty literal, `[]`, `{}` or `""`, narrow a List, Vector, Map, Set or
 String to `NonEmptyList`, `NonEmptyVector`, `NonEmptyMap`, `NonEmptySet`
-or `NonEmptyString` at its type arguments; `xs |> Iter.is_empty()` is
+or `NonEmptyString` at its type arguments, and prove that a binding of a
+user's subtype of one holds something (below); `xs |> Iter.is_empty()` is
 `Iter.is_empty(xs)`. So do `x == e` true and `x != e` false with `e` a
 literal that holds something (*Literals, `try_from` and `unchecked`*):
 after `if s == "yes"`, `s` is a `NonEmptyString`.
 
+A call of a subtype's rule is a check of it. When a subtype's rule is a
+function's name, a call of that function on `x` that is true proves `x`
+is that subtype:
+
+```nomi
+fn is_email(s: String) -> Bool
+    String.contains(s, "@")
+end
+
+subtype Email String when is_email
+
+fn send(to: Email) -> String
+    "sent to ${to}"
+end
+
+fn deliver(text: String) -> String
+    if is_email(text) then
+        send(text)
+    else
+        "no address"
+    end
+end
+
+fn main()
+    dbg deliver("ada@example.com") // "sent to ada@example.com"
+    dbg deliver("ada")             // "no address"
+end
+```
+
+- The call proves every subtype of `x`'s base whose rule is that function,
+  among those the file declares or imports by name and those the file
+  that declares the function declares. Two of them make `x` both.
+- A subtype whose parent is itself a subtype is proved only of an `x`
+  whose type is that parent already, by its declaration or by a check
+  that guards the call: with `subtype EvenPositive PositiveInt when
+  is_even`, `is_even(n)` proves it of a `PositiveInt`, and of an `Int`
+  inside `if n > 0`. A check in the same condition, `n > 0 and
+  is_even(n)`, does not count.
+- The call is the function's own, whatever it is written as:
+  `is_email(x)`, `x |> is_email()`, `mail.is_email(x)`, or a name the file
+  imports the function under. A function that calls the rule, the rule
+  bound to a local name, a lambda rule's body written out and an
+  expression equal to the rule prove nothing.
+- Where the call is false it proves nothing.
+- A validated type is a new type, so a call of its rule proves nothing of
+  the value: `Email.try_from` builds one.
+
 A pattern is a check of the value it is matched against, and narrows a
 value that is a parameter or local binding as that check does, wherever
 it can fail: in a `case` arm, `if Pattern = value`, a binding with `else`
-and the arms of that `else`, and `assert Pattern = value`. With `x` the
+and the arms of that `else`, `assert Pattern = value`, and an `is` test,
+`x is Pattern`, which is a condition wherever one stands. With `x` the
 value:
 
 - a number or string literal `k` is `x == k`, so the pattern `3` proves
@@ -2929,12 +3090,21 @@ value:
   map pattern with a key (`{"port" => p}`) and a string prefix with text
   (`"/users/" + id`). Where it did not match it proves nothing, since
   the value may hold something the pattern does not take;
+- a subtype's pattern that tests its rule (*Subtype patterns*), `S(p)`,
+  proves where it matched that `x` is an `S`: `x` has the type `S`, or
+  `S` with what its type already said, so an `Even` matched by `Port(_)`
+  is an `Even and Port`. Where it did not match it proves something only
+  when S's rules are a range (*Value ranges*) whose other values are one
+  range: a value that is no `NonNegativeInt` is below zero, and one that
+  is no `NonZeroInt` is zero, while a value that is no `Port` may lie on
+  either side, and one that is no `Even` is only an `Int`;
 - `A or B` is the `or` of its alternatives' checks, so it proves
   something only where it did not match, and `P as name` is `P`.
 
 Any other pattern narrows nothing: a name, `_`, `[..rest]`, `{}`, which
-matches every map, a tuple, struct or variant pattern, and a pattern that
-names a type (`Path[a, ..]`). A name the pattern binds has the type of
+matches every map, a tuple, struct or variant pattern, a pattern that
+names a distinct type (`Path[a, ..]`), and a subtype's pattern over a
+value that is one already. A name the pattern binds has the type of
 its position, so `rest` in `[first, ..rest]` is a List.
 
 A name bound with `as` (§10 *Naming the Whole Match: `as`*) is a binding
@@ -2947,9 +3117,15 @@ what the earlier arms prove of a subject that is a binding. A name
 inside an alternative of an `or` pattern is one binding whichever
 alternative matched, and is not narrowed.
 
-`not c` proves what `c` proves when it has the other value; `a and b` that
+`x is P` that is true proves what `P` proves where it matched, and one
+that is false what `P` proves where it did not: in `if n is Even(_) then
+half(n) else 0`, `n` is an `Even` in the first branch, and after `if xs is
+[] then return 0`, `xs` is a `NonEmptyList`. `not c` proves what `c`
+proves when it has the other value; `a and b` that
 is true proves what each proves true, and `a or b` that is false what each
-proves false. Two facts about one binding meet. A binding that is a std
+proves false. So `n is Even(_) and n is Port(_)` proves `n` is an `Even
+and Port`. Two facts about one binding meet: two ranges as the values
+in both, and two subtypes as their intersection. A binding that is a std
 subtype already narrows further the same way, so a `NonNegativeInt`
 checked `!= 0` is a `PositiveInt`. A check, a condition or a pattern,
 narrows:
@@ -2984,7 +3160,7 @@ Bindings are immutable, so a narrowed binding holds its value everywhere
 in that code, a lambda's body included, and a name rebound there is a new
 binding with its own type. Nothing else narrows: a value that is no
 binding (`if n + 1 > 0` says nothing of `n + 1`, and `case user.tags`
-nothing of the field), a field read, a piped `case`, an `is` test, and a
+nothing of the field), a field read, a piped `case`, and a
 comparison of two bindings neither of which is a constant (`a > b`). A
 pattern inside another narrows the names its `as` binds and not the
 value the outer pattern is matched against: `Some([_, ..] as words)`
@@ -2993,6 +3169,12 @@ always matches (a parameter's, a lambda's, a binding's with no `else`)
 checks nothing. A binding of a user's subtype keeps
 its type, though its range narrows: after `s > 0` with `s` a `Small`,
 `s` is a `Small` that passes where a `PositiveInt` is expected. A
+binding of a user's subtype of a List, Vector, Set, Map or String keeps
+its type the same way and gains that it holds something: with `subtype
+Short List<Int> when ...` and `s` a `Short`, after `if s == [] then
+return 0`, and in a `case` arm `[_, ..]`, `s` is a `Short` that passes
+where a `NonEmptyList<Int>` is expected, and where a `NonEmptyList<Int>
+and Short` is. A
 narrowed value is its base at run time, as every subtype's is.
 
 ### Validated types
@@ -5644,6 +5826,12 @@ end
   `.Variant` resolves against the value's type, and `n is "x"` over an `Int`
   is `pattern "x" is a String, but the value is an Int`. A map pattern's keys
   are evaluated where the test is.
+- **It narrows its value.** A value that is a parameter or local binding
+  has, where the test is true, what the pattern proves where it matched,
+  and where it is false what it proves where it did not (§4 *Narrowing*):
+  in `if n is Even(_) then half(n) else 0`, `n` is an `Even` in the first
+  branch. It narrows the value to no `embeds` variant (§10 *Type
+  Narrowing*).
 - **It binds nothing.** A name in the pattern is the error `` an `is` test
   binds nothing, so its pattern cannot name `n` ``, whose help names the
   binding form, `if Some(n) = m then ...`. When the whole pattern is the name,
@@ -6682,7 +6870,8 @@ A pattern is *refutable* when some value of its type does not match it, and
   or `if Pattern = expr` ``, and in a parameter `` refutable pattern in
   parameter; bind the parameter and use a `case` in the body ``.
 - Irrefutable patterns are names, `_`, tuple, struct and distinct patterns
-  whose parts are irrefutable, a single-variant enum's variant, and an `or`
+  whose parts are irrefutable, a subtype's pattern over a value of that
+  subtype (*Subtype patterns*), a single-variant enum's variant, and an `or`
   pattern whose alternatives together cover the type (*Exhaustiveness
   checking*).
 
@@ -6840,6 +7029,32 @@ type. The prefix names a type as an annotation does, and must be the value's
 type itself: another module's type of the same name is a different type
 (`pattern names other.Items, but the value is a kinds.Items`), and so is any
 other type (`pattern names kinds.Other, but the value is an Items`).
+
+### Subtype patterns
+
+A subtype's name with a payload, `Even(e)`, is a pattern. Over a value of
+the subtype it always matches and reads the value as the subtype's parent.
+Over any other value of the subtype's base it tests the subtype's rule,
+matches a value that passes and binds it as the subtype. §4 *Subtype
+patterns* has the rules.
+
+```nomi
+subtype Even Int when fn n -> n % 2 == 0
+
+fn describe(n: Int) -> String
+    case n
+        Even(0) -> "zero"
+        Even(e) -> "twice ${e / 2}"
+        _       -> "odd"
+    end
+end
+
+fn main()
+    dbg describe(0) // "zero"
+    dbg describe(8) // "twice 4"
+    dbg describe(3) // "odd"
+end
+```
 
 ### List Destructuring
 
@@ -7184,6 +7399,9 @@ component by component:
   type: the compiler does not enumerate `Int`, `Float`, `Decimal`, `String`,
   `Byte`, `Codepoint`, `Map` or `Set`. Where one of those decides the match,
   some arm needs `_` or a name in that position.
+- A subtype's pattern that tests its rule (*Subtype patterns*) covers only
+  the values that pass, whatever the rule: `Even(_)` and `Odd(_)` do not
+  cover an `Int`, and some arm needs `_` or a name in that position.
 - An `or` pattern covers what its alternatives cover together.
 - An arm with a `when` guard never counts.
 - A subject-less `case` needs a `_` arm (§8 *`case`*).
@@ -7232,19 +7450,20 @@ end
   load()`). Every read of the name in the arm's guard and body is the narrowed
   value, lambdas created there included. A name the arm rebinds is a new
   binding.
-- **Where.** A `case` arm, and the first branch of `if Pattern = name`, whose
-  pattern matches one `embeds` variant: `.Circle{radius:}`,
-  `Shape.Circle{radius: r}`, and `.Id(n)` for an embedded distinct `Id`. An
-  `as` around the pattern narrows the name as it would without the `as`; the
-  `as` name keeps the type of its position.
+- **Where.** A `case` arm, an arm of a binding's `else`, and the first
+  branch of `if Pattern = name`, whose pattern matches one `embeds` variant:
+  `.Circle{radius:}`, `Shape.Circle{radius: r}`, and `.Id(n)` for an embedded
+  distinct `Id`. An `as` around the pattern narrows the name as it would
+  without the `as`; the `as` name keeps the type of its position.
 - An `or` pattern, a struct-shaped or positional variant that is not an
-  `embeds`, the `else` branch, a binding with `else` and a piped `case` narrow
-  nothing.
+  `embeds`, the `else` branch of an `if`, a binding with `else` past it and
+  in an `else` that is no arm, and a piped `case` narrow nothing.
 - A narrowed value may still be passed where the enum is expected.
-- A `value is Pattern` test narrows nothing, in an `if` condition or
-  anywhere; `if Pattern = name` is the form that narrows. A condition,
-  and a literal or collection pattern wherever it can fail, narrow a
-  binding to a std subtype by a rule of their own (§4 *Narrowing*).
+- A `value is Pattern` test narrows the name to no embedded type, in an
+  `if` condition or anywhere; `if Pattern = name` is the form that does. A
+  condition, an `is` test among them, and a literal, collection or
+  subtype pattern wherever it can fail, narrow a binding to a subtype by a
+  rule of their own (§4 *Narrowing*).
 
 ### Bindings with `else`
 
@@ -7297,6 +7516,9 @@ end
 - Arms match the value that did not match, of the value's type. The binding's
   pattern and the arms together must be exhaustive by `case`'s rules (*Exhaustiveness
   checking*): ``non-exhaustive `else` on Result: missing Err``.
+- An arm is a `case` arm: its pattern and guard narrow its body as a `case`
+  arm's do (§4 *Narrowing*), and a pattern that matches one `embeds` variant
+  narrows the value's name to the embedded type in it (*Type Narrowing*).
 - Every path through the `else` either leaves (`return`; `break` or
   `continue` in an iteration callback, §9; a trap such as `unreachable
   "reason"` or `todo`; a branch every path of which leaves) or produces a

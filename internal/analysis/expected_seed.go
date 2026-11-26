@@ -149,6 +149,41 @@ func exactParams(t Type, exact bool, out map[*TypeParam_]bool) {
 	}
 }
 
+// provenSeededSlot is the type of arg, an argument checked as argTy, where
+// its slot param is a subtype once the type parameters the earlier
+// arguments solved (subs) and those only the call's expected type gives
+// (seed) are filled, and arg's value proves that subtype (provenSubtype):
+// its range, or its holding something. The argument is then that subtype,
+// recorded as its type, and solves the slot's type parameters as a literal
+// there does (subtypeLiteralsTakeExpected). Nil where the seed gives the
+// slot nothing, the slot is no subtype, or the value does not prove it.
+func (c *checker) provenSeededSlot(arg ast.Node, argTy, param Type, subs map[*TypeParam_]Type, seed expectedSeed) Type {
+	if len(seed) == 0 {
+		return nil
+	}
+	names := map[*TypeParam_]bool{}
+	collectTypeParamPtrs(param, names)
+	filled := make(map[*TypeParam_]Type, len(names))
+	seeded := false
+	for tp := range names {
+		if t, solved := subs[tp]; solved {
+			filled[tp] = t
+		} else if t, given := seed[tp]; given {
+			filled[tp] = t
+			seeded = true
+		}
+	}
+	if !seeded {
+		return nil
+	}
+	value := unwrapNamedArg(arg)
+	proven := c.provenSubtype(value, argTy, Substitute(param, filled))
+	if proven != nil {
+		c.fa.recordExprType(value, proven)
+	}
+	return proven
+}
+
 // seedWantedBy is the set of type parameters in param, the slot arg fills,
 // that arg takes from the expected type's seed because it cannot type them
 // itself. Empty when the argument's own type solves them.

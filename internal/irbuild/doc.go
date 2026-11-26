@@ -1110,8 +1110,11 @@
 //
 // The node type chooses the test. The checker's records decide what the
 // node cannot: the variant a head names (PatternVariants, variantOf),
-// whether a head names a subtype (PatternTypes, patternNamesSubtype: a
-// subtype's value is its base's, so `Port(n)` binds the value itself),
+// whether a head names a subtype and whether the pattern tests its rules
+// (SubtypePatterns, subtypePattern: a subtype's value is its base's, so
+// `Port(n)` binds the value itself, after each `try_from` the checker
+// names for the subtype answered Some where the pattern tests,
+// subtypeTest),
 // whether the pattern can fail at all (IrrefutablePatterns), and what a
 // bracket pattern takes apart (ListPattern.Kind). The value's kind shapes
 // only the IR of the test the node chose: a field read off a struct or off
@@ -2379,7 +2382,11 @@
 // DistinctType arm) are its base's kind, every conversion up to a parent or
 // ancestor costs nothing, and a literal checked as a Port is the Int
 // constant. Its call form `Port(8080)`, its `unchecked` and its
-// destructuring `Port(n) = port` are the value itself. A subtype
+// destructuring `Port(n) = port` are the value itself. Its pattern over a
+// value that may be no Port, `Port(p)` over an Int, calls `Port.try_from`
+// on the value and matches where it answers Some (subtypeTest, which the
+// readers of a subtype share, subtyperead.go): the rule is evaluated
+// nowhere else. A subtype
 // implements no interface (the checker refuses an impl), so no dispatch
 // table can confuse it with its base.
 //

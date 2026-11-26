@@ -346,7 +346,13 @@
 // by the same rule (pipeHeadExpected). A type parameter the result holds
 // at an invariant position (spec §5 *Covariant conversion*) takes the seed
 // ahead of every argument, since a type argument there never converts
-// (exactParams). The call is recorded at the instance the arguments
+// (exactParams). An argument whose value proves the subtype the seed
+// gives its slot, by its range or by holding something, is that subtype,
+// as a value is where the subtype is expected with no call between
+// (provenSeededSlot): `Some(n)` where an Option<Port> is expected, with n
+// checked to be 1 to 65535. The seed is solved for that whenever the
+// expected type holds a subtype, and handed to the arguments only as
+// above. The call is recorded at the instance the arguments
 // solved, and its result meets the expected type as any value does: a
 // Coercion record at the call where it enters an interface, an IterViews
 // record where an Iter is relabelled, a Conversions record where it
@@ -1542,10 +1548,18 @@
 // destructuring statement (`(a, _) = v`, `{x:, y: b} = v`, `JobId(n) =
 // job`) is a PatternBinding of that pattern, held to the same rules and
 // given the same messages as `case v { (a, _) -> ... }`. A
-// pattern whose head names a type (`Point{x, y}`, `JobId(n)`, `self(n)`)
-// needs no record of the declaration beside it: the checker
-// requires the head to name the value's own type, so the type is the
-// declaration. A head that names a variant (`Some`, `Shape.Circle`,
+// pattern whose head names a struct or a distinct type (`Point{x, y}`,
+// `JobId(n)`, `self(n)`) needs no record of the declaration beside it: the
+// checker requires the head to name the value's own type, so the type is
+// the declaration. A head that names a subtype (`Even(e)`, spec §4
+// *Subtype patterns*; subtype_pattern.go) names a subtype of the value's
+// base, which the value's type may not be: subtypePatternOf answers the
+// subtype at the value's type arguments and whether the pattern tests its
+// rules, which it does unless the value's type is the subtype or below it,
+// and checkPattern records the answer in FileAnalysis.SubtypePatterns. A
+// pattern that tests binds the value as the subtype met with the value's
+// type (subtypeMeet); one that does not reads it as the subtype's first
+// parent. A head that names a variant (`Some`, `Shape.Circle`,
 // `.Rect`, an aliased `I[x, ..]`) records the variant's declared name in
 // FileAnalysis.PatternVariants, keyed by the head, the type expression
 // TypeExprTypes leaves out; keyed so, a copy of the pattern that keeps
@@ -1561,7 +1575,11 @@
 // FileAnalysis.IrrefutablePatterns: `(a, _)`, `Point{x:, y:}`, `Unit`, a
 // marker's name, `Port(n)` over a Port and `.L(n) or .R(n)` over a
 // two-variant enum always match; `80` over a Port does not, since a
-// literal over a subtype is the test it is over the base. The rules read
+// literal over a subtype is the test it is over the base, and neither does
+// a pattern that tests a subtype, which covers only the values that pass
+// (patternTestsSubtype: the matrix reads SubtypePatterns, and before a
+// `case`'s arms are checked asks subtypePatternOf of the column's type).
+// The rules read
 // that record: a binding with no `else` must always match, and a binding
 // with one, an `if` pattern and an `is` pattern must be able to fail. A
 // parameter's pattern is held to checkParamPatternRefutable, the
@@ -1574,7 +1592,8 @@
 //
 // [VerifyElaboration] holds every pattern node to a PatternTypes record
 // and an IrrefutablePatterns record, every variant-naming head to a
-// PatternVariants record, and every binding with an `else` to a
+// PatternVariants record, every `Name(...)` pattern that can only name a
+// subtype to a SubtypePatterns record, and every binding with an `else` to a
 // BindingFallbacks record, apart from the `_` arm of a `case` with no
 // subject, which matches no value; a literal pattern is a value of its own
 // type and is not held. Nothing is recorded about how a pattern is
@@ -1821,9 +1840,14 @@
 // A condition narrows a parameter or local binding in the code it guards
 // (spec §4 *Narrowing*; subtype_narrowing.go): condFacts reads
 // comparisons with a constant (an expression whose range is one value),
-// `Iter.is_empty` and comparisons with a literal that says whether the
-// binding is empty, through `not`, `and` and `or`, into a range or
-// non-emptiness per binding, and narrowSubtypes meets the binding's range
+// `Iter.is_empty`, comparisons with a literal that says whether the
+// binding is empty, `x is P`, which is what P proves of x
+// (patternFacts), and a call of a function that is a subtype's rule,
+// which proves each subtype with that rule whose parents the binding's
+// type gives (ruleCallFacts, subtype_rule_call.go: the function is the
+// callee's declaration, and a subtype's rule the function its `when`
+// names in its file's scope), through `not`, `and` and `or`, into a
+// range, non-emptiness or a subtype per binding, and narrowSubtypes meets the binding's range
 // with it in checker.symRanges and records the subtype the range proves
 // in checker.narrowed, which every read of the binding takes
 // (checkIdent), so ExprTypes, hover and the IR builder see it. A pattern
@@ -1831,7 +1855,17 @@
 // a literal `subject == k` and a pattern only a value that holds
 // something matches `subject != []`, and patternFacts makes its facts
 // with the functions condFacts makes a comparison's with (comparedFact,
-// holdsFact), for every place a pattern can fail: a `case` arm and an arm
+// holdsFact). A pattern that tests a subtype's rules (SubtypePatterns)
+// proves the subject is that subtype where it matched, a third kind of
+// fact beside a range and holding something (subtypeFact.is), which
+// narrowedSubtype meets with the binding's type (subtypeMeet: the subtype,
+// or its intersection with another the binding is already) and with the
+// range the subtype states; where it did not match it proves the other
+// side of a subtype whose rules are one range with one range outside it
+// (subtypeFacts, outside). Two facts of one binding meet
+// (mergeSubtypeFacts): ranges as the values in both, subtypes as their
+// intersection. patternFacts answers for every place a pattern can fail: a
+// `case` arm and an arm
 // of a binding's `else` (armFacts), `if Pattern = value` (ifProves), and a
 // binding with `else` and `assert Pattern = value` for the rest of their
 // block (factsAfter). A name `P as name` binds is a binding of the value P
@@ -1845,13 +1879,22 @@
 // of `and` and `or`, a `case` arm's guard and body, where its pattern
 // matched, or in a case with no subject its condition is true, and no
 // earlier unguarded arm's did (armFacts), the body after the guard, the
-// `else` of a binding, whose arms are narrowed as a case's with the
-// binding's pattern an earlier arm, and the rest of a block after an `if`
-// that leaves, an assertion or a binding with `else` (factsAfter). The
+// `else` of a binding, and the rest of a block after an `if`
+// that leaves, an assertion or a binding with `else` (factsAfter). An arm
+// of a `case` and an arm of a binding's `else` are checked by one
+// function, checkArm, the binding's pattern counting as an earlier arm
+// that did not match: its pattern, its facts, the `embeds` narrowing of
+// the subject's name, its guard, and its body where the guard is true. The
 // same map holds a case arm's `embeds` narrowing
 // (narrowing.go), which the IR builder lowers as a projection; a subtype
 // narrowing is a static fact, since the value is its base at run time. A
-// binding of a user's subtype keeps its type, though its range narrows.
+// binding of a user's subtype keeps its type, though its range narrows,
+// and one of a user's subtype of a collection or String keeps its type and
+// holds something (mayHoldNothing: holdsFact makes the fact of it,
+// narrowedSubtype keeps it as the nonEmpty fact bindRange keeps for a
+// binding with no type written, and provenNonEmpty converts the read to
+// the std non-empty subtype of its base where one is expected, alone or
+// as a member of an intersection).
 //
 // Every parent
 // reaches one base (checkSubtypeParents), so SubtypeBase follows

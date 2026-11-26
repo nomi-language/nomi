@@ -837,7 +837,7 @@ func (c *checker) bindRange(sym *Symbol, value ast.Node) {
 		if !fact.r.known {
 			return
 		}
-	case c.holdsSomething(value) && c.nonEmptySubtypeOf(sym.Type) != nil:
+	case c.holdsSomething(value) && c.mayHoldNothing(sym.Type):
 		fact.nonEmpty = true
 	default:
 		return
@@ -909,16 +909,18 @@ func (c *checker) provenSubtype(n ast.Node, have, want Type) Type {
 }
 
 // provenNonEmpty is the std non-empty subtype of have, a List, Vector,
-// Set, Map or String, at have's type arguments, when that subtype is
-// want's and n's value holds something (holdsSomething): with `names =
-// ["a"]`, `names` passes where a NonEmptyList<String> is expected, and
-// where a generic call's NonEmptyList<T> is, which it solves; `"a${x}"`
-// and a binding of it pass where a NonEmptyString is. The value then
-// meets want as a `once` of the subtype does, its type arguments
-// converting or not as theirs do (a List<Circle> as a
+// Set, Map or String or a user's subtype of one, at its base's type
+// arguments, when that subtype is want's and n's value holds something
+// (holdsSomething): with `names = ["a"]`, `names` passes where a
+// NonEmptyList<String> is expected, and where a generic call's
+// NonEmptyList<T> is, which it solves; `"a${x}"` and a binding of it pass
+// where a NonEmptyString is; and a `Short`, a subtype of List<Int>, that a
+// check proved holds something passes where a NonEmptyList<Int> is. The
+// value then meets want as a `once` of the subtype does, its type
+// arguments converting or not as theirs do (a List<Circle> as a
 // NonEmptyList<Shape>). Nil otherwise.
 func (c *checker) provenNonEmpty(n ast.Node, have, want Type) Type {
-	proven := c.nonEmptySubtypeOf(have)
+	proven := c.nonEmptySubtypeOf(SubtypeBase(have))
 	if proven == nil {
 		return nil
 	}
