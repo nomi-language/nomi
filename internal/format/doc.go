@@ -267,7 +267,12 @@
 // the node starts a line, else at the end of the line (CommentBefore). A
 // comment that cannot end its line, because the line already ends in a
 // comment, an opening bracket or `|`, goes on its own line above the next
-// line of code, where it reads back as the next item's comment.
+// line of code, where it reads back as the next item's comment. Nor can it
+// end a header's line when the header's body starts below it (`if ... then`,
+// a binding's `else`, a `case` and its subject, a `test` line): the parser
+// reads a comment there as the body's first, so it is written as that, on a
+// line of its own above the body's first line. Every emitter that opens a
+// body below a header marks where (BodyBelow).
 package format
 
 // Doc is an element of the formatter's intermediate representation.
@@ -314,6 +319,7 @@ type docLineSuffix struct { // see LineSuffix and CommentBefore
 }
 type docInString struct{ d Doc } // see InString
 type docMark struct{ s string }  // an alignment mark (align.go)
+type docBodyBelow struct{}       // see BodyBelow
 
 // docBrokenTail is the part of a broken Group that follows a nested
 // document on its line, as render passes it to that document's fits checks:
@@ -338,6 +344,7 @@ func (docAtLineIndent) doc() {}
 func (docLineSuffix) doc()   {}
 func (docInString) doc()     {}
 func (docMark) doc()         {}
+func (docBodyBelow) doc()    {}
 func (docBrokenTail) doc()   {}
 
 // Nil is the empty document.
@@ -477,6 +484,13 @@ func LineSuffix(comment string) Doc { return docLineSuffix{s: comment} }
 // Where that document starts a line, the comment takes the line above it;
 // elsewhere it is a LineSuffix.
 func CommentBefore(comment string) Doc { return docLineSuffix{s: comment, before: true} }
+
+// BodyBelow marks the end of a header whose body starts on the lines below
+// it, at the indent BodyBelow renders at. A LineSuffix comment waiting for
+// the end of the header's line cannot end it, since the parser reads a
+// comment there as the body's first: it goes on a line of its own at the
+// body's indent, above the body's first line. It takes no column.
+func BodyBelow() Doc { return docBodyBelow{} }
 
 // InString marks d as a multi-line string's body and closing delimiter. Its
 // line breaks are the string's own, so a pending LineSuffix waits until the

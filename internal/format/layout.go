@@ -63,6 +63,10 @@ type renderOut struct {
 	ownLineOpener bool
 	// inString counts the InString documents being rendered.
 	inString int
+	// bodyBelow says the line being written is a header's and its body
+	// starts on the line below, at bodyIndent (BodyBelow).
+	bodyBelow  bool
+	bodyIndent int
 	// marks holds the alignment marks (align.go) waiting for the next
 	// content written, so a mark sits with the text after it: never in a
 	// line's indentation or among the spaces trim drops.
@@ -84,6 +88,7 @@ func (o *renderOut) WriteByte(c byte) error {
 		o.trim()
 		o.flushMarks()
 		o.lineComment = false
+		o.bodyBelow = false
 	}
 	return o.buf.WriteByte(c)
 }
@@ -123,6 +128,9 @@ func (o *renderOut) lineBreak(indent int) {
 // line that ends in a case arm's `->` (insertAboveLine). A line that ends
 // in a binding's `=` takes no comment on it or on a line of its own below,
 // so the comments wait for the end of the next line, the value's first.
+// Nor can it end a header's line when the header's body starts below it
+// (BodyBelow): it reads back as the body's first comment, so it waits for a
+// line of its own at the body's indent.
 //
 // A comment that waits for a line of its own keeps the indent of the line
 // it could not end, or the indent its document was written at, whichever is
@@ -142,6 +150,12 @@ func (o *renderOut) flushSuffix() {
 		o.trim()
 		if bytes.HasSuffix(o.buf.Bytes(), []byte("->")) {
 			o.insertAboveLine(c.text)
+			continue
+		}
+		if o.bodyBelow {
+			o.ownLineIndent = o.bodyIndent
+			o.ownLineOpener = false
+			o.ownLine = append(o.ownLine, c.text)
 			continue
 		}
 		if o.lineComment || o.endsInOpener() {
@@ -355,6 +369,9 @@ func render(sb *renderOut, d Doc, col, indent, localBase int, tail Doc, width in
 	case docMark:
 		sb.marks = append(sb.marks, v.s)
 		return col
+	case docBodyBelow:
+		sb.bodyBelow, sb.bodyIndent = true, indent
+		return col
 	case docInString:
 		sb.inString++
 		col = render(sb, v.d, col, indent, localBase, tail, width, broken)
@@ -553,7 +570,7 @@ func fitsWalk(d Doc, rem *int, inTail bool) bool {
 	case docHidden:
 		// Hide from ancestor fits: claim to fit, contribute 0 width.
 		return true
-	case docLineSuffix, docMark:
+	case docLineSuffix, docMark, docBodyBelow:
 		// A comment, like a Hidden trailing one, does not count, and a
 		// mark takes no column.
 		return true
@@ -690,7 +707,7 @@ func endsAtLineBreak(d Doc) bool {
 		w := unboundedWidth
 		_, hit := fitsFirstLine(v.d, &w)
 		return hit
-	case docHidden, docLineSuffix:
+	case docHidden, docLineSuffix, docBodyBelow:
 		return false
 	case docInString:
 		return endsAtLineBreak(v.d)
