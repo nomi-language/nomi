@@ -749,7 +749,8 @@
 // type its derived one;
 // else OperatorStructural where the receiver's shape answers it (a
 // tuple, an anonymous struct, a collection with no block, a function
-// value: shapeUse) or the receiver is a declared type with no block of
+// value, and a subtype of one, whose value is its base's: shapeUse) or
+// the receiver is a declared type with no block of
 // the interface that meets it all the same (the Equatable and Hashable
 // of a type with no impl of its own, the Debug of a type with no written
 // or derived one, a struct's Struct: noImplUse); OperatorDispatched on an
