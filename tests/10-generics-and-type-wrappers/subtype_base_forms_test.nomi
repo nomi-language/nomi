@@ -1,0 +1,67 @@
+// A subtype is written and read in its base's forms. A subtype of a list,
+// vector, set or map takes the named literal a `type` over that collection
+// takes, checked against its rule when the program is compiled.
+subtype Short<T> List<T> when fn xs -> List.length(xs) <= 3
+
+subtype Pair List<Int> when fn xs -> List.length(xs) == 2
+
+subtype Row Vector<Int> when fn v -> Vector.length(v) == 3
+
+subtype Tags Set<String> when fn s -> Set.size(s) < 3
+
+subtype Scores Map<String, Int> when fn m -> Map.size(m) < 3
+
+subtype Few<K, V> Map<K, V> when fn m -> Map.size(m) < 3
+
+subtype Tiny<T> Short<T> when fn xs -> List.length(xs) <= 1
+
+fn total(xs: List<Int>) -> Int
+    Iter.sum(xs)
+end
+
+fn count<T>(xs: Short<T>) -> Int
+    List.length(xs)
+end
+
+fn first(xs: NonEmptyList<Int>) -> Int
+    NonEmptyList.first(xs)
+end
+
+test "a subtype of a list, vector, set or map takes the named literal"
+    assert Pair[1, 2] == [1, 2]
+    assert Row[1, 2, 3] == Vector[1, 2, 3]
+    assert Tags["a", "b"] == Set["a", "b"]
+    assert Scores{"a" => 1} == {"a" => 1}
+    assert total(Pair[3, 4]) == 7
+    wide: List<Int> = Pair[5, 6]
+    assert wide == [5, 6]
+end
+
+test "the empty forms build the empty collection"
+    none: Short<Int> = Short[]
+    assert none == []
+    assert Scores{} == {}
+    empty: Few<String, Int> = Few{}
+    assert Map.size(empty) == 0
+    tags: Tags = Tags[]
+    assert Set.size(tags) == 0
+end
+
+test "a generic subtype's named literal takes its arguments from its elements or its position"
+    assert count(Short["a", "b"]) == 2
+    assert count(Tiny[1]) == 1
+    positive: Short<PositiveInt> = Short[1, 2]
+    assert Iter.sum(positive) == 3
+    nested: List<Short<Int>> = [Short[1], [2, 3]]
+    assert Iter.count(nested) == 2
+    assert Few{"a" => 1} == {"a" => 1}
+end
+
+test "std's non-empty collections take the named literal"
+    n = 7
+    assert first(NonEmptyList[n, n + 1]) == 7
+    assert NonEmptyList[1, 2] == [1, 2]
+    assert NonEmptyVector[n] == Vector[7]
+    assert NonEmptySet[n] == Set[7]
+    assert NonEmptyMap{n => "seven"} == {7 => "seven"}
+end

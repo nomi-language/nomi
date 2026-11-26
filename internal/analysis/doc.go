@@ -2000,10 +2000,10 @@
 //     A literal headed by a collection's name (`Vector[x]`, `Set[x]`)
 //     builds a subtype of that collection as the unnamed one does
 //     (shapeHeadSubtype). One headed by the subtype's own name
-//     (`Short[x]`, `Scores{k => v}`) is an error whose fix writes the
-//     call form, since a subtype adds no type for a named literal to
-//     build, and is then checked as the unnamed literal where the
-//     subtype is expected (subtypeHead, reportSubtypeHead). A literal
+//     (`Short[x]`, `Scores{k => v}`) is the unnamed literal where the
+//     subtype is expected, since a subtype adds no type for a named
+//     literal to build (subtypeHead), and `Scores{}` is the empty map
+//     as a Scores (checkEmptyNamedMap). A literal
 //     of NonEmptyList, NonEmptyVector, NonEmptySet or NonEmptyMap
 //     themselves needs no literal parts when it writes an element or
 //     spreads a value that holds something (literalHoldsSomething): its

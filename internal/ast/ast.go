@@ -742,10 +742,11 @@ type ListLit struct {
 	// Kind is analyzer-filled: the collection the literal builds.
 	Kind SeqKind
 	// ShapeHead is analyzer-filled: TypeName names the std collection
-	// itself (`Vector[1, 2]`), so the literal builds that collection and
-	// no type over it. It is set too for a name the checker reports as no
-	// head, `List` or a subtype of a collection, whose literal it then
-	// checks as the unnamed one.
+	// itself (`Vector[1, 2]`) or a subtype of a collection (`Short[1,
+	// 2]`), whose value is its base's, so the literal builds that
+	// collection and no type over it: it is the unnamed literal where the
+	// name's type is expected. It is set too for `List`, which the checker
+	// reports as no head and then checks as the unnamed literal.
 	ShapeHead bool
 	// EmbedsEnum is analyzer-filled: the enum the list's elements have when
 	// some of them are values of a type that enum `embeds` (`[c, Shape.Dot]`
@@ -827,9 +828,11 @@ type MapLit struct {
 	// apply left to right, a later key replacing an earlier one's value, as
 	// Map's `+` does. Only ever set on the anonymous form.
 	Spreads []Spread
-	// ShapeHead is analyzer-filled: TypeName names std's `Map` itself
-	// (`Map{"a" => 1}`) or a subtype of a map, which the checker reports
-	// and then checks as the unnamed literal.
+	// ShapeHead is analyzer-filled: TypeName names a subtype of a map
+	// (`Scores{"a" => 1}`), whose value is its base's, so the literal is
+	// the unnamed one where that subtype is expected, or std's `Map`
+	// itself (`Map{"a" => 1}`), which the checker reports and then checks
+	// as the unnamed literal.
 	ShapeHead bool
 	// EndTrivia holds trailing comments / blank lines between the last
 	// entry and the closing `}`. Mirrors StructLit.EndTrivia — captured
@@ -1562,7 +1565,8 @@ type StructLit struct {
 	TypeName TypeExpr
 	Fields   []StructFieldVal
 	// EmptyMap is analyzer-filled: the literal is `Name{}` and Name is a
-	// type over a map, so it builds that type's empty map.
+	// type over a map or a subtype of one, so it builds that type's empty
+	// map.
 	EmptyMap bool
 	// Positional holds the elements of a named literal written without a
 	// field name, `Student{&1.first, &1.second}`, each with an empty Name,

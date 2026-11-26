@@ -1014,12 +1014,17 @@ func (bl *irScalarBuilder) stdGenStructMake(t *ast.StructLit, a *stdGenStructAnc
 // type name because its position expected one (analysis.FileAnalysis
 // .TargetStructs), or nil for an anonymous struct literal.
 // emptyNamedMap builds `Name{}` where Name is a type over a map
-// (ast.StructLit.EmptyMap): a distinct type over the empty map, or a
-// variant whose payload is the empty map.
+// (ast.StructLit.EmptyMap), as the checker typed it: a distinct type over
+// the empty map, the empty map itself for a subtype of a map, whose value
+// is its base's, or a variant whose payload is the empty map.
 func (bl *irScalarBuilder) emptyNamedMap(t *ast.StructLit) (ir.Temp, kind, bool, bool) {
 	empty := &ast.MapLit{Line: t.Line, Col: t.Col}
 	if d := bl.g.literalDistinct(t); d != nil {
 		return bl.compositeDistinctMake(t, []ast.Node{empty}, d)
+	}
+	if bl.g.checkedKind(t).tag == tagMap {
+		// kindInvalid: sentinel — no position's kind; the literal's record gives its kind.
+		return bl.emptyLiteral(t, mapSpreadJoin, kindInvalid)
 	}
 	return bl.attachedVariant(t, t.TypeName, empty)
 }
