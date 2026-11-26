@@ -501,6 +501,7 @@ func (bl *irScalarBuilder) checkedValue(lit ast.Node, reads kind) (ir.Temp, kind
 		return val, k, ok
 	}
 	val, k, _, ok := bl.lower(lit)
+	// kindInvalid: sentinel — no step names a kind (a literal with no step is reported unchecked); the literal stays as it lowers.
 	for ok && reads != kindInvalid && k != reads && k.tag == tagNamed && k.def != nil && k.def.isDistinct {
 		val, k = bl.distinctProjection(lit, val, k, false, "subtype.go checkedValue"), k.def.inner
 	}
