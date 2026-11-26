@@ -3096,14 +3096,14 @@ H 44a9510e5ef0572e304139764ce93dc7f304c9fa99c7366737984cba56d87116
 T dbg line 21: describe(.Rectangle{width: 2.0, height: 2.0}) = "a square of area 4.0"
 T dbg line 22: describe(.Circle(1.0)) = "a shape of area 3.0"
 T
-C pattern-matching.md:L259
+C pattern-matching.md:L261
 E 0
 N 0
 H b79c738eb34d5d69e85332cbac1b8444506f4ae0cc000d6e9df729cad92fb1e1
 T dbg line 16: size(.Square(12.0)) = "big, 12.0 across"
 T dbg line 17: size(.Circle(2.0)) = "2.0 across"
 T
-C pattern-matching.md:L300
+C pattern-matching.md:L302
 E 0
 N 0
 H 983bceb9092f12c84758183993358d633f7300acb8ba19ba032d6e58bdf64749
@@ -3111,28 +3111,28 @@ T dbg line 12: blocks |> Iter.count_by(&(&1 is .Item(_))) = 2
 T dbg line 13: closes(']') = True
 T dbg line 14: not Some(3) is None = True
 T
-C pattern-matching.md:L339
+C pattern-matching.md:L341
 E 0
 N 0
 H 2f9fad64f9bcd06c7589a49c63a2fdd88b0a7c4670b943c88235d67ca3663969
 T dbg line 17: name_for(1) = "Alice"
 T dbg line 18: name_for(99) = "unknown"
 T
-C pattern-matching.md:L368
+C pattern-matching.md:L370
 E 0
 N 0
 H 99f6dad58a710c81eb9be6bbcbaa0e2ae21b6ab0fdd9e004db51dbc67ec0f135
 T dbg line 17: label_for(1) = "Alice"
 T dbg line 18: label_for(9) = "unknown"
 T
-C pattern-matching.md:L396
+C pattern-matching.md:L398
 E 0
 N 0
 H c8e150cb38d3c0e98e433fa5c8e6554ebf00e60501db521bec86bb1b9d125dc5
 T dbg line 12: calculate(100, 5) = Ok(11)
 T dbg line 13: calculate(100, 0) = Err("div by zero")
 T
-C pattern-matching.md:L469
+C pattern-matching.md:L471
 E 0
 N 0
 H 35a4d26152aed80ad7b59a8f1e545eed47b29dcdd5ccff1fd9efe798f92b7613
@@ -3141,7 +3141,7 @@ T dbg line 13: total(["1", "x", "y"]) = Err("not a number: x")
 T dbg line 20: numbers = [1]
 T dbg line 21: errors = ["not a number: x", "not a number: y"]
 T
-C pattern-matching.md:L535
+C pattern-matching.md:L537
 E 0
 N 0
 H 87f15012b05f474b22bd8ccc5958e61583cea0877d1f17dd03d1abe82a09d6c2
@@ -3474,19 +3474,20 @@ T
 C structs-enums-distinct.md:L505
 E 0
 N 0
-H df853620de43107ca1ea8188a67c18cde47419585ef52b565876ccdb64aebcaa
-T dbg line 6: greet(["Ada", "Bo"]) = "Hello, Ada"
-T dbg line 9: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
-T dbg line 13: greet(typed) = "Hello, Cy"
+H faf4bf695ae342a416ac5c239befb6a96dca70fc0a9a8a13e75b3fbc8abfe5a8
+T dbg line 13: greet(["Ada", "Bo"]) = "Hello, Ada"
+T dbg line 16: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
+T dbg line 17: welcome(typed) = "Hello, Cy"
+T dbg line 21: greet(typed) = "Hello, Cy"
 T
-C structs-enums-distinct.md:L576
+C structs-enums-distinct.md:L587
 E 0
 N 0
 H caa2c7537f180822fbe1354f21b84575c40aa9aa16d97536f082e01cd1abf304
 T dbg line 7: state = Expired
 T dbg line 8: Online = Online
 T
-C structs-enums-distinct.md:L612
+C structs-enums-distinct.md:L623
 E 0
 N 0
 H dc5d10561384c90bcfd162c700b3d04eea6cc2ac5744299c64bb221a7d67fb62
@@ -3494,33 +3495,33 @@ T dbg line 14: Direction.North = North
 T dbg line 17: c = Circle(3.0)
 T dbg line 20: r = Rectangle{width: 4.0, height: 5.0}
 T
-C structs-enums-distinct.md:L647
-E 0
-N 0
-H 38c6069ff4a4e3f28c2d1c5d6802955c4e74334b35bc0dd40c90dec518aca38e
-T dbg line 21: describe(.North) = "up"
-T dbg line 22: describe(.West) = "left"
-T
 C structs-enums-distinct.md:L65
 E 0
 N 0
 H 55261e44626589291e1917a4a2e1c0c448a2c51f8ef97e338c87a02c6c1c7276
 T dbg line 14: ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
 T
-C structs-enums-distinct.md:L713
+C structs-enums-distinct.md:L658
+E 0
+N 0
+H 38c6069ff4a4e3f28c2d1c5d6802955c4e74334b35bc0dd40c90dec518aca38e
+T dbg line 21: describe(.North) = "up"
+T dbg line 22: describe(.West) = "left"
+T
+C structs-enums-distinct.md:L724
 E 0
 N 0
 H 2173ea1bbc0759a94c9aa3b8ed9eec733df5655d591eb881c020f7cd4a8cc0e5
 T dbg line 18: User.full_name(alice) = "Ada Lovelace"
 T dbg line 21: User.full_name(renamed) = "Augusta Lovelace"
 T
-C structs-enums-distinct.md:L753
+C structs-enums-distinct.md:L764
 E 0
 N 0
 H c2c34c1d0c53993b4411a413b1e27710756f1df5b9d9a071651a1687086dcf10
 T dbg line 22: events = [Click{x: 10, y: 20}, KeyDown{key: "Enter"}, FocusLost]
 T
-C structs-enums-distinct.md:L820
+C structs-enums-distinct.md:L831
 E 0
 N 0
 H 6f4c2b3bfc7d3916e23f6afc85f015c1a9fda0dc7e071e9d95425d64dd0b85f8

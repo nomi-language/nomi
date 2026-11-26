@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 747
-declared-cases 4260
+records 748
+declared-cases 4268
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1899,6 +1899,20 @@ H 4eedaa746d02362d160584f27a3efcd0ea8b04e45bffc775dd78a4f98cb736a4
 T ok <root>/tests/10-generics-and-type-wrappers/bounds_test.nomi :: interface bounds constrain generic functions
 T ok <root>/tests/10-generics-and-type-wrappers/bounds_test.nomi :: interface-bound aliases name reusable bound conjunctions
 T test result: ok. 2 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/case_narrowing_test.nomi
+E 0
+N 8
+H 528410349487475330ccb08397d75846481c352f553576c63664175ad4f4e33f
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: a collection pattern narrows the case's subject
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: a literal pattern narrows the case's subject
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: an as name has what its pattern proves
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: an arm after a guarded arm knows nothing of it
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: a pattern that takes some values that hold something proves nothing where it fails
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: a subject that is no binding is not narrowed
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: a name the pattern binds keeps its type
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: a name with no pattern of its own is not narrowed
+T test result: ok. 8 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/collection_subtypes_test.nomi
 E 0
