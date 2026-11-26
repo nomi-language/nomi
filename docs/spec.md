@@ -7450,14 +7450,14 @@ end
   load()`). Every read of the name in the arm's guard and body is the narrowed
   value, lambdas created there included. A name the arm rebinds is a new
   binding.
-- **Where.** A `case` arm, and the first branch of `if Pattern = name`, whose
-  pattern matches one `embeds` variant: `.Circle{radius:}`,
-  `Shape.Circle{radius: r}`, and `.Id(n)` for an embedded distinct `Id`. An
-  `as` around the pattern narrows the name as it would without the `as`; the
-  `as` name keeps the type of its position.
+- **Where.** A `case` arm, an arm of a binding's `else`, and the first
+  branch of `if Pattern = name`, whose pattern matches one `embeds` variant:
+  `.Circle{radius:}`, `Shape.Circle{radius: r}`, and `.Id(n)` for an embedded
+  distinct `Id`. An `as` around the pattern narrows the name as it would
+  without the `as`; the `as` name keeps the type of its position.
 - An `or` pattern, a struct-shaped or positional variant that is not an
-  `embeds`, the `else` branch, a binding with `else` and a piped `case` narrow
-  nothing.
+  `embeds`, the `else` branch of an `if`, a binding with `else` past it and
+  in an `else` that is no arm, and a piped `case` narrow nothing.
 - A narrowed value may still be passed where the enum is expected.
 - A `value is Pattern` test narrows the name to no embedded type, in an
   `if` condition or anywhere; `if Pattern = name` is the form that does. A
@@ -7516,6 +7516,9 @@ end
 - Arms match the value that did not match, of the value's type. The binding's
   pattern and the arms together must be exhaustive by `case`'s rules (*Exhaustiveness
   checking*): ``non-exhaustive `else` on Result: missing Err``.
+- An arm is a `case` arm: its pattern and guard narrow its body as a `case`
+  arm's do (§4 *Narrowing*), and a pattern that matches one `embeds` variant
+  narrows the value's name to the embedded type in it (*Type Narrowing*).
 - Every path through the `else` either leaves (`return`; `break` or
   `continue` in an iteration callback, §9; a trap such as `unreachable
   "reason"` or `todo`; a branch every path of which leaves) or produces a

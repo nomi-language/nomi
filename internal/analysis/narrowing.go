@@ -2,9 +2,10 @@ package analysis
 
 import "github.com/nomi-language/nomi/internal/ast"
 
-// Type narrowing (spec §10 *Type Narrowing*): inside a `case` arm, or the
-// first branch of an `if Pattern = value`, whose pattern matches an `embeds`
-// variant, a plain name matched there holds the embedded type. In
+// Type narrowing (spec §10 *Type Narrowing*): inside a `case` arm, an arm
+// of a binding's `else` (checkArm checks both), or the first branch of an
+// `if Pattern = value`, whose pattern matches an `embeds` variant, a plain
+// name matched there holds the embedded type. In
 //
 //	case value {
 //	    .Circle{radius} -> area(value)

@@ -1879,9 +1879,12 @@
 // of `and` and `or`, a `case` arm's guard and body, where its pattern
 // matched, or in a case with no subject its condition is true, and no
 // earlier unguarded arm's did (armFacts), the body after the guard, the
-// `else` of a binding, whose arms are narrowed as a case's with the
-// binding's pattern an earlier arm, and the rest of a block after an `if`
-// that leaves, an assertion or a binding with `else` (factsAfter). The
+// `else` of a binding, and the rest of a block after an `if`
+// that leaves, an assertion or a binding with `else` (factsAfter). An arm
+// of a `case` and an arm of a binding's `else` are checked by one
+// function, checkArm, the binding's pattern counting as an earlier arm
+// that did not match: its pattern, its facts, the `embeds` narrowing of
+// the subject's name, its guard, and its body where the guard is true. The
 // same map holds a case arm's `embeds` narrowing
 // (narrowing.go), which the IR builder lowers as a projection; a subtype
 // narrowing is a static fact, since the value is its base at run time. A

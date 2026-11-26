@@ -841,8 +841,8 @@ passes `e` to a function that takes a `Click`.
 - Where the two meet with no direction, such as the branches of an `if`,
   the result is the enum.
 - Narrowing needs a plain name: `case e` narrows `e`, `case load()` and
-  `case w.event` narrow nothing. An `or` pattern and a binding with
-  `else` narrow nothing.
+  `case w.event` narrow nothing. An `or` pattern narrows nothing, and a
+  binding with `else` narrows only in the arms of its `else`.
 - Only a struct or a distinct type can be embedded. An enum is carried in
   a payload variant instead: `Shape Shape`.
 

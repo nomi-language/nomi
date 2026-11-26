@@ -14354,8 +14354,8 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 	}
 	// The `else` runs where the pattern did not match, which narrows what
 	// that proves of a value that is a binding (patternFacts), and each of
-	// its arms where its own pattern matched and no arm's before it did, as
-	// a `case` arm does (armFacts).
+	// its arms is checked as a `case` arm is (checkArm), with the binding's
+	// pattern an earlier arm that did not match.
 	earlier := c.patternFacts(c.narrowableBinding(n.Value), n.Pattern, false)
 	if block := n.Else.Block; block != nil {
 		restore := c.narrowSubtypes(earlier)
@@ -14381,16 +14381,7 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 	}
 	c.checkPatternCoverage(n.Else.Line, n.Else.Col, nil, "`else`", patterns, valTy)
 	for _, arm := range n.Else.Arms {
-		if arm.Pattern != nil && valTy != nil {
-			c.checkPattern(arm.Pattern, valTy)
-			c.notePatternBindings(patternSites(arm.Pattern), n.Value)
-		}
-		restore := c.narrowSubtypes(c.armFacts(n.Value, valTy, arm, &earlier))
-		if arm.Guard != nil {
-			c.checkCondition(arm.Guard, "`when` guard")
-		}
-		ty := c.checkNodeExpecting(arm.Body, expected)
-		restore()
+		ty := c.checkArm(n.Value, valTy, arm, &earlier, expected)
 		line, col := arm.Line, arm.Col
 		if arm.Body != nil {
 			line, col = exprStartLineCol(arm.Body)
@@ -18691,23 +18682,7 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 	// they prove (armFacts).
 	var earlier []subtypeFact
 	for _, branch := range n.Branches {
-		if branch.Pattern != nil && scrutineeTy != nil {
-			c.checkPattern(branch.Pattern, scrutineeTy)
-			c.notePatternBindings(patternSites(branch.Pattern), n.Value)
-		}
-		var bodyTy Type
-		armFacts := c.armFacts(n.Value, scrutineeTy, branch, &earlier)
-		narrowSym, narrowTy := c.narrowingFor(n.Value, scrutineeTy, branch.Pattern)
-		c.withNarrowing(narrowSym, narrowTy, func() {
-			restore := c.narrowSubtypes(armFacts)
-			defer restore()
-			if branch.Guard != nil {
-				c.checkCondition(branch.Guard, "`when` guard")
-			}
-			c.withCondition(branch.Guard, true, func() {
-				bodyTy = c.checkNodeExpecting(branch.Body, earlierArmsExpected(expected, resultTy, branch.Body))
-			})
-		})
+		bodyTy := c.checkArm(n.Value, scrutineeTy, branch, &earlier, earlierArmsExpected(expected, resultTy, branch.Body))
 		if bodyTy == nil {
 			continue
 		}
@@ -18777,6 +18752,34 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 	}
 	c.registerControlFlowHover(n.Line, n.Col, "case", scrutineeTy, resultTy, scrutineeTy != nil, false)
 	return resultTy
+}
+
+// checkArm checks arm, an arm of a `case` over subject or of the `else` of
+// a binding of subject, whose value has the type subjectTy, and answers its
+// body's type, checked against expected. The arm's pattern is checked
+// against subjectTy; its guard and body run where the pattern matched and
+// no earlier unguarded arm's did, which narrows what that proves
+// (armFacts) and, for a pattern that matches one `embeds` variant, the
+// subject's name to the embedded type (narrowingFor); and the body runs
+// where the guard is true as well.
+func (c *checker) checkArm(subject ast.Node, subjectTy Type, arm ast.CaseBranch, earlier *[]subtypeFact, expected Type) (bodyTy Type) {
+	if arm.Pattern != nil && subjectTy != nil {
+		c.checkPattern(arm.Pattern, subjectTy)
+		c.notePatternBindings(patternSites(arm.Pattern), subject)
+	}
+	facts := c.armFacts(subject, subjectTy, arm, earlier)
+	narrowSym, narrowTy := c.narrowingFor(subject, subjectTy, arm.Pattern)
+	c.withNarrowing(narrowSym, narrowTy, func() {
+		restore := c.narrowSubtypes(facts)
+		defer restore()
+		if arm.Guard != nil {
+			c.checkCondition(arm.Guard, "`when` guard")
+		}
+		c.withCondition(arm.Guard, true, func() {
+			bodyTy = c.checkNodeExpecting(arm.Body, expected)
+		})
+	})
+	return bodyTy
 }
 
 // armFacts answers what holds of bindings in branch, an arm of a `case`
