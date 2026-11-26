@@ -1556,10 +1556,11 @@
 // base, which the value's type may not be: subtypePatternOf answers the
 // subtype at the value's type arguments and whether the pattern tests its
 // rules, which it does unless the value's type is the subtype or below it,
-// and checkPattern records the answer in FileAnalysis.SubtypePatterns. A
-// pattern that tests binds the value as the subtype met with the value's
-// type (subtypeMeet); one that does not reads it as the subtype's first
-// parent. A head that names a variant (`Some`, `Shape.Circle`,
+// and checkPattern records the answer in FileAnalysis.SubtypePatterns.
+// Either way the pattern matches its payload against the same value, as
+// the subtype met with the value's type (checkSubtypePattern, subtypeMeet):
+// the value's own type where it is the subtype already. A head that names
+// a variant (`Some`, `Shape.Circle`,
 // `.Rect`, an aliased `I[x, ..]`) records the variant's declared name in
 // FileAnalysis.PatternVariants, keyed by the head, the type expression
 // TypeExprTypes leaves out; keyed so, a copy of the pattern that keeps
@@ -1579,7 +1580,9 @@
 // a pattern that tests a subtype, which covers only the values that pass
 // (patternTestsSubtype: the matrix reads SubtypePatterns, and before a
 // `case`'s arms are checked asks subtypePatternOf of the column's type).
-// The rules read
+// A subtype's pattern that tests nothing covers what its payload covers in
+// the same column (firstColumn), so `Port(80)` over a Port is the test `80`
+// is. The rules read
 // that record: a binding with no `else` must always match, and a binding
 // with one, an `if` pattern and an `is` pattern must be able to fail. A
 // parameter's pattern is held to checkParamPatternRefutable, the

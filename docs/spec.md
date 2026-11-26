@@ -2699,20 +2699,28 @@ Float, since the absolute value of NaN is NaN, which is no
 #### Subtype patterns
 
 A subtype's name is a pattern, `S(p)`, wherever a pattern stands (§10).
-What it does depends on the value it is matched against:
+It matches `p` against the same value, as an `S` with what the value's
+type already said: the value's type and `S` together. Whether it can
+fail depends on the value it is matched against:
 
 - **A value that is an `S` already,** of type `S` or of a subtype below
-  it. The pattern always matches, and matches `p` against the value as
-  S's parent, its first when it has several, as a distinct type's pattern
-  reads its inner value: `Positive(x) = p` with `p` a `Positive` binds a
-  `NonNegative`, and `NonZeroInt(n) = count` with `count` a `PositiveInt`
-  binds an `Int`.
+  it. The pattern always matches, and the value keeps its type:
+  `Even(e) = even` with `even` an `Even` binds an `Even`, and
+  `NonZeroInt(n) = count` with `count` a `PositiveInt` binds a
+  `PositiveInt`.
 - **Any other value of S's base,** the base itself or another subtype of
   it. The pattern tests the rule: it matches a value that satisfies the
-  rule of every ancestor of `S` and S's own, as `S.try_from` checks them,
-  and matches `p` against that value as an `S` with what its type already
-  said. Over an `Int`, `Even(e)` binds an `Even`; over a `Port` it binds
-  an `Even and Port`.
+  rule of every ancestor of `S` and S's own, as `S.try_from` checks them.
+  Over an `Int`, `Even(e)` binds an `Even`; over a `Port` it binds an
+  `Even and Port`.
+
+`p` is a pattern over a value of the subtype, so it is what a pattern
+over that value may be: a name, a literal (`Port(80)`), a collection
+pattern over a subtype of a collection, or another subtype's pattern. A
+subtype of a tuple is taken apart by the flat form, `Asc(low, high)`,
+one pattern per element (§10 *Distinct Type Destructuring*). The pattern
+does not convert the value to its base. An annotation does:
+`json: Json = object` with `object` a `JsonObject`.
 
 ```nomi
 subtype Even Int when fn n -> n % 2 == 0
@@ -7032,11 +7040,11 @@ other type (`pattern names kinds.Other, but the value is an Items`).
 
 ### Subtype patterns
 
-A subtype's name with a payload, `Even(e)`, is a pattern. Over a value of
-the subtype it always matches and reads the value as the subtype's parent.
-Over any other value of the subtype's base it tests the subtype's rule,
-matches a value that passes and binds it as the subtype. §4 *Subtype
-patterns* has the rules.
+A subtype's name with a payload, `Even(e)`, is a pattern. It matches its
+payload against the same value as the subtype, so `e` is an `Even`. Over
+a value of the subtype it always matches. Over any other value of the
+subtype's base it tests the subtype's rule and matches a value that
+passes. §4 *Subtype patterns* has the rules.
 
 ```nomi
 subtype Even Int when fn n -> n % 2 == 0

@@ -155,6 +155,33 @@ fn widen(p: PositiveInt) -> Int
     n
 end
 
+fn positive(n: PositiveInt) -> Int
+    n
+end
+
+fn keep(p: PositiveInt) -> Int
+    NonZeroInt(n) = p
+    positive(n)
+end
+
+fn halve_even(even: Even) -> Int
+    Even(Even(e)) = even
+    half(e)
+end
+
+fn well_known(port: Port) -> String
+    case port
+        Port(80)  -> "http"
+        Port(443) -> "https"
+        Port(p)   -> "port ${p}"
+    end
+end
+
+fn successor(p: PositiveInt) -> PositiveInt
+    PositiveInt(n) = p
+    n + 1
+end
+
 fn halve_if(n: Int) -> Int
     if n is Even(_) then half(n) else n
 end
@@ -192,6 +219,12 @@ end
 fn first_few(xs: Short<Int>) -> Int
     if xs == [] then return 0
     NonEmptyList.first(xs)
+end
+
+fn few_again(xs: List<Int>) -> Int
+    Short(short) = xs else return -1
+    Short(same) = short
+    first_few(same)
 end
 
 fn last_few(xs: Short<Int>) -> Int
@@ -270,6 +303,16 @@ end
 
 test "over a value of the subtype it always matches"
     assert widen(5) == 5
+end
+
+test "it binds the value as the subtype, whatever the value's type"
+    assert keep(5) == 5
+    assert halve_even(Even(8)) == 4
+    assert well_known(Port(80)) == "http"
+    assert well_known(Port(8080)) == "port 8080"
+    assert few_again([4, 5]) == 4
+    assert few_again([1, 2, 3]) == -1
+    assert successor(1) == 2
 end
 
 test "an is test narrows as its pattern does"

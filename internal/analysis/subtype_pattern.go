@@ -3,13 +3,13 @@ package analysis
 import "github.com/nomi-language/nomi/internal/ast"
 
 // A subtype as a pattern (spec §4 *Subtype patterns*). `S(p)` names the
-// subtype S. Over a value that is an S already, S's own type or a subtype
-// below it, the pattern always matches and reads the value as S's first
-// parent, as a distinct type's pattern reads its inner value. Over any other
-// value of S's base, the base itself or another subtype of it, the pattern
-// tests S's rules, every ancestor's and its own, and matches a value that
-// satisfies them: `p` is then matched against the value as an S, with what
-// its type already said.
+// subtype S, and matches `p` against the same value as an S with what its
+// type already said: the meet of the value's type and S (subtypeMeet,
+// checkSubtypePattern). Over a value that is an S already, S's own type or
+// a subtype below it, the meet is the value's type and the pattern always
+// matches. Over any other value of S's base, the base itself or another
+// subtype of it, the pattern tests S's rules, every ancestor's and its own,
+// and matches a value that satisfies them.
 //
 // checkPattern asks subtypePatternOf of every pattern whose head could name
 // a type and records the answer (FileAnalysis.SubtypePatterns). The coverage
@@ -119,17 +119,17 @@ func (c *checker) subtypeAt(st *DistinctType, base Type) *DistinctType {
 }
 
 // checkSubtypePattern checks n, a pattern whose head names the subtype sp
-// says, against a value of type valueTy, and records sp for it. Where the
-// pattern tests, its payload is matched against the value as that subtype,
-// with what valueTy already says (subtypeMeet); where the value is one
-// already, against the subtype's first parent.
+// says, against a value of type valueTy, and records sp for it. Its payload
+// is matched against the same value as that subtype, with what valueTy
+// already says (subtypeMeet): the subtype over its base, valueTy over a
+// value that is one already, and the intersection of the two over another
+// subtype of the base. This is the one place that types the payload,
+// whether or not the pattern tests. Where it does not, the payload is
+// matched at the value's own type, which is how the coverage matrix and
+// the parameter rule read it (firstColumn, checkParamPatternRefutable).
 func (c *checker) checkSubtypePattern(n *ast.EnumPattern, sp SubtypePattern, valueTy Type) {
 	c.fa.recordSubtypePattern(n, sp)
-	inner := subtypeMeet(valueTy, sp.Subtype)
-	if !sp.Tests {
-		inner = SubtypeParents(sp.Subtype)[0]
-	}
-	c.checkDistinctPayload(n, subtypeOf(sp.Subtype), inner)
+	c.checkDistinctPayload(n, subtypeOf(sp.Subtype), subtypeMeet(valueTy, sp.Subtype))
 }
 
 // subtypeMeet is the type of a value of type t that is also an s, a subtype

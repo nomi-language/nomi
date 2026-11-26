@@ -202,3 +202,146 @@ end
 		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// `S(p)` binds p as the value's type met with S, so what it binds is used as
+// the subtype with no second check: over a value that is an S already, over
+// a subtype below S, nested in itself, over another subtype of the base,
+// over the base, for a generic subtype and a std collection subtype, with a
+// literal inside, for a std numeric subtype whose operations keep its range,
+// and for a subtype of a tuple taken apart by the flat form.
+func TestSubtypePattern_BindsTheSubtypeOverEveryValue(t *testing.T) {
+	got := runSourceOutput(t, `import std::io
+
+subtype Even Int when fn n -> n % 2 == 0
+
+subtype Port Int when fn port -> port >= 1 and port <= 65535
+
+subtype Short<T> List<T> when fn xs -> List.length(xs) < 3
+
+subtype Asc (Int, Int) when fn p -> p.first <= p.second
+
+fn half(n: Even) -> Int
+    n / 2
+end
+
+fn open(port: Even and Port) -> String
+    "open ${port}"
+end
+
+fn pos(n: PositiveInt) -> Int
+    n
+end
+
+fn short(xs: Short<Int>) -> Int
+    List.length(xs)
+end
+
+fn first(xs: NonEmptyList<Int>) -> Int
+    NonEmptyList.first(xs)
+end
+
+fn over_itself(even: Even) -> Int
+    Even(k) = even
+    half(k)
+end
+
+fn below(p: PositiveInt) -> Int
+    NonZeroInt(k) = p
+    pos(k)
+end
+
+fn nested(even: Even) -> Int
+    Even(Even(k)) = even
+    half(k)
+end
+
+fn another(even: Even) -> String
+    if Port(both) = even then open(both) else "closed"
+end
+
+fn base(n: Int) -> Int
+    if Even(e) = n then half(e) else -1
+end
+
+fn generic(xs: List<Int>) -> Int
+    Short(ys) = xs else return -1
+    Short(zs) = ys
+    short(zs)
+end
+
+fn std_generic(xs: NonEmptyList<Int>) -> Int
+    NonEmptyList(ys) = xs
+    first(ys)
+end
+
+fn literal(p: Port) -> String
+    case p
+        Port(80)  -> "http"
+        Port(443) -> "https"
+        Port(q)   -> "port ${q}"
+    end
+end
+
+fn numeric(p: PositiveInt) -> PositiveInt
+    PositiveInt(k) = p
+    k + 1
+end
+
+fn parameter(Even(k): Even) -> Int
+    half(k)
+end
+
+fn flat(a: Asc) -> Int
+    Asc(lo, hi) = a
+    hi - lo
+end
+
+fn flat_case(a: Asc) -> String
+    case a
+        Asc(0, hi) -> "from zero to ${hi}"
+        Asc(lo, _) -> "from ${lo}"
+    end
+end
+
+fn main()
+    io.inspect(over_itself(Even(10)))
+    io.inspect(below(7))
+    io.inspect(nested(Even(8)))
+    io.inspect(another(Even(8080)))
+    io.inspect(another(Even(0)))
+    io.inspect(base(6))
+    io.inspect(base(7))
+    io.inspect(generic([1, 2]))
+    io.inspect(generic([1, 2, 3]))
+    io.inspect(std_generic([4, 5]))
+    io.inspect(literal(Port(80)))
+    io.inspect(literal(Port(8080)))
+    io.inspect(numeric(1))
+    io.inspect(parameter(Even(12)))
+    io.inspect(flat(Asc((2, 9))))
+    io.inspect(flat_case(Asc((0, 3))))
+    io.inspect(flat_case(Asc((1, 3))))
+end
+`)
+	want := `5
+7
+4
+"open 8080"
+"closed"
+3
+-1
+2
+-1
+4
+"http"
+"port 8080"
+2
+6
+7
+"from zero to 3"
+"from 1"
+`
+	if got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}

@@ -176,7 +176,7 @@ impl Bits
     //! assert Bits.field(Bits"1aaa_0000", 0b1101_0000) == Some(5)
     //
     pub fn field(pattern: FieldBits, n: Int) -> Option<Int>
-        FieldBits(bits) = pattern
+        bits: Bits = pattern
 
         if not Bits.matches(bits, n) then return None
 
