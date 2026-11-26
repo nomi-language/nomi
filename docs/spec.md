@@ -4960,7 +4960,10 @@ not nesting.
 An `&N` outside every capture is
 `` `&1` is a capture's parameter: write the function as `&(...)` or `&f(...)` ``,
 whose help writes the capture it most likely belongs to
-(`Iter.map(xs, Int.max(&1, 0))` suggests `&Int.max(&1, 0)`). A capture with
+(`Iter.map(xs, Int.max(&1, 0))` suggests `&Int.max(&1, 0)`). In the call
+form of a subtype or a validated type, which takes no value the program
+computes, the help writes the type's `try_from`: `Port(&1)` suggests
+`&Port.try_from(&1)`. A capture with
 no `&N` is ``a capture uses at least `&1` ``, whose help writes `fn -> f()`.
 `_` is not a parameter: as an argument, `add(1, _)` is
 `` `_` is a discard name, not a value ``, whose help writes `&add(1, &1)`;
@@ -9355,6 +9358,12 @@ Variants ``.
   ([std::json](/reference/json/)). A field of a subtype is read at its
   base and checked against the subtype's rules, a value that breaks one
   the shape error `port: expected Port, got 0` (§4 *Subtypes*).
+- `derive FromJson` for a `type` with a rule (§4 *Validated types*) is an
+  error at the derive, since the value read may break the rule:
+  `` `derive FromJson for Percent`: `Percent` is a validated type, and a
+  value read from JSON may not satisfy its rule `fn n -> n <= 100`; write
+  `impl FromJson for Percent` by hand, and build the value with
+  `Percent.try_from(...)` ``.
 - std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since a
   JSON object's keys are strings, and a tuple implements neither (*Tuples,
   anonymous structs and functions*). A derive over a field that holds either,

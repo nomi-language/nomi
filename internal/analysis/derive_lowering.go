@@ -281,11 +281,9 @@ func lowerTopLevelDerive(conf *ast.ImplConformance, nodes []ast.Node, index int,
 			*errs = append(*errs, optErrs...)
 			continue
 		}
-		if ifaceName == "Variants" {
-			if msg := variantsDeriveError(decl); msg != "" {
-				addErr(line, col, "%s", msg)
-				continue
-			}
+		if msg := deriveShapeError(ifaceName, decl); msg != "" {
+			addErr(line, col, "%s", msg)
+			continue
 		}
 		one := *conf
 		one.Interface = iface
