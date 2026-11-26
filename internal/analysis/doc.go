@@ -346,7 +346,13 @@
 // by the same rule (pipeHeadExpected). A type parameter the result holds
 // at an invariant position (spec §5 *Covariant conversion*) takes the seed
 // ahead of every argument, since a type argument there never converts
-// (exactParams). The call is recorded at the instance the arguments
+// (exactParams). An argument whose value proves the subtype the seed
+// gives its slot, by its range or by holding something, is that subtype,
+// as a value is where the subtype is expected with no call between
+// (provenSeededSlot): `Some(n)` where an Option<Port> is expected, with n
+// checked to be 1 to 65535. The seed is solved for that whenever the
+// expected type holds a subtype, and handed to the arguments only as
+// above. The call is recorded at the instance the arguments
 // solved, and its result meets the expected type as any value does: a
 // Coercion record at the call where it enters an interface, an IterViews
 // record where an Iter is relabelled, a Conversions record where it

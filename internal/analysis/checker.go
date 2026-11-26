@@ -11075,15 +11075,23 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		}
 	}
 
-	var seed expectedSeed
+	// seed is what the arguments may take of the expected type's solutions,
+	// and proofSeed what an argument's value may prove of them
+	// (provenSeededSlot): the same solutions, which an expected type with a
+	// subtype in it gives whatever the arguments are.
+	var seed, proofSeed expectedSeed
+	argsTakeSeed := flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || subtypeLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)
 	if concreteExpected(expected) && !skipReturnInfer &&
-		ContainsTypeParam(resultTy) && (flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || subtypeLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)) {
+		ContainsTypeParam(resultTy) && (argsTakeSeed || subtypeInType(expected)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v
 		}
 		if c.unifyInto(expected, resultTy, trial) == nil {
-			seed = seedFromTrial(trial, subs)
+			proofSeed = seedFromTrial(trial, subs)
+			if argsTakeSeed {
+				seed = proofSeed
+			}
 		}
 	} else if expected != nil && !skipReturnInfer &&
 		ContainsTypeParam(resultTy) && callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) {
@@ -11221,6 +11229,13 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		argTy := c.checkNodeExpecting(arg, expectedParamTy)
 		if argTy == nil {
 			continue
+		}
+		// A value whose range proves the subtype the call's expected type
+		// gives its slot is that subtype, as it is where the subtype is
+		// expected with no call between: `Some(n)` where an Option<Port>
+		// is expected, with n checked to be 1 to 65535.
+		if proven := c.provenSeededSlot(arg, argTy, ft.Params[slot], subs, proofSeed); proven != nil {
+			argTy = proven
 		}
 		slotArgs[slot] = arg
 		slotTypes[slot] = argTy

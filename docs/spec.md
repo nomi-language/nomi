@@ -2884,6 +2884,15 @@ n -> n >= 0 and n <= 9`, neither does `digit(n)` after `if n >= 0 and n
 <= 9`. A subtype whose rule is of any other form, or whose parent is
 another subtype, is checked through `try_from` as before.
 
+An argument of a generic call converts the same way where the call's
+expected type gives its parameter the subtype, as a literal there is
+checked against it (*Literals, `try_from` and `unchecked`*): with `n`
+checked to be 1 to 65535, `Some(n)` is an `Option<Port>` where one is
+expected, `Ok(n)` a `Result<Port, E>`, and `wrap(n)` a `List<Port>` for a
+`fn wrap<T>(value: T) -> List<T>`. The expected type reaches one call: in
+`Some(Some(n))` the inner call's argument has the type its range gives it
+alone.
+
 A user-declared subtype gets no arithmetic of its own; its value is a
 value of its ancestors, so with `s` a `subtype Small NonNegativeInt when
 fn n -> n < 10`, `s + s` is a `NonNegativeInt` (0 to 18), not a `Small`.
