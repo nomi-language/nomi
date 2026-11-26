@@ -2316,16 +2316,13 @@ func emitDocsBlockForceBroken(parts []Doc, endTrivia []ast.Trivia) Doc {
 // arm's body, which the next branch, arm or `end` closes.
 func emitBodyLinesDocs(parts []Doc, endTrivia []ast.Trivia) Doc {
 	if len(parts) == 0 {
-		if len(endTrivia) == 0 {
-			return Nil()
-		}
-		// Only comments: emitEndTrivia starts its own line.
-		return Nest(defaultIndent, emitEndTrivia(endTrivia))
+		// Only comments, or nothing: emitEndTrivia starts its own line.
+		return Nest(defaultIndent, Concat(BodyBelow(), emitEndTrivia(endTrivia)))
 	}
 	if len(endTrivia) > 0 {
 		parts = append(parts, emitEndTrivia(endTrivia))
 	}
-	return Nest(defaultIndent, Concat(HardLine(), Concat(parts...)))
+	return Nest(defaultIndent, Concat(BodyBelow(), HardLine(), Concat(parts...)))
 }
 
 // emitBodyLines is emitBodyLinesDocs for a block.
@@ -2346,7 +2343,7 @@ func emitDeclBody(elems []Doc, endTrivia []ast.Trivia) Doc {
 	if len(elems) == 0 && !trailingHasComment(endTrivia) {
 		return Text(" end")
 	}
-	return Concat(Nest(defaultIndent, Concat(body...)), HardLine(), Text("end"))
+	return Concat(Nest(defaultIndent, Concat(BodyBelow(), Concat(body...))), HardLine(), Text("end"))
 }
 
 // maxCompoundDepth is the depth at which a Map/List/struct-shaped
@@ -2792,7 +2789,8 @@ func emitCaseArms(branches []ast.CaseBranch, endTrivia []ast.Trivia) Doc {
 				break
 			}
 		}
-		body := make([]Doc, 0, len(branches)*3)
+		body := make([]Doc, 0, len(branches)*3+1)
+		body = append(body, BodyBelow())
 		// Arms on consecutive lines align their `->`.
 		var arms alignBlock
 		if flat {
