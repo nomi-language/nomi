@@ -2399,7 +2399,12 @@ a parameter, a field, a result, a collection's element, a `type`'s inner
 type, a `typealias`'s target. It is the subtype whose parents are its
 members and which adds no rule, so a value converts into it when it
 converts to every member, and it converts to each member and to the base.
-A literal there is checked against every member's rule, and the error
+Each member takes the value as it would alone, so the value's type may
+give one member and its range another (*Value ranges*, *Narrowing*): with
+`subtype Even Int when fn n -> n % 2 == 0` and a `Port` of 1 to 65535, an
+`Even` checked `even >= 1 and even <= 65535` passes where `Even and Port`
+is expected, as it does where a declared `subtype EvenPort Even and Port`
+is. A literal there is checked against every member's rule, and the error
 names the member whose rule fails: `half(0)` below is
 ``0 is not a NonZeroInt, as NonNegativeInt and NonZeroInt requires: `fn n -> n != 0` is false``.
 
@@ -2870,11 +2875,17 @@ fn longest(words: List<String>) -> String
     end
 end
 
+fn shortest(words: List<String>) -> String
+    [_, ..] = words else return ""
+    NonEmptyList.min_by(words, String.length) // words is a NonEmptyList here
+end
+
 fn main()
-    dbg divide(7, 2)          // Some(3)
-    dbg first_or([], 0)       // 0
-    dbg last_index(4)         // 3
-    dbg longest(["a", "bcd"]) // "bcd"
+    dbg divide(7, 2)           // Some(3)
+    dbg first_or([], 0)        // 0
+    dbg last_index(4)          // 3
+    dbg longest(["a", "bcd"])  // "bcd"
+    dbg shortest(["a", "bcd"]) // "a"
     n = 3
     dbg if n >= 0 then Int.pow(2, n) else 0 // 8
 end
@@ -2903,11 +2914,14 @@ or `NonEmptyString` at its type arguments; `xs |> Iter.is_empty()` is
 literal that holds something (*Literals, `try_from` and `unchecked`*):
 after `if s == "yes"`, `s` is a `NonEmptyString`.
 
-A `case` arm's pattern is a check of the case's subject, and narrows a
-subject that is a parameter or local binding as that check does:
+A pattern is a check of the value it is matched against, and narrows a
+value that is a parameter or local binding as that check does, wherever
+it can fail: in a `case` arm, `if Pattern = value`, a binding with `else`
+and the arms of that `else`, and `assert Pattern = value`. With `x` the
+value:
 
-- a number or string literal `k` is `x == k`, so the arm `3` proves `x`
-  is 3 and the arm `"yes"` that `x` is a `NonEmptyString`;
+- a number or string literal `k` is `x == k`, so the pattern `3` proves
+  `x` is 3 and `"yes"` that `x` is a `NonEmptyString`;
 - `[]`, over a List, Vector or Set, is `x == []`;
 - a pattern only a value that holds something matches proves, where it
   matched, what `x != []` does: a bracket pattern with an element (`[a]`,
@@ -2925,7 +2939,7 @@ its position, so `rest` in `[first, ..rest]` is a List.
 
 A name bound with `as` (§10 *Naming the Whole Match: `as`*) is a binding
 of the value its pattern matched, so in `P as name` the pattern narrows
-`name` as it would a subject, wherever a pattern stands and at any
+`name` as it would the value, wherever a pattern stands and at any
 depth: in `Some([_, ..] as words)` over an `Option<List<String>>`,
 `words` is a `NonEmptyList<String>`, and in `Some(0 as n)`, `n` is 0. A
 name for an arm's whole pattern is the subject's value, so it also has
@@ -2937,10 +2951,12 @@ alternative matched, and is not narrowed.
 is true proves what each proves true, and `a or b` that is false what each
 proves false. Two facts about one binding meet. A binding that is a std
 subtype already narrows further the same way, so a `NonNegativeInt`
-checked `!= 0` is a `PositiveInt`. A check narrows:
+checked `!= 0` is a `PositiveInt`. A check, a condition or a pattern,
+narrows:
 
-- the `then` branch of an `if` where its condition is true, and the
-  `else` branch, with each `else if` after it, where it is false;
+- the `then` branch of an `if` where its condition is true or its pattern
+  matched, and the `else` branch, with each `else if` after it, where the
+  condition is false or the pattern did not match;
 - the right operand of `and` where the left one is true, and of `or`
   where it is false: `d != 0 and n % d == 0` is no error;
 - a `case` arm's guard and body where its pattern matched, or in a
@@ -2950,12 +2966,19 @@ checked `!= 0` is a `PositiveInt`. A check narrows:
   `NonEmptyString`. An earlier arm with a `when` guard proves nothing
   there, since its guard may have failed. The arm's body is also where
   its own guard is true;
+- the `else` of a binding where its pattern did not match: in
+  `[] = xs else return NonEmptyList.first(xs)`, `xs` is a `NonEmptyList`
+  in the `else`. An arm of that `else` is narrowed as a `case` arm is,
+  with the binding's pattern an earlier arm that did not match;
 - the rest of the block after an `if` whose first branch leaves (`return`,
   `break`, `continue`, a trap or another expression of type `Infallible`)
-  where the condition is false, after an `if` whose `else` leaves where it
-  is true, after an `else if` chain with no final `else` whose branches all
-  leave where every condition is false, and after `assert c` where `c` is
-  true and `refute c` where it is false.
+  where the condition is false or the pattern did not match, after an `if`
+  whose `else` leaves where it is true or matched, after an `else if`
+  chain with no final `else` whose branches all leave where no test
+  passed, after `assert c` where `c` is true and `refute c` where it is
+  false, and after a binding with `else` and `assert Pattern = value`
+  where the pattern matched: past `[first, ..] = words else return ""`,
+  `words` is a `NonEmptyList`.
 
 Bindings are immutable, so a narrowed binding holds its value everywhere
 in that code, a lambda's body included, and a name rebound there is a new
@@ -2963,10 +2986,11 @@ binding with its own type. Nothing else narrows: a value that is no
 binding (`if n + 1 > 0` says nothing of `n + 1`, and `case user.tags`
 nothing of the field), a field read, a piped `case`, an `is` test, and a
 comparison of two bindings neither of which is a constant (`a > b`). A
-pattern outside a `case` arm (a pattern `if`, a binding with `else`)
-narrows the names its `as` binds and not its subject, and so does a
-pattern inside another: `Some([_, ..] as words)` leaves the case's
-subject an `Option<List<String>>`. A binding of a user's subtype keeps
+pattern inside another narrows the names its `as` binds and not the
+value the outer pattern is matched against: `Some([_, ..] as words)`
+leaves the case's subject an `Option<List<String>>`. A pattern that
+always matches (a parameter's, a lambda's, a binding's with no `else`)
+checks nothing. A binding of a user's subtype keeps
 its type, though its range narrows: after `s > 0` with `s` a `Small`,
 `s` is a `Small` that passes where a `PositiveInt` is expected. A
 narrowed value is its base at run time, as every subtype's is.
@@ -6111,6 +6135,10 @@ enum) is the error ``this pattern always matches a value of type Int, so the
 When `if x = 0` names an `x` of the value's type already in scope, the help
 says to write `if x == 0`.
 
+A literal or collection pattern narrows a value that is a parameter or local
+binding as a condition does (§4 *Narrowing*): in `if [] = xs then 0 else
+NonEmptyList.first(xs)`, `xs` is a `NonEmptyList` in the `else`.
+
 ### `case`
 
 Taught in [Pattern Matching](/pattern-matching/#binding-patterns-and-guards).
@@ -7215,8 +7243,8 @@ end
 - A narrowed value may still be passed where the enum is expected.
 - A `value is Pattern` test narrows nothing, in an `if` condition or
   anywhere; `if Pattern = name` is the form that narrows. A condition,
-  and a `case` arm's literal or collection pattern, narrow a binding to a
-  std subtype by a rule of their own (§4 *Narrowing*).
+  and a literal or collection pattern wherever it can fail, narrow a
+  binding to a std subtype by a rule of their own (§4 *Narrowing*).
 
 ### Bindings with `else`
 
@@ -7263,6 +7291,9 @@ end
 
 - The value is evaluated once. The pattern's names are not in scope inside the
   `else`.
+- A literal or collection pattern narrows a value that is a parameter or local
+  binding (§4 *Narrowing*): past `[first, ..] = words else return ""`, `words`
+  is a `NonEmptyList`, and in the `else` of `[] = words`, it is one too.
 - Arms match the value that did not match, of the value's type. The binding's
   pattern and the arms together must be exhaustive by `case`'s rules (*Exhaustiveness
   checking*): ``non-exhaustive `else` on Result: missing Err``.

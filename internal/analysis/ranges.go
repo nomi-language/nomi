@@ -873,16 +873,26 @@ func (c *checker) onceRangeType(value ast.Node, ty Type) Type {
 // and its range proves want's rules (provableTarget, within), or the std
 // non-empty subtype want names when n holds something (provenNonEmpty):
 // the value converts to it with nothing run, since a subtype is its base
-// at run time. Nil otherwise.
+// at run time. A want with no rule of its own, an intersection among them,
+// has exactly its parents' values, so n is one when it is each parent
+// (intoRulelessSubtype), by its type or proven as this function proves a
+// value any subtype: an Even whose range is 1 to 65535 is an `Even and
+// Port`. Nil otherwise, and for a have that is a want by its type alone,
+// which converts with no proof.
 func (c *checker) provenSubtype(n ast.Node, have, want Type) Type {
-	if have == nil || want == nil || subtypeOf(want) == nil {
+	if have == nil || want == nil || subtypeOf(want) == nil || subtypeWidensTo(have, want) {
 		return nil
 	}
 	if isStdNonEmpty(subtypeOf(want)) {
 		return c.provenNonEmpty(n, have, want)
 	}
+	if intoRulelessSubtype(have, want, func(have, parent Type) bool {
+		return TypesIdentical(have, parent) || subtypeWidensTo(have, parent) || c.provenSubtype(n, have, parent) != nil
+	}) {
+		return want
+	}
 	fam := familyOfBase(SubtypeBase(want))
-	if fam == nil || familyOfBase(SubtypeBase(have)) != fam || subtypeWidensTo(have, want) {
+	if fam == nil || familyOfBase(SubtypeBase(have)) != fam {
 		return nil
 	}
 	if _, open := resolveTypeVar(have).(*TypeVar); open {

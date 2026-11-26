@@ -1679,7 +1679,10 @@
 // intersection among them, has exactly its parents' values, so a value
 // converts into it when it converts to every parent (intoRulelessSubtype,
 // beside the widening up in unify.go and subtypeWidensTo); this is the one
-// conversion down. checkIntersections reports an interface beside
+// conversion down. A parent a value's type does not reach it may reach by
+// its range or by holding something, so provenSubtype asks the same
+// function with itself as the way to a parent: an Even whose range is 1
+// to 65535 is an `Even and Port`. checkIntersections reports an interface beside
 // subtypes that their base does not implement.
 //
 // A generic typealias is an AliasTemplate in the registry: a use
@@ -1823,12 +1826,15 @@
 // non-emptiness per binding, and narrowSubtypes meets the binding's range
 // with it in checker.symRanges and records the subtype the range proves
 // in checker.narrowed, which every read of the binding takes
-// (checkIdent), so ExprTypes, hover and the IR builder see it. A `case`
-// arm's pattern over a subject that is a binding is the check it makes of
-// it, a literal `subject == k` and a pattern only a value that holds
+// (checkIdent), so ExprTypes, hover and the IR builder see it. A pattern
+// matched against a value that is a binding is the check it makes of it,
+// a literal `subject == k` and a pattern only a value that holds
 // something matches `subject != []`, and patternFacts makes its facts
 // with the functions condFacts makes a comparison's with (comparedFact,
-// holdsFact). A name `P as name` binds is a binding of the value P
+// holdsFact), for every place a pattern can fail: a `case` arm and an arm
+// of a binding's `else` (armFacts), `if Pattern = value` (ifProves), and a
+// binding with `else` and `assert Pattern = value` for the rest of their
+// block (factsAfter). A name `P as name` binds is a binding of the value P
 // matched, so checkAsPattern, the one place that types it, gives it what
 // P proves for as long as it lives (bindFacts: its type is the subtype,
 // and its range is kept as bindRange keeps a value's), at any depth and
@@ -1838,9 +1844,11 @@
 // The regions are the branches of an `if`, the right operand
 // of `and` and `or`, a `case` arm's guard and body, where its pattern
 // matched, or in a case with no subject its condition is true, and no
-// earlier unguarded arm's did (armProves), the body after the guard, and
-// the rest of a block after an `if` that leaves or an assertion
-// (factsAfter). The same map holds a case arm's `embeds` narrowing
+// earlier unguarded arm's did (armFacts), the body after the guard, the
+// `else` of a binding, whose arms are narrowed as a case's with the
+// binding's pattern an earlier arm, and the rest of a block after an `if`
+// that leaves, an assertion or a binding with `else` (factsAfter). The
+// same map holds a case arm's `embeds` narrowing
 // (narrowing.go), which the IR builder lowers as a projection; a subtype
 // narrowing is a static fact, since the value is its base at run time. A
 // binding of a user's subtype keeps its type, though its range narrows.

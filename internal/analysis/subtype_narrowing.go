@@ -20,7 +20,7 @@ import "github.com/nomi-language/nomi/internal/ast"
 // `Iter.is_empty` of a List, Vector, Map, Set or String, or an `==` or
 // `!=` with a literal that says whether it is empty (holdsProved), proves
 // it holds something; `not`, `and` and `or` combine them (condFacts). A
-// `case` arm's pattern is the check it makes of the case's subject, when
+// pattern is the check it makes of the value it is matched against, when
 // that is a binding, and proves what that check does (patternFacts): in
 //
 //	case words
@@ -29,7 +29,11 @@ import "github.com/nomi-language/nomi/internal/ast"
 //	end
 //
 // `words` is a NonEmptyList in the second arm, by its own pattern and by
-// the first arm's not having matched. A binding of a user's subtype keeps
+// the first arm's not having matched. Every place a pattern can fail asks
+// the same of it: a `case` arm and an arm of a binding's `else` (armFacts),
+// `if Pattern = value` (ifProves), and for the rest of the block a binding
+// with `else` and `assert Pattern = value` (factsAfter). A binding of a
+// user's subtype keeps
 // its type, since no std subtype is below it, though its range narrows.
 // Bindings are immutable, so a narrowed binding holds its value everywhere
 // in the region, a lambda's body included. A subtype is its base at run
@@ -550,12 +554,31 @@ func (c *checker) withCondition(cond ast.Node, truth bool, check func()) {
 	check()
 }
 
+// ifProves answers what n's test proves of bindings where it passed
+// (truth) or did not: what its condition does (condFacts), or for `if
+// Pattern = value` what the pattern does of a value that is a parameter or
+// local binding read by name (patternFacts). A bare `if` stage of a pipe
+// tests the piped value, no binding, and proves nothing.
+func (c *checker) ifProves(n *ast.If, truth bool) []subtypeFact {
+	switch {
+	case n.Cond == nil:
+		return nil
+	case n.CondPattern != nil:
+		return c.patternFacts(c.narrowableBinding(n.Cond), n.CondPattern, truth)
+	}
+	return c.condFacts(n.Cond, truth)
+}
+
 // factsAfter answers what holds of bindings after stmt, a statement before
 // a block's end, has run and the block goes on: after an `if` whose first
-// branch leaves, its condition is false, and after one whose `else`
-// leaves, true; after an `else if` chain with no final `else` whose
-// branches all leave, every condition is false; after `assert c`, c is
-// true, and after `refute c` false.
+// branch leaves, its test did not pass (ifProves), and after one whose
+// `else` leaves, it did; after an `else if` chain with no final `else`
+// whose branches all leave, no test passed; after `assert c`, c is true,
+// and after `refute c` false; after `Pattern = value else ...` and `assert
+// Pattern = value`, the pattern matched (patternFacts). A binding's `else`
+// that gives a fallback goes on where the pattern did not match, and
+// proves nothing by it: a fallback stands in for a variant's payload
+// (bindingFallbackPayload), and a variant pattern proves nothing.
 func (c *checker) factsAfter(stmt ast.Node) []subtypeFact {
 	if es, ok := stmt.(*ast.ExprStmt); ok {
 		stmt = es.Expr
@@ -566,25 +589,26 @@ func (c *checker) factsAfter(stmt ast.Node) []subtypeFact {
 			return nil
 		}
 		return c.condFacts(n.Expr, !n.Refute)
+	case *ast.PatternBinding:
+		return c.patternFacts(c.narrowableBinding(n.Value), n.Pattern, true)
+	case *ast.PatternDestructure:
+		return c.patternFacts(c.narrowableBinding(n.Value), n.Pattern, true)
 	case *ast.If:
-		if n.CondPattern != nil || n.Cond == nil {
-			return nil
-		}
 		if blk, ok := n.Else.(*ast.Block); ok {
 			switch {
 			case c.blockLeaves(n.Then):
-				return c.condFacts(n.Cond, false)
+				return c.ifProves(n, false)
 			case c.blockLeaves(blk):
-				return c.condFacts(n.Cond, true)
+				return c.ifProves(n, true)
 			}
 			return nil
 		}
 		var facts []subtypeFact
 		for _, link := range ifChainLinks(n) {
-			if link.CondPattern != nil || link.Cond == nil || !c.blockLeaves(link.Then) {
+			if !c.blockLeaves(link.Then) {
 				return nil
 			}
-			facts = mergeSubtypeFacts(facts, c.condFacts(link.Cond, false))
+			facts = mergeSubtypeFacts(facts, c.ifProves(link, false))
 		}
 		if !ifChainLacksElse(n) {
 			return nil

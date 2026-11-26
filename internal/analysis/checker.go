@@ -14337,8 +14337,15 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 				"the fallback stands in for %s's payload of type %s, got %s", variant, payloadTy, ty))
 		}
 	}
+	// The `else` runs where the pattern did not match, which narrows what
+	// that proves of a value that is a binding (patternFacts), and each of
+	// its arms where its own pattern matched and no arm's before it did, as
+	// a `case` arm does (armFacts).
+	earlier := c.patternFacts(c.narrowableBinding(n.Value), n.Pattern, false)
 	if block := n.Else.Block; block != nil {
+		restore := c.narrowSubtypes(earlier)
 		ty := c.checkBlockExpecting(block, expected)
+		restore()
 		line, col := block.Line, block.Col
 		if len(block.Stmts) > 0 {
 			last := block.Stmts[len(block.Stmts)-1]
@@ -14363,10 +14370,12 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 			c.checkPattern(arm.Pattern, valTy)
 			c.notePatternBindings(patternSites(arm.Pattern), n.Value)
 		}
+		restore := c.narrowSubtypes(c.armFacts(n.Value, valTy, arm, &earlier))
 		if arm.Guard != nil {
 			c.checkCondition(arm.Guard, "`when` guard")
 		}
 		ty := c.checkNodeExpecting(arm.Body, expected)
+		restore()
 		line, col := arm.Line, arm.Col
 		if arm.Body != nil {
 			line, col = exprStartLineCol(arm.Body)
@@ -14515,15 +14524,12 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 	if !c.elselessLinks[n] && ifChainLacksElse(n) {
 		return c.checkElselessIf(n, condTy, expected, patternInput, narrowSym, narrowTy)
 	}
-	// A condition narrows the bindings it proves a std subtype of in each
-	// branch (subtype_narrowing.go).
-	var cond ast.Node
-	if !patternInput {
-		cond = n.Cond
-	}
+	// The test, a condition or a pattern, narrows the bindings it proves a
+	// std subtype of in each branch (ifProves).
 	checkThen := func(want Type) (ty Type) {
 		c.withNarrowing(narrowSym, narrowTy, func() {
-			c.withCondition(cond, true, func() { ty = c.checkBlockExpecting(n.Then, want) })
+			defer c.narrowSubtypes(c.ifProves(n, true))()
+			ty = c.checkBlockExpecting(n.Then, want)
 		})
 		if c.elselessLinks[n] && endsInStatement(n.Then) {
 			// A branch of an `if` with no `else` that ends in an `assert`
@@ -14549,16 +14555,16 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 		elseWant = earlierArmsExpected(expected, thenTy, n.Else)
 	}
 	var elseTy Type
-	c.withCondition(cond, false, func() {
-		switch e := n.Else.(type) {
-		case *ast.Block:
-			elseTy = c.checkBlockExpecting(e, elseWant)
-		case *ast.If:
-			elseTy = c.checkIf(e, elseWant)
-		default:
-			elseTy = c.checkNodeExpecting(n.Else, elseWant)
-		}
-	})
+	restore := c.narrowSubtypes(c.ifProves(n, false))
+	switch e := n.Else.(type) {
+	case *ast.Block:
+		elseTy = c.checkBlockExpecting(e, elseWant)
+	case *ast.If:
+		elseTy = c.checkIf(e, elseWant)
+	default:
+		elseTy = c.checkNodeExpecting(n.Else, elseWant)
+	}
+	restore()
 
 	// If one branch diverges (Infallible), use the other branch's type.
 	if thenTy == TypeInfallible {
@@ -18654,27 +18660,15 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 	widened := false
 	// An arm runs where its pattern matched, or in a case with no subject
 	// its condition is true, and no earlier arm's did, which narrows what
-	// they prove (armProves).
+	// they prove (armFacts).
 	var earlier []subtypeFact
 	for _, branch := range n.Branches {
 		if branch.Pattern != nil && scrutineeTy != nil {
 			c.checkPattern(branch.Pattern, scrutineeTy)
 			c.notePatternBindings(patternSites(branch.Pattern), n.Value)
 		}
-		if as, ok := branch.Pattern.(*ast.AsPattern); ok && n.Value != nil {
-			// The name is the subject's value, so it has what the earlier
-			// arms prove of the subject, with what its own pattern does
-			// (checkAsPattern).
-			c.bindFacts(c.fa.Definitions[Pos{Line: as.NameLine, Col: as.NameCol}], earlier)
-		}
 		var bodyTy Type
-		armFacts := mergeSubtypeFacts(earlier, c.armProves(n, scrutineeTy, branch.Pattern, true))
-		// A guard that fails lets a later arm run where this one's pattern
-		// matched or its condition was true, so a guarded arm proves
-		// nothing there.
-		if branch.Guard == nil {
-			earlier = mergeSubtypeFacts(earlier, c.armProves(n, scrutineeTy, branch.Pattern, false))
-		}
+		armFacts := c.armFacts(n.Value, scrutineeTy, branch, &earlier)
 		narrowSym, narrowTy := c.narrowingFor(n.Value, scrutineeTy, branch.Pattern)
 		c.withNarrowing(narrowSym, narrowTy, func() {
 			restore := c.narrowSubtypes(armFacts)
@@ -18757,17 +18751,38 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 	return resultTy
 }
 
-// armProves answers what an arm of n proves of bindings where its pattern
+// armFacts answers what holds of bindings in branch, an arm of a `case`
+// over subject or of the `else` of a binding of subject, where its guard
+// and body run: what the arm proves where its pattern matched (armProves),
+// with what the arms before it prove by not having (earlier). It then adds
+// to earlier what this arm proves where it did not match, unless it has a
+// guard: a guard that fails lets a later arm run where this one's pattern
+// matched or its condition was true, so a guarded arm proves nothing there.
+// A name `as` binds for the arm's whole pattern is the subject's value, so
+// it takes what the earlier arms prove of the subject, with what its own
+// pattern does (checkAsPattern).
+func (c *checker) armFacts(subject ast.Node, scrutineeTy Type, branch ast.CaseBranch, earlier *[]subtypeFact) []subtypeFact {
+	if as, ok := branch.Pattern.(*ast.AsPattern); ok && subject != nil {
+		c.bindFacts(c.fa.Definitions[Pos{Line: as.NameLine, Col: as.NameCol}], *earlier)
+	}
+	facts := mergeSubtypeFacts(*earlier, c.armProves(subject, scrutineeTy, branch.Pattern, true))
+	if branch.Guard == nil {
+		*earlier = mergeSubtypeFacts(*earlier, c.armProves(subject, scrutineeTy, branch.Pattern, false))
+	}
+	return facts
+}
+
+// armProves answers what an arm proves of bindings where its pattern
 // matched or its condition was true (truth), and where not: in a case with
-// no subject, what its condition does (condFacts); in one whose subject is
-// a parameter or local binding read by name, what its pattern does of that
-// binding (patternFacts). A subject of any other form, a piped one among
-// them, is narrowed by nothing.
-func (c *checker) armProves(n *ast.Case, scrutineeTy Type, pattern ast.Node, truth bool) []subtypeFact {
+// no subject, what its condition does (condFacts); in an arm over a
+// subject that is a parameter or local binding read by name, what its
+// pattern does of that binding (patternFacts). A subject of any other
+// form, a piped one among them, is narrowed by nothing.
+func (c *checker) armProves(subject ast.Node, scrutineeTy Type, pattern ast.Node, truth bool) []subtypeFact {
 	switch {
 	case pattern == nil:
-	case n.Value != nil:
-		return c.patternFacts(c.narrowableBinding(n.Value), pattern, truth)
+	case subject != nil:
+		return c.patternFacts(c.narrowableBinding(subject), pattern, truth)
 	case scrutineeTy == nil:
 		return c.condFacts(pattern, truth)
 	}
