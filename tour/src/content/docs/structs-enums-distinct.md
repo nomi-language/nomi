@@ -539,9 +539,9 @@ A binding with no type written keeps that: after `names = [name]`, and for `once
 
 A check narrows a binding to the std subtype it proves, where it holds:
 past `if typed == [] then return`, `typed` is a `NonEmptyList`, and in
-`if n > 0 then ...`, `n` is a `PositiveInt`. A `case` arm's pattern is
-such a check: `names` is a `NonEmptyList` in the arm `[_, ..]`, and would
-be in any arm after `[]`. So a value the code checks
+`if n > 0 then ...`, `n` is a `PositiveInt`. A pattern is such a check:
+`names` is a `NonEmptyList` in the `case` arm `[_, ..]`, in any arm after
+`[]`, and past `[first, ..] = names else return`. So a value the code checks
 already needs no `try_from`. The compiler follows each number's range
 through comparisons with constants and arithmetic, so after `if size > 1`,
 `size - 1` is a `PositiveInt` too. Division leans on this: `/` and `%`
