@@ -183,9 +183,9 @@ func (c *checker) checkNamedSetLit(n *ast.ListLit, expected Type) Type {
 }
 
 // listPatternKind is the collection a bracket pattern takes apart: the
-// one its subject is, through a distinct type over it or, for a pattern
-// naming a variant (`.Items[x]`), that variant's payload. A List where the
-// subject says nothing, whose check reports why.
+// one its subject is, through a distinct type built on it (subtypeBaseOf)
+// or, for a pattern naming a variant (`.Items[x]`), that variant's
+// payload. A List where the subject says nothing, whose check reports why.
 func (c *checker) listPatternKind(n *ast.ListPattern, subject Type) ast.SeqKind {
 	t := resolveTypeVar(subject)
 	switch {
@@ -196,25 +196,25 @@ func (c *checker) listPatternKind(n *ast.ListPattern, subject Type) ast.SeqKind 
 	}
 	switch t := t.(type) {
 	case *EnumType:
-		if n.TypeName != nil {
+		if typeName := c.patternShapeName(n, n.TypeName); typeName != nil {
 			mark, undeterminedMark := len(c.errors), len(c.undetermined)
-			_, payload, _ := c.resolveVariantPrefixOrDot(n.TypeName, t)
+			_, payload, _ := c.resolveVariantPrefixOrDot(typeName, t)
 			c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark]
 			return seqKindOf(substituteScrutineeArgs(payload, t))
 		}
 	case *DistinctType:
-		return seqKindOf(distinctInnerOf(t))
+		return seqKindOf(subtypeBaseOf(t))
 	}
 	return ast.SeqList
 }
 
 // shapePatternTarget is the type n, a vector or set pattern, takes apart
-// at expectedTy: the vector or set itself, the one a distinct type over it
-// wraps, or a variant's payload when the pattern names the variant, which
+// at expectedTy: the vector or set itself, the one a distinct type is built
+// on (subtypeBaseOf), or a variant's payload when the pattern names the variant, which
 // it records (PatternVariants). shape is "vector" or "set", and fits
 // reports a type of the shape. It is nil after an error is reported.
 func (c *checker) shapePatternTarget(n *ast.ListPattern, expectedTy Type, shape string, fits func(Type) bool) Type {
-	typeName, line, col := n.TypeName, n.Line, n.Col
+	typeName, line, col := c.patternShapeName(n, n.TypeName), n.Line, n.Col
 	if fits(expectedTy) && typeName == nil {
 		return expectedTy
 	}
@@ -232,7 +232,7 @@ func (c *checker) shapePatternTarget(n *ast.ListPattern, expectedTy Type, shape 
 		if pet.Name != et.Name {
 			c.addError(line, col, fmt.Sprintf("variant %s belongs to %s, not scrutinee type %s", vname, pet.Name, et.Name))
 		}
-		c.fa.recordPatternVariant(n.TypeName, vname)
+		c.fa.recordPatternVariant(typeName, vname)
 		payload = substituteScrutineeArgs(payload, et)
 		if !fits(payload) {
 			c.addError(line, col, fmt.Sprintf(
@@ -242,7 +242,7 @@ func (c *checker) shapePatternTarget(n *ast.ListPattern, expectedTy Type, shape 
 		}
 		return payload
 	}
-	if dt, ok := expectedTy.(*DistinctType); ok && !fits(dt) && fits(dt.Inner) {
+	if dt, ok := expectedTy.(*DistinctType); ok && !fits(dt) && fits(subtypeBaseOf(dt)) {
 		if typeName != nil {
 			c.patternNamesDistinct(typeName, dt, line, col)
 		}
@@ -250,7 +250,7 @@ func (c *checker) shapePatternTarget(n *ast.ListPattern, expectedTy Type, shape 
 			c.addError(line, col, opaqueDestructureMessage(name, home))
 			return nil
 		}
-		return distinctInnerOf(dt)
+		return resolveTypeVar(subtypeBaseOf(dt))
 	}
 	if typeName != nil {
 		c.addError(line, col, fmt.Sprintf(

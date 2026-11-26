@@ -13391,7 +13391,10 @@ func (c *checker) checkStructUpdateLit(n *ast.StructLit) Type {
 	for _, f := range n.Fields {
 		c.atUpdateSyntax(f.Value)
 	}
-	head := resolveTypeVar(c.checkNode(n.Spread))
+	// An operand of a subtype is its base's value (spec §4 *Subtypes*):
+	// the update of a subtype of a struct is the struct, since nothing has
+	// checked the result against the subtype's rule.
+	head := resolveTypeVar(SubtypeBase(c.checkNode(n.Spread)))
 	c.recordUpdatePath(n, n.Spread)
 	_, mapBase := head.(*MapType)
 	_, bare := n.Spread.(*ast.CurrentValue)
@@ -14380,7 +14383,8 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 // the anonymous struct of its fields. A pattern with no single payload to
 // stand in for (`[first, ..rest]`, `Ok(Some(x))`, a literal) answers false.
 func (c *checker) bindingFallbackPayload(pattern ast.Node, t Type) (Type, string, bool) {
-	et, ok := t.(*EnumType)
+	// A value of a subtype of an enum is matched as the enum's.
+	et, ok := resolveTypeVar(SubtypeBase(t)).(*EnumType)
 	if !ok {
 		return nil, "", false
 	}
@@ -15268,7 +15272,8 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 				"interface '%s' has no field '%s'", it.Name, n.Field.Name)}.WithHint(hint))
 			return nil
 		}
-		switch rt := resolveTypeVar(objTy).(type) {
+		// A value of a subtype is read as its base's (fieldTypeFromObject).
+		switch rt := resolveTypeVar(SubtypeBase(objTy)).(type) {
 		case *StructType:
 			e := TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
 				"struct '%s' has no field '%s'", rt.Name, n.Field.Name)}
@@ -15524,11 +15529,13 @@ func structSubs(st *StructType) map[*TypeParam_]Type {
 // (on success) also updates References[fieldPos] so hover/go-to-def land on
 // the field symbol rather than any module export the builder may have
 // optimistically recorded. Returns (nil, false) when the object type is not
-// struct-like or has no matching field.
+// struct-like or has no matching field. A value of a subtype is read as its
+// base's (spec §4 *Subtypes*): `r.x` with `r` a subtype of a struct reads
+// the struct's field.
 func fieldTypeFromObject(c *checker, objTy Type, fieldName string, fieldPos Pos) (Type, bool) {
 	// A solved inference variable is its solution: `v.first` where v came back
 	// from a generic call whose argument fixed it.
-	switch ty := resolveTypeVar(objTy).(type) {
+	switch ty := resolveTypeVar(SubtypeBase(objTy)).(type) {
 	case *StructType:
 		ty = canonicalStructForFieldAccess(c, ty)
 		// Opaque-types: field access on an opaque struct (inline-body
@@ -15654,7 +15661,7 @@ func (c *checker) recordTupleItem(n *ast.FieldAccess, objTy Type) {
 	if !ordinal {
 		return
 	}
-	switch ty := resolveTypeVar(objTy).(type) {
+	switch ty := resolveTypeVar(SubtypeBase(objTy)).(type) {
 	case *TupleType:
 	case *DistinctType:
 		if _, isTuple := distinctInnerOf(ty).(*TupleType); !isTuple {
@@ -17415,25 +17422,32 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 	for _, site := range patternSites(pattern) {
 		c.patternBound[site.pos] = true
 	}
+	// A name, `_`, `as` and `or` take the value as it is, and a pattern
+	// whose head names a subtype meets the value's type with it
+	// (checkSubtypePattern): valueTy. Every other pattern takes the value
+	// apart, and a value of a subtype is its base's (spec §4 *Subtypes*):
+	// expectedTy, the type the arms below take apart.
+	valueTy := expectedTy
+	expectedTy = resolveTypeVar(SubtypeBase(expectedTy))
 	switch n := pattern.(type) {
 	case *ast.WildcardPattern:
 		// Wildcard binds nothing, but the position has a known type from
 		// the case scrutinee / destructure source. Register a synthetic
 		// Symbol so hover renders e.g. `_: Int` instead of nothing.
-		if expectedTy != nil {
+		if valueTy != nil {
 			c.fa.References[Pos{Line: n.Line, Col: n.Col}] = &Symbol{
 				Name: "_",
 				Kind: SymbolBinding,
 				Pos:  Pos{Line: n.Line, Col: n.Col},
-				Type: expectedTy,
+				Type: valueTy,
 			}
 		}
 	case *ast.IdentPattern:
-		c.checkPatternName(n.Name, n.Line, n.Col, expectedTy)
+		c.checkPatternName(n.Name, n.Line, n.Col, valueTy)
 	case *ast.AsPattern:
-		c.checkAsPattern(n, expectedTy)
+		c.checkAsPattern(n, valueTy)
 	case *ast.OrPattern:
-		c.checkOrPattern(n, expectedTy)
+		c.checkOrPattern(n, valueTy)
 	case *ast.CodepointLit:
 		c.registerCodepointHover(n)
 		c.checkLiteralPattern("'"+n.Lexeme+"'", n.Line, n.Col, TypeCodepoint, expectedTy)
@@ -17492,9 +17506,9 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		if expectedTy == nil {
 			return
 		}
-		if sp, ok := c.subtypePatternOf(n, expectedTy); ok {
+		if sp, ok := c.subtypePatternOf(n.Variant, valueTy); ok {
 			// `Even(e)` over an Int, an Even or another subtype of Int.
-			c.checkSubtypePattern(n, sp, expectedTy)
+			c.checkSubtypePattern(n, sp, valueTy)
 			return
 		}
 		// Extract variant/type name from the TypeExpr.
@@ -17670,6 +17684,9 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		c.checkStructPattern(n, expectedTy)
 
 	case *ast.ListPattern:
+		// `Short[a, b]`: the pattern over the value as a Short.
+		c.checkSubtypeHead(n, n.TypeName, valueTy)
+		typeName := c.patternShapeName(n, n.TypeName)
 		// A bracket pattern takes apart the collection its subject is.
 		n.Kind = c.listPatternKind(n, expectedTy)
 		switch n.Kind {
@@ -17683,12 +17700,12 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		// Variant literal-attach destructure: `Arr[a, b, ..rest]` against
 		// an EnumType. Resolve the prefix to the matching variant and
 		// destructure the variant's List payload.
-		if et, ok := expectedTy.(*EnumType); ok && n.TypeName != nil {
-			pet, payload, vname := c.resolveVariantPrefixOrDot(n.TypeName, et)
+		if et, ok := expectedTy.(*EnumType); ok && typeName != nil {
+			pet, payload, vname := c.resolveVariantPrefixOrDot(typeName, et)
 			if pet == nil || vname == "" {
 				c.addError(n.Line, n.Col, fmt.Sprintf(
 					"list pattern with type prefix %s requires a list-payload variant or list-distinct scrutinee, got %s",
-					n.TypeName.TypeString(), expectedTy))
+					typeName.TypeString(), expectedTy))
 				for _, head := range n.Heads {
 					c.checkPattern(head, nil)
 				}
@@ -17705,7 +17722,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			// paths above, so a drill-through import
 			// (`import shapes.Bag.{Items}`) is accepted and a same-file
 			// variant is not.
-			if st, ok := n.TypeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(st.Name, Pos{Line: st.Line, Col: st.Col}) {
+			if st, ok := typeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(st.Name, Pos{Line: st.Line, Col: st.Col}) {
 				c.addError(st.Line, st.Col, bareVariantPatternMessage(st.Name, et.Name))
 			}
 			if pet.Name != et.Name {
@@ -17713,7 +17730,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 					"variant %s belongs to %s, not scrutinee type %s",
 					vname, pet.Name, et.Name))
 			}
-			c.fa.recordPatternVariant(n.TypeName, vname)
+			c.fa.recordPatternVariant(typeName, vname)
 			payload = substituteScrutineeArgs(payload, et)
 			lt, ok := payload.(*ListType)
 			if !ok {
@@ -17754,22 +17771,22 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			}
 			return
 		}
-		// Unwrap a list-distinct DistinctType to its inner ListType so the
-		// pattern can match the underlying list. Type-prefixed list
-		// patterns (`Items[a, b]`) additionally verify the prefix agrees
-		// with the scrutinee's distinct type.
+		// Unwrap a distinct type over a list to the list its literal is
+		// written as (subtypeBaseOf), so the pattern can match it.
+		// Type-prefixed list patterns (`Items[a, b]`) additionally verify
+		// the prefix agrees with the scrutinee's distinct type.
 		actualTy := expectedTy
 		if dt, ok := expectedTy.(*DistinctType); ok {
-			if _, isList := dt.Inner.(*ListType); isList {
-				if n.TypeName != nil {
-					c.patternNamesDistinct(n.TypeName, dt, n.Line, n.Col)
+			if inner := resolveTypeVar(subtypeBaseOf(dt)); isListType(inner) {
+				if typeName != nil {
+					c.patternNamesDistinct(typeName, dt, n.Line, n.Col)
 				}
-				actualTy = distinctInnerOf(dt)
+				actualTy = inner
 			}
-		} else if n.TypeName != nil {
+		} else if typeName != nil {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
 				"list pattern with type prefix %s requires a list-distinct scrutinee, got %s",
-				n.TypeName.TypeString(), expectedTy))
+				typeName.TypeString(), expectedTy))
 		}
 		lt, ok := actualTy.(*ListType)
 		if !ok {
@@ -17796,27 +17813,30 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 
 	case *ast.MapPattern:
-		// Unwrap a map-distinct DistinctType to its inner MapType so the
-		// pattern can match the underlying map. Type-prefixed map patterns
-		// (`Kvs{"a" => v}`) additionally verify the prefix name agrees
-		// with the scrutinee's distinct type.
+		// `Scores{"a" => v}`: the pattern over the value as a Scores.
+		c.checkSubtypeHead(n, n.TypeName, valueTy)
+		typeName := c.patternShapeName(n, n.TypeName)
+		// Unwrap a distinct type over a map to the map its literal is
+		// written as (subtypeBaseOf), so the pattern can match it.
+		// Type-prefixed map patterns (`Kvs{"a" => v}`) additionally verify
+		// the prefix name agrees with the scrutinee's distinct type.
 		actualTy := expectedTy
 		// Variant literal-attach destructure: `Obj{"k" => v}` against an
 		// EnumType. Resolve the prefix to the matching variant and
 		// destructure the variant's Map payload — the variant must agree
 		// with the scrutinee's enum.
-		if et, ok := expectedTy.(*EnumType); ok && n.TypeName != nil {
-			pet, payload, vname := c.resolveVariantPrefixOrDot(n.TypeName, et)
+		if et, ok := expectedTy.(*EnumType); ok && typeName != nil {
+			pet, payload, vname := c.resolveVariantPrefixOrDot(typeName, et)
 			if pet == nil || vname == "" {
 				c.addError(n.Line, n.Col, fmt.Sprintf(
 					"map pattern with type prefix %s requires a map-payload variant or map-distinct scrutinee, got %s",
-					n.TypeName.TypeString(), expectedTy))
+					typeName.TypeString(), expectedTy))
 				c.checkMapPatternEntries(n.Entries, nil)
 				return
 			}
 			// Bare-prefix map-variant pattern (`Obj{"k" => v}` against an
 			// enum): the same rule as the other pattern-position paths.
-			if st, ok := n.TypeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(st.Name, Pos{Line: st.Line, Col: st.Col}) {
+			if st, ok := typeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(st.Name, Pos{Line: st.Line, Col: st.Col}) {
 				c.addError(st.Line, st.Col, bareVariantPatternMessage(st.Name, et.Name))
 			}
 			if pet.Name != et.Name {
@@ -17824,7 +17844,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 					"variant %s belongs to %s, not scrutinee type %s",
 					vname, pet.Name, et.Name))
 			}
-			c.fa.recordPatternVariant(n.TypeName, vname)
+			c.fa.recordPatternVariant(typeName, vname)
 			payload = substituteScrutineeArgs(payload, et)
 			mt, ok := payload.(*MapType)
 			if !ok {
@@ -17838,16 +17858,16 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			return
 		}
 		if dt, ok := expectedTy.(*DistinctType); ok {
-			if _, isMap := dt.Inner.(*MapType); isMap {
-				if n.TypeName != nil {
-					c.patternNamesDistinct(n.TypeName, dt, n.Line, n.Col)
+			if inner := resolveTypeVar(subtypeBaseOf(dt)); isMapType(inner) {
+				if typeName != nil {
+					c.patternNamesDistinct(typeName, dt, n.Line, n.Col)
 				}
-				actualTy = distinctInnerOf(dt)
+				actualTy = inner
 			}
-		} else if n.TypeName != nil {
+		} else if typeName != nil {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
 				"map pattern with type prefix %s requires a map-distinct scrutinee, got %s",
-				n.TypeName.TypeString(), expectedTy))
+				typeName.TypeString(), expectedTy))
 		}
 		if actualTy == nil {
 			c.checkMapPatternEntries(n.Entries, nil)
@@ -18096,11 +18116,6 @@ func (c *checker) checkLiteralPattern(text string, line, col int, litTy, expecte
 		return
 	}
 	if TypesEqual(actual, litTy) {
-		return
-	}
-	if subtypeOf(actual) != nil && TypesEqual(SubtypeBase(actual), litTy) {
-		// A subtype's value is its base's, and the pattern compares
-		// with it as one (subtype.go).
 		return
 	}
 	c.addError(line, col, c.typef("pattern %s is %s %s, but the value is %s %s",
@@ -18416,7 +18431,14 @@ func (c *checker) structPatternNames(n *ast.StructPattern, st *StructType) bool 
 	if rs, isStruct := resolveTypeVar(resolved).(*StructType); isStruct && sameNominalIdentity(rs.Origin, rs.Name, st.Origin, st.Name) {
 		return true
 	}
-	c.addError(n.Line, n.Col, fmt.Sprintf("struct pattern names %s, but the value is a %s", n.TypeName.TypeString(), st))
+	e := TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("struct pattern names %s, but the value is a %s", n.TypeName.TypeString(), st)}
+	if sub := subtypeOf(resolved); sub != nil && TypesIdentical(resolveTypeVar(SubtypeBase(sub)), st) {
+		// `Right{x:}` with `subtype Right Point`: a value of a Right is
+		// taken apart as the Point it is.
+		e = e.WithHint(fmt.Sprintf("%s is a subtype of %s, and its value is taken apart as %s %s: write `%s{...}` or `{...}`; `%s(name)` tests %s %s against its rule",
+			sub.Name, st.Name, ArticleFor(st.Name), st.Name, st.Name, n.TypeName.TypeString(), ArticleFor(st.Name), st.Name))
+	}
+	c.report(e)
 	return false
 }
 

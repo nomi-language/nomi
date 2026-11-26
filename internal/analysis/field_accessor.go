@@ -100,10 +100,10 @@ func (c *checker) accessorParamKnown(param Type) bool {
 // accessorReadable reports whether a field accessor can read from a value of
 // type t: a struct, an anonymous struct, an enum, or a tuple or named tuple
 // (`.first`). An enum's field is read as `s.w` reads it, so only a field
-// every variant has (enumFieldAgreed). An interface value or a type
-// parameter has no fields.
+// every variant has (enumFieldAgreed). A value of a subtype is read as its
+// base's. An interface value or a type parameter has no fields.
 func accessorReadable(t Type) bool {
-	switch v := t.(type) {
+	switch v := resolveTypeVar(SubtypeBase(t)).(type) {
 	case *StructType, *AnonStructType, *EnumType, *TupleType:
 		return true
 	case *DistinctType:

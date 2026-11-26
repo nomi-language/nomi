@@ -301,6 +301,12 @@ var mxFeatures = []mxFeature{
 		obs: `"${Iter.sum($v)} ${List.length($v)} ${$v == [3, 4]}"`, want: "7 2 True"},
 	{name: "map subtype empty named literal", decls: "subtype Small Map<String, Int> when fn m -> Map.size(m) < 3", typ: "Small", expr: "Small{}",
 		obs: `"${Map.size($v)} ${$v == {}}"`, want: "0 True"},
+	// A value of a subtype is read and matched as its base's (spec §4
+	// *Subtypes*): a field of a subtype of a struct, and a subtype of a
+	// collection named in front of a bracket pattern, which tests its rule.
+	{name: "struct subtype field read", decls: "struct Pt\n    x: Int\n    y: Int\nend\n\nsubtype Right Pt when fn p -> p.x >= 0", typ: "Right", expr: "Right.try_from(Pt{x: 3, y: 4})!",
+		obs: `"${$v.x + $v.y}"`, want: "7"},
+	{name: "collection subtype named pattern", decls: "subtype Two List<Int> when fn xs -> List.length(xs) == 2", typ: "Int", expr: "(if Two[a, b] = [3, 4] then a + b else 0)", want: "7"},
 	{name: "bitwise operator impl", decls: mxFlags, typ: "Flags", expr: "~~~(Flags(1) ||| Flags(4))", want: "Flags(-6)"},
 	{name: "unit", typ: "Unit", expr: "Unit", want: "Unit", tags: tagUnit},
 	{name: "phrase", decls: "phrase greet(name: String) `Hello, {$name}!`", typ: "Phrase", expr: `greet("Ann")`,

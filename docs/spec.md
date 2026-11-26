@@ -2329,7 +2329,20 @@ collection literal beside one is built as the base (`names + ["Dorothy"]`
 with `names` a `NonEmptyVector<String>` adds two Vectors), and a
 literal pattern matches a narrowed value as it matches the base's, one
 value of it, so a `case` over a `Port` whose arms are literals needs a
-`_` or `Port(n)` arm. The std numeric subtypes are
+`_` or `Port(n)` arm. A read and a pattern take the value as its base's
+too. With `subtype Right Point when ...` over a struct, `r.x` reads the
+field, `Iter.map(rights, .x)` reads it from each, `Point{x:, y:} = r` and
+`{x:} = r` take the struct apart, and `{..r, x: 1}` is a `Point`, since
+nothing has checked the update against Right's rule. A subtype of an enum
+is matched by the enum's variants, a subtype of a tuple by a tuple
+pattern, a subtype of a String by a string prefix, and a subtype of a
+distinct type by that type's own pattern: with `subtype SmallId Id when
+...` over `type Id Int`, `Id(n) = small` binds the Int. A `case` over a
+subtype of an enum covers every variant of the enum, since no rule tells
+the compiler which variants a value of the subtype can be:
+``non-exhaustive case on Round: missing Rect{..}``. What such a read or
+pattern cannot do is the base's error, `struct 'Point' has no field 'z'`.
+The std numeric subtypes are
 the one exception: an operation on them is the subtype its value's range proves (*Value ranges*). An enum cannot embed a
 subtype. A validated struct is a struct: it converts to nothing, and
 its rule only constrains how values are built.
@@ -2773,12 +2786,20 @@ fail depends on the value it is matched against:
   `Even and Port`.
 
 `p` is a pattern over a value of the subtype, so it is what a pattern
-over that value may be: a name, a literal (`Port(80)`), a collection
-pattern over a subtype of a collection, or another subtype's pattern. A
-subtype of a tuple is taken apart by the flat form, `Asc(low, high)`,
-one pattern per element (§10 *Distinct Type Destructuring*). The pattern
-does not convert the value to its base. An annotation does:
-`json: Json = object` with `object` a `JsonObject`.
+over its base's value may be (*Subtypes*): a name, a literal
+(`Port(80)`), a collection, struct, variant or tuple pattern, or another
+subtype's pattern. A subtype of a tuple is taken apart by a tuple pattern
+under its name, `Asc((low, high))`, or by the flat form, `Asc(low,
+high)`, one pattern per element (§10 *Distinct Type Destructuring*). A
+subtype of a list, vector, set or map writes its name in front of a
+bracket or brace pattern, as in front of its literal (§3 *Literal
+forms*): `Short[a, b]` is `Short([a, b])`, `Short[first, ..]` is
+`Short([first, ..])` and `Scores{"a" => v}` is `Scores({"a" => v})`.
+Over a `List<Int>` each tests Short's rule and then the list's shape, and
+over a `Short` only the shape. A name the pattern binds for the whole
+value keeps the subtype: the pattern does not convert the value to its
+base. An annotation does: `json: Json = object` with `object` a
+`JsonObject`.
 
 ```nomi
 subtype Even Int when fn n -> n % 2 == 0
@@ -3159,7 +3180,9 @@ value:
 - a subtype's pattern that tests its rule (*Subtype patterns*), `S(p)`,
   proves where it matched that `x` is an `S`: `x` has the type `S`, or
   `S` with what its type already said, so an `Even` matched by `Port(_)`
-  is an `Even and Port`. Where it did not match it proves something only
+  is an `Even and Port`. `S[a, ..]` and `S{k => v}` prove it too, with
+  what the bracket or brace pattern proves, and nothing where they did
+  not match. Where `S(p)` did not match it proves something only
   when S's rules are a range (*Value ranges*) whose other values are one
   range: a value that is no `NonNegativeInt` is below zero, and one that
   is no `NonZeroInt` is zero, while a value that is no `Port` may lie on
@@ -3306,7 +3329,11 @@ spelling made a function, `Iter.map(ns, Amount.Percent)` or
 `&Amount.Percent(&1)`:
 `` `Amount.Percent` builds a Percent, a validated type, and has no constructor function: its call form `Amount.Percent(...)` takes only a literal ``,
 with the help that names `Percent.try_from`. Destructuring,
-`Email(s) = e`, reads the inner value as any distinct type's does. A plain
+`Email(s) = e`, reads the inner value as any distinct type's does, and a
+`type` over a subtype of a list, vector, set or map is taken apart by its
+name before a bracket or brace pattern, as a `type` over the collection
+is: with `type Ids NonEmptyList<Int>`, `Ids[first, ..]` and, over an
+`Ids`, `[first, ..]`. A plain
 `type UserId Int`, with no rule anywhere, keeps its plain call form and
 has no `try_from`. So does a `type` whose inner type holds a subtype
 without being one, `type Ids List<PositiveInt>`: its call form takes a
@@ -6033,7 +6060,8 @@ Taught in [Structs, Enums and Distinct Types](/structs-enums-distinct/#structs).
 
 `value.field` reads a struct's or an anonymous struct's field, and
 `value.first`, `value.second`, ... a tuple's item (§4 *Tuples*). Access
-chains: `user.address.city`.
+chains: `user.address.city`. A value of a subtype is read as its base's
+(§4 *Subtypes*).
 
 - A value of interface type or of type-parameter type has no fields (§14
   *Member access is fail-loud*).
@@ -7145,7 +7173,16 @@ A subtype's name with a payload, `Even(e)`, is a pattern. It matches its
 payload against the same value as the subtype, so `e` is an `Even`. Over
 a value of the subtype it always matches. Over any other value of the
 subtype's base it tests the subtype's rule and matches a value that
-passes. §4 *Subtype patterns* has the rules.
+passes. §4 *Subtype patterns* has the rules. A subtype of a list, vector,
+set or map is also named in front of a bracket or brace pattern, as in
+front of its literal: `Short[a, b]` is `Short([a, b])`.
+
+Every other pattern takes a value of a subtype apart as its base's value
+(§4 *Subtypes*): a struct pattern over a subtype of a struct, a variant
+pattern over a subtype of an enum, a tuple pattern over a subtype of a
+tuple, a string prefix over a subtype of a String, a collection pattern
+over a subtype of a collection, and a distinct type's pattern over a
+subtype of that type.
 
 ```nomi
 subtype Even Int when fn n -> n % 2 == 0
@@ -7511,6 +7548,10 @@ component by component:
 - A subtype's pattern that tests its rule (*Subtype patterns*) covers only
   the values that pass, whatever the rule: `Even(_)` and `Odd(_)` do not
   cover an `Int`, and some arm needs `_` or a name in that position.
+- A value of a subtype is covered as its base is. The compiler does not
+  read a rule to learn which values pass it, so a `case` over a subtype
+  of an enum needs every variant of the enum, and a list pattern over a
+  `NonEmptyList` is covered by length as one over a `List` is.
 - An `or` pattern covers what its alternatives cover together.
 - An arm with a `when` guard never counts.
 - A subject-less `case` needs a `_` arm (§8 *`case`*).

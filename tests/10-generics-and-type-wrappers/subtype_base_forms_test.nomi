@@ -65,3 +65,87 @@ test "std's non-empty collections take the named literal"
     assert NonEmptySet[n] == Set[7]
     assert NonEmptyMap{n => "seven"} == {7 => "seven"}
 end
+
+// A value of a subtype is read and matched as its base's value.
+struct Point
+    x: Int
+    y: Int
+end
+
+subtype Right Point when fn p -> p.x >= 0
+
+enum Shape
+    Circle Float
+    Rect {w: Float, h: Float}
+    Dot
+end
+
+subtype Round Shape when fn s -> not (s is .Rect{})
+
+type Id Int
+
+subtype SmallId Id when fn id -> id != Id(0)
+
+type Ids NonEmptyList<Int>
+
+fn right(x: Int, y: Int) -> Right
+    Right.try_from(Point{x:, y:})!
+end
+
+fn size(r: Round) -> Float
+    case r
+        .Circle(radius) -> radius
+        .Rect{w:, h:}   -> w * h
+        .Dot            -> 0.0
+    end
+end
+
+fn spread(Point{x:, y:}: Right) -> Int
+    x - y
+end
+
+fn sum_short(xs: List<Int>) -> Int
+    case xs
+        Short[a, b]      -> a + b
+        Short[first, ..] -> first
+        _                -> -1
+    end
+end
+
+test "a subtype of a struct reads its fields and matches as the struct"
+    r = right(3, 4)
+    assert r.x + r.y == 7
+    Point{x:, y:} = r
+    assert (x, y) == (3, 4)
+    assert spread(r) == -1
+    assert Iter.map([r, right(5, 0)], .x) |> Iter.to_list() == [3, 5]
+    moved: Point = {..r, x: 9}
+    assert moved == Point{x: 9, y: 4}
+end
+
+test "a subtype of an enum matches by the enum's variants"
+    assert size(Round.try_from(Shape.Circle(2.0))!) == 2.0
+    assert size(Round.try_from(Shape.Dot)!) == 0.0
+    dot = Round.try_from(Shape.Dot)!
+    assert dot is .Dot
+end
+
+test "a subtype of a String and of a distinct type matches as its base"
+    name: NonEmptyString = "nomi"
+    assert "no" + rest = name
+    assert rest == "mi"
+    Id(n) = SmallId.try_from(Id(4))!
+    assert n == 4
+end
+
+test "a subtype of a collection names itself in front of a bracket or brace pattern"
+    assert sum_short([1, 2]) == 3
+    assert sum_short([7]) == 7
+    assert sum_short([1, 2, 3, 4]) == -1
+    assert Scores{"a" => v} = {"a" => 9}
+    assert v == 9
+    assert Row[first, .., last] = Vector[1, 2, 3]
+    assert first + last == 4
+    assert Ids[head, ..] = Ids[4, 5]
+    assert head == 4
+end

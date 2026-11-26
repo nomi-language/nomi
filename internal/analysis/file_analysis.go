@@ -374,12 +374,13 @@ type FileBodies struct {
 	// first record.
 	IrrefutablePatterns map[ast.Node]bool
 	// SubtypePatterns maps each pattern whose head names a subtype
-	// (`Even(e)`, `kinds.Port(p)`, `NonEmptyList(xs)`) to that subtype at
-	// the value's type arguments and to whether the pattern tests the
-	// subtype's rules (SubtypePattern). The IR builder reads it to run the
-	// test and to match the payload against the value itself. Nil until the
-	// first record.
-	SubtypePatterns map[*ast.EnumPattern]SubtypePattern
+	// (`Even(e)`, `kinds.Port(p)`, `NonEmptyList(xs)`, and a bracket or
+	// brace pattern with a subtype's name in front, `Short[a, ..]`) to that
+	// subtype at the value's type arguments and to whether the pattern
+	// tests the subtype's rules (SubtypePattern). The IR builder reads it
+	// to run the test and to match the payload against the value itself.
+	// Nil until the first record.
+	SubtypePatterns map[ast.Node]SubtypePattern
 	// BindingFallbacks maps each binding with an `else` (`Some(n) = m else
 	// ...`) to the type of the payload a path of its `else` may fall back
 	// to (bindingFallbackPayload), or to nil when every path must leave.

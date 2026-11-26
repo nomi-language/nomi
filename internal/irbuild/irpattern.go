@@ -38,6 +38,18 @@ func (bl *irScalarBuilder) patternTest(pat ast.Node, value ir.Temp, k kind, next
 }
 
 func (bl *irScalarBuilder) patternTestNode(pat ast.Node, value ir.Temp, k kind, next *ir.Block) bool {
+	// A pattern whose head names a subtype: `Port(n)`, and `Short[a, ..]`
+	// and `Scores{k => v}`, a subtype of a collection named in front of
+	// the brackets or braces (analysis.FileAnalysis.SubtypePatterns). A
+	// subtype's value is its base's (spec §4 *Subtypes*), so what follows
+	// the head matches the value itself, once the value has passed the
+	// subtype's rules where the checker says the pattern tests them.
+	sp, subtype := bl.g.subtypePattern(pat)
+	if subtype && sp.Tests {
+		if !bl.subtypeTest(pat, sp.Subtype, value, k, next) {
+			return false
+		}
+	}
 	switch p := pat.(type) {
 	case *ast.WildcardPattern:
 		return true
@@ -65,7 +77,7 @@ func (bl *irScalarBuilder) patternTestNode(pat ast.Node, value ir.Temp, k kind, 
 		if irDistinctOverKind(k, tagMap) {
 			return bl.nominalCaseTest(p, value, k, next)
 		}
-		if p.TypeName != nil {
+		if p.TypeName != nil && !subtype {
 			return bl.enumCaseTest(p, value, k, next)
 		}
 		return bl.mapCaseTest(p, value, k, next)
@@ -76,16 +88,8 @@ func (bl *irScalarBuilder) patternTestNode(pat ast.Node, value ir.Temp, k kind, 
 			return true
 		}
 		if ep, isEnum := p.(*ast.EnumPattern); isEnum {
-			if sp, named := bl.g.subtypePattern(ep); named {
-				// `Port(n)`: a subtype's value is its base's (spec §4
-				// *Subtypes*), so the payload matches the value itself,
-				// once the value has passed the subtype's rules where the
-				// checker says the pattern tests them.
-				if sp.Tests {
-					if !bl.subtypeTest(ep, sp.Subtype, value, k, next) {
-						return false
-					}
-				}
+			if subtype {
+				// `Port(n)`: the payload matches the value itself.
 				if ep.Payload != nil {
 					return bl.patternTest(ep.Payload, value, k, next)
 				}
@@ -100,12 +104,14 @@ func (bl *irScalarBuilder) patternTestNode(pat ast.Node, value ir.Temp, k kind, 
 		}
 		return bl.enumCaseTest(p, value, k, next)
 	case *ast.ListPattern:
+		// A name in front that is no subtype's names a variant.
+		variant := p.TypeName != nil && !subtype
 		switch p.Kind {
 		case ast.SeqVector:
 			if irDistinctOverVector(k) {
 				return bl.nominalCaseTest(p, value, k, next)
 			}
-			if p.TypeName != nil {
+			if variant {
 				return bl.enumCaseTest(p, value, k, next)
 			}
 			return bl.vectorCaseTest(p, value, k, next)
@@ -113,7 +119,7 @@ func (bl *irScalarBuilder) patternTestNode(pat ast.Node, value ir.Temp, k kind, 
 			if irDistinctOverSet(k) {
 				return bl.nominalCaseTest(p, value, k, next)
 			}
-			if p.TypeName != nil {
+			if variant {
 				return bl.enumCaseTest(p, value, k, next)
 			}
 			return bl.setCaseTest(p, value, k, next)
@@ -121,7 +127,7 @@ func (bl *irScalarBuilder) patternTestNode(pat ast.Node, value ir.Temp, k kind, 
 			if irDistinctOverKind(k, tagList) {
 				return bl.nominalCaseTest(p, value, k, next)
 			}
-			if p.TypeName != nil {
+			if variant {
 				return bl.enumCaseTest(p, value, k, next)
 			}
 			return bl.listCaseTest(p, value, k, next)

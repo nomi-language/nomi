@@ -1565,8 +1565,17 @@
 // and checkPattern records the answer in FileAnalysis.SubtypePatterns.
 // Either way the pattern matches its payload against the same value, as
 // the subtype met with the value's type (checkSubtypePattern, subtypeMeet):
-// the value's own type where it is the subtype already. A head that names
-// a variant (`Some`, `Shape.Circle`,
+// the value's own type where it is the subtype already. A subtype of a
+// collection named in front of a bracket or brace pattern, `Short[a, ..]`
+// or `Scores{k => v}`, is the same pattern over the unnamed one, with the
+// same record (subtypePatternHead, checkSubtypeHead). Every pattern but a
+// name, `_`, `as`, `or` and a subtype's own takes the value apart, and
+// takes a value of a subtype apart as its base's: checkPattern checks it
+// against the base (SubtypeBase), the coverage matrix splits a column of
+// a subtype into its base's constructors (uncoveredValue), and a field
+// read, a field accessor and a struct update read the base the same way
+// (fieldTypeFromObject, accessorReadable, checkStructUpdateLit). A head
+// that names a variant (`Some`, `Shape.Circle`,
 // `.Rect`, an aliased `I[x, ..]`) records the variant's declared name in
 // FileAnalysis.PatternVariants, keyed by the head, the type expression
 // TypeExprTypes leaves out; keyed so, a copy of the pattern that keeps
@@ -1602,7 +1611,8 @@
 // [VerifyElaboration] holds every pattern node to a PatternTypes record
 // and an IrrefutablePatterns record, every variant-naming head to a
 // PatternVariants record, every `Name(...)` pattern that can only name a
-// subtype to a SubtypePatterns record, and every binding with an `else` to a
+// subtype, over the base of the value's type, to a SubtypePatterns record,
+// and every binding with an `else` to a
 // BindingFallbacks record, apart from the `_` arm of a `case` with no
 // subject, which matches no value; a literal pattern is a value of its own
 // type and is not held. Nothing is recorded about how a pattern is
