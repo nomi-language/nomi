@@ -240,8 +240,10 @@ instead ([Type annotations](/bindings-and-expressions/#type-annotations)).
 - `as` binds looser than `or`: `A or B as x` names the value whichever
   alternative matched. To name one alternative, use parentheses:
   `(A as a) or B`.
-- The pattern doesn't narrow the name: `Ok(_) as r` over a
-  `Result<Int, String>` binds a `Result<Int, String>`.
+- The pattern narrows the name to no variant: `Ok(_) as r` over a
+  `Result<Int, String>` binds a `Result<Int, String>`. A pattern that
+  proves a [subtype](/structs-enums-distinct/#subtypes) does narrow it:
+  `[_, ..] as all` over a list binds a `NonEmptyList`.
 - It must add a name: `_ as x` is an error that asks for `x`.
 - A guard's names come from the pattern, and the guard applies to the
   whole arm.

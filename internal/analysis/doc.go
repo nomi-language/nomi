@@ -1818,15 +1818,28 @@
 // A condition narrows a parameter or local binding in the code it guards
 // (spec §4 *Narrowing*; subtype_narrowing.go): condFacts reads
 // comparisons with a constant (an expression whose range is one value),
-// `Iter.is_empty` and comparisons with an empty literal, through `not`,
-// `and` and `or`, into a range or non-emptiness per binding, and
-// narrowSubtypes meets the binding's range with it in checker.symRanges
-// and records the subtype the range proves in checker.narrowed, which
-// every read of the binding takes (checkIdent), so ExprTypes, hover and
-// the IR builder see it. The regions are the branches of an `if`, the
-// right operand of `and` and `or`, a `case` arm's body after its guard or,
-// in a case with no subject, after its condition and the earlier ones,
-// and the rest of a block after an `if` that leaves or an assertion
+// `Iter.is_empty` and comparisons with a literal that says whether the
+// binding is empty, through `not`, `and` and `or`, into a range or
+// non-emptiness per binding, and narrowSubtypes meets the binding's range
+// with it in checker.symRanges and records the subtype the range proves
+// in checker.narrowed, which every read of the binding takes
+// (checkIdent), so ExprTypes, hover and the IR builder see it. A `case`
+// arm's pattern over a subject that is a binding is the check it makes of
+// it, a literal `subject == k` and a pattern only a value that holds
+// something matches `subject != []`, and patternFacts makes its facts
+// with the functions condFacts makes a comparison's with (comparedFact,
+// holdsFact). A name `P as name` binds is a binding of the value P
+// matched, so checkAsPattern, the one place that types it, gives it what
+// P proves for as long as it lives (bindFacts: its type is the subtype,
+// and its range is kept as bindRange keeps a value's), at any depth and
+// at every pattern site, except in an alternative of an `or` pattern,
+// where the name is the other alternatives' too; a name for an arm's
+// whole pattern also takes what the earlier arms prove of the subject.
+// The regions are the branches of an `if`, the right operand
+// of `and` and `or`, a `case` arm's guard and body, where its pattern
+// matched, or in a case with no subject its condition is true, and no
+// earlier unguarded arm's did (armProves), the body after the guard, and
+// the rest of a block after an `if` that leaves or an assertion
 // (factsAfter). The same map holds a case arm's `embeds` narrowing
 // (narrowing.go), which the IR builder lowers as a projection; a subtype
 // narrowing is a static fact, since the value is its base at run time. A

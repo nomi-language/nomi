@@ -46,6 +46,11 @@ type checker struct {
 	// patternBound holds each name a pattern binds, by its position, for
 	// unwrappedOneShortHint.
 	patternBound map[Pos]bool
+	// orAlternatives counts the `or` patterns whose alternatives are being
+	// checked. A name an alternative binds is the other alternatives' too,
+	// so what one alternative proves of it does not hold of it
+	// (checkAsPattern).
+	orAlternatives int
 	// caseLiteral is the checked literal the case being checked matches on,
 	// for its patterns' errors (checkCase).
 	caseLiteral *ast.TaggedString
@@ -17330,9 +17335,13 @@ func variantSymbolEnumName(sym *Symbol) string {
 }
 
 // checkAsPattern checks `P as name`: P against the value, and name bound to
-// the whole value, with the type of the position the pattern sits in. The
-// name is not narrowed by P: `.Circle{r:} as s` over a Shape binds s as a
-// Shape.
+// the whole value, with the type of the position the pattern sits in. P
+// narrows the name to no variant: `.Circle{r:} as s` over a Shape binds s
+// as a Shape. The name is a binding of the value P matched, so it has what
+// P proves of that value as a check (patternFacts, bindFacts): `[_, ..] as
+// all` over a List binds a NonEmptyList, at any depth and wherever a
+// pattern stands. An alternative of an `or` pattern is the exception: the
+// name is one binding whichever alternative matched.
 //
 // An `as` whose pattern is itself a name or `_` binds nothing a plain name
 // would not, so it is an error: `y as x` binds one value twice, and `_ as x`
@@ -17354,6 +17363,9 @@ func (c *checker) checkAsPattern(n *ast.AsPattern, expectedTy Type) {
 	if expectedTy != nil {
 		if sym := c.fa.Definitions[Pos{Line: n.NameLine, Col: n.NameCol}]; sym != nil {
 			sym.Type = expectedTy
+			if c.orAlternatives == 0 {
+				c.bindFacts(sym, c.patternFacts(sym, n.Pattern, true))
+			}
 		}
 	}
 }
@@ -18640,26 +18652,28 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 	var armNodes []ast.Node
 	var armTys []Type
 	widened := false
-	// In a case with no subject, an arm runs where its condition is true
-	// and every earlier one false, which narrows what they prove
-	// (subtype_narrowing.go).
+	// An arm runs where its pattern matched, or in a case with no subject
+	// its condition is true, and no earlier arm's did, which narrows what
+	// they prove (armProves).
 	var earlier []subtypeFact
 	for _, branch := range n.Branches {
 		if branch.Pattern != nil && scrutineeTy != nil {
 			c.checkPattern(branch.Pattern, scrutineeTy)
 			c.notePatternBindings(patternSites(branch.Pattern), n.Value)
 		}
+		if as, ok := branch.Pattern.(*ast.AsPattern); ok && n.Value != nil {
+			// The name is the subject's value, so it has what the earlier
+			// arms prove of the subject, with what its own pattern does
+			// (checkAsPattern).
+			c.bindFacts(c.fa.Definitions[Pos{Line: as.NameLine, Col: as.NameCol}], earlier)
+		}
 		var bodyTy Type
-		var armFacts []subtypeFact
-		if n.Value == nil && scrutineeTy == nil && branch.Pattern != nil && !isAdHocCatchAll(branch.Pattern) {
-			armFacts = mergeSubtypeFacts(earlier, c.condFacts(branch.Pattern, true))
-			// A guard that fails lets a later arm run with this condition
-			// true, so a guarded arm's condition proves nothing there.
-			if branch.Guard == nil {
-				earlier = mergeSubtypeFacts(earlier, c.condFacts(branch.Pattern, false))
-			}
-		} else {
-			armFacts = earlier
+		armFacts := mergeSubtypeFacts(earlier, c.armProves(n, scrutineeTy, branch.Pattern, true))
+		// A guard that fails lets a later arm run where this one's pattern
+		// matched or its condition was true, so a guarded arm proves
+		// nothing there.
+		if branch.Guard == nil {
+			earlier = mergeSubtypeFacts(earlier, c.armProves(n, scrutineeTy, branch.Pattern, false))
 		}
 		narrowSym, narrowTy := c.narrowingFor(n.Value, scrutineeTy, branch.Pattern)
 		c.withNarrowing(narrowSym, narrowTy, func() {
@@ -18741,6 +18755,23 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 	}
 	c.registerControlFlowHover(n.Line, n.Col, "case", scrutineeTy, resultTy, scrutineeTy != nil, false)
 	return resultTy
+}
+
+// armProves answers what an arm of n proves of bindings where its pattern
+// matched or its condition was true (truth), and where not: in a case with
+// no subject, what its condition does (condFacts); in one whose subject is
+// a parameter or local binding read by name, what its pattern does of that
+// binding (patternFacts). A subject of any other form, a piped one among
+// them, is narrowed by nothing.
+func (c *checker) armProves(n *ast.Case, scrutineeTy Type, pattern ast.Node, truth bool) []subtypeFact {
+	switch {
+	case pattern == nil:
+	case n.Value != nil:
+		return c.patternFacts(c.narrowableBinding(n.Value), pattern, truth)
+	case scrutineeTy == nil:
+		return c.condFacts(pattern, truth)
+	}
+	return nil
 }
 
 // settleTodo records ty as the type expected of a `todo`, or of any other

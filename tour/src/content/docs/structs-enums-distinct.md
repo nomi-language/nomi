@@ -507,11 +507,19 @@ fn greet(names: NonEmptyList<String>) -> String
     "Hello, ${NonEmptyList.first(names)}"
 end
 
+fn welcome(names: List<String>) -> String
+    case names
+        []      -> "Nobody here"
+        [_, ..] -> greet(names) // names is a NonEmptyList in this arm
+    end
+end
+
 fn main()
     dbg greet(["Ada", "Bo"])
 
     typed = String.words("Cy Di")
     dbg NonEmptyList.try_from(typed) |> Option.map(greet)
+    dbg welcome(typed)
 
     // Below this check, typed is a NonEmptyList.
     if typed == [] then return
@@ -519,9 +527,10 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 6: greet(["Ada", "Bo"]) = "Hello, Ada"
-dbg line 9: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
-dbg line 13: greet(typed) = "Hello, Cy"
+dbg line 13: greet(["Ada", "Bo"]) = "Hello, Ada"
+dbg line 16: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
+dbg line 17: welcome(typed) = "Hello, Cy"
+dbg line 21: greet(typed) = "Hello, Cy"
 -->
 
 A list literal with an element is a `NonEmptyList` whatever its elements
@@ -530,7 +539,9 @@ A binding with no type written keeps that: after `names = [name]`, and for `once
 
 A check narrows a binding to the std subtype it proves, where it holds:
 past `if typed == [] then return`, `typed` is a `NonEmptyList`, and in
-`if n > 0 then ...`, `n` is a `PositiveInt`. So a value the code checks
+`if n > 0 then ...`, `n` is a `PositiveInt`. A `case` arm's pattern is
+such a check: `names` is a `NonEmptyList` in the arm `[_, ..]`, and would
+be in any arm after `[]`. So a value the code checks
 already needs no `try_from`. The compiler follows each number's range
 through comparisons with constants and arithmetic, so after `if size > 1`,
 `size - 1` is a `PositiveInt` too. Division leans on this: `/` and `%`

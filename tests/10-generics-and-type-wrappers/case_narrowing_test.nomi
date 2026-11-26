@@ -1,0 +1,278 @@
+import std::compiler
+
+subtype Small NonNegativeInt when fn n -> n < 10
+
+fn initial(s: NonEmptyString) -> String
+    String.take(s, 1)
+end
+
+fn longest(words: List<String>) -> String
+    case words
+        []      -> ""
+        [_, ..] -> NonEmptyList.max_by(words, String.length)
+    end
+end
+
+fn longest_or(words: List<String>, fallback: String) -> String
+    case words
+        [] -> fallback
+        _  -> NonEmptyList.max_by(words, String.length)
+    end
+end
+
+fn ends(xs: List<Int>) -> Int
+    case xs
+        []         -> 0
+        [only]     -> NonEmptyList.first(xs) + only
+        [.., last] -> NonEmptyList.first(xs) + last
+    end
+end
+
+fn spread(v: Vector<Int>) -> Int
+    case v
+        []                -> 0
+        [first, .., last] -> NonEmptyVector.first(v) + last - first
+        _                 -> NonEmptyVector.first(v)
+    end
+end
+
+fn members(roles: Set<String>) -> Int
+    case roles
+        ["admin", ..] -> NonEmptySet.size(roles)
+        []            -> 0
+        _             -> NonEmptySet.size(roles) * 10
+    end
+end
+
+fn entries(config: Map<String, Int>) -> Int
+    case config
+        {"port" => port} -> NonEmptyMap.size(config) + port
+        _                -> 0
+    end
+end
+
+fn route(path: String) -> String
+    case path
+        ""             -> "empty"
+        "/users/" + id -> "${initial(path)}${id}"
+        "/health"      -> initial(path)
+        _              -> initial(path)
+    end
+end
+
+fn share(total: Int, parts: Int) -> Option<Int>
+    case parts
+        0 -> None
+        _ -> Some(total / parts)
+    end
+end
+
+fn power(n: Int) -> Int
+    case n
+        3            -> Int.pow(2, n)
+        0 or -1      -> 0
+        _ when n > 0 -> Int.pow(10, n)
+        _            -> 100 / n
+    end
+end
+
+fn inverse(d: Decimal) -> Decimal
+    case d
+        0d -> 0d
+        _  -> Decimal.divide(1d, d)
+    end
+end
+
+fn stars(count: NonNegativeInt) -> String
+    case count
+        0 -> ""
+        _ -> String.repeat("*", Int.modulo(7, count))
+    end
+end
+
+fn per(s: Small) -> Int
+    case s
+        0 -> 0
+        _ -> 100 / s
+    end
+end
+
+fn guarded(xs: List<Int>, limit: Int) -> Int
+    case xs
+        [_, ..] when NonEmptyList.max(xs) > limit -> NonEmptyList.max(xs)
+        _ -> limit
+    end
+end
+
+fn lookup(key: String) -> Option<List<String>>
+    if key == "" then
+        None
+    else
+        Some(String.words(key))
+    end
+end
+
+fn longest_of(key: String) -> String
+    case lookup(key)
+        Some([_, ..] as words) -> NonEmptyList.max_by(words, String.length)
+        _                      -> ""
+    end
+end
+
+fn first_of(words: List<String>) -> String
+    case words
+        [_, ..] as all -> NonEmptyList.first(all) + NonEmptyList.first(words)
+        []             -> ""
+    end
+end
+
+fn halves(n: Int) -> Int
+    case n
+        0           -> 0
+        1 or 2 as k -> 10 / k
+        _           -> 1
+    end
+end
+
+fn head(xs: List<Int>) -> Int
+    [_, ..] as all = xs else return 0
+    NonEmptyList.first(all)
+end
+
+fn first_error(source: String) -> String
+    case compiler.check(source)
+        [d, ..] -> d.message
+        []      -> "no error"
+    end
+end
+
+test "a collection pattern narrows the case's subject"
+    assert longest(["a", "bcd", "ef"]) == "bcd"
+    assert longest([]) == ""
+    assert longest_or(["a", "bcd"], "none") == "bcd"
+    assert longest_or([], "none") == "none"
+    assert ends([]) == 0
+    assert ends([4]) == 8
+    assert ends([1, 5, 9]) == 10
+    assert spread([]) == 0
+    assert spread([5]) == 5
+    assert spread([1, 2, 6]) == 6
+    assert members(["admin", "dev"]) == 2
+    assert members([]) == 0
+    assert members(["dev"]) == 10
+    assert entries({"port" => 80, "debug" => 1}) == 82
+    assert entries({}) == 0
+    assert guarded([3, 9, 4], 5) == 9
+    assert guarded([3], 5) == 5
+    assert guarded([], 5) == 5
+end
+
+test "a literal pattern narrows the case's subject"
+    assert route("") == "empty"
+    assert route("/users/7") == "/7"
+    assert route("/health") == "/"
+    assert route("x") == "x"
+    assert share(17, 4) == Some(4)
+    assert share(17, 0) == None
+    assert power(3) == 8
+    assert power(0) == 0
+    assert power(2) == 100
+    assert power(-4) == -25
+    assert inverse(4d) == 0.25d
+    assert inverse(0d) == 0d
+    assert stars(0) == ""
+    assert stars(4) == "***"
+    assert per(Small(4)) == 25
+    assert per(Small(0)) == 0
+end
+
+test "an as name has what its pattern proves"
+    assert longest_of("a bcd ef") == "bcd"
+    assert longest_of("") == ""
+    assert first_of(["x", "y"]) == "xx"
+    assert first_of([]) == ""
+    assert halves(0) == 0
+    assert halves(2) == 5
+    assert halves(7) == 1
+    assert head([9, 8]) == 9
+    assert head([]) == 0
+end
+
+test "an arm after a guarded arm knows nothing of it"
+    error = first_error(
+        """
+          fn first(xs: List<Int>, strict: Bool) -> Int
+            case xs
+              [] when strict -> 0
+              _              -> NonEmptyList.first(xs)
+            end
+          end
+        """
+    )
+
+    assert String.contains(error, "expected NonEmptyList<T>, got List<Int>")
+end
+
+test "a pattern that takes some values that hold something proves nothing where it fails"
+    error = first_error(
+        """
+          fn first(xs: List<Int>) -> Int
+            case xs
+              [_, _] -> 0
+              _      -> NonEmptyList.first(xs)
+            end
+          end
+        """
+    )
+
+    assert String.contains(error, "expected NonEmptyList<T>, got List<Int>")
+end
+
+test "a subject that is no binding is not narrowed"
+    error = first_error(
+        """
+          struct Box
+            items: List<Int>
+          end
+
+          fn first(b: Box) -> Int
+            case b.items
+              []      -> 0
+              [_, ..] -> NonEmptyList.first(b.items)
+            end
+          end
+        """
+    )
+
+    assert String.contains(error, "expected NonEmptyList<T>, got List<Int>")
+end
+
+test "a name the pattern binds keeps its type"
+    error = first_error(
+        """
+          fn second(xs: List<Int>) -> Int
+            case xs
+              [_, ..rest] -> NonEmptyList.first(rest)
+              _           -> 0
+            end
+          end
+        """
+    )
+
+    assert String.contains(error, "expected NonEmptyList<T>, got List<Int>")
+end
+
+test "a name with no pattern of its own is not narrowed"
+    error = first_error(
+        """
+          fn first(o: Option<List<Int>>) -> Int
+            case o
+              Some(xs) -> NonEmptyList.first(xs)
+              None     -> 0
+            end
+          end
+        """
+    )
+
+    assert String.contains(error, "expected NonEmptyList<T>, got List<Int>")
+end
