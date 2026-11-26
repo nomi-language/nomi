@@ -5112,7 +5112,7 @@ func (c *checker) checkMapLitExpected(n *ast.MapLit, expected Type) Type {
 		return c.checkMapLit(n)
 	}
 	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && (n.TypeName == nil || c.shapeHeadSubtype(dt) != nil) && c.buildsDistinct(dt) {
-		if mt, ok := resolveTypeVar(literalInnerOf(dt)).(*MapType); ok {
+		if mt, ok := resolveTypeVar(subtypeBaseOf(dt)).(*MapType); ok {
 			ty := c.checkMapLitExpected(n, mt)
 			if ty == nil {
 				return nil
@@ -7212,7 +7212,7 @@ func (c *checker) checkRangeLit(n *ast.RangeLit, expected Type) Type {
 	// of the subtype's chain, its rules run when the program is compiled
 	// (checkCollectionSubtypeLit).
 	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && subtypeOf(dt) != nil && c.buildsDistinct(dt) {
-		if in := resolveTypeVar(literalInnerOf(dt)); isStdRangeType(in) {
+		if in := resolveTypeVar(subtypeBaseOf(dt)); isStdRangeType(in) {
 			ty := c.checkRangeLit(n, in)
 			if ty == nil {
 				return nil
@@ -9126,7 +9126,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 			// Other shapes are arity errors. The one argument of a type with
 			// a rule in its chain is its call form's, which checks the rule
 			// (checkDistinctCtorCall).
-			if innerTup, ok := resolveTypeVar(literalInnerOf(dt)).(*TupleType); ok && len(innerTup.Elems) >= 2 && !(len(n.Args) == 1 && IsSubtype(dt)) {
+			if innerTup, ok := resolveTypeVar(subtypeBaseOf(dt)).(*TupleType); ok && len(innerTup.Elems) >= 2 && !(len(n.Args) == 1 && IsSubtype(dt)) {
 				c.checkTupleDistinctArgs(n, dt, innerTup)
 				return dt
 			}
@@ -16210,7 +16210,7 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 			return nil
 		}
 		dt = c.freshDistinct(dt, nil)
-		lt, ok := distinctInnerOf(dt).(*ListType)
+		lt, ok := subtypeBaseOf(dt).(*ListType)
 		if !ok {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
 				"%s wraps %s, not a list; type-prefixed list literal requires `type %s List<T>`",
@@ -17064,7 +17064,7 @@ func (c *checker) checkTupleSubtypeLit(n *ast.TupleLit, expected Type) (Type, bo
 	if dt == nil {
 		return nil, false
 	}
-	in, ok := resolveTypeVar(literalInnerOf(dt)).(*TupleType)
+	in, ok := resolveTypeVar(subtypeBaseOf(dt)).(*TupleType)
 	if !ok || len(in.Elems) != len(n.Items) {
 		return nil, false
 	}
@@ -17181,7 +17181,7 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 			return nil
 		}
 		dt = c.freshDistinct(dt, nil)
-		mt, ok := distinctInnerOf(dt).(*MapType)
+		mt, ok := subtypeBaseOf(dt).(*MapType)
 		if !ok {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
 				"%s wraps %s, not a map; type-prefixed map literal requires `type %s Map<K, V>`",

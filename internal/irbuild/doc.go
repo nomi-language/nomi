@@ -2437,15 +2437,18 @@
 // or any of these grouped or negated, has a Build instead, a function of
 // no arguments that makes the value as its literal lowers
 // (subtypeBuild). The value a rule is checked on is a value of the base.
-// A call the checker recorded builds a type over a tuple from the tuple's
-// elements, `Ordered(1, 2)` over `type Ordered (Int, Int) when ...`, and
-// its check takes the tuple of its arguments (checkedValue). A subtype's
-// call form lowers to its argument, and to the tuple of its arguments
-// where a subtype of a tuple is given the tuple's elements, `Asc(1, 2)`
-// (subtypeCall, tupleOfArgs). The builds run in source order: a typed
-// literal's build declares its cell in the unit's module, so the module's
-// cells and functions, and the std bundle written from them, follow that
-// order.
+// A collection literal that builds a `type` with a rule in its chain,
+// named for it or written where it is expected (`Ids[1, 2]`, `ids: Ids =
+// [1, 2]`), lowers to the type's value, and its check takes what that
+// wraps. A call the checker recorded builds a type over a tuple from the
+// tuple's elements, `Ordered(1, 2)` over `type Ordered (Int, Int) when
+// ...`, and its check takes the tuple of its arguments (checkedValue). A
+// subtype's call form lowers to its argument, and to the tuple of its
+// arguments where a subtype of a tuple is given the tuple's elements,
+// `Asc(1, 2)` (subtypeCall, tupleOfArgs). The builds run in source order:
+// a typed literal's build declares its cell in the unit's module, so the
+// module's cells and functions, and the std bundle written from them,
+// follow that order.
 //
 // Every recorded literal becomes a site, and so does every declared rule.
 // One whose check the builder cannot make, a Build or a generic check

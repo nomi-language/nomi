@@ -64,7 +64,7 @@ func (c *checker) resolveShapeTarget(te ast.TypeExpr, line, col int, spelled, sh
 		return shapeTarget{}, false
 	}
 	dt, ok := named.(*DistinctType)
-	if !ok || !fits(dt.Inner) {
+	if !ok || !fits(subtypeBaseOf(dt)) {
 		what := ""
 		if ok && dt.Inner != nil {
 			what = fmt.Sprintf(" (it wraps %s)", dt.Inner)
@@ -78,7 +78,7 @@ func (c *checker) resolveShapeTarget(te ast.TypeExpr, line, col int, spelled, sh
 		return shapeTarget{}, false
 	}
 	dt = c.freshDistinct(dt, nil)
-	return shapeTarget{name: name, distinct: dt, inner: distinctInnerOf(dt)}, true
+	return shapeTarget{name: name, distinct: dt, inner: subtypeBaseOf(dt)}, true
 }
 
 // result is the type a literal builds once its elements are checked.

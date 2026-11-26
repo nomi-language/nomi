@@ -606,9 +606,11 @@ the struct a brace literal with no name builds does:
 
 - Where the expected type is a `Vector<T>` or a `Set<T>`, `[...]` is that
   collection, its elements checked against `T`. Where it is a distinct type
-  over a list, vector or set (`type Path Vector<Int>`), `[...]` builds that
-  type, its elements checked against the collection it wraps; an opaque
-  distinct type is built so only in its own file. Anywhere else, a `List<T>`
+  over a list, vector or set (`type Path Vector<Int>`), or over a subtype
+  of one (`type Ids NonEmptyList<Int>`), `[...]` builds that type, its
+  elements checked against the collection it wraps, and the literal
+  against the type's rules where it has any (§4 *Validated types*); an
+  opaque distinct type is built so only in its own file. Anywhere else, a `List<T>`
   or an `Iter<T>` expected or no type at all, it is a list.
 - With no collection expected, a literal with spreads is the collection its
   first spread with a type of its own is, when that is a vector or a set:
@@ -2058,6 +2060,8 @@ none.
 Where a distinct type over a list, vector, set or map is expected, the
 unnamed literal builds it as the named one does: `p: Path = [1, 2]` and
 `k: Kvs = {"a" => 1}` (§3 *Literal forms*). `Kvs{}` is the empty `Kvs`.
+A `type` with a rule, or over a subtype, keeps both forms, and each is a
+literal checked against its rules (*Validated types*).
 
 The named literal checks each element: `Pair("x", 1)` is
 `element 1 of Pair: expected Int, got String`, and `Pair(1)` is
@@ -3281,6 +3285,24 @@ without being one, `type Ids List<PositiveInt>`: its call form takes a
 Email` takes an `Email`. Which `type`s wrap a subtype is decided by what
 their inner type's name resolves to, so a subtype another file declares,
 or names through a `typealias`, counts as one this file declares does.
+
+A validated type over a list, vector, set, map or tuple, and a `type` over
+a subtype of one, has the literals a `type` over that shape has
+(*Distinct Types Over Tuples and Maps*): the named literal, and the
+unnamed literal where the type is expected. With `type Ids
+NonEmptyList<Int>` and `type Few List<Int> when fn xs -> List.length(xs) <
+3`, `Ids[1, 2]`, `ids: Ids = [1, 2]`, `Few[1, 2]` and `Few[]` each build
+one. Each is a literal checked as the call form's is, against the rules of
+what the type wraps and then its own: `Few[1, 2, 3]` and `few: Few = [1,
+2, 3]` are
+``this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false``,
+`Ids[]` is
+``this Ids literal breaks the rule of NonEmptyList<Int>: Ids wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.is_empty(list)` is false``,
+and `Few[1, n]` is an error naming `n` and `Few.try_from`. A `type` over
+one of the std non-empty collections that adds no rule needs no literal
+elements where the literal's shape proves it holds something, as a literal
+of that collection needs none (*Literals, `try_from` and `unchecked`*):
+`Ids[a, b]` and `ids: Ids = [a]`.
 
 A validated type, and a `type` over a subtype, is declared at the top of
 a file, as a subtype is, since its `try_from` comes with an impl and an

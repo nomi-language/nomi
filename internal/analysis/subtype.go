@@ -292,11 +292,13 @@ func subtypeParentsText(dt *DistinctType) string {
 	return strings.Join(parts, " and ")
 }
 
-// subtypeBaseOf answers what a `try_from` builds a value of t from:
-// the base at the end of a subtype's chain, the base of a distinct type's
-// inner type (`String` for `type Email String when ...`, `Int` for `type
-// UserId PositiveInt`), or the record of a struct's fields when the struct
-// has a rule. Nil for any other type.
+// subtypeBaseOf answers what a `try_from` builds a value of t from, which
+// is also what a literal of t is written as: the base at the end of a
+// subtype's chain, the base of a distinct type's inner type (`String` for
+// `type Email String when ...`, `Int` for `type UserId PositiveInt`,
+// `List<Int>` for `type Ids NonEmptyList<Int>` and for `type Ids
+// List<Int>`), or the record of a struct's fields when the struct has a
+// rule. Nil for any other type.
 func subtypeBaseOf(t Type) Type {
 	switch tt := t.(type) {
 	case *DistinctType:

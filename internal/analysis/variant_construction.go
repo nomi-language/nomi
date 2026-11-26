@@ -337,7 +337,7 @@ func (c *checker) checkVariantRecordArg(at ast.Node, argTy Type, form variantCto
 // in its chain is checked as its call form's is (checkedCtorArg).
 func (c *checker) checkDistinctEmbedArgs(n *ast.Call, form variantCtor, dt *DistinctType) {
 	checked := c.embedChecksRule(dt)
-	if tup, ok := resolveTypeVar(literalInnerOf(dt)).(*TupleType); ok && len(tup.Elems) >= 2 && !(len(n.Args) == 1 && checked) {
+	if tup, ok := resolveTypeVar(subtypeBaseOf(dt)).(*TupleType); ok && len(tup.Elems) >= 2 && !(len(n.Args) == 1 && checked) {
 		c.checkTupleDistinctArgs(n, dt, tup)
 		return
 	}

@@ -297,25 +297,15 @@ func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site ir
 					msg = fmt.Sprintf("%s is not %s: %s is a subtype of %s, and %s's rule `%s` is false",
 						site.Text, notA(site, step), member, chain, step.Type, step.Rule)
 				}
+			} else if site.Compound && site.Wraps && step.Type != site.Type {
+				msg = fmt.Sprintf("this %s literal breaks the rule of %s: %s, and its rule `%s` is false", site.Type, step.Type, pathTo(site, step), step.Rule)
 			} else if site.Compound && step.Type != site.Type {
 				msg = fmt.Sprintf("this %s literal breaks the rule of %s, a supertype of it: `%s` is false", site.Type, step.Type, step.Rule)
 			} else if site.Compound {
 				msg = fmt.Sprintf("this %s literal breaks its rule: `%s` is false", site.Type, step.Rule)
 			} else if step.Type != site.Type {
-				path := site.Type
-				link := " is a subtype of "
-				for i, v := range step.Via {
-					if i == 0 && site.Wraps {
-						path += " wraps " + v + ", which"
-						continue
-					}
-					path += link + v + ", which"
-				}
-				if site.Wraps && len(step.Via) == 0 {
-					link = " wraps "
-				}
-				msg = fmt.Sprintf("%s is not %s: %s%s%s, and %s's rule `%s` is false",
-					site.Text, notA(site, step), path, link, step.Type, step.Type, step.Rule)
+				msg = fmt.Sprintf("%s is not %s: %s, and %s's rule `%s` is false",
+					site.Text, notA(site, step), pathTo(site, step), step.Type, step.Rule)
 			}
 			if members := intersectionMembers(site.Type); len(members) > 1 && !site.Wraps {
 				// An intersection has no `try_from` of its own: a value is
@@ -334,6 +324,26 @@ func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site ir
 		}
 	}
 	return d, false, nil
+}
+
+// pathTo spells how the literal's type reaches step's, the type whose
+// rule it broke, through the types between them (step.Via): "Positive is
+// a subtype of NonNegative", and for a `type` over a subtype "UserId wraps
+// PositiveInt, which is a subtype of NonZeroInt".
+func pathTo(site irbuild.SubtypeSite, step irbuild.SubtypeSiteStep) string {
+	path := site.Type
+	link := " is a subtype of "
+	for i, v := range step.Via {
+		if i == 0 && site.Wraps {
+			path += " wraps " + v + ", which"
+			continue
+		}
+		path += link + v + ", which"
+	}
+	if site.Wraps && len(step.Via) == 0 {
+		link = " wraps "
+	}
+	return path + link + step.Type
 }
 
 // holdsTypedLiteral reports whether a typed literal the program checks
