@@ -36,7 +36,7 @@ end
 `
 	for _, tc := range []struct {
 		name, body string
-		recorded  []string
+		recorded   []string
 	}{
 		{"a plain type's tuple", "    _a = E.P((1, 2))\n", nil},
 		{"a plain type's elements", "    _a = E.P(1, 2)\n", nil},

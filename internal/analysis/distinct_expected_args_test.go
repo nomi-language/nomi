@@ -100,3 +100,86 @@ func TestDistinctExpectedArgs_TheValueIsCheckedAgainstTheInstance(t *testing.T) 
 		})
 	}
 }
+
+const expectedArgsNamedDecls = `type Ids<T> List<T>
+
+type Path<T> Vector<T>
+
+type Tags<T> Set<T>
+
+type Kvs<V> Map<String, V>
+
+type Loud<T> List<T> when fn xs -> not Iter.is_empty(xs)
+
+fn total(ids: Ids<PositiveInt>) -> Int
+    Ids(xs) = ids
+    Iter.sum(xs)
+end
+
+fn count<T>(ids: Ids<T>) -> Int
+    Ids(xs) = ids
+    List.length(xs)
+end
+
+`
+
+// A generic type's named literal builds the instance its position
+// expects, as its call form does: its elements are checked against what
+// that instance holds, a literal element recorded for the element's rule.
+// Anywhere else the elements solve the type arguments.
+func TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected(t *testing.T) {
+	for _, tc := range []struct {
+		name, src string
+		types     []string
+	}{
+		{"a typed binding", "fn main()\n    _a: Ids<PositiveInt> = Ids[1, 2]\nend\n", []string{"PositiveInt", "PositiveInt"}},
+		{"an argument", "fn main()\n    _a = total(Ids[1, 2])\nend\n", []string{"PositiveInt", "PositiveInt"}},
+		{"a result", "fn f() -> Ids<PositiveInt>\n    Ids[3]\nend\n", []string{"PositiveInt"}},
+		{"an element of a list", "fn main()\n    _a: List<Ids<PositiveInt>> = [Ids[1], Ids[2]]\nend\n", []string{"PositiveInt", "PositiveInt"}},
+		{"an argument of a generic call", "fn main()\n    _a: Option<Ids<PositiveInt>> = Some(Ids[4])\nend\n", []string{"PositiveInt"}},
+		{"a vector", "fn main()\n    _a: Path<PositiveInt> = Path[1, 2]\nend\n", []string{"PositiveInt", "PositiveInt"}},
+		{"a set", "fn main()\n    _a: Tags<PositiveInt> = Tags[1]\nend\n", []string{"PositiveInt"}},
+		{"a map", "fn main()\n    _a: Kvs<PositiveInt> = Kvs{\"a\" => 1}\nend\n", []string{"PositiveInt"}},
+		{"an empty map", "fn main()\n    _a: Kvs<PositiveInt> = Kvs{}\nend\n", nil},
+		{"a validated type", "fn main()\n    _a: Loud<PositiveInt> = Loud[1]\nend\n", []string{"Loud<PositiveInt>", "PositiveInt"}},
+		{"no instance expected", "fn main()\n    _a = Ids[1, 2]\nend\n", nil},
+		{"an open instance expected", "fn main()\n    _a = count(Ids[\"a\"])\nend\n", nil},
+		{"another instance's elements that convert", "fn f(p: PositiveInt) -> Ids<Int>\n    Ids[p]\nend\n", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fa, errs := checkSubtypeLits(expectedArgsNamedDecls + tc.src)
+			if len(errs) != 0 {
+				t.Fatalf("the checker rejects this: %v", errs)
+			}
+			if got := recordedLiterals(t, fa); strings.Join(got, ", ") != strings.Join(tc.types, ", ") {
+				t.Fatalf("recorded literals of %q, want %q", got, tc.types)
+			}
+		})
+	}
+}
+
+// An element that does not fit the instance expected is the one error, at
+// the element, in the named literal's own words.
+func TestDistinctExpectedArgs_TheNamedLiteralsElementsAreCheckedAgainstTheInstance(t *testing.T) {
+	for _, tc := range []struct{ name, src, at, want string }{
+		{"a list", "fn main()\n    _a: Ids<String> = Ids[1]\nend\n", "1]", "Ids element type: expected String, got Int"},
+		{"a computed element", "fn f(n: Int) -> Ids<PositiveInt>\n    Ids[n]\nend\n", "n]", "Ids element type: expected PositiveInt, got Int"},
+		{"a vector", "fn main()\n    _a: Path<String> = Path[1]\nend\n", "1]", "Path element type: expected String, got Int"},
+		{"a set", "fn main()\n    _a: Tags<String> = Tags[1]\nend\n", "1]", "Tags element type: expected String, got Int"},
+		{"a map", "fn main()\n    _a: Kvs<String> = Kvs{\"a\" => 1}\nend\n", "1}", "Kvs value type: expected String, got Int"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := expectedArgsNamedDecls + tc.src
+			_, errs := checkSubtypeLits(src)
+			if len(errs) == 0 {
+				t.Fatalf("the checker admits this; want %q", tc.want)
+			}
+			if len(errs) != 1 || errs[0].Message != tc.want {
+				t.Fatalf("errors %v, want the one %q", errs, tc.want)
+			}
+			if line, col := sourcePos(t, src, tc.at); errs[0].Line != line || errs[0].Col != col {
+				t.Errorf("reported at %d:%d, want %d:%d", errs[0].Line, errs[0].Col, line, col)
+			}
+		})
+	}
+}

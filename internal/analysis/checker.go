@@ -5110,7 +5110,7 @@ func (c *checker) checkMapLitAs(n *ast.MapLit, expected Type) Type {
 // decided (n.ShapeHead).
 func (c *checker) checkMapLitExpected(n *ast.MapLit, expected Type) Type {
 	if n.TypeName != nil && !n.ShapeHead {
-		return c.checkMapLit(n)
+		return c.checkNamedMapLit(n, expected)
 	}
 	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && (n.TypeName == nil || c.shapeHeadSubtype(dt) != nil) && c.buildsDistinct(dt) {
 		if mt, ok := resolveTypeVar(subtypeBaseOf(dt)).(*MapType); ok {
@@ -16106,72 +16106,79 @@ func (c *checker) checkBreak(n *ast.Break) Type {
 	return TypeInfallible
 }
 
-func (c *checker) checkListLit(n *ast.ListLit) Type {
-	// A list literal named for a type (`Arr[1, 2, 3]`) builds the variant
-	// whose payload is a list, or the type over a list, that its name
-	// resolves to (literalHead). A literal headed by a std collection's
-	// name (n.ShapeHead) is checked as the unnamed one.
-	if n.TypeName != nil && !n.ShapeHead {
-		typeName := n.TypeName.TypeString()
-		// Each error below is this literal's one error about its name; the
-		// items are still walked, so that nested errors surface.
-		items := func() {
-			for _, item := range n.Items {
-				c.checkNode(item)
-			}
-		}
-		et, payload, named, ok := c.literalHead(n.TypeName, n.Line, n.Col)
-		if !ok {
-			items()
-			return nil
-		}
-		if et != nil {
-			lt, ok := payload.(*ListType)
-			if !ok {
-				c.addError(n.Line, n.Col, fmt.Sprintf(
-					"variant %s does not take a list payload; type-prefixed list literal requires a variant whose payload is `List<T>`",
-					typeName))
-				items()
-				return et
-			}
-			t := c.variantTarget(typeName, et, payload)
-			for _, item := range n.Items {
-				c.checkVariantPayloadValue(item, lt.Elem, t.subs, t.canInfer, typeName+" element type")
-			}
-			return c.shapeTargetResult(t)
-		}
-		dt, ok := named.(*DistinctType)
-		if !ok || dt.Inner == nil {
-			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
-				"%s is not a type over a list, vector or set; `%s[...]` requires `type %s List<T>`, `Vector<T>` or `Set<T>`",
-				typeName, typeName, typeName)})
-			items()
-			return nil
-		}
-		if _, isList := subtypeBaseOf(dt).(*ListType); !isList {
-			c.addError(n.Line, n.Col, fmt.Sprintf(
-				"%s wraps %s, not a list; type-prefixed list literal requires `type %s List<T>`",
-				typeName, dt.Inner, typeName))
-			items()
-			return c.freshDistinct(dt, nil)
-		}
-		t, ok := c.distinctTarget(typeName, dt, n.Line, n.Col)
-		if !ok {
-			items()
-			return nil
-		}
-		lt := t.inner.(*ListType)
+// checkNamedListLit types a list literal named for a type (`Arr[1, 2, 3]`):
+// it builds the variant whose payload is a list, or the type over a list,
+// that its name resolves to (literalHead). expected is the type its
+// position expects, nil for none, whose instance a generic type's literal
+// builds (distinctTarget).
+func (c *checker) checkNamedListLit(n *ast.ListLit, expected Type) Type {
+	typeName := n.TypeName.TypeString()
+	// Each error below is this literal's one error about its name; the
+	// items are still walked, so that nested errors surface.
+	items := func() {
 		for _, item := range n.Items {
-			ty := c.checkNodeExpecting(item, lt.Elem)
-			if ty == nil {
-				continue
-			}
-			itemLine, itemCol := nodeLineCol(item)
-			if !c.argMatchesParam(ty, lt.Elem, c.site(itemLine, itemCol, RecordingKindCallSite)) {
-				c.addMismatchAt(item, lt.Elem, ty, c.typef("%s element type: expected %s, got %s", typeName, lt.Elem, ty))
-			}
+			c.checkNode(item)
 		}
-		return t.distinct
+	}
+	et, payload, named, ok := c.literalHead(n.TypeName, n.Line, n.Col)
+	if !ok {
+		items()
+		return nil
+	}
+	if et != nil {
+		lt, ok := payload.(*ListType)
+		if !ok {
+			c.addError(n.Line, n.Col, fmt.Sprintf(
+				"variant %s does not take a list payload; type-prefixed list literal requires a variant whose payload is `List<T>`",
+				typeName))
+			items()
+			return et
+		}
+		t := c.variantTarget(typeName, et, payload)
+		for _, item := range n.Items {
+			c.checkVariantPayloadValue(item, lt.Elem, t.subs, t.canInfer, typeName+" element type")
+		}
+		return c.shapeTargetResult(t)
+	}
+	dt, ok := named.(*DistinctType)
+	if !ok || dt.Inner == nil {
+		c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+			"%s is not a type over a list, vector or set; `%s[...]` requires `type %s List<T>`, `Vector<T>` or `Set<T>`",
+			typeName, typeName, typeName)})
+		items()
+		return nil
+	}
+	if _, isList := subtypeBaseOf(dt).(*ListType); !isList {
+		c.addError(n.Line, n.Col, fmt.Sprintf(
+			"%s wraps %s, not a list; type-prefixed list literal requires `type %s List<T>`",
+			typeName, dt.Inner, typeName))
+		items()
+		return c.freshDistinct(dt, nil)
+	}
+	t, ok := c.distinctTarget(typeName, dt, n.Line, n.Col, expected)
+	if !ok {
+		items()
+		return nil
+	}
+	lt := t.inner.(*ListType)
+	for _, item := range n.Items {
+		ty := c.checkNodeExpecting(item, lt.Elem)
+		if ty == nil {
+			continue
+		}
+		itemLine, itemCol := nodeLineCol(item)
+		if !c.argMatchesParam(ty, lt.Elem, c.site(itemLine, itemCol, RecordingKindCallSite)) {
+			c.addMismatchAt(item, lt.Elem, ty, c.typef("%s element type: expected %s, got %s", typeName, lt.Elem, ty))
+		}
+	}
+	return t.distinct
+}
+
+func (c *checker) checkListLit(n *ast.ListLit) Type {
+	// A literal headed by a std collection's name (n.ShapeHead) is checked
+	// as the unnamed one.
+	if n.TypeName != nil && !n.ShapeHead {
+		return c.checkNamedListLit(n, nil)
 	}
 
 	if len(n.Items) == 0 {
@@ -17051,81 +17058,88 @@ func (c *checker) checkTupleLitExpecting(n *ast.TupleLit, expected []Type) Type 
 	return &TupleType{Elems: elems}
 }
 
+// checkNamedMapLit types a map literal named for a type (`Kvs{"a" => 1}`,
+// `Obj{"k" => v}`): it builds the type over a map, or the variant whose
+// payload is a map, that its name resolves to (literalHead). Anything
+// else, a struct or a type over another shape, is a type error. expected
+// is the type its position expects, nil for none, whose instance a generic
+// type's literal builds (distinctTarget). A named literal holds no spread:
+// the parser refuses one.
+func (c *checker) checkNamedMapLit(n *ast.MapLit, expected Type) Type {
+	typeName := n.TypeName.TypeString()
+	// Each error below is this literal's one error about its name; the
+	// entries are still walked, so that nested errors surface.
+	entries := func() {
+		for _, entry := range n.Entries {
+			c.checkNode(entry.Key)
+			c.checkNode(entry.Value)
+		}
+	}
+	et, payload, named, ok := c.literalHead(n.TypeName, n.Line, n.Col)
+	if !ok {
+		entries()
+		return nil
+	}
+	if et != nil {
+		mt, ok := payload.(*MapType)
+		if !ok {
+			c.addError(n.Line, n.Col, fmt.Sprintf(
+				"variant %s does not take a map payload; type-prefixed map literal requires a variant whose payload is `Map<K, V>`",
+				typeName))
+			entries()
+			return et
+		}
+		t := c.variantTarget(typeName, et, payload)
+		for _, entry := range n.Entries {
+			c.checkVariantPayloadValue(entry.Key, mt.Key, t.subs, t.canInfer, typeName+" key type")
+			c.checkVariantPayloadValue(entry.Value, mt.Val, t.subs, t.canInfer, typeName+" value type")
+		}
+		return c.shapeTargetResult(t)
+	}
+	dt, ok := named.(*DistinctType)
+	if !ok {
+		c.addError(n.Line, n.Col, fmt.Sprintf(
+			"%s is not a map-distinct type; type-prefixed map literal requires `type %s Map<K, V>`",
+			typeName, typeName))
+		entries()
+		return nil
+	}
+	if _, isMap := subtypeBaseOf(dt).(*MapType); !isMap {
+		c.addError(n.Line, n.Col, fmt.Sprintf(
+			"%s wraps %s, not a map; type-prefixed map literal requires `type %s Map<K, V>`",
+			typeName, dt.Inner, typeName))
+		entries()
+		return c.freshDistinct(dt, nil)
+	}
+	t, ok := c.distinctTarget(typeName, dt, n.Line, n.Col, expected)
+	if !ok {
+		entries()
+		return nil
+	}
+	mt := t.inner.(*MapType)
+	// Check each entry's key against mt.Key and value against mt.Val.
+	for _, entry := range n.Entries {
+		kt := c.checkNodeExpecting(entry.Key, mt.Key)
+		keyLine, keyCol := nodeLineCol(entry.Key)
+		if kt != nil && !c.argMatchesParam(kt, mt.Key, c.site(keyLine, keyCol, RecordingKindCallSite)) {
+			c.addMismatchAt(entry.Key, mt.Key, kt, c.typef("%s key type: expected %s, got %s", typeName, mt.Key, kt))
+		}
+		vt := c.checkNodeExpecting(entry.Value, mt.Val)
+		valLine, valCol := nodeLineCol(entry.Value)
+		if vt != nil && !c.argMatchesParam(vt, mt.Val, c.site(valLine, valCol, RecordingKindCallSite)) {
+			c.addMismatchAt(entry.Value, mt.Val, vt, c.typef("%s value type: expected %s, got %s", typeName, mt.Val, vt))
+		}
+	}
+	return t.distinct
+}
+
 func (c *checker) checkMapLit(n *ast.MapLit) Type {
+	// `Map{...}` is checked as the unnamed literal (n.ShapeHead).
+	if n.TypeName != nil && !n.ShapeHead {
+		return c.checkNamedMapLit(n, nil)
+	}
 	if len(n.Spreads) > 0 {
 		return c.checkMapUpdateLit(n, nil)
-	}
-	// A map literal named for a type (`Kvs{"a" => 1}`, `Obj{"k" => v}`)
-	// builds the type over a map, or the variant whose payload is a map,
-	// that its name resolves to (literalHead). Anything else, a struct or
-	// a type over another shape, is a type error. `Map{...}` is checked as
-	// the unnamed literal (n.ShapeHead).
-	if n.TypeName != nil && !n.ShapeHead {
-		typeName := n.TypeName.TypeString()
-		// Each error below is this literal's one error about its name; the
-		// entries are still walked, so that nested errors surface.
-		entries := func() {
-			for _, entry := range n.Entries {
-				c.checkNode(entry.Key)
-				c.checkNode(entry.Value)
-			}
-		}
-		et, payload, named, ok := c.literalHead(n.TypeName, n.Line, n.Col)
-		if !ok {
-			entries()
-			return nil
-		}
-		if et != nil {
-			mt, ok := payload.(*MapType)
-			if !ok {
-				c.addError(n.Line, n.Col, fmt.Sprintf(
-					"variant %s does not take a map payload; type-prefixed map literal requires a variant whose payload is `Map<K, V>`",
-					typeName))
-				entries()
-				return et
-			}
-			t := c.variantTarget(typeName, et, payload)
-			for _, entry := range n.Entries {
-				c.checkVariantPayloadValue(entry.Key, mt.Key, t.subs, t.canInfer, typeName+" key type")
-				c.checkVariantPayloadValue(entry.Value, mt.Val, t.subs, t.canInfer, typeName+" value type")
-			}
-			return c.shapeTargetResult(t)
-		}
-		dt, ok := named.(*DistinctType)
-		if !ok {
-			c.addError(n.Line, n.Col, fmt.Sprintf(
-				"%s is not a map-distinct type; type-prefixed map literal requires `type %s Map<K, V>`",
-				typeName, typeName))
-			entries()
-			return nil
-		}
-		if _, isMap := subtypeBaseOf(dt).(*MapType); !isMap {
-			c.addError(n.Line, n.Col, fmt.Sprintf(
-				"%s wraps %s, not a map; type-prefixed map literal requires `type %s Map<K, V>`",
-				typeName, dt.Inner, typeName))
-			entries()
-			return c.freshDistinct(dt, nil)
-		}
-		t, ok := c.distinctTarget(typeName, dt, n.Line, n.Col)
-		if !ok {
-			entries()
-			return nil
-		}
-		mt := t.inner.(*MapType)
-		// Check each entry's key against mt.Key and value against mt.Val.
-		for _, entry := range n.Entries {
-			kt := c.checkNodeExpecting(entry.Key, mt.Key)
-			keyLine, keyCol := nodeLineCol(entry.Key)
-			if kt != nil && !c.argMatchesParam(kt, mt.Key, c.site(keyLine, keyCol, RecordingKindCallSite)) {
-				c.addMismatchAt(entry.Key, mt.Key, kt, c.typef("%s key type: expected %s, got %s", typeName, mt.Key, kt))
-			}
-			vt := c.checkNodeExpecting(entry.Value, mt.Val)
-			valLine, valCol := nodeLineCol(entry.Value)
-			if vt != nil && !c.argMatchesParam(vt, mt.Val, c.site(valLine, valCol, RecordingKindCallSite)) {
-				c.addMismatchAt(entry.Value, mt.Val, vt, c.typef("%s value type: expected %s, got %s", typeName, mt.Val, vt))
-			}
-		}
-		return t.distinct
 	}
 
 	var keyTy, valTy Type

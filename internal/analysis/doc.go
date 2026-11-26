@@ -405,7 +405,9 @@
 // none written, a generic distinct type's or subtype's call form builds
 // the instance its position expects, where that is an instance of the
 // type with every argument decided, as an unnamed literal there does, and
-// otherwise its argument solves fresh type variables (freshDistinct).
+// otherwise its argument solves fresh type variables (freshDistinct). A
+// generic distinct type's named literal builds that instance the same way
+// (distinctTarget, given the type the literal's position expects).
 //
 // A function of an interface impl block may name every type parameter of
 // the block in its body, whatever its signature names, since a call
