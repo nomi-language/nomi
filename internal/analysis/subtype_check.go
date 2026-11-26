@@ -150,7 +150,7 @@ func (c *checker) recordSubtypeLiteral(node ast.Node, t Type) {
 	c.fa.SubtypeLiterals[node] = rec
 	line, col := startOf(node)
 	switch node.(type) {
-	case *ast.StructLit, *ast.ListLit, *ast.MapLit, *ast.RangeLit:
+	case *ast.StructLit, *ast.ListLit, *ast.MapLit, *ast.RangeLit, *ast.TupleLit, *ast.Call:
 		// A literal of many tokens has the hover of its type.
 		return
 	}
@@ -436,13 +436,19 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 		return
 	}
 	switch ungroupExpr(arg).(type) {
-	case *ast.ListLit, *ast.MapLit:
-		// `Pair([3, 4])`: a collection literal builds the subtype as
-		// it does where one is expected, and checkCollectionSubtypeLit
-		// records it or reports its first part that is no literal.
+	case *ast.ListLit, *ast.MapLit, *ast.TupleLit, *ast.RangeLit:
+		// `Pair([3, 4])`, `Asc((1, 2))`, `Wide(0..10)`: a collection, tuple
+		// or range literal builds the subtype as it does where one is
+		// expected, and checkCollectionSubtypeLit records it or reports
+		// its first part that is no literal.
 		argTy := c.checkNodeExpecting(arg, dt)
 		if argTy != nil && !TypeAssignable(dt, argTy) {
 			line, col := startOf(arg)
+			if base := subtypeBaseOf(dt); c.unifyInto(base, argTy, nil) != nil {
+				// A literal of another shape than the base's.
+				c.addError(line, col, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(dt), formatTypeForError(argTy)))
+				return
+			}
 			c.report(subtypeNeedsCheck(line, col, dt, argTy, label+"(...)"))
 		}
 		return
@@ -489,7 +495,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 		return
 	}
 	switch ungroupExpr(arg).(type) {
-	case *ast.ListLit, *ast.MapLit:
+	case *ast.ListLit, *ast.MapLit, *ast.TupleLit, *ast.RangeLit:
 		if dt.Rule == "" {
 			// `Ids([1, 2])` over `NonEmptyList<Int>`: the literal is the
 			// inner subtype's, checked as one.
@@ -1043,54 +1049,78 @@ func subtypeInType(ty Type) bool {
 	})
 }
 
-// checkCollectionSubtypeLit checks n, a list, vector, set, map or range
-// literal the checker typed as ty, when ty is a distinct subtype: one
-// whose every element, key, value and endpoint is a literal, through
-// nested collection and tuple literals, is recorded for the compile-time
-// check of its rules, as a validated struct's literal is. A literal of
-// NonEmptyList, NonEmptyVector, NonEmptyMap or NonEmptySet that holds
-// something by its shape (literalHoldsSomething) needs no literal parts:
-// its shape proves the rule. Any other is an error naming `try_from`,
-// since its rules would have to run when the program does. ty is the
-// answer either way.
+// checkCollectionSubtypeLit checks n, a list, vector, set, map, tuple or
+// range literal the checker typed as ty, when ty is a distinct subtype
+// (checkLiteralRule). ty is the answer either way.
 func (c *checker) checkCollectionSubtypeLit(n ast.Node, ty Type) Type {
-	dt := subtypeOf(ty)
-	if dt == nil {
-		return ty
+	if dt := subtypeOf(ty); dt != nil {
+		c.checkLiteralRule(n, dt, nonLiteralPart(n))
 	}
-	if line, _ := startOf(n); IsSynthesizedLine(line) {
-		return ty
-	}
-	if bad := nonLiteralPart(n); bad != nil {
-		if isStdNonEmptyCollection(dt) {
-			if c.literalHoldsSomething(n) {
-				// `[a, b]` as a NonEmptyList: the literal's shape proves
-				// the rule, whatever its elements are.
-				return ty
-			}
-			// Only spreads, none of which holds something: `[..xs]`.
-			line, col := startOf(n)
-			c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-				"`%s` may be empty, and a %s holds something: none of its spreads holds something, and it writes no element",
-				RenderLiteral(n), dt.Name)}.WithHint(fmt.Sprintf(
-				"write an element beside the spread, spread a %s, or check the value with `%s.try_from(...)`, an `Option<%s>`",
-				dt.Name, dt.Name, formatTypeForError(dt))))
-			return ty
-		}
-		parts := "elements"
-		if _, isRange := ungroupExpr(n).(*ast.RangeLit); isRange {
-			parts = "endpoints"
-		}
-		line, col := startOf(bad)
-		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-			"%s is a subtype: a literal of it is checked when the program is compiled, so each of its %s is a literal, and `%s` is not",
-			dt.Name, parts, RenderLiteral(bad))}.WithHint(fmt.Sprintf(
-			"build a %s from values known only when the program runs with `%s.try_from(...)`, an `Option<%s>`, which checks `%s`",
-			dt.Name, dt.Name, formatTypeForError(dt), dt.Rule)))
-		return ty
-	}
-	c.recordSubtypeLiteral(n, dt)
 	return ty
+}
+
+// checkLiteralRule checks n, a literal of dt made of parts: a list,
+// vector, set, map, tuple or range literal the checker typed as the
+// subtype dt, or the call that builds a type over a tuple from the tuple's
+// elements, `Asc(1, 2)`. bad is its first part that is no literal
+// (nonLiteralPart), nil when every part is one.
+//
+// A literal whose every element, key, value and endpoint is a literal,
+// through nested collection and tuple literals, is recorded for the
+// compile-time check of its rules, as a validated struct's literal is. A
+// literal of NonEmptyList, NonEmptyVector, NonEmptyMap or NonEmptySet that
+// holds something by its shape (literalHoldsSomething) needs no literal
+// parts: its shape proves the rule. Any other is an error naming
+// `try_from`, since its rules would have to run when the program does.
+func (c *checker) checkLiteralRule(n ast.Node, dt *DistinctType, bad ast.Node) {
+	if line, _ := startOf(n); IsSynthesizedLine(line) {
+		return
+	}
+	if bad == nil {
+		c.recordSubtypeLiteral(n, dt)
+		return
+	}
+	if isStdNonEmptyCollection(dt) {
+		if c.literalHoldsSomething(n) {
+			// `[a, b]` as a NonEmptyList: the literal's shape proves
+			// the rule, whatever its elements are.
+			return
+		}
+		// Only spreads, none of which holds something: `[..xs]`.
+		line, col := startOf(n)
+		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+			"`%s` may be empty, and a %s holds something: none of its spreads holds something, and it writes no element",
+			RenderLiteral(n), dt.Name)}.WithHint(fmt.Sprintf(
+			"write an element beside the spread, spread a %s, or check the value with `%s.try_from(...)`, an `Option<%s>`",
+			dt.Name, dt.Name, formatTypeForError(dt))))
+		return
+	}
+	parts := "elements"
+	if _, isRange := ungroupExpr(n).(*ast.RangeLit); isRange {
+		parts = "endpoints"
+	}
+	checks := "which is `Some` " + tryFromSomeWhen(dt)
+	if dt.Rule != "" {
+		checks = "which checks `" + dt.Rule + "`"
+	}
+	line, col := startOf(bad)
+	c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+		"%s is %s: a literal of it is checked when the program is compiled, so each of its %s is a literal, and `%s` is not",
+		dt.Name, checkedKindText(dt), parts, RenderLiteral(bad))}.WithHint(fmt.Sprintf(
+		"build %s %s from values known only when the program runs with `%s.try_from(...)`, an `Option<%s>`, %s",
+		ArticleFor(dt.Name), dt.Name, dt.Name, formatTypeForError(dt), checks)))
+}
+
+// firstNonLiteralPart is the first of parts, or the first part of one of
+// them, that is no literal a subtype position checks (nonLiteralPart), or
+// nil when every one is.
+func firstNonLiteralPart(parts []ast.Node) ast.Node {
+	for _, part := range parts {
+		if bad := nonLiteralPart(part); bad != nil {
+			return bad
+		}
+	}
+	return nil
 }
 
 // stdNonEmptySubtypes are the std subtypes whose only rule is that the
@@ -1231,19 +1261,9 @@ func nonLiteralPart(n ast.Node) ast.Node {
 		if len(v.Spreads) > 0 {
 			return v.Spreads[0].Head
 		}
-		for _, item := range v.Items {
-			if bad := nonLiteralPart(item); bad != nil {
-				return bad
-			}
-		}
-		return nil
+		return firstNonLiteralPart(v.Items)
 	case *ast.TupleLit:
-		for _, item := range v.Items {
-			if bad := nonLiteralPart(item); bad != nil {
-				return bad
-			}
-		}
-		return nil
+		return firstNonLiteralPart(v.Items)
 	case *ast.RangeLit:
 		for _, end := range []ast.Node{v.Start, v.End} {
 			if end == nil {

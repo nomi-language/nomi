@@ -293,7 +293,9 @@ func (g *gen) subtypeSites() []SubtypeSite {
 			if site.Build = g.subtypeBuild(lit, &ast.StructLit{Fields: lit.Fields, Line: lit.Line, Col: lit.Col}); site.Build == nil {
 				unchecked("could not be built: the record of its fields does not lower")
 			}
-		case *ast.ListLit, *ast.MapLit, *ast.RangeLit:
+		case *ast.ListLit, *ast.MapLit, *ast.RangeLit, *ast.TupleLit, *ast.Call:
+			// A call is the literal of a type over a tuple written from the
+			// tuple's elements, `Asc(1, 2)`.
 			site.Compound = true
 			if site.Build = g.subtypeBuild(lit, lit); site.Build == nil {
 				unchecked("could not be built: the literal does not lower")
@@ -402,8 +404,8 @@ func compareNodePos(a, b ast.Node) int {
 // value a subtype literal lit checks its rules on, which the first
 // step's `try_from` is called with; nil when it does not lower. For a
 // validated struct's literal value is the record of its fields, each a
-// literal the checker typed; for a collection subtype's it is the
-// literal itself, of the base's kind.
+// literal the checker typed; for any other it is the literal's checked
+// value (checkedValue).
 func (g *gen) subtypeBuild(lit, value ast.Node) *ir.Func {
 	at := g.irNodePos(lit)
 	line, col := nodePos(lit)
@@ -419,7 +421,7 @@ func (g *gen) subtypeBuild(lit, value ast.Node) *ir.Func {
 	if rec, isRecord := value.(*ast.StructLit); isRecord {
 		val, k, _, ok = cb.recordMakeOf(rec, kindInvalid)
 	} else {
-		val, k, _, ok = cb.lower(value)
+		val, k, ok = cb.checkedValue(value)
 	}
 	if !ok || g.irTypeOf(k) == nil {
 		return nil
@@ -427,6 +429,31 @@ func (g *gen) subtypeBuild(lit, value ast.Node) *ir.Func {
 	cb.returnKind = k
 	cb.b.SetTerm(ir.NewReturn(at, val))
 	return f
+}
+
+// checkedValue lowers lit, a literal the checker recorded for a rule's
+// check (analysis.FileAnalysis.SubtypeLiterals), to the value the rules
+// are checked on, a value of the base: the literal's own value, or for a
+// call the checker recorded, which builds a type over a tuple from the
+// tuple's elements (`Asc(1, 2)`, `Ordered(1, 2)`, an embedded
+// `Shape.Ordered(1, 2)`), the tuple of its arguments.
+func (bl *irScalarBuilder) checkedValue(lit ast.Node) (ir.Temp, kind, bool) {
+	call, isCall := lit.(*ast.Call)
+	if !isCall {
+		val, k, _, ok := bl.lower(lit)
+		return val, k, ok
+	}
+	rec := bl.g.srcFA().SubtypeLiterals[lit]
+	if rec == nil {
+		return ir.NoTemp, kindInvalid, false
+	}
+	// The base's kind: a subtype's own, and what a `type` with a rule wraps.
+	want := bl.g.project(rec.Type)
+	if want.tag == tagNamed && want.def != nil && want.def.isDistinct {
+		want = want.def.inner
+	}
+	val, k, _, ok := bl.lowerWant(tupleOfArgs(call, call.Args), want)
+	return val, k, ok
 }
 
 // subtypeCheckBuild is a function of no arguments that builds the
@@ -442,7 +469,7 @@ func (g *gen) subtypeCheckBuild(lit, check ast.Node) *ir.Func {
 	sh.entry = f.NewBlock(at, "entry")
 	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry}
 	cb.openWithScope(true)
-	val, k, _, ok := cb.lower(lit)
+	val, k, ok := cb.checkedValue(lit)
 	if !ok || g.irTypeOf(k) == nil {
 		return nil
 	}
@@ -626,10 +653,11 @@ func subtypeLiteralValue(n ast.Node) (any, bool) {
 
 // subtypeCall lowers a distinct subtype's call form, `Port(8080)` or
 // `net.Port(8080)`, which the checker admits only on a literal or a value
-// already of the type: the argument itself. handled is false for any other
-// call.
+// already of the type: the argument itself. A subtype of a tuple also takes
+// the tuple's elements, `Asc(1, 2)`, which is the tuple of them. handled
+// is false for any other call.
 func (bl *irScalarBuilder) subtypeCall(t *ast.Call) (v ir.Temp, k kind, mobile, ok, handled bool) {
-	if len(t.Args) != 1 {
+	if len(t.Args) == 0 {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
 	switch fn := t.Func.(type) {
@@ -646,7 +674,16 @@ func (bl *irScalarBuilder) subtypeCall(t *ast.Call) (v ir.Temp, k kind, mobile, 
 	default:
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	v, k, mobile, ok = bl.lower(t.Args[0])
+	if len(t.Args) == 1 {
+		v, k, mobile, ok = bl.lower(t.Args[0])
+		return v, k, mobile, ok, true
+	}
+	// The call's type is the subtype, whose kind is its base's: the tuple.
+	want := bl.g.checkedKind(t)
+	if want.tag != tagTuple {
+		return ir.NoTemp, kindInvalid, false, false, false
+	}
+	v, k, mobile, ok = bl.lowerWant(tupleOfArgs(t, t.Args), want)
 	return v, k, mobile, ok, true
 }
 

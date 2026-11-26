@@ -653,7 +653,10 @@ defaults, `Kvs{}` the empty map of a type over one.
   with the help
   `` write `Short([1, 2])`, which is checked as a Short when the program is compiled ``,
   and so are a subtype of a map before braces, `Scores{"a" => 1}` and
-  `Scores{}`. The fix puts the literal in the parentheses.
+  `Scores{}`. The fix puts the literal in the parentheses. A subtype of
+  a tuple writes no name before a bracket or a brace: its elements in
+  parentheses after its name are its call form, so with `subtype Asc
+  (Int, Int) when ...`, `Asc(1, 2)` is `Asc((1, 2))`.
 - A capitalized name is always a type or a variant (§2 *Naming
   Conventions*), so `Name[` always opens a literal; Nomi has no indexing
   syntax.
@@ -2549,8 +2552,18 @@ A value enters a subtype three ways:
   forms*).
   A range literal whose endpoints are both literals is one where a subtype
   of `Range` is expected: with `subtype Wide Range<Int> when fn r ->
-  Range.contains(r, 0) and Range.contains(r, 5)`, `w: Wide = 0..10` is
-  checked, and `0..n` there is an error naming `n` and `Wide.try_from`.
+  Range.contains(r, 0) and Range.contains(r, 5)`, `w: Wide = 0..10` and
+  `Wide(0..10)` are checked, and `0..n` there is an error naming `n` and
+  `Wide.try_from`.
+  A tuple literal whose every element is a literal is one where a subtype
+  of a tuple is expected: with `subtype Asc (Int, Int) when fn p ->
+  p.first <= p.second`, `a: Asc = (1, 2)` and `Asc((1, 2))` are checked,
+  `(2, 1)` there is
+  ``this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false``,
+  and `(1, n)` there is an error naming `n` and `Asc.try_from`. The call
+  form of a subtype of a tuple takes the tuple or its elements, as a
+  distinct type over a tuple's does (*Distinct Types*): `Asc(1, 2)` is
+  `Asc((1, 2))`, the same literal checked the same way.
   The compiler evaluates the rule of each ancestor that has one
   on the literal before the program runs, each once, a parent's ancestors
   before the parent and the parents in the order they are written, then
@@ -2637,10 +2650,10 @@ whose help names `Port.try_from(...)` and the pattern that tests the rule
 ``or test it with the pattern `Port(name)`: in a `case` arm, as `if Port(name) = value`, or as `value is Port(_)` ``.
 A validated struct's literal with a field that is no literal, its call
 form over a record value, a patch of one (`{..span, low: 0}`,
-`Struct.update`), and a collection subtype's literal with an element
-that is no literal or a spread (`[1, n]` as a `Pair`), except one of the
-std non-empty collections above, are errors naming
-`try_from` the same way. An operand of a comparison is the exception: a
+`Struct.update`), and a collection or tuple subtype's literal with an
+element that is no literal or a spread (`[1, n]` as a `Pair`, `(1, n)`
+and `Asc(1, n)` as an `Asc`), except one of the std non-empty collections
+above, are errors naming `try_from` the same way. An operand of a comparison is the exception: a
 literal compared with a value whose type holds a subtype is checked
 against that type with its subtypes erased, the type the two are
 compared at, so with `p` a `Pair`, `p == [1, n]` and `p == [1, 2, 3]`
@@ -3241,7 +3254,12 @@ argument of the call form is an error that names `try_from` on it:
 `UserId(...) takes a literal or a PositiveInt: UserId wraps the subtype PositiveInt, and an Int computed when the program runs may not be one`,
 with the help ``check the value with `UserId.try_from(n)`, an `Option<UserId>` ``.
 `e: Email = s` with `s` a String is `type mismatch: expected Email, got
-String`, whose help names `Email.try_from`. The call form named as a
+String`, whose help names `Email.try_from`. A validated type over a tuple
+takes the tuple or its elements, as any type over a tuple does, and each
+is a literal checked the same way: with `type Ordered (Int, Int) when fn p
+-> p.first <= p.second`, `Ordered((2, 1))` and `Ordered(2, 1)` are
+``this Ordered literal breaks its rule: `fn p -> p.first <= p.second` is false``,
+and `Ordered(1, n)` is an error naming `n` and `Ordered.try_from`. The call form named as a
 function value is an error as a subtype's is. Destructuring,
 `Email(s) = e`, reads the inner value as any distinct type's does. A plain
 `type UserId Int`, with no rule anywhere, keeps its plain call form and

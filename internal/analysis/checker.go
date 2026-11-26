@@ -4906,6 +4906,9 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		if tt, ok := resolveTypeVar(expected).(*TupleType); ok && len(tt.Elems) == len(n.Items) {
 			return c.checkTupleLitExpecting(n, tt.Elems)
 		}
+		if ty, ok := c.checkTupleSubtypeLit(n, expected); ok {
+			return ty
+		}
 		return c.checkNode(n)
 	case *ast.StructLit:
 		// A brace literal for a `Partial<T>` parameter is a patch of T
@@ -9117,11 +9120,13 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 			if dt.Inner != nil && c.reportNamedCtorArgs(n.Args, distinctValueNameHint) {
 				return dt
 			}
-			// Tuple-distinct (inner is a TupleType of arity N>=2) accepts
-			// either a single tuple-typed arg (`Pair((1, "x"))`) or N
-			// positional args matching the inner element types
-			// (`Pair(1, "x")`). Other shapes are arity errors.
-			if innerTup, ok := distinctInnerOf(dt).(*TupleType); ok && len(innerTup.Elems) >= 2 {
+			// A type over a tuple of N>=2 elements, or a subtype of one,
+			// accepts either a single tuple-typed arg (`Pair((1, "x"))`) or N
+			// positional args matching the element types (`Pair(1, "x")`).
+			// Other shapes are arity errors. The one argument of a type with
+			// a rule in its chain is its call form's, which checks the rule
+			// (checkDistinctCtorCall).
+			if innerTup, ok := resolveTypeVar(literalInnerOf(dt)).(*TupleType); ok && len(innerTup.Elems) >= 2 && !(len(n.Args) == 1 && IsSubtype(dt)) {
 				c.checkTupleDistinctArgs(n, dt, innerTup)
 				return dt
 			}
@@ -12791,11 +12796,11 @@ func (c *checker) callParamName(funcNode ast.Node, paramIdx int) string {
 	return "_"
 }
 
-// checkTupleDistinctArgs validates a call to a tuple-distinct constructor,
-// `Pair((1, "x"))`: like every distinct type's constructor it takes one
-// value, here a tuple whose type unifies with the inner tuple type. The
-// literal of the type, built from the tuple's elements, is `Pair(1, "x")`
-// (checkNamedTupleLit).
+// checkTupleDistinctArgs checks the call by name of dt, a type over the
+// tuple inner or a subtype of it: one value, a tuple whose type unifies
+// with inner, `Pair((1, "x"))`, or the tuple's elements, `Pair(1, "x")`.
+// The one argument of a type with a rule in its chain is its call form's,
+// which the caller checks (checkDistinctCtorCall).
 func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *TupleType) {
 	c.recordPositional(n, false)
 	// Call-form: exactly one arg whose type matches the inner tuple type.
@@ -12823,15 +12828,24 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 	}
 
 	// Several arguments: the tuple's elements, `Pair(1, "x")`, one per
-	// element and each checked against its element type.
+	// element and each checked against its element type. For a type with a
+	// rule in its chain they are the parts of a literal of it, checked when
+	// the program is compiled as `Asc((1, 2))` is (checkLiteralRule).
 	if len(n.Args) == len(inner.Elems) {
+		fits := true
 		for i, arg := range n.Args {
 			want := inner.Elems[i]
 			argTy := c.checkNodeExpecting(arg, want)
 			line, col := nodeLineCol(arg)
-			if argTy != nil && !c.argMatchesParam(argTy, want, c.site(line, col, RecordingKindCallSite)) {
+			if argTy == nil {
+				fits = false
+			} else if !c.argMatchesParam(argTy, want, c.site(line, col, RecordingKindCallSite)) {
+				fits = false
 				c.addMismatch(line, col, want, argTy, c.typef("element %d of %s: expected %s, got %s", i+1, dt.Name, want, argTy))
 			}
+		}
+		if fits && IsSubtype(dt) {
+			c.checkLiteralRule(n, dt, firstNonLiteralPart(n.Args))
 		}
 		return
 	}
@@ -17036,6 +17050,36 @@ func (c *checker) checkSpreadLitItems(n *ast.ListLit, shape spreadShape, elemTy 
 
 func (c *checker) checkTupleLit(n *ast.TupleLit) Type {
 	return c.checkTupleLitExpecting(n, nil)
+}
+
+// checkTupleSubtypeLit types a tuple literal where a subtype of a tuple of
+// its arity is expected: it builds the subtype, as `[1, 2]` builds a
+// NonEmptyList, checked against the tuple at the end of the subtype's
+// chain, its rules run when the program is compiled
+// (checkCollectionSubtypeLit). A literal that is no such tuple keeps its
+// own type, which its position reports. ok is false where expected is no
+// subtype of a tuple of the literal's arity.
+func (c *checker) checkTupleSubtypeLit(n *ast.TupleLit, expected Type) (Type, bool) {
+	dt := subtypeOf(expected)
+	if dt == nil {
+		return nil, false
+	}
+	in, ok := resolveTypeVar(literalInnerOf(dt)).(*TupleType)
+	if !ok || len(in.Elems) != len(n.Items) {
+		return nil, false
+	}
+	ty := c.checkTupleLitExpecting(n, in.Elems)
+	if ty == nil {
+		return nil, true
+	}
+	if containsTypeVar(in) || ContainsTypeParam(in) {
+		if c.unify(in, ty, map[*TypeParam_]Type{}) != nil {
+			return ty, true
+		}
+	} else if line, col := startOf(n); !c.argMatchesParam(ty, in, c.site(line, col, RecordingKindCallSite)) {
+		return ty, true
+	}
+	return c.checkCollectionSubtypeLit(n, c.distinctLiteralType(dt, in, ty)), true
 }
 
 // checkTupleLitExpecting checks each item against its expected element type,

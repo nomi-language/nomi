@@ -1975,9 +1975,16 @@
 //     fields are literals, or a collection literal whose elements are,
 //     through nested collection and tuple literals, where a subtype of
 //     a collection, or of a subtype of one, is expected or as the
-//     argument of the call form, or a range literal whose endpoints are
+//     argument of the call form, a tuple literal whose elements are
+//     literals where a subtype of a tuple is expected
+//     (checkTupleSubtypeLit), or a range literal whose endpoints are
 //     literals where a subtype of Range is expected (checkRangeLit)
-//     (checkCollectionSubtypeLit, literalInnerOf, subtypeCtorArg).
+//     (checkCollectionSubtypeLit, literalInnerOf, subtypeCtorArg). The
+//     call form of a type over a tuple also takes the tuple's elements
+//     (checkTupleDistinctArgs), and where the type is a subtype or has a
+//     rule in its chain they are the parts of that literal: the one
+//     check, checkLiteralRule, records the literal or reports its first
+//     part that is no literal, for a literal and for the call alike.
 //     A literal headed by a collection's name (`Vector[x]`, `Set[x]`)
 //     builds a subtype of that collection as the unnamed one does
 //     (shapeHeadSubtype). One headed by the subtype's own name

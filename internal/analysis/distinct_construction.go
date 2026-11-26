@@ -12,9 +12,12 @@ import (
 // wraps, so it is checked against the inner type. A zero-sized type
 // (`type Expired`) has no call form: it is its own value, written bare.
 //
-// Tuple-distincts keep checkTupleDistinctArgs, which also takes the flat
-// `Pair(1, "x")` form. A call with a `&1` placeholder is partial application
-// and keeps the ordinary path.
+// A type over a tuple also takes the tuple's elements, `Pair(1, "x")`
+// (checkTupleDistinctArgs), and one with no rule in its chain is checked
+// there whatever it is given. The one argument of a subtype, or of a type
+// with a rule in its chain, is checked here, over a tuple as over anything
+// else, so its rule is. A call with a `&1` placeholder is partial
+// application and keeps the ordinary path.
 
 // distinctCtorLabel is how a diagnostic spells the constructor: the callee as
 // written (`Id`, `ids.Id`).
@@ -37,7 +40,8 @@ func distinctCtorLabel(callee ast.Node, dt *DistinctType) string {
 }
 
 // checkDistinctCtorCall checks `D(args)` for a distinct D called by its type
-// name. Tuple-distincts are routed by the caller.
+// name. The caller routes a type over a tuple to checkTupleDistinctArgs,
+// except the one argument of one with a rule in its chain.
 func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
 	c.recordPositional(n, false)
 	dt = c.freshDistinct(dt)
