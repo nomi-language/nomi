@@ -2399,7 +2399,12 @@ a parameter, a field, a result, a collection's element, a `type`'s inner
 type, a `typealias`'s target. It is the subtype whose parents are its
 members and which adds no rule, so a value converts into it when it
 converts to every member, and it converts to each member and to the base.
-A literal there is checked against every member's rule, and the error
+Each member takes the value as it would alone, so the value's type may
+give one member and its range another (*Value ranges*, *Narrowing*): with
+`subtype Even Int when fn n -> n % 2 == 0` and a `Port` of 1 to 65535, an
+`Even` checked `even >= 1 and even <= 65535` passes where `Even and Port`
+is expected, as it does where a declared `subtype EvenPort Even and Port`
+is. A literal there is checked against every member's rule, and the error
 names the member whose rule fails: `half(0)` below is
 ``0 is not a NonZeroInt, as NonNegativeInt and NonZeroInt requires: `fn n -> n != 0` is false``.
 

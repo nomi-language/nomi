@@ -1679,7 +1679,10 @@
 // intersection among them, has exactly its parents' values, so a value
 // converts into it when it converts to every parent (intoRulelessSubtype,
 // beside the widening up in unify.go and subtypeWidensTo); this is the one
-// conversion down. checkIntersections reports an interface beside
+// conversion down. A parent a value's type does not reach it may reach by
+// its range or by holding something, so provenSubtype asks the same
+// function with itself as the way to a parent: an Even whose range is 1
+// to 65535 is an `Even and Port`. checkIntersections reports an interface beside
 // subtypes that their base does not implement.
 //
 // A generic typealias is an AliasTemplate in the registry: a use

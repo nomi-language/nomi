@@ -581,8 +581,21 @@ func subtypeMismatchHint(want, have Type) (string, bool) {
 		return "", false
 	}
 	if dt.Intersection {
-		return fmt.Sprintf("a value is %s when it is each of them: check it with `try_from` on each, or pass a subtype below all of them",
-			dt.Name), true
+		// The members have's type does not give it, named when it gives
+		// the others: an Even where `Even and Port` is expected lacks Port.
+		var lacks []string
+		parents := SubtypeParents(dt)
+		for _, p := range parents {
+			if !TypesIdentical(have, p) && !subtypeWidensTo(have, p) {
+				lacks = append(lacks, ArticleFor(formatTypeForError(p))+" "+formatTypeForError(p))
+			}
+		}
+		which := ""
+		if len(lacks) > 0 && len(lacks) < len(parents) {
+			which = fmt.Sprintf(", and %s %s need not be %s", ArticleFor(formatTypeForError(have)), formatTypeForError(have), strings.Join(lacks, " or "))
+		}
+		return fmt.Sprintf("a value is %s when it is each of them%s: check it with `try_from` on each, or pass a subtype below all of them",
+			dt.Name, which), true
 	}
 	for _, anc := range SubtypeAncestors(dt) {
 		// A generic call's NonEmptyList<T> given a List<String>: the
