@@ -1901,7 +1901,7 @@ T
 C tasks
 E 0
 N 10
-H 701ecddd9faf22f4314f5442db3d96e5a2d105b75ff2775f59f8a98836264649
+H 20e9d3dce9e4fbb304e490e542ec81c79ff135ed7895716ad3d1aaa6d05be127
 T ok <root>/std/tasks.nomi :: impl / spawn //! test lines 71-77
 T ok <root>/std/tasks.nomi :: impl / await //! test lines 90-96
 T ok <root>/std/tasks.nomi :: impl / spawn_all //! test lines 111-118
@@ -1910,8 +1910,8 @@ T ok <root>/std/tasks.nomi :: impl / try_await_all //! test lines 158-174
 T ok <root>/std/tasks.nomi :: impl / race //! test lines 192-200
 T ok <root>/std/tasks.nomi :: impl / within //! test lines 234-237
 T ok <root>/std/tasks.nomi :: impl / stream //! test lines 259-280
-T ok <root>/std/tasks.nomi :: impl / outcome //! test lines 297-319
-T ok <root>/std/tasks.nomi :: impl / inspect //! test lines 339-345
+T ok <root>/std/tasks.nomi :: impl / outcome //! test lines 299-321
+T ok <root>/std/tasks.nomi :: impl / inspect //! test lines 341-347
 T test result: ok. 10 passed, 0 failed
 T
 C terminal
