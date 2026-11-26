@@ -1,0 +1,99 @@
+package vmhost
+
+import (
+	"context"
+	"strings"
+	"testing"
+)
+
+// A validated type built through an enum that embeds it,
+// `Amount.Percent(50)`, is checked as it is through its own name (spec §4
+// *Embedded Types*, *Validated types*): a literal against the rule when
+// the program is compiled, prefix or piped, and a computed value does not
+// compile.
+
+const validatedEmbeds = `type Percent Int when fn n -> n >= 0 and n <= 100
+
+type UserId PositiveInt
+
+type Ordered (Int, Int) when fn p -> p.first <= p.second
+
+type Short List<Int> when fn xs -> List.length(xs) < 3
+
+enum Amount
+    embeds Percent
+    embeds UserId
+    embeds Ordered
+    embeds Short
+    Flat(Int)
+end
+
+`
+
+func TestValidatedEmbed_LiteralsThatKeepTheRuleRun(t *testing.T) {
+	p, err := LoadSource("main", "import std::io\n\n"+validatedEmbeds+`fn main()
+    io.inspect(Amount.Percent(50))
+    io.inspect(50 |> Amount.Percent())
+    io.inspect(Amount.UserId(5))
+    p: PositiveInt = 4
+    io.inspect(Amount.UserId(p))
+    io.inspect(p |> Amount.UserId())
+    io.inspect(Amount.Ordered((1, 2)))
+    io.inspect(Amount.Short([1, 2]))
+end
+`)
+	if err != nil {
+		t.Fatalf("the front end or the literal checks reject this: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	want := "Percent(50)\nPercent(50)\nUserId(5)\nUserId(4)\nUserId(4)\nOrdered(1, 2)\nShort([1, 2])\n"
+	if out.String() != want {
+		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
+	}
+}
+
+func TestValidatedEmbed_ALiteralThatBreaksTheRuleDoesNotCompile(t *testing.T) {
+	for _, tc := range []struct{ name, body, want string }{
+		{"a literal", "    dbg Amount.Percent(150)\n", "150 is not a Percent: `fn n -> n >= 0 and n <= 100` is false"},
+		{"a piped literal", "    dbg 150 |> Amount.Percent()\n", "150 is not a Percent: `fn n -> n >= 0 and n <= 100` is false"},
+		{"a literal of a type over a subtype", "    dbg Amount.UserId(0)\n",
+			"0 is not a UserId: UserId wraps PositiveInt, which is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
+		{"a tuple", "    dbg Amount.Ordered((2, 1))\n", "this Ordered literal breaks its rule: `fn p -> p.first <= p.second` is false"},
+		{"a list", "    dbg Amount.Short([1, 2, 3])\n", "this Short literal breaks its rule: `fn xs -> List.length(xs) < 3` is false"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ds := literalDiagnostics(t, validatedEmbeds+"fn main()\n"+tc.body+"end\n")
+			if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != InvalidSubtypeCode {
+				t.Errorf("diagnostics = %v, want one reading %q", ds, tc.want)
+			}
+		})
+	}
+}
+
+func TestValidatedEmbed_AComputedValueDoesNotCompile(t *testing.T) {
+	for _, tc := range []struct{ name, body, want string }{
+		{"a computed Int", "    dbg Amount.Percent(n)\n",
+			"Amount.Percent(...) takes a literal: Percent is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n >= 0 and n <= 100`"},
+		{"a piped Int", "    dbg n |> Amount.Percent()\n",
+			"Amount.Percent(...) takes a literal: Percent is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n >= 0 and n <= 100`"},
+		{"a tuple with a computed element", "    dbg Amount.Ordered((1, n))\n",
+			"Amount.Ordered(...) takes a literal: Ordered is a validated type, and a value computed when the program runs may not satisfy its rule `fn p -> p.first <= p.second`"},
+		{"a computed element", "    dbg Amount.Ordered(1, n)\n",
+			"Ordered is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not"},
+		{"a computed list", "    xs = [n]\n    dbg Amount.Short(xs)\n",
+			"Amount.Short(...) takes a literal: Short is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ds := literalDiagnostics(t, validatedEmbeds+"fn main()\n    n = 150\n"+tc.body+"end\n")
+			if len(ds) != 1 || ds[0].Message != tc.want {
+				t.Fatalf("diagnostics = %v, want one reading %q", ds, tc.want)
+			}
+			if help := strings.Join(ds[0].Hints, "\n"); !strings.Contains(help, ".try_from(") {
+				t.Errorf("help = %q, want it to name try_from", help)
+			}
+		})
+	}
+}

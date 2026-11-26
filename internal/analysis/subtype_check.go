@@ -707,7 +707,10 @@ func SubtypeParentChoice(fa *FileAnalysis, n *ast.SubtypeParentCheck) ast.Node {
 }
 
 // subtypePipedArg checks the piped value of `8080 |> Port()`, already
-// typed as pipedTy, as subtypeCtorArg checks a prefix call's argument.
+// typed as pipedTy, as subtypeCtorArg checks a prefix call's argument, and
+// for a checked `type`, `50 |> Percent()`, as checkedCtorArg does: a
+// literal is recorded for the rule's check, a value already checked
+// passes, and any other is the error naming `try_from`.
 func (c *checker) subtypePipedArg(piped ast.Node, pipedTy Type, dt *DistinctType, label string) {
 	if pipedTy == nil {
 		return
@@ -722,6 +725,14 @@ func (c *checker) subtypePipedArg(piped ast.Node, pipedTy Type, dt *DistinctType
 			return
 		}
 		c.recordSubtypeLiteral(piped, dt)
+		return
+	}
+	if !dt.Subtype {
+		if dt.Rule == "" && TypeAssignable(DistinctInner(dt), pipedTy) {
+			// `p |> UserId()` with p a PositiveInt: already checked.
+			return
+		}
+		c.report(checkedNeedsCheck(line, col, dt, pipedTy, label, piped))
 		return
 	}
 	c.report(subtypeNeedsCheck(line, col, dt, pipedTy, label+"()"))

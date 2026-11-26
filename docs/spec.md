@@ -3259,7 +3259,12 @@ takes the tuple or its elements, as any type over a tuple does, and each
 is a literal checked the same way: with `type Ordered (Int, Int) when fn p
 -> p.first <= p.second`, `Ordered((2, 1))` and `Ordered(2, 1)` are
 ``this Ordered literal breaks its rule: `fn p -> p.first <= p.second` is false``,
-and `Ordered(1, n)` is an error naming `n` and `Ordered.try_from`. The call form named as a
+and `Ordered(1, n)` is an error naming `n` and `Ordered.try_from`. The
+call form is checked the same way piped and through an enum that embeds
+the type (*Embedded Types*): with `enum Amount` embedding `type Percent
+Int when fn n -> n <= 100`, `Amount.Percent(150)` and `150 |>
+Amount.Percent()` are ``150 is not a Percent: `fn n -> n <= 100` is false``,
+and `Amount.Percent(n)` is the error naming `Percent.try_from(n)`. The call form named as a
 function value is an error as a subtype's is. Destructuring,
 `Email(s) = e`, reads the inner value as any distinct type's does. A plain
 `type UserId Int`, with no rule anywhere, keeps its plain call form and
