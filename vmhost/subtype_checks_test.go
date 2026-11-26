@@ -683,6 +683,13 @@ func TestSubtype_ALiteralWhoseCheckIsMissingIsAnInternalError(t *testing.T) {
 		{"a parent's rule", "NonNegativeInt",
 			"fn main()\n    n: PositiveInt = 5\n    dbg n\nend\n",
 			[]want{{2, 22, "internal: the check for this PositiveInt literal could not be found (std/int.NonNegativeInt.try_from)"}}},
+		{"a subtype of a tuple, by a tuple and by its elements", "Asc",
+			"subtype Asc (Int, Int) when fn p -> p.first <= p.second\n\nfn main()\n    a: Asc = (1, 2)\n    dbg a\n    dbg Asc(3, 4)\nend\n",
+			[]want{
+				{1, 24, "internal: the check of Asc's rule could not be found (Asc.try_from)"},
+				{4, 14, "internal: the check for this Asc literal could not be found (Asc.try_from)"},
+				{6, 12, "internal: the check for this Asc literal could not be found (Asc.try_from)"},
+			}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			restore := irbuild.PlantMissingSubtypeCheckForTest(tc.plant)
@@ -711,26 +718,41 @@ func TestSubtype_ALiteralWhoseCheckIsMissingIsAnInternalError(t *testing.T) {
 
 // Every literal the checker types as a subtype is checked, whatever its
 // form: a codepoint, and a grouped Decimal, typed literal or negated
-// number, which the builder makes by lowering the literal.
+// number, which the builder makes by lowering the literal; a tuple, a
+// tuple's elements and a range in the call form; and the named literal and
+// the empty map of a `type` with a rule, which the builder checks on the
+// value the type wraps.
 func TestSubtype_EveryFormOfLiteralIsChecked(t *testing.T) {
 	const decls = "import std::duration.Duration\n\n" +
 		"subtype Vowel Codepoint when fn c -> c == 'a' or c == 'e'\n\n" +
 		"subtype PosDec Decimal when fn d -> d > 0d\n\n" +
 		"subtype Pos Int when fn n -> n > 0\n\n" +
-		"subtype Long Duration when fn d -> Duration.as_nanos(d) > 1_000_000_000\n\n"
+		"subtype Long Duration when fn d -> Duration.as_nanos(d) > 1_000_000_000\n\n" +
+		"subtype Asc (Int, Int) when fn p -> p.first <= p.second\n\n" +
+		"subtype Wide Range<Int> when fn r -> Range.contains(r, 0)\n\n" +
+		"type Few List<Int> when fn xs -> List.length(xs) < 3\n\n" +
+		"type Filled Map<String, Int> when fn m -> Map.size(m) > 0\n\n"
 	for _, tc := range []struct{ body, want string }{
 		{"    v: Vowel = 'b'\n    dbg v\n", "'b' is not a Vowel: `fn c -> c == 'a' or c == 'e'` is false"},
 		{"    d: PosDec = (-1.5d)\n    dbg d\n", "(-1.5d) is not a PosDec: `fn d -> d > 0d` is false"},
 		{"    d: PosDec = (0d)\n    dbg d\n", "0d is not a PosDec: `fn d -> d > 0d` is false"},
 		{"    n: Pos = (-3)\n    dbg n\n", "(-3) is not a Pos: `fn n -> n > 0` is false"},
 		{"    l: Long = (Duration\"1s\")\n    dbg l\n", "Duration\"1s\" is not a Long: `fn d -> Duration.as_nanos(d) > 1_000_000_000` is false"},
+		{"    a: Asc = (2, 1)\n    dbg a\n", "this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false"},
+		{"    dbg Asc((2, 1))\n", "this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false"},
+		{"    dbg Asc(2, 1)\n", "this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false"},
+		{"    dbg Wide(1..3)\n", "this Wide literal breaks its rule: `fn r -> Range.contains(r, 0)` is false"},
+		{"    dbg Few[1, 2, 3]\n", "this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false"},
+		{"    f: Few = [1, 2, 3]\n    dbg f\n", "this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false"},
+		{"    dbg Filled{}\n", "this Filled literal breaks its rule: `fn m -> Map.size(m) > 0` is false"},
 	} {
 		ds := literalDiagnostics(t, decls+"fn main()\n"+tc.body+"end\n")
 		if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != InvalidSubtypeCode {
 			t.Errorf("%s: diagnostics = %v, want one reading %q", strings.TrimSpace(tc.body), ds, tc.want)
 		}
 	}
-	if _, err := LoadSource("main", decls+"fn main()\n    v: Vowel = 'a'\n    d: PosDec = (1.5d)\n    l: Long = (Duration\"2s\")\n    dbg (v, d, l)\nend\n"); err != nil {
+	if _, err := LoadSource("main", decls+"fn main()\n    v: Vowel = 'a'\n    d: PosDec = (1.5d)\n    l: Long = (Duration\"2s\")\n    dbg (v, d, l)\n"+
+		"    dbg (Asc(1, 2), Asc((1, 2)), Wide(0..3), Few[1], Filled{\"a\" => 1})\nend\n"); err != nil {
 		t.Errorf("literals that keep their rules do not load: %v", err)
 	}
 }

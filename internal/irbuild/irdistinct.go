@@ -277,8 +277,7 @@ func (bl *irScalarBuilder) compositeDistinctMake(at ast.Node, args []ast.Node, d
 		inner = args[0]
 	case len(args) >= 2 && d.inner.tag == tagTuple:
 		// `Pair(1, "x")`: the elements of the tuple the distinct wraps.
-		line, col := nodePos(at)
-		inner = &ast.TupleLit{Items: args, Line: line, Col: col}
+		inner = tupleOfArgs(at, args)
 	default:
 		return no()
 	}
@@ -291,6 +290,15 @@ func (bl *irScalarBuilder) compositeDistinctMake(at ast.Node, args []ast.Node, d
 	out := named(d)
 	bl.side(m.Dst(), irScalarSide{k: out})
 	return m.Dst(), out, false, true
+}
+
+// tupleOfArgs is the tuple a call at `at` builds from args, its elements:
+// `Pair(1, "x")` over `type Pair (Int, String)`, and `Asc(1, 2)` over a
+// subtype of a tuple. The checker typed the arguments and no tuple, so the
+// tuple is lowered at the kind its position wants (tupleMakeWant).
+func tupleOfArgs(at ast.Node, args []ast.Node) *ast.TupleLit {
+	line, col := nodePos(at)
+	return &ast.TupleLit{Items: args, Line: line, Col: col}
 }
 
 // distinctProjection reads the value a wrapping distinct holds, as an

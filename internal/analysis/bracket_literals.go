@@ -20,6 +20,11 @@ import (
 // recorded on the node (ast.ListLit.Kind) for the IR builder. A brace
 // literal is a map or a struct by its first entry, which the parser reads;
 // `Name{}` is decided here, by what Name declares (checkEmptyNamedMap).
+// The collection a type is built on is the base at the end of what it
+// wraps (subtypeBaseOf): a List for `type Ids NonEmptyList<Int>`. A
+// literal that builds a subtype, or a type with a rule in its chain, is
+// checked against the rules when the program is compiled
+// (checkCollectionSubtypeLit).
 //
 // A list and a map literal have no named form, since the unnamed literal
 // is one already: `List[1]`, `Map{"a" => 1}` and `Map{}` are each an error
@@ -92,7 +97,7 @@ func (c *checker) seqKindExpected(expected Type) (kind ast.SeqKind, target *Dist
 		return ast.SeqSet, nil, t
 	}
 	if dt, ok := t.(*DistinctType); ok && c.buildsDistinct(dt) {
-		if in := resolveTypeVar(literalInnerOf(dt)); isVectorType(in) || isSetType(in) || isListType(in) {
+		if in := resolveTypeVar(subtypeBaseOf(dt)); isVectorType(in) || isSetType(in) || isListType(in) {
 			return seqKindOf(in), dt, in
 		}
 	}
@@ -119,16 +124,6 @@ func (c *checker) distinctLiteralType(target Type, inner, ty Type) Type {
 	return target
 }
 
-// literalInnerOf is the collection an unnamed literal builds where dt is
-// expected: dt's inner type, or for a subtype the base at the end of its
-// chain, so `[1, 2]` builds a subtype of a subtype of a List.
-func literalInnerOf(dt *DistinctType) Type {
-	if subtypeOf(dt) != nil {
-		return SubtypeBase(dt)
-	}
-	return distinctInnerOf(dt)
-}
-
 // shapeHeadSubtype is the subtype a literal headed by a std collection's
 // name (`Vector[x]`) builds where expected is one, or nil.
 // The head names the base the literal builds; a subtype of it is that
@@ -151,27 +146,25 @@ func (c *checker) buildsDistinct(dt *DistinctType) bool {
 
 // namedHead is what te, the name in front of a literal at line:col, heads,
 // without reporting anything about it: built is the shape the literal's
-// elements build, a variant's payload, a distinct type's inner type or a
-// subtype's base, and subtype is the subtype te names, nil for any other
-// name. built is nil when te names none of them.
+// elements build, a variant's payload, or what a literal of a distinct
+// type or a subtype is written as (subtypeBaseOf), and subtype is the
+// subtype te names, nil for any other name. built is nil when te names
+// none of them.
 func (c *checker) namedHead(te ast.TypeExpr, line, col int) (built Type, subtype *DistinctType) {
 	mark, undeterminedMark := len(c.errors), len(c.undetermined)
 	defer func() { c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark] }()
-	et, payload, _, ok := c.resolveVariantPrefixInValuePos(te, line, col)
+	et, payload, named, ok := c.literalHead(te, line, col)
 	if !ok {
 		return nil, nil
 	}
 	if et != nil {
 		return payload, nil
 	}
-	dt, ok := c.reg.Lookup(te.TypeString()).(*DistinctType)
+	dt, ok := named.(*DistinctType)
 	if !ok || dt.Inner == nil {
 		return nil, nil
 	}
-	if subtypeOf(dt) != nil {
-		return SubtypeBase(dt), dt
-	}
-	return dt.Inner, nil
+	return subtypeBaseOf(dt), subtypeOf(dt)
 }
 
 // namedSeqKind is the kind of the collection the type or variant a named
@@ -227,13 +220,15 @@ func (c *checker) checkEmptyNamedMap(n *ast.StructLit) (Type, bool) {
 	}
 	if dt := c.subtypeHead(n.TypeName, n.Line, n.Col, isMapType); dt != nil {
 		c.reportSubtypeHead(n, n.TypeName, dt, &ast.MapLit{})
-		return c.freshDistinct(dt), true
+		return c.freshDistinct(dt, nil), true
 	}
-	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, n.TypeName.TypeString()+"{}", "map", "Map<K, V>", isMapType, true)
+	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, n.TypeName.TypeString()+"{}", "map", "Map<K, V>", isMapType)
 	if !ok {
 		return nil, true
 	}
-	return c.shapeTargetResult(t), true
+	// The empty map of a type with a rule in its chain is a literal of
+	// it, checked as `Kvs{"a" => 1}` is.
+	return c.checkCollectionSubtypeLit(n, c.shapeTargetResult(t)), true
 }
 
 // checkBracketLit types a bracket literal where expected is the type its
@@ -285,7 +280,7 @@ func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 			if dt := c.shapeHeadSubtype(expected); dt != nil {
 				// `Vector[x]` where a NonEmptyVector is expected builds it,
 				// as `[x]` does: a subtype's value is one of its base.
-				if in := resolveTypeVar(literalInnerOf(dt)); seqKindOf(in) == n.Kind && (isListType(in) || isVectorType(in) || isSetType(in)) {
+				if in := resolveTypeVar(subtypeBaseOf(dt)); seqKindOf(in) == n.Kind && (isListType(in) || isVectorType(in) || isSetType(in)) {
 					ty := c.checkSeqLit(n, n.Kind, in)
 					if ty == nil {
 						return nil
@@ -312,7 +307,7 @@ func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 		bare.TypeName = nil
 		c.reportSubtypeHead(n, n.TypeName, dt, &bare)
 		n.ShapeHead = true
-		expected = c.freshDistinct(dt)
+		expected = c.freshDistinct(dt, expected)
 	}
 	kind, target, inner := c.seqKindExpected(expected)
 	if kind == ast.SeqList && target == nil && len(n.Spreads) > 0 && !isListType(expected) {

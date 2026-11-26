@@ -402,7 +402,11 @@
 // other declared function its own; for a function value none, since a
 // value is never generic. A wrong count or a name that is no type is
 // reported there once, and the call then has no type. A construction's
-// argument is checked against the instance its type arguments name.
+// argument is checked against the instance its type arguments name. With
+// none written, a generic distinct type's or subtype's call form builds
+// the instance its position expects, where that is an instance of the
+// type with every argument decided, as an unnamed literal there does, and
+// otherwise its argument solves fresh type variables (freshDistinct).
 //
 // A function of an interface impl block may name every type parameter of
 // the block in its body, whatever its signature names, since a call
@@ -1975,9 +1979,22 @@
 //     fields are literals, or a collection literal whose elements are,
 //     through nested collection and tuple literals, where a subtype of
 //     a collection, or of a subtype of one, is expected or as the
-//     argument of the call form, or a range literal whose endpoints are
+//     argument of the call form, a tuple literal whose elements are
+//     literals where a subtype of a tuple is expected
+//     (checkTupleSubtypeLit), or a range literal whose endpoints are
 //     literals where a subtype of Range is expected (checkRangeLit)
-//     (checkCollectionSubtypeLit, literalInnerOf, subtypeCtorArg).
+//     (checkCollectionSubtypeLit, subtypeBaseOf, subtypeCtorArg). The
+//     call form of a type over a tuple also takes the tuple's elements
+//     (checkTupleDistinctArgs), and where the type is a subtype or has a
+//     rule in its chain they are the parts of that literal: the one
+//     check, checkLiteralRule, records the literal or reports its first
+//     part that is no literal, for a literal and for the call alike.
+//     A `type` with a rule in its chain over a collection has the
+//     literals a plain one has, the named `Ids[1, 2]` and `Kvs{}` and the
+//     unnamed literal where the type is expected, each written as the
+//     base at the end of what the type wraps (subtypeBaseOf), and the
+//     same check records or refuses each (checkCollectionSubtypeLit), so
+//     no literal builds one unchecked.
 //     A literal headed by a collection's name (`Vector[x]`, `Set[x]`)
 //     builds a subtype of that collection as the unnamed one does
 //     (shapeHeadSubtype). One headed by the subtype's own name

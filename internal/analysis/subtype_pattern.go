@@ -102,7 +102,7 @@ func (c *checker) subtypeAt(st *DistinctType, base Type) *DistinctType {
 	if _, open := base.(*TypeVar); open || base == nil {
 		return nil
 	}
-	inst := c.freshDistinct(st)
+	inst := c.freshDistinct(st, nil)
 	if containsTypeVar(inst) {
 		if c.unify(SubtypeBase(inst), base, nil) != nil {
 			return nil

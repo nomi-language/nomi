@@ -606,9 +606,11 @@ the struct a brace literal with no name builds does:
 
 - Where the expected type is a `Vector<T>` or a `Set<T>`, `[...]` is that
   collection, its elements checked against `T`. Where it is a distinct type
-  over a list, vector or set (`type Path Vector<Int>`), `[...]` builds that
-  type, its elements checked against the collection it wraps; an opaque
-  distinct type is built so only in its own file. Anywhere else, a `List<T>`
+  over a list, vector or set (`type Path Vector<Int>`), or over a subtype
+  of one (`type Ids NonEmptyList<Int>`), `[...]` builds that type, its
+  elements checked against the collection it wraps, and the literal
+  against the type's rules where it has any (§4 *Validated types*); an
+  opaque distinct type is built so only in its own file. Anywhere else, a `List<T>`
   or an `Iter<T>` expected or no type at all, it is a list.
 - With no collection expected, a literal with spreads is the collection its
   first spread with a type of its own is, when that is a vector or a set:
@@ -653,7 +655,10 @@ defaults, `Kvs{}` the empty map of a type over one.
   with the help
   `` write `Short([1, 2])`, which is checked as a Short when the program is compiled ``,
   and so are a subtype of a map before braces, `Scores{"a" => 1}` and
-  `Scores{}`. The fix puts the literal in the parentheses.
+  `Scores{}`. The fix puts the literal in the parentheses. A subtype of
+  a tuple writes no name before a bracket or a brace: its elements in
+  parentheses after its name are its call form, so with `subtype Asc
+  (Int, Int) when ...`, `Asc(1, 2)` is `Asc((1, 2))`.
 - A capitalized name is always a type or a variant (§2 *Naming
   Conventions*), so `Name[` always opens a literal; Nomi has no indexing
   syntax.
@@ -1957,7 +1962,10 @@ inner type: `type Id = Int` is ``a type has no `=`: write `type X T` ``.
 A distinct type may take type parameters after its name, which its inner
 type names: `type Tagged<T> (String, T)`, `type Ids<T> List<T>`. Its call
 form solves them from the value it wraps, as a generic struct's literal
-does: `Tagged(("n", 1))` is a `Tagged<Int>`. A zero-sized type takes none:
+does: `Tagged(("n", 1))` is a `Tagged<Int>`. Where the call is expected
+to be an instance of the type, it builds that instance, and the value is
+checked against what that instance wraps: `t: Tagged<PositiveInt> =
+Tagged(("n", 1))` checks `1` as a `PositiveInt`. A zero-sized type takes none:
 `type Marker<T>` is
 ``zero-sized `type Marker` takes no type parameters: it has no value for them to describe``.
 
@@ -2052,6 +2060,8 @@ none.
 Where a distinct type over a list, vector, set or map is expected, the
 unnamed literal builds it as the named one does: `p: Path = [1, 2]` and
 `k: Kvs = {"a" => 1}` (§3 *Literal forms*). `Kvs{}` is the empty `Kvs`.
+A `type` with a rule, or over a subtype, keeps both forms, and each is a
+literal checked against its rules (*Validated types*).
 
 The named literal checks each element: `Pair("x", 1)` is
 `element 1 of Pair: expected Int, got String`, and `Pair(1)` is
@@ -2074,7 +2084,7 @@ functions. These are rejected:
 
 | Outside the defining file | |
 |---|---|
-| `PositiveInt(5)`, `Date{...}`, `Status.Active` (construction) | rejected |
+| `PositiveInt(5)`, `Date{...}`, `Ids[1, 2]`, `Kvs{"a" => 1}`, `Status.Active` (construction) | rejected |
 | `Percent.try_from(n)`, `Percent.unchecked(n)` (construction through a provided function) | rejected |
 | `PositiveInt(n) = p`, a `case` on its variants (destructuring) | rejected |
 | `d.year`, a named tuple's `p.first` (field and item access) | rejected |
@@ -2481,6 +2491,10 @@ the program is compiled with `T` as `Int`, and `T.try_from(x)` is generic,
 its argument solving the type parameters: `Ascending.try_from(circles)`,
 with `Circle` no `Comparable`, is the error
 ``Circle does not implement Comparable (required by `where T: Comparable`)``.
+The call form of a generic subtype solves its type arguments from its
+literal, `NonEmpty([1, 2])` is a `NonEmpty<Int>`, and where a
+`NonEmpty<PositiveInt>` is expected it is one, its elements checked as
+`PositiveInt`s, as those of the unnamed literal `[1, 2]` are there.
 A literal of a generic subtype is checked through the `try_from` of the
 subtype's declaration at the literal's type arguments, whatever the
 literal's file names: `first([1, 2])` checks its argument against a
@@ -2549,8 +2563,18 @@ A value enters a subtype three ways:
   forms*).
   A range literal whose endpoints are both literals is one where a subtype
   of `Range` is expected: with `subtype Wide Range<Int> when fn r ->
-  Range.contains(r, 0) and Range.contains(r, 5)`, `w: Wide = 0..10` is
-  checked, and `0..n` there is an error naming `n` and `Wide.try_from`.
+  Range.contains(r, 0) and Range.contains(r, 5)`, `w: Wide = 0..10` and
+  `Wide(0..10)` are checked, and `0..n` there is an error naming `n` and
+  `Wide.try_from`.
+  A tuple literal whose every element is a literal is one where a subtype
+  of a tuple is expected: with `subtype Asc (Int, Int) when fn p ->
+  p.first <= p.second`, `a: Asc = (1, 2)` and `Asc((1, 2))` are checked,
+  `(2, 1)` there is
+  ``this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false``,
+  and `(1, n)` there is an error naming `n` and `Asc.try_from`. The call
+  form of a subtype of a tuple takes the tuple or its elements, as a
+  distinct type over a tuple's does (*Distinct Types*): `Asc(1, 2)` is
+  `Asc((1, 2))`, the same literal checked the same way.
   The compiler evaluates the rule of each ancestor that has one
   on the literal before the program runs, each once, a parent's ancestors
   before the parent and the parents in the order they are written, then
@@ -2637,10 +2661,10 @@ whose help names `Port.try_from(...)` and the pattern that tests the rule
 ``or test it with the pattern `Port(name)`: in a `case` arm, as `if Port(name) = value`, or as `value is Port(_)` ``.
 A validated struct's literal with a field that is no literal, its call
 form over a record value, a patch of one (`{..span, low: 0}`,
-`Struct.update`), and a collection subtype's literal with an element
-that is no literal or a spread (`[1, n]` as a `Pair`), except one of the
-std non-empty collections above, are errors naming
-`try_from` the same way. An operand of a comparison is the exception: a
+`Struct.update`), and a collection or tuple subtype's literal with an
+element that is no literal or a spread (`[1, n]` as a `Pair`, `(1, n)`
+and `Asc(1, n)` as an `Asc`), except one of the std non-empty collections
+above, are errors naming `try_from` the same way. An operand of a comparison is the exception: a
 literal compared with a value whose type holds a subtype is checked
 against that type with its subtypes erased, the type the two are
 compared at, so with `p` a `Pair`, `p == [1, n]` and `p == [1, 2, 3]`
@@ -3241,7 +3265,17 @@ argument of the call form is an error that names `try_from` on it:
 `UserId(...) takes a literal or a PositiveInt: UserId wraps the subtype PositiveInt, and an Int computed when the program runs may not be one`,
 with the help ``check the value with `UserId.try_from(n)`, an `Option<UserId>` ``.
 `e: Email = s` with `s` a String is `type mismatch: expected Email, got
-String`, whose help names `Email.try_from`. The call form named as a
+String`, whose help names `Email.try_from`. A validated type over a tuple
+takes the tuple or its elements, as any type over a tuple does, and each
+is a literal checked the same way: with `type Ordered (Int, Int) when fn p
+-> p.first <= p.second`, `Ordered((2, 1))` and `Ordered(2, 1)` are
+``this Ordered literal breaks its rule: `fn p -> p.first <= p.second` is false``,
+and `Ordered(1, n)` is an error naming `n` and `Ordered.try_from`. The
+call form is checked the same way piped and through an enum that embeds
+the type (*Embedded Types*): with `enum Amount` embedding `type Percent
+Int when fn n -> n <= 100`, `Amount.Percent(150)` and `150 |>
+Amount.Percent()` are ``150 is not a Percent: `fn n -> n <= 100` is false``,
+and `Amount.Percent(n)` is the error naming `Percent.try_from(n)`. The call form named as a
 function value is an error as a subtype's is. Destructuring,
 `Email(s) = e`, reads the inner value as any distinct type's does. A plain
 `type UserId Int`, with no rule anywhere, keeps its plain call form and
@@ -3251,6 +3285,24 @@ without being one, `type Ids List<PositiveInt>`: its call form takes a
 Email` takes an `Email`. Which `type`s wrap a subtype is decided by what
 their inner type's name resolves to, so a subtype another file declares,
 or names through a `typealias`, counts as one this file declares does.
+
+A validated type over a list, vector, set, map or tuple, and a `type` over
+a subtype of one, has the literals a `type` over that shape has
+(*Distinct Types Over Tuples and Maps*): the named literal, and the
+unnamed literal where the type is expected. With `type Ids
+NonEmptyList<Int>` and `type Few List<Int> when fn xs -> List.length(xs) <
+3`, `Ids[1, 2]`, `ids: Ids = [1, 2]`, `Few[1, 2]` and `Few[]` each build
+one. Each is a literal checked as the call form's is, against the rules of
+what the type wraps and then its own: `Few[1, 2, 3]` and `few: Few = [1,
+2, 3]` are
+``this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false``,
+`Ids[]` is
+``this Ids literal breaks the rule of NonEmptyList<Int>: Ids wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.is_empty(list)` is false``,
+and `Few[1, n]` is an error naming `n` and `Few.try_from`. A `type` over
+one of the std non-empty collections that adds no rule needs no literal
+elements where the literal's shape proves it holds something, as a literal
+of that collection needs none (*Literals, `try_from` and `unchecked`*):
+`Ids[a, b]` and `ids: Ids = [a]`.
 
 A validated type, and a `type` over a subtype, is declared at the top of
 a file, as a subtype is, since its `try_from` comes with an impl and an

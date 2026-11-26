@@ -333,9 +333,11 @@ func (c *checker) checkVariantRecordArg(at ast.Node, argTy Type, form variantCto
 
 // checkDistinctEmbedArgs checks `Enum.D(args)` for an embedded wrapping
 // distinct D exactly as `D(args)` is checked, except that an argument that is
-// already a D is named for what it is.
+// already a D is named for what it is. The one argument of a D with a rule
+// in its chain is checked as its call form's is (checkedCtorArg).
 func (c *checker) checkDistinctEmbedArgs(n *ast.Call, form variantCtor, dt *DistinctType) {
-	if tup, ok := dt.Inner.(*TupleType); ok && len(tup.Elems) >= 2 {
+	checked := c.embedChecksRule(dt)
+	if tup, ok := resolveTypeVar(subtypeBaseOf(dt)).(*TupleType); ok && len(tup.Elems) >= 2 && !(len(n.Args) == 1 && checked) {
 		c.checkTupleDistinctArgs(n, dt, tup)
 		return
 	}
@@ -347,7 +349,25 @@ func (c *checker) checkDistinctEmbedArgs(n *ast.Call, form variantCtor, dt *Dist
 			form.label, ArticleFor(dt.Name), dt.Name, inner, form.label, ArticleFor(inner), inner, len(n.Args)))
 		return
 	}
+	if checked {
+		c.checkedCtorArg(n.Args[0], dt, form.label)
+		return
+	}
 	c.checkDistinctEmbedArg(n.Args[0], c.checkNodeExpecting(n.Args[0], dt.Inner), form, dt)
+}
+
+// embedChecksRule reports whether the embedded spelling `Enum.D(...)`
+// checks its argument as D's call form does: D has a rule in its chain
+// (checkedDistinctOf) and this file may build it. Outside an opaque D's
+// file the call form's checks refuse nothing here, since they leave that
+// to the refusal of the construction, so the argument keeps the check
+// against the inner type.
+func (c *checker) embedChecksRule(dt *DistinctType) bool {
+	if checkedDistinctOf(dt) == nil {
+		return false
+	}
+	name, _ := c.opaqueOutside(dt)
+	return name == ""
 }
 
 // checkDistinctEmbedArg checks one argument, already typed, against an
@@ -387,6 +407,10 @@ func (c *checker) checkPipedVariantCtor(call *ast.Call, piped ast.Node, pipedTy 
 		return form.et
 	}
 	if dt, ok := vd.Embedded.(*DistinctType); ok && vd.Kind == VariantEmbedded {
+		if c.embedChecksRule(dt) {
+			c.subtypePipedArg(piped, pipedTy, dt, form.label)
+			return form.et
+		}
 		c.checkDistinctEmbedArg(piped, pipedTy, form, dt)
 		return form.et
 	}

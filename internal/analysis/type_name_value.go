@@ -183,7 +183,7 @@ func (c *checker) distinctCtorValue(n ast.Node) (Type, bool) {
 	}
 	// A generic distinct's constructor (`Wrap` for `type Wrap<T> T`) is
 	// the function of a fresh instance, which the use solves.
-	dt = c.freshDistinct(dt)
+	dt = c.freshDistinct(dt, nil)
 	ft := &FuncType{Params: []Type{distinctInnerOf(dt)}, Return: dt}
 	c.attachCallType(n, ft)
 	return ft, true

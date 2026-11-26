@@ -288,15 +288,21 @@ func (g *gen) subtypeSites() []SubtypeSite {
 			}
 		}
 		switch lit := n.(type) {
-		case *ast.StructLit:
+		case *ast.StructLit, *ast.ListLit, *ast.MapLit, *ast.RangeLit, *ast.TupleLit, *ast.Call:
+			// A validated struct's literal is checked on the record of its
+			// fields. A StructLit the checker marked EmptyMap is the empty
+			// map of a type over one, `Kvs{}`, a collection literal as any
+			// other. A call is the literal of a type over a tuple written
+			// from the tuple's elements, `Asc(1, 2)`.
 			site.Compound = true
-			if site.Build = g.subtypeBuild(lit, &ast.StructLit{Fields: lit.Fields, Line: lit.Line, Col: lit.Col}); site.Build == nil {
-				unchecked("could not be built: the record of its fields does not lower")
+			var record *ast.StructLit
+			why := "the literal does not lower"
+			if st, isStruct := lit.(*ast.StructLit); isStruct && !st.EmptyMap {
+				record = &ast.StructLit{Fields: st.Fields, Line: st.Line, Col: st.Col}
+				why = "the record of its fields does not lower"
 			}
-		case *ast.ListLit, *ast.MapLit, *ast.RangeLit:
-			site.Compound = true
-			if site.Build = g.subtypeBuild(lit, lit); site.Build == nil {
-				unchecked("could not be built: the literal does not lower")
+			if site.Build = g.subtypeBuild(n, record); site.Build == nil {
+				unchecked("could not be built: " + why)
 			}
 		default:
 			if v, ok := subtypeLiteralValue(n); ok {
@@ -306,7 +312,7 @@ func (g *gen) subtypeSites() []SubtypeSite {
 			// A typed literal (`Duration"15m"`), a Decimal, a codepoint, and
 			// any of these grouped or negated: built by the code their
 			// literal lowers to.
-			if site.Build = g.subtypeBuild(n, n); site.Build == nil {
+			if site.Build = g.subtypeBuild(n, nil); site.Build == nil {
 				unchecked("could not be built: the literal does not lower")
 			}
 		}
@@ -398,13 +404,13 @@ func compareNodePos(a, b ast.Node) int {
 	return cmp.Compare(ae.EndCol, be.EndCol)
 }
 
-// subtypeBuild is a function of no arguments that answers value, the
-// value a subtype literal lit checks its rules on, which the first
-// step's `try_from` is called with; nil when it does not lower. For a
-// validated struct's literal value is the record of its fields, each a
-// literal the checker typed; for a collection subtype's it is the
-// literal itself, of the base's kind.
-func (g *gen) subtypeBuild(lit, value ast.Node) *ir.Func {
+// subtypeBuild is a function of no arguments that answers the value a
+// subtype literal lit checks its rules on, which the first step's
+// `try_from` is called with; nil when it does not lower. For a validated
+// struct's literal the value is record, the record of its fields, each a
+// literal the checker typed; for any other, with a nil record, it is the
+// literal's checked value (checkedValue).
+func (g *gen) subtypeBuild(lit ast.Node, record *ast.StructLit) *ir.Func {
 	at := g.irNodePos(lit)
 	line, col := nodePos(lit)
 	name := fmt.Sprintf("subtype literal at %d:%d", line, col)
@@ -416,10 +422,10 @@ func (g *gen) subtypeBuild(lit, value ast.Node) *ir.Func {
 	var val ir.Temp
 	var k kind
 	ok := false
-	if rec, isRecord := value.(*ast.StructLit); isRecord {
-		val, k, _, ok = cb.recordMakeOf(rec, kindInvalid)
+	if record != nil {
+		val, k, _, ok = cb.recordMakeOf(record, kindInvalid)
 	} else {
-		val, k, _, ok = cb.lower(value)
+		val, k, ok = cb.checkedValue(lit)
 	}
 	if !ok || g.irTypeOf(k) == nil {
 		return nil
@@ -427,6 +433,40 @@ func (g *gen) subtypeBuild(lit, value ast.Node) *ir.Func {
 	cb.returnKind = k
 	cb.b.SetTerm(ir.NewReturn(at, val))
 	return f
+}
+
+// checkedValue lowers lit, a literal the checker recorded for a rule's
+// check (analysis.FileAnalysis.SubtypeLiterals), to the value the rules
+// are checked on, a value of the base. That is the literal's own value,
+// except where the literal builds a `type` with a rule in its chain: a
+// collection literal named for the type or written where it is expected
+// (`Ids[1, 2]`, `ids: Ids = [1, 2]`) is the type's value, and the check
+// takes what it wraps; a call the checker recorded builds a type over a
+// tuple from the tuple's elements (`Asc(1, 2)`, `Ordered(1, 2)`, an
+// embedded `Shape.Ordered(1, 2)`), and the check takes the tuple of its
+// arguments.
+func (bl *irScalarBuilder) checkedValue(lit ast.Node) (ir.Temp, kind, bool) {
+	rec := bl.g.srcFA().SubtypeLiterals[lit]
+	if rec == nil {
+		return ir.NoTemp, kindInvalid, false
+	}
+	// The kind of the type the literal is checked as: its base's for a
+	// subtype, and for a `type` with a rule the type's own, over the base.
+	as := bl.g.project(rec.Type)
+	wraps := analysis.IsCheckedDistinct(rec.Type) && as.tag == tagNamed && as.def != nil && as.def.isDistinct
+	if call, isCall := lit.(*ast.Call); isCall {
+		want := as
+		if wraps {
+			want = as.def.inner
+		}
+		val, k, _, ok := bl.lowerWant(tupleOfArgs(call, call.Args), want)
+		return val, k, ok
+	}
+	val, k, _, ok := bl.lower(lit)
+	if ok && wraps && k == as {
+		return bl.distinctProjection(lit, val, k, false, "subtype.go checkedValue"), as.def.inner, true
+	}
+	return val, k, ok
 }
 
 // subtypeCheckBuild is a function of no arguments that builds the
@@ -442,7 +482,7 @@ func (g *gen) subtypeCheckBuild(lit, check ast.Node) *ir.Func {
 	sh.entry = f.NewBlock(at, "entry")
 	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry}
 	cb.openWithScope(true)
-	val, k, _, ok := cb.lower(lit)
+	val, k, ok := cb.checkedValue(lit)
 	if !ok || g.irTypeOf(k) == nil {
 		return nil
 	}
@@ -626,10 +666,11 @@ func subtypeLiteralValue(n ast.Node) (any, bool) {
 
 // subtypeCall lowers a distinct subtype's call form, `Port(8080)` or
 // `net.Port(8080)`, which the checker admits only on a literal or a value
-// already of the type: the argument itself. handled is false for any other
-// call.
+// already of the type: the argument itself. A subtype of a tuple also takes
+// the tuple's elements, `Asc(1, 2)`, which is the tuple of them. handled
+// is false for any other call.
 func (bl *irScalarBuilder) subtypeCall(t *ast.Call) (v ir.Temp, k kind, mobile, ok, handled bool) {
-	if len(t.Args) != 1 {
+	if len(t.Args) == 0 {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
 	switch fn := t.Func.(type) {
@@ -646,7 +687,16 @@ func (bl *irScalarBuilder) subtypeCall(t *ast.Call) (v ir.Temp, k kind, mobile, 
 	default:
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	v, k, mobile, ok = bl.lower(t.Args[0])
+	if len(t.Args) == 1 {
+		v, k, mobile, ok = bl.lower(t.Args[0])
+		return v, k, mobile, ok, true
+	}
+	// The call's type is the subtype, whose kind is its base's: the tuple.
+	want := bl.g.checkedKind(t)
+	if want.tag != tagTuple {
+		return ir.NoTemp, kindInvalid, false, false, false
+	}
+	v, k, mobile, ok = bl.lowerWant(tupleOfArgs(t, t.Args), want)
 	return v, k, mobile, ok, true
 }
 
