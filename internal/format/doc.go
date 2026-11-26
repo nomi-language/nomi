@@ -158,7 +158,9 @@
 // may hold those bytes, so the renderer escapes them in any text it writes
 // (escapeMarks) and the pass writes them back. The renderer holds a
 // mark until the next text it writes, so a mark never sits in indentation
-// or among the spaces trimmed at a line's end. The renderer marks each
+// or among the spaces trimmed at a line's end. A comment that takes the
+// line above an item (CommentBefore) is not that text: the item's start
+// mark stays with the item's line (commentLine). The renderer marks each
 // comment it writes after code on a line (commentMark). Render then
 // (alignLines) finds each block's items whose start, end and columns share
 // one line, splits them into runs of consecutive lines at one indent, and

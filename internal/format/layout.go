@@ -108,6 +108,19 @@ func (o *renderOut) text(s string) {
 	o.buf.WriteString(escapeMarks(s))
 }
 
+// commentLine writes comment as a line of its own, where the line being
+// started holds only its indentation, and starts that line again below it.
+// The alignment marks waiting for the line's first text stay waiting for
+// it: written before the comment, an item's start mark would put the
+// comment in the item, as a comment after its code.
+func (o *renderOut) commentLine(comment string, indent int) {
+	marks := o.marks
+	o.marks = nil
+	o.text(comment)
+	o.lineBreak(indent)
+	o.marks = marks
+}
+
 // lineBreak writes a line break and indent spaces, first writing the
 // pending LineSuffix comments at the end of the line being ended.
 func (o *renderOut) lineBreak(indent int) {
@@ -360,8 +373,7 @@ func render(sb *renderOut, d Doc, col, indent, localBase int, tail Doc, width in
 		return indent
 	case docLineSuffix:
 		if v.before && sb.inString == 0 && sb.atLineStart() {
-			sb.text(v.s)
-			sb.lineBreak(col)
+			sb.commentLine(v.s, col)
 			return col
 		}
 		sb.suffix = append(sb.suffix, pendingComment{text: v.s, indent: indent})
