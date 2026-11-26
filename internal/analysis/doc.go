@@ -1542,10 +1542,18 @@
 // destructuring statement (`(a, _) = v`, `{x:, y: b} = v`, `JobId(n) =
 // job`) is a PatternBinding of that pattern, held to the same rules and
 // given the same messages as `case v { (a, _) -> ... }`. A
-// pattern whose head names a type (`Point{x, y}`, `JobId(n)`, `self(n)`)
-// needs no record of the declaration beside it: the checker
-// requires the head to name the value's own type, so the type is the
-// declaration. A head that names a variant (`Some`, `Shape.Circle`,
+// pattern whose head names a struct or a distinct type (`Point{x, y}`,
+// `JobId(n)`, `self(n)`) needs no record of the declaration beside it: the
+// checker requires the head to name the value's own type, so the type is
+// the declaration. A head that names a subtype (`Even(e)`, spec §4
+// *Subtype patterns*; subtype_pattern.go) names a subtype of the value's
+// base, which the value's type may not be: subtypePatternOf answers the
+// subtype at the value's type arguments and whether the pattern tests its
+// rules, which it does unless the value's type is the subtype or below it,
+// and checkPattern records the answer in FileAnalysis.SubtypePatterns. A
+// pattern that tests binds the value as the subtype met with the value's
+// type (subtypeMeet); one that does not reads it as the subtype's first
+// parent. A head that names a variant (`Some`, `Shape.Circle`,
 // `.Rect`, an aliased `I[x, ..]`) records the variant's declared name in
 // FileAnalysis.PatternVariants, keyed by the head, the type expression
 // TypeExprTypes leaves out; keyed so, a copy of the pattern that keeps
@@ -1561,7 +1569,11 @@
 // FileAnalysis.IrrefutablePatterns: `(a, _)`, `Point{x:, y:}`, `Unit`, a
 // marker's name, `Port(n)` over a Port and `.L(n) or .R(n)` over a
 // two-variant enum always match; `80` over a Port does not, since a
-// literal over a subtype is the test it is over the base. The rules read
+// literal over a subtype is the test it is over the base, and neither does
+// a pattern that tests a subtype, which covers only the values that pass
+// (patternTestsSubtype: the matrix reads SubtypePatterns, and before a
+// `case`'s arms are checked asks subtypePatternOf of the column's type).
+// The rules read
 // that record: a binding with no `else` must always match, and a binding
 // with one, an `if` pattern and an `is` pattern must be able to fail. A
 // parameter's pattern is held to checkParamPatternRefutable, the
@@ -1574,7 +1586,8 @@
 //
 // [VerifyElaboration] holds every pattern node to a PatternTypes record
 // and an IrrefutablePatterns record, every variant-naming head to a
-// PatternVariants record, and every binding with an `else` to a
+// PatternVariants record, every `Name(...)` pattern that can only name a
+// subtype to a SubtypePatterns record, and every binding with an `else` to a
 // BindingFallbacks record, apart from the `_` arm of a `case` with no
 // subject, which matches no value; a literal pattern is a value of its own
 // type and is not held. Nothing is recorded about how a pattern is
@@ -1831,7 +1844,17 @@
 // a literal `subject == k` and a pattern only a value that holds
 // something matches `subject != []`, and patternFacts makes its facts
 // with the functions condFacts makes a comparison's with (comparedFact,
-// holdsFact), for every place a pattern can fail: a `case` arm and an arm
+// holdsFact). A pattern that tests a subtype's rules (SubtypePatterns)
+// proves the subject is that subtype where it matched, a third kind of
+// fact beside a range and holding something (subtypeFact.is), which
+// narrowedSubtype meets with the binding's type (subtypeMeet: the subtype,
+// or its intersection with another the binding is already) and with the
+// range the subtype states; where it did not match it proves the other
+// side of a subtype whose rules are one range with one range outside it
+// (subtypeFacts, outside). Two facts of one binding meet
+// (mergeSubtypeFacts): ranges as the values in both, subtypes as their
+// intersection. patternFacts answers for every place a pattern can fail: a
+// `case` arm and an arm
 // of a binding's `else` (armFacts), `if Pattern = value` (ifProves), and a
 // binding with `else` and `assert Pattern = value` for the rest of their
 // block (factsAfter). A name `P as name` binds is a binding of the value P

@@ -20,8 +20,9 @@ import (
 //
 // The node type chooses the test. The checker's records decide what the
 // node cannot: the variant a head names (PatternVariants), whether a head
-// names a subtype (PatternTypes), whether the pattern can fail at all
-// (IrrefutablePatterns) and what a bracket pattern takes apart
+// names a subtype and tests its rules (SubtypePatterns), whether the
+// pattern can fail at all (IrrefutablePatterns) and what a bracket pattern
+// takes apart
 // (ListPattern.Kind). The value's kind only shapes the IR the chosen test
 // is built from: a field read off a struct or a record, a distinct's inner
 // value read before its pattern is matched.
@@ -74,16 +75,25 @@ func (bl *irScalarBuilder) patternTestNode(pat ast.Node, value ir.Temp, k kind, 
 			// and binds nothing, so it is `_`.
 			return true
 		}
-		if ep, isEnum := p.(*ast.EnumPattern); isEnum && bl.g.patternNamesSubtype(ep) {
-			// `Port(n)`: a subtype's value is its base's (spec §4
-			// *Subtypes*), so the payload matches the value itself.
-			if ep.Payload != nil {
-				return bl.patternTest(ep.Payload, value, k, next)
+		if ep, isEnum := p.(*ast.EnumPattern); isEnum {
+			if sp, named := bl.g.subtypePattern(ep); named {
+				// `Port(n)`: a subtype's value is its base's (spec §4
+				// *Subtypes*), so the payload matches the value itself,
+				// once the value has passed the subtype's rules where the
+				// checker says the pattern tests them.
+				if sp.Tests {
+					if !bl.subtypeTest(ep, sp.Subtype, value, k, next) {
+						return false
+					}
+				}
+				if ep.Payload != nil {
+					return bl.patternTest(ep.Payload, value, k, next)
+				}
+				if ep.Binding != "" {
+					bl.patternBinding(ep, ep.Binding, value, k)
+				}
+				return true
 			}
-			if ep.Binding != "" {
-				bl.patternBinding(ep, ep.Binding, value, k)
-			}
-			return true
 		}
 		if irNominalCaseKind(k) {
 			return bl.nominalCaseTest(p, value, k, next)

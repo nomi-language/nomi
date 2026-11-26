@@ -344,8 +344,10 @@ type FileBodies struct {
 	// a `case` arm's, a binding's, a parameter's, a lambda parameter's,
 	// an `if` or `is` pattern's, a subtests row's, and a distinct
 	// destructure statement (`JobId(n) = job`). A pattern whose head names a
-	// type (`Point{x, y}`, `JobId(n)`, `self(n)`) names the type it matches:
-	// the checker requires the head to name the value's own type. A
+	// struct or a distinct type (`Point{x, y}`, `JobId(n)`, `self(n)`) names
+	// the type it matches: the checker requires the head to name the value's
+	// own type. A head that names a subtype may name another type than the
+	// value's (SubtypePatterns). A
 	// parameter's pattern is typed when the declarations are typed
 	// (keptDecls.patternTypes holds that share), its parts when the body is
 	// checked. Inside a generic declaration the type mentions the
@@ -371,6 +373,13 @@ type FileBodies struct {
 	// reads it wherever it would leave a pattern's test out. Nil until the
 	// first record.
 	IrrefutablePatterns map[ast.Node]bool
+	// SubtypePatterns maps each pattern whose head names a subtype
+	// (`Even(e)`, `kinds.Port(p)`, `NonEmptyList(xs)`) to that subtype at
+	// the value's type arguments and to whether the pattern tests the
+	// subtype's rules (SubtypePattern). The IR builder reads it to run the
+	// test and to match the payload against the value itself. Nil until the
+	// first record.
+	SubtypePatterns map[*ast.EnumPattern]SubtypePattern
 	// BindingFallbacks maps each binding with an `else` (`Some(n) = m else
 	// ...`) to the type of the payload a path of its `else` may fall back
 	// to (bindingFallbackPayload), or to nil when every path must leave.

@@ -1,6 +1,10 @@
 package analysis
 
-import "github.com/nomi-language/nomi/internal/ast"
+import (
+	"math/big"
+
+	"github.com/nomi-language/nomi/internal/ast"
+)
 
 // Narrowing (spec §4 *Narrowing*). A condition the checker recognizes
 // proves a fact of a parameter or local binding, and the binding holds it
@@ -41,12 +45,15 @@ import "github.com/nomi-language/nomi/internal/ast"
 // (FileAnalysis.ExprTypes) and lowers as any read does.
 
 // subtypeFact is what a condition or a pattern proves of one binding: a
-// range its value lies in (fam set), or that it holds something.
+// range its value lies in (fam set), that it holds something, or that it is
+// a value of a subtype of its base (is), an intersection when it is
+// several.
 type subtypeFact struct {
 	sym      *Symbol
 	fam      *numericFamily
 	rng      numRange
 	nonEmpty bool
+	is       Type
 }
 
 // condFacts answers what cond proves of bindings where it evaluates to
@@ -107,6 +114,9 @@ func (c *checker) condFacts(cond ast.Node, truth bool) []subtypeFact {
 //     the pattern does not take;
 //   - `A or B` is the `or` of its alternatives, so where it did not match
 //     neither did;
+//   - `S(p)` that tests the subtype S's rules (SubtypePatterns) proves the
+//     subject is an S where it matched, and where it did not, what a range
+//     can say (subtypeFacts);
 //   - `P as name` is P.
 //
 // Any other pattern proves nothing. A fact is of a binding whose type is
@@ -131,6 +141,10 @@ func (c *checker) patternFacts(subject *Symbol, pattern ast.Node, truth bool) []
 		return facts
 	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.StringLit:
 		return c.comparedFact(subject, p, "==", truth)
+	case *ast.EnumPattern:
+		if sp, ok := c.fa.SubtypePattern(p); ok && sp.Tests {
+			return c.subtypeFacts(subject, sp.Subtype, truth)
+		}
 	case *ast.ListPattern:
 		if len(p.Heads)+len(p.Tails) > 0 {
 			holds = truth
@@ -148,6 +162,38 @@ func (c *checker) patternFacts(subject *Symbol, pattern ast.Node, truth bool) []
 		return nil
 	}
 	return c.holdsFact(subject)
+}
+
+// subtypeFacts is what a test of whether sym is an s, a subtype of its
+// base, proves of it where the test passed (truth) or did not. Where it
+// passed, sym is an s. Where it did not, it proves something only when s's
+// rules are a range (provableTarget, typeRange) whose other values are one
+// range too (outside): a value that is no NonNegativeInt is below zero, and
+// one that is no NonZeroInt is zero. A Float that may be NaN fails every
+// such test, so nothing is proved of it.
+func (c *checker) subtypeFacts(sym *Symbol, s Type, truth bool) []subtypeFact {
+	if sym == nil || s == nil {
+		return nil
+	}
+	if truth {
+		return []subtypeFact{{sym: sym, is: s}}
+	}
+	fam := familyOfBase(SubtypeBase(s))
+	if fam == nil || !provableTarget(s, fam) {
+		return nil
+	}
+	if fam == floatFamily && !c.bindingRange(sym, fam).known {
+		return nil
+	}
+	in, exact := typeRange(s, fam)
+	if !exact {
+		return nil
+	}
+	out, ok := outside(fam, in)
+	if !ok {
+		return nil
+	}
+	return []subtypeFact{{sym: sym, fam: fam, rng: out}}
 }
 
 // holdsFact is the fact that sym, a List, Vector, Map, Set or String that
@@ -192,6 +238,13 @@ func mergeSubtypeFacts(a, b []subtypeFact) []subtypeFact {
 					}
 				}
 				out[i].nonEmpty = out[i].nonEmpty || f.nonEmpty
+				if f.is != nil {
+					if out[i].is == nil {
+						out[i].is = f.is
+					} else {
+						out[i].is = subtypeMeet(out[i].is, f.is)
+					}
+				}
 				merged = true
 				break
 			}
@@ -352,42 +405,96 @@ func negatedComparison(op string) string {
 }
 
 // narrowedSubtype is the type f gives its binding, whose type is t, and
-// the range it has there, or nil when f narrows neither: a numeric fact
-// meets the binding's range, and the binding is the narrowest std numeric
-// subtype the range proves when that is below t and t is the base or a
-// std subtype of its family (a user's subtype keeps its type, since no std
-// subtype is below it). The type rests on what the range has that rests
-// on something other than literals: a binding whose range is its
-// literals' (`x = 3`, or an element of `[1, 2, 3]`, spec §4 *Value
-// ranges*) is typed by what t states met with f, so `if x > 2 then
-// return ...` leaves x an Int, as it was, though its range is 1 to 2, and
-// the range it has there still rests on literals.
+// the range it has there, or nil when f narrows neither. A binding proven a
+// subtype of its base is that subtype with what t already says
+// (subtypeMeet), and has the range the subtype states. A numeric fact meets
+// the binding's range, and the binding is the narrowest std numeric subtype
+// the range proves when that is below its type and the type is the base or
+// a std subtype of its family (a user's subtype keeps its type, since no
+// std subtype is below it). The type rests on what the range has that rests
+// on something other than literals: a binding whose range is its literals'
+// (`x = 3`, or an element of `[1, 2, 3]`, spec §4 *Value ranges*) is typed
+// by what its type states met with f, so `if x > 2 then return ...` leaves x
+// an Int, as it was, though its range is 1 to 2, and the range it has there
+// still rests on literals.
 func (c *checker) narrowedSubtype(t Type, f subtypeFact) (Type, *famRange) {
+	var nt Type
+	if f.is != nil && TypesIdentical(SubtypeBase(t), SubtypeBase(f.is)) {
+		if m := subtypeMeet(t, f.is); !TypesIdentical(m, resolveTypeVar(t)) {
+			nt, t = m, m
+		}
+	}
 	if f.nonEmpty {
-		return c.nonEmptySubtypeOf(t), nil
+		if ne := c.nonEmptySubtypeOf(t); ne != nil {
+			nt = ne
+		}
+		return nt, nil
 	}
-	if f.fam == nil || familyOfBase(SubtypeBase(t)) != f.fam {
-		return nil, nil
+	fam := familyOfBase(SubtypeBase(t))
+	if fam == nil || (f.fam != nil && f.fam != fam) {
+		return nt, nil
 	}
-	br := c.bindingRange(f.sym, f.fam)
-	r := meet(f.fam, br, f.rng)
+	// What the fact says of the value's range: its own, and what a subtype
+	// it proves states.
+	said := numRange{}
+	if f.fam != nil {
+		said = f.rng
+	}
+	if nt != nil {
+		stated, _ := typeRange(f.is, fam)
+		said = meet(fam, stated, said)
+	}
+	if !said.known {
+		return nt, nil
+	}
+	br := c.bindingRange(f.sym, fam)
+	r := meet(fam, br, said)
 	tr := r
 	if br.known && !br.typed {
 		// The range keeps resting on literals, so a later fact narrows
 		// the binding's type from what this one proves, not from them.
-		stated, _ := typeRange(t, f.fam)
-		tr = meet(f.fam, stated, f.rng)
+		stated, _ := typeRange(t, fam)
+		tr = meet(fam, stated, said)
 		r.typed = false
 	}
-	fr := &famRange{fam: f.fam, r: r}
-	if _, exact := f.fam.facts(t); !exact {
-		return nil, fr
+	fr := &famRange{fam: fam, r: r}
+	if _, exact := fam.facts(t); !exact {
+		return nt, fr
 	}
-	nt := c.typeForRange(f.fam, tr, t)
-	if TypesIdentical(nt, t) {
-		return nil, fr
+	if st := c.typeForRange(fam, tr, t); !TypesIdentical(st, t) {
+		nt = st
 	}
 	return nt, fr
+}
+
+// outside is the range of the values of fam that are not in r, when they
+// are one range: those below r's lower bound when r states nothing else,
+// those above its upper bound, or zero alone when r is every value off
+// zero. ok is false for an r whose other values are two ranges, as those of
+// 1 to 65535 are.
+func outside(fam *numericFamily, r numRange) (numRange, bool) {
+	if !r.known || r.excl != nil {
+		return numRange{}, false
+	}
+	out := fullRange()
+	switch {
+	case !r.lo.inf && r.hi.inf:
+		if r.nonZero && !r.positive() {
+			return numRange{}, false
+		}
+		out.hi = rbound{v: r.lo.v, open: !r.lo.open}
+	case r.lo.inf && !r.hi.inf:
+		if r.nonZero && (r.hi.v.Sign() > 0 || (r.hi.v.Sign() == 0 && !r.hi.open)) {
+			return numRange{}, false
+		}
+		out.lo = rbound{v: r.hi.v, open: !r.hi.open}
+	case r.lo.inf && r.hi.inf && r.nonZero:
+		out = pointRange(new(big.Rat))
+	default:
+		return numRange{}, false
+	}
+	out.typed = true
+	return out.normalize(fam), true
 }
 
 // nonEmptySubtypeOf is the std non-empty subtype of t, a List, Vector,

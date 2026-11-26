@@ -17376,6 +17376,34 @@ func (c *checker) checkAsPattern(n *ast.AsPattern, expectedTy Type) {
 	}
 }
 
+// checkDistinctPayload checks what n, a pattern whose head names the
+// distinct type dt, writes after the head, against inner, the type of the
+// value the head exposes: a payload pattern, a flat one that takes a tuple
+// apart with it, or a name.
+func (c *checker) checkDistinctPayload(n *ast.EnumPattern, dt *DistinctType, inner Type) {
+	if tp, flat := n.Payload.(*ast.TuplePattern); flat && tp.Flat {
+		// `Pair(a, b)` takes the distinct apart and its tuple with
+		// it, as `Pair((a, b))` does.
+		tuple, isTuple := resolveTypeVar(SubtypeBase(inner)).(*TupleType)
+		if !isTuple {
+			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+				"%s wraps %s, which is not a tuple; match it as one value: `%s(x)`", dt.Name, dt.Inner, n.Variant.TypeString())})
+			c.checkPattern(n.Payload, nil)
+			return
+		}
+		c.checkPattern(n.Payload, tuple)
+		return
+	}
+	if n.Payload != nil {
+		c.checkPattern(n.Payload, inner)
+	} else if n.Binding != "" {
+		sym := c.fa.Definitions[Pos{Line: n.Line, Col: n.BindingCol}]
+		if sym != nil && inner != nil {
+			sym.Type = inner
+		}
+	}
+}
+
 // checkPattern checks a pattern against expectedTy, the type of the value it
 // matches, records that type for it (PatternTypes) and types the names it
 // binds. It handles Wildcard, Ident, Tuple, Enum, Struct, List, and Map
@@ -17473,6 +17501,11 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		if expectedTy == nil {
 			return
 		}
+		if sp, ok := c.subtypePatternOf(n, expectedTy); ok {
+			// `Even(e)` over an Int, an Even or another subtype of Int.
+			c.checkSubtypePattern(n, sp, expectedTy)
+			return
+		}
 		// Extract variant/type name from the TypeExpr.
 		variantName := ""
 		var variantPos Pos
@@ -17514,7 +17547,6 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		// Handle distinct types matched with TypeName(binding) or bare TypeName.
 		if dt, ok := expectedTy.(*DistinctType); ok {
-			patternName := n.Variant.TypeString()
 			if !c.patternNamesDistinct(n.Variant, dt, n.Line, n.Col) {
 				return
 			}
@@ -17525,26 +17557,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				c.addError(n.Line, n.Col, opaqueDestructureMessage(name, home))
 				return
 			}
-			if tp, flat := n.Payload.(*ast.TuplePattern); flat && tp.Flat {
-				// `Pair(a, b)` takes the distinct apart and its tuple with
-				// it, as `Pair((a, b))` does.
-				if _, isTuple := resolveTypeVar(distinctInnerOf(dt)).(*TupleType); !isTuple {
-					c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
-						"%s wraps %s, which is not a tuple; match it as one value: `%s(x)`", dt.Name, dt.Inner, patternName)})
-					c.checkPattern(n.Payload, nil)
-					return
-				}
-				c.checkPattern(n.Payload, distinctInnerOf(dt))
-				return
-			}
-			if n.Payload != nil {
-				c.checkPattern(n.Payload, distinctInnerOf(dt))
-			} else if n.Binding != "" {
-				sym := c.fa.Definitions[Pos{Line: n.Line, Col: n.BindingCol}]
-				if inner := distinctInnerOf(dt); sym != nil && inner != nil {
-					sym.Type = inner
-				}
-			}
+			c.checkDistinctPayload(n, dt, distinctInnerOf(dt))
 			return
 		}
 		et, ok := expectedTy.(*EnumType)

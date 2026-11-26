@@ -498,6 +498,33 @@ exponent and the counts of `String.repeat` and `Iter.take` are
 `Iter.chunks` takes a `PositiveInt`, so `Iter.chunks(xs, 0)` does not
 compile.
 
+A subtype's name is also a pattern. Over an `Int`, `Port(port)` matches a
+value that passes the rule and binds it as a `Port`:
+
+```nomi-run
+subtype Port Int when fn p -> p >= 1 and p <= 65535
+
+fn serve(port: Port) -> String
+    "listening on ${port}"
+end
+
+fn start(n: Int) -> String
+    case n
+        Port(port) -> serve(port)
+        _          -> "${n} is not a port"
+    end
+end
+
+fn main()
+    dbg start(8080)
+    dbg start(0)
+end
+```
+<!-- expect
+dbg line 15: start(8080) = "listening on 8080"
+dbg line 16: start(0) = "0 is not a port"
+-->
+
 A subtype can take type parameters. The prelude's `NonEmptyList<T>` is a
 List with at least one element, so its first element is a `T`, not an
 `Option<T>`:

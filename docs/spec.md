@@ -2686,9 +2686,100 @@ needs no `try_from`. A group or a run is a `NonEmptyList`:
 Float, since the absolute value of NaN is NaN, which is no
 `NonNegativeFloat`.
 
-Destructuring reads a subtype's parent, its first when it has
-several, as it reads a distinct type's inner value: `Positive(x) = p`
-binds a `NonNegative`.
+#### Subtype patterns
+
+A subtype's name is a pattern, `S(p)`, wherever a pattern stands (§10).
+What it does depends on the value it is matched against:
+
+- **A value that is an `S` already,** of type `S` or of a subtype below
+  it. The pattern always matches, and matches `p` against the value as
+  S's parent, its first when it has several, as a distinct type's pattern
+  reads its inner value: `Positive(x) = p` with `p` a `Positive` binds a
+  `NonNegative`, and `NonZeroInt(n) = count` with `count` a `PositiveInt`
+  binds an `Int`.
+- **Any other value of S's base,** the base itself or another subtype of
+  it. The pattern tests the rule: it matches a value that satisfies the
+  rule of every ancestor of `S` and S's own, as `S.try_from` checks them,
+  and matches `p` against that value as an `S` with what its type already
+  said. Over an `Int`, `Even(e)` binds an `Even`; over a `Port` it binds
+  an `Even and Port`.
+
+```nomi
+subtype Even Int when fn n -> n % 2 == 0
+
+subtype Port Int when fn port -> port >= 1 and port <= 65535
+
+fn half(n: Even) -> Int
+    n / 2
+end
+
+fn open(port: Even and Port) -> String
+    "open ${port}"
+end
+
+fn halve(n: Int) -> Int
+    case n
+        Even(e) -> half(e)
+        _       -> n
+    end
+end
+
+fn first_even(found: Option<Int>) -> Int
+    Some(Even(e)) = found else return 0
+    half(e)
+end
+
+fn serve(n: Int) -> String
+    case n
+        Even(Port(_) as port) -> open(port)
+        _                     -> "closed"
+    end
+end
+
+fn longest(words: List<String>) -> String
+    if NonEmptyList(some) = words then NonEmptyList.max_by(some, String.length) else ""
+end
+
+fn main()
+    dbg halve(10)             // 5
+    dbg halve(7)              // 7
+    dbg first_even(Some(6))   // 3
+    dbg serve(8080)           // "open 8080"
+    dbg serve(0)              // "closed"
+    dbg longest(["a", "bcd"]) // "bcd"
+end
+```
+
+A pattern that tests is refutable, and covers only the values that pass:
+
+- It stands where a pattern can fail: a `case` arm, a pattern `if`, a
+  binding with `else`, an `assert`, an `is` test, and inside any pattern
+  there, with `as`, `or` and a `when` guard as any pattern takes them. A
+  `case` whose only arm is `Even(e)` over an `Int` is
+  ``non-exhaustive case: add a `_` arm``, a binding with no `else` is
+  ``this pattern can fail to match a value of type Int``, and a
+  parameter's is ``refutable pattern in parameter``. No fallback can
+  stand in for a value that failed a rule, so every path of a binding's
+  `else` leaves.
+- The rule runs each time the pattern is tested, through the subtype's
+  `try_from`, so a rule that traps on the value counts as not matching.
+- A generic subtype is named with no type arguments and tested at the
+  value's: `NonEmptyList(some)` over a `List<String>` binds a
+  `NonEmptyList<String>`, and a `subtype Short<T> List<T> when ...` is
+  matched as `Short(xs)`.
+- The name must be a subtype of the value's base. A subtype of another
+  type is ``pattern names Even, but the value is a String``. A validated
+  type is a new type, so its pattern takes apart only a value of that
+  type: `Email(s)` over a `String` is that error too, and
+  `Email.try_from` is the check.
+- Over an enum, a name that is one of the enum's variants is the variant.
+- An intersection has no pattern of its own. A value is `A and B` when it
+  passes each test: the patterns nest, `Even(Port(_) as port)`, or follow
+  one another, and what they prove of one value meets (*Narrowing*).
+- A subtype cannot be opaque, so its pattern is as public as its name.
+
+A pattern that tests narrows the value it is matched against
+(*Narrowing*): in the arm `Even(_)` of `case n`, `n` is an `Even`.
 
 #### Value ranges
 
@@ -2929,12 +3020,21 @@ value:
   map pattern with a key (`{"port" => p}`) and a string prefix with text
   (`"/users/" + id`). Where it did not match it proves nothing, since
   the value may hold something the pattern does not take;
+- a subtype's pattern that tests its rule (*Subtype patterns*), `S(p)`,
+  proves where it matched that `x` is an `S`: `x` has the type `S`, or
+  `S` with what its type already said, so an `Even` matched by `Port(_)`
+  is an `Even and Port`. Where it did not match it proves something only
+  when S's rules are a range (*Value ranges*) whose other values are one
+  range: a value that is no `NonNegativeInt` is below zero, and one that
+  is no `NonZeroInt` is zero, while a value that is no `Port` may lie on
+  either side, and one that is no `Even` is only an `Int`;
 - `A or B` is the `or` of its alternatives' checks, so it proves
   something only where it did not match, and `P as name` is `P`.
 
 Any other pattern narrows nothing: a name, `_`, `[..rest]`, `{}`, which
-matches every map, a tuple, struct or variant pattern, and a pattern that
-names a type (`Path[a, ..]`). A name the pattern binds has the type of
+matches every map, a tuple, struct or variant pattern, a pattern that
+names a distinct type (`Path[a, ..]`), and a subtype's pattern over a
+value that is one already. A name the pattern binds has the type of
 its position, so `rest` in `[first, ..rest]` is a List.
 
 A name bound with `as` (§10 *Naming the Whole Match: `as`*) is a binding
@@ -2949,7 +3049,8 @@ alternative matched, and is not narrowed.
 
 `not c` proves what `c` proves when it has the other value; `a and b` that
 is true proves what each proves true, and `a or b` that is false what each
-proves false. Two facts about one binding meet. A binding that is a std
+proves false. Two facts about one binding meet: two ranges as the values
+in both, and two subtypes as their intersection. A binding that is a std
 subtype already narrows further the same way, so a `NonNegativeInt`
 checked `!= 0` is a `PositiveInt`. A check, a condition or a pattern,
 narrows:
@@ -6682,7 +6783,8 @@ A pattern is *refutable* when some value of its type does not match it, and
   or `if Pattern = expr` ``, and in a parameter `` refutable pattern in
   parameter; bind the parameter and use a `case` in the body ``.
 - Irrefutable patterns are names, `_`, tuple, struct and distinct patterns
-  whose parts are irrefutable, a single-variant enum's variant, and an `or`
+  whose parts are irrefutable, a subtype's pattern over a value of that
+  subtype (*Subtype patterns*), a single-variant enum's variant, and an `or`
   pattern whose alternatives together cover the type (*Exhaustiveness
   checking*).
 
@@ -6840,6 +6942,32 @@ type. The prefix names a type as an annotation does, and must be the value's
 type itself: another module's type of the same name is a different type
 (`pattern names other.Items, but the value is a kinds.Items`), and so is any
 other type (`pattern names kinds.Other, but the value is an Items`).
+
+### Subtype patterns
+
+A subtype's name with a payload, `Even(e)`, is a pattern. Over a value of
+the subtype it always matches and reads the value as the subtype's parent.
+Over any other value of the subtype's base it tests the subtype's rule,
+matches a value that passes and binds it as the subtype. §4 *Subtype
+patterns* has the rules.
+
+```nomi
+subtype Even Int when fn n -> n % 2 == 0
+
+fn describe(n: Int) -> String
+    case n
+        Even(0) -> "zero"
+        Even(e) -> "twice ${e / 2}"
+        _       -> "odd"
+    end
+end
+
+fn main()
+    dbg describe(0) // "zero"
+    dbg describe(8) // "twice 4"
+    dbg describe(3) // "odd"
+end
+```
 
 ### List Destructuring
 
@@ -7184,6 +7312,9 @@ component by component:
   type: the compiler does not enumerate `Int`, `Float`, `Decimal`, `String`,
   `Byte`, `Codepoint`, `Map` or `Set`. Where one of those decides the match,
   some arm needs `_` or a name in that position.
+- A subtype's pattern that tests its rule (*Subtype patterns*) covers only
+  the values that pass, whatever the rule: `Even(_)` and `Odd(_)` do not
+  cover an `Int`, and some arm needs `_` or a name in that position.
 - An `or` pattern covers what its alternatives cover together.
 - An arm with a `when` guard never counts.
 - A subject-less `case` needs a `_` arm (§8 *`case`*).
