@@ -77,7 +77,7 @@ func (c *checker) resolveShapeTarget(te ast.TypeExpr, line, col int, spelled, sh
 	if c.refuseOpaqueConstruction(line, col, dt, "") {
 		return shapeTarget{}, false
 	}
-	dt = c.freshDistinct(dt)
+	dt = c.freshDistinct(dt, nil)
 	return shapeTarget{name: name, distinct: dt, inner: distinctInnerOf(dt)}, true
 }
 

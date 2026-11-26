@@ -44,7 +44,7 @@ func distinctCtorLabel(callee ast.Node, dt *DistinctType) string {
 // except the one argument of one with a rule in its chain.
 func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
 	c.recordPositional(n, false)
-	dt = c.freshDistinct(dt)
+	dt = c.freshDistinct(dt, nil)
 	label := distinctCtorLabel(n.Func, dt)
 	line, col := nodeLineCol(n.Func)
 	if line == 0 {
@@ -80,14 +80,23 @@ func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
 	return dt
 }
 
-// freshDistinct is a generic distinct's declaration instantiated with a fresh
-// type variable per type parameter, which the constructor's argument (and
-// the type the construction is expected to have) then solve: `Tagged(("n",
-// 1))` is a `Tagged<Int>`. A non-generic or already instantiated one is
-// itself.
-func (c *checker) freshDistinct(dt *DistinctType) *DistinctType {
+// freshDistinct is a generic distinct's declaration instantiated for a
+// construction. Where expected, the type the construction is expected to
+// have, is an instance of the declaration with every argument decided
+// (concreteExpected), it is that instance, as an unnamed literal there builds the type expected
+// (seqKindExpected): `Short([1, 2])` where a `Short<PositiveInt>` is
+// expected is one, its elements checked as PositiveInts. Anywhere else,
+// and for a nil expected, it is the declaration at a fresh type variable
+// per type parameter, which the constructor's argument then solves:
+// `Tagged(("n", 1))` is a `Tagged<Int>`. A non-generic or already
+// instantiated one is itself.
+func (c *checker) freshDistinct(dt *DistinctType, expected Type) *DistinctType {
 	if len(dt.TypeParamDefs) == 0 || len(dt.TypeArgs) == len(dt.TypeParamDefs) {
 		return dt
+	}
+	if want, ok := resolveTypeVar(expected).(*DistinctType); ok && sameNominalIdentity(want.Origin, want.Name, dt.Origin, dt.Name) &&
+		len(want.TypeArgs) == len(want.TypeParamDefs) && concreteExpected(want) {
+		return want
 	}
 	args := make([]Type, len(dt.TypeParamDefs))
 	for i := range args {
@@ -119,7 +128,7 @@ func (c *checker) checkPipedDistinctCtor(call *ast.Call, piped ast.Node, pipedTy
 		c.checkArgs(call.Args)
 		return nil
 	}
-	dt = c.freshDistinct(inst.(*DistinctType))
+	dt = c.freshDistinct(inst.(*DistinctType), nil)
 	label := distinctCtorLabel(call.Func, dt)
 	line, col := nodeLineCol(call.Func)
 	if line == 0 {

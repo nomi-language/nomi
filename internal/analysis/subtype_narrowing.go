@@ -576,7 +576,7 @@ func (c *checker) nonEmptySubtypeOf(t Type) Type {
 	if len(args) == 0 {
 		return decl
 	}
-	inst := c.freshDistinct(decl)
+	inst := c.freshDistinct(decl, nil)
 	inst.TypeArgs = args
 	if !TypesIdentical(SubtypeBase(inst), t) {
 		return nil

@@ -1960,7 +1960,10 @@ inner type: `type Id = Int` is ``a type has no `=`: write `type X T` ``.
 A distinct type may take type parameters after its name, which its inner
 type names: `type Tagged<T> (String, T)`, `type Ids<T> List<T>`. Its call
 form solves them from the value it wraps, as a generic struct's literal
-does: `Tagged(("n", 1))` is a `Tagged<Int>`. A zero-sized type takes none:
+does: `Tagged(("n", 1))` is a `Tagged<Int>`. Where the call is expected
+to be an instance of the type, it builds that instance, and the value is
+checked against what that instance wraps: `t: Tagged<PositiveInt> =
+Tagged(("n", 1))` checks `1` as a `PositiveInt`. A zero-sized type takes none:
 `type Marker<T>` is
 ``zero-sized `type Marker` takes no type parameters: it has no value for them to describe``.
 
@@ -2484,6 +2487,10 @@ the program is compiled with `T` as `Int`, and `T.try_from(x)` is generic,
 its argument solving the type parameters: `Ascending.try_from(circles)`,
 with `Circle` no `Comparable`, is the error
 ``Circle does not implement Comparable (required by `where T: Comparable`)``.
+The call form of a generic subtype solves its type arguments from its
+literal, `NonEmpty([1, 2])` is a `NonEmpty<Int>`, and where a
+`NonEmpty<PositiveInt>` is expected it is one, its elements checked as
+`PositiveInt`s, as those of the unnamed literal `[1, 2]` are there.
 A literal of a generic subtype is checked through the `try_from` of the
 subtype's declaration at the literal's type arguments, whatever the
 literal's file names: `first([1, 2])` checks its argument against a

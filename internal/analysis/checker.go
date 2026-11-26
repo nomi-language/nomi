@@ -5099,7 +5099,7 @@ func (c *checker) checkMapLitAs(n *ast.MapLit, expected Type) Type {
 		} else if dt := c.subtypeHead(n.TypeName, n.Line, n.Col, isMapType); dt != nil {
 			n.ShapeHead = true
 			c.reportSubtypeHead(n, n.TypeName, dt, &bare)
-			expected = c.freshDistinct(dt)
+			expected = c.freshDistinct(dt, expected)
 		}
 	}
 	return c.checkMapLitExpected(n, expected)
@@ -9116,7 +9116,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 				c.checkArgs(n.Args)
 				return nil
 			}
-			dt = c.freshDistinct(inst.(*DistinctType))
+			dt = c.freshDistinct(inst.(*DistinctType), expected)
 			if dt.Inner != nil && c.reportNamedCtorArgs(n.Args, distinctValueNameHint) {
 				return dt
 			}
@@ -16209,7 +16209,7 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 			}
 			return nil
 		}
-		dt = c.freshDistinct(dt)
+		dt = c.freshDistinct(dt, nil)
 		lt, ok := distinctInnerOf(dt).(*ListType)
 		if !ok {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
@@ -17180,7 +17180,7 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 			}
 			return nil
 		}
-		dt = c.freshDistinct(dt)
+		dt = c.freshDistinct(dt, nil)
 		mt, ok := distinctInnerOf(dt).(*MapType)
 		if !ok {
 			c.addError(n.Line, n.Col, fmt.Sprintf(

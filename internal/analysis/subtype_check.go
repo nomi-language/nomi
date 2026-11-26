@@ -630,7 +630,7 @@ func (c *checker) checkUncheckedSubtype(n *ast.UncheckedSubtype) Type {
 		// A generic subtype at fresh type arguments, which the value
 		// solves: `NonEmptyList.unchecked(xs)` with xs a List<Int> is a
 		// NonEmptyList<Int>.
-		t = c.freshDistinct(dt)
+		t = c.freshDistinct(dt, nil)
 	}
 	base := subtypeBaseOf(t)
 	if base == nil {

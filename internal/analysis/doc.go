@@ -402,7 +402,11 @@
 // other declared function its own; for a function value none, since a
 // value is never generic. A wrong count or a name that is no type is
 // reported there once, and the call then has no type. A construction's
-// argument is checked against the instance its type arguments name.
+// argument is checked against the instance its type arguments name. With
+// none written, a generic distinct type's or subtype's call form builds
+// the instance its position expects, where that is an instance of the
+// type with every argument decided, as an unnamed literal there does, and
+// otherwise its argument solves fresh type variables (freshDistinct).
 //
 // A function of an interface impl block may name every type parameter of
 // the block in its body, whatever its signature names, since a call

@@ -227,7 +227,7 @@ func (c *checker) checkEmptyNamedMap(n *ast.StructLit) (Type, bool) {
 	}
 	if dt := c.subtypeHead(n.TypeName, n.Line, n.Col, isMapType); dt != nil {
 		c.reportSubtypeHead(n, n.TypeName, dt, &ast.MapLit{})
-		return c.freshDistinct(dt), true
+		return c.freshDistinct(dt, nil), true
 	}
 	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, n.TypeName.TypeString()+"{}", "map", "Map<K, V>", isMapType, true)
 	if !ok {
@@ -312,7 +312,7 @@ func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 		bare.TypeName = nil
 		c.reportSubtypeHead(n, n.TypeName, dt, &bare)
 		n.ShapeHead = true
-		expected = c.freshDistinct(dt)
+		expected = c.freshDistinct(dt, expected)
 	}
 	kind, target, inner := c.seqKindExpected(expected)
 	if kind == ast.SeqList && target == nil && len(n.Spreads) > 0 && !isListType(expected) {
