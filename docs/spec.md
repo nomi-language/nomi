@@ -647,6 +647,13 @@ defaults, `Kvs{}` the empty map of a type over one.
   it is a type mismatch. A name that names no type is an error, and so is a
   name of a type over no list, vector or set before a bracket:
   `` Point is not a type over a list, vector or set; `Point[...]` requires `type Point List<T>`, `Vector<T>` or `Set<T>` ``.
+- A subtype has no named literal, since it adds no type to build: its
+  values are its base's (§4 *Subtypes*). With `subtype Short<T> List<T>
+  when ...`, `Short[1, 2]` is the error ``` `Short` is a subtype and has no named literal: its call form `Short(...)` takes the literal ```,
+  with the help
+  `` write `Short([1, 2])`, which is checked as a Short when the program is compiled ``,
+  and so are a subtype of a map before braces, `Scores{"a" => 1}` and
+  `Scores{}`. The fix puts the literal in the parentheses.
 - A capitalized name is always a type or a variant (§2 *Naming
   Conventions*), so `Name[` always opens a literal; Nomi has no indexing
   syntax.
@@ -2537,7 +2544,9 @@ A value enters a subtype three ways:
   `"n=${n}"` is one. One made only of `${...}` parts, `"${name}"`, may
   be empty. A literal headed by a collection's name, `Vector[...]` or `Set[...]`,
   builds a subtype of that collection where one is expected, as the
-  unnamed literal does.
+  unnamed literal does. The subtype's own name heads no literal:
+  `Pair[1, 2]` is an error whose help writes `Pair([1, 2])` (§3 *Literal
+  forms*).
   A range literal whose endpoints are both literals is one where a subtype
   of `Range` is expected: with `subtype Wide Range<Int> when fn r ->
   Range.contains(r, 0) and Range.contains(r, 5)`, `w: Wide = 0..10` is

@@ -743,7 +743,9 @@ type ListLit struct {
 	Kind SeqKind
 	// ShapeHead is analyzer-filled: TypeName names the std collection
 	// itself (`Vector[1, 2]`), so the literal builds that collection and
-	// no type over it.
+	// no type over it. It is set too for a name the checker reports as no
+	// head, `List` or a subtype of a collection, whose literal it then
+	// checks as the unnamed one.
 	ShapeHead bool
 	// EmbedsEnum is analyzer-filled: the enum the list's elements have when
 	// some of them are values of a type that enum `embeds` (`[c, Shape.Dot]`
@@ -826,8 +828,8 @@ type MapLit struct {
 	// Map's `+` does. Only ever set on the anonymous form.
 	Spreads []Spread
 	// ShapeHead is analyzer-filled: TypeName names std's `Map` itself
-	// (`Map{"a" => 1}`), which the checker reports and then checks as the
-	// unnamed literal.
+	// (`Map{"a" => 1}`) or a subtype of a map, which the checker reports
+	// and then checks as the unnamed literal.
 	ShapeHead bool
 	// EndTrivia holds trailing comments / blank lines between the last
 	// entry and the closing `}`. Mirrors StructLit.EndTrivia — captured

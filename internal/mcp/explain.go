@@ -245,6 +245,10 @@ var explanations = map[string]string{
 		"Add the entry to that locale's catalog, as the help spells out, or list the locale in `[i18n].partial_locales`.",
 	"named-collection-literal": "A list or map literal is written with std's type name in front (`List[1, 2]`, `Map{\"a\" => 1}`). " +
 		"A list literal is `[1, 2]` and a map literal is `{\"a\" => 1}`; remove the name.",
+	"subtype-named-literal": "A list, vector, set or map literal is written with a subtype's name in front (`Short[1, 2]` with " +
+		"`subtype Short<T> List<T> when ...`). A named literal builds the type it names, and a subtype adds no type to build: " +
+		"its values are its base's. Put the literal in the subtype's call form, `Short([1, 2])`, or write it where the " +
+		"subtype is expected (`xs: Short<Int> = [1, 2]`); either is checked against the rule when the program is compiled.",
 	"dollar-interpolation": "A string writes `$name` where a value named `name` is in scope. That is text, not the value: " +
 		"Nomi interpolates with `${name}`. It is a warning, since the text may be meant.",
 }
