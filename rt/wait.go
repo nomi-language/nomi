@@ -156,19 +156,22 @@ func stopTimer(timer *time.Timer) {
 
 // waitEntry is a parker on one object's waiter list. For a channel it also
 // carries the value: a sender's to send, or the one a receiver was handed,
-// and ok, whether one was (false when the channel closed).
+// and ok, whether one was (false when the channel closed). unsent is a
+// waiting sender's flag that its value still waits, or nil: the receive
+// that takes the value clears it under the channel's lock (channel.send).
 type waitEntry struct {
 	p          *parker
 	index      int
 	v          any
 	ok         bool
+	unsent     *atomic.Bool
 	prev, next *waitEntry
 	q          *waitq
 }
 
 // reset readies e as p's case index.
 func (e *waitEntry) reset(p *parker, index int) {
-	e.p, e.index, e.v, e.ok = p, index, nil, false
+	e.p, e.index, e.v, e.ok, e.unsent = p, index, nil, false, nil
 }
 
 // waitq is an object's waiter list, in arrival order, under the object's
