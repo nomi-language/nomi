@@ -75,6 +75,26 @@ import (
 // Inside a task the awaiter unwinds and settles Cancelled; on the main line
 // there is no owner above, so the program fails with
 // AwaitedCancelledTaskText. See raiseAwaitedCancel.
+//
+// # Reading a cancelled task from a frame that was stopped too
+//
+// A deadline and an embedder's cancel end the context of the code that
+// waits and then the contexts derived from it, its tasks' among them, so
+// one of them stops a task and the code waiting for it together. The task
+// settles Cancelled on its own goroutine, which wakes the waiter, whose own
+// context has woken it as well. Which wake the waiter takes is the
+// scheduler's choice, and a waiter that had not yet started to wait finds
+// the task settled already. The answer does not depend on it:
+// `Task.await`, `Task.await_all` and `Task.outcome` each answer a task that
+// settled Cancelled, on a frame whose own context has ended, with that
+// frame's stop (raiseCanceled), which on a main line under a deadline is
+// MainDeadlineFault. `Task.outcome` answers `Cancelled` as a value only to a
+// frame still running. So the code under a deadline never reads the timeout
+// as a value and runs on (spec §16 *Errors and cancellation*).
+//
+// A block's exit cancels its tasks in no order, so a task reading a sibling
+// then may read `Cancelled` before its own cancel arrives. It stops at its
+// next safe point.
 
 // Scope is one `concurrent { }` block: the cancellation context its tasks
 // observe, and the latch that makes the block wait for them.
@@ -541,6 +561,13 @@ func TaskAwait[T any](fr *Frame, site Site, h Task[T]) T {
 //
 // The wait is identical to `await`'s. The distinction is what happens after it,
 // not whether there is one.
+//
+// `Cancelled` is a value only to a frame that still runs. A frame whose own
+// context has ended was stopped too, by the deadline or the cancel that
+// stopped the task, and unwinds here as it would have had its wait ended on
+// its context: which of the two woke it, or whether the task had settled
+// before it looked, does not change the answer (the file header, "Reading a
+// cancelled task from a frame that was stopped too").
 func TaskOutcomeOf[T any](fr *Frame, site Site, h Task[T]) Outcome[T] {
 	t := h.t
 	awaitTask(fr, site, t)
@@ -548,6 +575,7 @@ func TaskOutcomeOf[T any](fr *Frame, site Site, h Task[T]) Outcome[T] {
 	case TagCompleted:
 		return Completed(t.value)
 	case TagCancelled:
+		CancelIfDone(fr)
 		return Cancelled[T]()
 	default:
 		return Failed[T](t.fail)
