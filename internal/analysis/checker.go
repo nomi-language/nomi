@@ -16152,24 +16152,22 @@ func (c *checker) checkBreak(n *ast.Break) Type {
 }
 
 func (c *checker) checkListLit(n *ast.ListLit) Type {
-	// Type-prefixed list literals (`Arr[1, 2, 3]`) are the literal-attach
-	// construction form for list-payload enum variants and list-distinct
-	// types. Route based on what TypeName resolves to. A literal
-	// headed by a std collection's name (n.ShapeHead) is checked as the
-	// unnamed one.
+	// A list literal named for a type (`Arr[1, 2, 3]`) builds the variant
+	// whose payload is a list, or the type over a list, that its name
+	// resolves to (literalHead). A literal headed by a std collection's
+	// name (n.ShapeHead) is checked as the unnamed one.
 	if n.TypeName != nil && !n.ShapeHead {
 		typeName := n.TypeName.TypeString()
-		// Variant literal-attach (value position). Enforces qualification
-		// for bare same-file / imported-enum variants — only drill-through-
-		// imported (incl. prelude `Some`/`None`/`Ok`/`Err`/`True`/`False`)
-		// and qualified `EnumName.Variant` are accepted bare here.
-		et, payload, _, posOK := c.resolveVariantPrefixInValuePos(n.TypeName, n.Line, n.Col)
-		if !posOK {
-			// Diagnostic already emitted by resolveVariantPrefixInValuePos.
-			// Walk items so nested errors still surface.
+		// Each error below is this literal's one error about its name; the
+		// items are still walked, so that nested errors surface.
+		items := func() {
 			for _, item := range n.Items {
 				c.checkNode(item)
 			}
+		}
+		et, payload, named, ok := c.literalHead(n.TypeName, n.Line, n.Col)
+		if !ok {
+			items()
 			return nil
 		}
 		if et != nil {
@@ -16178,48 +16176,36 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 				c.addError(n.Line, n.Col, fmt.Sprintf(
 					"variant %s does not take a list payload; type-prefixed list literal requires a variant whose payload is `List<T>`",
 					typeName))
-				for _, item := range n.Items {
-					c.checkNode(item)
-				}
+				items()
 				return et
 			}
-			et = enumAsDeclared(et)
-			subs, canInfer := c.seedVariantTypeArgs(et)
+			t := c.variantTarget(typeName, et, payload)
 			for _, item := range n.Items {
-				c.checkVariantPayloadValue(item, lt.Elem, subs, canInfer, typeName+" element type")
+				c.checkVariantPayloadValue(item, lt.Elem, t.subs, t.canInfer, typeName+" element type")
 			}
-			return c.instantiateVariantLit(et, subs)
-		}
-		// Distinct list-type literal-attach.
-		named := c.reg.Lookup(typeName)
-		if named == nil {
-			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("undefined type %s", typeName)}.WithHint(didYouMean(typeName, c.typeNamesAt(n.Line, n.Col))))
-			for _, item := range n.Items {
-				c.checkNode(item)
-			}
-			return nil
+			return c.shapeTargetResult(t)
 		}
 		dt, ok := named.(*DistinctType)
 		if !ok || dt.Inner == nil {
 			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
 				"%s is not a type over a list, vector or set; `%s[...]` requires `type %s List<T>`, `Vector<T>` or `Set<T>`",
 				typeName, typeName, typeName)})
-			for _, item := range n.Items {
-				c.checkNode(item)
-			}
+			items()
 			return nil
 		}
-		dt = c.freshDistinct(dt, nil)
-		lt, ok := subtypeBaseOf(dt).(*ListType)
-		if !ok {
+		if _, isList := subtypeBaseOf(dt).(*ListType); !isList {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
 				"%s wraps %s, not a list; type-prefixed list literal requires `type %s List<T>`",
 				typeName, dt.Inner, typeName))
-			for _, item := range n.Items {
-				c.checkNode(item)
-			}
-			return dt
+			items()
+			return c.freshDistinct(dt, nil)
 		}
+		t, ok := c.distinctTarget(typeName, dt, n.Line, n.Col)
+		if !ok {
+			items()
+			return nil
+		}
+		lt := t.inner.(*ListType)
 		for _, item := range n.Items {
 			ty := c.checkNodeExpecting(item, lt.Elem)
 			if ty == nil {
@@ -16230,7 +16216,7 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 				c.addMismatchAt(item, lt.Elem, ty, c.typef("%s element type: expected %s, got %s", typeName, lt.Elem, ty))
 			}
 		}
-		return dt
+		return t.distinct
 	}
 
 	if len(n.Items) == 0 {
@@ -17114,29 +17100,24 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 	if len(n.Spreads) > 0 {
 		return c.checkMapUpdateLit(n, nil)
 	}
-	// Type-prefixed map literals (`Kvs{"a" => 1}`) are the literal-attach
-	// construction form for map-distinct types. The named type must be a
-	// DistinctType wrapping a MapType — check entries against the inner
-	// K/V and return the named distinct type. Anything else (struct,
-	// non-map distinct, etc.) is a type error. `Map{...}` is checked as
+	// A map literal named for a type (`Kvs{"a" => 1}`, `Obj{"k" => v}`)
+	// builds the type over a map, or the variant whose payload is a map,
+	// that its name resolves to (literalHead). Anything else, a struct or
+	// a type over another shape, is a type error. `Map{...}` is checked as
 	// the unnamed literal (n.ShapeHead).
 	if n.TypeName != nil && !n.ShapeHead {
 		typeName := n.TypeName.TypeString()
-		// Variant literal-attach (value position): `Obj{"k" => v}` where
-		// `Obj` is an enum variant with a Map payload. Enforces
-		// qualification for bare same-file / imported-enum variants —
-		// only drill-through-imported and qualified `EnumName.Variant`
-		// are accepted bare here. Check entries against the variant's
-		// inner Map<K, V> and return the enclosing enum type — mirrors
-		// the DistinctType branch below but routes through the variant.
-		et, payload, _, posOK := c.resolveVariantPrefixInValuePos(n.TypeName, n.Line, n.Col)
-		if !posOK {
-			// Diagnostic already emitted by resolveVariantPrefixInValuePos.
-			// Walk entries so nested errors still surface.
+		// Each error below is this literal's one error about its name; the
+		// entries are still walked, so that nested errors surface.
+		entries := func() {
 			for _, entry := range n.Entries {
 				c.checkNode(entry.Key)
 				c.checkNode(entry.Value)
 			}
+		}
+		et, payload, named, ok := c.literalHead(n.TypeName, n.Line, n.Col)
+		if !ok {
+			entries()
 			return nil
 		}
 		if et != nil {
@@ -17145,53 +17126,37 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 				c.addError(n.Line, n.Col, fmt.Sprintf(
 					"variant %s does not take a map payload; type-prefixed map literal requires a variant whose payload is `Map<K, V>`",
 					typeName))
-				for _, entry := range n.Entries {
-					c.checkNode(entry.Key)
-					c.checkNode(entry.Value)
-				}
+				entries()
 				return et
 			}
-			et = enumAsDeclared(et)
-			subs, canInfer := c.seedVariantTypeArgs(et)
+			t := c.variantTarget(typeName, et, payload)
 			for _, entry := range n.Entries {
-				c.checkVariantPayloadValue(entry.Key, mt.Key, subs, canInfer, typeName+" key type")
-				c.checkVariantPayloadValue(entry.Value, mt.Val, subs, canInfer, typeName+" value type")
+				c.checkVariantPayloadValue(entry.Key, mt.Key, t.subs, t.canInfer, typeName+" key type")
+				c.checkVariantPayloadValue(entry.Value, mt.Val, t.subs, t.canInfer, typeName+" value type")
 			}
-			return c.instantiateVariantLit(et, subs)
-		}
-		named := c.reg.Lookup(typeName)
-		if named == nil {
-			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("undefined type %s", typeName)}.WithHint(didYouMean(typeName, c.typeNamesAt(n.Line, n.Col))))
-			// Still descend into entries so nested errors surface.
-			for _, entry := range n.Entries {
-				c.checkNode(entry.Key)
-				c.checkNode(entry.Value)
-			}
-			return nil
+			return c.shapeTargetResult(t)
 		}
 		dt, ok := named.(*DistinctType)
 		if !ok {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
 				"%s is not a map-distinct type; type-prefixed map literal requires `type %s Map<K, V>`",
 				typeName, typeName))
-			for _, entry := range n.Entries {
-				c.checkNode(entry.Key)
-				c.checkNode(entry.Value)
-			}
+			entries()
 			return nil
 		}
-		dt = c.freshDistinct(dt, nil)
-		mt, ok := subtypeBaseOf(dt).(*MapType)
-		if !ok {
+		if _, isMap := subtypeBaseOf(dt).(*MapType); !isMap {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
 				"%s wraps %s, not a map; type-prefixed map literal requires `type %s Map<K, V>`",
 				typeName, dt.Inner, typeName))
-			for _, entry := range n.Entries {
-				c.checkNode(entry.Key)
-				c.checkNode(entry.Value)
-			}
-			return dt
+			entries()
+			return c.freshDistinct(dt, nil)
 		}
+		t, ok := c.distinctTarget(typeName, dt, n.Line, n.Col)
+		if !ok {
+			entries()
+			return nil
+		}
+		mt := t.inner.(*MapType)
 		// Check each entry's key against mt.Key and value against mt.Val.
 		for _, entry := range n.Entries {
 			kt := c.checkNodeExpecting(entry.Key, mt.Key)
@@ -17205,7 +17170,7 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 				c.addMismatchAt(entry.Value, mt.Val, vt, c.typef("%s value type: expected %s, got %s", typeName, mt.Val, vt))
 			}
 		}
-		return dt
+		return t.distinct
 	}
 
 	var keyTy, valTy Type

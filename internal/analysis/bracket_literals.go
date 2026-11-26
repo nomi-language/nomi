@@ -153,21 +153,18 @@ func (c *checker) buildsDistinct(dt *DistinctType) bool {
 func (c *checker) namedHead(te ast.TypeExpr, line, col int) (built Type, subtype *DistinctType) {
 	mark, undeterminedMark := len(c.errors), len(c.undetermined)
 	defer func() { c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark] }()
-	et, payload, _, ok := c.resolveVariantPrefixInValuePos(te, line, col)
+	et, payload, named, ok := c.literalHead(te, line, col)
 	if !ok {
 		return nil, nil
 	}
 	if et != nil {
 		return payload, nil
 	}
-	dt, ok := c.reg.Lookup(te.TypeString()).(*DistinctType)
+	dt, ok := named.(*DistinctType)
 	if !ok || dt.Inner == nil {
 		return nil, nil
 	}
-	if subtypeOf(dt) != nil {
-		return subtypeBaseOf(dt), dt
-	}
-	return subtypeBaseOf(dt), nil
+	return subtypeBaseOf(dt), subtypeOf(dt)
 }
 
 // namedSeqKind is the kind of the collection the type or variant a named
@@ -225,7 +222,7 @@ func (c *checker) checkEmptyNamedMap(n *ast.StructLit) (Type, bool) {
 		c.reportSubtypeHead(n, n.TypeName, dt, &ast.MapLit{})
 		return c.freshDistinct(dt, nil), true
 	}
-	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, n.TypeName.TypeString()+"{}", "map", "Map<K, V>", isMapType, true)
+	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, n.TypeName.TypeString()+"{}", "map", "Map<K, V>", isMapType)
 	if !ok {
 		return nil, true
 	}

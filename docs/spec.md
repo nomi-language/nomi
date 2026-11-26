@@ -2084,7 +2084,7 @@ functions. These are rejected:
 
 | Outside the defining file | |
 |---|---|
-| `PositiveInt(5)`, `Date{...}`, `Status.Active` (construction) | rejected |
+| `PositiveInt(5)`, `Date{...}`, `Ids[1, 2]`, `Kvs{"a" => 1}`, `Status.Active` (construction) | rejected |
 | `Percent.try_from(n)`, `Percent.unchecked(n)` (construction through a provided function) | rejected |
 | `PositiveInt(n) = p`, a `case` on its variants (destructuring) | rejected |
 | `d.year`, a named tuple's `p.first` (field and item access) | rejected |
