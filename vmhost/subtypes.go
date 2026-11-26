@@ -328,22 +328,23 @@ func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site ir
 
 // pathTo spells how the literal's type reaches step's, the type whose
 // rule it broke, through the types between them (step.Via): "Positive is
-// a subtype of NonNegative", and for a `type` over a subtype "UserId wraps
-// PositiveInt, which is a subtype of NonZeroInt".
+// a subtype of NonNegative", for a `type` over a subtype "UserId wraps
+// PositiveInt, which is a subtype of NonZeroInt", and for a `type` over a
+// `type` "F wraps E, which wraps Short". The first step.Wrapping types of
+// the path each wrap the next.
 func pathTo(site irbuild.SubtypeSite, step irbuild.SubtypeSiteStep) string {
 	path := site.Type
-	link := " is a subtype of "
-	for i, v := range step.Via {
-		if i == 0 && site.Wraps {
-			path += " wraps " + v + ", which"
-			continue
+	for i, next := range append(slices.Clone(step.Via), step.Type) {
+		if i > 0 {
+			path += ", which"
 		}
-		path += link + v + ", which"
+		if i < step.Wrapping {
+			path += " wraps " + next
+		} else {
+			path += " is a subtype of " + next
+		}
 	}
-	if site.Wraps && len(step.Via) == 0 {
-		link = " wraps "
-	}
-	return path + link + step.Type
+	return path
 }
 
 // holdsTypedLiteral reports whether a typed literal the program checks

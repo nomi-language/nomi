@@ -3315,6 +3315,14 @@ elements where the literal's shape proves it holds something, as a literal
 of that collection needs none (*Literals, `try_from` and `unchecked`*):
 `Ids[a, b]` and `ids: Ids = [a]`.
 
+A `type` with a rule may wrap a validated type. Its call form takes a
+literal of the type it wraps, checked against that type's rule and then
+its own: with `type B Few when fn f -> f != Few[]`, `B([1, 2])` and
+`B(Few[1])` each build one, `B([1, 2, 3])` is
+``this B literal breaks the rule of Few: B wraps Few, and its rule `fn xs -> List.length(xs) < 3` is false``,
+and `B([])` is ``this B literal breaks its rule: `fn f -> f != Few[]` is false``.
+Its `try_from` takes a `Few`.
+
 A validated type, and a `type` over a subtype, is declared at the top of
 a file, as a subtype is, since its `try_from` comes with an impl and an
 impl cannot stand in a body. Inside a body, `type Local PositiveInt` is
