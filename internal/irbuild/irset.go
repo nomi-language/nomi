@@ -47,10 +47,10 @@ func irSetElemKind(k kind) bool {
 func (bl *irScalarBuilder) setMakeOf(t *ast.ListLit, want kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if len(t.Spreads) == 1 && t.Spreads[0].At == 0 {
-		return bl.setUpdate(t)
+		return bl.setUpdate(t, want)
 	}
 	if len(t.Spreads) > 0 {
-		return bl.setSpreadLit(t)
+		return bl.setSpreadLit(t, want)
 	}
 	if len(t.Items) == 0 {
 		return bl.emptyLiteral(t, setSpreadJoin, want)

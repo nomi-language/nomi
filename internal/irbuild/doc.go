@@ -2181,7 +2181,9 @@
 // the builder made has no record (`madeLiteral`) and takes the kind of the
 // position it is lowered for, which lowerTypedOperand passes: a copy of a
 // literal under a type's name (`Query[]` over its list, `Kvs{}` over its
-// map, `Json.Obj{...}`'s anonymous map), the items of a constructor's tuple
+// map, `Json.Obj{...}`'s anonymous map), the copy an unnamed literal is
+// built from under the distinct type its position expects, spreads and
+// all (`ids: Ids = [..xs, 9]`), the items of a constructor's tuple
 // payload, a run of a literal with spreads, a derived body's literal, and a
 // generic struct's field default (`items: List<T> = []`), recorded in terms
 // of the struct's `T` and built for an instance. A std field's empty default

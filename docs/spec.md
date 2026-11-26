@@ -2062,6 +2062,8 @@ none.
 Where a distinct type over a list, vector, set or map is expected, the
 unnamed literal builds it as the named one does: `p: Path = [1, 2]` and
 `k: Kvs = {"a" => 1}` (§3 *Literal forms*). `Kvs{}` is the empty `Kvs`.
+The unnamed literal may hold spreads, wherever they stand: `p: Path =
+[..base, 9]` (§3 *Spreads*).
 A `type` with a rule, or over a subtype, keeps both forms, and each is a
 literal checked against its rules (*Validated types*).
 
