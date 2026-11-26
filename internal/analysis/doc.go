@@ -1835,9 +1835,13 @@
 // (spec §4 *Narrowing*; subtype_narrowing.go): condFacts reads
 // comparisons with a constant (an expression whose range is one value),
 // `Iter.is_empty`, comparisons with a literal that says whether the
-// binding is empty and `x is P`, which is what P proves of x
-// (patternFacts), through `not`, `and` and `or`, into a range,
-// non-emptiness or a subtype per binding, and narrowSubtypes meets the binding's range
+// binding is empty, `x is P`, which is what P proves of x
+// (patternFacts), and a call of a function that is a subtype's rule,
+// which proves each subtype with that rule whose parents the binding's
+// type gives (ruleCallFacts, subtype_rule_call.go: the function is the
+// callee's declaration, and a subtype's rule the function its `when`
+// names in its file's scope), through `not`, `and` and `or`, into a
+// range, non-emptiness or a subtype per binding, and narrowSubtypes meets the binding's range
 // with it in checker.symRanges and records the subtype the range proves
 // in checker.narrowed, which every read of the binding takes
 // (checkIdent), so ExprTypes, hover and the IR builder see it. A pattern

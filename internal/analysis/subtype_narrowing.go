@@ -68,7 +68,9 @@ type subtypeFact struct {
 //     says whether it is empty or with a constant of its type
 //     (comparedFact);
 //   - `Iter.is_empty(x)` false proves x holds something, when x is a List,
-//     Vector, Map, Set or String (holdsFact);
+//     Vector, Map, Set or String (holdsFact), and `f(x)` true, with f the
+//     rule of a subtype, proves x is that subtype (callFacts,
+//     ruleCallFacts);
 //   - `x is P` proves what the pattern P does of x, where it matched and
 //     where it did not (patternFacts).
 func (c *checker) condFacts(cond ast.Node, truth bool) []subtypeFact {
@@ -90,20 +92,38 @@ func (c *checker) condFacts(cond ast.Node, truth bool) []subtypeFact {
 			}
 			return c.comparedFact(c.narrowableBinding(n.Right), n.Left, mirroredComparison(n.Op), truth)
 		case "|>":
-			// `xs |> Iter.is_empty()`.
-			if call, ok := ungroupExpr(n.Right).(*ast.Call); ok && len(call.Args) == 0 && c.isIterIsEmpty(call.Func) && !truth {
-				return c.holdsFact(c.narrowableBinding(n.Left))
+			// `xs |> Iter.is_empty()` and `s |> is_email()`: the call of
+			// the piped value.
+			if call, ok := ungroupExpr(n.Right).(*ast.Call); ok && len(call.Args) == 0 {
+				return c.callFacts(call.Func, n.Left, truth)
 			}
 		}
 	case *ast.Call:
-		if len(n.Args) == 1 && c.isIterIsEmpty(n.Func) && !truth {
-			return c.holdsFact(c.narrowableBinding(n.Args[0]))
+		if len(n.Args) == 1 {
+			return c.callFacts(n.Func, n.Args[0], truth)
 		}
 	case *ast.Is:
 		// `x is P` is the check P makes of x.
 		return c.patternFacts(c.narrowableBinding(n.Value), n.Pattern, truth)
 	}
 	return nil
+}
+
+// callFacts is what `f(arg)`, with f the callee funcNode, proves of the
+// binding arg reads where it is truth: `Iter.is_empty` false proves it
+// holds something (holdsFact), and a subtype's rule true proves it is that
+// subtype (ruleCallFacts).
+func (c *checker) callFacts(funcNode, arg ast.Node, truth bool) []subtypeFact {
+	if c.isIterIsEmpty(funcNode) {
+		if truth {
+			return nil
+		}
+		return c.holdsFact(c.narrowableBinding(arg))
+	}
+	if !truth {
+		return nil
+	}
+	return c.ruleCallFacts(funcNode, arg)
 }
 
 // patternFacts answers what pattern, matched against the binding subject,

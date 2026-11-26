@@ -180,6 +180,15 @@ fn share(total: Int, n: Int) -> Int
     total / n
 end
 
+fn halve_checked(n: Int) -> Int
+    if is_even(n) then half(n) else n
+end
+
+fn halve_piped(n: Int) -> Int
+    if not n |> is_even() then return n
+    half(n)
+end
+
 fn first_error(source: String) -> String
     case compiler.check(source)
         [d, ..] -> d.message
@@ -260,6 +269,13 @@ test "an is test narrows as its pattern does"
     assert share(12, 0) == 12
 end
 
+test "a call of a subtype's rule narrows to it"
+    assert halve_checked(10) == 5
+    assert halve_checked(7) == 7
+    assert halve_piped(6) == 3
+    assert halve_piped(5) == 5
+end
+
 test "a pattern that tests needs another arm"
     error = first_error(
         """
@@ -333,6 +349,32 @@ test "a test that failed proves nothing of a rule that is no range"
               Even(_) -> 0
               _       -> half(n)
             end
+          end
+        """
+    )
+
+    assert String.contains(error, "expected Even, got Int")
+end
+
+test "a function that calls the rule narrows nothing"
+    error = first_error(
+        """
+          fn is_even(n: Int) -> Bool
+            n % 2 == 0
+          end
+
+          fn evenish(n: Int) -> Bool
+            is_even(n)
+          end
+
+          subtype Even Int when is_even
+
+          fn half(n: Even) -> Int
+            n / 2
+          end
+
+          fn halve(n: Int) -> Int
+            if evenish(n) then half(n) else n
           end
         """
     )

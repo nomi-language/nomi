@@ -56,9 +56,9 @@ func (fa *FileAnalysis) recordSubtypePattern(pattern *ast.EnumPattern, sp Subtyp
 // base of valueTy, the type of the value it is matched against. ok is false
 // for a head that names a variant of valueTy, no type, a type that is no
 // subtype, an intersection (which no declaration names: its members are
-// tested one by one), a subtype of another base, or one whose rules no
-// `try_from` checks (SubtypeCheckCalls), each of which the other arms of
-// checkPattern read. It reports nothing.
+// tested one by one), a subtype of another base, or one its file declares
+// no `try_from` for, each of which the other arms of checkPattern read. It
+// reports nothing.
 func (c *checker) subtypePatternOf(n *ast.EnumPattern, valueTy Type) (SubtypePattern, bool) {
 	valueTy = resolveTypeVar(valueTy)
 	if valueTy == nil {
@@ -80,30 +80,42 @@ func (c *checker) subtypePatternOf(n *ast.EnumPattern, valueTy Type) (SubtypePat
 	if st == nil || st.Intersection || st.Inner == nil {
 		return SubtypePattern{}, false
 	}
-	base := SubtypeBase(valueTy)
-	if _, open := resolveTypeVar(base).(*TypeVar); open {
-		return SubtypePattern{}, false
-	}
-	// A generic subtype named with no type arguments is at the value's.
-	inst := c.freshDistinct(st)
-	if containsTypeVar(inst) {
-		if c.unify(SubtypeBase(inst), base, nil) != nil {
-			return SubtypePattern{}, false
-		}
-		inst, _ = resolveSolvedVars(inst).(*DistinctType)
-		if inst == nil || containsTypeVar(inst) {
-			return SubtypePattern{}, false
-		}
-	}
-	if !TypesIdentical(SubtypeBase(inst), base) {
+	inst := c.subtypeAt(st, SubtypeBase(valueTy))
+	if inst == nil {
 		return SubtypePattern{}, false
 	}
 	is := TypesIdentical(valueTy, inst) || subtypeWidensTo(valueTy, inst)
-	if !is && c.fa.SubtypeCheckCalls(inst) == nil {
+	if home := c.fa.fileOfOrigin(inst.Origin); !is && home != nil && home.LookupTypeMethod(inst.Name, "try_from") == nil {
 		// No `try_from` to test the rules with.
 		return SubtypePattern{}, false
 	}
 	return SubtypePattern{Subtype: inst, Tests: !is}, true
+}
+
+// subtypeAt is st, a subtype's declaration or an instance of it, at the
+// type arguments that make base its base: a generic subtype named with no
+// type arguments is at the value's, so `NonEmptyList` over a List<Int> is
+// NonEmptyList<Int>. Nil when base is not st's base at any arguments, or is
+// not yet known.
+func (c *checker) subtypeAt(st *DistinctType, base Type) *DistinctType {
+	base = resolveTypeVar(base)
+	if _, open := base.(*TypeVar); open || base == nil {
+		return nil
+	}
+	inst := c.freshDistinct(st)
+	if containsTypeVar(inst) {
+		if c.unify(SubtypeBase(inst), base, nil) != nil {
+			return nil
+		}
+		inst, _ = resolveSolvedVars(inst).(*DistinctType)
+		if inst == nil || containsTypeVar(inst) {
+			return nil
+		}
+	}
+	if !TypesIdentical(SubtypeBase(inst), base) {
+		return nil
+	}
+	return inst
 }
 
 // checkSubtypePattern checks n, a pattern whose head names the subtype sp

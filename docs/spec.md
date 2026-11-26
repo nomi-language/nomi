@@ -3007,6 +3007,53 @@ or `NonEmptyString` at its type arguments; `xs |> Iter.is_empty()` is
 literal that holds something (*Literals, `try_from` and `unchecked`*):
 after `if s == "yes"`, `s` is a `NonEmptyString`.
 
+A call of a subtype's rule is a check of it. When a subtype's rule is a
+function's name, a call of that function on `x` that is true proves `x`
+is that subtype:
+
+```nomi
+fn is_email(s: String) -> Bool
+    String.contains(s, "@")
+end
+
+subtype Email String when is_email
+
+fn send(to: Email) -> String
+    "sent to ${to}"
+end
+
+fn deliver(text: String) -> String
+    if is_email(text) then
+        send(text)
+    else
+        "no address"
+    end
+end
+
+fn main()
+    dbg deliver("ada@example.com") // "sent to ada@example.com"
+    dbg deliver("ada")             // "no address"
+end
+```
+
+- The call proves every subtype of `x`'s base whose rule is that function,
+  among those the file declares or imports by name and those the file
+  that declares the function declares. Two of them make `x` both.
+- A subtype whose parent is itself a subtype is proved only of an `x`
+  whose type is that parent already, by its declaration or by a check
+  that guards the call: with `subtype EvenPositive PositiveInt when
+  is_even`, `is_even(n)` proves it of a `PositiveInt`, and of an `Int`
+  inside `if n > 0`. A check in the same condition, `n > 0 and
+  is_even(n)`, does not count.
+- The call is the function's own, whatever it is written as:
+  `is_email(x)`, `x |> is_email()`, `mail.is_email(x)`, or a name the file
+  imports the function under. A function that calls the rule, the rule
+  bound to a local name, a lambda rule's body written out and an
+  expression equal to the rule prove nothing.
+- Where the call is false it proves nothing.
+- A validated type is a new type, so a call of its rule proves nothing of
+  the value: `Email.try_from` builds one.
+
 A pattern is a check of the value it is matched against, and narrows a
 value that is a parameter or local binding as that check does, wherever
 it can fail: in a `case` arm, `if Pattern = value`, a binding with `else`
