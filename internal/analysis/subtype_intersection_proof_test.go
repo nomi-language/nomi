@@ -112,10 +112,10 @@ func TestSubtypeIntersection_AResultConvertsMemberByMember(t *testing.T) {
 // the help names the members its type does not give it when it gives the
 // others.
 func TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt(t *testing.T) {
-	const general = "a value is Even and Port when it is each of them: check it with `try_from` on each"
+	const general = "a value is Even and Port when it is each of them: test it with a pattern for each it is not yet, as in `if value is Even(_) and value is Port(_)`, which narrows it, or pass a subtype below all of them"
 	for _, tc := range []struct{ name, body, want, help string }{
 		{"no check of the range", "    open(even)",
-			"argument 1: expected Even and Port, got Even", "an Even need not be a Port"},
+			"argument 1: expected Even and Port, got Even", "an Even need not be a Port: test it with a pattern for each it is not yet, as in `if value is Port(_)`"},
 		{"a range wider than the member's", "    if even < 0 then return 0\n    open(even)",
 			"argument 1: expected Even and Port, got Even", "an Even need not be a Port"},
 		{"a binding", "    port: Even and Port = even\n    open(port)",

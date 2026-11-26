@@ -83,11 +83,12 @@ func (c *checker) subtypeReadByKindHelp(concrete Type, bound *InterfaceType) (st
 }
 
 // tryFromText names the check of the subtype t a help points to: its
-// `try_from`, or for an intersection the `try_from` of each member.
+// `try_from`, or for an intersection a pattern for each member, since
+// `try_from` on one member answers a value that is no longer the others.
 func tryFromText(t Type) string {
 	dt := subtypeOf(t)
 	if dt != nil && dt.Intersection {
-		return "the `try_from` of each of " + subtypeParentsText(dt)
+		return "a pattern for each of " + subtypeParentsText(dt)
 	}
 	return fmt.Sprintf("`%s.try_from(...)`", typeName(t))
 }

@@ -2407,6 +2407,12 @@ is expected, as it does where a declared `subtype EvenPort Even and Port`
 is. A literal there is checked against every member's rule, and the error
 names the member whose rule fails: `half(0)` below is
 ``0 is not a NonZeroInt, as NonNegativeInt and NonZeroInt requires: `fn n -> n != 0` is false``.
+A value that is not every member is refused, and the help names the test
+that makes it one (*Subtype patterns*): an `Even` where `Even and Port` is
+expected is `expected Even and Port, got Even`, with the help
+``a value is Even and Port when it is each of them, and an Even need not be a Port: test it with a pattern for each it is not yet, as in `if value is Port(_)`, which narrows it, or pass a subtype below all of them``.
+An intersection has no `try_from` of its own, and a member's answers a
+value that is no longer the others.
 
 ```nomi
 fn half(n: NonNegativeInt and NonZeroInt) -> Int
@@ -2616,7 +2622,10 @@ it holds something (above), is an error that names `try_from`: with `n: Int`, `p
 `type mismatch: expected Port, got Int` with the help
 ``Port is a subtype of Int; check the value with `Port.try_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
 and `Port(n)` is
-`Port(...) takes a literal: Port is a subtype, and an Int computed when the program runs may not satisfy its rule`.
+`Port(...) takes a literal: Port is a subtype, and an Int computed when the program runs may not satisfy its rule`,
+whose help names `Port.try_from(...)` and the pattern that tests the rule
+(*Subtype patterns*),
+``or test it with the pattern `Port(name)`: in a `case` arm, as `if Port(name) = value`, or as `value is Port(_)` ``.
 A validated struct's literal with a field that is no literal, its call
 form over a record value, a patch of one (`{..span, low: 0}`,
 `Struct.update`), and a collection subtype's literal with an element

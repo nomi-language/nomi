@@ -267,3 +267,11 @@ func TestSubtypePattern_RecordsTheSubtypeAndWhetherItTests(t *testing.T) {
 		t.Errorf("Even(e) over an Even = %+v; want Even, not tested", sp)
 	}
 }
+
+// The call form over a value nothing proves keeps its error, and its help
+// names the pattern beside `try_from`.
+func TestSubtypePattern_TheCallFormsHelpNamesThePattern(t *testing.T) {
+	_, errs := checkSourceWithStdlib(subtypePatternSource("    half(Even(n))"))
+	expectOnlyErrorWithHelp(t, errs, "Even(...) takes a literal: Even is a subtype, and an Int computed when the program runs may not satisfy its rule",
+		"or test it with the pattern `Even(name)`: in a `case` arm, as `if Even(name) = value`, or as `value is Even(_)`")
+}
