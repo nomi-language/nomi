@@ -298,13 +298,13 @@ func mapPatternKeys(entries []ast.MapPatternEntry) []ast.Node {
 
 // patternItems writes each of nodes as an item of a pattern's brackets (an
 // enum payload, a tuple's or a list's elements) and gives each item's
-// comments, reporting whether any holds one. A pattern in parentheses that
-// only group it (`.Some((` then `// why` then `v))`) keeps the comments
-// inside them on its DanglingBefore and DanglingAfter. As an item those are
-// written inside the brackets, above and below it, where the next parse
-// reads them as the item's own. Written at the pattern instead, a comment
-// after it is a LineSuffix, which below an arm that ends in a comment
-// leaves the arm.
+// comments, reporting whether any holds one. A comment the list's parser
+// left between two items (after a bare `..`, before its comma) is on an
+// item's DanglingBefore or DanglingAfter. As an item's it is written inside
+// the brackets, above or below it, where the next parse reads it as the
+// item's own. A comment written inside parentheses that only group an item
+// (`.Some((` then `// why` then `v))`) is not among them: it left the
+// pattern (hoistPatternComments).
 func patternItems(nodes []ast.Node) ([]Doc, []*ast.ItemComments, bool) {
 	docs := make([]Doc, len(nodes))
 	var cs []*ast.ItemComments
@@ -353,20 +353,6 @@ func emitPatternItem(n ast.Node) Doc {
 		return emitPattern(n)
 	}
 	return emitPatternNode(n)
-}
-
-// emitGroupedPattern writes a pattern that is not an item of brackets: an
-// arm's pattern, an `as` pattern's inner pattern, a field's or a map
-// entry's pattern. When it holds the comments of parentheses that only
-// group it (patternItems), it is written in those parentheses, the
-// comments one per line inside them, where the next parse finds them
-// again.
-func emitGroupedPattern(n ast.Node) Doc {
-	elems, cs, ok := patternItems([]ast.Node{n})
-	if !ok {
-		return elems[0]
-	}
-	return emitCommentedListNoLastComma("(", ")", elems, cs)
 }
 
 // brokenAfterOpen reports whether the source breaks the line between a

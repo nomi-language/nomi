@@ -2,52 +2,26 @@ package format
 
 import "testing"
 
-// A comment inside parentheses that only group an `if`'s pattern is the
-// pattern's own (DanglingBefore, DanglingAfter), written at the end of the
-// line the pattern is on. In the block form that line ends in `then`, where
-// the parser reads a comment as the first of the branch below. It was
-// written there, and the next format moved it into the branch. It is written
-// as the branch's first line at once.
-func TestFormat_PatternIfCommentGoesToTheBody(t *testing.T) {
-	src := "fn label(option_name_rather_long_rather_long: Option<String>) -> String\n" +
-		"            // s1\n" +
-		"    if (\n" +
-		"    // b2\n" +
-		"Some(name)) = option_name_rather_long_rather_long then\n" +
-		"        name // t3\n" +
-		"    else\n" +
-		"        \"unknown\"\n" +
-		"    end\n" +
-		"end\n"
-	want := "fn label(option_name_rather_long_rather_long: Option<String>) -> String\n" +
-		"    // s1\n" +
-		"    if Some(name) = option_name_rather_long_rather_long then\n" +
-		"        // b2\n" +
-		"        name // t3\n" +
-		"    else\n" +
-		"        \"unknown\"\n" +
-		"    end\n" +
-		"end\n"
-	formatsKeepingMeaning(t, src, want)
-}
-
-// The same holds for every header whose body starts on the line below it:
-// a comment waiting for the end of the header's line is the body's first
-// line, which is where the parser puts a comment written after the header.
+// A comment written after a spread's `..` has no slot in the tree and is
+// written at the end of the line the spread's value is on (LineSuffix). In
+// a header whose body starts on the line below, the parser reads a comment
+// there as the first of the body. It was written there, and the next format
+// moved it into the body. It is written as the body's first line at once,
+// which is where the parser puts a comment written after the header.
 func TestFormat_HeaderLineCommentGoesToTheBody(t *testing.T) {
 	cases := []struct{ name, src, want string }{
 		{
-			"a pattern if, the comment after the pattern",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    if (Some(n) // c\n" +
-				"    ) = o then\n" +
+			"an if",
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    if Some(n) = g([1, .. // c\n" +
+				"    xs]) then\n" +
 				"        n // t\n" +
 				"    else\n" +
 				"        0\n" +
 				"    end\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    if Some(n) = o then\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    if Some(n) = g([1, ..xs]) then\n" +
 				"        // c\n" +
 				"        n // t\n" +
 				"    else\n" +
@@ -56,13 +30,13 @@ func TestFormat_HeaderLineCommentGoesToTheBody(t *testing.T) {
 				"end\n",
 		},
 		{
-			"a pattern if too wide for one line",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    if (Some(n) // c\n" +
-				"    ) = o then some_rather_long_function_name(n, n, n) else some_other_long_function_name(0, 0, 0)\n" +
+			"an if too wide for one line",
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    if Some(n) = g([1, .. // c\n" +
+				"    xs]) then some_rather_long_function_name(n, n, n) else some_other_long_function_name(0, 0, 0)\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    if Some(n) = o then\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    if Some(n) = g([1, ..xs]) then\n" +
 				"        // c\n" +
 				"        some_rather_long_function_name(n, n, n)\n" +
 				"    else\n" +
@@ -72,17 +46,17 @@ func TestFormat_HeaderLineCommentGoesToTheBody(t *testing.T) {
 		},
 		{
 			"before the branch's own comments",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    if (Some(n) // c\n" +
-				"    ) = o then\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    if Some(n) = g([1, .. // c\n" +
+				"    xs]) then\n" +
 				"        // own\n" +
 				"        n // t\n" +
 				"    else\n" +
 				"        0\n" +
 				"    end\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    if Some(n) = o then\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    if Some(n) = g([1, ..xs]) then\n" +
 				"        // c\n" +
 				"        // own\n" +
 				"        n // t\n" +
@@ -93,15 +67,15 @@ func TestFormat_HeaderLineCommentGoesToTheBody(t *testing.T) {
 		},
 		{
 			"a branch with no statement",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    if (Some(n) // c\n" +
-				"    ) = o then\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    if Some(n) = g([1, .. // c\n" +
+				"    xs]) then\n" +
 				"    else\n" +
 				"        1 // t\n" +
 				"    end\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    if Some(n) = o then\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    if Some(n) = g([1, ..xs]) then\n" +
 				"        // c\n" +
 				"    else\n" +
 				"        1 // t\n" +
@@ -109,22 +83,21 @@ func TestFormat_HeaderLineCommentGoesToTheBody(t *testing.T) {
 				"end\n",
 		},
 		{
-			"an else if with a pattern",
-			"fn f(o: Option<Int>, b: Bool) -> Int\n" +
+			"an else if",
+			"fn f(xs: List<Int>, b: Bool) -> Int\n" +
 				"    if b then\n" +
 				"        1\n" +
-				"    else if (\n" +
-				"        // c\n" +
-				"        Some(n)) = o then\n" +
+				"    else if Some(n) = g([1, .. // c\n" +
+				"        xs]) then\n" +
 				"        n // t\n" +
 				"    else\n" +
 				"        2\n" +
 				"    end\n" +
 				"end\n",
-			"fn f(o: Option<Int>, b: Bool) -> Int\n" +
+			"fn f(xs: List<Int>, b: Bool) -> Int\n" +
 				"    if b then\n" +
 				"        1\n" +
-				"    else if Some(n) = o then\n" +
+				"    else if Some(n) = g([1, ..xs]) then\n" +
 				"        // c\n" +
 				"        n // t\n" +
 				"    else\n" +
@@ -134,18 +107,18 @@ func TestFormat_HeaderLineCommentGoesToTheBody(t *testing.T) {
 		},
 		{
 			"an if below a binding's =",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    x = if (Some(n) // c\n" +
-				"    ) = o then\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    x = if Some(n) = g([1, .. // c\n" +
+				"    xs]) then\n" +
 				"        n // t\n" +
 				"    else\n" +
 				"        0\n" +
 				"    end\n" +
 				"    x\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Int\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
 				"    x =\n" +
-				"        if Some(n) = o then\n" +
+				"        if Some(n) = g([1, ..xs]) then\n" +
 				"            // c\n" +
 				"            n // t\n" +
 				"        else\n" +
@@ -156,17 +129,17 @@ func TestFormat_HeaderLineCommentGoesToTheBody(t *testing.T) {
 				"end\n",
 		},
 		{
-			"an is pattern in a condition",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    if g(o is (Some(_) // c\n" +
-				"    )) then\n" +
+			"a condition with no pattern",
+			"fn f(o: Option<Int>, xs: List<Int>) -> Int\n" +
+				"    if g(o, [1, .. // c\n" +
+				"    xs]) then\n" +
 				"        1 // t\n" +
 				"    else\n" +
 				"        0\n" +
 				"    end\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    if g(o is Some(_)) then\n" +
+			"fn f(o: Option<Int>, xs: List<Int>) -> Int\n" +
+				"    if g(o, [1, ..xs]) then\n" +
 				"        // c\n" +
 				"        1 // t\n" +
 				"    else\n" +
@@ -176,15 +149,15 @@ func TestFormat_HeaderLineCommentGoesToTheBody(t *testing.T) {
 		},
 		{
 			"a binding with an else block",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    (Some(n) // c\n" +
-				"    ) = o else\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    Some(n) = g([1, .. // c\n" +
+				"    xs]) else\n" +
 				"        return 0 // t\n" +
 				"    end\n" +
 				"    n\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    Some(n) = o else\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    Some(n) = g([1, ..xs]) else\n" +
 				"        // c\n" +
 				"        return 0 // t\n" +
 				"    end\n" +
@@ -193,15 +166,15 @@ func TestFormat_HeaderLineCommentGoesToTheBody(t *testing.T) {
 		},
 		{
 			"a binding of a pipeline with an else block",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    (Some(n) // c\n" +
-				"    ) = o |> g() |> h() else\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    Some(n) = [1, .. // c\n" +
+				"    xs] |> g() |> h() else\n" +
 				"        return 0 // t\n" +
 				"    end\n" +
 				"    n\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    Some(n) = o |> g() |> h() else\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    Some(n) = [1, ..xs] |> g() |> h() else\n" +
 				"        // c\n" +
 				"        return 0 // t\n" +
 				"    end\n" +
@@ -210,15 +183,15 @@ func TestFormat_HeaderLineCommentGoesToTheBody(t *testing.T) {
 		},
 		{
 			"a binding with else arms",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    (Some(n) // c\n" +
-				"    ) = o else\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    Some(n) = g([1, .. // c\n" +
+				"    xs]) else\n" +
 				"        None -> return 0 // t\n" +
 				"    end\n" +
 				"    n\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    Some(n) = o else\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    Some(n) = g([1, ..xs]) else\n" +
 				"        // c\n" +
 				"        None -> return 0 // t\n" +
 				"    end\n" +
@@ -228,15 +201,15 @@ func TestFormat_HeaderLineCommentGoesToTheBody(t *testing.T) {
 		},
 		{
 			"a case subject",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    case o is (Some(_) // c\n" +
-				"    )\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    case g([1, .. // c\n" +
+				"    xs])\n" +
 				"        True -> 1 // t\n" +
 				"        False -> 0\n" +
 				"    end\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    case o is Some(_)\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    case g([1, ..xs])\n" +
 				"        // c\n" +
 				"        True  -> 1 // t\n" +
 				"        False -> 0\n" +
@@ -245,40 +218,29 @@ func TestFormat_HeaderLineCommentGoesToTheBody(t *testing.T) {
 		},
 		{
 			"a case subject with no arm",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    case o is (Some(_) // c\n" +
-				"    )\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    case g([1, .. // c\n" +
+				"    xs])\n" +
 				"        // only\n" +
 				"    end\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    case o is Some(_)\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    case g([1, ..xs])\n" +
 				"        // c\n" +
 				"        // only\n" +
 				"    end\n" +
 				"end\n",
 		},
 		{
-			"a test's context pattern",
-			"test \"x\", (ctx // c\n" +
-				")\n" +
-				"    assert ctx == 1 // t\n" +
-				"end\n",
-			"test \"x\", ctx\n" +
-				"    // c\n" +
-				"    assert ctx == 1 // t\n" +
-				"end\n",
-		},
-		{
-			"a subtests pattern",
+			"a subtests line's rows",
 			"test \"x\"\n" +
-				"    subtests [(1, 2)], ((a, b) // c\n" +
-				"    ), \"n\"\n" +
+				"    subtests [(1, 2), .. // c\n" +
+				"    more], (a, b), \"n\"\n" +
 				"        assert a < b // t\n" +
 				"    end\n" +
 				"end\n",
 			"test \"x\"\n" +
-				"    subtests [(1, 2)], (a, b), \"n\"\n" +
+				"    subtests [(1, 2), ..more], (a, b), \"n\"\n" +
 				"        // c\n" +
 				"        assert a < b // t\n" +
 				"    end\n" +
@@ -292,50 +254,31 @@ func TestFormat_HeaderLineCommentGoesToTheBody(t *testing.T) {
 	}
 }
 
-// What the header rule leaves alone: a comment the pattern's line can end,
-// since the statement ends there too; a comment written after the header,
-// which the parser gives the body; parentheses around an expression, which
-// keep their comment; and a guard's `->`, whose comment goes above its arm.
+// What the header rule leaves alone: a comment the line can end, since the
+// statement ends there too; a comment written after the header, which the
+// parser gives the body; parentheses around an expression, which keep their
+// comment; and a guard's `->`, whose comment goes above its arm.
 func TestFormat_HeaderLineCommentsThatDoNotMove(t *testing.T) {
 	cases := []struct{ name, src, want string }{
 		{
-			"a pattern if on one line",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    if (Some(n) // c\n" +
-				"    ) = o then n else 0\n" +
+			"an if on one line",
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    if Some(n) = g([1, .. // c\n" +
+				"    xs]) then n else 0\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    if Some(n) = o then n else 0 // c\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    if Some(n) = g([1, ..xs]) then n else 0 // c\n" +
 				"end\n",
 		},
 		{
 			"a binding with else on one line",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    (Some(n) // c\n" +
-				"    ) = o else return 0\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    Some(n) = g([1, .. // c\n" +
+				"    xs]) else return 0\n" +
 				"    n\n" +
 				"end\n",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    Some(n) = o else return 0 // c\n" +
-				"    n\n" +
-				"end\n",
-		},
-		{
-			"a comment before a binding's pattern",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    (\n" +
-				"    // c\n" +
-				"    Some(n)) = o else\n" +
-				"        return 0 // t\n" +
-				"    end\n" +
-				"    n\n" +
-				"end\n",
-			"fn f(o: Option<Int>) -> Int\n" +
-				"    // c\n" +
-				"    Some(n) = o else\n" +
-				"        return 0 // t\n" +
-				"    end\n" +
-				"\n" +
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    Some(n) = g([1, ..xs]) else return 0 // c\n" +
 				"    n\n" +
 				"end\n",
 		},
@@ -478,21 +421,21 @@ func TestFormat_HeaderLineCommentsThatDoNotMove(t *testing.T) {
 				"end\n",
 		},
 		{
-			"an is pattern in a guard whose body is below",
-			"fn f(o: Option<Int>, p: Option<Int>) -> Int\n" +
+			"a guard whose body is below",
+			"fn f(xs: List<Int>, p: Option<Int>) -> Int\n" +
 				"    case p\n" +
-				"        Some(m) when o is (Some(_) // c\n" +
-				"        ) ->\n" +
+				"        Some(m) when g([1, .. // c\n" +
+				"        xs]) ->\n" +
 				"            a = m // t\n" +
 				"            a\n" +
 				"\n" +
 				"        _ -> 0\n" +
 				"    end\n" +
 				"end\n",
-			"fn f(o: Option<Int>, p: Option<Int>) -> Int\n" +
+			"fn f(xs: List<Int>, p: Option<Int>) -> Int\n" +
 				"    case p\n" +
 				"        // c\n" +
-				"        Some(m) when o is Some(_) ->\n" +
+				"        Some(m) when g([1, ..xs]) ->\n" +
 				"            a = m // t\n" +
 				"            a\n" +
 				"\n" +
