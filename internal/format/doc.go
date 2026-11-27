@@ -16,8 +16,10 @@
 //
 // TestFormatKeepsMeaning and FuzzFormatKeepsMeaning (vmhost,
 // format_meaning_test.go) hold every format to the program's meaning and
-// to a second format changing nothing. TestKnownFormatGaps pins each known
-// break in knownFormatGaps (vmhost/format_gaps_test.go).
+// to a second format changing nothing, and
+// TestFormatKeepsACommentAtEveryToken holds the same for a few files with a
+// comment added at each place between two tokens. TestKnownFormatGaps pins
+// each known break in knownFormatGaps (vmhost/format_gaps_test.go).
 // TestTrackedNomiFilesAreFormatted fails for every tracked .nomi file
 // `nomi fmt` would change, outside its unformattedAllowed list, and
 // TestDocExamplesAreFormatted (vmhost) does the same for the examples in
