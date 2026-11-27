@@ -6763,6 +6763,11 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 	if derivesByShape(n) {
 		return
 	}
+	if subtypeOf(recvTy) != nil {
+		// An impl for a subtype is refused whole at its header
+		// (checkSubtypeImpl), so what it would lack is no second error.
+		return
+	}
 	supplied := make(map[string]bool, len(n.Items))
 	for _, item := range n.Items {
 		switch it := item.(type) {
@@ -12839,7 +12844,8 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 		}
 		// Single non-tuple arg.
 		if argTy != nil {
-			c.addMismatch(argLine, argCol, inner, argTy, c.typef("%s wraps %s, got %s", dt.Name, inner, argTy))
+			is, over := declaredOver(dt, inner)
+			c.addMismatch(argLine, argCol, inner, argTy, c.typef("%s "+is+" %s, got %s", dt.Name, over, argTy))
 		}
 		return
 	}
@@ -12869,8 +12875,9 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 	for _, arg := range n.Args {
 		c.checkNode(arg)
 	}
+	is, over := declaredOver(dt, inner)
 	c.report(arityError(n, n.Args, len(inner.Elems), 0, fmt.Sprintf(
-		"%s wraps %s, a tuple of %d elements; got %d", dt.Name, inner, len(inner.Elems), len(n.Args))).WithHint(fmt.Sprintf(
+		"%s %s %s, a tuple of %d elements; got %d", dt.Name, is, over, len(inner.Elems), len(n.Args))).WithHint(fmt.Sprintf(
 		"build it from the elements, `%s(a, b)`, or from a tuple, `%s((a, b))`", dt.Name, dt.Name)))
 }
 
@@ -17463,8 +17470,9 @@ func (c *checker) checkDistinctPayload(n *ast.EnumPattern, dt *DistinctType, inn
 		// it, as `Pair((a, b))` does.
 		tuple, isTuple := resolveTypeVar(SubtypeBase(inner)).(*TupleType)
 		if !isTuple {
+			is, over := declaredOver(dt, dt.Inner)
 			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
-				"%s wraps %s, which is not a tuple; match it as one value: `%s(x)`", dt.Name, dt.Inner, n.Variant.TypeString())})
+				"%s %s %s, which is not a tuple; match it as one value: `%s(x)`", dt.Name, is, over, n.Variant.TypeString())})
 			c.checkPattern(n.Payload, nil)
 			return
 		}

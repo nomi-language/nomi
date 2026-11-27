@@ -94,9 +94,10 @@ func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
 	}
 	if len(n.Args) != 1 || isNamedArg(n.Args[0]) {
 		c.checkArgs(n.Args)
+		is, over := declaredOver(dt, formatTypeForError(dt.Inner))
 		c.addError(line, col, fmt.Sprintf(
-			"%s wraps %s, so %s(...) takes one argument, %s %s; got %d",
-			label, formatTypeForError(dt.Inner), label,
+			"%s %s %s, so %s(...) takes one argument, %s %s; got %d",
+			label, is, over, label,
 			ArticleFor(formatTypeForError(dt.Inner)), formatTypeForError(dt.Inner), len(n.Args)))
 		return dt
 	}
