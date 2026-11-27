@@ -92,6 +92,7 @@ func TestSubtype_AGenericChainRunsInEveryArrangement(t *testing.T) {
     dbg Over(S["e"])
     o: Over<Int> = Over(S[2])
     dbg o
+    dbg Over(S(["f"]))
 end
 `
 	run := func(t *testing.T, files map[string]string) string {
@@ -120,7 +121,7 @@ end
 	}
 	want := strings.Join([]string{
 		`Tiny(Short(["a"]))`, `Tiny(Short(["b"]))`, `Tiny(Short(["c"]))`, `Tiny(Short([1]))`,
-		`Over(["d"])`, `Over(["e"])`, `Over([2])`,
+		`Over(["d"])`, `Over(["e"])`, `Over([2])`, `Over(["f"])`,
 	}, "\n")
 	for _, tc := range []struct {
 		name  string
@@ -169,8 +170,6 @@ type Held<T> Short<T> when fn xs -> List.length(xs) < 2
 	for _, tc := range []struct{ name, body, want string }{
 		{"a subtype's call form given the call form of the subtype it narrows", `    dbg Tiny(Short(["a"]))` + "\n",
 			"Tiny(...) takes a literal of List<String>, and `Short([\"a\"])` is a literal of Short<String>"},
-		{"a type's call form given the call form of the subtype it wraps", `    dbg Held(Short(["a"]))` + "\n",
-			"Held(...) takes a literal of List<String>, and `Short([\"a\"])` is a literal of Short<String>"},
 		{"a value of another shape", "    dbg Held(5)\n", "type mismatch: expected Held<T>, got Int"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

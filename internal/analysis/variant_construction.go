@@ -300,7 +300,7 @@ func (c *checker) checkStructShapedVariantCall(n *ast.Call, form variantCtor) Ty
 func (c *checker) checkVariantRecordArg(at ast.Node, argTy Type, form variantCtor) Type {
 	line, col := startOf(at)
 	if st, ok := form.vd.Embedded.(*StructType); ok && sameNominal(resolveTypeVar(argTy), st) {
-		c.addError(line, col, alreadyBuiltMessage(form, st.Name,
+		c.addError(line, col, alreadyBuiltMessage(form.label, form.et, st.Name,
 			form.label+"{...} or "+form.label+"({...})"))
 		return form.et
 	}
@@ -372,7 +372,7 @@ func (c *checker) checkDistinctEmbedArgs(n *ast.Call, form variantCtor, dt *Dist
 		return
 	}
 	if checked {
-		c.callFormArg(n.Args[0], dt, form.label, "(...)")
+		c.callFormArg(n.Args[0], dt, callSpelling{label: form.label, call: "(...)", enum: form.et})
 		return
 	}
 	c.checkDistinctEmbedArg(n.Args[0], c.checkNodeExpecting(n.Args[0], dt.Inner), form, dt)
@@ -401,7 +401,7 @@ func (c *checker) checkDistinctEmbedArg(at ast.Node, argTy Type, form variantCto
 	}
 	line, col := startOf(at)
 	if sameNominal(resolveTypeVar(argTy), dt) {
-		c.addError(line, col, alreadyBuiltMessage(form, dt.Name,
+		c.addError(line, col, alreadyBuiltMessage(form.label, form.et, dt.Name,
 			fmt.Sprintf("%s(<%s>)", form.label, dt.Inner)))
 		return
 	}
@@ -451,7 +451,7 @@ func (c *checker) checkPipedVariantCtor(call *ast.Call, piped ast.Node, pipedTy 
 		return form.et
 	}
 	if ruled != nil {
-		c.callFormArg(piped, ruled, form.label, "()")
+		c.callFormArg(piped, ruled, callSpelling{label: form.label, call: "()", enum: form.et})
 		return form.et
 	}
 	if dt, ok := vd.Embedded.(*DistinctType); ok && vd.Kind == VariantEmbedded {
@@ -533,11 +533,11 @@ func zeroSizedCallMessage(form variantCtor) string {
 	return fmt.Sprintf("%s is a zero-sized variant and takes no arguments; write %s", form.label, form.label)
 }
 
-func alreadyBuiltMessage(form variantCtor, typeName, forms string) string {
+func alreadyBuiltMessage(label string, et *EnumType, typeName, forms string) string {
 	a := ArticleFor(typeName)
 	return fmt.Sprintf(
 		"%s constructs %s %s with %s; this argument is already %s %s — use it where %s %s is expected and it widens",
-		form.label, a, typeName, forms, a, typeName, ArticleFor(form.et.Name), form.et.Name)
+		label, a, typeName, forms, a, typeName, ArticleFor(et.Name), et.Name)
 }
 
 // anonStructLitArg is a call-form argument as an anonymous struct literal

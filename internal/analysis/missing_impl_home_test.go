@@ -99,6 +99,61 @@ func TestMissingImplHelp_OffersNoDeriveForAStdType(t *testing.T) {
 		"only std can implement `Display` for `Request`; wrap it in a type of your own that implements `Display`")
 }
 
+// A package may implement an interface it declares for any type (spec §12
+// *Foreign Types*), so a std or built-in type that lacks one is helped with
+// the impl block, by a bound's check and by a demand settled once every file
+// is checked, which read one answer (implWriters).
+func TestMissingImplHelp_AStdTypeUnderThePackagesOwnInterface(t *testing.T) {
+	const decls = `import std::duration.Duration
+
+interface Show
+    fn show(value: self) -> String
+end
+
+fn shown<T>(x: T) -> String where T: Show
+    Show.show(x)
+end
+
+fn quarter() -> Duration
+    Duration"15m"
+end
+
+`
+	// check answers the file's errors and the missing impls the program
+	// settles once every file is checked.
+	check := func(t *testing.T, src string) []analysis.TypeError {
+		fa, errs := opaqueProject(t, map[string]string{"main.nomi": src})
+		return append(errs, analysis.FinalizeCoherence(fa)...)
+	}
+	for _, tc := range []struct{ name, body, want, help string }{
+		{"a std type, at a bound", "dbg shown(quarter())", "Duration does not implement Show (required by `where T: Show`)",
+			"write an `impl Show for Duration` block with `fn show(value: Duration) -> String`"},
+		{"a std type, at a call of the interface's function", "dbg Show.show(quarter())",
+			"no impl of `Show` for `Duration` (required by the call `Show.show`)", "write an `impl Show for Duration` block"},
+		{"a built-in type, at a bound", "dbg shown(5)", "Int does not implement Show (required by `where T: Show`)",
+			"write an `impl Show for Int` block with `fn show(value: Int) -> String`"},
+		{"a built-in type, at a call of the interface's function", "dbg Show.show(5)",
+			"no impl of `Show` for `Int` (required by the call `Show.show`)", "write an `impl Show for Int` block"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			errs := check(t, decls+"fn main()\n    "+tc.body+"\nend\n")
+			requireOneHelp(t, errs, tc.want, tc.help)
+			for _, h := range withoutUnusedBindingErrors(errs)[0].Hints {
+				if strings.Contains(h, "can implement") {
+					t.Errorf("the help %q says another package writes an impl of the package's own interface", h)
+				}
+			}
+		})
+	}
+	// The impl the help names is one the package may write.
+	errs := check(t, decls+
+		"impl Show for Duration\n    fn show(value: Duration) -> String\n        \"${Duration.as_millis(value)}\"\n    end\nend\n\n"+
+		"fn main()\n    dbg shown(quarter())\n    dbg Show.show(quarter())\nend\n")
+	if errs = withoutUnusedBindingErrors(errs); len(errs) != 0 {
+		t.Fatalf("the checker rejects the impl the help names: %v", errs)
+	}
+}
+
 // requireOneHelp requires errs to be the one error want, with help among
 // its hints, and only that hint offering a derive.
 func requireOneHelp(t *testing.T, errs []analysis.TypeError, want, help string) {
