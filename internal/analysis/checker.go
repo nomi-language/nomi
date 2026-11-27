@@ -6786,8 +6786,8 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 					e = e.WithRelated(r)
 				}
 				c.report(e)
-			} else if _, opaque := c.opaqueHere(recvTy); opaque && (m.TakesSelfApart || m.BuildsSelf) {
-				e := implHeaderError(n, opaqueSelfDefaultMessage(recvName, iface.Name, m))
+			} else if refusal := c.selfDefaultRefusal(recvName, recvTy, iface, m); refusal != "" {
+				e := implHeaderError(n, refusal)
 				if r, ok := c.interfaceFunctionRelated(n, m.Name, "'"+m.Name+"' is declared here"); ok {
 					e = e.WithRelated(r)
 				}

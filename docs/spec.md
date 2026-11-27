@@ -1991,7 +1991,9 @@ Every distinct type that wraps a value satisfies the prelude interface
 `Distinct<T>` for exactly the type it wraps: `type Twice Meters` is a
 `Distinct<Meters>`, not a `Distinct<Int>`. A zero-sized type is none.
 `Distinct<T>` declares no functions; it is a bound, and on an interface
-default it lets the body take `self` apart and build one (§12).
+default it lets the body take `self` apart and build one (§12). A type
+with a rule gets no default that builds it (§12 *Defaults over distinct
+types*).
 `impl Distinct<Int> for X` is
 `` `Distinct` is a built-in marker and cannot be implemented; every distinct type satisfies `Distinct<T>` for the type it wraps — remove this `impl Distinct for X` ``.
 
@@ -3453,7 +3455,10 @@ base (§12 *TryFrom*) because of its rule and its base: `try_from` is
 base's rules, then the type's own, and answers `Some` or `None`. A
 generic one implements it at its parameters: `type Short<T> List<T> when
 fn xs -> List.length(xs) < 3` implements `TryFrom<List<T>>` for
-`Short<T>`. `impl TryFrom<Int> for Percent`, with `type Percent Int when ...`, is
+`Short<T>`. An interface default that builds its implementor with
+`self(x)` checks no rule, so a validated type and a `type` over a subtype
+write that function in their impl (§12 *Defaults over distinct types*).
+`impl TryFrom<Int> for Percent`, with `type Percent Int when ...`, is
 `` `TryFrom<Int>` for Percent is supplied by its rule and cannot be implemented; every `type` with a rule over Int satisfies `TryFrom<Int>` automatically — remove this `impl TryFrom<Int> for Percent` ``.
 `unchecked` stays the type's own function.
 
@@ -8432,6 +8437,18 @@ end
   builds it: `` `Meters` is opaque here, so it can't use `Scaled.scale`'s
   default, which builds and takes apart `self`; write `fn scale` in this impl
   ``. Writing the function is then allowed even when the default is final.
+- A validated type, and a `type` over a subtype (§4 *Validated types*), gets
+  no default that builds it with `self(x)` or names `self` as a function,
+  in its own file or another, since the default checks no rule: with `type
+  Percent Int when ...`, `impl Scaled for Percent` that leaves `scale` out is
+  `` `Percent` has a rule, so it can't use `Scaled.scale`'s default, which
+  builds one with `self(...)` and checks no rule; write `fn scale` in this
+  impl ``. The impl writes the function, where it says what a result that
+  breaks the rule means, such as `Percent.try_from(n * by)`, and may do so
+  even when the default is final. A default that only takes `self` apart
+  stays the type's, since reading breaks no rule. A subtype implements no
+  interface (§4 *Subtypes*), so no default builds one: a call on a subtype
+  of an implementor answers the implementor's type.
 - `self(...)` in a default without the bound is `` `self(...)` needs `where
   self: Distinct<T>` on this function ``. Outside an interface default it is ``
   `self(...)` only appears in an interface's default function ``. Against a

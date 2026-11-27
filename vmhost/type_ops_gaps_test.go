@@ -31,43 +31,7 @@ type typeOpGap struct {
 
 // knownTypeOpGaps are the grid's failures. A fix removes its entry in the
 // same change.
-var knownTypeOpGaps = []typeOpGap{
-	{
-		// Waits on the owner's decision, so nothing here is to be fixed
-		// without one: an interface default bounded by `where self:
-		// Distinct<T>` builds its implementor with `self(...)`, and for a
-		// validated type that is its call form on a computed value, with no
-		// check of the rule. The decision is whether such a default applies
-		// to a type with a rule at all (as it does not to an opaque type
-		// implemented outside its file), or builds it through a check. No
-		// cell of the grid reaches it; the entry pins the reproducer.
-		name: "gapDistinctDefaultBuildsAValidatedTypeUnchecked",
-		kind: "wrong output",
-		fix: "a language decision first: the checker, which admits `impl Scaled for Percent` taking a default that builds `self(n * by)`, " +
-			"or the default's lowering, which wraps the value with no check of Percent's rule",
-		cells:  regexp.MustCompile(`^$`),
-		detail: regexp.MustCompile(`trap: line 16: assertion failed`),
-		src: `import std::assertions.AssertionFailure
-
-interface Scaled
-    fn scale(self(n), by: Int) -> self where self: Distinct<Int>
-        self(n * by)
-    end
-end
-
-type Percent Int when fn n -> n >= 0 and n <= 100
-
-impl Scaled for Percent
-end
-
-fn main() -> Result<Unit, AssertionFailure>
-    Percent(n) = Percent.scale(Percent(60), 2)
-    assert n <= 100
-    Ok(Unit)
-end
-`,
-	},
-}
+var knownTypeOpGaps = []typeOpGap{}
 
 // knownTypeOpGapFor is the gap that excuses c's outcome o, or nil.
 func knownTypeOpGapFor(c toCell, o mxOutcome) *typeOpGap {

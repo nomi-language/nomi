@@ -1705,7 +1705,10 @@
 // checkedDistinctOf answers both. Neither converts to anything; each
 // enters only through a literal, `try_from` or `unchecked`
 // (checkedCtorArg), and its literal's checks are its inner type's then
-// its own rule (SubtypeChecks). A subtype needs a rule anywhere in its
+// its own rule (SubtypeChecks). An interface default that builds its
+// implementor with `self(x)` checks no rule, so it is not such a type's:
+// the impl writes the function (selfDefaultRefusal, the rule that
+// withholds a default from an opaque type outside its file). A subtype needs a rule anywhere in its
 // chain, and one of a single parent needs its own
 // (checkSubtypeHasARule): otherwise it is its parent under another name,
 // which is a typealias.
