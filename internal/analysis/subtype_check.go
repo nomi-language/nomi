@@ -194,6 +194,13 @@ func (c *checker) writesBaseLiteral(node ast.Node, dt *DistinctType) bool {
 // `Ids` in `Ids([1, 2])` and `ids.Ids` in `ids.Ids([1, 2])`, or nil for
 // any other callee.
 func (c *checker) calleeDistinct(callee ast.Node) *DistinctType {
+	dt, _ := c.calleeType(callee).(*DistinctType)
+	return dt
+}
+
+// calleeType is the type a call's callee names, `Span` in `Span({...})`
+// and `ids.Ids` in `ids.Ids([1, 2])`, or nil for any other callee.
+func (c *checker) calleeType(callee ast.Node) Type {
 	ref, ok := typeNameRefOf(callee)
 	if !ok {
 		return nil
@@ -202,8 +209,7 @@ func (c *checker) calleeDistinct(callee ast.Node) *DistinctType {
 	if !ok {
 		return nil
 	}
-	dt, _ := named.(*DistinctType)
-	return dt
+	return named
 }
 
 // recordSubtypeLiteral notes that the literal node is checked as the
@@ -633,9 +639,9 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 			return
 		}
 		if bad := c.nonLiteralPart(arg); bad != nil {
-			line, col := startOf(bad)
-			c.report(checkedNeedsCheck(line, col, dt, nil, label, arg))
 			c.checkNode(arg)
+			line, col := startOf(bad)
+			c.reportNoLiteral(bad, checkedNeedsCheck(line, col, dt, nil, label, arg))
 			return
 		}
 		// Checked as a literal of dt is, which solves dt's type arguments
@@ -1292,11 +1298,27 @@ func (c *checker) checkLiteralRule(n ast.Node, dt *DistinctType, bad ast.Node) {
 		checks = "which checks the rules of " + formatTypeForError(DistinctInner(dt))
 	}
 	line, col := startOf(bad)
-	c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+	c.reportNoLiteral(bad, TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 		"%s is %s: a literal of it is checked when the program is compiled, so each of its %s is a literal, and `%s` is not",
 		dt.Name, checkedKindText(dt), parts, RenderLiteral(bad))}.WithHint(fmt.Sprintf(
 		"build %s %s from values known only when the program runs with `%s.try_from(...)`, an `Option<%s>`, %s",
 		ArticleFor(dt.Name), dt.Name, dt.Name, formatTypeForError(dt), checks)))
+}
+
+// reportNoLiteral reports e, which says that part, a part of a literal the
+// compiler checks, is no literal, unless an error stands at part already.
+// The call form of a type with a rule reports its own computed argument
+// (checkedCtorArg, subtypeCtorArg), and the literal that call is a part of
+// finds the same part (nonLiteralPart): `[Small(n)]` where a subtype of
+// `List<Small>` is expected is Small's one error at `n`.
+func (c *checker) reportNoLiteral(part ast.Node, e TypeError) {
+	line, col := startOf(part)
+	for _, prior := range c.errors {
+		if prior.Line == line && prior.Col == col {
+			return
+		}
+	}
+	c.report(e)
 }
 
 // firstNonLiteralPart is the first of parts, or the first part of one of
@@ -1517,9 +1539,9 @@ func (c *checker) checkStructSubtypeLit(lit *ast.StructLit, st *StructType, patc
 	written := map[string]bool{}
 	for _, f := range lit.Fields {
 		written[f.Name] = true
-		if c.nonLiteralPart(f.Value) != nil {
+		if bad := c.nonLiteralPart(f.Value); bad != nil {
 			line, col := startOf(f.Value)
-			c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+			c.reportNoLiteral(bad, TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 				"%s is a validated struct: a literal of it is checked when the program is compiled, so each field is a literal, and `%s` is not", st.Name, f.Name)}.WithHint(hint))
 			return
 		}

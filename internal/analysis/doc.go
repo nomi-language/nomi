@@ -2083,6 +2083,14 @@
 //   - an impl or function that returns T, whose body built it one of the
 //     ways above.
 //
+// A value that is none of these is one error. The call form of a type
+// built through a check that reports an error has no type (callFormBuilt),
+// as any expression with an error of its own has none, so the position
+// that holds it, an annotation, a parameter or an outer call form, reports
+// nothing more. A part of a literal that already has an error at it is
+// not named as no literal (reportNoLiteral): the call form that refused
+// `n` in `[Small(n)]` reported it.
+//
 // For an opaque T the generated `try_from` and `unchecked` are
 // construction, refused outside T's file as T's call
 // form is: one rule, refuseOpaqueConstruction, answers every construction

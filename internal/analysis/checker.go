@@ -7775,11 +7775,12 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			if form, ok := c.variantCtorCallee(pipeCall.Func, right); ok {
 				return c.openVariantEnum(c.checkPipedVariantCtor(pipeCall, n.Left, left, form))
 			}
+			mark := len(c.errors)
 			if dt, ok := right.(*DistinctType); ok && isTypeConstructorCallee(pipeCall.Func) {
-				return c.checkPipedDistinctCtor(pipeCall, n.Left, left, dt)
+				return c.callFormBuilt(pipeCall, mark, c.checkPipedDistinctCtor(pipeCall, n.Left, left, dt))
 			}
 			if ty, handled := c.checkPipedTypeNameCall(pipeCall, n.Left, left, right); handled {
-				return ty
+				return c.callFormBuilt(pipeCall, mark, ty)
 			}
 			// `s |> String.contains(Regex`x`)`: the stage's impl, chosen
 			// from the piped value and the stage's own arguments.
@@ -9027,10 +9028,26 @@ func arityError(call *ast.Call, args []ast.Node, params, shift int, msg string) 
 }
 
 func (c *checker) checkCall(n *ast.Call, expected Type) Type {
-	ty := c.checkCallExpr(n, expected)
+	mark := len(c.errors)
+	ty := c.callFormBuilt(n, mark, c.checkCallExpr(n, expected))
 	c.checkEmbeddedPathCall(n.Func, n.Args)
 	if len(n.Args) > 0 {
 		c.notePlainCounterpart(n, n.Args[0], c.fa.ExprTypes[n.Args[0]], ty, len(n.Args))
+	}
+	return ty
+}
+
+// callFormBuilt answers ty, the type the checker gave the call n, or nil
+// when n is the call form of a type built through a check (IsSubtype) and
+// checking it reported an error since mark. A call form that refused its
+// argument builds nothing, so it has no type, and the position that holds
+// it says nothing more about it: `o: One = Few(xs)`, with One a subtype of
+// the validated type Few, is Few's one error, with no mismatch between Few
+// and One after it, and `One(Few(xs))`, a parameter, a field and an
+// element are the same. A prefix call and a piped stage both read it.
+func (c *checker) callFormBuilt(n *ast.Call, mark int, ty Type) Type {
+	if len(c.errors) > mark && IsSubtype(c.calleeType(n.Func)) {
+		return nil
 	}
 	return ty
 }

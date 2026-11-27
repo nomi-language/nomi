@@ -2747,6 +2747,11 @@ and `Port(n)` is
 whose help names `Port.try_from(...)` and the pattern that tests the rule
 (*Subtype patterns*),
 ``or test it with the pattern `Port(name)`: in a `case` arm, as `if Port(name) = value`, or as `value is Port(_)` ``.
+A call form refused this way is the one error for it. It builds nothing,
+so the position that holds it reports no mismatch, and a literal it is a
+part of does not name the same part again: with `subtype One Few when ...`
+over the validated `Few` and `xs` a `List<Int>`, `o: One = Few(xs)` and
+`One(Few(xs))` are each the one error `Few(...) takes a literal: ...`.
 A validated struct's literal with a field that is no literal, its call
 form over a record value, a patch of one (`{..span, low: 0}`,
 `Struct.update`), and a collection or tuple subtype's literal with an

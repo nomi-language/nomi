@@ -136,3 +136,33 @@ func TestLiteralParts_ALiteralOfCallFormsIsCheckedOnce(t *testing.T) {
 		})
 	}
 }
+
+// A call form that refuses a computed argument is the program's one
+// diagnostic: the position that holds the call, and the literal the call
+// is a part of, say nothing more about it.
+func TestLiteralParts_ARefusedCallFormIsOneDiagnostic(t *testing.T) {
+	const decls = `type Few List<Int> when fn xs -> List.length(xs) < 3
+
+subtype One Few when fn Few(xs) -> List.length(xs) == 1
+
+type Small Int when fn n -> n < 100
+
+subtype Smalls List<Small> when fn xs -> List.length(xs) < 3
+
+fn f(n: Int, xs: List<Int>)
+`
+	const few = "Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`"
+	const small = "Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`"
+	for _, tc := range []struct{ name, body, want string }{
+		{"where a subtype of the type is expected", "    o: One = Few(xs)\n    dbg (o, n)\n", few},
+		{"in the call form of a subtype of the type", "    dbg (One(Few(xs)), n)\n", few},
+		{"an element of a literal of a subtype", "    s: Smalls = [Small(n)]\n    dbg (s, xs)\n", small},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ds := literalDiagnostics(t, decls+tc.body+"end\n\nfn main()\n    f(1, [1])\nend\n")
+			if len(ds) != 1 || ds[0].Message != tc.want {
+				t.Errorf("diagnostics = %v, want one reading %q", ds, tc.want)
+			}
+		})
+	}
+}
