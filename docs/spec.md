@@ -2370,7 +2370,9 @@ value, `port: expected Port, got 0`. So `Json.decode_as<Port>(text)`,
 and a `derive FromJson` for a struct with a `Map<String, Port>` field
 each read Ints and check them, an intersection against each member's
 rules and a subtype of a subtype against every rule its `try_from`
-checks. A record read from texts, std::parse's `ParseFields`, reads a
+checks. A derived `FromJson` for a validated struct checks the struct's
+rule the same way, through `Span.try_from` of the fields it read, and a
+breach is `expected Span, got object` (§12 *Derive*). A record read from texts, std::parse's `ParseFields`, reads a
 field of a subtype with its base's `Parse` and checks it the same way, a
 breach the record's `None`: `parse.read_fields<{v: Port}>({"v" => "0"})`
 is `None`, and a route's `{id: Port}` parameter that breaks the rule
@@ -9411,6 +9413,13 @@ Variants ``.
   ([std::json](/reference/json/)). A field of a subtype is read at its
   base and checked against the subtype's rules, a value that breaks one
   the shape error `port: expected Port, got 0` (§4 *Subtypes*).
+- `derive FromJson` for a validated struct (§4 *Subtypes*) reads the
+  fields and builds the struct through its `try_from`, so fields that
+  break the rule are the shape error a subtype's read answers: with
+  `struct Span` whose rule is `fn s -> s.lo <= s.hi`,
+  `Json.decode_as<Span>("{\"lo\": 3, \"hi\": 2}")` is
+  `Err` of `expected Span, got object`, and inside another value the path
+  leads to it, `span: expected Span, got object`.
 - `derive FromJson` for a `type` with a rule (§4 *Validated types*) is an
   error at the derive, since the value read may break the rule:
   `` `derive FromJson for Percent`: `Percent` is a validated type, and a
