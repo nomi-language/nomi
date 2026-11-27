@@ -68,7 +68,6 @@ func TestDistinctDefault_ATypeWithARuleGetsNoDefaultThatBuildsIt(t *testing.T) {
 		{"a validated type, in its own file", "impl Scaled for Percent\nend\n", refused("Percent", "has a rule", "Scaled", "scale")},
 		{"a default that names `self` as a function", "impl Mapped for Percent\nend\n", refused("Percent", "has a rule", "Mapped", "all")},
 		{"a type with a rule over a validated type", "impl Rebuilt<Percent> for Half\nend\n", refused("Half", "has a rule", "Rebuilt", "again")},
-		{"a type over a subtype", "impl Counted for Count\nend\n", refused("Count", "wraps the subtype PositiveInt", "Counted", "next")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSubtypeLits(distinctDefaultDecls + tc.impl)
@@ -85,13 +84,14 @@ func TestDistinctDefault_ATypeWithARuleGetsNoDefaultThatBuildsIt(t *testing.T) {
 // What breaks no rule is admitted: a default that only reads, the function
 // written in the impl, which overrides nothing though the default is
 // final, a type with no rule, and a type with no rule over a validated
-// type, which `self(x)` builds from a value of that type.
+// type or a subtype, which `self(x)` builds from a value of that type.
 func TestDistinctDefault_WhatBreaksNoRuleIsAdmitted(t *testing.T) {
 	for _, tc := range []struct{ name, impl string }{
 		{"a default that only takes `self` apart", "impl Labeled for Percent\nend\n"},
 		{"the function written in the impl", "impl Scaled for Percent\n    fn scale(Percent(n): Percent, by: Int) -> Percent\n        Percent.try_from(n * by) |> Option.with_default(Percent(100))\n    end\nend\n"},
 		{"a type with no rule", "impl Scaled for Meters\nend\n"},
 		{"a type with no rule over a validated type", "impl Rebuilt<Percent> for Share\nend\n"},
+		{"a type with no rule over a subtype", "impl Counted for Count\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if _, errs := checkSubtypeLits(distinctDefaultDecls + tc.impl); len(errs) != 0 {

@@ -8437,7 +8437,7 @@ end
   builds it: `` `Meters` is opaque here, so it can't use `Scaled.scale`'s
   default, which builds and takes apart `self`; write `fn scale` in this impl
   ``. Writing the function is then allowed even when the default is final.
-- A validated type, and a `type` over a subtype (§4 *Validated types*), gets
+- A validated type (§4 *Validated types*), a `type` with a rule of its own, gets
   no default that builds it with `self(x)` or names `self` as a function,
   in its own file or another, since the default checks no rule: with `type
   Percent Int when ...`, `impl Scaled for Percent` that leaves `scale` out is
@@ -8446,7 +8446,10 @@ end
   impl ``. The impl writes the function, where it says what a result that
   breaks the rule means, such as `Percent.try_from(n * by)`, and may do so
   even when the default is final. A default that only takes `self` apart
-  stays the type's, since reading breaks no rule. A subtype implements no
+  stays the type's, since reading breaks no rule. A `type` with no rule of
+  its own over a subtype or a validated type, `type Count PositiveInt`,
+  keeps the default: it is a `Distinct<PositiveInt>`, so `self(x)` takes a
+  value whose rule is already checked. A subtype implements no
   interface (§4 *Subtypes*), so no default builds one: a call on a subtype
   of an implementor answers the implementor's type.
 - `self(...)` in a default without the bound is `` `self(...)` needs `where

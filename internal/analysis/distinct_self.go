@@ -279,10 +279,13 @@ func (c *checker) opaqueHere(recvTy Type) (*DistinctType, bool) {
 //
 //   - an opaque type outside its own file, for a default that takes `self`
 //     apart or builds one, since either opens its representation;
-//   - a type built only through a check of a rule (checkedDistinctOf), in
-//     any file, for a default that builds one: `self(x)` would build a
-//     value no rule was checked on. A default that only takes `self` apart
-//     stays the type's, since reading breaks no rule.
+//   - a type with a rule of its own, in any file, for a default that
+//     builds one: `self(x)` would build a value its rule was not checked
+//     on. A default that only takes `self` apart stays the type's, since
+//     reading breaks no rule. A type with no rule of its own over a subtype
+//     or a validated type (`type Count PositiveInt`) keeps the default: it
+//     is a Distinct of that inner type, so `self(x)` takes a value whose
+//     rules are already checked.
 //
 // The impl writes the function instead, where it says what a result that
 // breaks the rule means.
@@ -301,13 +304,9 @@ func (c *checker) selfDefaultRefusal(recv string, recvTy Type, iface *InterfaceT
 		return fmt.Sprintf("`%s` is opaque here, so it can't use `%s.%s`'s default, which %s `self`; write `fn %s` in this impl",
 			recv, iface.Name, m.Name, uses, m.Name)
 	}
-	if dt := checkedDistinctOf(recvTy); dt != nil && m.BuildsSelf {
-		why := "has a rule"
-		if dt.Rule == "" {
-			why = fmt.Sprintf("wraps the subtype %s", formatTypeForError(DistinctInner(dt)))
-		}
-		return fmt.Sprintf("`%s` %s, so it can't use `%s.%s`'s default, which builds one with `self(...)` and checks no rule; write `fn %s` in this impl",
-			recv, why, iface.Name, m.Name, m.Name)
+	if dt := checkedDistinctOf(recvTy); dt != nil && dt.Rule != "" && m.BuildsSelf {
+		return fmt.Sprintf("`%s` has a rule, so it can't use `%s.%s`'s default, which builds one with `self(...)` and checks no rule; write `fn %s` in this impl",
+			recv, iface.Name, m.Name, m.Name)
 	}
 	return ""
 }
