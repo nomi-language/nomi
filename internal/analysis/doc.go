@@ -2213,9 +2213,12 @@
 // same question before it names a form (opaqueBuildHelp): outside the
 // type's file it points at the functions that file exports, and for a
 // subtype of the type, or a `type` with a rule built from it, at that
-// type's own `try_from` on a value one of them answered. The checks that
-// would name `try_from` for a computed value stop at an opaque type as the
-// call form's does (checkedCtorArg,
+// type's own `try_from` on a value one of them answered. Since the refusal
+// ends its form's check, no check under it asks about opacity again to
+// keep an error back. Two still ask, to keep back a record the refusal
+// does not undo: a literal given to the call form of an opaque type with a
+// rule, and a literal of an opaque validated struct, are recorded for no
+// rule, since the form builds nothing (checkedCtorArg,
 // checkStructSubtypeLit). A variant's name outside a pattern is one of
 // them, for its enum and for the type an `embeds` variant embeds: every
 // resolution of the name, in an expression or in front of a literal, asks

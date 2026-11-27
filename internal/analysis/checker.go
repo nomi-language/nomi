@@ -9166,12 +9166,12 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		// module-qualified (FieldAccess) constructor forms — the rule
 		// blocks construction from outside the owning module regardless
 		// of how the type name was written.
-		refused := c.checkOpaqueConstructor(n.Func, dt)
+		c.checkOpaqueConstructor(n.Func, dt)
 		if isTypeConstructorCallee(n.Func) && dt.Inner != nil && callHasPlaceholder(n.Args) {
 			// `&Id(&1)`: the call form with an open argument is the
 			// constructor made a function, and the ordinary path below
 			// types its open arguments as that function's parameters.
-			ctor, ok := c.distinctCtorOfCall(n, dt, refused)
+			ctor, ok := c.distinctCtorOfCall(n, dt)
 			if !ok {
 				c.markCallHoles(n)
 				c.checkArgs(n.Args)

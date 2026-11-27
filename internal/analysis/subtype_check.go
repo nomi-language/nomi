@@ -1053,7 +1053,12 @@ func checkedKindText(dt *DistinctType) string {
 func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, form callSpelling) {
 	if name, _ := c.opaqueOutside(dt); name != "" {
 		// The call form is refused as construction (checkOpaqueConstructor),
-		// and so is the `try_from` the errors below would name.
+		// which ends the form's check and drops every error below
+		// (endRefused). What the refusal does not undo is the literal's
+		// record: a literal argument would be recorded for dt's rules, with
+		// a check call of `dt.try_from` that is refused in its turn, at the
+		// literal, for a form that builds nothing. So the argument is
+		// checked as the expression it is and nothing is recorded.
 		c.checkNode(arg)
 		return
 	}
@@ -2043,8 +2048,11 @@ func (c *checker) checkStructSubtypeLit(lit *ast.StructLit, st *StructType, patc
 	}
 	if name, _ := c.opaqueOutside(st); name != "" {
 		// The literal, the call form and the patch are refused as the
-		// opaque struct's own (refuseOpaqueConstruction), and so is the
-		// `try_from` the errors below would name.
+		// opaque struct's own (refuseOpaqueConstruction), which ends the
+		// form's check and drops every error below (endRefused). What the
+		// refusal does not undo is the record at the end: a literal of
+		// literals would be recorded for the rule of a struct the form does
+		// not build. So nothing is recorded.
 		return
 	}
 	hint := fmt.Sprintf("build a %s from values known only when the program runs with `%s.try_from({...})`, an `Option<%s>`, which checks `%s`",
