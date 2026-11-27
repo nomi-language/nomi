@@ -2128,6 +2128,18 @@
 // not named as no literal (reportNoLiteral): the call form that refused
 // `n` in `[Small(n)]` reported it.
 //
+// A type with a rule that an enum embeds is built through the enum's name
+// by the same checks as through its own. An embedded distinct type's one
+// argument goes to checkedCtorArg (checkDistinctEmbedArgs) and its piped
+// value to subtypePipedArg. An embedded validated struct's literal,
+// `Held.Span{...}`, `.Span{...}` and the literal of `Held.Span({...})`, is
+// checked by checkStructSubtypeLit after its fields are (checkStructVariantLit),
+// which records it for the rule or names its first field that is no
+// literal, and a record computed when the program runs, `Held.Span(r)` and
+// `r |> Held.Span()`, is the error its own call form reports
+// (validatedStructNeedsLiteral, read by checkStructCallForm and
+// checkVariantRecordArg).
+//
 // For an opaque T the generated `try_from` and `unchecked` are
 // construction, refused outside T's file as T's call
 // form is: one rule, refuseOpaqueConstruction, answers every construction

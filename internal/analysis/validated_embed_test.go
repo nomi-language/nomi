@@ -154,3 +154,89 @@ func TestValidatedEmbed_AnUncheckedVariantStaysAFunction(t *testing.T) {
 		t.Fatalf("the checker rejects a variant with no rule as a function: %v", errs)
 	}
 }
+
+// A validated struct an enum embeds is built through the enum's name as it
+// is through its own: `Held.Span{...}`, `Held.Span({...})` and a
+// dot-leading `.Span{...}` are literals of the struct, recorded for the
+// check of its rule, and a computed field or record is the struct's error.
+
+const validatedStructEmbedDecls = `struct Span
+    low:  Int
+    high: Int
+    when fn s -> s.low <= s.high
+end
+
+enum Held
+    embeds Span
+    Plain(Int)
+end
+
+`
+
+func TestValidatedEmbed_AStructsLiteralIsRecordedForItsRule(t *testing.T) {
+	for _, tc := range []struct{ name, body string }{
+		{"the literal", "_a = Held.Span{low: 1, high: 2}"},
+		{"the call form on a literal", "_a = Held.Span({low: 1, high: 2})"},
+		{"a dot-leading literal", "_a: Held = .Span{low: 1, high: 2}"},
+		{"a dot-leading call form", "_a: Held = .Span({low: 1, high: 2})"},
+		{"an element", "_a: List<Held> = [.Span{low: 1, high: 2}]"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fa, errs := checkSubtypeLits(validatedStructEmbedDecls + "fn main()\n    " + tc.body + "\nend\n")
+			if len(errs) != 0 {
+				t.Fatalf("the checker rejects this: %v", errs)
+			}
+			if got := recordedLiterals(t, fa); strings.Join(got, ", ") != "Span" {
+				t.Fatalf("recorded literals of %q, want the one of Span: the literal builds a Span no rule checked", got)
+			}
+		})
+	}
+}
+
+func TestValidatedEmbed_AStructsComputedPartIsRefused(t *testing.T) {
+	const field = "Span is a validated struct: a literal of it is checked when the program is compiled, so each field is a literal, and `low` is not"
+	const record = "Held.Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule"
+	const fieldHelp = "build a Span from values known only when the program runs with `Span.try_from({...})`, an `Option<Span>`, which checks `fn s -> s.low <= s.high`"
+	const recordHelp = "check the record with `Span.try_from(...)`, which is `Some` when it satisfies `fn s -> s.low <= s.high` and `None` when not"
+	for _, tc := range []struct{ name, body, want, help string }{
+		{"a computed field of the literal", "_a = Held.Span{low: n, high: 2}", field, fieldHelp},
+		{"a computed field of the call form's literal", "_a = Held.Span({low: n, high: 2})", field, fieldHelp},
+		{"a computed field of a dot-leading literal", "_a: Held = .Span{low: n, high: 2}", field, fieldHelp},
+		{"a computed record", "_a = Held.Span(r)", record, recordHelp},
+		{"a piped record", "_a = r |> Held.Span()", record, recordHelp},
+		{"a computed record, dot-leading", "_a: Held = .Span(r)", record, recordHelp},
+		{"a field left out", "_a = Held.Span{low: 1}", "missing field 'high' of Held.Span", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fa, errs := checkSubtypeLits(validatedStructEmbedDecls + "fn f(n: Int, r: {low: Int, high: Int})\n    " + tc.body + "\nend\n")
+			errs = withoutUnusedBindingErrors(errs)
+			if len(errs) == 0 {
+				t.Fatalf("the checker admits this, and the struct is built with no check of its rule; want %q", tc.want)
+			}
+			if len(errs) != 1 || errs[0].Message != tc.want || strings.Join(errs[0].Hints, "\n") != tc.help {
+				t.Fatalf("errors %v, want the one %q with the help %q", errs, tc.want, tc.help)
+			}
+			if got := recordedLiterals(t, fa); len(got) != 0 {
+				t.Errorf("recorded literals of %q, want none", got)
+			}
+		})
+	}
+	// A Span that is one already widens with no check, and an embedded
+	// struct with no rule keeps its computed fields.
+	const ok = validatedStructEmbedDecls + `struct Point
+    x: Int
+end
+
+enum Shape
+    embeds Point
+    Dot
+end
+
+fn f(n: Int, s: Span) -> (Held, Shape, Shape)
+    (s, Shape.Point{x: n}, Shape.Point({x: n}))
+end
+`
+	if _, errs := checkSubtypeLits(ok); len(errs) != 0 {
+		t.Fatalf("the checker rejects a checked Span or a struct with no rule: %v", errs)
+	}
+}

@@ -1926,6 +1926,17 @@ func (c *checker) checkStructSubtypeLit(lit *ast.StructLit, st *StructType, patc
 	c.recordSubtypeLiteral(lit, st)
 }
 
+// validatedStructNeedsLiteral is the error for arg, a record computed when
+// the program runs, given to the call form of the validated struct st,
+// which label spells: the struct's name, or `Enum.Name` through an enum
+// that embeds it. The help names the function that checks a record.
+func validatedStructNeedsLiteral(arg ast.Node, st *StructType, label string) TypeError {
+	line, col := startOf(arg)
+	return TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+		"%s(...) takes a literal: %s is a validated struct, and a record computed when the program runs may not satisfy its rule", label, st.Name)}.WithHint(fmt.Sprintf(
+		"check the record with `%s.try_from(...)`, which is `Some` when it satisfies `%s` and `None` when not", st.Name, st.Rule))
+}
+
 // checkIntersections reports each `A and B` the file writes whose members
 // are subtypes and interfaces, `NonNegativeInt and Display`, where the
 // subtypes' base does not implement an interface among them: no value is

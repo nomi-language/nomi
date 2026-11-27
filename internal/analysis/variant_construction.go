@@ -317,6 +317,12 @@ func (c *checker) checkVariantRecordArg(at ast.Node, argTy Type, form variantCto
 	}
 	if st, ok := form.vd.Embedded.(*StructType); ok {
 		c.checkAnonStructTypeAgainstStruct(at, anon, st)
+		if name, _ := c.opaqueOutside(st); st.Rule != "" && name == "" && !IsSynthesizedLine(line) {
+			// The embedded spelling of a validated struct's call form
+			// builds the struct, whose rule is checked on a literal only,
+			// as its own call form's is (checkStructCallForm).
+			c.report(validatedStructNeedsLiteral(at, st, form.label))
+		}
 		return form.et
 	}
 	// An inline struct variant's fields are checked as a struct of the same

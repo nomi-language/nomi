@@ -3458,7 +3458,15 @@ call form is checked the same way piped and through an enum that embeds
 the type (*Embedded Types*): with `enum Amount` embedding `type Percent
 Int when fn n -> n <= 100`, `Amount.Percent(150)` and `150 |>
 Amount.Percent()` are ``150 is not a Percent: `fn n -> n <= 100` is false``,
-and `Amount.Percent(n)` is the error naming `Percent.try_from(n)`. The call form named as a
+and `Amount.Percent(n)` is the error naming `Percent.try_from(n)`. A
+validated struct an enum embeds is checked the same way in each spelling:
+with `enum Held` embedding the `Span` of *Subtypes*, `Held.Span{low: 3,
+high: 1}`, `Held.Span({low: 3, high: 1})` and `.Span{low: 3, high: 1}`
+where a `Held` is expected break Span's rule, a field that is no literal
+is Span's error for it, and `Held.Span(r)` and `r |> Held.Span()` with `r`
+a record are
+`Held.Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule`.
+The call form named as a
 function value is an error as a subtype's is, and so is the embedded
 spelling made a function, `Iter.map(ns, Amount.Percent)` or
 `&Amount.Percent(&1)`:

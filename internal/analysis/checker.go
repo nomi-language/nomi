@@ -12974,10 +12974,7 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 	if st.Rule != "" && !IsSynthesizedLine(n.Line) {
 		// A subtype's rule is checked on a literal only
 		// (subtype_check.go).
-		line, col := startOf(arg)
-		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-			"%s(...) takes a literal: %s is a validated struct, and a record computed when the program runs may not satisfy its rule", st.Name, st.Name)}.WithHint(fmt.Sprintf(
-			"check the record with `%s.try_from(...)`, which is `Some` when it satisfies `%s` and `None` when not", st.Name, st.Rule)))
+		c.report(validatedStructNeedsLiteral(arg, st, st.Name))
 		return st
 	}
 	if anon, ok := resolveTypeVar(argTy).(*AnonStructType); ok {
@@ -20352,6 +20349,12 @@ func (c *checker) checkStructVariantLit(n *ast.StructLit, et *EnumType, variantN
 	// while `Box{value: 1}` hovered `value: Int`.
 	c.recordLitFieldLabelTypes(n, fields, subs)
 
+	if st, ok := vd.Embedded.(*StructType); ok && vd.Kind == VariantEmbedded && st.Rule != "" {
+		// `Held.Span{...}` and `Held.Span({...})` build the embedded
+		// struct, a validated one: the literal is checked against its rule
+		// as the struct's own literal is.
+		c.checkStructSubtypeLit(n, st, false)
+	}
 	return c.instantiateVariantLit(et, subs)
 }
 
