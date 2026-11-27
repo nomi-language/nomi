@@ -137,3 +137,92 @@ func TestSubtypeLiteral_AStepOfTheNamedSubtypeStartsAtIt(t *testing.T) {
 		}
 	}
 }
+
+// A literal that names a subtype is one literal in its two spellings, the
+// name in front of the brackets and the name called on the literal (spec §4
+// *Literals, `try_from` and `unchecked`*: the call form or named literal of
+// a subtype whose every part is a literal). Given to the call form of a
+// `type` with a rule, each is recorded once with the same steps, in a call
+// form, an annotated binding, an argument and a part of a collection.
+func TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral(t *testing.T) {
+	const decls = namedUnderDecls + `subtype Small Int when fn n -> n < 100
+
+type Percent Int when fn n -> n <= 100
+
+fn same<T>(x: T) -> T
+    x
+end
+
+`
+	for _, tc := range []struct{ name, ty, named, called, want string }{
+		{"a subtype of a list", "Over", `Over(S3["a"])`, `Over(S3(["a"]))`, "Over: S, S3 as S3, Over"},
+		{"through an enum that embeds the type", "Held", `Held.Over(S3["a"])`, `Held.Over(S3(["a"]))`, "Over: S, S3 as S3, Over"},
+		{"a subtype of a validated type", "B", `B(One[1])`, `B(One([1]))`, "B: Few, One as One, B"},
+		{"a subtype of a validated type, over its literal", "B", `B(One(Few[1]))`, `B(One(Few([1])))`, "B: Few, One as One, B"},
+		{"through the call form of a type between", "C", `C(B(One[1]))`, `C(B(One([1])))`, "C: Few, One as One, B, C"},
+		{"a subtype of a struct", "Wrap", `Wrap(Far{x: 10, y: 2})`, `Wrap(Far({x: 10, y: 2}))`, "Wrap: Right, Far as Far, Wrap"},
+		{"a subtype of a struct, over the struct's literal", "Wrap", `Wrap(Far{x: 10, y: 2})`, `Wrap(Far(Point{x: 10, y: 2}))`, "Wrap: Right, Far as Far, Wrap"},
+		{"a subtype of a map", "Table", `Table(Kv1{"a" => 1})`, `Table(Kv1({"a" => 1}))`, "Table: Kv, Kv1 as Kv1, Table"},
+		{"a generic subtype", "GOver<String>", `GOver(G3["a"])`, `GOver(G3(["a"]))`, "GOver<String>: G<String>, G3<String> as G3<String>, GOver<String>"},
+	} {
+		for _, pos := range []struct{ name, before, after string }{
+			{"a call form", "_a = ", ""},
+			{"an annotated binding", "_a: " + tc.ty + " = ", ""},
+			{"an argument", "_a = same(", ")"},
+			{"a part of a collection", "_a = [", "]"},
+		} {
+			t.Run(tc.name+", "+pos.name, func(t *testing.T) {
+				for _, form := range []string{tc.named, tc.called} {
+					fa, errs := checkSubtypeLits(decls + "fn main()\n    " + pos.before + form + pos.after + "\nend\n")
+					if len(errs) != 0 {
+						t.Fatalf("the checker rejects `%s`: %v", form, errs)
+					}
+					if got := recordedSteps(fa); !slices.Equal(got, []string{tc.want}) {
+						t.Errorf("`%s` records %q, want the one %q", form, got, tc.want)
+					}
+				}
+			})
+		}
+	}
+	// A subtype of no collection has the call form alone.
+	fa, errs := checkSubtypeLits(decls + "fn main()\n    _a = Percent(Small(5))\nend\n")
+	if len(errs) != 0 {
+		t.Fatalf("the checker rejects `Percent(Small(5))`: %v", errs)
+	}
+	if got, want := recordedSteps(fa), []string{"Percent: Small as Small, Percent"}; !slices.Equal(got, want) {
+		t.Errorf("`Percent(Small(5))` records %q, want %q", got, want)
+	}
+}
+
+// What the named literal is refused for, the call form spelling is refused
+// for, each with one error: a part that is no literal is the named
+// subtype's own error, and a subtype that is none of what a `type` with no
+// rule wraps is a literal of another type in both spellings.
+func TestSubtypeLiteral_TheCallFormSpellingIsRefusedAsTheNamedLiteral(t *testing.T) {
+	const decls = namedUnderDecls + `subtype Sub List<String> when fn xs -> List.length(xs) < 5
+
+`
+	for _, tc := range []struct{ name, sig, form, want string }{
+		{"a computed list under the subtype's call form", "xs: List<String>", "Over(S3(xs))",
+			"S3(...) takes a literal: S3 is a subtype, and a List<String> computed when the program runs may not satisfy its rule"},
+		{"a computed element, named", "x: String", "Over(S3[x])",
+			"S3 is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `x` is not"},
+		{"a computed element, called", "x: String", "Over(S3([x]))",
+			"S3 is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `x` is not"},
+		{"another subtype under a type with no rule, named", "", `Plain(Sub["a"])`,
+			"Plain(...) takes a literal of List<String>, and `Sub[\"a\"]` is a literal of Sub"},
+		{"another subtype under a type with no rule, called", "", `Plain(Sub(["a"]))`,
+			"Plain(...) takes a literal of List<String>, and `Sub([\"a\"])` is a literal of Sub"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSubtypeLits(decls + "fn f(" + tc.sig + ")\n    _a = " + tc.form + "\nend\n")
+			errs = withoutUnusedBindingErrors(errs)
+			if len(errs) == 0 {
+				t.Fatalf("the checker admits `%s`; want %q", tc.form, tc.want)
+			}
+			if len(errs) != 1 || errs[0].Message != tc.want {
+				t.Fatalf("`%s`: errors %v, want the one %q", tc.form, errs, tc.want)
+			}
+		})
+	}
+}

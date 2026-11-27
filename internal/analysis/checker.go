@@ -311,7 +311,12 @@ type checker struct {
 	// The fields persist through nested checkNode recursion, which is how
 	// propagation through transparent constructs (case/if arms, blocks,
 	// generic-fn args with returns unified to the outer expected) works
-	// automatically.
+	// automatically. For the same reason the fields may hold an outer
+	// expression's type while an inner one is checked with none, so only
+	// dot-leading variant resolution reads them: a literal that takes type
+	// arguments from where it stands is handed its own position's type
+	// (checkBracketLit, checkMapLitAt, checkStructLit,
+	// checkStructLitAgainstStruct).
 	expectedAt   Type
 	expectedEnum *EnumType
 	// firstLitElem is the bare variant being checked as an element of a
@@ -4941,14 +4946,13 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		// its items, so `{c: .Green}` checked against `{c: Color}`
 		// resolves the variant, and points its labels at that type's
 		// fields.
+		ty := c.checkStructLit(n, expected)
 		if n.TypeName == nil && n.Spread == nil {
 			if anon, ok := resolveTypeVar(expected).(*AnonStructType); ok {
-				ty := c.checkStructLitExpecting(n, anon)
 				c.recordAnonLitFieldLabels(n, anon)
-				return ty
 			}
 		}
-		return c.checkNode(n)
+		return ty
 	case *ast.MapLit:
 		return c.checkMapLitAt(n, expected)
 	default:
@@ -5767,7 +5771,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return TypeUnit
 
 	case *ast.StructLit:
-		return c.checkStructLit(n)
+		return c.checkStructLit(n, nil)
 
 	case *ast.Break:
 		return c.checkBreak(n)
@@ -9162,12 +9166,12 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		// module-qualified (FieldAccess) constructor forms — the rule
 		// blocks construction from outside the owning module regardless
 		// of how the type name was written.
-		refused := c.checkOpaqueConstructor(n.Func, dt)
+		c.checkOpaqueConstructor(n.Func, dt)
 		if isTypeConstructorCallee(n.Func) && dt.Inner != nil && callHasPlaceholder(n.Args) {
 			// `&Id(&1)`: the call form with an open argument is the
 			// constructor made a function, and the ordinary path below
 			// types its open arguments as that function's parameters.
-			ctor, ok := c.distinctCtorOfCall(n, dt, refused)
+			ctor, ok := c.distinctCtorOfCall(n, dt)
 			if !ok {
 				c.markCallHoles(n)
 				c.checkArgs(n.Args)
@@ -9223,7 +9227,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		// error — the coercion is keyed on the CALL and nothing
 		// wider.
 		if st, ok := resolved.(*StructType); ok {
-			return c.checkStructCallForm(n, st)
+			return c.checkStructCallForm(n, st, expected)
 		}
 		argTys := make([]Type, len(n.Args))
 		for i, arg := range n.Args {
@@ -12944,7 +12948,7 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 // inferred by unifying declared field types against the supplied values'
 // types, mirroring how `Box{v: 1}` (literal-attach) infers `Box<Int>`.
 // The returned StructType carries the inferred TypeArgs.
-func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
+func (c *checker) checkStructCallForm(n *ast.Call, st *StructType, expected Type) Type {
 	c.recordPositional(n, false)
 	c.checkOpaqueStructCall(n, st)
 	if c.reportNamedCtorArgs(n.Args, fmt.Sprintf(structCallFormNameHint, st.Name, st.Name)) {
@@ -12979,7 +12983,7 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 	arg := n.Args[0]
 	lit, isLit := arg.(*ast.StructLit)
 	if isLit && lit.TypeName == nil {
-		ty := c.checkStructLitAgainstStruct(lit, st, false)
+		ty := c.checkStructLitAgainstStruct(lit, st, false, expected)
 		if built != st {
 			ty = built
 		}
@@ -13000,6 +13004,12 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 	// acts on; the column is the part that degrades.
 	argTy := c.checkNode(arg)
 	if st.Rule != "" && !IsSynthesizedLine(n.Line) {
+		if sameNominal(resolveTypeVar(argTy), st) {
+			// `Span(s)` with s a Span: the value is one already, and no
+			// record for `Span.try_from` to check.
+			c.report(callFormNotNeeded(arg, argTy, callSpelling{label: st.Name, call: "(...)"}, ""))
+			return st
+		}
 		// A subtype's rule is checked on a literal only
 		// (subtype_check.go).
 		c.report(validatedStructNeedsLiteral(arg, st, st.Name))
@@ -13165,7 +13175,11 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 // and a generic `T` field. A bare `TypesEqual` would reject most of them.
 // It refuses `f: Float` given an Int (`expected Float, got Int`), as every
 // other position in the language does.
-func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType, patch bool) Type {
+//
+// expected is the type the literal's own position expects, nil for none
+// and for a patch, which steers the check of a field the values have not
+// solved (expectedStructArgs).
+func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType, patch bool, expected Type) Type {
 	if st.Rule != "" {
 		defer c.checkStructSubtypeLit(lit, st, patch)
 	}
@@ -13188,7 +13202,7 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 	// against, so a lambda there gets its parameter types. It only steers
 	// the field's check: the values still decide the arguments, and the
 	// caller compares the result with what it expected.
-	hints := c.expectedStructArgs(st)
+	hints := expectedStructArgs(st, expected)
 	var fieldVals [][2]Type
 
 	provided := make(map[string]bool, len(lit.Fields))
@@ -13329,15 +13343,15 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 	return st
 }
 
-// expectedStructArgs maps st's type parameters to the arguments of the type
-// the expression being checked is expected to have, when that is st's own
-// declaration instantiated, as in `f: Box<(Int) -> Int> = Box{...}`. It is
-// nil otherwise, and leaves out an argument that is itself unsolved.
-func (c *checker) expectedStructArgs(st *StructType) map[*TypeParam_]Type {
+// expectedStructArgs maps st's type parameters to the arguments of expected,
+// the type the literal's own position expects (nil for none), when that is
+// st's own declaration instantiated, as in `f: Box<(Int) -> Int> = Box{...}`.
+// It is nil otherwise, and leaves out an argument that is itself unsolved.
+func expectedStructArgs(st *StructType, expected Type) map[*TypeParam_]Type {
 	if len(st.TypeParamDefs) == 0 || len(st.TypeArgs) != 0 {
 		return nil
 	}
-	want, ok := resolveTypeVar(c.expectedAt).(*StructType)
+	want, ok := resolveTypeVar(expected).(*StructType)
 	if !ok || want.Name != st.Name || want.Origin != st.Origin ||
 		len(want.TypeArgs) != len(st.TypeParamDefs) || len(want.TypeParamDefs) != len(st.TypeParamDefs) {
 		return nil
@@ -13389,14 +13403,14 @@ func (c *checker) checkTargetTypedStructLit(lit *ast.StructLit, want *StructType
 	c.refuseOpaqueConstruction(lit.Line, lit.Col, canon, "")
 	var result Type
 	if len(canon.TypeArgs) == 0 {
-		result = c.checkStructLitAgainstStruct(lit, canon, false)
+		result = c.checkStructLitAgainstStruct(lit, canon, false, want)
 	} else if typeArgsKnown(canon.TypeArgs) && len(canon.TypeParamDefs) == len(canon.TypeArgs) {
-		c.checkStructLitAgainstStruct(lit, structInstanceView(canon), false)
+		c.checkStructLitAgainstStruct(lit, structInstanceView(canon), false, want)
 		result = want
 	} else {
 		decl := *canon
 		decl.TypeArgs = nil
-		result = c.checkStructLitAgainstStruct(lit, &decl, false)
+		result = c.checkStructLitAgainstStruct(lit, &decl, false, want)
 	}
 	if st, ok := result.(*StructType); ok {
 		c.recordTargetStruct(lit, st)
@@ -13572,14 +13586,14 @@ func (c *checker) checkStructUpdateLit(n *ast.StructLit) Type {
 		if c.opaqueUpdateBlocked(st, n, n.Line, n.Col) {
 			return h
 		}
-		c.checkStructLitAgainstStruct(n, st, true)
+		c.checkStructLitAgainstStruct(n, st, true, nil)
 		if c.updateMissing(n) {
 			c.checkUpdateBuildable(n, h)
 		}
 		c.recordUpdateFieldDecls(n, h)
 		return h
 	case *AnonStructType:
-		c.checkStructLitAgainstStruct(n, &StructType{Name: h.String(), Fields: h.Fields}, true)
+		c.checkStructLitAgainstStruct(n, &StructType{Name: h.String(), Fields: h.Fields}, true, nil)
 		if c.updateMissing(n) {
 			c.checkUpdateBuildable(n, h)
 		}
@@ -19833,15 +19847,16 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 	return &FuncType{Params: params, Return: bodyTy, DefaultCount: lambdaDefaultCount(n.Params)}
 }
 
-func (c *checker) checkStructLit(n *ast.StructLit) Type {
-	return c.checkStructLitExpecting(n, nil)
-}
-
-// checkStructLitExpecting checks a struct literal. An anonymous one with
-// no spread checks each field's value against the type of the field of
-// that name in expected, when expected is non-nil and has one.
-func (c *checker) checkStructLitExpecting(n *ast.StructLit, expected *AnonStructType) Type {
-	if ty, ok := c.checkEmptyNamedMap(n); ok {
+// checkStructLit checks a brace literal where expected is the type its
+// position expects, nil for none, as checkBracketLit checks a bracket
+// literal. The type is the literal's own position's: the type staged for
+// dot-leading variants (expectedAt) stays through an expression checked
+// with none, so it may be an outer expression's, `x: Kvs<String, Int> =
+// case (Kvs{}, 1) ...`. An anonymous literal with no spread checks each
+// field's value against the type of the field of that name in expected,
+// when expected is an anonymous struct type that has one.
+func (c *checker) checkStructLit(n *ast.StructLit, expected Type) Type {
+	if ty, ok := c.checkEmptyNamedMap(n, expected); ok {
 		return ty
 	}
 	if len(n.Positional) > 0 {
@@ -19909,6 +19924,7 @@ func (c *checker) checkStructLitExpecting(n *ast.StructLit, expected *AnonStruct
 
 	// Anonymous struct literal — infer field types.
 	if n.TypeName == nil {
+		expected, _ := resolveTypeVar(expected).(*AnonStructType)
 		fields := make([]FieldDef, 0, len(n.Fields))
 		seen := make(map[string]bool, len(n.Fields))
 		unknown := false
@@ -20103,7 +20119,7 @@ func (c *checker) checkStructLitExpecting(n *ast.StructLit, expected *AnonStruct
 			// `Right{x: 1, y: 2}`, with Right a subtype of a struct, is
 			// `{x: 1, y: 2}` where a Right is expected: the struct's literal,
 			// checked against Right's rules. A subtype adds no type to build.
-			return c.checkSubtypeLiteralAs(n, c.freshDistinct(dt, c.expectedAt), func(base Type) Type {
+			return c.checkSubtypeLiteralAs(n, c.freshDistinct(dt, expected), func(base Type) Type {
 				if want, ok := resolveTypeVar(base).(*StructType); ok {
 					return c.checkTargetTypedStructLit(n, want)
 				}
@@ -20146,7 +20162,7 @@ func (c *checker) checkStructLitExpecting(n *ast.StructLit, expected *AnonStruct
 		c.refuseOpaqueConstruction(line, col, st, "")
 	}
 
-	return c.checkStructLitAgainstStruct(n, st, false)
+	return c.checkStructLitAgainstStruct(n, st, false, expected)
 }
 
 // declaresStructNamed reports whether this file declares a struct under the
@@ -20185,7 +20201,7 @@ func (c *checker) nonStructLiteralError(t Type, line, col int) TypeError {
 		}
 		if ty.Subtype {
 			// A subtype of a struct takes the struct's literal
-			// (checkStructLitExpecting); this one narrows another type.
+			// (checkStructLit); this one narrows another type.
 			base := formatTypeForError(SubtypeBase(ty))
 			what = "a subtype of " + base
 			hint = fmt.Sprintf("its literal is %s %s's: write `%s(...)` on one, or check a value with `%s.try_from(...)`", ArticleFor(base), base, ty.Name, ty.Name)

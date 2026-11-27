@@ -2829,6 +2829,9 @@ and `Port(n)` is
 whose help names `Port.try_from(...)` and the pattern that tests the rule
 (*Subtype patterns*),
 ``or test it with the pattern `Port(name)`: in a `case` arm, as `if Port(name) = value`, or as `value is Port(_)` ``.
+A subtype is no new type, so its call form takes what a position that
+expects the subtype takes: a value that is a `Port` already, by its type,
+a check or its range, passes, and `Port(p)` with `p` a `Port` is `p`.
 A literal of another type given to a call form is refused as a literal,
 with the type whose literal the call form takes: with `subtype Smallest
 Small when ...` over a subtype of Int, `Smallest(Small(5))` is
@@ -3476,6 +3479,14 @@ argument of the call form is an error that names `try_from` on it:
 `UserId(n)` with `n` an `Int` is
 `UserId(...) takes a literal or a PositiveInt: UserId wraps the subtype PositiveInt, and an Int computed when the program runs may not be one`,
 with the help ``check the value with `UserId.try_from(n)`, an `Option<UserId>` ``.
+A value that is of the type already has nothing to be built from, and
+`try_from` takes what the type wraps, so the error says to use the value:
+with `e` an `Email`, `Email(e)` is
+``Email(...) is not needed: `e` is already an Email``, with the help
+``remove `Email(...)` and use `e` as it is``, and `e |> Email()` is
+``Email() is not needed: `e` is already an Email``. A literal of the type
+is such a value: `Email(Email("a@b.c"))`. A validated struct's call form
+on a value of the struct is that error too, `Span(s)` with `s` a `Span`.
 `e: Email = s` with `s` a String is `type mismatch: expected Email, got
 String`, whose help names `Email.try_from`. A validated type over a tuple
 takes the tuple or its elements, as any type over a tuple does, and each
@@ -3547,6 +3558,10 @@ satisfies that subtype's rules wherever it is written: with the `One` of
 *Literals, `try_from` and `unchecked`*, a subtype of `Few`, `B(One[1])`
 builds a `B`, and `B(One[1, 2])` is
 ``this One literal breaks its rule: `fn Few(xs) -> List.length(xs) == 1` is false``.
+The subtype's call form on a literal is that literal in its other
+spelling, so `B(One([1]))` builds the same `B` and `B(One([1, 2]))` is the
+same error, as `Percent(Small(5))` is checked as a `Small` and then as a
+`Percent` for `subtype Small Int when ...` and `type Percent Int when ...`.
 Its `try_from` takes a `Few`. With `type Inner Int` and `type Outer Inner
 when fn Inner(n) -> n < 10`, `Outer(Inner(5))` builds one, and with `type
 Tight Ordered when ...` over the `Ordered` above, `Tight(Ordered(1, 2))`
@@ -8922,7 +8937,14 @@ can write:
   the orphan rule forbids the impl, and no derive, since the type's
   declaration is another package's: for a `Label` a dependency `shapes`
   declares, ``only package `shapes` can implement `Display` for `Label`;
-  wrap it in a type of your own that implements `Display` ``;
+  wrap it in a type of your own that implements `Display` ``. The note
+  names each package the orphan rule lets write the impl: the type's, for
+  an interface that is its own or std's; the interface's, for a std or
+  built-in type (``only package `fmtlib` can implement `Pretty` for
+  `Duration` ``); and both when two dependencies each declare one (``only
+  package `shapes` or package `fmtlib` can implement `Pretty` for
+  `Label` ``). An interface the package declares it may implement for any
+  type, so a std type that lacks one is helped with the impl block;
 - for an interface at most four types implement, their names: with `fn
   has<M>(text: String, m: M) -> Bool where M: Matcher`, `has("a1b", 1)` is
   ``Int does not implement Matcher (required by `where M: Matcher`)`` with the

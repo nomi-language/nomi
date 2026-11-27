@@ -303,21 +303,54 @@ func (idx *ProjectImplIndex) missingImplError(iface, typeName string, recs []Rec
 		// interface has one declaration, so the fix is an impl block of
 		// the interface the demand names.
 		return e.WithHint(implBlockHelp(withTypeParams(shownIface, primary.IfaceTypeParams), shown))
-	case !stdOwn && (IsStdlibKey(primary.TypeOrigin) || (builtinPrimitive(primary.TypeOrigin, typeName) && stdOnlyInterface(iface))):
-		// A std or built-in type missing a std interface: the program
-		// cannot derive or implement it, so the help says what to do
-		// instead. Std, whose own demand it is, can.
-		return e.WithHint(foreignTypeHelp("std", iface, typeName, primary.TypeOrigin, nil))
-	case primary.TypePackage != "" && primary.TypePackage != "std" && (primary.IfacePackage != "" || stdOnlyInterface(iface)):
-		// A dependency's type missing an interface this package does not
-		// declare: only that package can derive or implement it.
-		return e.WithHint(foreignTypeHelp(packageNamed(primary.TypePackage), iface, typeName, primary.TypeOrigin, nil))
+	}
+	// Who may write the impl, from the packages the demand recorded. A
+	// built-in type is std's, and so is a prelude or operator interface
+	// whose demand recorded no origin for it. Std, whose own demand it is,
+	// may write any impl between its own declarations.
+	typePkg, ifacePkg := primary.TypePackage, primary.IfacePackage
+	if IsStdlibKey(primary.TypeOrigin) || builtinPrimitive(primary.TypeOrigin, typeName) {
+		typePkg = "std"
+	}
+	if ifacePkg == "" && stdOnlyInterface(iface) {
+		ifacePkg = "std"
+	}
+	if here, owner := implWriters(typePkg, ifacePkg); !here && !stdOwn {
+		return e.WithHint(foreignTypeHelp(owner, iface, typeName, primary.TypeOrigin, nil))
 	}
 	return e.WithHint(missingImplHelp(iface, primary.IfaceTypeParams, primary.IfaceOrigin, shown, primary.TypeOrigin, primary.TypeFile, recs))
 }
 
-// packageNamed is how a help names the package of key name pkg.
+// implWriters answers who may write `impl iface for T`, asked from one
+// package, by the orphan rule (spec §12 *Foreign Types*): the impl stands
+// in the package that declares the interface or in the one that declares
+// the type. typePkg and ifacePkg are the key names of those two packages,
+// "" for the asking package and "std" for std, which also declares the
+// built-in types. here is whether the asking package may write the impl:
+// it declares one of the two. Otherwise owner names who can, as a help
+// names it: the package that declares both; when one of the two is std's,
+// the other's package, since std imports no package; and either package
+// when two dependencies each declare one. Every help for a missing impl
+// asks this one question, with the packages a bound's check reads from its
+// types (boundHelp) or a stored demand recorded (missingImplError).
+func implWriters(typePkg, ifacePkg string) (here bool, owner string) {
+	switch {
+	case typePkg == "" || ifacePkg == "":
+		return true, ""
+	case typePkg == ifacePkg || ifacePkg == "std":
+		return false, packageNamed(typePkg)
+	case typePkg == "std":
+		return false, packageNamed(ifacePkg)
+	}
+	return false, packageNamed(typePkg) + " or " + packageNamed(ifacePkg)
+}
+
+// packageNamed is how a help names the package of key name pkg: `std` by
+// its name alone.
 func packageNamed(pkg string) string {
+	if pkg == "std" {
+		return pkg
+	}
 	return "package `" + pkg + "`"
 }
 
@@ -408,9 +441,8 @@ var readerFormatted = map[string]string{
 }
 
 // foreignTypeHelp is the help for typeName, a type of origin that another
-// package declares (owner: `std`, or a dependency as packageNamed names
-// it), which has no impl of iface, an interface this package does not
-// declare either: only owner could write the impl. A std type formatted
+// package declares, which has no impl of iface, an interface this package
+// does not declare either: only owner could write the impl (implWriters). A std type formatted
 // for a reader says how to format it; any other gets ownerOnlyHelp's.
 func foreignTypeHelp(owner, iface, typeName, origin string, implementers []string) string {
 	if iface == "Display" {
@@ -526,9 +558,10 @@ func bodyTypeHelp(iface, typeName string) string {
 //     body (bodyTypeHelp);
 //   - it declares bound only: the impl block;
 //   - it declares neither (`Unit` where std's `Hashable` is required, a
-//     dependency's type where std's `Display` is): that only the package
-//     of concrete can write the impl, and what the author can do instead
-//     (ownerOnlyHelp).
+//     dependency's type where std's `Display` is, a std type where a
+//     dependency's interface is): that only a package that declares one of
+//     the two can write the impl (implWriters), and what the author can do
+//     instead (ownerOnlyHelp).
 //
 // A bound declared inside a body has no impl at all (bodyInterfaceHelp).
 // An operator interface keeps missingImplHelp's block shape.
@@ -573,17 +606,14 @@ func (c *checker) boundHelp(concrete Type, bound *InterfaceType) string {
 	}
 	origin, _ := nominalOrigin(resolveTypeVar(concrete))
 	file, pkg := c.fa.declaredElsewhere(origin)
-	ownsType := programDeclares(concrete) && pkg == ""
-	if _, ifacePkg := c.fa.declaredElsewhere(bound.Origin); !ownsType && ifacePkg != "" {
-		// The package declares neither: the impl is the type's package's
-		// to write, or for a std or built-in type the interface's.
-		owner := "std"
-		switch {
-		case pkg != "" && pkg != "std":
-			owner = packageNamed(pkg)
-		case ifacePkg != "std":
-			owner = packageNamed(ifacePkg)
-		}
+	if !programDeclares(concrete) {
+		// A std or built-in type, or one with no declaration.
+		pkg = "std"
+	}
+	ownsType := pkg == ""
+	_, ifacePkg := c.fa.declaredElsewhere(bound.Origin)
+	if here, owner := implWriters(pkg, ifacePkg); !here {
+		// The package declares neither (implWriters).
 		return foreignTypeHelp(owner, bound.Name, name, origin, c.implementersOf(bound.Name))
 	}
 	if IsBodyOrigin(bound.Origin) {
@@ -644,8 +674,8 @@ const mostImplementersNamed = 4
 
 // ownerOnlyHelp is the help for typeName, which the package does not
 // declare, missing iface, an interface it does not declare either: only
-// owner, the package that declares the type (`std`, or a dependency as
-// packageNamed names it), can write that impl. A narrow interface names its
+// owner, as implWriters names who declares one of the two (`std`, a
+// dependency, or either of two), can write that impl. A narrow interface names its
 // implementers. A broad one, or one with none, gets the fix that always
 // applies: a type the package declares may implement iface.
 func ownerOnlyHelp(owner, typeName, iface string, implementers []string) string {

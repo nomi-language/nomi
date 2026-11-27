@@ -49,17 +49,14 @@ func distinctCtorLabel(callee ast.Node, dt *DistinctType) string {
 // parameters. ok is false for a subtype and a type with a rule in its
 // chain, whose call form takes a literal and is no function: the error is
 // the one the type's name as a function value draws
-// (checkedCtorFunctionError), unless the construction was refused already
-// (refused: an opaque type outside its file).
-func (c *checker) distinctCtorOfCall(n *ast.Call, dt *DistinctType, refused bool) (*FuncType, bool) {
+// (checkedCtorFunctionError). Outside an opaque type's file the call form is
+// refused where it is checked (checkOpaqueConstructor), and the refusal
+// ends the form's check (endRefused), so what is said or typed here goes
+// with it.
+func (c *checker) distinctCtorOfCall(n *ast.Call, dt *DistinctType) (*FuncType, bool) {
 	if dt.Subtype || checkedDistinctOf(dt) != nil {
-		if !refused {
-			line, col := startOf(n.Func)
-			c.report(checkedCtorFunctionError(line, col, distinctCtorLabel(n.Func, dt), dt))
-		}
-		return nil, false
-	}
-	if refused {
+		line, col := startOf(n.Func)
+		c.report(checkedCtorFunctionError(line, col, distinctCtorLabel(n.Func, dt), dt))
 		return nil, false
 	}
 	dt = c.freshDistinct(dt, nil)
@@ -102,7 +99,7 @@ func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
 		return dt
 	}
 	if ruleCallForm(dt) {
-		c.callFormArg(n.Args[0], dt, label, "(...)")
+		c.callFormArg(n.Args[0], dt, callSpelling{label: label, call: "(...)"})
 		return dt
 	}
 	argTy := c.checkNodeExpecting(n.Args[0], distinctInnerOf(dt))
@@ -196,7 +193,7 @@ func (c *checker) checkPipedDistinctCtor(call *ast.Call, piped ast.Node, pipedTy
 		return dt
 	}
 	if unchecked {
-		c.callFormArg(piped, dt, label, "()")
+		c.callFormArg(piped, dt, callSpelling{label: label, call: "()"})
 		return dt
 	}
 	c.checkDistinctInner(piped, pipedTy, label, dt)

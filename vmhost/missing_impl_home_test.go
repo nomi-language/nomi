@@ -153,3 +153,156 @@ end
 		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
 	}
 }
+
+// Who may write a missing impl is the orphan rule's answer (spec §12
+// *Foreign Types*), the same at a bound and at a demand settled once every
+// file is checked: the package itself for an interface it declares, whatever
+// the type; the interface's package for a std type; the type's package under
+// its own or std's interface; and either package when two dependencies each
+// declare one. The impl the first help names compiles and runs.
+func TestMissingImplHelp_WhoMayWriteTheImpl(t *testing.T) {
+	const manifests = `// FILE: app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+shapes = { dir = "../shapes" }
+fmtlib = { dir = "../fmtlib" }
+// FILE: shapes/nomi.toml
+[package]
+name = "shapes"
+// FILE: shapes/shapes.nomi
+pub struct Label
+    text: String
+end
+
+pub interface Named
+    fn name(value: self) -> String
+end
+// FILE: fmtlib/nomi.toml
+[package]
+name = "fmtlib"
+// FILE: fmtlib/fmtlib.nomi
+pub interface Pretty
+    fn pretty(value: self) -> String
+end
+`
+	const head = `// FILE: app/main.nomi
+import
+    fmtlib.Pretty
+    shapes.{Label, Named}
+    std::duration.Duration
+end
+
+interface Show
+    fn show(value: self) -> String
+end
+
+fn shown<T>(x: T) -> String where T: Show
+    Show.show(x)
+end
+
+fn pretty<T>(x: T) -> String where T: Pretty
+    Pretty.pretty(x)
+end
+
+fn named<T>(x: T) -> String where T: Named
+    Named.name(x)
+end
+
+`
+	const uses = `fn main()
+    l = Label{text: "a"}
+    d = Duration"15m"
+    dbg shown(d)
+    dbg Show.show(d)
+    dbg pretty(d)
+    dbg Pretty.pretty(d)
+    dbg named(l)
+    dbg Named.name(l)
+    dbg pretty(l)
+    dbg Pretty.pretty(l)
+end
+`
+	entry, err := writeInput(t.TempDir(), head+uses+manifests)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = Load(entry, WithOutput(io.Discard), WithErrorOutput(io.Discard))
+	if err == nil {
+		t.Fatal("the program loads; want its missing impls reported")
+	}
+	var ds Diagnostics
+	if !errors.As(err, &ds) {
+		t.Fatalf("the load failed with %T %v; want diagnostics", err, err)
+	}
+	const wrap = "; wrap it in a type of your own that implements "
+	want := map[string]string{
+		"Duration does not implement Show (required by `where T: Show`)":            "write an `impl Show for Duration` block with `fn show(value: Duration) -> String`",
+		"no impl of `Show` for `Duration` (required by the call `Show.show`)":       "write an `impl Show for Duration` block",
+		"Duration does not implement Pretty (required by `where T: Pretty`)":        "only package `fmtlib` can implement `Pretty` for `Duration`" + wrap + "`Pretty`",
+		"no impl of `Pretty` for `Duration` (required by the call `Pretty.pretty`)": "only package `fmtlib` can implement `Pretty` for `Duration`" + wrap + "`Pretty`",
+		"Label does not implement Named (required by `where T: Named`)":             "only package `shapes` can implement `Named` for `Label`" + wrap + "`Named`",
+		"no impl of `Named` for `Label` (required by the call `Named.name`)":        "only package `shapes` can implement `Named` for `Label`" + wrap + "`Named`",
+		"Label does not implement Pretty (required by `where T: Pretty`)":           "only package `shapes` or package `fmtlib` can implement `Pretty` for `Label`" + wrap + "`Pretty`",
+		"no impl of `Pretty` for `Label` (required by the call `Pretty.pretty`)":    "only package `shapes` or package `fmtlib` can implement `Pretty` for `Label`" + wrap + "`Pretty`",
+	}
+	if len(ds) != len(want) {
+		t.Errorf("%d diagnostics, want %d: %v", len(ds), len(want), ds)
+	}
+	for _, d := range ds {
+		help, ok := want[d.Message]
+		if !ok {
+			t.Errorf("unexpected diagnostic %q", d.Message)
+			continue
+		}
+		if !slices.Contains(d.Hints, help) {
+			t.Errorf("%q has the help %q, want %q", d.Message, d.Hints, help)
+		}
+		delete(want, d.Message)
+	}
+	for msg := range want {
+		t.Errorf("no diagnostic reads %q", msg)
+	}
+
+	// The impl the help names for the package's own interface.
+	const fixed = `// FILE: app/main.nomi
+import std::duration.Duration
+
+interface Show
+    fn show(value: self) -> String
+end
+
+impl Show for Duration
+    fn show(value: Duration) -> String
+        "${Duration.as_minutes(value)}m"
+    end
+end
+
+fn shown<T>(x: T) -> String where T: Show
+    Show.show(x)
+end
+
+fn main()
+    d = Duration"15m"
+    dbg shown(d)
+    dbg Show.show(d)
+end
+`
+	entry, err = writeInput(t.TempDir(), fixed+manifests)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := Load(entry, WithOutput(io.Discard), WithErrorOutput(io.Discard))
+	if err != nil {
+		t.Fatalf("the front end rejects the impl the help names: %v", err)
+	}
+	var out bytes.Buffer
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatalf("run: %v\n%s", err, out.String())
+	}
+	if got := out.String(); !strings.Contains(got, `shown(d) = "15m"`) || !strings.Contains(got, `Show.show(d) = "15m"`) {
+		t.Errorf("output:\n%s", got)
+	}
+}

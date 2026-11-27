@@ -59,7 +59,9 @@ func TestGenericChain_OneParameterNameIsTwoParameters(t *testing.T) {
 		{"a subtype with two parameters in the other order", `_a: Swapped<Int, String> = Pair("a", 1)`, []string{"Swapped<Int, String>: Swapped<Int, String>"}},
 		{"a type with a rule over a subtype, from the list", `_a = Over(["a"])`, []string{"Over<String>: S<String>, Over<String>"}},
 		{"a type with a rule over a subtype, from the subtype's named literal", `_a = Over(S["a"])`, []string{"Over<String>: S<String>, Over<String>"}},
+		{"a type with a rule over a subtype, from the subtype's call form", `_a = Over(S(["a"]))`, []string{"Over<String>: S<String>, Over<String>"}},
 		{"a type with a rule over a subtype, where an instance is expected", `_a: Over<Int> = Over(S[1])`, []string{"Over<Int>: S<Int>, Over<Int>"}},
+		{"the subtype's call form, where an instance is expected", `_a: Over<Int> = Over(S([1]))`, []string{"Over<Int>: S<Int>, Over<Int>"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fa, errs := checkSubtypeLits(genericChainDecls + "fn main()\n    " + tc.body + "\nend\n")
@@ -198,9 +200,6 @@ func TestGenericChain_ARefusalNamesTheInstanceWritten(t *testing.T) {
 		{"a subtype's call form given the call form of the subtype it narrows", "", `_a = S2(S(["a"]))`,
 			"S2(...) takes a literal of List<String>, and `S([\"a\"])` is a literal of S<String>",
 			"S2 is a subtype of S<String>; check the value with `S2.try_from(...)`, which is `Some` when it satisfies `fn xs -> List.length(xs) < 3` and `None` when not"},
-		{"a type's call form given the call form of the subtype it wraps", "", `_a = Over(S(["a"]))`,
-			"Over(...) takes a literal of List<String>, and `S([\"a\"])` is a literal of S<String>",
-			"Over is a new type, which nothing converts to; build one with `Over(...)` from a literal, or check a value with `Over.try_from(...)`"},
 		{"a type over a subtype given a computed list", "xs: List<String>", "_a = Held(xs)",
 			"Held(...) takes a literal or a S<String>: Held wraps the subtype S<String>, and a List<String> computed when the program runs may not be one",
 			"check the value with `Held.try_from(xs)`, an `Option<Held<String>>`"},

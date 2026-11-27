@@ -803,11 +803,15 @@
 // its type, so for a type another file of the package declares the help
 // names that file, and for a type another package declares (std's, a
 // dependency's) under an interface this package does not declare either,
-// it offers no derive and no impl block, only that the type's package can
-// write the impl and a wrapper of the reader's own (ownerOnlyHelp). A bound's
-// help asks the checker, and a missing-impl report reads what the demand
-// carries (Recording.TypeFile, TypePackage and IfacePackage, filled by
-// RecordManifest). The call's dispatch record
+// it offers no derive and no impl block, only who can write the impl and a
+// wrapper of the reader's own (ownerOnlyHelp). Who can is the orphan
+// rule's answer from the two packages, one function for every help
+// (implWriters): this package when it declares the type or the interface,
+// else the package that declares both, the other package when one of the
+// two is std's, and either of two dependencies that each declare one. A
+// bound's help reads the two packages from its types, and a missing-impl
+// report reads what the demand carries (Recording.TypeFile, TypePackage and
+// IfacePackage, filled by RecordManifest). The call's dispatch record
 // (attachDispatchImpl) takes only an impl of that declaration. A demand
 // that knows the interface only by a name the prelude reserves (an
 // operator's, an interpolation's Display) asks for any interface of the
@@ -2069,7 +2073,13 @@
 //     subtype: its own check recorded it as one, and the record that
 //     replaces that one keeps each rule of it the new checks do not hold,
 //     as a step of the subtype named (recordSubtypeChecks, SubtypeStep.Of),
-//     so no outer form drops a rule the literal names.
+//     so no outer form drops a rule the literal names. The subtype's call
+//     form on a literal is the same literal in its other spelling
+//     (literalNames reads the name of either): `B(One([1]))` and
+//     `Percent(Small(5))` take the path the named literal takes
+//     (checkedCtorArg), and the record the subtype's call form made of its
+//     argument is the one replaced (checkSubtypeLiteralAs), so each rule is
+//     checked once.
 //     A subtype of a struct is written as the struct's literal, and a
 //     subtype of an enum as one of the enum's variants, by the same
 //     function (writesBaseLiteral, checkSubtypeLiteral): `Point{x: 1}`
@@ -2077,7 +2087,7 @@
 //     `Shape.Dot` where a Round is, and each as the argument of the call
 //     form. A struct literal headed by the subtype's own name,
 //     `Right{x: 1}`, is the unnamed one where the subtype is expected
-//     (checkStructLitExpecting), as `Short[x]` is. The struct the literal
+//     (checkStructLit), as `Short[x]` is. The struct the literal
 //     builds is recorded for the IR builder (TargetStructs), since its
 //     checked type is the subtype. A subtype of a validated struct is
 //     checked against the struct's rule first (literalChecks), by a call
@@ -2160,7 +2170,16 @@
 // call form it leaves unchecked (stageChecksHead), since callFormArg checks
 // its argument itself, as a literal of the type or as a value already
 // checked. So `[1] |> Few()` is the literal `Few([1])` takes, and a value
-// the prefix call refuses is refused piped. An embedded validated struct's literal,
+// the prefix call refuses is refused piped. What the refusal says is one
+// decision (callFormRefusal), spelled as the form was written
+// (callSpelling): a value that is of the type already, computed or a
+// literal of the type, is told that the call is not needed
+// (callFormNotNeeded), and through an enum that embeds the type that the
+// value widens, as every embedded spelling says of a value already built
+// (alreadyBuiltMessage); a literal of another type names that type; a
+// computed value names `try_from`. A subtype is no new type, so its call
+// form takes a value already of the subtype (isAlready), as the position
+// that expects the subtype does. An embedded validated struct's literal,
 // `Held.Span{...}`, `.Span{...}` and the literal of `Held.Span({...})`, is
 // checked by checkStructSubtypeLit after its fields are (checkStructVariantLit),
 // which records it for the rule or names its first field that is no
@@ -2194,9 +2213,12 @@
 // same question before it names a form (opaqueBuildHelp): outside the
 // type's file it points at the functions that file exports, and for a
 // subtype of the type, or a `type` with a rule built from it, at that
-// type's own `try_from` on a value one of them answered. The checks that
-// would name `try_from` for a computed value stop at an opaque type as the
-// call form's does (checkedCtorArg,
+// type's own `try_from` on a value one of them answered. Since the refusal
+// ends its form's check, no check under it asks about opacity again to
+// keep an error back. Two still ask, to keep back a record the refusal
+// does not undo: a literal given to the call form of an opaque type with a
+// rule, and a literal of an opaque validated struct, are recorded for no
+// rule, since the form builds nothing (checkedCtorArg,
 // checkStructSubtypeLit). A variant's name outside a pattern is one of
 // them, for its enum and for the type an `embeds` variant embeds: every
 // resolution of the name, in an expression or in front of a literal, asks

@@ -90,8 +90,6 @@ func TestPipedCallForm_AValueThePrefixCallRefusesIsRefused(t *testing.T) {
 			"Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not"},
 		{"a computed Int into a type over a subtype", "n: Int", "UserId(n)", "n |> UserId()",
 			"UserId(...) takes a literal or a PositiveInt: UserId wraps the subtype PositiveInt, and an Int computed when the program runs may not be one"},
-		{"a value of the type itself", "f: Few", "Few(f)", "f |> Few()",
-			"Few(...) takes a literal: Few is a validated type, and a Few computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`"},
 		{"a literal of another shape", "", `Few("x")`, `"x" |> Few()`, "type mismatch: expected Few, got String"},
 		{"a computed list through an enum that embeds the type", "xs: List<Int>", "Held.Few(xs)", "xs |> Held.Few()",
 			"Held.Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`"},
