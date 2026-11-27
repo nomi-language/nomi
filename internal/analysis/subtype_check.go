@@ -701,7 +701,7 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 		// subtype as it does where one is expected, and its check there
 		// records it or reports its first part that is no literal.
 		argTy := c.checkNodeExpecting(arg, dt)
-		if argTy != nil && !TypeAssignable(dt, argTy) {
+		if argTy != nil && !c.isAlready(dt, argTy) {
 			line, col := startOf(arg)
 			if base := subtypeBaseOf(dt); c.unifyInto(base, argTy, nil) != nil {
 				// A literal of another shape than the base's.
@@ -720,7 +720,7 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 		// capture), and no type to say anything more about.
 		return
 	}
-	if TypeAssignable(dt, argTy) {
+	if c.isAlready(dt, argTy) {
 		// `Port(port)`: already a Port.
 		return
 	}
@@ -732,6 +732,26 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 	}
 	line, col := startOf(arg)
 	c.report(subtypeNeedsCheck(line, col, dt, argTy, label+"(...)"))
+}
+
+// isAlready reports whether a value of have is a value of want, the type a
+// call form builds or the subtype a `type` wraps, so that the call form
+// takes it with no check. A generic want whose type arguments the
+// construction has not solved (freshDistinct) is solved from the value, as
+// a constructor's argument solves them: with `xs` a `Short<String>`,
+// `Short(xs)` and `xs |> Plain()` over `type Plain<T> Short<T>` are a
+// `Short<String>` and a `Plain<String>`. The value may be of a subtype
+// below want, which is matched at the ancestor of want's declaration.
+func (c *checker) isAlready(want, have Type) bool {
+	if !containsTypeVar(want) {
+		return TypeAssignable(want, have)
+	}
+	for _, t := range append([]Type{have}, SubtypeAncestors(have)...) {
+		if sameTypeShape(want, t) && c.unifyInto(want, t, nil) == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // literalOfParts reports whether n, ungrouped, is a literal written from
@@ -779,7 +799,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 		if dt.Rule == "" {
 			// `Ids([1, 2])` over `NonEmptyList<Int>`: the literal is the
 			// inner subtype's, checked as one.
-			if argTy := c.checkNodeExpecting(arg, inner); argTy != nil && !TypeAssignable(inner, argTy) {
+			if argTy := c.checkNodeExpecting(arg, inner); argTy != nil && !c.isAlready(inner, argTy) {
 				line, col := startOf(arg)
 				c.report(checkedNeedsCheck(line, col, dt, argTy, label, arg))
 			}
@@ -807,7 +827,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 	if argTy == nil {
 		return
 	}
-	if dt.Rule == "" && TypeAssignable(inner, argTy) {
+	if dt.Rule == "" && c.isAlready(inner, argTy) {
 		// `UserId(p)` with p a PositiveInt: already checked.
 		return
 	}
@@ -1026,7 +1046,7 @@ func (c *checker) subtypePipedArg(piped ast.Node, pipedTy Type, dt *DistinctType
 	if pipedTy == nil {
 		return
 	}
-	if TypeAssignable(dt, pipedTy) {
+	if c.isAlready(dt, pipedTy) {
 		return
 	}
 	line, col := startOf(piped)
@@ -1039,7 +1059,7 @@ func (c *checker) subtypePipedArg(piped ast.Node, pipedTy Type, dt *DistinctType
 		return
 	}
 	if !dt.Subtype {
-		if dt.Rule == "" && TypeAssignable(DistinctInner(dt), pipedTy) {
+		if dt.Rule == "" && c.isAlready(DistinctInner(dt), pipedTy) {
 			// `p |> UserId()` with p a PositiveInt: already checked.
 			return
 		}
