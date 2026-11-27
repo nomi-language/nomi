@@ -238,3 +238,54 @@ test "a subtype of a type names itself in front of the type's patterns"
     Stack(xs) = Low[4, 5]
     assert xs == [4, 5]
 end
+
+// A `type` with a rule in its chain over a `type` takes that type's
+// literal in its call form.
+type Tall Stack when fn Stack(xs) -> List.length(xs) > 1
+
+type Near Coord when fn Coord(x, y) -> x + y < 10
+
+type Badge SmallId
+
+type Nearest Near when fn Near(Coord(x, y)) -> x + y < 2
+
+test "a type with a rule over a type takes that type's literal"
+    tall = Tall(Stack([1, 2]))
+    assert tall == Tall(Stack[1, 2])
+    assert tall == Tall([1, 2])
+    Tall(Stack(xs)) = tall
+    assert xs == [1, 2]
+    assert Near(Coord(1, 2)) == Near(Coord((1, 2)))
+    assert Nearest(Near(Coord(0, 1))) == Nearest.try_from(Near(Coord(0, 1)))!
+    assert Badge.try_from(Id(4)) == Some(Badge(Id(4)))
+    assert Badge.try_from(Id(0)) == None
+    assert Tall.try_from(Stack[1]) == None
+end
+
+// A `type`'s call form on literals is a literal as a part of a literal.
+subtype Crew List<Id> when fn ids -> List.length(ids) < 3
+
+type Roster Map<Id, Coord> when fn m -> Map.size(m) < 3
+
+subtype Leg (Id, Stack) when fn leg -> leg.first != Id(0)
+
+struct Trip
+    from: Id
+    to:   Id
+    via:  List<Id>
+    when fn trip -> trip.from != trip.to
+end
+
+test "a type's call form is a literal as an element, a key, a value and a field"
+    crew: Crew = [Id(1), Id(2)]
+    assert crew == Crew[Id(1), Id(2)]
+    assert Crew([Id(3)]) == [Id(3)]
+    roster = Roster{Id(1) => Coord(1, 2)}
+    Roster(seats) = roster
+    assert Map.get(seats, Id(1)) == Some(Coord(1, 2))
+    leg: Leg = (Id(1), Stack[2, 3])
+    assert leg == Leg(Id(1), Stack([2, 3]))
+    trip = Trip{from: Id(1), to: Id(2), via: [Id(3)]}
+    assert trip.via == [Id(3)]
+    assert Crew.try_from([Id(1), Id(2), Id(3)]) == None
+end

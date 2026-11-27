@@ -22,8 +22,10 @@ import (
 // constructor. Anywhere else the forms are errors.
 //
 // An opaque type implemented outside its own file would have its
-// representation opened by such a default, so it does not get one: it
-// writes the function itself (checkOpaqueSelfDefault).
+// representation opened by such a default, and a type built only through a
+// check of a rule would be built by `self(x)` with no rule checked. Neither
+// gets that default: its impl writes the function itself
+// (selfDefaultRefusal).
 
 // isStdDistinct reports whether iface is std's `Distinct`.
 func isStdDistinct(iface *InterfaceType) bool {
@@ -270,30 +272,55 @@ func (c *checker) opaqueHere(recvTy Type) (*DistinctType, bool) {
 	return dt, true
 }
 
-// opaqueSelfDefaultMessage is the error at an impl whose opaque receiver
-// would get default m, which takes `self` apart or builds one.
-func opaqueSelfDefaultMessage(recv string, iface string, m *MethodSig) string {
-	uses := "builds and takes apart"
-	switch {
-	case m.TakesSelfApart && !m.BuildsSelf:
-		uses = "takes apart"
-	case m.BuildsSelf && !m.TakesSelfApart:
-		uses = "builds"
+// selfDefaultRefusal is the error at an impl of iface for the receiver
+// recvTy, named recv, that leaves out default m, when what m does with
+// `self(...)` is not open to the receiver; "" when the default is the
+// receiver's. Two receivers are refused:
+//
+//   - an opaque type outside its own file, for a default that takes `self`
+//     apart or builds one, since either opens its representation;
+//   - a type built only through a check of a rule (checkedDistinctOf), in
+//     any file, for a default that builds one: `self(x)` would build a
+//     value no rule was checked on. A default that only takes `self` apart
+//     stays the type's, since reading breaks no rule.
+//
+// The impl writes the function instead, where it says what a result that
+// breaks the rule means.
+func (c *checker) selfDefaultRefusal(recv string, recvTy Type, iface *InterfaceType, m *MethodSig) string {
+	if !m.TakesSelfApart && !m.BuildsSelf {
+		return ""
 	}
-	return fmt.Sprintf("`%s` is opaque here, so it can't use `%s.%s`'s default, which %s `self`; write `fn %s` in this impl",
-		recv, iface, m.Name, uses, m.Name)
+	if _, opaque := c.opaqueHere(recvTy); opaque {
+		uses := "builds and takes apart"
+		switch {
+		case m.TakesSelfApart && !m.BuildsSelf:
+			uses = "takes apart"
+		case m.BuildsSelf && !m.TakesSelfApart:
+			uses = "builds"
+		}
+		return fmt.Sprintf("`%s` is opaque here, so it can't use `%s.%s`'s default, which %s `self`; write `fn %s` in this impl",
+			recv, iface.Name, m.Name, uses, m.Name)
+	}
+	if dt := checkedDistinctOf(recvTy); dt != nil && m.BuildsSelf {
+		why := "has a rule"
+		if dt.Rule == "" {
+			why = fmt.Sprintf("wraps the subtype %s", formatTypeForError(DistinctInner(dt)))
+		}
+		return fmt.Sprintf("`%s` %s, so it can't use `%s.%s`'s default, which builds one with `self(...)` and checks no rule; write `fn %s` in this impl",
+			recv, why, iface.Name, m.Name, m.Name)
+	}
+	return ""
 }
 
 // defaultWithheld reports whether default m is not the receiver's: its
-// `where self` bounds are unmet, or it opens an opaque receiver from outside
-// its file. Writing the function then overrides nothing, even when the
-// default is final.
+// `where self` bounds are unmet, or what it does with `self(...)` is not
+// open to the receiver (selfDefaultRefusal). Writing the function then
+// overrides nothing, even when the default is final.
 func (c *checker) defaultWithheld(m *MethodSig, iface *InterfaceType, recvTy Type, pos Pos) bool {
 	if len(c.missingSelfBounds(m, iface, recvTy, pos)) > 0 {
 		return true
 	}
-	_, opaque := c.opaqueHere(recvTy)
-	return opaque && (m.TakesSelfApart || m.BuildsSelf)
+	return c.selfDefaultRefusal("", recvTy, iface, m) != ""
 }
 
 // ifaceArgSubs maps an interface instance's type parameters to its

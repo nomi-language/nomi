@@ -131,12 +131,12 @@ func (c *checker) checkSubtypeLiteral(node ast.Node, dt *DistinctType) Type {
 	// 2]`, `Ordered(1, 2)`) and on the argument for the call form
 	// (`Few([1, 2])`), so each rule is checked once.
 	var bad ast.Node
-	if call, isCall := node.(*ast.Call); isCall {
-		of := distinctBaseOf(dt)
+	if call, isCall := ungroupExpr(node).(*ast.Call); isCall {
+		of := literalTypeOf(dt)
 		for _, arg := range call.Args {
 			for _, at := range []ast.Node{arg, ungroupExpr(arg)} {
 				rec := c.fa.SubtypeLiterals[at]
-				if rec == nil {
+				if rec == nil || of == nil {
 					continue
 				}
 				if d, ok := resolveTypeVar(rec.Type).(*DistinctType); ok && sameNominalIdentity(d.Origin, d.Name, of.Origin, of.Name) {
@@ -145,24 +145,26 @@ func (c *checker) checkSubtypeLiteral(node ast.Node, dt *DistinctType) Type {
 			}
 		}
 	} else {
-		bad = nonLiteralPart(node)
+		bad = c.nonLiteralPart(node)
 	}
 	c.checkLiteralRule(node, dt, bad)
 	return built
 }
 
 // writesBaseLiteral reports whether node is written as a literal of the
-// `type` the subtype dt narrows (distinctBaseOf): the type's name in front
-// of a bracket or a brace (`Ids[1, 2]`, `Kvs{"a" => 1}`, `Kvs{}`), or
-// called on literals, which is its call form and, over a tuple, its named
-// literal (`Ids([1, 2])`, `UserId(5)`, `Pair(1, "x")`). A subtype's literal
-// is its base's, so such a node where dt is expected is checked against
-// dt's rules (checkSubtypeLiteral). A call on a computed value is no
-// literal, and is the value of the base it is anywhere. False for a
-// subtype of any other type, whose literals name no type, and for a
-// literal in parentheses, which is checked as the literal inside them.
+// `type` the subtype dt narrows or the `type` dt wraps (literalTypeOf):
+// the type's name in front of a bracket or a brace (`Ids[1, 2]`,
+// `Kvs{"a" => 1}`, `Kvs{}`), or called on literals, which is its call form
+// and, over a tuple, its named literal (`Ids([1, 2])`, `UserId(5)`,
+// `Pair(1, "x")`). A subtype's literal is its base's, so such a node where
+// dt is expected is checked against dt's rules (checkSubtypeLiteral), and
+// so is one given to the call form of a subtype or of a `type` with a rule
+// in its chain (subtypeCtorArg, checkedCtorArg). A call on a computed value
+// is no literal, and is the value of the base it is anywhere. False for a
+// dt over any other type, whose literals name no type, and for a literal
+// in parentheses, which is checked as the literal inside them.
 func (c *checker) writesBaseLiteral(node ast.Node, dt *DistinctType) bool {
-	base := distinctBaseOf(dt)
+	base := literalTypeOf(dt)
 	if base == nil {
 		return false
 	}
@@ -181,7 +183,7 @@ func (c *checker) writesBaseLiteral(node ast.Node, dt *DistinctType) bool {
 			_, named = c.headNames(n.TypeName, n.Line, n.Col)
 		}
 	case *ast.Call:
-		if c.callFormPart(n) == nil {
+		if c.nonLiteralPart(n) == nil {
 			named = c.calleeDistinct(n.Func)
 		}
 	}
@@ -192,6 +194,13 @@ func (c *checker) writesBaseLiteral(node ast.Node, dt *DistinctType) bool {
 // `Ids` in `Ids([1, 2])` and `ids.Ids` in `ids.Ids([1, 2])`, or nil for
 // any other callee.
 func (c *checker) calleeDistinct(callee ast.Node) *DistinctType {
+	dt, _ := c.calleeType(callee).(*DistinctType)
+	return dt
+}
+
+// calleeType is the type a call's callee names, `Span` in `Span({...})`
+// and `ids.Ids` in `ids.Ids([1, 2])`, or nil for any other callee.
+func (c *checker) calleeType(callee ast.Node) Type {
 	ref, ok := typeNameRefOf(callee)
 	if !ok {
 		return nil
@@ -200,27 +209,7 @@ func (c *checker) calleeDistinct(callee ast.Node) *DistinctType {
 	if !ok {
 		return nil
 	}
-	dt, _ := named.(*DistinctType)
-	return dt
-}
-
-// callFormPart is nonLiteralPart for call, the call form of a distinct
-// type: the first part of its arguments that is no literal, where an
-// argument that is itself the call form of a distinct type is read by its
-// own arguments (`Outer(Inner(5))`). Nil when every part is a literal.
-func (c *checker) callFormPart(call *ast.Call) ast.Node {
-	for _, arg := range call.Args {
-		if inner, ok := ungroupExpr(arg).(*ast.Call); ok && c.calleeDistinct(inner.Func) != nil {
-			if bad := c.callFormPart(inner); bad != nil {
-				return bad
-			}
-			continue
-		}
-		if bad := nonLiteralPart(arg); bad != nil {
-			return bad
-		}
-	}
-	return nil
+	return named
 }
 
 // recordSubtypeLiteral notes that the literal node is checked as the
@@ -624,6 +613,8 @@ func checkedKindText(dt *DistinctType) string {
 // literal is checked against the type's rules when the program is
 // compiled, a value already of a `type`'s inner subtype passes when the
 // type adds no rule, and any other value is an error naming `try_from`.
+// The literal of a `type` over another `type` is that type's own, as a
+// subtype's is (writesBaseLiteral): `Outer(Inner(5))`.
 func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 	if name, _ := c.opaqueOutside(dt); name != "" {
 		// The call form is refused as construction (checkOpaqueConstructor),
@@ -647,14 +638,21 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 			}
 			return
 		}
-		if bad := nonLiteralPart(arg); bad != nil {
-			line, col := startOf(bad)
-			c.report(checkedNeedsCheck(line, col, dt, nil, label, arg))
+		if bad := c.nonLiteralPart(arg); bad != nil {
 			c.checkNode(arg)
+			line, col := startOf(bad)
+			c.reportNoLiteral(bad, checkedNeedsCheck(line, col, dt, nil, label, arg))
 			return
 		}
 		// Checked as a literal of dt is, which solves dt's type arguments
 		// from it (`Loud(["a"])` is a Loud<String>).
+		c.checkSubtypeLiteral(arg, dt)
+		return
+	}
+	if c.writesBaseLiteral(ungroupExpr(arg), dt) {
+		// `Outer(Inner(5))`, `B(Few([1]))`, `Tight(Ordered(1, 2))`, `M(Kvs{})`:
+		// a literal of the `type` dt wraps is the literal dt's call form
+		// takes, as it is the literal of a subtype of that type.
 		c.checkSubtypeLiteral(arg, dt)
 		return
 	}
@@ -725,6 +723,11 @@ func subtypeMismatchHint(want, have Type) (string, bool) {
 			return fmt.Sprintf("%s is a new type, which nothing converts to; build one with `%s(...)` from a literal, or check a value with `%s.try_from(...)`",
 				cd.Name, cd.Name, cd.Name), true
 		}
+		if base := literalTypeUnder(cd, have); base != nil {
+			// `Outer(5)` over `type Inner Int`: an Int is no Inner.
+			return fmt.Sprintf("%s is built from %s %s, so its call form takes %s's literal: write `%s(%s(...))`, or check %s %s with `%s.try_from(...)`",
+				cd.Name, ArticleFor(base.Name), base.Name, base.Name, cd.Name, base.Name, ArticleFor(base.Name), base.Name, cd.Name), true
+		}
 	}
 	dt := subtypeOf(want)
 	if dt == nil || have == nil || containsTypeVar(have) {
@@ -751,7 +754,7 @@ func subtypeMismatchHint(want, have Type) (string, bool) {
 		return fmt.Sprintf("a value is %s when it is each of them%s: test it with a pattern for each it is not yet, as in `if %s`, which narrows it, or pass a subtype below all of them",
 			dt.Name, which, strings.Join(tests, " and ")), true
 	}
-	if base := distinctBaseOf(dt); base != nil && (TypesIdentical(DistinctInner(base), have) || TypesIdentical(subtypeBaseOf(base), have)) {
+	if base := literalTypeUnder(dt, have); base != nil {
 		// `Admin(5)` over `type UserId Int`: an Int is no UserId.
 		return fmt.Sprintf("%s is a subtype of %s, so its literal is %s's: write `%s(...)`, or check %s %s with `%s.try_from(...)`",
 			dt.Name, base.Name, base.Name, base.Name, ArticleFor(base.Name), base.Name, dt.Name), true
@@ -767,6 +770,18 @@ func subtypeMismatchHint(want, have Type) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// literalTypeUnder answers the `type` whose literal builds a t
+// (literalTypeOf) when have is what that type wraps or is built from: an
+// Int where an `Admin` or an `Outer` over `type UserId Int` is wanted, which
+// is a literal of neither. Nil otherwise.
+func literalTypeUnder(t *DistinctType, have Type) *DistinctType {
+	base := literalTypeOf(t)
+	if base == nil || !TypesIdentical(DistinctInner(base), have) && !TypesIdentical(subtypeBaseOf(base), have) {
+		return nil
+	}
+	return base
 }
 
 // checkUncheckedSubtype types a generated `unchecked`'s body: the value,
@@ -1141,12 +1156,12 @@ func (c *checker) checkSubtypeImpl(n *ast.ImplBlock) {
 // as that subtype: `Some(22)` expected to be an `Option<Port>`. The call
 // seeds its type parameters from the expected type, as it does for a Byte
 // literal (byteLiteralsTakeExpected).
-func subtypeLiteralsTakeExpected(args []ast.Node, expected Type) bool {
+func (c *checker) subtypeLiteralsTakeExpected(args []ast.Node, expected Type) bool {
 	if !subtypeInType(expected) {
 		return false
 	}
 	for _, a := range args {
-		if holdsSubtypeLiteral(a) {
+		if c.holdsSubtypeLiteral(a) {
 			return true
 		}
 	}
@@ -1158,25 +1173,25 @@ func subtypeLiteralsTakeExpected(args []ast.Node, expected Type) bool {
 // argument list with one inside. An empty collection literal, `[]` or
 // `{}`, is one: a subtype position checks it as a whole, and its rule
 // may refuse it (checkCollectionSubtypeLit).
-func holdsSubtypeLiteral(n ast.Node) bool {
+func (c *checker) holdsSubtypeLiteral(n ast.Node) bool {
 	if subtypeLiteral(n) {
 		return true
 	}
 	switch v := ungroupExpr(n).(type) {
 	case *ast.NamedArg:
-		return holdsSubtypeLiteral(v.Value)
+		return c.holdsSubtypeLiteral(v.Value)
 	case *ast.ListLit:
 		if len(v.Items) == 0 && len(v.Spreads) == 0 {
 			return true
 		}
 		for _, item := range v.Items {
-			if holdsSubtypeLiteral(item) {
+			if c.holdsSubtypeLiteral(item) {
 				return true
 			}
 		}
 	case *ast.TupleLit:
 		for _, item := range v.Items {
-			if holdsSubtypeLiteral(item) {
+			if c.holdsSubtypeLiteral(item) {
 				return true
 			}
 		}
@@ -1185,15 +1200,15 @@ func holdsSubtypeLiteral(n ast.Node) bool {
 			return true
 		}
 		for _, e := range v.Entries {
-			if holdsSubtypeLiteral(e.Key) || holdsSubtypeLiteral(e.Value) {
+			if c.holdsSubtypeLiteral(e.Key) || c.holdsSubtypeLiteral(e.Value) {
 				return true
 			}
 		}
 	case *ast.RangeLit:
-		return nonLiteralPart(v) == nil
+		return c.nonLiteralPart(v) == nil
 	case *ast.Call:
 		for _, a := range v.Args {
-			if holdsSubtypeLiteral(a) {
+			if c.holdsSubtypeLiteral(a) {
 				return true
 			}
 		}
@@ -1221,7 +1236,7 @@ func (c *checker) checkCollectionSubtypeLit(n ast.Node, ty Type) Type {
 		dt = checkedDistinctOf(ty)
 	}
 	if dt != nil {
-		c.checkLiteralRule(n, dt, nonLiteralPart(n))
+		c.checkLiteralRule(n, dt, c.nonLiteralPart(n))
 	}
 	return ty
 }
@@ -1283,19 +1298,35 @@ func (c *checker) checkLiteralRule(n ast.Node, dt *DistinctType, bad ast.Node) {
 		checks = "which checks the rules of " + formatTypeForError(DistinctInner(dt))
 	}
 	line, col := startOf(bad)
-	c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+	c.reportNoLiteral(bad, TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 		"%s is %s: a literal of it is checked when the program is compiled, so each of its %s is a literal, and `%s` is not",
 		dt.Name, checkedKindText(dt), parts, RenderLiteral(bad))}.WithHint(fmt.Sprintf(
 		"build %s %s from values known only when the program runs with `%s.try_from(...)`, an `Option<%s>`, %s",
 		ArticleFor(dt.Name), dt.Name, dt.Name, formatTypeForError(dt), checks)))
 }
 
+// reportNoLiteral reports e, which says that part, a part of a literal the
+// compiler checks, is no literal, unless an error stands at part already.
+// The call form of a type with a rule reports its own computed argument
+// (checkedCtorArg, subtypeCtorArg), and the literal that call is a part of
+// finds the same part (nonLiteralPart): `[Small(n)]` where a subtype of
+// `List<Small>` is expected is Small's one error at `n`.
+func (c *checker) reportNoLiteral(part ast.Node, e TypeError) {
+	line, col := startOf(part)
+	for _, prior := range c.errors {
+		if prior.Line == line && prior.Col == col {
+			return
+		}
+	}
+	c.report(e)
+}
+
 // firstNonLiteralPart is the first of parts, or the first part of one of
 // them, that is no literal a subtype position checks (nonLiteralPart), or
 // nil when every one is.
-func firstNonLiteralPart(parts []ast.Node) ast.Node {
+func (c *checker) firstNonLiteralPart(parts []ast.Node) ast.Node {
 	for _, part := range parts {
-		if bad := nonLiteralPart(part); bad != nil {
+		if bad := c.nonLiteralPart(part); bad != nil {
 			return bad
 		}
 	}
@@ -1426,30 +1457,44 @@ func (c *checker) literalHoldsSomething(n ast.Node) bool {
 	return false
 }
 
-// nonLiteralPart is the first part of the collection or range literal n
-// that is no literal a subtype position checks (subtypeLiteral),
-// looking through nested list, vector, set, map and tuple literals, or nil
-// when every part is one. A spread is never one, an endpoint a range
-// leaves out (`1..`) is no part, and the empty map of a named type,
-// `Kvs{}`, has none.
-func nonLiteralPart(n ast.Node) ast.Node {
+// nonLiteralPart is the first part of n that is no literal, or nil when n
+// is a literal: the one rule for what the compiler can check when it
+// builds the program. A literal is a number, string, codepoint, Bool or
+// typed literal (subtypeLiteral); a list, vector, set, map, tuple or range
+// literal, named or not, whose every element, key, value and endpoint is a
+// literal; and the call form of a `type` or a subtype on literals, which
+// over a tuple is its named literal (`UserId(5)`, `Ids([1, 2])`,
+// `Pair(1, "x")`). Each holds at any depth. A spread is never a literal,
+// an endpoint a range leaves out (`1..`) is no part, and the empty map of
+// a named type, `Kvs{}`, has none.
+//
+// Every position reads it: the literal where a subtype or a `type` with a
+// rule is expected and its elements (checkCollectionSubtypeLit), the
+// arguments of a call form (checkedCtorArg, checkTupleDistinctArgs,
+// writesBaseLiteral) and a validated struct's fields
+// (checkStructSubtypeLit).
+func (c *checker) nonLiteralPart(n ast.Node) ast.Node {
 	if subtypeLiteral(n) {
 		return nil
 	}
 	switch v := ungroupExpr(n).(type) {
+	case *ast.Call:
+		if c.calleeDistinct(v.Func) != nil {
+			return c.firstNonLiteralPart(v.Args)
+		}
 	case *ast.ListLit:
 		if len(v.Spreads) > 0 {
 			return v.Spreads[0].Head
 		}
-		return firstNonLiteralPart(v.Items)
+		return c.firstNonLiteralPart(v.Items)
 	case *ast.TupleLit:
-		return firstNonLiteralPart(v.Items)
+		return c.firstNonLiteralPart(v.Items)
 	case *ast.RangeLit:
 		for _, end := range []ast.Node{v.Start, v.End} {
 			if end == nil {
 				continue
 			}
-			if bad := nonLiteralPart(end); bad != nil {
+			if bad := c.nonLiteralPart(end); bad != nil {
 				return bad
 			}
 		}
@@ -1459,10 +1504,10 @@ func nonLiteralPart(n ast.Node) ast.Node {
 			return v.Spreads[0].Head
 		}
 		for _, e := range v.Entries {
-			if bad := nonLiteralPart(e.Key); bad != nil {
+			if bad := c.nonLiteralPart(e.Key); bad != nil {
 				return bad
 			}
-			if bad := nonLiteralPart(e.Value); bad != nil {
+			if bad := c.nonLiteralPart(e.Value); bad != nil {
 				return bad
 			}
 		}
@@ -1494,9 +1539,9 @@ func (c *checker) checkStructSubtypeLit(lit *ast.StructLit, st *StructType, patc
 	written := map[string]bool{}
 	for _, f := range lit.Fields {
 		written[f.Name] = true
-		if !subtypeLiteral(f.Value) {
+		if bad := c.nonLiteralPart(f.Value); bad != nil {
 			line, col := startOf(f.Value)
-			c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+			c.reportNoLiteral(bad, TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 				"%s is a validated struct: a literal of it is checked when the program is compiled, so each field is a literal, and `%s` is not", st.Name, f.Name)}.WithHint(hint))
 			return
 		}

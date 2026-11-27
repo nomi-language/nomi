@@ -1991,7 +1991,9 @@ Every distinct type that wraps a value satisfies the prelude interface
 `Distinct<T>` for exactly the type it wraps: `type Twice Meters` is a
 `Distinct<Meters>`, not a `Distinct<Int>`. A zero-sized type is none.
 `Distinct<T>` declares no functions; it is a bound, and on an interface
-default it lets the body take `self` apart and build one (§12).
+default it lets the body take `self` apart and build one (§12). A type
+with a rule gets no default that builds it (§12 *Defaults over distinct
+types*).
 `impl Distinct<Int> for X` is
 `` `Distinct` is a built-in marker and cannot be implemented; every distinct type satisfies `Distinct<T>` for the type it wraps — remove this `impl Distinct for X` ``.
 
@@ -2591,6 +2593,17 @@ A value enters a subtype three ways:
   `subtype Pair List<Int> when fn xs -> List.length(xs) == 2`,
   `p: Pair = [1, 2]` and `Pair([1, 2])` are checked, and `[1, 2, 3]` there is
   ``this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false``.
+  What a literal is has one rule, the same for a whole literal and for
+  each part of one, at any depth: one of the literals above, a list,
+  vector, set, map, tuple or range literal whose every part is a literal,
+  or the call form or named literal of a `type` or a subtype whose every
+  part is a literal. So with `type UserId Int` and `subtype Team
+  List<UserId> when fn xs -> List.length(xs) < 3`, `t: Team = [UserId(1),
+  UserId(2)]` is checked, as `{UserId(1) => "ada"}` and `(UserId(1),
+  [UserId(2)])` are where a subtype of that map or tuple is expected, and
+  a field of a validated struct's literal may be written the same way.
+  `[UserId(n)]` there is the error naming `n` and `Team.try_from`. A
+  struct literal and a variant are not literals as a part.
   A list, vector, set or map literal where `NonEmptyList`,
   `NonEmptyVector`, `NonEmptySet` or `NonEmptyMap` is expected needs no
   literal elements when its shape proves it holds something: it writes
@@ -2736,6 +2749,11 @@ and `Port(n)` is
 whose help names `Port.try_from(...)` and the pattern that tests the rule
 (*Subtype patterns*),
 ``or test it with the pattern `Port(name)`: in a `case` arm, as `if Port(name) = value`, or as `value is Port(_)` ``.
+A call form refused this way is the one error for it. It builds nothing,
+so the position that holds it reports no mismatch, and a literal it is a
+part of does not name the same part again: with `subtype One Few when ...`
+over the validated `Few` and `xs` a `List<Int>`, `o: One = Few(xs)` and
+`One(Few(xs))` are each the one error `Few(...) takes a literal: ...`.
 A validated struct's literal with a field that is no literal, its call
 form over a record value, a patch of one (`{..span, low: 0}`,
 `Struct.update`), and a collection or tuple subtype's literal with an
@@ -3402,13 +3420,27 @@ elements where the literal's shape proves it holds something, as a literal
 of that collection needs none (*Literals, `try_from` and `unchecked`*):
 `Ids[a, b]` and `ids: Ids = [a]`.
 
-A `type` with a rule may wrap a validated type. Its call form takes a
-literal of the type it wraps, checked against that type's rule and then
-its own: with `type B Few when fn f -> f != Few[]`, `B([1, 2])` and
-`B(Few[1])` each build one, `B([1, 2, 3])` is
+A `type` with a rule, or over a subtype, may wrap another `type`,
+validated or not, or a subtype of one. Its call form takes a literal of
+that type, as the call form of a subtype of that type does (*Literals,
+`try_from` and `unchecked`*): the type's named literal, the type's call
+form on a literal and, for a type over a list, vector, set or map, the
+unnamed literal. The literal is checked against every rule on the way,
+the innermost first, and then the type's own. With `type B Few when fn f -> f != Few[]`,
+`B([1, 2])`, `B(Few[1])` and `B(Few([1]))` each build one, `B([1, 2, 3])` is
 ``this B literal breaks the rule of Few: B wraps Few, and its rule `fn xs -> List.length(xs) < 3` is false``,
 and `B([])` is ``this B literal breaks its rule: `fn f -> f != Few[]` is false``.
-Its `try_from` takes a `Few`.
+Its `try_from` takes a `Few`. With `type Inner Int` and `type Outer Inner
+when fn Inner(n) -> n < 10`, `Outer(Inner(5))` builds one, and with `type
+Tight Ordered when ...` over the `Ordered` above, `Tight(Ordered(1, 2))`
+does. A literal of what the wrapped type wraps is no literal of it:
+`Outer(5)` is `type mismatch: expected Outer, got Int`, since an Int is no
+Inner, with the help
+``Outer is built from an Inner, so its call form takes Inner's literal: write `Outer(Inner(...))`, or check an Inner with `Outer.try_from(...)` ``.
+The wrapped type called on a computed value is no literal: `Outer(Inner(n))`
+is the error that names `Outer.try_from(Inner(n))`. A literal that would
+build an opaque type outside its file is refused as that type's own forms
+are (*Opaque distinct types*).
 
 A validated type, and a `type` over a subtype, is declared at the top of
 a file, as a subtype is, since its `try_from` comes with an impl and an
@@ -3423,7 +3455,10 @@ base (§12 *TryFrom*) because of its rule and its base: `try_from` is
 base's rules, then the type's own, and answers `Some` or `None`. A
 generic one implements it at its parameters: `type Short<T> List<T> when
 fn xs -> List.length(xs) < 3` implements `TryFrom<List<T>>` for
-`Short<T>`. `impl TryFrom<Int> for Percent`, with `type Percent Int when ...`, is
+`Short<T>`. An interface default that builds its implementor with
+`self(x)` checks no rule, so a validated type and a `type` over a subtype
+write that function in their impl (§12 *Defaults over distinct types*).
+`impl TryFrom<Int> for Percent`, with `type Percent Int when ...`, is
 `` `TryFrom<Int>` for Percent is supplied by its rule and cannot be implemented; every `type` with a rule over Int satisfies `TryFrom<Int>` automatically — remove this `impl TryFrom<Int> for Percent` ``.
 `unchecked` stays the type's own function.
 
@@ -8402,6 +8437,18 @@ end
   builds it: `` `Meters` is opaque here, so it can't use `Scaled.scale`'s
   default, which builds and takes apart `self`; write `fn scale` in this impl
   ``. Writing the function is then allowed even when the default is final.
+- A validated type, and a `type` over a subtype (§4 *Validated types*), gets
+  no default that builds it with `self(x)` or names `self` as a function,
+  in its own file or another, since the default checks no rule: with `type
+  Percent Int when ...`, `impl Scaled for Percent` that leaves `scale` out is
+  `` `Percent` has a rule, so it can't use `Scaled.scale`'s default, which
+  builds one with `self(...)` and checks no rule; write `fn scale` in this
+  impl ``. The impl writes the function, where it says what a result that
+  breaks the rule means, such as `Percent.try_from(n * by)`, and may do so
+  even when the default is final. A default that only takes `self` apart
+  stays the type's, since reading breaks no rule. A subtype implements no
+  interface (§4 *Subtypes*), so no default builds one: a call on a subtype
+  of an implementor answers the implementor's type.
 - `self(...)` in a default without the bound is `` `self(...)` needs `where
   self: Distinct<T>` on this function ``. Outside an interface default it is ``
   `self(...)` only appears in an interface's default function ``. Against a

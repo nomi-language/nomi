@@ -338,7 +338,17 @@ func distinctBaseOf(t Type) *DistinctType {
 	if subtypeOf(t) == nil {
 		return nil
 	}
-	base, ok := resolveTypeVar(SubtypeBase(t)).(*DistinctType)
+	return literalTypeOf(t)
+}
+
+// literalTypeOf answers the `type` whose literal the call form of t takes:
+// the type a subtype t narrows (distinctBaseOf), and the type a `type` t
+// wraps, which is its inner type or the type its inner subtype narrows.
+// For `type Outer Inner when ...` over `type Inner Int` it is Inner, whose
+// literal is `Inner(5)`. Nil where what t is built from (subtypeBaseOf) is
+// no `type`.
+func literalTypeOf(t Type) *DistinctType {
+	base, ok := resolveTypeVar(subtypeBaseOf(resolveTypeVar(t))).(*DistinctType)
 	if !ok || base.Subtype || base.Inner == nil {
 		return nil
 	}
@@ -359,17 +369,34 @@ func literalShapeOf(t Type) Type {
 }
 
 // literalChecks answers the types whose rules a literal of t written from
-// its parts is checked against: SubtypeChecks(t), after the checks of the
-// `type` t narrows when it narrows one (distinctBaseOf), since the literal
-// builds that type's value too. With `type Few List<Int> when ...` and
+// its parts is checked against, each once, in the order they are checked:
+// SubtypeChecks(t), with the checks of each `type` the literal builds on
+// the way to t. Those are the checks of the `type` a subtype narrows
+// (distinctBaseOf), before the subtype's own, and the checks of a `type`'s
+// inner type, before its own rule. With `type Few List<Int> when ...` and
 // `subtype One Few when ...`, `One[1]` is checked as a Few and then as a
-// One. A value that is the type's already, a `Few` given to
-// `One.try_from` or a literal the compiler builds as one, has only
-// SubtypeChecks(t) left to pass.
+// One, and with `type B One when ...`, `B(Few[1])` as a Few, a One and a
+// B. A value that is the type's already, a `Few` given to `One.try_from`
+// or a literal the compiler builds as one, has only SubtypeChecks(t) left
+// to pass.
 func literalChecks(t Type) []Type {
+	return literalChecksFrom(t, 0)
+}
+
+func literalChecksFrom(t Type, depth int) []Type {
+	if depth > maxSubtypeChain {
+		return nil
+	}
+	if checked := checkedDistinctOf(t); checked != nil {
+		out := literalChecksFrom(DistinctInner(checked), depth+1)
+		if checked.Rule != "" {
+			out = append(out, checked)
+		}
+		return out
+	}
 	checks := SubtypeChecks(t)
 	if base := distinctBaseOf(t); base != nil {
-		checks = append(SubtypeChecks(base), checks...)
+		checks = append(literalChecksFrom(base, depth+1), checks...)
 	}
 	return checks
 }

@@ -332,7 +332,7 @@ A default bounded by `where self: Distinct<Decimal>` serves every distinct
 type over `Decimal`. In it, the pattern `self(n)` unwraps the value and
 `self(x)` wraps a `Decimal` back up, so `type Celsius Decimal` and
 `type Fahrenheit Decimal` can share one `fn scale(self(n), by: Decimal) -> self`.
-See [Defaults over distinct types](/spec/interfaces-implementations-and-derive/#defaults-over-distinct-types).
+A type with a rule, `type Percent Decimal when ...`, writes the function that builds it, since `self(x)` checks no rule. See [Defaults over distinct types](/spec/interfaces-implementations-and-derive/#defaults-over-distinct-types).
 
 </div>
 

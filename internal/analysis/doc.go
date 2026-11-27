@@ -1705,7 +1705,10 @@
 // checkedDistinctOf answers both. Neither converts to anything; each
 // enters only through a literal, `try_from` or `unchecked`
 // (checkedCtorArg), and its literal's checks are its inner type's then
-// its own rule (SubtypeChecks). A subtype needs a rule anywhere in its
+// its own rule (SubtypeChecks). An interface default that builds its
+// implementor with `self(x)` checks no rule, so it is not such a type's:
+// the impl writes the function (selfDefaultRefusal, the rule that
+// withholds a default from an opaque type outside its file). A subtype needs a rule anywhere in its
 // chain, and one of a single parent needs its own
 // (checkSubtypeHasARule): otherwise it is its parent under another name,
 // which is a typealias.
@@ -2001,6 +2004,12 @@
 //     rule in its chain they are the parts of that literal: the one
 //     check, checkLiteralRule, records the literal or reports its first
 //     part that is no literal, for a literal and for the call alike.
+//     What a literal is has one definition, nonLiteralPart, which every
+//     position reads for the whole literal and for each part: a scalar
+//     literal (subtypeLiteral), a collection, tuple or range literal of
+//     literals, and the call form of a `type` or a subtype on literals
+//     (`[UserId(1)]`, `{UserId(1) => Pair(1, "x")}`, a validated
+//     struct's `low: UserId(1)`).
 //     A `type` with a rule in its chain over a collection has the
 //     literals a plain one has, the named `Ids[1, 2]` and `Kvs{}` and the
 //     unnamed literal where the type is expected, each written as the
@@ -2028,6 +2037,12 @@
 //     does so for a number or a string (checkSubtypeLiteral). Each is
 //     recorded once, against the type's checks and then the subtype's
 //     (literalChecks), in place of the record the type's own check made.
+//     The call form of a `type` with a rule in its chain over another
+//     `type` takes that type's literal the same way (literalTypeOf,
+//     checkedCtorArg): `Outer(Inner(5))`, `Tight(Ordered(1, 2))`,
+//     `B(Few([1]))`. Its record holds the checks of every type the
+//     literal builds on the way, the innermost first, so a `type` over a
+//     subtype of a validated type keeps that type's rule.
 //     A literal that would build an opaque type outside its file is
 //     refused (buildsDistinct, refuseOpaqueBase). A literal
 //     of NonEmptyList, NonEmptyVector, NonEmptySet or NonEmptyMap
@@ -2070,6 +2085,14 @@
 //     that declares T;
 //   - an impl or function that returns T, whose body built it one of the
 //     ways above.
+//
+// A value that is none of these is one error. The call form of a type
+// built through a check that reports an error has no type (callFormBuilt),
+// as any expression with an error of its own has none, so the position
+// that holds it, an annotation, a parameter or an outer call form, reports
+// nothing more. A part of a literal that already has an error at it is
+// not named as no literal (reportNoLiteral): the call form that refused
+// `n` in `[Small(n)]` reported it.
 //
 // For an opaque T the generated `try_from` and `unchecked` are
 // construction, refused outside T's file as T's call

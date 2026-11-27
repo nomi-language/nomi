@@ -60,5 +60,7 @@ end
 /// `T` may be a type parameter of the interface, so one interface serves
 /// wrappers of different types. An opaque type implemented outside its own
 /// file gets no default that uses `self(p)` or `self(x)`; it writes that
-/// function instead.
+/// function instead. A type with a rule, `type Percent Decimal when ...`,
+/// gets no default that builds one with `self(x)`, which checks no rule; its
+/// impl writes that function and keeps the defaults that only read.
 pub interface Distinct<T> end
