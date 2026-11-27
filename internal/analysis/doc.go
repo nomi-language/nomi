@@ -2062,7 +2062,11 @@
 // them, for its enum and for the type an `embeds` variant embeds: every
 // resolution of the name, in an expression or in front of a literal, asks
 // refuseOpaqueVariant, so no spelling of it (bare, qualified, dot-leading,
-// called, piped into, a function value) builds the type. A function value of either is refused where the
+// called, piped into, a function value) builds the type. A pattern is the
+// other way into the type: wherever a pattern's head resolves to a variant
+// (beside recordPatternVariant), refuseOpaqueVariantPattern refuses one
+// that takes apart what the variant embeds, an opaque type outside its
+// file, with the error the type's own pattern has there. A function value of either is refused where the
 // checker resolves `T.try_from`, and a call once its impl is chosen
 // (refuseProvidedConversionCalls), so a `T.try_from` chosen among T's
 // `TryFrom` impls is refused too. The provided `TryFrom` impl counts toward

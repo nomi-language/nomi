@@ -8710,6 +8710,27 @@ func (c *checker) refuseOpaqueVariant(line, col int, et *EnumType, variant strin
 	return false
 }
 
+// refuseOpaqueVariantPattern reports, at line and col, a pattern that names
+// the variant vd of an enum and takes apart what the variant embeds, an
+// opaque type outside its file, and answers whether it did. Such a pattern
+// reads the inside the type's own pattern may not read there
+// (opaqueDestructureMessage), in every spelling: `.Meters(n)`,
+// `Len.Meters(n)`, `.Pair(a, b)`, `.Ids[x, ..]` and `.Box{w:}`. takes is
+// false for a pattern that reads nothing of the inside, `.Meters(_)` and
+// `.Box{}`, which tests the variant alone. Every place a pattern's head
+// resolves to a variant asks it, beside recordPatternVariant.
+func (c *checker) refuseOpaqueVariantPattern(line, col int, vd *VariantDef, takes bool) bool {
+	if vd == nil || vd.Kind != VariantEmbedded || !takes {
+		return false
+	}
+	name, home := c.opaqueOutside(vd.Embedded)
+	if name == "" {
+		return false
+	}
+	c.addError(line, col, opaqueDestructureMessage(name, home))
+	return true
+}
+
 // checkOpaqueConstructor reports the call form of an opaque distinct type
 // outside its defining file (refuseOpaqueConstruction). Both unqualified
 // (`PositiveInt(5)`, a *ast.TypeIdent) and module-qualified
@@ -17603,6 +17624,16 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			return
 		}
 		c.fa.recordPatternVariant(n.Variant, found.Name)
+		// An embedded distinct type's payload is its inside, so a payload
+		// that binds or tests it takes the type apart. An embedded
+		// struct's payload is the struct, which its own pattern guards.
+		if _, wraps := resolveTypeVar(found.Embedded).(*DistinctType); wraps {
+			_, discards := n.Payload.(*ast.WildcardPattern)
+			takes := !discards && (n.Payload != nil || n.Binding != "" && !ast.IsDiscardName(n.Binding))
+			if c.refuseOpaqueVariantPattern(n.Line, n.Col, found, takes) {
+				return
+			}
+		}
 		// Bare-prefix variant patterns are accepted only when the bare
 		// name is an actual variant binding in scope: prelude variants or
 		// drill-through selective imports such as
@@ -17731,6 +17762,9 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 					vname, pet.Name, et.Name))
 			}
 			c.fa.recordPatternVariant(typeName, vname)
+			if c.refuseOpaqueVariantPattern(n.Line, n.Col, findVariant(et, vname), true) {
+				return
+			}
 			payload = substituteScrutineeArgs(payload, et)
 			lt, ok := payload.(*ListType)
 			if !ok {
@@ -17845,6 +17879,9 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 					vname, pet.Name, et.Name))
 			}
 			c.fa.recordPatternVariant(typeName, vname)
+			if c.refuseOpaqueVariantPattern(n.Line, n.Col, findVariant(et, vname), true) {
+				return
+			}
 			payload = substituteScrutineeArgs(payload, et)
 			mt, ok := payload.(*MapType)
 			if !ok {
@@ -17988,6 +18025,10 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
 			return
 		}
 		c.fa.recordPatternVariant(n.TypeName, vd.Name)
+		if c.refuseOpaqueVariantPattern(n.Line, n.Col, vd, len(n.Fields) > 0) {
+			c.checkPatternFieldsUntyped(n)
+			return
+		}
 		// Bare-prefix struct-variant pattern (`Rect{w:, h:}` against an
 		// enum scrutinee): the same rule as EnumPattern's above, so a
 		// drill-through import (`import shapes.Holder.{Of}`) is

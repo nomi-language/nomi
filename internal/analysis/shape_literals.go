@@ -233,6 +233,9 @@ func (c *checker) shapePatternTarget(n *ast.ListPattern, expectedTy Type, shape 
 			c.addError(line, col, fmt.Sprintf("variant %s belongs to %s, not scrutinee type %s", vname, pet.Name, et.Name))
 		}
 		c.fa.recordPatternVariant(typeName, vname)
+		if c.refuseOpaqueVariantPattern(line, col, findVariant(et, vname), true) {
+			return nil
+		}
 		payload = substituteScrutineeArgs(payload, et)
 		if !fits(payload) {
 			c.addError(line, col, fmt.Sprintf(

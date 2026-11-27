@@ -2097,7 +2097,7 @@ functions. These are rejected:
 |---|---|
 | `PositiveInt(5)`, `Date{...}`, `Ids[1, 2]`, `Kvs{"a" => 1}`, `Status.Active` (construction) | rejected |
 | `Percent.try_from(n)`, `Percent.unchecked(n)` (construction through a provided function) | rejected |
-| `PositiveInt(n) = p`, a `case` on its variants (destructuring) | rejected |
+| `PositiveInt(n) = p`, a `case` on its variants, `.Meters(n)` over an enum that embeds it (destructuring) | rejected |
 | `d.year`, a named tuple's `p.first` (field and item access) | rejected |
 | `Struct.update(d, {year: 1})`, `{..d, year: 1}` (a patch naming a field) | rejected |
 
@@ -2113,7 +2113,15 @@ type (*Embedded Types*) builds none outside the type's file either: with
 Len.Meters()`, `.Meters(5)` where a `Len` is expected and `Len.Meters` as a
 function value are each that error for `Meters`, and so are an embedded
 opaque struct's `Len.Box{...}` and `Len.Box({...})`. A value the type's
-file built widens into the enum anywhere.
+file built widens into the enum anywhere. A pattern over that enum reads
+none of the type's inside outside its file, in any spelling: `.Meters(n)`,
+`Len.Meters(n)`, `.Meters(5)`, `if Len.Meters(n) = len`, a tuple's
+`.Pair(a, b)`, a collection's `.Ids[x, ..]` and `.Ids(xs)`, and a struct's
+`.Box{w:}` and `.Box({w:})` are each
+``cannot destructure opaque type 'Meters' outside `units.nomi` ``, naming
+the type. A pattern that reads nothing of the inside tests the variant
+alone, `.Meters(_)` and `.Box{}`, `.Box(b)` binds the `Box` itself, and
+the subject still narrows to the embedded type (§10 *Type Narrowing*).
 The `try_from` and `unchecked` the compiler provides for a type with a rule
 in its chain (*Validated types*) build a value of it, so for an opaque type
 they are construction too: outside its file a call of either, or either
