@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 750
-declared-cases 4292
+declared-cases 4297
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2068,8 +2068,8 @@ T test result: ok. 7 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/subtype_base_forms_test.nomi
 E 0
-N 8
-H 25bbef83da3d90a5f1fbef1dc2495a37e40bdd67cb7d459f27aba9ca4ae113a0
+N 13
+H 791942cbe2639b0c108c558309b9f03d3cd170388d24f81510f420225567e38b
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a list, vector, set or map takes the named literal
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: the empty forms build the empty collection
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a generic subtype's named literal takes its arguments from its elements or its position
@@ -2078,7 +2078,12 @@ T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: 
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of an enum matches by the enum's variants
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a String and of a distinct type matches as its base
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a collection names itself in front of a bracket or brace pattern
-T test result: ok. 8 passed, 0 failed
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a tuple is its tuple literal and its call form
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a tuple is taken apart by a tuple pattern
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a tuple of tuples, a list and a struct checks its rule
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a type is written as the type's literal
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a type names itself in front of the type's patterns
+T test result: ok. 13 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/subtype_joins_test.nomi
 E 0
