@@ -763,15 +763,23 @@
 10-generics-and-type-wrappers/std_subtypes_test.nomi:paced	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Asc.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Asc.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Badge.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Crew.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Crew.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Few.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Few.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Ids.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Leg.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Leg.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Low.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Low.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Near.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Nearest.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Pair.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Pair.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Right.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Right.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Roster.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Round.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Round.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Row.try_from	ran
@@ -786,8 +794,16 @@
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Span.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Tags.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Tags.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Tall.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Tiny.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Trip.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Trip.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:TryFrom.try_from for Badge	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:TryFrom.try_from for Ids	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:TryFrom.try_from for Near	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:TryFrom.try_from for Nearest	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:TryFrom.try_from for Roster	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:TryFrom.try_from for Tall	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Upper.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Upper.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:count	ran

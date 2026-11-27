@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 750
-declared-cases 4297
+declared-cases 4299
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2068,8 +2068,8 @@ T test result: ok. 7 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/subtype_base_forms_test.nomi
 E 0
-N 13
-H 791942cbe2639b0c108c558309b9f03d3cd170388d24f81510f420225567e38b
+N 15
+H 2358b7f45b888f4e6e3c14dad4b25658e7178dad4f78a5fb9a62c4bb30bf97c6
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a list, vector, set or map takes the named literal
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: the empty forms build the empty collection
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a generic subtype's named literal takes its arguments from its elements or its position
@@ -2083,7 +2083,9 @@ T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: 
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a tuple of tuples, a list and a struct checks its rule
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a type is written as the type's literal
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a type names itself in front of the type's patterns
-T test result: ok. 13 passed, 0 failed
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a type with a rule over a type takes that type's literal
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a type's call form is a literal as an element, a key, a value and a field
+T test result: ok. 15 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/subtype_joins_test.nomi
 E 0
