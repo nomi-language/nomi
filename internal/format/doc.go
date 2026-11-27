@@ -16,8 +16,10 @@
 //
 // TestFormatKeepsMeaning and FuzzFormatKeepsMeaning (vmhost,
 // format_meaning_test.go) hold every format to the program's meaning and
-// to a second format changing nothing. TestKnownFormatGaps pins each known
-// break in knownFormatGaps (vmhost/format_gaps_test.go).
+// to a second format changing nothing, and
+// TestFormatKeepsACommentAtEveryToken holds the same for a few files with a
+// comment added at each place between two tokens. TestKnownFormatGaps pins
+// each known break in knownFormatGaps (vmhost/format_gaps_test.go).
 // TestTrackedNomiFilesAreFormatted fails for every tracked .nomi file
 // `nomi fmt` would change, outside its unformattedAllowed list, and
 // TestDocExamplesAreFormatted (vmhost) does the same for the examples in
@@ -275,6 +277,27 @@
 // reads a comment there as the body's first, so it is written as that, on a
 // line of its own above the body's first line. Every emitter that opens a
 // body below a header marks where (BodyBelow).
+//
+// A comment after an operand, before an operator that starts the next
+// line, is the operand's trailing comment. The parser puts one there before
+// every operator a line may start with (a comparison, `and`, `or`, `in`,
+// `is`, a bitwise operator) and before nothing else, so the formatter keeps
+// no list of those operators: each operator's emitter writes what its left
+// operand's right edge holds (trailingBeforeOperator), the comment at the
+// end of the operand's line and the operator at the start of the next, one
+// indent in (binaryPart.after). Before the `<` of a call's type arguments,
+// which is no operator, the comment has no slot and goes to the nearest
+// node.
+//
+// One function writes a pipeline's stages (pipeStages): the comments above
+// a stage each on a line of their own, then `|>` and the stage with the
+// comment that ends its line. The parser reads any number of comment lines
+// above a `|>`, under a line that ends in a comment or not, so a comment
+// the formatter moves there (one hoisted out of a piped `subtests` pattern,
+// one that cannot end its line) reads back as that stage's. The comment
+// after a pipeline that is an operand is the pipeline's, not its last
+// stage's, and the comment after a `then` or `tap` lambda's body, before
+// the next `|>`, is the stage's.
 //
 // A pattern never keeps parentheses for a comment. Parentheses that only
 // group a pattern have no node, and the parser records the comments

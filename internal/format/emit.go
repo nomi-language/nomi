@@ -310,22 +310,15 @@ func parenthesizedGroupWord(n ast.Node) (Doc, bool) {
 	return nil, false
 }
 
-func emitWithTrailingTrivia(n ast.Node, more bool) Doc {
+// withTrailingTrivia writes d, the document for n, and after it the
+// comments that end n's line. The comments above n are its caller's to
+// write.
+func withTrailingTrivia(n ast.Node, d Doc) Doc {
 	ht, ok := n.(ast.HasTrivia)
-	if !ok || keepsEndTriviaAsTrailing(n) {
-		return emitStage(n, more)
+	if !ok {
+		return d
 	}
-	trailing := ht.GetTrailing()
-	if len(trailing) == 0 {
-		return emitStage(n, more)
-	}
-	parts := []Doc{emitStage(n, more)}
-	for _, t := range trailing {
-		if t.Kind == ast.TriviaComment {
-			parts = append(parts, Hidden(Concat(Text(" "), Text(t.Text))))
-		}
-	}
-	return Concat(parts...)
+	return emitWithTriviaParts(d, nil, outerTrailing(n, ht))
 }
 
 // keepsEndTriviaAsTrailing reports whether n's Trailing trivia are the
@@ -348,11 +341,6 @@ func outerTrailing(n ast.Node, ht ast.HasTrivia) []ast.Trivia {
 		return nil
 	}
 	return ht.GetTrailing()
-}
-
-// emitStageWithTrivia is emitWithTrivia for a pipe stage.
-func emitStageWithTrivia(n ast.Node, more bool) Doc {
-	return emitWithTriviaDoc(n, emitStage(n, more))
 }
 
 // endsInOpenLambda reports whether n's text ends in a lambda's bare body,
@@ -3747,16 +3735,18 @@ func emitAscription(v *ast.Ascription) Doc {
 	return Concat(emitOperand(v.Value, "as", token.LeftOperand, followsOther), Text(" as "), emitTypeExpr(v.Type))
 }
 
-// emitIs writes `value is Pattern` with one space on each side of `is`. A
-// pattern that is an `or` (or names one with `as`) keeps its parentheses,
-// since a bare `or` after the pattern is the Boolean `or`.
+// emitIs writes `value is Pattern` with one space on each side of `is`, or
+// `is` at the start of the next line when a comment ends the value's line
+// (binaryPart.after). A pattern that is an `or` (or names one with `as`)
+// keeps its parentheses, since a bare `or` after the pattern is the Boolean
+// `or`.
 func emitIs(v *ast.Is) Doc {
 	value := emitOperand(v.Value, "is", token.LeftOperand, followsOther)
 	pattern := emitPattern(v.Pattern)
 	if isOrPattern(v.Pattern) {
 		pattern = Concat(Text("("), pattern, Text(")"))
 	}
-	return Concat(value, Text(" is "), pattern)
+	return binaryPart{op: "is", right: pattern, comments: trailingBeforeOperator(v.Value)}.after(value)
 }
 
 // isOrPattern reports whether n is an `or` pattern, possibly named with
@@ -3786,23 +3776,9 @@ const (
 // follows it (emitOperand).
 func emitBinary(v *ast.Binary, next follower) Doc {
 	head, parts, breakable := binaryChain(v, next)
-	// A comment after an operand, before the operator on the next line,
-	// stays there: the operator then starts the next line whatever the
-	// layout.
-	comments := func(part binaryPart) Doc {
-		var ds []Doc
-		for _, c := range part.comments {
-			ds = append(ds, Hidden(Concat(Text(" "), Text(c))))
-		}
-		return Concat(ds...)
-	}
 	inline := head
 	for _, part := range parts {
-		if len(part.comments) > 0 {
-			inline = Concat(inline, comments(part), Nest(defaultIndent, Concat(HardLine(), Text(part.op), Text(" "), part.right)))
-			continue
-		}
-		inline = Concat(inline, Text(" "), Text(part.op), Text(" "), part.right)
+		inline = part.after(inline)
 	}
 	if !breakable {
 		return inline
@@ -3822,7 +3798,7 @@ func emitBinary(v *ast.Binary, next follower) Doc {
 		if len(part.comments) > 0 {
 			sep = HardLine()
 		}
-		rest = Concat(rest, comments(part), sep, Text(part.op), Text(" "), part.right)
+		rest = Concat(rest, part.commentsDoc(), sep, Text(part.op), Text(" "), part.right)
 	}
 	broken := Group(Concat(head, Nest(defaultIndent, rest)))
 	single := !(v.Op == "and" || v.Op == "or")
@@ -3906,9 +3882,13 @@ func anyPartComments(parts []binaryPart) bool {
 
 // trailingBeforeOperator is the text of each line comment written after
 // operand n, before the operator that follows it on the next line: the
-// trailing trivia of n and of the operands along its right edge. A block or
-// a case writes its trailing trivia inside its braces itself
-// (keepsEndTriviaAsTrailing).
+// trailing trivia of n and of the operands along its right edge. The parser
+// puts a comment there only before an operator a line may start with
+// (lexer.startsContinuationOperator), so every operator's emitter writes
+// what it finds. A block or a case writes its trailing trivia before its
+// `end` itself (keepsEndTriviaAsTrailing), and a pipeline writes each
+// stage's after the stage, so the walk does not enter one: the comment
+// after a pipeline that is an operand is the pipeline's own.
 func trailingBeforeOperator(n ast.Node) []string {
 	var out []string
 	for n != nil {
@@ -3922,6 +3902,9 @@ func trailingBeforeOperator(n ast.Node) []string {
 		switch v := n.(type) {
 		case *ast.Binary:
 			n = v.Right
+			if v.Op == "|>" {
+				n = nil
+			}
 		case *ast.Unary:
 			n = v.Right
 		default:
@@ -3941,11 +3924,32 @@ type binaryPart struct {
 	comments []string
 }
 
+// commentsDoc writes p's comments at the end of the line of the operand
+// before it.
+func (p binaryPart) commentsDoc() Doc {
+	var ds []Doc
+	for _, c := range p.comments {
+		ds = append(ds, Hidden(Concat(Text(" "), Text(c))))
+	}
+	return Concat(ds...)
+}
+
+// after writes p after before, the operand or operation before it, on
+// before's last line. A comment after that operand, before the operator on
+// the next line, stays there: the operator then starts the next line, one
+// indent in, whatever the layout.
+func (p binaryPart) after(before Doc) Doc {
+	if len(p.comments) > 0 {
+		return Concat(before, p.commentsDoc(), Nest(defaultIndent, Concat(HardLine(), Text(p.op), Text(" "), p.right)))
+	}
+	return Concat(before, Text(" "), Text(p.op), Text(" "), p.right)
+}
+
 // binaryChain writes v as its first operand and the operators and right
 // operands after it: a left operand that is the same `and` or `or` (`a and b
 // and c`, nested to the left) joins the chain. breakable reports whether the
 // chain may break before its operators: each is a comparison, `and` or `or`
-// (continuesLine), no right operand is a bracketed literal, which breaks
+// (breaksBefore), no right operand is a bracketed literal, which breaks
 // inside its brackets instead (`== [`), the first operand is no pipeline,
 // whose last stage the operator follows, and a comparison has no right
 // operand that spans lines.
@@ -3967,7 +3971,7 @@ func binaryChain(v *ast.Binary, next follower) (Doc, []binaryPart, bool) {
 		// Iter.to_set()`, `(a < b) in flags`.
 		head = emitOperand(v.Left, v.Op, token.LeftOperand, leftNext)
 		right := emitOperand(v.Right, v.Op, token.RightOperand, next)
-		return head, []binaryPart{{op: v.Op, right: right}}, false
+		return head, []binaryPart{{op: v.Op, right: right, comments: trailingBeforeOperator(v.Left)}}, false
 	}
 	if lb, ok := v.Left.(*ast.Binary); ok && boolean && lb.Op == v.Op && !hasDangling(lb) {
 		head, parts, breakable = binaryChain(lb, leftNext)
@@ -3976,13 +3980,8 @@ func binaryChain(v *ast.Binary, next follower) (Doc, []binaryPart, bool) {
 		breakable = !isPipeExpr(v.Left)
 	}
 	right := emitOperand(v.Right, v.Op, token.RightOperand, next)
-	breakable = breakable && continuesLine(v.Op) && !opensBracket(v.Right)
-	var comments []string
-	if continuesLine(v.Op) {
-		// Only these operators can follow a line break, and so a comment.
-		comments = trailingBeforeOperator(v.Left)
-	}
-	return head, append(parts, binaryPart{op: v.Op, right: right, comments: comments}), breakable
+	breakable = breakable && breaksBefore(v.Op) && !opensBracket(v.Right)
+	return head, append(parts, binaryPart{op: v.Op, right: right, comments: trailingBeforeOperator(v.Left)}), breakable
 }
 
 // hasDangling reports whether n carries comments of its own, which
@@ -4003,9 +4002,11 @@ func opensBracket(n ast.Node) bool {
 	return false
 }
 
-// continuesLine reports whether op may start a continuation line: a
-// comparison or boolean operator, which no expression starts with.
-func continuesLine(op string) bool {
+// breaksBefore reports whether an operation too long for its line breaks
+// before op: a comparison or boolean operator. A line may start with others
+// too (`in`, `is`, a bitwise operator), and those stay on the line of the
+// operand before them unless a comment ends it.
+func breaksBefore(op string) bool {
 	switch op {
 	case "==", "!=", "<", "<=", ">", ">=", "and", "or":
 		return true
@@ -5708,70 +5709,73 @@ func emitPipeChainWithMode(n *ast.Binary, mode pipeStackMode) Doc {
 	if authoredMultiline {
 		sep = HardLine()
 	}
-	parts := make([]Doc, 0, len(steps)+1)
+	var head Doc
 	if ifn, ok := source.(*ast.If); ok {
 		// An inline `if` at a pipe's head goes in parentheses: its `else`
 		// branch would take the pipe in.
-		parts = append(parts, emitWithTriviaDoc(source, emitIfParens(ifn, true)))
+		head = emitWithTriviaDoc(source, emitIfParens(ifn, true))
 	} else {
-		parts = append(parts, emitWithTrivia(source))
+		head = emitWithTrivia(source)
 	}
-	for i := 0; i < len(steps); i++ {
-		step := steps[i]
-		if ifn, ok := step.(*ast.If); ok && i+1 < len(steps) && !isQuestionStage(steps[i+1]) {
-			// An `if` stage that a stage follows is written in block form:
-			// inline, its `else` branch would take the next stage in.
-			parts = append(parts, Concat(sep, Text("|> "), emitWithTriviaDoc(ifn, emitIfForceBroken(ifn))))
-			continue
-		}
-		if isQuestionStage(step) {
-			// A `?` stage is written against the stage before it.
-			parts = append(parts, Text("?"))
-			continue
-		}
-		if then, ok := step.(*ast.Then); ok && i+1 < len(steps) && isQuestionStage(steps[i+1]) {
-			// `|> then? fn v -> ...`.
-			parts = append(parts, Concat(sep, Text("|> "), emitWithTriviaDoc(then, emitThenQuestion(then))))
-			i++
-			continue
-		}
-		if i+1 < len(steps) {
-			if decorated, ok := emitDecoratedPipeStage(step, steps[i+1], i+2 < len(steps)); ok {
-				decorated = pipeDecoratedStageDoc(step, steps[i+1], decorated)
-				if authoredMultiline {
-					if leading := decoratedStageLeading(step, steps[i+1]); len(leading) > 0 {
-						for _, leadingDoc := range emitLeadingTriviaDocs(leading) {
-							parts = append(parts, sep, leadingDoc)
-						}
-						parts = append(parts, Concat(sep, Text("|> "), decorated))
-						i++
-						continue
-					}
-				}
-				parts = append(parts, Concat(sep, Text("|> "), decorated))
-				i++
-				continue
-			}
-		}
-		if authoredMultiline {
-			if ht, ok := step.(ast.HasTrivia); ok {
-				leading := ht.GetLeading()
-				if len(leading) > 0 {
-					for _, leadingDoc := range emitLeadingTriviaDocs(leading) {
-						parts = append(parts, sep, leadingDoc)
-					}
-					parts = append(parts, Concat(sep, Text("|> "), emitWithTrailingTrivia(step, i+1 < len(steps))))
-					continue
-				}
-			}
-		}
-		parts = append(parts, Concat(sep, Text("|> "), pipeStageDoc(step, emitStageWithTrivia(step, i+1 < len(steps)))))
-	}
-	chain := Concat(parts...)
+	chain := Concat(head, pipeStages(steps, sep))
 	if authoredMultiline {
 		return chain
 	}
 	return Group(chain)
+}
+
+// pipeStages writes a pipeline's stages after its source, and is the one
+// place a stage is written: the comments above a stage each on a line of
+// their own, then `|> ` and the stage with the comment that ends its line,
+// each line after sep. A `?` stage is written against the stage before it;
+// it is the last stage on its line, so the comment that ends the line is
+// its own.
+func pipeStages(steps []ast.Node, sep Doc) Doc {
+	var parts []Doc
+	for i := 0; i < len(steps); i++ {
+		if isQuestionStage(steps[i]) {
+			parts = append(parts, withTrailingTrivia(steps[i], Text("?")))
+			continue
+		}
+		stage, leading, taken := pipeStage(steps, i)
+		i += taken - 1
+		before := sep
+		for _, t := range commentTrivia(leading) {
+			// A line break always follows a comment.
+			parts = append(parts, sep, Text(t.Text))
+			before = HardLine()
+		}
+		parts = append(parts, before, Text("|> "), stage)
+	}
+	return Concat(parts...)
+}
+
+// pipeStage writes the stage steps[i] as it follows `|> `, with the comment
+// that ends its line. It answers the comments written above the stage and
+// how many of steps the stage is written from: two when the keyword stage
+// after it is written with it (`|> then? fn`, `|> f() |> case` as `|> case
+// f()`).
+func pipeStage(steps []ast.Node, i int) (stage Doc, leading []ast.Trivia, taken int) {
+	step := steps[i]
+	more := i+1 < len(steps)
+	if ifn, ok := step.(*ast.If); ok && more && !isQuestionStage(steps[i+1]) {
+		// An `if` stage that a stage follows is written in block form:
+		// inline, its `else` branch would take the next stage in.
+		return withTrailingTrivia(ifn, emitIfForceBroken(ifn)), ifn.GetLeading(), 1
+	}
+	if then, ok := step.(*ast.Then); ok && more && isQuestionStage(steps[i+1]) {
+		// `|> then? fn v -> ...`.
+		return withTrailingTrivia(steps[i+1], withTrailingTrivia(then, emitThenQuestion(then))), then.GetLeading(), 2
+	}
+	if more {
+		if decorated, ok := emitDecoratedPipeStage(step, steps[i+1], i+2 < len(steps)); ok {
+			return pipeDecoratedStageDoc(step, steps[i+1], decorated), decoratedStageLeading(step, steps[i+1]), 2
+		}
+	}
+	if ht, ok := step.(ast.HasTrivia); ok {
+		leading = ht.GetLeading()
+	}
+	return pipeStageDoc(step, withTrailingTrivia(step, emitStage(step, more))), leading, 1
 }
 
 func collectPipeChain(n *ast.Binary) (ast.Node, []ast.Node) {
@@ -5854,59 +5858,7 @@ func emitPrefixedPipeParts(prefix Doc, source ast.Node, steps []ast.Node, forceS
 	if authoredMultiline {
 		sep = HardLine()
 	}
-	parts := make([]Doc, 0, len(steps)+1)
-	parts = append(parts, prefix)
-	for i := 0; i < len(steps); i++ {
-		step := steps[i]
-		if ifn, ok := step.(*ast.If); ok && i+1 < len(steps) && !isQuestionStage(steps[i+1]) {
-			// An `if` stage that a stage follows is written in block form.
-			parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), emitWithTriviaDoc(ifn, emitIfForceBroken(ifn)))))
-			continue
-		}
-		if isQuestionStage(step) {
-			// A `?` stage is written against the stage before it.
-			parts = append(parts, Text("?"))
-			continue
-		}
-		if then, ok := step.(*ast.Then); ok && i+1 < len(steps) && isQuestionStage(steps[i+1]) {
-			// `|> then? fn v -> ...`.
-			parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), emitWithTriviaDoc(then, emitThenQuestion(then)))))
-			i++
-			continue
-		}
-		if i+1 < len(steps) {
-			if decorated, ok := emitDecoratedPipeStage(step, steps[i+1], i+2 < len(steps)); ok {
-				decorated = pipeDecoratedStageDoc(step, steps[i+1], decorated)
-				if authoredMultiline {
-					if leading := decoratedStageLeading(step, steps[i+1]); len(leading) > 0 {
-						for _, leadingDoc := range emitLeadingTriviaDocs(leading) {
-							parts = append(parts, Nest(defaultIndent, Concat(sep, leadingDoc)))
-						}
-						parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), decorated)))
-						i++
-						continue
-					}
-				}
-				parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), decorated)))
-				i++
-				continue
-			}
-		}
-		if authoredMultiline {
-			if ht, ok := step.(ast.HasTrivia); ok {
-				leading := ht.GetLeading()
-				if len(leading) > 0 {
-					for _, leadingDoc := range emitLeadingTriviaDocs(leading) {
-						parts = append(parts, Nest(defaultIndent, Concat(sep, leadingDoc)))
-					}
-					parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), emitWithTrailingTrivia(step, i+1 < len(steps)))))
-					continue
-				}
-			}
-		}
-		parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), pipeStageDoc(step, emitStageWithTrivia(step, i+1 < len(steps))))))
-	}
-	chain := Concat(parts...)
+	chain := Concat(prefix, Nest(defaultIndent, pipeStages(steps, sep)))
 	if authoredMultiline {
 		return chain
 	}
