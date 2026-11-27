@@ -708,7 +708,7 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 				c.addMismatch(line, col, dt, argTy, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(dt), formatTypeForError(argTy)))
 				return
 			}
-			c.report(subtypeNeedsCheck(line, col, dt, argTy, label+"(...)"))
+			c.report(c.callFormRefusal(arg, dt, argTy, label, "(...)"))
 		}
 		return
 	}
@@ -730,8 +730,45 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 		c.fa.recordExprType(arg, proven)
 		return
 	}
+	c.report(c.callFormRefusal(arg, dt, argTy, label, "(...)"))
+}
+
+// callFormRefusal is the error for arg, a value of type got that the call
+// form of dt, a subtype or a `type` with a rule in its chain, does not
+// take, at arg; call is what follows the type's name as the message
+// spells the call form, `(...)` or, piped, `()`. A value computed when the
+// program runs is the error that names `try_from` (subtypeNeedsCheck,
+// checkedNeedsCheck). A literal (nonLiteralPart) is computed by nothing:
+// it is a literal of another type than dt's literal is written as, and the
+// error says so and names that type, `Smallest(Small(5))` over `subtype
+// Smallest Small when ...` and `Admin(Other(5))` over a subtype of `type
+// UserId Int`.
+func (c *checker) callFormRefusal(arg ast.Node, dt *DistinctType, got Type, label, call string) TypeError {
 	line, col := startOf(arg)
-	c.report(subtypeNeedsCheck(line, col, dt, argTy, label+"(...)"))
+	if need := literalWrittenAs(dt); need != nil && c.nonLiteralPart(arg) == nil && !TypesIdentical(need, got) {
+		e := TypeError{Line: line, Col: col, Message: fmt.Sprintf("%s(...) takes a literal of %s, and `%s` is a literal of %s",
+			label, formatTypeForError(resolveSolvedVars(need)), RenderLiteral(arg), formatTypeForError(got))}
+		if hint, ok := subtypeMismatchHint(dt, got); ok {
+			e = e.WithHint(hint)
+		}
+		return e
+	}
+	if dt.Subtype {
+		return subtypeNeedsCheck(line, col, dt, got, label+call)
+	}
+	return checkedNeedsCheck(line, col, dt, got, label, arg)
+}
+
+// literalWrittenAs is the type a literal of t is a literal of: the `type`
+// a subtype narrows or a `type` wraps (literalTypeOf), whose literal names
+// it, and for any other subtype or checked `type` the base at the end of
+// its chain (subtypeBaseOf), an Int for `subtype Smallest Small when ...`
+// over a subtype of Int.
+func literalWrittenAs(t *DistinctType) Type {
+	if named := literalTypeOf(t); named != nil {
+		return named
+	}
+	return subtypeBaseOf(t)
 }
 
 // isAlready reports whether a value of have is a value of want, the type a
@@ -800,8 +837,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 			// `Ids([1, 2])` over `NonEmptyList<Int>`: the literal is the
 			// inner subtype's, checked as one.
 			if argTy := c.checkNodeExpecting(arg, inner); argTy != nil && !c.isAlready(inner, argTy) {
-				line, col := startOf(arg)
-				c.report(checkedNeedsCheck(line, col, dt, argTy, label, arg))
+				c.report(c.callFormRefusal(arg, dt, argTy, label, "(...)"))
 			}
 			return
 		}
@@ -831,8 +867,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 		// `UserId(p)` with p a PositiveInt: already checked.
 		return
 	}
-	line, col := startOf(arg)
-	c.report(checkedNeedsCheck(line, col, dt, argTy, label, arg))
+	c.report(c.callFormRefusal(arg, dt, argTy, label, "(...)"))
 }
 
 // checkedNeedsCheck is the error for a computed value given to the call
@@ -1063,10 +1098,8 @@ func (c *checker) subtypePipedArg(piped ast.Node, pipedTy Type, dt *DistinctType
 			// `p |> UserId()` with p a PositiveInt: already checked.
 			return
 		}
-		c.report(checkedNeedsCheck(line, col, dt, pipedTy, label, piped))
-		return
 	}
-	c.report(subtypeNeedsCheck(line, col, dt, pipedTy, label+"()"))
+	c.report(c.callFormRefusal(piped, dt, pipedTy, label, "()"))
 }
 
 // validateSubtypeDecls reports the subtype declarations among a

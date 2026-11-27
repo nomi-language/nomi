@@ -2798,6 +2798,12 @@ and `Port(n)` is
 whose help names `Port.try_from(...)` and the pattern that tests the rule
 (*Subtype patterns*),
 ``or test it with the pattern `Port(name)`: in a `case` arm, as `if Port(name) = value`, or as `value is Port(_)` ``.
+A literal of another type given to a call form is refused as a literal,
+with the type whose literal the call form takes: with `subtype Smallest
+Small when ...` over a subtype of Int, `Smallest(Small(5))` is
+``Smallest(...) takes a literal of Int, and `Small(5)` is a literal of Small``,
+and with `type Other Int`, `Admin(Other(5))` is
+``Admin(...) takes a literal of UserId, and `Other(5)` is a literal of Other``.
 A call form refused this way is the one error for it. It builds nothing,
 so the position that holds it reports no mismatch, and a literal it is a
 part of does not name the same part again: with `subtype One Few when ...`
