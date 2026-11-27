@@ -60,7 +60,8 @@ type TriviaCarrier struct {
 	DanglingAfter  []Trivia
 	// ItemComments holds the comments around this node as an item of a
 	// comma-separated list (an argument, element, pattern or type
-	// argument). Nil when it has none.
+	// argument), and the comments of the parentheses that group it as a
+	// pattern. Nil when it has none.
 	ItemComments *ItemComments
 }
 
@@ -76,9 +77,21 @@ type ItemComments struct {
 	Before   []Trivia
 	Trailing []Trivia
 	After    []Trivia
+	// Parens are the comments written inside parentheses that only group
+	// the item, a pattern, in source order: `(` then `// why` then
+	// `Some(n))`, around a `case` arm's pattern as around a tuple's
+	// element or a parameter's name. The tree has no node for those
+	// parentheses, which mean nothing, and records them nowhere else. The
+	// formatter drops them and writes these comments above the line the
+	// pattern's construct starts on. A pattern that is no list's item
+	// holds them here too. The comments of parentheses whose pattern left
+	// no node (an `or` pattern read into the one around it) are on the
+	// node that took its place.
+	Parens []Trivia
 }
 
-// Empty reports whether c holds no comment.
+// Empty reports whether c holds no comment as its list's item: none above
+// it, ending its line or below it. Parens are not the list's.
 func (c *ItemComments) Empty() bool {
 	return c == nil || len(c.Before) == 0 && len(c.Trailing) == 0 && len(c.After) == 0
 }

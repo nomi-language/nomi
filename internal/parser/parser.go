@@ -1663,7 +1663,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 					valid = false
 					break
 				}
-				spf.Comments.After = append(spf.Comments.After, inner...)
+				spf.Comments.Parens = inner
 				spf.Binding = bindTok.Lexeme
 				spf.BindingLine = bindTok.Line
 				spf.BindingCol = bindTok.Col
@@ -1735,19 +1735,20 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 				valid = false
 				break
 			}
+			var part ast.Node
 			if t.Type == token.IDENT {
-				id := &ast.IdentPattern{Name: t.Lexeme, Line: t.Line, Col: t.Col}
-				if len(inner) > 0 {
-					nodeComments(id)().Before = inner
-				}
-				lc.item(nodeComments(id))
-				parts = append(parts, id)
+				part = &ast.IdentPattern{Name: t.Lexeme, Line: t.Line, Col: t.Col}
+				lc.item(nodeComments(part))
 			} else {
-				// A `_` keeps no comments of its own (listComments.item).
-				lc.pending = append(lc.pending, inner...)
+				// A `_` keeps no comments as the list's item
+				// (listComments.item).
+				part = &ast.WildcardPattern{Line: t.Line, Col: t.Col}
 				lc.item(nil)
-				parts = append(parts, &ast.WildcardPattern{Line: t.Line, Col: t.Col})
 			}
+			if len(inner) > 0 {
+				nodeComments(part)().Parens = inner
+			}
+			parts = append(parts, part)
 			p.listAfter(&lc)
 
 			if p.atEnd() {
@@ -5992,14 +5993,12 @@ func (p *Parser) parseParamPattern(lambda bool) (ast.Param, error) {
 	switch pp := pat.(type) {
 	case *ast.IdentPattern:
 		param = ast.Param{Name: pp.Name, Line: pp.Line, Col: pp.Col}
-		// A comment in the name's parentheses, `( // why` then `x)`,
-		// is the parameter's: the name keeps no node.
-		param.Comments.Before = pp.DanglingBefore
-		param.Comments.After = pp.DanglingAfter
+		// The comments of the name's parentheses, `( // why` then `x)`,
+		// are the parameter's: the name keeps no node.
+		param.Comments.Parens = parenComments(pp.ItemComments)
 	case *ast.WildcardPattern:
 		param = ast.Param{Name: "_", Line: pp.Line, Col: pp.Col}
-		param.Comments.Before = pp.DanglingBefore
-		param.Comments.After = pp.DanglingAfter
+		param.Comments.Parens = parenComments(pp.ItemComments)
 	case *ast.EnumPattern:
 		if head, ok := pp.Variant.(*ast.SimpleType); ok && pp.Payload == nil && pp.Binding == "" &&
 			(p.atEnd() || p.peek().Type != token.COLON) {
@@ -6008,8 +6007,7 @@ func (p *Parser) parseParamPattern(lambda bool) (ast.Param, error) {
 			// that names a variant rather than a type
 			// (analysis.typeOnlyParamError).
 			param = ast.Param{Name: "_", TypeAnnotation: head, TypeOnly: true, Line: pp.Line, Col: pp.Col}
-			param.Comments.Before = pp.DanglingBefore
-			param.Comments.After = pp.DanglingAfter
+			param.Comments.Parens = parenComments(pp.ItemComments)
 			break
 		}
 		param = destructuringParam(pat)
@@ -8560,7 +8558,8 @@ func (p *Parser) parseSinglePattern() (node ast.Node, err error) {
 // alternative after it into an OrPattern: `.Circle{r:} or .Square{r:}`. `or`
 // binds looser than every pattern construct but `as`. An alternative that is
 // itself a parenthesized `or` is spliced in, so `(A or B) or C` is the
-// pattern `A or B or C`. Comments after an `or` are the next alternative's
+// pattern `A or B or C`, which keeps the comments of the parentheses the
+// alternative was in. Comments after an `or` are the next alternative's
 // leading comments.
 func (p *Parser) parsePatternOr(first ast.Node, start int) (ast.Node, error) {
 	if p.atEnd() || p.peek().Type != token.OR {
@@ -8568,8 +8567,10 @@ func (p *Parser) parsePatternOr(first ast.Node, start int) (ast.Node, error) {
 	}
 	p.recordSpan(first, start)
 	var alts []ast.Node
+	var parens []ast.Trivia
 	add := func(alt ast.Node) {
 		if or, ok := alt.(*ast.OrPattern); ok {
+			parens = append(parens, parenComments(or.ItemComments)...)
 			alts = append(alts, or.Alternatives...)
 			return
 		}
@@ -8598,17 +8599,21 @@ func (p *Parser) parsePatternOr(first ast.Node, start int) (ast.Node, error) {
 			return nil, err
 		}
 		p.recordSpan(alt, altStart)
+		next := len(alts)
+		add(alt)
 		if len(comments) > 0 {
-			if h, ok := alt.(ast.HasTrivia); ok {
+			if h, ok := alts[next].(ast.HasTrivia); ok {
 				for _, c := range comments {
 					h.AddLeading(c)
 				}
 			}
 		}
-		add(alt)
 	}
 	first0 := p.tokens[start]
 	or := &ast.OrPattern{Alternatives: alts, Line: first0.Line, Col: first0.Col}
+	if len(parens) > 0 {
+		or.ItemComments = &ast.ItemComments{Parens: parens}
+	}
 	p.recordSpan(or, start)
 	return or, nil
 }
