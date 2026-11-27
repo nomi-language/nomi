@@ -118,13 +118,15 @@ func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase 
 	case ty == nil:
 	case containsTypeVar(base) || ContainsTypeParam(base):
 		// A generic call's `FewIds<T>` given `Ids["a"]`: the literal
-		// solves the type's arguments (distinctLiteralType).
-		fits = c.unify(base, ty, map[*TypeParam_]Type{}) == nil
+		// solves the type's arguments (distinctLiteralType). A literal of
+		// a subtype below the base, `S["a"]` where a `type Over<T> S<T>`
+		// is built, solves them at the ancestor the base is (isAlready).
+		fits = c.unify(base, ty, map[*TypeParam_]Type{}) == nil || containsTypeVar(base) && c.isAlready(base, ty)
 	default:
 		fits = c.argMatchesParam(ty, base, c.site(line, col, RecordingKindCallSite))
 	}
 	if !fits {
-		c.addMismatch(line, col, dt, ty, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(dt), formatTypeForError(ty)))
+		c.addMismatch(line, col, dt, ty, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, dt), formatTypeForError(ty)))
 		return dt
 	}
 	if subtypeLiteral(node) {
@@ -763,7 +765,7 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 			line, col := startOf(arg)
 			if base := subtypeBaseOf(dt); c.unifyInto(base, argTy, nil) != nil {
 				// A literal of another shape than the base's.
-				c.addMismatch(line, col, dt, argTy, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(dt), formatTypeForError(argTy)))
+				c.addMismatch(line, col, dt, argTy, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, dt), formatTypeForError(argTy)))
 				return
 			}
 			c.report(c.callFormRefusal(arg, dt, argTy, label, "(...)"))
@@ -803,9 +805,10 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 // UserId Int`.
 func (c *checker) callFormRefusal(arg ast.Node, dt *DistinctType, got Type, label, call string) TypeError {
 	line, col := startOf(arg)
-	if need := literalWrittenAs(dt); need != nil && c.nonLiteralPart(arg) == nil && !TypesIdentical(need, got) {
+	c.solveCallForm(dt, got)
+	if need := resolveSolvedVars(literalWrittenAs(dt)); need != nil && c.nonLiteralPart(arg) == nil && !TypesIdentical(need, got) {
 		e := TypeError{Line: line, Col: col, Message: fmt.Sprintf("%s(...) takes a literal of %s, and `%s` is a literal of %s",
-			label, formatTypeForError(resolveSolvedVars(need)), RenderLiteral(arg), formatTypeForError(got))}
+			label, typeAsWritten(dt, need), RenderLiteral(arg), formatTypeForError(got))}
 		if hint, ok := c.subtypeMismatchHint(dt, got); ok {
 			e = e.WithHint(hint)
 		}
@@ -815,6 +818,49 @@ func (c *checker) callFormRefusal(arg ast.Node, dt *DistinctType, got Type, labe
 		return subtypeNeedsCheck(line, col, dt, got, label+call)
 	}
 	return checkedNeedsCheck(line, col, dt, got, label, arg)
+}
+
+// solveCallForm solves the type arguments the call form of dt left open
+// from got, the type of the value it was given and refuses, so that the
+// refusal names the instance the program wrote: `Tiny(Short(["a"]))` over
+// `subtype Tiny<T> Short<T>` takes a literal of List<String>. The value is
+// matched against dt and each type dt is built from, down to its base, at
+// its own type or at the ancestor of it that the layer declares
+// (isAlready). An argument it does not solve is spelled by its parameter
+// (typeAsWritten).
+func (c *checker) solveCallForm(dt *DistinctType, got Type) {
+	if got == nil {
+		return
+	}
+	var layer Type = dt
+	for depth := 0; depth <= maxSubtypeChain && containsTypeVar(layer); depth++ {
+		if c.isAlready(layer, got) {
+			return
+		}
+		d, ok := resolveTypeVar(layer).(*DistinctType)
+		if !ok || d.Inner == nil {
+			return
+		}
+		layer = DistinctInner(d)
+	}
+}
+
+// typeAsWritten spells t, a type a message names beside the call form of
+// dt, with each type argument of dt that nothing solved as the parameter
+// it stands for: `Short<T>`, as the declaration writes it, and never
+// `Short<_>`. A solved argument is its solution.
+func typeAsWritten(dt *DistinctType, t Type) string {
+	if len(dt.TypeArgs) != len(dt.TypeParamDefs) {
+		return formatTypeForError(resolveSolvedVars(t))
+	}
+	return formatTypeForError(mapOpenVars(t, func(v *TypeVar) Type {
+		for i, arg := range dt.TypeArgs {
+			if open, isVar := resolveTypeVar(arg).(*TypeVar); isVar && open == v {
+				return dt.TypeParamDefs[i]
+			}
+		}
+		return nil
+	}, true, 0))
 }
 
 // literalWrittenAs is the type a literal of t is a literal of: the `type`
@@ -900,7 +946,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 			return
 		}
 		if bad := c.nonLiteralPart(arg); bad != nil {
-			c.checkNode(arg)
+			c.solveCallForm(dt, c.checkNode(arg))
 			line, col := startOf(bad)
 			c.reportNoLiteral(bad, checkedNeedsCheck(line, col, dt, nil, label, arg))
 			return
@@ -932,7 +978,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 // form of a checked distinct type: it names `T.try_from` on the argument.
 func checkedNeedsCheck(line, col int, dt *DistinctType, got Type, label string, arg ast.Node) TypeError {
 	argText := RenderLiteral(arg)
-	inner := formatTypeForError(DistinctInner(dt))
+	inner := typeAsWritten(dt, DistinctInner(dt))
 	var msg string
 	switch {
 	case dt.Rule != "":
@@ -947,7 +993,7 @@ func checkedNeedsCheck(line, col int, dt *DistinctType, got Type, label string, 
 			label, ArticleFor(inner), inner, dt.Name, inner, ArticleFor(formatTypeForError(got)), formatTypeForError(got))
 	}
 	return TypeError{Line: line, Col: col, Message: msg}.WithHint(fmt.Sprintf(
-		"check the value with `%s.try_from(%s)`, an `Option<%s>`", dt.Name, argText, formatTypeForError(dt)))
+		"check the value with `%s.try_from(%s)`, an `Option<%s>`", dt.Name, argText, typeAsWritten(dt, dt)))
 }
 
 // subtypeNeedsCheck is the error for a value of a subtype's base, or
@@ -1197,7 +1243,7 @@ func (c *checker) subtypePipedArg(piped ast.Node, pipedTy Type, dt *DistinctType
 	line, col := startOf(piped)
 	if subtypeLiteral(piped) {
 		if base := subtypeBaseOf(dt); !c.argMatchesParam(pipedTy, base, c.site(line, col, RecordingKindCallSite)) {
-			c.addError(line, col, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(base), formatTypeForError(pipedTy)))
+			c.addError(line, col, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, base), formatTypeForError(pipedTy)))
 			return
 		}
 		c.recordSubtypeLiteral(piped, dt)

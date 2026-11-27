@@ -2140,6 +2140,16 @@
 // (validatedStructNeedsLiteral, read by checkStructCallForm and
 // checkVariantRecordArg).
 //
+// A generic type's call form is a fresh instance whose arguments its
+// argument solves (freshDistinct). A literal of a subtype below what the
+// type is built from solves them at the ancestor the type declares
+// (isAlready, read by checkSubtypeLiteralAs), so `Over(S["a"])` over `type
+// Over<T> S<T> when ...` is an Over<String>. An error at the call form
+// names the instance the program wrote: the refused value solves what it
+// can first (solveCallForm), and a type argument nothing solved is printed
+// as its parameter (typeAsWritten), so no message of the call form shows
+// an unsolved variable.
+//
 // For an opaque T the generated `try_from` and `unchecked` are
 // construction, refused outside T's file as T's call
 // form is: one rule, refuseOpaqueConstruction, answers every construction

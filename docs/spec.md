@@ -2812,6 +2812,12 @@ Small when ...` over a subtype of Int, `Smallest(Small(5))` is
 ``Smallest(...) takes a literal of Int, and `Small(5)` is a literal of Small``,
 and with `type Other Int`, `Admin(Other(5))` is
 ``Admin(...) takes a literal of UserId, and `Other(5)` is a literal of Other``.
+A generic call form's error names the instance the argument gives it:
+with `subtype Short<T> List<T> when ...` and `subtype Tiny<T> Short<T>
+when ...`, `Tiny(Short(["a"]))` is
+``Tiny(...) takes a literal of List<String>, and `Short(["a"])` is a literal of Short<String>``.
+A type argument the argument does not decide is written as its parameter:
+`Tiny(5)` is `type mismatch: expected Tiny<T>, got Int`.
 A call form refused this way is the one error for it. It builds nothing,
 so the position that holds it reports no mismatch, and a literal it is a
 part of does not name the same part again: with `subtype One Few when ...`
