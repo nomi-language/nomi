@@ -261,3 +261,31 @@ test "a type with a rule over a type takes that type's literal"
     assert Badge.try_from(Id(0)) == None
     assert Tall.try_from(Stack[1]) == None
 end
+
+// A `type`'s call form on literals is a literal as a part of a literal.
+subtype Crew List<Id> when fn ids -> List.length(ids) < 3
+
+type Roster Map<Id, Coord> when fn m -> Map.size(m) < 3
+
+subtype Leg (Id, Stack) when fn leg -> leg.first != Id(0)
+
+struct Trip
+    from: Id
+    to:   Id
+    via:  List<Id>
+    when fn trip -> trip.from != trip.to
+end
+
+test "a type's call form is a literal as an element, a key, a value and a field"
+    crew: Crew = [Id(1), Id(2)]
+    assert crew == Crew[Id(1), Id(2)]
+    assert Crew([Id(3)]) == [Id(3)]
+    roster = Roster{Id(1) => Coord(1, 2)}
+    Roster(seats) = roster
+    assert Map.get(seats, Id(1)) == Some(Coord(1, 2))
+    leg: Leg = (Id(1), Stack[2, 3])
+    assert leg == Leg(Id(1), Stack([2, 3]))
+    trip = Trip{from: Id(1), to: Id(2), via: [Id(3)]}
+    assert trip.via == [Id(3)]
+    assert Crew.try_from([Id(1), Id(2), Id(3)]) == None
+end

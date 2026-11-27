@@ -2591,6 +2591,17 @@ A value enters a subtype three ways:
   `subtype Pair List<Int> when fn xs -> List.length(xs) == 2`,
   `p: Pair = [1, 2]` and `Pair([1, 2])` are checked, and `[1, 2, 3]` there is
   ``this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false``.
+  What a literal is has one rule, the same for a whole literal and for
+  each part of one, at any depth: one of the literals above, a list,
+  vector, set, map, tuple or range literal whose every part is a literal,
+  or the call form or named literal of a `type` or a subtype whose every
+  part is a literal. So with `type UserId Int` and `subtype Team
+  List<UserId> when fn xs -> List.length(xs) < 3`, `t: Team = [UserId(1),
+  UserId(2)]` is checked, as `{UserId(1) => "ada"}` and `(UserId(1),
+  [UserId(2)])` are where a subtype of that map or tuple is expected, and
+  a field of a validated struct's literal may be written the same way.
+  `[UserId(n)]` there is the error naming `n` and `Team.try_from`. A
+  struct literal and a variant are not literals as a part.
   A list, vector, set or map literal where `NonEmptyList`,
   `NonEmptyVector`, `NonEmptySet` or `NonEmptyMap` is expected needs no
   literal elements when its shape proves it holds something: it writes

@@ -2001,6 +2001,12 @@
 //     rule in its chain they are the parts of that literal: the one
 //     check, checkLiteralRule, records the literal or reports its first
 //     part that is no literal, for a literal and for the call alike.
+//     What a literal is has one definition, nonLiteralPart, which every
+//     position reads for the whole literal and for each part: a scalar
+//     literal (subtypeLiteral), a collection, tuple or range literal of
+//     literals, and the call form of a `type` or a subtype on literals
+//     (`[UserId(1)]`, `{UserId(1) => Pair(1, "x")}`, a validated
+//     struct's `low: UserId(1)`).
 //     A `type` with a rule in its chain over a collection has the
 //     literals a plain one has, the named `Ids[1, 2]` and `Kvs{}` and the
 //     unnamed literal where the type is expected, each written as the

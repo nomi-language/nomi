@@ -11091,7 +11091,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// (provenSeededSlot): the same solutions, which an expected type with a
 	// subtype in it gives whatever the arguments are.
 	var seed, proofSeed expectedSeed
-	argsTakeSeed := flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || subtypeLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)
+	argsTakeSeed := flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || c.subtypeLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)
 	if concreteExpected(expected) && !skipReturnInfer &&
 		ContainsTypeParam(resultTy) && (argsTakeSeed || subtypeInType(expected)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
@@ -11709,7 +11709,7 @@ func typeParamsOf(t Type) []*TypeParam_ {
 
 // expected is the type arg is checked against at param under subs.
 func (st *argSolving) expected(param Type, subs map[*TypeParam_]Type, arg ast.Node) Type {
-	if len(st.fromArgs) > 0 && holdsSubtypeLiteral(arg) {
+	if len(st.fromArgs) > 0 && st.c.holdsSubtypeLiteral(arg) {
 		if tp, ok := resolveTypeVar(param).(*TypeParam_); ok && st.fromArgs[tp] && subtypeOf(Substitute(param, subs)) != nil {
 			// A literal that satisfies the std numeric subtype the other
 			// arguments solved, or the nearest ancestor of it that is one,
@@ -12843,7 +12843,7 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 			}
 		}
 		if fits && IsSubtype(dt) {
-			c.checkLiteralRule(n, dt, firstNonLiteralPart(n.Args))
+			c.checkLiteralRule(n, dt, c.firstNonLiteralPart(n.Args))
 		}
 		return
 	}
