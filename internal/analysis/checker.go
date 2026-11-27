@@ -316,7 +316,7 @@ type checker struct {
 	// dot-leading variant resolution reads them: a literal that takes type
 	// arguments from where it stands is handed its own position's type
 	// (checkBracketLit, checkMapLitAt, checkStructLit,
-	// checkStructLitAgainstStruct).
+	// checkStructLitAgainstStruct, checkTaggedString).
 	expectedAt   Type
 	expectedEnum *EnumType
 	// firstLitElem is the bare variant being checked as an element of a
@@ -4955,6 +4955,10 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		return ty
 	case *ast.MapLit:
 		return c.checkMapLitAt(n, expected)
+	case *ast.TaggedString:
+		// A checked literal takes the type arguments its handler leaves
+		// open from the type expected here (checkedLiteralTypeArgs).
+		return c.checkTaggedString(n, expected)
 	default:
 		return c.checkNode(n)
 	}
@@ -22328,7 +22332,15 @@ func (c *checker) checkOneLiteralHandler(n *ast.ImplBlock) {
 // and returns nil, leaving downstream uses to fall back to permissive
 // checking. builder.go's resolveTaggedStringTag handles the "tag not in scope" /
 // "module has no interpolate" cases before this method runs.
-func (c *checker) checkTaggedString(n *ast.TaggedString, target Type) Type {
+//
+// expected is the type the literal's own position expects, nil for none,
+// which solves the type arguments a checked literal's handler leaves open
+// (checkedLiteralTypeArgs). It is handed in, as a brace literal's is
+// (checkStructLit), since the type staged for dot-leading variants
+// (expectedAt) may be an outer expression's. For an untagged literal its
+// position reads as a checked literal (target_literal.go) it is also the
+// type whose impl the position chose.
+func (c *checker) checkTaggedString(n *ast.TaggedString, expected Type) Type {
 	if x, ok := n.Template(); ok {
 		return c.checkHtmlLiteral(n, x)
 	}
@@ -22363,7 +22375,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString, target Type) Type {
 			return nil
 		}
 		c.fa.RecordManifest(n.Tag, "CheckedLiteral", c.literalSite(n.Tag, tagPos.Line, tagPos.Col))
-		return c.checkTaggedStringHandler(n, f, target, true, tagCol, slotTypes)
+		return c.checkTaggedStringHandler(n, f, resolveTypeVar(expected), true, tagCol, slotTypes, expected)
 	}
 	interpSym, ok := c.fa.References[tagPos]
 	if !ok {
@@ -22443,13 +22455,14 @@ func (c *checker) checkTaggedString(n *ast.TaggedString, target Type) Type {
 		})
 		return nil
 	}
-	return c.checkTaggedStringHandler(n, ft, tagType, checked, tagCol, slotTypes)
+	return c.checkTaggedStringHandler(n, ft, tagType, checked, tagCol, slotTypes, expected)
 }
 
 // checkTaggedStringHandler is checkTaggedString once the handler is known:
-// ft is its signature, tag the type whose impl it is, and checked marks a
-// CheckedLiteral's build.
-func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, tag Type, checked bool, tagCol int, slotTypes []Type) Type {
+// ft is its signature, tag the type whose impl it is, checked marks a
+// CheckedLiteral's build, and expected is the type the literal's position
+// expects, nil for none.
+func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, tag Type, checked bool, tagCol int, slotTypes []Type, expected Type) Type {
 	ft = c.freshHandlerSignature(ft)
 	// Step 3: signature shape — exactly one parameter of type
 	// List<Fragment<I>>, any return type R.
@@ -22504,7 +22517,7 @@ func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, ta
 		if err := c.checkedLiteralFailure(n); err != nil {
 			c.displayUses = append(c.displayUses, displayUse{at: n, t: err, failure: true})
 		}
-		return c.checkedLiteralTypeArgs(n, ret)
+		return c.checkedLiteralTypeArgs(n, ret, expected)
 	}
 	if typed := regexLiteralType(n, ret); typed != nil {
 		// `Regex`(\d+)-(\w+)?``: the capture type from the pattern
