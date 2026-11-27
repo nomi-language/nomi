@@ -5012,7 +5012,9 @@ whose help writes the capture it most likely belongs to
 (`Iter.map(xs, Int.max(&1, 0))` suggests `&Int.max(&1, 0)`). In the call
 form of a subtype or a validated type, which takes no value the program
 computes, the help writes the type's `try_from`: `Port(&1)` suggests
-`&Port.try_from(&1)`. A capture with
+`&Port.try_from(&1)`. The expression the `&N` stands in has no type, so
+it is that expression's one error: `ys = Iter.map(xs, Int.max(&1, 0))`
+reports nothing about the call's argument or about `ys`. A capture with
 no `&N` is ``a capture uses at least `&1` ``, whose help writes `fn -> f()`.
 `_` is not a parameter: as an argument, `add(1, _)` is
 `` `_` is a discard name, not a value ``, whose help writes `&add(1, &1)`;

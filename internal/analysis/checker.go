@@ -91,6 +91,9 @@ type checker struct {
 	// them outside a capture (strayPlaceholders).
 	fileNodes []ast.Node
 	strays    map[*ast.PlaceholderParam]*strayPlaceholder
+	// strayExprs holds each expression an `&N` outside a capture was
+	// reported in (strayTyped).
+	strayExprs map[ast.Node]bool
 	// exprStack is the expressions checkNode and checkNodeExpecting are
 	// inside, innermost last, by which a diagnostic finds the call an
 	// argument stands in (captures.go).
@@ -4758,7 +4761,7 @@ func (c *checker) checkNodeExpecting(node ast.Node, expected Type) Type {
 	}
 	c.exprStack = append(c.exprStack, node)
 	defer func() { c.exprStack = c.exprStack[:len(c.exprStack)-1] }()
-	ty := c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.checkNodeExpectingType(node, expected)))
+	ty := c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.strayTyped(node, c.checkNodeExpectingType(node, expected))))
 	c.fa.recordExprType(node, ty)
 	// A value whose range proves the subtype expected is one (ranges.go).
 	if proven := c.provenSubtype(node, ty, expected); proven != nil {
@@ -5458,7 +5461,7 @@ func (c *checker) checkNode(node ast.Node) Type {
 	}
 	c.exprStack = append(c.exprStack, node)
 	defer func() { c.exprStack = c.exprStack[:len(c.exprStack)-1] }()
-	ty := c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.checkNodeType(node)))
+	ty := c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.strayTyped(node, c.checkNodeType(node))))
 	c.fa.recordExprType(node, ty)
 	return ty
 }
@@ -13751,12 +13754,15 @@ func (c *checker) attachCallTypeArgs(funcNode ast.Node, ct Type, subs map[*TypeP
 // Annotated bindings (declared != nil) are exempt: the annotation is the
 // local determination. Type parameters in scope (a function's own <T>) are
 // not inference vars, so generic-function-local bindings are unaffected.
+// A value that holds an expression an `&N` outside a capture was reported
+// in is exempt too: what that expression left unsolved follows from its
+// error (holdsStray).
 // It answers false when it reports the binding.
 func (c *checker) checkLocallyDetermined(name string, value ast.Node, valTy, declared Type, line, col int) bool {
 	if declared != nil || valTy == nil {
 		return true
 	}
-	if isWhollyUnresolved(valTy) {
+	if isWhollyUnresolved(valTy) && !c.holdsStray(value) {
 		c.markUndeterminedReported(value)
 		c.addError(line, col, fmt.Sprintf(
 			"binding '%s' type is not locally determined: it has unsolved type "+
