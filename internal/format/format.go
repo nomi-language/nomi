@@ -42,9 +42,9 @@ func Format(src string) (string, error) {
 // rewriteForLayout makes the formatter's rewrites of a parsed tree, in
 // place, before any of it is laid out: the two that change the tree
 // (normalizeBodies, stripSelfTypingAnnotations), then the two that move a
-// comment the tree keeps on the nearest node to a place a layout can write
-// it. Pattern comments move first, so a lambda's header holds only the
-// comments written between its parameters.
+// comment to a place a layout can write it: one the parser recorded as
+// written in parentheses around a pattern, and one written between a
+// lambda's parameters, which the tree keeps on the nearest node.
 func rewriteForLayout(nodes []ast.Node) {
 	normalizeBodies(nodes)
 	stripSelfTypingAnnotations(nodes)

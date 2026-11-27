@@ -179,7 +179,7 @@ func clearAttachedTests(n ast.Node) {
 // is written does, so an interface written by another format is a miss.
 const (
 	interfaceMagic   = "NOMIIF"
-	interfaceVersion = 5
+	interfaceVersion = 6
 )
 
 // Encode writes fi as bytes.

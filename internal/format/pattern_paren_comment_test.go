@@ -643,6 +643,211 @@ func TestFormat_PatternParenCommentGoesAboveItsConstruct(t *testing.T) {
 	}
 }
 
+// A name in parentheses is a pattern too, where the tree keeps no node for
+// it: a parameter that is a name, `_` or a type alone, and a name a tuple
+// or struct destructuring binds. The parser records the comments of those
+// parentheses on the parameter, the name's node or the field, and they go
+// above the construct as any pattern's do. A comment of the list the name
+// is in stays in the list.
+func TestFormat_ParenthesizedNameCommentGoesAboveItsConstruct(t *testing.T) {
+	cases := []struct{ name, src, want string }{
+		{
+			"a parameter that is a name and one that is _, above the fn and its doc comment",
+			"/// Doc of g.\n" +
+				"fn g((x // c\n" +
+				"), ( // d\n" +
+				"_), y: Int) -> Int\n" +
+				"    x + y\n" +
+				"end\n",
+			"// c\n" +
+				"// d\n" +
+				"/// Doc of g.\n" +
+				"fn g(x, _, y: Int) -> Int\n" +
+				"    x + y\n" +
+				"end\n",
+		},
+		{
+			"a parameter that is a type alone",
+			"fn g((Request // c\n" +
+				"), y: Int) -> Int\n" +
+				"    y\n" +
+				"end\n",
+			"// c\n" +
+				"fn g(Request, y: Int) -> Int\n" +
+				"    y\n" +
+				"end\n",
+		},
+		{
+			"a parameter name with an annotation and a default",
+			"fn g(( // c\n" +
+				"    x): Int = 1) -> Int\n" +
+				"    x\n" +
+				"end\n",
+			"// c\n" +
+				"fn g(x: Int = 1) -> Int\n" +
+				"    x\n" +
+				"end\n",
+		},
+		{
+			"a parameter name, and a comment of the parameter list, which stays in it",
+			"fn g( // list\n" +
+				"    (x // c\n" +
+				"    ), y: Int) -> Int\n" +
+				"    x + y\n" +
+				"end\n",
+			"// c\n" +
+				"fn g(\n" +
+				"    // list\n" +
+				"    x,\n" +
+				"    y: Int,\n" +
+				") -> Int\n" +
+				"    x + y\n" +
+				"end\n",
+		},
+		{
+			"a parameter name of an interface's fn and of an impl's",
+			"interface Shape\n" +
+				"    fn area((k // c\n" +
+				"    ): Int) -> Int\n" +
+				"end\n" +
+				"\n" +
+				"impl Shape for Sq\n" +
+				"    fn area(( // d\n" +
+				"    k): Int) -> Int\n" +
+				"        k\n" +
+				"    end\n" +
+				"end\n",
+			"interface Shape\n" +
+				"    // c\n" +
+				"    fn area(k: Int) -> Int\n" +
+				"end\n" +
+				"\n" +
+				"impl Shape for Sq\n" +
+				"    // d\n" +
+				"    fn area(k: Int) -> Int\n" +
+				"        k\n" +
+				"    end\n" +
+				"end\n",
+		},
+		{
+			"a parameter name of a keyword declaration",
+			"/// Items in the cart.\n" +
+				"pub phrase cart_items((count // c\n" +
+				"): Int) `{$count :integer} items`\n",
+			"// c\n" +
+				"/// Items in the cart.\n" +
+				"pub phrase cart_items(count: Int) `{$count :integer} items`\n",
+		},
+		{
+			"a lambda parameter name, above the statement holding the lambda",
+			"fn f(xs: List<Int>) -> List<Int>\n" +
+				"    Iter.map(xs, fn (x // c\n" +
+				"    ) -> x)\n" +
+				"end\n",
+			"fn f(xs: List<Int>) -> List<Int>\n" +
+				"    // c\n" +
+				"    Iter.map(xs, fn x -> x)\n" +
+				"end\n",
+		},
+		{
+			"two lambda parameters, in order",
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    total = Iter.reduce(xs, 0, fn ( // c\n" +
+				"    acc), (_ // d\n" +
+				"    ) -> acc)\n" +
+				"    total\n" +
+				"end\n",
+			"fn f(xs: List<Int>) -> Int\n" +
+				"    // c\n" +
+				"    // d\n" +
+				"    total = Iter.reduce(xs, 0, fn acc, _ -> acc)\n" +
+				"    total\n" +
+				"end\n",
+		},
+		{
+			"a name a tuple destructuring binds, after the statement's own comments",
+			"fn f(pair: (Int, Int)) -> Int\n" +
+				"    // own\n" +
+				"    ((a // c\n" +
+				"    ), b) = pair\n" +
+				"    a + b\n" +
+				"end\n",
+			"fn f(pair: (Int, Int)) -> Int\n" +
+				"    // own\n" +
+				"    // c\n" +
+				"    (a, b) = pair\n" +
+				"    a + b\n" +
+				"end\n",
+		},
+		{
+			"a later name and a _ of a tuple destructuring",
+			"fn f(t: (Int, Int, Int)) -> Int\n" +
+				"    (a, ( // c\n" +
+				"    _), (b // d\n" +
+				"    )) = t\n" +
+				"    a + b\n" +
+				"end\n",
+			"fn f(t: (Int, Int, Int)) -> Int\n" +
+				"    // c\n" +
+				"    // d\n" +
+				"    (a, _, b) = t\n" +
+				"    a + b\n" +
+				"end\n",
+		},
+		{
+			"a tuple destructuring's name, and a comment of the tuple, which stays in it",
+			"fn f(pair: (Int, Int)) -> Int\n" +
+				"    ((a // c\n" +
+				"    ), // list\n" +
+				"    b) = pair\n" +
+				"    a + b\n" +
+				"end\n",
+			"fn f(pair: (Int, Int)) -> Int\n" +
+				"    // c\n" +
+				"    (\n" +
+				"        a, // list\n" +
+				"        b\n" +
+				"    ) = pair\n" +
+				"\n" +
+				"    a + b\n" +
+				"end\n",
+		},
+		{
+			"a name a struct destructuring binds",
+			"fn f(p: Point) -> Int\n" +
+				"    {x: (m // c\n" +
+				"    ), y: ( // d\n" +
+				"    n)} = p\n" +
+				"    m + n\n" +
+				"end\n",
+			"fn f(p: Point) -> Int\n" +
+				"    // c\n" +
+				"    // d\n" +
+				"    {x: m, y: n} = p\n" +
+				"    m + n\n" +
+				"end\n",
+		},
+		{
+			"a tuple destructuring with else",
+			"fn f(pair: (Int, Int)) -> Int\n" +
+				"    ((a // c\n" +
+				"    ), 2) = pair else 0\n" +
+				"    a\n" +
+				"end\n",
+			"fn f(pair: (Int, Int)) -> Int\n" +
+				"    // c\n" +
+				"    (a, 2) = pair else 0\n" +
+				"    a\n" +
+				"end\n",
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			formatsKeepingMeaning(t, c.src, c.want)
+		})
+	}
+}
+
 // The same holds at any depth of a pattern: a payload, a tuple's or a
 // list's element, a rest, an `as` pattern's inner pattern, a field's and a
 // map entry's pattern, an alternative and a literal. The comments go above
@@ -911,11 +1116,54 @@ func TestFormat_PatternParenthesesTheGrammarNeedsLoseTheirComment(t *testing.T) 
 }
 
 // What the rule leaves where it was written: a comment that is an item's in
-// a pattern's own brackets, parentheses around an expression, and a comment
-// already above the construct, which a second format reads as the first
-// wrote it.
+// a pattern's own brackets, one after an `or`, which is the next
+// alternative's whether or not parentheses follow it, parentheses around an
+// expression, and a comment already above the construct, which a second
+// format reads as the first wrote it.
 func TestFormat_CommentsThePatternRuleLeaves(t *testing.T) {
 	cases := []struct{ name, src, want string }{
+		{
+			"a comment after an or, before an alternative",
+			"fn f(n: Int) -> Int\n" +
+				"    case n\n" +
+				"        1 or // c\n" +
+				"            2 or 3 -> 1\n" +
+				"        _ -> 0\n" +
+				"    end\n" +
+				"end\n",
+			"fn f(n: Int) -> Int\n" +
+				"    case n\n" +
+				"        1 or // c\n" +
+				"            2 or\n" +
+				"            3 ->\n" +
+				"            1\n" +
+				"\n" +
+				"        _ ->\n" +
+				"            0\n" +
+				"    end\n" +
+				"end\n",
+		},
+		{
+			"a comment after an or, before a parenthesized or pattern",
+			"fn f(n: Int) -> Int\n" +
+				"    case n\n" +
+				"        1 or // c\n" +
+				"            (2 or 3) -> 1\n" +
+				"        _ -> 0\n" +
+				"    end\n" +
+				"end\n",
+			"fn f(n: Int) -> Int\n" +
+				"    case n\n" +
+				"        1 or // c\n" +
+				"            2 or\n" +
+				"            3 ->\n" +
+				"            1\n" +
+				"\n" +
+				"        _ ->\n" +
+				"            0\n" +
+				"    end\n" +
+				"end\n",
+		},
 		{
 			"a comment in a payload's own parentheses",
 			"fn f(o: Option<Int>) -> Int\n" +
