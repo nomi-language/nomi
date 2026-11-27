@@ -8714,16 +8714,26 @@ func (c *checker) refuseOpaqueConstruction(line, col int, t Type, member string)
 // as a function value (checkTypeIdent, checkFieldAccess, checkDotVariant),
 // and a name in front of a literal (checkStructVariantLit, literalHead).
 func (c *checker) refuseOpaqueVariant(line, col int, et *EnumType, variant string) bool {
+	built := c.opaqueVariantBuilds(et, variant)
+	return built != nil && c.refuseOpaqueConstruction(line, col, built, "")
+}
+
+// opaqueVariantBuilds answers the type that naming et's variant builds and
+// this file may not build (opaqueOutside): et, or the opaque type the
+// variant embeds. Nil when the file may build the variant.
+func (c *checker) opaqueVariantBuilds(et *EnumType, variant string) Type {
 	if et == nil {
-		return false
+		return nil
 	}
-	if c.refuseOpaqueConstruction(line, col, et, "") {
-		return true
+	if name, _ := c.opaqueOutside(et); name != "" {
+		return et
 	}
 	if vd := variantDefNamed(et, variant); vd != nil && vd.Kind == VariantEmbedded {
-		return c.refuseOpaqueConstruction(line, col, vd.Embedded, "")
+		if name, _ := c.opaqueOutside(vd.Embedded); name != "" {
+			return vd.Embedded
+		}
 	}
-	return false
+	return nil
 }
 
 // refuseOpaqueVariantPattern reports, at line and col, a pattern that names
@@ -20068,7 +20078,7 @@ func (c *checker) checkStructLitExpecting(n *ast.StructLit, expected *AnonStruct
 			if simp, ok := n.TypeName.(*ast.SimpleType); ok {
 				line, col = simp.Line, simp.Col
 			}
-			c.errors = append(c.errors, nonStructLiteralError(resolved, line, col))
+			c.errors = append(c.errors, c.nonStructLiteralError(resolved, line, col))
 		}
 		for _, f := range n.Fields {
 			c.checkNode(f.Value)
@@ -20112,8 +20122,9 @@ func (c *checker) declaresStructNamed(te ast.TypeExpr) bool {
 }
 
 // nonStructLiteralError is the error for a struct literal whose head names t,
-// a type that is not a struct, with a hint at how a value of t is made.
-func nonStructLiteralError(t Type, line, col int) TypeError {
+// a type that is not a struct, with a hint at how a value of t is made in
+// this file (opaqueBuildHelp).
+func (c *checker) nonStructLiteralError(t Type, line, col int) TypeError {
 	what, hint := "not a struct", ""
 	switch ty := t.(type) {
 	case *PrimitiveType:
@@ -20137,6 +20148,9 @@ func nonStructLiteralError(t Type, line, col int) TypeError {
 		}
 	case *InterfaceType:
 		what = "an interface"
+	}
+	if help, ok := c.opaqueBuildHelp(t); ok {
+		hint = help
 	}
 	return TypeError{Line: line, Col: col,
 		Message: fmt.Sprintf("`%s` is %s, not a struct, so a struct literal cannot build it", t, what)}.WithHint(hint)

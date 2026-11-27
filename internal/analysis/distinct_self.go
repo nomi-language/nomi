@@ -110,7 +110,9 @@ func (c *checker) distinctSelfBound() *InterfaceType {
 func (c *checker) selfInner(line, col int) (Type, bool) {
 	if c.defaultSelf == nil {
 		e := TypeError{Line: line, Col: col, Message: "`self(...)` only appears in an interface's default function"}
-		if c.selfTypeName != "" {
+		if help, opaque := c.opaqueBuildHelp(c.reg.Lookup(c.selfTypeName)); opaque {
+			e = e.WithHint(help)
+		} else if c.selfTypeName != "" {
 			e = e.WithHint(fmt.Sprintf("an impl names its own type: write `%s(...)`", c.selfTypeName))
 		}
 		c.reportErrorOnce(e)

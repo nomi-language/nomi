@@ -2122,7 +2122,14 @@
 // For an opaque T the generated `try_from` and `unchecked` are
 // construction, refused outside T's file as T's call
 // form is: one rule, refuseOpaqueConstruction, answers every construction
-// form of an opaque type. A variant's name outside a pattern is one of
+// form of an opaque type. A help that says how to build a value asks the
+// same question before it names a form (opaqueBuildHelp): outside the
+// type's file it points at the functions that file exports, and for a
+// subtype of the type, or a `type` with a rule built from it, at that
+// type's own `try_from` on a value one of them answered. The checks that
+// would name `try_from` for a computed value stop at an opaque type as the
+// call form's does (checkedCtorArg, subtypePipedArg,
+// checkStructSubtypeLit). A variant's name outside a pattern is one of
 // them, for its enum and for the type an `embeds` variant embeds: every
 // resolution of the name, in an expression or in front of a literal, asks
 // refuseOpaqueVariant, so no spelling of it (bare, qualified, dot-leading,

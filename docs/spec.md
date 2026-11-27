@@ -3513,7 +3513,11 @@ are (*Opaque distinct types*), and a help names only forms the file can
 write: with `Secret` opaque in `lib.nomi` and `type Mine Secret when ...`
 in another file, the help for `Mine(5)` is
 ``Mine is built from a Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Mine.try_from(...)` ``,
-and a subtype of `Secret` is helped the same way.
+and a subtype of `Secret` is helped the same way. Every help that says how
+to build a value follows this: for `Secret{value: 1}` and for `self(...)`
+in an impl for `Secret` there, the help is
+``Secret is opaque outside `lib.nomi`: build one with a function that file exports``,
+as it is for an opaque struct or enum named as a value.
 
 A validated type, and a `type` over a subtype, is declared at the top of
 a file, as a subtype is, since its `try_from` comes with an impl and an

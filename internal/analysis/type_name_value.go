@@ -108,8 +108,12 @@ func (c *checker) rejectTypeNameValue(n ast.Node, ty Type) Type {
 	if !ok {
 		return ty
 	}
+	hint := typeNameValueHint(ref.text, what, named)
+	if help, ok := c.opaqueBuildHelp(named); ok {
+		hint = help
+	}
 	c.report(errAt(n, fmt.Sprintf("`%s` is %s %s, not a value", ref.text, articleForWord(what), what)).
-		WithHint(typeNameValueHint(ref.text, what, named)))
+		WithHint(hint))
 	return nil
 }
 
@@ -125,9 +129,6 @@ func typeNameValueHint(name, what string, ty Type) string {
 	}
 	switch t := ty.(type) {
 	case *StructType:
-		if t.Opaque {
-			return "build a value with a function its module exports"
-		}
 		return fmt.Sprintf("build a value with `%s{...}`", name)
 	case *EnumType:
 		if len(t.Variants) > 0 {
@@ -225,6 +226,9 @@ func (c *checker) checkTypeNameCall(ref typeNameRef, resolved Type, args []ast.N
 		}
 	} else {
 		hint = typeNameCallHint(ref.text, what, resolved, nil)
+	}
+	if help, ok := c.opaqueBuildHelp(resolved); ok {
+		hint = help
 	}
 	c.report(errAt(ref.node, fmt.Sprintf("`%s` is %s %s, not a function", ref.text, articleForWord(what), what)).
 		WithHint(hint))

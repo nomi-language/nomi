@@ -974,31 +974,60 @@ func tryFromSomeWhen(dt *DistinctType) string {
 	return fmt.Sprintf("when it satisfies `%s` and `None` when not", dt.Rule)
 }
 
+// opaqueBuildHelp is the help that says how this file gets a value of t
+// when it may not write the form a help would name, and whether t is such a
+// type. Every help that names a way to build a value asks it first:
+//
+//   - t is opaque outside this file (opaqueOutside): its call form, its
+//     literal, its variants and its `try_from` are its file's, so the help
+//     points at the functions that file exports;
+//   - t is a subtype of a `type` that is opaque outside this file, or a
+//     `type` with a rule built from one (literalTypeOf): t's literal is that
+//     type's, which this file cannot write, so a value one of that file's
+//     functions answered is checked with t's `try_from`.
+func (c *checker) opaqueBuildHelp(t Type) (string, bool) {
+	if name, home := c.opaqueOutside(t); name != "" {
+		// `e: Email = s` outside email.nomi.
+		return fmt.Sprintf("%s is opaque outside %s: build one with a function that file exports", name, home), true
+	}
+	dt, _ := resolveTypeVar(t).(*DistinctType)
+	if dt == nil || dt.Intersection || !dt.Subtype && checkedDistinctOf(dt) == nil {
+		return "", false
+	}
+	under := literalTypeOf(dt)
+	if under == nil {
+		return "", false
+	}
+	_, home := c.opaqueOutside(under)
+	if home == "" {
+		return "", false
+	}
+	// `Mine(5)` and `Few(5)` over an opaque Secret of another file.
+	is := fmt.Sprintf("is built from %s %s", ArticleFor(under.Name), under.Name)
+	if dt.Subtype {
+		is = "is a subtype of " + under.Name
+	}
+	return fmt.Sprintf("%s %s, which is opaque outside %s: get %s %s from a function that file exports, and check it with `%s.try_from(...)`",
+		dt.Name, is, home, ArticleFor(under.Name), under.Name, dt.Name), true
+}
+
 // subtypeMismatchHint is the help for `type mismatch: expected Port, got
 // Int`: a value of a subtype's base or ancestor goes through try_from. It
-// names only forms this file can write: a type that is opaque outside its
-// file (opaqueOutside) is built by no call form, literal or `try_from`
-// here, so the help points at the functions its file exports.
+// names only forms this file can write (opaqueBuildHelp).
 func (c *checker) subtypeMismatchHint(want, have Type) (string, bool) {
 	if cd := checkedDistinctOf(want); cd != nil && have != nil && !containsTypeVar(have) {
 		under := literalTypeUnder(cd, have)
-		if base := subtypeBaseOf(cd); TypesIdentical(base, have) || TypesIdentical(DistinctInner(cd), have) || under != nil {
-			if _, home := c.opaqueOutside(cd); home != "" {
-				// `e: Email = s` outside email.nomi: its call form and its
-				// `try_from` are that file's.
-				return fmt.Sprintf("%s is opaque outside %s: build one with a function that file exports", cd.Name, home), true
+		direct := TypesIdentical(subtypeBaseOf(cd), have) || TypesIdentical(DistinctInner(cd), have)
+		if direct || under != nil {
+			if help, ok := c.opaqueBuildHelp(cd); ok {
+				return help, true
 			}
 		}
-		if base := subtypeBaseOf(cd); TypesIdentical(base, have) || TypesIdentical(DistinctInner(cd), have) {
+		if direct {
 			return fmt.Sprintf("%s is a new type, which nothing converts to; build one with `%s(...)` from a literal, or check a value with `%s.try_from(...)`",
 				cd.Name, cd.Name, cd.Name), true
 		}
 		if under != nil {
-			if _, home := c.opaqueOutside(under); home != "" {
-				// `Mine(5)` over an opaque Secret of another file.
-				return fmt.Sprintf("%s is built from %s %s, which is opaque outside %s: get %s %s from a function that file exports, and check it with `%s.try_from(...)`",
-					cd.Name, ArticleFor(under.Name), under.Name, home, ArticleFor(under.Name), under.Name, cd.Name), true
-			}
 			// `Outer(5)` over `type Inner Int`: an Int is no Inner.
 			return fmt.Sprintf("%s is built from %s %s, so its call form takes %s's literal: write `%s(%s(...))`, or check %s %s with `%s.try_from(...)`",
 				cd.Name, ArticleFor(under.Name), under.Name, under.Name, cd.Name, under.Name, ArticleFor(under.Name), under.Name, cd.Name), true
@@ -1030,10 +1059,8 @@ func (c *checker) subtypeMismatchHint(want, have Type) (string, bool) {
 			dt.Name, which, strings.Join(tests, " and ")), true
 	}
 	if base := literalTypeUnder(dt, have); base != nil {
-		if _, home := c.opaqueOutside(base); home != "" {
-			// `Few(5)` over an opaque Secret of another file.
-			return fmt.Sprintf("%s is a subtype of %s, which is opaque outside %s: get %s %s from a function that file exports, and check it with `%s.try_from(...)`",
-				dt.Name, base.Name, home, ArticleFor(base.Name), base.Name, dt.Name), true
+		if help, ok := c.opaqueBuildHelp(dt); ok {
+			return help, true
 		}
 		// `Admin(5)` over `type UserId Int`: an Int is no UserId.
 		return fmt.Sprintf("%s is a subtype of %s, so its literal is %s's: write `%s(...)`, or check %s %s with `%s.try_from(...)`",
@@ -1158,6 +1185,10 @@ func SubtypeParentChoice(fa *FileAnalysis, n *ast.SubtypeParentCheck) ast.Node {
 // passes, and any other is the error naming `try_from`.
 func (c *checker) subtypePipedArg(piped ast.Node, pipedTy Type, dt *DistinctType, label string) {
 	if pipedTy == nil {
+		return
+	}
+	if name, _ := c.opaqueOutside(dt); name != "" {
+		// Refused as construction, as the prefix form is (checkedCtorArg).
 		return
 	}
 	if c.isAlready(dt, pipedTy) {
@@ -1855,6 +1886,12 @@ func (c *checker) nonLiteralPart(n ast.Node) ast.Node {
 // as is a patch, whose result could break the rule.
 func (c *checker) checkStructSubtypeLit(lit *ast.StructLit, st *StructType, patch bool) {
 	if IsSynthesizedLine(lit.Line) {
+		return
+	}
+	if name, _ := c.opaqueOutside(st); name != "" {
+		// The literal, the call form and the patch are refused as the
+		// opaque struct's own (refuseOpaqueConstruction), and so is the
+		// `try_from` the errors below would name.
 		return
 	}
 	hint := fmt.Sprintf("build a %s from values known only when the program runs with `%s.try_from({...})`, an `Option<%s>`, which checks `%s`",
