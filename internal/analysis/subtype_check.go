@@ -42,8 +42,14 @@ type SubtypeStep struct {
 	// Via are the subtypes between the literal's type and Type, along
 	// the first path of parents that reaches it: for `Top` over `Mid` over
 	// `Low`, the step Low has Via [Mid]. Empty for Type itself and its
-	// parents.
+	// parents. For a step with Of set, the path starts at Of.
 	Via []Type
+	// Of is the subtype the literal's head names when Type is a rule of
+	// that subtype's chain which a value of the literal's type need not
+	// satisfy: `S3["a", "b"]` given to `Over(...)` over `type Over S when
+	// ...`, with S3 a subtype of S, is checked against S3's rule as the S3
+	// it says it is. Nil for a rule of the literal's own type.
+	Of Type
 }
 
 // subtypeLiteral reports whether n, ungrouped, is a literal a subtype
@@ -111,7 +117,15 @@ func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase 
 		return dt
 	}
 	mark := len(c.errors)
+	before := c.fa.SubtypeLiterals[node]
 	ty := asBase(base)
+	// The record the literal's check as the base made of it: of the type
+	// dt is built from, or of a subtype below it that the literal's head
+	// names.
+	own := c.fa.SubtypeLiterals[node]
+	if own == before {
+		own = nil
+	}
 	line, col := startOf(node)
 	fits := true
 	switch {
@@ -142,9 +156,11 @@ func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase 
 	}
 	// A literal of dt written from its parts, checked against the type's
 	// rules and then dt's (literalChecks). Its record replaces the one the
-	// type's own check made, on this node for a named literal (`Few[1,
+	// type's own check made (own), on this node for a named literal (`Few[1,
 	// 2]`, `Ordered(1, 2)`) and on the argument for the call form
-	// (`Few([1, 2])`), so each rule is checked once.
+	// (`Few([1, 2])`), so each rule is checked once. A rule of that record
+	// which dt's checks do not hold, of a subtype the literal names, stays
+	// in the new one (recordSubtypeChecks).
 	var bad ast.Node
 	if call, isCall := ungroupExpr(node).(*ast.Call); isCall {
 		of := literalTypeOf(dt)
@@ -156,6 +172,7 @@ func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase 
 				}
 				if d, ok := resolveTypeVar(rec.Type).(*DistinctType); ok && sameNominalIdentity(d.Origin, d.Name, of.Origin, of.Name) {
 					delete(c.fa.SubtypeLiterals, at)
+					own = rec
 				}
 			}
 		}
@@ -169,7 +186,7 @@ func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase 
 			c.recordTargetStruct(lit, st)
 		}
 	}
-	c.checkLiteralRule(node, dt, bad)
+	c.checkLiteralRule(node, dt, bad, own)
 	return built
 }
 
@@ -328,21 +345,57 @@ func (c *checker) calleeType(callee ast.Node) Type {
 // recordSubtypeLiteral notes that the literal node is checked as the
 // subtype t, and makes a hover on it say so.
 func (c *checker) recordSubtypeLiteral(node ast.Node, t Type) {
-	c.recordSubtypeChecks(node, t, SubtypeChecks(t))
+	c.recordSubtypeChecks(node, t, SubtypeChecks(t), nil)
 }
 
 // recordSubtypeChecks is recordSubtypeLiteral for the literal node of t
 // checked against checks, the types of SubtypeChecks(t) whose rules no
-// other record under node checks.
-func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type) {
+// other record under node checks. own is the record this one replaces, the
+// one the literal's check as what t is built from made of it, or nil.
+//
+// A literal headed by the name of a subtype below what t is built from
+// says it is that subtype, and its own record holds the rules of that
+// subtype's chain. Those that are none of checks stay, each a step Of the
+// subtype, so the literal satisfies every rule it names: `Over(S3["a",
+// "b"])` over `type Over S when ...` is checked as an S, an S3 and an
+// Over. own's steps come first, in their order, since a subtype's
+// `try_from` checks its ancestors' rules too and the first step that fails
+// is the one a diagnostic names.
+func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type, own *SubtypeLiteral) {
 	if c.fa.SubtypeLiterals == nil {
 		c.fa.SubtypeLiterals = map[ast.Node]*SubtypeLiteral{}
+	}
+	sameRule := func(a, b Type) bool {
+		ao, an := ruleOwnerName(a)
+		bo, bn := ruleOwnerName(b)
+		return an != "" && sameNominalIdentity(ao, an, bo, bn)
+	}
+	var steps []SubtypeStep
+	if own != nil {
+		for _, s := range own.Steps {
+			step := SubtypeStep{Type: s.Type}
+			if !slices.ContainsFunc(checks, func(check Type) bool { return sameRule(check, s.Type) }) {
+				if step.Of = s.Of; step.Of == nil {
+					step.Of = own.Type
+				}
+			}
+			steps = append(steps, step)
+		}
+	}
+	for _, check := range checks {
+		if !slices.ContainsFunc(steps, func(s SubtypeStep) bool { return sameRule(s.Type, check) }) {
+			steps = append(steps, SubtypeStep{Type: check})
+		}
 	}
 	rec := &SubtypeLiteral{Type: t}
 	// Each parent's rules before t's own (SubtypeChecks), so the first
 	// rule that fails is the one the diagnostic names.
-	for i, check := range checks {
-		step := SubtypeStep{Type: check, Via: subtypeVia(t, check)}
+	for i, step := range steps {
+		check, from := step.Type, t
+		if step.Of != nil {
+			from = step.Of
+		}
+		step.Via = subtypeVia(from, check)
 		dt := subtypeOf(check)
 		if dt == nil || len(dt.TypeArgs) == 0 {
 			// A checked `type`'s `try_from` is its TryFrom impl's, which a
@@ -744,11 +797,32 @@ func RenderLiteral(n ast.Node) string {
 	return strings.Join(strings.Fields(format.RenderNode(n)), " ")
 }
 
+// ruleCallForm reports whether the call form of dt checks its one argument
+// itself (callFormArg): dt is a subtype, or a `type` with a rule in its
+// chain, over some type.
+func ruleCallForm(dt *DistinctType) bool {
+	return dt.Inner != nil && (dt.Subtype || checkedDistinctOf(dt) != nil)
+}
+
+// callFormArg checks arg, the one argument of the call form of dt
+// (ruleCallForm): the argument of the prefix call, `Port(8080)`, and the
+// value piped into the stage, `8080 |> Port()`, which is that argument
+// (spec §8 *Pipes*), through the type's own name or a variant that embeds
+// it. It checks arg itself, so its caller has not. call is what follows the
+// type's name as a message spells the form, `(...)` or, piped, `()`.
+func (c *checker) callFormArg(arg ast.Node, dt *DistinctType, label, call string) {
+	if dt.Subtype {
+		c.subtypeCtorArg(arg, dt, label, call)
+		return
+	}
+	c.checkedCtorArg(arg, dt, label, call)
+}
+
 // subtypeCtorArg checks the one argument of a distinct subtype's call
 // form, `Port(8080)`: a literal is checked as a dt; any other value is an
 // error naming `try_from`, since its rules would have to run when the
 // program does.
-func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
+func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label, call string) {
 	if subtypeLiteral(arg) {
 		c.checkSubtypeLiteral(arg, dt)
 		return
@@ -768,7 +842,7 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 				c.addMismatch(line, col, dt, argTy, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, dt), formatTypeForError(argTy)))
 				return
 			}
-			c.report(c.callFormRefusal(arg, dt, argTy, label, "(...)"))
+			c.report(c.callFormRefusal(arg, dt, argTy, label, call))
 		}
 		return
 	}
@@ -790,7 +864,7 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 		c.fa.recordExprType(arg, proven)
 		return
 	}
-	c.report(c.callFormRefusal(arg, dt, argTy, label, "(...)"))
+	c.report(c.callFormRefusal(arg, dt, argTy, label, call))
 }
 
 // callFormRefusal is the error for arg, a value of type got that the call
@@ -924,7 +998,7 @@ func checkedKindText(dt *DistinctType) string {
 // type adds no rule, and any other value is an error naming `try_from`.
 // The literal of a `type` over another `type` is that type's own, as a
 // subtype's is (writesBaseLiteral): `Outer(Inner(5))`.
-func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
+func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label, call string) {
 	if name, _ := c.opaqueOutside(dt); name != "" {
 		// The call form is refused as construction (checkOpaqueConstructor),
 		// and so is the `try_from` the errors below would name.
@@ -941,7 +1015,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 			// `Ids([1, 2])` over `NonEmptyList<Int>`: the literal is the
 			// inner subtype's, checked as one.
 			if argTy := c.checkNodeExpecting(arg, inner); argTy != nil && !c.isAlready(inner, argTy) {
-				c.report(c.callFormRefusal(arg, dt, argTy, label, "(...)"))
+				c.report(c.callFormRefusal(arg, dt, argTy, label, call))
 			}
 			return
 		}
@@ -971,7 +1045,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 		// `UserId(p)` with p a PositiveInt: already checked.
 		return
 	}
-	c.report(c.callFormRefusal(arg, dt, argTy, label, "(...)"))
+	c.report(c.callFormRefusal(arg, dt, argTy, label, call))
 }
 
 // checkedNeedsCheck is the error for a computed value given to the call
@@ -1222,40 +1296,6 @@ func SubtypeParentChoice(fa *FileAnalysis, n *ast.SubtypeParentCheck) ast.Node {
 		return n.Subtype
 	}
 	return n.Plain
-}
-
-// subtypePipedArg checks the piped value of `8080 |> Port()`, already
-// typed as pipedTy, as subtypeCtorArg checks a prefix call's argument, and
-// for a checked `type`, `50 |> Percent()`, as checkedCtorArg does: a
-// literal is recorded for the rule's check, a value already checked
-// passes, and any other is the error naming `try_from`.
-func (c *checker) subtypePipedArg(piped ast.Node, pipedTy Type, dt *DistinctType, label string) {
-	if pipedTy == nil {
-		return
-	}
-	if name, _ := c.opaqueOutside(dt); name != "" {
-		// Refused as construction, as the prefix form is (checkedCtorArg).
-		return
-	}
-	if c.isAlready(dt, pipedTy) {
-		return
-	}
-	line, col := startOf(piped)
-	if subtypeLiteral(piped) {
-		if base := subtypeBaseOf(dt); !c.argMatchesParam(pipedTy, base, c.site(line, col, RecordingKindCallSite)) {
-			c.addError(line, col, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, base), formatTypeForError(pipedTy)))
-			return
-		}
-		c.recordSubtypeLiteral(piped, dt)
-		return
-	}
-	if !dt.Subtype {
-		if dt.Rule == "" && c.isAlready(DistinctInner(dt), pipedTy) {
-			// `p |> UserId()` with p a PositiveInt: already checked.
-			return
-		}
-	}
-	c.report(c.callFormRefusal(piped, dt, pipedTy, label, "()"))
 }
 
 // validateSubtypeDecls reports the subtype declarations among a
@@ -1603,7 +1643,7 @@ func (c *checker) checkCollectionSubtypeLit(n ast.Node, ty Type) Type {
 		dt = checkedDistinctOf(ty)
 	}
 	if dt != nil {
-		c.checkLiteralRule(n, dt, c.nonLiteralPart(n))
+		c.checkLiteralRule(n, dt, c.nonLiteralPart(n), nil)
 	}
 	return ty
 }
@@ -1613,7 +1653,8 @@ func (c *checker) checkCollectionSubtypeLit(n ast.Node, ty Type) Type {
 // subtype or a `type` with a rule in its chain, or the call that builds a
 // type over a tuple from the tuple's elements, `Asc(1, 2)`. bad is its
 // first part that is no literal (nonLiteralPart), nil when every part is
-// one.
+// one. own is the record the new one replaces (recordSubtypeChecks), nil
+// for none.
 //
 // A literal whose every element, key, value and endpoint is a literal,
 // through nested collection and tuple literals, is recorded for the
@@ -1623,12 +1664,12 @@ func (c *checker) checkCollectionSubtypeLit(n ast.Node, ty Type) Type {
 // shape (literalHoldsSomething) needs no literal parts: its shape proves
 // the rule. Any other is an error naming `try_from`, since its rules would
 // have to run when the program does.
-func (c *checker) checkLiteralRule(n ast.Node, dt *DistinctType, bad ast.Node) {
+func (c *checker) checkLiteralRule(n ast.Node, dt *DistinctType, bad ast.Node, own *SubtypeLiteral) {
 	if line, _ := startOf(n); IsSynthesizedLine(line) {
 		return
 	}
 	if bad == nil {
-		c.recordSubtypeChecks(n, dt, literalChecks(dt))
+		c.recordSubtypeChecks(n, dt, literalChecks(dt), own)
 		return
 	}
 	// The one rule a `type` over a subtype with no rule of its own has to

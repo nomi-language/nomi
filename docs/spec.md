@@ -1989,7 +1989,10 @@ does: `Tagged(("n", 1))` is a `Tagged<Int>`. Where the call is expected
 to be an instance of the type, it builds that instance, and the value is
 checked against what that instance wraps: `t: Tagged<PositiveInt> =
 Tagged(("n", 1))` checks `1` as a `PositiveInt`. The named literal builds
-the expected instance the same way: `ids: Ids<PositiveInt> = Ids[1, 2]`. A
+the expected instance the same way: `ids: Ids<PositiveInt> = Ids[1, 2]`.
+An instance at a type parameter of the declaration around it is one too:
+in `fn none<T>`, `ids: Ids<Option<T>> = Ids[None, None]` builds an
+`Ids<Option<T>>`. A
 zero-sized type takes none:
 `type Marker<T>` is
 ``zero-sized `type Marker` takes no type parameters: it has no value for them to describe``.
@@ -2146,6 +2149,13 @@ they are construction too: outside its file a call of either, or either
 named as a value, is ``` `Percent.try_from` constructs the opaque type 'Percent', whose construction is private to `percent.nomi` — use an exported constructor function ``` for a `Percent` declared in `percent.nomi`.
 A `try_from` the file writes in an `impl TryFrom<E>` of its own is a
 public function like any other.
+A refused construction is the one error for its form. The form builds
+nothing, so nothing more is said of it: with `Meters` over an Int,
+`Meters()`, `Meters(1, 2)` and `Meters("x")` outside its file are each that
+error alone, with nothing about the arguments, as `Span{low: 1}` over an
+opaque struct is with nothing about the field it leaves out, and `n: Int =
+Meters(1)` adds no mismatch. An argument with an error of its own still
+reports it.
 
 ```nomi
 // positive.nomi
@@ -3519,6 +3529,11 @@ the innermost first, and then the type's own. With `type B Few when fn f -> f !=
 `B([1, 2])`, `B(Few[1])` and `B(Few([1]))` each build one, `B([1, 2, 3])` is
 ``this B literal breaks the rule of Few: B wraps Few, and its rule `fn xs -> List.length(xs) < 3` is false``,
 and `B([])` is ``this B literal breaks its rule: `fn f -> f != Few[]` is false``.
+A literal headed by the name of a subtype says it is that subtype, and
+satisfies that subtype's rules wherever it is written: with the `One` of
+*Literals, `try_from` and `unchecked`*, a subtype of `Few`, `B(One[1])`
+builds a `B`, and `B(One[1, 2])` is
+``this One literal breaks its rule: `fn Few(xs) -> List.length(xs) == 1` is false``.
 Its `try_from` takes a `Few`. With `type Inner Int` and `type Outer Inner
 when fn Inner(n) -> n < 10`, `Outer(Inner(5))` builds one, and with `type
 Tight Ordered when ...` over the `Ordered` above, `Tight(Ordered(1, 2))`
@@ -6306,7 +6321,12 @@ stage's.
   value fills the first argument, and is checked as that argument is, so a
   pipe accepts what the call accepts: with `fn show(fs: List<(Int) ->
   Display>)`, `[number, word] |> show()` builds that list as
-  `show([number, word])` does. A `.Variant` stage is written through its
+  `show([number, word])` does. The call form of a type is a call the same
+  way: with `subtype Pair List<Int> when fn xs -> List.length(xs) == 2`,
+  `[1, 2] |> Pair()` is `Pair([1, 2])`, a literal checked against Pair's
+  rule when the program is compiled, and a computed list piped into it is
+  the error `Pair(xs)` is (§4 *Literals, `try_from` and `unchecked`*).
+  A `.Variant` stage is written through its
   enum (`x |> Shape.Dot()`), since a bare `.Variant` cannot see its enum.
 - **A name is not a stage.** A name without parentheses is a function
   reference, so `x |> f`, `x |> io.print`, `x |> Ok` and `x |> Shape.area` are
@@ -8879,10 +8899,17 @@ it in the signature: `fn wrap<T>(v: T) -> String where T: Display` ``.
 struct types cannot implement `Comparable` ``. The help offers what the program
 can write:
 
-- for a type the program declares, `derive` when the interface is derivable,
-  and an impl block spelled with its required functions;
-- where the program declares neither the type nor the interface, a note that
-  the orphan rule forbids the impl;
+- for a type the package declares, `derive` when the interface is derivable,
+  and an impl block spelled with its required functions. A derive stands in
+  the file that declares its type (*Derive*), so for a type another file of
+  the package declares the help names that file: ``add `derive Display` to
+  `Label` in `lib.nomi` or write an `impl Display for Label` block with `fn
+  to_string(value: Label) -> String` ``;
+- where the package declares neither the type nor the interface, a note that
+  the orphan rule forbids the impl, and no derive, since the type's
+  declaration is another package's: for a `Label` a dependency `shapes`
+  declares, ``only package `shapes` can implement `Display` for `Label`;
+  wrap it in a type of your own that implements `Display` ``;
 - for an interface at most four types implement, their names: with `fn
   has<M>(text: String, m: M) -> Bool where M: Matcher`, `has("a1b", 1)` is
   ``Int does not implement Matcher (required by `where M: Matcher`)`` with the

@@ -98,6 +98,9 @@ type checker struct {
 	// inside, innermost last, by which a diagnostic finds the call an
 	// argument stands in (captures.go).
 	exprStack []ast.Node
+	// refusals holds the constructions of opaque types refused while their
+	// forms are still being checked, innermost last (refused_form.go).
+	refusals []refusedForm
 	// checkedSlots holds the `Html` literal slot expressions already checked
 	// with their types (checkHtmlLiteral), so checking the slot's call
 	// does not check its argument a second time.
@@ -4762,7 +4765,8 @@ func (c *checker) checkNodeExpecting(node ast.Node, expected Type) Type {
 	}
 	c.exprStack = append(c.exprStack, node)
 	defer func() { c.exprStack = c.exprStack[:len(c.exprStack)-1] }()
-	ty := c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.strayTyped(node, c.checkNodeExpectingType(node, expected))))
+	mark := len(c.errors)
+	ty := c.endRefused(node, mark, c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.strayTyped(node, c.checkNodeExpectingType(node, expected)))))
 	c.fa.recordExprType(node, ty)
 	// A value whose range proves the subtype expected is one (ranges.go).
 	if proven := c.provenSubtype(node, ty, expected); proven != nil {
@@ -5468,7 +5472,8 @@ func (c *checker) checkNode(node ast.Node) Type {
 	}
 	c.exprStack = append(c.exprStack, node)
 	defer func() { c.exprStack = c.exprStack[:len(c.exprStack)-1] }()
-	ty := c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.strayTyped(node, c.checkNodeType(node))))
+	mark := len(c.errors)
+	ty := c.endRefused(node, mark, c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.strayTyped(node, c.checkNodeType(node)))))
 	c.fa.recordExprType(node, ty)
 	return ty
 }
@@ -7422,6 +7427,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				}
 				left = c.checkNodeExpecting(n.Left, param)
 				leftChecked = true
+			} else if c.stageChecksHead(call, earlyCallee) {
+				// The stage checks the head as the call form's one
+				// argument (callFormArg): `[1, 2] |> Pair()` is
+				// `Pair([1, 2])`, a literal of Pair.
+				leftChecked = true
 			}
 		} else if then, ok := n.Right.(*ast.Then); ok && then.Capture != nil {
 			// `xs |> then &show(&1)` is `show(xs)` too.
@@ -8381,6 +8391,21 @@ func (c *checker) pipeHeadParam(call *ast.Call, calleeTy Type) Type {
 	return param
 }
 
+// stageChecksHead reports whether the stage call, of callee type calleeTy,
+// is the call form of a type that checks its own argument: a subtype or a
+// `type` with a rule in its chain by its own name (ruleCallForm), or a
+// variant that embeds one (embeddedRuleCallForm). The pipe leaves the head
+// of such a stage unchecked, and the stage checks it as the prefix call
+// checks its argument (checkPipedDistinctCtor, checkPipedVariantCtor), so a
+// literal piped in is the literal the call form takes.
+func (c *checker) stageChecksHead(call *ast.Call, calleeTy Type) bool {
+	if form, ok := c.variantCtorCallee(call.Func, calleeTy); ok {
+		return c.embeddedRuleCallForm(form) != nil
+	}
+	dt, ok := calleeTy.(*DistinctType)
+	return ok && isTypeConstructorCallee(call.Func) && ruleCallForm(dt)
+}
+
 // thenCaptureHeadParam is the parameter a `then` stage's partial capture
 // passes the piped value to, `fs` in `|> then &show(&1, ",")`, when the
 // capture's one hole is `&1`, its callee is a declared function, and the
@@ -8691,6 +8716,9 @@ const OpaqueConstructionCode = "opaque-construction"
 // for t that the construction calls (`try_from`, `unchecked`), "" for the
 // type's own forms: its call form, its literal, a variant (spec §4
 // *Opaque distinct types*).
+//
+// The refusal is the one error for the form it refuses (refuseForm): the
+// form builds nothing, so it has no type and nothing more is said of it.
 func (c *checker) refuseOpaqueConstruction(line, col int, t Type, member string) bool {
 	name, home := c.opaqueOutside(t)
 	if name == "" {
@@ -8700,7 +8728,7 @@ func (c *checker) refuseOpaqueConstruction(line, col int, t Type, member string)
 	if member != "" {
 		msg = fmt.Sprintf("`%s.%s` constructs the opaque type '%s', whose construction is private to %s — use an exported constructor function", name, member, name, home)
 	}
-	c.report(TypeError{Line: line, Col: col, Message: msg}.coded(OpaqueConstructionCode, name))
+	c.refuseForm(TypeError{Line: line, Col: col, Message: msg}.coded(OpaqueConstructionCode, name))
 	return true
 }
 
@@ -12883,7 +12911,7 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 			}
 		}
 		if fits && IsSubtype(dt) {
-			c.checkLiteralRule(n, dt, c.firstNonLiteralPart(n.Args))
+			c.checkLiteralRule(n, dt, c.firstNonLiteralPart(n.Args), nil)
 		}
 		return
 	}

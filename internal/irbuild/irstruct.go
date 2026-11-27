@@ -929,7 +929,7 @@ func (bl *irScalarBuilder) fieldDefault(at ast.Node, d *typeDef, f *fieldDef) (i
 	if bl.defaultElsewhere(d) {
 		return bl.foreignFieldDefault(at, d, "", f.nomi, f.k)
 	}
-	return bl.declDefault(f.deflt, f.k)
+	return bl.declDefault(d, f.deflt, f.k)
 }
 
 // defaultElsewhere reports whether d's field defaults are another file's
@@ -940,9 +940,19 @@ func (bl *irScalarBuilder) defaultElsewhere(d *typeDef) bool {
 	return d.foreign != "" || (d.stdOrigin != "" && bl.g.srcFA().Origin != d.stdOrigin)
 }
 
-// declDefault lowers a declared default expression with the local scopes
-// hidden, forced when impure, and coerced to the field's kind.
-func (bl *irScalarBuilder) declDefault(deflt ast.Node, want kind) (ir.Temp, bool) {
+// declDefault lowers deflt, the declared default of a field of d, with the
+// local scopes hidden, forced when impure, and coerced to the field's kind.
+// A default of a generic type is lowered for the instance d inside that
+// instance's frame, as its fields resolve inside it (genericInstance): the
+// checker recorded the default once, in terms of the declaration's type
+// parameters, and the frame is what makes each record the instance's, an
+// empty literal's kind and a generic call's type arguments among them
+// (`items: Option<Short<T>> = Short.try_from([])`).
+func (bl *irScalarBuilder) declDefault(d *typeDef, deflt ast.Node, want kind) (ir.Temp, bool) {
+	if d.genericOf != nil {
+		bl.g.pushGenericSubst(substType, d.genericOf, d.genericArgs, d.genericTypes)
+		defer bl.g.popGenericSubst()
+	}
 	parent, locals, declared := bl.parent, bl.locals, bl.sh.declared
 	bl.parent, bl.locals, bl.sh.declared = nil, nil, nil
 	// Typed by the field, so `Option.None` or `None` is the field's Option.

@@ -1175,7 +1175,7 @@ func (bl *irScalarBuilder) variantFinish(at ast.Node, t *ast.StructLit, d *typeD
 		if p.deflt == nil || d.foreign != "" {
 			return no()
 		}
-		val, ok := bl.declDefault(p.deflt, p.k)
+		val, ok := bl.declDefault(d, p.deflt, p.k)
 		if !ok {
 			return no()
 		}

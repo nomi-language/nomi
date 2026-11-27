@@ -2184,9 +2184,12 @@
 // map, `Json.Obj{...}`'s anonymous map), the copy an unnamed literal is
 // built from under the distinct type its position expects, spreads and
 // all (`ids: Ids = [..xs, 9]`), the items of a constructor's tuple
-// payload, a run of a literal with spreads, a derived body's literal, and a
-// generic struct's field default (`items: List<T> = []`), recorded in terms
-// of the struct's `T` and built for an instance. A std field's empty default
+// payload, a run of a literal with spreads and a derived body's literal. A
+// generic struct's field default (`items: List<T> = []`, `items:
+// Option<Short<T>> = Short.try_from([])`) is recorded once, in terms of the
+// struct's `T`, and lowered for an instance inside that instance's frame
+// (declDefault), so its records are read at the instance's arguments as a
+// generic function's body's are. A std field's empty default
 // and a bare `..` at a missing key are built at the field's kind.
 //
 // Where such a node has no record and carries none, a block takes its
@@ -2434,7 +2437,10 @@
 // a program's by its block, with an interface impl's written arguments,
 // `impl TryFrom<base(Email)> for Email`'s) with the path of parents to
 // it, which vmhost calls on the literal before the program runs and names
-// in its diagnostic. A literal whose value is no Go constant, a struct, a
+// in its diagnostic. A step of the subtype the literal's head names, whose
+// rule the type the literal builds does not hold, carries that subtype's
+// name (SubtypeSiteStep.Of), and its diagnostic names the literal as one of
+// it. A literal whose value is no Go constant, a struct, a
 // collection, a typed literal (`Duration"15m"`), a Decimal, a codepoint,
 // or any of these grouped or negated, has a Build instead, a function of
 // no arguments that makes the value as its literal lowers

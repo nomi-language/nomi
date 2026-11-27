@@ -101,12 +101,8 @@ func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
 			ArticleFor(formatTypeForError(dt.Inner)), formatTypeForError(dt.Inner), len(n.Args)))
 		return dt
 	}
-	if dt.Subtype {
-		c.subtypeCtorArg(n.Args[0], dt, label)
-		return dt
-	}
-	if checkedDistinctOf(dt) != nil {
-		c.checkedCtorArg(n.Args[0], dt, label)
+	if ruleCallForm(dt) {
+		c.callFormArg(n.Args[0], dt, label, "(...)")
 		return dt
 	}
 	argTy := c.checkNodeExpecting(n.Args[0], distinctInnerOf(dt))
@@ -116,10 +112,15 @@ func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
 
 // freshDistinct is a generic distinct's declaration instantiated for a
 // construction. Where expected, the type the construction is expected to
-// have, is an instance of the declaration with every argument decided
-// (concreteExpected), it is that instance, as an unnamed literal there builds the type expected
+// have, is an instance of the declaration with every argument decided, it
+// is that instance, as an unnamed literal there builds the type expected
 // (seqKindExpected): `Short([1, 2])` where a `Short<PositiveInt>` is
-// expected is one, its elements checked as PositiveInts. Anywhere else,
+// expected is one, its elements checked as PositiveInts. An argument is
+// decided when it holds no inference variable and names no type parameter
+// but the enclosing declaration's own (containsForeignTypeParam), which is
+// one type inside that declaration's body: `s: Ids<T> = Ids[None]` in `fn
+// f<T>` builds an `Ids<T>`. A callee's parameter is still to be solved, so
+// an argument checked against `Ids<U>` solves `U`. Anywhere else,
 // and for a nil expected, it is the declaration at a fresh type variable
 // per type parameter, which the constructor's argument then solves:
 // `Tagged(("n", 1))` is a `Tagged<Int>`. A non-generic or already
@@ -129,7 +130,7 @@ func (c *checker) freshDistinct(dt *DistinctType, expected Type) *DistinctType {
 		return dt
 	}
 	if want, ok := resolveTypeVar(expected).(*DistinctType); ok && sameNominalIdentity(want.Origin, want.Name, dt.Origin, dt.Name) &&
-		len(want.TypeArgs) == len(want.TypeParamDefs) && concreteExpected(want) {
+		len(want.TypeArgs) == len(want.TypeParamDefs) && !containsTypeVar(want) && !c.containsForeignTypeParam(want) {
 		return want
 	}
 	args := make([]Type, len(dt.TypeParamDefs))
@@ -154,11 +155,18 @@ func (c *checker) freshDistinct(dt *DistinctType, expected Type) *DistinctType {
 }
 
 // checkPipedDistinctCtor checks `value |> D()`: the piped value is the
-// construction's one argument.
+// construction's one argument, of type pipedTy. For a D whose call form
+// checks its own argument (ruleCallForm) the pipe left the value unchecked
+// (stageChecksHead): callFormArg checks it as the prefix call's argument,
+// and a path that does not reach that check checks the value as itself.
 func (c *checker) checkPipedDistinctCtor(call *ast.Call, piped ast.Node, pipedTy Type, dt *DistinctType) Type {
 	c.recordPositional(call, true)
+	unchecked := ruleCallForm(dt)
 	inst, failed := c.constructorInstance(call, dt)
 	if failed {
+		if unchecked {
+			c.checkNode(piped)
+		}
 		c.checkArgs(call.Args)
 		return nil
 	}
@@ -179,13 +187,16 @@ func (c *checker) checkPipedDistinctCtor(call *ast.Call, piped ast.Node, pipedTy
 	// A tuple-distinct takes the piped tuple whole, as a variant over a
 	// tuple does: `(1, 2) |> Pair()`. The flat form is a prefix call only.
 	if len(call.Args) != 0 {
+		if unchecked {
+			c.checkNode(piped)
+		}
 		c.checkArgs(call.Args)
 		c.addError(line, col, fmt.Sprintf(
 			"%s takes the piped value as its only argument, got %d more", label, len(call.Args)))
 		return dt
 	}
-	if dt.Subtype || checkedDistinctOf(dt) != nil {
-		c.subtypePipedArg(piped, pipedTy, dt, label)
+	if unchecked {
+		c.callFormArg(piped, dt, label, "()")
 		return dt
 	}
 	c.checkDistinctInner(piped, pipedTy, label, dt)

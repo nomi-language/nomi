@@ -79,6 +79,10 @@ type SubtypeSiteStep struct {
 	// (genericSubtypeKey), so vmhost reports a rule with effects once,
 	// at the declaration, and not again at each literal.
 	Key string
+	// Of, when set, is the name of the subtype the literal's head names,
+	// whose rule this step is (analysis.SubtypeStep.Of): a diagnostic names
+	// the literal as one of it, and Via starts at it.
+	Of string
 }
 
 // genericSubtypeKey names the declaration of the subtype t, a type
@@ -338,7 +342,7 @@ func (g *gen) subtypeSites() []SubtypeSite {
 		for _, step := range rec.Steps {
 			var via []string
 			wrapping := 0
-			if site.Wraps {
+			if site.Wraps && step.Of == nil {
 				wrapping = 1
 			}
 			for _, v := range step.Via {
@@ -352,6 +356,9 @@ func (g *gen) subtypeSites() []SubtypeSite {
 				Rule:     analysis.SubtypeRule(step.Type),
 				Via:      via,
 				Wrapping: wrapping,
+			}
+			if step.Of != nil {
+				ss.Of = analysis.Elaborate(step.Of).String()
 			}
 			if step.Check != nil {
 				ss.Key = genericSubtypeKey(step.Type)

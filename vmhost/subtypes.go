@@ -244,7 +244,14 @@ func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site ir
 		}
 		arg = rec
 	}
-	for _, step := range site.Steps {
+	whole := site
+	for _, step := range whole.Steps {
+		// A step of the subtype the literal's head names is reported as a
+		// literal of that subtype, which is what it is written as.
+		site := whole
+		if step.Of != "" {
+			site.Type, site.Wraps = step.Of, false
+		}
 		f := funcs[step.TryFrom]
 		args := []any{arg}
 		if step.Check != nil {

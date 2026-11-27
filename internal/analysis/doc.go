@@ -405,9 +405,14 @@
 // none written, a generic distinct type's or subtype's call form builds
 // the instance its position expects, where that is an instance of the
 // type with every argument decided, as an unnamed literal there does, and
-// otherwise its argument solves fresh type variables (freshDistinct). A
+// otherwise its argument solves fresh type variables (freshDistinct). An
+// argument that names a type parameter of the declaration being checked is
+// decided, since it is one type inside that declaration (`Ids<T>` in `fn
+// f<T>`), and one that names a callee's parameter is not
+// (containsForeignTypeParam). A
 // generic distinct type's named literal builds that instance the same way
-// (distinctTarget, given the type the literal's position expects).
+// (distinctTarget, given the type the literal's position expects), the
+// empty map `Kvs{}` among them.
 //
 // A function of an interface impl block may name every type parameter of
 // the block in its body, whatever its signature names, since a call
@@ -792,7 +797,17 @@
 // with the type parameters the interface's declaration lists, which the
 // demand carries (Recording.IfaceTypeParams, filled by RecordManifest),
 // so the report over stored facts says `impl Scale<N> for Other` with no
-// declaration at hand. The call's dispatch record
+// declaration at hand. Every help that offers a derive writes it through
+// deriveOrImplHelp, and says where the fix goes by one answer,
+// FileAnalysis.declaredElsewhere: a derive stands in the file that declares
+// its type, so for a type another file of the package declares the help
+// names that file, and for a type another package declares (std's, a
+// dependency's) under an interface this package does not declare either,
+// it offers no derive and no impl block, only that the type's package can
+// write the impl and a wrapper of the reader's own (ownerOnlyHelp). A bound's
+// help asks the checker, and a missing-impl report reads what the demand
+// carries (Recording.TypeFile, TypePackage and IfacePackage, filled by
+// RecordManifest). The call's dispatch record
 // (attachDispatchImpl) takes only an impl of that declaration. A demand
 // that knows the interface only by a name the prelude reserves (an
 // operator's, an interpolation's Display) asks for any interface of the
@@ -2049,6 +2064,12 @@
 //     `B(Few([1]))`. Its record holds the checks of every type the
 //     literal builds on the way, the innermost first, so a `type` over a
 //     subtype of a validated type keeps that type's rule.
+//     A literal headed by the name of a subtype below what the call form
+//     builds from, `B(One[1])` with One a subtype of Few, says it is that
+//     subtype: its own check recorded it as one, and the record that
+//     replaces that one keeps each rule of it the new checks do not hold,
+//     as a step of the subtype named (recordSubtypeChecks, SubtypeStep.Of),
+//     so no outer form drops a rule the literal names.
 //     A subtype of a struct is written as the struct's literal, and a
 //     subtype of an enum as one of the enum's variants, by the same
 //     function (writesBaseLiteral, checkSubtypeLiteral): `Point{x: 1}`
@@ -2129,9 +2150,17 @@
 // `n` in `[Small(n)]` reported it.
 //
 // A type with a rule that an enum embeds is built through the enum's name
-// by the same checks as through its own. An embedded distinct type's one
-// argument goes to checkedCtorArg (checkDistinctEmbedArgs) and its piped
-// value to subtypePipedArg. An embedded validated struct's literal,
+// by the same checks as through its own. The one argument of the call
+// form of a subtype or of a type with a rule in its chain (ruleCallForm) is
+// checked by one function, callFormArg, in every spelling: the prefix call
+// (checkDistinctCtorCall), the piped stage (checkPipedDistinctCtor), and
+// both through an enum that embeds the type (checkDistinctEmbedArgs,
+// checkPipedVariantCtor). A pipe checks its head before its stage, as the
+// stage's first argument (pipeHeadParam); the head of a stage that is such a
+// call form it leaves unchecked (stageChecksHead), since callFormArg checks
+// its argument itself, as a literal of the type or as a value already
+// checked. So `[1] |> Few()` is the literal `Few([1])` takes, and a value
+// the prefix call refuses is refused piped. An embedded validated struct's literal,
 // `Held.Span{...}`, `.Span{...}` and the literal of `Held.Span({...})`, is
 // checked by checkStructSubtypeLit after its fields are (checkStructVariantLit),
 // which records it for the rule or names its first field that is no
@@ -2153,13 +2182,21 @@
 // For an opaque T the generated `try_from` and `unchecked` are
 // construction, refused outside T's file as T's call
 // form is: one rule, refuseOpaqueConstruction, answers every construction
-// form of an opaque type. A help that says how to build a value asks the
+// form of an opaque type. The refusal is the one error for the form it
+// refuses, whichever of its callers met it (refused_form.go): it notes the
+// construction being checked (refuseForm, from exprStack: the innermost
+// expression, or the call or pipe stage whose callee that is), and
+// endRefused, which checkNode and checkNodeExpecting run as they leave
+// every expression, drops what that form's check reported after the
+// refusal, keeps what its operands reported as expressions of their own,
+// and gives the form no type, so `Meters()`, `Span{low: 1}` and `n: Int =
+// Meters(1)` are each the refusal alone. A help that says how to build a value asks the
 // same question before it names a form (opaqueBuildHelp): outside the
 // type's file it points at the functions that file exports, and for a
 // subtype of the type, or a `type` with a rule built from it, at that
 // type's own `try_from` on a value one of them answered. The checks that
 // would name `try_from` for a computed value stop at an opaque type as the
-// call form's does (checkedCtorArg, subtypePipedArg,
+// call form's does (checkedCtorArg,
 // checkStructSubtypeLit). A variant's name outside a pattern is one of
 // them, for its enum and for the type an `embeds` variant embeds: every
 // resolution of the name, in an expression or in front of a literal, asks

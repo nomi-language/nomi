@@ -132,9 +132,10 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 // want, when it is a typed collection of shape's, is the kind of the
 // position the literal is lowered for. It types a literal the checker's
 // record does not: a copy the builder made of a literal (`Query[]` over its
-// list, `Json.Obj{}`'s anonymous map), which has no record, and a generic
-// struct's field default (`items: List<T> = []`), recorded in terms of the
-// struct's `T` and built for an instance.
+// list, `Json.Obj{}`'s anonymous map), which has no record. A literal
+// recorded in terms of a declaration's type parameters is typed by its
+// record inside the instance's frame: a generic function's body, and a
+// generic struct's field default (`items: List<T> = []`, declDefault).
 func (bl *irScalarBuilder) emptyLiteral(at ast.Node, shape spreadJoin, want kind) (ir.Temp, kind, bool, bool) {
 	k, ok := bl.literalKind(at, shape, want)
 	if !ok {

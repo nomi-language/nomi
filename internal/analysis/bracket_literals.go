@@ -246,9 +246,9 @@ func (c *checker) checkEmptyNamedMap(n *ast.StructLit) (Type, bool) {
 		c.reportNamedLit(n.TypeName, "map", &ast.MapLit{})
 		return &MapType{Key: c.freshTypeVar(), Val: c.freshTypeVar()}, true
 	}
-	// An empty map solves nothing from an expected instance: its type
-	// arguments stay open for the position to solve.
-	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, n.TypeName.TypeString()+"{}", "map", "Map<K, V>", isMapType, nil)
+	// The instance its position expects, as any named literal builds
+	// (distinctTarget): an empty map has no entry to solve an argument.
+	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, n.TypeName.TypeString()+"{}", "map", "Map<K, V>", isMapType, c.expectedAt)
 	if !ok {
 		return nil, true
 	}
