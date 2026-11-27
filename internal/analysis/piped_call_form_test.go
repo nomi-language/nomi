@@ -167,3 +167,127 @@ func TestPipedCallForm_AStageWithMoreArgumentsStillChecksItsHead(t *testing.T) {
 		})
 	}
 }
+
+// A validated struct's call form checks its argument too, so a record piped
+// into it, by the struct's name or through an enum that embeds it, is the
+// prefix call's argument: a literal is recorded for the rule, and what the
+// prefix call refuses is the same error piped.
+const pipedStructCallFormDecls = `struct Span
+    low: Int
+    high: Int
+    when fn span -> span.low <= span.high
+end
+
+struct Plain
+    x: Int
+end
+
+enum Amount
+    embeds Span
+    embeds Plain
+    Zero
+end
+
+`
+
+func TestPipedCallForm_ALiteralPipedIntoAValidatedStructIsRecordedForItsRule(t *testing.T) {
+	for _, tc := range []struct{ name, prefix, piped string }{
+		{"by the struct's name", "Span({low: 1, high: 3})", "{low: 1, high: 3} |> Span()"},
+		{"a literal that breaks the rule", "Span({low: 3, high: 1})", "{low: 3, high: 1} |> Span()"},
+		{"through an enum that embeds the struct", "Amount.Span({low: 1, high: 3})", "{low: 1, high: 3} |> Amount.Span()"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var records [2][]string
+			for i, form := range []string{tc.prefix, tc.piped} {
+				fa, errs := checkSubtypeLits(pipedStructCallFormDecls + "fn main()\n    _a = " + form + "\nend\n")
+				if len(errs) != 0 {
+					t.Fatalf("the checker rejects `%s`: %v", form, errs)
+				}
+				records[i] = recordedChecks(fa)
+				if len(records[i]) == 0 {
+					t.Fatalf("`%s` records no literal to check, so its rule is never run", form)
+				}
+			}
+			if !slices.Equal(records[0], records[1]) {
+				t.Errorf("the prefix form records %q and the piped form %q", records[0], records[1])
+			}
+		})
+	}
+}
+
+func TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses(t *testing.T) {
+	const computed = ": Span is a validated struct, and a record computed when the program runs may not satisfy its rule"
+	const widens = "Amount.Span constructs a Span with Amount.Span{...} or Amount.Span({...}); this argument is already a Span — use it where an Amount is expected and it widens"
+	for _, tc := range []struct{ name, prefix, piped, want string }{
+		{"a computed record", "Span(r)", "r |> Span()", "Span(...) takes a literal" + computed},
+		{"a computed record through an enum", "Amount.Span(r)", "r |> Amount.Span()", "Amount.Span(...) takes a literal" + computed},
+		{"a literal with a computed field", "Span({low: n, high: 3})", "{low: n, high: 3} |> Span()",
+			"Span is a validated struct: a literal of it is checked when the program is compiled, so each field is a literal, and `low` is not"},
+		{"a literal with a computed field through an enum", "Amount.Span({low: n, high: 3})", "{low: n, high: 3} |> Amount.Span()",
+			"Span is a validated struct: a literal of it is checked when the program is compiled, so each field is a literal, and `low` is not"},
+		{"a literal that leaves a field out", "Span({low: 1})", "{low: 1} |> Span()", "missing field 'high' of Span"},
+		{"a literal that leaves a field out, through an enum", "Amount.Span({low: 1})", "{low: 1} |> Amount.Span()", "missing field 'high' of Amount.Span"},
+		{"a value that is a Span already", "Span(s)", "s |> Span()", "Span(...) is not needed: `s` is already a Span"},
+		{"a value that is a Span already, through an enum", "Amount.Span(s)", "s |> Amount.Span()", widens},
+		{"a name that is not bound", "Span(nope)", "nope |> Span()", "undefined variable 'nope'"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, form := range []string{tc.prefix, tc.piped} {
+				fa, errs := checkSubtypeLits(pipedStructCallFormDecls + "fn f(n: Int, s: Span)\n    r = {low: n, high: 3}\n    _a = " + form + "\nend\n")
+				errs = withoutUnusedBindingErrors(errs)
+				want := tc.want
+				if form == tc.piped {
+					// The message spells the form it says is not needed.
+					want = strings.Replace(want, "Span(...) is not needed", "Span() is not needed", 1)
+				}
+				if len(errs) == 0 {
+					t.Fatalf("the checker admits `%s`; want %q", form, want)
+				}
+				if len(errs) != 1 || errs[0].Message != want {
+					t.Fatalf("`%s`: errors %v, want the one %q", form, errs, want)
+				}
+				if got := recordedChecks(fa); len(got) != 0 {
+					t.Errorf("`%s` records %q, want no literal", form, got)
+				}
+			}
+		})
+	}
+}
+
+// A validated struct's stage with arguments of its own is its one error, and
+// the piped value, which the pipe left to the stage, is still checked.
+func TestPipedCallForm_AValidatedStructsStageWithMoreArgumentsStillChecksItsHead(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		want       []string
+	}{
+		{"more arguments and an unbound head", "_a = nope |> Span(2)",
+			[]string{"undefined variable 'nope'", "Span takes the piped record as its only argument, got 1 more"}},
+		{"through an enum, and an unbound head", "_a = nope |> Amount.Span(2)",
+			[]string{"undefined variable 'nope'", "Amount.Span takes the piped value as its only argument, got 1 more"}},
+		{"type arguments the struct does not take, and an unbound head", "_a = nope |> Span<Int>()",
+			[]string{"expected 0 type argument(s), got 1", "undefined variable 'nope'"}},
+		// An unbound argument is its one error for a struct with no rule
+		// too, in both forms.
+		{"an unbound argument of a struct with no rule", "_a = Plain(nope)", []string{"undefined variable 'nope'"}},
+		{"an unbound head of a struct with no rule", "_a = nope |> Plain()", []string{"undefined variable 'nope'"}},
+		{"an unbound argument through an enum", "_a = Amount.Span(nope)", []string{"undefined variable 'nope'"}},
+		{"an unbound head through an enum", "_a = nope |> Amount.Span()", []string{"undefined variable 'nope'"}},
+		{"an unbound argument of a variant that embeds a struct with no rule", "_a = Amount.Plain(nope)", []string{"undefined variable 'nope'"}},
+		{"an unbound head of a variant that embeds a struct with no rule", "_a = nope |> Amount.Plain()", []string{"undefined variable 'nope'"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSubtypeLits(pipedStructCallFormDecls + "fn main()\n    " + tc.body + "\nend\n")
+			var got []string
+			for _, e := range withoutUnusedBindingErrors(errs) {
+				got = append(got, e.Message)
+			}
+			if len(got) == 0 {
+				t.Fatalf("the checker admits this; want %q", tc.want)
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Fatalf("errors %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

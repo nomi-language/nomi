@@ -8397,17 +8397,22 @@ func (c *checker) pipeHeadParam(call *ast.Call, calleeTy Type) Type {
 
 // stageChecksHead reports whether the stage call, of callee type calleeTy,
 // is the call form of a type that checks its own argument: a subtype or a
-// `type` with a rule in its chain by its own name (ruleCallForm), or a
-// variant that embeds one (embeddedRuleCallForm). The pipe leaves the head
-// of such a stage unchecked, and the stage checks it as the prefix call
-// checks its argument (checkPipedDistinctCtor, checkPipedVariantCtor), so a
-// literal piped in is the literal the call form takes.
+// `type` with a rule in its chain (ruleCallForm) or a validated struct, by
+// its own name, or a variant that embeds one (variantChecksArg). The pipe
+// leaves the head of such a stage unchecked, and the stage checks it as the
+// prefix call checks its argument (checkPipedDistinctCtor,
+// checkPipedStructCallForm, checkPipedVariantCtor), so a literal piped in
+// is the literal the call form takes.
 func (c *checker) stageChecksHead(call *ast.Call, calleeTy Type) bool {
 	if form, ok := c.variantCtorCallee(call.Func, calleeTy); ok {
-		return c.embeddedRuleCallForm(form) != nil
+		return c.variantChecksArg(form)
 	}
-	dt, ok := calleeTy.(*DistinctType)
-	return ok && isTypeConstructorCallee(call.Func) && ruleCallForm(dt)
+	if dt, ok := calleeTy.(*DistinctType); ok {
+		return isTypeConstructorCallee(call.Func) && ruleCallForm(dt)
+	}
+	_, named, ok := c.calleeNamedType(call.Func, calleeTy)
+	st, isStruct := named.(*StructType)
+	return ok && isStruct && st.Rule != ""
 }
 
 // thenCaptureHeadParam is the parameter a `then` stage's partial capture
@@ -12975,12 +12980,21 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType, expected Type
 			st.Name, len(n.Args), st.Name)))
 		return built
 	}
+	return c.structCallFormArg(n, n.Args[0], st, built, expected, "(...)")
+}
 
-	// The single argument must be a struct literal, OR a value whose type
-	// is an AnonStructType. Both shapes flow through checkNode, but only an
-	// anonymous-struct literal (StructLit with no TypeName) gives us the
-	// per-field source positions we want for diagnostics.
-	arg := n.Args[0]
+// structCallFormArg checks arg, the one argument of the call form n of the
+// struct st, which builds built (st, or the instance n's type arguments
+// name): the argument of the prefix call, `Span({...})`, and for a validated
+// struct the value piped into the stage, `{...} |> Span()`, which is that
+// argument (spec §8 *Pipes*). call is what follows the name as the program
+// wrote it, `(...)` or, piped, `()`. It checks arg itself, so its caller has
+// not.
+//
+// The argument is a struct literal, or a value whose type is an anonymous
+// struct. Only an anonymous-struct literal (a StructLit with no TypeName)
+// gives the per-field source positions the diagnostics want.
+func (c *checker) structCallFormArg(n *ast.Call, arg ast.Node, st, built *StructType, expected Type, call string) Type {
 	lit, isLit := arg.(*ast.StructLit)
 	if isLit && lit.TypeName == nil {
 		ty := c.checkStructLitAgainstStruct(lit, st, false, expected)
@@ -13003,11 +13017,16 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType, expected Type
 	// The field NAME stays in every message, which is the part a reader
 	// acts on; the column is the part that degrades.
 	argTy := c.checkNode(arg)
+	if argTy == nil {
+		// The argument has an error of its own (`Span(nope)`), and no type
+		// to say anything more about.
+		return built
+	}
 	if st.Rule != "" && !IsSynthesizedLine(n.Line) {
 		if sameNominal(resolveTypeVar(argTy), st) {
 			// `Span(s)` with s a Span: the value is one already, and no
 			// record for `Span.try_from` to check.
-			c.report(callFormNotNeeded(arg, argTy, callSpelling{label: st.Name, call: "(...)"}, ""))
+			c.report(callFormNotNeeded(arg, argTy, callSpelling{label: st.Name, call: call}, ""))
 			return st
 		}
 		// A subtype's rule is checked on a literal only
@@ -13042,13 +13061,21 @@ func (c *checker) checkOpaqueStructCall(n *ast.Call, st *StructType) {
 
 // checkPipedStructCallForm is checkStructCallForm for a pipe stage,
 // `{x: 1} |> Point()`: the piped value is the record, and the call takes no
-// argument of its own. The head was already checked (pipedTy), without the
-// struct as its expected type, so the record's fields are matched by type,
-// as for a non-literal argument.
+// argument of its own. For a validated struct the pipe left the value
+// unchecked (stageChecksHead): structCallFormArg checks it as the prefix
+// call's argument, so a literal piped in is checked against the rule and a
+// computed record is refused, and a path that does not reach that check
+// checks the value as itself. The head of any other struct's stage was
+// already checked (pipedTy), without the struct as its expected type, so the
+// record's fields are matched by type, as for a non-literal argument.
 func (c *checker) checkPipedStructCallForm(call *ast.Call, piped ast.Node, pipedTy Type, st *StructType) Type {
 	c.recordPositional(call, true)
 	c.checkOpaqueStructCall(call, st)
+	unchecked := st.Rule != ""
 	if len(call.Args) != 0 {
+		if unchecked {
+			c.checkNode(piped)
+		}
 		for _, arg := range call.Args {
 			c.checkNode(arg)
 		}
@@ -13059,6 +13086,13 @@ func (c *checker) checkPipedStructCallForm(call *ast.Call, piped ast.Node, piped
 		return nil
 	}
 	inst, failed := c.constructorInstance(call, st)
+	if unchecked {
+		if failed {
+			c.checkNode(piped)
+			return nil
+		}
+		return c.structCallFormArg(call, piped, st, st, nil, "()")
+	}
 	if failed || pipedTy == nil {
 		return nil
 	}

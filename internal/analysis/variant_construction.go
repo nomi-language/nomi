@@ -278,7 +278,15 @@ func (c *checker) checkStructShapedVariantCall(n *ast.Call, form variantCtor) Ty
 			form.label, form.label, form.label))
 		return form.et
 	}
-	arg := n.Args[0]
+	return c.structShapedVariantArg(n.Args[0], form)
+}
+
+// structShapedVariantArg checks arg, the one argument of the record call
+// form of the struct-shaped variant form: the argument of the prefix call,
+// and for a variant that embeds a validated struct the value piped into the
+// stage (checkPipedVariantCtor). It checks arg itself, so its caller has
+// not.
+func (c *checker) structShapedVariantArg(arg ast.Node, form variantCtor) Type {
 	if lit, ok := anonStructLitArg(arg); ok {
 		ty := c.checkStructVariantLit(lit, form.et, form.vd.Name, form.line, form.col)
 		// The literal is the variant's payload, as the pattern `.V(r)`
@@ -298,6 +306,11 @@ func (c *checker) checkStructShapedVariantCall(n *ast.Call, form variantCtor) Ty
 // variant's call form, given its type: the piped value of `rec |> Shape.V()`
 // or the argument of `Shape.V(rec)`.
 func (c *checker) checkVariantRecordArg(at ast.Node, argTy Type, form variantCtor) Type {
+	if argTy == nil {
+		// The argument has an error of its own, and no type to say anything
+		// more about.
+		return form.et
+	}
 	line, col := startOf(at)
 	if st, ok := form.vd.Embedded.(*StructType); ok && sameNominal(resolveTypeVar(argTy), st) {
 		c.addError(line, col, alreadyBuiltMessage(form.label, form.et, st.Name,
@@ -419,17 +432,30 @@ func (c *checker) embeddedRuleCallForm(form variantCtor) *DistinctType {
 	return dt
 }
 
+// variantChecksArg reports whether the variant spells a call form that
+// checks its own argument: that of a type with a rule in its chain
+// (embeddedRuleCallForm) or of a validated struct. The pipe leaves the head
+// of such a stage unchecked (stageChecksHead).
+func (c *checker) variantChecksArg(form variantCtor) bool {
+	if c.embeddedRuleCallForm(form) != nil {
+		return true
+	}
+	st, ok := form.vd.Embedded.(*StructType)
+	return ok && form.vd.Kind == VariantEmbedded && st.Rule != ""
+}
+
 // checkPipedVariantCtor checks `value |> Enum.V()`: the piped value is the
 // construction's one argument, of type pipedTy. Where the variant spells
-// the call form of a type with a rule (embeddedRuleCallForm) the pipe left
+// a call form that checks its own argument (variantChecksArg) the pipe left
 // the value unchecked, as it does for the type's own name
-// (checkPipedDistinctCtor).
+// (checkPipedDistinctCtor, checkPipedStructCallForm), and a path that does
+// not reach the argument's check checks the value as itself.
 func (c *checker) checkPipedVariantCtor(call *ast.Call, piped ast.Node, pipedTy Type, form variantCtor) Type {
 	c.recordPositional(call, true)
-	ruled := c.embeddedRuleCallForm(form)
+	unchecked := c.variantChecksArg(form)
 	form, failed := c.variantCtorInstance(call, form)
 	if failed {
-		if ruled != nil {
+		if unchecked {
 			c.checkNode(piped)
 		}
 		c.checkArgs(call.Args)
@@ -437,12 +463,15 @@ func (c *checker) checkPipedVariantCtor(call *ast.Call, piped ast.Node, pipedTy 
 	}
 	vd := form.vd
 	if vd.Kind == VariantEmbedded && embeddedZeroSized(vd) {
+		if unchecked {
+			c.checkNode(piped)
+		}
 		c.checkArgs(call.Args)
 		c.addError(form.line, form.col, zeroSizedCallMessage(form))
 		return form.et
 	}
 	if len(call.Args) != 0 {
-		if ruled != nil {
+		if unchecked {
 			c.checkNode(piped)
 		}
 		c.checkArgs(call.Args)
@@ -450,9 +479,14 @@ func (c *checker) checkPipedVariantCtor(call *ast.Call, piped ast.Node, pipedTy 
 			"%s takes the piped value as its only argument, got %d more", form.label, len(call.Args)))
 		return form.et
 	}
-	if ruled != nil {
+	if ruled := c.embeddedRuleCallForm(form); ruled != nil {
 		c.callFormArg(piped, ruled, callSpelling{label: form.label, call: "()", enum: form.et})
 		return form.et
+	}
+	if unchecked {
+		// An embedded validated struct: the piped record is the argument
+		// `Enum.V({...})` takes.
+		return c.structShapedVariantArg(piped, form)
 	}
 	if dt, ok := vd.Embedded.(*DistinctType); ok && vd.Kind == VariantEmbedded {
 		c.checkDistinctEmbedArg(piped, pipedTy, form, dt)

@@ -2185,8 +2185,19 @@
 // which records it for the rule or names its first field that is no
 // literal, and a record computed when the program runs, `Held.Span(r)` and
 // `r |> Held.Span()`, is the error its own call form reports
-// (validatedStructNeedsLiteral, read by checkStructCallForm and
+// (validatedStructNeedsLiteral, read by structCallFormArg and
 // checkVariantRecordArg).
+//
+// A validated struct's call form checks its one argument itself as well,
+// by one function in each spelling: structCallFormArg for the struct's
+// name, prefix (checkStructCallForm) and piped (checkPipedStructCallForm),
+// and structShapedVariantArg through an enum that embeds it, prefix
+// (checkStructShapedVariantCall) and piped (checkPipedVariantCtor). The
+// pipe leaves the head of such a stage unchecked too (stageChecksHead), so
+// `{low: 1, high: 3} |> Span()` is the literal `Span({low: 1, high: 3})`
+// takes, recorded for the rule, and a record the prefix call refuses is
+// refused piped. The head of a stage that builds a struct with no rule is
+// checked before the stage, and matched to the fields by its type.
 //
 // A generic type's call form is a fresh instance whose arguments its
 // argument solves (freshDistinct). A literal of a subtype below what the
