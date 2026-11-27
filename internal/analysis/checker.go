@@ -4798,24 +4798,18 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 
 	// Stage expected type for dot-leading variant resolution. Always push
 	// when expected is non-nil (the fast-path above handled nil); the
-	// expectedEnum cache is set only when expected is an EnumType.
+	// expectedEnum cache is set only when expected is an EnumType, or a
+	// subtype of one, whose value is the enum's: `.Circle(r)` where a
+	// subtype of Shape is expected is Shape's variant.
 	prevAt := c.expectedAt
 	prevEnum := c.expectedEnum
 	c.expectedAt = expected
-	c.expectedEnum, _ = resolveTypeVar(expected).(*EnumType)
+	c.expectedEnum, _ = resolveTypeVar(SubtypeBase(expected)).(*EnumType)
 	defer func() {
 		c.expectedAt = prevAt
 		c.expectedEnum = prevEnum
 	}()
 
-	// Dot-leading variant at expression position resolves via the
-	// staged expected enum. Handled before the generic switch so the
-	// resolution sees the freshly-staged c.expectedEnum (which may have
-	// just been set above, when expected is *EnumType).
-	if dv, ok := node.(*ast.DotVariant); ok {
-		ty := c.checkDotVariant(dv)
-		return c.rejectVariantValue(dv, ty)
-	}
 	// A field accessor `.name` is typed from the expected function type's
 	// parameter (field_accessor.go).
 	if acc, ok := node.(*ast.FieldAccessor); ok {
@@ -4833,6 +4827,14 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 	// rules evaluated when the program is compiled (subtype_check.go).
 	if dt := subtypeOf(expected); dt != nil && (subtypeLiteral(node) || c.writesBaseLiteral(node, dt)) {
 		return c.checkSubtypeLiteral(node, dt)
+	}
+	// Dot-leading variant at expression position resolves via the
+	// staged expected enum. Handled before the generic switch so the
+	// resolution sees the freshly-staged c.expectedEnum (which may have
+	// just been set above, when expected is *EnumType).
+	if dv, ok := node.(*ast.DotVariant); ok {
+		ty := c.checkDotVariant(dv)
+		return c.rejectVariantValue(dv, ty)
 	}
 	if pc, ok := node.(*ast.SubtypeParentCheck); ok {
 		return c.checkSubtypeParentCheck(pc, expected)
@@ -13349,13 +13351,22 @@ func (c *checker) checkTargetTypedStructLit(lit *ast.StructLit, want *StructType
 		decl.TypeArgs = nil
 		result = c.checkStructLitAgainstStruct(lit, &decl, false)
 	}
-	if st, ok := result.(*StructType); ok && c.fa != nil {
-		if c.fa.TargetStructs == nil {
-			c.fa.TargetStructs = map[*ast.StructLit]*StructType{}
-		}
-		c.fa.TargetStructs[lit] = st
+	if st, ok := result.(*StructType); ok {
+		c.recordTargetStruct(lit, st)
 	}
 	return result
+}
+
+// recordTargetStruct records st as the struct the brace literal lit builds
+// (FileAnalysis.TargetStructs).
+func (c *checker) recordTargetStruct(lit *ast.StructLit, st *StructType) {
+	if c.fa == nil {
+		return
+	}
+	if c.fa.TargetStructs == nil {
+		c.fa.TargetStructs = map[*ast.StructLit]*StructType{}
+	}
+	c.fa.TargetStructs[lit] = st
 }
 
 // structInstanceView is a generic struct's instance (`Box<Int>`, or
@@ -17759,7 +17770,9 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 
 	case *ast.StructPattern:
-		c.checkStructPattern(n, expectedTy)
+		// `Right{x:, y:}`: the pattern over the value as a Right.
+		c.checkSubtypeHead(n, n.TypeName, valueTy)
+		c.checkStructPattern(n, c.patternShapeName(n, n.TypeName), expectedTy)
 
 	case *ast.ListPattern:
 		// `Short[a, b]`: the pattern over the value as a Short.
@@ -17969,8 +17982,10 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 
 // checkStructPattern checks the struct pattern n against expectedTy: a
 // struct, an anonymous struct, or an enum whose struct variant n names.
-// checkPattern, its one caller, records n itself.
-func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
+// typeName is the name in front of the braces when it names what the
+// pattern takes apart, nil for none and for a subtype's
+// (patternShapeName). checkPattern, its one caller, records n itself.
+func (c *checker) checkStructPattern(n *ast.StructPattern, typeName ast.TypeExpr, expectedTy Type) {
 	// A field with no pattern (`{x:}`, `{x: a}`) binds a name, as an
 	// IdentPattern does.
 	for _, f := range n.Fields {
@@ -17982,7 +17997,7 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
 		c.checkPatternFieldsUntyped(n)
 		return
 	}
-	if _, isEnum := expectedTy.(*EnumType); isEnum && n.TypeName == nil {
+	if _, isEnum := expectedTy.(*EnumType); isEnum && typeName == nil {
 		// `{w:}` names no variant, so no value of an enum is one it takes
 		// apart.
 		c.addError(n.Line, n.Col, c.typef("struct pattern requires a struct type, got %s", expectedTy))
@@ -18005,7 +18020,7 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
 			c.addError(n.Line, n.Col, opaqueDestructureMessage(name, home))
 			return
 		}
-		if !c.structPatternNames(n, st) {
+		if typeName != nil && !c.structPatternNames(n, st) {
 			c.checkPatternFieldsUntyped(n)
 			return
 		}
@@ -18019,7 +18034,7 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
 			}
 		}
 	case *AnonStructType:
-		if n.TypeName != nil {
+		if typeName != nil {
 			// `Person{name:} = {name: "Ada"}`: an anonymous struct is no
 			// declared struct's value (no width or nominal subtyping),
 			// so the named pattern never describes it.
@@ -18038,8 +18053,8 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
 		// Struct variant pattern: Error.HttpError{status, message}
 		// Look up the variant from the pattern's TypeName.
 		variantName := ""
-		if n.TypeName != nil {
-			switch v := n.TypeName.(type) {
+		if typeName != nil {
+			switch v := typeName.(type) {
 			case *ast.QualifiedType:
 				if !c.checkPatternQualifier(v, st) {
 					c.checkPatternFieldsUntyped(n)
@@ -18071,7 +18086,7 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
 			c.checkPatternFieldsUntyped(n)
 			return
 		}
-		c.fa.recordPatternVariant(n.TypeName, vd.Name)
+		c.fa.recordPatternVariant(typeName, vd.Name)
 		if c.refuseOpaqueVariantPattern(n.Line, n.Col, vd, len(n.Fields) > 0) {
 			c.checkPatternFieldsUntyped(n)
 			return
@@ -18080,7 +18095,7 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
 		// enum scrutinee): the same rule as EnumPattern's above, so a
 		// drill-through import (`import shapes.Holder.{Of}`) is
 		// accepted and a same-file variant is not.
-		if sst, ok := n.TypeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(sst.Name, Pos{Line: sst.Line, Col: sst.Col}) {
+		if sst, ok := typeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(sst.Name, Pos{Line: sst.Line, Col: sst.Col}) {
 			c.addError(sst.Line, sst.Col, bareVariantPatternMessage(sst.Name, st.Name))
 		}
 		fields = vd.Fields
@@ -18519,14 +18534,7 @@ func (c *checker) structPatternNames(n *ast.StructPattern, st *StructType) bool 
 	if rs, isStruct := resolveTypeVar(resolved).(*StructType); isStruct && sameNominalIdentity(rs.Origin, rs.Name, st.Origin, st.Name) {
 		return true
 	}
-	e := TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("struct pattern names %s, but the value is a %s", n.TypeName.TypeString(), st)}
-	if sub := subtypeOf(resolved); sub != nil && TypesIdentical(resolveTypeVar(SubtypeBase(sub)), st) {
-		// `Right{x:}` with `subtype Right Point`: a value of a Right is
-		// taken apart as the Point it is.
-		e = e.WithHint(fmt.Sprintf("%s is a subtype of %s, and its value is taken apart as %s %s: write `%s{...}` or `{...}`; `%s(name)` tests %s %s against its rule",
-			sub.Name, st.Name, ArticleFor(st.Name), st.Name, st.Name, n.TypeName.TypeString(), ArticleFor(st.Name), st.Name))
-	}
-	c.report(e)
+	c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("struct pattern names %s, but the value is a %s", n.TypeName.TypeString(), st)})
 	return false
 }
 
@@ -20027,6 +20035,19 @@ func (c *checker) checkStructLitExpecting(n *ast.StructLit, expected *AnonStruct
 	}
 
 	st, isStruct := resolved.(*StructType)
+	if dt := subtypeOf(resolved); dt != nil && n.Spread == nil {
+		if _, ofStruct := resolveTypeVar(SubtypeBase(dt)).(*StructType); ofStruct {
+			// `Right{x: 1, y: 2}`, with Right a subtype of a struct, is
+			// `{x: 1, y: 2}` where a Right is expected: the struct's literal,
+			// checked against Right's rules. A subtype adds no type to build.
+			return c.checkSubtypeLiteralAs(n, c.freshDistinct(dt, c.expectedAt), func(base Type) Type {
+				if want, ok := resolveTypeVar(base).(*StructType); ok {
+					return c.checkTargetTypedStructLit(n, want)
+				}
+				return nil
+			})
+		}
+	}
 	if !isStruct {
 		// The head resolved to something that is not a struct: a host type
 		// (`Context{}`), an enum, a distinct type, an interface, or an alias
@@ -20097,6 +20118,13 @@ func nonStructLiteralError(t Type, line, col int) TypeError {
 		hint = fmt.Sprintf("build one with `%s(...)`", ty.Name)
 		if distinctInnerOf(ty) == nil {
 			hint = fmt.Sprintf("a zero-sized type's one value is its name: write `%s`", ty.Name)
+		}
+		if ty.Subtype {
+			// A subtype of a struct takes the struct's literal
+			// (checkStructLitExpecting); this one narrows another type.
+			base := formatTypeForError(SubtypeBase(ty))
+			what = "a subtype of " + base
+			hint = fmt.Sprintf("its literal is %s %s's: write `%s(...)` on one, or check a value with `%s.try_from(...)`", ArticleFor(base), base, ty.Name, ty.Name)
 		}
 	case *InterfaceType:
 		what = "an interface"

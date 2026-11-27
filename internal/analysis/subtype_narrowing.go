@@ -143,8 +143,8 @@ func (c *checker) callFacts(funcNode, arg ast.Node, truth bool) []subtypeFact {
 //     neither did;
 //   - `S(p)` that tests the subtype S's rules (SubtypePatterns) proves the
 //     subject is an S where it matched, and where it did not, what a range
-//     can say (subtypeFacts); `S[a, ..]` and `S{k => v}` prove it where
-//     they matched (namedCollectionFacts);
+//     can say (subtypeFacts); `S[a, ..]`, `S{k => v}` and `S{x:, y:}`
+//     prove it where they matched (namedShapeFacts);
 //   - `P as name` is P.
 //
 // Any other pattern proves nothing. A fact is of a binding whose type is
@@ -175,7 +175,7 @@ func (c *checker) patternFacts(subject *Symbol, pattern ast.Node, truth bool) []
 		}
 	case *ast.ListPattern:
 		if sp, ok := c.fa.SubtypePattern(p); ok && sp.Tests {
-			return c.namedCollectionFacts(subject, sp, truth, len(p.Heads)+len(p.Tails) > 0)
+			return c.namedShapeFacts(subject, sp, truth, len(p.Heads)+len(p.Tails) > 0)
 		}
 		if len(p.Heads)+len(p.Tails) > 0 {
 			holds = truth
@@ -184,9 +184,13 @@ func (c *checker) patternFacts(subject *Symbol, pattern ast.Node, truth bool) []
 		}
 	case *ast.MapPattern:
 		if sp, ok := c.fa.SubtypePattern(p); ok && sp.Tests {
-			return c.namedCollectionFacts(subject, sp, truth, len(p.Entries) > 0)
+			return c.namedShapeFacts(subject, sp, truth, len(p.Entries) > 0)
 		}
 		holds = truth && len(p.Entries) > 0
+	case *ast.StructPattern:
+		if sp, ok := c.fa.SubtypePattern(p); ok && sp.Tests {
+			return c.namedShapeFacts(subject, sp, truth, false)
+		}
 	case *ast.Binary:
 		// `"prefix" + rest`.
 		lit, ok := p.Left.(*ast.StringLit)
@@ -198,13 +202,13 @@ func (c *checker) patternFacts(subject *Symbol, pattern ast.Node, truth bool) []
 	return c.holdsFact(subject)
 }
 
-// namedCollectionFacts is what `S[a, ..]` or `S{k => v}`, a bracket or
-// brace pattern that tests the rules of the subtype sp names, proves of
+// namedShapeFacts is what `S[a, ..]`, `S{k => v}` or `S{x:, y:}`, a bracket
+// or brace pattern that tests the rules of the subtype sp names, proves of
 // subject: where it matched, that subject is an S, and that it holds
 // something when the pattern takes an element or an entry (takes). Where it
-// did not match it proves nothing, since the rules or the shape may have
-// failed.
-func (c *checker) namedCollectionFacts(subject *Symbol, sp SubtypePattern, truth, takes bool) []subtypeFact {
+// did not match it proves nothing, since the rules, the shape or a field's
+// pattern may have failed.
+func (c *checker) namedShapeFacts(subject *Symbol, sp SubtypePattern, truth, takes bool) []subtypeFact {
 	if !truth {
 		return nil
 	}

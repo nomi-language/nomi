@@ -105,7 +105,7 @@ func (g *gen) importedVariantAt(at ast.Node, local string, line, col int) (d *ty
 	if decl.Kind != analysis.SymbolEnumVariant {
 		return nil, nil, false
 	}
-	ty := g.checkedExprType(at)
+	ty := g.builtType(at)
 	if ft, isFunc := irResolvedType(ty).(*analysis.FuncType); isFunc {
 		ty = ft.Return
 	}

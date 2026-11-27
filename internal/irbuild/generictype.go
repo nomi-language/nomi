@@ -1047,7 +1047,7 @@ func (g *gen) templateInstanceOf(instantiate typeInstantiator, t analysis.Type) 
 // the field values.
 func (g *gen) literalTypeArgs(t ast.Node, n int) ([]kind, []analysis.Type, bool) {
 	var typeArgs []analysis.Type
-	switch ty := analysis.ResolveClosed(g.checkedExprType(t)).(type) {
+	switch ty := analysis.ResolveClosed(g.builtType(t)).(type) {
 	case *analysis.EnumType:
 		typeArgs = ty.TypeArgs
 	case *analysis.StructType:

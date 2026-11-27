@@ -368,7 +368,10 @@
 // is checked here too (subtypes.go): irbuild lists each one as a
 // SubtypeSite with the `try_from` of every subtype on its chain, and
 // checkSubtypes calls each on the literal, a validated struct's on the
-// record its literal fields build. A `None` is the error `-1.0 is not a
+// record its literal fields build. A struct literal that leaves a field
+// out builds it from the field's default, any expression, so a literal
+// whose build has effects, reads an app field or reads a seeded hash is
+// refused (defaultNotConstant). A `None` is the error `-1.0 is not a
 // NonNegativeFloat: <rule> is false` at the literal, and a trap in a rule
 // is an error carrying its message. No literal passes unchecked: one whose
 // check irbuild could not make (SubtypeSite.Unchecked) or whose

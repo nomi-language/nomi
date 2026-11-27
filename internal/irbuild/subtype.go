@@ -297,26 +297,26 @@ func (g *gen) subtypeSites() []SubtypeSite {
 		// subtype of one chain, whose base they share. A literal with none
 		// builds what its first step reads.
 		reads := kindInvalid
+		var readBy analysis.SubtypeStep
 		for i, step := range rec.Steps {
 			if i == 0 || step.Check == nil {
-				reads = g.stepReads(step)
+				reads, readBy = g.stepReads(step), step
 			}
 			if step.Check == nil {
 				break
 			}
 		}
-		switch lit := n.(type) {
+		switch n.(type) {
 		case *ast.StructLit, *ast.ListLit, *ast.MapLit, *ast.RangeLit, *ast.TupleLit, *ast.Call:
-			// A validated struct's literal is checked on the record of its
-			// fields. A StructLit the checker marked EmptyMap is the empty
-			// map of a type over one, `Kvs{}`, a collection literal as any
-			// other. A call is the literal of a type over a tuple written
-			// from the tuple's elements, `Asc(1, 2)`.
+			// A literal written from parts. A StructLit the checker marked
+			// EmptyMap is the empty map of a type over one, `Kvs{}`, a
+			// collection literal as any other. A call is the literal of a
+			// type over a tuple written from the tuple's elements, `Asc(1,
+			// 2)`, or a variant on its payload.
 			site.Compound = true
-			var record *ast.StructLit
+			record := fieldsRecord(n, readBy)
 			why := "the literal does not lower"
-			if st, isStruct := lit.(*ast.StructLit); isStruct && !st.EmptyMap {
-				record = &ast.StructLit{Fields: st.Fields, Line: st.Line, Col: st.Col}
+			if record != nil {
 				why = "the record of its fields does not lower"
 			}
 			if site.Build = g.subtypeBuild(n, record, reads); site.Build == nil {
@@ -327,9 +327,10 @@ func (g *gen) subtypeSites() []SubtypeSite {
 				site.Value = v
 				break
 			}
-			// A typed literal (`Duration"15m"`), a Decimal, a codepoint, and
-			// any of these grouped or negated: built by the code their
-			// literal lowers to.
+			// A typed literal (`Duration"15m"`), a Decimal, a codepoint, any
+			// of these grouped or negated, and a variant with no payload
+			// (`.Dot`, `Shape.Dot`): built by the code their literal lowers
+			// to.
 			if site.Build = g.subtypeBuild(n, nil, reads); site.Build == nil {
 				unchecked("could not be built: the literal does not lower")
 			}
@@ -354,7 +355,7 @@ func (g *gen) subtypeSites() []SubtypeSite {
 			}
 			if step.Check != nil {
 				ss.Key = genericSubtypeKey(step.Type)
-				if ss.Check = g.subtypeCheckBuild(n, step.Check, g.stepReads(step)); ss.Check == nil {
+				if ss.Check = g.subtypeCheckBuild(n, fieldsRecord(n, step), step.Check, g.stepReads(step)); ss.Check == nil {
 					unchecked(fmt.Sprintf("could not be built (%s at the literal's type arguments does not lower)", tryFromName(step.Type)))
 				}
 				site.Steps = append(site.Steps, ss)
@@ -430,12 +431,24 @@ func compareNodePos(a, b ast.Node) int {
 	return cmp.Compare(ae.EndCol, be.EndCol)
 }
 
+// fieldsRecord is the record of the fields of lit, each a literal the
+// checker typed, when step is a validated struct's check and lit a struct
+// literal: a validated struct's `try_from` reads that record, where every
+// other check of a struct literal reads the struct it builds. Nil for any
+// other step or literal.
+func fieldsRecord(lit ast.Node, step analysis.SubtypeStep) *ast.StructLit {
+	st, isStruct := lit.(*ast.StructLit)
+	if !isStruct || st.EmptyMap || !analysis.IsValidatedStruct(step.Type) {
+		return nil
+	}
+	return &ast.StructLit{Fields: st.Fields, Line: st.Line, Col: st.Col}
+}
+
 // subtypeBuild is a function of no arguments that answers the value the
 // steps of a subtype literal lit whose `try_from` is called by name are
-// called with, a value of kind reads; nil when it does not lower. For a
-// validated struct's literal the value is record, the record of its
-// fields, each a literal the checker typed; for any other, with a nil
-// record, it is the literal's checked value (checkedValue).
+// called with, a value of kind reads; nil when it does not lower. It is
+// the literal's checked value (checkedValue), which for a validated
+// struct's own check is record (fieldsRecord).
 func (g *gen) subtypeBuild(lit ast.Node, record *ast.StructLit, reads kind) *ir.Func {
 	at := g.irNodePos(lit)
 	line, col := nodePos(lit)
@@ -445,14 +458,7 @@ func (g *gen) subtypeBuild(lit ast.Node, record *ast.StructLit, reads kind) *ir.
 	sh.entry = f.NewBlock(at, "entry")
 	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry}
 	cb.openWithScope(true)
-	var val ir.Temp
-	var k kind
-	ok := false
-	if record != nil {
-		val, k, _, ok = cb.recordMakeOf(record, kindInvalid)
-	} else {
-		val, k, ok = cb.checkedValue(lit, reads)
-	}
+	val, k, ok := cb.checkedValue(lit, record, reads)
 	if !ok || g.irTypeOf(k) == nil {
 		return nil
 	}
@@ -495,10 +501,17 @@ func (g *gen) stepReads(step analysis.SubtypeStep) kind {
 // the call builds, taken out of each `type` above what it reads as any
 // literal's is: `UserId(5)`, `Pair(1, "x")` and `Ordered((1, 2))` where a
 // subtype of the type is expected, and `Good(1, "x")`, a subtype of Pair
-// written from the tuple's elements.
-func (bl *irScalarBuilder) checkedValue(lit ast.Node, reads kind) (ir.Temp, kind, bool) {
+// written from the tuple's elements. A validated struct's own check reads
+// record, the record of the literal's fields (fieldsRecord), nil for
+// every other check.
+func (bl *irScalarBuilder) checkedValue(lit ast.Node, record *ast.StructLit, reads kind) (ir.Temp, kind, bool) {
 	if bl.g.srcFA().SubtypeLiterals[lit] == nil {
 		return ir.NoTemp, kindInvalid, false
+	}
+	if record != nil {
+		// kindInvalid: sentinel — the record takes its fields' own kinds, each a literal the checker typed.
+		val, k, _, ok := bl.recordMakeOf(record, kindInvalid)
+		return val, k, ok
 	}
 	if call, isCall := lit.(*ast.Call); isCall && reads.tag == tagTuple && len(call.Args) > 1 {
 		val, k, _, ok := bl.lowerWant(tupleOfArgs(call, call.Args), reads)
@@ -517,7 +530,7 @@ func (bl *irScalarBuilder) checkedValue(lit ast.Node, reads kind) (ir.Temp, kind
 // of a checked `type` called on it (analysis.SubtypeStep.Check), whose
 // argument names the literal as analysis.SubtypeLiteralName and is of
 // kind reads; nil when it does not lower.
-func (g *gen) subtypeCheckBuild(lit, check ast.Node, reads kind) *ir.Func {
+func (g *gen) subtypeCheckBuild(lit ast.Node, record *ast.StructLit, check ast.Node, reads kind) *ir.Func {
 	at := g.irNodePos(lit)
 	line, col := nodePos(lit)
 	name := fmt.Sprintf("subtype check at %d:%d", line, col)
@@ -526,7 +539,7 @@ func (g *gen) subtypeCheckBuild(lit, check ast.Node, reads kind) *ir.Func {
 	sh.entry = f.NewBlock(at, "entry")
 	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry}
 	cb.openWithScope(true)
-	val, k, ok := cb.checkedValue(lit, reads)
+	val, k, ok := cb.checkedValue(lit, record, reads)
 	if !ok || g.irTypeOf(k) == nil {
 		return nil
 	}

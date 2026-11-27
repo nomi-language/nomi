@@ -84,10 +84,23 @@ func subtypeLiteral(n ast.Node) bool {
 // type's own (writesBaseLiteral): `Ids[1, 2]`, `Ids([1, 2])` and
 // `UserId(5)` are checked as the `Ids` or `UserId` they build and then
 // against dt's rules. A named literal with a part that is no literal is
-// the error every collection literal of a subtype draws
+// the error every literal of a subtype written from parts draws
 // (checkLiteralRule), and one the type's own check refused is not
 // reported again.
+//
+// The base of a subtype of a struct or an enum is that struct or enum, so
+// the literal is a struct literal or a variant (writesBaseLiteral):
+// `Point{x: 1, y: 2}` and `.Circle(1.0)` are checked as the Point or Shape
+// they build and then against dt's rules.
 func (c *checker) checkSubtypeLiteral(node ast.Node, dt *DistinctType) Type {
+	return c.checkSubtypeLiteralAs(node, dt, func(base Type) Type { return c.checkNodeExpecting(node, base) })
+}
+
+// checkSubtypeLiteralAs is checkSubtypeLiteral with asBase, which checks
+// node as a literal of dt's base and answers its type. A struct literal
+// headed by dt's own name is checked there as the unnamed literal where
+// the base is expected (checkStructLitExpecting).
+func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase func(base Type) Type) Type {
 	base := subtypeBaseOf(dt)
 	if subtypeOf(base) != nil {
 		// The chain reaches no base: a parent that names no type, or a
@@ -98,7 +111,7 @@ func (c *checker) checkSubtypeLiteral(node ast.Node, dt *DistinctType) Type {
 		return dt
 	}
 	mark := len(c.errors)
-	ty := c.checkNodeExpecting(node, base)
+	ty := asBase(base)
 	line, col := startOf(node)
 	fits := true
 	switch {
@@ -147,23 +160,55 @@ func (c *checker) checkSubtypeLiteral(node ast.Node, dt *DistinctType) Type {
 	} else {
 		bad = c.nonLiteralPart(node)
 	}
+	if lit, isStruct := ungroupExpr(node).(*ast.StructLit); isStruct {
+		// The struct the literal builds, which its checked type, the
+		// subtype, does not name.
+		if st, ok := resolveTypeVar(ty).(*StructType); ok {
+			c.recordTargetStruct(lit, st)
+		}
+	}
 	c.checkLiteralRule(node, dt, bad)
 	return built
 }
 
-// writesBaseLiteral reports whether node is written as a literal of the
-// `type` the subtype dt narrows or the `type` dt wraps (literalTypeOf):
-// the type's name in front of a bracket or a brace (`Ids[1, 2]`,
-// `Kvs{"a" => 1}`, `Kvs{}`), or called on literals, which is its call form
-// and, over a tuple, its named literal (`Ids([1, 2])`, `UserId(5)`,
-// `Pair(1, "x")`). A subtype's literal is its base's, so such a node where
-// dt is expected is checked against dt's rules (checkSubtypeLiteral), and
-// so is one given to the call form of a subtype or of a `type` with a rule
-// in its chain (subtypeCtorArg, checkedCtorArg). A call on a computed value
-// is no literal, and is the value of the base it is anywhere. False for a
-// dt over any other type, whose literals name no type, and for a literal
-// in parentheses, which is checked as the literal inside them.
+// writesBaseLiteral reports whether node is written as a literal of what
+// the subtype dt narrows or the `type` dt wraps, by a form that names what
+// it builds:
+//
+//   - a `type` (literalTypeOf): the type's name in front of a bracket or a
+//     brace (`Ids[1, 2]`, `Kvs{"a" => 1}`, `Kvs{}`), or called on literals,
+//     which is its call form and, over a tuple, its named literal
+//     (`Ids([1, 2])`, `UserId(5)`, `Pair(1, "x")`);
+//   - a struct: a struct literal that is no update, headed by the struct's
+//     name or by no name (`Point{x: 1, y: 2}`, `{x: 1, y: 2}`);
+//   - an enum: one of its variants, with literal payloads when it is called
+//     (`.Dot`, `Shape.Dot`, `.Circle(1.0)`, `Shape.Square{side: 1.0}`).
+//
+// A subtype's literal is its base's, so such a node where dt is expected is
+// checked against dt's rules (checkSubtypeLiteral), and so is one given to
+// the call form of a subtype or of a `type` with a rule in its chain
+// (subtypeCtorArg, checkedCtorArg). A call on a computed value is no
+// literal, and is the value of the base it is anywhere. False for a dt over
+// any other type, whose literals name no type, for a struct literal headed
+// by dt's own name, which its own check makes the unnamed one
+// (checkStructLitExpecting), and for a literal in parentheses, which is
+// checked as the literal inside them.
 func (c *checker) writesBaseLiteral(node ast.Node, dt *DistinctType) bool {
+	switch base := resolveTypeVar(subtypeBaseOf(dt)).(type) {
+	case *StructType:
+		lit, ok := node.(*ast.StructLit)
+		if !ok || lit.Spread != nil || len(lit.Positional) > 0 {
+			return false
+		}
+		if lit.TypeName == nil {
+			return true
+		}
+		named, ok := c.structLitHead(lit).(*StructType)
+		return ok && sameNominalIdentity(named.Origin, named.Name, base.Origin, base.Name)
+	case *EnumType:
+		et, variant := c.variantLiteral(node)
+		return variant && (et == nil || sameNominalIdentity(et.Origin, et.Name, base.Origin, base.Name))
+	}
 	base := literalTypeOf(dt)
 	if base == nil {
 		return false
@@ -188,6 +233,72 @@ func (c *checker) writesBaseLiteral(node ast.Node, dt *DistinctType) bool {
 		}
 	}
 	return named != nil && !named.Subtype && sameNominalIdentity(named.Origin, named.Name, base.Origin, base.Name)
+}
+
+// structLitHead is the type the name in front of the struct literal lit
+// names, without reporting anything about it, or nil.
+func (c *checker) structLitHead(lit *ast.StructLit) Type {
+	if lit.TypeName == nil {
+		return nil
+	}
+	if _, dot := lit.TypeName.(*ast.DotVariantType); dot {
+		return nil
+	}
+	named, err := ResolveTypeExpr(lit.TypeName, c.reg, nil, c.fa)
+	if err != nil {
+		return nil
+	}
+	return resolveTypeVar(named)
+}
+
+// variantLiteral reports whether n is written as a variant of an enum whose
+// every payload is a literal (nonLiteralPart): a dot-leading variant, a
+// variant named bare or through its enum, either of them called on
+// literals, or a struct-shaped variant's brace literal. et is the enum the
+// name says, nil for a dot-leading variant, whose enum is its position's.
+func (c *checker) variantLiteral(n ast.Node) (et *EnumType, ok bool) {
+	switch v := n.(type) {
+	case *ast.DotVariant, *ast.TypeIdent, *ast.FieldAccess:
+		return c.namesVariant(v)
+	case *ast.Call:
+		if et, ok = c.namesVariant(v.Func); ok && c.firstNonLiteralPart(v.Args) != nil {
+			return nil, false
+		}
+		return et, ok
+	case *ast.StructLit:
+		if v.TypeName == nil || v.Spread != nil {
+			return nil, false
+		}
+		if _, dot := v.TypeName.(*ast.DotVariantType); dot {
+			return nil, true
+		}
+		mark, undeterminedMark := len(c.errors), len(c.undetermined)
+		et, _, _, ok = c.resolveVariantPrefixInValuePos(v.TypeName, v.Line, v.Col)
+		c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark]
+		return et, ok && et != nil
+	}
+	return nil, false
+}
+
+// namesVariant reports whether n names a variant of an enum: a dot-leading
+// `.Circle`, whose enum its position gives (et is nil), or a name the file
+// resolved to a variant, bare or through its enum (`None`, `Shape.Circle`).
+func (c *checker) namesVariant(n ast.Node) (et *EnumType, ok bool) {
+	if _, dot := n.(*ast.DotVariant); dot {
+		return nil, true
+	}
+	ref, isName := typeNameRefOf(n)
+	if !isName || c.fa == nil {
+		return nil, false
+	}
+	sym := c.fa.References[ref.pos]
+	for sym != nil && sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	if sym == nil || sym.Kind != SymbolEnumVariant {
+		return nil, false
+	}
+	return enumOfVariantSymbol(sym), true
 }
 
 // calleeDistinct is the distinct type or subtype a call's callee names,
@@ -238,9 +349,15 @@ func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type) {
 		} else if dt.Intersection {
 			dt = nil
 		}
-		if dt != nil && (len(dt.TypeArgs) > 0 || !dt.Subtype) {
+		// A validated struct's `try_from` reads the record of its fields,
+		// where the steps after it read the struct: beside another step its
+		// check is a call of its own too.
+		_, record := resolveTypeVar(check).(*StructType)
+		record = record && !TypesIdentical(check, t)
+		if record || dt != nil && (len(dt.TypeArgs) > 0 || !dt.Subtype) {
 			var refused *TypeError
-			step.Check, refused = c.subtypeCheckCall(node, dt, i)
+			_, owner := ruleOwnerName(check)
+			step.Check, refused = c.subtypeCheckCall(node, check, i)
 			if step.Check == nil {
 				line, col := startOf(node)
 				if refused != nil {
@@ -255,8 +372,8 @@ func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type) {
 					// unchecked.
 					c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 						"this %s literal cannot be checked when the program is compiled: the program has no declaration of %s to check it through",
-						formatTypeForError(t), dt.Name)}.WithHint(fmt.Sprintf(
-						"build the value with `%s.try_from(...)`", dt.Name)))
+						formatTypeForError(t), owner)}.WithHint(fmt.Sprintf(
+						"build the value with `%s.try_from(...)`", owner)))
 				}
 				return
 			}
@@ -269,9 +386,9 @@ func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type) {
 	}
 	c.fa.SubtypeLiterals[node] = rec
 	line, col := startOf(node)
-	switch node.(type) {
-	case *ast.StructLit, *ast.ListLit, *ast.MapLit, *ast.RangeLit, *ast.TupleLit, *ast.Call:
-		// A literal of many tokens has the hover of its type.
+	if !subtypeLiteral(node) {
+		// A literal written from parts has the hover of its type, and a
+		// variant its own.
 		return
 	}
 	if line <= 0 || IsSynthesizedLine(line) {
@@ -287,26 +404,45 @@ func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type) {
 	}
 }
 
-// subtypeDeclSymbol is the symbol that declares the subtype dt: the
-// one this file binds to its name, or, where the file binds the name to
-// nothing or to another type, the declaring file's own. A literal is
-// checked against dt whatever this file names, so the check call's owner
-// is resolved through it rather than through a name in scope.
-func (c *checker) subtypeDeclSymbol(dt *DistinctType) *Symbol {
-	if local, ok := c.reg.Lookup(dt.Name).(*DistinctType); ok && sameNominalIdentity(local.Origin, local.Name, dt.Origin, dt.Name) {
-		if sym := c.fa.ModuleScope.Lookup(dt.Name); sym != nil {
+// ruleOwnerName is the declaring file and the name of t, a type whose
+// `try_from` checks a rule: a subtype, a `type` with a rule in its chain or
+// a validated struct. The name is empty for any other type and for an
+// intersection, which no declaration names.
+func ruleOwnerName(t Type) (origin, name string) {
+	switch tt := resolveTypeVar(t).(type) {
+	case *DistinctType:
+		if !tt.Intersection {
+			return tt.Origin, tt.Name
+		}
+	case *StructType:
+		return tt.Origin, tt.Name
+	}
+	return "", ""
+}
+
+// subtypeDeclSymbol is the symbol that declares t, a type with a rule
+// (ruleOwnerName): the one this file binds to its name, or, where the
+// file binds the name to nothing or to another type, the declaring file's
+// own. A literal is checked against t whatever this file names, so the
+// check call's owner is resolved through it rather than through a name in
+// scope.
+func (c *checker) subtypeDeclSymbol(t Type) *Symbol {
+	origin, name := ruleOwnerName(t)
+	declares := func(got Type) bool {
+		o, n := ruleOwnerName(got)
+		return n != "" && sameNominalIdentity(o, n, origin, name)
+	}
+	if declares(c.reg.Lookup(name)) {
+		if sym := c.fa.ModuleScope.Lookup(name); sym != nil {
 			return sym
 		}
 	}
-	home := c.fa.Program().File(dt.Origin)
+	home := c.fa.Program().File(origin)
 	if home == nil || home.ModuleScope == nil {
 		return nil
 	}
-	sym := home.ModuleScope.LookupLocal(dt.Name)
-	if sym == nil {
-		return nil
-	}
-	if got, ok := sym.Type.(*DistinctType); !ok || !sameNominalIdentity(got.Origin, got.Name, dt.Origin, dt.Name) {
+	sym := home.ModuleScope.LookupLocal(name)
+	if sym == nil || !declares(sym.Type) {
 		return nil
 	}
 	return sym
@@ -318,33 +454,35 @@ func (c *checker) subtypeDeclSymbol(dt *DistinctType) *Symbol {
 const SubtypeLiteralName = "subtype literal"
 
 // subtypeCheckCall is the call `Name.try_from(v)` that checks the
-// literal node against the generic subtype dt, its step-th check, at
-// dt's type arguments, typed as a call written in this file would be, with
-// v (SubtypeLiteralName) dt's base. Its owner is dt's declaration
-// (subtypeDeclSymbol), recorded at the owner's node, so the call needs
-// no name of this file. Its nodes stand at the literal's line and at
-// columns below zero, unique per literal and step, where no source token
-// is, so its records collide with none. Nil when there is no such call,
-// and with the first error the call reported when it does not check (a
-// type argument that breaks a bound of dt's `where`).
-func (c *checker) subtypeCheckCall(node ast.Node, dt *DistinctType, step int) (ast.Node, *TypeError) {
-	if c.fa == nil || dt.Name == "" || dt.Intersection {
+// literal node against t, a generic subtype, a checked `type` or a
+// validated struct (ruleOwnerName), its step-th check, at t's type
+// arguments, typed as a call written in this file would be, with v
+// (SubtypeLiteralName) what t's `try_from` reads (subtypeBaseOf). Its
+// owner is t's declaration (subtypeDeclSymbol), recorded at the owner's
+// node, so the call needs no name of this file. Its nodes stand at the
+// literal's line and at columns below zero, unique per literal and step,
+// where no source token is, so its records collide with none. Nil when
+// there is no such call, and with the first error the call reported when
+// it does not check (a type argument that breaks a bound of t's `where`).
+func (c *checker) subtypeCheckCall(node ast.Node, t Type, step int) (ast.Node, *TypeError) {
+	_, name := ruleOwnerName(t)
+	if c.fa == nil || name == "" {
 		return nil, nil
 	}
 	line, col := startOf(node)
 	if line <= 0 || IsSynthesizedLine(line) {
 		return nil, nil
 	}
-	typeSym := c.subtypeDeclSymbol(dt)
+	typeSym := c.subtypeDeclSymbol(t)
 	if typeSym == nil {
 		return nil, nil
 	}
 	at := -(col*64 + step*4)
-	owner := &ast.TypeIdent{Name: dt.Name, Line: line, Col: at - 1}
+	owner := &ast.TypeIdent{Name: name, Line: line, Col: at - 1}
 	value := identExpr(SubtypeLiteralName, line, at-3)
 	call := &ast.Call{Func: fieldAccess(owner, "try_from", line, at-2), Args: []ast.Node{value}, Line: line, Col: at}
 	c.fa.References[Pos{Line: line, Col: at - 1}] = typeSym
-	base := subtypeBaseOf(dt)
+	base := subtypeBaseOf(resolveTypeVar(t))
 	c.fa.References[Pos{Line: line, Col: at - 3}] = &Symbol{Name: SubtypeLiteralName, Kind: SymbolBinding, Type: base, Pos: Pos{Line: line, Col: at - 3}}
 	mark, undeterminedMark := len(c.errors), len(c.undetermined)
 	got := c.checkNode(call)
@@ -557,16 +695,11 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 	}
 	// `FewIds(Ids[1, 2])`, `Admin(UserId(5))`: a literal of the `type` dt
 	// narrows is dt's literal, as it is where a dt is expected.
-	literal := c.writesBaseLiteral(ungroupExpr(arg), dt)
-	switch ungroupExpr(arg).(type) {
-	case *ast.ListLit, *ast.MapLit, *ast.TupleLit, *ast.RangeLit:
-		literal = true
-	}
-	if literal {
-		// `Pair([3, 4])`, `Asc((1, 2))`, `Wide(0..10)`: a collection, tuple
-		// or range literal builds the subtype as it does where one is
-		// expected, and checkCollectionSubtypeLit records it or reports
-		// its first part that is no literal.
+	if c.writesBaseLiteral(ungroupExpr(arg), dt) || literalOfParts(arg) {
+		// `Pair([3, 4])`, `Asc((1, 2))`, `Wide(0..10)`, `Right(Point{x: 1,
+		// y: 2})`: a collection, tuple, range or struct literal builds the
+		// subtype as it does where one is expected, and its check there
+		// records it or reports its first part that is no literal.
 		argTy := c.checkNodeExpecting(arg, dt)
 		if argTy != nil && !TypeAssignable(dt, argTy) {
 			line, col := startOf(arg)
@@ -579,7 +712,9 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 		}
 		return
 	}
-	argTy := c.checkNode(arg)
+	// The argument is a value of the base, which types what takes its type
+	// from its position: `Round(.Circle(r))` names Shape's variant.
+	argTy := c.checkNodeExpecting(arg, subtypeBaseOf(dt))
 	if argTy == nil {
 		// The argument has an error of its own (`Port(&1)` outside a
 		// capture), and no type to say anything more about.
@@ -597,6 +732,19 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 	}
 	line, col := startOf(arg)
 	c.report(subtypeNeedsCheck(line, col, dt, argTy, label+"(...)"))
+}
+
+// literalOfParts reports whether n, ungrouped, is a literal written from
+// parts, which builds the type its position expects: a list, vector, set,
+// map, tuple or range literal, or a struct literal that is no update.
+func literalOfParts(n ast.Node) bool {
+	switch v := ungroupExpr(n).(type) {
+	case *ast.ListLit, *ast.MapLit, *ast.TupleLit, *ast.RangeLit:
+		return true
+	case *ast.StructLit:
+		return v.Spread == nil
+	}
+	return false
 }
 
 // checkedKindText names what dt is in a diagnostic: "a subtype" or "a
@@ -627,8 +775,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 		c.checkSubtypeLiteral(arg, dt)
 		return
 	}
-	switch ungroupExpr(arg).(type) {
-	case *ast.ListLit, *ast.MapLit, *ast.TupleLit, *ast.RangeLit:
+	if literalOfParts(arg) {
 		if dt.Rule == "" {
 			// `Ids([1, 2])` over `NonEmptyList<Int>`: the literal is the
 			// inner subtype's, checked as one.
@@ -701,8 +848,7 @@ func subtypeNeedsCheck(line, col int, dt *DistinctType, got Type, what string) T
 		msg = fmt.Sprintf("type mismatch: expected %s, got %s", dt.Name, formatTypeForError(got))
 	}
 	return TypeError{Line: line, Col: col, Message: msg}.WithHint(fmt.Sprintf(
-		"check the value with `%s.try_from(...)`, which is `Some` %s", dt.Name, tryFromSomeWhen(dt))).WithHint(fmt.Sprintf(
-		"or test it with the pattern `%s(name)`: in a `case` arm, as `if %s(name) = value`, or as `value is %s(_)`", dt.Name, dt.Name, dt.Name))
+		"check the value with `%s.try_from(...)`, which is `Some` %s", dt.Name, tryFromSomeWhen(dt))).WithHint(subtypePatternHint(dt, "it"))
 }
 
 // tryFromSomeWhen says when dt's try_from answers Some: when its rule
@@ -1206,6 +1352,18 @@ func (c *checker) holdsSubtypeLiteral(n ast.Node) bool {
 		}
 	case *ast.RangeLit:
 		return c.nonLiteralPart(v) == nil
+	case *ast.StructLit:
+		if v.Spread != nil {
+			return false
+		}
+		for _, f := range v.Fields {
+			if c.holdsSubtypeLiteral(f.Value) {
+				return true
+			}
+		}
+		return len(v.Fields) == 0
+	case *ast.DotVariant:
+		return true
 	case *ast.Call:
 		for _, a := range v.Args {
 			if c.holdsSubtypeLiteral(a) {
@@ -1285,9 +1443,20 @@ func (c *checker) checkLiteralRule(n ast.Node, dt *DistinctType, bad ast.Node) {
 			holds.Name, dt.Name, formatTypeForError(dt))))
 		return
 	}
-	parts := "elements"
-	if _, isRange := ungroupExpr(n).(*ast.RangeLit); isRange {
+	parts, part := "elements", RenderLiteral(bad)
+	switch v := ungroupExpr(n).(type) {
+	case *ast.RangeLit:
 		parts = "endpoints"
+	case *ast.StructLit:
+		// The field whose value holds the part, as a validated struct's
+		// literal names it (checkStructSubtypeLit).
+		parts = "fields"
+		for _, f := range v.Fields {
+			if c.nonLiteralPart(f.Value) != nil {
+				part = f.Name
+				break
+			}
+		}
 	}
 	checks := "which checks `" + dt.Rule + "`"
 	switch {
@@ -1298,11 +1467,22 @@ func (c *checker) checkLiteralRule(n ast.Node, dt *DistinctType, bad ast.Node) {
 		checks = "which checks the rules of " + formatTypeForError(DistinctInner(dt))
 	}
 	line, col := startOf(bad)
-	c.reportNoLiteral(bad, TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+	e := TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 		"%s is %s: a literal of it is checked when the program is compiled, so each of its %s is a literal, and `%s` is not",
-		dt.Name, checkedKindText(dt), parts, RenderLiteral(bad))}.WithHint(fmt.Sprintf(
+		dt.Name, checkedKindText(dt), parts, part)}.WithHint(fmt.Sprintf(
 		"build %s %s from values known only when the program runs with `%s.try_from(...)`, an `Option<%s>`, %s",
-		ArticleFor(dt.Name), dt.Name, dt.Name, formatTypeForError(dt), checks)))
+		ArticleFor(dt.Name), dt.Name, dt.Name, formatTypeForError(dt), checks))
+	if dt.Subtype && !dt.Intersection {
+		e = e.WithHint(subtypePatternHint(dt, "a value"))
+	}
+	c.reportNoLiteral(bad, e)
+}
+
+// subtypePatternHint is the help that names the pattern which tests what,
+// "it" or "a value", against the rules of the subtype dt (spec §4
+// *Subtype patterns*).
+func subtypePatternHint(dt *DistinctType, what string) string {
+	return fmt.Sprintf("or test %s with the pattern `%s(name)`: in a `case` arm, as `if %s(name) = value`, or as `value is %s(_)`", what, dt.Name, dt.Name, dt.Name)
 }
 
 // reportNoLiteral reports e, which says that part, a part of a literal the
@@ -1462,11 +1642,14 @@ func (c *checker) literalHoldsSomething(n ast.Node) bool {
 // builds the program. A literal is a number, string, codepoint, Bool or
 // typed literal (subtypeLiteral); a list, vector, set, map, tuple or range
 // literal, named or not, whose every element, key, value and endpoint is a
-// literal; and the call form of a `type` or a subtype on literals, which
-// over a tuple is its named literal (`UserId(5)`, `Ids([1, 2])`,
-// `Pair(1, "x")`). Each holds at any depth. A spread is never a literal,
-// an endpoint a range leaves out (`1..`) is no part, and the empty map of
-// a named type, `Kvs{}`, has none.
+// literal; a struct literal, named or not, whose every field is a literal;
+// a variant of an enum, called on literals when it has a payload (`.Red`,
+// `Shape.Circle(1.0)`, `Some(1)`); and the call form of a `type` or a
+// subtype on literals, which over a tuple is its named literal
+// (`UserId(5)`, `Ids([1, 2])`, `Pair(1, "x")`). Each holds at any depth. A
+// spread is never a literal, so a struct update is none; a punned field,
+// `{x:}`, reads a binding; an endpoint a range leaves out (`1..`) is no
+// part; and the empty map of a named type, `Kvs{}`, has none.
 //
 // Every position reads it: the literal where a subtype or a `type` with a
 // rule is expected and its elements (checkCollectionSubtypeLit), the
@@ -1479,7 +1662,7 @@ func (c *checker) nonLiteralPart(n ast.Node) ast.Node {
 	}
 	switch v := ungroupExpr(n).(type) {
 	case *ast.Call:
-		if c.calleeDistinct(v.Func) != nil {
+		if _, variant := c.namesVariant(v.Func); variant || c.calleeDistinct(v.Func) != nil {
 			return c.firstNonLiteralPart(v.Args)
 		}
 	case *ast.ListLit:
@@ -1513,8 +1696,21 @@ func (c *checker) nonLiteralPart(n ast.Node) ast.Node {
 		}
 		return nil
 	case *ast.StructLit:
-		if v.EmptyMap {
-			// `Kvs{}`, the empty map of a type over one: it has no part.
+		// `Kvs{}`, the empty map of a type over one, has no part.
+		if v.Spread != nil {
+			return v.Spread
+		}
+		if len(v.Positional) > 0 {
+			return n
+		}
+		for _, f := range v.Fields {
+			if bad := c.nonLiteralPart(f.Value); bad != nil {
+				return bad
+			}
+		}
+		return nil
+	case *ast.DotVariant, *ast.TypeIdent, *ast.FieldAccess:
+		if _, variant := c.namesVariant(v); variant {
 			return nil
 		}
 	}

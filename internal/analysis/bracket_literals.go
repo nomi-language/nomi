@@ -37,7 +37,9 @@ import (
 // the empty map as a Scores, each checked against the subtype's rules as
 // the unnamed literal is there. A subtype of a `type` over a collection
 // is written the same ways and builds that type's value, since its value
-// is the type's (literalShapeOf, buildsDistinct).
+// is the type's (literalShapeOf, buildsDistinct). A subtype of a struct
+// takes the struct's brace literal the same way, `Right{x: 1}`
+// (checkStructLitExpecting).
 
 // stdShapeHeadName reports whether te is written as one of the std
 // collections a literal may name: `List`, `Vector`, `Set` or `Map`.

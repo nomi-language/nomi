@@ -370,13 +370,15 @@ func literalShapeOf(t Type) Type {
 
 // literalChecks answers the types whose rules a literal of t written from
 // its parts is checked against, each once, in the order they are checked:
-// SubtypeChecks(t), with the checks of each `type` the literal builds on
-// the way to t. Those are the checks of the `type` a subtype narrows
-// (distinctBaseOf), before the subtype's own, and the checks of a `type`'s
-// inner type, before its own rule. With `type Few List<Int> when ...` and
-// `subtype One Few when ...`, `One[1]` is checked as a Few and then as a
-// One, and with `type B One when ...`, `B(Few[1])` as a Few, a One and a
-// B. A value that is the type's already, a `Few` given to `One.try_from`
+// SubtypeChecks(t), with the checks of each type the literal builds on the
+// way to t. Those are the checks of the `type` or the validated struct a
+// subtype narrows (SubtypeBase), before the subtype's own, and the checks
+// of a `type`'s inner type, before its own rule. With `type Few List<Int>
+// when ...` and `subtype One Few when ...`, `One[1]` is checked as a Few
+// and then as a One, and with `type B One when ...`, `B(Few[1])` as a Few,
+// a One and a B. With `struct Span ... when ...` and `subtype Tight Span
+// when ...`, `Tight{low: 1, high: 2}` is checked as a Span and then as a
+// Tight. A value that is the type's already, a `Few` given to `One.try_from`
 // or a literal the compiler builds as one, has only SubtypeChecks(t) left
 // to pass.
 func literalChecks(t Type) []Type {
@@ -395,8 +397,10 @@ func literalChecksFrom(t Type, depth int) []Type {
 		return out
 	}
 	checks := SubtypeChecks(t)
-	if base := distinctBaseOf(t); base != nil {
-		checks = append(literalChecksFrom(base, depth+1), checks...)
+	if subtypeOf(t) != nil {
+		if base := SubtypeBase(t); subtypeOf(base) == nil {
+			checks = append(literalChecksFrom(base, depth+1), checks...)
+		}
 	}
 	return checks
 }

@@ -705,16 +705,18 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 	if t.EmptyMap {
 		return bl.emptyNamedMap(t)
 	}
-	if t.TypeName == nil {
-		if st := bl.g.targetStruct(t); st != nil {
-			// A target-typed brace literal (`a: Address = {...}`) builds the
-			// nominal struct the checker chose, exactly as `Address{...}`.
-			k := bl.g.project(st)
-			if k.tag != tagNamed || k.def == nil {
-				return ir.NoTemp, kindInvalid, false, false
-			}
-			return bl.structMakeOf(t, k.def)
+	if st := bl.g.targetStruct(t); st != nil {
+		// A target-typed brace literal (`a: Address = {...}`) builds the
+		// nominal struct the checker chose, exactly as `Address{...}`, and
+		// so does a literal the checker typed as a subtype of a struct,
+		// whatever heads it (`Right{x: 1, y: 2}`).
+		k := bl.g.project(st)
+		if k.tag != tagNamed || k.def == nil {
+			return ir.NoTemp, kindInvalid, false, false
 		}
+		return bl.structMakeOf(t, k.def)
+	}
+	if t.TypeName == nil {
 		return bl.recordMake(t)
 	}
 	if t.Spread != nil {
@@ -733,7 +735,7 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 		if _, isSimple := tn.Member.(*ast.SimpleType); isSimple {
 			// `span.Span{...}`: another file's generic struct, named through
 			// its module, or this file's dotted one (`Tree.Node{v: 1}`).
-			if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t)); isTemplate && tpl.structDecl() != nil {
+			if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.builtType(t)); isTemplate && tpl.structDecl() != nil {
 				return bl.genericStructMake(t, t, tpl, instantiate)
 			}
 		}
@@ -741,7 +743,7 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 			// `Json.ShapeError{...}` builds like a simple struct name.
 			return bl.structMakeOf(t, d)
 		}
-		if k := bl.g.project(bl.g.checkedExprType(t)); k.tag == tagNamed && k.def != nil && !k.def.isEnum {
+		if k := bl.g.project(bl.g.builtType(t)); k.tag == tagNamed && k.def != nil && !k.def.isEnum {
 			// `dynamic.Error{...}`: a std struct named through its module's
 			// qualifier, which the program's registry does not hold: the
 			// struct the checker typed the literal as.
@@ -776,10 +778,10 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 	}
 	// A user generic struct, declared here or in another file, as the
 	// checker typed the literal.
-	if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t)); isTemplate && tpl.structDecl() != nil {
+	if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.builtType(t)); isTemplate && tpl.structDecl() != nil {
 		return bl.genericStructMake(t, t, tpl, instantiate)
 	}
-	d := bl.g.nominalDef(bl.g.checkedExprType(t))
+	d := bl.g.nominalDef(bl.g.builtType(t))
 	if d == nil {
 		// Another file's source lowered here under its names
 		// (namesFrom) names a struct this file does not: the type the
@@ -975,7 +977,7 @@ func (bl *irScalarBuilder) declDefault(deflt ast.Node, want kind) (ir.Temp, bool
 // typed it as, or nil.
 func (bl *irScalarBuilder) stdGenStructLitAnchor(t *ast.StructLit) *stdGenStructAnchor {
 	g := bl.g
-	st, isStruct := analysis.ResolveClosed(g.checkedExprType(t)).(*analysis.StructType)
+	st, isStruct := analysis.ResolveClosed(g.builtType(t)).(*analysis.StructType)
 	if !isStruct {
 		return nil
 	}
