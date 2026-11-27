@@ -2021,10 +2021,11 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 			}
 		}
 		// A postfix `!`, `Map.get(m, k)!`, unwraps the expression's Result
-		// or Option. It is written against the expression, on its line; a
-		// `!` that starts the next line is the prefix `!` parsePrefix
+		// or Option. It is written against the expression, on the line the
+		// expression ends on (a string of several lines ends on its last);
+		// a `!` that starts the next line is the prefix `!` parsePrefix
 		// rejects.
-		if bang := p.peek(); bang.Type == token.BANG && p.pos > 0 && p.tokens[p.pos-1].Line == bang.Line && postfixBangAllowed(p.tokens[p.pos-1]) {
+		if bang := p.peek(); bang.Type == token.BANG && p.pos > 0 && tokenEndLine(p.tokens[p.pos-1]) == bang.Line && postfixBangAllowed(p.tokens[p.pos-1]) {
 			p.advance()
 			left = &ast.Unwrap{Expr: left, Line: bang.Line, Col: bang.Col}
 			continue
@@ -2034,7 +2035,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 		// Like `!`, it is written against the expression, on its line. A
 		// `?` after a pipe stage the stage itself did not take (`|> if c {
 		// a } else { b }?`) is a `?` stage of the pipe.
-		if q := p.peek(); q.Type == token.QUESTION && p.pos > 0 && p.tokens[p.pos-1].Line == q.Line && postfixQuestionAllowed(p.tokens[p.pos-1]) {
+		if q := p.peek(); q.Type == token.QUESTION && p.pos > 0 && tokenEndLine(p.tokens[p.pos-1]) == q.Line && postfixQuestionAllowed(p.tokens[p.pos-1]) {
 			p.advance()
 			if b, isPipe := left.(*ast.Binary); isPipe && b.Op == "|>" {
 				left = pipeNode(left, &ast.TryOp{Line: q.Line, Col: q.Col}, q.Line, q.Col)
