@@ -143,7 +143,8 @@ func (c *checker) callFacts(funcNode, arg ast.Node, truth bool) []subtypeFact {
 //     neither did;
 //   - `S(p)` that tests the subtype S's rules (SubtypePatterns) proves the
 //     subject is an S where it matched, and where it did not, what a range
-//     can say (subtypeFacts);
+//     can say (subtypeFacts); `S[a, ..]` and `S{k => v}` prove it where
+//     they matched (namedCollectionFacts);
 //   - `P as name` is P.
 //
 // Any other pattern proves nothing. A fact is of a binding whose type is
@@ -173,12 +174,18 @@ func (c *checker) patternFacts(subject *Symbol, pattern ast.Node, truth bool) []
 			return c.subtypeFacts(subject, sp.Subtype, truth)
 		}
 	case *ast.ListPattern:
+		if sp, ok := c.fa.SubtypePattern(p); ok && sp.Tests {
+			return c.namedCollectionFacts(subject, sp, truth, len(p.Heads)+len(p.Tails) > 0)
+		}
 		if len(p.Heads)+len(p.Tails) > 0 {
 			holds = truth
 		} else if p.TailSpread == nil {
 			holds = !truth
 		}
 	case *ast.MapPattern:
+		if sp, ok := c.fa.SubtypePattern(p); ok && sp.Tests {
+			return c.namedCollectionFacts(subject, sp, truth, len(p.Entries) > 0)
+		}
 		holds = truth && len(p.Entries) > 0
 	case *ast.Binary:
 		// `"prefix" + rest`.
@@ -189,6 +196,23 @@ func (c *checker) patternFacts(subject *Symbol, pattern ast.Node, truth bool) []
 		return nil
 	}
 	return c.holdsFact(subject)
+}
+
+// namedCollectionFacts is what `S[a, ..]` or `S{k => v}`, a bracket or
+// brace pattern that tests the rules of the subtype sp names, proves of
+// subject: where it matched, that subject is an S, and that it holds
+// something when the pattern takes an element or an entry (takes). Where it
+// did not match it proves nothing, since the rules or the shape may have
+// failed.
+func (c *checker) namedCollectionFacts(subject *Symbol, sp SubtypePattern, truth, takes bool) []subtypeFact {
+	if !truth {
+		return nil
+	}
+	facts := c.subtypeFacts(subject, sp.Subtype, true)
+	if takes {
+		facts = mergeSubtypeFacts(facts, c.holdsFact(subject))
+	}
+	return facts
 }
 
 // subtypeFacts is what a test of whether sym is an s, a subtype of its

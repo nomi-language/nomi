@@ -29,10 +29,11 @@ func (g *gen) patternKind(pat ast.Node) (kind, bool) {
 }
 
 // subtypePattern is the checker's record of pat as a pattern whose head
-// names a subtype (spec §4 *Subtype patterns*), `Port(n)`: the subtype, and
-// whether the pattern tests its rules (analysis.FileAnalysis.SubtypePatterns).
-// named is false for any other pattern.
-func (g *gen) subtypePattern(pat *ast.EnumPattern) (sp analysis.SubtypePattern, named bool) {
+// names a subtype (spec §4 *Subtype patterns*), `Port(n)` or `Short[a, ..]`:
+// the subtype, and whether the pattern tests its rules
+// (analysis.FileAnalysis.SubtypePatterns). named is false for any other
+// pattern.
+func (g *gen) subtypePattern(pat ast.Node) (sp analysis.SubtypePattern, named bool) {
 	return g.srcFA().SubtypePattern(pat)
 }
 

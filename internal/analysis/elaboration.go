@@ -246,9 +246,10 @@ func (v *elabVerifier) checkTypeRecords(n ast.Node) {
 // type it matches (PatternTypes) or of whether it always matches
 // (IrrefutablePatterns), or that names a variant of the enum it matches and has
 // no record of which (PatternVariants), or whose head names a subtype and
-// has no record of it (SubtypePatterns): a `Name(...)` pattern over an enum
-// names a variant or a subtype of the enum, over a distinct type that is no
-// subtype it names that type, and over any other type it names a subtype. A
+// has no record of it (SubtypePatterns): a `Name(...)` pattern over an enum,
+// or a subtype of one, names a variant or a subtype of the enum, over a
+// distinct type it names that type or a subtype of it, and over any other
+// type it names a subtype. A
 // literal pattern is a value of its own type and is not held here; `Unit`
 // and `self(n)`, which name no variant, need only their type.
 func (v *elabVerifier) checkPattern(n ast.Node) {
@@ -283,22 +284,18 @@ func (v *elabVerifier) checkPattern(n ast.Node) {
 	if head == nil {
 		return
 	}
-	subtype := false
-	if ep, named := n.(*ast.EnumPattern); named {
-		if _, subtype = v.fa.SubtypePattern(ep); !subtype {
-			switch tt := resolveTypeVar(t).(type) {
-			case *EnumType, *InterfaceType:
-			case *DistinctType:
-				subtype = tt.Subtype
-			default:
-				subtype = true
-			}
-			if subtype {
-				v.report(n, "implicit", ElabPatternSubtypeUnrecorded, fmt.Sprintf("%T %s", n, head.TypeString()))
-			}
+	// What the pattern takes apart: a value of a subtype is its base's.
+	base := resolveTypeVar(SubtypeBase(t))
+	_, subtype := v.fa.SubtypePattern(n)
+	if _, named := n.(*ast.EnumPattern); named && !subtype {
+		switch base.(type) {
+		case *EnumType, *InterfaceType, *DistinctType:
+		default:
+			subtype = true
+			v.report(n, "implicit", ElabPatternSubtypeUnrecorded, fmt.Sprintf("%T %s", n, head.TypeString()))
 		}
 	}
-	if _, isEnum := resolveTypeVar(t).(*EnumType); isEnum && !subtype {
+	if _, isEnum := base.(*EnumType); isEnum && !subtype {
 		if _, named := v.fa.PatternVariants[head]; !named {
 			v.report(n, "implicit", ElabPatternVariantUnrecorded, fmt.Sprintf("%T %s", n, head.TypeString()))
 		}

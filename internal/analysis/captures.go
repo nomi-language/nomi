@@ -250,6 +250,10 @@ func (c *checker) checkPlaceholderParam(n *ast.PlaceholderParam) Type {
 			other.reported = true
 		}
 	}
+	if c.strayExprs == nil {
+		c.strayExprs = map[ast.Node]bool{}
+	}
+	c.strayExprs[stray.at] = true
 	hint := stray.hint
 	if call, isCall := stray.at.(*ast.Call); isCall {
 		if checked, ok := c.checkedCtorStrayHint(call); ok {
@@ -258,6 +262,33 @@ func (c *checker) checkPlaceholderParam(n *ast.PlaceholderParam) Type {
 	}
 	c.report(errAt(n, fmt.Sprintf("`&%d` is a capture's parameter: write the function as `&(...)` or `&f(...)`", n.N)).WithHint(hint))
 	return nil
+}
+
+// strayTyped is ty, the type the checker gave node, or nil when node is an
+// expression an `&N` outside a capture was reported in
+// (checkPlaceholderParam). That expression is the body of the function the
+// help writes and no value of ty, so it has no type, and its use draws no
+// second error: one mistake, one error.
+func (c *checker) strayTyped(node ast.Node, ty Type) Type {
+	if c.strayExprs[node] {
+		return nil
+	}
+	return ty
+}
+
+// holdsStray reports whether value holds an expression an `&N` outside a
+// capture was reported in. That expression has no type (strayTyped), so a
+// type parameter only it could solve is left open by its error.
+func (c *checker) holdsStray(value ast.Node) bool {
+	if len(c.strayExprs) == 0 || value == nil {
+		return false
+	}
+	found := false
+	ast.Inspect(value, func(n ast.Node) bool {
+		found = found || c.strayExprs[n]
+		return !found
+	})
+	return found
 }
 
 // checkedCtorStrayHint is the help for an `&N` outside a capture whose call

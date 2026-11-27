@@ -1,0 +1,151 @@
+// A subtype is written and read in its base's forms. A subtype of a list,
+// vector, set or map takes the named literal a `type` over that collection
+// takes, checked against its rule when the program is compiled.
+subtype Short<T> List<T> when fn xs -> List.length(xs) <= 3
+
+subtype Pair List<Int> when fn xs -> List.length(xs) == 2
+
+subtype Row Vector<Int> when fn v -> Vector.length(v) == 3
+
+subtype Tags Set<String> when fn s -> Set.size(s) < 3
+
+subtype Scores Map<String, Int> when fn m -> Map.size(m) < 3
+
+subtype Few<K, V> Map<K, V> when fn m -> Map.size(m) < 3
+
+subtype Tiny<T> Short<T> when fn xs -> List.length(xs) <= 1
+
+fn total(xs: List<Int>) -> Int
+    Iter.sum(xs)
+end
+
+fn count<T>(xs: Short<T>) -> Int
+    List.length(xs)
+end
+
+fn first(xs: NonEmptyList<Int>) -> Int
+    NonEmptyList.first(xs)
+end
+
+test "a subtype of a list, vector, set or map takes the named literal"
+    assert Pair[1, 2] == [1, 2]
+    assert Row[1, 2, 3] == Vector[1, 2, 3]
+    assert Tags["a", "b"] == Set["a", "b"]
+    assert Scores{"a" => 1} == {"a" => 1}
+    assert total(Pair[3, 4]) == 7
+    wide: List<Int> = Pair[5, 6]
+    assert wide == [5, 6]
+end
+
+test "the empty forms build the empty collection"
+    none: Short<Int> = Short[]
+    assert none == []
+    assert Scores{} == {}
+    empty: Few<String, Int> = Few{}
+    assert Map.size(empty) == 0
+    tags: Tags = Tags[]
+    assert Set.size(tags) == 0
+end
+
+test "a generic subtype's named literal takes its arguments from its elements or its position"
+    assert count(Short["a", "b"]) == 2
+    assert count(Tiny[1]) == 1
+    positive: Short<PositiveInt> = Short[1, 2]
+    assert Iter.sum(positive) == 3
+    nested: List<Short<Int>> = [Short[1], [2, 3]]
+    assert Iter.count(nested) == 2
+    assert Few{"a" => 1} == {"a" => 1}
+end
+
+test "std's non-empty collections take the named literal"
+    n = 7
+    assert first(NonEmptyList[n, n + 1]) == 7
+    assert NonEmptyList[1, 2] == [1, 2]
+    assert NonEmptyVector[n] == Vector[7]
+    assert NonEmptySet[n] == Set[7]
+    assert NonEmptyMap{n => "seven"} == {7 => "seven"}
+end
+
+// A value of a subtype is read and matched as its base's value.
+struct Point
+    x: Int
+    y: Int
+end
+
+subtype Right Point when fn p -> p.x >= 0
+
+enum Shape
+    Circle Float
+    Rect {w: Float, h: Float}
+    Dot
+end
+
+subtype Round Shape when fn s -> not (s is .Rect{})
+
+type Id Int
+
+subtype SmallId Id when fn id -> id != Id(0)
+
+type Ids NonEmptyList<Int>
+
+fn right(x: Int, y: Int) -> Right
+    Right.try_from(Point{x:, y:})!
+end
+
+fn size(r: Round) -> Float
+    case r
+        .Circle(radius) -> radius
+        .Rect{w:, h:}   -> w * h
+        .Dot            -> 0.0
+    end
+end
+
+fn spread(Point{x:, y:}: Right) -> Int
+    x - y
+end
+
+fn sum_short(xs: List<Int>) -> Int
+    case xs
+        Short[a, b]      -> a + b
+        Short[first, ..] -> first
+        _                -> -1
+    end
+end
+
+test "a subtype of a struct reads its fields and matches as the struct"
+    r = right(3, 4)
+    assert r.x + r.y == 7
+    Point{x:, y:} = r
+    assert (x, y) == (3, 4)
+    assert spread(r) == -1
+    assert Iter.map([r, right(5, 0)], .x) |> Iter.to_list() == [3, 5]
+    moved: Point = {..r, x: 9}
+    assert moved == Point{x: 9, y: 4}
+end
+
+test "a subtype of an enum matches by the enum's variants"
+    assert size(Round.try_from(Shape.Circle(2.0))!) == 2.0
+    assert size(Round.try_from(Shape.Dot)!) == 0.0
+    dot = Round.try_from(Shape.Dot)!
+    assert dot is .Dot
+end
+
+test "a subtype of a String and of a distinct type matches as its base"
+    name: NonEmptyString = "nomi"
+    assert "no" + rest = name
+    assert rest == "mi"
+    Id(n) = SmallId.try_from(Id(4))!
+    assert n == 4
+end
+
+test "a subtype of a collection names itself in front of a bracket or brace pattern"
+    assert sum_short([1, 2]) == 3
+    assert sum_short([7]) == 7
+    assert sum_short([1, 2, 3, 4]) == -1
+    assert Scores{"a" => v} = {"a" => 9}
+    assert v == 9
+    assert Row[first, .., last] = Vector[1, 2, 3]
+    assert first + last == 4
+    assert Ids[head, ..] = Ids[4, 5]
+    assert head == 4
+end

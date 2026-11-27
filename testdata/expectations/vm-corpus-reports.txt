@@ -107,6 +107,7 @@
 10-generics-and-type-wrappers/generic_subtypes_test.nomi
 10-generics-and-type-wrappers/generics_test.nomi
 10-generics-and-type-wrappers/opaque_types/opaque_types_test.nomi
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi
 10-generics-and-type-wrappers/subtype_joins_test.nomi
 10-generics-and-type-wrappers/subtype_modules/subtype_modules_test.nomi
 10-generics-and-type-wrappers/turbofish_test.nomi
