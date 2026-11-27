@@ -313,7 +313,9 @@ func (c *checker) checkVariantRecordArg(at ast.Node, argTy Type, form variantCto
 	}
 	line, col := startOf(at)
 	if st, ok := form.vd.Embedded.(*StructType); ok && sameNominal(resolveTypeVar(argTy), st) {
-		c.addError(line, col, alreadyBuiltMessage(form.label, form.et, st.Name,
+		// On the argument's extent, as the embedded spelling of a type
+		// with a rule says it of a value already built (callFormNotNeeded).
+		c.addErrorAt(at, alreadyBuiltMessage(form.label, form.et, st.Name,
 			form.label+"{...} or "+form.label+"({...})"))
 		return form.et
 	}
@@ -412,9 +414,8 @@ func (c *checker) checkDistinctEmbedArg(at ast.Node, argTy Type, form variantCto
 	if argTy == nil {
 		return
 	}
-	line, col := startOf(at)
 	if sameNominal(resolveTypeVar(argTy), dt) {
-		c.addError(line, col, alreadyBuiltMessage(form.label, form.et, dt.Name,
+		c.addErrorAt(at, alreadyBuiltMessage(form.label, form.et, dt.Name,
 			fmt.Sprintf("%s(<%s>)", form.label, dt.Inner)))
 		return
 	}

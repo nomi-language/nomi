@@ -903,7 +903,10 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, form callSpelli
 
 // callFormRefusal is the error for arg, a value of type got that the call
 // form of dt, a subtype or a `type` with a rule in its chain, does not
-// take, at arg, with the call form spelled as form. A value that is a dt
+// take, with the call form spelled as form. It stands on arg's extent, from
+// where the argument starts, as an argument of the wrong type does: the
+// refusal of `Small(n)` in `Percent(Small(n))` is at `Small(n)`, not at a
+// position inside it. A value that is a dt
 // already, computed or a literal of dt, has nothing to be built from: the
 // error says the call is not needed (callFormNotNeeded), where a subtype's
 // call form takes such a value as the position that expects the subtype
@@ -925,12 +928,12 @@ func (c *checker) callFormRefusal(arg ast.Node, dt *DistinctType, got Type, form
 		if hint, ok := c.subtypeMismatchHint(dt, got); ok {
 			e = e.WithHint(hint)
 		}
-		return e
+		return e.Spanning(arg)
 	}
 	if dt.Subtype {
-		return subtypeNeedsCheck(line, col, dt, got, form.label+form.call)
+		return subtypeNeedsCheck(line, col, dt, got, form.label+form.call).Spanning(arg)
 	}
-	return checkedNeedsCheck(line, col, dt, got, form.label, arg)
+	return checkedNeedsCheck(line, col, dt, got, form.label, arg).Spanning(arg)
 }
 
 // callFormNotNeeded is the error for arg, a value of type got, given to a
@@ -941,20 +944,21 @@ func (c *checker) callFormRefusal(arg ast.Node, dt *DistinctType, got Type, form
 // so the help says to use the value. Through an enum that embeds the type
 // (form.enum) it is the error every embedded spelling draws for a value
 // already built, which says the value widens (alreadyBuiltMessage); forms
-// is how that message spells the constructions the variant takes.
+// is how that message spells the constructions the variant takes. It
+// stands on arg's extent, as every refusal of a call form's argument does
+// (callFormRefusal).
 func callFormNotNeeded(arg ast.Node, got Type, form callSpelling, forms string) TypeError {
-	line, col := startOf(arg)
 	name, text := formatTypeForError(got), RenderLiteral(arg)
 	if form.enum != nil {
-		return TypeError{Line: line, Col: col, Message: alreadyBuiltMessage(form.label, form.enum, name, forms)}
+		return errAt(arg, alreadyBuiltMessage(form.label, form.enum, name, forms))
 	}
 	written := form.label + form.call
 	remove := written
 	if form.call == "()" {
 		remove = "|> " + written
 	}
-	return TypeError{Line: line, Col: col, Message: fmt.Sprintf("%s is not needed: `%s` is already %s %s",
-		written, text, ArticleFor(name), name)}.WithHint(fmt.Sprintf("remove `%s` and use `%s` as it is", remove, text))
+	return errAt(arg, fmt.Sprintf("%s is not needed: `%s` is already %s %s",
+		written, text, ArticleFor(name), name)).WithHint(fmt.Sprintf("remove `%s` and use `%s` as it is", remove, text))
 }
 
 // solveCallForm solves the type arguments the call form of dt left open
@@ -1818,15 +1822,18 @@ func subtypePatternHint(dt *DistinctType, what string) string {
 }
 
 // reportNoLiteral reports e, which says that part, a part of a literal the
-// compiler checks, is no literal, unless an error stands at part already.
-// The call form of a type with a rule reports its own computed argument
-// (checkedCtorArg, subtypeCtorArg), and the literal that call is a part of
-// finds the same part (nonLiteralPart): `[Small(n)]` where a subtype of
-// `List<Small>` is expected is Small's one error at `n`.
+// compiler checks, is no literal, unless an error stands at part already:
+// at its own position or where it starts, which is where a call form's
+// refusal of it stands (callFormRefusal). The call form of a type with a
+// rule reports its own computed argument (checkedCtorArg, subtypeCtorArg),
+// and the literal that call is a part of finds the same part
+// (nonLiteralPart): `[Small(n)]` where a subtype of `List<Small>` is
+// expected is Small's one error at `n`.
 func (c *checker) reportNoLiteral(part ast.Node, e TypeError) {
 	line, col := startOf(part)
+	start := TypeError{Line: line, Col: col}.Spanning(part)
 	for _, prior := range c.errors {
-		if prior.Line == line && prior.Col == col {
+		if prior.Line == line && prior.Col == col || prior.Line == start.Line && prior.Col == start.Col {
 			return
 		}
 	}
@@ -2101,11 +2108,11 @@ func (c *checker) checkStructSubtypeLit(lit *ast.StructLit, st *StructType, patc
 // validatedStructNeedsLiteral is the error for arg, a record computed when
 // the program runs, given to the call form of the validated struct st,
 // which label spells: the struct's name, or `Enum.Name` through an enum
-// that embeds it. The help names the function that checks a record.
+// that embeds it, on arg's extent (callFormRefusal). The help names the
+// function that checks a record.
 func validatedStructNeedsLiteral(arg ast.Node, st *StructType, label string) TypeError {
-	line, col := startOf(arg)
-	return TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-		"%s(...) takes a literal: %s is a validated struct, and a record computed when the program runs may not satisfy its rule", label, st.Name)}.WithHint(fmt.Sprintf(
+	return errAt(arg, fmt.Sprintf(
+		"%s(...) takes a literal: %s is a validated struct, and a record computed when the program runs may not satisfy its rule", label, st.Name)).WithHint(fmt.Sprintf(
 		"check the record with `%s.try_from(...)`, which is `Some` when it satisfies `%s` and `None` when not", st.Name, st.Rule))
 }
 
