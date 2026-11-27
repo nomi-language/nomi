@@ -1567,8 +1567,9 @@
 // the subtype met with the value's type (checkSubtypePattern, subtypeMeet):
 // the value's own type where it is the subtype already. A subtype of a
 // collection named in front of a bracket or brace pattern, `Short[a, ..]`
-// or `Scores{k => v}`, is the same pattern over the unnamed one, with the
-// same record (subtypePatternHead, checkSubtypeHead). Every pattern but a
+// or `Scores{k => v}`, and a subtype of a struct named in front of a brace
+// pattern, `Right{x:, y:}`, is the same pattern over the unnamed one, with
+// the same record (subtypePatternHead, checkSubtypeHead). Every pattern but a
 // name, `_`, `as`, `or` and a subtype's own takes the value apart, and
 // takes a value of a subtype apart as its base's: checkPattern checks it
 // against the base (SubtypeBase), the coverage matrix splits a column of
@@ -2006,10 +2007,11 @@
 //     part that is no literal, for a literal and for the call alike.
 //     What a literal is has one definition, nonLiteralPart, which every
 //     position reads for the whole literal and for each part: a scalar
-//     literal (subtypeLiteral), a collection, tuple or range literal of
-//     literals, and the call form of a `type` or a subtype on literals
-//     (`[UserId(1)]`, `{UserId(1) => Pair(1, "x")}`, a validated
-//     struct's `low: UserId(1)`).
+//     literal (subtypeLiteral), a collection, tuple, range or struct
+//     literal of literals, a variant of an enum on literals (namesVariant),
+//     and the call form of a `type` or a subtype on literals
+//     (`[UserId(1)]`, `{UserId(1) => Pair(1, "x")}`, `[Point{x: 1}]`,
+//     `[.Dot, Shape.Circle(1.0)]`, a validated struct's `low: UserId(1)`).
 //     A `type` with a rule in its chain over a collection has the
 //     literals a plain one has, the named `Ids[1, 2]` and `Kvs{}` and the
 //     unnamed literal where the type is expected, each written as the
@@ -2043,6 +2045,22 @@
 //     `B(Few([1]))`. Its record holds the checks of every type the
 //     literal builds on the way, the innermost first, so a `type` over a
 //     subtype of a validated type keeps that type's rule.
+//     A subtype of a struct is written as the struct's literal, and a
+//     subtype of an enum as one of the enum's variants, by the same
+//     function (writesBaseLiteral, checkSubtypeLiteral): `Point{x: 1}`
+//     and `{x: 1}` where a Right is expected, `.Circle(1.0)` and
+//     `Shape.Dot` where a Round is, and each as the argument of the call
+//     form. A struct literal headed by the subtype's own name,
+//     `Right{x: 1}`, is the unnamed one where the subtype is expected
+//     (checkStructLitExpecting), as `Short[x]` is. The struct the literal
+//     builds is recorded for the IR builder (TargetStructs), since its
+//     checked type is the subtype. A subtype of a validated struct is
+//     checked against the struct's rule first (literalChecks), by a call
+//     of the struct's `try_from` on the record of the literal's fields
+//     (subtypeCheckCall), where the subtype's own check reads the
+//     struct. A field the literal leaves out takes the struct's default,
+//     and vmhost refuses a literal whose default it cannot evaluate to
+//     the value the program builds (defaultNotConstant).
 //     A literal that would build an opaque type outside its file is
 //     refused (buildsDistinct, refuseOpaqueBase). A literal
 //     of NonEmptyList, NonEmptyVector, NonEmptySet or NonEmptyMap

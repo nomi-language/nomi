@@ -116,7 +116,7 @@ func (c *checker) callbackDowncast(callee, arg ast.Node, want, have Type, label 
 		name := embeddableTypeName(emb)
 		msg := fmt.Sprintf("%s: %s takes %s %s, but %s calls it with %s %s, and %s %s may hold a variant other than %s",
 			label, subject, ArticleFor(takes), takes, by, ArticleFor(gets), gets, ArticleFor(et.Name), et.Name, name)
-		hint := mismatchHint(hf.Params[i], passed)
+		hint := c.valueMismatchHint(hf.Params[i], passed)
 		if _, top := passed.(*EnumType); top && len(wf.Params) == 1 {
 			pattern := "." + name + "{}"
 			if _, distinct := emb.(*DistinctType); distinct {

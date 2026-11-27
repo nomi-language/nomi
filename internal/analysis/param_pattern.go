@@ -348,6 +348,11 @@ func (c *checker) checkParamPatternRefutable(pattern ast.Node, ty Type, addError
 		}
 
 	case *ast.StructPattern:
+		if sp, named := c.columnSubtypePattern(p, ty); named && sp.Tests {
+			// `Right{x:, y:}` over a Point tests Right's rules.
+			addError(p.Line, p.Col, refutableParamMsg)
+			return
+		}
 		fields := structFieldsOf(resolveTypeVar(SubtypeBase(ty)))
 		for _, f := range p.Fields {
 			if f.Pattern == nil {

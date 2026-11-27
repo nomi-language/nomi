@@ -565,8 +565,9 @@ are, so `greet([name])` needs no check, and the same holds for vector, set and m
 A binding with no type written keeps that: after `names = [name]`, and for `once names = ["Ada"]`, `greet(names)` needs no check either.
 
 A value of a subtype is written and read as its base. A subtype of a struct
-reads the struct's fields, and a subtype of a collection takes its name in
-front of the literal and of the pattern, where it tests the rule:
+takes the struct's literal under its own name and reads the struct's fields,
+and a subtype of a collection takes its name in front of the literal and of
+the pattern, where it tests the rule:
 
 ```nomi-run
 struct Span
@@ -590,13 +591,13 @@ fn sum(xs: List<Int>) -> Int
 end
 
 fn main()
-    dbg Wide.try_from(Span{low: 1, high: 20}) |> Option.map(width)
+    dbg width(Wide{low: 1, high: 20})
     dbg sum(Pair[3, 4])
     dbg sum([1, 2, 3])
 end
 ```
 <!-- expect
-dbg line 22: Wide.try_from(Span{low: 1, high: 20}) |> Option.map(width) = Some(19)
+dbg line 22: width(Wide{low: 1, high: 20}) = 19
 dbg line 23: sum(Pair[3, 4]) = 7
 dbg line 24: sum([1, 2, 3]) = 0
 -->

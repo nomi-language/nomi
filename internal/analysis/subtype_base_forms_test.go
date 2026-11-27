@@ -117,11 +117,47 @@ func TestSubtypeBase_ErrorsAreTheBases(t *testing.T) {
 			expectOnlyError(t, errs, tc.want)
 		})
 	}
-	// A subtype of a struct is no name for a brace pattern: the help says
-	// what takes its value apart.
-	_, errs := checkSourceWithStdlib(subtypeBaseDecls + "fn f(r: Right) -> Int\n    Right{x:} = r\n    x\nend\n")
-	expectOnlyErrorWithHelp(t, errs, "struct pattern names Right, but the value is a Point",
-		"Right is a subtype of Point, and its value is taken apart as a Point: write `Point{...}` or `{...}`; `Right(name)` tests a Point against its rule")
+}
+
+// A subtype of a struct named in front of a brace pattern is the subtype's
+// pattern over the unnamed one, as it is in front of the literal: it tests
+// the rule over a value of the struct and always passes it over a value of
+// the subtype.
+func TestSubtypeBase_ANamedStructPatternIsTheSubtypesPattern(t *testing.T) {
+	for _, tc := range []struct{ name, src string }{
+		{"over the subtype in a binding", "fn f(r: Right) -> Int\n    Right{x:, y:} = r\n    x + y\nend\n"},
+		{"over the subtype in a parameter", "fn f(Right{x:, y:}: Right) -> Int\n    x + y\nend\n"},
+		{"a parameter typed by its pattern's head", "fn f(Right{x:, y:}) -> Int\n    x + y\nend\n"},
+		{"over the struct in a case", "fn f(p: Point) -> Int\n    case p\n        Right{x:, y: 0} -> x\n        Right{x:, y:}   -> x + y\n        {x:, y: _}      -> x\n    end\nend\n"},
+		{"over the struct in a pattern if", "fn f(p: Point) -> Int\n    if Right{x:, y: _} = p then x else 0\nend\n"},
+		{"over the struct in a binding with else", "fn f(p: Point) -> Int\n    Right{x:, y: _} = p else return 0\n    x\nend\n"},
+		{"over the struct in an is test", "fn f(p: Point) -> Bool\n    p is Right{x: 1, y: _}\nend\n"},
+		{"it narrows the value in its arm", "fn f(p: Point) -> Int\n    case p\n        Right{x: _, y: _} -> right(p)\n        _                 -> 0\n    end\nend\n"},
+		{"its as name is the subtype", "fn f(p: Point) -> Int\n    case p\n        Right{x: _, y: _} as r -> right(r)\n        _                      -> 0\n    end\nend\n"},
+		{"a subtype of a subtype over the struct", "fn f(p: Point) -> Int\n    if Upper{x:, y:} = p then x + y else 0\nend\n"},
+		{"a subtype of a subtype over the subtype between", "fn f(r: Right) -> Int\n    if Upper{x:, y:} = r then x + y else 0\nend\n"},
+		{"over a subtype below it, always", "fn f(u: Upper) -> Int\n    Right{x:, y:} = u\n    x + y\nend\n"},
+		{"nested in a variant", "fn f(m: Option<Point>) -> Int\n    case m\n        Some(Right{x:, y: _}) -> x\n        _                     -> 0\n    end\nend\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			expectChecks(t, subtypeBaseDecls+"fn right(r: Right) -> Int\n    r.x\nend\n\n"+tc.src)
+		})
+	}
+	for _, tc := range []struct{ name, src, want string }{
+		{"over the struct it can fail", "fn f(p: Point) -> Int\n    Right{x:, y:} = p\n    x + y\nend\n", "this pattern can fail to match a value of type Point"},
+		{"alone in a case over the struct", "fn f(p: Point) -> Int\n    case p\n        Right{x:, y: _} -> x\n    end\nend\n", "non-exhaustive case"},
+		{"in a parameter over the struct", "fn f(Right{x:, y: _}: Point) -> Int\n    x\nend\n", "refutable pattern in parameter"},
+		{"over the subtype it needs no else", "fn f(r: Right) -> Int\n    Right{x:, y: _} = r else return 0\n    x\nend\n", "this pattern always matches; remove the else"},
+		{"where it did not match it proves nothing", "fn f(p: Point) -> Int\n    case p\n        Right{x: 0, y: _} -> 0\n        _                 -> right(p)\n    end\nend\n", "expected Right, got Point"},
+		{"a field the struct lacks", "fn f(p: Point) -> Int\n    if Right{z:} = p then z else 0\nend\n", "field z not found in type Point"},
+		{"a subtype of another struct", "fn f(o: Other) -> Int\n    Right{x:, y: _} = o\n    x\nend\n", "struct pattern names Right, but the value is a Other"},
+		{"a subtype of an enum over the enum", "fn f(s: Shape) -> Int\n    if Round{w:} = s then 1 else 0\nend\n", "struct pattern requires a struct type, got Shape"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(subtypeBaseDecls + "struct Other\n    x: Int\n    y: Int\nend\n\nfn right(r: Right) -> Int\n    r.x\nend\n\n" + tc.src)
+			expectOnlyError(t, errs, tc.want)
+		})
+	}
 }
 
 // A subtype of a collection named in front of a bracket or brace pattern

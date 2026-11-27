@@ -668,6 +668,15 @@ defaults, `Kvs{}` the empty map of a type over one.
   List<Int>` and `subtype FewIds Ids when ...`, `FewIds[1, 2]` builds an
   `Ids`, and with `type Pair (Int, String)` and `subtype Good Pair when
   ...`, `Good(1, "x")` builds a `Pair`.
+- A subtype of a struct takes the struct's literal the same way: with
+  `subtype Right Point when ...`, `Right{x: 1, y: 2}` is `{x: 1, y: 2}`
+  where a `Right` is expected. It builds a `Point`, takes the struct's
+  field defaults, and is checked against Right's rules when the program
+  is compiled. A subtype of an enum has no named literal: a variant names
+  its enum (`Shape.Circle(1.0)`) or takes it from its position
+  (`.Circle(1.0)`), and neither is a bracket or a brace after a type's
+  name, so the subtype's name stands only in its call form,
+  `Round(.Circle(1.0))`.
 - A capitalized name is always a type or a variant (§2 *Naming
   Conventions*), so `Name[` always opens a literal; Nomi has no indexing
   syntax.
@@ -1332,7 +1341,10 @@ is `User{name: name, age: age}`, and punned and named fields mix. A struct
 has no positional construction. The name must be a struct's (or a
 struct-shaped variant's, `Shape.Rect{...}`): `Context{}` is `` `Context` is
 a host type, not a struct, so a struct literal cannot build it ``, and an
-enum, a distinct type or an interface is the same error.
+enum, a distinct type or an interface is the same error. A subtype of a
+struct is named in front of the braces as the struct is (§3 *Literal
+forms*); a subtype of any other type is
+`` `Port` is a subtype of Int, not a struct, so a struct literal cannot build it ``.
 
 A struct literal names each field at most once:
 `User{name: "Al", name: "Bo"}` is
@@ -2595,15 +2607,52 @@ A value enters a subtype three ways:
   ``this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false``.
   What a literal is has one rule, the same for a whole literal and for
   each part of one, at any depth: one of the literals above, a list,
-  vector, set, map, tuple or range literal whose every part is a literal,
-  or the call form or named literal of a `type` or a subtype whose every
-  part is a literal. So with `type UserId Int` and `subtype Team
-  List<UserId> when fn xs -> List.length(xs) < 3`, `t: Team = [UserId(1),
-  UserId(2)]` is checked, as `{UserId(1) => "ada"}` and `(UserId(1),
-  [UserId(2)])` are where a subtype of that map or tuple is expected, and
-  a field of a validated struct's literal may be written the same way.
-  `[UserId(n)]` there is the error naming `n` and `Team.try_from`. A
-  struct literal and a variant are not literals as a part.
+  vector, set, map, tuple, range or struct literal whose every part is a
+  literal, a variant of an enum whose payload, when it has one, is
+  written from literals (`.Red`, `Shape.Circle(1.0)`, `.Square{side:
+  1.0}`, `Some(1)`), or the call form or named literal of a `type` or a
+  subtype whose every part is a literal. So with `type UserId Int` and
+  `subtype Team List<UserId> when fn xs -> List.length(xs) < 3`, `t: Team
+  = [UserId(1), UserId(2)]` is checked, as `{UserId(1) => "ada"}` and
+  `(UserId(1), [UserId(2)])` are where a subtype of that map or tuple is
+  expected, and a field of a validated struct's literal may be written
+  the same way. `[UserId(n)]` there is the error naming `n` and
+  `Team.try_from`. With `subtype Line List<Point> when ...`, `[Point{x:
+  1, y: 2}, {x: 3, y: 4}]` is a `Line`, and a struct literal is a literal
+  as a map's value, a tuple's item and a struct's field the same way. A
+  struct update, `{..p, x: 1}`, spreads a value and is no literal, and a
+  punned field, `{x:}`, reads a binding.
+  A struct literal whose every field is a literal is one where a subtype
+  of that struct is expected and in the subtype's call form, written with
+  the struct's name, with no name, or with the subtype's own name (§3
+  *Literal forms*): with `subtype Right Point when fn p -> p.x >= 0`, `r:
+  Right = Point{x: 1, y: 2}`, `r: Right = {x: 1, y: 2}`,
+  `Right(Point{x: 1, y: 2})` and `Right{x: 1, y: 2}` each build a `Point`
+  checked against Right's rule, and `Right{x: -1, y: 2}` is
+  ``this Right literal breaks its rule: `fn p -> p.x >= 0` is false``.
+  A field the literal leaves out takes the struct's default, which is
+  part of the literal when the compiler can evaluate it to the value the
+  program builds; a default with effects is
+  ``this Late literal cannot be checked when the program is compiled: it leaves out a field whose default has effects (noisy calls io.print)``.
+  A field that is no literal is
+  ``Right is a subtype: a literal of it is checked when the program is compiled, so each of its fields is a literal, and `x` is not``,
+  whose help names `Right.try_from(...)` and the pattern `Right(name)`. A
+  subtype of a validated struct is checked against the struct's rule and
+  then its own: with `subtype Tight Span when ...`, `Tight{low: 3, high:
+  1}` is
+  ``this Tight literal breaks the rule of Span, a supertype of it: `fn span -> span.low <= span.high` is false``.
+  A subtype of a generic struct takes its type arguments from the fields
+  or from its position, `Full{item: "a", n: 1}` and `f: Full<Int> =
+  Box{item: 1, n: 1}`. A literal that would build an opaque struct
+  outside its file is refused as the struct's own literal is.
+  A variant of an enum whose payload is written from literals is a
+  literal of a subtype of that enum, where the subtype is expected and in
+  its call form: with `subtype Round Shape when ...`, `r: Round =
+  .Circle(1.0)`, `r: Round = Shape.Dot` and `Round(.Circle(1.0))` are
+  checked. A variant called on a computed value is a value of the enum,
+  as a `type`'s call form on one is: `r: Round = .Circle(x)` is `type
+  mismatch: expected Round, got Shape`, whose help names
+  `Round.try_from`.
   A list, vector, set or map literal where `NonEmptyList`,
   `NonEmptyVector`, `NonEmptySet` or `NonEmptyMap` is expected needs no
   literal elements when its shape proves it holds something: it writes
@@ -2749,6 +2798,12 @@ and `Port(n)` is
 whose help names `Port.try_from(...)` and the pattern that tests the rule
 (*Subtype patterns*),
 ``or test it with the pattern `Port(name)`: in a `case` arm, as `if Port(name) = value`, or as `value is Port(_)` ``.
+A literal of another type given to a call form is refused as a literal,
+with the type whose literal the call form takes: with `subtype Smallest
+Small when ...` over a subtype of Int, `Smallest(Small(5))` is
+``Smallest(...) takes a literal of Int, and `Small(5)` is a literal of Small``,
+and with `type Other Int`, `Admin(Other(5))` is
+``Admin(...) takes a literal of UserId, and `Other(5)` is a literal of Other``.
 A call form refused this way is the one error for it. It builds nothing,
 so the position that holds it reports no mismatch, and a literal it is a
 part of does not name the same part again: with `subtype One Few when ...`
@@ -2756,10 +2811,12 @@ over the validated `Few` and `xs` a `List<Int>`, `o: One = Few(xs)` and
 `One(Few(xs))` are each the one error `Few(...) takes a literal: ...`.
 A validated struct's literal with a field that is no literal, its call
 form over a record value, a patch of one (`{..span, low: 0}`,
-`Struct.update`), and a collection or tuple subtype's literal with an
-element that is no literal or a spread (`[1, n]` as a `Pair`, `(1, n)`
-and `Asc(1, n)` as an `Asc`), except one of the std non-empty collections
-above, are errors naming `try_from` the same way. An operand of a comparison is the exception: a
+`Struct.update`), a struct subtype's literal with a field that is no
+literal (`Right{x: n, y: 2}`), and a collection or tuple subtype's
+literal with an element that is no literal or a spread (`[1, n]` as a
+`Pair`, `(1, n)` and `Asc(1, n)` as an `Asc`), except one of the std
+non-empty collections above, are errors naming `try_from` the same way,
+and for a subtype the pattern that tests its rule. An operand of a comparison is the exception: a
 literal compared with a value whose type holds a subtype is checked
 against that type with its subtypes erased, the type the two are
 compared at, so with `p` a `Pair`, `p == [1, n]` and `p == [1, 2, 3]`
@@ -2856,6 +2913,10 @@ Over a `List<Int>` each tests Short's rule and then the list's shape, and
 over a `Short` only the shape. A subtype of a `type` over one of them
 does the same over a value of that type: with `subtype FewIds Ids when
 ...` over `type Ids List<Int>`, `FewIds[a, b]` is `FewIds(Ids[a, b])`.
+A subtype of a struct writes its name in front of a brace pattern the
+same way: with `subtype Right Point when ...`, `Right{x:, y:}` is
+`Right({x:, y:})`, which over a `Point` tests Right's rule and then takes
+the struct apart, and over a `Right` only takes it apart.
 A name the pattern binds for the whole
 value keeps the subtype: the pattern does not convert the value to its
 base. An annotation does: `json: Json = object` with `object` a
@@ -3440,7 +3501,11 @@ Inner, with the help
 The wrapped type called on a computed value is no literal: `Outer(Inner(n))`
 is the error that names `Outer.try_from(Inner(n))`. A literal that would
 build an opaque type outside its file is refused as that type's own forms
-are (*Opaque distinct types*).
+are (*Opaque distinct types*), and a help names only forms the file can
+write: with `Secret` opaque in `lib.nomi` and `type Mine Secret when ...`
+in another file, the help for `Mine(5)` is
+``Mine is built from a Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Mine.try_from(...)` ``,
+and a subtype of `Secret` is helped the same way.
 
 A validated type, and a `type` over a subtype, is declared at the top of
 a file, as a subtype is, since its `try_from` comes with an impl and an
@@ -7259,8 +7324,10 @@ payload against the same value as the subtype, so `e` is an `Even`. Over
 a value of the subtype it always matches. Over any other value of the
 subtype's base it tests the subtype's rule and matches a value that
 passes. §4 *Subtype patterns* has the rules. A subtype of a list, vector,
-set or map is also named in front of a bracket or brace pattern, as in
-front of its literal: `Short[a, b]` is `Short([a, b])`.
+set or map is also named in front of a bracket or brace pattern, and a
+subtype of a struct in front of a brace pattern, as in front of its
+literal: `Short[a, b]` is `Short([a, b])` and `Right{x:, y:}` is
+`Right({x:, y:})`.
 
 Every other pattern takes a value of a subtype apart as its base's value
 (§4 *Subtypes*): a struct pattern over a subtype of a struct, a variant

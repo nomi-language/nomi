@@ -7,11 +7,11 @@ import (
 
 // What a literal is has one rule (spec §4 *Literals, `try_from` and
 // `unchecked`*), read at the top of a literal and at every part of it: a
-// number, string, codepoint or Bool, a list, vector, set, map, tuple or
-// range literal of literals, and the call form or named literal of a
-// `type` on literals. So a `type`'s call form is a literal as an element,
-// a key, a value, a tuple's element and a validated struct's field, at any
-// depth.
+// number, string, codepoint or Bool, a list, vector, set, map, tuple,
+// range or struct literal of literals, a variant on literals, and the call
+// form or named literal of a `type` on literals. So a `type`'s call form
+// is a literal as an element, a key, a value, a tuple's element and a
+// validated struct's field, at any depth.
 
 const literalPartDecls = `type UserId Int
 
@@ -111,7 +111,8 @@ func TestLiteralParts_ATypesCallFormIsALiteralInEveryPosition(t *testing.T) {
 
 // A part that is no literal is the one error, which names the innermost
 // part that is none: the computed argument of a call form, a call of a
-// function, a spread, a struct literal.
+// function, a spread, a computed field of a struct literal, the value a
+// struct update spreads.
 func TestLiteralParts_APartThatIsNoLiteralIsNamed(t *testing.T) {
 	elements := func(name, kind, part string) string {
 		return name + " is " + kind + ": a literal of it is checked when the program is compiled, so each of its elements is a literal, and `" + part + "` is not"
@@ -126,12 +127,13 @@ func TestLiteralParts_APartThatIsNoLiteralIsNamed(t *testing.T) {
 		{"a computed part of a value", `_a: Book = {UserId(1) => Pair(n, "x")}`, elements("Book", "a subtype", "n")},
 		{"a computed element of a tuple", `_a: Pairs = [(UserId(n), Pair(1, "x"))]`, elements("Pairs", "a subtype", "n")},
 		{"a computed element in the call form", "_a = Wide(UserId(1), UserId(n))", elements("Wide", "a validated type", "n")},
-		{"a struct literal", "_a: Line = [Point{x: 1, y: 2}]", elements("Line", "a subtype", "Point{x: 1, y: 2}")},
+		{"a computed field of a struct literal", "_a: Line = [Point{x: 1, y: n}]", elements("Line", "a subtype", "n")},
+		{"a struct update", "_a: Line = [{..p, x: 1}]", elements("Line", "a subtype", "p")},
 		{"a computed part of a validated struct's field", "_a = Span{low: UserId(n), high: UserId(2), tags: []}",
 			"Span is a validated struct: a literal of it is checked when the program is compiled, so each field is a literal, and `low` is not"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			fa, errs := checkSubtypeLits(literalPartDecls + "fn f(n: Int, xs: List<UserId>)\n    " + tc.body + "\nend\n")
+			fa, errs := checkSubtypeLits(literalPartDecls + "fn f(n: Int, xs: List<UserId>, p: Point)\n    " + tc.body + "\nend\n")
 			errs = withoutUnusedBindingErrors(errs)
 			if len(errs) == 0 {
 				t.Fatalf("the checker admits this; want %q", tc.want)

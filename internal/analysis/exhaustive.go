@@ -588,6 +588,11 @@ func (c *checker) specializePattern(t Type, ctor patCtor, p ast.Node) ([]ast.Nod
 	if isCatchAllPattern(p) {
 		return make([]ast.Node, len(ctor.subTypes)), true
 	}
+	if c.patternTestsSubtype(p, t) {
+		// A subtype's pattern that tests its rules is no constructor, and
+		// one that tests nothing is its payload by now (firstColumn).
+		return nil, false
+	}
 	if isVectorType(t) {
 		return specializeSeq(ctor, p)
 	}
@@ -614,10 +619,8 @@ func (c *checker) specializePattern(t Type, ctor patCtor, p ast.Node) ([]ast.Nod
 		var inner ast.Node
 		switch v := p.(type) {
 		case *ast.EnumPattern:
-			// `JobId(n)` over a JobId takes the value apart. A subtype's
-			// pattern that tests its rules is no constructor, and one that
-			// tests nothing is its payload by now (firstColumn).
-			if c.patternTestsSubtype(v, tt) || !c.patternMayNameDistinct(v.Variant, tt) {
+			// `JobId(n)` over a JobId takes the value apart.
+			if !c.patternMayNameDistinct(v.Variant, tt) {
 				return nil, false
 			}
 			inner = payloadOfVariantPattern(v)

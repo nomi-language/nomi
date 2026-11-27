@@ -155,7 +155,7 @@ func TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused(t *testing.T) {
 		{"a tuple in the call form of a subtype of a type over a tuple", `_a = Good((1, "x"))`, "type mismatch: expected Good, got (Int, String)", ofPair},
 		{"a computed element of the tuple", `_a = Good(n, "x")`, "Good is a subtype" + elements, ""},
 		{"a computed element of the type's named tuple literal", `_a: Good = Pair(n, "x")`, "type mismatch: expected Good, got Pair", ""},
-		{"too many elements", `_a = Good(1, "x", 2)`, "Good wraps (Int, String), a tuple of 2 elements; got 3", ""},
+		{"too many elements", `_a = Good(1, "x", 2)`, "Good is a subtype of Pair, a tuple of 2 elements; got 3", ""},
 		{"a computed value in the named literal over a map", `_a = FewKvs{"a" => n}`, "FewKvs is a subtype" + elements, ""},
 		{"a computed element where a subtype of a validated type is expected", "_a: One = [1, n]", "One is a subtype" + elements, ""},
 		{"a computed element of the validated type's named literal", "_a: One = Few[1, n]", "Few is a validated type" + elements, ""},

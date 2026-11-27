@@ -354,6 +354,19 @@ func substitutedBounds(bounds []*InterfaceType, subs map[*TypeParam_]Type) []*In
 	return out
 }
 
+// declaredOver is how a message says what the distinct type dt is of the
+// type it is declared over, as the words between dt's name and that type,
+// and the type: a `type` wraps its inner type ("wraps", inner as the
+// message spells it), and a subtype, whose values are its parent's and
+// which wraps nothing, is a subtype of its parents ("is a subtype of",
+// the parents as its declaration writes them).
+func declaredOver(dt *DistinctType, inner any) (is string, over any) {
+	if dt.Subtype && dt.Inner != nil {
+		return "is a subtype of", subtypeParentsText(dt)
+	}
+	return "wraps", inner
+}
+
 // selfBoundHint is the help at an impl whose receiver lacks some of a
 // default's `where self` bounds. A `Distinct<T>` cannot be implemented, so
 // for one the help says what the receiver is instead.
@@ -374,7 +387,8 @@ func selfBoundHint(missing []*InterfaceType, recvName string, recvTy Type, fn st
 	what := fmt.Sprintf("`%s` is not a distinct type", recvName)
 	if dt, ok := resolveTypeVar(recvTy).(*DistinctType); ok {
 		if inner := distinctInnerOf(dt); inner != nil {
-			what = fmt.Sprintf("`%s` wraps %s", recvName, formatTypeForError(inner))
+			is, over := declaredOver(dt, formatTypeForError(inner))
+			what = fmt.Sprintf("`%s` %s %s", recvName, is, over)
 		} else {
 			what = fmt.Sprintf("`%s` wraps nothing", recvName)
 		}

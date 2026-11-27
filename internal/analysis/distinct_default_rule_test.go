@@ -116,8 +116,9 @@ func TestDistinctDefault_NoDefaultBuildsASubtype(t *testing.T) {
 			if len(errs) == 0 {
 				t.Fatalf("the checker admits this; want %q", tc.want)
 			}
-			if errs[0].Message != tc.want {
-				t.Fatalf("errors %v, want %q first", errs, tc.want)
+			// One error: an impl refused whole reports nothing it lacks.
+			if len(errs) != 1 || errs[0].Message != tc.want {
+				t.Fatalf("errors %v, want the one %q", errs, tc.want)
 			}
 		})
 	}

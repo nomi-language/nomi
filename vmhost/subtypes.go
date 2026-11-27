@@ -219,6 +219,14 @@ func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site ir
 		if found := m.Unretained([]*ir.Func{site.Build}, nil); len(found) > 0 {
 			return unrunnable(found)
 		}
+		// A literal's value is constants, typed literals and, for a struct
+		// literal that leaves a field out, the field's default, which is any
+		// expression: one the compiler cannot evaluate to the value the
+		// program will build is no literal.
+		if why := defaultNotConstant(p, m.Effects(site.Build)); why != "" {
+			return fail(fmt.Sprintf("this %s literal cannot be checked when the program is compiled: it leaves out a field whose default %s", site.Type, why),
+				"write the field as a literal, or build the value with `"+tryFromOwner(site.Type)+".try_from(...)`")
+		}
 		rec, err := m.Evaluate(context.Background(), site.Build, nil, vm.Limits{Steps: literalSteps})
 		if err != nil {
 			failure, _ := programFailure(err)
@@ -324,6 +332,23 @@ func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site ir
 		}
 	}
 	return d, false, nil
+}
+
+// defaultNotConstant says why the value of a literal whose build reaches
+// found is not one the compiler can evaluate when it builds the program:
+// it has effects, reads an app field, or reads a hash that differs between
+// runs. Only the default of a field a struct literal leaves out reaches
+// any of them. Empty when the value is the same in every run.
+func defaultNotConstant(p *Program, found vm.Effects) string {
+	switch {
+	case len(found.Effects) > 0:
+		return fmt.Sprintf("has effects (%s)", strings.Join(found.Effects, "; "))
+	case len(found.AppFields) > 0:
+		return fmt.Sprintf("reads %s, which exists only while the program runs", quotedNames(p.appFieldNames(found.AppFields)))
+	case len(found.Seeded) > 0:
+		return fmt.Sprintf("reads a hash, which differs between runs (%s)", strings.Join(found.Seeded, "; "))
+	}
+	return ""
 }
 
 // pathTo spells how the literal's type reaches step's, the type whose

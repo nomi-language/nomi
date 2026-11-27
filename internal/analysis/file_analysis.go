@@ -420,9 +420,13 @@ type FileBodies struct {
 	// (`{street: "1 Main", city: "Bath"}`) to the nominal struct it builds
 	// because the position expected that struct (checkTargetTypedStructLit).
 	// The IR builder lowers such a literal exactly as the named literal
-	// `Address{...}`; a brace literal absent from this map is an anonymous
-	// struct. Generic structs carry their solved type arguments. Nil until
-	// the first record.
+	// `Address{...}`; a brace literal with no name absent from this map is
+	// an anonymous struct. A struct literal the checker typed as a subtype
+	// of a struct (`Right{x: 1, y: 2}`, and `Point{x: 1, y: 2}` or `{x: 1,
+	// y: 2}` where a Right is expected) is here too, with the struct it
+	// builds, which its checked type does not name (checkSubtypeLiteral).
+	// Generic structs carry their solved type arguments. Nil until the
+	// first record.
 	TargetStructs map[*ast.StructLit]*StructType
 	// Memberships maps each membership test `x in c` the checker checked to
 	// the call it stands for, `Contains.contains(c, x)` (membershipCall),

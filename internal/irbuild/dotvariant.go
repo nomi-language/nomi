@@ -107,7 +107,7 @@ func (g *gen) noteVariantOwner(fa *ast.FieldAccess, at ast.Node) {
 // type at `at`, or for a payload variant, whose checked type is the
 // constructor's function type, its result. Nil when it is no enum.
 func (g *gen) dotEnumType(at ast.Node) *analysis.EnumType {
-	ty := g.checkedExprType(at)
+	ty := g.builtType(at)
 	if ft, isFunc := irResolvedType(ty).(*analysis.FuncType); isFunc {
 		ty = ft.Return
 	}

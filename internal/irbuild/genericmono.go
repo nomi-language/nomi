@@ -464,6 +464,14 @@ func (g *gen) checkedExprType(n ast.Node) analysis.Type {
 	return g.srcFA().ExprTypes[n]
 }
 
+// builtType is the type the literal or construction n builds: the type the
+// checker gave it, and for one it typed as a subtype (`r: Round = .Dot`,
+// `f: Full<Int> = Box{item: 1}`), the subtype's base, whose value it is. A
+// subtype declares no type to build (subtype.go).
+func (g *gen) builtType(n ast.Node) analysis.Type {
+	return analysis.SubtypeBase(irResolvedType(g.checkedExprType(n)))
+}
+
 // checkedKind is the kind of the type the checker gave n, or kindInvalid.
 func (g *gen) checkedKind(n ast.Node) kind {
 	t := g.checkedExprType(n)

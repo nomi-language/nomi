@@ -289,3 +289,87 @@ test "a type's call form is a literal as an element, a key, a value and a field"
     assert trip.via == [Id(3)]
     assert Crew.try_from([Id(1), Id(2), Id(3)]) == None
 end
+
+// A subtype of a struct takes the struct's literal, named, unnamed or
+// under its own name, and a subtype of an enum the enum's variants. A
+// struct literal and a variant are literals as a part of a literal.
+subtype East Right when fn p -> p.x > 100
+
+struct Window
+    low:  Int
+    high: Int
+    when fn w -> w.low <= w.high
+end
+
+subtype Slot Window when fn w -> w.high - w.low < 10
+
+struct Crate<T>
+    item:  T
+    count: Int = 1
+end
+
+subtype Stocked<T> Crate<T> when fn c -> c.count > 0
+
+subtype Trail List<Point> when fn ps -> List.length(ps) < 3
+
+fn axis(p: Point) -> String
+    case p
+        East{x:, y: _}  -> "east ${x}"
+        Right{x: 0, y:} -> "axis ${y}"
+        Right{x:, y: _} -> "right ${x}"
+        {x:, y: _}      -> "left ${x}"
+    end
+end
+
+test "a subtype of a struct takes the struct's literal"
+    r = Right{x: 1, y: 2}
+    assert r == Point{x: 1, y: 2}
+    named: Right = Point{x: 3, y: 4}
+    assert named.x == 3
+    bare: Right = {x: 5, y: 6}
+    assert bare.y == 6
+    assert Right(Point{x: 7, y: 8}) == Point{x: 7, y: 8}
+    assert spread({x: 9, y: 4}) == 5
+    assert East{x: 101, y: 0}.x == 101
+    assert Right.try_from(Point{x: -1, y: 0}) == None
+end
+
+test "a subtype of a validated struct and of a generic struct takes the literal"
+    slot = Slot{low: 1, high: 5}
+    assert slot.high - slot.low == 4
+    window: Slot = Window{low: 2, high: 3}
+    assert window == Slot(Window{low: 2, high: 3})
+    assert Slot.try_from(Window{low: 0, high: 50}) == None
+    crate = Stocked{item: "tea"}
+    assert crate.count == 1
+    full: Stocked<Int> = Crate{item: 7, count: 2}
+    assert full.item + full.count == 9
+end
+
+test "a subtype of an enum takes the enum's variants"
+    round: Round = .Circle(2.0)
+    assert size(round) == 2.0
+    assert size(Round(.Dot)) == 0.0
+    assert size(Round(Shape.Circle(3.0))) == 3.0
+    dots: List<Round> = [.Dot, Shape.Dot]
+    assert Iter.count(dots) == 2
+end
+
+test "a struct literal and a variant are literals as a part of a literal"
+    trail: Trail = [Point{x: 1, y: 2}, {x: 3, y: 4}]
+    assert Iter.count(trail) == 2
+    assert Trail[Point{x: 1, y: 2}] == [Point{x: 1, y: 2}]
+    shapes: Short<Shape> = [.Dot, .Circle(1.0), Shape.Rect{w: 1.0, h: 2.0}]
+    assert Iter.count(shapes) == 3
+end
+
+test "a subtype of a struct names itself in front of a brace pattern"
+    assert axis(Point{x: 500, y: 0}) == "east 500"
+    assert axis(Point{x: 0, y: 3}) == "axis 3"
+    assert axis(Point{x: 4, y: 5}) == "right 4"
+    assert axis(Point{x: -4, y: 5}) == "left -4"
+    Right{x:, y:} = right(1, 2)
+    assert x + y == 3
+    assert Right{x: east, y: _} = Point{x: 8, y: 0}
+    assert east == 8
+end

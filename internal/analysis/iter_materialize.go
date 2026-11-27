@@ -2,14 +2,15 @@ package analysis
 
 import "fmt"
 
-// mismatchHint is the help line for a value of type have refused where want
-// is expected: how to narrow an enum to its embedded type, or how to
+// valueMismatchHint is the help line for a value of type have refused
+// where want is expected: how to narrow an enum to its embedded type, how
+// a value enters a subtype or a type built through a check, or how to
 // materialize an Iter into the collection expected.
-func mismatchHint(want, have Type) string {
+func (c *checker) valueMismatchHint(want, have Type) string {
 	if h := embedsDowncastHint(want, have); h != "" {
 		return h
 	}
-	if h, ok := subtypeMismatchHint(want, have); ok {
+	if h, ok := c.subtypeMismatchHint(want, have); ok {
 		return h
 	}
 	if h := runtimeNounHint(want, have); h != "" {

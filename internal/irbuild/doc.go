@@ -2460,7 +2460,15 @@
 // a `type` over a tuple, `Good(1, "x")` over `type Pair (Int, String)`
 // (subtypeCall, tupleOfArgs). A literal the checker typed as a subtype of
 // a `type` over a collection has that type's kind, so it is built as the
-// type's value, whichever name heads it (literalDistinct). The builds run
+// type's value, whichever name heads it (literalDistinct). A struct
+// literal the checker typed as a subtype of a struct is built as the
+// struct the checker recorded for it (targetStruct), whichever name heads
+// it, and a variant typed as a subtype of its enum is the enum's, the
+// subtype's base (builtType). A validated struct's own check reads the
+// record of the literal's fields, and every other check of a struct
+// literal the struct it builds (fieldsRecord): in `Tight{low: 1, high:
+// 2}`, with `subtype Tight Span when ...` over a validated struct, Span's
+// check reads the record and Tight's the Span. The builds run
 // in source order:
 // a typed literal's build declares its cell in the unit's module, so the
 // module's cells and functions, and the std bundle written from them,

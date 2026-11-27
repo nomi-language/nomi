@@ -11,8 +11,9 @@ import "github.com/nomi-language/nomi/internal/ast"
 // subtype of it, the pattern tests S's rules, every ancestor's and its own,
 // and matches a value that satisfies them. A subtype of a collection is
 // named in front of a bracket or brace pattern too, as it is in front of
-// the literal: `S[a, ..]` and `S{k => v}` are `S(p)` with the unnamed
-// pattern for `p` (subtypePatternHead, checkSubtypeHead).
+// the literal, and so is a subtype of a struct: `S[a, ..]`, `S{k => v}` and
+// `S{x:, y:}` are `S(p)` with the unnamed pattern for `p`
+// (subtypePatternHead, checkSubtypeHead).
 //
 // checkPattern asks subtypePatternOf of every pattern whose head could name
 // a type and records the answer (FileAnalysis.SubtypePatterns). The coverage
@@ -56,8 +57,9 @@ func (fa *FileAnalysis) recordSubtypePattern(pattern ast.Node, sp SubtypePattern
 }
 
 // subtypePatternHead is the name p, a pattern, writes where a subtype's
-// may stand: the head of `S(p)`, and the name in front of `S[a, ..]` and
-// `S{k => v}`. Nil for any other pattern and for one with no name.
+// may stand: the head of `S(p)`, and the name in front of `S[a, ..]`,
+// `S{k => v}` and `S{x:, y:}`. Nil for any other pattern and for one with
+// no name.
 func subtypePatternHead(p ast.Node) ast.TypeExpr {
 	switch v := p.(type) {
 	case *ast.EnumPattern:
@@ -66,13 +68,15 @@ func subtypePatternHead(p ast.Node) ast.TypeExpr {
 		return v.TypeName
 	case *ast.MapPattern:
 		return v.TypeName
+	case *ast.StructPattern:
+		return v.TypeName
 	}
 	return nil
 }
 
 // subtypePatternPayload is what p, a pattern whose head names a subtype,
-// matches against the same value: the `p` of `S(p)`, and for `S[a, ..]`
-// and `S{k => v}` the pattern without its name.
+// matches against the same value: the `p` of `S(p)`, and for `S[a, ..]`,
+// `S{k => v}` and `S{x:, y:}` the pattern without its name.
 func subtypePatternPayload(p ast.Node) ast.Node {
 	switch v := p.(type) {
 	case *ast.EnumPattern:
@@ -82,6 +86,10 @@ func subtypePatternPayload(p ast.Node) ast.Node {
 		bare.TypeName = nil
 		return &bare
 	case *ast.MapPattern:
+		bare := *v
+		bare.TypeName = nil
+		return &bare
+	case *ast.StructPattern:
 		bare := *v
 		bare.TypeName = nil
 		return &bare
@@ -172,7 +180,8 @@ func (c *checker) checkSubtypePattern(n *ast.EnumPattern, sp SubtypePattern, val
 
 // checkSubtypeHead records n, a bracket or brace pattern over a value of
 // type valueTy, as a subtype's pattern when head, the name in front of it,
-// names a subtype of the value's base: `Short[a, b]` is `Short([a, b])`.
+// names a subtype of the value's base: `Short[a, b]` is `Short([a, b])`,
+// and `Right{x:, y:}` is `Right({x:, y:})`.
 // What follows the name is then checked as the unnamed pattern, which takes
 // the value apart as its base (patternShapeName, checkPattern).
 func (c *checker) checkSubtypeHead(n ast.Node, head ast.TypeExpr, valueTy Type) {

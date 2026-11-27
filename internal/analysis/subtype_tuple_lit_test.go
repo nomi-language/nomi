@@ -182,7 +182,7 @@ func TestSubtypeTuple_OtherValuesAreNotTheSubtype(t *testing.T) {
 		{"the call form on a tuple of other elements", "fn main()\n    _a = Asc((\"x\", 1))\nend\n", "type mismatch: expected Asc, got (String, Int)"},
 		{"the call form on a tuple of another arity", "fn main()\n    _a = Asc((1, 2, 3))\nend\n", "type mismatch: expected Asc, got (Int, Int, Int)"},
 		{"the call form on other elements", "fn main()\n    _a = Asc(\"x\", 1)\nend\n", "element 1 of Asc: expected Int, got String"},
-		{"the call form on too many elements", "fn main()\n    _a = Asc(1, 2, 3)\nend\n", "Asc wraps (Int, Int), a tuple of 2 elements; got 3"},
+		{"the call form on too many elements", "fn main()\n    _a = Asc(1, 2, 3)\nend\n", "Asc is a subtype of (Int, Int), a tuple of 2 elements; got 3"},
 		{"a validated type where a tuple is written", "fn main()\n    _a: Ordered = (1, 2)\nend\n", "type mismatch: expected Ordered, got (Int, Int)"},
 		{"a piped tuple", "fn main()\n    _a = (1, 2) |> Asc()\nend\n", "Asc() takes a literal: Asc is a subtype, and a (Int, Int) computed when the program runs may not satisfy its rule"},
 	} {
