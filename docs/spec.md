@@ -3501,7 +3501,11 @@ Inner, with the help
 The wrapped type called on a computed value is no literal: `Outer(Inner(n))`
 is the error that names `Outer.try_from(Inner(n))`. A literal that would
 build an opaque type outside its file is refused as that type's own forms
-are (*Opaque distinct types*).
+are (*Opaque distinct types*), and a help names only forms the file can
+write: with `Secret` opaque in `lib.nomi` and `type Mine Secret when ...`
+in another file, the help for `Mine(5)` is
+``Mine is built from a Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Mine.try_from(...)` ``,
+and a subtype of `Secret` is helped the same way.
 
 A validated type, and a `type` over a subtype, is declared at the top of
 a file, as a subtype is, since its `try_from` comes with an impl and an
