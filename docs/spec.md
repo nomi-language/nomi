@@ -1989,7 +1989,10 @@ does: `Tagged(("n", 1))` is a `Tagged<Int>`. Where the call is expected
 to be an instance of the type, it builds that instance, and the value is
 checked against what that instance wraps: `t: Tagged<PositiveInt> =
 Tagged(("n", 1))` checks `1` as a `PositiveInt`. The named literal builds
-the expected instance the same way: `ids: Ids<PositiveInt> = Ids[1, 2]`. A
+the expected instance the same way: `ids: Ids<PositiveInt> = Ids[1, 2]`.
+An instance at a type parameter of the declaration around it is one too:
+in `fn none<T>`, `ids: Ids<Option<T>> = Ids[None, None]` builds an
+`Ids<Option<T>>`. A
 zero-sized type takes none:
 `type Marker<T>` is
 ``zero-sized `type Marker` takes no type parameters: it has no value for them to describe``.

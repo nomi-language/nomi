@@ -116,10 +116,15 @@ func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
 
 // freshDistinct is a generic distinct's declaration instantiated for a
 // construction. Where expected, the type the construction is expected to
-// have, is an instance of the declaration with every argument decided
-// (concreteExpected), it is that instance, as an unnamed literal there builds the type expected
+// have, is an instance of the declaration with every argument decided, it
+// is that instance, as an unnamed literal there builds the type expected
 // (seqKindExpected): `Short([1, 2])` where a `Short<PositiveInt>` is
-// expected is one, its elements checked as PositiveInts. Anywhere else,
+// expected is one, its elements checked as PositiveInts. An argument is
+// decided when it holds no inference variable and names no type parameter
+// but the enclosing declaration's own (containsForeignTypeParam), which is
+// one type inside that declaration's body: `s: Ids<T> = Ids[None]` in `fn
+// f<T>` builds an `Ids<T>`. A callee's parameter is still to be solved, so
+// an argument checked against `Ids<U>` solves `U`. Anywhere else,
 // and for a nil expected, it is the declaration at a fresh type variable
 // per type parameter, which the constructor's argument then solves:
 // `Tagged(("n", 1))` is a `Tagged<Int>`. A non-generic or already
@@ -129,7 +134,7 @@ func (c *checker) freshDistinct(dt *DistinctType, expected Type) *DistinctType {
 		return dt
 	}
 	if want, ok := resolveTypeVar(expected).(*DistinctType); ok && sameNominalIdentity(want.Origin, want.Name, dt.Origin, dt.Name) &&
-		len(want.TypeArgs) == len(want.TypeParamDefs) && concreteExpected(want) {
+		len(want.TypeArgs) == len(want.TypeParamDefs) && !containsTypeVar(want) && !c.containsForeignTypeParam(want) {
 		return want
 	}
 	args := make([]Type, len(dt.TypeParamDefs))

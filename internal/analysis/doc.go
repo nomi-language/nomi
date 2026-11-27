@@ -405,9 +405,14 @@
 // none written, a generic distinct type's or subtype's call form builds
 // the instance its position expects, where that is an instance of the
 // type with every argument decided, as an unnamed literal there does, and
-// otherwise its argument solves fresh type variables (freshDistinct). A
+// otherwise its argument solves fresh type variables (freshDistinct). An
+// argument that names a type parameter of the declaration being checked is
+// decided, since it is one type inside that declaration (`Ids<T>` in `fn
+// f<T>`), and one that names a callee's parameter is not
+// (containsForeignTypeParam). A
 // generic distinct type's named literal builds that instance the same way
-// (distinctTarget, given the type the literal's position expects).
+// (distinctTarget, given the type the literal's position expects), the
+// empty map `Kvs{}` among them.
 //
 // A function of an interface impl block may name every type parameter of
 // the block in its body, whatever its signature names, since a call
