@@ -797,11 +797,32 @@ func RenderLiteral(n ast.Node) string {
 	return strings.Join(strings.Fields(format.RenderNode(n)), " ")
 }
 
+// ruleCallForm reports whether the call form of dt checks its one argument
+// itself (callFormArg): dt is a subtype, or a `type` with a rule in its
+// chain, over some type.
+func ruleCallForm(dt *DistinctType) bool {
+	return dt.Inner != nil && (dt.Subtype || checkedDistinctOf(dt) != nil)
+}
+
+// callFormArg checks arg, the one argument of the call form of dt
+// (ruleCallForm): the argument of the prefix call, `Port(8080)`, and the
+// value piped into the stage, `8080 |> Port()`, which is that argument
+// (spec §8 *Pipes*), through the type's own name or a variant that embeds
+// it. It checks arg itself, so its caller has not. call is what follows the
+// type's name as a message spells the form, `(...)` or, piped, `()`.
+func (c *checker) callFormArg(arg ast.Node, dt *DistinctType, label, call string) {
+	if dt.Subtype {
+		c.subtypeCtorArg(arg, dt, label, call)
+		return
+	}
+	c.checkedCtorArg(arg, dt, label, call)
+}
+
 // subtypeCtorArg checks the one argument of a distinct subtype's call
 // form, `Port(8080)`: a literal is checked as a dt; any other value is an
 // error naming `try_from`, since its rules would have to run when the
 // program does.
-func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
+func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label, call string) {
 	if subtypeLiteral(arg) {
 		c.checkSubtypeLiteral(arg, dt)
 		return
@@ -821,7 +842,7 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 				c.addMismatch(line, col, dt, argTy, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, dt), formatTypeForError(argTy)))
 				return
 			}
-			c.report(c.callFormRefusal(arg, dt, argTy, label, "(...)"))
+			c.report(c.callFormRefusal(arg, dt, argTy, label, call))
 		}
 		return
 	}
@@ -843,7 +864,7 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 		c.fa.recordExprType(arg, proven)
 		return
 	}
-	c.report(c.callFormRefusal(arg, dt, argTy, label, "(...)"))
+	c.report(c.callFormRefusal(arg, dt, argTy, label, call))
 }
 
 // callFormRefusal is the error for arg, a value of type got that the call
@@ -977,7 +998,7 @@ func checkedKindText(dt *DistinctType) string {
 // type adds no rule, and any other value is an error naming `try_from`.
 // The literal of a `type` over another `type` is that type's own, as a
 // subtype's is (writesBaseLiteral): `Outer(Inner(5))`.
-func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
+func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label, call string) {
 	if name, _ := c.opaqueOutside(dt); name != "" {
 		// The call form is refused as construction (checkOpaqueConstructor),
 		// and so is the `try_from` the errors below would name.
@@ -994,7 +1015,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 			// `Ids([1, 2])` over `NonEmptyList<Int>`: the literal is the
 			// inner subtype's, checked as one.
 			if argTy := c.checkNodeExpecting(arg, inner); argTy != nil && !c.isAlready(inner, argTy) {
-				c.report(c.callFormRefusal(arg, dt, argTy, label, "(...)"))
+				c.report(c.callFormRefusal(arg, dt, argTy, label, call))
 			}
 			return
 		}
@@ -1024,7 +1045,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 		// `UserId(p)` with p a PositiveInt: already checked.
 		return
 	}
-	c.report(c.callFormRefusal(arg, dt, argTy, label, "(...)"))
+	c.report(c.callFormRefusal(arg, dt, argTy, label, call))
 }
 
 // checkedNeedsCheck is the error for a computed value given to the call
@@ -1275,40 +1296,6 @@ func SubtypeParentChoice(fa *FileAnalysis, n *ast.SubtypeParentCheck) ast.Node {
 		return n.Subtype
 	}
 	return n.Plain
-}
-
-// subtypePipedArg checks the piped value of `8080 |> Port()`, already
-// typed as pipedTy, as subtypeCtorArg checks a prefix call's argument, and
-// for a checked `type`, `50 |> Percent()`, as checkedCtorArg does: a
-// literal is recorded for the rule's check, a value already checked
-// passes, and any other is the error naming `try_from`.
-func (c *checker) subtypePipedArg(piped ast.Node, pipedTy Type, dt *DistinctType, label string) {
-	if pipedTy == nil {
-		return
-	}
-	if name, _ := c.opaqueOutside(dt); name != "" {
-		// Refused as construction, as the prefix form is (checkedCtorArg).
-		return
-	}
-	if c.isAlready(dt, pipedTy) {
-		return
-	}
-	line, col := startOf(piped)
-	if subtypeLiteral(piped) {
-		if base := subtypeBaseOf(dt); !c.argMatchesParam(pipedTy, base, c.site(line, col, RecordingKindCallSite)) {
-			c.addError(line, col, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, base), formatTypeForError(pipedTy)))
-			return
-		}
-		c.recordSubtypeLiteral(piped, dt)
-		return
-	}
-	if !dt.Subtype {
-		if dt.Rule == "" && c.isAlready(DistinctInner(dt), pipedTy) {
-			// `p |> UserId()` with p a PositiveInt: already checked.
-			return
-		}
-	}
-	c.report(c.callFormRefusal(piped, dt, pipedTy, label, "()"))
 }
 
 // validateSubtypeDecls reports the subtype declarations among a

@@ -2140,9 +2140,17 @@
 // `n` in `[Small(n)]` reported it.
 //
 // A type with a rule that an enum embeds is built through the enum's name
-// by the same checks as through its own. An embedded distinct type's one
-// argument goes to checkedCtorArg (checkDistinctEmbedArgs) and its piped
-// value to subtypePipedArg. An embedded validated struct's literal,
+// by the same checks as through its own. The one argument of the call
+// form of a subtype or of a type with a rule in its chain (ruleCallForm) is
+// checked by one function, callFormArg, in every spelling: the prefix call
+// (checkDistinctCtorCall), the piped stage (checkPipedDistinctCtor), and
+// both through an enum that embeds the type (checkDistinctEmbedArgs,
+// checkPipedVariantCtor). A pipe checks its head before its stage, as the
+// stage's first argument (pipeHeadParam); the head of a stage that is such a
+// call form it leaves unchecked (stageChecksHead), since callFormArg checks
+// its argument itself, as a literal of the type or as a value already
+// checked. So `[1] |> Few()` is the literal `Few([1])` takes, and a value
+// the prefix call refuses is refused piped. An embedded validated struct's literal,
 // `Held.Span{...}`, `.Span{...}` and the literal of `Held.Span({...})`, is
 // checked by checkStructSubtypeLit after its fields are (checkStructVariantLit),
 // which records it for the rule or names its first field that is no
@@ -2170,7 +2178,7 @@
 // subtype of the type, or a `type` with a rule built from it, at that
 // type's own `try_from` on a value one of them answered. The checks that
 // would name `try_from` for a computed value stop at an opaque type as the
-// call form's does (checkedCtorArg, subtypePipedArg,
+// call form's does (checkedCtorArg,
 // checkStructSubtypeLit). A variant's name outside a pattern is one of
 // them, for its enum and for the type an `embeds` variant embeds: every
 // resolution of the name, in an expression or in front of a literal, asks

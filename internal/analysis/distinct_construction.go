@@ -101,12 +101,8 @@ func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
 			ArticleFor(formatTypeForError(dt.Inner)), formatTypeForError(dt.Inner), len(n.Args)))
 		return dt
 	}
-	if dt.Subtype {
-		c.subtypeCtorArg(n.Args[0], dt, label)
-		return dt
-	}
-	if checkedDistinctOf(dt) != nil {
-		c.checkedCtorArg(n.Args[0], dt, label)
+	if ruleCallForm(dt) {
+		c.callFormArg(n.Args[0], dt, label, "(...)")
 		return dt
 	}
 	argTy := c.checkNodeExpecting(n.Args[0], distinctInnerOf(dt))
@@ -159,11 +155,18 @@ func (c *checker) freshDistinct(dt *DistinctType, expected Type) *DistinctType {
 }
 
 // checkPipedDistinctCtor checks `value |> D()`: the piped value is the
-// construction's one argument.
+// construction's one argument, of type pipedTy. For a D whose call form
+// checks its own argument (ruleCallForm) the pipe left the value unchecked
+// (stageChecksHead): callFormArg checks it as the prefix call's argument,
+// and a path that does not reach that check checks the value as itself.
 func (c *checker) checkPipedDistinctCtor(call *ast.Call, piped ast.Node, pipedTy Type, dt *DistinctType) Type {
 	c.recordPositional(call, true)
+	unchecked := ruleCallForm(dt)
 	inst, failed := c.constructorInstance(call, dt)
 	if failed {
+		if unchecked {
+			c.checkNode(piped)
+		}
 		c.checkArgs(call.Args)
 		return nil
 	}
@@ -184,13 +187,16 @@ func (c *checker) checkPipedDistinctCtor(call *ast.Call, piped ast.Node, pipedTy
 	// A tuple-distinct takes the piped tuple whole, as a variant over a
 	// tuple does: `(1, 2) |> Pair()`. The flat form is a prefix call only.
 	if len(call.Args) != 0 {
+		if unchecked {
+			c.checkNode(piped)
+		}
 		c.checkArgs(call.Args)
 		c.addError(line, col, fmt.Sprintf(
 			"%s takes the piped value as its only argument, got %d more", label, len(call.Args)))
 		return dt
 	}
-	if dt.Subtype || checkedDistinctOf(dt) != nil {
-		c.subtypePipedArg(piped, pipedTy, dt, label)
+	if unchecked {
+		c.callFormArg(piped, dt, label, "()")
 		return dt
 	}
 	c.checkDistinctInner(piped, pipedTy, label, dt)

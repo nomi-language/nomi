@@ -7422,6 +7422,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				}
 				left = c.checkNodeExpecting(n.Left, param)
 				leftChecked = true
+			} else if c.stageChecksHead(call, earlyCallee) {
+				// The stage checks the head as the call form's one
+				// argument (callFormArg): `[1, 2] |> Pair()` is
+				// `Pair([1, 2])`, a literal of Pair.
+				leftChecked = true
 			}
 		} else if then, ok := n.Right.(*ast.Then); ok && then.Capture != nil {
 			// `xs |> then &show(&1)` is `show(xs)` too.
@@ -8379,6 +8384,21 @@ func (c *checker) pipeHeadParam(call *ast.Call, calleeTy Type) Type {
 		return nil
 	}
 	return param
+}
+
+// stageChecksHead reports whether the stage call, of callee type calleeTy,
+// is the call form of a type that checks its own argument: a subtype or a
+// `type` with a rule in its chain by its own name (ruleCallForm), or a
+// variant that embeds one (embeddedRuleCallForm). The pipe leaves the head
+// of such a stage unchecked, and the stage checks it as the prefix call
+// checks its argument (checkPipedDistinctCtor, checkPipedVariantCtor), so a
+// literal piped in is the literal the call form takes.
+func (c *checker) stageChecksHead(call *ast.Call, calleeTy Type) bool {
+	if form, ok := c.variantCtorCallee(call.Func, calleeTy); ok {
+		return c.embeddedRuleCallForm(form) != nil
+	}
+	dt, ok := calleeTy.(*DistinctType)
+	return ok && isTypeConstructorCallee(call.Func) && ruleCallForm(dt)
 }
 
 // thenCaptureHeadParam is the parameter a `then` stage's partial capture

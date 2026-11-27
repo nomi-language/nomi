@@ -360,7 +360,7 @@ func (c *checker) checkVariantRecordArg(at ast.Node, argTy Type, form variantCto
 // checkDistinctEmbedArgs checks `Enum.D(args)` for an embedded wrapping
 // distinct D exactly as `D(args)` is checked, except that an argument that is
 // already a D is named for what it is. The one argument of a D with a rule
-// in its chain is checked as its call form's is (checkedCtorArg).
+// in its chain is checked as its call form's is (callFormArg).
 func (c *checker) checkDistinctEmbedArgs(n *ast.Call, form variantCtor, dt *DistinctType) {
 	checked := c.embedChecksRule(dt)
 	if tup, ok := resolveTypeVar(subtypeBaseOf(dt)).(*TupleType); ok && len(tup.Elems) >= 2 && !(len(n.Args) == 1 && checked) {
@@ -376,7 +376,7 @@ func (c *checker) checkDistinctEmbedArgs(n *ast.Call, form variantCtor, dt *Dist
 		return
 	}
 	if checked {
-		c.checkedCtorArg(n.Args[0], dt, form.label)
+		c.callFormArg(n.Args[0], dt, form.label, "(...)")
 		return
 	}
 	c.checkDistinctEmbedArg(n.Args[0], c.checkNodeExpecting(n.Args[0], dt.Inner), form, dt)
@@ -412,12 +412,30 @@ func (c *checker) checkDistinctEmbedArg(at ast.Node, argTy Type, form variantCto
 	c.checkDistinctInner(at, argTy, form.label, dt)
 }
 
+// embeddedRuleCallForm is the distinct type whose call form the variant
+// spells when that call form checks its own argument as the type's does
+// (embedChecksRule), or nil.
+func (c *checker) embeddedRuleCallForm(form variantCtor) *DistinctType {
+	dt, ok := form.vd.Embedded.(*DistinctType)
+	if !ok || form.vd.Kind != VariantEmbedded || !c.embedChecksRule(dt) {
+		return nil
+	}
+	return dt
+}
+
 // checkPipedVariantCtor checks `value |> Enum.V()`: the piped value is the
-// construction's one argument.
+// construction's one argument, of type pipedTy. Where the variant spells
+// the call form of a type with a rule (embeddedRuleCallForm) the pipe left
+// the value unchecked, as it does for the type's own name
+// (checkPipedDistinctCtor).
 func (c *checker) checkPipedVariantCtor(call *ast.Call, piped ast.Node, pipedTy Type, form variantCtor) Type {
 	c.recordPositional(call, true)
+	ruled := c.embeddedRuleCallForm(form)
 	form, failed := c.variantCtorInstance(call, form)
 	if failed {
+		if ruled != nil {
+			c.checkNode(piped)
+		}
 		c.checkArgs(call.Args)
 		return nil
 	}
@@ -428,16 +446,19 @@ func (c *checker) checkPipedVariantCtor(call *ast.Call, piped ast.Node, pipedTy 
 		return form.et
 	}
 	if len(call.Args) != 0 {
+		if ruled != nil {
+			c.checkNode(piped)
+		}
 		c.checkArgs(call.Args)
 		c.addError(form.line, form.col, fmt.Sprintf(
 			"%s takes the piped value as its only argument, got %d more", form.label, len(call.Args)))
 		return form.et
 	}
+	if ruled != nil {
+		c.callFormArg(piped, ruled, form.label, "()")
+		return form.et
+	}
 	if dt, ok := vd.Embedded.(*DistinctType); ok && vd.Kind == VariantEmbedded {
-		if c.embedChecksRule(dt) {
-			c.subtypePipedArg(piped, pipedTy, dt, form.label)
-			return form.et
-		}
 		c.checkDistinctEmbedArg(piped, pipedTy, form, dt)
 		return form.et
 	}

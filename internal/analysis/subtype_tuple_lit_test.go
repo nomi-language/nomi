@@ -85,6 +85,8 @@ func TestSubtypeTuple_ALiteralOfLiteralsIsRecordedOnEveryRoute(t *testing.T) {
 		{"a validated type's call form on a tuple", "fn main()\n    _a = Ordered((1, 2))\nend\n", []string{"Ordered"}},
 		{"a validated type's call form on the elements", "fn main()\n    _a = Ordered(1, 2)\nend\n", []string{"Ordered"}},
 		{"a type over the subtype", "fn main()\n    _a = Held((1, 2))\nend\n", []string{"Asc"}},
+		{"a tuple piped into the call form", "fn main()\n    _a = (1, 2) |> Asc()\nend\n", []string{"Asc"}},
+		{"a tuple piped into a validated type's call form", "fn main()\n    _a = (1, 2) |> Ordered()\nend\n", []string{"Ordered"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fa, errs := checkSubtypeLits(tupleSubtypeDecls + tc.src)
@@ -184,7 +186,7 @@ func TestSubtypeTuple_OtherValuesAreNotTheSubtype(t *testing.T) {
 		{"the call form on other elements", "fn main()\n    _a = Asc(\"x\", 1)\nend\n", "element 1 of Asc: expected Int, got String"},
 		{"the call form on too many elements", "fn main()\n    _a = Asc(1, 2, 3)\nend\n", "Asc is a subtype of (Int, Int), a tuple of 2 elements; got 3"},
 		{"a validated type where a tuple is written", "fn main()\n    _a: Ordered = (1, 2)\nend\n", "type mismatch: expected Ordered, got (Int, Int)"},
-		{"a piped tuple", "fn main()\n    _a = (1, 2) |> Asc()\nend\n", "Asc() takes a literal: Asc is a subtype, and a (Int, Int) computed when the program runs may not satisfy its rule"},
+		{"a computed tuple piped into the call form", "fn f(t: (Int, Int)) -> Asc\n    t |> Asc()\nend\n", "Asc() takes a literal: Asc is a subtype, and a (Int, Int) computed when the program runs may not satisfy its rule"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fa, errs := checkSubtypeLits(tupleSubtypeDecls + tc.src)

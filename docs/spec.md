@@ -6314,7 +6314,12 @@ stage's.
   value fills the first argument, and is checked as that argument is, so a
   pipe accepts what the call accepts: with `fn show(fs: List<(Int) ->
   Display>)`, `[number, word] |> show()` builds that list as
-  `show([number, word])` does. A `.Variant` stage is written through its
+  `show([number, word])` does. The call form of a type is a call the same
+  way: with `subtype Pair List<Int> when fn xs -> List.length(xs) == 2`,
+  `[1, 2] |> Pair()` is `Pair([1, 2])`, a literal checked against Pair's
+  rule when the program is compiled, and a computed list piped into it is
+  the error `Pair(xs)` is (§4 *Literals, `try_from` and `unchecked`*).
+  A `.Variant` stage is written through its
   enum (`x |> Shape.Dot()`), since a bare `.Variant` cannot see its enum.
 - **A name is not a stage.** A name without parentheses is a function
   reference, so `x |> f`, `x |> io.print`, `x |> Ok` and `x |> Shape.area` are
