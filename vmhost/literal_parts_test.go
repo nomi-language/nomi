@@ -166,3 +166,79 @@ fn f(n: Int, xs: List<Int>)
 		})
 	}
 }
+
+// One mistake is the program's one diagnostic in three more places: the
+// call form of a type with a rule spelled through an enum that embeds it, a
+// pattern with an error of its own where the position needs one that can
+// fail, and a field a validated struct's literal leaves out. The sound
+// forms beside them run.
+func TestLiteralParts_OneMistakeIsOneDiagnostic(t *testing.T) {
+	const decls = `type Small Int when fn n -> n < 100
+
+struct Span
+    low:  Int
+    high: Int
+    when fn s -> s.low <= s.high
+end
+
+subtype Tight Span when fn s -> s.high - s.low < 10
+
+enum Held
+    embeds Small
+    Plain(Int)
+end
+
+subtype Low Held when fn _ -> True
+
+struct Point
+    x: Int
+    y: Int
+end
+
+struct Other
+    x: Int
+    y: Int
+end
+
+fn f(n: Int, p: Point) -> Int
+`
+	const small = "Held.Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`"
+	for _, tc := range []struct{ name, body, want string }{
+		{"an embedded call form where a subtype of the enum is expected", "    l: Low = Held.Small(n)\n    dbg (l, p)\n    1\n", small},
+		{"an embedded call form, piped, where a subtype of the enum is expected", "    l: Low = n |> Held.Small()\n    dbg (l, p)\n    1\n", small},
+		{"the wrong struct in a pattern `if`", "    if Other{x:, y:} = p then x + y + n else 0\n", "struct pattern names Other, but the value is a Point"},
+		{"the wrong struct in a binding with `else`", "    Other{x:, y:} = p else return n\n    x + y\n", "struct pattern names Other, but the value is a Point"},
+		{"a field a validated struct's literal leaves out", "    dbg (Span{low: 1}, n, p)\n    1\n", "missing field 'high' of Span"},
+		{"a field a literal of a subtype of it leaves out", "    dbg (Tight{low: 1}, n, p)\n    1\n", "missing field 'high' of Span"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ds := literalDiagnostics(t, decls+tc.body+"end\n\nfn main()\n    dbg f(1, Point{x: 1, y: 2})\nend\n")
+			if len(ds) != 1 || ds[0].Message != tc.want {
+				t.Errorf("diagnostics = %v, want one reading %q", ds, tc.want)
+			}
+		})
+	}
+	const src = decls + `    held = Held.Small(5)
+    piped = 7 |> Held.Small()
+    tight = Tight{low: 1, high: 2}
+    dbg (held, piped, tight)
+    if Point{x: 1, y:} = p then y + n else 0
+end
+
+fn main()
+    dbg f(1, Point{x: 1, y: 2})
+end
+`
+	p, err := LoadSource("main", src)
+	if err != nil {
+		t.Fatalf("the front end or the literal checks reject this: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	const want = "dbg line 32: (held, piped, tight) = (Small(5), Small(7), Span{low: 1, high: 2})\ndbg line 37: f(1, Point{x: 1, y: 2}) = 3\n"
+	if out.String() != want {
+		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
+	}
+}

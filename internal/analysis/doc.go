@@ -1600,7 +1600,11 @@
 // the same column (firstColumn), so `Port(80)` over a Port is the test `80`
 // is. The rules read
 // that record: a binding with no `else` must always match, and a binding
-// with one, an `if` pattern and an `is` pattern must be able to fail. A
+// with one, an `if` pattern and an `is` pattern must be able to fail. Each
+// of them reads it through patternVerdict, which checks the pattern and
+// answers no verdict for one with an error of its own: `if Other{x:, y:} =
+// p` over a Point is the mismatch alone, since what the pattern matches is
+// not settled until the error is fixed. A
 // parameter's pattern is held to checkParamPatternRefutable, the
 // parameter rule, which is stricter: a list pattern is refused there
 // whatever it matches. What a binding's `else` may fall back to, the
@@ -2115,7 +2119,12 @@
 // built through a check that reports an error has no type (callFormBuilt),
 // as any expression with an error of its own has none, so the position
 // that holds it, an annotation, a parameter or an outer call form, reports
-// nothing more. A part of a literal that already has an error at it is
+// nothing more. Every spelling of the call form reads that one rule: the
+// type's own name, prefix and piped, and a variant that embeds the type,
+// `Held.Few(xs)`, `.Few(xs)` and `xs |> Held.Few()`. A field with no
+// default that a validated struct's literal leaves out is the struct's own
+// missing field, and the literal's check (checkStructSubtypeLit) names
+// only a field left out that has a default. A part of a literal that already has an error at it is
 // not named as no literal (reportNoLiteral): the call form that refused
 // `n` in `[Small(n)]` reported it.
 //

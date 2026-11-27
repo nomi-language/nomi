@@ -1913,6 +1913,11 @@ func (c *checker) checkStructSubtypeLit(lit *ast.StructLit, st *StructType, patc
 	}
 	for _, f := range st.Fields {
 		if !written[f.Name] {
+			if !f.HasDefault {
+				// The struct's own check reported the field missing
+				// (MissingFieldCode), and that is the one error for it.
+				return
+			}
 			c.report(TypeError{Line: lit.Line, Col: lit.Col, Message: fmt.Sprintf(
 				"%s is a validated struct: a literal of it writes every field, so its rule can be checked when the program is compiled; `%s` is missing", st.Name, f.Name)}.WithHint(hint))
 			return

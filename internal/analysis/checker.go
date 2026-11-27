@@ -7780,15 +7780,15 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			if c.isTestingCheckCall(pipeCall) {
 				return c.checkTestingCheckCall(pipeCall, &pipedHead{pipe: n, ty: left})
 			}
-			if form, ok := c.variantCtorCallee(pipeCall.Func, right); ok {
-				return c.openVariantEnum(c.checkPipedVariantCtor(pipeCall, n.Left, left, form))
-			}
 			mark := len(c.errors)
+			if form, ok := c.variantCtorCallee(pipeCall.Func, right); ok {
+				return c.callFormBuilt(form.embeddedBuilt(), mark, c.openVariantEnum(c.checkPipedVariantCtor(pipeCall, n.Left, left, form)))
+			}
 			if dt, ok := right.(*DistinctType); ok && isTypeConstructorCallee(pipeCall.Func) {
-				return c.callFormBuilt(pipeCall, mark, c.checkPipedDistinctCtor(pipeCall, n.Left, left, dt))
+				return c.callFormBuilt(c.calleeType(pipeCall.Func), mark, c.checkPipedDistinctCtor(pipeCall, n.Left, left, dt))
 			}
 			if ty, handled := c.checkPipedTypeNameCall(pipeCall, n.Left, left, right); handled {
-				return c.callFormBuilt(pipeCall, mark, ty)
+				return c.callFormBuilt(c.calleeType(pipeCall.Func), mark, ty)
 			}
 			// `s |> String.contains(Regex`x`)`: the stage's impl, chosen
 			// from the piped value and the stage's own arguments.
@@ -9047,7 +9047,7 @@ func arityError(call *ast.Call, args []ast.Node, params, shift int, msg string) 
 
 func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 	mark := len(c.errors)
-	ty := c.callFormBuilt(n, mark, c.checkCallExpr(n, expected))
+	ty := c.callFormBuilt(c.calleeType(n.Func), mark, c.checkCallExpr(n, expected))
 	c.checkEmbeddedPathCall(n.Func, n.Args)
 	if len(n.Args) > 0 {
 		c.notePlainCounterpart(n, n.Args[0], c.fa.ExprTypes[n.Args[0]], ty, len(n.Args))
@@ -9055,16 +9055,19 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 	return ty
 }
 
-// callFormBuilt answers ty, the type the checker gave the call n, or nil
-// when n is the call form of a type built through a check (IsSubtype) and
-// checking it reported an error since mark. A call form that refused its
-// argument builds nothing, so it has no type, and the position that holds
-// it says nothing more about it: `o: One = Few(xs)`, with One a subtype of
-// the validated type Few, is Few's one error, with no mismatch between Few
-// and One after it, and `One(Few(xs))`, a parameter, a field and an
-// element are the same. A prefix call and a piped stage both read it.
-func (c *checker) callFormBuilt(n *ast.Call, mark int, ty Type) Type {
-	if len(c.errors) > mark && IsSubtype(c.calleeType(n.Func)) {
+// callFormBuilt answers ty, the type the checker gave a call form of built,
+// or nil when built is a type built through a check (IsSubtype) and
+// checking the call reported an error since mark. A call form that refused
+// its argument builds nothing, so it has no type, and the position that
+// holds it says nothing more about it: `o: One = Few(xs)`, with One a
+// subtype of the validated type Few, is Few's one error, with no mismatch
+// between Few and One after it, and `One(Few(xs))`, a parameter, a field
+// and an element are the same. Every spelling of the call form reads it: a
+// prefix call and a piped stage of the type's own name (calleeType), and
+// of a variant that embeds the type, `Held.Few(xs)` and `xs |> Held.Few()`
+// (embeddedBuilt).
+func (c *checker) callFormBuilt(built Type, mark int, ty Type) Type {
+	if len(c.errors) > mark && IsSubtype(built) {
 		return nil
 	}
 	return ty
@@ -9111,8 +9114,9 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	// A struct-shaped or embedded variant takes its shape's construction
 	// forms (`Shape.Rect({...})`, `Shape.Id(5)`); see variant_construction.go.
 	if form, ok := c.variantCtorCallee(n.Func, fnTy); ok {
+		mark := len(c.errors)
 		if ty, handled := c.checkVariantCtorCall(n, form); handled {
-			return c.openVariantEnum(ty)
+			return c.callFormBuilt(form.embeddedBuilt(), mark, c.openVariantEnum(ty))
 		}
 	}
 
@@ -14372,13 +14376,12 @@ const noFallbackPayloadMessage = "this pattern has no single payload a fallback 
 // pattern plus the arms must be exhaustive by case's rules.
 func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 	valTy := c.checkNode(n.Value)
-	c.checkPattern(n.Pattern, valTy)
+	irrefutable, judged := c.patternVerdict(n.Pattern, valTy)
 	// Checked once the else is: a fallback (`Some(z) = None else { 0 }`)
 	// is part of the binding and determines the payload's type.
 	defer c.noteDestructureBindings(patternSites(n.Pattern), n.Value)
-	irrefutable := valTy == nil || c.patternIrrefutable(n.Pattern)
 	if n.Else == nil {
-		if !irrefutable {
+		if judged && !irrefutable {
 			e := TypeError{Line: n.Line, Col: n.Col, Message: refutableBindingMessage(valTy)}
 			if p, ok := n.Pattern.(*ast.EnumPattern); ok && p.Binding != "" {
 				if et, ok := valTy.(*EnumType); ok {
@@ -14399,7 +14402,7 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 		}
 		return TypeUnit
 	}
-	if irrefutable && valTy != nil {
+	if judged && irrefutable {
 		c.addError(n.Else.Line, n.Else.Col, "this pattern always matches; remove the else")
 	}
 	payloadTy, variant, canFallback := c.bindingFallbackPayload(n.Pattern, valTy)
@@ -14528,9 +14531,9 @@ func (c *checker) checkIf(n *ast.If, expected Type) Type {
 	}
 	condTy := c.checkNode(n.Cond)
 	if n.CondPattern != nil {
-		c.checkPattern(n.CondPattern, condTy)
+		irrefutable, judged := c.patternVerdict(n.CondPattern, condTy)
 		c.notePatternBindings(patternSites(n.CondPattern), n.Cond)
-		if condTy != nil && c.patternIrrefutable(n.CondPattern) {
+		if judged && irrefutable {
 			c.reportIrrefutableIfPattern(n, condTy)
 		}
 		narrowSym, narrowTy := c.narrowingFor(n.Cond, condTy, n.CondPattern)
@@ -18467,6 +18470,22 @@ func (c *checker) recordPatternIrrefutable(pattern ast.Node, t Type) {
 func (c *checker) patternIrrefutable(pattern ast.Node) bool {
 	always, _ := c.fa.PatternIrrefutable(pattern)
 	return always
+}
+
+// patternVerdict checks pattern against a value of type t (checkPattern)
+// and answers whether it matches every such value, and whether there is
+// such a verdict to act on. A pattern with an error of its own has none,
+// and neither has one checked against no known type: what it matches is
+// not settled until the error is fixed, so the positions that require a
+// pattern that can fail (a pattern `if`, a binding with `else`, an `is`
+// test) or one that cannot (a binding with no `else`) say nothing more.
+func (c *checker) patternVerdict(pattern ast.Node, t Type) (irrefutable, judged bool) {
+	mark := len(c.errors)
+	c.checkPattern(pattern, t)
+	if t == nil || len(c.errors) > mark {
+		return false, false
+	}
+	return c.patternIrrefutable(pattern), true
 }
 
 // enumTypeArgSubs builds a TypeParam_ → TypeArg substitution for the enum so

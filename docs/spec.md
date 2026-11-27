@@ -2817,6 +2817,12 @@ so the position that holds it reports no mismatch, and a literal it is a
 part of does not name the same part again: with `subtype One Few when ...`
 over the validated `Few` and `xs` a `List<Int>`, `o: One = Few(xs)` and
 `One(Few(xs))` are each the one error `Few(...) takes a literal: ...`.
+The call form spelled through an enum that embeds the type is the same
+call form: with `enum Held` embedding `Few` and `subtype Low Held when
+...`, `l: Low = Held.Few(xs)` and `l: Low = xs |> Held.Few()` are each
+that one error. A field with no default that a validated struct's literal
+leaves out is the struct's one error, `missing field 'high' of Span`, in
+the struct's literal and in a literal of a subtype of it.
 A validated struct's literal with a field that is no literal, its call
 form over a record value, a patch of one (`{..span, low: 0}`,
 `Struct.update`), a struct subtype's literal with a field that is no
@@ -6620,7 +6626,11 @@ name, `_`, a tuple of names, a struct or distinct destructure, a single-variant
 enum) is the error ``this pattern always matches a value of type Int, so the
 `if` has nothing to test; bind it on its own line with `pattern = value` ``.
 When `if x = 0` names an `x` of the value's type already in scope, the help
-says to write `if x == 0`.
+says to write `if x == 0`. A pattern with an error of its own is that one
+error, in every position that judges whether a pattern can fail: `if
+Other{x:, y:} = p` with `p` a `Point` is
+`struct pattern names Other, but the value is a Point`, with nothing said
+about whether it always matches.
 
 A literal or collection pattern narrows a value that is a parameter or local
 binding as a condition does (§4 *Narrowing*): in `if [] = xs then 0 else

@@ -37,6 +37,16 @@ type variantCtor struct {
 	written bool
 }
 
+// embeddedBuilt is the type the variant's call form builds beside its enum:
+// the type an `embeds` variant embeds, whose own call form `Enum.T(...)`
+// is. Nil for a variant that embeds none.
+func (form variantCtor) embeddedBuilt() Type {
+	if form.vd == nil || form.vd.Kind != VariantEmbedded {
+		return nil
+	}
+	return form.vd.Embedded
+}
+
 // variantCtorCallee reports whether callee names a struct-shaped or embedded
 // variant of the enum fnTy constructs. Positional and bare variants are not
 // claimed: their call forms are ordinary function calls.
