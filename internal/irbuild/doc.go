@@ -2184,9 +2184,12 @@
 // map, `Json.Obj{...}`'s anonymous map), the copy an unnamed literal is
 // built from under the distinct type its position expects, spreads and
 // all (`ids: Ids = [..xs, 9]`), the items of a constructor's tuple
-// payload, a run of a literal with spreads, a derived body's literal, and a
-// generic struct's field default (`items: List<T> = []`), recorded in terms
-// of the struct's `T` and built for an instance. A std field's empty default
+// payload, a run of a literal with spreads and a derived body's literal. A
+// generic struct's field default (`items: List<T> = []`, `items:
+// Option<Short<T>> = Short.try_from([])`) is recorded once, in terms of the
+// struct's `T`, and lowered for an instance inside that instance's frame
+// (declDefault), so its records are read at the instance's arguments as a
+// generic function's body's are. A std field's empty default
 // and a bare `..` at a missing key are built at the field's kind.
 //
 // Where such a node has no record and carries none, a block takes its

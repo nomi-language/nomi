@@ -601,7 +601,8 @@ const (
 	// substNested is a generic nested fn's instance (genericNestedFunc).
 	substNested
 	// substType is a generic type's instance while its fields resolve
-	// (genericInstance).
+	// (genericInstance) and while a field's default is lowered for it
+	// (declDefault).
 	substType
 	// substImpl is an impl block of a generic type's instance, its
 	// functions and accessors (registerInstanceImpls, flushGenericImpls).

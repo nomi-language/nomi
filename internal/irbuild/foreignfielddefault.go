@@ -39,8 +39,10 @@ type irFieldDefaultFill struct {
 
 // irFieldDefaultReq is one queued accessor.
 type irFieldDefaultReq struct {
-	sym   *ir.Symbol
-	name  string
+	sym  *ir.Symbol
+	name string
+	// def is the declaring gen's def whose field the default is.
+	def   *typeDef
 	deflt ast.Node
 	// k is the field's kind in the declaring gen.
 	k     kind
@@ -113,7 +115,7 @@ func (g *gen) irFieldDefaultSym(key irFieldDefaultFill, deflt ast.Node, k kind) 
 		name += key.variant + "."
 	}
 	name += key.field + " default"
-	r := &irFieldDefaultReq{sym: g.irCalleeSym(key, name), name: name, deflt: deflt, k: k}
+	r := &irFieldDefaultReq{sym: g.irCalleeSym(key, name), name: name, def: key.def, deflt: deflt, k: k}
 	if g.fieldDefaults == nil {
 		g.fieldDefaults = map[irFieldDefaultFill]*irFieldDefaultReq{}
 	}
@@ -147,7 +149,7 @@ func (g *gen) irFieldDefaultRetain(r *irFieldDefaultReq) {
 		return
 	}
 	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: r.k}
-	v, ok := bl.declDefault(r.deflt, r.k)
+	v, ok := bl.declDefault(r.def, r.deflt, r.k)
 	if !ok {
 		g.dc.note("a default that does not lower")
 		return
