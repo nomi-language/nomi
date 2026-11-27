@@ -2567,6 +2567,14 @@ import, and an import of `NonEmpty` used by nothing else is unused. A type
 argument that breaks a bound is the error at the literal:
 `u: Ascending<Circle> = []` is
 ``Circle does not implement Comparable (required by `where T: Comparable`)``.
+A literal is checked once, where it is written, so its type arguments are
+known there. One whose type names a type parameter of the declaration it
+is written in, `Ascending[]` as an `Ascending<T>` in the body of `fn
+none<T>`, in the rule of a generic type or as the default of a generic
+struct's field, is the error
+``this Ascending<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments``,
+whose help names `Ascending.try_from(...)`. A generic rule takes its value
+apart or compares it with an unnamed literal instead: `fn s -> s != []`.
 
 A generic rule is checked for effects at its declaration, whatever its
 type arguments will be: its own body, and through its bounds every impl
@@ -2804,11 +2812,23 @@ Small when ...` over a subtype of Int, `Smallest(Small(5))` is
 ``Smallest(...) takes a literal of Int, and `Small(5)` is a literal of Small``,
 and with `type Other Int`, `Admin(Other(5))` is
 ``Admin(...) takes a literal of UserId, and `Other(5)` is a literal of Other``.
+A generic call form's error names the instance the argument gives it:
+with `subtype Short<T> List<T> when ...` and `subtype Tiny<T> Short<T>
+when ...`, `Tiny(Short(["a"]))` is
+``Tiny(...) takes a literal of List<String>, and `Short(["a"])` is a literal of Short<String>``.
+A type argument the argument does not decide is written as its parameter:
+`Tiny(5)` is `type mismatch: expected Tiny<T>, got Int`.
 A call form refused this way is the one error for it. It builds nothing,
 so the position that holds it reports no mismatch, and a literal it is a
 part of does not name the same part again: with `subtype One Few when ...`
 over the validated `Few` and `xs` a `List<Int>`, `o: One = Few(xs)` and
 `One(Few(xs))` are each the one error `Few(...) takes a literal: ...`.
+The call form spelled through an enum that embeds the type is the same
+call form: with `enum Held` embedding `Few` and `subtype Low Held when
+...`, `l: Low = Held.Few(xs)` and `l: Low = xs |> Held.Few()` are each
+that one error. A field with no default that a validated struct's literal
+leaves out is the struct's one error, `missing field 'high' of Span`, in
+the struct's literal and in a literal of a subtype of it.
 A validated struct's literal with a field that is no literal, its call
 form over a record value, a patch of one (`{..span, low: 0}`,
 `Struct.update`), a struct subtype's literal with a field that is no
@@ -3444,7 +3464,15 @@ call form is checked the same way piped and through an enum that embeds
 the type (*Embedded Types*): with `enum Amount` embedding `type Percent
 Int when fn n -> n <= 100`, `Amount.Percent(150)` and `150 |>
 Amount.Percent()` are ``150 is not a Percent: `fn n -> n <= 100` is false``,
-and `Amount.Percent(n)` is the error naming `Percent.try_from(n)`. The call form named as a
+and `Amount.Percent(n)` is the error naming `Percent.try_from(n)`. A
+validated struct an enum embeds is checked the same way in each spelling:
+with `enum Held` embedding the `Span` of *Subtypes*, `Held.Span{low: 3,
+high: 1}`, `Held.Span({low: 3, high: 1})` and `.Span{low: 3, high: 1}`
+where a `Held` is expected break Span's rule, a field that is no literal
+is Span's error for it, and `Held.Span(r)` and `r |> Held.Span()` with `r`
+a record are
+`Held.Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule`.
+The call form named as a
 function value is an error as a subtype's is, and so is the embedded
 spelling made a function, `Iter.map(ns, Amount.Percent)` or
 `&Amount.Percent(&1)`:
@@ -3505,7 +3533,11 @@ are (*Opaque distinct types*), and a help names only forms the file can
 write: with `Secret` opaque in `lib.nomi` and `type Mine Secret when ...`
 in another file, the help for `Mine(5)` is
 ``Mine is built from a Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Mine.try_from(...)` ``,
-and a subtype of `Secret` is helped the same way.
+and a subtype of `Secret` is helped the same way. Every help that says how
+to build a value follows this: for `Secret{value: 1}` and for `self(...)`
+in an impl for `Secret` there, the help is
+``Secret is opaque outside `lib.nomi`: build one with a function that file exports``,
+as it is for an opaque struct or enum named as a value.
 
 A validated type, and a `type` over a subtype, is declared at the top of
 a file, as a subtype is, since its `try_from` comes with an impl and an
@@ -6608,7 +6640,11 @@ name, `_`, a tuple of names, a struct or distinct destructure, a single-variant
 enum) is the error ``this pattern always matches a value of type Int, so the
 `if` has nothing to test; bind it on its own line with `pattern = value` ``.
 When `if x = 0` names an `x` of the value's type already in scope, the help
-says to write `if x == 0`.
+says to write `if x == 0`. A pattern with an error of its own is that one
+error, in every position that judges whether a pattern can fail: `if
+Other{x:, y:} = p` with `p` a `Point` is
+`struct pattern names Other, but the value is a Point`, with nothing said
+about whether it always matches.
 
 A literal or collection pattern narrows a value that is a parameter or local
 binding as a condition does (§4 *Narrowing*): in `if [] = xs then 0 else

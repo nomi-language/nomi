@@ -138,3 +138,72 @@ end
 		t.Errorf("output = %q, want %q", out.String(), want)
 	}
 }
+
+// A validated struct built through an enum that embeds it is checked as it
+// is through its own name: a literal against the rule when the program is
+// compiled, in each spelling, and a computed field or record does not
+// compile.
+func TestValidatedEmbed_AStructIsCheckedThroughItsEnum(t *testing.T) {
+	const decls = `struct Span
+    low:  Int
+    high: Int
+    when fn s -> s.low <= s.high
+end
+
+enum Held
+    embeds Span
+    Plain(Int)
+end
+
+fn show(h: Held) -> String
+    case h
+        .Span{low:, high:} -> "${low}..${high}"
+        .Plain(n)          -> "${n}"
+    end
+end
+
+`
+	p, err := LoadSource("main", decls+`fn main()
+    dbg show(Held.Span{low: 1, high: 2})
+    dbg show(Held.Span({low: 3, high: 4}))
+    h: Held = .Span{low: 5, high: 6}
+    dbg show(h)
+    s = Span{low: 7, high: 8}
+    dbg show(s)
+end
+`)
+	if err != nil {
+		t.Fatalf("the front end or the literal checks reject this: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Join([]string{
+		`dbg line 20: show(Held.Span{low: 1, high: 2}) = "1..2"`,
+		`dbg line 21: show(Held.Span({low: 3, high: 4})) = "3..4"`,
+		`dbg line 23: show(h) = "5..6"`,
+		`dbg line 25: show(s) = "7..8"`,
+	}, "\n") + "\n"
+	if out.String() != want {
+		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
+	}
+	const broken = "this Span literal breaks its rule: `fn s -> s.low <= s.high` is false"
+	const field = "Span is a validated struct: a literal of it is checked when the program is compiled, so each field is a literal, and `low` is not"
+	const record = "Held.Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule"
+	for _, tc := range []struct{ name, body, want, code string }{
+		{"a literal that breaks the rule", "    dbg show(Held.Span{low: 9, high: 1})\n", broken, InvalidSubtypeCode},
+		{"a call form's literal that breaks the rule", "    dbg show(Held.Span({low: 9, high: 1}))\n", broken, InvalidSubtypeCode},
+		{"a dot-leading literal that breaks the rule", "    h: Held = .Span{low: 9, high: 1}\n    dbg show(h)\n", broken, InvalidSubtypeCode},
+		{"a computed field", "    dbg show(Held.Span{low: n, high: 1})\n", field, ""},
+		{"a computed record", "    r = {low: n, high: 1}\n    dbg show(Held.Span(r))\n", record, ""},
+		{"a piped record", "    r = {low: n, high: 1}\n    dbg show(r |> Held.Span())\n", record, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ds := literalDiagnostics(t, decls+"fn main()\n    n = 9\n    dbg n\n"+tc.body+"end\n")
+			if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != tc.code {
+				t.Fatalf("diagnostics = %v, want one reading %q", ds, tc.want)
+			}
+		})
+	}
+}

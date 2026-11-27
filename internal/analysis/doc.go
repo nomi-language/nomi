@@ -1600,7 +1600,11 @@
 // the same column (firstColumn), so `Port(80)` over a Port is the test `80`
 // is. The rules read
 // that record: a binding with no `else` must always match, and a binding
-// with one, an `if` pattern and an `is` pattern must be able to fail. A
+// with one, an `if` pattern and an `is` pattern must be able to fail. Each
+// of them reads it through patternVerdict, which checks the pattern and
+// answers no verdict for one with an error of its own: `if Other{x:, y:} =
+// p` over a Point is the mismatch alone, since what the pattern matches is
+// not settled until the error is fixed. A
 // parameter's pattern is held to checkParamPatternRefutable, the
 // parameter rule, which is stricter: a list pattern is refused there
 // whatever it matches. What a binding's `else` may fall back to, the
@@ -2083,7 +2087,14 @@
 //     receiverOriginForReceiver takes that owner's origin from the record,
 //     so the file need bind no name to the subtype, and a type of its own
 //     by that name changes nothing; an error the call reports, a type
-//     argument that breaks a bound, is reported at the literal. Its declaration types
+//     argument that breaks a bound, is reported at the literal. A literal
+//     has one check, made where it is written, so one whose type names a
+//     type parameter of the declaration around it (`Short[]` as a
+//     `Short<T>` in `fn empty<T>`, in a generic type's rule, as the
+//     default of a generic struct's field) has no arguments to be checked
+//     at: once the file's bodies are checked and their variables solved,
+//     refuseOpenSubtypeLiterals reports each (OpenLiteralCode) and drops
+//     its record, so the builder is given none it cannot build. Its declaration types
 //     the same call with each parameter a value of its bounds' interface,
 //     which meets them whatever implements them, and again at the first
 //     witness type its bounds admit (Int, String, Float, Bool, Unit)
@@ -2108,14 +2119,48 @@
 // built through a check that reports an error has no type (callFormBuilt),
 // as any expression with an error of its own has none, so the position
 // that holds it, an annotation, a parameter or an outer call form, reports
-// nothing more. A part of a literal that already has an error at it is
+// nothing more. Every spelling of the call form reads that one rule: the
+// type's own name, prefix and piped, and a variant that embeds the type,
+// `Held.Few(xs)`, `.Few(xs)` and `xs |> Held.Few()`. A field with no
+// default that a validated struct's literal leaves out is the struct's own
+// missing field, and the literal's check (checkStructSubtypeLit) names
+// only a field left out that has a default. A part of a literal that already has an error at it is
 // not named as no literal (reportNoLiteral): the call form that refused
 // `n` in `[Small(n)]` reported it.
+//
+// A type with a rule that an enum embeds is built through the enum's name
+// by the same checks as through its own. An embedded distinct type's one
+// argument goes to checkedCtorArg (checkDistinctEmbedArgs) and its piped
+// value to subtypePipedArg. An embedded validated struct's literal,
+// `Held.Span{...}`, `.Span{...}` and the literal of `Held.Span({...})`, is
+// checked by checkStructSubtypeLit after its fields are (checkStructVariantLit),
+// which records it for the rule or names its first field that is no
+// literal, and a record computed when the program runs, `Held.Span(r)` and
+// `r |> Held.Span()`, is the error its own call form reports
+// (validatedStructNeedsLiteral, read by checkStructCallForm and
+// checkVariantRecordArg).
+//
+// A generic type's call form is a fresh instance whose arguments its
+// argument solves (freshDistinct). A literal of a subtype below what the
+// type is built from solves them at the ancestor the type declares
+// (isAlready, read by checkSubtypeLiteralAs), so `Over(S["a"])` over `type
+// Over<T> S<T> when ...` is an Over<String>. An error at the call form
+// names the instance the program wrote: the refused value solves what it
+// can first (solveCallForm), and a type argument nothing solved is printed
+// as its parameter (typeAsWritten), so no message of the call form shows
+// an unsolved variable.
 //
 // For an opaque T the generated `try_from` and `unchecked` are
 // construction, refused outside T's file as T's call
 // form is: one rule, refuseOpaqueConstruction, answers every construction
-// form of an opaque type. A variant's name outside a pattern is one of
+// form of an opaque type. A help that says how to build a value asks the
+// same question before it names a form (opaqueBuildHelp): outside the
+// type's file it points at the functions that file exports, and for a
+// subtype of the type, or a `type` with a rule built from it, at that
+// type's own `try_from` on a value one of them answered. The checks that
+// would name `try_from` for a computed value stop at an opaque type as the
+// call form's does (checkedCtorArg, subtypePipedArg,
+// checkStructSubtypeLit). A variant's name outside a pattern is one of
 // them, for its enum and for the type an `embeds` variant embeds: every
 // resolution of the name, in an expression or in front of a literal, asks
 // refuseOpaqueVariant, so no spelling of it (bare, qualified, dot-leading,

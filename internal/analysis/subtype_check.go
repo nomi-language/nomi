@@ -118,13 +118,15 @@ func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase 
 	case ty == nil:
 	case containsTypeVar(base) || ContainsTypeParam(base):
 		// A generic call's `FewIds<T>` given `Ids["a"]`: the literal
-		// solves the type's arguments (distinctLiteralType).
-		fits = c.unify(base, ty, map[*TypeParam_]Type{}) == nil
+		// solves the type's arguments (distinctLiteralType). A literal of
+		// a subtype below the base, `S["a"]` where a `type Over<T> S<T>`
+		// is built, solves them at the ancestor the base is (isAlready).
+		fits = c.unify(base, ty, map[*TypeParam_]Type{}) == nil || containsTypeVar(base) && c.isAlready(base, ty)
 	default:
 		fits = c.argMatchesParam(ty, base, c.site(line, col, RecordingKindCallSite))
 	}
 	if !fits {
-		c.addMismatch(line, col, dt, ty, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(dt), formatTypeForError(ty)))
+		c.addMismatch(line, col, dt, ty, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, dt), formatTypeForError(ty)))
 		return dt
 	}
 	if subtypeLiteral(node) {
@@ -402,6 +404,64 @@ func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type) {
 		Doc:  fmt.Sprintf("checked as %s %s when the program is compiled: `%s`", ArticleFor(typeName(t)), typeName(t), SubtypeRule(t)),
 		Span: len(subtypeLiteralText(node)),
 	}
+}
+
+// OpenLiteralCode tags the error for a literal checked as a type with a rule
+// whose type arguments name a type parameter of the declaration the literal
+// is written in.
+const OpenLiteralCode = "literal-of-open-type"
+
+// refuseOpenSubtypeLiterals reports each recorded literal whose type names a
+// type parameter, once every body of the file is checked and its variables
+// are solved, and drops its record. A rule is checked per instance, at the
+// literal's type arguments, and a literal has one check, made where it is
+// written: `Short[]` as a `Short<T>` in the body of `fn empty<T>`, in a
+// generic type's rule or as the default of a generic struct's field has no
+// type arguments to check it at.
+func (c *checker) refuseOpenSubtypeLiterals() {
+	if c.fa == nil {
+		return
+	}
+	var open []ast.Node
+	for node, rec := range c.fa.SubtypeLiterals {
+		if firstTypeParam(rec.Type) != nil {
+			open = append(open, node)
+		}
+	}
+	slices.SortFunc(open, func(a, b ast.Node) int {
+		al, ac := startOf(a)
+		bl, bc := startOf(b)
+		if al != bl {
+			return al - bl
+		}
+		return ac - bc
+	})
+	for _, node := range open {
+		t := resolveSolvedVars(c.fa.SubtypeLiterals[node].Type)
+		delete(c.fa.SubtypeLiterals, node)
+		line, col := startOf(node)
+		tp := firstTypeParam(t)
+		e := TypeError{Line: line, Col: col, Code: OpenLiteralCode, Message: fmt.Sprintf(
+			"this %s literal cannot be checked when the program is compiled: `%s` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments",
+			formatTypeForError(t), tp.Name_)}.Spanning(node)
+		if _, owner := ruleOwnerName(t); owner != "" {
+			e = e.WithHint(fmt.Sprintf("build the value with `%s.try_from(...)`, an `Option<%s>`, which checks the rule when the program runs", owner, formatTypeForError(t)))
+		}
+		c.report(e)
+	}
+}
+
+// firstTypeParam is the first type parameter t names, through solved
+// variables, or nil.
+func firstTypeParam(t Type) *TypeParam_ {
+	var found *TypeParam_
+	walkType(t, func(p Type) bool {
+		if tp, ok := p.(*TypeParam_); ok && found == nil {
+			found = tp
+		}
+		return found == nil
+	})
+	return found
 }
 
 // ruleOwnerName is the declaring file and the name of t, a type whose
@@ -705,7 +765,7 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 			line, col := startOf(arg)
 			if base := subtypeBaseOf(dt); c.unifyInto(base, argTy, nil) != nil {
 				// A literal of another shape than the base's.
-				c.addMismatch(line, col, dt, argTy, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(dt), formatTypeForError(argTy)))
+				c.addMismatch(line, col, dt, argTy, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, dt), formatTypeForError(argTy)))
 				return
 			}
 			c.report(c.callFormRefusal(arg, dt, argTy, label, "(...)"))
@@ -745,9 +805,10 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 // UserId Int`.
 func (c *checker) callFormRefusal(arg ast.Node, dt *DistinctType, got Type, label, call string) TypeError {
 	line, col := startOf(arg)
-	if need := literalWrittenAs(dt); need != nil && c.nonLiteralPart(arg) == nil && !TypesIdentical(need, got) {
+	c.solveCallForm(dt, got)
+	if need := resolveSolvedVars(literalWrittenAs(dt)); need != nil && c.nonLiteralPart(arg) == nil && !TypesIdentical(need, got) {
 		e := TypeError{Line: line, Col: col, Message: fmt.Sprintf("%s(...) takes a literal of %s, and `%s` is a literal of %s",
-			label, formatTypeForError(resolveSolvedVars(need)), RenderLiteral(arg), formatTypeForError(got))}
+			label, typeAsWritten(dt, need), RenderLiteral(arg), formatTypeForError(got))}
 		if hint, ok := c.subtypeMismatchHint(dt, got); ok {
 			e = e.WithHint(hint)
 		}
@@ -757,6 +818,49 @@ func (c *checker) callFormRefusal(arg ast.Node, dt *DistinctType, got Type, labe
 		return subtypeNeedsCheck(line, col, dt, got, label+call)
 	}
 	return checkedNeedsCheck(line, col, dt, got, label, arg)
+}
+
+// solveCallForm solves the type arguments the call form of dt left open
+// from got, the type of the value it was given and refuses, so that the
+// refusal names the instance the program wrote: `Tiny(Short(["a"]))` over
+// `subtype Tiny<T> Short<T>` takes a literal of List<String>. The value is
+// matched against dt and each type dt is built from, down to its base, at
+// its own type or at the ancestor of it that the layer declares
+// (isAlready). An argument it does not solve is spelled by its parameter
+// (typeAsWritten).
+func (c *checker) solveCallForm(dt *DistinctType, got Type) {
+	if got == nil {
+		return
+	}
+	var layer Type = dt
+	for depth := 0; depth <= maxSubtypeChain && containsTypeVar(layer); depth++ {
+		if c.isAlready(layer, got) {
+			return
+		}
+		d, ok := resolveTypeVar(layer).(*DistinctType)
+		if !ok || d.Inner == nil {
+			return
+		}
+		layer = DistinctInner(d)
+	}
+}
+
+// typeAsWritten spells t, a type a message names beside the call form of
+// dt, with each type argument of dt that nothing solved as the parameter
+// it stands for: `Short<T>`, as the declaration writes it, and never
+// `Short<_>`. A solved argument is its solution.
+func typeAsWritten(dt *DistinctType, t Type) string {
+	if len(dt.TypeArgs) != len(dt.TypeParamDefs) {
+		return formatTypeForError(resolveSolvedVars(t))
+	}
+	return formatTypeForError(mapOpenVars(t, func(v *TypeVar) Type {
+		for i, arg := range dt.TypeArgs {
+			if open, isVar := resolveTypeVar(arg).(*TypeVar); isVar && open == v {
+				return dt.TypeParamDefs[i]
+			}
+		}
+		return nil
+	}, true, 0))
 }
 
 // literalWrittenAs is the type a literal of t is a literal of: the `type`
@@ -842,7 +946,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 			return
 		}
 		if bad := c.nonLiteralPart(arg); bad != nil {
-			c.checkNode(arg)
+			c.solveCallForm(dt, c.checkNode(arg))
 			line, col := startOf(bad)
 			c.reportNoLiteral(bad, checkedNeedsCheck(line, col, dt, nil, label, arg))
 			return
@@ -874,7 +978,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
 // form of a checked distinct type: it names `T.try_from` on the argument.
 func checkedNeedsCheck(line, col int, dt *DistinctType, got Type, label string, arg ast.Node) TypeError {
 	argText := RenderLiteral(arg)
-	inner := formatTypeForError(DistinctInner(dt))
+	inner := typeAsWritten(dt, DistinctInner(dt))
 	var msg string
 	switch {
 	case dt.Rule != "":
@@ -889,7 +993,7 @@ func checkedNeedsCheck(line, col int, dt *DistinctType, got Type, label string, 
 			label, ArticleFor(inner), inner, dt.Name, inner, ArticleFor(formatTypeForError(got)), formatTypeForError(got))
 	}
 	return TypeError{Line: line, Col: col, Message: msg}.WithHint(fmt.Sprintf(
-		"check the value with `%s.try_from(%s)`, an `Option<%s>`", dt.Name, argText, formatTypeForError(dt)))
+		"check the value with `%s.try_from(%s)`, an `Option<%s>`", dt.Name, argText, typeAsWritten(dt, dt)))
 }
 
 // subtypeNeedsCheck is the error for a value of a subtype's base, or
@@ -916,31 +1020,60 @@ func tryFromSomeWhen(dt *DistinctType) string {
 	return fmt.Sprintf("when it satisfies `%s` and `None` when not", dt.Rule)
 }
 
+// opaqueBuildHelp is the help that says how this file gets a value of t
+// when it may not write the form a help would name, and whether t is such a
+// type. Every help that names a way to build a value asks it first:
+//
+//   - t is opaque outside this file (opaqueOutside): its call form, its
+//     literal, its variants and its `try_from` are its file's, so the help
+//     points at the functions that file exports;
+//   - t is a subtype of a `type` that is opaque outside this file, or a
+//     `type` with a rule built from one (literalTypeOf): t's literal is that
+//     type's, which this file cannot write, so a value one of that file's
+//     functions answered is checked with t's `try_from`.
+func (c *checker) opaqueBuildHelp(t Type) (string, bool) {
+	if name, home := c.opaqueOutside(t); name != "" {
+		// `e: Email = s` outside email.nomi.
+		return fmt.Sprintf("%s is opaque outside %s: build one with a function that file exports", name, home), true
+	}
+	dt, _ := resolveTypeVar(t).(*DistinctType)
+	if dt == nil || dt.Intersection || !dt.Subtype && checkedDistinctOf(dt) == nil {
+		return "", false
+	}
+	under := literalTypeOf(dt)
+	if under == nil {
+		return "", false
+	}
+	_, home := c.opaqueOutside(under)
+	if home == "" {
+		return "", false
+	}
+	// `Mine(5)` and `Few(5)` over an opaque Secret of another file.
+	is := fmt.Sprintf("is built from %s %s", ArticleFor(under.Name), under.Name)
+	if dt.Subtype {
+		is = "is a subtype of " + under.Name
+	}
+	return fmt.Sprintf("%s %s, which is opaque outside %s: get %s %s from a function that file exports, and check it with `%s.try_from(...)`",
+		dt.Name, is, home, ArticleFor(under.Name), under.Name, dt.Name), true
+}
+
 // subtypeMismatchHint is the help for `type mismatch: expected Port, got
 // Int`: a value of a subtype's base or ancestor goes through try_from. It
-// names only forms this file can write: a type that is opaque outside its
-// file (opaqueOutside) is built by no call form, literal or `try_from`
-// here, so the help points at the functions its file exports.
+// names only forms this file can write (opaqueBuildHelp).
 func (c *checker) subtypeMismatchHint(want, have Type) (string, bool) {
 	if cd := checkedDistinctOf(want); cd != nil && have != nil && !containsTypeVar(have) {
 		under := literalTypeUnder(cd, have)
-		if base := subtypeBaseOf(cd); TypesIdentical(base, have) || TypesIdentical(DistinctInner(cd), have) || under != nil {
-			if _, home := c.opaqueOutside(cd); home != "" {
-				// `e: Email = s` outside email.nomi: its call form and its
-				// `try_from` are that file's.
-				return fmt.Sprintf("%s is opaque outside %s: build one with a function that file exports", cd.Name, home), true
+		direct := TypesIdentical(subtypeBaseOf(cd), have) || TypesIdentical(DistinctInner(cd), have)
+		if direct || under != nil {
+			if help, ok := c.opaqueBuildHelp(cd); ok {
+				return help, true
 			}
 		}
-		if base := subtypeBaseOf(cd); TypesIdentical(base, have) || TypesIdentical(DistinctInner(cd), have) {
+		if direct {
 			return fmt.Sprintf("%s is a new type, which nothing converts to; build one with `%s(...)` from a literal, or check a value with `%s.try_from(...)`",
 				cd.Name, cd.Name, cd.Name), true
 		}
 		if under != nil {
-			if _, home := c.opaqueOutside(under); home != "" {
-				// `Mine(5)` over an opaque Secret of another file.
-				return fmt.Sprintf("%s is built from %s %s, which is opaque outside %s: get %s %s from a function that file exports, and check it with `%s.try_from(...)`",
-					cd.Name, ArticleFor(under.Name), under.Name, home, ArticleFor(under.Name), under.Name, cd.Name), true
-			}
 			// `Outer(5)` over `type Inner Int`: an Int is no Inner.
 			return fmt.Sprintf("%s is built from %s %s, so its call form takes %s's literal: write `%s(%s(...))`, or check %s %s with `%s.try_from(...)`",
 				cd.Name, ArticleFor(under.Name), under.Name, under.Name, cd.Name, under.Name, ArticleFor(under.Name), under.Name, cd.Name), true
@@ -972,10 +1105,8 @@ func (c *checker) subtypeMismatchHint(want, have Type) (string, bool) {
 			dt.Name, which, strings.Join(tests, " and ")), true
 	}
 	if base := literalTypeUnder(dt, have); base != nil {
-		if _, home := c.opaqueOutside(base); home != "" {
-			// `Few(5)` over an opaque Secret of another file.
-			return fmt.Sprintf("%s is a subtype of %s, which is opaque outside %s: get %s %s from a function that file exports, and check it with `%s.try_from(...)`",
-				dt.Name, base.Name, home, ArticleFor(base.Name), base.Name, dt.Name), true
+		if help, ok := c.opaqueBuildHelp(dt); ok {
+			return help, true
 		}
 		// `Admin(5)` over `type UserId Int`: an Int is no UserId.
 		return fmt.Sprintf("%s is a subtype of %s, so its literal is %s's: write `%s(...)`, or check %s %s with `%s.try_from(...)`",
@@ -1102,13 +1233,17 @@ func (c *checker) subtypePipedArg(piped ast.Node, pipedTy Type, dt *DistinctType
 	if pipedTy == nil {
 		return
 	}
+	if name, _ := c.opaqueOutside(dt); name != "" {
+		// Refused as construction, as the prefix form is (checkedCtorArg).
+		return
+	}
 	if c.isAlready(dt, pipedTy) {
 		return
 	}
 	line, col := startOf(piped)
 	if subtypeLiteral(piped) {
 		if base := subtypeBaseOf(dt); !c.argMatchesParam(pipedTy, base, c.site(line, col, RecordingKindCallSite)) {
-			c.addError(line, col, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(base), formatTypeForError(pipedTy)))
+			c.addError(line, col, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, base), formatTypeForError(pipedTy)))
 			return
 		}
 		c.recordSubtypeLiteral(piped, dt)
@@ -1799,6 +1934,12 @@ func (c *checker) checkStructSubtypeLit(lit *ast.StructLit, st *StructType, patc
 	if IsSynthesizedLine(lit.Line) {
 		return
 	}
+	if name, _ := c.opaqueOutside(st); name != "" {
+		// The literal, the call form and the patch are refused as the
+		// opaque struct's own (refuseOpaqueConstruction), and so is the
+		// `try_from` the errors below would name.
+		return
+	}
 	hint := fmt.Sprintf("build a %s from values known only when the program runs with `%s.try_from({...})`, an `Option<%s>`, which checks `%s`",
 		st.Name, st.Name, st.Name, st.Rule)
 	if patch {
@@ -1818,12 +1959,28 @@ func (c *checker) checkStructSubtypeLit(lit *ast.StructLit, st *StructType, patc
 	}
 	for _, f := range st.Fields {
 		if !written[f.Name] {
+			if !f.HasDefault {
+				// The struct's own check reported the field missing
+				// (MissingFieldCode), and that is the one error for it.
+				return
+			}
 			c.report(TypeError{Line: lit.Line, Col: lit.Col, Message: fmt.Sprintf(
 				"%s is a validated struct: a literal of it writes every field, so its rule can be checked when the program is compiled; `%s` is missing", st.Name, f.Name)}.WithHint(hint))
 			return
 		}
 	}
 	c.recordSubtypeLiteral(lit, st)
+}
+
+// validatedStructNeedsLiteral is the error for arg, a record computed when
+// the program runs, given to the call form of the validated struct st,
+// which label spells: the struct's name, or `Enum.Name` through an enum
+// that embeds it. The help names the function that checks a record.
+func validatedStructNeedsLiteral(arg ast.Node, st *StructType, label string) TypeError {
+	line, col := startOf(arg)
+	return TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+		"%s(...) takes a literal: %s is a validated struct, and a record computed when the program runs may not satisfy its rule", label, st.Name)}.WithHint(fmt.Sprintf(
+		"check the record with `%s.try_from(...)`, which is `Some` when it satisfies `%s` and `None` when not", st.Name, st.Rule))
 }
 
 // checkIntersections reports each `A and B` the file writes whose members

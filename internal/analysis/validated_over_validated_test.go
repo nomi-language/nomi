@@ -238,7 +238,7 @@ func TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused(t *testing.T) {
 		{"the elements of the tuple the wrapped type is over", "_a = Tight(1, 2)", "Tight wraps Ordered, so Tight(...) takes one argument, an Ordered; got 2", ""},
 		{"a computed list in a generic type's call form", "_a = Full(Box(xs))",
 			"Full(...) takes a literal: Full is a validated type, and a Box<Int> computed when the program runs may not satisfy its rule `fn Box(xs) -> List.length(xs) > 0`",
-			"check the value with `Full.try_from(Box(xs))`, an `Option<Full<_>>`"},
+			"check the value with `Full.try_from(Box(xs))`, an `Option<Full<Int>>`"},
 		{"a computed element of the wrapped type's named literal", "_a = ShortPath(Path[1, n])",
 			"ShortPath(...) takes a literal: ShortPath is a validated type, and a value computed when the program runs may not satisfy its rule `fn Path(v) -> Vector.length(v) < 3`",
 			"check the value with `ShortPath.try_from(Path[1, n])`, an `Option<ShortPath>`"},

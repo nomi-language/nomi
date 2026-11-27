@@ -42,7 +42,12 @@ Parts of a shipped feature that are not built. Each line is open work.
 - **Subtypes and validated types.** A validated struct's literal is checked when the
   program is compiled only when it writes every field as a literal; one
   that leaves a field to its default is an error naming `try_from`. A
-  validated struct takes no type parameters. `try_from` of a subtype
+  validated struct takes no type parameters. A literal of a generic
+  subtype or validated type whose type argument is a type parameter of the
+  declaration around it (`Short[]` as a `Short<T>` in `fn empty<T>`, in a
+  generic type's rule, as a generic struct's field default) is an error
+  naming `try_from`; it is not checked at each instance of that
+  declaration. `try_from` of a subtype
   whose parents share an ancestor runs that ancestor's rule once for each
   parent, since a rule is reached only through its type's `try_from`.
   An element's range reaches only a lambda or capture passed straight to

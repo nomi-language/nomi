@@ -37,6 +37,16 @@ type variantCtor struct {
 	written bool
 }
 
+// embeddedBuilt is the type the variant's call form builds beside its enum:
+// the type an `embeds` variant embeds, whose own call form `Enum.T(...)`
+// is. Nil for a variant that embeds none.
+func (form variantCtor) embeddedBuilt() Type {
+	if form.vd == nil || form.vd.Kind != VariantEmbedded {
+		return nil
+	}
+	return form.vd.Embedded
+}
+
 // variantCtorCallee reports whether callee names a struct-shaped or embedded
 // variant of the enum fnTy constructs. Positional and bare variants are not
 // claimed: their call forms are ordinary function calls.
@@ -263,6 +273,10 @@ func (c *checker) checkArgs(args []ast.Node) {
 func (c *checker) checkStructShapedVariantCall(n *ast.Call, form variantCtor) Type {
 	if len(n.Args) != 1 || isNamedArg(n.Args[0]) {
 		c.checkArgs(n.Args)
+		if c.opaqueVariantBuilds(form.et, form.vd.Name) != nil {
+			// Refused as construction, with the forms the error would name.
+			return form.et
+		}
 		c.addError(form.line, form.col, fmt.Sprintf(
 			"%s is a struct-shaped variant and has no positional form; construct it with %s{...} or %s({...})",
 			form.label, form.label, form.label))
@@ -303,6 +317,12 @@ func (c *checker) checkVariantRecordArg(at ast.Node, argTy Type, form variantCto
 	}
 	if st, ok := form.vd.Embedded.(*StructType); ok {
 		c.checkAnonStructTypeAgainstStruct(at, anon, st)
+		if name, _ := c.opaqueOutside(st); st.Rule != "" && name == "" && !IsSynthesizedLine(line) {
+			// The embedded spelling of a validated struct's call form
+			// builds the struct, whose rule is checked on a literal only,
+			// as its own call form's is (checkStructCallForm).
+			c.report(validatedStructNeedsLiteral(at, st, form.label))
+		}
 		return form.et
 	}
 	// An inline struct variant's fields are checked as a struct of the same
@@ -466,6 +486,11 @@ func (c *checker) rejectVariantValue(node ast.Node, ty Type) Type {
 		}
 	default:
 		return ty
+	}
+	if c.opaqueVariantBuilds(form.et, form.vd.Name) != nil {
+		// The name is refused as construction (refuseOpaqueVariant), and so
+		// are the forms the error below would name.
+		return nil
 	}
 	c.addError(form.line, form.col, fmt.Sprintf(
 		"%s is a struct-shaped variant and is not a function value; build it with %s{...} or %s({...}), inside a lambda where a function is needed",

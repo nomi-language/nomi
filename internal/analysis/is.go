@@ -21,9 +21,7 @@ func (c *checker) checkIs(n *ast.Is) Type {
 	if valueTy == nil {
 		return TypeBool
 	}
-	before := len(c.errors)
-	c.checkPattern(n.Pattern, valueTy)
-	if !bound && len(c.errors) == before && c.patternIrrefutable(n.Pattern) {
+	if irrefutable, judged := c.patternVerdict(n.Pattern, valueTy); !bound && judged && irrefutable {
 		c.report(TypeError{Line: n.Line, Col: n.Col, Message: c.typef(
 			"`%s` matches every value of type %s, so this test is always True", patternSource(n.Pattern), valueTy)})
 	}
