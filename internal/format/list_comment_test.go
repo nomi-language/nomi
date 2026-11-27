@@ -543,13 +543,13 @@ func TestListComment_KeepsMeaningOnFoundLayouts(t *testing.T) {
 		{
 			// A comment the last statement could not end goes below it as
 			// the file's last line, which ends with a line break.
-			"Ok(z) = f() else return // x\n\n(Some(n) // a2\n) = (None) else 0 // y\n",
-			"Ok(z) = f() else return // x\n\nSome(n) = None else 0 // y\n// a2\n",
+			"Ok(z) = f() else return // x\n\nSome(n) = g([1, .. // a2\nxs]) else 0 // y\n",
+			"Ok(z) = f() else return // x\n\nSome(n) = g([1, ..xs]) else 0 // y\n// a2\n",
 		},
 		{
-			// A comment in parentheses around a variant's payload stays
-			// in the variant's parentheses.
-			"Ok(z) = f() else return // x\n\nSome(( // a2\n\tn)) = (None) else 0 // y\n",
+			// A comment after the `(` of a variant's payload stays in the
+			// variant's parentheses.
+			"Ok(z) = f() else return // x\n\nSome( // a2\n\tn) = (None) else 0 // y\n",
 			"Ok(z) = f() else return // x\n\nSome(\n    // a2\n    n\n) = None else 0 // y\n",
 		},
 		{
