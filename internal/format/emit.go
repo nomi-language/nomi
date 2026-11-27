@@ -2839,7 +2839,7 @@ func caseArmKeepsBroken(b *ast.CaseBranch, line Doc) bool {
 // An arm on one line is the item it of its case's alignment block, aligned
 // at its `->`.
 func caseArmLine(b *ast.CaseBranch, broken bool, it alignItem) Doc {
-	prefix := emitGroupedPattern(b.Pattern)
+	prefix := emitPattern(b.Pattern)
 	if b.Guard != nil {
 		prefix = Concat(prefix, Text(" when "), emit(b.Guard))
 	}
@@ -3495,10 +3495,12 @@ func emitLambdaParam(p ast.Param) Doc {
 // (tuple/struct/map destructures) and for case-expression arm patterns
 // (which also include enum variants, list cons, wildcards, and literals).
 // Literal patterns fall through to the general expression emit.
+//
+// A file's patterns hold no comment of the parentheses around them by the
+// time they are written (hoistPatternComments). withDangling writes the
+// comments of a pattern no such pass ran over (RenderPattern).
 func emitPattern(n ast.Node) Doc {
-	switch n.(type) {
-	case *ast.IdentPattern, *ast.WildcardPattern, *ast.TuplePattern, *ast.StructPattern,
-		*ast.EnumPattern, *ast.ListPattern, *ast.MapPattern, *ast.AsPattern, *ast.OrPattern:
+	if patternTakesDangling(n) {
 		return withDangling(n, emitPatternNode(n))
 	}
 	return emitPatternNode(n)
@@ -3573,7 +3575,7 @@ func emitPatternNode(n ast.Node) Doc {
 		// pattern position is delimited, so the inner pattern never needs
 		// parentheses. When the inner pattern breaks, the name follows its
 		// closing bracket.
-		return Concat(emitGroupedPattern(v.Pattern), Text(" as "+v.Name))
+		return Concat(emitPattern(v.Pattern), Text(" as "+v.Name))
 	case *ast.OrPattern:
 		return emitOrPattern(v)
 	case *ast.TuplePattern:
@@ -3604,7 +3606,7 @@ func emitPatternNode(n ast.Node) Doc {
 				elems = append(elems, Text(f.Name+":"))
 			case f.Pattern != nil:
 				// Value match: `name: <pattern>`.
-				elems = append(elems, Concat(Text(f.Name), Text(": "), emitGroupedPattern(f.Pattern)))
+				elems = append(elems, Concat(Text(f.Name), Text(": "), emitPattern(f.Pattern)))
 			case f.Binding != "" && f.Binding != f.Name:
 				// Rename: `name: binding`.
 				elems = append(elems, Concat(Text(f.Name), Text(": "), Text(f.Binding)))
@@ -3715,7 +3717,7 @@ func emitPatternNode(n ast.Node) Doc {
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
 		elems := make([]Doc, 0, len(v.Entries))
 		for _, e := range v.Entries {
-			elems = append(elems, Concat(emit(e.Key), Text(" => "), emitGroupedPattern(e.Pattern)))
+			elems = append(elems, Concat(emit(e.Key), Text(" => "), emitPattern(e.Pattern)))
 		}
 		// A comment forces the broken form, and so do depth and a line
 		// break after the `{` (brokenAfterOpen).

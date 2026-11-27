@@ -16,11 +16,11 @@ func TestFormat_ACommentInADestructuringPatternStaysInIt(t *testing.T) {
 			"fn main()\n    A(\n        // c\n        a\n    ) =\n        x\n        |> f\n        |> g\nend\n",
 		},
 		{
-			"begin\nA((//0\na))=0|>\"\"\nend\n",
+			"begin\nA(//0\na)=0|>\"\"\nend\n",
 			"begin\n    A(\n        //0\n        a\n    ) = 0 |> \"\"\nend\n",
 		},
 		{
-			"begin\nA((//0\na))=0\n|>0//\nend\n",
+			"begin\nA(//0\na)=0\n|>0//\nend\n",
 			"begin\n    A(\n        //0\n        a\n    ) =\n        0\n        |> 0 //\nend\n",
 		},
 		{

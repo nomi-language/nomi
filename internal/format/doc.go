@@ -261,20 +261,40 @@
 // Most other comments are trivia on their construct: a statement's leading
 // and trailing comments, the comments before a closing `}` or `end`, a struct
 // field's leading comments. A comment with no slot of its own (after a
-// `with` statement's `=`, after a spread's `..`, inside a pattern's
-// parentheses) goes to the nearest node: inside the innermost node
-// containing it, after the last node ending before it, else before the
-// first node starting after it ([ast.TriviaCarrier]'s DanglingBefore and
-// DanglingAfter). A comment before a node is written on the line above when
-// the node starts a line, else at the end of the line (CommentBefore). A
-// comment that cannot end its line, because the line already ends in a
-// comment, an opening bracket or `|`, goes on its own line above the next
-// line of code, where it reads back as the next item's comment. Nor can it
+// `with` statement's `=`, after a spread's `..`) goes to the nearest node:
+// inside the innermost node containing it, after the last node ending
+// before it, else before the first node starting after it
+// ([ast.TriviaCarrier]'s DanglingBefore and DanglingAfter). A comment
+// before a node is written on the line above when the node starts a line,
+// else at the end of the line (CommentBefore). A comment that cannot end
+// its line, because the line already ends in a comment, an opening bracket
+// or `|`, goes on its own line above the next line of code, where it reads
+// back as the next item's comment. Nor can it
 // end a header's line when the header's body starts below it (`if ... then`,
 // a binding's `else`, a `case` and its subject, a `test` line): the parser
 // reads a comment there as the body's first, so it is written as that, on a
 // line of its own above the body's first line. Every emitter that opens a
 // body below a header marks where (BodyBelow).
+//
+// A pattern never keeps parentheses for a comment. Parentheses that only
+// group a pattern have no node, so the parser hangs a comment written
+// inside them on the pattern, as a dangling comment. Before anything is
+// laid out, hoistPatternComments moves each one, from any depth of the
+// pattern and in source order, to the comments above the line the
+// pattern's construct starts on: the leading comments of the statement or
+// `case` arm it is written in (an `is` test's and a lambda parameter's
+// statement too), of the `fn`, `test` or group `subtests` whose header
+// holds it, the comments above a piped `|> subtests` stage, and for an
+// `else if` the comments that end the branch above it. There it is an
+// ordinary comment, which the next format reads and leaves. Every pattern
+// goes through that one pass, so no emitter places such a comment.
+// Parentheses the grammar needs stay, without the comment: around an `or`
+// pattern after `is` and around an `as` pattern that is an alternative.
+// Two comments stay in a list instead: one the parser left between two
+// items of a pattern's brackets (after a bare `..`), which patternItems
+// writes as an item's, and one in the parentheses around a bare name that
+// is a parameter or a destructured name, which the parser gives that
+// name's slot in its list.
 package format
 
 // Doc is an element of the formatter's intermediate representation.
