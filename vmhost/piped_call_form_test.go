@@ -105,3 +105,66 @@ end
 		})
 	}
 }
+
+// A record piped into a validated struct's call form is the record the call
+// form takes: a literal is checked against the rule when the program is
+// compiled, by the struct's name and through an enum that embeds it, and a
+// record computed when the program runs is refused, so no Span that breaks
+// the rule is built.
+func TestPipe_ARecordPipedIntoAValidatedStructIsChecked(t *testing.T) {
+	const decls = `struct Span
+    low: Int
+    high: Int
+    when fn span -> span.low <= span.high
+end
+
+enum Amount
+    embeds Span
+    Zero
+end
+
+`
+	const sound = `fn main()
+    dbg {low: 1, high: 3} |> Span()
+    dbg {low: 2, high: 2} |> Amount.Span()
+    a: Amount = {low: 1, high: 4} |> Span()
+    dbg a
+end
+`
+	p, err := LoadSource("main", decls+sound)
+	if err != nil {
+		t.Fatalf("the front end or the literal checks reject this: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Join([]string{
+		`dbg line 13: {low: 1, high: 3} |> Span() = Span{low: 1, high: 3}`,
+		`dbg line 14: {low: 2, high: 2} |> Amount.Span() = Span{low: 2, high: 2}`,
+		`dbg line 16: a = Span{low: 1, high: 4}`,
+	}, "\n") + "\n"
+	if out.String() != want {
+		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
+	}
+
+	const breaks = "this Span literal breaks its rule: `fn span -> span.low <= span.high` is false"
+	const computed = ": Span is a validated struct, and a record computed when the program runs may not satisfy its rule"
+	for _, tc := range []struct{ name, prefix, piped, want string }{
+		{"a literal that breaks the rule", "dbg Span({low: 3, high: 1})", "dbg {low: 3, high: 1} |> Span()", breaks},
+		{"through an enum that embeds the struct", "dbg Amount.Span({low: 3, high: 1})", "dbg {low: 3, high: 1} |> Amount.Span()", breaks},
+		{"a computed record", "r = {low: 3, high: 1}\n    dbg Span(r)", "r = {low: 3, high: 1}\n    dbg r |> Span()",
+			"Span(...) takes a literal" + computed},
+		{"a computed record through an enum", "r = {low: 3, high: 1}\n    dbg Amount.Span(r)", "r = {low: 3, high: 1}\n    dbg r |> Amount.Span()",
+			"Amount.Span(...) takes a literal" + computed},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, body := range []string{tc.prefix, tc.piped} {
+				ds := literalDiagnostics(t, decls+"fn main()\n    "+body+"\nend\n")
+				if len(ds) != 1 || ds[0].Message != tc.want {
+					t.Errorf("`%s`: diagnostics = %v, want one reading %q", body, ds, tc.want)
+				}
+			}
+		})
+	}
+}

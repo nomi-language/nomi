@@ -2454,7 +2454,13 @@
 // type's value, and its check reads what that wraps. The steps of one
 // literal need not read one kind: in `B([1, 2])`, with `type B A when
 // ...` over a validated `type A List<Int> when ...`, the list is an A,
-// which B's check reads as it is and A's check reads the list of. A call
+// which B's check reads as it is and A's check reads the list of. The
+// steps whose `try_from` is called by name do read one kind, since they
+// are called on the one value the site builds: the checker gives a step
+// that reads another value a check call (analysis.SubtypeStep.Check), so
+// in `Sub(["a"])`, with `subtype Sub Over` over `type Over S when ...`
+// over `subtype S List<String> when ...`, Sub's `try_from` is called on
+// the Over the site builds and S's check call reads the list of it. A call
 // the checker recorded builds a type over a tuple from the tuple's
 // elements, `Ordered(1, 2)` over `type Ordered (Int, Int) when ...`, and
 // a check that reads the tuple reads the tuple of its arguments. Any

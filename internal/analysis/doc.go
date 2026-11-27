@@ -2093,7 +2093,15 @@
 //     checked against the struct's rule first (literalChecks), by a call
 //     of the struct's `try_from` on the record of the literal's fields
 //     (subtypeCheckCall), where the subtype's own check reads the
-//     struct. A field the literal leaves out takes the struct's default,
+//     struct. That is one rule for every step (recordSubtypeChecks): the
+//     steps whose `try_from` is called by name (SubtypeStep.TryFrom) are
+//     called on one value, the one the `try_from` of the literal's own
+//     type reads (subtypeBaseOf), and a step that reads another value is
+//     a check call on the value it reads (SubtypeStep.Check). So under
+//     `subtype Sub Over` over `type Over S when ...` over `subtype S
+//     List<String> when ...`, a literal of Sub is checked by Sub's
+//     `try_from` on the Over and by a call of S's on the list. A field
+//     the literal leaves out takes the struct's default,
 //     and vmhost refuses a literal whose default it cannot evaluate to
 //     the value the program builds (defaultNotConstant).
 //     A literal that would build an opaque type outside its file is
@@ -2172,7 +2180,13 @@
 // checked. So `[1] |> Few()` is the literal `Few([1])` takes, and a value
 // the prefix call refuses is refused piped. What the refusal says is one
 // decision (callFormRefusal), spelled as the form was written
-// (callSpelling): a value that is of the type already, computed or a
+// (callSpelling) and placed on the refused argument's extent, from where
+// the argument starts: in `Percent(Small(m))` with `m = 5`, where
+// `Small(m)` is admitted by its range, Percent's refusal of a computed
+// Small stands on `Small(m)`, as an argument of the wrong type does. A
+// literal's check for a part that is no literal takes an error at either
+// place, the part's own position or its start, as the part's refusal
+// (reportNoLiteral). The refusal says: a value that is of the type already, computed or a
 // literal of the type, is told that the call is not needed
 // (callFormNotNeeded), and through an enum that embeds the type that the
 // value widens, as every embedded spelling says of a value already built
@@ -2185,8 +2199,19 @@
 // which records it for the rule or names its first field that is no
 // literal, and a record computed when the program runs, `Held.Span(r)` and
 // `r |> Held.Span()`, is the error its own call form reports
-// (validatedStructNeedsLiteral, read by checkStructCallForm and
+// (validatedStructNeedsLiteral, read by structCallFormArg and
 // checkVariantRecordArg).
+//
+// A validated struct's call form checks its one argument itself as well,
+// by one function in each spelling: structCallFormArg for the struct's
+// name, prefix (checkStructCallForm) and piped (checkPipedStructCallForm),
+// and structShapedVariantArg through an enum that embeds it, prefix
+// (checkStructShapedVariantCall) and piped (checkPipedVariantCtor). The
+// pipe leaves the head of such a stage unchecked too (stageChecksHead), so
+// `{low: 1, high: 3} |> Span()` is the literal `Span({low: 1, high: 3})`
+// takes, recorded for the rule, and a record the prefix call refuses is
+// refused piped. The head of a stage that builds a struct with no rule is
+// checked before the stage, and matched to the fields by its type.
 //
 // A generic type's call form is a fresh instance whose arguments its
 // argument solves (freshDistinct). A literal of a subtype below what the

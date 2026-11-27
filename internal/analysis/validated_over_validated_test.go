@@ -43,8 +43,10 @@ func TestValidatedOverValidated_ALiteralIsRecordedForBothRules(t *testing.T) {
 			[][2]string{{"A", "List<Int>"}, {"B", "A"}}},
 		{"the named literal of the wrapped type", "fn main()\n    _b = B(A[1])\nend\n", "B",
 			[][2]string{{"A", "List<Int>"}, {"B", "A"}}},
+		// Short's `try_from` reads the list, where F's own reads an E, so
+		// Short's check is a call on the list too.
 		{"over a type over a subtype", "fn main()\n    _f = F([1])\nend\n", "F",
-			[][2]string{{"Short", ""}, {"E", "List<Int>"}, {"F", "E"}}},
+			[][2]string{{"Short", "List<Int>"}, {"E", "List<Int>"}, {"F", "E"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fa, errs := checkSubtypeLits(validatedOverValidated + tc.src)

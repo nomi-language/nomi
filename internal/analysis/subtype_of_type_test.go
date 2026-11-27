@@ -189,3 +189,74 @@ func TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused(t *testing.T) {
 		})
 	}
 }
+
+// A subtype of a `type` reads that type, and a subtype under the type reads
+// what the type wraps, so the rules of one literal are not all checked on
+// one value. The steps whose `try_from` is called by name
+// (SubtypeStep.TryFrom) are called on one value, the one the literal's own
+// type's reads, and every step that reads another is a check call on the
+// value it reads (SubtypeStep.Check).
+func TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads(t *testing.T) {
+	const lists = `subtype S List<String> when fn xs -> List.length(xs) < 4
+
+type Over S when fn xs -> List.length(xs) < 3
+
+subtype Sub Over when fn Over(xs) -> List.length(xs) < 3
+
+type Outer Sub when fn Over(xs) -> List.length(xs) < 3
+
+subtype Top Outer when fn Outer(Over(xs)) -> List.length(xs) < 2
+
+`
+	const ints = `subtype P Int when fn n -> n > 0
+
+type Id P when fn n -> n < 100
+
+subtype Low Id when fn Id(n) -> n < 10
+
+`
+	for _, tc := range []struct{ name, decls, body, want string }{
+		{"an unnamed literal in the subtype's call form", lists, `_a = Sub(["a"])`, "Sub: S, Over, Sub"},
+		{"the type's call form in the subtype's", lists, `_a = Sub(Over(["a"]))`, "Sub: S, Over, Sub"},
+		{"the type's named literal in the subtype's call form", lists, `_a = Sub(Over["a"])`, "Sub: S, Over, Sub"},
+		{"the subtype's named literal", lists, `_a = Sub["a"]`, "Sub: S, Over, Sub"},
+		{"an unnamed literal where the subtype is expected", lists, `_a: Sub = ["a"]`, "Sub: S, Over, Sub"},
+		{"a type over the subtype", lists, `_a = Outer(["a"])`, "Outer: S, Over, Sub, Outer"},
+		{"a subtype of a type over the subtype", lists, `_a: Top = Outer(["a"])`, "Top: S, Over, Sub, Outer, Top"},
+		{"over a subtype of Int", ints, "_a = Low(Id(5))", "Low: P, Id, Low"},
+		{"over a subtype of Int, where the subtype is expected", ints, "_a: Low = Id(5)", "Low: P, Id, Low"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fa, errs := checkSubtypeLits(tc.decls + "fn main()\n    " + tc.body + "\nend\n")
+			if len(errs) != 0 {
+				t.Fatalf("the checker rejects this: %v", errs)
+			}
+			if got := recordedChecks(fa); !slices.Equal(got, []string{tc.want}) {
+				t.Fatalf("recorded %q, want the one %q", got, tc.want)
+			}
+			for _, rec := range fa.SubtypeLiterals {
+				// A subtype's `try_from` reads the base at the end of its
+				// chain. Only subtypes are called by name here.
+				var first analysis.SubtypeStep
+				for _, step := range rec.Steps {
+					if (step.Check == nil) == (step.TryFrom == nil) {
+						t.Errorf("step %s has a check call %v and a `try_from` %v; want one of the two", step.Type, step.Check != nil, step.TryFrom != nil)
+					}
+					if step.TryFrom == nil {
+						continue
+					}
+					if first.Type == nil {
+						first = step
+						continue
+					}
+					if reads, one := analysis.SubtypeBase(step.Type), analysis.SubtypeBase(first.Type); !analysis.TypesIdentical(reads, one) {
+						t.Errorf("steps %s and %s are both called by name, on one value, and read %s and %s", first.Type, step.Type, one, reads)
+					}
+				}
+				if first.Type == nil {
+					t.Errorf("no step of %s is called by name", rec.Type)
+				}
+			}
+		})
+	}
+}
