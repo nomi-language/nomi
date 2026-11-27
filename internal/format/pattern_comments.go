@@ -1,7 +1,6 @@
 package format
 
 import (
-	"reflect"
 	"sort"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -12,12 +11,14 @@ import (
 // above the line the pattern's construct starts on. A pattern never keeps
 // parentheses for a comment.
 //
-// The tree has no node for those parentheses, so the parser hangs their
-// comments on the pattern inside them (parser.unlistItem, DanglingBefore and
-// DanglingAfter), at any depth: a payload, a tuple's element, a field's
-// pattern, an alternative. A comment that is an item's in a pattern's own
-// brackets (`Some(` then `// why` then `n)`) has a slot, ast.ItemComments,
-// and stays in the brackets.
+// The tree has no node for those parentheses. The parser records their
+// comments on what they group (ast.ItemComments.Parens), at any depth: a
+// payload, a tuple's element, a field's pattern, an alternative, a
+// parameter's or a destructured name. Those are the comments this pass
+// moves, and no others: a comment that is an item's in a pattern's own
+// brackets (`Some(` then `// why` then `n)`) stays in the brackets, and one
+// the parser could place nowhere (after a bare `..`) stays on the node
+// nearest it.
 //
 // The comments of one pattern go, in source order, to the nearest slot
 // above it that starts a line (commentSlot): the leading comments of the
@@ -27,9 +28,9 @@ import (
 // branch above it. The next parse reads them there, so a second format
 // changes nothing.
 //
-// hoist names every place the grammar takes a pattern. A pattern reached
-// any other way (RenderPattern, a tree this pass did not run over) keeps
-// its comments, and emitPattern writes them (withDangling).
+// hoist names every place the grammar takes a pattern. Nothing else writes
+// these comments: a pattern this pass did not run over (RenderPattern) is
+// written without them.
 func hoistPatternComments(nodes []ast.Node) {
 	for _, n := range nodes {
 		hoist(n, leadingSlot(n, nil))
@@ -62,8 +63,10 @@ func hoist(n ast.Node, into commentSlot) {
 	if declares {
 		into = leadingSlot(n, into)
 	}
-	for _, p := range params {
-		hoistFrom(p.Destructure, into)
+	for i := range params {
+		// A parameter that is a name alone keeps no pattern node, and
+		// holds the comments of the name's parentheses itself.
+		hoistParens(takeParens(takeItemParens(nil, &params[i].Comments), params[i].Destructure), into)
 	}
 	switch v := n.(type) {
 	case *ast.Block:
@@ -84,6 +87,7 @@ func hoist(n ast.Node, into commentSlot) {
 			stage := func(t ast.Trivia) { v.StageLeading = append(v.StageLeading, t) }
 			hoist(v.Rows, into)
 			hoistFrom(v.Pattern, stage)
+			hoist(v.Pattern, stage)
 			hoist(v.Name, stage)
 			hoist(v.Body, into)
 			return
@@ -151,84 +155,55 @@ func hoistArms(arms []ast.CaseBranch, patterns bool) {
 		arm := commentSlot(arms[i].AddLeading)
 		if patterns {
 			hoistFrom(arms[i].Pattern, arm)
-		} else {
-			hoist(arms[i].Pattern, arm)
 		}
+		hoist(arms[i].Pattern, arm)
 		hoist(arms[i].Guard, arm)
 		hoist(arms[i].Body, arm)
 	}
 }
 
 // hoistFrom moves the comments of the parentheses around the pattern root,
-// and around each pattern in it, to into, in source order. With no slot to
-// move them to they stay.
-//
-// Those are the dangling comments of every node under root but one kind: a
-// comment the parser left between two items of a tuple's, a list's or a
-// payload's brackets (after a bare `..`, before its comma) is on an item
-// too, outside the item's extent. That one is the list's, and patternItems
-// writes it in the brackets. An item's extent takes in the parentheses that
-// group it (parser.parseSinglePattern), so a comment inside the extent was
-// written in them.
+// and around each pattern in it, to into, in source order.
 func hoistFrom(root ast.Node, into commentSlot) {
-	if ast.IsNilNode(root) || into == nil {
-		return
-	}
-	var moved []ast.Trivia
-	var take func(n ast.Node, item bool)
-	take = func(n ast.Node, item bool) {
-		for _, f := range danglingFields(n) {
-			var kept []ast.Trivia
-			for _, t := range f.Interface().([]ast.Trivia) {
-				if item && !insideExtent(n, t) {
-					kept = append(kept, t)
-				} else {
-					moved = append(moved, t)
-				}
-			}
-			f.Set(reflect.ValueOf(kept))
-		}
-		ast.Children(n, func(c ast.Node) { take(c, hasItems(n)) })
-	}
-	take(root, false)
-	sort.SliceStable(moved, func(i, j int) bool {
-		return moved[i].Line < moved[j].Line || moved[i].Line == moved[j].Line && moved[i].Col < moved[j].Col
+	hoistParens(takeParens(nil, root), into)
+}
+
+// hoistParens gives into each of comments, in source order.
+func hoistParens(comments []ast.Trivia, into commentSlot) {
+	sort.SliceStable(comments, func(i, j int) bool {
+		return comments[i].Line < comments[j].Line || comments[i].Line == comments[j].Line && comments[i].Col < comments[j].Col
 	})
-	for _, t := range moved {
+	for _, t := range comments {
 		into(t)
 	}
 }
 
-// hasItems reports whether n's sub-patterns are the items of its brackets,
-// which patternItems writes with their comments.
-func hasItems(n ast.Node) bool {
-	switch n.(type) {
-	case *ast.TuplePattern, *ast.ListPattern, *ast.EnumPattern:
-		return true
+// takeParens takes out of the tree the comments the parser recorded as
+// written inside parentheses around the pattern root or around a pattern
+// under it (ast.ItemComments.Parens), and appends them to moved. A struct
+// pattern's field holds those of its name, which keeps no node.
+func takeParens(moved []ast.Trivia, root ast.Node) []ast.Trivia {
+	if ast.IsNilNode(root) {
+		return moved
 	}
-	return false
-}
-
-// insideExtent reports whether the comment t stands inside n's extent.
-func insideExtent(n ast.Node, t ast.Trivia) bool {
-	h, ok := n.(ast.HasSpan)
-	if !ok || h.GetSpan().IsZero() {
-		return false
+	if h, ok := root.(ast.HasItemComments); ok {
+		moved = takeItemParens(moved, h.GetItemComments())
 	}
-	s := h.GetSpan()
-	afterStart := t.Line > s.StartLine || t.Line == s.StartLine && t.Col >= s.StartCol
-	beforeEnd := t.Line < s.EndLine || t.Line == s.EndLine && t.Col < s.EndCol
-	return afterStart && beforeEnd
-}
-
-// danglingFields is n's settable DanglingBefore and DanglingAfter, those
-// that hold a comment.
-func danglingFields(n ast.Node) []reflect.Value {
-	var out []reflect.Value
-	for _, name := range []string{"DanglingBefore", "DanglingAfter"} {
-		if f := danglingField(n, name); f.IsValid() && f.Len() > 0 {
-			out = append(out, f)
+	if sp, ok := root.(*ast.StructPattern); ok {
+		for i := range sp.Fields {
+			moved = takeItemParens(moved, &sp.Fields[i].Comments)
 		}
 	}
-	return out
+	ast.Children(root, func(c ast.Node) { moved = takeParens(moved, c) })
+	return moved
+}
+
+// takeItemParens takes c's Parens and appends them to moved.
+func takeItemParens(moved []ast.Trivia, c *ast.ItemComments) []ast.Trivia {
+	if c == nil || len(c.Parens) == 0 {
+		return moved
+	}
+	moved = append(moved, c.Parens...)
+	c.Parens = nil
+	return moved
 }

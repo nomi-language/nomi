@@ -303,8 +303,9 @@ func mapPatternKeys(entries []ast.MapPatternEntry) []ast.Node {
 // item's DanglingBefore or DanglingAfter. As an item's it is written inside
 // the brackets, above or below it, where the next parse reads it as the
 // item's own. A comment written inside parentheses that only group an item
-// (`.Some((` then `// why` then `v))`) is not among them: it left the
-// pattern (hoistPatternComments).
+// (`.Some((` then `// why` then `v))`) is not among them: the parser
+// records it apart (ast.ItemComments.Parens), and it left the pattern
+// (hoistPatternComments).
 func patternItems(nodes []ast.Node) ([]Doc, []*ast.ItemComments, bool) {
 	docs := make([]Doc, len(nodes))
 	var cs []*ast.ItemComments

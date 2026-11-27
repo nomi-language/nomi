@@ -3496,9 +3496,10 @@ func emitLambdaParam(p ast.Param) Doc {
 // (which also include enum variants, list cons, wildcards, and literals).
 // Literal patterns fall through to the general expression emit.
 //
-// A file's patterns hold no comment of the parentheses around them by the
-// time they are written (hoistPatternComments). withDangling writes the
-// comments of a pattern no such pass ran over (RenderPattern).
+// The comments of the parentheses around a pattern are never written here:
+// a file's left their patterns before layout (hoistPatternComments).
+// withDangling writes a comment the parser could place nowhere and left on
+// the pattern.
 func emitPattern(n ast.Node) Doc {
 	if patternTakesDangling(n) {
 		return withDangling(n, emitPatternNode(n))
