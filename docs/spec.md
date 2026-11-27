@@ -5156,6 +5156,12 @@ end
   (`&Shape.Segment(&1, 0)` is an `(Int) -> Shape`). A distinct over a tuple
   is the same: `Pair` is a `((Int, String)) -> Pair`, and `Pair(1, "x")`
   builds one from the elements.
+- A distinct type's call form is captured as a variant's is: `&Id(&1)` is
+  the `(Int) -> Id` that `Id` is, `&Ids(&1)` a `(List<Int>) -> Ids`, and
+  `&Pair(&1, "x")` an `(Int) -> Pair`. A subtype and a type with a rule
+  have no constructor function, so `&Port(&1)` is the error `Iter.map(xs,
+  Port)` is (§4 *Literals, `try_from` and `unchecked`*), whose help names
+  `Port.try_from`.
 - A bare variant is a value, not a function: `Shape.Point` is a `Shape`.
 - A struct and a struct-shaped variant are not function values:
   `f = Shape.Rectangle` is

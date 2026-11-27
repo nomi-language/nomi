@@ -9088,8 +9088,19 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		// module-qualified (FieldAccess) constructor forms — the rule
 		// blocks construction from outside the owning module regardless
 		// of how the type name was written.
-		c.checkOpaqueConstructor(n.Func, dt)
-		if isTypeConstructorCallee(n.Func) {
+		refused := c.checkOpaqueConstructor(n.Func, dt)
+		if isTypeConstructorCallee(n.Func) && dt.Inner != nil && callHasPlaceholder(n.Args) {
+			// `&Id(&1)`: the call form with an open argument is the
+			// constructor made a function, and the ordinary path below
+			// types its open arguments as that function's parameters.
+			ctor, ok := c.distinctCtorOfCall(n, dt, refused)
+			if !ok {
+				c.markCallHoles(n)
+				c.checkArgs(n.Args)
+				return nil
+			}
+			fnTy = ctor
+		} else if isTypeConstructorCallee(n.Func) {
 			inst, failed := c.constructorInstance(n, dt)
 			if failed {
 				c.checkArgs(n.Args)
@@ -9109,19 +9120,14 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 				c.checkTupleDistinctArgs(n, dt, innerTup)
 				return dt
 			}
-			if callHasPlaceholder(n.Args) {
-				for _, arg := range n.Args {
-					c.checkNode(arg)
-				}
-				return dt
-			}
 			// The argument is checked against the wrapped type, which is
 			// also pushed as its expected type: a lambda literal passed to
 			// `Callback(fn s -> ...)` (Callback wraps `(String) -> String`) gets
 			// its parameters inferred. See distinct_construction.go.
 			return c.checkDistinctCtorCall(n, dt)
+		} else {
+			fnTy = calledFunction(fnTy)
 		}
-		fnTy = calledFunction(fnTy)
 	}
 
 	// A type name called as a function: a struct's record call form
