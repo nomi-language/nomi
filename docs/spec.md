@@ -2567,6 +2567,14 @@ import, and an import of `NonEmpty` used by nothing else is unused. A type
 argument that breaks a bound is the error at the literal:
 `u: Ascending<Circle> = []` is
 ``Circle does not implement Comparable (required by `where T: Comparable`)``.
+A literal is checked once, where it is written, so its type arguments are
+known there. One whose type names a type parameter of the declaration it
+is written in, `Ascending[]` as an `Ascending<T>` in the body of `fn
+none<T>`, in the rule of a generic type or as the default of a generic
+struct's field, is the error
+``this Ascending<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments``,
+whose help names `Ascending.try_from(...)`. A generic rule takes its value
+apart or compares it with an unnamed literal instead: `fn s -> s != []`.
 
 A generic rule is checked for effects at its declaration, whatever its
 type arguments will be: its own body, and through its bounds every impl

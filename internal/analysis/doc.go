@@ -2083,7 +2083,14 @@
 //     receiverOriginForReceiver takes that owner's origin from the record,
 //     so the file need bind no name to the subtype, and a type of its own
 //     by that name changes nothing; an error the call reports, a type
-//     argument that breaks a bound, is reported at the literal. Its declaration types
+//     argument that breaks a bound, is reported at the literal. A literal
+//     has one check, made where it is written, so one whose type names a
+//     type parameter of the declaration around it (`Short[]` as a
+//     `Short<T>` in `fn empty<T>`, in a generic type's rule, as the
+//     default of a generic struct's field) has no arguments to be checked
+//     at: once the file's bodies are checked and their variables solved,
+//     refuseOpenSubtypeLiterals reports each (OpenLiteralCode) and drops
+//     its record, so the builder is given none it cannot build. Its declaration types
 //     the same call with each parameter a value of its bounds' interface,
 //     which meets them whatever implements them, and again at the first
 //     witness type its bounds admit (Int, String, Float, Bool, Unit)

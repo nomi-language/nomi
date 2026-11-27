@@ -404,6 +404,64 @@ func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type) {
 	}
 }
 
+// OpenLiteralCode tags the error for a literal checked as a type with a rule
+// whose type arguments name a type parameter of the declaration the literal
+// is written in.
+const OpenLiteralCode = "literal-of-open-type"
+
+// refuseOpenSubtypeLiterals reports each recorded literal whose type names a
+// type parameter, once every body of the file is checked and its variables
+// are solved, and drops its record. A rule is checked per instance, at the
+// literal's type arguments, and a literal has one check, made where it is
+// written: `Short[]` as a `Short<T>` in the body of `fn empty<T>`, in a
+// generic type's rule or as the default of a generic struct's field has no
+// type arguments to check it at.
+func (c *checker) refuseOpenSubtypeLiterals() {
+	if c.fa == nil {
+		return
+	}
+	var open []ast.Node
+	for node, rec := range c.fa.SubtypeLiterals {
+		if firstTypeParam(rec.Type) != nil {
+			open = append(open, node)
+		}
+	}
+	slices.SortFunc(open, func(a, b ast.Node) int {
+		al, ac := startOf(a)
+		bl, bc := startOf(b)
+		if al != bl {
+			return al - bl
+		}
+		return ac - bc
+	})
+	for _, node := range open {
+		t := resolveSolvedVars(c.fa.SubtypeLiterals[node].Type)
+		delete(c.fa.SubtypeLiterals, node)
+		line, col := startOf(node)
+		tp := firstTypeParam(t)
+		e := TypeError{Line: line, Col: col, Code: OpenLiteralCode, Message: fmt.Sprintf(
+			"this %s literal cannot be checked when the program is compiled: `%s` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments",
+			formatTypeForError(t), tp.Name_)}.Spanning(node)
+		if _, owner := ruleOwnerName(t); owner != "" {
+			e = e.WithHint(fmt.Sprintf("build the value with `%s.try_from(...)`, an `Option<%s>`, which checks the rule when the program runs", owner, formatTypeForError(t)))
+		}
+		c.report(e)
+	}
+}
+
+// firstTypeParam is the first type parameter t names, through solved
+// variables, or nil.
+func firstTypeParam(t Type) *TypeParam_ {
+	var found *TypeParam_
+	walkType(t, func(p Type) bool {
+		if tp, ok := p.(*TypeParam_); ok && found == nil {
+			found = tp
+		}
+		return found == nil
+	})
+	return found
+}
+
 // ruleOwnerName is the declaring file and the name of t, a type whose
 // `try_from` checks a rule: a subtype, a `type` with a rule in its chain or
 // a validated struct. The name is empty for any other type and for an

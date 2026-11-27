@@ -1743,6 +1743,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.checkInstantiationCycles()
 	c.checkUndeterminedPatternBindings()
 	c.checkUndeterminedTypeArgs()
+	c.refuseOpenSubtypeLiterals()
 	c.closeOpenVariables()
 	c.settleCallDefaults()
 	// Before the callees settle: a callee's Ref is the reference that
