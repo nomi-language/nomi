@@ -6773,6 +6773,9 @@ func (e *stateEncoder) stRecording(x *Recording) {
 	e.str(string(x.TypeOrigin))
 	e.str(string(x.IfaceOrigin))
 	e.str(string(x.IfaceTypeParams))
+	e.str(string(x.TypeFile))
+	e.str(string(x.TypePackage))
+	e.str(string(x.IfacePackage))
 	e.str(string(x.Callee))
 	e.str(string(x.Param))
 	e.w.Int(int64(x.Arg))
@@ -6788,6 +6791,9 @@ func (d *stateDecoder) stRecording(x *Recording) {
 	x.TypeOrigin = string(d.str())
 	x.IfaceOrigin = string(d.str())
 	x.IfaceTypeParams = string(d.str())
+	x.TypeFile = string(d.str())
+	x.TypePackage = string(d.str())
+	x.IfacePackage = string(d.str())
 	x.Callee = string(d.str())
 	x.Param = string(d.str())
 	x.Arg = int(d.w.Int())
@@ -9961,4 +9967,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "5322084e524c35c4"
+const stateCodecDigest = "8af628eb777065d4"

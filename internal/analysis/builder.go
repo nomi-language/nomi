@@ -479,6 +479,18 @@ type Recording struct {
 	// the impl block to write (`impl Scale<N> for Other`) from the stored
 	// demand alone.
 	IfaceTypeParams string
+	// TypeFile and TypePackage say where the demanded type is declared
+	// when that is not the demanding file (declaredElsewhere): the name of
+	// another file of the demanding file's package (`lib.nomi`), where a
+	// derive would be written, or the key name of another package (`std`,
+	// a dependency's), whose type the demanding package can derive nothing
+	// for. IfacePackage is the same for the demanded interface: the key
+	// name of the package that declares it when that is not the demanding
+	// file's. RecordManifest fills them, so the missing-impl help says
+	// where the fix goes from the stored demand alone.
+	TypeFile     string
+	TypePackage  string
+	IfacePackage string
 	// Callee, Param and Arg name what an argument's demand is made by
 	// (RecordingKindArgument): the function as the call writes it
 	// (`shown`, `log.any`), the parameter the argument fills by its
@@ -635,6 +647,8 @@ func (fa *FileAnalysis) RecordManifest(typeName, ifaceName string, rec Recording
 		return
 	}
 	rec.IfaceTypeParams = fa.interfaceTypeParams(rec.IfaceOrigin, ifaceName)
+	rec.TypeFile, rec.TypePackage = fa.declaredElsewhere(rec.TypeOrigin)
+	_, rec.IfacePackage = fa.declaredElsewhere(rec.IfaceOrigin)
 	if fa.ImplManifest == nil {
 		fa.ImplManifest = make(map[string]map[string][]Recording)
 	}

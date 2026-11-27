@@ -8899,10 +8899,17 @@ it in the signature: `fn wrap<T>(v: T) -> String where T: Display` ``.
 struct types cannot implement `Comparable` ``. The help offers what the program
 can write:
 
-- for a type the program declares, `derive` when the interface is derivable,
-  and an impl block spelled with its required functions;
-- where the program declares neither the type nor the interface, a note that
-  the orphan rule forbids the impl;
+- for a type the package declares, `derive` when the interface is derivable,
+  and an impl block spelled with its required functions. A derive stands in
+  the file that declares its type (*Derive*), so for a type another file of
+  the package declares the help names that file: ``add `derive Display` to
+  `Label` in `lib.nomi` or write an `impl Display for Label` block with `fn
+  to_string(value: Label) -> String` ``;
+- where the package declares neither the type nor the interface, a note that
+  the orphan rule forbids the impl, and no derive, since the type's
+  declaration is another package's: for a `Label` a dependency `shapes`
+  declares, ``only package `shapes` can implement `Display` for `Label`;
+  wrap it in a type of your own that implements `Display` ``;
 - for an interface at most four types implement, their names: with `fn
   has<M>(text: String, m: M) -> Bool where M: Matcher`, `has("a1b", 1)` is
   ``Int does not implement Matcher (required by `where M: Matcher`)`` with the

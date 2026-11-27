@@ -797,7 +797,17 @@
 // with the type parameters the interface's declaration lists, which the
 // demand carries (Recording.IfaceTypeParams, filled by RecordManifest),
 // so the report over stored facts says `impl Scale<N> for Other` with no
-// declaration at hand. The call's dispatch record
+// declaration at hand. Every help that offers a derive writes it through
+// deriveOrImplHelp, and says where the fix goes by one answer,
+// FileAnalysis.declaredElsewhere: a derive stands in the file that declares
+// its type, so for a type another file of the package declares the help
+// names that file, and for a type another package declares (std's, a
+// dependency's) under an interface this package does not declare either,
+// it offers no derive and no impl block, only that the type's package can
+// write the impl and a wrapper of the reader's own (ownerOnlyHelp). A bound's
+// help asks the checker, and a missing-impl report reads what the demand
+// carries (Recording.TypeFile, TypePackage and IfacePackage, filled by
+// RecordManifest). The call's dispatch record
 // (attachDispatchImpl) takes only an impl of that declaration. A demand
 // that knows the interface only by a name the prelude reserves (an
 // operator's, an interpolation's Display) asks for any interface of the
