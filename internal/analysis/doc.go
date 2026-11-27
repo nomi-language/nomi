@@ -2069,7 +2069,13 @@
 //     subtype: its own check recorded it as one, and the record that
 //     replaces that one keeps each rule of it the new checks do not hold,
 //     as a step of the subtype named (recordSubtypeChecks, SubtypeStep.Of),
-//     so no outer form drops a rule the literal names.
+//     so no outer form drops a rule the literal names. The subtype's call
+//     form on a literal is the same literal in its other spelling
+//     (literalNames reads the name of either): `B(One([1]))` and
+//     `Percent(Small(5))` take the path the named literal takes
+//     (checkedCtorArg), and the record the subtype's call form made of its
+//     argument is the one replaced (checkSubtypeLiteralAs), so each rule is
+//     checked once.
 //     A subtype of a struct is written as the struct's literal, and a
 //     subtype of an enum as one of the enum's variants, by the same
 //     function (writesBaseLiteral, checkSubtypeLiteral): `Point{x: 1}`

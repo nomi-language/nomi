@@ -163,7 +163,10 @@ func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase 
 	// in the new one (recordSubtypeChecks).
 	var bad ast.Node
 	if call, isCall := ungroupExpr(node).(*ast.Call); isCall {
-		of := literalTypeOf(dt)
+		// The record the call form made of its argument is of the type it
+		// names: the `type` dt is built from, or a subtype the literal says
+		// it is.
+		of := c.calleeDistinct(call.Func)
 		for _, arg := range call.Args {
 			for _, at := range []ast.Node{arg, ungroupExpr(arg)} {
 				rec := c.fa.SubtypeLiterals[at]
@@ -1059,7 +1062,8 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, form callSpelli
 		c.checkSubtypeLiteral(arg, dt)
 		return
 	}
-	if named := c.literalNames(ungroupExpr(arg)); named != nil && sameNominalIdentity(named.Origin, named.Name, dt.Origin, dt.Name) {
+	named := c.literalNames(ungroupExpr(arg))
+	if named != nil && sameNominalIdentity(named.Origin, named.Name, dt.Origin, dt.Name) {
 		// `Few(Few[1])`, `Few(Few([1]))`: a literal of dt itself is a dt
 		// already, as a computed one is, and no literal of what dt is built
 		// from.
@@ -1068,7 +1072,11 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, form callSpelli
 		}
 		return
 	}
-	if literalOfParts(arg) {
+	// A literal that names a subtype is one literal in its two spellings,
+	// `S3["a"]` and `S3(["a"])`, and `Small(5)` for a subtype of no
+	// collection: a literal of the subtype's base that says it is that
+	// subtype, checked here as the literal written from its parts is.
+	if literalOfParts(arg) || named != nil && named.Subtype {
 		if dt.Rule == "" {
 			// `Ids([1, 2])` over `NonEmptyList<Int>`: the literal is the
 			// inner subtype's, checked as one.

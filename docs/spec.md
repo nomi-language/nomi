@@ -3545,6 +3545,10 @@ satisfies that subtype's rules wherever it is written: with the `One` of
 *Literals, `try_from` and `unchecked`*, a subtype of `Few`, `B(One[1])`
 builds a `B`, and `B(One[1, 2])` is
 ``this One literal breaks its rule: `fn Few(xs) -> List.length(xs) == 1` is false``.
+The subtype's call form on a literal is that literal in its other
+spelling, so `B(One([1]))` builds the same `B` and `B(One([1, 2]))` is the
+same error, as `Percent(Small(5))` is checked as a `Small` and then as a
+`Percent` for `subtype Small Int when ...` and `type Percent Int when ...`.
 Its `try_from` takes a `Few`. With `type Inner Int` and `type Outer Inner
 when fn Inner(n) -> n < 10`, `Outer(Inner(5))` builds one, and with `type
 Tight Ordered when ...` over the `Ordered` above, `Tight(Ordered(1, 2))`
