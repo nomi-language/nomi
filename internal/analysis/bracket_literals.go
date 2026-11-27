@@ -35,7 +35,9 @@ import (
 // `Short` and `Scores` subtypes of a list and a map are each the unnamed
 // literal where the subtype is expected (subtypeHead), and `Scores{}` is
 // the empty map as a Scores, each checked against the subtype's rules as
-// the unnamed literal is there.
+// the unnamed literal is there. A subtype of a `type` over a collection
+// is written the same ways and builds that type's value, since its value
+// is the type's (literalShapeOf, buildsDistinct).
 
 // stdShapeHeadName reports whether te is written as one of the std
 // collections a literal may name: `List`, `Vector`, `Set` or `Map`.
@@ -95,7 +97,7 @@ func (c *checker) seqKindExpected(expected Type) (kind ast.SeqKind, target *Dist
 		return ast.SeqSet, nil, t
 	}
 	if dt, ok := t.(*DistinctType); ok && c.buildsDistinct(dt) {
-		if in := resolveTypeVar(subtypeBaseOf(dt)); isVectorType(in) || isSetType(in) || isListType(in) {
+		if in := resolveTypeVar(literalShapeOf(dt)); isVectorType(in) || isSetType(in) || isListType(in) {
 			return seqKindOf(in), dt, in
 		}
 	}
@@ -137,32 +139,48 @@ func (c *checker) shapeHeadSubtype(expected Type) *DistinctType {
 }
 
 // buildsDistinct reports whether an unnamed literal here may build dt:
-// it is not opaque, or this is its defining file.
+// it is not opaque, or this is its defining file. A literal of a subtype
+// of a `type` builds that type (distinctBaseOf), so the type decides.
 func (c *checker) buildsDistinct(dt *DistinctType) bool {
+	if base := distinctBaseOf(dt); base != nil {
+		dt = base
+	}
 	return !dt.Opaque || c.fa != nil && c.fa.inside(dt.OwningSourceFile)
 }
 
 // namedHead is what te, the name in front of a literal at line:col, heads,
 // without reporting anything about it: built is the shape the literal's
 // elements build, a variant's payload, or what a literal of a distinct
-// type or a subtype is written as (subtypeBaseOf), and subtype is the
+// type or a subtype is written as (literalShapeOf), and subtype is the
 // subtype te names, nil for any other name. built is nil when te names
 // none of them.
 func (c *checker) namedHead(te ast.TypeExpr, line, col int) (built Type, subtype *DistinctType) {
+	payload, dt := c.headNames(te, line, col)
+	if dt == nil {
+		return payload, nil
+	}
+	return literalShapeOf(dt), subtypeOf(dt)
+}
+
+// headNames is what te, the name in front of a literal at line:col,
+// names, without reporting anything about it: a variant, payload its
+// payload, or a distinct type or subtype with a value, named. Both are nil
+// for any other name.
+func (c *checker) headNames(te ast.TypeExpr, line, col int) (payload Type, named *DistinctType) {
 	mark, undeterminedMark := len(c.errors), len(c.undetermined)
 	defer func() { c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark] }()
-	et, payload, named, ok := c.literalHead(te, line, col)
+	et, payload, head, ok := c.literalHead(te, line, col)
 	if !ok {
 		return nil, nil
 	}
 	if et != nil {
 		return payload, nil
 	}
-	dt, ok := named.(*DistinctType)
+	dt, ok := head.(*DistinctType)
 	if !ok || dt.Inner == nil {
 		return nil, nil
 	}
-	return subtypeBaseOf(dt), subtypeOf(dt)
+	return nil, dt
 }
 
 // namedSeqKind is the kind of the collection the type or variant a named
@@ -202,6 +220,15 @@ func (c *checker) subtypeHead(te ast.TypeExpr, line, col int, fits func(Type) bo
 		return dt
 	}
 	return nil
+}
+
+// refuseOpaqueBase reports, at line:col, a literal headed by the subtype
+// dt's name when it would build an opaque `type` this file may not build:
+// a subtype of a `type` is written as that type's literal, which builds
+// the type's value (distinctBaseOf). It answers whether it did.
+func (c *checker) refuseOpaqueBase(dt *DistinctType, line, col int) bool {
+	base := distinctBaseOf(dt)
+	return base != nil && c.refuseOpaqueConstruction(line, col, base, "")
 }
 
 // checkEmptyNamedMap types `Name{}` when Name is a type over a map: the
@@ -300,6 +327,10 @@ func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 		}
 		// `Short[1, 2]` is `[1, 2]` where a Short is expected.
 		n.ShapeHead = true
+		if c.refuseOpaqueBase(dt, n.Line, n.Col) {
+			c.checkSeqLit(n, ast.SeqList, nil)
+			return nil
+		}
 		expected = c.freshDistinct(dt, expected)
 	}
 	kind, target, inner := c.seqKindExpected(expected)

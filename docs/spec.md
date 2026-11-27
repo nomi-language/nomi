@@ -663,7 +663,11 @@ defaults, `Kvs{}` the empty map of a type over one.
   passes where the base is expected, `xs: List<Int> = Short[1, 2]`. A
   subtype of a tuple writes no name before a bracket or a brace: its
   elements in parentheses after its name are its call form, so with
-  `subtype Asc (Int, Int) when ...`, `Asc(1, 2)` is `Asc((1, 2))`.
+  `subtype Asc (Int, Int) when ...`, `Asc(1, 2)` is `Asc((1, 2))`. A
+  subtype of a `type` is written as that type is: with `type Ids
+  List<Int>` and `subtype FewIds Ids when ...`, `FewIds[1, 2]` builds an
+  `Ids`, and with `type Pair (Int, String)` and `subtype Good Pair when
+  ...`, `Good(1, "x")` builds a `Pair`.
 - A capitalized name is always a type or a variant (§2 *Naming
   Conventions*), so `Name[` always opens a literal; Nomi has no indexing
   syntax.
@@ -2623,6 +2627,31 @@ A value enters a subtype three ways:
   form of a subtype of a tuple takes the tuple or its elements, as a
   distinct type over a tuple's does (*Distinct Types*): `Asc(1, 2)` is
   `Asc((1, 2))`, the same literal checked the same way.
+  A subtype of a `type` narrows that type, so its literal is the type's:
+  the type's named literal, the type's call form on a literal and, for a
+  type over a list, vector, set or map, the unnamed literal, each where
+  the subtype is expected or as the argument of the subtype's call form.
+  With `type UserId Int` and `subtype Admin UserId when fn UserId(n) -> n
+  < 10`, `a: Admin = UserId(5)` and `Admin(UserId(5))` are checked;
+  `Admin(5)` is `type mismatch: expected Admin, got Int`, since an Int is
+  no UserId, with a help that names `UserId(...)`. With `type Ids
+  List<Int>` and `subtype FewIds Ids when fn Ids(xs) -> List.length(xs) <
+  3`, `f: FewIds = [1, 2]`, `f: FewIds = Ids[1, 2]`, `f: FewIds = Ids([1,
+  2])`, `FewIds([1, 2])` and `FewIds(Ids[1, 2])` each build an `Ids`
+  checked against FewIds' rule, and so does the subtype's own name in
+  front of the brackets, `FewIds[1, 2]`. With `type Pair (Int, String)`
+  and `subtype Good Pair when ...`, the forms are `Good(1, "x")`, `g: Good
+  = Pair(1, "x")` and `Good(Pair(1, "x"))`; `Good((1, "x"))` is a type
+  mismatch, since a tuple is no Pair. A type with rules of its own, a
+  validated type or a `type` over a subtype (*Validated types*), has them
+  checked first: with `type Few List<Int> when fn xs -> List.length(xs) <
+  3` and `subtype One Few when fn Few(xs) -> List.length(xs) == 1`,
+  `One[1, 2, 3]` is
+  ``this One literal breaks the rule of Few, a supertype of it: `fn xs -> List.length(xs) < 3` is false``.
+  The type called on a computed value is no literal: `a: Admin =
+  UserId(n)` is the mismatch that names `Admin.try_from`. A literal that
+  would build an opaque type outside its file is refused as the type's own
+  forms are (*Opaque distinct types*).
   The compiler evaluates the rule of each ancestor that has one
   on the literal before the program runs, each once, a parent's ancestors
   before the parent and the parents in the order they are written, then
@@ -2806,7 +2835,10 @@ bracket or brace pattern, as in front of its literal (§3 *Literal
 forms*): `Short[a, b]` is `Short([a, b])`, `Short[first, ..]` is
 `Short([first, ..])` and `Scores{"a" => v}` is `Scores({"a" => v})`.
 Over a `List<Int>` each tests Short's rule and then the list's shape, and
-over a `Short` only the shape. A name the pattern binds for the whole
+over a `Short` only the shape. A subtype of a `type` over one of them
+does the same over a value of that type: with `subtype FewIds Ids when
+...` over `type Ids List<Int>`, `FewIds[a, b]` is `FewIds(Ids[a, b])`.
+A name the pattern binds for the whole
 value keeps the subtype: the pattern does not convert the value to its
 base. An annotation does: `json: Json = object` with `object` a
 `JsonObject`.

@@ -205,7 +205,7 @@ func (bl *irScalarBuilder) mapMakeOf(t *ast.MapLit, want kind) (ir.Temp, kind, b
 		anon.TypeName = nil
 		return bl.attachedVariant(t, t.TypeName, &anon)
 	}
-	if d := bl.g.literalDistinct(t); d != nil && t.TypeName == nil {
+	if d := bl.g.literalDistinct(t); d != nil {
 		// `kvs: Kvs = {"a" => 1}`: the distinct type the position expects,
 		// over the map.
 		anon := *t

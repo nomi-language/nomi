@@ -1,0 +1,314 @@
+package vmhost
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// A subtype of a `type` is written as that type's literal (spec §3 *Literal
+// forms*, §4 *Literals, `try_from` and `unchecked`*): the type's named
+// literal and its call form on a literal, where the subtype is expected or
+// in the subtype's call form, the unnamed literal for a type over a list,
+// vector, set or map, and the subtype's own name in front of what the
+// type's name stands in front of. Each builds the type's value and is
+// checked against the type's rules and then the subtype's when the program
+// is compiled.
+
+const subtypesOfTypes = `type UserId Int
+
+subtype Admin UserId when fn UserId(n) -> n < 10
+
+subtype Root Admin when fn UserId(n) -> n < 2
+
+type Pair (Int, String)
+
+subtype Good Pair when fn Pair(n, _) -> n > 0
+
+type Name String
+
+subtype Brief Name when fn Name(s) -> String.length(s) < 5
+
+type Kvs Map<String, Int>
+
+subtype FewKvs Kvs when fn Kvs(m) -> Map.size(m) < 3
+
+type Path Vector<Int>
+
+subtype ShortPath Path when fn Path(v) -> Vector.length(v) < 3
+
+type Tags Set<String>
+
+subtype FewTags Tags when fn Tags(s) -> Set.size(s) < 3
+
+type Few List<Int> when fn xs -> List.length(xs) < 3
+
+subtype One Few when fn Few(xs) -> List.length(xs) == 1
+
+type Ids<T> List<T>
+
+subtype FewIds<T> Ids<T> when fn Ids(xs) -> List.length(xs) < 3
+
+type Ordered (Int, Int) when fn p -> p.first <= p.second
+
+subtype Tight Ordered when fn Ordered(a, b) -> b - a < 3
+
+type Lots NonEmptyList<Int>
+
+subtype TwoLots Lots when fn Lots(xs) -> List.length(xs) == 2
+
+struct Team
+    lead: Admin
+    ids:  FewIds<Int> = [1]
+end
+
+fn count<T>(xs: FewIds<T>) -> Int
+    Ids(inner) = xs
+    List.length(inner)
+end
+
+fn pair() -> Good
+    Pair(2, "y")
+end
+
+fn describe(ids: Ids<Int>) -> String
+    case ids
+        FewIds[a, b]       -> "two: ${a + b}"
+        FewIds(Ids([one])) -> "one: ${one}"
+        FewIds[]           -> "none"
+        _                  -> "many"
+    end
+end
+
+fn rank(id: UserId) -> String
+    case id
+        Admin(UserId(n)) -> "admin ${n}"
+        _                -> "user"
+    end
+end
+
+`
+
+// Every form runs, and its value is the value of the type the subtype
+// narrows: over a scalar, a tuple, a list, a vector, a set and a map, over
+// a validated type, a generic type and a type over a subtype, in a chain
+// of subtypes, and as a field, a field's default, an argument, a result,
+// an element and a generic call's argument.
+func TestSubtypeOfType_EveryLiteralFormRuns(t *testing.T) {
+	p, err := LoadSource("main", subtypesOfTypes+`fn main()
+    a: Admin = UserId(5)
+    dbg (a, Admin(UserId(6)))
+    r: Root = UserId(1)
+    dbg (r, Root(UserId(0)))
+    g: Good = Pair(1, "x")
+    h: Good = Pair((3, "z"))
+    dbg (Good(1, "w"), g, h, Good(Pair(4, "v")), pair())
+    b: Brief = Name("ada")
+    dbg (b, Brief(Name("bo")))
+    k: FewKvs = {"a" => 1}
+    l: FewKvs = Kvs{"b" => 2}
+    m: FewKvs = Kvs{}
+    dbg (FewKvs{"c" => 3}, FewKvs{}, k, l, m, FewKvs({"d" => 4}), FewKvs(Kvs({"e" => 5})))
+    p: ShortPath = [1]
+    q: ShortPath = Path[2]
+    dbg (ShortPath[3, 4], p, q, ShortPath(Path(Vector[5])))
+    s: FewTags = Tags["a"]
+    dbg (FewTags["b"], s)
+    o: One = [2]
+    w: One = Few[3]
+    dbg (One[1], o, w, One(Few([4])), One([5]))
+    x: FewIds<String> = Ids["a"]
+    y: FewIds<PositiveInt> = [1, 2]
+    dbg (FewIds[1, 2], x, FewIds(Ids(["b", "c"])), y)
+    dbg (count(FewIds["x"]), count(Ids["x", "y"]), count([1.5]))
+    t: Tight = Ordered(1, 2)
+    dbg (Tight(1, 3), t, Tight(Ordered((2, 4))))
+    u: TwoLots = Lots[3, 4]
+    dbg (TwoLots[1, 2], u)
+    dbg Team{lead: UserId(1)}
+    all: List<FewIds<Int>> = [[1], Ids[2], FewIds[3]]
+    dbg all
+    found: Option<Admin> = Some(UserId(2))
+    dbg found
+    dbg (describe(Ids[1, 2]), describe(Ids[7]), describe(Ids[]), describe(Ids[1, 2, 3]))
+    dbg (rank(UserId(4)), rank(UserId(40)))
+    dbg (a == UserId(5), One[1] == Few[1], Admin.try_from(UserId(50)))
+    FewIds[first, ..] = FewIds[8, 9] else return
+    dbg first
+end
+`)
+	if err != nil {
+		t.Fatalf("the front end or the literal checks reject this: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, line := range strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n") {
+		_, value, _ := strings.Cut(line, " = ")
+		got = append(got, value)
+	}
+	want := []string{
+		`(UserId(5), UserId(6))`,
+		`(UserId(1), UserId(0))`,
+		`(Pair(1, "w"), Pair(1, "x"), Pair(3, "z"), Pair(4, "v"), Pair(2, "y"))`,
+		`(Name("ada"), Name("bo"))`,
+		`(Kvs({"c" => 3}), Kvs({}), Kvs({"a" => 1}), Kvs({"b" => 2}), Kvs({}), Kvs({"d" => 4}), Kvs({"e" => 5}))`,
+		`(Path(Vector[3, 4]), Path(Vector[1]), Path(Vector[2]), Path(Vector[5]))`,
+		`(Tags(Set["b"]), Tags(Set["a"]))`,
+		`(Few([1]), Few([2]), Few([3]), Few([4]), Few([5]))`,
+		`(Ids([1, 2]), Ids(["a"]), Ids(["b", "c"]), Ids([1, 2]))`,
+		`(1, 2, 1)`,
+		`(Ordered(1, 3), Ordered(1, 2), Ordered(2, 4))`,
+		`(Lots([1, 2]), Lots([3, 4]))`,
+		`Team{lead: UserId(1), ids: Ids([1])}`,
+		`[Ids([1]), Ids([2]), Ids([3])]`,
+		`Some(UserId(2))`,
+		`("two: 3", "one: 7", "none", "many")`,
+		`("admin 4", "user")`,
+		`(True, True, None)`,
+		`8`,
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("output =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// A literal that breaks a rule is one error in each form, which names the
+// rule: the subtype's own, an ancestor subtype's, or the rule of the type
+// the subtype narrows, which is checked first.
+func TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled(t *testing.T) {
+	const (
+		admin   = "this Admin literal breaks its rule: `fn UserId(n) -> n < 10` is false"
+		good    = "this Good literal breaks its rule: `fn Pair(n, _) -> n > 0` is false"
+		kvs     = "this FewKvs literal breaks its rule: `fn Kvs(m) -> Map.size(m) < 3` is false"
+		one     = "this One literal breaks its rule: `fn Few(xs) -> List.length(xs) == 1` is false"
+		few     = "this One literal breaks the rule of Few, a supertype of it: `fn xs -> List.length(xs) < 3` is false"
+		ids     = "this FewIds<Int> literal breaks its rule: `fn Ids(xs) -> List.length(xs) < 3` is false"
+		tight   = "this Tight literal breaks its rule: `fn Ordered(a, b) -> b - a < 3` is false"
+		ordered = "this Tight literal breaks the rule of Ordered, a supertype of it: `fn p -> p.first <= p.second` is false"
+		lots    = "this TwoLots literal breaks the rule of NonEmptyList<Int>, a supertype of it: `fn list -> not Iter.is_empty(list)` is false"
+	)
+	for _, tc := range []struct{ name, body, want string }{
+		{"a scalar type's call form where the subtype is expected", "    a: Admin = UserId(50)\n    dbg a\n", admin},
+		{"a scalar type's call form in the subtype's call form", "    dbg Admin(UserId(50))\n", admin},
+		{"an ancestor subtype's rule", "    r: Root = UserId(50)\n    dbg r\n",
+			"this Root literal breaks the rule of Admin, a supertype of it: `fn UserId(n) -> n < 10` is false"},
+		{"a chain's own rule", "    r: Root = UserId(5)\n    dbg r\n", "this Root literal breaks its rule: `fn UserId(n) -> n < 2` is false"},
+		{"the elements of a tuple", "    dbg Good(0, \"x\")\n", good},
+		{"a tuple type's named literal", "    g: Good = Pair(0, \"x\")\n    dbg g\n", good},
+		{"a tuple type's call form in the subtype's call form", "    dbg Good(Pair((0, \"x\")))\n", good},
+		{"the named literal over a map", "    dbg FewKvs{\"a\" => 1, \"b\" => 2, \"c\" => 3}\n", kvs},
+		{"a map type's named literal", "    k: FewKvs = Kvs{\"a\" => 1, \"b\" => 2, \"c\" => 3}\n    dbg k\n", kvs},
+		{"an unnamed map", "    k: FewKvs = {\"a\" => 1, \"b\" => 2, \"c\" => 3}\n    dbg k\n", kvs},
+		{"the named literal over a validated type", "    dbg One[1, 2]\n", one},
+		{"the validated type's rule under the named literal", "    dbg One[1, 2, 3]\n", few},
+		{"the validated type's rule under its own named literal", "    o: One = Few[1, 2, 3]\n    dbg o\n", few},
+		{"the validated type's rule under its call form", "    dbg One(Few([1, 2, 3]))\n", few},
+		{"the validated type's rule under an unnamed literal", "    o: One = [1, 2, 3]\n    dbg o\n", few},
+		{"the named literal of a generic subtype", "    dbg FewIds[1, 2, 3]\n", ids},
+		{"a generic type's named literal", "    x: FewIds<Int> = Ids[1, 2, 3]\n    dbg x\n", ids},
+		{"a generic type's call form in the subtype's call form", "    dbg FewIds(Ids([1, 2, 3]))\n", ids},
+		{"the elements of a validated tuple", "    dbg Tight(1, 9)\n", tight},
+		{"a validated tuple type's named literal", "    x: Tight = Ordered(1, 9)\n    dbg x\n", tight},
+		{"the validated tuple type's rule under the elements", "    dbg Tight(2, 1)\n", ordered},
+		{"the validated tuple type's rule under its named literal", "    x: Tight = Ordered(2, 1)\n    dbg x\n", ordered},
+		{"the validated tuple type's rule under its call form", "    dbg Tight(Ordered((2, 1)))\n", ordered},
+		{"the rule of the subtype a type wraps", "    dbg TwoLots[]\n", lots},
+		{"a field", "    dbg Team{lead: UserId(50)}\n", admin},
+		{"an element of a list", "    all: List<Admin> = [UserId(1), UserId(50)]\n    dbg all\n", admin},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ds := literalDiagnostics(t, subtypesOfTypes+"fn main()\n"+tc.body+"end\n")
+			if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != InvalidSubtypeCode {
+				t.Errorf("diagnostics = %v, want one reading %q", ds, tc.want)
+			}
+		})
+	}
+}
+
+// A subtype of another file's type is written in the same forms, named
+// through its module, and a literal that would build an opaque type
+// outside the type's file is refused as the type's own forms are.
+func TestSubtypeOfType_AnotherFilesTypesAndOpaqueOnes(t *testing.T) {
+	const lib = `pub type Ids List<Int>
+
+pub subtype FewIds Ids when fn Ids(xs) -> List.length(xs) < 3
+
+pub type UserId Int
+
+pub subtype Admin UserId when fn UserId(n) -> n < 10
+
+pub opaque type Secret List<Int>
+
+pub subtype FewSecret Secret when fn Secret(xs) -> List.length(xs) < 3
+
+pub opaque type Hidden (Int, String)
+
+pub subtype FewHidden Hidden when fn Hidden(n, _) -> n > 0
+
+pub opaque type Bag Map<String, Int>
+
+pub subtype FewBag Bag when fn Bag(m) -> Map.size(m) < 3
+
+pub fn few() -> FewSecret
+    FewSecret[1, 2]
+end
+
+pub fn size(s: FewSecret) -> Int
+    Secret(xs) = s
+    List.length(xs)
+end
+`
+	load := func(t *testing.T, body string) (*Program, error) {
+		dir := t.TempDir()
+		for name, src := range map[string]string{"lib.nomi": lib, "main.nomi": "import lib\n\nfn main()\n" + body + "end\n"} {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return Load(filepath.Join(dir, "main.nomi"))
+	}
+	p, err := load(t, "    b: lib.FewIds = lib.Ids[3]\n    dbg (lib.FewIds[1, 2], b, lib.FewIds(lib.Ids([4])), lib.Admin(lib.UserId(5)))\n    dbg lib.size(lib.few())\n")
+	if err != nil {
+		t.Fatalf("the program does not load, and a subtype of another file's type takes that type's literals: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	want := "dbg line 5: (lib.FewIds[1, 2], b, lib.FewIds(lib.Ids([4])), lib.Admin(lib.UserId(5))) = (Ids([1, 2]), Ids([3]), Ids([4]), UserId(5))\n" +
+		"dbg line 6: lib.size(lib.few()) = 2\n"
+	if out.String() != want {
+		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
+	}
+	const secret = "constructor of opaque type 'Secret' is private to `lib.nomi` — use an exported constructor function"
+	for _, tc := range []struct{ name, body, want string }{
+		{"the subtype's named literal", "    dbg lib.FewSecret[1, 2]\n", secret},
+		{"the type's named literal in the subtype's call form", "    dbg lib.FewSecret(lib.Secret[1])\n", secret},
+		{"the type's call form where the subtype is expected", "    s: lib.FewSecret = lib.Secret([1])\n    dbg s\n", secret},
+		{"an unnamed literal where the subtype is expected", "    s: lib.FewSecret = [1]\n    dbg s\n", "type mismatch: expected FewSecret, got List<Int>"},
+		{"an unnamed literal in the subtype's call form", "    dbg lib.FewSecret([1])\n", "type mismatch: expected FewSecret, got List<Int>"},
+		{"the elements of a tuple", "    dbg lib.FewHidden(1, \"x\")\n", "constructor of opaque type 'Hidden' is private to `lib.nomi` — use an exported constructor function"},
+		{"the named literal over a map", "    dbg lib.FewBag{\"a\" => 1}\n", "constructor of opaque type 'Bag' is private to `lib.nomi` — use an exported constructor function"},
+		{"the empty named literal over a map", "    dbg lib.FewBag{}\n", "constructor of opaque type 'Bag' is private to `lib.nomi` — use an exported constructor function"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := load(t, tc.body)
+			if err == nil {
+				t.Fatalf("the program loads, and the literal builds an opaque type outside its file; want %q", tc.want)
+			}
+			var ds Diagnostics
+			if !errors.As(err, &ds) {
+				t.Fatalf("the load failed with %T %v; want diagnostics", err, err)
+			}
+			if len(ds) != 1 || ds[0].Message != tc.want {
+				t.Errorf("diagnostics = %v, want one reading %q", ds, tc.want)
+			}
+		})
+	}
+}

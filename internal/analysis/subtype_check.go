@@ -79,6 +79,14 @@ func subtypeLiteral(n ast.Node) bool {
 // expected: against dt's base, as the literal it is, and records it for the
 // compile-time check of dt's rules (FileAnalysis.SubtypeLiterals). The
 // literal is a dt.
+//
+// The base of a subtype of a `type` is that type, so the literal is the
+// type's own (writesBaseLiteral): `Ids[1, 2]`, `Ids([1, 2])` and
+// `UserId(5)` are checked as the `Ids` or `UserId` they build and then
+// against dt's rules. A named literal with a part that is no literal is
+// the error every collection literal of a subtype draws
+// (checkLiteralRule), and one the type's own check refused is not
+// reported again.
 func (c *checker) checkSubtypeLiteral(node ast.Node, dt *DistinctType) Type {
 	base := subtypeBaseOf(dt)
 	if subtypeOf(base) != nil {
@@ -89,26 +97,149 @@ func (c *checker) checkSubtypeLiteral(node ast.Node, dt *DistinctType) Type {
 		c.checkNode(node)
 		return dt
 	}
+	mark := len(c.errors)
 	ty := c.checkNodeExpecting(node, base)
 	line, col := startOf(node)
-	if ty != nil && !c.argMatchesParam(ty, base, c.site(line, col, RecordingKindCallSite)) {
-		c.addError(line, col, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(dt), formatTypeForError(ty)))
+	fits := true
+	switch {
+	case ty == nil:
+	case containsTypeVar(base) || ContainsTypeParam(base):
+		// A generic call's `FewIds<T>` given `Ids["a"]`: the literal
+		// solves the type's arguments (distinctLiteralType).
+		fits = c.unify(base, ty, map[*TypeParam_]Type{}) == nil
+	default:
+		fits = c.argMatchesParam(ty, base, c.site(line, col, RecordingKindCallSite))
+	}
+	if !fits {
+		c.addMismatch(line, col, dt, ty, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(dt), formatTypeForError(ty)))
 		return dt
 	}
-	c.recordSubtypeLiteral(node, dt)
+	if subtypeLiteral(node) {
+		c.recordSubtypeLiteral(node, dt)
+		return dt
+	}
+	if ty == nil || len(c.errors) > mark || IsSynthesizedLine(line) {
+		return dt
+	}
+	built := c.distinctLiteralType(dt, base, ty)
+	if bdt := subtypeOf(built); bdt != nil {
+		dt = bdt
+	}
+	// A literal of dt written from its parts, checked against the type's
+	// rules and then dt's (literalChecks). Its record replaces the one the
+	// type's own check made, on this node for a named literal (`Few[1,
+	// 2]`, `Ordered(1, 2)`) and on the argument for the call form
+	// (`Few([1, 2])`), so each rule is checked once.
+	var bad ast.Node
+	if call, isCall := node.(*ast.Call); isCall {
+		of := distinctBaseOf(dt)
+		for _, arg := range call.Args {
+			for _, at := range []ast.Node{arg, ungroupExpr(arg)} {
+				rec := c.fa.SubtypeLiterals[at]
+				if rec == nil {
+					continue
+				}
+				if d, ok := resolveTypeVar(rec.Type).(*DistinctType); ok && sameNominalIdentity(d.Origin, d.Name, of.Origin, of.Name) {
+					delete(c.fa.SubtypeLiterals, at)
+				}
+			}
+		}
+	} else {
+		bad = nonLiteralPart(node)
+	}
+	c.checkLiteralRule(node, dt, bad)
+	return built
+}
+
+// writesBaseLiteral reports whether node is written as a literal of the
+// `type` the subtype dt narrows (distinctBaseOf): the type's name in front
+// of a bracket or a brace (`Ids[1, 2]`, `Kvs{"a" => 1}`, `Kvs{}`), or
+// called on literals, which is its call form and, over a tuple, its named
+// literal (`Ids([1, 2])`, `UserId(5)`, `Pair(1, "x")`). A subtype's literal
+// is its base's, so such a node where dt is expected is checked against
+// dt's rules (checkSubtypeLiteral). A call on a computed value is no
+// literal, and is the value of the base it is anywhere. False for a
+// subtype of any other type, whose literals name no type, and for a
+// literal in parentheses, which is checked as the literal inside them.
+func (c *checker) writesBaseLiteral(node ast.Node, dt *DistinctType) bool {
+	base := distinctBaseOf(dt)
+	if base == nil {
+		return false
+	}
+	var named *DistinctType
+	switch n := node.(type) {
+	case *ast.ListLit:
+		if n.TypeName != nil {
+			_, named = c.headNames(n.TypeName, n.Line, n.Col)
+		}
+	case *ast.MapLit:
+		if n.TypeName != nil {
+			_, named = c.headNames(n.TypeName, n.Line, n.Col)
+		}
+	case *ast.StructLit:
+		if n.TypeName != nil && len(n.Fields) == 0 && len(n.Positional) == 0 && n.Spread == nil {
+			_, named = c.headNames(n.TypeName, n.Line, n.Col)
+		}
+	case *ast.Call:
+		if c.callFormPart(n) == nil {
+			named = c.calleeDistinct(n.Func)
+		}
+	}
+	return named != nil && !named.Subtype && sameNominalIdentity(named.Origin, named.Name, base.Origin, base.Name)
+}
+
+// calleeDistinct is the distinct type or subtype a call's callee names,
+// `Ids` in `Ids([1, 2])` and `ids.Ids` in `ids.Ids([1, 2])`, or nil for
+// any other callee.
+func (c *checker) calleeDistinct(callee ast.Node) *DistinctType {
+	ref, ok := typeNameRefOf(callee)
+	if !ok {
+		return nil
+	}
+	_, named, ok := c.namedType(ref)
+	if !ok {
+		return nil
+	}
+	dt, _ := named.(*DistinctType)
 	return dt
+}
+
+// callFormPart is nonLiteralPart for call, the call form of a distinct
+// type: the first part of its arguments that is no literal, where an
+// argument that is itself the call form of a distinct type is read by its
+// own arguments (`Outer(Inner(5))`). Nil when every part is a literal.
+func (c *checker) callFormPart(call *ast.Call) ast.Node {
+	for _, arg := range call.Args {
+		if inner, ok := ungroupExpr(arg).(*ast.Call); ok && c.calleeDistinct(inner.Func) != nil {
+			if bad := c.callFormPart(inner); bad != nil {
+				return bad
+			}
+			continue
+		}
+		if bad := nonLiteralPart(arg); bad != nil {
+			return bad
+		}
+	}
+	return nil
 }
 
 // recordSubtypeLiteral notes that the literal node is checked as the
 // subtype t, and makes a hover on it say so.
 func (c *checker) recordSubtypeLiteral(node ast.Node, t Type) {
+	c.recordSubtypeChecks(node, t, SubtypeChecks(t))
+}
+
+// recordSubtypeChecks is recordSubtypeLiteral for the literal node of t
+// checked against checks, the types of SubtypeChecks(t) whose rules no
+// other record under node checks.
+func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type) {
 	if c.fa.SubtypeLiterals == nil {
 		c.fa.SubtypeLiterals = map[ast.Node]*SubtypeLiteral{}
 	}
 	rec := &SubtypeLiteral{Type: t}
 	// Each parent's rules before t's own (SubtypeChecks), so the first
 	// rule that fails is the one the diagnostic names.
-	for i, check := range SubtypeChecks(t) {
+	for i, check := range checks {
 		step := SubtypeStep{Type: check, Via: subtypeVia(t, check)}
 		dt := subtypeOf(check)
 		if dt == nil || len(dt.TypeArgs) == 0 {
@@ -435,8 +566,14 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 		c.checkSubtypeLiteral(arg, dt)
 		return
 	}
+	// `FewIds(Ids[1, 2])`, `Admin(UserId(5))`: a literal of the `type` dt
+	// narrows is dt's literal, as it is where a dt is expected.
+	literal := c.writesBaseLiteral(ungroupExpr(arg), dt)
 	switch ungroupExpr(arg).(type) {
 	case *ast.ListLit, *ast.MapLit, *ast.TupleLit, *ast.RangeLit:
+		literal = true
+	}
+	if literal {
 		// `Pair([3, 4])`, `Asc((1, 2))`, `Wide(0..10)`: a collection, tuple
 		// or range literal builds the subtype as it does where one is
 		// expected, and checkCollectionSubtypeLit records it or reports
@@ -446,7 +583,7 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label string) {
 			line, col := startOf(arg)
 			if base := subtypeBaseOf(dt); c.unifyInto(base, argTy, nil) != nil {
 				// A literal of another shape than the base's.
-				c.addError(line, col, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(dt), formatTypeForError(argTy)))
+				c.addMismatch(line, col, dt, argTy, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(dt), formatTypeForError(argTy)))
 				return
 			}
 			c.report(subtypeNeedsCheck(line, col, dt, argTy, label+"(...)"))
@@ -613,6 +750,11 @@ func subtypeMismatchHint(want, have Type) (string, bool) {
 		// the others.
 		return fmt.Sprintf("a value is %s when it is each of them%s: test it with a pattern for each it is not yet, as in `if %s`, which narrows it, or pass a subtype below all of them",
 			dt.Name, which, strings.Join(tests, " and ")), true
+	}
+	if base := distinctBaseOf(dt); base != nil && (TypesIdentical(DistinctInner(base), have) || TypesIdentical(subtypeBaseOf(base), have)) {
+		// `Admin(5)` over `type UserId Int`: an Int is no UserId.
+		return fmt.Sprintf("%s is a subtype of %s, so its literal is %s's: write `%s(...)`, or check %s %s with `%s.try_from(...)`",
+			dt.Name, base.Name, base.Name, base.Name, ArticleFor(base.Name), base.Name, dt.Name), true
 	}
 	for _, anc := range SubtypeAncestors(dt) {
 		// A generic call's NonEmptyList<T> given a List<String>: the
@@ -1104,7 +1246,7 @@ func (c *checker) checkLiteralRule(n ast.Node, dt *DistinctType, bad ast.Node) {
 		return
 	}
 	if bad == nil {
-		c.recordSubtypeLiteral(n, dt)
+		c.recordSubtypeChecks(n, dt, literalChecks(dt))
 		return
 	}
 	// The one rule a `type` over a subtype with no rule of its own has to

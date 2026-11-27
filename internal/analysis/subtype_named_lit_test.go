@@ -233,11 +233,11 @@ func TestSubtypeNamedLit_OtherNamesKeepTheirMeaning(t *testing.T) {
 	}
 	for _, tc := range []struct{ name, body, want string }{
 		{"a subtype of an Int before brackets", "_a = Port[1]",
-			"Port wraps Int, not a list; type-prefixed list literal requires `type Port List<T>`"},
+			"Port is a subtype of Int, which is no list, vector or set; `Port[...]` requires a subtype of one"},
 		{"a subtype of a map before brackets", "_a = Scores[1]",
-			"Scores wraps Map<String, Int>, not a list; type-prefixed list literal requires `type Scores List<T>`"},
+			"Scores is a subtype of Map<String, Int>, which is no list, vector or set; `Scores[...]` requires a subtype of one"},
 		{"a subtype of a list before braces", `_a = Pair{"a" => 1}`,
-			"Pair wraps List<Int>, not a map; type-prefixed map literal requires `type Pair Map<K, V>`"},
+			"Pair is a subtype of List<Int>, which is no map; `Pair{...}` requires a subtype of one"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSubtypeLits(subtypeNamedLitDecls + "fn main()\n    " + tc.body + "\nend\n")

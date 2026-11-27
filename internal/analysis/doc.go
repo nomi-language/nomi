@@ -2013,7 +2013,23 @@
 //     (`Short[x]`, `Scores{k => v}`) is the unnamed literal where the
 //     subtype is expected, since a subtype adds no type for a named
 //     literal to build (subtypeHead), and `Scores{}` is the empty map
-//     as a Scores (checkEmptyNamedMap). A literal
+//     as a Scores (checkEmptyNamedMap).
+//     A subtype of a `type` (distinctBaseOf) is written as that type's
+//     literal. What its elements build is what the type's build
+//     (literalShapeOf), where its `try_from` reads the type
+//     (subtypeBaseOf): the unnamed literal where it is expected, its own
+//     name in front of the brackets or braces and its call form on the
+//     tuple's elements each build the type's value as the subtype
+//     (seqKindExpected, namedHead, checkTupleDistinctArgs). The type's
+//     own named literal and its call form on literals (`Ids[1, 2]`,
+//     `Ids([1, 2])`, `UserId(5)`, `Pair(1, "x")`) are the subtype's
+//     literal where the subtype is expected (writesBaseLiteral), checked
+//     as the type and then recorded as the subtype by the function that
+//     does so for a number or a string (checkSubtypeLiteral). Each is
+//     recorded once, against the type's checks and then the subtype's
+//     (literalChecks), in place of the record the type's own check made.
+//     A literal that would build an opaque type outside its file is
+//     refused (buildsDistinct, refuseOpaqueBase). A literal
 //     of NonEmptyList, NonEmptyVector, NonEmptySet or NonEmptyMap
 //     themselves needs no literal parts when it writes an element or
 //     spreads a value that holds something (literalHoldsSomething): its

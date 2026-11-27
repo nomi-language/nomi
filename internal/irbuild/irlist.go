@@ -462,7 +462,7 @@ func (bl *irScalarBuilder) bracketLit(t *ast.ListLit) (ir.Temp, kind, bool, bool
 		anon.TypeName = nil
 		return bl.attachedVariant(t, t.TypeName, &anon)
 	}
-	if d := bl.g.literalDistinct(t); d != nil && t.TypeName == nil {
+	if d := bl.g.literalDistinct(t); d != nil {
 		anon := *t
 		return bl.compositeDistinctMake(t, []ast.Node{&anon}, d)
 	}
