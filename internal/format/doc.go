@@ -285,8 +285,17 @@
 // end of the operand's line and the operator at the start of the next, one
 // indent in (binaryPart.after). Before the `<` of a call's type arguments,
 // which is no operator, the comment has no slot and goes to the nearest
-// node. The comment after a pipeline that is an operand is the pipeline's,
-// not its last stage's, which the pipeline writes itself.
+// node.
+//
+// One function writes a pipeline's stages (pipeStages): the comments above
+// a stage each on a line of their own, then `|>` and the stage with the
+// comment that ends its line. The parser reads any number of comment lines
+// above a `|>`, under a line that ends in a comment or not, so a comment
+// the formatter moves there (one hoisted out of a piped `subtests` pattern,
+// one that cannot end its line) reads back as that stage's. The comment
+// after a pipeline that is an operand is the pipeline's, not its last
+// stage's, and the comment after a `then` or `tap` lambda's body, before
+// the next `|>`, is the stage's.
 //
 // A pattern never keeps parentheses for a comment. Parentheses that only
 // group a pattern have no node, and the parser records the comments

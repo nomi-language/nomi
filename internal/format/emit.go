@@ -310,22 +310,15 @@ func parenthesizedGroupWord(n ast.Node) (Doc, bool) {
 	return nil, false
 }
 
-func emitWithTrailingTrivia(n ast.Node, more bool) Doc {
+// withTrailingTrivia writes d, the document for n, and after it the
+// comments that end n's line. The comments above n are its caller's to
+// write.
+func withTrailingTrivia(n ast.Node, d Doc) Doc {
 	ht, ok := n.(ast.HasTrivia)
-	if !ok || keepsEndTriviaAsTrailing(n) {
-		return emitStage(n, more)
+	if !ok {
+		return d
 	}
-	trailing := ht.GetTrailing()
-	if len(trailing) == 0 {
-		return emitStage(n, more)
-	}
-	parts := []Doc{emitStage(n, more)}
-	for _, t := range trailing {
-		if t.Kind == ast.TriviaComment {
-			parts = append(parts, Hidden(Concat(Text(" "), Text(t.Text))))
-		}
-	}
-	return Concat(parts...)
+	return emitWithTriviaParts(d, nil, outerTrailing(n, ht))
 }
 
 // keepsEndTriviaAsTrailing reports whether n's Trailing trivia are the
@@ -348,11 +341,6 @@ func outerTrailing(n ast.Node, ht ast.HasTrivia) []ast.Trivia {
 		return nil
 	}
 	return ht.GetTrailing()
-}
-
-// emitStageWithTrivia is emitWithTrivia for a pipe stage.
-func emitStageWithTrivia(n ast.Node, more bool) Doc {
-	return emitWithTriviaDoc(n, emitStage(n, more))
 }
 
 // endsInOpenLambda reports whether n's text ends in a lambda's bare body,
@@ -5721,70 +5709,73 @@ func emitPipeChainWithMode(n *ast.Binary, mode pipeStackMode) Doc {
 	if authoredMultiline {
 		sep = HardLine()
 	}
-	parts := make([]Doc, 0, len(steps)+1)
+	var head Doc
 	if ifn, ok := source.(*ast.If); ok {
 		// An inline `if` at a pipe's head goes in parentheses: its `else`
 		// branch would take the pipe in.
-		parts = append(parts, emitWithTriviaDoc(source, emitIfParens(ifn, true)))
+		head = emitWithTriviaDoc(source, emitIfParens(ifn, true))
 	} else {
-		parts = append(parts, emitWithTrivia(source))
+		head = emitWithTrivia(source)
 	}
-	for i := 0; i < len(steps); i++ {
-		step := steps[i]
-		if ifn, ok := step.(*ast.If); ok && i+1 < len(steps) && !isQuestionStage(steps[i+1]) {
-			// An `if` stage that a stage follows is written in block form:
-			// inline, its `else` branch would take the next stage in.
-			parts = append(parts, Concat(sep, Text("|> "), emitWithTriviaDoc(ifn, emitIfForceBroken(ifn))))
-			continue
-		}
-		if isQuestionStage(step) {
-			// A `?` stage is written against the stage before it.
-			parts = append(parts, Text("?"))
-			continue
-		}
-		if then, ok := step.(*ast.Then); ok && i+1 < len(steps) && isQuestionStage(steps[i+1]) {
-			// `|> then? fn v -> ...`.
-			parts = append(parts, Concat(sep, Text("|> "), emitWithTriviaDoc(then, emitThenQuestion(then))))
-			i++
-			continue
-		}
-		if i+1 < len(steps) {
-			if decorated, ok := emitDecoratedPipeStage(step, steps[i+1], i+2 < len(steps)); ok {
-				decorated = pipeDecoratedStageDoc(step, steps[i+1], decorated)
-				if authoredMultiline {
-					if leading := decoratedStageLeading(step, steps[i+1]); len(leading) > 0 {
-						for _, leadingDoc := range emitLeadingTriviaDocs(leading) {
-							parts = append(parts, sep, leadingDoc)
-						}
-						parts = append(parts, Concat(sep, Text("|> "), decorated))
-						i++
-						continue
-					}
-				}
-				parts = append(parts, Concat(sep, Text("|> "), decorated))
-				i++
-				continue
-			}
-		}
-		if authoredMultiline {
-			if ht, ok := step.(ast.HasTrivia); ok {
-				leading := ht.GetLeading()
-				if len(leading) > 0 {
-					for _, leadingDoc := range emitLeadingTriviaDocs(leading) {
-						parts = append(parts, sep, leadingDoc)
-					}
-					parts = append(parts, Concat(sep, Text("|> "), emitWithTrailingTrivia(step, i+1 < len(steps))))
-					continue
-				}
-			}
-		}
-		parts = append(parts, Concat(sep, Text("|> "), pipeStageDoc(step, emitStageWithTrivia(step, i+1 < len(steps)))))
-	}
-	chain := Concat(parts...)
+	chain := Concat(head, pipeStages(steps, sep))
 	if authoredMultiline {
 		return chain
 	}
 	return Group(chain)
+}
+
+// pipeStages writes a pipeline's stages after its source, and is the one
+// place a stage is written: the comments above a stage each on a line of
+// their own, then `|> ` and the stage with the comment that ends its line,
+// each line after sep. A `?` stage is written against the stage before it;
+// it is the last stage on its line, so the comment that ends the line is
+// its own.
+func pipeStages(steps []ast.Node, sep Doc) Doc {
+	var parts []Doc
+	for i := 0; i < len(steps); i++ {
+		if isQuestionStage(steps[i]) {
+			parts = append(parts, withTrailingTrivia(steps[i], Text("?")))
+			continue
+		}
+		stage, leading, taken := pipeStage(steps, i)
+		i += taken - 1
+		before := sep
+		for _, t := range commentTrivia(leading) {
+			// A line break always follows a comment.
+			parts = append(parts, sep, Text(t.Text))
+			before = HardLine()
+		}
+		parts = append(parts, before, Text("|> "), stage)
+	}
+	return Concat(parts...)
+}
+
+// pipeStage writes the stage steps[i] as it follows `|> `, with the comment
+// that ends its line. It answers the comments written above the stage and
+// how many of steps the stage is written from: two when the keyword stage
+// after it is written with it (`|> then? fn`, `|> f() |> case` as `|> case
+// f()`).
+func pipeStage(steps []ast.Node, i int) (stage Doc, leading []ast.Trivia, taken int) {
+	step := steps[i]
+	more := i+1 < len(steps)
+	if ifn, ok := step.(*ast.If); ok && more && !isQuestionStage(steps[i+1]) {
+		// An `if` stage that a stage follows is written in block form:
+		// inline, its `else` branch would take the next stage in.
+		return withTrailingTrivia(ifn, emitIfForceBroken(ifn)), ifn.GetLeading(), 1
+	}
+	if then, ok := step.(*ast.Then); ok && more && isQuestionStage(steps[i+1]) {
+		// `|> then? fn v -> ...`.
+		return withTrailingTrivia(steps[i+1], withTrailingTrivia(then, emitThenQuestion(then))), then.GetLeading(), 2
+	}
+	if more {
+		if decorated, ok := emitDecoratedPipeStage(step, steps[i+1], i+2 < len(steps)); ok {
+			return pipeDecoratedStageDoc(step, steps[i+1], decorated), decoratedStageLeading(step, steps[i+1]), 2
+		}
+	}
+	if ht, ok := step.(ast.HasTrivia); ok {
+		leading = ht.GetLeading()
+	}
+	return pipeStageDoc(step, withTrailingTrivia(step, emitStage(step, more))), leading, 1
 }
 
 func collectPipeChain(n *ast.Binary) (ast.Node, []ast.Node) {
@@ -5867,59 +5858,7 @@ func emitPrefixedPipeParts(prefix Doc, source ast.Node, steps []ast.Node, forceS
 	if authoredMultiline {
 		sep = HardLine()
 	}
-	parts := make([]Doc, 0, len(steps)+1)
-	parts = append(parts, prefix)
-	for i := 0; i < len(steps); i++ {
-		step := steps[i]
-		if ifn, ok := step.(*ast.If); ok && i+1 < len(steps) && !isQuestionStage(steps[i+1]) {
-			// An `if` stage that a stage follows is written in block form.
-			parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), emitWithTriviaDoc(ifn, emitIfForceBroken(ifn)))))
-			continue
-		}
-		if isQuestionStage(step) {
-			// A `?` stage is written against the stage before it.
-			parts = append(parts, Text("?"))
-			continue
-		}
-		if then, ok := step.(*ast.Then); ok && i+1 < len(steps) && isQuestionStage(steps[i+1]) {
-			// `|> then? fn v -> ...`.
-			parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), emitWithTriviaDoc(then, emitThenQuestion(then)))))
-			i++
-			continue
-		}
-		if i+1 < len(steps) {
-			if decorated, ok := emitDecoratedPipeStage(step, steps[i+1], i+2 < len(steps)); ok {
-				decorated = pipeDecoratedStageDoc(step, steps[i+1], decorated)
-				if authoredMultiline {
-					if leading := decoratedStageLeading(step, steps[i+1]); len(leading) > 0 {
-						for _, leadingDoc := range emitLeadingTriviaDocs(leading) {
-							parts = append(parts, Nest(defaultIndent, Concat(sep, leadingDoc)))
-						}
-						parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), decorated)))
-						i++
-						continue
-					}
-				}
-				parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), decorated)))
-				i++
-				continue
-			}
-		}
-		if authoredMultiline {
-			if ht, ok := step.(ast.HasTrivia); ok {
-				leading := ht.GetLeading()
-				if len(leading) > 0 {
-					for _, leadingDoc := range emitLeadingTriviaDocs(leading) {
-						parts = append(parts, Nest(defaultIndent, Concat(sep, leadingDoc)))
-					}
-					parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), emitWithTrailingTrivia(step, i+1 < len(steps)))))
-					continue
-				}
-			}
-		}
-		parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), pipeStageDoc(step, emitStageWithTrivia(step, i+1 < len(steps))))))
-	}
-	chain := Concat(parts...)
+	chain := Concat(prefix, Nest(defaultIndent, pipeStages(steps, sep)))
 	if authoredMultiline {
 		return chain
 	}

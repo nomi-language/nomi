@@ -1962,18 +1962,31 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 		if p.atEnd() {
 			break
 		}
+		// advances reports whether the operator at token i goes on with
+		// this expression. A `|>` that ends it (stopAtPipe) does not, so
+		// the comments before that `|>` are left for the pipeline, which
+		// gives them to the stage this expression is in and the next one.
+		advances := func(i int) bool {
+			return i < len(p.tokens) && p.infixPrecedenceAt(i) >= minPrec && !(stopAtPipe && p.tokens[i].Type == token.PIPE)
+		}
 		var leadingForRight []ast.Trivia
-		if trivia, ok := p.consumeStandaloneInfixComment(minPrec); ok {
-			leadingForRight = trivia
+		if comments, pipe, ok := p.commentLinesBeforePipe(p.pos); ok && advances(pipe) {
+			leadingForRight = comments
+			p.pos = pipe
 		}
 		// Tolerate a trailing comment immediately followed by an infix
 		// continuation (e.g., `foo() // note` on one line, `|> bar()` on
-		// the next). When the token after the COMMENT would itself advance
-		// the expression, we consume the COMMENT silently so the expression
+		// the next, or comment lines and then `|> bar()`). When the token
+		// that continues after the COMMENT would itself advance the
+		// expression, we consume the COMMENT silently so the expression
 		// keeps parsing. Otherwise we leave the COMMENT in place so the
 		// statement-level trailing-comment logic can attach it.
 		if p.peek().Type == token.COMMENT {
-			if p.pos+1 < len(p.tokens) && p.infixPrecedenceAt(p.pos+1) >= minPrec {
+			next := p.pos + 1
+			if _, pipe, ok := p.commentLinesBeforePipe(next); ok {
+				next = pipe
+			}
+			if advances(next) {
 				// Mid-expression COMMENT tokens between infix operators attach
 				// as TRAILING trivia so formatters can emit them after the
 				// corresponding step (e.g. mid-pipe trailing comments:
@@ -1987,7 +2000,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 				// is an operand like another.
 				tk := p.peek()
 				target := left
-				if b, ok := left.(*ast.Binary); ok && b.Op == "|>" && b.Right != nil && p.tokens[p.pos+1].Type == token.PIPE {
+				if b, ok := left.(*ast.Binary); ok && b.Op == "|>" && b.Right != nil && p.tokens[next].Type == token.PIPE {
 					target = b.Right
 				}
 				// A `<` that opens a call's type arguments (`f // note`
@@ -1995,7 +2008,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 				// between a callee and them: that comment is claimed by
 				// nothing here and goes to the node nearest it
 				// (attachDangling).
-				if ht, ok := target.(ast.HasTrivia); ok && !p.typeArgsAt(left, p.pos+1) {
+				if ht, ok := target.(ast.HasTrivia); ok && !p.typeArgsAt(left, next) {
 					ht.AddTrailing(ast.Trivia{
 						Kind: ast.TriviaComment,
 						Text: tk.Lexeme,
@@ -2943,59 +2956,44 @@ func pipeKeywordName(n ast.Node) string {
 	}
 }
 
-// consumeStandaloneInfixComment recognizes a comment line between the current
-// expression and an infix continuation:
+// commentLinesBeforePipe recognizes the comment lines between an expression
+// and the `|>` stage that continues it, from the line break at token i:
 //
 //	x
 //	// note about the next step
+//	// and another
 //	|> f()
 //
-// Same-line comments (`x // note`) stay trailing trivia on the left operand;
-// standalone comments are leading trivia for the right operand so the formatter
-// can keep them on their own line before the operator.
+// It answers the comments and the index of the `|>`. A comment on the
+// expression's own line (`x // note`) is no comment line: it stays trailing
+// trivia on the left operand, and the comment lines are leading trivia for
+// the stage, so the formatter keeps each on its own line above the `|>`.
 //
-// The continuation must be `|>`, the one infix operator a line may start
-// with: the lexer ends a statement at a line break before anything else, so
-// without the comment `x` then `(y)` on the next line are two statements,
-// and the comment must not make them the call `x(y)`.
-func (p *Parser) consumeStandaloneInfixComment(minPrec int) ([]ast.Trivia, bool) {
-	if p.atEnd() {
-		return nil, false
-	}
-	tt := p.peek().Type
-	if tt != token.NEWLINE && tt != token.SEMICOLON {
-		return nil, false
-	}
-	j := p.pos
-	for j < len(p.tokens) {
-		tt := p.tokens[j].Type
-		if tt != token.NEWLINE && tt != token.SEMICOLON {
-			break
+// The continuation must be `|>`: the lexer ends a statement at a line break
+// before a comment line whatever follows it, so without the comment `x` then
+// `(y)` on the next line are two statements, and the comment must not make
+// them the call `x(y)`.
+func (p *Parser) commentLinesBeforePipe(i int) (comments []ast.Trivia, pipe int, ok bool) {
+	lineBreaks := func() bool {
+		from := i
+		for i < len(p.tokens) && (p.tokens[i].Type == token.NEWLINE || p.tokens[i].Type == token.SEMICOLON) {
+			i++
 		}
-		j++
+		return i > from
 	}
-	if j >= len(p.tokens) || p.tokens[j].Type != token.COMMENT {
-		return nil, false
+	if !lineBreaks() {
+		return nil, 0, false
 	}
-	k := j + 1
-	for k < len(p.tokens) {
-		tt := p.tokens[k].Type
-		if tt != token.NEWLINE && tt != token.SEMICOLON {
-			break
-		}
-		k++
+	for i < len(p.tokens) && p.tokens[i].Type == token.COMMENT {
+		tk := p.tokens[i]
+		comments = append(comments, ast.Trivia{Kind: ast.TriviaComment, Text: tk.Lexeme, Line: tk.Line, Col: tk.Col})
+		i++
+		lineBreaks()
 	}
-	if k >= len(p.tokens) || p.tokens[k].Type != token.PIPE || token.InfixPrecedence(p.tokens[k].Type) < minPrec {
-		return nil, false
+	if len(comments) == 0 || i >= len(p.tokens) || p.tokens[i].Type != token.PIPE {
+		return nil, 0, false
 	}
-	tk := p.tokens[j]
-	p.pos = k
-	return []ast.Trivia{{
-		Kind: ast.TriviaComment,
-		Text: tk.Lexeme,
-		Line: tk.Line,
-		Col:  tk.Col,
-	}}, true
+	return comments, i, true
 }
 
 // parseArgList parses a comma-separated list of expressions until RPAREN.

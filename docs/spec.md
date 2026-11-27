@@ -282,6 +282,19 @@ fn main()
 end
 ```
 
+A comment that ends the line above does not change this, and comment lines
+between an expression and the `|>` line that continues it do not end the
+statement:
+
+```nomi
+fn doubled(numbers: List<Int>) -> List<Int>
+    numbers // as given
+    // every number, twice itself
+    |> Iter.map(fn n -> n * 2)
+    |> Iter.to_list()
+end
+```
+
 A line that starts with an arithmetic operator does not continue, since `-`
 also starts an expression: `+ 2` alone on a line is the error
 `` `+` cannot start a line: the line break ended the expression before it ``.
