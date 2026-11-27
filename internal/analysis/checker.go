@@ -4831,7 +4831,7 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 	}
 	// A literal where a subtype is expected is that subtype, its
 	// rules evaluated when the program is compiled (subtype_check.go).
-	if dt := subtypeOf(expected); dt != nil && subtypeLiteral(node) {
+	if dt := subtypeOf(expected); dt != nil && (subtypeLiteral(node) || c.writesBaseLiteral(node, dt)) {
 		return c.checkSubtypeLiteral(node, dt)
 	}
 	if pc, ok := node.(*ast.SubtypeParentCheck); ok {
@@ -5102,6 +5102,10 @@ func (c *checker) checkMapLitAs(n *ast.MapLit, expected Type) Type {
 			c.reportNamedLit(n.TypeName, "map", &bare)
 		} else if dt := c.subtypeHead(n.TypeName, n.Line, n.Col, isMapType); dt != nil {
 			n.ShapeHead = true
+			if c.refuseOpaqueBase(dt, n.Line, n.Col) {
+				c.checkMapLitExpected(n, nil)
+				return nil
+			}
 			expected = c.freshDistinct(dt, expected)
 		}
 	}
@@ -5115,7 +5119,7 @@ func (c *checker) checkMapLitExpected(n *ast.MapLit, expected Type) Type {
 		return c.checkNamedMapLit(n, expected)
 	}
 	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && (n.TypeName == nil || c.shapeHeadSubtype(dt) != nil) && c.buildsDistinct(dt) {
-		if mt, ok := resolveTypeVar(subtypeBaseOf(dt)).(*MapType); ok {
+		if mt, ok := resolveTypeVar(literalShapeOf(dt)).(*MapType); ok {
 			ty := c.checkMapLitExpected(n, mt)
 			if ty == nil {
 				return nil
@@ -9119,7 +9123,13 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 			// Other shapes are arity errors. The one argument of a type with
 			// a rule in its chain is its call form's, which checks the rule
 			// (checkDistinctCtorCall).
-			if innerTup, ok := resolveTypeVar(subtypeBaseOf(dt)).(*TupleType); ok && len(innerTup.Elems) >= 2 && !(len(n.Args) == 1 && IsSubtype(dt)) {
+			if innerTup, ok := resolveTypeVar(literalShapeOf(dt)).(*TupleType); ok && len(innerTup.Elems) >= 2 && !(len(n.Args) == 1 && IsSubtype(dt)) {
+				// `Good(1, "x")` over `type Pair (Int, String)` builds the
+				// Pair, as Pair's own forms do.
+				if line, col := startOf(n.Func); c.refuseOpaqueBase(dt, line, col) {
+					c.checkArgs(n.Args)
+					return dt
+				}
 				c.checkTupleDistinctArgs(n, dt, innerTup)
 				return dt
 			}
@@ -16188,9 +16198,13 @@ func (c *checker) checkNamedListLit(n *ast.ListLit, expected Type) Type {
 		return nil
 	}
 	if _, isList := subtypeBaseOf(dt).(*ListType); !isList {
-		c.addError(n.Line, n.Col, fmt.Sprintf(
-			"%s wraps %s, not a list; type-prefixed list literal requires `type %s List<T>`",
-			typeName, dt.Inner, typeName))
+		msg := fmt.Sprintf("%s wraps %s, not a list; type-prefixed list literal requires `type %s List<T>`",
+			typeName, dt.Inner, typeName)
+		if dt.Subtype {
+			msg = fmt.Sprintf("%s is a subtype of %s, which is no list, vector or set; `%s[...]` requires a subtype of one",
+				typeName, subtypeParentsText(dt), typeName)
+		}
+		c.addError(n.Line, n.Col, msg)
 		items()
 		return c.freshDistinct(dt, nil)
 	}
@@ -17144,9 +17158,13 @@ func (c *checker) checkNamedMapLit(n *ast.MapLit, expected Type) Type {
 		return nil
 	}
 	if _, isMap := subtypeBaseOf(dt).(*MapType); !isMap {
-		c.addError(n.Line, n.Col, fmt.Sprintf(
-			"%s wraps %s, not a map; type-prefixed map literal requires `type %s Map<K, V>`",
-			typeName, dt.Inner, typeName))
+		msg := fmt.Sprintf("%s wraps %s, not a map; type-prefixed map literal requires `type %s Map<K, V>`",
+			typeName, dt.Inner, typeName)
+		if dt.Subtype {
+			msg = fmt.Sprintf("%s is a subtype of %s, which is no map; `%s{...}` requires a subtype of one",
+				typeName, subtypeParentsText(dt), typeName)
+		}
+		c.addError(n.Line, n.Col, msg)
 		entries()
 		return c.freshDistinct(dt, nil)
 	}

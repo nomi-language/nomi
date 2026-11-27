@@ -490,13 +490,17 @@ func (g *gen) stepReads(step analysis.SubtypeStep) kind {
 // validated A, is an A, which B's check reads as it is and A's check
 // reads the list of. A call the checker recorded builds a type over a
 // tuple from the tuple's elements (`Asc(1, 2)`, `Ordered(1, 2)`, an
-// embedded `Shape.Ordered(1, 2)`), and the check reads the tuple of its
-// arguments.
+// embedded `Shape.Ordered(1, 2)`), and a check that reads the tuple reads
+// the tuple of its arguments. Any other check of a call reads the value
+// the call builds, taken out of each `type` above what it reads as any
+// literal's is: `UserId(5)`, `Pair(1, "x")` and `Ordered((1, 2))` where a
+// subtype of the type is expected, and `Good(1, "x")`, a subtype of Pair
+// written from the tuple's elements.
 func (bl *irScalarBuilder) checkedValue(lit ast.Node, reads kind) (ir.Temp, kind, bool) {
 	if bl.g.srcFA().SubtypeLiterals[lit] == nil {
 		return ir.NoTemp, kindInvalid, false
 	}
-	if call, isCall := lit.(*ast.Call); isCall {
+	if call, isCall := lit.(*ast.Call); isCall && reads.tag == tagTuple && len(call.Args) > 1 {
 		val, k, _, ok := bl.lowerWant(tupleOfArgs(call, call.Args), reads)
 		return val, k, ok
 	}
@@ -707,8 +711,10 @@ func subtypeLiteralValue(n ast.Node) (any, bool) {
 // subtypeCall lowers a distinct subtype's call form, `Port(8080)` or
 // `net.Port(8080)`, which the checker admits only on a literal or a value
 // already of the type: the argument itself. A subtype of a tuple also takes
-// the tuple's elements, `Asc(1, 2)`, which is the tuple of them. handled
-// is false for any other call.
+// the tuple's elements, `Asc(1, 2)`, which is the tuple of them, and a
+// subtype of a `type` over a tuple, `Good(1, "x")` over `type Pair (Int,
+// String)`, which is the Pair of them. handled is false for any other
+// call.
 func (bl *irScalarBuilder) subtypeCall(t *ast.Call) (v ir.Temp, k kind, mobile, ok, handled bool) {
 	if len(t.Args) == 0 {
 		return ir.NoTemp, kindInvalid, false, false, false
@@ -731,8 +737,13 @@ func (bl *irScalarBuilder) subtypeCall(t *ast.Call) (v ir.Temp, k kind, mobile, 
 		v, k, mobile, ok = bl.lower(t.Args[0])
 		return v, k, mobile, ok, true
 	}
-	// The call's type is the subtype, whose kind is its base's: the tuple.
+	// The call's type is the subtype, whose kind is its base's: the tuple,
+	// or the type over a tuple that the elements build.
 	want := bl.g.checkedKind(t)
+	if irDeclaredDistinct(want) && want.def.inner.tag == tagTuple {
+		v, k, mobile, ok = bl.compositeDistinctMake(t, t.Args, want.def)
+		return v, k, mobile, ok, true
+	}
 	if want.tag != tagTuple {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}

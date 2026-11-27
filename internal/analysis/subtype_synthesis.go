@@ -533,8 +533,8 @@ func subtypeTryFrom(head subtypeHead, vis ast.Visibility, hasRule bool, parents 
 }
 
 // subtypeParentCall is `Parent.try_from(value)`, or nil for a parent that
-// names no type that could be a subtype (a generic, tuple or function
-// type), which the checker then reads as the base.
+// names no type that could be a subtype (a tuple or function type), which
+// the checker then reads as the base.
 func subtypeParentCall(parent ast.TypeExpr, value string, line, col int) ast.Node {
 	var owner ast.Node
 	switch p := parent.(type) {

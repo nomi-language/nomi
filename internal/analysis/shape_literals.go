@@ -57,7 +57,7 @@ func (c *checker) resolveShapeTarget(te ast.TypeExpr, line, col int, spelled, sh
 		return c.variantTarget(name, et, payload), true
 	}
 	dt, ok := named.(*DistinctType)
-	if !ok || !fits(subtypeBaseOf(dt)) {
+	if !ok || !fits(literalShapeOf(dt)) {
 		what := ""
 		if ok && dt.Inner != nil {
 			what = fmt.Sprintf(" (it wraps %s)", dt.Inner)
@@ -107,15 +107,16 @@ func (c *checker) variantTarget(name string, et *EnumType, payload Type) shapeTa
 // its position expects, as the call form builds (freshDistinct: `w:
 // Ids<PositiveInt> = Ids[1, 2]` builds an Ids<PositiveInt>, its elements
 // checked as PositiveInts), else dt at fresh type arguments, over the
-// shape its literal is written as (subtypeBaseOf). expected is the type
+// shape its literal is written as (literalShapeOf). expected is the type
 // the position expects, nil for none. ok is false after the construction
-// is refused outside an opaque type's file.
+// is refused outside an opaque type's file, which for a subtype of a
+// `type` is the file of the type its literal builds (distinctBaseOf).
 func (c *checker) distinctTarget(name string, dt *DistinctType, line, col int, expected Type) (shapeTarget, bool) {
-	if c.refuseOpaqueConstruction(line, col, dt, "") {
+	if c.refuseOpaqueConstruction(line, col, dt, "") || c.refuseOpaqueBase(dt, line, col) {
 		return shapeTarget{}, false
 	}
 	dt = c.freshDistinct(dt, expected)
-	return shapeTarget{name: name, distinct: dt, inner: subtypeBaseOf(dt)}, true
+	return shapeTarget{name: name, distinct: dt, inner: literalShapeOf(dt)}, true
 }
 
 // result is the type a literal builds once its elements are checked.

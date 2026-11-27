@@ -2451,10 +2451,17 @@
 // which B's check reads as it is and A's check reads the list of. A call
 // the checker recorded builds a type over a tuple from the tuple's
 // elements, `Ordered(1, 2)` over `type Ordered (Int, Int) when ...`, and
-// its check reads the tuple of its arguments. A
-// subtype's call form lowers to its argument, and to the tuple of its
+// a check that reads the tuple reads the tuple of its arguments. Any
+// other check of a recorded call reads the value the call builds:
+// `UserId(5)` or `Pair(1, "x")` where a subtype of the type is expected.
+// A subtype's call form lowers to its argument, to the tuple of its
 // arguments where a subtype of a tuple is given the tuple's elements,
-// `Asc(1, 2)` (subtypeCall, tupleOfArgs). The builds run in source order:
+// `Asc(1, 2)`, and to the type built from them where the subtype narrows
+// a `type` over a tuple, `Good(1, "x")` over `type Pair (Int, String)`
+// (subtypeCall, tupleOfArgs). A literal the checker typed as a subtype of
+// a `type` over a collection has that type's kind, so it is built as the
+// type's value, whichever name heads it (literalDistinct). The builds run
+// in source order:
 // a typed literal's build declares its cell in the unit's module, so the
 // module's cells and functions, and the std bundle written from them,
 // follow that order.

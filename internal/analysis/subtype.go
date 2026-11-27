@@ -293,7 +293,8 @@ func subtypeParentsText(dt *DistinctType) string {
 }
 
 // subtypeBaseOf answers what a `try_from` builds a value of t from, which
-// is also what a literal of t is written as: the base at the end of a
+// is also what a literal of t is written as, except for a subtype of a
+// `type` (literalShapeOf): the base at the end of a
 // subtype's chain, the base of a distinct type's inner type (`String` for
 // `type Email String when ...`, `Int` for `type UserId PositiveInt`,
 // `List<Int>` for `type Ids NonEmptyList<Int>` and for `type Ids
@@ -327,6 +328,50 @@ func subtypeBaseOf(t Type) Type {
 		}
 	}
 	return nil
+}
+
+// distinctBaseOf answers the `type` the subtype t narrows, the distinct
+// type at the end of its chain of parents, and nil for a subtype of any
+// other type and for a type that is no subtype. A value of t is a value
+// of that type, so a literal of t is a literal of it (literalShapeOf).
+func distinctBaseOf(t Type) *DistinctType {
+	if subtypeOf(t) == nil {
+		return nil
+	}
+	base, ok := resolveTypeVar(SubtypeBase(t)).(*DistinctType)
+	if !ok || base.Subtype || base.Inner == nil {
+		return nil
+	}
+	return base
+}
+
+// literalShapeOf answers what the elements of a literal of t build: the
+// list, vector, set, map or tuple its brackets, braces or call form are
+// written over. That is what t's `try_from` reads (subtypeBaseOf), except
+// for a subtype of a `type`, whose literal is that type's: for `subtype
+// FewIds Ids when ...` over `type Ids List<Int>` it is the `List<Int>`
+// an `Ids` is written as, where FewIds' `try_from` reads an `Ids`.
+func literalShapeOf(t Type) Type {
+	if base := distinctBaseOf(t); base != nil {
+		return subtypeBaseOf(base)
+	}
+	return subtypeBaseOf(t)
+}
+
+// literalChecks answers the types whose rules a literal of t written from
+// its parts is checked against: SubtypeChecks(t), after the checks of the
+// `type` t narrows when it narrows one (distinctBaseOf), since the literal
+// builds that type's value too. With `type Few List<Int> when ...` and
+// `subtype One Few when ...`, `One[1]` is checked as a Few and then as a
+// One. A value that is the type's already, a `Few` given to
+// `One.try_from` or a literal the compiler builds as one, has only
+// SubtypeChecks(t) left to pass.
+func literalChecks(t Type) []Type {
+	checks := SubtypeChecks(t)
+	if base := distinctBaseOf(t); base != nil {
+		checks = append(SubtypeChecks(base), checks...)
+	}
+	return checks
 }
 
 // eraseSubtypes is t with each distinct subtype in it replaced by its

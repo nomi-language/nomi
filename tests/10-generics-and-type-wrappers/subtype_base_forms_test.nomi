@@ -149,3 +149,92 @@ test "a subtype of a collection names itself in front of a bracket or brace patt
     assert Ids[head, ..] = Ids[4, 5]
     assert head == 4
 end
+
+// A subtype of a tuple is written as its tuple or by its call form, and is
+// taken apart by a tuple pattern.
+subtype Asc (Int, Int) when fn p -> p.first <= p.second
+
+subtype Span ((Int, Int), List<Int>, Point) when fn s -> s.first.first <= s.third.x
+
+fn width((low, high): Asc) -> Int
+    high - low
+end
+
+fn ordered(pair: (Int, Int)) -> Int
+    case pair
+        Asc(low, high) -> high - low
+        _              -> -1
+    end
+end
+
+test "a subtype of a tuple is its tuple literal and its call form"
+    a: Asc = (1, 4)
+    assert a == Asc(1, 4)
+    assert Asc((1, 4)) == (1, 4)
+    assert a != Asc(1, 5)
+    assert a < Asc(2, 2)
+    assert width(a) == 3
+    assert a.first + a.second == 5
+    assert Asc.try_from((4, 1)) == None
+    assert Asc.try_from((1, 4)) == Some(a)
+end
+
+test "a subtype of a tuple is taken apart by a tuple pattern"
+    a = Asc(2, 9)
+    (low, high) = a
+    assert high - low == 7
+    assert ordered((3, 5)) == 2
+    assert ordered((5, 3)) == -1
+    assert Asc((first, _)) = (6, 8)
+    assert first == 6
+end
+
+test "a subtype of a tuple of tuples, a list and a struct checks its rule"
+    span = Span.try_from(((1, 2), [3], Point{x: 4, y: 5}))!
+    assert span.first.second == 2
+    ((low, _), items, Point{x:, y: _}) = span
+    assert low + Iter.sum(items) + x == 8
+    assert Span.try_from(((9, 2), [], Point{x: 4, y: 5})) == None
+end
+
+// A subtype of a `type` is written as the type's literal, and its own name
+// stands where the type's does.
+type Stack List<Int>
+
+subtype Low Stack when fn Stack(xs) -> List.length(xs) < 3
+
+type Coord (Int, Int)
+
+subtype Upper Coord when fn Coord(x, y) -> x >= 0 and y >= 0
+
+fn depth(stack: Stack) -> Int
+    case stack
+        Low[]     -> 0
+        Low[_]    -> 1
+        Low[_, _] -> 2
+        _         -> -1
+    end
+end
+
+test "a subtype of a type is written as the type's literal"
+    id: SmallId = Id(4)
+    assert id == SmallId(Id(4))
+    low: Low = [1, 2]
+    assert low == Low[1, 2]
+    held: Low = Stack[1, 2]
+    assert held == low
+    assert Low(Stack([1, 2])) == Stack[1, 2]
+    assert Low[] == Stack[]
+    up: Upper = Coord((1, 2))
+    assert up == Upper(1, 2)
+    assert Upper(Coord(1, 2)) == Coord(1, 2)
+    assert Low.try_from(Stack[1, 2, 3]) == None
+end
+
+test "a subtype of a type names itself in front of the type's patterns"
+    assert depth(Stack[]) == 0
+    assert depth(Stack[7, 8]) == 2
+    assert depth(Stack[7, 8, 9]) == -1
+    Stack(xs) = Low[4, 5]
+    assert xs == [4, 5]
+end

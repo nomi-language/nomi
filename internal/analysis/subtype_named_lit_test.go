@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
@@ -49,6 +50,13 @@ end
 // for its declarations, the subtypes' `try_from` among them, and answers
 // the analysis with its errors.
 func checkSubtypeLits(src string) (*analysis.FileAnalysis, []analysis.TypeError) {
+	fa, _, errs := checkSubtypeNodes(src)
+	return fa, errs
+}
+
+// checkSubtypeNodes is checkSubtypeLits that also answers the file's
+// nodes, the generated functions among them.
+func checkSubtypeNodes(src string) (*analysis.FileAnalysis, []ast.Node, []analysis.TypeError) {
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
 	nodes, _ = analysis.LowerDerives(nodes)
 	nodes = analysis.SynthesizeUniversalDebug(nodes)
@@ -58,7 +66,7 @@ func checkSubtypeLits(src string) (*analysis.FileAnalysis, []analysis.TypeError)
 	all := append([]analysis.TypeError(nil), fa.TypeErrors...)
 	all = append(all, analysis.BuildTypes(fa, nodes)...)
 	all = append(all, analysis.CheckTypes(fa, nodes)...)
-	return fa, all
+	return fa, nodes, all
 }
 
 // Each literal with a subtype's name in front checks, and is recorded for
@@ -225,11 +233,11 @@ func TestSubtypeNamedLit_OtherNamesKeepTheirMeaning(t *testing.T) {
 	}
 	for _, tc := range []struct{ name, body, want string }{
 		{"a subtype of an Int before brackets", "_a = Port[1]",
-			"Port wraps Int, not a list; type-prefixed list literal requires `type Port List<T>`"},
+			"Port is a subtype of Int, which is no list, vector or set; `Port[...]` requires a subtype of one"},
 		{"a subtype of a map before brackets", "_a = Scores[1]",
-			"Scores wraps Map<String, Int>, not a list; type-prefixed list literal requires `type Scores List<T>`"},
+			"Scores is a subtype of Map<String, Int>, which is no list, vector or set; `Scores[...]` requires a subtype of one"},
 		{"a subtype of a list before braces", `_a = Pair{"a" => 1}`,
-			"Pair wraps List<Int>, not a map; type-prefixed map literal requires `type Pair Map<K, V>`"},
+			"Pair is a subtype of List<Int>, which is no map; `Pair{...}` requires a subtype of one"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSubtypeLits(subtypeNamedLitDecls + "fn main()\n    " + tc.body + "\nend\n")

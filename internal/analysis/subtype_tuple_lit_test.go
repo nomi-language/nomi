@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 )
 
 // A value of a subtype of a tuple, and of a `type` over a tuple with a
@@ -218,5 +219,52 @@ func TestSubtypeTuple_ARangeLiteralInTheCallForm(t *testing.T) {
 	}
 	if len(errs) != 1 || errs[0].Message != want {
 		t.Fatalf("errors %v, want the one %q", errs, want)
+	}
+}
+
+// The `try_from` the front end writes for a subtype tests its argument
+// against the subtype's parent (ast.SubtypeParentCheck), and the parent's
+// type expression is recorded whatever the parent is written as: a tuple
+// at any depth and a function type, which name no subtype and so have no
+// `try_from` call, as a name, a generic instance and an intersection.
+func TestSubtypeTryFrom_RecordsEveryParentTypeExpression(t *testing.T) {
+	for _, tc := range []struct{ name, decl string }{
+		{"a tuple", "subtype Asc (Int, Int) when fn p -> p.first <= p.second"},
+		{"a tuple of tuples", "subtype Deep ((Int, Int), (String, Bool)) when fn d -> d.first.first <= d.first.second"},
+		{"a tuple holding a collection and a struct", "struct Point\n    x: Int\n    y: Int\nend\n\nsubtype Held (List<Int>, Map<String, (Int, Int)>, Point) when fn h -> h.third.x >= 0"},
+		{"a tuple holding an anonymous struct", "subtype Recs ({x: Int}, {y: Int}) when fn p -> p.first.x <= p.second.y"},
+		{"a generic tuple", "subtype Sorted2<T> (T, T) where T: Comparable when fn p -> p.first <= p.second"},
+		{"a function type", "subtype Fixed (Int) -> Int when fn f -> f(0) == 0"},
+		{"a name", "subtype Port Int when fn p -> p >= 1"},
+		{"a generic instance", "subtype Scores Map<String, (Int, Int)> when fn m -> Map.size(m) < 3"},
+		{"a generic instance over a tuple", "subtype Found Option<(Int, Int)> when fn o -> o != None"},
+		{"an intersection", "subtype Even Int when fn n -> n % 2 == 0\n\nsubtype Small Int when fn n -> n < 100\n\nsubtype SmallEven Even and Small"},
+		{"a type over an intersection", "subtype Even Int when fn n -> n % 2 == 0\n\nsubtype Small Int when fn n -> n < 100\n\ntype Strict Even and Small"},
+		{"a type over a tuple with a rule", "type Ordered (Int, Int) when fn p -> p.first <= p.second"},
+		{"a subtype of a subtype of a tuple", "subtype Asc (Int, Int) when fn p -> p.first <= p.second\n\nsubtype Tight Asc when fn p -> p.second - p.first < 3"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fa, nodes, errs := checkSubtypeNodes(tc.decl + "\n")
+			if len(errs) != 0 {
+				t.Fatalf("the checker rejects this: %v", errs)
+			}
+			checks := 0
+			for _, n := range nodes {
+				ast.Inspect(n, func(c ast.Node) bool {
+					if pc, ok := c.(*ast.SubtypeParentCheck); ok && pc.Parent != nil {
+						checks++
+					}
+					return true
+				})
+			}
+			if checks == 0 {
+				t.Fatal("no generated `try_from` checks a parent, so the test holds nothing")
+			}
+			for _, v := range analysis.VerifyElaboration(fa, nodes) {
+				if v.Category == analysis.ElabTypeExprUnrecorded {
+					t.Errorf("a type expression has no record: %v", v)
+				}
+			}
+		})
 	}
 }
