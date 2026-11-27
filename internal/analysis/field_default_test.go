@@ -699,7 +699,7 @@ end
 // `admin`).
 var fieldDefaultDenominator = map[string]int{
 	"std":             332,
-	"tests":           75,
+	"tests":           76,
 	"tour (nomi-run)": 26,
 	"tour (nomi)":     0,
 }
