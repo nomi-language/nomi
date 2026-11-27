@@ -2087,7 +2087,7 @@
 //     `Shape.Dot` where a Round is, and each as the argument of the call
 //     form. A struct literal headed by the subtype's own name,
 //     `Right{x: 1}`, is the unnamed one where the subtype is expected
-//     (checkStructLitExpecting), as `Short[x]` is. The struct the literal
+//     (checkStructLit), as `Short[x]` is. The struct the literal
 //     builds is recorded for the IR builder (TargetStructs), since its
 //     checked type is the subtype. A subtype of a validated struct is
 //     checked against the struct's rule first (literalChecks), by a call

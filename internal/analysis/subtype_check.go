@@ -105,7 +105,7 @@ func (c *checker) checkSubtypeLiteral(node ast.Node, dt *DistinctType) Type {
 // checkSubtypeLiteralAs is checkSubtypeLiteral with asBase, which checks
 // node as a literal of dt's base and answers its type. A struct literal
 // headed by dt's own name is checked there as the unnamed literal where
-// the base is expected (checkStructLitExpecting).
+// the base is expected (checkStructLit).
 func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase func(base Type) Type) Type {
 	base := subtypeBaseOf(dt)
 	if subtypeOf(base) != nil {
@@ -213,7 +213,7 @@ func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase 
 // literal, and is the value of the base it is anywhere. False for a dt over
 // any other type, whose literals name no type, for a struct literal headed
 // by dt's own name, which its own check makes the unnamed one
-// (checkStructLitExpecting), and for a literal in parentheses, which is
+// (checkStructLit), and for a literal in parentheses, which is
 // checked as the literal inside them.
 func (c *checker) writesBaseLiteral(node ast.Node, dt *DistinctType) bool {
 	switch base := resolveTypeVar(subtypeBaseOf(dt)).(type) {

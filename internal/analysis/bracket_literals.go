@@ -39,7 +39,7 @@ import (
 // is written the same ways and builds that type's value, since its value
 // is the type's (literalShapeOf, buildsDistinct). A subtype of a struct
 // takes the struct's brace literal the same way, `Right{x: 1}`
-// (checkStructLitExpecting).
+// (checkStructLit).
 
 // stdShapeHeadName reports whether te is written as one of the std
 // collections a literal may name: `List`, `Vector`, `Set` or `Map`.
@@ -235,9 +235,10 @@ func (c *checker) refuseOpaqueBase(dt *DistinctType, line, col int) bool {
 
 // checkEmptyNamedMap types `Name{}` when Name is a type over a map: the
 // declaration, not the tokens, says that the braces hold no fields of a
-// struct but the entries of an empty map. ok is false for any other
+// struct but the entries of an empty map. expected is the type the
+// literal's position expects, nil for none. ok is false for any other
 // literal, which is a struct's.
-func (c *checker) checkEmptyNamedMap(n *ast.StructLit) (Type, bool) {
+func (c *checker) checkEmptyNamedMap(n *ast.StructLit, expected Type) (Type, bool) {
 	if n.TypeName == nil || len(n.Fields) > 0 || len(n.Positional) > 0 || n.Spread != nil || !c.namedIsMap(n.TypeName, n.Line, n.Col) {
 		return nil, false
 	}
@@ -248,7 +249,7 @@ func (c *checker) checkEmptyNamedMap(n *ast.StructLit) (Type, bool) {
 	}
 	// The instance its position expects, as any named literal builds
 	// (distinctTarget): an empty map has no entry to solve an argument.
-	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, n.TypeName.TypeString()+"{}", "map", "Map<K, V>", isMapType, c.expectedAt)
+	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, n.TypeName.TypeString()+"{}", "map", "Map<K, V>", isMapType, expected)
 	if !ok {
 		return nil, true
 	}
