@@ -2172,7 +2172,15 @@
 // For an opaque T the generated `try_from` and `unchecked` are
 // construction, refused outside T's file as T's call
 // form is: one rule, refuseOpaqueConstruction, answers every construction
-// form of an opaque type. A help that says how to build a value asks the
+// form of an opaque type. The refusal is the one error for the form it
+// refuses, whichever of its callers met it (refused_form.go): it notes the
+// construction being checked (refuseForm, from exprStack: the innermost
+// expression, or the call or pipe stage whose callee that is), and
+// endRefused, which checkNode and checkNodeExpecting run as they leave
+// every expression, drops what that form's check reported after the
+// refusal, keeps what its operands reported as expressions of their own,
+// and gives the form no type, so `Meters()`, `Span{low: 1}` and `n: Int =
+// Meters(1)` are each the refusal alone. A help that says how to build a value asks the
 // same question before it names a form (opaqueBuildHelp): outside the
 // type's file it points at the functions that file exports, and for a
 // subtype of the type, or a `type` with a rule built from it, at that

@@ -273,10 +273,6 @@ func (c *checker) checkArgs(args []ast.Node) {
 func (c *checker) checkStructShapedVariantCall(n *ast.Call, form variantCtor) Type {
 	if len(n.Args) != 1 || isNamedArg(n.Args[0]) {
 		c.checkArgs(n.Args)
-		if c.opaqueVariantBuilds(form.et, form.vd.Name) != nil {
-			// Refused as construction, with the forms the error would name.
-			return form.et
-		}
 		c.addError(form.line, form.col, fmt.Sprintf(
 			"%s is a struct-shaped variant and has no positional form; construct it with %s{...} or %s({...})",
 			form.label, form.label, form.label))
@@ -317,7 +313,7 @@ func (c *checker) checkVariantRecordArg(at ast.Node, argTy Type, form variantCto
 	}
 	if st, ok := form.vd.Embedded.(*StructType); ok {
 		c.checkAnonStructTypeAgainstStruct(at, anon, st)
-		if name, _ := c.opaqueOutside(st); st.Rule != "" && name == "" && !IsSynthesizedLine(line) {
+		if st.Rule != "" && !IsSynthesizedLine(line) {
 			// The embedded spelling of a validated struct's call form
 			// builds the struct, whose rule is checked on a literal only,
 			// as its own call form's is (checkStructCallForm).
@@ -507,11 +503,6 @@ func (c *checker) rejectVariantValue(node ast.Node, ty Type) Type {
 		}
 	default:
 		return ty
-	}
-	if c.opaqueVariantBuilds(form.et, form.vd.Name) != nil {
-		// The name is refused as construction (refuseOpaqueVariant), and so
-		// are the forms the error below would name.
-		return nil
 	}
 	c.addError(form.line, form.col, fmt.Sprintf(
 		"%s is a struct-shaped variant and is not a function value; build it with %s{...} or %s({...}), inside a lambda where a function is needed",

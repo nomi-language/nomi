@@ -2149,6 +2149,13 @@ they are construction too: outside its file a call of either, or either
 named as a value, is ``` `Percent.try_from` constructs the opaque type 'Percent', whose construction is private to `percent.nomi` — use an exported constructor function ``` for a `Percent` declared in `percent.nomi`.
 A `try_from` the file writes in an `impl TryFrom<E>` of its own is a
 public function like any other.
+A refused construction is the one error for its form. The form builds
+nothing, so nothing more is said of it: with `Meters` over an Int,
+`Meters()`, `Meters(1, 2)` and `Meters("x")` outside its file are each that
+error alone, with nothing about the arguments, as `Span{low: 1}` over an
+opaque struct is with nothing about the field it leaves out, and `n: Int =
+Meters(1)` adds no mismatch. An argument with an error of its own still
+reports it.
 
 ```nomi
 // positive.nomi

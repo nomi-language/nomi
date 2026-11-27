@@ -98,6 +98,9 @@ type checker struct {
 	// inside, innermost last, by which a diagnostic finds the call an
 	// argument stands in (captures.go).
 	exprStack []ast.Node
+	// refusals holds the constructions of opaque types refused while their
+	// forms are still being checked, innermost last (refused_form.go).
+	refusals []refusedForm
 	// checkedSlots holds the `Html` literal slot expressions already checked
 	// with their types (checkHtmlLiteral), so checking the slot's call
 	// does not check its argument a second time.
@@ -4762,7 +4765,8 @@ func (c *checker) checkNodeExpecting(node ast.Node, expected Type) Type {
 	}
 	c.exprStack = append(c.exprStack, node)
 	defer func() { c.exprStack = c.exprStack[:len(c.exprStack)-1] }()
-	ty := c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.strayTyped(node, c.checkNodeExpectingType(node, expected))))
+	mark := len(c.errors)
+	ty := c.endRefused(node, mark, c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.strayTyped(node, c.checkNodeExpectingType(node, expected)))))
 	c.fa.recordExprType(node, ty)
 	// A value whose range proves the subtype expected is one (ranges.go).
 	if proven := c.provenSubtype(node, ty, expected); proven != nil {
@@ -5468,7 +5472,8 @@ func (c *checker) checkNode(node ast.Node) Type {
 	}
 	c.exprStack = append(c.exprStack, node)
 	defer func() { c.exprStack = c.exprStack[:len(c.exprStack)-1] }()
-	ty := c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.strayTyped(node, c.checkNodeType(node))))
+	mark := len(c.errors)
+	ty := c.endRefused(node, mark, c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.strayTyped(node, c.checkNodeType(node)))))
 	c.fa.recordExprType(node, ty)
 	return ty
 }
@@ -8711,6 +8716,9 @@ const OpaqueConstructionCode = "opaque-construction"
 // for t that the construction calls (`try_from`, `unchecked`), "" for the
 // type's own forms: its call form, its literal, a variant (spec §4
 // *Opaque distinct types*).
+//
+// The refusal is the one error for the form it refuses (refuseForm): the
+// form builds nothing, so it has no type and nothing more is said of it.
 func (c *checker) refuseOpaqueConstruction(line, col int, t Type, member string) bool {
 	name, home := c.opaqueOutside(t)
 	if name == "" {
@@ -8720,7 +8728,7 @@ func (c *checker) refuseOpaqueConstruction(line, col int, t Type, member string)
 	if member != "" {
 		msg = fmt.Sprintf("`%s.%s` constructs the opaque type '%s', whose construction is private to %s — use an exported constructor function", name, member, name, home)
 	}
-	c.report(TypeError{Line: line, Col: col, Message: msg}.coded(OpaqueConstructionCode, name))
+	c.refuseForm(TypeError{Line: line, Col: col, Message: msg}.coded(OpaqueConstructionCode, name))
 	return true
 }
 
