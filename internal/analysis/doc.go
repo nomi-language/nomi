@@ -1565,8 +1565,17 @@
 // and checkPattern records the answer in FileAnalysis.SubtypePatterns.
 // Either way the pattern matches its payload against the same value, as
 // the subtype met with the value's type (checkSubtypePattern, subtypeMeet):
-// the value's own type where it is the subtype already. A head that names
-// a variant (`Some`, `Shape.Circle`,
+// the value's own type where it is the subtype already. A subtype of a
+// collection named in front of a bracket or brace pattern, `Short[a, ..]`
+// or `Scores{k => v}`, is the same pattern over the unnamed one, with the
+// same record (subtypePatternHead, checkSubtypeHead). Every pattern but a
+// name, `_`, `as`, `or` and a subtype's own takes the value apart, and
+// takes a value of a subtype apart as its base's: checkPattern checks it
+// against the base (SubtypeBase), the coverage matrix splits a column of
+// a subtype into its base's constructors (uncoveredValue), and a field
+// read, a field accessor and a struct update read the base the same way
+// (fieldTypeFromObject, accessorReadable, checkStructUpdateLit). A head
+// that names a variant (`Some`, `Shape.Circle`,
 // `.Rect`, an aliased `I[x, ..]`) records the variant's declared name in
 // FileAnalysis.PatternVariants, keyed by the head, the type expression
 // TypeExprTypes leaves out; keyed so, a copy of the pattern that keeps
@@ -1602,7 +1611,8 @@
 // [VerifyElaboration] holds every pattern node to a PatternTypes record
 // and an IrrefutablePatterns record, every variant-naming head to a
 // PatternVariants record, every `Name(...)` pattern that can only name a
-// subtype to a SubtypePatterns record, and every binding with an `else` to a
+// subtype, over the base of the value's type, to a SubtypePatterns record,
+// and every binding with an `else` to a
 // BindingFallbacks record, apart from the `_` arm of a `case` with no
 // subject, which matches no value; a literal pattern is a value of its own
 // type and is not held. Nothing is recorded about how a pattern is
@@ -2000,10 +2010,10 @@
 //     A literal headed by a collection's name (`Vector[x]`, `Set[x]`)
 //     builds a subtype of that collection as the unnamed one does
 //     (shapeHeadSubtype). One headed by the subtype's own name
-//     (`Short[x]`, `Scores{k => v}`) is an error whose fix writes the
-//     call form, since a subtype adds no type for a named literal to
-//     build, and is then checked as the unnamed literal where the
-//     subtype is expected (subtypeHead, reportSubtypeHead). A literal
+//     (`Short[x]`, `Scores{k => v}`) is the unnamed literal where the
+//     subtype is expected, since a subtype adds no type for a named
+//     literal to build (subtypeHead), and `Scores{}` is the empty map
+//     as a Scores (checkEmptyNamedMap). A literal
 //     of NonEmptyList, NonEmptyVector, NonEmptySet or NonEmptyMap
 //     themselves needs no literal parts when it writes an element or
 //     spreads a value that holds something (literalHoldsSomething): its
@@ -2052,7 +2062,11 @@
 // them, for its enum and for the type an `embeds` variant embeds: every
 // resolution of the name, in an expression or in front of a literal, asks
 // refuseOpaqueVariant, so no spelling of it (bare, qualified, dot-leading,
-// called, piped into, a function value) builds the type. A function value of either is refused where the
+// called, piped into, a function value) builds the type. A pattern is the
+// other way into the type: wherever a pattern's head resolves to a variant
+// (beside recordPatternVariant), refuseOpaqueVariantPattern refuses one
+// that takes apart what the variant embeds, an opaque type outside its
+// file, with the error the type's own pattern has there. A function value of either is refused where the
 // checker resolves `T.try_from`, and a call once its impl is chosen
 // (refuseProvidedConversionCalls), so a `T.try_from` chosen among T's
 // `TryFrom` impls is refused too. The provided `TryFrom` impl counts toward

@@ -9,7 +9,10 @@ import "github.com/nomi-language/nomi/internal/ast"
 // a subtype below it, the meet is the value's type and the pattern always
 // matches. Over any other value of S's base, the base itself or another
 // subtype of it, the pattern tests S's rules, every ancestor's and its own,
-// and matches a value that satisfies them.
+// and matches a value that satisfies them. A subtype of a collection is
+// named in front of a bracket or brace pattern too, as it is in front of
+// the literal: `S[a, ..]` and `S{k => v}` are `S(p)` with the unnamed
+// pattern for `p` (subtypePatternHead, checkSubtypeHead).
 //
 // checkPattern asks subtypePatternOf of every pattern whose head could name
 // a type and records the answer (FileAnalysis.SubtypePatterns). The coverage
@@ -34,7 +37,7 @@ type SubtypePattern struct {
 
 // SubtypePattern is the record of pattern as one whose head names a
 // subtype (SubtypePatterns). ok is false for any other pattern.
-func (fa *FileAnalysis) SubtypePattern(pattern *ast.EnumPattern) (sp SubtypePattern, ok bool) {
+func (fa *FileAnalysis) SubtypePattern(pattern ast.Node) (sp SubtypePattern, ok bool) {
 	if fa == nil {
 		return SubtypePattern{}, false
 	}
@@ -42,37 +45,72 @@ func (fa *FileAnalysis) SubtypePattern(pattern *ast.EnumPattern) (sp SubtypePatt
 	return sp, ok
 }
 
-func (fa *FileAnalysis) recordSubtypePattern(pattern *ast.EnumPattern, sp SubtypePattern) {
+func (fa *FileAnalysis) recordSubtypePattern(pattern ast.Node, sp SubtypePattern) {
 	if fa == nil || pattern == nil || sp.Subtype == nil {
 		return
 	}
 	if fa.SubtypePatterns == nil {
-		fa.SubtypePatterns = map[*ast.EnumPattern]SubtypePattern{}
+		fa.SubtypePatterns = map[ast.Node]SubtypePattern{}
 	}
 	fa.SubtypePatterns[pattern] = sp
 }
 
-// subtypePatternOf answers n as a pattern whose head names a subtype of the
-// base of valueTy, the type of the value it is matched against. ok is false
-// for a head that names a variant of valueTy, no type, a type that is no
-// subtype, an intersection (which no declaration names: its members are
-// tested one by one), a subtype of another base, or one its file declares
-// no `try_from` for, each of which the other arms of checkPattern read. It
-// reports nothing.
-func (c *checker) subtypePatternOf(n *ast.EnumPattern, valueTy Type) (SubtypePattern, bool) {
+// subtypePatternHead is the name p, a pattern, writes where a subtype's
+// may stand: the head of `S(p)`, and the name in front of `S[a, ..]` and
+// `S{k => v}`. Nil for any other pattern and for one with no name.
+func subtypePatternHead(p ast.Node) ast.TypeExpr {
+	switch v := p.(type) {
+	case *ast.EnumPattern:
+		return v.Variant
+	case *ast.ListPattern:
+		return v.TypeName
+	case *ast.MapPattern:
+		return v.TypeName
+	}
+	return nil
+}
+
+// subtypePatternPayload is what p, a pattern whose head names a subtype,
+// matches against the same value: the `p` of `S(p)`, and for `S[a, ..]`
+// and `S{k => v}` the pattern without its name.
+func subtypePatternPayload(p ast.Node) ast.Node {
+	switch v := p.(type) {
+	case *ast.EnumPattern:
+		return payloadOfVariantPattern(v)
+	case *ast.ListPattern:
+		bare := *v
+		bare.TypeName = nil
+		return &bare
+	case *ast.MapPattern:
+		bare := *v
+		bare.TypeName = nil
+		return &bare
+	}
+	return p
+}
+
+// subtypePatternOf answers head, the name a pattern writes
+// (subtypePatternHead), as one that names a subtype of the base of valueTy,
+// the type of the value the pattern is matched against. ok is false for no
+// head, a head that names a variant of valueTy's base, no type, a type that
+// is no subtype, an intersection (which no declaration names: its members
+// are tested one by one), a subtype of another base, or one its file
+// declares no `try_from` for, each of which the other arms of checkPattern
+// read. It reports nothing.
+func (c *checker) subtypePatternOf(head ast.TypeExpr, valueTy Type) (SubtypePattern, bool) {
 	valueTy = resolveTypeVar(valueTy)
 	if valueTy == nil {
 		return SubtypePattern{}, false
 	}
-	switch n.Variant.(type) {
+	switch head.(type) {
 	case *ast.SimpleType, *ast.QualifiedType:
 	default:
 		return SubtypePattern{}, false
 	}
-	if et, isEnum := valueTy.(*EnumType); isEnum && findVariant(et, c.patternHeadVariant(n.Variant)) != nil {
+	if et, isEnum := resolveTypeVar(SubtypeBase(valueTy)).(*EnumType); isEnum && findVariant(et, c.patternHeadVariant(head)) != nil {
 		return SubtypePattern{}, false
 	}
-	named, err := c.patternPrefixType(n.Variant)
+	named, err := c.patternPrefixType(head)
 	if err != nil {
 		return SubtypePattern{}, false
 	}
@@ -132,6 +170,28 @@ func (c *checker) checkSubtypePattern(n *ast.EnumPattern, sp SubtypePattern, val
 	c.checkDistinctPayload(n, subtypeOf(sp.Subtype), subtypeMeet(valueTy, sp.Subtype))
 }
 
+// checkSubtypeHead records n, a bracket or brace pattern over a value of
+// type valueTy, as a subtype's pattern when head, the name in front of it,
+// names a subtype of the value's base: `Short[a, b]` is `Short([a, b])`.
+// What follows the name is then checked as the unnamed pattern, which takes
+// the value apart as its base (patternShapeName, checkPattern).
+func (c *checker) checkSubtypeHead(n ast.Node, head ast.TypeExpr, valueTy Type) {
+	if sp, ok := c.subtypePatternOf(head, valueTy); ok {
+		c.fa.recordSubtypePattern(n, sp)
+	}
+}
+
+// patternShapeName is name, the name in front of the bracket or brace
+// pattern n, when it names the type or the variant n takes apart: nil for
+// no name, and for a subtype's (checkSubtypeHead), which names what the
+// value is tested as and takes nothing apart.
+func (c *checker) patternShapeName(n ast.Node, name ast.TypeExpr) ast.TypeExpr {
+	if _, subtype := c.fa.SubtypePatterns[n]; subtype {
+		return nil
+	}
+	return name
+}
+
 // subtypeMeet is the type of a value of type t that is also an s, a subtype
 // of t's base: s when t is the base or an ancestor of s, t when it is an s
 // already, and otherwise the intersection of the two.
@@ -151,16 +211,16 @@ func (c *checker) patternTestsSubtype(p ast.Node, t Type) bool {
 // columnSubtypePattern is p as a pattern whose head names a subtype, in a
 // column of type t (patternTestsSubtype).
 func (c *checker) columnSubtypePattern(p ast.Node, t Type) (SubtypePattern, bool) {
-	ep, isEnum := p.(*ast.EnumPattern)
-	if !isEnum || c.fa == nil {
+	head := subtypePatternHead(p)
+	if head == nil || c.fa == nil {
 		return SubtypePattern{}, false
 	}
-	if sp, ok := c.fa.SubtypePatterns[ep]; ok {
+	if sp, ok := c.fa.SubtypePatterns[p]; ok {
 		return sp, true
 	}
-	if _, checked := c.fa.IrrefutablePatterns[ep]; checked {
+	if _, checked := c.fa.IrrefutablePatterns[p]; checked {
 		// checkPattern finished with it and recorded no subtype.
 		return SubtypePattern{}, false
 	}
-	return c.subtypePatternOf(ep, t)
+	return c.subtypePatternOf(head, t)
 }

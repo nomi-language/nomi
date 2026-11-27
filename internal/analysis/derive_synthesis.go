@@ -2594,7 +2594,7 @@ func fromJsonVariantPayloadExpr(e *ast.EnumDef, v ast.EnumVariant, opts deriveOp
 		}
 	case "struct":
 		litType := func() ast.TypeExpr { return qualifiedTypeExpr(e.Name, v.Name, line, col) }
-		return fromJsonObjectExpr(payload(), e.Name+"."+v.Name, v.Fields, litType, len(e.Variants) > 1, opts, line, col)
+		return fromJsonObjectExpr(payload(), e.Name+"."+v.Name, v.Fields, litType, len(e.Variants) > 1, false, opts, line, col)
 	case "embedded":
 		return decodeThen(v.EmbeddedTypeExpr, payload(), "__a0", "", okCall(identExpr("__a0", line, col), line, col))
 	}
@@ -2603,15 +2603,18 @@ func fromJsonVariantPayloadExpr(e *ast.EnumDef, v ast.EnumVariant, opts deriveOp
 
 func fromJsonStructExpr(t *ast.StructDef, opts deriveOptions, line, col int) ast.Node {
 	litType := func() ast.TypeExpr { return &ast.SimpleType{Name: t.Name, Line: line, Col: col} }
-	return fromJsonObjectExpr(identExpr("json", line, col), t.Name, t.Fields, litType, false, opts, line, col)
+	return fromJsonObjectExpr(identExpr("json", line, col), t.Name, t.Fields, litType, false, t.Rule != nil, opts, line, col)
 }
 
 // fromJsonObjectExpr decodes subject, a Json, as an object holding fields
 // and answers `Ok(litType{...})`, or an Err naming the field that failed.
 // A derived struct decodes its whole JSON this way, and an enum's struct
 // variant its payload (partial: the enum has other variants, so a pattern
-// of this variant needs a wildcard beside it).
-func fromJsonObjectExpr(subject ast.Node, typeName string, fields []ast.StructField, litType func() ast.TypeExpr, partial bool, opts deriveOptions, line, col int) ast.Node {
+// of this variant needs a wildcard beside it). A struct with a rule
+// (validated) is built through its `try_from`, and fields that break the
+// rule are the error a subtype's read answers: the type expected and the
+// JSON it got.
+func fromJsonObjectExpr(subject ast.Node, typeName string, fields []ast.StructField, litType func() ast.TypeExpr, partial, validated bool, opts deriveOptions, line, col int) ast.Node {
 	objPattern := &ast.EnumPattern{
 		Variant: jsonVariant("Obj", line, col),
 		Payload: &ast.IdentPattern{Name: "fields", Line: line, Col: col},
@@ -2623,7 +2626,7 @@ func fromJsonObjectExpr(subject ast.Node, typeName string, fields []ast.StructFi
 		Branches: []ast.CaseBranch{
 			{
 				Pattern: objPattern,
-				Body:    fromJsonStructFieldsExpr(subject, typeName, fields, litType, partial, opts, line, col),
+				Body:    fromJsonStructFieldsExpr(subject, typeName, fields, litType, partial, validated, opts, line, col),
 				Line:    line,
 				Col:     col,
 			},
@@ -2664,8 +2667,31 @@ func fromJsonObjectExpr(subject ast.Node, typeName string, fields []ast.StructFi
 // declaration's node with the synthesized body: uniquifyPositions would
 // restamp the declaration's positions into the synthesized band, and would
 // refuse any default expression its walker does not list (`[]`, a lambda).
-func fromJsonStructFieldsExpr(subject ast.Node, typeName string, fields []ast.StructField, litType func() ast.TypeExpr, partial bool, opts deriveOptions, line, col int) ast.Node {
+//
+// A validated struct's value is built once the fields are read, by
+// `T.try_from({a: __value_a, ...})`, in place of the `Ok(T{...})` above:
+//
+//	case T.try_from({a: __value_a, b: ...})
+//	    Some(__checked) -> Ok(__checked)
+//	    None            -> Err(json$.shape_error_root("T", json))
+//	end
+func fromJsonStructFieldsExpr(subject ast.Node, typeName string, fields []ast.StructField, litType func() ast.TypeExpr, partial, validated bool, opts deriveOptions, line, col int) ast.Node {
 	value := func(name string) ast.Node { return identExpr("__value_"+name, line, col) }
+	// built answers the struct of the given field values.
+	built := func(vals []ast.StructFieldVal) ast.Node {
+		if !validated {
+			return okCall(&ast.StructLit{TypeName: litType(), Fields: vals, Line: line, Col: col}, line, col)
+		}
+		return &ast.Case{
+			Value: qualifiedCall(typeName, "try_from", []ast.Node{&ast.StructLit{Fields: vals, Line: line, Col: col}}, line, col),
+			Branches: []ast.CaseBranch{
+				{Pattern: enumBindPattern("Some", "__checked", line, col), Body: okCall(identExpr("__checked", line, col), line, col), Line: line, Col: col},
+				{Pattern: &ast.EnumPattern{Variant: &ast.SimpleType{Name: "None", Line: line, Col: col}, Line: line, Col: col}, Body: jsonShapeErr(typeName, subject, line, col), Line: line, Col: col},
+			},
+			Line: line,
+			Col:  col,
+		}
+	}
 	var requiredNames []string
 	var defaulted []ast.StructFieldVal
 	var defaults []ast.StructPatternField
@@ -2708,18 +2734,13 @@ func fromJsonStructFieldsExpr(subject ast.Node, typeName string, fields []ast.St
 	}
 	var body ast.Node
 	if len(defaults) == 0 {
-		body = okCall(&ast.StructLit{TypeName: litType(), Fields: requiredFields(), Line: line, Col: col}, line, col)
+		body = built(requiredFields())
 	} else {
 		branches := []ast.CaseBranch{{
 			Pattern: &ast.StructPattern{TypeName: litType(), Fields: defaults, Line: line, Col: col},
-			Body: okCall(&ast.StructLit{
-				TypeName: litType(),
-				Fields:   append(requiredFields(), defaulted...),
-				Line:     line,
-				Col:      col,
-			}, line, col),
-			Line: line,
-			Col:  col,
+			Body:    built(append(requiredFields(), defaulted...)),
+			Line:    line,
+			Col:     col,
 		}}
 		if partial {
 			// Never taken: the subject is the variant the pattern names.

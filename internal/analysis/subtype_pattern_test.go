@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
@@ -180,6 +181,7 @@ func TestSubtypePattern_OverItsOwnValuesAlwaysMatches(t *testing.T) {
 		{"a std numeric subtype's operation keeps its range", "    PositiveInt(k) = p\n    pos(k + 1)"},
 		{"a literal under it, with another arm", "    case even\n        Even(0) -> 0\n        Even(k) -> half(k)\n    end"},
 		{"a collection pattern under it", "    NonEmptyList(ys) = xs else return 0\n    if NonEmptyList([y, ..]) = ys then y else 0"},
+		{"a variant pattern under it", "    Round(r) = shape else return 0\n    case r\n        Round(.Circle(_)) -> 1\n        _                 -> 0\n    end"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			expectChecks(t, subtypePatternSource(tc.body))
@@ -193,7 +195,6 @@ func TestSubtypePattern_OverItsOwnValuesAlwaysMatches(t *testing.T) {
 		{"a literal nested twice can fail", "    Even(Even(0)) = even\n    0", "this pattern can fail to match a value of type Even"},
 		{"a case of literals under it", "    case even\n        Even(0) -> 0\n    end", "non-exhaustive case: add a `_` arm"},
 		{"a test under it covers only what passes", "    case even\n        Even(Port(k)) -> port(k)\n    end", "non-exhaustive case: add a `_` arm"},
-		{"a variant pattern under it", "    Round(r) = shape else return 0\n    case r\n        Round(.Circle(_)) -> 1\n        _                 -> 0\n    end", "pattern names Circle, but the value is a Round"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(subtypePatternSource(tc.body))
@@ -210,9 +211,9 @@ func TestSubtypePattern_AParameterOverItsOwnValue(t *testing.T) {
 	expectOnlyError(t, errs, "refutable pattern in parameter")
 }
 
-// A subtype of a tuple is matched as one value, so a tuple pattern under
-// its name is a pattern over the subtype. The flat form `Asc(lo, hi)` takes
-// the base's tuple apart, and its parts cover what they cover in a tuple.
+// A subtype of a tuple is taken apart as its tuple: by a tuple pattern under
+// its name, `Asc((lo, hi))`, and by the flat form `Asc(lo, hi)`, whose parts
+// cover what they cover in a tuple.
 func TestSubtypePattern_AFlatPayloadTakesTheBasesTupleApart(t *testing.T) {
 	const decl = "subtype Asc (Int, Int) when fn p -> p.first <= p.second\n\n"
 	for _, tc := range []struct{ name, src string }{
@@ -220,6 +221,7 @@ func TestSubtypePattern_AFlatPayloadTakesTheBasesTupleApart(t *testing.T) {
 		{"a parameter", "fn f(Asc(lo, hi): Asc) -> Int\n    hi - lo\nend\n"},
 		{"a case with a literal part and another arm", "fn f(a: Asc) -> Int\n    case a\n        Asc(0, hi) -> hi\n        Asc(lo, _) -> lo\n    end\nend\n"},
 		{"over the base, where it tests", "fn f(t: (Int, Int)) -> Int\n    if Asc(lo, hi) = t then hi - lo else 0\nend\n"},
+		{"a tuple pattern under the name", "fn f(a: Asc) -> Int\n    Asc((lo, hi)) = a\n    hi - lo\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			expectChecks(t, decl+tc.src)
@@ -229,7 +231,6 @@ func TestSubtypePattern_AFlatPayloadTakesTheBasesTupleApart(t *testing.T) {
 		{"a literal part can fail", "fn f(a: Asc) -> Int\n    Asc(0, hi) = a\n    hi\nend\n", "this pattern can fail to match a value of type Asc"},
 		{"a case of literal parts", "fn f(a: Asc) -> Int\n    case a\n        Asc(0, hi) -> hi\n    end\nend\n", "non-exhaustive case"},
 		{"a literal part in a parameter", "fn f(Asc(0, hi): Asc) -> Int\n    hi\nend\n", "refutable pattern in parameter"},
-		{"a tuple pattern under the name", "fn f(a: Asc) -> Int\n    Asc((lo, hi)) = a\n    hi - lo\nend\n", "tuple pattern requires a tuple type, got Asc"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(decl + tc.src)
@@ -330,8 +331,8 @@ func TestSubtypePattern_RecordsTheSubtypeAndWhetherItTests(t *testing.T) {
 		"    k = case xs\n        NonEmptyList(ys) -> first(ys)\n        _                -> 0\n    end\n    Even(e) = even\n    k + e"))
 	expectNoStdlibErrors(t, errs)
 	got := map[string]analysis.SubtypePattern{}
-	for ep, sp := range fa.SubtypePatterns {
-		if !analysis.IsSynthesizedLine(ep.Line) {
+	for p, sp := range fa.SubtypePatterns {
+		if ep, named := p.(*ast.EnumPattern); named && !analysis.IsSynthesizedLine(ep.Line) {
 			got[ep.Variant.TypeString()] = sp
 		}
 	}

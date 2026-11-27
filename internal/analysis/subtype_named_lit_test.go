@@ -10,10 +10,10 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
-// A subtype has no named literal (spec §4 *Literals, `try_from` and
-// `unchecked`*): a literal with a subtype's name in front is an error at
-// the name, and a literal of a subtype is the unnamed literal where the
-// subtype is expected or the argument of its call form, generic or not.
+// A subtype of a list, vector, set or map takes the named literal (spec §3
+// *Literal forms*, §4 *Literals, `try_from` and `unchecked`*): a literal
+// with the subtype's name in front is the unnamed literal where the subtype
+// is expected, generic or not, checked against its rules.
 
 const subtypeNamedLitDecls = `subtype Short<T> List<T> when fn xs -> List.length(xs) <= 3
 
@@ -61,90 +61,90 @@ func checkSubtypeLits(src string) (*analysis.FileAnalysis, []analysis.TypeError)
 	return fa, all
 }
 
-// Each literal with a subtype's name in front is one error at the name,
-// spanning it, whose help writes the subtype's call form on the literal and
-// whose fix puts the literal in the call form's parentheses. The fixed
-// program checks.
-func TestSubtypeNamedLit_IsRefusedAtTheName(t *testing.T) {
-	long := strings.Repeat(`"a long element of the list", `, 5)
-	for _, tc := range []struct{ name, body, head, call, fixed string }{
-		{"a generic subtype of a list", "_a = Short[1, 2]", "Short", "Short([1, 2])", "_a = Short([1, 2])"},
-		{"a generic subtype at written arguments", "_a: Short<Int> = Short[1, 2]", "Short", "Short([1, 2])", "_a: Short<Int> = Short([1, 2])"},
-		{"a subtype of a list", "_a = Pair[1, 2]", "Pair", "Pair([1, 2])", "_a = Pair([1, 2])"},
-		{"a subtype of a vector", "_a = Row[1, 2, 3]", "Row", "Row([1, 2, 3])", "_a = Row([1, 2, 3])"},
-		{"a generic subtype of a vector", "_a = Trio[1, 2, 3]", "Trio", "Trio([1, 2, 3])", "_a = Trio([1, 2, 3])"},
-		{"a subtype of a set", `_a = Tags["a"]`, "Tags", `Tags(["a"])`, `_a = Tags(["a"])`},
-		{"a subtype of a map", `_a = Scores{"a" => 1}`, "Scores", `Scores({"a" => 1})`, `_a = Scores({"a" => 1})`},
-		{"an empty literal of a subtype of a map", "_a = Scores{}", "Scores", "Scores({})", "_a = Scores({})"},
-		{"a generic subtype of a map", `_a = Few{"a" => 1}`, "Few", `Few({"a" => 1})`, `_a = Few({"a" => 1})`},
-		{"an empty literal of a generic subtype of a map", "_a: Few<String, Int> = Few{}", "Few", "Few({})", "_a: Few<String, Int> = Few({})"},
-		{"a generic subtype of a generic subtype", "_a = Tiny[1]", "Tiny", "Tiny([1])", "_a = Tiny([1])"},
-		{"a generic subtype with a bound", "_a = Sorted[1, 2]", "Sorted", "Sorted([1, 2])", "_a = Sorted([1, 2])"},
-		{"a std subtype", "_a = NonEmptyList[1, 2]", "NonEmptyList", "NonEmptyList([1, 2])", "_a = NonEmptyList([1, 2])"},
-		{"an argument", `_a = count(Short["a"])`, "Short", `Short(["a"])`, `_a = count(Short(["a"]))`},
-		{"a map argument", `_a = size(Few{"a" => 1})`, "Few", `Few({"a" => 1})`, `_a = size(Few({"a" => 1}))`},
-		{"an element of a literal", "_a: List<Short<Int>> = [Short[1], [2]]", "Short", "Short([1])", "_a: List<Short<Int>> = [Short([1]), [2]]"},
-		{"a literal too long for a line", "_a = Short[" + long + `"z"]`, "Short", "Short(...)", "_a = Short([" + long + `"z"])`},
+// Each literal with a subtype's name in front checks, and is recorded for
+// the check of its rules at the type arguments its elements or its position
+// give it (FileAnalysis.SubtypeLiterals), as the unnamed literal where the
+// subtype is expected is.
+func TestSubtypeNamedLit_BuildsTheSubtype(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		types      []string
+	}{
+		{"a generic subtype of a list", "_a = Short[1, 2]", []string{"Short<Int>"}},
+		{"a generic subtype where an instance is expected", "_a: Short<PositiveInt> = Short[1, 2]", []string{"PositiveInt", "PositiveInt", "Short<PositiveInt>"}},
+		{"an empty literal of a generic subtype of a list", "_a: Short<String> = Short[]", []string{"Short<String>"}},
+		{"a subtype of a list", "_a = Pair[1, 2]", []string{"Pair"}},
+		{"a subtype of a list where its base is expected", "_a: List<Int> = Pair[1, 2]", []string{"Pair"}},
+		{"a subtype of a vector", "_a = Row[1, 2, 3]", []string{"Row"}},
+		{"a generic subtype of a vector", "_a = Trio[1, 2, 3]", []string{"Trio<Int>"}},
+		{"a subtype of a set", `_a = Tags["a"]`, []string{"Tags"}},
+		{"a subtype of a map", `_a = Scores{"a" => 1}`, []string{"Scores"}},
+		{"an empty literal of a subtype of a map", "_a = Scores{}", []string{"Scores"}},
+		{"a generic subtype of a map", `_a = Few{"a" => 1}`, []string{"Few<String, Int>"}},
+		{"an empty literal of a generic subtype of a map", "_a: Few<String, Int> = Few{}", []string{"Few<String, Int>"}},
+		{"a generic subtype of a generic subtype", "_a = Tiny[1]", []string{"Tiny<Int>"}},
+		{"a generic subtype with a bound", "_a = Sorted[1, 2]", []string{"Sorted<Int>"}},
+		{"a std subtype", "_a = NonEmptyList[1, 2]", []string{"NonEmptyList<Int>"}},
+		{"a std subtype of a vector", "_a = NonEmptyVector[1]", []string{"NonEmptyVector<Int>"}},
+		{"a std subtype of a set", `_a = NonEmptySet["a"]`, []string{"NonEmptySet<String>"}},
+		{"a std subtype of a map", `_a = NonEmptyMap{"a" => 1}`, []string{"NonEmptyMap<String, Int>"}},
+		{"an argument", `_a = count(Short["a"])`, []string{"Short<String>"}},
+		{"a map argument", `_a = size(Few{"a" => 1})`, []string{"Few<String, Int>"}},
+		{"an element of a literal", "_a: List<Short<Int>> = [Short[1], [2]]", []string{"Short<Int>", "Short<Int>"}},
+		{"an argument of a generic call", "_a: Option<Short<PositiveInt>> = Some(Short[1])", []string{"PositiveInt", "Short<PositiveInt>"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := subtypeNamedLitDecls + "fn main()\n    " + tc.body + "\nend\n"
-			_, errs := checkSubtypeLits(src)
-			if len(errs) == 0 {
-				t.Fatalf("the checker admits this, and a subtype has no named literal")
+			fa, errs := checkSubtypeLits(src)
+			if len(errs) != 0 {
+				t.Fatalf("the checker rejects this, and a subtype of a collection takes the named literal: %v", errs)
 			}
-			if len(errs) != 1 {
-				t.Fatalf("want one error, got %d: %v", len(errs), errs)
+			var got []string
+			for _, rec := range fa.SubtypeLiterals {
+				got = append(got, analysis.Elaborate(rec.Type).String())
 			}
-			e := errs[0]
-			if want := "`" + tc.head + "` is a subtype and has no named literal: its call form `" + tc.head + "(...)` takes the literal"; e.Message != want {
-				t.Fatalf("message %q, want %q", e.Message, want)
-			}
-			help := "write `" + tc.call + "`, which is checked as a " + tc.head + " when the program is compiled"
-			if len(e.Hints) != 1 || e.Hints[0] != help {
-				t.Fatalf("help %q, want %q", e.Hints, help)
-			}
-			if e.Code != analysis.SubtypeNamedLitCode {
-				t.Errorf("code %q, want %q", e.Code, analysis.SubtypeNamedLitCode)
-			}
-			open := "["
-			if strings.Contains(tc.body, tc.head+"{") {
-				open = "{"
-			}
-			line, col := sourcePos(t, src, tc.head+open)
-			end := col + len(tc.head)
-			if e.Line != line || e.Col != col || e.EndLine != line || e.EndCol != end {
-				t.Errorf("span %d:%d-%d:%d, want %d:%d-%d:%d", e.Line, e.Col, e.EndLine, e.EndCol, line, col, line, end)
-			}
-			if title := "Write `" + tc.head + "(...)`"; e.Fix == nil || e.Fix.Title != title || len(e.Fix.Edits) != 2 {
-				t.Fatalf("fix %+v, want two edits titled %s", e.Fix, title)
-			}
-			fixed := applyFix(t, src, e.Fix)
-			if want := strings.Replace(src, tc.body, tc.fixed, 1); fixed != want {
-				t.Fatalf("the fix writes\n%s\nwant\n%s", fixed, want)
-			}
-			if _, errs := checkSubtypeLits(fixed); len(errs) != 0 {
-				t.Fatalf("the fixed program does not check: %v\n%s", errs, fixed)
+			slices.Sort(got)
+			if strings.Join(got, ", ") != strings.Join(tc.types, ", ") {
+				t.Fatalf("recorded literals of %q, want %q", got, tc.types)
 			}
 		})
 	}
 }
 
-// A literal with a subtype's name in front whose element is no literal is
-// reported at the name and at the element, as the call form's is.
+// A literal of a std non-empty collection that holds something by its shape
+// needs no literal elements, named as unnamed.
+func TestSubtypeNamedLit_AStdNonEmptyLiteralHoldsSomethingByItsShape(t *testing.T) {
+	src := "fn first(xs: NonEmptyList<Int>) -> Int\n    NonEmptyList.first(xs)\nend\n\n" +
+		"fn f(n: Int) -> Int\n    first(NonEmptyList[n, n + 1])\nend\n"
+	if _, errs := checkSubtypeLits(src); len(errs) != 0 {
+		t.Fatalf("the checker rejects this, and the literal writes two elements: %v", errs)
+	}
+}
+
+// A named literal of a subtype is checked as the unnamed one where the
+// subtype is expected: an element that is no literal, an element of
+// another type and an empty literal nothing gives type arguments are each
+// that literal's one error.
 func TestSubtypeNamedLit_IsCheckedAsTheLiteralWhereTheSubtypeIsExpected(t *testing.T) {
-	src := subtypeNamedLitDecls + "fn f(n: Int) -> Short<Int>\n    Short[1, n]\nend\n"
-	_, errs := checkSubtypeLits(src)
-	want := []string{
-		"`Short` is a subtype and has no named literal: its call form `Short(...)` takes the literal",
-		"Short is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not",
-	}
-	if len(errs) != len(want) {
-		t.Fatalf("want %d errors, got %d: %v", len(want), len(errs), errs)
-	}
-	for i, e := range errs {
-		if e.Message != want[i] {
-			t.Errorf("error %d reads %q, want %q", i, e.Message, want[i])
-		}
+	for _, tc := range []struct{ name, src, want string }{
+		{"an element computed when the program runs", "fn f(n: Int) -> Short<Int>\n    Short[1, n]\nend\n",
+			"Short is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not"},
+		{"a map value computed when the program runs", "fn f(n: Int) -> Scores\n    Scores{\"a\" => n}\nend\n",
+			"Scores is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not"},
+		{"an element of another type", "fn f() -> Pair\n    Pair[1, \"a\"]\nend\n",
+			"list element type mismatch: expected Int, got String"},
+		{"an empty std literal", "fn f() -> Int\n    xs = NonEmptyList[]\n    List.length(xs)\nend\n",
+			"binding 'xs' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`xs: T = …`) or a type argument (`f<T>(…)`)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSubtypeLits(subtypeNamedLitDecls + tc.src)
+			if len(errs) == 0 {
+				t.Fatalf("the checker admits this; want %q", tc.want)
+			}
+			if len(errs) != 1 || errs[0].Message != tc.want {
+				t.Fatalf("errors %v, want one reading %q", errs, tc.want)
+			}
+		})
 	}
 }
 
@@ -238,9 +238,6 @@ func TestSubtypeNamedLit_OtherNamesKeepTheirMeaning(t *testing.T) {
 			}
 			if errs[0].Message != tc.want {
 				t.Fatalf("errors %v, want the first to read %q", errs, tc.want)
-			}
-			if errs[0].Code == analysis.SubtypeNamedLitCode {
-				t.Errorf("the error carries %q, whose fix would write a call form that does not check", errs[0].Code)
 			}
 		})
 	}

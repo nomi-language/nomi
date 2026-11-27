@@ -589,8 +589,9 @@ with a comma inside, `(1, "x")` (§4 *Tuples*). A `{` always begins data
 
 Collection literals have no symbol. Brackets, `[...]`, are a list, a vector
 or a set; braces, `{...}`, are a map or a struct. A type built on a
-collection writes its name in front of the bracket or brace, and so may the
-std collections themselves: `Vector[1, 2]`, `Set["a"]`.
+collection writes its name in front of the bracket or brace, and so may a
+subtype of one and the std collections themselves: `Vector[1, 2]`,
+`Set["a"]`.
 
 | Shape | Unnamed | Named | Pattern |
 |---|---|---|---|
@@ -649,16 +650,20 @@ defaults, `Kvs{}` the empty map of a type over one.
   it is a type mismatch. A name that names no type is an error, and so is a
   name of a type over no list, vector or set before a bracket:
   `` Point is not a type over a list, vector or set; `Point[...]` requires `type Point List<T>`, `Vector<T>` or `Set<T>` ``.
-- A subtype has no named literal, since it adds no type to build: its
-  values are its base's (§4 *Subtypes*). With `subtype Short<T> List<T>
-  when ...`, `Short[1, 2]` is the error ``` `Short` is a subtype and has no named literal: its call form `Short(...)` takes the literal ```,
-  with the help
-  `` write `Short([1, 2])`, which is checked as a Short when the program is compiled ``,
-  and so are a subtype of a map before braces, `Scores{"a" => 1}` and
-  `Scores{}`. The fix puts the literal in the parentheses. A subtype of
-  a tuple writes no name before a bracket or a brace: its elements in
-  parentheses after its name are its call form, so with `subtype Asc
-  (Int, Int) when ...`, `Asc(1, 2)` is `Asc((1, 2))`.
+- A subtype of a list, vector, set or map takes the named literal in
+  every form a `type` over that collection does, the empty forms
+  included: with `subtype Short<T> List<T> when ...` and `subtype Scores
+  Map<String, Int> when ...`, `Short[1, 2]`, `Short[]`, `Scores{"a" =>
+  1}` and `Scores{}`, and std's own, `NonEmptyList[1, 2]`. A subtype adds
+  no type to build, since its values are its base's (§4 *Subtypes*), so
+  the named literal is the unnamed one where the subtype is expected: it
+  is checked against the subtype's rules when the program is compiled
+  (§4 *Literals, `try_from` and `unchecked`*), a generic subtype's at the
+  type arguments its position expects or its elements give, and it
+  passes where the base is expected, `xs: List<Int> = Short[1, 2]`. A
+  subtype of a tuple writes no name before a bracket or a brace: its
+  elements in parentheses after its name are its call form, so with
+  `subtype Asc (Int, Int) when ...`, `Asc(1, 2)` is `Asc((1, 2))`.
 - A capitalized name is always a type or a variant (§2 *Naming
   Conventions*), so `Name[` always opens a literal; Nomi has no indexing
   syntax.
@@ -2092,7 +2097,7 @@ functions. These are rejected:
 |---|---|
 | `PositiveInt(5)`, `Date{...}`, `Ids[1, 2]`, `Kvs{"a" => 1}`, `Status.Active` (construction) | rejected |
 | `Percent.try_from(n)`, `Percent.unchecked(n)` (construction through a provided function) | rejected |
-| `PositiveInt(n) = p`, a `case` on its variants (destructuring) | rejected |
+| `PositiveInt(n) = p`, a `case` on its variants, `.Meters(n)` over an enum that embeds it (destructuring) | rejected |
 | `d.year`, a named tuple's `p.first` (field and item access) | rejected |
 | `Struct.update(d, {year: 1})`, `{..d, year: 1}` (a patch naming a field) | rejected |
 
@@ -2108,7 +2113,15 @@ type (*Embedded Types*) builds none outside the type's file either: with
 Len.Meters()`, `.Meters(5)` where a `Len` is expected and `Len.Meters` as a
 function value are each that error for `Meters`, and so are an embedded
 opaque struct's `Len.Box{...}` and `Len.Box({...})`. A value the type's
-file built widens into the enum anywhere.
+file built widens into the enum anywhere. A pattern over that enum reads
+none of the type's inside outside its file, in any spelling: `.Meters(n)`,
+`Len.Meters(n)`, `.Meters(5)`, `if Len.Meters(n) = len`, a tuple's
+`.Pair(a, b)`, a collection's `.Ids[x, ..]` and `.Ids(xs)`, and a struct's
+`.Box{w:}` and `.Box({w:})` are each
+``cannot destructure opaque type 'Meters' outside `units.nomi` ``, naming
+the type. A pattern that reads nothing of the inside tests the variant
+alone, `.Meters(_)` and `.Box{}`, `.Box(b)` binds the `Box` itself, and
+the subject still narrows to the embedded type (§10 *Type Narrowing*).
 The `try_from` and `unchecked` the compiler provides for a type with a rule
 in its chain (*Validated types*) build a value of it, so for an opaque type
 they are construction too: outside its file a call of either, or either
@@ -2324,7 +2337,20 @@ collection literal beside one is built as the base (`names + ["Dorothy"]`
 with `names` a `NonEmptyVector<String>` adds two Vectors), and a
 literal pattern matches a narrowed value as it matches the base's, one
 value of it, so a `case` over a `Port` whose arms are literals needs a
-`_` or `Port(n)` arm. The std numeric subtypes are
+`_` or `Port(n)` arm. A read and a pattern take the value as its base's
+too. With `subtype Right Point when ...` over a struct, `r.x` reads the
+field, `Iter.map(rights, .x)` reads it from each, `Point{x:, y:} = r` and
+`{x:} = r` take the struct apart, and `{..r, x: 1}` is a `Point`, since
+nothing has checked the update against Right's rule. A subtype of an enum
+is matched by the enum's variants, a subtype of a tuple by a tuple
+pattern, a subtype of a String by a string prefix, and a subtype of a
+distinct type by that type's own pattern: with `subtype SmallId Id when
+...` over `type Id Int`, `Id(n) = small` binds the Int. A `case` over a
+subtype of an enum covers every variant of the enum, since no rule tells
+the compiler which variants a value of the subtype can be:
+``non-exhaustive case on Round: missing Rect{..}``. What such a read or
+pattern cannot do is the base's error, `struct 'Point' has no field 'z'`.
+The std numeric subtypes are
 the one exception: an operation on them is the subtype its value's range proves (*Value ranges*). An enum cannot embed a
 subtype. A validated struct is a struct: it converts to nothing, and
 its rule only constrains how values are built.
@@ -2352,7 +2378,9 @@ value, `port: expected Port, got 0`. So `Json.decode_as<Port>(text)`,
 and a `derive FromJson` for a struct with a `Map<String, Port>` field
 each read Ints and check them, an intersection against each member's
 rules and a subtype of a subtype against every rule its `try_from`
-checks. A record read from texts, std::parse's `ParseFields`, reads a
+checks. A derived `FromJson` for a validated struct checks the struct's
+rule the same way, through `Span.try_from` of the fields it read, and a
+breach is `expected Span, got object` (§12 *Derive*). A record read from texts, std::parse's `ParseFields`, reads a
 field of a subtype with its base's `Parse` and checks it the same way, a
 breach the record's `None`: `parse.read_fields<{v: Port}>({"v" => "0"})`
 is `None`, and a route's `{id: Port}` parameter that breaks the rule
@@ -2511,7 +2539,8 @@ with `Circle` no `Comparable`, is the error
 The call form of a generic subtype solves its type arguments from its
 literal, `NonEmpty([1, 2])` is a `NonEmpty<Int>`, and where a
 `NonEmpty<PositiveInt>` is expected it is one, its elements checked as
-`PositiveInt`s, as those of the unnamed literal `[1, 2]` are there.
+`PositiveInt`s, as those of the unnamed literal `[1, 2]` and of the named
+one, `NonEmpty[1, 2]`, are there.
 A literal of a generic subtype is checked through the `try_from` of the
 subtype's declaration at the literal's type arguments, whatever the
 literal's file names: `first([1, 2])` checks its argument against a
@@ -2575,9 +2604,11 @@ A value enters a subtype three ways:
   `"n=${n}"` is one. One made only of `${...}` parts, `"${name}"`, may
   be empty. A literal headed by a collection's name, `Vector[...]` or `Set[...]`,
   builds a subtype of that collection where one is expected, as the
-  unnamed literal does. The subtype's own name heads no literal:
-  `Pair[1, 2]` is an error whose help writes `Pair([1, 2])` (§3 *Literal
-  forms*).
+  unnamed literal does. So does one headed by the subtype's own name
+  (§3 *Literal forms*): `Pair[1, 2]` is `[1, 2]` where a `Pair` is
+  expected, `Pair[1, 2, 3]` and `Pair[]` break the rule, `Pair[1, n]` is
+  the error naming `n` and `Pair.try_from`, and `NonEmptyList[a, b]`
+  holds something by its shape.
   A range literal whose endpoints are both literals is one where a subtype
   of `Range` is expected: with `subtype Wide Range<Int> when fn r ->
   Range.contains(r, 0) and Range.contains(r, 5)`, `w: Wide = 0..10` and
@@ -2765,12 +2796,20 @@ fail depends on the value it is matched against:
   `Even and Port`.
 
 `p` is a pattern over a value of the subtype, so it is what a pattern
-over that value may be: a name, a literal (`Port(80)`), a collection
-pattern over a subtype of a collection, or another subtype's pattern. A
-subtype of a tuple is taken apart by the flat form, `Asc(low, high)`,
-one pattern per element (§10 *Distinct Type Destructuring*). The pattern
-does not convert the value to its base. An annotation does:
-`json: Json = object` with `object` a `JsonObject`.
+over its base's value may be (*Subtypes*): a name, a literal
+(`Port(80)`), a collection, struct, variant or tuple pattern, or another
+subtype's pattern. A subtype of a tuple is taken apart by a tuple pattern
+under its name, `Asc((low, high))`, or by the flat form, `Asc(low,
+high)`, one pattern per element (§10 *Distinct Type Destructuring*). A
+subtype of a list, vector, set or map writes its name in front of a
+bracket or brace pattern, as in front of its literal (§3 *Literal
+forms*): `Short[a, b]` is `Short([a, b])`, `Short[first, ..]` is
+`Short([first, ..])` and `Scores{"a" => v}` is `Scores({"a" => v})`.
+Over a `List<Int>` each tests Short's rule and then the list's shape, and
+over a `Short` only the shape. A name the pattern binds for the whole
+value keeps the subtype: the pattern does not convert the value to its
+base. An annotation does: `json: Json = object` with `object` a
+`JsonObject`.
 
 ```nomi
 subtype Even Int when fn n -> n % 2 == 0
@@ -3151,7 +3190,9 @@ value:
 - a subtype's pattern that tests its rule (*Subtype patterns*), `S(p)`,
   proves where it matched that `x` is an `S`: `x` has the type `S`, or
   `S` with what its type already said, so an `Even` matched by `Port(_)`
-  is an `Even and Port`. Where it did not match it proves something only
+  is an `Even and Port`. `S[a, ..]` and `S{k => v}` prove it too, with
+  what the bracket or brace pattern proves, and nothing where they did
+  not match. Where `S(p)` did not match it proves something only
   when S's rules are a range (*Value ranges*) whose other values are one
   range: a value that is no `NonNegativeInt` is below zero, and one that
   is no `NonZeroInt` is zero, while a value that is no `Port` may lie on
@@ -3298,7 +3339,11 @@ spelling made a function, `Iter.map(ns, Amount.Percent)` or
 `&Amount.Percent(&1)`:
 `` `Amount.Percent` builds a Percent, a validated type, and has no constructor function: its call form `Amount.Percent(...)` takes only a literal ``,
 with the help that names `Percent.try_from`. Destructuring,
-`Email(s) = e`, reads the inner value as any distinct type's does. A plain
+`Email(s) = e`, reads the inner value as any distinct type's does, and a
+`type` over a subtype of a list, vector, set or map is taken apart by its
+name before a bracket or brace pattern, as a `type` over the collection
+is: with `type Ids NonEmptyList<Int>`, `Ids[first, ..]` and, over an
+`Ids`, `[first, ..]`. A plain
 `type UserId Int`, with no rule anywhere, keeps its plain call form and
 has no `try_from`. So does a `type` whose inner type holds a subtype
 without being one, `type Ids List<PositiveInt>`: its call form takes a
@@ -4967,7 +5012,9 @@ whose help writes the capture it most likely belongs to
 (`Iter.map(xs, Int.max(&1, 0))` suggests `&Int.max(&1, 0)`). In the call
 form of a subtype or a validated type, which takes no value the program
 computes, the help writes the type's `try_from`: `Port(&1)` suggests
-`&Port.try_from(&1)`. A capture with
+`&Port.try_from(&1)`. The expression the `&N` stands in has no type, so
+it is that expression's one error: `ys = Iter.map(xs, Int.max(&1, 0))`
+reports nothing about the call's argument or about `ys`. A capture with
 no `&N` is ``a capture uses at least `&1` ``, whose help writes `fn -> f()`.
 `_` is not a parameter: as an argument, `add(1, _)` is
 `` `_` is a discard name, not a value ``, whose help writes `&add(1, &1)`;
@@ -5111,6 +5158,12 @@ end
   (`&Shape.Segment(&1, 0)` is an `(Int) -> Shape`). A distinct over a tuple
   is the same: `Pair` is a `((Int, String)) -> Pair`, and `Pair(1, "x")`
   builds one from the elements.
+- A distinct type's call form is captured as a variant's is: `&Id(&1)` is
+  the `(Int) -> Id` that `Id` is, `&Ids(&1)` a `(List<Int>) -> Ids`, and
+  `&Pair(&1, "x")` an `(Int) -> Pair`. A subtype and a type with a rule
+  have no constructor function, so `&Port(&1)` is the error `Iter.map(xs,
+  Port)` is (§4 *Literals, `try_from` and `unchecked`*), whose help names
+  `Port.try_from`.
 - A bare variant is a value, not a function: `Shape.Point` is a `Shape`.
 - A struct and a struct-shaped variant are not function values:
   `f = Shape.Rectangle` is
@@ -6025,7 +6078,8 @@ Taught in [Structs, Enums and Distinct Types](/structs-enums-distinct/#structs).
 
 `value.field` reads a struct's or an anonymous struct's field, and
 `value.first`, `value.second`, ... a tuple's item (§4 *Tuples*). Access
-chains: `user.address.city`.
+chains: `user.address.city`. A value of a subtype is read as its base's
+(§4 *Subtypes*).
 
 - A value of interface type or of type-parameter type has no fields (§14
   *Member access is fail-loud*).
@@ -7137,7 +7191,16 @@ A subtype's name with a payload, `Even(e)`, is a pattern. It matches its
 payload against the same value as the subtype, so `e` is an `Even`. Over
 a value of the subtype it always matches. Over any other value of the
 subtype's base it tests the subtype's rule and matches a value that
-passes. §4 *Subtype patterns* has the rules.
+passes. §4 *Subtype patterns* has the rules. A subtype of a list, vector,
+set or map is also named in front of a bracket or brace pattern, as in
+front of its literal: `Short[a, b]` is `Short([a, b])`.
+
+Every other pattern takes a value of a subtype apart as its base's value
+(§4 *Subtypes*): a struct pattern over a subtype of a struct, a variant
+pattern over a subtype of an enum, a tuple pattern over a subtype of a
+tuple, a string prefix over a subtype of a String, a collection pattern
+over a subtype of a collection, and a distinct type's pattern over a
+subtype of that type.
 
 ```nomi
 subtype Even Int when fn n -> n % 2 == 0
@@ -7503,6 +7566,10 @@ component by component:
 - A subtype's pattern that tests its rule (*Subtype patterns*) covers only
   the values that pass, whatever the rule: `Even(_)` and `Odd(_)` do not
   cover an `Int`, and some arm needs `_` or a name in that position.
+- A value of a subtype is covered as its base is. The compiler does not
+  read a rule to learn which values pass it, so a `case` over a subtype
+  of an enum needs every variant of the enum, and a list pattern over a
+  `NonEmptyList` is covered by length as one over a `List` is.
 - An `or` pattern covers what its alternatives cover together.
 - An arm with a `when` guard never counts.
 - A subject-less `case` needs a `_` arm (§8 *`case`*).
@@ -9362,6 +9429,13 @@ Variants ``.
   ([std::json](/reference/json/)). A field of a subtype is read at its
   base and checked against the subtype's rules, a value that breaks one
   the shape error `port: expected Port, got 0` (§4 *Subtypes*).
+- `derive FromJson` for a validated struct (§4 *Subtypes*) reads the
+  fields and builds the struct through its `try_from`, so fields that
+  break the rule are the shape error a subtype's read answers: with
+  `struct Span` whose rule is `fn s -> s.lo <= s.hi`,
+  `Json.decode_as<Span>("{\"lo\": 3, \"hi\": 2}")` is
+  `Err` of `expected Span, got object`, and inside another value the path
+  leads to it, `span: expected Span, got object`.
 - `derive FromJson` for a `type` with a rule (§4 *Validated types*) is an
   error at the derive, since the value read may break the rule:
   `` `derive FromJson for Percent`: `Percent` is a validated type, and a

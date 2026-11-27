@@ -119,7 +119,7 @@ func (bl *irScalarBuilder) narrowRead(t *ast.Call, v ir.Temp, rk kind, read *ana
 // (analysis.FileAnalysis.SubtypeCheckCalls, subtypeHolds). A value that
 // fails one goes to next. The checker records a test only of a subtype
 // whose checks it can name.
-func (bl *irScalarBuilder) subtypeTest(p *ast.EnumPattern, s analysis.Type, value ir.Temp, k kind, next *ir.Block) bool {
+func (bl *irScalarBuilder) subtypeTest(p ast.Node, s analysis.Type, value ir.Temp, k kind, next *ir.Block) bool {
 	if at := bl.g.checkerTypeArg(s); at != nil {
 		s = at
 	}

@@ -309,7 +309,8 @@ func (c *checker) checkParamPatternRefutable(pattern ast.Node, ty Type, addError
 			return
 		}
 		// Distinct heads are irrefutable; multi-variant enum variants are not.
-		switch ty := ty.(type) {
+		// A value of a subtype is taken apart as its base's.
+		switch ty := resolveTypeVar(SubtypeBase(ty)).(type) {
 		case *DistinctType:
 			// `Dur(x)` — irrefutable. Recurse into the payload against the
 			// distinct's inner type so a refutable nested payload is caught.
@@ -339,19 +340,15 @@ func (c *checker) checkParamPatternRefutable(pattern ast.Node, ty Type, addError
 		}
 
 	case *ast.TuplePattern:
-		if p.Flat {
-			// `Asc(lo, hi)`: the flat payload of a subtype's pattern takes
-			// the base's tuple apart (checkDistinctPayload).
-			ty = resolveTypeVar(SubtypeBase(ty))
-		}
-		if tt, ok := ty.(*TupleType); ok && len(tt.Elems) == len(p.Patterns) {
+		// A value of a subtype of a tuple is taken apart as the tuple.
+		if tt, ok := resolveTypeVar(SubtypeBase(ty)).(*TupleType); ok && len(tt.Elems) == len(p.Patterns) {
 			for i, sub := range p.Patterns {
 				c.checkParamPatternRefutable(sub, tt.Elems[i], addError)
 			}
 		}
 
 	case *ast.StructPattern:
-		fields := structFieldsOf(ty)
+		fields := structFieldsOf(resolveTypeVar(SubtypeBase(ty)))
 		for _, f := range p.Fields {
 			if f.Pattern == nil {
 				continue // plain binding / pun — irrefutable

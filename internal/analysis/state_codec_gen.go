@@ -494,7 +494,7 @@ func (e *stateEncoder) stFileBodies(x *FileBodies) {
 	e.stMAast_Node_Type(x.PatternTypes)
 	e.stMAast_TypeExpr_string(x.PatternVariants)
 	e.stMAast_Node_bool(x.IrrefutablePatterns)
-	e.stMAPast_EnumPattern_SubtypePattern(x.SubtypePatterns)
+	e.stMAast_Node_SubtypePattern(x.SubtypePatterns)
 	e.stMAPast_PatternBinding_Type(x.BindingFallbacks)
 	e.stMAPast_ExternFunc_string(x.HostJSONForms)
 	e.stMAPast_Binary_POperatorImpl(x.OperatorImpls)
@@ -552,7 +552,7 @@ func (d *stateDecoder) stFileBodies(x *FileBodies) {
 	x.PatternTypes = d.stMAast_Node_Type()
 	x.PatternVariants = d.stMAast_TypeExpr_string()
 	x.IrrefutablePatterns = d.stMAast_Node_bool()
-	x.SubtypePatterns = d.stMAPast_EnumPattern_SubtypePattern()
+	x.SubtypePatterns = d.stMAast_Node_SubtypePattern()
 	x.BindingFallbacks = d.stMAPast_PatternBinding_Type()
 	x.HostJSONForms = d.stMAPast_ExternFunc_string()
 	x.OperatorImpls = d.stMAPast_Binary_POperatorImpl()
@@ -1231,42 +1231,6 @@ func (d *stateDecoder) stMAPast_Call_PPlainCounterpart() map[*ast.Call]*PlainCou
 		var v *PlainCounterpart
 		k = d.stPast_Call()
 		v = d.stPPlainCounterpart()
-		x[k] = v
-	}
-	return x
-}
-
-func (e *stateEncoder) stMAPast_EnumPattern_SubtypePattern(x map[*ast.EnumPattern]SubtypePattern) {
-	if x == nil {
-		e.w.Uint(0)
-		return
-	}
-	if !e.ref(mapPointer(x), 172) {
-		return
-	}
-	e.w.Uint(uint64(len(x)))
-	for k, v := range x {
-		e.stPast_EnumPattern(k)
-		e.stSubtypePattern(&v)
-	}
-}
-
-func (d *stateDecoder) stMAPast_EnumPattern_SubtypePattern() map[*ast.EnumPattern]SubtypePattern {
-	r, fresh := d.ref()
-	if !fresh {
-		if r == nil {
-			return nil
-		}
-		return r.(map[*ast.EnumPattern]SubtypePattern)
-	}
-	n := d.count()
-	x := make(map[*ast.EnumPattern]SubtypePattern, n)
-	d.add(x)
-	for range n {
-		var k *ast.EnumPattern
-		var v SubtypePattern
-		k = d.stPast_EnumPattern()
-		d.stSubtypePattern(&v)
 		x[k] = v
 	}
 	return x
@@ -3175,6 +3139,42 @@ func (d *stateDecoder) stMAast_Node_Sast_DollarRef() map[ast.Node][]ast.DollarRe
 		var v []ast.DollarRef
 		k = d.stast_Node()
 		v = d.stSast_DollarRef()
+		x[k] = v
+	}
+	return x
+}
+
+func (e *stateEncoder) stMAast_Node_SubtypePattern(x map[ast.Node]SubtypePattern) {
+	if x == nil {
+		e.w.Uint(0)
+		return
+	}
+	if !e.ref(mapPointer(x), 172) {
+		return
+	}
+	e.w.Uint(uint64(len(x)))
+	for k, v := range x {
+		e.stast_Node(k)
+		e.stSubtypePattern(&v)
+	}
+}
+
+func (d *stateDecoder) stMAast_Node_SubtypePattern() map[ast.Node]SubtypePattern {
+	r, fresh := d.ref()
+	if !fresh {
+		if r == nil {
+			return nil
+		}
+		return r.(map[ast.Node]SubtypePattern)
+	}
+	n := d.count()
+	x := make(map[ast.Node]SubtypePattern, n)
+	d.add(x)
+	for range n {
+		var k ast.Node
+		var v SubtypePattern
+		k = d.stast_Node()
+		d.stSubtypePattern(&v)
 		x[k] = v
 	}
 	return x
@@ -5798,22 +5798,6 @@ func (d *stateDecoder) stPast_Call() *ast.Call {
 		return nil
 	}
 	return v.(*ast.Call)
-}
-
-func (e *stateEncoder) stPast_EnumPattern(x *ast.EnumPattern) {
-	if x == nil {
-		e.w.Value(nil)
-		return
-	}
-	e.w.Value(x)
-}
-
-func (d *stateDecoder) stPast_EnumPattern() *ast.EnumPattern {
-	v := d.w.Value()
-	if v == nil {
-		return nil
-	}
-	return v.(*ast.EnumPattern)
 }
 
 func (e *stateEncoder) stPast_ExternFunc(x *ast.ExternFunc) {
@@ -9975,4 +9959,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "a5f9d19e20468536"
+const stateCodecDigest = "c6fdee4846c1597c"

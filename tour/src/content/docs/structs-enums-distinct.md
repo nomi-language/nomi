@@ -564,6 +564,43 @@ A list literal with an element is a `NonEmptyList` whatever its elements
 are, so `greet([name])` needs no check, and the same holds for vector, set and map literals and their non-empty subtypes.
 A binding with no type written keeps that: after `names = [name]`, and for `once names = ["Ada"]`, `greet(names)` needs no check either.
 
+A value of a subtype is written and read as its base. A subtype of a struct
+reads the struct's fields, and a subtype of a collection takes its name in
+front of the literal and of the pattern, where it tests the rule:
+
+```nomi-run
+struct Span
+    low:  Int
+    high: Int
+end
+
+subtype Wide Span when fn s -> s.high - s.low >= 10
+
+subtype Pair List<Int> when fn xs -> List.length(xs) == 2
+
+fn width(span: Wide) -> Int
+    span.high - span.low
+end
+
+fn sum(xs: List<Int>) -> Int
+    case xs
+        Pair[a, b] -> a + b
+        _          -> 0
+    end
+end
+
+fn main()
+    dbg Wide.try_from(Span{low: 1, high: 20}) |> Option.map(width)
+    dbg sum(Pair[3, 4])
+    dbg sum([1, 2, 3])
+end
+```
+<!-- expect
+dbg line 22: Wide.try_from(Span{low: 1, high: 20}) |> Option.map(width) = Some(19)
+dbg line 23: sum(Pair[3, 4]) = 7
+dbg line 24: sum([1, 2, 3]) = 0
+-->
+
 A check narrows a binding to the subtype it proves, where it holds:
 past `if typed == [] then return`, `typed` is a `NonEmptyList`, and in
 `if n > 0 then ...`, `n` is a `PositiveInt`. A pattern is such a check:
