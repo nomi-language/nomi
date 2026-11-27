@@ -297,9 +297,11 @@ func (g *gen) subtypeSites() []SubtypeSite {
 				site.Unchecked = why
 			}
 		}
-		// What a `try_from` called by name reads: each such step is a
-		// subtype of one chain, whose base they share. A literal with none
-		// builds what its first step reads.
+		// What a `try_from` called by name reads: every such step reads one
+		// value, the one the `try_from` of the literal's own type does, and
+		// a step that reads another has a check call of its own
+		// (analysis.SubtypeStep.Check). A literal with none builds what its
+		// first step reads.
 		reads := kindInvalid
 		var readBy analysis.SubtypeStep
 		for i, step := range rec.Steps {

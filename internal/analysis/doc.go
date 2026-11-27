@@ -2093,7 +2093,15 @@
 //     checked against the struct's rule first (literalChecks), by a call
 //     of the struct's `try_from` on the record of the literal's fields
 //     (subtypeCheckCall), where the subtype's own check reads the
-//     struct. A field the literal leaves out takes the struct's default,
+//     struct. That is one rule for every step (recordSubtypeChecks): the
+//     steps whose `try_from` is called by name (SubtypeStep.TryFrom) are
+//     called on one value, the one the `try_from` of the literal's own
+//     type reads (subtypeBaseOf), and a step that reads another value is
+//     a check call on the value it reads (SubtypeStep.Check). So under
+//     `subtype Sub Over` over `type Over S when ...` over `subtype S
+//     List<String> when ...`, a literal of Sub is checked by Sub's
+//     `try_from` on the Over and by a call of S's on the list. A field
+//     the literal leaves out takes the struct's default,
 //     and vmhost refuses a literal whose default it cannot evaluate to
 //     the value the program builds (defaultNotConstant).
 //     A literal that would build an opaque type outside its file is

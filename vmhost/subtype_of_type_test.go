@@ -312,3 +312,85 @@ end
 		})
 	}
 }
+
+// A subtype of a `type` over a subtype is checked rule by rule on the value
+// each rule reads: the subtype under the type reads what the type wraps, and
+// the subtype of the type reads the type. Every literal form runs, and a
+// literal that breaks one of the three rules is that rule's one error.
+func TestSubtypeOfType_OverATypeOverASubtype(t *testing.T) {
+	const decls = `subtype S List<String> when fn xs -> List.length(xs) < 4
+
+type Over S when fn xs -> List.length(xs) < 3
+
+subtype Sub Over when fn Over(xs) -> List.length(xs) < 2
+
+type Outer Sub when fn Over(xs) -> List.length(xs) < 2
+
+subtype Top Outer when fn Outer(Over(xs)) -> List.length(xs) < 2
+
+subtype P Int when fn n -> n > 0
+
+type Id P when fn n -> n < 100
+
+subtype Low Id when fn Id(n) -> n < 10
+
+`
+	const sound = `fn main()
+    dbg Sub(["a"])
+    dbg Sub(Over(["b"]))
+    dbg Sub(Over["c"])
+    dbg Sub["d"]
+    x: Sub = ["e"]
+    dbg x
+    dbg Outer(["f"])
+    t: Top = Outer(["g"])
+    dbg t
+    dbg Low(Id(5))
+    dbg Sub.try_from(Over(["a", "b"]))
+end
+`
+	p, err := LoadSource("main", decls+sound)
+	if err != nil {
+		t.Fatalf("the front end or the literal checks reject this: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Join([]string{
+		`dbg line 18: Sub(["a"]) = Over(["a"])`,
+		`dbg line 19: Sub(Over(["b"])) = Over(["b"])`,
+		`dbg line 20: Sub(Over["c"]) = Over(["c"])`,
+		`dbg line 21: Sub["d"] = Over(["d"])`,
+		`dbg line 23: x = Over(["e"])`,
+		`dbg line 24: Outer(["f"]) = Outer(Over(["f"]))`,
+		`dbg line 26: t = Outer(Over(["g"]))`,
+		`dbg line 27: Low(Id(5)) = Id(5)`,
+		`dbg line 28: Sub.try_from(Over(["a", "b"])) = None`,
+	}, "\n") + "\n"
+	if out.String() != want {
+		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
+	}
+
+	for _, tc := range []struct{ name, body, want string }{
+		{"the subtype's own rule", `dbg Sub(["a", "b"])`,
+			"this Sub literal breaks its rule: `fn Over(xs) -> List.length(xs) < 2` is false"},
+		{"the subtype's own rule, where the subtype is expected", `_x: Sub = ["a", "b"]`,
+			"this Sub literal breaks its rule: `fn Over(xs) -> List.length(xs) < 2` is false"},
+		{"the rule of the type it narrows", `dbg Sub(Over["a", "b", "c"])`,
+			"this Sub literal breaks the rule of Over, a supertype of it: `fn xs -> List.length(xs) < 3` is false"},
+		{"the rule of the subtype under the type", `dbg Sub["a", "b", "c", "d"]`,
+			"this Sub literal breaks the rule of S, a supertype of it: `fn xs -> List.length(xs) < 4` is false"},
+		{"the rule of a subtype of Int under a type", "dbg Low(Id(0))",
+			"this Low literal breaks the rule of P, a supertype of it: `fn n -> n > 0` is false"},
+		{"the rule of a subtype of a type over a subtype of Int", "dbg Low(Id(50))",
+			"this Low literal breaks its rule: `fn Id(n) -> n < 10` is false"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ds := literalDiagnostics(t, decls+"fn main()\n    "+tc.body+"\nend\n")
+			if len(ds) != 1 || ds[0].Message != tc.want {
+				t.Errorf("diagnostics = %v, want one reading %q", ds, tc.want)
+			}
+		})
+	}
+}

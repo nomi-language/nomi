@@ -33,11 +33,14 @@ type SubtypeStep struct {
 	Type    Type
 	TryFrom ast.Node
 	// Check is set for a generic subtype, whose `try_from` is
-	// instantiated per type arguments: the call `Type.try_from(v)` at the
+	// instantiated per type arguments, for a checked `type`, and for a
+	// step whose `try_from` reads another value than the `try_from` of the
+	// literal's own type does: the call `Type.try_from(v)` at the
 	// literal's type arguments, checked as written in the literal's file,
 	// whose argument is the identifier SubtypeLiteralName standing for
-	// the literal's value (subtypeCheckCall). Nil otherwise, and where
-	// the subtype's name does not reach it from the literal's file.
+	// the literal's value at the type the step reads (subtypeCheckCall).
+	// Nil otherwise: every step with TryFrom set reads one value, the one
+	// the literal's own type's `try_from` reads.
 	Check ast.Node
 	// Via are the subtypes between the literal's type and Type, along
 	// the first path of parents that reaches it: for `Top` over `Mid` over
@@ -403,6 +406,9 @@ func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type, own 
 		}
 	}
 	rec := &SubtypeLiteral{Type: t}
+	// What t's own `try_from` reads, which the steps called by name read
+	// with it.
+	reads := subtypeBaseOf(resolveTypeVar(t))
 	// Each parent's rules before t's own (SubtypeChecks), so the first
 	// rule that fails is the one the diagnostic names.
 	for i, step := range steps {
@@ -419,12 +425,17 @@ func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type, own 
 		} else if dt.Intersection {
 			dt = nil
 		}
-		// A validated struct's `try_from` reads the record of its fields,
-		// where the steps after it read the struct: beside another step its
-		// check is a call of its own too.
-		_, record := resolveTypeVar(check).(*StructType)
-		record = record && !TypesIdentical(check, t)
-		if record || dt != nil && (len(dt.TypeArgs) > 0 || !dt.Subtype) {
+		// The steps whose `try_from` is called by name are called on one
+		// value, the one t's own reads. A step that reads another is a call
+		// of its own too, on the value it reads: a validated struct's reads
+		// the record of its fields, where a subtype of the struct reads the
+		// struct, and a subtype under a `type` reads what the type wraps,
+		// where a subtype of the type reads the type (`subtype Sub Over`
+		// over `type Over S when ...` over `subtype S List<String> when
+		// ...`: S's reads the list and Sub's the Over).
+		stepReads := subtypeBaseOf(resolveTypeVar(check))
+		apart := reads != nil && stepReads != nil && !TypesIdentical(stepReads, reads)
+		if apart || dt != nil && (len(dt.TypeArgs) > 0 || !dt.Subtype) {
 			var refused *TypeError
 			_, owner := ruleOwnerName(check)
 			step.Check, refused = c.subtypeCheckCall(node, check, i)
