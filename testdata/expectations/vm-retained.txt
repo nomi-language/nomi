@@ -766,6 +766,8 @@
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Badge.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Crew.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Crew.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:East.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:East.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Few.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Few.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Ids.unchecked	ran
@@ -788,14 +790,21 @@
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Scores.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Short.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Short.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Short.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Slot.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Slot.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:SmallId.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:SmallId.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Span.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Span.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Stocked.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Stocked.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Tags.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Tags.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Tall.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Tiny.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Trail.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Trail.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Trip.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Trip.unchecked	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:TryFrom.try_from for Badge	ran
@@ -806,6 +815,9 @@
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:TryFrom.try_from for Tall	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Upper.try_from	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Upper.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Window.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Window.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:axis	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:count	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:count	ran
 10-generics-and-type-wrappers/subtype_base_forms_test.nomi:depth	ran
