@@ -803,11 +803,15 @@
 // its type, so for a type another file of the package declares the help
 // names that file, and for a type another package declares (std's, a
 // dependency's) under an interface this package does not declare either,
-// it offers no derive and no impl block, only that the type's package can
-// write the impl and a wrapper of the reader's own (ownerOnlyHelp). A bound's
-// help asks the checker, and a missing-impl report reads what the demand
-// carries (Recording.TypeFile, TypePackage and IfacePackage, filled by
-// RecordManifest). The call's dispatch record
+// it offers no derive and no impl block, only who can write the impl and a
+// wrapper of the reader's own (ownerOnlyHelp). Who can is the orphan
+// rule's answer from the two packages, one function for every help
+// (implWriters): this package when it declares the type or the interface,
+// else the package that declares both, the other package when one of the
+// two is std's, and either of two dependencies that each declare one. A
+// bound's help reads the two packages from its types, and a missing-impl
+// report reads what the demand carries (Recording.TypeFile, TypePackage and
+// IfacePackage, filled by RecordManifest). The call's dispatch record
 // (attachDispatchImpl) takes only an impl of that declaration. A demand
 // that knows the interface only by a name the prelude reserves (an
 // operator's, an interpolation's Display) asks for any interface of the

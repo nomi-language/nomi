@@ -8924,7 +8924,14 @@ can write:
   the orphan rule forbids the impl, and no derive, since the type's
   declaration is another package's: for a `Label` a dependency `shapes`
   declares, ``only package `shapes` can implement `Display` for `Label`;
-  wrap it in a type of your own that implements `Display` ``;
+  wrap it in a type of your own that implements `Display` ``. The note
+  names each package the orphan rule lets write the impl: the type's, for
+  an interface that is its own or std's; the interface's, for a std or
+  built-in type (``only package `fmtlib` can implement `Pretty` for
+  `Duration` ``); and both when two dependencies each declare one (``only
+  package `shapes` or package `fmtlib` can implement `Pretty` for
+  `Label` ``). An interface the package declares it may implement for any
+  type, so a std type that lacks one is helped with the impl block;
 - for an interface at most four types implement, their names: with `fn
   has<M>(text: String, m: M) -> Bool where M: Matcher`, `has("a1b", 1)` is
   ``Int does not implement Matcher (required by `where M: Matcher`)`` with the
