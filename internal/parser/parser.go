@@ -1979,16 +1979,23 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 				// corresponding step (e.g. mid-pipe trailing comments:
 				// `foo() // note` before `|> bar()`).
 				//
-				// When `left` is itself a Binary (we're in the middle of a
-				// chain), attach to its RHS — that's the "step" the comment
-				// actually follows. Otherwise attach to `left` itself (first
-				// step in a chain).
+				// The comment follows `left`, the operand of the operator
+				// after it. Before a stage of the pipeline `left` already
+				// is, it follows the stage before it, the pipeline's last:
+				// the "step" it was written after. Before any other
+				// operator (`xs |> f() // note` then `and ok`) a pipeline
+				// is an operand like another.
 				tk := p.peek()
 				target := left
-				if b, ok := left.(*ast.Binary); ok && b.Right != nil {
+				if b, ok := left.(*ast.Binary); ok && b.Op == "|>" && b.Right != nil && p.tokens[p.pos+1].Type == token.PIPE {
 					target = b.Right
 				}
-				if ht, ok := target.(ast.HasTrivia); ok {
+				// A `<` that opens a call's type arguments (`f // note`
+				// then `<T>(x)`) is no operator, and the tree has no slot
+				// between a callee and them: that comment is claimed by
+				// nothing here and goes to the node nearest it
+				// (attachDangling).
+				if ht, ok := target.(ast.HasTrivia); ok && !p.typeArgsAt(left, p.pos+1) {
 					ht.AddTrailing(ast.Trivia{
 						Kind: ast.TriviaComment,
 						Text: tk.Lexeme,
@@ -6403,6 +6410,20 @@ func (p *Parser) tryParseTurbofish() ([]ast.TypeExpr, bool) {
 		return nil, false
 	}
 	return typeArgs, true
+}
+
+// typeArgsAt reports whether the `<` at token i opens the type arguments of
+// a call of callee, as tryParseTurbofish reads them there. The position is
+// left where it was.
+func (p *Parser) typeArgsAt(callee ast.Node, i int) bool {
+	if p.tokens[i].Type != token.LT || !isTurbofishCallable(callee) {
+		return false
+	}
+	saved := p.pos
+	defer func() { p.pos = saved }()
+	p.pos = i
+	_, ok := p.tryParseTurbofish()
+	return ok
 }
 
 // parseTypeParams optionally parses <T, U, ...> type parameter list.

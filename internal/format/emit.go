@@ -3747,16 +3747,18 @@ func emitAscription(v *ast.Ascription) Doc {
 	return Concat(emitOperand(v.Value, "as", token.LeftOperand, followsOther), Text(" as "), emitTypeExpr(v.Type))
 }
 
-// emitIs writes `value is Pattern` with one space on each side of `is`. A
-// pattern that is an `or` (or names one with `as`) keeps its parentheses,
-// since a bare `or` after the pattern is the Boolean `or`.
+// emitIs writes `value is Pattern` with one space on each side of `is`, or
+// `is` at the start of the next line when a comment ends the value's line
+// (binaryPart.after). A pattern that is an `or` (or names one with `as`)
+// keeps its parentheses, since a bare `or` after the pattern is the Boolean
+// `or`.
 func emitIs(v *ast.Is) Doc {
 	value := emitOperand(v.Value, "is", token.LeftOperand, followsOther)
 	pattern := emitPattern(v.Pattern)
 	if isOrPattern(v.Pattern) {
 		pattern = Concat(Text("("), pattern, Text(")"))
 	}
-	return Concat(value, Text(" is "), pattern)
+	return binaryPart{op: "is", right: pattern, comments: trailingBeforeOperator(v.Value)}.after(value)
 }
 
 // isOrPattern reports whether n is an `or` pattern, possibly named with
@@ -3786,23 +3788,9 @@ const (
 // follows it (emitOperand).
 func emitBinary(v *ast.Binary, next follower) Doc {
 	head, parts, breakable := binaryChain(v, next)
-	// A comment after an operand, before the operator on the next line,
-	// stays there: the operator then starts the next line whatever the
-	// layout.
-	comments := func(part binaryPart) Doc {
-		var ds []Doc
-		for _, c := range part.comments {
-			ds = append(ds, Hidden(Concat(Text(" "), Text(c))))
-		}
-		return Concat(ds...)
-	}
 	inline := head
 	for _, part := range parts {
-		if len(part.comments) > 0 {
-			inline = Concat(inline, comments(part), Nest(defaultIndent, Concat(HardLine(), Text(part.op), Text(" "), part.right)))
-			continue
-		}
-		inline = Concat(inline, Text(" "), Text(part.op), Text(" "), part.right)
+		inline = part.after(inline)
 	}
 	if !breakable {
 		return inline
@@ -3822,7 +3810,7 @@ func emitBinary(v *ast.Binary, next follower) Doc {
 		if len(part.comments) > 0 {
 			sep = HardLine()
 		}
-		rest = Concat(rest, comments(part), sep, Text(part.op), Text(" "), part.right)
+		rest = Concat(rest, part.commentsDoc(), sep, Text(part.op), Text(" "), part.right)
 	}
 	broken := Group(Concat(head, Nest(defaultIndent, rest)))
 	single := !(v.Op == "and" || v.Op == "or")
@@ -3906,9 +3894,13 @@ func anyPartComments(parts []binaryPart) bool {
 
 // trailingBeforeOperator is the text of each line comment written after
 // operand n, before the operator that follows it on the next line: the
-// trailing trivia of n and of the operands along its right edge. A block or
-// a case writes its trailing trivia inside its braces itself
-// (keepsEndTriviaAsTrailing).
+// trailing trivia of n and of the operands along its right edge. The parser
+// puts a comment there only before an operator a line may start with
+// (lexer.startsContinuationOperator), so every operator's emitter writes
+// what it finds. A block or a case writes its trailing trivia before its
+// `end` itself (keepsEndTriviaAsTrailing), and a pipeline writes each
+// stage's after the stage, so the walk does not enter one: the comment
+// after a pipeline that is an operand is the pipeline's own.
 func trailingBeforeOperator(n ast.Node) []string {
 	var out []string
 	for n != nil {
@@ -3922,6 +3914,9 @@ func trailingBeforeOperator(n ast.Node) []string {
 		switch v := n.(type) {
 		case *ast.Binary:
 			n = v.Right
+			if v.Op == "|>" {
+				n = nil
+			}
 		case *ast.Unary:
 			n = v.Right
 		default:
@@ -3941,11 +3936,32 @@ type binaryPart struct {
 	comments []string
 }
 
+// commentsDoc writes p's comments at the end of the line of the operand
+// before it.
+func (p binaryPart) commentsDoc() Doc {
+	var ds []Doc
+	for _, c := range p.comments {
+		ds = append(ds, Hidden(Concat(Text(" "), Text(c))))
+	}
+	return Concat(ds...)
+}
+
+// after writes p after before, the operand or operation before it, on
+// before's last line. A comment after that operand, before the operator on
+// the next line, stays there: the operator then starts the next line, one
+// indent in, whatever the layout.
+func (p binaryPart) after(before Doc) Doc {
+	if len(p.comments) > 0 {
+		return Concat(before, p.commentsDoc(), Nest(defaultIndent, Concat(HardLine(), Text(p.op), Text(" "), p.right)))
+	}
+	return Concat(before, Text(" "), Text(p.op), Text(" "), p.right)
+}
+
 // binaryChain writes v as its first operand and the operators and right
 // operands after it: a left operand that is the same `and` or `or` (`a and b
 // and c`, nested to the left) joins the chain. breakable reports whether the
 // chain may break before its operators: each is a comparison, `and` or `or`
-// (continuesLine), no right operand is a bracketed literal, which breaks
+// (breaksBefore), no right operand is a bracketed literal, which breaks
 // inside its brackets instead (`== [`), the first operand is no pipeline,
 // whose last stage the operator follows, and a comparison has no right
 // operand that spans lines.
@@ -3967,7 +3983,7 @@ func binaryChain(v *ast.Binary, next follower) (Doc, []binaryPart, bool) {
 		// Iter.to_set()`, `(a < b) in flags`.
 		head = emitOperand(v.Left, v.Op, token.LeftOperand, leftNext)
 		right := emitOperand(v.Right, v.Op, token.RightOperand, next)
-		return head, []binaryPart{{op: v.Op, right: right}}, false
+		return head, []binaryPart{{op: v.Op, right: right, comments: trailingBeforeOperator(v.Left)}}, false
 	}
 	if lb, ok := v.Left.(*ast.Binary); ok && boolean && lb.Op == v.Op && !hasDangling(lb) {
 		head, parts, breakable = binaryChain(lb, leftNext)
@@ -3976,13 +3992,8 @@ func binaryChain(v *ast.Binary, next follower) (Doc, []binaryPart, bool) {
 		breakable = !isPipeExpr(v.Left)
 	}
 	right := emitOperand(v.Right, v.Op, token.RightOperand, next)
-	breakable = breakable && continuesLine(v.Op) && !opensBracket(v.Right)
-	var comments []string
-	if continuesLine(v.Op) {
-		// Only these operators can follow a line break, and so a comment.
-		comments = trailingBeforeOperator(v.Left)
-	}
-	return head, append(parts, binaryPart{op: v.Op, right: right, comments: comments}), breakable
+	breakable = breakable && breaksBefore(v.Op) && !opensBracket(v.Right)
+	return head, append(parts, binaryPart{op: v.Op, right: right, comments: trailingBeforeOperator(v.Left)}), breakable
 }
 
 // hasDangling reports whether n carries comments of its own, which
@@ -4003,9 +4014,11 @@ func opensBracket(n ast.Node) bool {
 	return false
 }
 
-// continuesLine reports whether op may start a continuation line: a
-// comparison or boolean operator, which no expression starts with.
-func continuesLine(op string) bool {
+// breaksBefore reports whether an operation too long for its line breaks
+// before op: a comparison or boolean operator. A line may start with others
+// too (`in`, `is`, a bitwise operator), and those stay on the line of the
+// operand before them unless a comment ends it.
+func breaksBefore(op string) bool {
 	switch op {
 	case "==", "!=", "<", "<=", ">", ">=", "and", "or":
 		return true

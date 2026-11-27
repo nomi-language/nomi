@@ -276,6 +276,18 @@
 // line of its own above the body's first line. Every emitter that opens a
 // body below a header marks where (BodyBelow).
 //
+// A comment after an operand, before an operator that starts the next
+// line, is the operand's trailing comment. The parser puts one there before
+// every operator a line may start with (a comparison, `and`, `or`, `in`,
+// `is`, a bitwise operator) and before nothing else, so the formatter keeps
+// no list of those operators: each operator's emitter writes what its left
+// operand's right edge holds (trailingBeforeOperator), the comment at the
+// end of the operand's line and the operator at the start of the next, one
+// indent in (binaryPart.after). Before the `<` of a call's type arguments,
+// which is no operator, the comment has no slot and goes to the nearest
+// node. The comment after a pipeline that is an operand is the pipeline's,
+// not its last stage's, which the pipeline writes itself.
+//
 // A pattern never keeps parentheses for a comment. Parentheses that only
 // group a pattern have no node, and the parser records the comments
 // written inside them on what they group ([ast.ItemComments]'s Parens): a
