@@ -232,6 +232,18 @@ func (c *checker) writesBaseLiteral(node ast.Node, dt *DistinctType) bool {
 	if base == nil {
 		return false
 	}
+	named := c.literalNames(node)
+	return named != nil && !named.Subtype && sameNominalIdentity(named.Origin, named.Name, base.Origin, base.Name)
+}
+
+// literalNames is the `type` or the subtype the literal node says it
+// builds, by a form that names it: the name in front of a bracket or a
+// brace (`Ids[1, 2]`, `Kvs{"a" => 1}`, `Kvs{}`), or the name called on
+// literals, which is its call form and, over a tuple, its named literal
+// (`Ids([1, 2])`, `UserId(5)`, `Pair(1, "x")`). The two spellings name one
+// literal. Nil for a literal with no such name, for a call on a computed
+// value, which is no literal, and for a literal in parentheses.
+func (c *checker) literalNames(node ast.Node) *DistinctType {
 	var named *DistinctType
 	switch n := node.(type) {
 	case *ast.ListLit:
@@ -251,7 +263,7 @@ func (c *checker) writesBaseLiteral(node ast.Node, dt *DistinctType) bool {
 			named = c.calleeDistinct(n.Func)
 		}
 	}
-	return named != nil && !named.Subtype && sameNominalIdentity(named.Origin, named.Name, base.Origin, base.Name)
+	return named
 }
 
 // structLitHead is the type the name in front of the struct literal lit
@@ -804,25 +816,33 @@ func ruleCallForm(dt *DistinctType) bool {
 	return dt.Inner != nil && (dt.Subtype || checkedDistinctOf(dt) != nil)
 }
 
+// callSpelling is a call form as the program wrote it, for the messages
+// about it: label is the type's name or the variant that spells it (`Few`,
+// `ids.Few`, `Held.Few`), call is what follows it, `(...)` or, piped, `()`,
+// and enum is the enum whose variant label is, nil for the type's own name.
+type callSpelling struct {
+	label, call string
+	enum        *EnumType
+}
+
 // callFormArg checks arg, the one argument of the call form of dt
 // (ruleCallForm): the argument of the prefix call, `Port(8080)`, and the
 // value piped into the stage, `8080 |> Port()`, which is that argument
 // (spec §8 *Pipes*), through the type's own name or a variant that embeds
-// it. It checks arg itself, so its caller has not. call is what follows the
-// type's name as a message spells the form, `(...)` or, piped, `()`.
-func (c *checker) callFormArg(arg ast.Node, dt *DistinctType, label, call string) {
+// it, as form spells it. It checks arg itself, so its caller has not.
+func (c *checker) callFormArg(arg ast.Node, dt *DistinctType, form callSpelling) {
 	if dt.Subtype {
-		c.subtypeCtorArg(arg, dt, label, call)
+		c.subtypeCtorArg(arg, dt, form)
 		return
 	}
-	c.checkedCtorArg(arg, dt, label, call)
+	c.checkedCtorArg(arg, dt, form)
 }
 
 // subtypeCtorArg checks the one argument of a distinct subtype's call
 // form, `Port(8080)`: a literal is checked as a dt; any other value is an
 // error naming `try_from`, since its rules would have to run when the
 // program does.
-func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label, call string) {
+func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, form callSpelling) {
 	if subtypeLiteral(arg) {
 		c.checkSubtypeLiteral(arg, dt)
 		return
@@ -842,7 +862,7 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label, call str
 				c.addMismatch(line, col, dt, argTy, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, dt), formatTypeForError(argTy)))
 				return
 			}
-			c.report(c.callFormRefusal(arg, dt, argTy, label, call))
+			c.report(c.callFormRefusal(arg, dt, argTy, form))
 		}
 		return
 	}
@@ -864,34 +884,63 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, label, call str
 		c.fa.recordExprType(arg, proven)
 		return
 	}
-	c.report(c.callFormRefusal(arg, dt, argTy, label, call))
+	c.report(c.callFormRefusal(arg, dt, argTy, form))
 }
 
 // callFormRefusal is the error for arg, a value of type got that the call
 // form of dt, a subtype or a `type` with a rule in its chain, does not
-// take, at arg; call is what follows the type's name as the message
-// spells the call form, `(...)` or, piped, `()`. A value computed when the
-// program runs is the error that names `try_from` (subtypeNeedsCheck,
-// checkedNeedsCheck). A literal (nonLiteralPart) is computed by nothing:
-// it is a literal of another type than dt's literal is written as, and the
-// error says so and names that type, `Smallest(Small(5))` over `subtype
-// Smallest Small when ...` and `Admin(Other(5))` over a subtype of `type
-// UserId Int`.
-func (c *checker) callFormRefusal(arg ast.Node, dt *DistinctType, got Type, label, call string) TypeError {
+// take, at arg, with the call form spelled as form. A value that is a dt
+// already, computed or a literal of dt, has nothing to be built from: the
+// error says the call is not needed (callFormNotNeeded), where a subtype's
+// call form takes such a value as the position that expects the subtype
+// does (subtypeCtorArg). A value computed when the program runs is the
+// error that names `try_from` (subtypeNeedsCheck, checkedNeedsCheck). A
+// literal (nonLiteralPart) is computed by nothing: it is a literal of
+// another type than dt's literal is written as, and the error says so and
+// names that type, `Smallest(Small(5))` over `subtype Smallest Small when
+// ...` and `Admin(Other(5))` over a subtype of `type UserId Int`.
+func (c *checker) callFormRefusal(arg ast.Node, dt *DistinctType, got Type, form callSpelling) TypeError {
 	line, col := startOf(arg)
+	if c.isAlready(dt, got) {
+		return callFormNotNeeded(arg, got, form, fmt.Sprintf("%s(<%s>)", form.label, formatTypeForError(DistinctInner(dt))))
+	}
 	c.solveCallForm(dt, got)
 	if need := resolveSolvedVars(literalWrittenAs(dt)); need != nil && c.nonLiteralPart(arg) == nil && !TypesIdentical(need, got) {
 		e := TypeError{Line: line, Col: col, Message: fmt.Sprintf("%s(...) takes a literal of %s, and `%s` is a literal of %s",
-			label, typeAsWritten(dt, need), RenderLiteral(arg), formatTypeForError(got))}
+			form.label, typeAsWritten(dt, need), RenderLiteral(arg), formatTypeForError(got))}
 		if hint, ok := c.subtypeMismatchHint(dt, got); ok {
 			e = e.WithHint(hint)
 		}
 		return e
 	}
 	if dt.Subtype {
-		return subtypeNeedsCheck(line, col, dt, got, label+call)
+		return subtypeNeedsCheck(line, col, dt, got, form.label+form.call)
 	}
-	return checkedNeedsCheck(line, col, dt, got, label, arg)
+	return checkedNeedsCheck(line, col, dt, got, form.label, arg)
+}
+
+// callFormNotNeeded is the error for arg, a value of type got, given to a
+// call form that builds a got: the call form of a `type` with a rule in its
+// chain or of a validated struct, which takes a literal, given a value that
+// is one already. The call builds nothing the value is not, and the
+// `try_from` every other refusal names takes what the type is built from,
+// so the help says to use the value. Through an enum that embeds the type
+// (form.enum) it is the error every embedded spelling draws for a value
+// already built, which says the value widens (alreadyBuiltMessage); forms
+// is how that message spells the constructions the variant takes.
+func callFormNotNeeded(arg ast.Node, got Type, form callSpelling, forms string) TypeError {
+	line, col := startOf(arg)
+	name, text := formatTypeForError(got), RenderLiteral(arg)
+	if form.enum != nil {
+		return TypeError{Line: line, Col: col, Message: alreadyBuiltMessage(form.label, form.enum, name, forms)}
+	}
+	written := form.label + form.call
+	remove := written
+	if form.call == "()" {
+		remove = "|> " + written
+	}
+	return TypeError{Line: line, Col: col, Message: fmt.Sprintf("%s is not needed: `%s` is already %s %s",
+		written, text, ArticleFor(name), name)}.WithHint(fmt.Sprintf("remove `%s` and use `%s` as it is", remove, text))
 }
 
 // solveCallForm solves the type arguments the call form of dt left open
@@ -998,7 +1047,7 @@ func checkedKindText(dt *DistinctType) string {
 // type adds no rule, and any other value is an error naming `try_from`.
 // The literal of a `type` over another `type` is that type's own, as a
 // subtype's is (writesBaseLiteral): `Outer(Inner(5))`.
-func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label, call string) {
+func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, form callSpelling) {
 	if name, _ := c.opaqueOutside(dt); name != "" {
 		// The call form is refused as construction (checkOpaqueConstructor),
 		// and so is the `try_from` the errors below would name.
@@ -1010,19 +1059,28 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label, call str
 		c.checkSubtypeLiteral(arg, dt)
 		return
 	}
+	if named := c.literalNames(ungroupExpr(arg)); named != nil && sameNominalIdentity(named.Origin, named.Name, dt.Origin, dt.Name) {
+		// `Few(Few[1])`, `Few(Few([1]))`: a literal of dt itself is a dt
+		// already, as a computed one is, and no literal of what dt is built
+		// from.
+		if argTy := c.checkNode(arg); argTy != nil {
+			c.report(c.callFormRefusal(arg, dt, argTy, form))
+		}
+		return
+	}
 	if literalOfParts(arg) {
 		if dt.Rule == "" {
 			// `Ids([1, 2])` over `NonEmptyList<Int>`: the literal is the
 			// inner subtype's, checked as one.
 			if argTy := c.checkNodeExpecting(arg, inner); argTy != nil && !c.isAlready(inner, argTy) {
-				c.report(c.callFormRefusal(arg, dt, argTy, label, call))
+				c.report(c.callFormRefusal(arg, dt, argTy, form))
 			}
 			return
 		}
 		if bad := c.nonLiteralPart(arg); bad != nil {
 			c.solveCallForm(dt, c.checkNode(arg))
 			line, col := startOf(bad)
-			c.reportNoLiteral(bad, checkedNeedsCheck(line, col, dt, nil, label, arg))
+			c.reportNoLiteral(bad, checkedNeedsCheck(line, col, dt, nil, form.label, arg))
 			return
 		}
 		// Checked as a literal of dt is, which solves dt's type arguments
@@ -1045,7 +1103,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label, call str
 		// `UserId(p)` with p a PositiveInt: already checked.
 		return
 	}
-	c.report(c.callFormRefusal(arg, dt, argTy, label, call))
+	c.report(c.callFormRefusal(arg, dt, argTy, form))
 }
 
 // checkedNeedsCheck is the error for a computed value given to the call

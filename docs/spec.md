@@ -2816,6 +2816,9 @@ and `Port(n)` is
 whose help names `Port.try_from(...)` and the pattern that tests the rule
 (*Subtype patterns*),
 ``or test it with the pattern `Port(name)`: in a `case` arm, as `if Port(name) = value`, or as `value is Port(_)` ``.
+A subtype is no new type, so its call form takes what a position that
+expects the subtype takes: a value that is a `Port` already, by its type,
+a check or its range, passes, and `Port(p)` with `p` a `Port` is `p`.
 A literal of another type given to a call form is refused as a literal,
 with the type whose literal the call form takes: with `subtype Smallest
 Small when ...` over a subtype of Int, `Smallest(Small(5))` is
@@ -3463,6 +3466,14 @@ argument of the call form is an error that names `try_from` on it:
 `UserId(n)` with `n` an `Int` is
 `UserId(...) takes a literal or a PositiveInt: UserId wraps the subtype PositiveInt, and an Int computed when the program runs may not be one`,
 with the help ``check the value with `UserId.try_from(n)`, an `Option<UserId>` ``.
+A value that is of the type already has nothing to be built from, and
+`try_from` takes what the type wraps, so the error says to use the value:
+with `e` an `Email`, `Email(e)` is
+``Email(...) is not needed: `e` is already an Email``, with the help
+``remove `Email(...)` and use `e` as it is``, and `e |> Email()` is
+``Email() is not needed: `e` is already an Email``. A literal of the type
+is such a value: `Email(Email("a@b.c"))`. A validated struct's call form
+on a value of the struct is that error too, `Span(s)` with `s` a `Span`.
 `e: Email = s` with `s` a String is `type mismatch: expected Email, got
 String`, whose help names `Email.try_from`. A validated type over a tuple
 takes the tuple or its elements, as any type over a tuple does, and each

@@ -102,7 +102,7 @@ func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
 		return dt
 	}
 	if ruleCallForm(dt) {
-		c.callFormArg(n.Args[0], dt, label, "(...)")
+		c.callFormArg(n.Args[0], dt, callSpelling{label: label, call: "(...)"})
 		return dt
 	}
 	argTy := c.checkNodeExpecting(n.Args[0], distinctInnerOf(dt))
@@ -196,7 +196,7 @@ func (c *checker) checkPipedDistinctCtor(call *ast.Call, piped ast.Node, pipedTy
 		return dt
 	}
 	if unchecked {
-		c.callFormArg(piped, dt, label, "()")
+		c.callFormArg(piped, dt, callSpelling{label: label, call: "()"})
 		return dt
 	}
 	c.checkDistinctInner(piped, pipedTy, label, dt)

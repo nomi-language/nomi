@@ -2160,7 +2160,16 @@
 // call form it leaves unchecked (stageChecksHead), since callFormArg checks
 // its argument itself, as a literal of the type or as a value already
 // checked. So `[1] |> Few()` is the literal `Few([1])` takes, and a value
-// the prefix call refuses is refused piped. An embedded validated struct's literal,
+// the prefix call refuses is refused piped. What the refusal says is one
+// decision (callFormRefusal), spelled as the form was written
+// (callSpelling): a value that is of the type already, computed or a
+// literal of the type, is told that the call is not needed
+// (callFormNotNeeded), and through an enum that embeds the type that the
+// value widens, as every embedded spelling says of a value already built
+// (alreadyBuiltMessage); a literal of another type names that type; a
+// computed value names `try_from`. A subtype is no new type, so its call
+// form takes a value already of the subtype (isAlready), as the position
+// that expects the subtype does. An embedded validated struct's literal,
 // `Held.Span{...}`, `.Span{...}` and the literal of `Held.Span({...})`, is
 // checked by checkStructSubtypeLit after its fields are (checkStructVariantLit),
 // which records it for the rule or names its first field that is no

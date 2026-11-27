@@ -13000,6 +13000,12 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 	// acts on; the column is the part that degrades.
 	argTy := c.checkNode(arg)
 	if st.Rule != "" && !IsSynthesizedLine(n.Line) {
+		if sameNominal(resolveTypeVar(argTy), st) {
+			// `Span(s)` with s a Span: the value is one already, and no
+			// record for `Span.try_from` to check.
+			c.report(callFormNotNeeded(arg, argTy, callSpelling{label: st.Name, call: "(...)"}, ""))
+			return st
+		}
 		// A subtype's rule is checked on a literal only
 		// (subtype_check.go).
 		c.report(validatedStructNeedsLiteral(arg, st, st.Name))
