@@ -1,6 +1,7 @@
 package analysis_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -92,7 +93,8 @@ func TestValidatedOverValidated_OtherValuesAreRefused(t *testing.T) {
 			"B(...) takes a literal: B is a validated type, and a value computed when the program runs may not satisfy its rule `fn a -> a != A[]`",
 			"check the value with `B.try_from([1, n])`, an `Option<B>`"},
 		{"a scalar where the wrapped type has no unnamed literal", "fn f() -> M\n    M(5)\nend\n", "5)",
-			"type mismatch: expected M, got Int", ""},
+			"type mismatch: expected M, got Int",
+			"M is built from a N, so its call form takes N's literal: write `M(N(...))`, or check a N with `M.try_from(...)`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := validatedOverValidated + tc.src
@@ -114,5 +116,177 @@ func TestValidatedOverValidated_OtherValuesAreRefused(t *testing.T) {
 				t.Errorf("recorded literals of %q, want only the declarations' own", got)
 			}
 		})
+	}
+}
+
+// A `type` with a rule in its chain over another `type` takes that type's
+// own literal in its call form: the type's call form on a literal, its
+// named literal, and the unnamed literal of a type over a list, vector, set
+// or map. Each is recorded once, on one node, for every rule on the way to
+// the type, the innermost first.
+
+const validatedOverType = `type Inner Int
+
+type Outer Inner when fn Inner(n) -> n < 10
+
+type Small Int when fn n -> n < 100
+
+type Smaller Small when fn Small(n) -> n < 50
+
+type Smallest Smaller when fn Smaller(Small(n)) -> n < 10
+
+type Ordered (Int, Int) when fn p -> p.first <= p.second
+
+type Tight Ordered when fn Ordered(a, b) -> b - a < 5
+
+type Few List<Int> when fn xs -> List.length(xs) < 3
+
+type Stock Few when fn Few(xs) -> List.length(xs) > 0
+
+type Path Vector<Int>
+
+type ShortPath Path when fn Path(v) -> Vector.length(v) < 3
+
+type Tags Set<String>
+
+type FewTags Tags when fn Tags(s) -> Set.size(s) < 3
+
+type Kvs Map<String, Int> when fn m -> Map.size(m) < 3
+
+type OneKv Kvs when fn Kvs(m) -> Map.size(m) < 2
+
+type Box<T> List<T>
+
+type Full<T> Box<T> when fn Box(xs) -> List.length(xs) > 0
+
+type UserId Int when fn n -> n < 100
+
+subtype Admin UserId when fn UserId(n) -> n < 10
+
+type Root Admin when fn UserId(n) -> n != 0
+
+type Chief Admin
+
+enum Held
+    embeds Outer
+    Nothing
+end
+
+fn takes(o: Outer) -> Outer
+    o
+end
+
+`
+
+func TestValidatedOverType_EachLiteralFormIsRecordedForItsRules(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		want       []string
+	}{
+		{"a scalar type's call form", "_a = Outer(Inner(5))", []string{"Outer: Outer"}},
+		{"a scalar type's call form in parentheses", "_a = Outer((Inner(5)))", []string{"Outer: Outer"}},
+		{"a validated scalar type's call form", "_a = Smaller(Small(5))", []string{"Smaller: Small, Smaller"}},
+		{"a chain of three", "_a = Smallest(Smaller(Small(5)))", []string{"Smallest: Small, Smaller, Smallest"}},
+		{"a tuple type's named literal", "_a = Tight(Ordered(1, 2))", []string{"Tight: Ordered, Tight"}},
+		{"a tuple type's call form", "_a = Tight(Ordered((1, 2)))", []string{"Tight: Ordered, Tight"}},
+		{"a list type's call form", "_a = Stock(Few([1]))", []string{"Stock: Few, Stock"}},
+		{"a list type's named literal", "_a = Stock(Few[1])", []string{"Stock: Few, Stock"}},
+		{"an unnamed list", "_a = Stock([1])", []string{"Stock: Few, Stock"}},
+		{"a vector type's call form", "_a = ShortPath(Path(Vector[1]))", []string{"ShortPath: ShortPath"}},
+		{"a vector type's named literal", "_a = ShortPath(Path[1])", []string{"ShortPath: ShortPath"}},
+		{"an unnamed literal over a vector type", "_a = ShortPath([1])", []string{"ShortPath: ShortPath"}},
+		{"a set type's call form", `_a = FewTags(Tags(Set["a"]))`, []string{"FewTags: FewTags"}},
+		{"a set type's named literal", `_a = FewTags(Tags["a"])`, []string{"FewTags: FewTags"}},
+		{"a map type's call form", `_a = OneKv(Kvs({"a" => 1}))`, []string{"OneKv: Kvs, OneKv"}},
+		{"a map type's named literal", `_a = OneKv(Kvs{"a" => 1})`, []string{"OneKv: Kvs, OneKv"}},
+		{"a map type's empty literal", "_a = OneKv(Kvs{})", []string{"OneKv: Kvs, OneKv"}},
+		{"an unnamed map", `_a = OneKv({"a" => 1})`, []string{"OneKv: Kvs, OneKv"}},
+		{"a generic type's call form", `_a = Full(Box(["a"]))`, []string{"Full<String>: Full<String>"}},
+		{"a generic type's named literal", `_a = Full(Box["a"])`, []string{"Full<String>: Full<String>"}},
+		{"over a subtype of a validated type", "_a = Root(UserId(5))", []string{"Root: UserId, Admin, Root"}},
+		{"a type with no rule over a subtype of a type", "_a = Chief(UserId(5))", []string{"Chief: UserId, Admin"}},
+		{"an argument", "_a = takes(Outer(Inner(5)))", []string{"Outer: Outer"}},
+		{"through an enum that embeds the type", "_a = Held.Outer(Inner(5))", []string{"Outer: Outer"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fa, errs := checkSubtypeLits(validatedOverType + "fn main()\n    " + tc.body + "\nend\n")
+			if len(errs) != 0 {
+				t.Fatalf("the checker rejects this: %v", errs)
+			}
+			if got := recordedChecks(fa); !slices.Equal(got, tc.want) {
+				t.Fatalf("recorded %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// What is no literal of the type wrapped is the one error that says what
+// was written: a literal of what the wrapped type wraps, which is no value
+// of it, with a help that names the wrapped type's call form, and a value
+// of the wrapped type computed when the program runs, with the help that
+// names `try_from`.
+func TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused(t *testing.T) {
+	const ofInner = "Outer is built from an Inner, so its call form takes Inner's literal: write `Outer(Inner(...))`, or check an Inner with `Outer.try_from(...)`"
+	const computed = "Outer(...) takes a literal: Outer is a validated type, and an Inner computed when the program runs may not satisfy its rule `fn Inner(n) -> n < 10`"
+	for _, tc := range []struct{ name, body, want, hint string }{
+		{"a literal of what a scalar type wraps", "_a = Outer(5)", "type mismatch: expected Outer, got Int", ofInner},
+		{"a literal of what a scalar type wraps, where the type is expected", "_a: Outer = 5", "type mismatch: expected Outer, got Int", ofInner},
+		{"the call form on a computed value", "_a = Outer(Inner(n))", computed, "check the value with `Outer.try_from(Inner(n))`, an `Option<Outer>`"},
+		{"a value of the wrapped type", "_a = Outer(i)", computed, "check the value with `Outer.try_from(i)`, an `Option<Outer>`"},
+		{"a tuple where the wrapped type is over one", "_a = Tight((1, 2))", "type mismatch: expected Tight, got (Int, Int)",
+			"Tight is built from an Ordered, so its call form takes Ordered's literal: write `Tight(Ordered(...))`, or check an Ordered with `Tight.try_from(...)`"},
+		{"the elements of the tuple the wrapped type is over", "_a = Tight(1, 2)", "Tight wraps Ordered, so Tight(...) takes one argument, an Ordered; got 2", ""},
+		{"a computed list in a generic type's call form", "_a = Full(Box(xs))",
+			"Full(...) takes a literal: Full is a validated type, and a Box<Int> computed when the program runs may not satisfy its rule `fn Box(xs) -> List.length(xs) > 0`",
+			"check the value with `Full.try_from(Box(xs))`, an `Option<Full<_>>`"},
+		{"a computed element of the wrapped type's named literal", "_a = ShortPath(Path[1, n])",
+			"ShortPath(...) takes a literal: ShortPath is a validated type, and a value computed when the program runs may not satisfy its rule `fn Path(v) -> Vector.length(v) < 3`",
+			"check the value with `ShortPath.try_from(Path[1, n])`, an `Option<ShortPath>`"},
+		{"a literal of what the type under a subtype wraps", "_a = Root(5)", "type mismatch: expected Root, got Int",
+			"Root is built from a UserId, so its call form takes UserId's literal: write `Root(UserId(...))`, or check a UserId with `Root.try_from(...)`"},
+		{"a literal of what the type under a subtype wraps, with no rule added", "_a = Chief(5)", "type mismatch: expected Chief, got Int",
+			"Chief is built from a UserId, so its call form takes UserId's literal: write `Chief(UserId(...))`, or check a UserId with `Chief.try_from(...)`"},
+		{"through an enum that embeds the type", "_a = Held.Outer(Inner(n))",
+			"Held.Outer(...) takes a literal: Outer is a validated type, and an Inner computed when the program runs may not satisfy its rule `fn Inner(n) -> n < 10`",
+			"check the value with `Outer.try_from(Inner(n))`, an `Option<Outer>`"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fa, errs := checkSubtypeLits(validatedOverType + "fn f(n: Int, xs: List<Int>, i: Inner)\n    " + tc.body + "\nend\n")
+			errs = withoutUnusedBindingErrors(errs)
+			if len(errs) == 0 {
+				t.Fatalf("the checker admits this; want %q", tc.want)
+			}
+			if len(errs) != 1 || errs[0].Message != tc.want {
+				t.Fatalf("errors %v, want the one %q", errs, tc.want)
+			}
+			if tc.hint != "" && !slices.Contains(errs[0].Hints, tc.hint) {
+				t.Errorf("hints %q, want %q among them", errs[0].Hints, tc.hint)
+			}
+			if got := recordedChecks(fa); len(got) != 0 {
+				t.Errorf("recorded %q, want no literal", got)
+			}
+		})
+	}
+}
+
+// A `type` over a subtype of a validated type is checked against the
+// validated type's rule too: the literal builds that type's value on the
+// way, and the record of the outer type is the one record on the literal.
+func TestValidatedOverType_ATypeOverASubtypeOfAValidatedTypeKeepsItsRule(t *testing.T) {
+	const decls = `type Few List<Int> when fn xs -> List.length(xs) < 3
+
+subtype NotOne Few when fn Few(xs) -> List.length(xs) != 1
+
+type Ids NotOne when fn Few(xs) -> List.length(xs) != 2
+
+`
+	for _, body := range []string{"_a = Ids([])", "_a = Ids(Few[])", "_a = Ids(Few([]))"} {
+		fa, errs := checkSubtypeLits(decls + "fn main()\n    " + body + "\nend\n")
+		if len(errs) != 0 {
+			t.Fatalf("%s: the checker rejects this: %v", body, errs)
+		}
+		if got, want := recordedChecks(fa), []string{"Ids: Few, NotOne, Ids"}; !slices.Equal(got, want) {
+			t.Errorf("%s: recorded %q, want %q", body, got, want)
+		}
 	}
 }

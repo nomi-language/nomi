@@ -2028,6 +2028,12 @@
 //     does so for a number or a string (checkSubtypeLiteral). Each is
 //     recorded once, against the type's checks and then the subtype's
 //     (literalChecks), in place of the record the type's own check made.
+//     The call form of a `type` with a rule in its chain over another
+//     `type` takes that type's literal the same way (literalTypeOf,
+//     checkedCtorArg): `Outer(Inner(5))`, `Tight(Ordered(1, 2))`,
+//     `B(Few([1]))`. Its record holds the checks of every type the
+//     literal builds on the way, the innermost first, so a `type` over a
+//     subtype of a validated type keeps that type's rule.
 //     A literal that would build an opaque type outside its file is
 //     refused (buildsDistinct, refuseOpaqueBase). A literal
 //     of NonEmptyList, NonEmptyVector, NonEmptySet or NonEmptyMap

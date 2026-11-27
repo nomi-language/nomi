@@ -3402,13 +3402,27 @@ elements where the literal's shape proves it holds something, as a literal
 of that collection needs none (*Literals, `try_from` and `unchecked`*):
 `Ids[a, b]` and `ids: Ids = [a]`.
 
-A `type` with a rule may wrap a validated type. Its call form takes a
-literal of the type it wraps, checked against that type's rule and then
-its own: with `type B Few when fn f -> f != Few[]`, `B([1, 2])` and
-`B(Few[1])` each build one, `B([1, 2, 3])` is
+A `type` with a rule, or over a subtype, may wrap another `type`,
+validated or not, or a subtype of one. Its call form takes a literal of
+that type, as the call form of a subtype of that type does (*Literals,
+`try_from` and `unchecked`*): the type's named literal, the type's call
+form on a literal and, for a type over a list, vector, set or map, the
+unnamed literal. The literal is checked against every rule on the way,
+the innermost first, and then the type's own. With `type B Few when fn f -> f != Few[]`,
+`B([1, 2])`, `B(Few[1])` and `B(Few([1]))` each build one, `B([1, 2, 3])` is
 ``this B literal breaks the rule of Few: B wraps Few, and its rule `fn xs -> List.length(xs) < 3` is false``,
 and `B([])` is ``this B literal breaks its rule: `fn f -> f != Few[]` is false``.
-Its `try_from` takes a `Few`.
+Its `try_from` takes a `Few`. With `type Inner Int` and `type Outer Inner
+when fn Inner(n) -> n < 10`, `Outer(Inner(5))` builds one, and with `type
+Tight Ordered when ...` over the `Ordered` above, `Tight(Ordered(1, 2))`
+does. A literal of what the wrapped type wraps is no literal of it:
+`Outer(5)` is `type mismatch: expected Outer, got Int`, since an Int is no
+Inner, with the help
+``Outer is built from an Inner, so its call form takes Inner's literal: write `Outer(Inner(...))`, or check an Inner with `Outer.try_from(...)` ``.
+The wrapped type called on a computed value is no literal: `Outer(Inner(n))`
+is the error that names `Outer.try_from(Inner(n))`. A literal that would
+build an opaque type outside its file is refused as that type's own forms
+are (*Opaque distinct types*).
 
 A validated type, and a `type` over a subtype, is declared at the top of
 a file, as a subtype is, since its `try_from` comes with an impl and an
