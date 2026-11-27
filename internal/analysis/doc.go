@@ -2049,6 +2049,12 @@
 //     `B(Few([1]))`. Its record holds the checks of every type the
 //     literal builds on the way, the innermost first, so a `type` over a
 //     subtype of a validated type keeps that type's rule.
+//     A literal headed by the name of a subtype below what the call form
+//     builds from, `B(One[1])` with One a subtype of Few, says it is that
+//     subtype: its own check recorded it as one, and the record that
+//     replaces that one keeps each rule of it the new checks do not hold,
+//     as a step of the subtype named (recordSubtypeChecks, SubtypeStep.Of),
+//     so no outer form drops a rule the literal names.
 //     A subtype of a struct is written as the struct's literal, and a
 //     subtype of an enum as one of the enum's variants, by the same
 //     function (writesBaseLiteral, checkSubtypeLiteral): `Point{x: 1}`

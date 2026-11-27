@@ -2434,7 +2434,10 @@
 // a program's by its block, with an interface impl's written arguments,
 // `impl TryFrom<base(Email)> for Email`'s) with the path of parents to
 // it, which vmhost calls on the literal before the program runs and names
-// in its diagnostic. A literal whose value is no Go constant, a struct, a
+// in its diagnostic. A step of the subtype the literal's head names, whose
+// rule the type the literal builds does not hold, carries that subtype's
+// name (SubtypeSiteStep.Of), and its diagnostic names the literal as one of
+// it. A literal whose value is no Go constant, a struct, a
 // collection, a typed literal (`Duration"15m"`), a Decimal, a codepoint,
 // or any of these grouped or negated, has a Build instead, a function of
 // no arguments that makes the value as its literal lowers

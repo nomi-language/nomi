@@ -12883,7 +12883,7 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 			}
 		}
 		if fits && IsSubtype(dt) {
-			c.checkLiteralRule(n, dt, c.firstNonLiteralPart(n.Args))
+			c.checkLiteralRule(n, dt, c.firstNonLiteralPart(n.Args), nil)
 		}
 		return
 	}

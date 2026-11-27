@@ -42,8 +42,14 @@ type SubtypeStep struct {
 	// Via are the subtypes between the literal's type and Type, along
 	// the first path of parents that reaches it: for `Top` over `Mid` over
 	// `Low`, the step Low has Via [Mid]. Empty for Type itself and its
-	// parents.
+	// parents. For a step with Of set, the path starts at Of.
 	Via []Type
+	// Of is the subtype the literal's head names when Type is a rule of
+	// that subtype's chain which a value of the literal's type need not
+	// satisfy: `S3["a", "b"]` given to `Over(...)` over `type Over S when
+	// ...`, with S3 a subtype of S, is checked against S3's rule as the S3
+	// it says it is. Nil for a rule of the literal's own type.
+	Of Type
 }
 
 // subtypeLiteral reports whether n, ungrouped, is a literal a subtype
@@ -111,7 +117,15 @@ func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase 
 		return dt
 	}
 	mark := len(c.errors)
+	before := c.fa.SubtypeLiterals[node]
 	ty := asBase(base)
+	// The record the literal's check as the base made of it: of the type
+	// dt is built from, or of a subtype below it that the literal's head
+	// names.
+	own := c.fa.SubtypeLiterals[node]
+	if own == before {
+		own = nil
+	}
 	line, col := startOf(node)
 	fits := true
 	switch {
@@ -142,9 +156,11 @@ func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase 
 	}
 	// A literal of dt written from its parts, checked against the type's
 	// rules and then dt's (literalChecks). Its record replaces the one the
-	// type's own check made, on this node for a named literal (`Few[1,
+	// type's own check made (own), on this node for a named literal (`Few[1,
 	// 2]`, `Ordered(1, 2)`) and on the argument for the call form
-	// (`Few([1, 2])`), so each rule is checked once.
+	// (`Few([1, 2])`), so each rule is checked once. A rule of that record
+	// which dt's checks do not hold, of a subtype the literal names, stays
+	// in the new one (recordSubtypeChecks).
 	var bad ast.Node
 	if call, isCall := ungroupExpr(node).(*ast.Call); isCall {
 		of := literalTypeOf(dt)
@@ -156,6 +172,7 @@ func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase 
 				}
 				if d, ok := resolveTypeVar(rec.Type).(*DistinctType); ok && sameNominalIdentity(d.Origin, d.Name, of.Origin, of.Name) {
 					delete(c.fa.SubtypeLiterals, at)
+					own = rec
 				}
 			}
 		}
@@ -169,7 +186,7 @@ func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase 
 			c.recordTargetStruct(lit, st)
 		}
 	}
-	c.checkLiteralRule(node, dt, bad)
+	c.checkLiteralRule(node, dt, bad, own)
 	return built
 }
 
@@ -328,21 +345,57 @@ func (c *checker) calleeType(callee ast.Node) Type {
 // recordSubtypeLiteral notes that the literal node is checked as the
 // subtype t, and makes a hover on it say so.
 func (c *checker) recordSubtypeLiteral(node ast.Node, t Type) {
-	c.recordSubtypeChecks(node, t, SubtypeChecks(t))
+	c.recordSubtypeChecks(node, t, SubtypeChecks(t), nil)
 }
 
 // recordSubtypeChecks is recordSubtypeLiteral for the literal node of t
 // checked against checks, the types of SubtypeChecks(t) whose rules no
-// other record under node checks.
-func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type) {
+// other record under node checks. own is the record this one replaces, the
+// one the literal's check as what t is built from made of it, or nil.
+//
+// A literal headed by the name of a subtype below what t is built from
+// says it is that subtype, and its own record holds the rules of that
+// subtype's chain. Those that are none of checks stay, each a step Of the
+// subtype, so the literal satisfies every rule it names: `Over(S3["a",
+// "b"])` over `type Over S when ...` is checked as an S, an S3 and an
+// Over. own's steps come first, in their order, since a subtype's
+// `try_from` checks its ancestors' rules too and the first step that fails
+// is the one a diagnostic names.
+func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type, own *SubtypeLiteral) {
 	if c.fa.SubtypeLiterals == nil {
 		c.fa.SubtypeLiterals = map[ast.Node]*SubtypeLiteral{}
+	}
+	sameRule := func(a, b Type) bool {
+		ao, an := ruleOwnerName(a)
+		bo, bn := ruleOwnerName(b)
+		return an != "" && sameNominalIdentity(ao, an, bo, bn)
+	}
+	var steps []SubtypeStep
+	if own != nil {
+		for _, s := range own.Steps {
+			step := SubtypeStep{Type: s.Type}
+			if !slices.ContainsFunc(checks, func(check Type) bool { return sameRule(check, s.Type) }) {
+				if step.Of = s.Of; step.Of == nil {
+					step.Of = own.Type
+				}
+			}
+			steps = append(steps, step)
+		}
+	}
+	for _, check := range checks {
+		if !slices.ContainsFunc(steps, func(s SubtypeStep) bool { return sameRule(s.Type, check) }) {
+			steps = append(steps, SubtypeStep{Type: check})
+		}
 	}
 	rec := &SubtypeLiteral{Type: t}
 	// Each parent's rules before t's own (SubtypeChecks), so the first
 	// rule that fails is the one the diagnostic names.
-	for i, check := range checks {
-		step := SubtypeStep{Type: check, Via: subtypeVia(t, check)}
+	for i, step := range steps {
+		check, from := step.Type, t
+		if step.Of != nil {
+			from = step.Of
+		}
+		step.Via = subtypeVia(from, check)
 		dt := subtypeOf(check)
 		if dt == nil || len(dt.TypeArgs) == 0 {
 			// A checked `type`'s `try_from` is its TryFrom impl's, which a
@@ -1603,7 +1656,7 @@ func (c *checker) checkCollectionSubtypeLit(n ast.Node, ty Type) Type {
 		dt = checkedDistinctOf(ty)
 	}
 	if dt != nil {
-		c.checkLiteralRule(n, dt, c.nonLiteralPart(n))
+		c.checkLiteralRule(n, dt, c.nonLiteralPart(n), nil)
 	}
 	return ty
 }
@@ -1613,7 +1666,8 @@ func (c *checker) checkCollectionSubtypeLit(n ast.Node, ty Type) Type {
 // subtype or a `type` with a rule in its chain, or the call that builds a
 // type over a tuple from the tuple's elements, `Asc(1, 2)`. bad is its
 // first part that is no literal (nonLiteralPart), nil when every part is
-// one.
+// one. own is the record the new one replaces (recordSubtypeChecks), nil
+// for none.
 //
 // A literal whose every element, key, value and endpoint is a literal,
 // through nested collection and tuple literals, is recorded for the
@@ -1623,12 +1677,12 @@ func (c *checker) checkCollectionSubtypeLit(n ast.Node, ty Type) Type {
 // shape (literalHoldsSomething) needs no literal parts: its shape proves
 // the rule. Any other is an error naming `try_from`, since its rules would
 // have to run when the program does.
-func (c *checker) checkLiteralRule(n ast.Node, dt *DistinctType, bad ast.Node) {
+func (c *checker) checkLiteralRule(n ast.Node, dt *DistinctType, bad ast.Node, own *SubtypeLiteral) {
 	if line, _ := startOf(n); IsSynthesizedLine(line) {
 		return
 	}
 	if bad == nil {
-		c.recordSubtypeChecks(n, dt, literalChecks(dt))
+		c.recordSubtypeChecks(n, dt, literalChecks(dt), own)
 		return
 	}
 	// The one rule a `type` over a subtype with no rule of its own has to

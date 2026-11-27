@@ -8814,6 +8814,7 @@ func (e *stateEncoder) stSubtypeStep(x *SubtypeStep) {
 	e.stast_Node(x.TryFrom)
 	e.stast_Node(x.Check)
 	e.stSType(x.Via)
+	e.stType(x.Of)
 }
 
 func (d *stateDecoder) stSubtypeStep(x *SubtypeStep) {
@@ -8821,6 +8822,7 @@ func (d *stateDecoder) stSubtypeStep(x *SubtypeStep) {
 	x.TryFrom = d.stast_Node()
 	x.Check = d.stast_Node()
 	x.Via = d.stSType()
+	x.Of = d.stType()
 }
 
 func (e *stateEncoder) stSymbol(x *Symbol) {
@@ -9959,4 +9961,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "c6fdee4846c1597c"
+const stateCodecDigest = "5322084e524c35c4"

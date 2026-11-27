@@ -3519,6 +3519,11 @@ the innermost first, and then the type's own. With `type B Few when fn f -> f !=
 `B([1, 2])`, `B(Few[1])` and `B(Few([1]))` each build one, `B([1, 2, 3])` is
 ``this B literal breaks the rule of Few: B wraps Few, and its rule `fn xs -> List.length(xs) < 3` is false``,
 and `B([])` is ``this B literal breaks its rule: `fn f -> f != Few[]` is false``.
+A literal headed by the name of a subtype says it is that subtype, and
+satisfies that subtype's rules wherever it is written: with the `One` of
+*Literals, `try_from` and `unchecked`*, a subtype of `Few`, `B(One[1])`
+builds a `B`, and `B(One[1, 2])` is
+``this One literal breaks its rule: `fn Few(xs) -> List.length(xs) == 1` is false``.
 Its `try_from` takes a `Few`. With `type Inner Int` and `type Outer Inner
 when fn Inner(n) -> n < 10`, `Outer(Inner(5))` builds one, and with `type
 Tight Ordered when ...` over the `Ordered` above, `Tight(Ordered(1, 2))`
