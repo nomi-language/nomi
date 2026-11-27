@@ -677,11 +677,14 @@ func (c *checker) checkSubtypeRule(n *ast.SubtypeRule) Type {
 // checkSubtypeParentCheck types a generated `try_from`'s check against
 // the subtype's parent: the parent's own `try_from` when the parent is a
 // subtype, and `Some(value)` when it is the base. Only the one that
-// applies is checked, and which one is recorded for the IR builder.
+// applies is checked, and which one is recorded for the IR builder. The
+// parent's type expression is resolved, and so recorded, whether or not the
+// front end wrote a `try_from` call for it: a tuple or function type names
+// no subtype and has none.
 func (c *checker) checkSubtypeParentCheck(n *ast.SubtypeParentCheck, expected Type) Type {
 	viaSubtype := false
-	if n.Parent != nil && n.Subtype != nil {
-		if parent, err := c.resolveBodyType(n.Parent); err == nil && subtypeOf(parent) != nil {
+	if n.Parent != nil {
+		if parent, err := c.resolveBodyType(n.Parent); err == nil && n.Subtype != nil && subtypeOf(parent) != nil {
 			viaSubtype = true
 			// A parent over another base is reported at the declaration
 			// (checkSubtypeParents); its check is not typed again here.
