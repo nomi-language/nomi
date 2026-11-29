@@ -1,0 +1,207 @@
+package vmhost_test
+
+import (
+	"bytes"
+	"context"
+	"runtime"
+	"strings"
+	"testing"
+
+	"github.com/nomi-language/nomi/internal/stdcanvas"
+	"github.com/nomi-language/nomi/internal/tourpackages"
+	"github.com/nomi-language/nomi/vmhost"
+)
+
+// runDrawing loads src as a tour block (tourpackages.Source attaches the
+// packages it imports) with opts, runs its main and answers what it printed
+// and how the run ended.
+func runDrawing(t *testing.T, src string, opts ...vmhost.Option) (string, error) {
+	t.Helper()
+	p, _, err := vmhost.LoadMarked(tourpackages.Source(src), t.TempDir(), opts...)
+	if err != nil {
+		t.Fatalf("the program does not load: %v", err)
+	}
+	var out bytes.Buffer
+	err = p.Run(context.Background(), &out, nil, false)
+	return out.String(), err
+}
+
+// Each kind of step std::canvas declares reaches the display as the step
+// the program wrote, which holds std/canvas.nomi's codes to
+// internal/stdcanvas's reading of them.
+func TestDisplay_EveryStepReachesTheDisplayAsWritten(t *testing.T) {
+	src := `import std::canvas.{self, Draw, Paint, Stroke}
+
+fn main()
+    red = Paint{red: 255, green: 0, blue: 0}
+    edge = Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})
+
+    canvas.present([
+        Draw.Save,
+        .Move{x: -3, y: 4},
+        .Turn{degrees: 90},
+        .Size{percent: 50},
+        .Opacity{percent: 25},
+        .Circle{radius: 9, fill: red, outline: None},
+        .Rectangle{width: 2, height: 3, fill: red, outline: edge},
+        .Line{x: 1, y: 2, color: red, thickness: 5},
+        .Text{words: "🚀", fill: red, outline: edge},
+        .Text{words: "two", fill: red, outline: None},
+        .Restore,
+    ])
+end
+`
+	rec := vmhost.NewRecordingDisplay()
+	if _, err := runDrawing(t, src, vmhost.WithDisplay(rec)); err != nil {
+		t.Fatal(err)
+	}
+	frames := rec.Frames()
+	if len(frames) != 1 {
+		t.Fatalf("presented %d frames, want 1", len(frames))
+	}
+	want := `Save
+Move{x: -3, y: 4}
+Turn{degrees: 90}
+Size{percent: 50}
+Opacity{percent: 25}
+Circle{radius: 9, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Rectangle{width: 2, height: 3, fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
+Line{x: 1, y: 2, color: Paint{red: 255, green: 0, blue: 0}, thickness: 5}
+Text{words: "🚀", fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
+Text{words: "two", fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+`
+	if got := frames[0].Text(); got != want {
+		t.Errorf("the frame reads\n%s\nwant\n%s", got, want)
+	}
+	// One step of every kind: a kind added to stdcanvas without a step here
+	// fails.
+	seen := map[stdcanvas.Op]bool{}
+	for _, s := range frames[0] {
+		seen[s.Op] = true
+	}
+	for op := stdcanvas.OpSave; op <= stdcanvas.OpText; op++ {
+		if !seen[op] {
+			t.Errorf("no step of kind %s", op)
+		}
+	}
+}
+
+// next_input answers each input of the script in turn and then None.
+func TestDisplay_NextInputAnswersTheScriptThenNone(t *testing.T) {
+	src := `import
+    std::canvas
+    std::io
+end
+
+fn main()
+    io.print(Debug.inspect(canvas.next_input()))
+    io.print(Debug.inspect(canvas.next_input()))
+end
+`
+	rec := vmhost.NewRecordingDisplay(vmhost.DisplayInput{Right: true, Space: true, MouseX: -7, MouseY: 9, Clicked: true, Random: 42})
+	out, err := runDrawing(t, src, vmhost.WithDisplay(rec))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "Some(Input{left: False, right: True, up: False, down: False, space: True, mouse_x: -7, mouse_y: 9, clicked: True, random: 42})\nNone\n"
+	if out != want {
+		t.Errorf("the program printed\n%s\nwant\n%s", out, want)
+	}
+}
+
+// A program run with no display stops at its first drawing with one line.
+func TestDisplay_WithNoDisplayAProgramThatDrawsStops(t *testing.T) {
+	src := `import std::canvas
+
+fn main()
+    canvas.present([])
+end
+`
+	_, err := runDrawing(t, src)
+	if err == nil {
+		t.Fatal("a program that draws with no display ran to its end")
+	}
+	if !strings.Contains(err.Error(), stdcanvas.NoDisplay) {
+		t.Errorf("it stopped with %q, want %q", err.Error(), stdcanvas.NoDisplay)
+	}
+}
+
+// drawTargets are the targets a program that draws is checked against.
+var drawTargets = [][2]string{{"linux", "amd64"}, {"darwin", "arm64"}, {"windows", "amd64"}, {"wasip1", "wasm"}, {"js", "wasm"}}
+
+const presentsOnce = `import std::canvas.{self, Draw}
+
+fn main()
+    canvas.present([Draw.Save, .Restore])
+end
+`
+
+// Only a browser has a screen: a build for any other target refuses a
+// program that draws, and one that only builds steps builds everywhere.
+func TestCheckTarget_OnlyTheBrowserDraws(t *testing.T) {
+	load := func(src string) *vmhost.Program {
+		p, err := vmhost.LoadSource("main", src)
+		if err != nil {
+			t.Fatalf("the program does not load: %v", err)
+		}
+		return p
+	}
+	draws := load(presentsOnce)
+	steps := load(`import
+    std::canvas.Draw
+    std::io
+end
+
+fn main()
+    steps: List<Draw> = [.Save, .Restore]
+    io.print(Debug.inspect(steps))
+end
+`)
+	for _, target := range drawTargets {
+		command := "nomi build --target " + target[0] + "/" + target[1]
+		refused := draws.CheckTarget(command, target[0], target[1], false, nil)
+		switch {
+		case target[0] == "js" && refused != nil:
+			t.Errorf("%s refuses a program that draws:\n%s", command, refused.Error())
+		case target[0] != "js" && refused == nil:
+			t.Errorf("%s builds a program that draws, which nothing there can show", command)
+		case refused != nil && !strings.HasPrefix(refused.Error(), command+": this program draws on a screen"):
+			t.Errorf("%s refuses a program that draws with %q", command, refused.Error())
+		}
+		if refused := steps.CheckTarget(command, target[0], target[1], false, nil); refused != nil {
+			t.Errorf("%s refuses a program that only builds steps:\n%s", command, refused.Error())
+		}
+	}
+}
+
+// `nomi run` refuses a program that draws before it starts, unless the
+// host gave it a display, and says where it runs.
+func TestCheckRun_AProgramThatDrawsRunsInABrowser(t *testing.T) {
+	if runtime.GOOS == "js" {
+		t.Skip("a js/wasm machine is the browser, which has a screen")
+	}
+	p, err := vmhost.LoadSource("main", presentsOnce)
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused := p.CheckRun("nomi run")
+	if refused == nil {
+		t.Fatal("nomi run starts a program that draws with nothing to show it")
+	}
+	var report bytes.Buffer
+	refused.Write(&report)
+	if !strings.Contains(report.String(), "help: run it in a browser: nomi run --web --open ") {
+		t.Errorf("the refusal does not say to run it in a browser:\n%s", report.String())
+	}
+	if strings.Contains(report.String(), "--allow-unsupported") {
+		t.Errorf("the refusal offers a build that cannot draw:\n%s", report.String())
+	}
+	shown, err := vmhost.LoadSource("main", presentsOnce, vmhost.WithDisplay(vmhost.NewRecordingDisplay()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if refused := shown.CheckRun("nomi run"); refused != nil {
+		t.Errorf("nomi run refuses a program whose host gave it a display:\n%s", refused.Error())
+	}
+}

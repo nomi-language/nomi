@@ -275,6 +275,7 @@ var hostPackages = [...]struct{ path, local string }{
 	{systemHostPath, "stdsystem"},
 	{compressHostPath, "stdcompress"},
 	{terminalHostPath, "stdterminal"},
+	{canvasHostPath, "stdcanvas"},
 	{wasmHostPath, "stdwasm"},
 }
 
@@ -317,6 +318,11 @@ const compressHostPath = "github.com/nomi-language/nomi/internal/stdcompress"
 // modes, over golang.org/x/term and golang.org/x/sys. Its boundary is
 // Bool, Int, Int64, String and io.Error.
 const terminalHostPath = "github.com/nomi-language/nomi/internal/stdterminal"
+
+// canvasHostPath is std/canvas/host's implementation: the display a
+// machine's host gives it. Its boundary is List<Int>, List<String> and
+// Unit.
+const canvasHostPath = "github.com/nomi-language/nomi/internal/stdcanvas"
 
 // csvHostPath is std/csv/host's implementation: a CSV reader over a
 // Reader, over Go's encoding/csv, and one record written as CSV. Its

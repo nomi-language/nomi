@@ -63,7 +63,6 @@ var programStdModules = map[string]bool{
 	"mail":             true,
 	"mail/testing":     true,
 	"phrase":           true,
-	"play":             true,
 	"presence":         true,
 	"money":            true,
 	"net":              true,

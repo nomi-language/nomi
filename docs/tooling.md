@@ -692,6 +692,7 @@ calls](#bold-calls)).
 |---|---|
 | `std::actors` | `Actor.call`, `Actor.start`, `Agent.get`, `Agent.get_and_update`, `Agent.start`, `Agent.update` |
 | `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
+| `std::canvas` | `canvas.next_input`, `canvas.present` |
 | `std::channels` | `Arm.after`, `Channel.buffered`, `Channel.unbuffered`, `Receiver.receive_within` |
 | `std::cipher` | `Key.generate`, `cipher.seal` |
 | `std::compiler` | `compiler.check`, `compiler.check_project`, `compiler.hover`, `compiler.run`, `compiler.run_file` |
@@ -1743,11 +1744,12 @@ cannot has an effect class:
 | `network` | std::http's requests |
 | `connect` | std::net's, std::tls's and std::udp's dials (a Unix socket's included) and std::net's name lookups |
 | `listen` | a server, a listener or a bound datagram socket |
+| `display` | std::canvas's `present` and `next_input`, which draw on a screen |
 
 | Target | Has |
 |---|---|
-| your platform's executables | every class |
-| `js/wasm` | `files` (in memory) and `network` (through the browser's `fetch`) |
+| your platform's executables | every class but `display` |
+| `js/wasm` | `files` (in memory), `network` (through the browser's `fetch`) and `display` (the page's canvas) |
 | `wasip1/wasm` | `files` |
 
 `nomi build` refuses a program whose `main`, boot or exported functions
@@ -1755,6 +1757,9 @@ can reach a call of a class its target lacks, and lists each such call.
 The walk counts a call in a branch the program never takes, so
 `--allow-unsupported <class>` (repeatable) builds anyway, and such a call
 returns `Err(io.Error.Unsupported{operation:, target:})` when it runs.
+`display` takes no `--allow-unsupported`: a program that draws runs in a
+browser, and `nomi run` refuses one before it starts, with a line that says
+to run it with `nomi run --web --open`.
 
 std::signals has no class: where no signal arrives (Windows, a browser,
 WASI), `signals.receiver` answers `Err(Unsupported)`. A class is about

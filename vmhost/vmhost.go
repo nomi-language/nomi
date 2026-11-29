@@ -268,6 +268,9 @@ func (p *Program) machineOver(entry *ir.Module, out io.Writer) *vm.Machine {
 	if p.cfg.files != nil {
 		m = m.WithFiles(p.cfg.files)
 	}
+	if p.cfg.display != nil {
+		m = m.WithDisplay(p.cfg.display)
+	}
 	if src := p.embeddedSource(); src != nil {
 		m = m.WithEmbeddedSource(src)
 	}
