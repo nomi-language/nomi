@@ -8,7 +8,7 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// runElideTests runs src's test cases and answers the uncoloured report.
+// runElideTests runs src's test cases and answers the uncolored report.
 func runElideTests(t *testing.T, src string) string {
 	t.Helper()
 	t.Setenv("NOMI_COLOR", "never")

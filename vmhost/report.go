@@ -93,7 +93,7 @@ func WriteFailure(w io.Writer, err error) {
 	vmrunner.WriteFailure(w, err)
 }
 
-// FormatFailure is a program's failure as plain, uncoloured text with no
+// FormatFailure is a program's failure as plain, uncolored text with no
 // trailing newline, for a host that shows it in its own UI (the tour).
 func FormatFailure(err error) string {
 	var exit *Exit

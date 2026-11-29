@@ -32,7 +32,7 @@ type observedRun struct {
 func (o observedRun) transcript() string { return expectation.Transcript(o.stdout, o.stderr) }
 
 // buildEnv is the environment every command in these tests runs with: an
-// isolated runner cache, no colour, and no NOMI_ENV, as the golden recorder pins.
+// isolated runner cache, no color, and no NOMI_ENV, as the golden recorder pins.
 func buildEnv(cacheRoot string) []string {
 	return append(withoutEnv(withoutEnv(os.Environ(), "NOMI_ENV"), "NOMI_COLOR"),
 		"NOMI_RUNNER_CACHE_ROOT="+cacheRoot, "NOMI_COLOR=never")

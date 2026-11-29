@@ -394,11 +394,11 @@ func TestRPC_CancelRequest(t *testing.T) {
 	c.notify("$/cancelRequest", map[string]any{"id": "hover-to-cancel"})
 	err = w.Wait(context.Background(), nil)
 	var rpcErr *jsonrpc2.Error
-	if !errors.As(err, &rpcErr) || rpcErr.Code != codeRequestCancelled {
-		t.Fatalf("cancelled hover answered %v, want error code %d", err, codeRequestCancelled)
+	if !errors.As(err, &rpcErr) || rpcErr.Code != codeRequestCanceled {
+		t.Fatalf("canceled hover answered %v, want error code %d", err, codeRequestCanceled)
 	}
 	if d := time.Since(start); d >= s.sched.maxWait() {
-		t.Errorf("cancelled hover answered after %v, the full wait", d)
+		t.Errorf("canceled hover answered after %v, the full wait", d)
 	}
 }
 

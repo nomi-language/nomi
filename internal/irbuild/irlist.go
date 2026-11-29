@@ -209,7 +209,7 @@ func irFullyTyped(k kind) bool {
 // position of kind want holds, where the two differ: a value of Infallible
 // retyped (neverAs), an embedded value widened into its `embeds` variant, a
 // value boxed into an interface or a conjunction, a record whose fields
-// enter by erasure, a collection or function relabelled to wider type
+// enter by erasure, a collection or function relabeled to wider type
 // arguments, a function adapted to wider parameters, a source viewed as an
 // `Iter`, and a value rebuilt at wider type arguments. Where have is want it
 // answers v unchanged.

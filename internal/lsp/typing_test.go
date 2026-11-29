@@ -39,7 +39,7 @@ import (
 //     characters at a time, the cursor at the end.
 //   - type: a stretch of the file is removed and typed back one character
 //     at a time, with the editor's auto-closed brackets and quotes.
-//   - delete: a stretch in the middle is deleted backwards.
+//   - delete: a stretch in the middle is deleted backward.
 //   - paste: a block of the file is pasted at the start of a line, in the
 //     middle of a line, and at the end.
 //   - save: the whole file is saved, which runs the lowering check.

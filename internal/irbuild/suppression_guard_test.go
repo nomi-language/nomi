@@ -36,7 +36,7 @@ import (
 //     all, to choose a lowering path. A miss falls through to a site
 //     that reports.
 //   - mechanical   lowering plumbing — hold, operand, coerce.
-//     No judgement is pending at the site.
+//     No judgment is pending at the site.
 //   - no-position  outside the builder walk, in registry construction over
 //     stdlib declarations or Go reflect types. There is no Nomi
 //     position to record, so there is nothing a suppression could
@@ -46,8 +46,8 @@ import (
 //     suppressed because no user input reaches it: the shape that
 //     admits the operand was restricted upstream, so a kindless one
 //     is a producer bug in this package. Distinct from `mechanical`:
-//     "no judgement is pending at the site" is false where the site's
-//     judgement is "this cannot happen".
+//     "no judgment is pending at the site" is false where the site's
+//     judgment is "this cannot happen".
 //
 // `fenced` is the one class with a CHECKED obligation, because it is the one
 // that could otherwise explain a real decline away: a marker claiming it is

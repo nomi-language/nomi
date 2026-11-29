@@ -14,7 +14,7 @@ import (
 // consumer yet. What it can and does pin is the part a consumer cannot get
 // wrong without diverging: WHICH BLOCK RUNS THE RIGHT OPERAND. For `and` the
 // right operand runs when the left is true; for `or` when the left is false.
-// Getting that backwards evaluates something Nomi says must not be evaluated.
+// Getting that backward evaluates something Nomi says must not be evaluated.
 func TestLogic_ShortCircuitIsAControlFlowShape(t *testing.T) {
 	for _, tc := range []struct {
 		op LogicCase

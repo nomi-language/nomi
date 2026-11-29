@@ -23,7 +23,7 @@ import (
 // This test holds the replacement in place from an ordinary host `go test`.
 
 // TestBrowserBuild_EffectsRefuse runs the browser halves' own tests under
-// js/wasm when Node is available, so their behaviour is checked by the
+// js/wasm when Node is available, so their behavior is checked by the
 // ordinary `go test ./...` and not only by someone remembering the GOOS=js
 // invocation.
 func TestBrowserBuild_FilesStayInMemory(t *testing.T) {

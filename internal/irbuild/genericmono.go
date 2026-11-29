@@ -267,7 +267,7 @@ func (g *gen) checkedArgSignature(t *ast.Call) *analysis.FuncType {
 // recorded at the IDENTIFIER that names the thing, so `f(x)` records at `f`
 // and `Map.get(...)` records at `get` — not at `Map`, which names the
 // qualifier. Everything else answers with its own position, which for a
-// parenthesised or computed callee is the position no reference is recorded
+// parenthesized or computed callee is the position no reference is recorded
 // at, so the lookup misses and the caller's "nothing to say" answer stands.
 func calleeRefPos(callee ast.Node) (int, int) {
 	if fa, isField := callee.(*ast.FieldAccess); isField && fa.Field != nil {

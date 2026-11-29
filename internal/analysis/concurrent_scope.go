@@ -111,7 +111,7 @@ func isTaskFunctionSymbol(fa *FileAnalysis, sym *Symbol, name string) bool {
 // The batch form has to satisfy the same three rules as the single one:
 // it creates block-owned tasks, so it needs an owner (Rule 1), the
 // handles it returns must be consumed (Rule 2), and they must not escape
-// the block (Rule 3). Treating it as a recognised producer is also what
+// the block (Rule 3). Treating it as a recognized producer is also what
 // covers the alternative spelling,
 // `Iter.map(items, fn i -> Task.spawn(…))`, is a shape the syntactic trace
 // cannot see at all.
@@ -132,7 +132,7 @@ func resolvedSymbol(sym *Symbol) *Symbol {
 // collectFunc walks one top-level FuncDef body to populate
 // directlyNeeds, directCalls, and spawnCallSites. The walk threads a
 // `concurrentDepth` counter through the descent so a `ConcurrentBlock`
-// boundary is recognised lexically (no extra Pos lookups).
+// boundary is recognized lexically (no extra Pos lookups).
 func (s *concurrentScope) collectFunc(fn *ast.FuncDef) {
 	sym := s.fa.Definitions[Pos{Line: fn.Line, Col: fn.Col}]
 	if sym == nil || fn.Body == nil {

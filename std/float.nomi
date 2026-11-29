@@ -300,7 +300,7 @@ impl Float
     /// `f` as a reader of `locale` writes it, with the digits after the
     /// decimal point held within `fraction`: rounded half to even to its
     /// end and padded with zeros to its start. `fraction` is one
-    /// `ClosedRange<NonNegativeInt>`, so a negative count or a backwards
+    /// `ClosedRange<NonNegativeInt>`, so a negative count or a backward
     /// range is a compile error. Rounding works on the shortest decimal
     /// that reads back as `f`, so `1.015` rounds to `1.02`. Infinity and
     /// NaN are the locale's symbols.
@@ -601,7 +601,7 @@ impl Comparable for Float
     // other and Greater than every non-NaN Float, including +Infinity. For
     // non-NaN operands the IEEE order applies; -0.0 and +0.0 compare Equal.
     //
-    // Float has THREE comparison behaviours, and they do not all agree. Read
+    // Float has THREE comparison behaviors, and they do not all agree. Read
     // this before "fixing" any one of them, because two of the three are forced:
     //
     //   `==` / `equal`   reflexive on NaN    `nan == nan` is True
@@ -618,7 +618,7 @@ impl Comparable for Float
     // disagree: `a == b` does not imply `a <= b` when both are NaN. That is
     // deliberate — IEEE ordering is what numeric code expects, and routing the
     // operators through this function to buy the implication would surprise more
-    // often than it helps. Java splits the same three behaviours across three
+    // often than it helps. Java splits the same three behaviors across three
     // spellings (`==`, `.equals()`, `Double.compare`) for the same reason and
     // with the same hashing motivation; Nomi's `==` is Java's `.equals()`.
     fn compare(a: Float, b: Float) -> Ordering

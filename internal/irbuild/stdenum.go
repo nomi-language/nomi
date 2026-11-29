@@ -123,7 +123,7 @@ type stdEnumVariantSpec struct {
 	// fields are the NAMED fields of a payloadStructFields variant, in
 	// declaration order, and empty for every other form.
 	//
-	// A separate slice rather than a generalisation of `nomiField`/`field`
+	// A separate slice rather than a generalization of `nomiField`/`field`
 	// because the two forms differ in what they OWE, not only in arity: this
 	// one states a per-field type that need not be a scalar and a per-field
 	// default value, and folding it into the singular pair would put two empty
@@ -425,7 +425,7 @@ func (v *stdEnumVariantSpec) declaredShapeOK(te ast.TypeExpr, specs []stdEnumSpe
 // is the one this spec describes: exactly one field, spelled the way the spec
 // says, annotated with the spec's scalar, and carrying NO DEFAULT.
 //
-// The default is rejected rather than honoured, and that is the same standard
+// The default is rejected rather than honored, and that is the same standard
 // stdstruct.go applies to a defaulted stdlib field: a default is Nomi source
 // belonging to the declaring module, and a shared def has no gen to lower it in.
 // A std edit that gave `io.Error.NotFound` a `path: String = ""` therefore
@@ -584,7 +584,7 @@ var stdEnumSpecs = []stdEnumSpec{{
 	// shared-def families: `Arr List<Json>` and `Obj Map<String, Json>` name the
 	// type being declared.
 	//
-	// Placed after the rows it follows rather than beside a thematic neighbour,
+	// Placed after the rows it follows rather than beside a thematic neighbor,
 	// and that is not a style choice. Rows here name each other POSITIONALLY
 	// (the index constants below), so inserting mid-table repoints every index
 	// silently.

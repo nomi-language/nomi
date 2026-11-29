@@ -319,7 +319,7 @@ func TestFindDefinition_StdlibDrillThroughVariantResolvesToRealDefinition(t *tes
 }
 
 // Go-to-def on a path segment of a stdlib import (`std`/`list` in
-// `import std::lists`) should jump to the materialised stdlib file URI,
+// `import std::lists`) should jump to the materialized stdlib file URI,
 // not return nil. Returning nil makes Zed silently fall back to a
 // references list, which is the wrong UX. Cross-file project imports
 // keep working through the existing project-relative path resolution.

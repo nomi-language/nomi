@@ -312,7 +312,7 @@ var (
 	})
 	outcomeDesc = enumDesc("tasks.Outcome", []rt.VariantSpec{
 		{Name: "Completed", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}},
-		{Name: "Cancelled", Shape: rt.VariantBare},
+		{Name: "Canceled", Shape: rt.VariantBare},
 		{Name: "Failed", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}},
 	})
 	failureDesc = enumDesc("tasks.Failure", []rt.VariantSpec{

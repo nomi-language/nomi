@@ -21,7 +21,7 @@ struct Nothing end
 // Embedded rather than Point, and that is not arbitrary: a struct that is BOTH
 // a field of another struct AND embedded in an enum would send the
 // synthesized `impl Debug for Outer` through its `Shape` widening, which is
-// derive behaviour and not operand rendering. Keeping the shapes apart
+// derive behavior and not operand rendering. Keeping the shapes apart
 // keeps this fixture about the report.
 struct Wrapped
     n: Int

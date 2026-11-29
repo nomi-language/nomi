@@ -116,7 +116,7 @@ func (bl *irScalarBuilder) preludeBareValue(at ast.Node, want kind) (ir.Temp, ki
 	}
 	var vs preludeVariantSpec
 	if dot, isDot := at.(*ast.DotVariant); isDot {
-		// `.Cancelled`: the analyzer records no reference at a dot, so the
+		// `.Canceled`: the analyzer records no reference at a dot, so the
 		// variant is the checked enum's, the expected type's.
 		found := false
 		if vs, found = want.def.preludeOf.spec.variant(dot.Name); !found || vs.carries() {

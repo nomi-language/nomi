@@ -5,7 +5,7 @@
 //# structured facts — a byte offset, and end-of-input vs. bad-character —
 //# and never from the host parser's message. The vocabulary is closed and
 //# documented on `Json.DecodeError` in `std/json.nomi`; changing any of it is
-//# a deliberate change to Nomi's observable behaviour, and this file is what
+//# a deliberate change to Nomi's observable behavior, and this file is what
 //# makes that change deliberate.
 //#
 //# It was not always so. This file began as a CHARACTERIZATION test pinned on
@@ -14,7 +14,7 @@
 //# detail observable. Go 1.27 backs `encoding/json` with v2 and its release notes warn
 //# "the exact text of error messages may differ"; for these inputs it happened
 //# not to, which is precisely why the drift would have been silent. The pin
-//# was written BEFORE the upgrade on purpose: one added afterwards would have
+//# was written BEFORE the upgrade on purpose: one added afterward would have
 //# blessed whatever the new text happened to be.
 //#
 //# What changed with the fix, visible below: the character-level "why" Go

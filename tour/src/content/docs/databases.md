@@ -343,7 +343,7 @@ CREATE TABLE orders (
     id          INTEGER PRIMARY KEY,
     user_id     INTEGER NOT NULL REFERENCES users (id),
     status      TEXT NOT NULL DEFAULT 'pending'
-                CHECK (status IN ('pending', 'paid', 'shipped', 'cancelled')),
+                CHECK (status IN ('pending', 'paid', 'shipped', 'canceled')),
     -- SQLite keeps a DECIMAL as a 64-bit float, exact to 15 digits.
     total       DECIMAL(12, 2) NOT NULL,
     placed_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -567,7 +567,7 @@ CREATE TABLE orders (
     id          INTEGER PRIMARY KEY,
     user_id     INTEGER NOT NULL REFERENCES users (id),
     status      TEXT NOT NULL DEFAULT 'pending'
-                CHECK (status IN ('pending', 'paid', 'shipped', 'cancelled')),
+                CHECK (status IN ('pending', 'paid', 'shipped', 'canceled')),
     -- SQLite keeps a DECIMAL as a 64-bit float, exact to 15 digits.
     total       DECIMAL(12, 2) NOT NULL,
     placed_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -685,7 +685,7 @@ enum OrderStatus
     Pending
     Paid
     Shipped
-    Cancelled
+    Canceled
 end
 
 derive Equatable for OrderStatus
@@ -693,10 +693,10 @@ derive Equatable for OrderStatus
 impl Display for OrderStatus
     fn to_string(value: OrderStatus) -> String
         case value
-            .Pending   -> "pending"
-            .Paid      -> "paid"
-            .Shipped   -> "shipped"
-            .Cancelled -> "cancelled"
+            .Pending  -> "pending"
+            .Paid     -> "paid"
+            .Shipped  -> "shipped"
+            .Canceled -> "canceled"
         end
     end
 end
@@ -710,11 +710,11 @@ end
 impl sql.FromSql for OrderStatus
     fn from_sql(value: sql.Value) -> Result<OrderStatus, String>
         case runtime.text_of(value)
-            Some("pending")   -> Ok(OrderStatus.Pending)
-            Some("paid")      -> Ok(OrderStatus.Paid)
-            Some("shipped")   -> Ok(OrderStatus.Shipped)
-            Some("cancelled") -> Ok(OrderStatus.Cancelled)
-            _                 -> Err("OrderStatus")
+            Some("pending")  -> Ok(OrderStatus.Pending)
+            Some("paid")     -> Ok(OrderStatus.Paid)
+            Some("shipped")  -> Ok(OrderStatus.Shipped)
+            Some("canceled") -> Ok(OrderStatus.Canceled)
+            _                -> Err("OrderStatus")
         end
     end
 end
@@ -737,7 +737,7 @@ once migrations: List<sqlkit.Migration> = [
                 id          INTEGER PRIMARY KEY,
                 user_id     INTEGER NOT NULL REFERENCES users (id),
                 status      TEXT NOT NULL DEFAULT 'pending'
-                            CHECK (status IN ('pending', 'paid', 'shipped', 'cancelled')),
+                            CHECK (status IN ('pending', 'paid', 'shipped', 'canceled')),
                 -- SQLite keeps a DECIMAL as a 64-bit float, exact to 15 digits.
                 total       DECIMAL(12, 2) NOT NULL,
                 placed_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP

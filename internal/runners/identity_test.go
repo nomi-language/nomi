@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// TestIdentity_VanishedInputIsNotFatal pins the behaviour that the first draft
+// TestIdentity_VanishedInputIsNotFatal pins the behavior that the first draft
 // of this selector got wrong, caught by `go test ./...`: `stdcompilerrun`'s size
 // guard creates a real `main.go` in a scratch directory INSIDE this module and
 // removes it, and while it existed `nomi run` failed outright with

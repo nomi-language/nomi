@@ -12,7 +12,7 @@ package rt
 // so a subject answers its own verdict, and the answer's polarity is the
 // opposite of an `Option` subject's: `assert` holds on `None` and fails on
 // `Some(details)`, `refute` is the mirror, and either way the assertion's value
-// is the original subject. Getting that inversion backwards is invisible to any
+// is the original subject. Getting that inversion backward is invisible to any
 // output comparison over this repository's corpus, because a passing
 // assertion prints nothing either way and `tests/` contains no program
 // that fails one — see internal/irbuild/testdata/assertable_subject_report.nomi
@@ -36,7 +36,7 @@ package rt
 // why: `NomiAssertionDetails` is what a Nomi program holds (an `Option[string]`
 // and a `*List`), and a report wants a `string` and a slice. This is the report
 // side, so the conversion happens once, at the boundary, rather than inside the
-// judgement.
+// judgment.
 //
 // A nil *AssertableDetails is `None` — the subject reported no failure. That is
 // the JudgeBool convention (nil means nothing to report) rather than a second
@@ -62,11 +62,11 @@ type AssertableDetails struct {
 }
 
 // AssertableDetailsOf reads the `Option<AssertionDetails>` an `Assertable`
-// answered into the report-shaped ingredients the judgement takes.
+// answered into the report-shaped ingredients the judgment takes.
 //
 // `TagSome` rather than a comparison against 0: a zero `Option` is neither Some
 // nor None, so a tag test written the other way round would treat an
-// uninitialised value as a failure report.
+// uninitialized value as a failure report.
 func AssertableDetailsOf(answer Option[NomiAssertionDetails]) *AssertableDetails {
 	if answer.Tag != TagSome {
 		return nil

@@ -125,7 +125,7 @@ func utf16Col(line string, off int) int {
 // (3 bytes, 2 units), a thumbs-up with a skin-tone modifier (8 bytes, 4
 // units, two surrogate pairs) and CJK (3 bytes, 1 unit each), each between
 // two tokens so the same-line deltas cross it. Counted in bytes, `unit`
-// after `°` lit up one column right, its `u` uncoloured.
+// after `°` lit up one column right, its `u` uncolored.
 func TestSemanticTokens_ColumnsAreUTF16(t *testing.T) {
 	src := "fn label(n: Int, unit: String) -> String\n" +
 		"  \"${n} °${unit} é${n} é${unit} 👍🏽${n} 日本${unit} 語\"\n" +

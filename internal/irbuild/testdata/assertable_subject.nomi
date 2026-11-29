@@ -2,7 +2,7 @@
 // decides whether the assertion holds, and supplies the report's `details:`
 // rows when it does not.
 //
-// The rule is the runtime's assertSubject and not a generalisation of it. `failure`
+// The rule is the runtime's assertSubject and not a generalization of it. `failure`
 // answers `Option<AssertionDetails>`, and the polarity is the OPPOSITE of an
 // `Option` SUBJECT's: `assert` holds on `None` and fails on `Some`, `refute` is
 // the mirror, and either way the assertion's VALUE is the original subject.

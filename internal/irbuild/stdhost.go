@@ -206,7 +206,7 @@ var stdHostSpecs = []stdHostSpec{
 	// `Bytes.get(data, i) -> Option<Byte>`'s two positions onto one.
 	{prim: analysis.TypeByte, nomi: "Byte", goType: reflect.TypeFor[rt.Byte]()},
 	{prim: analysis.TypeBytes, nomi: "Bytes", goType: reflect.TypeFor[rt.Bytes]()},
-	// `Decimal` differs from its two neighbours in one way that matters to the
+	// `Decimal` differs from its two neighbors in one way that matters to the
 	// def built below: rt.Decimal has CONTENTS a Nomi program can observe --
 	// a mantissa and a scale -- where rt.Byte and rt.Bytes are leaves whose
 	// payload only rt reads. It is still `rtOpaque` here, because "contents rt

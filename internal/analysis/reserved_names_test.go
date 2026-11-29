@@ -360,7 +360,7 @@ func reservedNamesCheckAll(t *testing.T, src string) []analysis.TypeError {
 
 // buildAndCollectErrs runs the source through BuildProjectWithCache
 // (which wires the auto-prepended prelude) and returns the entry
-// FA's TypeError messages. helper centralises the disk-loader setup
+// FA's TypeError messages. helper centralizes the disk-loader setup
 // so each table-driven case stays a one-liner.
 func buildAndCollectErrs(t *testing.T, src string) []string {
 	t.Helper()

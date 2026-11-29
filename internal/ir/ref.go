@@ -146,7 +146,7 @@ func (r *Ref) Sym() *Symbol { return r.sym }
 // Forces reports whether reading this may RUN something: a `once` cell's
 // initializer fires on first read. A consumer may not reorder or duplicate a
 // forcing read, and a consumer must force at the point the graph states or a
-// program with an observable `once` initializer changes behaviour.
+// program with an observable `once` initializer changes behavior.
 func (r *Ref) Forces() bool { return r.kind == RefOnce }
 
 // Volatile reports whether two reads of this declaration at two positions may

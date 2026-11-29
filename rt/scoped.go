@@ -144,7 +144,7 @@ func enterKeptFields(caller *Frame, kept *AppFields) (*Frame, func()) {
 
 // WithKeptFields is fr with kept in force and nothing else changed: the
 // frame work that leaves its caller starts from, a supervised task, whose
-// context drops the deadline anyway (supervisorEnrol). nil keeps fr's.
+// context drops the deadline anyway (supervisorEnroll). nil keeps fr's.
 func WithKeptFields(fr *Frame, kept *AppFields) *Frame {
 	if kept == nil || kept == fr.app {
 		return fr

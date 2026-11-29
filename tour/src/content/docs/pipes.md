@@ -98,7 +98,7 @@ dbg line 9:
 -->
 
 Both give `3`. The nested version runs from the inside out, so you read it
-backwards. The pipeline runs in the order you read it.
+backward. The pipeline runs in the order you read it.
 
 ## The `then` stage
 

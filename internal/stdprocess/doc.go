@@ -17,7 +17,7 @@
 // `Child.wait` closes piped input and waits once. `Child.kill`, which the
 // caller defers, is `std::process::host.kill`: it kills and reaps a running child
 // and does nothing after a wait, so a function that returns, traps or is
-// cancelled leaves no process. The kill is sent before the wait is taken,
+// canceled leaves no process. The kill is sent before the wait is taken,
 // so it also ends a child another task is waiting for, and that wait reaps
 // it; os.Process sends nothing to a process its wait has reaped. A child
 // starts under its frame's context, so cancellation or a passed deadline

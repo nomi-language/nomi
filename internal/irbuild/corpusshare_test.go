@@ -13,7 +13,7 @@ import (
 	"testing"
 )
 
-// The corpus is analysed once for the whole test binary, and every test over
+// The corpus is analyzed once for the whole test binary, and every test over
 // it reads that one result.
 //
 // Many tests in this package ask the same question of the same corpus: run
@@ -123,7 +123,7 @@ func corpusSharingViolation() string {
 	if got <= 1 {
 		return ""
 	}
-	return fmt.Sprintf("the corpus was analysed %d times, want at most 1: the sharing in "+
+	return fmt.Sprintf("the corpus was analyzed %d times, want at most 1: the sharing in "+
 		"corpusshare_test.go has come undone, and this package pays a full front-end and "+
 		"builder pass over the corpus for every extra walk, against Go's "+
 		"600s default per-package timeout", got)

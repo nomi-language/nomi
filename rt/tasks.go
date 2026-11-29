@@ -39,7 +39,7 @@ const (
 
 	// Outcome's variants, in std/tasks.nomi declaration order.
 	TagCompleted uint8 = 1
-	TagCancelled uint8 = 2
+	TagCanceled  uint8 = 2
 	TagFailed    uint8 = 3
 )
 
@@ -52,11 +52,11 @@ const (
 //
 // Monomorphic, so the two String payloads share one field — the same slot
 // dedup rt.CalendarError's five String variants use, and internal/irbuild's
-// stdEnumDefs honours it from the spec's own `field` name. A generic struct
+// stdEnumDefs honors it from the spec's own `field` name. A generic struct
 // could not do this (see Fragment), but this one is not generic.
 //
 // Cancellation is deliberately absent from this enum, and that is std's design
-// rather than an omission here: being cancelled is not a failure, so it is
+// rather than an omission here: being canceled is not a failure, so it is
 // Outcome's own third variant instead.
 type Failure struct {
 	// Tag is 1 for Panicked and 2 for Errored. 0 means never constructed.
@@ -70,7 +70,7 @@ type Failure struct {
 //
 //	pub enum Outcome<T> {
 //	  Completed T
-//	  Cancelled
+//	  Canceled
 //	  Failed Failure
 //	}
 //
@@ -80,12 +80,12 @@ type Failure struct {
 // Failure` needs a different description, because `Failure`'s kind is a named
 // `*typeDef` rather than a scalar tag.
 //
-// `Cancelled` stores nothing, which is why it needs internal/irbuild's deferred
-// bare-variant sentinel: `Outcome.Cancelled` names no `T` and the analyzer
+// `Canceled` stores nothing, which is why it needs internal/irbuild's deferred
+// bare-variant sentinel: `Outcome.Canceled` names no `T` and the analyzer
 // records `Outcome<T>` unsolved at that reference, so the type
 // argument arrives from the coercion target and not from the mention.
 type Outcome[T any] struct {
-	// Tag is 1 for Completed, 2 for Cancelled, 3 for Failed. 0 means never
+	// Tag is 1 for Completed, 2 for Canceled, 3 for Failed. 0 means never
 	// constructed.
 	Tag uint8
 	// Completed is the value a task that ran to completion produced.
@@ -99,17 +99,17 @@ type Outcome[T any] struct {
 	Failed Failure
 }
 
-// Completed, Cancelled and Failed build the three variants.
+// Completed, Canceled and Failed build the three variants.
 //
 // These exist for rt's own use, the way prelude.go's `Some`/`None`/`Ok`/`Err`
 // and fragment.go's `Static`/`Dynamic` do: a hand-written host function that builds an Outcome
 // must not spell the tag itself.
 func Completed[T any](v T) Outcome[T] { return Outcome[T]{Tag: TagCompleted, Completed: v} }
 
-// Cancelled builds the payload-less variant. The type argument is explicit at
-// the call — `rt.Cancelled[int64]()` — because there is no value to infer it
+// Canceled builds the payload-less variant. The type argument is explicit at
+// the call — `rt.Canceled[int64]()` — because there is no value to infer it
 // from, which is `rt.None`'s situation exactly.
-func Cancelled[T any]() Outcome[T] { return Outcome[T]{Tag: TagCancelled} }
+func Canceled[T any]() Outcome[T] { return Outcome[T]{Tag: TagCanceled} }
 
 // Failed builds the failure variant.
 func Failed[T any](f Failure) Outcome[T] { return Outcome[T]{Tag: TagFailed, Failed: f} }

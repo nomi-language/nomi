@@ -51,7 +51,7 @@ import "github.com/nomi-language/nomi/internal/ir"
 //	tagSeq          a lowered `Iter<T>`, distinct from a callable function.
 //	                Retained sequences cross function-value signatures,
 //	                but ValShape declares no sequence shape, so this
-//	                declines rather than mislabelling it ValFunc.
+//	                declines rather than mislabeling it ValFunc.
 //	an rtOpaque def a blessed stdlib primitive whose Go type rt declares
 //	                (`rt.Bytes`, `rt.Duration`, `rt.Instant`). types.go: a LEAF
 //	                "this builder may not look inside", so it builds no

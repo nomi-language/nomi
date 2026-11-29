@@ -2,7 +2,7 @@
 //
 // A type's identity is its declaring file and its name, so each of these is
 // this file's own type and every call on it is this file's function. The
-// builder once recognised `Task.*`, `Channel.*`, `Sender.*`, `Receiver.*` and
+// builder once recognized `Task.*`, `Channel.*`, `Sender.*`, `Receiver.*` and
 // `Supervisor.spawn` by spelling and lowered them as std/tasks, std/channels
 // and std/supervisors calls, which declined; and the checker applied
 // std/tasks' concurrent-block rule to a user `Task.spawn` and

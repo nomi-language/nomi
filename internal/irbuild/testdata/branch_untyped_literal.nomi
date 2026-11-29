@@ -25,7 +25,7 @@ import std::io
 //
 //   - THE BRANCH THAT DECIDES THE KIND vs THE BRANCH THAT SUPPLIES THE VALUE.
 //     `first_empty` takes its kind from arm TWO and its emitted value for arm
-//     ONE from a line already written, so the retype has to reach backwards. If
+//     ONE from a line already written, so the retype has to reach backward. If
 //     it did not, arm one would hold a `List<Unit>` where the case's kind is
 //     `List<Int>`.
 //

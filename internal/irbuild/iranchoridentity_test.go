@@ -8,7 +8,7 @@ package irbuild
 // pointer from every module that merely mentions it.
 //
 // This file checks the anchor's output, not its rule: whatever
-// `opaqueSpec.matches` accepted is the process-wide def afterwards.
+// `opaqueSpec.matches` accepted is the process-wide def afterward.
 // `TestStdStructShapeCheckRejectsADriftedDeclaration` and its siblings check
 // the rule.
 

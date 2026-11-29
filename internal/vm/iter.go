@@ -34,8 +34,8 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			panic(p)
 		}
 	}()
-	if n.Signalling() && !n.Op().HasSignallingForm() {
-		return fmt.Errorf("vm: signalling %s is not supported", n.Op())
+	if n.Signaling() && !n.Op().HasSignalingForm() {
+		return fmt.Errorf("vm: signaling %s is not supported", n.Op())
 	}
 	src, err := fr.read(n.Arg(0))
 	if err != nil {
@@ -57,7 +57,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		if err != nil {
 			return err
 		}
-		if n.Signalling() {
+		if n.Signaling() {
 			fr.write(n.Dst(), rt.SeqIterateCtl(src, func(runtime *rt.Frame, state any) (any, rt.Ctl) {
 				next, ctl := adapterOutcome(ic.invoke(f, runtime, state))
 				if ctl == rt.CtlSkip {
@@ -209,11 +209,11 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		if !ok || f.arity != 1 {
 			return fmt.Errorf("vm: %s requires a unary function", n.Op())
 		}
-		if n.Signalling() && n.Op() == ir.IterMap {
+		if n.Signaling() && n.Op() == ir.IterMap {
 			fr.write(n.Dst(), rt.SeqMapCtl(seq, func(runtime *rt.Frame, item any) (any, rt.Ctl) {
 				return adapterOutcome(ic.invoke(f, runtime, item))
 			}))
-		} else if n.Signalling() {
+		} else if n.Signaling() {
 			fr.write(n.Dst(), rt.SeqFilterCtl(seq, ic.ctlPredicate(f, n.Op())))
 		} else if n.Op() == ir.IterMap {
 			fr.write(n.Dst(), rt.SeqMap(seq, func(runtime *rt.Frame, item any) any {
@@ -246,7 +246,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		}
 		ic, release := ic.holding()
 		defer release()
-		if n.Signalling() {
+		if n.Signaling() {
 			fold := func(runtime *rt.Frame, acc, item any) (any, bool) {
 				return reduceOutcome(ic.invoke(f, runtime, acc, item), acc)
 			}
@@ -269,7 +269,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			return err
 		}
 		if n.Op() == ir.IterScan {
-			if n.Signalling() {
+			if n.Signaling() {
 				fr.write(n.Dst(), rt.SeqScanCtl(seq, seed, func(runtime *rt.Frame, acc, item any) (any, rt.Ctl) {
 					return adapterOutcome(ic.invoke(f, runtime, acc, item))
 				}))
@@ -288,7 +288,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		}
 		joined := func(acc any, outs *list) any { return pair(acc, outs) }
 		var out any
-		if n.Signalling() {
+		if n.Signaling() {
 			out = rt.SeqMapReduceCtlCells[any, any, any, list](fr.runtime, seq, seed, func(runtime *rt.Frame, acc, item any) (any, any, rt.Ctl) {
 				result, ctl := adapterOutcome(ic.invoke(f, runtime, acc, item))
 				if ctl == rt.CtlSkip || ctl == rt.CtlStop {
@@ -398,7 +398,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			}
 			return b
 		}
-		if n.Signalling() {
+		if n.Signaling() {
 			ctlPred := ic.ctlPredicate(f, n.Op())
 			if n.Op() == ir.IterAny {
 				fr.write(n.Dst(), boolValue(rt.SeqAnyCtl(fr.runtime, seq, ctlPred)))
@@ -424,7 +424,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		if !ok || f.arity != 1 {
 			return fmt.Errorf("vm: find requires a unary predicate")
 		}
-		if n.Signalling() {
+		if n.Signaling() {
 			fr.write(n.Dst(), optionOf(rt.SeqFindCtl(fr.runtime, seq, ic.ctlPredicate(f, n.Op()))))
 			return nil
 		}
@@ -546,11 +546,11 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			}
 			return b
 		}
-		if n.Signalling() && n.Op() == ir.IterTakeWhile {
+		if n.Signaling() && n.Op() == ir.IterTakeWhile {
 			fr.write(n.Dst(), rt.SeqTakeWhileCtl(seq, ic.ctlPredicate(f, n.Op())))
 			return nil
 		}
-		if n.Signalling() {
+		if n.Signaling() {
 			fr.write(n.Dst(), rt.SeqDropWhileCtl(seq, ic.ctlPredicate(f, n.Op())))
 			return nil
 		}
@@ -566,7 +566,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		if err != nil {
 			return err
 		}
-		if n.Signalling() {
+		if n.Signaling() {
 			// std's `each` folds and discards: `break` stops the walk and
 			// every other signal carries on.
 			fr.write(n.Dst(), rt.SeqEachCtl(fr.runtime, seq, func(runtime *rt.Frame, item any) bool {
@@ -605,7 +605,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		if err != nil {
 			return err
 		}
-		if n.Signalling() && n.Op() == ir.IterFlatMapList {
+		if n.Signaling() && n.Op() == ir.IterFlatMapList {
 			fr.write(n.Dst(), rt.SeqFlatMapListCtl(seq, func(runtime *rt.Frame, item any) (*list, rt.Ctl) {
 				result, ctl := adapterOutcome(ic.invoke(f, runtime, item))
 				if ctl == rt.CtlSkip || ctl == rt.CtlStop {
@@ -613,7 +613,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 				}
 				return iterListResult(result), ctl
 			}))
-		} else if n.Signalling() {
+		} else if n.Signaling() {
 			fr.write(n.Dst(), rt.SeqFlatMapCtl(seq, func(runtime *rt.Frame, item any) (rt.Seq[any], rt.Ctl) {
 				result, ctl := adapterOutcome(ic.invoke(f, runtime, item))
 				if ctl == rt.CtlSkip || ctl == rt.CtlStop {
@@ -874,7 +874,7 @@ func (ic iterCaller) userView(fr *frame, n *ir.Iter, src any) error {
 
 // mustReachEnd reports whether n is a terminal that has to drive its source
 // to the end, so an endless source can never give its answer: the
-// materializers and folds. One whose callback can `break` (a signalling
+// materializers and folds. One whose callback can `break` (a signaling
 // reduce, each or map_reduce) may stop on its own, and the short-circuiting
 // terminals (`first`, `find`, `any_match`, `all_match`, `get`, `is_empty`,
 // `each_while`) stop early by design.
@@ -884,7 +884,7 @@ func mustReachEnd(n *ir.Iter) bool {
 		ir.IterPartition, ir.IterGroupBy, ir.IterReverse, ir.IterToSet, ir.IterToVector, ir.IterToMap:
 		return true
 	case ir.IterReduce, ir.IterEach, ir.IterMapReduce:
-		return !n.Signalling()
+		return !n.Signaling()
 	}
 	return false
 }
@@ -914,7 +914,7 @@ func iterOrdering(v any, what string) rt.Ordering {
 	return ord
 }
 
-// ctlValue is a signalling callback's answer when a control statement
+// ctlValue is a signaling callback's answer when a control statement
 // produced it: the value, if any, and what the calling iteration does next.
 // It never escapes the driver that unwraps it.
 type ctlValue struct {
@@ -942,7 +942,7 @@ func adapterOutcome(v any) (any, rt.Ctl) {
 	panic(iterationFailure{fmt.Errorf("vm: adapter callback answered %s", c.ctl)})
 }
 
-// ctlPredicate is a signalling Bool callback read as the (decision, Ctl) pair
+// ctlPredicate is a signaling Bool callback read as the (decision, Ctl) pair
 // rt's filter, take_while, drop_while, find, any_match and all_match drivers take. A
 // `continue` or bare `break` carries no decision.
 func (ic iterCaller) ctlPredicate(f *functionValue, op ir.IterOp) func(*rt.Frame, any) (bool, rt.Ctl) {

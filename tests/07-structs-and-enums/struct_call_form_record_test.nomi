@@ -10,7 +10,7 @@
 // The restriction was the CHECKER's alone. The evaluator's constructor takes
 // any struct value, copies its fields into a NAME-keyed map, fills the
 // declaration's defaults and brands the result with the module-qualified
-// type name — so the run-time behaviour asserted below was already correct
+// type name — so the run-time behavior asserted below was already correct
 // under the rejected spelling, and the checker was refusing a program its
 // own evaluator ran.
 //

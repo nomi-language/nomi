@@ -65,7 +65,7 @@ import (
 //	                          own disagreement: `impl Iter for StepByRange`
 //	                          declares only `each_while`.
 //	97-98-99-100-. …          Codepoint: the element's OWN predicate. 55295 and
-//	                          57344 are the neighbours across the UTF-16
+//	                          57344 are the neighbors across the UTF-16
 //	                          surrogate block, so a naive `n + 1` successor
 //	                          produces a value `Int.to_codepoint` refuses and
 //	                          the list comes out SHORT rather than wrong.

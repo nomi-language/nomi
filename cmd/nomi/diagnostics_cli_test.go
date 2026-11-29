@@ -69,9 +69,9 @@ error: return type mismatch: expected String, got Int
 	}
 
 	// On a terminal, or with NOMI_COLOR=always, the labels, gutter and
-	// underline are coloured.
-	colourEnv := append(append([]string(nil), env...), "NOMI_COLOR=always")
-	o := runProcess(t, colourEnv, dir, "", nomiBin, "check", "main.nomi")
+	// underline are colored.
+	colorEnv := append(append([]string(nil), env...), "NOMI_COLOR=always")
+	o := runProcess(t, colorEnv, dir, "", nomiBin, "check", "main.nomi")
 	for _, frag := range []string{"\x1b[1m\x1b[31merror:\x1b[0m", "\x1b[36m-->\x1b[0m main.nomi:5:12", "\x1b[1m\x1b[31m^^^\x1b[0m"} {
 		if !strings.Contains(o.stderr, frag) {
 			t.Errorf("NOMI_COLOR=always nomi check lacks %q:\n%q", frag, o.stderr)

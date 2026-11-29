@@ -181,8 +181,8 @@ var stdGenStructSpecs = []stdGenStructSpec{
 		//     process-wide entry a call site's own `Option<Int>` annotation
 		//     produces, which is the identity requirement stdprelude.go states;
 		//     a per-gen instance here would be a kind no call site could match.
-		//     Answering kindInvalid on a non-neutral argument is honoured rather
-		//     than asserted, exactly as stdOptionField honours its `!shared`.
+		//     Answering kindInvalid on a non-neutral argument is honored rather
+		//     than asserted, exactly as stdOptionField honors its `!shared`.
 		//   - `inclusive` is a Bool, and it is the only field of either family
 		//     that is a bare scalar.
 		origin: "std/ranges", nomi: "Range",
@@ -199,7 +199,7 @@ var stdGenStructSpecs = []stdGenStructSpec{
 				if g == nil {
 					// The stdlib signature boundary: no gen, so only the
 					// process-wide instance is reachable and a non-neutral
-					// argument has no kind. Honoured rather than asserted.
+					// argument has no kind. Honored rather than asserted.
 					k, shared := sharedPreludeInstance(spec, []kind{args[0]})
 					if !shared {
 						return kindInvalid
@@ -368,7 +368,7 @@ func stdGenStructDeclIn(fa *analysis.FileAnalysis, s *stdGenStructSpec) *ast.Str
 // produce NO anchor rather than lower against a layout nobody wrote, and a
 // permuted field is a wrong ANSWER rather than an error.
 //
-// A field DEFAULT is MODELLED: see stdGenStructField.deflt, which is
+// A field DEFAULT is MODELED: see stdGenStructField.deflt, which is
 // stdstruct.go's channel unchanged, because a `stdFieldDefault` resolves no
 // names and therefore has no type parameter to carry. The check here is the
 // both-direction agreement every other clause in this function has: a

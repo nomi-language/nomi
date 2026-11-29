@@ -2,7 +2,7 @@
 
 Exercises from Exercism's problem specifications, solved in Nomi. Each
 directory holds a solution, a test file with every canonical case, and a
-`NOTES.md` that records the solution's judgement calls and the friction met
+`NOTES.md` that records the solution's judgment calls and the friction met
 while writing it. `nomi test tests` runs them with the rest of the corpus.
 
 The tour's Examples section is generated from these directories: each page
@@ -30,7 +30,7 @@ tour/src/content/docs/examples` and regenerate tour.expect.
 
 The problem descriptions and canonical data come from
 [exercism/problem-specifications](https://github.com/exercism/problem-specifications),
-MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
+MIT license, Copyright (c) 2014, 2019, 2021 Exercism.
 
 - [acronym](acronym/NOTES.md): clean
 - [affine-cipher](affine-cipher/NOTES.md): clean

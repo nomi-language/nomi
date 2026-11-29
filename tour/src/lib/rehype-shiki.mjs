@@ -72,7 +72,7 @@ async function highlight(code, { lang, chip }) {
 
 // A ```console block is a terminal transcript or the compiler's output. It
 // gets no chip, since output is not a language; each line is classed the way
-// `nomi` colours it in a terminal: the prompt (`$ `, or PowerShell's `PS> `,
+// `nomi` colors it in a terminal: the prompt (`$ `, or PowerShell's `PS> `,
 // PROMPT), `error:` and `warning:`
 // labels, `help:` and `note:` labels, the `-->` location, the source gutter,
 // the underline under the source, and `FAIL`/`ok` result lines.

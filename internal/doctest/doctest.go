@@ -117,7 +117,7 @@ func (b Block) CompilesOnly() bool {
 }
 
 // UnknownInfo answers the block's info words that are not InfoWords, so a
-// misspelt word fails a doctest instead of being dropped.
+// misspelled word fails a doctest instead of being dropped.
 func (b Block) UnknownInfo() []string {
 	var unknown []string
 	for _, w := range b.Info {

@@ -70,7 +70,7 @@ func TestRender_MultilineSpanAndPoint(t *testing.T) {
 	}
 }
 
-func TestRender_Colour(t *testing.T) {
+func TestRender_Color(t *testing.T) {
 	t.Setenv("NOMI_COLOR", "always")
 	t.Setenv(DiagnosticsFormatEnv, "")
 	got := renderOf(t, renderSrc, []analysis.TypeError{{Line: 3, Col: 16, EndLine: 3, EndCol: 20, Message: "bad", Hints: []string{"h"}}})
@@ -81,7 +81,7 @@ func TestRender_Colour(t *testing.T) {
 		"\x1b[1mhelp:\x1b[0m h\n",
 	} {
 		if !strings.Contains(got, want) {
-			t.Errorf("coloured output lacks %q:\n%q", want, got)
+			t.Errorf("colored output lacks %q:\n%q", want, got)
 		}
 	}
 	t.Setenv("NOMI_COLOR", "")

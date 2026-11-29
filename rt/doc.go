@@ -137,7 +137,7 @@
 // tasks from goroutines of its own), nor while a task lives that no main
 // line spawned (a program kept for a host's calls), nor once the registry
 // found two goroutines waiting on one record, which it then distrusts for
-// good. An embedder cancelling its call is no wake: it ends the call.
+// good. An embedder canceling its call is no wake: it ends the call.
 //
 // What feeds a Nomi channel from outside the tasks, found in the code: a
 // signal feed (SubscribeSignals), which sends from a goroutine of its own,

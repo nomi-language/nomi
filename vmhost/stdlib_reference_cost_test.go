@@ -16,7 +16,7 @@ import (
 // stdlib built the listed module with the shared one or before it. A stdlib
 // built a module at a time builds std/uuid after std/strings, whose impl
 // index then lacks uuid's impls, so that editor is checked with the whole
-// module, once. The shared analysis of the module is as it was afterwards:
+// module, once. The shared analysis of the module is as it was afterward:
 // the test's scope is taken out of the module scope again.
 func TestStdlibReference_ChecksTheTestAlone(t *testing.T) {
 	for _, c := range []struct{ module, body, imports string }{

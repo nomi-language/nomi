@@ -19,7 +19,7 @@ import (
 //	Some(65) … Some(57344)   to_codepoint VALIDATES: the two range bounds
 //	                         (1_114_112, -1) and both edges of the UTF-16
 //	                         surrogate block (55_296, 57_343) answer None, and
-//	                         both neighbours outside it (55_295, 57_344) answer
+//	                         both neighbors outside it (55_295, 57_344) answer
 //	                         Some. An int64 newtype with no predicate answers
 //	                         Some to all nine
 //	A é 你 💩                 to_string is rt.CodepointToString, at one, two,
@@ -32,7 +32,7 @@ import (
 //	                         is chosen so a naive `b - a` and the correct answer
 //	                         DISAGREE: 57_344 - 55_295 is 2_049 raw and 1 after
 //	                         the skip
-//	Some(67) Some(57344) Some(55295) None   step_by, forwards and backwards
+//	Some(67) Some(57344) Some(55295) None   step_by, forward and backward
 //	                         across the block, and out of the domain
 //	True False               equal? over the anchored def
 //	104-…-.                  String.to_codepoints is rt.StringToCodepoints, and

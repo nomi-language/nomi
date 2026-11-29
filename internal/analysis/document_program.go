@@ -115,7 +115,7 @@ func (p *CheckedProgram) Keys() []string {
 // the whole program.
 //
 // A recheck consumes prev (see CheckedProgram): the caller must not read
-// prev or recheck it again afterwards. The caller serializes rechecks of one
+// prev or recheck it again afterward. The caller serializes rechecks of one
 // program, and keeps readers of prev's analyses away while one runs.
 func (dm *DocumentManager) RecheckWithOutcome(prev *CheckedProgram, edit ProgramEdit) (*CheckedProgram, RecheckOutcome) {
 	return dm.RecheckEdits(prev, []ProgramEdit{edit})

@@ -9,7 +9,7 @@
 //
 // The file EXITS 1 on purpose. Two of its cases fail, and their reports are the
 // part of this fixture that is hardest to get right: a failing assertion's
-// rendered `values:` and `defined as:` rows are observable behaviour, and a
+// rendered `values:` and `defined as:` rows are observable behavior, and a
 // lowering that judged correctly while rendering differently would pass every
 // self-consistency check and diverge from `nomi test`. Both halves — passing and
 // failing — because a lowering that always exited early would satisfy the

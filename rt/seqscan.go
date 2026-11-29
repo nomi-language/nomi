@@ -4,7 +4,7 @@ package rt
 // final state. Both take their seed as an argument for SeqReduce's reason:
 // it belongs to the call rather than the source.
 //
-// A signalling callback answers rt's adapter outcome (seqctladapt.go), not
+// A signaling callback answers rt's adapter outcome (seqctladapt.go), not
 // reduce's `(acc, keepGoing)`, because both functions emit per element and
 // `continue` must emit nothing:
 //

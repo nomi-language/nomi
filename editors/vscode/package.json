@@ -299,8 +299,8 @@
           "type": "string",
           "enum": ["comment", "opacity"],
           "enumDescriptions": [
-            "Draw the test's text in one muted colour, as a comment reads.",
-            "Keep the test's syntax colours at reduced opacity (nomi.attachedTests.dimOpacity)."
+            "Draw the test's text in one muted color, as a comment reads.",
+            "Keep the test's syntax colors at reduced opacity (nomi.attachedTests.dimOpacity)."
           ],
           "default": "comment",
           "description": "How dimmed attached tests are drawn."

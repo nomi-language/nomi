@@ -93,7 +93,7 @@ func mapHostWith(key string, owned bool) hostFn {
 
 // mapMapValues is `Map.map_values(m, f)` through rt.MapMapValuesCtl, with f a
 // VM function value called on the machine. A callback lowered under the
-// signalling form answers a control value for `break` and `continue`, which
+// signaling form answers a control value for `break` and `continue`, which
 // adapterOutcome reads; any other callback's answer is CtlEmit. The first
 // fault stops the walk.
 func (m *Machine) mapMapValues(src vmap, fn any) (any, error) {
@@ -136,7 +136,7 @@ func mapCtlOutcome(v any) (any, rt.Ctl) {
 
 // mapMapKeys is `Map.map_keys(m, f)`: each entry put under f(key) in
 // insertion order, so a colliding later key keeps the first position and
-// takes the later value, as `Iter.to_map` does. A signalling callback's
+// takes the later value, as `Iter.to_map` does. A signaling callback's
 // `continue` leaves the entry out, a bare `break` stops with the entries put
 // so far, and `break k` puts this entry under k and then stops.
 func (m *Machine) mapMapKeys(src vmap, fn any) (any, error) {

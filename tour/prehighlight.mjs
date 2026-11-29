@@ -54,7 +54,7 @@ function decode(s) {
 // highlight renders a block. A multi-file one is rendered a file at a time,
 // each in its own language as its editor tab shows it (renderFiles): a Nomi
 // file with the semantic tokens the editor gets for its tab, from the
-// analysis of the whole block; a nomi.toml or JSON file in its colours.
+// analysis of the whole block; a nomi.toml or JSON file in its colors.
 function highlight(code) {
   const sections = fileSections(code);
   if (!sections) {

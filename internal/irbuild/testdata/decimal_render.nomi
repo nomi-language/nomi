@@ -1,5 +1,5 @@
 // Every Decimal rendering rule as one stdout blob, so the pin over it carries
-// NO NUMERAL that is a function of its neighbours.
+// NO NUMERAL that is a function of its neighbors.
 //
 // A program rather than a test file on purpose. `decimal.nomi` beside this one
 // is the test-declaring fixture and its report embeds a failing LINE, which

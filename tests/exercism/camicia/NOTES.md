@@ -2,7 +2,7 @@
 
 Subject: Games & Simulation
 
-Play out a game of Camicia, a beggar-my-neighbour card game, from two starting decks, and report whether it finishes or loops, how many cards were played and how many tricks were taken.
+Play out a game of Camicia, a beggar-my-neighbor card game, from two starting decks, and report whether it finishes or loops, how many cards were played and how many tricks were taken.
 
 Adapted from Exercism problem-specifications (MIT), exercises/camicia.
 

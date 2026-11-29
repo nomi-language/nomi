@@ -138,7 +138,7 @@ fn run() -> Result<Unit, Error>
     io.print("tod_full_day = " + Time.to_string(late_tod + Duration.hours(24)))
     io.print("wall_full_day = " + NaiveDateTime.to_string(late_wall + Duration.hours(24)))
 
-    // Backwards across midnight. Go's `%` keeps the sign of the DIVIDEND, so
+    // Backward across midnight. Go's `%` keeps the sign of the DIVIDEND, so
     // without the explicit correction in `rt.TimePlusDuration` this prints a
     // negative hour. Every forward row above passes under that mutant.
     io.print("tod_wraps_back = " + Time.to_string(Time"00:30:00" + Duration.hours(-1)))

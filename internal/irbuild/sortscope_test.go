@@ -14,7 +14,7 @@ func TestIRSortScope_SiblingImplsOrderAndCompare(t *testing.T) {
 		t.Skip("integration; -short")
 	}
 	want := "sort widget [1, 2, 3]\n" +
-		"sort backwards [3, 2, 1]\n" +
+		"sort backward [3, 2, 1]\n" +
 		"sort_by widget [1, 2, 3]\n" +
 		"sort widget desc [3, 2, 1]\n" +
 		"sort_by widget desc [3, 2, 1]\n" +

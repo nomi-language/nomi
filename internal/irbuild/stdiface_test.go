@@ -52,7 +52,7 @@ end
 			continue
 		}
 		if _, isStd := stdIfaceOf(d); !isStd {
-			t.Fatal("stdIfaceOf does not recognise its own def")
+			t.Fatal("stdIfaceOf does not recognize its own def")
 		}
 	}
 }

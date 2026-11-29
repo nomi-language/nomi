@@ -4,7 +4,7 @@ import
 end
 
 // `compiler.run` EVALUATES a source and captures its stdout, where
-// `compiler.check` only analyzes one. Every row below is a behaviour only the
+// `compiler.check` only analyzes one. Every row below is a behavior only the
 // evaluator produces, so a `check`-shaped implementation cannot fake any of
 // them.
 //

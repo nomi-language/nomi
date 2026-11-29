@@ -7,14 +7,14 @@ import (
 	"time"
 )
 
-// std/tasks.nomi: awaiting a task you cancelled propagates the cancellation.
+// std/tasks.nomi: awaiting a task you canceled propagates the cancellation.
 // On the main line there is no owner to unwind to, so the program fails with
-// AwaitedCancelledTaskText — not the deadline text (no deadline exists) and not
+// AwaitedCanceledTaskText — not the deadline text (no deadline exists) and not
 // the stray-cancellation fault (which names a lowering bug). Inside a task the
-// same await is the ordinary unwind, and the awaiter settles Cancelled.
+// same await is the ordinary unwind, and the awaiter settles Canceled.
 //
-// Both awaits are covered, because each has its own TagCancelled arm.
-func TestTaskAwait_ACancelledTaskOnTheMainLineReportsTheCancel(t *testing.T) {
+// Both awaits are covered, because each has its own TagCanceled arm.
+func TestTaskAwait_ACanceledTaskOnTheMainLineReportsTheCancel(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		await func(fr *Frame, h Task[Unit])
@@ -31,13 +31,13 @@ func TestTaskAwait_ACancelledTaskOnTheMainLineReportsTheCancel(t *testing.T) {
 				tc.await(block, h)
 			})
 			if err == nil {
-				t.Fatal("awaiting a cancelled task on the main line returned normally")
+				t.Fatal("awaiting a canceled task on the main line returned normally")
 			}
-			if err.Msg != AwaitedCancelledTaskText() {
+			if err.Msg != AwaitedCanceledTaskText() {
 				t.Errorf("the main line was told %q", err.Msg)
 			}
 
-			// Inside a task: the awaiter unwinds and settles Cancelled.
+			// Inside a task: the awaiter unwinds and settles Canceled.
 			outer := EnterScope(NewFrame(context.Background()))
 			var got Outcome[Unit]
 			func() {
@@ -52,8 +52,8 @@ func TestTaskAwait_ACancelledTaskOnTheMainLineReportsTheCancel(t *testing.T) {
 				})
 				got = TaskOutcomeOf(outer, Site{}, awaiter)
 			}()
-			if got.Tag != TagCancelled {
-				t.Errorf("a task awaiting a cancelled task settled %v, want Cancelled", got.Tag)
+			if got.Tag != TagCanceled {
+				t.Errorf("a task awaiting a canceled task settled %v, want Canceled", got.Tag)
 			}
 		})
 	}
@@ -64,10 +64,10 @@ func TestTaskAwait_ACancelledTaskOnTheMainLineReportsTheCancel(t *testing.T) {
 // on the main line, under the deadline that also stopped the task, ends with
 // the deadline's error. The deadline ends the main line's context and then
 // the task's, and the main line may learn of either first, so each order is
-// forced here: the task has settled Cancelled before the main line reads it,
+// forced here: the task has settled Canceled before the main line reads it,
 // and the main line's wait ends while the task has not settled. A
 // `Task.outcome` that answered however the task settled, without asking
-// whether its own frame was stopped, would answer `Cancelled` in the first
+// whether its own frame was stopped, would answer `Canceled` in the first
 // order and let the code after it run.
 func TestTaskOutcome_UnderADeadlineThatPassedAnswersTheDeadline(t *testing.T) {
 	settled := func(h Task[Unit]) bool {
@@ -87,8 +87,8 @@ func TestTaskOutcome_UnderADeadlineThatPassedAnswersTheDeadline(t *testing.T) {
 				// The main line is in no wait while the deadline passes, so
 				// the task, woken from its own, settles before the read.
 				time.Sleep(2 * time.Hour)
-				if !settled(h) || h.t.tag != TagCancelled {
-					t.Fatalf("the deadline left the task unsettled or not Cancelled (tag %d)", h.t.tag)
+				if !settled(h) || h.t.tag != TagCanceled {
+					t.Fatalf("the deadline left the task unsettled or not Canceled (tag %d)", h.t.tag)
 				}
 				TaskOutcomeOf(block, Site{}, h)
 				answered = true
@@ -135,17 +135,17 @@ func TestTaskOutcome_UnderADeadlineThatPassedAnswersTheDeadline(t *testing.T) {
 	})
 }
 
-// A task its awaiter cancelled is still `Cancelled` to that awaiter, whose
+// A task its awaiter canceled is still `Canceled` to that awaiter, whose
 // own context has not ended: the read is how a program learns of a
-// cancellation it asked for. And a task reading a cancelled task after its
+// cancellation it asked for. And a task reading a canceled task after its
 // own cancel unwinds, as it would at any other wait.
-func TestTaskOutcome_ACancelledTaskIsAValueOnlyToALiveAwaiter(t *testing.T) {
+func TestTaskOutcome_ACanceledTaskIsAValueOnlyToALiveAwaiter(t *testing.T) {
 	block := EnterScope(NewFrame(context.Background()))
 	defer ScopeExit(block, Site{})
 	h := TaskSpawn[Unit](block, Site{}, sleeper)
 	TaskCancel(h)
-	if got := TaskOutcomeOf(block, Site{}, h); got.Tag != TagCancelled {
-		t.Fatalf("a task its awaiter cancelled read as tag %d, want Cancelled", got.Tag)
+	if got := TaskOutcomeOf(block, Site{}, h); got.Tag != TagCanceled {
+		t.Fatalf("a task its awaiter canceled read as tag %d, want Canceled", got.Tag)
 	}
 
 	reading := make(chan struct{})
@@ -158,15 +158,15 @@ func TestTaskOutcome_ACancelledTaskIsAValueOnlyToALiveAwaiter(t *testing.T) {
 	})
 	TaskCancel(awaiter)
 	close(reading)
-	if got := TaskOutcomeOf(block, Site{}, awaiter); got.Tag != TagCancelled {
-		t.Errorf("a cancelled task that read a cancelled task settled tag %d, want Cancelled", got.Tag)
+	if got := TaskOutcomeOf(block, Site{}, awaiter); got.Tag != TagCanceled {
+		t.Errorf("a canceled task that read a canceled task settled tag %d, want Canceled", got.Tag)
 	}
 	if read {
-		t.Error("a cancelled task read a cancelled task's outcome as a value and ran on")
+		t.Error("a canceled task read a canceled task's outcome as a value and ran on")
 	}
 }
 
-// sleeper blocks until its task is cancelled, then takes the unwind.
+// sleeper blocks until its task is canceled, then takes the unwind.
 func sleeper(tf *Frame) Unit {
 	<-tf.Context().Done()
 	CancelIfDone(tf)

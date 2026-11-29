@@ -174,7 +174,7 @@ func (u userIterImpl) fn(g *gen, name string) (userIterFn, bool) {
 // iterUserEachWhile is the `each_while` u, the `impl Iter` of receiver
 // kind recv, lowers, and the element type it pushes.
 //
-// Split from the lowering so that recognising a user source and lowering one
+// Split from the lowering so that recognizing a user source and lowering one
 // are two steps. Its one caller is userSource (iriterbody.go), which makes
 // the element kind answered here the view's and adds the reasons that are
 // about the element and the overrides.

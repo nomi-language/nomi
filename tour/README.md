@@ -74,7 +74,7 @@ block holds them, and the page asks the worker only for the analyzer's
 tokens. The build carries the expect text in the page beside the block's
 code (`src/lib/rehype-shiki.mjs`, empty for a block with no expect block).
 The reader's first edit runs the block. A `manual` block runs only on its
-Run button, labelled "Recorded output. Press Run to run it." until then. A
+Run button, labeled "Recorded output. Press Run to run it." until then. A
 `no-run` block runs when it scrolls into view, as a stdlib reference example
 does. A `predict` block (`data-nomi-predict`) holds its panel, the record
 and a block's picture, behind "What will this do? Decide, then look." and
@@ -157,8 +157,8 @@ editor reads its source from there. Highlighting, hovers and runs use
 the same grammar, queries, analyzer and VM the editors use, compiled to wasm.
 Each file is highlighted in its own language (`fileLanguage` in
 `src/lib/highlight.mjs`): Nomi by the grammar, a `nomi.toml` or catalog as
-TOML, JSON as JSON, and anything else (data) uncoloured. The build's static rendering of a block, which
-the page shows until the editor opens (`prehighlight.mjs`), colours each file
+TOML, JSON as JSON, and anything else (data) uncolored. The build's static rendering of a block, which
+the page shows until the editor opens (`prehighlight.mjs`), colors each file
 the same way (`renderFiles`).
 
 **Copy buttons.** Every code block has one Copy button, made by

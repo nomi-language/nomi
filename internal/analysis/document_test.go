@@ -39,7 +39,7 @@ func TestDocumentManager_OpenAndGet(t *testing.T) {
 func TestDocumentManager_StdlibFileBypassesPrelude(t *testing.T) {
 	dm := NewDocumentManager()
 	// Wire a non-nil prelude scope so the reserved-name check would fire
-	// against `Option` if the bypass weren't honoured.
+	// against `Option` if the bypass weren't honored.
 	primitives := NewScope(nil)
 	primitives.Define(&Symbol{Name: "Option", Kind: SymbolEnum, Pos: Pos{Line: 0, Col: 0}})
 	dm.SetStdlib(primitives, nil, nil)

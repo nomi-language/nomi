@@ -5,7 +5,7 @@ import "testing"
 // A handler still returning after its client closed: the shutdown with_server
 // runs when its body returns waits for it, as for any request it is serving.
 // Go's own Shutdown waits for no hijacked connection, and the handler's task
-// was cancelled, failing with_server, whenever it was slower than the client.
+// was canceled, failing with_server, whenever it was slower than the client.
 const webSocketShutdownProgram = `import std::duration.Duration
 import std::http.Request
 import std::http::testing

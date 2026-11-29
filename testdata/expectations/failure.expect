@@ -193,7 +193,7 @@ T
 C dbg_surfaces.nomi
 E 1
 N 9
-H 379c697fa766da2735a48a7d3ec41746fda031b80f1e686503d98b1b5f7a0eed
+H 33533b1bcab0d58688c72d2fbefef2c8a46a0a2634aa34dc8dfc9ea3f0421278
 T ok <root>/internal/irbuild/testdata/dbg_surfaces.nomi :: dbg renders a struct in declaration order
 T   dbg line 76: Rev{zeta: 1, alpha: 2} = Rev{zeta: 1, alpha: 2}
 T FAIL <root>/internal/irbuild/testdata/dbg_surfaces.nomi :: the values row for the same struct sorts it
@@ -202,9 +202,9 @@ T     assert no_rev(r)
 T     values:
 T       r
 T         = Rev{alpha: 2, zeta: 1}
-T ok <root>/internal/irbuild/testdata/dbg_surfaces.nomi :: dbg honours a hand-written impl Debug
+T ok <root>/internal/irbuild/testdata/dbg_surfaces.nomi :: dbg honors a hand-written impl Debug
 T   dbg line 86: Custom{zeta: 1, alpha: 2} = CUSTOM-DEBUG
-T FAIL <root>/internal/irbuild/testdata/dbg_surfaces.nomi :: the values row for the same value honours that impl
+T FAIL <root>/internal/irbuild/testdata/dbg_surfaces.nomi :: the values row for the same value honors that impl
 T   line 92: assertion failed
 T     assert no_custom(c)
 T     values:
@@ -241,7 +241,7 @@ T
 C debug_display_surfaces.nomi
 E 1
 N 7
-H 1546892ded286b1bec86e8c0440f1e138ad14f2b36e44211c7b9d2ba6f912a2d
+H 19829bbfd702e0be1c2ad9be9072e18eda06035702fd63fe836248127c4665ba
 T ok <root>/internal/irbuild/testdata/debug_display_surfaces.nomi :: the four renderings of one value
 T   1 Display.to_string(r) = REV-DISPLAY
 T   2 interpolated r       = REV-DISPLAY
@@ -261,7 +261,7 @@ T     assert no_rev(r)
 T     values:
 T       r
 T         = Rev{alpha: 2, zeta: 1}
-T FAIL <root>/internal/irbuild/testdata/debug_display_surfaces.nomi :: values row honours a hand-written impl Debug
+T FAIL <root>/internal/irbuild/testdata/debug_display_surfaces.nomi :: values row honors a hand-written impl Debug
 T   line 184: assertion failed
 T     assert no_custom(c)
 T     values:

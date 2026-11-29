@@ -207,7 +207,7 @@ func appendChildNode(n ast.Node, out *[]ast.Node) {
 	if _, isType := n.(ast.TypeExpr); isType {
 		// Whether a DECLARED type is in the subset is typeOf's answer, and
 		// it is already reported as "non-scalar parameter type" and friends.
-		// Walking an annotation as if it were behaviour would additionally
+		// Walking an annotation as if it were behavior would additionally
 		// file `List<Int>` under "GenericType" and count one gap twice under
 		// two names, which is the opposite of a predictive blocker set.
 		return
@@ -216,7 +216,7 @@ func appendChildNode(n ast.Node, out *[]ast.Node) {
 		// The implementable construct is the one that MATCHES — "case
 		// expression", "pattern destructuring", "pattern if" — and pattern
 		// kinds are that construct's internals, not separate slices. Patterns
-		// also contain nothing but literals and sub-patterns, so no behaviour
+		// also contain nothing but literals and sub-patterns, so no behavior
 		// is left unexamined by stopping here.
 		return
 	}

@@ -4,7 +4,7 @@ import (
 	"testing"
 )
 
-// The Tour's first app-boot program and focused neighbours run through the
+// The Tour's first app-boot program and focused neighbors run through the
 // VM with the expected output, and the retained bodies
 // read back to the walk's Sources.
 func TestIRAppBoot_ProgramsBootThroughTheVM(t *testing.T) {

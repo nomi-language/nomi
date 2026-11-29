@@ -233,7 +233,7 @@ Spec: [`with`](/spec/program-execution/#with),
 like an assignment to one. Neither is the case:
 
 - **Nothing assigns to an app field.** `boot` builds the struct once, and
-  no statement changes it afterwards.
+  no statement changes it afterward.
 - **`with` is scoped.** It gives the rest of its block, and the functions
   that block calls, a value of its own. When the block ends, the earlier
   value is in force again, and code outside the block never saw the new
