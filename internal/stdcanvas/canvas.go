@@ -18,6 +18,13 @@ type Display interface {
 	NextInput() (Input, bool)
 }
 
+// StageWidth and StageHeight are the stage's size in units:
+// std/canvas.nomi's `width` and `height`.
+const (
+	StageWidth  = 400
+	StageHeight = 300
+)
+
 // NoDisplay is how a crossing stops a program whose machine has no display.
 const NoDisplay = "this program draws, and nothing here can show it"
 
