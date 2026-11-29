@@ -287,6 +287,23 @@ func (s *shapeSearch) dotVariant(n ast.Node, line, col int, name string) {
 	// Smaller than the node's size: the name inside a `.Circle{` head
 	// answers as the variant, which the head's own claim also does.
 	s.claim(line, col, 1+len(name), size-1, render)
+	// The `.` alone answers what may be written there: the enum the
+	// position expects, with its variants.
+	s.claim(line, col, 1, size-2, func() string {
+		sym := s.symbolIn(line, col+1, len(name))
+		if sym == nil {
+			return ""
+		}
+		real := sym
+		if real.Resolved != nil {
+			real = real.Resolved
+		}
+		enum, ok := real.Node.(*ast.EnumDef)
+		if !ok {
+			return renderVariant(sym, true)
+		}
+		return joinDoc(fence(renderEnumDef(enum))+"\n\n*`"+enum.Name+"` from the expected type*", enum.Doc)
+	})
 }
 
 // variantOpen claims the `(` after a variant constructor or a variant

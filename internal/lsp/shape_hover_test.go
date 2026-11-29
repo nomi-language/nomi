@@ -108,8 +108,7 @@ func TestHover_VariantStructLiteral(t *testing.T) {
 		{"the # of the qualified form", "fn main()\n  s = ▮Shape.Circle{radius: 1.0}" + use, []string{circle, "A round one."}, []string{"from the expected type"}},
 		{"the enum name", "fn main()\n  s = Sh▮ape.Circle{radius: 1.0}" + use, []string{circle}, nil},
 		{"the brace", "fn main()\n  s = Shape.Circle▮{radius: 1.0}" + use, []string{circle}, nil},
-		{"the # of the dot form", "fn main()\n  s: Shape = ▮.Circle{radius: 1.0}" + use, []string{circle, "*`Shape` from the expected type*", "A round one."}, nil},
-		{"the . of the dot form", "fn main()\n  s: Shape = ▮.Circle{radius: 1.0}" + use, []string{circle, "*`Shape` from the expected type*"}, nil},
+		{"the . of the dot form", "fn main()\n  s: Shape = ▮.Circle{radius: 1.0}" + use, []string{"```nomi\nenum Shape\n    Circle { radius: Float }\n    Square Float\n    Dot\nend\n```", "*`Shape` from the expected type*", "A shape."}, []string{"A round one."}},
 		{"the name of the dot form", "fn main()\n  s: Shape = .Cir▮cle{radius: 1.0}" + use, []string{circle, "*`Shape` from the expected type*"}, nil},
 		{"the closing brace of the dot form", "fn main()\n  s: Shape = .Circle{radius: 1.0▮}" + use, []string{circle, "*`Shape` from the expected type*"}, nil},
 	})
