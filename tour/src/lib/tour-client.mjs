@@ -10,7 +10,9 @@
 //              with no record (```nomi-run no-run, a stdlib reference example)
 //              runs when it scrolls into view. A block that draws shows its
 //              recorded first frame on a picture above its output and runs
-//              only on the picture's Run (drawingStage). A reference example that
+//              only on the picture's Run (drawingStage). A ```nomi-run predict
+//              block holds its record and picture back until the reader
+//              presses Show me (holdForPrediction). A reference example that
 //              reaches what a browser cannot do (a socket, a process)
 //              arrives as a plain language-nomi block, only highlighted
 //              (cmd/nomi-docgen's promptClassifier).
@@ -1478,6 +1480,38 @@ function showRecorded(panel, recorded, expectError, manual, parser, query) {
   panel.setNote(manual ? RECORDED_NOTE : "");
 }
 
+// A ```nomi-run predict block asks the reader what it will do before it
+// shows them. holdForPrediction puts PREDICT_PROMPT and a Show me button in
+// its output panel in place of everything else there (the record
+// showRecorded wrote, and a block's picture), and makes its editors
+// read-only. Show me takes them away, gives the editors back, and calls
+// reveal, which draws a block's picture once its canvas has a box.
+const PREDICT_PROMPT = "What will this do? Decide, then look.";
+function holdForPrediction(panel, editors, reveal) {
+  const held = editors.filter((ta) => !ta.readOnly);
+  for (const ta of held) ta.readOnly = true;
+  const cover = document.createElement("div");
+  cover.className = "nomi-predict";
+  const prompt = document.createElement("p");
+  prompt.textContent = PREDICT_PROMPT;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "nomi-lesson-button";
+  button.textContent = "Show me";
+  cover.append(prompt, button);
+  panel.panel.classList.add("is-predicting");
+  panel.panel.append(cover);
+  button.addEventListener("click", () => {
+    cover.remove();
+    panel.panel.classList.remove("is-predicting");
+    for (const ta of held) ta.readOnly = false;
+    reveal();
+    // The button is gone, so focus moves to what it showed.
+    panel.panel.tabIndex = -1;
+    panel.panel.focus({ preventScroll: true });
+  });
+}
+
 // recordedOf answers the recorded output a ```nomi-run block's <pre>
 // carries ("" for a block that prints nothing), or null for a block the
 // build gave none.
@@ -2201,6 +2235,8 @@ async function enhance(pre) {
   const expectError = pre.dataset.nomiExpect === "error";
   // ```nomi-run manual: run only when the reader asks.
   const manual = pre.dataset.nomiManual === "1";
+  // ```nomi-run predict: the output waits for the reader's Show me.
+  const predict = pre.dataset.nomiPredict === "1";
   // The output the block records, shown until its first run.
   const recorded = recordedOf(pre);
   // A block that draws: the first frame it records, which its picture
@@ -2220,7 +2256,7 @@ async function enhance(pre) {
       .split(" ")
       .filter(Boolean)
       .map((w) => ({ module: w.slice(0, w.indexOf("/")), name: w.slice(w.indexOf("/") + 1) }));
-    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools);
+    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools, predict);
   }
 
   const widget = document.createElement("div");
@@ -2242,7 +2278,7 @@ async function enhance(pre) {
   const stage = draws ? drawingStage(frame, (canvas) => drawRun(canvas)) : null;
   if (stage) out.panel.prepend(stage.el);
   pre.replaceWith(widget);
-  stage?.still();
+  if (!predict) stage?.still();
   widget.querySelector(".nomi-path-single").textContent = isStdlibTest ? "Interactive Tests" : "main.nomi";
   const live = attachControls(widget, widget.querySelector(".nomi-bar"), out, expectError, manual ? () => run() : null,
     () => {
@@ -2388,6 +2424,8 @@ async function enhance(pre) {
   });
   ta.addEventListener("blur", formatIfLeft);
   ta.addEventListener("keydown", (ev) => {
+    // A predict block's editor before Show me neither formats nor runs.
+    if (ta.readOnly) return;
     if (isFormatShortcut(ev)) {
       ev.preventDefault();
       edited = true;
@@ -2412,6 +2450,7 @@ async function enhance(pre) {
   // The block shows its recorded output and asks only for the analyzer's
   // tokens, which a run would bring; the reader's first edit runs it.
   showRecorded(out, recorded, expectError, manual || draws, parser, query);
+  if (predict) holdForPrediction(out, [ta], () => stage?.still());
   lesson?.attach(widget, out);
   const id = ++reqSeq;
   block.req = id;
@@ -2483,7 +2522,7 @@ function attachHover(ta, marked, DOMPurify, ask) {
 // the run builds it), so a name one tab imports from another resolves. A
 // tab's text is its file's text, so a position in the tab is a position in
 // that file and needs no offset. TOML tabs get neither.
-async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools = []) {
+async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools = [], predict = false) {
   const tree = usesTree(files);
   const widget = document.createElement("div");
   widget.className = "nomi-interactive nomi-multifile" + (tree ? " nomi-has-tree" : "");
@@ -2685,7 +2724,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     // next tab has focus before it looks.
     p.ta.addEventListener("blur", () => setTimeout(formatIfLeft, 0));
     p.ta.addEventListener("keydown", (ev) => {
-      if (isFormatShortcut(ev) && p.lang === "nomi") {
+      if (isFormatShortcut(ev) && p.lang === "nomi" && !p.ta.readOnly) {
         ev.preventDefault();
         edited = true;
         formatNow(nomiPanes.map((q) => ({ p: q, body: q.ta.value })));
@@ -2708,6 +2747,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   // analyzer's tokens, which a run would bring; the reader's first edit
   // runs it.
   showRecorded(out, recorded, expectError, manual, parser, query);
+  if (predict) holdForPrediction(out, panes.map((p) => p.ta), () => {});
   const id = ++reqSeq;
   block.req = id;
   const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));

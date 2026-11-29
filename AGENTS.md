@@ -831,6 +831,12 @@ the doctest:
   combines with `error`. Make a slow block cheaper before making it manual:
   under `make check-full`,
   `TestTourWasmAnswersTheTourBlocks` fails a run over half its budget.
+- **`predict`**: the reader predicts the output. The page shows the code and,
+  in place of the output or picture, "What will this do? Decide, then look."
+  and a Show me button, which reveals the expect block as the block would
+  have shown it; the editor is read-only until then. It needs an expect
+  block, combines with a block that draws, and with none of `lesson`,
+  `error`, `no-run`, `compile-only` and `manual`.
 - **`read-only:<glob>`** (repeatable, `path.Match` over the `// FILE:`
   path): data files the example only names. The doctest fails a marked file
   the run reads, an unmarked data file it never reads, and a glob that
