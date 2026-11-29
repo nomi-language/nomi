@@ -19,6 +19,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -577,6 +578,9 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 		Tools []doctest.Tool `json:"tools,omitempty"`
 		// RetryOverMs runs the block again when its first run took longer.
 		RetryOverMs float64 `json:"retryOverMs,omitempty"`
+		// TestsOnly runs a block that draws as a lesson's Check runs one:
+		// its tests alone, since Node has no screen.
+		TestsOnly bool `json:"testsOnly,omitempty"`
 	}
 	runLimit, manualLimit := tourRunLimits(t)
 	limitOf := func(b tourBlock) float64 {
@@ -587,7 +591,8 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 	}
 	probes := make([]probe, 0, len(blocks))
 	for _, b := range blocks {
-		probes = append(probes, probe{Name: b.name, Source: b.block.Code, Tools: b.block.Tools(), RetryOverMs: limitOf(b)})
+		_, _, draws := doctest.SplitFrame(b.block.Expected)
+		probes = append(probes, probe{Name: b.name, Source: b.block.Code, Tools: b.block.Tools(), RetryOverMs: limitOf(b), TestsOnly: draws})
 	}
 	answers := runUnderNode(t, node, probes)
 	if len(answers) != len(probes) {
@@ -617,6 +622,16 @@ node does. Make the program cheaper. A block that cannot be cheap enough
 can be a manual block (an example's NOTES.md says so with a "Run: manual"
 line under its subject).`,
 					b.name, got.Ms, limit, 2*limit)
+			}
+			if shown, _, draws := doctest.SplitFrame(b.block.Expected); draws && !b.block.HasInfo(doctest.InfoLesson) {
+				// A block that draws runs on its picture on the page
+				// (TestTourWasmDrawsAndStops). Here its tests run alone, and
+				// their report must end what its record shows.
+				lines := strings.Split(strings.TrimRight(got.Output, "\n"), "\n")
+				if got.Error != "" || got.Output != "" && (len(lines) > len(shown) || !slices.Equal(lines, shown[len(shown)-len(lines):])) {
+					t.Errorf("block %s draws; the staged wasm runs its tests to output\n%s\nerror %q, which does not end its record:\n%s\nFix: %s", b.name, got.Output, got.Error, strings.Join(shown, "\n"), rebuildInstruction)
+				}
+				return
 			}
 			if b.block.HasInfo(doctest.InfoLesson) {
 				// A First Steps lesson's starter fails a test on purpose,
@@ -750,6 +765,74 @@ func TestTourWasmReportsAFailedMain(t *testing.T) {
 	if got := answers[0]; got.Output != "before\n" || got.Error != "error: boom" || got.Stage != "run" {
 		t.Errorf("staged wasm answered output %q, error %q, stage %q; want output %q, error %q, stage %q",
 			got.Output, got.Error, got.Stage, "before\n", "error: boom", "run")
+	}
+}
+
+// TestTourWasmDrawsAndStops runs a game through the staged wasm as
+// run-worker.js runs a block that draws (nomiDraw): the call returns while
+// the game waits for its next tick, each frame it presents tells the page,
+// and stop ends the game, after which its tests run and their report comes
+// back with the run's end. It also draws a recorded frame (nomiStill), as
+// the page draws a block's picture before any run.
+func TestTourWasmDrawsAndStops(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; loads a 25MB wasm under node; -short")
+	}
+	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
+		return
+	}
+	node, err := exec.LookPath("node")
+	if err != nil {
+		if os.Getenv(requireEnv) == "1" {
+			t.Fatalf("node is not on PATH (%s=1 makes this a failure)", requireEnv)
+		}
+		t.Skip("node is not on PATH")
+	}
+	type draw struct {
+		StopAfter int `json:"stopAfter"`
+	}
+	type probe struct {
+		Name   string  `json:"name"`
+		Source string  `json:"source"`
+		Draw   *draw   `json:"draw,omitempty"`
+		Still  *string `json:"still,omitempty"`
+	}
+	game := `import play.{self, Input, Picture}
+
+fn update(x: Int, input: Input) -> Int
+    if input.right then x + 4 else x
+end
+
+fn view(x: Int) -> Picture
+    play.circle(10) |> play.move(x, 0)
+end
+
+fn main()
+    play.game(0, update, view)
+end
+
+test "the right arrow moves it"
+    assert update(0, {..play.idle, right: True}) == 4
+end
+`
+	frame := "Save\nMove{x: 0, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n"
+	answers := runUnderNode(t, node, []probe{
+		{Name: "game", Source: game, Draw: &draw{StopAfter: 5}},
+		{Name: "picture", Still: &frame},
+		{Name: "no frame", Still: new("Square{size: 3}")},
+	})
+	if len(answers) != 3 {
+		t.Fatalf("staged wasm answered %d of 3 probes", len(answers))
+	}
+	if got := answers[0]; got.Error != "" || got.Frames < 5 || !got.Drawn || !strings.Contains(got.Output, "test result: ok. 1 passed, 0 failed") {
+		t.Errorf("the game through nomiDraw: %d frames, main returned %v, output %q, error %q; want at least 5 frames, main returned, the tests' report and no error. Fix: %s",
+			got.Frames, got.Drawn, got.Output, got.Error, rebuildInstruction)
+	}
+	if got := answers[1]; got.Error != "" || !strings.Contains(got.Output, "arc") || !strings.Contains(got.Output, "fill") {
+		t.Errorf("nomiStill drew the calls\n%s\nerror %q; want an arc filled. Fix: %s", got.Output, got.Error, rebuildInstruction)
+	}
+	if got := answers[2]; got.Error != `line 1: "Square" is no step` {
+		t.Errorf("nomiStill answers %q for a text that is no frame", got.Error)
 	}
 }
 
@@ -996,6 +1079,12 @@ type nodeAnswer struct {
 	// faster of two runs when the first took longer than the probe's
 	// retryOverMs.
 	Ms float64 `json:"ms"`
+	// Frames is how many frames a drawing probe's program presented, Drawn
+	// whether its main returned before its end, and Calls how many calls
+	// its frames made on the context.
+	Frames int  `json:"frames"`
+	Drawn  bool `json:"drawn"`
+	Calls  int  `json:"calls"`
 }
 
 // runUnderNode loads the staged bundle in one node process and calls its
@@ -1089,19 +1178,59 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
   // own time is no more than either.
   let lastRunMs = 0;
   const run = globalThis.nomiRun;
-  globalThis.nomiRun = (source) => {
+  globalThis.nomiRun = (source, testsOnly) => {
     const wall = performance.now();
     const cpu = process.cpuUsage();
-    const r = run(source);
+    const r = run(source, testsOnly);
     const used = process.cpuUsage(cpu);
     lastRunMs = Math.min(performance.now() - wall, (used.user + used.system) / 1000);
     return r;
   };
   for (const p of probes) {
-    answers.push(answer(p));
+    answers.push(await answer(p));
+  }
+  // A 2D context that records the name of each method called on it, on a
+  // canvas 400 by 300 pixels: Node has no canvas.
+  function fakeContext(calls) {
+    const canvas = { width: 400, height: 300 };
+    return new Proxy({}, {
+      get: (_, name) => (name === "canvas" ? canvas : () => calls.push(String(name))),
+      set: () => true,
+    });
+  }
+  // A block that draws, run as run-worker.js runs one (nomiDraw): it
+  // stops the program after p.draw.stopAfter frames and answers when the
+  // run reports its end.
+  function drawn(p) {
+    return new Promise((resolve) => {
+      const calls = [];
+      let frames = 0;
+      let mainReturned = false;
+      let events = null;
+      events = globalThis.nomiDraw(p.source, fakeContext(calls), {
+        presented() {
+          frames++;
+          if (frames >= p.draw.stopAfter && events) events.stop();
+        },
+        drawn() {
+          mainReturned = true;
+        },
+        done(r) {
+          resolve({ name: p.name, output: r.output, error: r.error, stage: r.stage || "", frames, drawn: mainReturned, calls: calls.length });
+        },
+      });
+      if (frames >= p.draw.stopAfter) events.stop();
+    });
   }
   function answer(p) {
     try {
+      if (p.draw) return drawn(p);
+      if (p.still !== undefined) {
+        // A recorded frame, drawn as the page draws a block's picture.
+        const calls = [];
+        const error = globalThis.nomiStill(fakeContext(calls), p.still);
+        return { name: p.name, output: calls.join("\n"), error };
+      }
       if (p.hover) {
         // A hover probe, as run-worker.js asks for one in a multi-file tab.
         const md = globalThis.nomiHoverIn(p.source, p.hover.file, p.hover.line, p.hover.col);
@@ -1126,10 +1255,10 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
       // worker answers the semantic tokens, after any tools have run. A run
       // over retryOverMs runs again and the faster time counts, so one
       // stall does not fail the block.
-      const r = globalThis.nomiRun(source);
+      const r = globalThis.nomiRun(source, !!p.testsOnly);
       let ms = lastRunMs;
       if (p.retryOverMs && ms > p.retryOverMs) {
-        globalThis.nomiRun(source);
+        globalThis.nomiRun(source, !!p.testsOnly);
         ms = Math.min(ms, lastRunMs);
       }
       return { name: p.name, output: r.stage === "compile" ? "" : printed + r.output, error: r.error, stage: r.stage || "", ms };

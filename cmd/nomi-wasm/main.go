@@ -3,7 +3,9 @@
 // Command nomi-wasm exposes Nomi to the browser. Built with GOOS=js
 // GOARCH=wasm, it registers these global functions:
 //
-//	nomiRun(source)             -> { output, error, stage }          // run a program on the VM
+//	nomiRun(source, testsOnly?) -> { output, error, stage }          // run a program on the VM
+//	nomiDraw(source, context, page) -> { key, pointer, press, stop } // start a program that draws (draw.go)
+//	nomiStill(context, frame)   -> string (error)                    // draw a recorded frame
 //	nomiRunStdlibTest(module, body, context) -> { output, error, stage }
 //	nomiTool(source, module, name) -> { output, error, stage, source, files } // `nomi tool` in a block's project
 //	nomiFormat(source)          -> { output: string, error: string } // format source
@@ -63,22 +65,32 @@ const (
 )
 
 // run executes args[0] as a Nomi program and returns a JS object
-// `{ output, error, stage }`. error is "" on success.
-func run(this js.Value, args []js.Value) (res any) {
+// `{ output, error, stage }`. error is "" on success. With args[1] true it
+// runs the program's tests alone, as a lesson's Check runs a program that
+// draws: its main would wait for a screen the run has none of.
+func run(this js.Value, args []js.Value) any {
+	if len(args) < 1 {
+		return result("", "no source provided")
+	}
+	testsOnly := len(args) > 1 && args[1].Truthy()
+	return runSource(args[0].String(), nil, !testsOnly, func() {})
+}
+
+// runSource loads src, a block, runs its main when runMain is set and then
+// its tests, and answers `{ output, error, stage }`. With screen the
+// program draws on it (vmhost.WithDisplay), and drawn is called once main
+// has returned, before the tests run.
+func runSource(src string, screen vmhost.Display, runMain bool, drawn func()) (res any) {
 	var buf bytes.Buffer
 	defer func() {
 		if r := recover(); r != nil {
 			res = result(buf.String(), fmt.Sprintf("%v", r))
 		}
 	}()
-
-	if len(args) < 1 {
-		return result("", "no source provided")
-	}
 	// A block that imports a module the tour links (`import sqlite`) gets
 	// the module's files attached, as a project that names modules
 	// (tourpackages.Source).
-	src := tourpackages.Source(args[0].String())
+	src = tourpackages.Source(src)
 
 	// Multi-file convention: `// FILE: <name>` markers split the source
 	// into files (an optional `// FILE: nomi.toml` manifest, catalogs,
@@ -91,14 +103,21 @@ func run(this js.Value, args []js.Value) (res any) {
 	// (`// FILE: notes.txt`) seed an in-memory file system of its own, which
 	// its std/fs calls reach, so every run starts from the files the block
 	// shows.
-	p, hasTests, err := vmhost.LoadMarked(src, projectDir, vmhost.WithErrorOutput(&buf))
+	opts := []vmhost.Option{vmhost.WithErrorOutput(&buf)}
+	if screen != nil {
+		opts = append(opts, vmhost.WithDisplay(screen))
+	}
+	p, hasTests, err := vmhost.LoadMarked(src, projectDir, opts...)
 	if err != nil {
 		return failed("", err.Error(), stageCompile)
 	}
 	stopped := ""
-	if err := p.Run(context.Background(), &buf, nil, false); err != nil {
-		stopped = formatRunError(err)
+	if runMain {
+		if err := p.Run(context.Background(), &buf, nil, false); err != nil {
+			stopped = formatRunError(err)
+		}
 	}
+	drawn()
 	report := ""
 	if hasTests {
 		report = vmhost.CaseReport(p.Cases(&buf, vmhost.TestOptions{}))
@@ -457,6 +476,8 @@ func main() {
 	js.Global().Set("nomiHoverIn", js.FuncOf(hoverInSrc))
 	js.Global().Set("nomiSemTokensIn", js.FuncOf(semTokensInSrc))
 	js.Global().Set("nomiWarm", js.FuncOf(warm))
+	js.Global().Set("nomiDraw", js.FuncOf(draw))
+	js.Global().Set("nomiStill", js.FuncOf(still))
 	// Keep the Go runtime alive so the exported functions stay callable.
 	select {}
 }

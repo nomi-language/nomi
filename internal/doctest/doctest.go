@@ -257,6 +257,35 @@ func Shown(output, failure string) string {
 	return output + failure
 }
 
+// FrameHeading opens the frame section of a block that draws: its expect
+// block holds what the page shows in the output panel, then this line, then
+// the first frame the program presented, one step per line
+// (stdcanvas.Frame.Text). The page draws that frame as the block's picture
+// before any run, and its build knows a block that draws by the section
+// (rehype-shiki.mjs's FRAME_HEADING, the same line). The section is the
+// last line that reads FrameHeading and the lines after it.
+const FrameHeading = "first frame:"
+
+// WithFrame is shown, what the output panel shows, followed by the frame
+// section holding frame, a frame's text.
+func WithFrame(shown, frame string) string {
+	if shown != "" && !strings.HasSuffix(shown, "\n") {
+		shown += "\n"
+	}
+	return shown + FrameHeading + "\n" + frame
+}
+
+// SplitFrame answers an expect block's lines before its frame section and
+// the section's steps, and whether it has one (WithFrame).
+func SplitFrame(expected []string) (shown, frame []string, draws bool) {
+	for i := len(expected) - 1; i >= 0; i-- {
+		if expected[i] == FrameHeading {
+			return expected[:i], expected[i+1:], true
+		}
+	}
+	return expected, nil, false
+}
+
 // CheckOutput compares captured program output against expected lines. It is a
 // no-op (nil) when expected is empty. Otherwise it requires an exact
 // line-by-line match and returns a descriptive error listing every mismatch.

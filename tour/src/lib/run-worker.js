@@ -14,6 +14,13 @@
 //        { id, op: "sem", source }           // semantic tokens alone, no run
 //        { id, op: "sem", source, files }    // the same for a multi-file source
 //        { id, source, files, tools }        // run tools ([{ module, name }]) first
+//        { id, source, testsOnly: true }     // run only the tests (a lesson that draws)
+//        { id, op: "draw", source, canvas }  // run a block that draws on canvas, an
+//                                            // OffscreenCanvas, until it ends or stops
+//        { op: "display", call, args }       // the reader's input to the drawing run:
+//                                            // key(code, down), pointer(x, y), press(), stop()
+//        { op: "resize", width, height }     // the drawing run's canvas, in device pixels
+//        { op: "still", frame, canvas }      // draw a recorded frame's text on canvas
 //   out: { id, kind: "start" }               // the run starts: the wasm and any module
 //                                            // it imports are loaded
 //        { id, kind: "sem", semtokens }      // analyzer tokens — computed first,
@@ -22,6 +29,9 @@
 //                                            // written: the files the tools wrote, by path;
 //                                            // stage: where it failed ("compile", "run",
 //                                            // "tests"; cmd/nomi-wasm's stages), or ""
+//        { id, kind: "frame" }               // a drawing run presented a frame (a few a
+//                                            // second at most: the page's frame budget)
+//        { id, kind: "drawn" }               // a drawing run's main returned; its tests run
 //        { id, op: "format", output, error }  // formatter reply
 //        { id, op: "hover", markdown }        // hover reply
 //        { id, op: "sem", semtokens }         // semantic tokens reply
@@ -156,7 +166,38 @@ function handle(msg) {
   if (dead) postMessage({ type: "exited" });
 }
 
+// A block that draws runs on in the Go runtime after nomiDraw returns: its
+// main waits for each tick (cmd/nomi-wasm's draw.go). drawing is that run,
+// { events, screen }, until it reports its end: events are the functions
+// the page's "display" messages call, and screen its OffscreenCanvas. One
+// runs at a time; nomiDraw stops the one before.
+let drawing = null;
+// A drawing run tells the page of a frame at most this often, which is
+// enough for the page's frame budget and costs nothing per frame.
+const FRAME_REPORT_MS = 250;
+
 function handleOne(msg) {
+  if (msg.op === "display") {
+    const call = drawing?.events?.[msg.call];
+    if (typeof call === "function") callGo(() => call(...msg.args));
+    return;
+  }
+  if (msg.op === "resize") {
+    // The next frame the program presents fills the new size.
+    if (drawing) {
+      drawing.screen.width = msg.width;
+      drawing.screen.height = msg.height;
+    }
+    return;
+  }
+  if (msg.op === "still") {
+    // A block that draws shows its recorded first frame until the reader
+    // runs it, drawn as the program draws it (nomiStill).
+    const r = callGo(() => self.nomiStill(msg.canvas.getContext("2d"), msg.frame));
+    if (!r.failure && r.value) console.warn("nomi: a recorded frame does not draw: " + r.value);
+    return;
+  }
+
   if (msg.op === "format" || msg.op === "formatTestBody") {
     const r = callGo(() =>
       msg.op === "format" ? self.nomiFormat(msg.source) : self.nomiFormatTestBody(msg.source),
@@ -246,16 +287,57 @@ function handleOne(msg) {
   }
   postMessage({ id: msg.id, kind: "sem", semtokens });
 
+  if (msg.op === "draw" && !sem.failure) {
+    startDrawing(msg, source, printed, written);
+    return;
+  }
   const r = sem.failure
     ? sem
     : callGo(() =>
         msg.op === "stdlibTest"
           ? self.nomiRunStdlibTest(msg.module, msg.source, msg.context || "")
-          : self.nomiRun(source),
+          : self.nomiRun(source, !!msg.testsOnly),
       );
   // A program that stops the Go runtime (the memory cap, the engine's
   // stack) stopped while it ran; analysis that does is no stage of it.
   const res = r.failure ? { output: "", error: r.failure, stage: sem.failure ? "" : "run" } : r.value;
   const output = res.stage === "compile" ? "" : printed + res.output;
   postMessage({ id: msg.id, kind: "run", output, error: res.error, stage: res.stage || "", written });
+}
+
+// startDrawing starts a block that draws on msg.canvas (nomiDraw), which
+// returns while the program waits for its next tick. The run's end comes
+// later, through done, as the "run" answer a plain run posts, its tests'
+// report included. done can come before nomiDraw returns, for a program
+// that does not compile or ends at once.
+function startDrawing(msg, source, printed, written) {
+  const run = { events: null, screen: msg.canvas, ended: false };
+  let reported = 0;
+  const r = callGo(() =>
+    self.nomiDraw(source, msg.canvas.getContext("2d"), {
+      presented() {
+        const now = performance.now();
+        if (now - reported < FRAME_REPORT_MS) return;
+        reported = now;
+        postMessage({ id: msg.id, kind: "frame" });
+      },
+      drawn() {
+        postMessage({ id: msg.id, kind: "drawn" });
+      },
+      done(res) {
+        run.ended = true;
+        if (drawing === run) drawing = null;
+        const output = res.stage === "compile" ? "" : printed + res.output;
+        postMessage({ id: msg.id, kind: "run", output, error: res.error, stage: res.stage || "", written });
+      },
+    }),
+  );
+  if (r.failure) {
+    postMessage({ id: msg.id, kind: "run", output: "", error: r.failure, stage: "run", written });
+    return;
+  }
+  if (!run.ended) {
+    run.events = r.value;
+    drawing = run;
+  }
 }

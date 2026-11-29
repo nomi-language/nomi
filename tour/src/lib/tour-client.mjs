@@ -8,7 +8,9 @@
 //              build carries) until the reader edits it, and runs only then; a
 //              ```nomi-run manual block runs only on its Run button. A block
 //              with no record (```nomi-run no-run, a stdlib reference example)
-//              runs when it scrolls into view. A reference example that
+//              runs when it scrolls into view. A block that draws shows its
+//              recorded first frame on a picture above its output and runs
+//              only on the picture's Run (drawingStage). A reference example that
 //              reaches what a browser cannot do (a socket, a process)
 //              arrives as a plain language-nomi block, only highlighted
 //              (cmd/nomi-docgen's promptClassifier).
@@ -33,6 +35,14 @@ const RUN_BUDGET_MS = 6000;
 // and which runs only when the reader asks. The same test holds a manual
 // block to half of it.
 const MANUAL_RUN_BUDGET_MS = 60000;
+// A block that draws has no run budget while its program draws: it runs
+// until the reader stops it. From its first frame on, each frame starts this
+// allowance again (the worker reports a few frames a second), and a program
+// that presents none for this long is stopped, as one whose step never
+// ends. Its first frame and its tests, after its main, get RUN_BUDGET_MS.
+const FRAME_BUDGET_MS = 2000;
+const TIMED_OUT = "execution timed out";
+const STALLED = "this program stopped responding: a step took too long";
 // A block that runs as the reader edits shows its run's status only when the
 // run takes longer than this, so a fast run does not flicker.
 const STATUS_DELAY_MS = 300;
@@ -141,6 +151,15 @@ function ensureWorker() {
       clearTimeout(p.loadTimer);
       p.runTimer = setTimeout(() => fail(m.id), p.budget);
       p.cbs.onSem?.(m.semtokens);
+    } else if (m.kind === "frame") {
+      // A block that draws presented a frame: its frame budget starts again.
+      clearTimeout(p.runTimer);
+      p.runTimer = setTimeout(() => fail(m.id, STALLED), FRAME_BUDGET_MS);
+      p.cbs.onFrame?.();
+    } else if (m.kind === "drawn") {
+      // Its main returned, and its tests run within the run budget.
+      clearTimeout(p.runTimer);
+      p.runTimer = setTimeout(() => fail(m.id), RUN_BUDGET_MS);
     } else {
       clearTimeout(p.loadTimer);
       clearTimeout(p.runTimer);
@@ -201,8 +220,14 @@ function restartWorker() {
   hoverCb = null;
   hoverReq = null;
   hover?.("");
-  // The replacement loads the wasm again before it starts any of them.
+  // The replacement loads the wasm again before it starts any of them. A
+  // block that draws handed its canvas to the worker that is gone, so its
+  // program ends with it.
   for (const p of runs) {
+    if (p.msg.op === "draw") {
+      p.cbs.onFail?.("Nomi restarted for another example, and this program stopped", "run");
+      continue;
+    }
     p.cbs.onLoading?.();
     post(p.msg, p.cbs, p.budget);
   }
@@ -210,30 +235,56 @@ function restartWorker() {
   for (const [id, f] of sems) postSem(id, f);
 }
 
-function fail(id) {
+function fail(id, reason = TIMED_OUT) {
   const p = pending.get(id);
   if (!p) return;
   pending.delete(id);
   restartWorker(); // hard-kill the runaway; the replacement reloads the wasm
-  p.cbs.onFail?.("execution timed out", "run");
+  p.cbs.onFail?.(reason, "run");
 }
 
-function post(msg, cbs, budget = RUN_BUDGET_MS) {
+// transfer lists what msg hands to the worker: a drawing run's canvas.
+function post(msg, cbs, budget = RUN_BUDGET_MS, transfer = []) {
   ensureWorker();
   const loadTimer = setTimeout(() => fail(msg.id), LOAD_BUDGET_MS);
   pending.set(msg.id, { msg, cbs, budget, loadTimer, runTimer: null });
-  worker.postMessage(msg);
+  worker.postMessage(msg, transfer);
 }
 
 // files names a multi-file source's Nomi tabs, whose semantic tokens the
 // worker answers per tab ({ file: tokens }). Tools run in the block's
 // project before the run (a ```nomi-run tool:<module>/<name> block), and
 // the run's answer carries the files they wrote. A manual block's run gets
-// the longer budget.
-function dispatch(id, source, cbs, files, tools = [], manual = false) {
+// the longer budget. testsOnly runs the program's tests alone, as a lesson
+// that draws checks them.
+function dispatch(id, source, cbs, files, tools = [], manual = false, testsOnly = false) {
   const msg = files ? { id, source, files } : { id, source };
   if (tools.length) msg.tools = tools;
+  if (testsOnly) msg.testsOnly = true;
   post(msg, cbs, manual ? MANUAL_RUN_BUDGET_MS : RUN_BUDGET_MS);
+}
+
+// dispatchDraw runs a block that draws on canvas, an OffscreenCanvas the
+// worker takes, until the program ends or the reader stops it (postDisplay).
+// cbs.onFrame hears of its frames, and cbs.onRun of its end.
+function dispatchDraw(id, source, canvas, cbs) {
+  post({ id, op: "draw", source, canvas }, cbs, RUN_BUDGET_MS, [canvas]);
+}
+
+// postDisplay hands the drawing run what the reader does: key(code, down),
+// pointer(x, y), press() or stop(), or resize(width, height) for its
+// canvas. With no drawing run the worker drops it.
+function postDisplay(call, ...args) {
+  if (!worker) return;
+  if (call === "resize") worker.postMessage({ op: "resize", width: args[0], height: args[1] });
+  else worker.postMessage({ op: "display", call, args });
+}
+
+// postStill draws frame, a recorded frame's text, on canvas, an
+// OffscreenCanvas the worker takes.
+function postStill(frame, canvas) {
+  ensureWorker();
+  worker.postMessage({ op: "still", frame, canvas }, [canvas]);
 }
 
 function dispatchStdlibTest(id, moduleName, context, source, cbs) {
@@ -1448,8 +1499,10 @@ const RUN_LABEL = "Run this example. Edits run when you press Run or Ctrl+Enter.
 // ```nomi-run manual block, onRun, has the Run button in its output
 // header instead), the Format button (onFormat; it spins while a format
 // runs), for a ```nomi-run error block (expectError) the "Expected error"
-// badge, and the button that opens the widget in the large view.
-function attachControls(widget, host, output, expectError = false, onRun = null, onFormat = null) {
+// badge, and the button that opens the widget in the large view. A block
+// that draws and is no lesson (liveDot false) has neither the dot nor a
+// Run button here: its picture's Run button runs it (drawingStage).
+function attachControls(widget, host, output, expectError = false, onRun = null, onFormat = null, liveDot = true) {
   const controls = document.createElement("div");
   controls.className = "nomi-live-controls";
   let dot;
@@ -1495,7 +1548,7 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
     expectedBadge.title = "This example fails on purpose.";
     controls.append(expectedBadge);
   }
-  if (!onRun) controls.append(dot);
+  if (!onRun && liveDot) controls.append(dot);
   // The Copy button copies the open file as edited: the editor last
   // focused, or the first one shown.
   let lastEditor = null;
@@ -1551,6 +1604,193 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
       }, 1000);
     },
   };
+}
+
+// --- the picture of a block that draws ---
+//
+// A block whose program draws (std::canvas, the play package) carries a
+// frame section in its expect block, which TestTourDoctests writes and
+// rehype-shiki.mjs turns into data-nomi-draws and the first frame's text.
+// The block gets a picture above its output: a canvas shaped like the
+// stage, as wide as the block, with its own Run button. Until the reader
+// presses Run it shows the recorded first frame, drawn by the worker
+// (nomiStill). Run hands a fresh canvas to the worker as an
+// OffscreenCanvas (a canvas transfers once), where the program draws on it
+// from Go; the button reads Stop until the program ends, and Stop leaves
+// its last frame showing. One picture's program runs at a time on a page.
+// While the canvas has focus (a click gives it focus) the keys a program
+// reads go to it and do not scroll the page; Escape and leaving it give
+// them back, and leaving it lets go of every key.
+
+const STAGE_WIDTH = 400;
+const STAGE_HEIGHT = 300;
+// The keys a program's input holds (stdcanvas's keyFields), by
+// KeyboardEvent.code: the arrows, WASD and the space bar.
+const STAGE_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "Space"];
+const STAGE_RUN_LABEL = "Run the program on its picture";
+const STAGE_STOP_LABEL = "Stop the program";
+const NO_OFFSCREEN_NOTE = "This browser cannot show the picture. Run runs the tests.";
+
+// The picture whose program runs, or null.
+let activeStage = null;
+
+// frameOf answers the first frame a block that draws records (its text), or
+// null for a block that draws nothing.
+function frameOf(pre) {
+  return pre.dataset.nomiDraws === "1" ? pre.querySelector("span[data-nomi-frame]")?.textContent ?? "" : null;
+}
+
+// drawingStage builds a block's picture. launch(canvas) starts the
+// program on canvas, an OffscreenCanvas, or with no OffscreenCanvas in this
+// browser (null) runs its tests, and answers the run's id; the block calls
+// ended(id) when that run reports its end.
+function drawingStage(frame, launch) {
+  const el = document.createElement("div");
+  el.className = "nomi-stage";
+  const head = document.createElement("div");
+  head.className = "nomi-out-head";
+  const title = document.createElement("span");
+  title.className = "nomi-out-title";
+  title.textContent = "Picture";
+  const note = document.createElement("span");
+  note.className = "nomi-out-note";
+  note.hidden = true;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "nomi-run-button";
+  head.append(title, note, button);
+  el.append(head);
+  let canvas = null;
+  // fresh puts a new canvas in the old one's place, since a canvas is
+  // handed to the worker once.
+  const fresh = () => {
+    const c = document.createElement("canvas");
+    c.className = "nomi-stage-canvas";
+    c.width = STAGE_WIDTH;
+    c.height = STAGE_HEIGHT;
+    c.tabIndex = 0;
+    c.setAttribute("aria-label", "The program's picture. While it runs, click it to give it the keys, and press Escape to give them back.");
+    if (canvas) canvas.replaceWith(c);
+    else el.append(c);
+    canvas = c;
+    return c;
+  };
+  fresh();
+  const supported = typeof OffscreenCanvas === "function" && typeof canvas.transferControlToOffscreen === "function";
+  // size is the canvas's box in device pixels, or its own size before it
+  // has a box.
+  const size = (c) => {
+    const box = c.getBoundingClientRect();
+    const dpr = globalThis.devicePixelRatio || 1;
+    if (!(box.width > 0 && box.height > 0)) return [c.width, c.height];
+    return [Math.max(1, Math.round(box.width * dpr)), Math.max(1, Math.round(box.height * dpr))];
+  };
+  // handOver sizes c's drawing buffer to its box and transfers it.
+  const handOver = (c) => {
+    [c.width, c.height] = size(c);
+    return c.transferControlToOffscreen();
+  };
+  // wire sends what the reader does on c to the drawing run, and answers
+  // what undoes it.
+  const wire = (c) => {
+    let [width, height] = [c.width, c.height];
+    const undo = [];
+    const on = (type, listener) => {
+      c.addEventListener(type, listener);
+      undo.push(() => c.removeEventListener(type, listener));
+    };
+    // Where a pointer event is, in the canvas's pixels.
+    const at = (e) => {
+      const box = c.getBoundingClientRect();
+      return [((e.clientX - box.left) * width) / box.width, ((e.clientY - box.top) * height) / box.height];
+    };
+    const key = (down) => (e) => {
+      if (down && e.key === "Escape") {
+        c.blur();
+        return;
+      }
+      if (!STAGE_KEYS.includes(e.code)) return;
+      e.preventDefault();
+      postDisplay("key", e.code, down);
+    };
+    on("keydown", key(true));
+    on("keyup", key(false));
+    // A key let go elsewhere sends no keyup here.
+    on("blur", () => STAGE_KEYS.forEach((code) => postDisplay("key", code, false)));
+    on("pointermove", (e) => postDisplay("pointer", ...at(e)));
+    on("pointerdown", (e) => {
+      c.focus({ preventScroll: true });
+      postDisplay("pointer", ...at(e));
+      postDisplay("press");
+    });
+    if (typeof ResizeObserver === "function") {
+      const observer = new ResizeObserver(() => {
+        const [w, h] = size(c);
+        if (w === width && h === height) return;
+        [width, height] = [w, h];
+        postDisplay("resize", width, height);
+      });
+      observer.observe(c);
+      undo.push(() => observer.disconnect());
+    }
+    return () => undo.forEach((f) => f());
+  };
+  let runId = null; // the run in flight, or null
+  let unwire = null;
+  const show = (running) => {
+    button.textContent = running ? "Stop" : "Run";
+    button.classList.toggle("is-stop", running);
+    button.setAttribute("aria-label", running ? STAGE_STOP_LABEL : STAGE_RUN_LABEL);
+  };
+  show(false);
+  if (!supported) {
+    note.textContent = NO_OFFSCREEN_NOTE;
+    note.hidden = false;
+  }
+  const stage = {
+    el,
+    // still draws the recorded first frame on a fresh canvas.
+    still() {
+      if (supported && frame !== null) postStill(frame, handOver(fresh()));
+    },
+    start() {
+      if (runId !== null) return;
+      if (activeStage && activeStage !== stage) activeStage.stop();
+      activeStage = stage;
+      button.classList.remove("is-stale");
+      show(true);
+      if (!supported) {
+        runId = launch(null);
+        return;
+      }
+      const c = fresh();
+      const offscreen = handOver(c);
+      unwire = wire(c);
+      c.focus({ preventScroll: true });
+      runId = launch(offscreen);
+    },
+    // stop closes the screen: the program's next_input answers None and
+    // its main returns, then its tests run and the run reports its end.
+    stop() {
+      if (runId !== null) postDisplay("stop");
+    },
+    ended(id) {
+      if (id !== runId) return;
+      runId = null;
+      unwire?.();
+      unwire = null;
+      show(false);
+      if (activeStage === stage) activeStage = null;
+    },
+    // edited stops the program, whose code the reader changed, and marks
+    // Run as having something new to run.
+    edited() {
+      stage.stop();
+      button.classList.add("is-stale");
+    },
+  };
+  button.addEventListener("click", () => (runId !== null ? stage.stop() : stage.start()));
+  return stage;
 }
 
 // expectedErrorTracker follows a ```nomi-run error block as the reader edits
@@ -1810,8 +2050,11 @@ function lessonNoteElement(note, groups) {
 }
 
 // lessonOf collects the lesson's hint and solution before the block is
-// replaced by its widget, and answers what attaches the lesson's bar.
+// replaced by its widget, and answers what attaches the lesson's bar. A
+// lesson that draws checks its tests alone, since its main waits for a
+// screen (its picture's Run runs that).
 function lessonOf(pre) {
+  const draws = pre.dataset.nomiDraws === "1";
   let hint = null;
   let solution = null;
   let bug = null;
@@ -1826,7 +2069,8 @@ function lessonOf(pre) {
   let runs = 0;
   return {
     attach(widget, out) {
-      const button = widget.querySelector(".nomi-run-button");
+      // The output's own button: a lesson that draws has its picture's too.
+      const button = out.head.querySelector(".nomi-run-button");
       if (button) {
         button.dataset.idleLabel = "Check";
         button.dataset.idleAria = "Check your code: run the tests below it.";
@@ -1914,7 +2158,7 @@ function lessonOf(pre) {
             status.textContent = "Your tests didn't run on the function with the mistake: " + (err || "no report") + ".";
           }
         };
-        dispatch(++reqSeq, bug + "\n\n" + lessonTests(code), { onRun: settle, onFail: (reason) => settle("", reason) }, undefined, [], true);
+        dispatch(++reqSeq, bug + "\n\n" + lessonTests(code), { onRun: settle, onFail: (reason) => settle("", reason) }, undefined, [], true, draws);
       } else if (!error && !LESSON_FAILED.test(shown) && bug != null) {
         status.className = "nomi-lesson-status is-failed";
         status.textContent = "Write at least one test below the function, then press Check.";
@@ -1959,6 +2203,12 @@ async function enhance(pre) {
   const manual = pre.dataset.nomiManual === "1";
   // The output the block records, shown until its first run.
   const recorded = recordedOf(pre);
+  // A block that draws: the first frame it records, which its picture
+  // shows until the reader runs it (drawingStage), or null. Its program
+  // runs only on the picture's Run; a lesson that draws checks its tests
+  // alone.
+  const frame = isStdlibTest ? null : frameOf(pre);
+  const draws = frame !== null;
 
   const files = isStdlibTest ? null : splitFiles(source);
   if (files && files.length > 1) {
@@ -1989,13 +2239,16 @@ async function enhance(pre) {
     "</div>";
   const out = outputPanel("Output");
   widget.append(out.panel);
+  const stage = draws ? drawingStage(frame, (canvas) => drawRun(canvas)) : null;
+  if (stage) out.panel.prepend(stage.el);
   pre.replaceWith(widget);
+  stage?.still();
   widget.querySelector(".nomi-path-single").textContent = isStdlibTest ? "Interactive Tests" : "main.nomi";
   const live = attachControls(widget, widget.querySelector(".nomi-bar"), out, expectError, manual ? () => run() : null,
     () => {
       edited = true;
       formatNow(ta.value);
-    });
+    }, !draws);
   const trackExpected = expectError ? expectedErrorTracker(source, live) : () => {};
 
   const hl = widget.querySelector(".nomi-hl");
@@ -2024,8 +2277,14 @@ async function enhance(pre) {
       if (!applyFormattedSource(ta, source, formatted)) return;
       live.flashFormatting();
       paint();
-      run();
+      rerun();
     }, isStdlibTest ? "formatTestBody" : "format");
+  };
+  // After an edit the code runs again, except a block that draws and is no
+  // lesson: its picture's Run runs it, and the edit stops it.
+  const rerun = () => {
+    if (draws && !lesson) stage.edited();
+    else run();
   };
   // Leaving the editor formats text a run found good, as saving does.
   const formatIfLeft = () => {
@@ -2042,7 +2301,7 @@ async function enhance(pre) {
     const status = out.beginRun(manual ? 0 : STATUS_DELAY_MS);
     const runner = isStdlibTest
       ? (callbacks) => dispatchStdlibTest(id, stdlibModule, stdlibContext, code, callbacks)
-      : (callbacks) => dispatch(id, code, callbacks, undefined, [], manual);
+      : (callbacks) => dispatch(id, code, callbacks, undefined, [], manual, draws);
     runner({
       onLoading: status.loading,
       onStart: status.started,
@@ -2071,6 +2330,41 @@ async function enhance(pre) {
       },
     });
   };
+  // drawRun runs the code on its picture's canvas (the stage's launch),
+  // or with no canvas runs its tests, and answers the run's id. The output
+  // panel shows the run's status until its first frame, and what the
+  // program printed and its tests' report when it ends.
+  const drawRun = (canvas) => {
+    const id = ++reqSeq;
+    block.req = id;
+    const code = block.code;
+    const captures = block.captures;
+    out.setNote("");
+    const status = out.beginRun(0);
+    const cbs = {
+      onLoading: status.loading,
+      onStart: status.started,
+      onFrame: status.end,
+      onSem: (sem) => {
+        if (block.req === id) hl.innerHTML = render(captures, sem, code, EDITOR_RENDER);
+      },
+      onRun: (output, error, _written, stage_) => {
+        stage.ended(id);
+        status.end();
+        if (block.req !== id) return;
+        showOutput(out, output, error, stage_, parser, query);
+      },
+      onFail: (reason, stage_) => {
+        stage.ended(id);
+        status.end();
+        if (block.req !== id) return;
+        showOutput(out, "", reason, stage_ || "", parser, query);
+      },
+    };
+    if (canvas) dispatchDraw(id, code, canvas, cbs);
+    else dispatch(id, code, cbs, undefined, [], false, true);
+    return id;
+  };
 
   let debounce;
   ta.addEventListener("input", () => {
@@ -2081,8 +2375,9 @@ async function enhance(pre) {
     live.setFormatting(false);
     paint();
     clearTimeout(debounce);
+    stage?.edited();
     if (manual) live.setStale(true);
-    else debounce = setTimeout(run, DEBOUNCE_MS);
+    else if (!draws) debounce = setTimeout(run, DEBOUNCE_MS);
   });
   ta.addEventListener("compositionstart", () => {
     composing = true;
@@ -2099,9 +2394,10 @@ async function enhance(pre) {
       formatNow(ta.value);
       return;
     }
-    if (manual && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+    if ((manual || draws) && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
       ev.preventDefault();
-      run();
+      if (draws && !lesson) stage.start();
+      else run();
     }
   });
   tabKeys(ta, tabHint(widget.querySelector(".nomi-main")));
@@ -2115,7 +2411,7 @@ async function enhance(pre) {
   }
   // The block shows its recorded output and asks only for the analyzer's
   // tokens, which a run would bring; the reader's first edit runs it.
-  showRecorded(out, recorded, expectError, manual, parser, query);
+  showRecorded(out, recorded, expectError, manual || draws, parser, query);
   lesson?.attach(widget, out);
   const id = ++reqSeq;
   block.req = id;

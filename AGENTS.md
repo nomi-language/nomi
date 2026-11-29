@@ -858,6 +858,23 @@ the doctest:
   requires its first error to find that note first, so reword a message
   and its note's match together.
 
+A block draws when its program reaches the `display` class (it imports
+`play` and calls `show`, `animate` or `game`); no fence word says so.
+`TestTourDoctests` runs it on a recording screen, 30 ticks of nothing held
+and then closed, and its expect block holds its output and tests' report,
+then a `first frame:` line and the first frame it presented, one step per
+line, as `Draw` values. The build finds the block by that section
+(`rehype-shiki.mjs`): the page gives it a picture above its output, showing
+that frame, with a Run button that reads Stop while the program runs. The
+program runs only then, on its own goroutine in the worker, drawing on an
+OffscreenCanvas; Stop or an edit ends it and leaves its last frame, and one
+picture runs at a time. Instead of the run budget, a running program that
+draws no frame for 2 seconds is stopped. A lesson may draw: Check runs its
+tests alone, and its expect block holds only the frame section. A block
+that draws is one file, with no `manual` or `tool:` word.
+`tour/src/content/docs/play-demo.md`, a page no sidebar lists, holds one of
+each kind.
+
 A block runs on an in-memory file system. A `// FILE:` section that is not
 Nomi source or `nomi.toml` is a data file the block starts with. A file
 that is not text is a section marked `// FILE: <path> (base64)`, whose

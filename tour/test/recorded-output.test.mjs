@@ -65,7 +65,30 @@ test("the build carries each block's expect block into the page", async () => {
   const noRun = runBlock("no-run", [{ type: "element", tagName: "p", properties: {}, children: [] }]);
   await transform(noRun.tree);
   assert.equal(recordedSpan(noRun.pre), null, "a no-run block has no record and runs on load");
+  assert.equal(frameSpan(plain.pre), null, "a block that draws nothing carries no frame");
+  assert.equal(plain.pre.properties.dataNomiDraws, undefined);
+
+  // A block that draws: its record's frame section, from the last
+  // `first frame:` line, is its first frame, carried apart from its output.
+  const draws = runBlock("", [
+    { type: "comment", value: " expect\nfirst frame: is printed\nok a test\nfirst frame:\nSave\nRestore\n" },
+  ]);
+  await transform(draws.tree);
+  assert.equal(draws.pre.properties.dataNomiDraws, "1");
+  assert.equal(recordedSpan(draws.pre), "first frame: is printed\nok a test");
+  assert.equal(frameSpan(draws.pre), "Save\nRestore");
+
+  const blank = runBlock("lesson", [{ type: "comment", value: " expect\nfirst frame:\n" }]);
+  await transform(blank.tree);
+  assert.equal(blank.pre.properties.dataNomiDraws, "1", "a lesson that draws records only its frame");
+  assert.equal(recordedSpan(blank.pre), "");
+  assert.equal(frameSpan(blank.pre), "");
 });
+
+function frameSpan(pre) {
+  const span = pre.children.find((c) => c.tagName === "span" && "dataNomiFrame" in (c.properties || {}));
+  return span ? span.children.map((c) => c.value).join("") : null;
+}
 
 // The page: a single-file manual block, a multi-file manual error block
 // that stops while it runs, a block that is not manual, one with no record
