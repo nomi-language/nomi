@@ -896,8 +896,14 @@ file with a `fn main`, else its first Nomi file that declares tests, else
 its first Nomi file. After editing a `lib/` package the tour links
 (`tourpackages.Packages`), run `go generate ./internal/tourpackages`;
 `TestGeneratedFileIsCurrent` (`internal/tourpackages/tourpackagesgen`) fails until you
-do. A block that imports a linked package runs with the package's files
-attached, in `TestTourDoctests` as on the page. How blocks of packages,
+do. A block that imports a linked package names it in its `nomi.toml`, as
+a reader's project would: `play = { dir = "tour_packages/play" }`, the
+package's place in the block's file system, where the tour puts its files,
+in `TestTourDoctests` as on the page. A block with no such entry fails, and
+the message gives the lines to add, except on the beginners' book's pages
+(`tour/src/content/docs/book/`), where a first chapter shows one file and
+the entry is written out of sight. A block that draws may have several
+files, so it can show its `nomi.toml`; a lesson stays one file. How blocks of packages,
 sibling projects and the linked packages run is in the
 [`internal/tourpackages` package doc](internal/tourpackages/doc.go); the live editor's
 layout is in [`tour/README.md`](tour/README.md).

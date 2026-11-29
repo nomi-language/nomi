@@ -5,12 +5,11 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/stdcanvas"
-	"github.com/nomi-language/nomi/internal/tourpackages"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// The `play` package's entry points, run as a tour block runs them, with
-// lib/play attached (tourpackages.Source), over a recording display.
+// The `play` package's entry points, run as a block of the beginners' book
+// runs them, with lib/play attached (bookSource), over a recording display.
 
 // show presents one frame, the steps play.draw answers for its picture.
 func TestPlay_ShowPresentsOneFrame(t *testing.T) {
@@ -130,7 +129,7 @@ func TestPlay_GameMovesTheShip(t *testing.T) {
 // pictures builds everywhere.
 func TestCheckTarget_AGameBuildsOnlyForTheBrowser(t *testing.T) {
 	load := func(src string) *vmhost.Program {
-		p, _, err := vmhost.LoadMarked(tourpackages.Source(src), t.TempDir())
+		p, _, err := vmhost.LoadMarked(bookSource(t, src), t.TempDir())
 		if err != nil {
 			t.Fatalf("the program does not load: %v", err)
 		}

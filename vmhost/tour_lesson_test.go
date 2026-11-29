@@ -25,11 +25,11 @@ import (
 // and Check runs the reader's tests on the lesson's code and then on the
 // bug in its place (tour-client.mjs, lessonOf). It is held by
 // checkTestWritingLesson instead.
-func checkTourLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block) (record string) {
+func checkTourLesson(t *testing.T, page string, b doctest.Block, solution, bug *doctest.Block) (record string) {
 	t.Helper()
 	if bug != nil {
-		checkTestWritingLesson(t, b, solution, bug)
-		return lessonRecord(t, b)
+		checkTestWritingLesson(t, page, b, solution, bug)
+		return lessonRecord(t, page, b)
 	}
 	if strings.Contains(b.Code, "// FILE:") {
 		t.Fatalf("a lesson block is one file, the reader's function and its tests:\n%s", b.Code)
@@ -43,31 +43,35 @@ func checkTourLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block
 	if lessonTests(b.Code) == "" {
 		t.Fatalf("a lesson block holds the `test` blocks that check it:\n%s", b.Code)
 	}
-	failed, total, msg := lessonRun(t, b.Code)
+	failed, total, msg := lessonRun(t, page, b.Code)
 	if msg != "" {
 		t.Fatalf("a lesson's starter compiles, so the reader's first Check shows a test failing, not an error:\n%s\n\nerror:\n%s", b.Code, msg)
 	}
 	if failed == 0 {
 		t.Fatalf("a lesson's starter fails at least one of its %d tests, or the lesson is already done:\n%s", total, b.Code)
 	}
-	failed, total, msg = lessonRun(t, solution.Code)
+	failed, total, msg = lessonRun(t, page, solution.Code)
 	if msg != "" {
 		t.Fatalf("a lesson's solution compiles:\n%s\n\nerror:\n%s", solution.Code, msg)
 	}
 	if failed != 0 {
 		t.Fatalf("a lesson's solution passes all its tests; %d of %d failed:\n%s", failed, total, solution.Code)
 	}
-	return lessonRecord(t, b)
+	return lessonRecord(t, page, b)
 }
 
 // lessonRecord is what a lesson's <!-- expect --> block holds: nothing, or
 // for a lesson whose starter draws, the starter's frame section
 // (withTourFrame), which the page draws as the lesson's picture until the
 // reader presses its Run.
-func lessonRecord(t *testing.T, b doctest.Block) string {
+func lessonRecord(t *testing.T, page string, b doctest.Block) string {
 	t.Helper()
 	screen := tourScreen()
-	p, _, err := vmhost.LoadMarked(tourpackages.Source(b.Code), t.TempDir(), vmhost.WithErrorOutput(io.Discard), vmhost.WithDisplay(screen))
+	src, err := tourpackages.Source(page, b.Code)
+	if err != nil {
+		t.Fatalf("the tour does not load a lesson's starter:\n%s\n\nerror:\n%s", b.Code, err)
+	}
+	p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(io.Discard), vmhost.WithDisplay(screen))
 	if err != nil {
 		t.Fatalf("a lesson's starter compiles:\n%s\n\nerror:\n%s", b.Code, err)
 	}
@@ -85,7 +89,7 @@ func lessonRecord(t *testing.T, b doctest.Block) string {
 // part the reader leaves alone. The starter's tests pass on that code and on
 // the bug alike, so a first Check is not already done; the solution's pass
 // on the code and fail on the bug, so Check accepts them.
-func checkTestWritingLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block) {
+func checkTestWritingLesson(t *testing.T, page string, b doctest.Block, solution, bug *doctest.Block) {
 	t.Helper()
 	if solution == nil {
 		t.Fatalf("a lesson block is followed by a ```nomi-solution fence, its starter solved:\n%s", b.Code)
@@ -107,11 +111,11 @@ func checkTestWritingLesson(t *testing.T, b doctest.Block, solution, bug *doctes
 		if c.tests == "" {
 			t.Fatalf("the %s holds at least one test, the shape the reader's take:\n%s", c.what, b.Code)
 		}
-		failed, total, msg := lessonRun(t, code+c.tests)
+		failed, total, msg := lessonRun(t, page, code+c.tests)
 		if msg != "" || failed != 0 {
 			t.Fatalf("the %s's tests pass on the lesson's code; %d of %d failed:\n%s%s\n\n%s", c.what, failed, total, code, c.tests, msg)
 		}
-		failed, total, msg = lessonRun(t, bug.Code+"\n\n"+c.tests)
+		failed, total, msg = lessonRun(t, page, bug.Code+"\n\n"+c.tests)
 		if msg != "" {
 			t.Fatalf("the %s's tests compile against the bug:\n%s\n\nerror:\n%s", c.what, bug.Code, msg)
 		}
@@ -141,7 +145,9 @@ func TestTourDoctest_ADrawingLessonRecordsItsFirstFrame(t *testing.T) {
 	if len(blocks) != 1 {
 		t.Fatalf("%d blocks", len(blocks))
 	}
-	got := checkTourLesson(t, blocks[0], lessonSolution(page, blocks[0]), lessonBug(page, blocks[0]))
+	// A lesson is one file, so one that imports play is a page of the
+	// beginners' book, whose blocks get the packages they import.
+	got := checkTourLesson(t, "book/a-lesson.md", blocks[0], lessonSolution(page, blocks[0]), lessonBug(page, blocks[0]))
 	want := doctest.WithFrame("", `Save
 Move{x: 0, y: -100}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
@@ -173,12 +179,16 @@ func lessonTests(code string) string {
 // main and then its tests, answering how many cases failed and how many
 // ran, or the compile error. A file that draws runs its tests alone, as
 // Check runs it (cmd/nomi-wasm's nomiRun, tests only).
-func lessonRun(t *testing.T, code string) (failed, total int, msg string) {
+func lessonRun(t *testing.T, page, code string) (failed, total int, msg string) {
 	t.Helper()
 	var errOut bytes.Buffer
-	// The modules the tour links that it imports, attached as the page
+	// The packages the tour links that it names, attached as the page
 	// attaches them (tourpackages.Source).
-	p, hasTests, err := vmhost.LoadMarked(tourpackages.Source(code), t.TempDir(), vmhost.WithErrorOutput(&errOut))
+	src, err := tourpackages.Source(page, code)
+	if err != nil {
+		return 0, 0, err.Error()
+	}
+	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(&errOut))
 	if err != nil {
 		return 0, 0, err.Error()
 	}

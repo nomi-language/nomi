@@ -399,7 +399,8 @@ func vmPathResolver(t *testing.T, population string) func(string) (string, bool)
 		if !ok {
 			return "", false
 		}
-		path := stageTourBlock(t, filepath.Join(base, fmt.Sprintf("b%03d", len(staged))), code)
+		page, _, _ := strings.Cut(id, ":L")
+		path := stageTourBlock(t, filepath.Join(base, fmt.Sprintf("b%03d", len(staged))), page, code)
 		staged[id] = path
 		return path, true
 	}
@@ -447,11 +448,15 @@ func tourBlocksByID(t *testing.T) map[string]string {
 // stageTourBlock writes one block's files to dir and answers its entry path.
 // The block's other files that declare tests are recorded by that path
 // (tourTestFiles).
-func stageTourBlock(t *testing.T, dir, code string) string {
+func stageTourBlock(t *testing.T, dir, page, code string) string {
 	t.Helper()
-	// A block that imports a module the tour links gets its files, as the
-	// tour's runner attaches them (tourpackages.Source).
-	code = tourpackages.Source(code)
+	// A block that names a package the tour links gets its files, as the
+	// tour's runner attaches them (tourpackages.Source), page the block's
+	// path under the tour's docs.
+	code, err := tourpackages.Source(page, code)
+	if err != nil {
+		t.Fatalf("staging a tour block: %v", err)
+	}
 	project, projectErr := virtualproject.FromMarkedSource(code)
 	// A block that names modules is its files already, as the tour's
 	// runner writes them (vmhost.LoadMarked).

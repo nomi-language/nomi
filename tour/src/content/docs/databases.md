@@ -25,7 +25,10 @@ $ nomi add github.com/nomi-language/nomi/lib/sql/sqlite
 
 A `nomi` built from source adds a first-party library from its clone of the
 Nomi repository instead: `nomi add ../nomi/lib/sql/sqlite`. The examples run
-in this page on a real SQLite. Edit them and they run again.
+in this page on a real SQLite. Edit them and they run again. Each one's
+`nomi.toml` tab names the driver with a `dir` entry, the form `nomi add`
+writes for a package in a directory: the page keeps its copy of the
+driver in `tour_packages/sqlite`.
 
 For Postgres, add `github.com/nomi-language/nomi/lib/sql/postgres` instead
 and open a pool of connections with `postgres.pool(url)`, a driver written
@@ -42,6 +45,7 @@ This program makes a table in a new in-memory database, adds two rows and
 reads them back:
 
 ```nomi-run
+// FILE: main.nomi
 import
     std::io
     std::sql.{self, Conn, Error, Row, Sql}
@@ -68,6 +72,14 @@ fn note_line(row: Row) -> Result<String, Error>
     body = Row.get<String>(row, "body")?
     Ok("${id}: ${body}")
 end
+
+// FILE: nomi.toml
+[package]
+name = "notes"
+entry_points = ["main"]
+
+[dependencies]
+sqlite = { dir = "tour_packages/sqlite" }
 ```
 <!-- expect
 1: buy milk
@@ -192,6 +204,7 @@ credits Bob before it debits Ada, so that a failed debit has a change to
 undo:
 
 ```nomi-run
+// FILE: main.nomi
 import
     std::io
     std::sql.{self, Conn, Error, Row, Sql}
@@ -241,6 +254,14 @@ fn balance_line(row: Row) -> Result<String, Error>
     balance = Row.get<Int>(row, "balance")?
     Ok("${name}: ${balance}")
 end
+
+// FILE: nomi.toml
+[package]
+name = "bank"
+entry_points = ["main"]
+
+[dependencies]
+sqlite = { dir = "tour_packages/sqlite" }
 ```
 <!-- expect
 dbg line 35: transfer(db, "ada", "bob", 30) = Ok(Unit)
@@ -773,6 +794,10 @@ end
 [package]
 name = "shop"
 entry_points = ["main"]
+
+[dependencies]
+sqlite = { dir = "tour_packages/sqlite" }
+sqlkit = { dir = "tour_packages/sqlkit" }
 ```
 <!-- expect
 main: up to date

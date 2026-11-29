@@ -113,7 +113,17 @@ the page gives the first frame and the tests the run budget, and between
 frames `FRAME_BUDGET_MS`, past which it replaces the worker and says the
 program stopped responding. A lesson that draws checks its tests alone
 (`testsOnly`). Without `OffscreenCanvas` the picture says so and Run runs
-the tests.
+the tests. A block of several files gets the same picture (`drawOnStage`
+runs either kind), so a block that draws can show its `nomi.toml`.
+
+**Packages.** A block that imports a package the tour links (`play`,
+`sqlite`) names it in its `nomi.toml` tab with a `dir` entry,
+`play = { dir = "tour_packages/play" }`, and the wasm puts the package's
+files there (`internal/tourpackages`). The worker hears the page's path
+first (`{ op: "page" }`, `nomiSetPage`): on a page of the beginners' book
+a block gets the packages it imports with no entry, and anywhere else such
+a block does not compile, with the lines to add. That tab has a table
+besides `[package]`, so `readOnlyReason` leaves it editable.
 
 **The worker.** `src/lib/run-worker.js` runs the Nomi wasm. It lowers the
 standard library (`nomiWarm`, `vmhost.Warm`) before its first run, inside the

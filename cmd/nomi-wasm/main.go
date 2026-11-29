@@ -14,6 +14,7 @@
 //	nomiHover(source, line, col) -> string (markdown)               // LSP hover
 //	nomiHoverIn(source, file, line, col) -> string (markdown)       // hover in one tab of a multi-file source
 //	nomiSemTokensIn(source, ...files) -> string (JSON {file: tokens}) // semantic tokens per tab
+//	nomiSetPage(path)                                                // the page's URL path, which tourpackages.Source reads
 //
 // both running entirely client-side — the engine behind an interactive language
 // tour (no server). The stdlib is //go:embed'd into the binary, so
@@ -87,10 +88,13 @@ func runSource(src string, screen vmhost.Display, runMain bool, drawn func()) (r
 			res = result(buf.String(), fmt.Sprintf("%v", r))
 		}
 	}()
-	// A block that imports a module the tour links (`import sqlite`) gets
-	// the module's files attached, as a project that names modules
+	// A block whose nomi.toml names a package the tour links (`sqlite = {
+	// dir = "tour_packages/sqlite" }`) gets the package's files there
 	// (tourpackages.Source).
-	src = tourpackages.Source(src)
+	src, err := tourpackages.Source(page, src)
+	if err != nil {
+		return failed("", err.Error(), stageCompile)
+	}
 
 	// Multi-file convention: `// FILE: <name>` markers split the source
 	// into files (an optional `// FILE: nomi.toml` manifest, catalogs,
@@ -160,7 +164,10 @@ func tool(this js.Value, args []js.Value) (res any) {
 		return result("", "source, module and tool name required")
 	}
 	src := args[0].String()
-	attached := tourpackages.Source(src)
+	attached, err := tourpackages.Source(page, src)
+	if err != nil {
+		return failed("", err.Error(), stageCompile)
+	}
 	written, err := vmhost.ToolMarked(attached, projectDir, args[1].String(), args[2].String(), &buf, vmhost.WithErrorOutput(&buf))
 	if err != nil {
 		if vmhost.LoadFailed(err) {
@@ -287,7 +294,7 @@ func semTokensSrc(this js.Value, args []js.Value) (res any) {
 	}
 	src := args[0].String()
 	var toks []semtokens.Token
-	if tourpackages.Source(src) != src {
+	if namesTourPackages(src) {
 		// A block that imports a module the tour links is analyzed as the
 		// project nomiRun loads, so the module's names resolve.
 		toks = programOf(src).SemanticTokensIn(attachedEntry, reachedOf(src))
@@ -321,7 +328,7 @@ func hoverSrc(this js.Value, args []js.Value) (res any) {
 		return ""
 	}
 	src := args[0].String()
-	if tourpackages.Source(src) != src {
+	if namesTourPackages(src) {
 		return programOf(src).HoverIn(attachedEntry, args[1].Int(), args[2].Int(), reachedOf(src))
 	}
 	fa, nodes := highlight.AnalyzeNodes(src, std.Shared())
@@ -376,9 +383,32 @@ var lastProgram struct {
 func programOf(src string) *highlight.Program {
 	if lastProgram.prog == nil || lastProgram.source != src {
 		lastProgram.source = src
-		lastProgram.prog = highlight.AnalyzeProgram(tourpackages.Source(src), projectDir, std.Shared())
+		// A source Source refuses is analyzed as it is, so its tabs still
+		// highlight; the run reports the refusal.
+		attached, _ := tourpackages.Source(page, src)
+		lastProgram.prog = highlight.AnalyzeProgram(attached, projectDir, std.Shared())
 	}
 	return lastProgram.prog
+}
+
+// page is the path of the page the worker runs blocks for, which the page
+// tells it once (nomiSetPage): tourpackages.Source reads it.
+var page string
+
+// setPage sets page to args[0], the page's URL path (`/databases/`).
+func setPage(this js.Value, args []js.Value) any {
+	if len(args) > 0 {
+		page = args[0].String()
+	}
+	return nil
+}
+
+// namesTourPackages reports whether src gets packages the tour links
+// (tourpackages.Source), so that it is analyzed as the project nomiRun
+// loads and their names resolve.
+func namesTourPackages(src string) bool {
+	attached, err := tourpackages.Source(page, src)
+	return err == nil && attached != src
 }
 
 // attachedEntry is a single-file block's file once tourpackages.Source has
@@ -478,6 +508,7 @@ func main() {
 	js.Global().Set("nomiWarm", js.FuncOf(warm))
 	js.Global().Set("nomiDraw", js.FuncOf(draw))
 	js.Global().Set("nomiStill", js.FuncOf(still))
+	js.Global().Set("nomiSetPage", js.FuncOf(setPage))
 	// Keep the Go runtime alive so the exported functions stay callable.
 	select {}
 }

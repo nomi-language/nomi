@@ -12,18 +12,29 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// runDrawing loads src as a tour block (tourpackages.Source attaches the
-// packages it imports) with opts, runs its main and answers what it printed
-// and how the run ended.
+// runDrawing loads src as a block of the beginners' book, one file whose
+// packages the tour attaches (tourpackages.Source), with opts, runs its main
+// and answers what it printed and how the run ended.
 func runDrawing(t *testing.T, src string, opts ...vmhost.Option) (string, error) {
 	t.Helper()
-	p, _, err := vmhost.LoadMarked(tourpackages.Source(src), t.TempDir(), opts...)
+	p, _, err := vmhost.LoadMarked(bookSource(t, src), t.TempDir(), opts...)
 	if err != nil {
 		t.Fatalf("the program does not load: %v", err)
 	}
 	var out bytes.Buffer
 	err = p.Run(context.Background(), &out, nil, false)
 	return out.String(), err
+}
+
+// bookSource is src, one file, as a page of the beginners' book loads it:
+// with the packages it imports attached (tourpackages.Source).
+func bookSource(t *testing.T, src string) string {
+	t.Helper()
+	attached, err := tourpackages.Source("book/", src)
+	if err != nil {
+		t.Fatalf("the tour does not load the program: %v", err)
+	}
+	return attached
 }
 
 // Each kind of step std::canvas declares reaches the display as the step

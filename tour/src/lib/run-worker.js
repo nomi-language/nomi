@@ -21,6 +21,7 @@
 //                                            // key(code, down), pointer(x, y), press(), stop()
 //        { op: "resize", width, height }     // the drawing run's canvas, in device pixels
 //        { op: "still", frame, canvas }      // draw a recorded frame's text on canvas
+//        { op: "page", page }                // the page's URL path, sent first (nomiSetPage)
 //   out: { id, kind: "start" }               // the run starts: the wasm and any module
 //                                            // it imports are loaded
 //        { id, kind: "sem", semtokens }      // analyzer tokens — computed first,
@@ -177,6 +178,12 @@ let drawing = null;
 const FRAME_REPORT_MS = 250;
 
 function handleOne(msg) {
+  if (msg.op === "page") {
+    // The page's path, which decides whether a block gets a package it
+    // names no nomi.toml entry for (tourpackages.Source).
+    callGo(() => self.nomiSetPage(msg.page));
+    return;
+  }
   if (msg.op === "display") {
     const call = drawing?.events?.[msg.call];
     if (typeof call === "function") callGo(() => call(...msg.args));

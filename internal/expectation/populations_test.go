@@ -344,7 +344,7 @@ func TestExpectation_Tour(t *testing.T) {
 				continue
 			}
 			id := fmt.Sprintf("%s:L%d", filepath.ToSlash(rel), b.Line)
-			o, hasTests := runTourBlock(b)
+			o, hasTests := runTourBlock(filepath.ToSlash(rel), b)
 			n := 0
 			if hasTests {
 				n = 1
@@ -361,7 +361,7 @@ func TestExpectation_Tour(t *testing.T) {
 
 // runTourBlock runs one block the way the tour playground does: one lowering
 // runs the program, then its tests, into the same buffer.
-func runTourBlock(b doctest.Block) (observed, bool) {
+func runTourBlock(page string, b doctest.Block) (observed, bool) {
 	var out bytes.Buffer
 	// The block's data files seed the in-memory file system it runs
 	// against, and a block that names modules is written as its files
@@ -371,9 +371,13 @@ func runTourBlock(b doctest.Block) (observed, bool) {
 		return observed{stderr: err.Error() + "\n", exit: 1}, false
 	}
 	defer os.RemoveAll(dir)
-	// The modules the tour links that it imports are attached as the
-	// tour's runner attaches them (tourpackages.Source).
-	src := tourpackages.Source(b.Code)
+	// The packages the tour links that it names are attached as the
+	// tour's runner attaches them (tourpackages.Source), page the block's
+	// path under the tour's docs.
+	src, err := tourpackages.Source(page, b.Code)
+	if err != nil {
+		return observed{stderr: err.Error() + "\n", exit: 1}, false
+	}
 	p, hasTests, err := vmhost.LoadMarked(src, dir)
 	if err != nil {
 		return observed{stdout: out.String(), stderr: err.Error() + "\n", exit: 1}, hasTests
