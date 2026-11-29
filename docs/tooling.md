@@ -2350,6 +2350,14 @@ a link to the page that teaches it. It also states rules the text leaves
 implicit, such as when an `if` without `else` runs, which collection a
 `[` builds, and what a conversion to a wider type does at run time.
 
+On a name an import binds, at the import or at a use, hover says what it
+is and where it comes from. A package names its `nomi.toml` entry, as in
+``package `play`, from `../play` (nomi.toml)``, then the first paragraph of
+the `//#` comment of the file its name imports. A file shows its path and
+that paragraph, with a link to the reference page for a std module. A
+directory lists the files in it. An `as` alias is named beside what it
+stands for.
+
 A call or a function with effects ends with them and whether the lists
 allow them, through the functions on the way:
 

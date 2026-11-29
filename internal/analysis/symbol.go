@@ -84,6 +84,22 @@ const (
 	SymbolDirectory
 )
 
+// ImportedPackage is the package an import names by its name (spec §14
+// *Modules and packages*): the standard library, the importing file's own
+// package, or a dependency, with the entry the importing package's
+// nomi.toml gives it.
+type ImportedPackage struct {
+	// Name is the name the import writes for the package.
+	Name string
+	// Std is set for the standard library, and Own for the package the
+	// importing file is in.
+	Std, Own bool
+	// Entry is the importing package's [dependencies] entry for a
+	// dependency, as the nomi.toml writes it; zero for std, the file's own
+	// package, and a package no entry of the file's package names.
+	Entry PackageEntry
+}
+
 // TryOpInfo holds the per-site data a SymbolTryOp needs to render hover
 // content. Populated by checker.checkTryOp before unwrapping the operand's
 // type; consumed by lsp/hover.go's renderHover.
@@ -266,6 +282,13 @@ type Symbol struct {
 	// files the import's scope reaches through it. Nil for every other
 	// symbol.
 	Directory *DirectoryBinding
+	// ImportedPackage is the package a name in an import's path names, on
+	// the symbol recorded for that name (recordImportPath): the bound name
+	// of an import that is a package's name alone (`play` in `import play`,
+	// `std` in `import std`), and the first segment of a longer path that
+	// starts with one (`std` in `import std::io`). Nil for every other
+	// symbol.
+	ImportedPackage *ImportedPackage
 	// IsImplMethod marks the symbol as an interface method registered by
 	// the block form (`impl Iface for Type { fn name ... }`). Spec §12 allows multiple
 	// types in the same module to implement the same interface — the

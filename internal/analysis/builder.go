@@ -1460,6 +1460,7 @@ func (b *builder) buildModule(nodes []ast.Node, scope *Scope) {
 	// where to stop walking up the parent chain (prelude/builtins are
 	// above the file scope and may always be shadowed).
 	b.fileScope = scope
+	scope.ModuleDoc = moduleComment(nodes)
 	// Lowering desugars source derive declarations into top-level impl
 	// blocks, before symbol registration, so defineSymbolStub and
 	// defineImplBlockStub see them like hand-written impls, and before
@@ -3897,20 +3898,6 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			bindName = ast.ImportNodeName(n.ModuleAlias)
 			bindNode = n.ModuleAlias
 		}
-		// Register every path segment as a clickable Reference so hover
-		// works on `std`, `list`, etc. in `import std.list[ as col]`.
-		// Previously only the aliased branch did this; bare imports left
-		// the path segments without symbols.
-		for _, seg := range n.ModulePath {
-			segName := ast.ImportNodeName(seg)
-			pathSym := &Symbol{
-				Name: segName,
-				Kind: SymbolModule,
-				Pos:  Pos{Line: seg.LineNum(), Col: b.nodeCol(seg)},
-				Node: n,
-			}
-			b.file.References[pathSym.Pos] = pathSym
-		}
 		sym := &Symbol{
 			Name: bindName,
 			Kind: SymbolModule,
@@ -3942,6 +3929,7 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			b.reportMissingModule(n, n.ModulePath, miss)
 		}
 		sym.ModuleScope = modScope
+		b.recordImportPath(n, modPathStrings, sym)
 		shortBound := b.bindShortName(scope, sym, n)
 		b.define(sym.Pos, sym)
 
@@ -3977,19 +3965,6 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 		// walked inside that module.
 		modulePath := modPathStrings
 		var ownerSegments []string
-
-		// Register module path segments as references so they are clickable.
-		// Owner segments are overwritten with their resolved owner symbols below.
-		for _, seg := range n.ModulePath {
-			name := ast.ImportNodeName(seg)
-			pathSym := &Symbol{
-				Name: name,
-				Kind: SymbolModule,
-				Pos:  Pos{Line: seg.LineNum(), Col: b.nodeCol(seg)},
-				Node: n,
-			}
-			b.file.References[pathSym.Pos] = pathSym
-		}
 
 		var modScope *Scope
 		// The `/`-joined segments name the file, so the module is never a
@@ -4035,6 +4010,16 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			modScope, _, miss = b.resolveImportOrMiss(modulePath)
 			b.reportMissingModule(n, filePart, miss)
 		}
+		// The file part's segments, for hover and go-to-definition; the
+		// owner segments after it are their owners, below.
+		fileSeg := n.ModulePath[len(modulePath)-1]
+		b.recordImportPath(n, modulePath, &Symbol{
+			Name:        ast.ImportNodeName(fileSeg),
+			Kind:        SymbolModule,
+			Pos:         Pos{Line: fileSeg.LineNum(), Col: b.nodeCol(fileSeg)},
+			Node:        n,
+			ModuleScope: modScope,
+		})
 
 		// For drill-through, look up the owner path within modScope and
 		// register references so hover/go-to-def works on every owner segment.
