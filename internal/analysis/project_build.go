@@ -332,6 +332,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 			fileParent = nil
 		}
 		moduleScope := NewScope(fileParent)
+		moduleScope.ModuleDoc = moduleComment(nodes)
 		// FilePath uses the same ResolveModulePath an import resolves the
 		// file by. The file's symbols carry it as their SourceFile
 		// (builder.define), so an opaque type's OwningSourceFile (copied

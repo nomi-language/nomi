@@ -67,8 +67,83 @@ type DirectoryBinding struct {
 	unreached map[string]TypeError
 }
 
-// importSpelledPath is n's file path as written: `db::posts`, `io`.
-func importSpelledPath(n *ast.ImportStmt) string {
+// moduleComment is the `//#` module comment of the file whose top-level
+// nodes are nodes: each `//#` line written above a declaration, in order,
+// without its `//#` and the space after it (Scope.ModuleDoc).
+func moduleComment(nodes []ast.Node) string {
+	var lines []string
+	for _, n := range nodes {
+		carrier, ok := n.(ast.HasTrivia)
+		if !ok {
+			continue
+		}
+		for _, t := range carrier.GetLeading() {
+			if rest, ok := strings.CutPrefix(t.Text, "//#"); ok && t.Kind == ast.TriviaComment {
+				lines = append(lines, strings.TrimPrefix(rest, " "))
+			}
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+// importedPackage is the package the first name of path, an import's path
+// as this file writes it, names, or nil when that name is a file or a
+// directory of the file's own package (spec §14 *Modules and packages*).
+func (b *builder) importedPackage(path []string) *ImportedPackage {
+	if len(path) == 0 {
+		return nil
+	}
+	t := b.importDest(path)
+	if !t.named {
+		return nil
+	}
+	p := &ImportedPackage{Name: path[0]}
+	switch t.pkg {
+	case "std":
+		p.Std = true
+	case b.inPackage:
+		p.Own = true
+	default:
+		p.Entry = b.packageIndex.Entries[b.inPackage][path[0]]
+	}
+	return p
+}
+
+// recordImportPath records, for hover and go-to-definition, what each
+// segment of path, n's file path, names: the last one is file, the file or
+// directory the path names, which a package's name alone also names
+// (file.ImportedPackage); a first segment of a longer path that is a
+// package's name is that package's root; and each other segment is the
+// directory the path names up to it. A segment under an `as` alias is a
+// copy of file under the segment's own name.
+func (b *builder) recordImportPath(n *ast.ImportStmt, path []string, file *Symbol) {
+	pkg := b.importedPackage(path)
+	if len(path) == 1 {
+		file.ImportedPackage = pkg
+	}
+	spelled := make([]string, len(path))
+	for i, seg := range n.ModulePath[:len(path)] {
+		name := ast.ImportNodeName(seg)
+		spelled[i] = name
+		pos := Pos{Line: seg.LineNum(), Col: b.nodeCol(seg)}
+		switch {
+		case i == len(path)-1 && pos == file.Pos:
+			b.file.References[pos] = file
+		case i == len(path)-1:
+			at := *file
+			at.Name, at.Pos = name, pos
+			b.file.References[pos] = &at
+		case i == 0 && pkg != nil:
+			b.file.References[pos] = &Symbol{Name: name, Kind: SymbolDirectory, Pos: pos, Node: n, ImportedPackage: pkg}
+		default:
+			b.file.References[pos] = &Symbol{Name: name, Kind: SymbolDirectory, Pos: pos, Node: n,
+				Directory: &DirectoryBinding{Path: path[:i+1], Spelled: strings.Join(spelled[:i+1], ast.PathSeparator)}}
+		}
+	}
+}
+
+// ImportSpelledPath is n's file path as written: `db::posts`, `io`.
+func ImportSpelledPath(n *ast.ImportStmt) string {
 	segs := n.ModulePath
 	if n.FileSegments > 0 && n.FileSegments <= len(segs) {
 		segs = segs[:n.FileSegments]
@@ -84,7 +159,7 @@ func importSpelledPath(n *ast.ImportStmt) string {
 // reaches the file or directory n imports: `db` for `db::posts`, the
 // package's name for a file at its root, "" when there is none to name.
 func (b *builder) importParentDir(n *ast.ImportStmt) string {
-	spelled := strings.Split(importSpelledPath(n), ast.PathSeparator)
+	spelled := strings.Split(ImportSpelledPath(n), ast.PathSeparator)
 	if len(spelled) > 1 {
 		return strings.Join(spelled[:len(spelled)-1], ast.PathSeparator)
 	}
@@ -106,7 +181,7 @@ func (b *builder) bindShortName(scope *Scope, sym *Symbol, n *ast.ImportStmt) bo
 	name := sym.Name
 	if !IsSynthesizedLine(sym.Pos.Line) && scope == b.file.ModuleScope {
 		b.file.ImportedPaths = append(b.file.ImportedPaths, ImportedPath{
-			Spelled: importSpelledPath(n), Bound: name, Dir: sym.Kind == SymbolDirectory, Line: n.Line, stmt: n,
+			Spelled: ImportSpelledPath(n), Bound: name, Dir: sym.Kind == SymbolDirectory, Line: n.Line, stmt: n,
 		})
 	}
 	prior := scope.LookupLocal(name)
@@ -166,7 +241,7 @@ func (b *builder) twoImportsOneName(prior, sym *Symbol, n *ast.ImportStmt) TypeE
 	first, _ := prior.Node.(*ast.ImportStmt)
 	firstPath := ""
 	if first != nil {
-		firstPath = importSpelledPath(first)
+		firstPath = ImportSpelledPath(first)
 	}
 	e := TypeError{
 		Line:    sym.Pos.Line,
@@ -183,8 +258,8 @@ func (b *builder) twoImportsOneName(prior, sym *Symbol, n *ast.ImportStmt) TypeE
 	// A std module nested under its parent (std::fs::testing) has no
 	// directory import beside it, since `std::fs` is a file: the help
 	// renames one after its parent.
-	if strings.HasPrefix(firstPath, "std"+ast.PathSeparator) || strings.HasPrefix(importSpelledPath(n), "std"+ast.PathSeparator) {
-		path, parent := importSpelledPath(n), dirs[len(dirs)-1]
+	if strings.HasPrefix(firstPath, "std"+ast.PathSeparator) || strings.HasPrefix(ImportSpelledPath(n), "std"+ast.PathSeparator) {
+		path, parent := ImportSpelledPath(n), dirs[len(dirs)-1]
 		if parent == "std" && first != nil && dirs[0] != "std" {
 			path, parent = firstPath, dirs[0]
 		}
@@ -196,9 +271,9 @@ func (b *builder) twoImportsOneName(prior, sym *Symbol, n *ast.ImportStmt) TypeE
 	}
 	if first != nil && dirs[0] != "" && dirs[1] != "" && dirs[0] != dirs[1] {
 		return e.WithHint(fmt.Sprintf("import the directories (`import %s` and `import %s`) and write `%s::%s` and `%s::%s`, or import one under another name with `as`",
-			dirs[0], dirs[1], lastPathSegment(dirs[0]), lastPathSegment(firstPath), lastPathSegment(dirs[1]), lastPathSegment(importSpelledPath(n))))
+			dirs[0], dirs[1], lastPathSegment(dirs[0]), lastPathSegment(firstPath), lastPathSegment(dirs[1]), lastPathSegment(ImportSpelledPath(n))))
 	}
-	return e.WithHint(fmt.Sprintf("import one under another name, as in `import %s as other_%s`", importSpelledPath(n), sym.Name))
+	return e.WithHint(fmt.Sprintf("import one under another name, as in `import %s as other_%s`", ImportSpelledPath(n), sym.Name))
 }
 
 // importNameTaken is the error at n, a path-only import whose name a
@@ -213,7 +288,7 @@ func (b *builder) importNameTaken(n *ast.ImportStmt, sym *Symbol, what string, l
 		Col:     sym.Pos.Col,
 		EndLine: sym.Pos.Line,
 		EndCol:  sym.Pos.Col + len(sym.Name),
-		Message: fmt.Sprintf("'%s' is already defined in this scope as a %s%s, so `import %s` cannot bind it", sym.Name, what, where, importSpelledPath(n)),
+		Message: fmt.Sprintf("'%s' is already defined in this scope as a %s%s, so `import %s` cannot bind it", sym.Name, what, where, ImportSpelledPath(n)),
 	}
 	if dir := b.importParentDir(n); dir != "" && n.ModuleAlias == nil {
 		return e.WithHint(fmt.Sprintf("import its directory (`import %s`) and write `%s::%s`, or import it under another name with `as`", dir, lastPathSegment(dir), sym.Name))
@@ -304,21 +379,13 @@ func (b *builder) defineDirectoryImport(n *ast.ImportStmt, scope *Scope, nested 
 		Node: n,
 		Directory: &DirectoryBinding{
 			Path:      path,
-			Spelled:   importSpelledPath(n),
+			Spelled:   ImportSpelledPath(n),
 			Listing:   dir,
 			Reached:   map[string]*Symbol{},
 			unreached: map[string]TypeError{},
 		},
 	}
-	// Each path segment is the directory it names, for hover.
-	for i, seg := range n.ModulePath {
-		segPos := Pos{Line: seg.LineNum(), Col: b.nodeCol(seg)}
-		if i == len(n.ModulePath)-1 && n.ModuleAlias == nil {
-			b.file.References[segPos] = sym
-			continue
-		}
-		b.file.References[segPos] = &Symbol{Name: ast.ImportNodeName(seg), Kind: SymbolDirectory, Pos: segPos, Node: n}
-	}
+	b.recordImportPath(n, path, sym)
 	b.bindShortName(scope, sym, n)
 	b.define(sym.Pos, sym)
 	for _, use := range n.PathUses {
@@ -553,7 +620,7 @@ func (b *builder) pathNotReachable(segs []ast.PathSegment, head *Symbol, member 
 	// The name is a file import's: a file has no files below it.
 	if head != nil && head.Kind == SymbolModule && symbolCameFromImport(head) {
 		if imp, ok := head.Node.(*ast.ImportStmt); ok {
-			path := importSpelledPath(imp)
+			path := ImportSpelledPath(imp)
 			e := TypeError{Message: fmt.Sprintf("`%s` is not imported: `%s` here is the file %s, not a directory", spelled, segs[0].Name, path)}
 			hint := fmt.Sprintf("import the file (`import %s::%s`) and write `%s.%s`", path, rest, file, member)
 			if dir := b.importParentDir(imp); dir != "" {
