@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 100
-declared-cases 1577
+declared-cases 1576
 failing 0
 C actors
 E 0
@@ -292,16 +292,15 @@ T test result: ok. 82 passed, 0 failed
 T
 C canvas
 E 0
-N 7
-H 658062e8b2d2d73dacd712db784b95edb953f7ee43d315ba110d604f7ab9363d
-T ok <root>/std/canvas.nomi :: width //! test line 33
-T ok <root>/std/canvas.nomi :: height //! test line 38
-T ok <root>/std/canvas.nomi :: Draw //! test lines 66-76
-T ok <root>/std/canvas.nomi :: Input //! test lines 96-97
-T ok <root>/std/canvas.nomi :: idle //! test line 116
+N 6
+H 1082d8f5aa4d23eae9cda35f1977cb28370cdf59c4bf6e854902137927a8d603
+T ok <root>/std/canvas.nomi :: Stage //! test lines 58-59
+T ok <root>/std/canvas.nomi :: Draw //! test lines 94-105
+T ok <root>/std/canvas.nomi :: Input //! test lines 135-137
+T ok <root>/std/canvas.nomi :: idle //! test line 152
 T ok <root>/std/canvas.nomi :: idle is the input with nothing held
 T ok <root>/std/canvas.nomi :: each step crosses as its code and its numbers
-T test result: ok. 7 passed, 0 failed
+T test result: ok. 6 passed, 0 failed
 T
 C channels
 E 0
