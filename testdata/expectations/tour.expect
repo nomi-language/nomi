@@ -12,7 +12,7 @@
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
 records 447
-declared-cases 209
+declared-cases 205
 failing 17
 C app-fields.md:L105
 E 0
@@ -219,16 +219,16 @@ N 0
 H 6b69232c9c850170547e4ee927872cb7eb2f719ab756f5dc6e7b08bd25667885
 T dbg line 10: area(6, 7) = 42
 T
-C book/a-first-picture.md:L14
+C book/a-first-picture.md:L117
 E 1
 N 0
 H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
 T line 271: this program draws, and nothing here can show it
 T
-C book/a-first-picture.md:L140
+C book/a-first-picture.md:L14
 E 1
-N 1
+N 0
 H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
 T line 271: this program draws, and nothing here can show it
@@ -240,16 +240,16 @@ H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
 T line 271: this program draws, and nothing here can show it
 T
-C book/a-first-picture.md:L95
+C book/a-first-picture.md:L86
 E 1
-N 1
+N 0
 H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
 T line 271: this program draws, and nothing here can show it
 T
-C book/color-and-place.md:L130
+C book/color-and-place.md:L132
 E 1
-N 1
+N 0
 H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
 T line 271: this program draws, and nothing here can show it
@@ -261,9 +261,9 @@ H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
 T line 271: this program draws, and nothing here can show it
 T
-C book/color-and-place.md:L176
+C book/color-and-place.md:L164
 E 1
-N 1
+N 0
 H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
 T line 271: this program draws, and nothing here can show it
