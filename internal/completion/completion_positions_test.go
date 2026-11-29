@@ -30,4 +30,3 @@ func TestCompletionPositions(t *testing.T) {
 		t.Errorf("cc maps to %v %v, want 3:2", p, ok)
 	}
 }
-

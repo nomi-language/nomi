@@ -37,7 +37,6 @@ func TestLiteralBodyAt(t *testing.T) {
 	}
 }
 
-
 // Every stdlib type with a `Literal` or `CheckedLiteral` impl documents at
 // least one example, so completion has something to offer inside each.
 func TestLiteralCompletion_EveryStdlibLiteralTypeHasAnExample(t *testing.T) {
@@ -62,7 +61,6 @@ func TestLiteralCompletion_EveryStdlibLiteralTypeHasAnExample(t *testing.T) {
 		}
 	}
 }
-
 
 // A `///` line that only mentions the type next to a backtick is prose, not
 // a raw typed literal: std/calendar.nomi's "two `Date`s — positive if" once
@@ -89,4 +87,3 @@ func TestDocExamples_ReadCodeNotProse(t *testing.T) {
 		t.Fatalf("docExamples = %q, want %q", got, want)
 	}
 }
-

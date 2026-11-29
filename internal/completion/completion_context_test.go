@@ -13,7 +13,6 @@ func classifyAt(t *testing.T, src string) completionContext {
 	return classifyCompletion(content, off)
 }
 
-
 // TestClassifyCompletion pins what the reparsed tree says each position is,
 // including half-typed and broken input.
 func TestClassifyCompletion(t *testing.T) {
@@ -75,7 +74,6 @@ func TestClassifyCompletion(t *testing.T) {
 	}
 }
 
-
 func TestClassifyCompletion_Details(t *testing.T) {
 	c := classifyAt(t, "fn f()\n  xs |> Iter.ma‸p(g)\nend\n")
 	if c.kind != ctxMember || c.pipeLHS == nil || c.prefix != "ma" {
@@ -102,5 +100,3 @@ func TestClassifyCompletion_Details(t *testing.T) {
 		t.Fatalf("group lines above the cursor = %v, want clock and boot", c.groupHas)
 	}
 }
-
-

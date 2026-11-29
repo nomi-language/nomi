@@ -45,7 +45,6 @@ func describeContext(ctx completionContext) string {
 	return b.String()
 }
 
-
 // TestClassifyCompletion_WalkAtCursorAgrees classifies positions across
 // the test corpus, in each file as written and with the rest of the
 // cursor's line deleted (a construct being typed, often unclosed), once
@@ -111,7 +110,6 @@ func TestClassifyCompletion_WalkAtCursorAgrees(t *testing.T) {
 	}
 	t.Logf("checked %d positions in %d files", checked, (len(files)+2)/3)
 }
-
 
 // countNodes counts the struct values a findSentinel walk would visit
 // from roots.
@@ -187,4 +185,3 @@ func TestClassifyCompletion_WalkIsBoundedAtTheCursor(t *testing.T) {
 		t.Errorf("the walk at the cursor visits %d nodes in 10 functions and %d in 300, want the same", visited[10], visited[300])
 	}
 }
-

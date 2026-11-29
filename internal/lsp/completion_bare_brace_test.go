@@ -186,4 +186,3 @@ func TestCompletion_NoFieldRightAfterAValue(t *testing.T) {
 	}
 	labelsInclude(t, complete(t, bareBraceDecls+"fn f(a: Address) -> Person\n    Person{\n        address: a,\n        ‸\n    }\nend\n"), "name")
 }
-

@@ -32,7 +32,6 @@ func TestSymbolKindToCompletionKind(t *testing.T) {
 	}
 }
 
-
 func TestMatchQuality(t *testing.T) {
 	tests := []struct {
 		prefix, name string
@@ -60,7 +59,6 @@ func TestMatchQuality(t *testing.T) {
 	}
 }
 
-
 func TestWordBounds(t *testing.T) {
 	tests := []struct {
 		src         string // ‸ marks the cursor
@@ -81,5 +79,3 @@ func TestWordBounds(t *testing.T) {
 		}
 	}
 }
-
-

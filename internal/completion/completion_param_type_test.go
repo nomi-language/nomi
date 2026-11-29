@@ -11,5 +11,3 @@ func TestSnakeCase(t *testing.T) {
 		}
 	}
 }
-
-

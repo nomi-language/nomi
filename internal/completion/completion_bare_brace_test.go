@@ -30,4 +30,3 @@ func TestBraceMayOpenLiteral(t *testing.T) {
 		}
 	}
 }
-

@@ -77,4 +77,3 @@ func TestLiteralCompletion_UserTypeExamples(t *testing.T) {
 		t.Fatalf("examples = %q, want \"a-1 b-2\"", got)
 	}
 }
-

@@ -548,4 +548,3 @@ func completeAt(t *testing.T, s *Server, uri string, pos protocol.Position) []pr
 	}
 	return completionItemsOf(t, res)
 }
-

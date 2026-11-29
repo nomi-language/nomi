@@ -298,7 +298,6 @@ func (r *completionRequest) demoteMapSpreadField() {
 	}
 }
 
-
 // triggerMayOpen decides, from the text alone, whether a trigger character
 // can lead anywhere, so the common `>` of a case arm's `->` or a comparison
 // and the `{` of a block cost nothing: `>` only completes the `|>` of a pipe
