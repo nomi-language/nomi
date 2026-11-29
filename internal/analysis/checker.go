@@ -13026,6 +13026,10 @@ func (c *checker) structCallFormArg(n *ast.Call, arg ast.Node, st, built *Struct
 		// to say anything more about.
 		return built
 	}
+	// The argument's shape is tested first: a value that is no record is
+	// refused as no record, `Span(5)` as `Point(5)` and `Amount.Span(5)`
+	// are, whatever rule the struct has.
+	anon, isRecord := resolveTypeVar(argTy).(*AnonStructType)
 	if st.Rule != "" && !IsSynthesizedLine(n.Line) {
 		if sameNominal(resolveTypeVar(argTy), st) {
 			// `Span(s)` with s a Span: the value is one already, and no
@@ -13033,12 +13037,13 @@ func (c *checker) structCallFormArg(n *ast.Call, arg ast.Node, st, built *Struct
 			c.report(callFormNotNeeded(arg, argTy, callSpelling{label: st.Name, call: call}, ""))
 			return st
 		}
-		// A subtype's rule is checked on a literal only
-		// (subtype_check.go).
-		c.report(validatedStructNeedsLiteral(arg, st, st.Name))
-		return st
-	}
-	if anon, ok := resolveTypeVar(argTy).(*AnonStructType); ok {
+		if isRecord {
+			// A subtype's rule is checked on a literal only
+			// (subtype_check.go).
+			c.report(validatedStructNeedsLiteral(arg, st, st.Name))
+			return st
+		}
+	} else if isRecord {
 		if ty := c.checkAnonStructTypeAgainstStruct(arg, anon, st); built == st {
 			return ty
 		}

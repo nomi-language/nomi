@@ -2218,7 +2218,9 @@
 // pipe leaves the head of such a stage unchecked too (stageChecksHead), so
 // `{low: 1, high: 3} |> Span()` is the literal `Span({low: 1, high: 3})`
 // takes, recorded for the rule, and a record the prefix call refuses is
-// refused piped. The head of a stage that builds a struct with no rule is
+// refused piped. An argument that is no record is refused for its shape
+// before the rule is asked about, so `Span(5)` is the error `Point(5)` and
+// `Amount.Span(5)` are. The head of a stage that builds a struct with no rule is
 // checked before the stage, and matched to the fields by its type.
 //
 // A generic type's call form is a fresh instance whose arguments its

@@ -157,6 +157,8 @@ end
 			"Span(...) takes a literal" + computed},
 		{"a computed record through an enum", "r = {low: 3, high: 1}\n    dbg Amount.Span(r)", "r = {low: 3, high: 1}\n    dbg r |> Amount.Span()",
 			"Amount.Span(...) takes a literal" + computed},
+		{"a value that is no record", "dbg Span(5)", "dbg 5 |> Span()", "Span expects an anonymous struct literal {...} matching its fields, got Int"},
+		{"a value that is no record, through an enum", "dbg Amount.Span(5)", "dbg 5 |> Amount.Span()", "Amount.Span expects an anonymous struct literal {...} matching its fields, got Int"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			for _, body := range []string{tc.prefix, tc.piped} {

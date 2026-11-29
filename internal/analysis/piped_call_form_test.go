@@ -230,6 +230,9 @@ func TestPipedCallForm_AValidatedStructRefusesPipedWhatItsPrefixCallRefuses(t *t
 		{"a value that is a Span already", "Span(s)", "s |> Span()", "Span(...) is not needed: `s` is already a Span"},
 		{"a value that is a Span already, through an enum", "Amount.Span(s)", "s |> Amount.Span()", widens},
 		{"a name that is not bound", "Span(nope)", "nope |> Span()", "undefined variable 'nope'"},
+		{"a literal that is no record", "Span(5)", "5 |> Span()", "Span expects an anonymous struct literal {...} matching its fields, got Int"},
+		{"a computed value that is no record", "Span(n)", "n |> Span()", "Span expects an anonymous struct literal {...} matching its fields, got Int"},
+		{"a literal that is no record, through an enum", "Amount.Span(5)", "5 |> Amount.Span()", "Amount.Span expects an anonymous struct literal {...} matching its fields, got Int"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			for _, form := range []string{tc.prefix, tc.piped} {
