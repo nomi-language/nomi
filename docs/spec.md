@@ -2882,7 +2882,8 @@ the collections too: `NonEmptyList<T>`, `NonEmptyVector<T>`,
 `NonEmptyList.reduce` with no starting value, `NonEmptyMap.first_entry`,
 `NonEmptyVector.pop`), functions whose result keeps the guarantee
 (`NonEmptyList.map`, `NonEmptyList.sort_by`, `NonEmptyList.prepend` onto
-any List, `NonEmptySet.union` with any Set), a constructor that cannot fail
+any List, `NonEmptySet.union` with any Set, `NonEmptyList.take_last` of a
+`PositiveInt` count), a constructor that cannot fail
 (`NonEmptyList.of(first, rest)`), and a length or size that is a
 `PositiveInt`. A std function returns the most precise of these types its
 result always has: `Vector.push`, `Set.insert`, `Map.put` and
