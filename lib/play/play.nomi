@@ -3,12 +3,12 @@
 //# `move`, `turn`, `size` and `fade`, and put together with `group`. Every
 //# number is a whole `Int`.
 //#
-//# The stage is 400 wide and 300 high. The point 0, 0 is its centre, `x`
+//# The stage is 400 wide and 300 high. The point 0, 0 is its center, `x`
 //# grows to the right and `y` grows upwards, as in school maths.
 //#
 //# A size of zero or less draws nothing: a circle's radius, a rectangle's
 //# width or height, and the percent `size` takes. An outline of zero or
-//# less thickness draws no outline. `fade` and colours are clamped into
+//# less thickness draws no outline. `fade` and colors are clamped into
 //# their range.
 //#
 //# A program puts a picture on the screen in one of three ways. `show`
@@ -80,7 +80,7 @@
 import std::canvas.{self, Draw, Paint, Stroke}
 pub import std::canvas.{Input, idle}
 
-/// A colour for `fill` and `outline`. `Rgb(red, green, blue)` mixes one:
+/// A color for `fill` and `outline`. `Rgb(red, green, blue)` mixes one:
 /// each part runs from 0 to 255, and a number outside that is clamped.
 //! orange = circle(5) |> fill(.Rgb(300, 165, -4))
 //! assert [Draw.Circle{fill:}] = draw(orange)
@@ -128,7 +128,7 @@ end
 derive Equatable for Picture
 derive Debug for Picture
 
-/// A circle with its centre at 0, 0. It is black until it is filled.
+/// A circle with its center at 0, 0. It is black until it is filled.
 //! black = Paint{red: 0, green: 0, blue: 0}
 //! assert draw(circle(20)) == [Draw.Circle{radius: 20, fill: black, outline: None}]
 //
@@ -136,7 +136,7 @@ pub fn circle(radius: Int) -> Picture
     Picture.Circle(radius)
 end
 
-/// A rectangle with its centre at 0, 0.
+/// A rectangle with its center at 0, 0.
 //! door = rectangle(40, 80)
 //! assert [Draw.Rectangle{width: 40, height: 80}] = draw(door)
 //
@@ -152,7 +152,7 @@ pub fn line(x: Int, y: Int) -> Picture
     Picture.Line{x:, y:}
 end
 
-/// Words, or an emoji, with their centre at 0, 0. `text("🚀")` is a
+/// Words, or an emoji, with their center at 0, 0. `text("🚀")` is a
 /// rocket.
 //! assert [Draw.Text{words: "🚀"}] = draw(text("🚀"))
 //
@@ -173,7 +173,7 @@ end
 //
 pub once empty: Picture = Picture.Empty
 
-/// Colours the inside of a picture. In a group, a shape that has a fill
+/// Colors the inside of a picture. In a group, a shape that has a fill
 /// of its own keeps it, and the others take this one.
 //! sky = group([circle(10), circle(20) |> fill(.White)]) |> fill(.Blue)
 //!
@@ -187,7 +187,7 @@ pub fn fill(picture: Picture, color: Color) -> Picture
 end
 
 /// Draws an edge around a picture, `thickness` wide. A line takes the
-/// outline's colour and thickness.
+/// outline's color and thickness.
 //! ring = circle(30) |> fill(.White) |> outline(.Red, thickness: 4)
 //! assert [Draw.Circle{outline: Some(edge)}] = draw(ring)
 //! assert edge == Stroke{color: Paint{red: 255, green: 0, blue: 0}, thickness: 4}
@@ -204,7 +204,7 @@ pub fn move(picture: Picture, x: Int, y: Int) -> Picture
     Picture.Move{picture:, x:, y:}
 end
 
-/// Turns a picture anticlockwise by `degrees` around 0, 0.
+/// Turns a picture counterclockwise by `degrees` around 0, 0.
 //! tilted = rectangle(40, 10) |> turn(45)
 //! assert [Draw.Save, Draw.Turn{degrees: 45}, ..] = draw(tilted)
 //
@@ -232,7 +232,7 @@ pub fn fade(picture: Picture, percent: Int) -> Picture
 end
 
 /// Whether the point `x1`, `y1` is at most `within` away from `x2`, `y2`.
-/// Two circles touch when their centres are near within their two radiuses
+/// Two circles touch when their centers are near within their two radiuses
 /// added together.
 //! assert near(0, 0, 3, 4, 5)
 //! refute near(0, 0, 3, 4, 4)
@@ -455,7 +455,7 @@ test "a group's fill reaches the shapes with none nearer"
     ]
 end
 
-test "an outline reaches shapes, and a line takes its colour"
+test "an outline reaches shapes, and a line takes its color"
     edge = Stroke{color: paint(.Green), thickness: 5}
     picture = group([rectangle(2, 2), line(1, 0)]) |> outline(.Green, thickness: 5)
 
@@ -490,7 +490,7 @@ test "wrappers around nothing draw nothing"
     assert draw(move(group([empty, circle(0)]), 3, 3)) == []
 end
 
-test "fade and colours are clamped"
+test "fade and colors are clamped"
     dot = Draw.Circle{radius: 1, fill: black, outline: None}
 
     assert draw(fade(circle(1), 100)) == []

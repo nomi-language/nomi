@@ -94,7 +94,7 @@ type Input struct {
 // Paint is std::canvas's `Paint`: red, green and blue, each 0 to 255.
 type Paint struct{ Red, Green, Blue int64 }
 
-// Stroke is std::canvas's `Stroke`: an edge's colour and thickness.
+// Stroke is std::canvas's `Stroke`: an edge's color and thickness.
 type Stroke struct {
 	Color     Paint
 	Thickness int64

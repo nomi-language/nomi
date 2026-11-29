@@ -187,13 +187,13 @@ func (b *Browser) size() (w, h float64) {
 }
 
 // fit is how the stage sits on a canvas w by h pixels: as large as fits
-// with its shape kept, scale pixels to a unit, its centre at cx, cy.
+// with its shape kept, scale pixels to a unit, its center at cx, cy.
 func fit(w, h float64) (scale, cx, cy float64) {
 	return math.Min(w/StageWidth, h/StageHeight), w / 2, h / 2
 }
 
 // Present clears the canvas, paints the stage white and follows the
-// frame's steps on it, in stage units: the origin at the centre, y up.
+// frame's steps on it, in stage units: the origin at the center, y up.
 // Nothing is drawn outside the stage. A Restore with no Save before it in
 // the frame does nothing, and a Save left open ends with the frame.
 func (b *Browser) Present(frame Frame) {
@@ -294,7 +294,7 @@ func (b *Browser) stroke(edge Stroke, method string, args ...any) {
 	b.ctx.Call(method, args...)
 }
 
-// css is p as a CSS colour.
+// css is p as a CSS color.
 func css(p Paint) string {
 	return fmt.Sprintf("rgb(%d, %d, %d)", p.Red, p.Green, p.Blue)
 }

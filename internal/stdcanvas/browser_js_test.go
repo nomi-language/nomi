@@ -205,7 +205,7 @@ func TestBrowser_NothingToDrawMakesNoCall(t *testing.T) {
 }
 
 // The stage is as large as the canvas holds with its shape kept, and
-// centred on it.
+// centerd on it.
 func TestBrowser_TheStageFitsTheCanvas(t *testing.T) {
 	for _, c := range []struct {
 		w, h int
@@ -295,7 +295,7 @@ func TestBrowser_TheInputIsTheStateAtTheTick(t *testing.T) {
 	}
 	b.Key("KeyW", false)
 
-	// The canvas is 800 by 600, two pixels to a unit, the centre at 400,
+	// The canvas is 800 by 600, two pixels to a unit, the center at 400,
 	// 300 and y up.
 	b.Pointer(600, 100)
 	b.Press()
