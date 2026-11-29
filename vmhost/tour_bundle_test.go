@@ -838,11 +838,11 @@ test "the right arrow moves it"
     assert update(0, {..play.idle, right: True}) == 4
 end
 `
-	frame := "Save\nMove{x: 0, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n"
+	frame := "Stage{width: 400, height: 300}\nSave\nMove{x: 0, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n"
 	answers := runUnderNode(t, node, []probe{
 		{Name: "game", Source: game, Draw: &draw{StopAfter: 5}},
 		{Name: "picture", Still: &frame},
-		{Name: "no frame", Still: new("Square{size: 3}")},
+		{Name: "no frame", Still: new("Stage{width: 4, height: 3}\nSquare{size: 3}")},
 	})
 	if len(answers) != 3 {
 		t.Fatalf("staged wasm answered %d of 3 probes", len(answers))
@@ -854,7 +854,7 @@ end
 	if got := answers[1]; got.Error != "" || !strings.Contains(got.Output, "arc") || !strings.Contains(got.Output, "fill") {
 		t.Errorf("nomiStill drew the calls\n%s\nerror %q; want an arc filled. Fix: %s", got.Output, got.Error, rebuildInstruction)
 	}
-	if got := answers[2]; got.Error != `line 1: "Square" is no step` {
+	if got := answers[2]; got.Error != `line 2: "Square" is no step` {
 		t.Errorf("nomiStill answers %q for a text that is no frame", got.Error)
 	}
 }

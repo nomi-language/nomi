@@ -109,14 +109,14 @@ func lessonFrame(t *testing.T, code string) (frame stdcanvas.Frame, msg string) 
 	screen := vmhost.NewRecordingDisplay()
 	p, _, err := vmhost.LoadMarked(tourpackages.Source(code), t.TempDir(), vmhost.WithErrorOutput(io.Discard), vmhost.WithDisplay(screen))
 	if err != nil {
-		return nil, "does not compile:\n" + err.Error()
+		return stdcanvas.Frame{}, "does not compile:\n" + err.Error()
 	}
 	if err := p.Run(context.Background(), io.Discard, nil, false); err != nil {
-		return nil, "stops: " + vmhost.FormatFailure(err)
+		return stdcanvas.Frame{}, "stops: " + vmhost.FormatFailure(err)
 	}
 	frames := screen.Frames()
 	if len(frames) == 0 {
-		return nil, "draws nothing"
+		return stdcanvas.Frame{}, "draws nothing"
 	}
 	return frames[0], ""
 }

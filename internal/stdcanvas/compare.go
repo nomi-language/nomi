@@ -12,16 +12,20 @@ const (
 	DifferentPlace = "A shape is in a different place."
 )
 
-// Compare answers whether yours is the same steps as goal, which is when
-// the two frames' text (Frame.Text) is the same, and when it is not, a
-// sentence naming the first way yours differs, or "" when that difference
-// is none of the ones the sentences name (package doc, "Comparing
-// frames").
+// Compare answers whether yours is the same stage and steps as goal,
+// which is when the two frames' text (Frame.Text) is the same, and when it
+// is not, a sentence naming the first way yours differs, or "" when that
+// difference is none of the ones the sentences name (package doc,
+// "Comparing frames"). Two frames on different stages are different
+// pictures, and no sentence names that.
 func Compare(goal, yours Frame) (same bool, difference string) {
 	if goal.Text() == yours.Text() {
 		return true, ""
 	}
-	want, got := shapesOf(goal), shapesOf(yours)
+	if goal.Stage != yours.Stage {
+		return false, ""
+	}
+	want, got := shapesOf(goal.Steps), shapesOf(yours.Steps)
 	if len(want) != len(got) {
 		return false, DifferentCount
 	}
@@ -43,9 +47,10 @@ func Compare(goal, yours Frame) (same bool, difference string) {
 	return false, ""
 }
 
-// A shape is a step that draws (a Circle, Rectangle, Line or Text), with
-// what the Move, Turn, Size and Opacity steps before it in its Save do to
-// it: where its center lands on the stage, how much it is grown, how it
+// A shape is a step that draws (a Circle, Rectangle, Line, Text or
+// Polygon), with what the Move, Turn, Size and Opacity steps before it in
+// its Save do to it: where its center (a polygon's first point) lands on
+// the stage, how much it is grown, how it
 // is turned and how opaque it is.
 type shape struct {
 	step    Step
@@ -78,7 +83,7 @@ func (t transform) apply(s Step) (transform, bool) {
 		t.a, t.b, t.c, t.d = t.a*k, t.b*k, t.c*k, t.d*k
 	case OpOpacity:
 		t.opacity *= float64(s.Percent) / 100
-	case OpCircle, OpRectangle, OpLine, OpText:
+	case OpCircle, OpRectangle, OpLine, OpText, OpPolygon:
 		return t, false
 	default:
 		panic("stdcanvas: Compare does not know the step " + s.Op.String())
@@ -86,8 +91,8 @@ func (t transform) apply(s Step) (transform, bool) {
 	return t, true
 }
 
-// shapesOf answers the shapes a frame draws, in order.
-func shapesOf(f Frame) []shape {
+// shapesOf answers the shapes a frame's steps draw, in order.
+func shapesOf(f []Step) []shape {
 	at := transform{a: 1, d: 1, opacity: 1}
 	var saved []transform
 	var shapes []shape
@@ -112,7 +117,14 @@ func shapesOf(f Frame) []shape {
 					turn[i] /= scale
 				}
 			}
-			shapes = append(shapes, shape{step: s, x: at.e, y: at.f, scale: scale, turn: turn, opacity: at.opacity})
+			// A polygon is placed by its first point, any other shape by
+			// its center.
+			var px, py float64
+			if s.Op == OpPolygon && len(s.Points) > 0 {
+				px, py = float64(s.Points[0].X), float64(s.Points[0].Y)
+			}
+			x, y := at.a*px+at.c*py+at.e, at.b*px+at.d*py+at.f
+			shapes = append(shapes, shape{step: s, x: x, y: y, scale: scale, turn: turn, opacity: at.opacity})
 		}
 	}
 	return shapes
@@ -131,6 +143,8 @@ func (s shape) sizes() []float64 {
 		own = []int64{int64(math.Round(math.Hypot(float64(s.step.X), float64(s.step.Y)))), s.step.Thickness}
 	case OpText:
 		own = []int64{1}
+	case OpPolygon:
+		own = boundingBox(s.step.Points)
 	default:
 		panic("stdcanvas: Compare does not know the shape " + s.step.Op.String())
 	}
@@ -157,6 +171,20 @@ func (s shape) colors() [4]any {
 		edge = s.step.Outline.Color
 	}
 	return [4]any{fill, edge != nil, edge, math.Round(s.opacity * 1e6)}
+}
+
+// boundingBox is how wide and high the smallest upright rectangle around
+// points is.
+func boundingBox(points []Point) []int64 {
+	if len(points) == 0 {
+		return []int64{0, 0}
+	}
+	lo, hi := points[0], points[0]
+	for _, p := range points[1:] {
+		lo.X, lo.Y = min(lo.X, p.X), min(lo.Y, p.Y)
+		hi.X, hi.Y = max(hi.X, p.X), max(hi.Y, p.Y)
+	}
+	return []int64{hi.X - lo.X, hi.Y - lo.Y}
 }
 
 func sameNumbers(a, b []float64) bool {

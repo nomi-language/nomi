@@ -18,13 +18,6 @@ type Display interface {
 	NextInput() (Input, bool)
 }
 
-// StageWidth and StageHeight are the stage's size in units:
-// std/canvas.nomi's `width` and `height`.
-const (
-	StageWidth  = 400
-	StageHeight = 300
-)
-
 // NoDisplay is how a crossing stops a program whose machine has no display.
 const NoDisplay = "this program draws, and nothing here can show it"
 
@@ -50,46 +43,54 @@ func displayOf(fr *rt.Frame) Display {
 	return nil
 }
 
-// Present is std/canvas/host's `present`: the frame codes and words spell
-// (package doc, "How a frame crosses"), handed to the display.
-func Present(fr *rt.Frame, codes *rt.List[rt.Int], words *rt.List[string]) rt.Unit {
+// Present is std/canvas/host's `present`: the frame on a stage width by
+// height that codes and words spell (package doc, "How a frame crosses"),
+// handed to the display.
+func Present(fr *rt.Frame, width, height rt.Int, codes *rt.List[rt.Int], words *rt.List[string]) rt.Unit {
 	d := displayOf(fr)
-	frame, err := readFrame(codes, words)
+	steps, err := readSteps(codes, words)
 	if err != nil {
 		rt.Trap("canvas.present: " + err.Error())
 	}
-	d.Present(frame)
+	d.Present(Frame{Stage: Stage{Width: width.Saturated(), Height: height.Saturated()}, Steps: steps})
 	return rt.Unit{}
 }
 
-// NextInput is std/canvas/host's `next_input`: the display's next input as
-// nine numbers, or none once it has closed.
-func NextInput(fr *rt.Frame) *rt.List[int64] {
+// NextInput is std/canvas/host's `next_input`: whether the display is still
+// open, and its next input field by field, as std::canvas's `Input`
+// declares them.
+func NextInput(fr *rt.Frame) (open bool, keys *rt.List[string], pointerX, pointerY int64, pointerDown, pointerPressed bool) {
 	in, ok := displayOf(fr).NextInput()
 	if !ok {
-		return nil
+		return false, nil, 0, 0, false, false
 	}
-	held := func(b bool) int64 {
-		if b {
-			return 1
-		}
-		return 0
-	}
-	return rt.ListFromGo([]int64{
-		held(in.Left), held(in.Right), held(in.Up), held(in.Down), held(in.Space),
-		in.MouseX, in.MouseY, held(in.Clicked), in.Random,
-	}, func(n int64) int64 { return n })
+	return true, rt.ListFromGo(in.Keys, func(k string) string { return k }), in.PointerX, in.PointerY, in.PointerDown, in.PointerPressed
 }
 
-// Input is std::canvas's `Input`: what is held down and where the mouse is
+// Input is std::canvas's `Input`: the keys held and where the pointer is
 // at one tick.
 type Input struct {
-	Left, Right, Up, Down, Space bool
-	MouseX, MouseY               int64
-	Clicked                      bool
-	// Random is a number from 0 to 99, new each tick.
-	Random int64
+	// Keys is each key held, by its KeyboardEvent.code.
+	Keys []string
+	// PointerX and PointerY are the pointer's place in stage units.
+	PointerX, PointerY int64
+	// PointerDown is whether its main button is held, and PointerPressed
+	// whether it went down since the tick before.
+	PointerDown, PointerPressed bool
 }
+
+// Stage is std::canvas's `Stage`: how many units wide and high a frame's
+// stage is.
+type Stage struct{ Width, Height int64 }
+
+// Text is the stage as std::canvas writes the `Stage` value, the first line
+// of a frame's text form.
+func (s Stage) Text() string {
+	return fmt.Sprintf("Stage{width: %d, height: %d}", s.Width, s.Height)
+}
+
+// Point is one corner of a Polygon step: std::canvas's `(Int, Int)`.
+type Point struct{ X, Y int64 }
 
 // Paint is std::canvas's `Paint`: red, green and blue, each 0 to 255.
 type Paint struct{ Red, Green, Blue int64 }
@@ -115,12 +116,14 @@ const (
 	OpRectangle
 	OpLine
 	OpText
+	OpPolygon
 )
 
 // opNames is each Op's variant name, by code. A code past it names no step.
 var opNames = [...]string{
 	OpSave: "Save", OpRestore: "Restore", OpMove: "Move", OpTurn: "Turn", OpSize: "Size",
 	OpOpacity: "Opacity", OpCircle: "Circle", OpRectangle: "Rectangle", OpLine: "Line", OpText: "Text",
+	OpPolygon: "Polygon",
 }
 
 func (o Op) String() string {
@@ -141,19 +144,28 @@ type Step struct {
 	Percent       int64
 	Radius        int64
 	Width, Height int64
-	// Fill is Circle's, Rectangle's and Text's fill, and Color is Line's.
+	// Fill is Circle's, Rectangle's, Text's and Polygon's fill, and Color
+	// is Line's.
 	Fill, Color Paint
-	// Outline is Circle's, Rectangle's and Text's edge, or nil for none.
+	// Outline is Circle's, Rectangle's, Text's and Polygon's edge, or nil
+	// for none.
 	Outline   *Stroke
 	Thickness int64
 	Words     string
+	// Points is Polygon's corners, in order.
+	Points []Point
 }
 
-// Frame is the steps one `present` hands a display, first to last.
-type Frame []Step
+// Frame is what one `present` hands a display: the stage and the steps,
+// first to last.
+type Frame struct {
+	Stage Stage
+	Steps []Step
+}
 
-// readFrame reads a frame back from the numbers and words it crossed as.
-func readFrame(codes *rt.List[rt.Int], words *rt.List[string]) (Frame, error) {
+// readSteps reads a frame's steps back from the numbers and words they
+// crossed as.
+func readSteps(codes *rt.List[rt.Int], words *rt.List[string]) ([]Step, error) {
 	var nums []int64
 	for l := codes; l != nil; l = l.Tail {
 		nums = append(nums, l.Head.Saturated())
@@ -163,18 +175,18 @@ func readFrame(codes *rt.List[rt.Int], words *rt.List[string]) (Frame, error) {
 		texts = append(texts, l.Head)
 	}
 	r := &reader{nums: nums, words: texts}
-	var frame Frame
+	var steps []Step
 	for r.at < len(r.nums) {
 		s, err := r.step()
 		if err != nil {
 			return nil, err
 		}
-		frame = append(frame, s)
+		steps = append(steps, s)
 	}
 	if len(r.words) != 0 {
 		return nil, fmt.Errorf("%d words with no text step", len(r.words))
 	}
-	return frame, nil
+	return steps, nil
 }
 
 // reader walks a frame's numbers and words.
@@ -228,14 +240,23 @@ func (r *reader) step() (Step, error) {
 				return s, fmt.Errorf("a text step has no words")
 			}
 			*v, r.words = r.words[0], r.words[1:]
+		case *[]Point:
+			// Their count, then each x and y.
+			n := r.num()
+			if n < 0 || n > int64(len(r.nums)-r.at)/2 {
+				return s, fmt.Errorf("a polygon of %d points ends early", n)
+			}
+			for range n {
+				*v = append(*v, Point{X: r.num(), Y: r.num()})
+			}
 		}
 	}
 	return s, r.err
 }
 
 // A field is one field of a `Draw` variant: its name, and where a Step
-// keeps it, as an *int64, a *Paint, a **Stroke (nil for no outline) or a
-// *string.
+// keeps it, as an *int64, a *Paint, a **Stroke (nil for no outline), a
+// *string or a *[]Point.
 type field struct {
 	name string
 	of   func(*Step) any
@@ -274,6 +295,11 @@ var fields = [...][]field{
 		{"fill", func(s *Step) any { return &s.Fill }},
 		{"outline", func(s *Step) any { return &s.Outline }},
 	},
+	OpPolygon: {
+		{"points", func(s *Step) any { return &s.Points }},
+		{"fill", func(s *Step) any { return &s.Fill }},
+		{"outline", func(s *Step) any { return &s.Outline }},
+	},
 }
 
 // known reports whether o is a step's code.
@@ -301,6 +327,12 @@ func (s Step) Text() string {
 			}
 		case *string:
 			value = strconv.Quote(*v)
+		case *[]Point:
+			corners := make([]string, len(*v))
+			for i, p := range *v {
+				corners[i] = fmt.Sprintf("(%d, %d)", p.X, p.Y)
+			}
+			value = "[" + strings.Join(corners, ", ") + "]"
 		}
 		parts = append(parts, f.name+": "+value)
 	}
@@ -312,30 +344,47 @@ func paintText(p Paint) string {
 	return fmt.Sprintf("Paint{red: %d, green: %d, blue: %d}", p.Red, p.Green, p.Blue)
 }
 
-// Text is the frame one step per line, each as Step.Text writes it.
+// Text is the frame's stage on its first line, as Stage.Text writes it,
+// then one step per line, each as Step.Text writes it. The zero Frame,
+// which no `present` hands a display, is "".
 func (f Frame) Text() string {
+	if f.Stage == (Stage{}) && len(f.Steps) == 0 {
+		return ""
+	}
 	var b strings.Builder
-	for _, s := range f {
+	b.WriteString(f.Stage.Text())
+	b.WriteString("\n")
+	for _, s := range f.Steps {
 		b.WriteString(s.Text())
 		b.WriteString("\n")
 	}
 	return b.String()
 }
 
-// ParseFrame reads a frame back from its text form (Frame.Text): one step
-// per line. An empty text is a frame of no steps.
+// ParseFrame reads a frame back from its text form (Frame.Text): its stage
+// on the first line, then one step per line. An empty text is the zero
+// Frame.
 func ParseFrame(text string) (Frame, error) {
 	text = strings.TrimSuffix(text, "\n")
 	if text == "" {
-		return nil, nil
+		return Frame{}, nil
 	}
+	lines := strings.Split(text, "\n")
 	var frame Frame
-	for i, line := range strings.Split(text, "\n") {
+	p := &textReader{text: lines[0]}
+	frame.Stage = p.stage()
+	if p.err == nil && p.at != len(p.text) {
+		p.fail("more after the stage")
+	}
+	if p.err != nil {
+		return Frame{}, fmt.Errorf("line 1: %w", p.err)
+	}
+	for i, line := range lines[1:] {
 		s, err := parseStep(line)
 		if err != nil {
-			return nil, fmt.Errorf("line %d: %w", i+1, err)
+			return Frame{}, fmt.Errorf("line %d: %w", i+2, err)
 		}
-		frame = append(frame, s)
+		frame.Steps = append(frame.Steps, s)
 	}
 	return frame, nil
 }
@@ -369,6 +418,8 @@ func parseStep(line string) (Step, error) {
 				*v = p.outline()
 			case *string:
 				*v = p.quoted()
+			case *[]Point:
+				*v = p.points()
 			}
 		}
 		p.literal("}")
@@ -444,6 +495,38 @@ func (p *textReader) paint() Paint {
 	c.Blue = p.int()
 	p.literal("}")
 	return c
+}
+
+// stage reads a Stage as Stage.Text writes it.
+func (p *textReader) stage() Stage {
+	var s Stage
+	p.literal("Stage{width: ")
+	s.Width = p.int()
+	p.literal(", height: ")
+	s.Height = p.int()
+	p.literal("}")
+	return s
+}
+
+// points reads a polygon's corners as Step.Text writes them: a list of
+// pairs, `[(1, 2), (3, 4)]`.
+func (p *textReader) points() []Point {
+	var corners []Point
+	p.literal("[")
+	for p.err == nil && !strings.HasPrefix(p.text[p.at:], "]") {
+		if len(corners) > 0 {
+			p.literal(", ")
+		}
+		var c Point
+		p.literal("(")
+		c.X = p.int()
+		p.literal(", ")
+		c.Y = p.int()
+		p.literal(")")
+		corners = append(corners, c)
+	}
+	p.literal("]")
+	return corners
 }
 
 // outline reads an outline as Step.Text writes it: None, or Some of a

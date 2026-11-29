@@ -54,7 +54,6 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/localefiles"
 	"github.com/nomi-language/nomi/internal/runners"
-	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/wasmmem"
 	"github.com/nomi-language/nomi/vmhost"
 	"github.com/nomi-language/nomi/vmrunner"
@@ -320,10 +319,9 @@ func writeWebFolder(b buildArgs, runner string, image []byte, sources []vmhost.E
 	var index bytes.Buffer
 	title := strings.TrimSuffix(filepath.Base(b.entry), ".nomi")
 	page := struct {
-		Title         string
-		Draws         bool
-		Width, Height int
-	}{title, draws, stdcanvas.StageWidth, stdcanvas.StageHeight}
+		Title string
+		Draws bool
+	}{title, draws}
 	if err := webIndexTemplate.Execute(&index, page); err != nil {
 		return err
 	}

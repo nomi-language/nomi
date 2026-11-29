@@ -2,7 +2,8 @@
 
 Pictures and games for children, written in Nomi: shapes, colors and
 moves are values, and `play.show`, `play.animate` and `play.game` put them
-on a screen through std::canvas.
+on a stage 400 wide and 300 high through std::canvas. In a game, the
+arrows and W, A, S and D hold the four directions.
 
 ```sh
 nomi add github.com/nomi-language/nomi/lib/play

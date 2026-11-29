@@ -877,10 +877,11 @@ A block draws when its program reaches the `display` class (it imports
 `play` and calls `show`, `animate` or `game`); no fence word says so.
 `TestTourDoctests` runs it on a recording screen, 30 ticks of nothing held
 and then closed, and its expect block holds its output and tests' report,
-then a `first frame:` line and the first frame it presented, one step per
-line, as `Draw` values. The build finds the block by that section
-(`rehype-shiki.mjs`): the page gives it a picture above its output, showing
-that frame, with a Run button that reads Stop while the program runs. The
+then a `first frame:` line and the first frame it presented: its stage, as
+a `Stage` value, then one step per line, as `Draw` values. The build finds
+the block by that section (`rehype-shiki.mjs`): the page gives it a
+picture above its output, shaped like that stage and showing that frame,
+with a Run button that reads Stop while the program runs. The
 program runs only then, on its own goroutine in the worker, drawing on an
 OffscreenCanvas; Stop or an edit ends it and leaves its last frame, and one
 picture runs at a time. Instead of the run budget, a running program that

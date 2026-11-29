@@ -18,76 +18,101 @@
 // went away, a recording's script ran out). std::canvas's and the `play`
 // package's loops end on that answer.
 //
+// std::canvas fixes no size and no keys. A frame names its stage, how
+// many units wide and high it is, and the display fits that stage into its
+// screen. An input holds every key held, by the browser's
+// KeyboardEvent.code, and the pointer in stage units. A library over
+// std::canvas, such as lib/play, decides its stage and what its keys mean.
+//
 // # How a frame crosses
 //
-// std::canvas declares Draw, Paint, Stroke and Input in Nomi, in a module
-// lowered once for the process, so no Go type is theirs at the host
+// std::canvas declares Stage, Draw, Paint, Stroke and Input in Nomi, in a
+// module lowered once for the process, so no Go type is theirs at the host
 // boundary. A frame crosses as numbers instead, as std/signatures' keys
-// cross as codes: each step's code and then its fields (Op, and readStep
-// for each code's fields), and the words of its text steps in order. This
-// package reads them back into Steps. The codes are std/canvas.nomi's
-// `step_codes`, held to this package's reading by vmhost's display tests,
-// which present one step of every kind. An input crosses the other way as
-// nine numbers, a held key 1, or none once the display has closed.
+// cross as codes: its stage's width and height, then each step's code and
+// its fields (Op, and reader.step for each code's fields; a polygon's
+// points cross as their count and then each x and y), and the words of
+// its text steps in order. This package reads them back into a Frame. The
+// codes are std/canvas.nomi's `step_codes`, held to this package's reading
+// by vmhost's display tests, which present one step of every kind. An
+// input crosses the other way as a tuple of std::canvas's `Input` fields
+// in order, after whether the display is still open, with the keys as a
+// list of names, which std::canvas collects into a Set.
 //
 // One table, fields, names each variant's fields in the order `Draw`
 // declares them and says where a Step keeps each. The crossing's reader
 // follows it, and so does a step's text form: Step.Text writes the `Draw`
-// value as Nomi writes it, and ParseFrame reads a frame's text back. The
-// tour records a block's first frame as that text and draws it from there
-// before the block runs (cmd/nomi-wasm's nomiStill).
+// value as Nomi writes it, and ParseFrame reads a frame's text back. A
+// frame's text is its stage on the first line, as Nomi writes the `Stage`
+// value, then one step per line. The tour records a block's first frame as
+// that text, shapes the block's picture to its stage, and draws it from
+// there before the block runs (cmd/nomi-wasm's nomiStill).
 //
 // # In a browser
 //
 // Browser (js/wasm only, browser_js.go) is a display over a JavaScript 2D
 // drawing context, a canvas's or, in a worker, an OffscreenCanvas's. It
 // knows nothing of the page that made it: the web runner's nomi.js hands
-// it a context through vmrunner (display_js.go), and the tour can hand it
-// one the same way.
+// it a context through vmrunner (display_js.go), and the tour hands it one
+// through cmd/nomi-wasm (draw.go).
 //
-// Present clears the canvas and sets the stage's transform: the stage,
-// StageWidth by StageHeight units, as large as the canvas holds with its
-// shape kept, centerd, y up. It paints the stage white, clips to it, and
-// follows the steps with the context's own calls: Save and Restore are
-// save and restore (an unmatched Restore does nothing, and a Save left
-// open ends with the frame), Move, Turn and Size are translate, rotate
-// and scale, and Opacity sets globalAlpha. A text step is drawn upright,
-// the y flip undone around it, centerd on its point, 24 units tall, in a
-// font stack with emoji faces. The drawing touches the context only by
-// Call, Set and its canvas's size, so a test hands it a JavaScript Proxy
-// that records them (browser_js_test.go, run under Node by
-// scripts/test-js.sh).
+// Present clears the canvas and sets the stage's transform: the frame's
+// stage, as large as the canvas holds with its shape kept, centered, y up.
+// It paints the stage white, clips to it, and follows the steps with the
+// context's own calls: Save and Restore are save and restore (an
+// unmatched Restore does nothing, and a Save left open ends with the
+// frame), Move, Turn and Size are translate, rotate and scale, and Opacity
+// sets globalAlpha. A text step is drawn upright, the y flip undone around
+// it, centered on its point, 24 units tall, in a font stack with emoji
+// faces. A polygon is a closed path through its points, and one of fewer
+// than three draws nothing. The drawing touches the context only by Call,
+// Set and its canvas's size, so a test hands it a JavaScript Proxy that
+// records them (browser_js_test.go, run under Node by scripts/test-js.sh).
+//
+// A page that shapes its canvas to the stage asks to hear of each new
+// stage (OnStage): the web runner's page does, since it knows no stage
+// before the program's first frame. Before such a frame is drawn the
+// canvas takes the stage's shape at its width, and the page then shapes
+// the canvas element to match. The tour shapes its canvas to the recorded
+// frame's stage before the run and does not ask. When the page's canvas
+// changes size it calls Resize, which draws the last frame again at the new
+// size.
 //
 // Its input lives on the Go side. The page reports what its reader does
-// through Key (a KeyboardEvent.code down or up; the arrows and WASD hold
-// the four directions), Pointer (in the canvas's pixels, kept in stage
-// units), Press and Stop; Events wraps them as JavaScript functions.
-// NextInput waits for a tick of a Go ticker, 60 a second, and answers the
-// state then: a press since the last tick is a click, and random is drawn
-// fresh. A tick due before the call, missed while the program drew, is
-// dropped, so a slow frame waits for the next tick. After Stop it answers
-// closed.
+// through Key (a KeyboardEvent.code down or up, any key but Escape, which
+// the page keeps), Pointer (in the canvas's pixels, kept in the units of
+// the stage presented last), Button (the main button or a touch, down or
+// up), LetGo (the canvas lost the keys, so nothing held is held any more)
+// and Stop; Events wraps them and Resize as JavaScript functions. NextInput
+// waits for a tick of a Go ticker, 60 a second, and answers the state then:
+// the keys held, sorted, and a press since the last tick. A tick due before
+// the call, missed while the program drew, is dropped, so a slow frame
+// waits for the next tick. After Stop it answers closed.
 //
 // # Recording
 //
 // Recording is a display for tests: it hands out a script of inputs, one
 // per tick, then reports closed, and keeps every frame presented, whose
-// text form (Frame.Text) is one step per line.
+// text form (Frame.Text) is its stage and then one step per line.
 //
 // # Comparing frames
 //
 // Compare decides whether a frame matches a goal: when the two are the
-// same steps, which is when their text is the same. The tour's goal
-// lessons check a reader's picture with it (cmd/nomi-wasm's nomiRun, mode
-// "frame"), and their doctest refuses a lesson whose starter already
-// matches its goal. When the frames differ, Compare names the first
-// difference a reader can see, in one of the sentences it declares: a
-// different number of shapes, or, at the first shape that differs, a
+// same stage and steps, which is when their text is the same. The tour's
+// goal lessons check a reader's picture with it (cmd/nomi-wasm's nomiRun,
+// mode "frame"), and their doctest refuses a lesson whose starter already
+// matches its goal. Two frames on different stages are different pictures,
+// with no sentence. When the frames differ on one stage, Compare names the
+// first difference a reader can see, in one of the sentences it declares:
+// a different number of shapes, or, at the first shape that differs, a
 // different kind, size, color or place. A shape is a Circle, Rectangle,
-// Line or Text step, placed by the Move, Turn and Size steps before it in
-// its Save, so a shape grown after a move is in another place than one
-// moved after it grows; its size is its own measures grown by those Size
-// steps, and its color is its fill, its outline's color and its opacity.
-// A difference none of these names (a turn, other words, the same size
-// drawn by other steps) answers no sentence.
+// Line, Text or Polygon step, placed by the Move, Turn and Size steps
+// before it in its Save, so a shape grown after a move is in another place
+// than one moved after it grows. Its place is where its center lands, and
+// for a polygon where its first point lands. Its size is its own measures
+// (a polygon's are the width and height of the box around its points)
+// grown by those Size steps, and its color is its fill, its outline's color
+// and its opacity. A difference none of these names (a turn, other words,
+// other corners in the same box, the same size drawn by other steps)
+// answers no sentence.
 package stdcanvas

@@ -278,12 +278,12 @@ function dispatchDraw(id, source, canvas, cbs) {
 }
 
 // postDisplay hands the drawing run what the reader does: key(code, down),
-// pointer(x, y), press() or stop(), or resize(width, height) for its
-// canvas. With no drawing run the worker drops it.
+// pointer(x, y), button(down), letGo() or stop(), or resize(width, height)
+// for its canvas (stdcanvas.Browser.Events). With no drawing run the
+// worker drops it.
 function postDisplay(call, ...args) {
   if (!worker) return;
-  if (call === "resize") worker.postMessage({ op: "resize", width: args[0], height: args[1] });
-  else worker.postMessage({ op: "display", call, args });
+  worker.postMessage({ op: "display", call, args });
 }
 
 // postStill draws frame, a recorded frame's text, on canvas, an
@@ -1650,22 +1650,22 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // frame section in its expect block, which TestTourDoctests writes and
 // rehype-shiki.mjs turns into data-nomi-draws and the first frame's text.
 // The block gets a picture above its output: a canvas shaped like the
-// stage, as wide as the block, with its own Run button. Until the reader
-// presses Run it shows the recorded first frame, drawn by the worker
-// (nomiStill). Run hands a fresh canvas to the worker as an
-// OffscreenCanvas (a canvas transfers once), where the program draws on it
-// from Go; the button reads Stop until the program ends, and Stop leaves
-// its last frame showing. One picture's program runs at a time on a page.
-// While the canvas has focus (a click gives it focus) the keys a program
-// reads go to it and do not scroll the page; Escape and leaving it give
-// them back, and leaving it lets go of every key. A goal lesson's panel
-// has a second picture before it, the goal, which only shows its frame.
+// stage the recorded frame names, as wide as the block, with its own Run
+// button. Until the reader presses Run it shows the recorded first frame,
+// drawn by the worker (nomiStill). Run hands a fresh canvas to the worker
+// as an OffscreenCanvas (a canvas transfers once), where the program draws
+// on it from Go; the button reads Stop until the program ends, and Stop
+// leaves its last frame showing. One picture's program runs at a time on a
+// page. While the canvas has focus (a click gives it focus) every key but
+// Escape goes to the program, and the keys that scroll the page do not,
+// unless Ctrl, Cmd or Alt is held; Escape and leaving it give the keys
+// back, and leaving it lets go of every key and the button. A goal
+// lesson's panel has a second picture before it, the goal, which only
+// shows its frame.
 
-const STAGE_WIDTH = 400;
-const STAGE_HEIGHT = 300;
-// The keys a program's input holds (stdcanvas's keyFields), by
-// KeyboardEvent.code: the arrows, WASD and the space bar.
-const STAGE_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "Space"];
+// The keys, by KeyboardEvent.code, that scroll a page or move its focus,
+// which do nothing else while the picture has the keys.
+const SCROLL_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "PageUp", "PageDown", "Home", "End"];
 const STAGE_RUN_LABEL = "Run the program on its picture";
 const STAGE_STOP_LABEL = "Stop the program";
 const NO_OFFSCREEN_NOTE = "This browser cannot show the picture. Run runs the tests.";
@@ -1677,6 +1677,13 @@ let activeStage = null;
 // null for a block that draws nothing.
 function frameOf(pre) {
   return pre.dataset.nomiDraws === "1" ? pre.querySelector("span[data-nomi-frame]")?.textContent ?? "" : null;
+}
+
+// stageOf answers the stage a frame's text names on its first line
+// (stdcanvas.Stage.Text), as [width, height], or null.
+function stageOf(frame) {
+  const m = /^Stage\{width: (\d+), height: (\d+)\}/.exec(frame ?? "");
+  return m && Number(m[1]) > 0 && Number(m[2]) > 0 ? [Number(m[1]), Number(m[2])] : null;
 }
 
 // drawingStage builds a block's picture, titled label. launch(canvas)
@@ -1704,12 +1711,17 @@ function drawingStage(frame, launch, label = "Picture") {
   el.append(head);
   let canvas = null;
   // fresh puts a new canvas in the old one's place, since a canvas is
-  // handed to the worker once.
-  const fresh = () => {
+  // handed to the worker once, shaped like the stage of text, a frame's
+  // text.
+  const fresh = (text = frame) => {
     const c = document.createElement("canvas");
     c.className = "nomi-stage-canvas";
-    c.width = STAGE_WIDTH;
-    c.height = STAGE_HEIGHT;
+    const shape = stageOf(text);
+    if (shape) {
+      [c.width, c.height] = shape;
+      c.style.setProperty("--stage-width", String(shape[0]));
+      c.style.setProperty("--stage-height", String(shape[1]));
+    }
     if (launch) {
       c.tabIndex = 0;
       c.setAttribute("aria-label", "The program's picture. While it runs, click it to give it the keys, and press Escape to give them back.");
@@ -1755,20 +1767,34 @@ function drawingStage(frame, launch, label = "Picture") {
         c.blur();
         return;
       }
-      if (!STAGE_KEYS.includes(e.code)) return;
-      e.preventDefault();
+      if (!e.code || e.code === "Escape") return;
+      if (SCROLL_KEYS.includes(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault();
       postDisplay("key", e.code, down);
     };
     on("keydown", key(true));
     on("keyup", key(false));
-    // A key let go elsewhere sends no keyup here.
-    on("blur", () => STAGE_KEYS.forEach((code) => postDisplay("key", code, false)));
+    // A key or button let go elsewhere sends nothing here.
+    on("blur", () => postDisplay("letGo"));
     on("pointermove", (e) => postDisplay("pointer", ...at(e)));
     on("pointerdown", (e) => {
       c.focus({ preventScroll: true });
       postDisplay("pointer", ...at(e));
-      postDisplay("press");
+      if (e.button !== 0) return;
+      // The button's release reaches the canvas even off its edge.
+      try {
+        c.setPointerCapture(e.pointerId);
+      } catch {
+        // A pointer the browser no longer has: its release came already.
+      }
+      postDisplay("button", true);
     });
+    const release = (e) => {
+      if (e.button !== 0 && e.type === "pointerup") return;
+      postDisplay("pointer", ...at(e));
+      postDisplay("button", false);
+    };
+    on("pointerup", release);
+    on("pointercancel", release);
     if (typeof ResizeObserver === "function") {
       const observer = new ResizeObserver(() => {
         const [w, h] = size(c);
@@ -1798,7 +1824,7 @@ function drawingStage(frame, launch, label = "Picture") {
     // still draws text, a frame's text (the recorded first frame unless
     // given), on a fresh canvas, unless the program is running on it.
     still(text = frame) {
-      if (supported && text !== null && runId === null) postStill(text, handOver(fresh()));
+      if (supported && text !== null && runId === null) postStill(text, handOver(fresh(text)));
     },
     start() {
       if (runId !== null) return;
