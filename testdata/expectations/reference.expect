@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 98
-declared-cases 1523
+declared-cases 1531
 failing 0
 C actors
 E 0
@@ -1101,8 +1101,8 @@ T ok key_exchange.shared_secret
 T ok key_exchange.shared_secret #2
 C lists
 E 0
-N 44
-H 11b3098bec101c0baa404955b344e7f893eacf8b876b0adeb86aebc5d552ed8d
+N 46
+H ed7e48c681f54c391fc170e1e16a475a89c295242be03a9dece23f9207dcd315
 T ok type List
 T ok List.next_item
 T ok List.length
@@ -1122,6 +1122,8 @@ T ok type NonEmptyList
 T ok NonEmptyList.of
 T ok NonEmptyList.first
 T ok NonEmptyList.last
+T ok NonEmptyList.take
+T ok NonEmptyList.take_last
 T ok NonEmptyList.tail
 T ok NonEmptyList.length
 T ok NonEmptyList.max
@@ -1485,8 +1487,8 @@ T ok sessions.with_session
 T ok sessions.write
 C sets
 E 0
-N 29
-H 4bf3eb6de76cd72bfd9a3f031a57d7a4fb5f76646312089629c76d79ef3b5a83
+N 31
+H 75310b469f1c3381a99ba18e263e3b2374fb4ccbd024faafa9d47bf65f09b4e5
 T ok struct Set
 T ok Set.insert
 T ok Set.remove
@@ -1504,6 +1506,8 @@ T ok NonEmptySet.of
 T ok NonEmptySet.size
 T ok NonEmptySet.first
 T ok NonEmptySet.last
+T ok NonEmptySet.take
+T ok NonEmptySet.take_last
 T ok NonEmptySet.max
 T ok NonEmptySet.min
 T ok NonEmptySet.max_by
@@ -1607,8 +1611,8 @@ T ok testing.invalid_keys
 T ok testing.odd_keys
 C strings
 E 0
-N 64
-H a0e9536c903b0b71c95fd524d228a9a3aa96855d65812780b2579b1c0109f053
+N 66
+H 018d3b86a720abe6195783a1885687a03e9c86af9c775677e7ecea278e026bd8
 T ok String.contains Contains<String> (impl Contains<String> for String)
 T ok String.contains Contains<Regex<C>> (impl Contains<Regex<C>> for String)
 T ok String.contains Contains<Codepoint> (impl Contains<Codepoint> for String)
@@ -1667,6 +1671,8 @@ T ok String.inspect (impl Debug for String)
 T ok type NonEmptyString
 T ok NonEmptyString.first
 T ok NonEmptyString.last
+T ok NonEmptyString.take
+T ok NonEmptyString.take_last
 T ok NonEmptyString.uppercase
 T ok NonEmptyString.lowercase
 T ok NonEmptyString.capitalize
@@ -1836,8 +1842,8 @@ H f01ff405457379af3a290ce9aab350978e30af5a10358920b9a8ea7d31e0eafb
 T ok interface Variants
 C vectors
 E 0
-N 40
-H 72af8ecc9c2bd2fa0f4c2a112d08b31e529ff9710eaa816977621d4991290148
+N 42
+H 83217340dddd025a2871f83b2440311d4de8cc86c6e31fc1e62ac87b5d864b8c
 T ok Vector.length
 T ok Vector.get
 T ok Vector.push
@@ -1855,6 +1861,8 @@ T ok type NonEmptyVector
 T ok NonEmptyVector.of
 T ok NonEmptyVector.first
 T ok NonEmptyVector.last
+T ok NonEmptyVector.take
+T ok NonEmptyVector.take_last
 T ok NonEmptyVector.length
 T ok NonEmptyVector.max
 T ok NonEmptyVector.min
