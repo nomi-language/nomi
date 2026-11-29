@@ -97,17 +97,19 @@ option, so an edit to it clears Astro's cache of rendered pages.
 **Blocks that draw.** A block whose expect block has a `first frame:`
 section draws: `rehype-shiki.mjs` marks it `data-nomi-draws` and carries
 the frame's text beside the record. `drawingStage` in `tour-client.mjs`
-puts a picture in its output panel, a canvas shaped like the 400 by 300
-stage, as wide as the panel and sized in device pixels. Before any run the
+puts a picture in its output panel, a canvas shaped like the stage the
+frame's first line names, as wide as the panel and sized in device
+pixels. Before any run the
 worker draws the recorded frame on it (`nomiStill`, the Go display the
 program draws with, reading the frame's text). Run hands a fresh canvas
 to the worker as an `OffscreenCanvas` (`{ op: "draw" }`) and the button
 reads Stop. `nomiDraw` starts the program on its own goroutine and returns,
 and the run's end arrives as a plain run's answer, its tests' report
-included. While the canvas has focus the arrows, WASD and space reach the
-program (`{ op: "display" }`), not the page; Escape and leaving it give the
-keys back, and leaving it lets go of each one. A click focuses it and is
-the program's click. Stop, an edit, or another picture's Run stops it,
+included. While the canvas has focus every key but Escape reaches the
+program (`{ op: "display" }`), and the keys that scroll the page do not
+scroll it unless Ctrl, Cmd or Alt is held; Escape and leaving it give the
+keys back, and leaving it lets go of every key and the button. A click
+focuses it, and the pointer and its main button are the program's. Stop, an edit, or another picture's Run stops it,
 leaving its last frame. The worker reports a frame a few times a second;
 the page gives the first frame and the tests the run budget, and between
 frames `FRAME_BUDGET_MS`, past which it replaces the worker and says the

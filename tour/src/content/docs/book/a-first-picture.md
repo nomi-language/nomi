@@ -29,6 +29,7 @@ play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
+Stage{width: 400, height: 300}
 Circle{radius: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
@@ -88,6 +89,7 @@ play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
+Stage{width: 400, height: 300}
 Rectangle{width: 20, height: 200, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
@@ -120,6 +122,7 @@ play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
+Stage{width: 400, height: 300}
 Circle{radius: 30, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
@@ -145,6 +148,7 @@ play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
+Stage{width: 400, height: 300}
 Circle{radius: 100, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
@@ -169,6 +173,7 @@ play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
+Stage{width: 400, height: 300}
 Rectangle{width: 160, height: 80, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
@@ -194,6 +199,7 @@ play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
+Stage{width: 400, height: 300}
 Rectangle{width: 80, height: 160, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 

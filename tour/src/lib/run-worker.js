@@ -23,8 +23,9 @@
 //        { id, op: "draw", source, canvas, goal } // the same for a goal lesson: its first
 //                                            // frame is compared with goal
 //        { op: "display", call, args }       // the reader's input to the drawing run:
-//                                            // key(code, down), pointer(x, y), press(), stop()
-//        { op: "resize", width, height }     // the drawing run's canvas, in device pixels
+//                                            // key(code, down), pointer(x, y), button(down),
+//                                            // letGo(), resize(width, height) of its canvas
+//                                            // in device pixels, stop()
 //        { op: "still", frame, canvas }      // draw a recorded frame's text on canvas
 //   out: { id, kind: "start" }               // the run starts: the wasm and any module
 //                                            // it imports are loaded
@@ -176,8 +177,8 @@ function handle(msg) {
 
 // A block that draws runs on in the Go runtime after nomiDraw returns: its
 // main waits for each tick (cmd/nomi-wasm's draw.go). drawing is that run,
-// { events, screen }, until it reports its end: events are the functions
-// the page's "display" messages call, and screen its OffscreenCanvas. One
+// { events }, until it reports its end: events are the functions the
+// page's "display" messages call (stdcanvas.Browser.Events). One
 // runs at a time; nomiDraw stops the one before.
 let drawing = null;
 // A drawing run tells the page of a frame at most this often, which is
@@ -188,14 +189,6 @@ function handleOne(msg) {
   if (msg.op === "display") {
     const call = drawing?.events?.[msg.call];
     if (typeof call === "function") callGo(() => call(...msg.args));
-    return;
-  }
-  if (msg.op === "resize") {
-    // The next frame the program presents fills the new size.
-    if (drawing) {
-      drawing.screen.width = msg.width;
-      drawing.screen.height = msg.height;
-    }
     return;
   }
   if (msg.op === "still") {
@@ -329,7 +322,7 @@ function comparedOf(c) {
 // that does not compile or ends at once. A goal lesson's run (msg.goal)
 // also posts how its first frame compares with the goal, once.
 function startDrawing(msg, source, printed, written) {
-  const run = { events: null, screen: msg.canvas, ended: false };
+  const run = { events: null, ended: false };
   let reported = 0;
   const r = callGo(() =>
     self.nomiDraw(source, msg.canvas.getContext("2d"), {

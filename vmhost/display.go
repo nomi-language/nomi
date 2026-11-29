@@ -7,15 +7,15 @@ import "github.com/nomi-language/nomi/internal/stdcanvas"
 // input then, or false once the screen has closed.
 type Display = stdcanvas.Display
 
-// DisplayFrame is the steps one `canvas.present` hands a Display, and
-// DisplayStep one of them: std::canvas's `Draw`.
+// DisplayFrame is what one `canvas.present` hands a Display, its stage and
+// its steps, and DisplayStep one step: std::canvas's `Draw`.
 type (
 	DisplayFrame = stdcanvas.Frame
 	DisplayStep  = stdcanvas.Step
 	DisplayOp    = stdcanvas.Op
 )
 
-// DisplayInput is std::canvas's `Input`: the keys held and the mouse at
+// DisplayInput is std::canvas's `Input`: the keys held and the pointer at
 // one tick.
 type DisplayInput = stdcanvas.Input
 

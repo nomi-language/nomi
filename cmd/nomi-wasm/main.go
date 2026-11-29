@@ -4,7 +4,7 @@
 // GOARCH=wasm, it registers these global functions:
 //
 //	nomiRun(source, mode?, goal?) -> { output, error, stage }        // run a program on the VM
-//	nomiDraw(source, context, page, goal?) -> { key, pointer, press, stop } // start a program that draws (draw.go)
+//	nomiDraw(source, context, page, goal?) -> { key, pointer, button, ... } // start a program that draws (draw.go)
 //	nomiStill(context, frame)   -> string (error)                    // draw a recorded frame
 //	nomiRunStdlibTest(module, body, context) -> { output, error, stage }
 //	nomiTool(source, module, name) -> { output, error, stage, source, files } // `nomi tool` in a block's project
@@ -122,7 +122,7 @@ func runForFrame(src, goal string) any {
 func parseGoal(goal string) (stdcanvas.Frame, error) {
 	want, err := stdcanvas.ParseFrame(goal)
 	if err != nil {
-		return nil, fmt.Errorf("the goal is no frame: %w", err)
+		return stdcanvas.Frame{}, fmt.Errorf("the goal is no frame: %w", err)
 	}
 	return want, nil
 }

@@ -1882,10 +1882,15 @@ const { exitCode, fatal } = await run("./app.wasm", {
   allocation past 1 GiB, the run resolves with exit code 2 and the
   runtime's message as `fatal`.
 - A program that draws (std::canvas) draws on `canvas`, which `run`
-  transfers to the program's worker and sizes in device pixels. The stage
-  fits it with its shape kept, centerd. While the canvas has focus, the
-  arrows, WASD and the space bar reach the program and do not scroll the
-  page, and a pointer over it is the mouse. Aborting `stop` closes the
+  transfers to the program's worker and sizes in device pixels. The
+  canvas takes the shape of the stage the program's frames name, and the
+  stage fits it with its shape kept, centered. While the canvas has focus,
+  every key but Escape reaches the program by its `KeyboardEvent.code`,
+  and the keys that scroll the page (the arrows, the space bar, Page Up,
+  Page Down, Home and End) do nothing else unless Ctrl, Cmd or Alt is
+  held. Escape and leaving the canvas give the keys back to the page. A
+  pointer over it is the program's pointer, and its main button the
+  pointer's button. Aborting `stop` closes the
   canvas: the program's next `canvas.next_input` answers `None`. A canvas
   is handed over once, so each run takes a new one. In a browser without
   `OffscreenCanvas` the run says so on stderr, and the program stops at
@@ -2344,6 +2349,14 @@ On a keyword, hover shows the construct it starts, what it does there and
 a link to the page that teaches it. It also states rules the text leaves
 implicit, such as when an `if` without `else` runs, which collection a
 `[` builds, and what a conversion to a wider type does at run time.
+
+On a name an import binds, at the import or at a use, hover says what it
+is and where it comes from. A package names its `nomi.toml` entry, as in
+``package `play`, from `../play` (nomi.toml)``, then the first paragraph of
+the `//#` comment of the file its name imports. A file shows its path and
+that paragraph, with a link to the reference page for a std module. A
+directory lists the files in it. An `as` alias is named beside what it
+stands for.
 
 A call or a function with effects ends with them and whether the lists
 allow them, through the functions on the way:

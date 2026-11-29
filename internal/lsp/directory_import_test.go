@@ -129,10 +129,10 @@ func TestDirectoryImport_Hover(t *testing.T) {
 		}
 		return res.Contents.(protocol.MarkupContent).Value
 	}
-	if got := hover(protocol.Position{Line: 3, Character: 15}); !strings.Contains(got, "file views::admin::users") {
-		t.Errorf("hover on `users` in `admin::users`:\n%s\nwant the file views::admin::users", got)
+	if got := hover(protocol.Position{Line: 3, Character: 15}); !strings.Contains(got, "module `views::admin::users`") {
+		t.Errorf("hover on `users` in `admin::users`:\n%s\nwant the module views::admin::users", got)
 	}
-	if got := hover(protocol.Position{Line: 0, Character: 15}); !strings.Contains(got, "directory views::admin") {
+	if got := hover(protocol.Position{Line: 0, Character: 15}); !strings.Contains(got, "directory `views::admin`") {
 		t.Errorf("hover on `admin` in the import:\n%s\nwant the directory views::admin", got)
 	}
 }

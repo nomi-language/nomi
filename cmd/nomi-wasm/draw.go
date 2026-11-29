@@ -33,7 +33,7 @@ var live *liveRun
 type pageScreen struct {
 	*stdcanvas.Browser
 	page js.Value
-	goal stdcanvas.Frame // nil when the run has no goal
+	goal *stdcanvas.Frame // nil when the run has no goal
 	// compared is set once the page has heard the comparison.
 	compared bool
 }
@@ -51,13 +51,14 @@ func (s *pageScreen) compare(yours stdcanvas.Frame) {
 		return
 	}
 	s.compared = true
-	s.page.Call("compared", comparison(s.goal, yours))
+	s.page.Call("compared", comparison(*s.goal, yours))
 }
 
 // draw starts args[0], a block that draws, on args[1], a 2D drawing
 // context (an OffscreenCanvas's, in the worker), and returns the functions
 // the page calls with what its reader does: key(code, down), pointer(x, y),
-// press() and stop() (stdcanvas.Browser.Events). args[2] is the page's side:
+// button(down), letGo(), resize(width, height) and stop()
+// (stdcanvas.Browser.Events). args[2] is the page's side:
 //
 //	{ presented(), drawn(), done({ output, error, stage }), compared({ frame, matches, difference }) }
 //
@@ -77,17 +78,14 @@ func draw(this js.Value, args []js.Value) any {
 		return nil
 	}
 	src, page := args[0].String(), args[2]
-	var goal stdcanvas.Frame
+	var goal *stdcanvas.Frame
 	if len(args) > 3 && args[3].Type() == js.TypeString {
 		want, err := parseGoal(args[3].String())
 		if err != nil {
 			page.Call("done", result("", err.Error()))
 			return nil
 		}
-		goal = want
-		if goal == nil {
-			goal = stdcanvas.Frame{}
-		}
+		goal = &want
 	}
 	screen := stdcanvas.NewBrowser(args[1])
 	events := screen.Events()
@@ -106,7 +104,7 @@ func draw(this js.Value, args []js.Value) any {
 			page.Call("drawn")
 		})
 		if res.(map[string]any)["error"] == "" {
-			ps.compare(nil)
+			ps.compare(stdcanvas.Frame{})
 		}
 		page.Call("done", res)
 		if live == run {
@@ -123,7 +121,8 @@ func draw(this js.Value, args []js.Value) any {
 
 // still draws args[1], a frame's text (stdcanvas.Frame.Text), on args[0], a
 // 2D drawing context, as a program's present draws it: the first frame a
-// block that draws records, which the page shows until the reader runs it.
+// block that draws records, which the page shows until the reader runs it
+// on a canvas it shaped to the frame's stage.
 // It answers "" or why the text is no frame.
 func still(this js.Value, args []js.Value) any {
 	if len(args) < 2 {

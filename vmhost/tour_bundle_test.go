@@ -854,12 +854,12 @@ entry_points = ["main"]
 
 [dependencies]
 ` + tourpackages.Entry("play") + "\n"
-	frame := "Save\nMove{x: 0, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n"
-	other := "Circle{radius: 20, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
+	frame := "Stage{width: 400, height: 300}\nSave\nMove{x: 0, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n"
+	other := "Stage{width: 400, height: 300}\nCircle{radius: 20, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
 	answers := runUnderNode(t, node, []probe{
 		{Name: "game", Source: game, Draw: &draw{StopAfter: 5}},
 		{Name: "picture", Still: &frame},
-		{Name: "no frame", Still: new("Square{size: 3}")},
+		{Name: "no frame", Still: new("Stage{width: 4, height: 3}\nSquare{size: 3}")},
 		{Name: "game drawing its goal", Source: game, Draw: &draw{StopAfter: 5, Goal: &frame}},
 		{Name: "game drawing another goal", Source: game, Draw: &draw{StopAfter: 5, Goal: &other}},
 	})
@@ -888,7 +888,7 @@ entry_points = ["main"]
 	if got := answers[1]; got.Error != "" || !strings.Contains(got.Output, "arc") || !strings.Contains(got.Output, "fill") {
 		t.Errorf("nomiStill drew the calls\n%s\nerror %q; want an arc filled. Fix: %s", got.Output, got.Error, rebuildInstruction)
 	}
-	if got := answers[2]; got.Error != `line 1: "Square" is no step` {
+	if got := answers[2]; got.Error != `line 2: "Square" is no step` {
 		t.Errorf("nomiStill answers %q for a text that is no frame", got.Error)
 	}
 }
