@@ -31,9 +31,9 @@ import (
 // `break` is its terminator. The call is lowered inline, as blocks of the
 // enclosing function, and each signal is a write and a jump (irloop.go).
 //
-// A callback the VM drives (irSignallingCallback) is a function of its own,
+// A callback the VM drives (irSignalingCallback) is a function of its own,
 // so its `break` or `continue` cannot be a jump. A callback whose own scope
-// holds one is lowered under a signalling form (irCtlForm, irearlyreturn.go)
+// holds one is lowered under a signaling form (irCtlForm, irearlyreturn.go)
 // whose answer tells the driver whether to keep the value, skip or stop.
 
 // --- deciding where a callback shape is widened -------------------------------
@@ -42,7 +42,7 @@ import (
 //
 // This is the specialization rule, and it exists so the general lambda
 // representation does not have to carry one: only a callback whose body
-// can `break` or `continue` is lowered under a signalling form (irCtlForm),
+// can `break` or `continue` is lowered under a signaling form (irCtlForm),
 // and every other lowered lambda answers its plain value.
 //
 // Does NOT descend into a nested `ast.Lambda` or `ast.FuncDef`, and not by
@@ -97,13 +97,13 @@ func (g *gen) callbackCarriesSignal(arg ast.Node) bool {
 	return false
 }
 
-// irSignallingCallback reports whether the std function key names, by what
+// irSignalingCallback reports whether the std function key names, by what
 // the call's record says it is qualified with (recordedQualRoute), is an operation
-// whose second operand the VM drives as a signalling callback: every
+// whose second operand the VM drives as a signaling callback: every
 // two-operand callback slot analysis/iter_sensitive.go's iterCallbackSlots
 // admits. `Iter.loop` takes its callback first and is inlined (iterLoop).
 // A program's type of any name has no std identity, so it never answers.
-func irSignallingCallback(key stdQualKey) bool {
+func irSignalingCallback(key stdQualKey) bool {
 	switch key.Owner {
 	case stdIterType:
 		switch key.Method {
@@ -126,13 +126,13 @@ func irSeededIterMethod(method string) bool {
 	return slices.Contains(irSeededIterMethods, method)
 }
 
-// namedCtlForm is the signalling form a named function's own body is lowered
+// namedCtlForm is the signaling form a named function's own body is lowered
 // under when it uses `break` or `continue` in its own scope (an
 // iter-sensitive function, analysis.IterSensitive, spec "Named Functions as
 // Callbacks"), or irCtlNone. The checker admits such a function only as an
 // iteration callback itself, so every caller reads its answer as a signal:
 // an iteration driver, or an `Iter.loop` over it as a named step
-// (signallingCall). It is always the adapter form, whatever its arity,
+// (signalingCall). It is always the adapter form, whatever its arity,
 // since the loop has to tell its `continue` from a value; a reduction reads
 // the adapter's skip and stop as keeping its accumulator.
 func (g *gen) namedCtlForm(fd *ast.FuncDef) irCtlForm {

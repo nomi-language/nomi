@@ -100,7 +100,7 @@ func TestIRHeldValue_PerInstructionClass(t *testing.T) {
 // for the LINKING bucket in testdata/expectations/vm-retained.txt.
 //
 // A low count that nothing validates is indistinguishable from a classifier
-// that stopped recognising the failure. So this builds a module whose function
+// that stopped recognizing the failure. So this builds a module whose function
 // calls a callee the module does not hold and asks the classifier about the
 // error the machine produces for it, with the same module plus the callee as
 // the clean control.

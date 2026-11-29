@@ -9,7 +9,7 @@ import (
 // guardReturn retains a function's conditional exit. The false edge
 // continues the surrounding block; the true arm returns from this activation.
 // guardShape reports whether a leading `if` is a guard: no `else`, and a
-// then-block ending in `return` (or a signalling callback's `break` or
+// then-block ending in `return` (or a signaling callback's `break` or
 // `continue`). It emits nothing, so a leading `if` of another shape can be
 // lowered as a statement region instead.
 func (bl *irScalarBuilder) guardShape(t *ast.If) bool {
@@ -113,7 +113,7 @@ func (bl *irScalarBuilder) settleReturn(k kind, exit string) {
 	}
 }
 
-// irCtlForm is the signalling convention a callback is lowered under, which
+// irCtlForm is the signaling convention a callback is lowered under, which
 // its enclosing Iter call decides: the reduce form `(acc, bool)` or the
 // adapter form `(value, rt.Ctl)`.
 type irCtlForm uint8
@@ -125,7 +125,7 @@ const (
 )
 
 // ctlReturn lowers a `break` or `continue` that ends a guard arm of a
-// signalling callback: in a reduce, a bare
+// signaling callback: in a reduce, a bare
 // `break` stops with the unchanged accumulator and `continue` keeps going
 // with it; in an adapter, `continue` skips and a bare `break` stops. `break v`
 // answers v and stops in both.
@@ -167,7 +167,7 @@ func (bl *irScalarBuilder) ctlReturn(n ast.Node) bool {
 	return true
 }
 
-// ctlLeave ends the current block of a signalling callback with its
+// ctlLeave ends the current block of a signaling callback with its
 // `continue` (brk false) or its bare `break` (brk true): in a reduce, a bare
 // `break` stops with the unchanged accumulator and `continue` keeps going
 // with it; in an adapter, `continue` skips and a bare `break` stops.
@@ -186,7 +186,7 @@ func (bl *irScalarBuilder) ctlLeave(pos ir.Pos, brk bool) {
 	bl.b.SetTerm(r)
 }
 
-// irCtlTailGuard reads a signalling callback's tail `if c { break v } else {
+// irCtlTailGuard reads a signaling callback's tail `if c { break v } else {
 // e }` as the guard `if c { break v }` followed by e's statements, which is
 // the same program: the then arm leaves the callback and the else arm is what
 // runs otherwise. guardReturn then lowers the signal as it lowers one written

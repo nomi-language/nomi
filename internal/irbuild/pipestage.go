@@ -46,7 +46,7 @@ import (
 // admitted here are the ones whose stage sequence is a function of the SPINE
 // alone. Two things break that and both are refused rather than approximated:
 //
-//   - A parenthesised left operand: `(a |> b()) |> c()` is two chains, and
+//   - A parenthesized left operand: `(a |> b()) |> c()` is two chains, and
 //     its list would hold `(a |> b())` where the reader expects `a` and
 //     `a |> b()`. A pipe inside a stage (`x |> f(y |> g())`, or one in a
 //     lambda argument) is not on the spine: pipeStageValues keeps a stage

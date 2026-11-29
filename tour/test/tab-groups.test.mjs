@@ -41,7 +41,7 @@ ${group("os", ["macOS", "Linux", "Windows"])}
 </body></html>`;
 
 // state answers each group's shown panel, its tabs' aria-selected and its
-// panel's labelling tab, once the client has made the groups tabs.
+// panel's labeling tab, once the client has made the groups tabs.
 const STATE = `(async () => {
   for (let i = 0; i < 100 && document.querySelectorAll(".nomi-tabgroup.is-ready").length < 3; i++) {
     await new Promise((r) => setTimeout(r, 50));
@@ -52,7 +52,7 @@ const STATE = `(async () => {
     return {
       shown: shown.map((p) => p.dataset.tab).join(","),
       selected: tabs.filter((t) => t.getAttribute("aria-selected") === "true").map((t) => t.textContent).join(","),
-      labelled: shown[0] && document.getElementById(shown[0].getAttribute("aria-labelledby"))?.textContent,
+      labeled: shown[0] && document.getElementById(shown[0].getAttribute("aria-labelledby"))?.textContent,
       focusable: tabs.filter((t) => t.tabIndex === 0).length,
     };
   });
@@ -85,7 +85,7 @@ test("an os group opens on the reader's system, and a choice is kept and followe
         assert.deepEqual(shownOf(state), [want, "Zed", want], `platform ${JSON.stringify(platform)}`);
         for (const g of state) {
           assert.equal(g.selected, g.shown, "the shown panel's tab is the selected one");
-          assert.equal(g.labelled, g.shown, "the shown panel is labelled by its tab");
+          assert.equal(g.labeled, g.shown, "the shown panel is labeled by its tab");
           assert.equal(g.focusable, 1, "one tab of a strip is in the tab order");
         }
         assert.equal(await page.evaluate(`localStorage.getItem("nomi-tab-os")`), null, "a detected system is not kept");

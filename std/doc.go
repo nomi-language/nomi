@@ -117,7 +117,7 @@
 // charges the rate's GCRA token bucket; an empty claim returns the slot,
 // runs `rescue` and `prune`, and waits on the wake channel or the poll.
 // Drain closes the wake channel; the loop then flushes `runs` for the grace
-// period, by which time `runs` has cancelled the rest, and sends `release`
+// period, by which time `runs` has canceled the rest, and sends `release`
 // for its worker id. A task beside the handler renews the lease every third
 // of it.
 //

@@ -290,7 +290,7 @@ const (
 	// path, indexed by the statement's position in the PRE-lowering node
 	// list. It needs its own region rather than sharing synthOriginDecl's:
 	// lowering removes the statement from the list, so the two passes that
-	// run afterwards index a SHORTER slice and the same integer means a
+	// run afterward index a SHORTER slice and the same integer means a
 	// different node.
 	synthOriginConformance
 	// synthOriginPrelude is the prelude-import clone cache, indexed by the
@@ -600,7 +600,7 @@ func SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 	var synthesized []ast.Node
 	index := sourceIndices(nodes)
 	for i, n := range nodes {
-		// typeDeclName recognises struct/enum/typedef AND host types:
+		// typeDeclName recognizes struct/enum/typedef AND host types:
 		// declared host types are nominal types too — values of them
 		// reach Debug dispatch (e.g. a zero-sized extern singleton bound
 		// from an `embeds` variant pattern), so they get the name-only
@@ -1405,7 +1405,7 @@ func qualifiedTypeExpr(mod, member string, line, col int) ast.TypeExpr {
 }
 
 // typeDeclName returns the user-visible name of a type-decl node and
-// `true` on the recognised kinds (struct / enum / typedef / host type).
+// `true` on the recognized kinds (struct / enum / typedef / host type).
 // Caller treats `false` as "skip".
 func typeDeclName(n ast.Node) (string, bool) {
 	switch v := n.(type) {
@@ -1422,7 +1422,7 @@ func typeDeclName(n ast.Node) (string, bool) {
 }
 
 // typeDeclTypeParams returns the (possibly empty) TypeParams of a type-decl
-// node. Returns nil for nodes that aren't a recognised type-decl kind.
+// node. Returns nil for nodes that aren't a recognized type-decl kind.
 func typeDeclTypeParams(n ast.Node) []ast.TypeParam {
 	switch v := n.(type) {
 	case *ast.StructDef:

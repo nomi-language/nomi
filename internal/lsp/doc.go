@@ -326,7 +326,7 @@
 // as Nomi code, one to three sentences from the spec, and the page that
 // teaches it. KeywordAt lexes only when the word under the cursor is in
 // lexer.ReservedWords or lexer.ContextualWords, then reads the context from
-// neighbouring tokens and enclosing nodes: `as` in an import or
+// neighboring tokens and enclosing nodes: `as` in an import or
 // pattern; `case`, `if` and `dbg` after `|>`; a binding's `else`
 // (ast.BindingElse); `or` in an ast.OrPattern; `for` and `with` on a
 // `derive` line; `type` after `host`; `where

@@ -106,7 +106,7 @@ func populateInherentReceiverOrigins(inherents []InherentMethodRecord, filesByKe
 // with `OriginUnresolved` belongs to ALL of them, because the lattice says an
 // unresolved origin may be any of them and the check must not weaken; when no
 // origin in the group resolved, the whole group is one bucket, which is
-// exactly the pre-identity behaviour.
+// exactly the pre-identity behavior.
 //
 // Buckets are returned in a deterministic order — first appearance of each
 // origin in the (already position-sorted) group — so the diagnostic a user

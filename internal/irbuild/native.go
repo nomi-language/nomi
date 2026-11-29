@@ -287,7 +287,7 @@ type gen struct {
 	//
 	// Read for exactly one thing: a stdlib module is the DECLARING module of
 	// the types and interfaces it declares, so a provenance rule written for
-	// "a user file reaching std" has to be able to recognise the one file the
+	// "a user file reaching std" has to be able to recognize the one file the
 	// rule cannot sensibly be applied to. See loadIter's declaresStdIter.
 	stdModule string
 	// stdUnitSyms is, while the shared lowering lowers a std import cycle

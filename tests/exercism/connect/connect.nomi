@@ -13,7 +13,7 @@ typealias Cell (Int, Int)
 /// The six cells a hexagon touches. Each row is shifted half a cell right
 /// of the one above, so a cell touches the one above it and the one above
 /// and right, and the one below it and the one below and left.
-once neighbours = [(0, -1), (0, 1), (-1, 0), (-1, 1), (1, -1), (1, 0)]
+once neighbors = [(0, -1), (0, 1), (-1, 0), (-1, 1), (1, -1), (1, 0)]
 
 /// The player whose stones join their two sides of `board`, or `None`.
 /// Each row of the board is its cells separated by spaces, `X`, `O` or `.`,
@@ -86,7 +86,7 @@ fn reaches(
             (row, column) = cell
 
             next =
-                neighbours
+                neighbors
                 |> Iter.map(fn (dr, dc) -> (row + dr, column + dc))
                 |> Iter.filter(fn n -> n in stones and not n in seen)
                 |> Iter.to_list()

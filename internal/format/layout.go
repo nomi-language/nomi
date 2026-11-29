@@ -444,7 +444,7 @@ func render(sb *renderOut, d Doc, col, indent, localBase int, tail Doc, width in
 		// only existed for the broken layout that didn't happen). Otherwise
 		// use the current ambient indent (which already reflects whatever
 		// Nest contributions are legitimate from broken ancestors). The
-		// hide-from-ancestor-fits behaviour is enforced in fits.
+		// hide-from-ancestor-fits behavior is enforced in fits.
 		//
 		// Descendants get localBase=noFlatGroup: once we've committed to
 		// broken mode here, any *nested* LocalBroken should use the
@@ -459,7 +459,7 @@ func render(sb *renderOut, d Doc, col, indent, localBase int, tail Doc, width in
 		}
 		return render(sb, v.d, col, base, noFlatGroup, tail, width, true)
 	case docHidden:
-		// Render d normally; the hide-from-ancestor-fits behaviour is
+		// Render d normally; the hide-from-ancestor-fits behavior is
 		// enforced in fits.
 		return render(sb, v.d, col, indent, localBase, tail, width, broken)
 	case docWithIndent:

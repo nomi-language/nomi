@@ -375,7 +375,7 @@ func composedOverTypeParam(te ast.TypeExpr, params map[string]bool) string {
 // mentionsTypeParamName reports whether text uses name as a whole identifier.
 //
 // Whole-token rather than substring, because a type parameter `T` would
-// otherwise match `Toml`, `Task` and every other capitalised name in a rendered
+// otherwise match `Toml`, `Task` and every other capitalized name in a rendered
 // type — the false-positive direction, which for a guard that FAILS a build is
 // as damaging as the false negative.
 func mentionsTypeParamName(text, name string) bool {

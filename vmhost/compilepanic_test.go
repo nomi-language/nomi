@@ -72,7 +72,7 @@ fn through_task() -> String
     end
     case outcome
         .Completed(_) -> "completed"
-        .Cancelled -> "cancelled"
+        .Canceled -> "canceled"
         .Failed(_) -> "failed"
     end
 end

@@ -15,7 +15,7 @@ import (
 // This file owns both pieces so prelude.go takes short routes to them: the
 // handler lives in its owner's file and the table-holder adds a line.
 //
-// Without it, `Outcome.Cancelled` refuses as `type-qualified reference` and
+// Without it, `Outcome.Canceled` refuses as `type-qualified reference` and
 // `Outcome.Completed(v)` as `qualified call`: one absent representation under
 // two key names, selected by nothing but whether the variant carries data.
 
@@ -35,7 +35,7 @@ import (
 // Comparing types by printed name is usually wrong, so a bare
 // `st.Name == "Failure"` would normally be exactly the defect to avoid. It is
 // sound here, and the reason is structural rather
-// than a judgement about likelihood:
+// than a judgment about likelihood:
 //
 //   - `matches` is only ever reached for a declaration ALREADY established as
 //     this spec's own type by the analyzer's (Origin, Name) rule plus a
@@ -47,7 +47,7 @@ import (
 //     analyzer rejects the redeclaration. So within that declaration's own
 //     file the token `Failure` cannot resolve to anything else.
 //
-// The co-declaration is therefore the whole licence, and it is ASSERTED rather
+// The co-declaration is therefore the whole license, and it is ASSERTED rather
 // than assumed — TestOutcome_FailurePayloadMatchesStdSource reads std's own
 // source and fails if the two ever stop sharing a module, because this name
 // check is an identity check only while they do.
@@ -129,7 +129,7 @@ var outcomeFailure = &namedPayloadSpec{
 	tagField: "Tag",
 	variants: []namedPayloadVariant{
 		// Both variants carry a String and BOTH NAME ONE FIELD. That is the
-		// builder's slot dedup, stated by the spec and honoured below: only one
+		// builder's slot dedup, stated by the spec and honored below: only one
 		// variant is live at a time, so rt.Failure declares a single `Msg`
 		// exactly as rt.CalendarError declares one for five variants.
 		{nomi: "Panicked", payload: kindString, field: "Msg"},
@@ -210,7 +210,7 @@ func (s *namedPayloadSpec) def() *typeDef {
 // association exists, and this walks it rather than adding a field to
 // `typeDef` that a future row could forget to set.
 //
-// It exists because a position may need to recognise "this is a named payload
+// It exists because a position may need to recognize "this is a named payload
 // enum" without knowing WHICH, and a name check would be exactly the defect
 // this file's header spends three paragraphs licensing an exception to: a user
 // enum called `Failure` is a different type with the same printed name. The

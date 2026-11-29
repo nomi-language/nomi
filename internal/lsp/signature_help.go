@@ -158,7 +158,7 @@ func buildSignatureInfo(sym *analysis.Symbol) (string, []protocol.ParameterInfor
 	return sig, paramInfos, doc
 }
 
-// findCallContext scans backwards from the cursor to find the enclosing function call
+// findCallContext scans backward from the cursor to find the enclosing function call
 // and which argument position the cursor is at. Returns ("", 0) if not in a call.
 // line and character are 0-based, character in UTF-16 code units.
 func findCallContext(content string, line, character int) (string, int) {
@@ -174,7 +174,7 @@ func findCallContext(content string, line, character int) (string, int) {
 	}
 	offset += textpos.ByteCol(lines[line], character)
 
-	// Walk backwards from offset to find the opening '(' that we're inside.
+	// Walk backward from offset to find the opening '(' that we're inside.
 	depth := 0
 	i := offset - 1
 	for i >= 0 {

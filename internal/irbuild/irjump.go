@@ -10,7 +10,7 @@ package irbuild
 // differ only in which of the loop's blocks the Jump names: the exit or the
 // head. Nothing on the node says which, because the graph already does.
 //
-// A signalling callback's return carries its `Iter` control outcome on the
+// A signaling callback's return carries its `Iter` control outcome on the
 // node: one `ir.Return` whose `Ctl()` names the outcome (`ir.NewReturnCtl`).
 // A `break v` in a loop is a Copy and then a Jump: a jump that carried a
 // value would be a second meaning for one node.

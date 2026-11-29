@@ -48,7 +48,7 @@ func stagedProgram(t *testing.T, entry string, files map[string]string) string {
 // builder's own answer for the declaration is asserted directly, against an
 // index built from real analysis of a program that DOES pass.
 func TestSiblingFile_PrivateDeclarationIsNotCallable(t *testing.T) {
-	// `secret` is `private` and sits beside a `pub` neighbour on purpose:
+	// `secret` is `private` and sits beside a `pub` neighbor on purpose:
 	// the file is importable and one of its two functions is reachable, so a
 	// check that looked at the FILE rather than the DECLARATION would pass.
 	private := stagedProgram(t, "main.nomi", map[string]string{

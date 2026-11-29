@@ -550,7 +550,7 @@ func buildBodyTypes(fa *FileAnalysis, reg *TypeRegistry, nodes []ast.Node) []Typ
 	//
 	// validateNoIllegalNestedDecls is deliberately NOT extended here. It
 	// REJECTS constructs, so running it over test bodies for the first time
-	// would turn programs that analyse today into errors; the signature walk
+	// would turn programs that analyze today into errors; the signature walk
 	// only ADDS a fact nothing yet had.
 	for _, node := range nodes {
 		switch n := node.(type) {
@@ -2603,7 +2603,7 @@ func buildExternFuncTypeWithBase(fa *FileAnalysis, reg *TypeRegistry, n *ast.Ext
 	// states the default so the analyzer can accept the shorter call and
 	// so readers and the LSP can see it, while the host implementation is
 	// what actually fills the slot. That split is inherent to an extern —
-	// the `.nomi` is a declaration and the behaviour lives in Go.
+	// the `.nomi` is a declaration and the behavior lives in Go.
 	defaultCount := 0
 	for _, p := range n.Params {
 		if p.Default != nil {

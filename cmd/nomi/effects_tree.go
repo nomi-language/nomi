@@ -286,7 +286,7 @@ func writeTree(w io.Writer, trees []vmhost.CallTree, showTests bool) {
 }
 
 // writeMermaid prints trees as a Mermaid flowchart: each function once as a
-// node, an edge to each function and effect call it reaches, labelled
+// node, an edge to each function and effect call it reaches, labeled
 // when it is not a plain call, the effect calls as leaves grouped by what
 // an effects list names them, a refused one marked, and the functions a
 // function reaches that have no effects as one node under it. Test cases

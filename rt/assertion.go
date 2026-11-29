@@ -338,10 +338,10 @@ func (s AssertionSite) JudgeBool(subject bool, binding *AssertionBindingContext,
 // hold: `assert` needs the carrying variant (Ok/Some) and `refute` needs the
 // other one.
 //
-// Only the words are here, not the judgement: the caller discriminates the
+// Only the words are here, not the judgment: the caller discriminates the
 // variant on its own representation. What is here is the part that has one
 // answer: which reason text a failed `assert` and a failed `refute` each use.
-// That is the same thing JudgeBool centralises for a Bool subject.
+// That is the same thing JudgeBool centralizes for a Bool subject.
 //
 // It always returns a failure, and that is deliberate rather than an oversight
 // of the JudgeBool shape beside it. `actual` is the subject as an assertion
@@ -433,7 +433,7 @@ func InspectUnit(Unit) string { return "Unit" }
 //
 // The element type is absent for InspectSeq's reason, one degree stronger: a
 // channel's contents are not merely expensive to read, reading them consumes
-// them, so rendering an operand would change the program's behaviour.
+// them, so rendering an operand would change the program's behavior.
 func ChannelInspectText() string { return "<channel>" }
 
 // ArmInspectText is how a `Channel.select` arm reads in a `values:` row.

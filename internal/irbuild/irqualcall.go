@@ -461,7 +461,7 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 }
 
 // markSignalCallback widens cb, an unseeded iteration operation's callback,
-// to the adapter's signalling form when its own body can signal, and
+// to the adapter's signaling form when its own body can signal, and
 // answers the undo: a lambda (markCtl), or a capture (markCtlCapture). A
 // callback of any other shape whose body would signal cannot be widened.
 func (bl *irScalarBuilder) markSignalCallback(cb ast.Node) (func(), bool) {
@@ -501,9 +501,9 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, method string) (ir.Temp, ki
 func (bl *irScalarBuilder) typeQualRoutes(t *ast.Call, method string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	route, routeKey := bl.g.recordedQualRoute(t, method)
-	signalOwner := len(t.Args) == 2 && irSignallingCallback(routeKey)
+	signalOwner := len(t.Args) == 2 && irSignalingCallback(routeKey)
 	if signalOwner {
-		// The operations the VM drives a signalling callback through.
+		// The operations the VM drives a signaling callback through.
 		if ref := irFuncRefNode(argExpr(t.Args[1])); ref != nil {
 			defer bl.markCtlRef(ref)()
 		}
@@ -1213,7 +1213,7 @@ func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kin
 // sibling file's `fn`, interned in that unit's own table.
 //
 // THE SYMBOL BELONGS TO THE DECLARATION AND THE TABLE BELONGS TO THE UNIT, and
-// this is the one call in the package that crosses the second to honour the
+// this is the one call in the package that crosses the second to honor the
 // first. `irFuncShellFor` in unit `to` interns `Symbol(sig.decl, fd.Name)`;
 // this interns `Symbol(f.decl, f.name)` in the SAME table with `f.decl ==
 // sig.decl` and `f.name == fd.Name`, so `ir.Table.Symbol`'s "a repeat call
@@ -1263,7 +1263,7 @@ func (bl *irScalarBuilder) qualSignature(t *ast.Call, args irQualArgs, params []
 		}
 		// A value at wider type arguments it already has passes as it is
 		// (irrelabel.go), as an erased one does.
-		if k != params[i] && !bl.g.irErases(params[i], k, nil) && (irHeldKind(params[i]) || !bl.passesRelabelled(t.Args[i], k, params[i])) {
+		if k != params[i] && !bl.g.irErases(params[i], k, nil) && (irHeldKind(params[i]) || !bl.passesRelabeled(t.Args[i], k, params[i])) {
 			return false
 		}
 	}
@@ -1292,11 +1292,11 @@ func (bl *irScalarBuilder) qualEmit(t *ast.Call, args irQualArgs, p *irQualPlan)
 	if decl := irQualPlanDecl(p); decl != nil {
 		bl.g.irNoteBootCall(decl, callee)
 		// `fn x -> lib.keep(x)` over another file's iter-sensitive keep.
-		signalling, ok := bl.iterSensitiveCall(t, decl, p.name)
+		signaling, ok := bl.iterSensitiveCall(t, decl, p.name)
 		if !ok {
 			return ir.NoTemp, kindInvalid, false, false
 		}
-		if signalling {
+		if signaling {
 			if p.host || p.dispatch {
 				bl.g.dc.note("a host or dispatched call to a function that uses break or continue: " + p.name)
 				return ir.NoTemp, kindInvalid, false, false
@@ -1304,7 +1304,7 @@ func (bl *irScalarBuilder) qualEmit(t *ast.Call, args irQualArgs, p *irQualPlan)
 			if p.args != nil {
 				args = *p.args
 			}
-			return bl.signallingCall(t, decl, callee, args.temps, p.result)
+			return bl.signalingCall(t, decl, callee, args.temps, p.result)
 		}
 	}
 	constructor := ir.NewCall

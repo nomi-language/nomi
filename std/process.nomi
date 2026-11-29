@@ -39,7 +39,7 @@
 //#
 //# A program started here is not tied to this one by the operating
 //# system. When a function that spawned it returns, its deferred
-//# `Child.kill` ends it; when a task is cancelled, the programs that task
+//# `Child.kill` ends it; when a task is canceled, the programs that task
 //# started are killed. When this program is ended by an interrupt or a
 //# terminate signal, its supervisors drain, which cancels their tasks and
 //# kills the programs those tasks started, and then it exits: a program
@@ -251,7 +251,7 @@ derive Equatable for Output
 /// Runs `command` to its end and returns its status and everything it
 /// wrote to its standard output and error. A non-zero exit is in the
 /// status; an `Err` means the program could not be started (`NotFound`
-/// when nothing on the `PATH` has its name). A task that is cancelled, or
+/// when nothing on the `PATH` has its name). A task that is canceled, or
 /// whose deadline passes, while it waits kills the program.
 //! import std::process::testing.{self, Answer}
 //!
@@ -302,7 +302,7 @@ end
 /// standard output and error to read (`Child.stdin`, `Child.stdout`,
 /// `Child.stderr`; the command's `stdin` is not used). Defer `Child.kill`
 /// on the next line, so a program still running when the function ends,
-/// returns, traps or is cancelled, is killed and none outlives it.
+/// returns, traps or is canceled, is killed and none outlives it.
 /// `Child.wait` closes the input and waits for the program to end. An
 /// `Err` means the program could not be started.
 ///

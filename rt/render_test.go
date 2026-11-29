@@ -120,7 +120,7 @@ func TestRender_HostHandleDebug(t *testing.T) {
 // RowTextWith renders a value the hook owns through the hook at every depth,
 // and everything else exactly as RowText does: nested Strings quoted, fields
 // sorted.
-func TestRender_RowTextWithHonoursTheHookAtEveryDepth(t *testing.T) {
+func TestRender_RowTextWithHonorsTheHookAtEveryDepth(t *testing.T) {
 	id := NewDistinctDesc("ids.Id", ptr(SlotInt)).Make(int64(5))
 	hook := HookFunc(func(v any) (string, bool, error) {
 		if r, ok := v.(*Record); ok && r.Desc.Name == "ids.Id" {

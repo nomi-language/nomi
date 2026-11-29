@@ -20,7 +20,7 @@ import (
 // TestTerminal_OnAPseudoTerminal runs `nomi run` on a pseudo-terminal and
 // reads the terminal's mode back from this side while the program runs:
 // std::terminal's raw mode is set, and the mode it found is back after the
-// body returns, traps or is cancelled, after a nested raw mode, and after
+// body returns, traps or is canceled, after a nested raw mode, and after
 // the process is interrupted inside raw mode, by a signal from outside or
 // by Ctrl-C the terminal sends; a password read turns echo off, echoes
 // nothing and turns echo back on; the size is the one set on the terminal;
@@ -143,7 +143,7 @@ fn main()
             Task.outcome(task)
         end
 
-    if outcome is Outcome.Cancelled then io.print("cancelled")
+    if outcome is Outcome.Canceled then io.print("canceled")
     _ = io.read_line()
 end
 `)
@@ -152,8 +152,8 @@ end
 			t.Fatalf("inside raw mode the terminal is %s", describe(m))
 		}
 		s.write("x")
-		s.waitFor("cancelled")
-		s.wantOriginal("after the task was cancelled")
+		s.waitFor("canceled")
+		s.wantOriginal("after the task was canceled")
 		s.write("\n")
 		s.wantExit(0)
 	})

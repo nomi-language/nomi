@@ -22,16 +22,16 @@ import (
 // reads of anything that may block (every source but data already in memory)
 // happen on a goroutine of the Input's own (pump), one at a time when a read
 // asks, and the read that asked waits for the answer or for its frame's
-// context to end, whichever is first. A read whose task is cancelled, whose
+// context to end, whichever is first. A read whose task is canceled, whose
 // `concurrent` scope is torn down, or whose case runs out of time unwinds as
-// a cancelled channel receive does (raiseCanceled), and the bytes the pump
+// a canceled channel receive does (raiseCanceled), and the bytes the pump
 // reads later are kept for the next read. Nothing read is lost: a line is
 // taken out of the buffer only once it is whole. The goroutine left blocked
 // in the operating system read keeps no program waiting: a process exits
 // without waiting for it.
 type Input struct {
 	// lock is held by the one read in progress; it is a channel so a read
-	// waiting for it can give up when its frame is cancelled.
+	// waiting for it can give up when its frame is canceled.
 	lock chan struct{}
 	// buf holds what was read and not yet answered.
 	buf []byte
@@ -114,7 +114,7 @@ const StdinPath = "<stdin>"
 // ending stripped, Ok(None) when no input remains, or the io.Error that
 // stopped the read: InvalidText for a line that is not UTF-8. A final line
 // with no newline is still a line. Inside `io.capture` the input is the
-// capture's. A read whose frame is cancelled while it waits unwinds as the
+// capture's. A read whose frame is canceled while it waits unwinds as the
 // cancellation.
 func ReadLine(fr *Frame) Result[Option[string], IOError] {
 	var in *Input
@@ -151,7 +151,7 @@ func (in *Input) acquire(fr *Frame) {
 
 func (in *Input) release() { <-in.lock }
 
-// fill reads the next chunk into buf, or records the end. A cancelled wait
+// fill reads the next chunk into buf, or records the end. A canceled wait
 // raises fr's cancellation with buf as it was. The lock is held.
 func (in *Input) fill(fr *Frame) { in.fillWithin(fr, -1) }
 

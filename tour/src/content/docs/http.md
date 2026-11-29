@@ -46,7 +46,7 @@ literal](/typed-literals/#checked-literals): it is a `Url`, not a `Result`,
 and it escapes each `${...}` for where it stands. `ann b` goes out as the
 path segment `ann%20b`, and the handler's `request.url.path` reads it back
 decoded. A request runs under the context in force, so a deadline or a
-cancelled task stops it. A `Client` made from `ClientOptions` connects as
+canceled task stops it. A `Client` made from `ClientOptions` connects as
 its `Transport` says, and a transport's `unix_socket` sends every request
 to a Unix socket, as Docker's API takes them.
 

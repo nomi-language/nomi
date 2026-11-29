@@ -44,8 +44,8 @@ import (
 // The rewritten node's Line/Col are the DOT's, and a resolver keyed on
 // `fa.References` at that position finds nothing: the analyzer records a
 // DotVariant's resolution on the NODE (`ResolvedEnum`) and not in the
-// reference map. Resolved that way, `c: Outcome<Unit> = Outcome.Cancelled`
-// would lower while `c: Outcome<Unit> = .Cancelled` would not, though the two
+// reference map. Resolved that way, `c: Outcome<Unit> = Outcome.Canceled`
+// would lower while `c: Outcome<Unit> = .Canceled` would not, though the two
 // are one value.
 //
 // So `preludeBareValue` reads the shorthand's checked type before the

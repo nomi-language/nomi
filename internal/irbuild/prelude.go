@@ -103,7 +103,7 @@ type preludeSpec struct {
 	// other.
 	//
 	// TestAssertionSubjectSetsAgreeWithTheChecker holds it against the CHECKER's
-	// own answer in both directions — behaviourally, by asking the front end
+	// own answer in both directions — behaviorally, by asking the front end
 	// whether `assert` accepts a value of each spec's type, because a list
 	// compared against a list would still pass if both were wrong.
 	assertionSubject bool
@@ -228,18 +228,18 @@ var preludeSpecs = []preludeSpec{
 		},
 	},
 	{
-		// `pub enum Outcome<T> { Completed T; Cancelled; Failed Failure }`
+		// `pub enum Outcome<T> { Completed T; Canceled; Failed Failure }`
 		// (std/tasks). THREE variants, and the first row to need all three
 		// payload shapes at once: parametric, absent, and CONCRETE-but-named.
 		//
-		// `Cancelled` is also the first payload-less variant any spec declares
+		// `Canceled` is also the first payload-less variant any spec declares
 		// besides `Option.None`, which is what generalized the bare-variant
 		// sentinel. See taskoutcome.go.
 		origin: "std/tasks", nomi: "Outcome", rtType: "rt.Outcome", tagField: "Tag",
 		params: []string{"T"},
 		variants: []preludeVariantSpec{
 			{nomi: "Completed", param: 0, field: "Completed"},
-			{nomi: "Cancelled", param: -1},
+			{nomi: "Canceled", param: -1},
 			{nomi: "Failed", param: -1, namedPayload: outcomeFailure, field: "Failed"},
 		},
 	},
@@ -456,7 +456,7 @@ func (s *preludeSpec) matches(decl *ast.EnumDef) bool {
 			// Concrete but NOT a scalar: the payload names a monomorphic std
 			// enum CO-DECLARED with this spec's own type. The name check is an
 			// identity check only because of that co-declaration, and the
-			// origins are compared here so the licence is enforced at the
+			// origins are compared here so the license is enforced at the
 			// point it is used rather than trusted from the table.
 			//
 			// The payload enum's own SHAPE is validated separately, against

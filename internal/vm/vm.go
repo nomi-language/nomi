@@ -587,9 +587,9 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		networkRecordedKey: {fn: networkRecordedHost, world: inside, held: true},
 		networkRequestKey:  {fn: networkRequestHost, world: inside, held: true},
 		// `dbg` is `rt.DbgText(w, line, expr, rendered)`: rt's layout and
-		// colour rule, called rather than transcribed. See dbg.go in this
+		// color rule, called rather than transcribed. See dbg.go in this
 		// package for the two facts that are this consumer's own: which
-		// writer the colour decision is made about, and the Debug rendering.
+		// writer the color decision is made about, and the Debug rendering.
 		dbgKey: {fn: dbgHost, world: outside, unlisted: true},
 	}
 	if debugEveryMachine.Load() {
@@ -657,7 +657,7 @@ func (s *syncWriter) Write(p []byte) (int, error) {
 
 // Destination is the writer syncWriter wraps (rt.Destination), for a
 // decision rt makes about where the bytes land rather than about the
-// wrapper: whether colour suits them (rt.ColorEnabledFor, which `dbg` asks)
+// wrapper: whether color suits them (rt.ColorEnabledFor, which `dbg` asks)
 // and whether standard output is a terminal (rt.StandardFile). Writes still
 // go through the wrapper: nothing writes to what Destination answers.
 func (s *syncWriter) Destination() io.Writer { return s.w }

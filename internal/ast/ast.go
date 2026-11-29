@@ -457,8 +457,8 @@ type IntLit struct {
 	Big   *big.Int
 	// Lexeme is the original source text of the literal (e.g. "1_000_000",
 	// "0xFF"), preserved so the formatter can emit it back verbatim instead
-	// of normalising every literal to plain base-10. Empty for literals
-	// synthesised outside the parser.
+	// of normalizing every literal to plain base-10. Empty for literals
+	// synthesized outside the parser.
 	Lexeme string
 	Line   int
 	Col    int
@@ -503,7 +503,7 @@ type FloatLit struct {
 	Value float64
 	// Lexeme is the original source text of the literal (e.g. "1_000.123_456",
 	// "1.0e10"), preserved so the formatter can round-trip it. Empty for
-	// literals synthesised outside the parser.
+	// literals synthesized outside the parser.
 	Lexeme string
 	Line   int
 	Col    int
@@ -1065,7 +1065,7 @@ type TestDecl struct {
 	// real clock. nil means the real clock.
 	//
 	// An expression rather than a keyword so the declaration is the same
-	// shape as its neighbours `boot` and `setup` — and so a typo is an
+	// shape as its neighbors `boot` and `setup` — and so a typo is an
 	// ordinary "unknown variant" diagnostic, and editors highlight it
 	// like any other enum access.
 	//
@@ -2302,7 +2302,7 @@ type AttachedTestAfter struct {
 // than partial.
 //
 // It lives here, and not beside either caller, because there are two callers
-// and this rule decides observable behaviour: `internal/frontend` and
+// and this rule decides observable behavior: `internal/frontend` and
 // `internal/irbuild` both read a group's clock from it. Two copies could
 // disagree about which clock a group runs under, which is a wrong ANSWER and
 // not a refusal. rt links no front end, so the rule cannot live there.

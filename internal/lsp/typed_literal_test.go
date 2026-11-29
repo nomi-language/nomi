@@ -13,7 +13,7 @@ import (
 
 // typedLiteralProject is a small two-module fixture: main.nomi imports
 // the `Joiner` tag type and uses `Joiner"..."`. Reused across LSP tests
-// so each can focus on a single behaviour.
+// so each can focus on a single behavior.
 type typedLiteralProject struct {
 	mainSrc   string
 	joinerSrc string

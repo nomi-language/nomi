@@ -17,7 +17,7 @@ import (
 // file names is declared there: in a return type, a parameter type, a
 // struct field's type, a typealias's target, a `once`'s annotation and a
 // generic's type argument. The signature is the contract, so a use reaches
-// the type's field even where the body returns a literal labelling it too.
+// the type's field even where the body returns a literal labeling it too.
 const anonTypeRoutes = `pub typealias Row {id: Int, tag: String}
 
 pub struct Holder

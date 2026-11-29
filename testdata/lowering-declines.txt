@@ -212,7 +212,7 @@ b	-	irScalarBuilder.fieldProject | false | f == nil#1	irfieldread.go:131	-	check
 b	-	irScalarBuilder.enumFieldRead | note | "an enum field read whose variants disagree on its type: ." + name#1	irfieldread.go:169	-	checker: reading a field off an enum whose variants give it two types is the error "field 'w' is Int in Shape.Rect and Float in Shape.Circle, so reading it off a Shape has no one type" (gapEnumFieldReadDisagree's reproducer, ported)
 b	-	irScalarBuilder.enumFieldRead | false | !found#1	irfieldread.go:174	-	no variant supplies the field: the checker refuses a field read that no variant of the enum declares; a read some variants lack is admitted and faults at run time
 b	-	irScalarBuilder.lowerNode | false | !(t.ResolvedEnum != "")#1	irfuncbody.go:362	-	checker resolves a bare `.Variant` against the expected enum or reports an error
-b	-	irScalarBuilder.lowerNode | false | !modelled#1	irfuncbody.go:522	-	checker: "unary - operand must be numeric, got X" (Int, Float, Decimal all modelled)
+b	-	irScalarBuilder.lowerNode | false | !modeled#1	irfuncbody.go:522	-	checker: "unary - operand must be numeric, got X" (Int, Float, Decimal all modeled)
 b	-	irScalarBuilder.binary | false | !arithmetic#1	irfuncbody.go:743	-	parser fence: every binary token other than and/or/comparisons/|> is in irArithOps (infixPrecedence)
 d	domain	irScalarBuilder.inValueDomain | note | "a value of a kind outside the value domain: " + k.nomi()#1	irfuncbody.go:892	-	the value domain's entry for lowered values; over tests/ and std/ nothing reaches it. The one out-of-domain kind known, a channel of an enum that carries that channel (`Channel<Request>` for `Ask{reply: Channel<Request>}`), declines at `Channel.buffered<Request>(1)` first, and a function taking one is refused at its signature
 a	-	irScalarBuilder.call | false | f != nil#1	irfuncbody.go:1225	expect,irbuild,projectgen,vmhost,grid	
@@ -281,8 +281,8 @@ b	-	irScalarBuilder.iterOptionKind | false | !anchored#1	iriterbody.go:989	-	the
 a	-	irScalarBuilder.iterPlainView | false | unguarded#1	iriterbody.go:1058	irbuild	
 d	conversion	irScalarBuilder.coerceSeqElem | false | !ok ¦¦ got != seqKindIn(bl.g, to)#1	iriterbody.go:1106	-	convertTo converts a sequence of an embedded type, a subtype or a container of them to the wider element the checker widened T to (`Iter.concat(circles, shapes)`, vmhost TestRun_StdCallConvertsAnOperandToTheWidenedTypeParameter); no program found whose widened element it cannot convert
 b	-	irScalarBuilder.iterPlainCallback | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != param#1	iriterstage.go:45	-	chunk_by only; checker types key_fn as (T) -> K over the element
-b	-	irScalarBuilder.iterPlainCallback | false | bl.iterSignalling(args, i)#1	iriterstage.go:48	-	checker rejects break/continue in a chunk_by callback ("no iter-callback call site")
-b	-	irScalarBuilder.iterSignalledCallback | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != param#1	iriterstage.go:92	-	checker types the callback parameter as the element
+b	-	irScalarBuilder.iterPlainCallback | false | bl.iterSignaling(args, i)#1	iriterstage.go:48	-	checker rejects break/continue in a chunk_by callback ("no iter-callback call site")
+b	-	irScalarBuilder.iterSignaledCallback | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != param#1	iriterstage.go:92	-	checker types the callback parameter as the element
 b	-	irScalarBuilder.iterStage | false | args.kinds[1] != kindInt#1	iriterstage.go:105	-	checker types Iter.drop(n: NonNegativeInt)
 b	-	irScalarBuilder.iterStage | false | !ok ¦¦ r != kindBool#1	iriterstage.go:111	-	checker types take_while's predicate as (T) -> Bool
 b	-	irScalarBuilder.iterStage | false | !ok ¦¦ r != kindBool#2	iriterstage.go:117	-	checker types drop_while's predicate as (T) -> Bool

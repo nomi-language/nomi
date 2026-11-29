@@ -407,7 +407,7 @@ func (v Decimal) DivExact(b Decimal) (Decimal, bool) {
 	// resMant is now num·(...)/den exactly, and the value = resMant × 10^-k.
 	res := Decimal{Mantissa: resMant, Scale: k}
 
-	// Honour the preferred scale: pad with trailing zeros if the minimal
+	// Honor the preferred scale: pad with trailing zeros if the minimal
 	// scale is below it (Java's preferred-scale rule). Never round.
 	preferred, ok := fitScale(int64(v.Scale) - int64(b.Scale))
 	if !ok && v.Scale > b.Scale {

@@ -3152,7 +3152,7 @@ end`
 // plain struct, so a table of enum rows alone could not tell a substitution
 // bug from struct-variant literals being untyped altogether. The NON-GENERIC
 // enum row is the second discriminator: `inner: Int` needs no type argument
-// there, which localises a fault to the type-argument solution and not to the
+// there, which localizes a fault to the type-argument solution and not to the
 // label reference. The label's type is one the checker derives for the
 // literal, not one the hover invents.
 func TestHover_EnumStructVariantLitIsInstantiated(t *testing.T) {

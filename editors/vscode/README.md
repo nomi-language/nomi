@@ -51,9 +51,9 @@ and its forks:
   [Debugging](#debugging)), with breakpoints in `.nomi` files, launch.json
   snippets, and **Nomi: Debug File** and **Nomi: Debug Test at Cursor**.
 - `//!` attached tests drawn dimmed, so they do not compete with the code they
-  test. Everything after each `//!` marker is drawn in one muted colour, as a
+  test. Everything after each `//!` marker is drawn in one muted color, as a
   comment reads (or, with `nomi.attachedTests.style` set to `opacity`, at
-  reduced opacity with its syntax colours kept); the marker keeps its comment
+  reduced opacity with its syntax colors kept); the marker keeps its comment
   color, and diagnostics' squiggles are not dimmed.
   The attached test under the cursor, or any a selection touches, is drawn
   normally.
@@ -156,7 +156,7 @@ While paused:
 | `nomi.path` | `nomi` | The CLI that runs the language server (`nomi lsp`) and that the run, test and debug commands invoke. Changing it restarts the server. |
 | `nomi.attachedTests.dim` | `true` | Draw `//!` attached tests dimmed. |
 | `nomi.attachedTests.revealUnderCursor` | `true` | Draw the attached test under the cursor normally. Off, it is dimmed too. |
-| `nomi.attachedTests.style` | `"comment"` | `"comment"` draws a dimmed test in one muted colour (the theme's `editorCodeLens.foreground`; an extension cannot read the theme's comment colour); `"opacity"` keeps its syntax colours at reduced opacity. |
+| `nomi.attachedTests.style` | `"comment"` | `"comment"` draws a dimmed test in one muted color (the theme's `editorCodeLens.foreground`; an extension cannot read the theme's comment color); `"opacity"` keeps its syntax colors at reduced opacity. |
 | `nomi.attachedTests.dimOpacity` | `0.5` | With the opacity style, the opacity of the dimmed text, from 0.1 to 1. |
 
 The attached-test settings take effect as soon as they change.

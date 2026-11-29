@@ -20,7 +20,7 @@ import (
 // only witness is a spec row happening to declare a bound cannot distinguish a
 // working gate from a deleted one.
 //
-// The monomorphic twins these are modelled on are in stdstruct_test.go, and each
+// The monomorphic twins these are modeled on are in stdstruct_test.go, and each
 // exists for the reason stated there: a spec that has drifted from std produces
 // NO anchor, so every mention refuses and the builder is merely less capable,
 // which no output-level test notices.

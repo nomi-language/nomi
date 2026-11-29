@@ -203,7 +203,7 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 	// key collapse must really be a key several declarations answer to, and the
 	// evaluation IS the reason.
 	//
-	// The other reasons here are genuine judgements — a dependency rt will not
+	// The other reasons here are genuine judgments — a dependency rt will not
 	// take, an operator with two lowerings, an OS facility that belongs in an
 	// adapter — and none of them is a fact a test can confirm.
 	for key, reason := range unbound {
@@ -671,7 +671,7 @@ func TestCollapsedStdlibKeysCostOnlyCoverage(t *testing.T) {
 					// specific reason is the useful one — so a loser that is
 					// also non-scalar keeps saying so, and demanding this exact
 					// string would be asserting markAmbiguous's precedence
-					// backwards.
+					// backward.
 					if f.why == "" {
 						t.Errorf("%s: %q lost the inherent/interface-impl contest and carries NO "+
 							"reason; a declaration the source ruled against must say so, or it is "+

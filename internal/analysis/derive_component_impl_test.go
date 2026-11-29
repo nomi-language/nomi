@@ -143,7 +143,7 @@ end
 	}
 }
 
-// buildStdFileForDerive analyses src as if it were the std module file
+// buildStdFileForDerive analyzes src as if it were the std module file
 // std/<name>.nomi, with the stdlib's impl index attached, and answers the
 // check's errors, std's own missing-impl check among them (stdMissingImpls).
 func buildStdFileForDerive(t *testing.T, name, src string) []analysis.TypeError {

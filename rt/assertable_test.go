@@ -134,7 +134,7 @@ func TestJudgeAssertableIsPinned(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Only the last row asserts about them, so the other rows carry
-			// them too and prove they are not consulted by the judgement.
+			// them too and prove they are not consulted by the judgment.
 			var b *AssertionBindingContext
 			var v []AssertionValueContext
 			if c.name == "the site's binding and observed values survive" {
@@ -206,7 +206,7 @@ func TestAssertableDetailsOfIsPinned(t *testing.T) {
 // running
 // internal/irbuild/testdata/assertable_subject_report.nomi under `nomi test`.
 //
-// The fields above and the text here are two independent claims. A judgement
+// The fields above and the text here are two independent claims. A judgment
 // that built the right failure and a renderer that dropped its `details:` block
 // would pass the first and fail this one.
 func TestAssertableReportIsPinned(t *testing.T) {

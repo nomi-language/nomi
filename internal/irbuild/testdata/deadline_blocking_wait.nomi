@@ -34,13 +34,13 @@
 //
 // It is also not a counter. Nothing here asserts "cancellation was polled N
 // times": the observable is that a bounded wait RESOLVES EARLY and reports
-// `Cancelled`, which is what a reader of std/timer is promised
+// `Canceled`, which is what a reader of std/timer is promised
 // ("cancellation of that block's context ends the sleep early without
 // producing a user-visible error") and what no safe point can deliver, because
 // a blocking sleep reaches none of the three.
 //
 // The unbounded control is what makes the bounded rows non-vacuous: without it
-// a build that reported `Cancelled` for every task would pass.
+// a build that reported `Canceled` for every task would pass.
 import
     std::duration.Duration
     std::io
@@ -76,7 +76,7 @@ fn slow_bounded() -> Int
 end
 
 // A deadline the work fits inside, so the bounded case is not "always
-// cancelled". Same construct, opposite answer.
+// canceled". Same construct, opposite answer.
 fn quick_bounded() -> Int
     with Run.context = Context.with_timeout(Run.context, Duration.seconds(30))
     quick()
@@ -85,7 +85,7 @@ end
 fn describe(label: String, outcome: Outcome<Int>) -> Unit
     case outcome
         .Completed(v) -> io.print(label + ": completed " + Display.to_string(v))
-        .Cancelled    -> io.print(label + ": cancelled")
+        .Canceled     -> io.print(label + ": canceled")
         .Failed(_)    -> io.print(label + ": failed")
     end
 end
@@ -123,7 +123,7 @@ fn main()
     // AFTER the bounded scope has exited, in the SAME activation: the caller's
     // own waits must not have inherited the child's deadline. This is what the
     // frame restore buys, and a build that installed the deadline without
-    // restoring it would print `cancelled` here.
+    // restoring it would print `canceled` here.
     after =
         concurrent
             t = Task.spawn(fn -> quick())

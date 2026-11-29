@@ -23,8 +23,8 @@ func (bl *irScalarBuilder) taggedLiteral(t *ast.TaggedString) (ir.Temp, kind, bo
 	switch {
 	case !found:
 		why = "no handler"
-	case h.rivalled:
-		why = "a rivalled handler"
+	case h.rivaled:
+		why = "a rivaled handler"
 	case h.unit >= 0 && h.sym == nil:
 		why = "a sibling file's handler"
 	}

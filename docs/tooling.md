@@ -2274,7 +2274,7 @@ $ nomi upgrade
 `nomi upgrade` downloads the latest release for this platform, checks it
 against the release's checksums, and renames it over the running `nomi`.
 The new `nomi` then rewrites the support of each editor that `nomi editor
-install` set up from another version; restart the editor afterwards.
+install` set up from another version; restart the editor afterward.
 `nomi upgrade v0.0.1` installs that release, an older one too. `--check`
 prints this version, the latest release and the editors it would rewrite,
 and changes nothing.

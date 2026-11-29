@@ -125,7 +125,7 @@ func (m *Machine) RunTests(path string) (exit int, reason string) {
 	if len(unrunnable) > 0 {
 		return 0, strings.Join(unrunnable, "; ")
 	}
-	exit = rt.RunTestsLabelled(m.background(), m.out, label, tests)
+	exit = rt.RunTestsLabeled(m.background(), m.out, label, tests)
 	if len(unrunnable) > 0 {
 		// COLLECTED DURING THE RUN AND CHECKED AFTER IT, because a body that
 		// reaches an instruction this machine has no arm for does so while
@@ -203,7 +203,7 @@ func (m *Machine) RunCases(cases []ir.TestCase) (failures []error, outputs []str
 // testFn is one case's body as `rt.Test.Fn`.
 //
 // THE OUTCOMES ARE SORTED HERE and nowhere else, which is the whole of
-// this file's judgement:
+// this file's judgment:
 //
 //	no error                 the case passed
 //	*rt.AssertionFailure     the case failed; the failure IS the report

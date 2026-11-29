@@ -1,9 +1,9 @@
 // A multi-file block's files are highlighted each in its own language, in
 // the page's static rendering (prehighlight.mjs, through renderFiles) as in
 // its editor's tabs (tour-client.mjs, through renderData): a nomi.toml as
-// TOML, and a go.mod or a data file uncoloured, never as Nomi. Both cut the
+// TOML, and a go.mod or a data file uncolored, never as Nomi. Both cut the
 // block with fileSections, so a tab holds the text the static rendering
-// colours for it.
+// colors for it.
 //
 //   npm --prefix tour test
 import { test } from "node:test";
@@ -55,7 +55,7 @@ test("each file is rendered in its own language, and the block's text is kept", 
   assert.match(html, /\[<span class="toml-table">effects<\/span>\.<span class="toml-table">self<\/span>\]/);
   assert.match(html, /<span class="toml-key">"lib\.example\/prices"<\/span>/);
   assert.match(html, /<span class="toml-comment"># computes<\/span>/);
-  assert.match(html, /\nmodule example\.com\/app\n/, "go.mod is uncoloured");
+  assert.match(html, /\nmodule example\.com\/app\n/, "go.mod is uncolored");
 });
 
 test("a tab's text drops the blank lines around its file", () => {
@@ -76,7 +76,7 @@ test("a file's language comes from its name", () => {
 
 // A `(base64)` section is a binary file: its tab holds the section's
 // base64, which the run sends back as it is, and the static rendering
-// keeps that text in the page, hidden, and colours nothing in it.
+// keeps that text in the page, hidden, and colors nothing in it.
 test("a base64 section is a binary file, kept and hidden", () => {
   const binary = "// FILE: main.nomi\nfn main()\nend\n\n// FILE: engine/x.wasm (base64)\nAGFzbQEAAAA=\n\n// FILE: notes.txt\nhi";
   assert.deepEqual(splitFiles(binary), [

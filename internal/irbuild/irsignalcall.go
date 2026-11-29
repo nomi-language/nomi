@@ -13,7 +13,7 @@ import (
 // its signal there; `Iter.loop` is inlined (iterLoop), so a named step,
 // `Iter.loop(0, step)`, is called from the loop's body, and that call
 // is the one call of an iter-sensitive function the builder lowers. The
-// callee's body is lowered in the adapter's signalling form (namedCtlForm),
+// callee's body is lowered in the adapter's signaling form (namedCtlForm),
 // so its answer is a value or a control outcome; the call writes it whole
 // into a temporary of type Any and the loop reads it (ir.CtlRead,
 // internal/ir/ctl.go):
@@ -24,10 +24,10 @@ import (
 //	otherwise  the value is the next state
 
 // iterSensitiveCall reports whether a call to decl must lower as
-// signallingCall, and declines when it cannot: decl is iter-sensitive and
+// signalingCall, and declines when it cannot: decl is iter-sensitive and
 // the call is not a named step's call in the loop being lowered, which the
 // checker rejects.
-func (bl *irScalarBuilder) iterSensitiveCall(t *ast.Call, decl *ast.FuncDef, name string) (signalling, ok bool) {
+func (bl *irScalarBuilder) iterSensitiveCall(t *ast.Call, decl *ast.FuncDef, name string) (signaling, ok bool) {
 	if !analysis.IterSensitive(decl) {
 		return false, true
 	}
@@ -38,10 +38,10 @@ func (bl *irScalarBuilder) iterSensitiveCall(t *ast.Call, decl *ast.FuncDef, nam
 	return true, true
 }
 
-// signallingCall emits a named step's call t to callee with args, whose
+// signalingCall emits a named step's call t to callee with args, whose
 // declaration is decl and result kind result, and the reading of its
 // answer, and answers the call's value.
-func (bl *irScalarBuilder) signallingCall(t *ast.Call, decl *ast.FuncDef, callee *ir.Symbol, args []ir.Temp, result kind) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) signalingCall(t *ast.Call, decl *ast.FuncDef, callee *ir.Symbol, args []ir.Temp, result kind) (ir.Temp, kind, bool, bool) {
 	pos := bl.g.irPos(t.Line, t.Col)
 	c := ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, callee, args...)
 	bl.b.Append(c)
@@ -51,9 +51,9 @@ func (bl *irScalarBuilder) signallingCall(t *ast.Call, decl *ast.FuncDef, callee
 	bl.side(code.Dst(), irScalarSide{k: kindInt})
 
 	join := bl.f.NewBlock(pos, "call answered")
-	signalled := bl.f.NewBlock(pos, "call signalled")
-	bl.b.SetTerm(ir.NewBranch(pos, bl.ctlIs(pos, code.Dst(), ir.CtlNone), join.ID(), signalled.ID()))
-	bl.b = signalled
+	signaled := bl.f.NewBlock(pos, "call signaled")
+	bl.b.SetTerm(ir.NewBranch(pos, bl.ctlIs(pos, code.Dst(), ir.CtlNone), join.ID(), signaled.ID()))
+	bl.b = signaled
 	if !analysis.FuncIterSignals(decl).Break {
 		// A callee with no `break` answers a value or its `continue`.
 		bl.signalLeave(t, false)

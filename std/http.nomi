@@ -12,7 +12,7 @@
 //# ```
 //#
 //# Every request runs under the context in force: its deadline bounds the
-//# request, and cancelling the task cancels it. `std::http::testing.run` serves
+//# request, and canceling the task cancels it. `std::http::testing.run` serves
 //# requests with a function instead of the network, in tests and in the
 //# tour. A `Client` made with `Client.new` holds its own options and
 //# connection pool.

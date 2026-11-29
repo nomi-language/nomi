@@ -38,7 +38,7 @@ import (
 //
 // `max_retries = 5` inside a function SHADOWS the file's `once max_retries`
 // (Nomi's ordinary immutable-rebind rule), so the Ident arm tries
-// the lexical scope first and only then this table. Getting that backwards
+// the lexical scope first and only then this table. Getting that backward
 // would make a shadowing local silently read the once.
 
 // onceDef is one module-level `once` as its reference sites see it.

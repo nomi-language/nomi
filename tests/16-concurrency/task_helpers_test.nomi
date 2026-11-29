@@ -134,7 +134,7 @@ group "Task.race"
         assert elapsed_seconds(start) == 2
     end
 
-    test "the losers are cancelled and waited for"
+    test "the losers are canceled and waited for"
         stopped = Channel.buffered<Int>(3)
         start = Monotonic.now()
 
@@ -166,13 +166,13 @@ group "Task.race"
         assert elapsed_seconds(start) == 1
     end
 
-    test "a loser is cancelled before it can trap"
+    test "a loser is canceled before it can trap"
         winner = Task.race([fn -> trap_after(3), fn -> after(1, Ok(1))])
 
         assert winner == Ok(1)
     end
 
-    test "cancelling the caller cancels every body"
+    test "canceling the caller cancels every body"
         stopped = Channel.buffered<Int>(2)
         start = Monotonic.now()
 
@@ -187,7 +187,7 @@ group "Task.race"
                 Task.outcome(racer)
             end
 
-        assert ended == Outcome.Cancelled
+        assert ended == Outcome.Canceled
         assert elapsed_seconds(start) == 1
         Sender.close(stopped.sender)
         assert Receiver.iter(stopped.receiver) |> Iter.to_list() |> Iter.sort() == [10, 20]
@@ -251,7 +251,7 @@ group "timer.every"
         runs = Channel.buffered<Int>(8)
         start = Monotonic.now()
 
-        assert every_until(5, 12, fn -> tick(runs.sender, start, 0)) == Outcome.Cancelled
+        assert every_until(5, 12, fn -> tick(runs.sender, start, 0)) == Outcome.Canceled
         Sender.close(runs.sender)
         assert Receiver.iter(runs.receiver) |> Iter.to_list() == [0, 5, 10]
     end
@@ -260,15 +260,15 @@ group "timer.every"
         runs = Channel.buffered<Int>(8)
         start = Monotonic.now()
 
-        assert every_until(5, 20, fn -> tick(runs.sender, start, 3)) == Outcome.Cancelled
+        assert every_until(5, 20, fn -> tick(runs.sender, start, 3)) == Outcome.Canceled
         Sender.close(runs.sender)
         assert Receiver.iter(runs.receiver) |> Iter.to_list() == [0, 8, 16]
     end
 
-    test "cancelling the caller stops the wait at once"
+    test "canceling the caller stops the wait at once"
         start = Monotonic.now()
 
-        assert every_until(60, 1, fn -> Unit) == Outcome.Cancelled
+        assert every_until(60, 1, fn -> Unit) == Outcome.Canceled
         assert elapsed_seconds(start) == 1
     end
 

@@ -20,7 +20,7 @@
 #
 # Every rename asserts that its source text is still present, and every capture
 # in the output is checked against the names Neovim and the two nvim-treesitter
-# plugins recognise, so a drifted source query fails this script instead of
+# plugins recognize, so a drifted source query fails this script instead of
 # producing a silently wrong copy.
 set -euo pipefail
 
@@ -154,7 +154,7 @@ text = header(src) + text.rstrip("\n") + """
 # --- locals.scm -----------------------------------------------------------
 src = "editors/helix/runtime/queries/nomi/locals.scm"
 text = (helix / "locals.scm").read_text()
-# Helix's locals dim block exists only because Helix recolours references by
+# Helix's locals dim block exists only because Helix recolors references by
 # their definitions; Neovim dims attached tests from Lua.
 text = must_sub(
     text,
@@ -264,7 +264,7 @@ for name, ok in allowed.items():
                 continue
             bad.append(f"{name}:{lineno}: @{cap}")
 if bad:
-    fail("captures Neovim does not recognise:\n  " + "\n  ".join(bad))
+    fail("captures Neovim does not recognize:\n  " + "\n  ".join(bad))
 PY
 }
 

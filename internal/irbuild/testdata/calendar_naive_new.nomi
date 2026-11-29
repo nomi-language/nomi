@@ -32,7 +32,7 @@
 //   - `nanos_reject` puts an out-of-range value in the LAST slot, so validation
 //     is shown to receive slot seven rather than a zero. Paired with
 //     `nanos_max`, which is the accepted boundary one below it — a family of
-//     rejections with no accepted neighbour pins a bound in one direction only.
+//     rejections with no accepted neighbor pins a bound in one direction only.
 //   - `matches_literal` makes the defaulted call agree with the typed literal,
 //     which is a second, independently written constructor for the same value.
 //

@@ -11,9 +11,9 @@ import (
 
 // An assertion inside a `concurrent` block exits the block as
 // Err(AssertionFailure), as `?` does (spec §17): the block's in-flight
-// tasks are cancelled, the block's value is the Err, and a test whose final
+// tasks are canceled, the block's value is the Err, and a test whose final
 // value is that Err fails with the assertion's report. The slow task would
-// sleep five seconds and print; it is cancelled, so neither happens.
+// sleep five seconds and print; it is canceled, so neither happens.
 func TestTest_AnAssertionEndsItsConcurrentBlock(t *testing.T) {
 	p, err := vmhost.Load(writeProgram(t, `import std::assertions.{AssertionFailure}
 import std::duration.{Duration}
@@ -64,7 +64,7 @@ end
 	start := time.Now()
 	cases := p.Cases(&out, vmhost.TestOptions{})
 	if elapsed := time.Since(start); elapsed > 4*time.Second {
-		t.Fatalf("the cases took %s: the slow task was not cancelled", elapsed)
+		t.Fatalf("the cases took %s: the slow task was not canceled", elapsed)
 	}
 	if len(cases) != 3 {
 		t.Fatalf("%d cases, want 3: %+v", len(cases), cases)
@@ -81,6 +81,6 @@ end
 		t.Fatalf("the failing case reports %q", cases[1].Err)
 	}
 	if strings.Contains(out.String(), "slow finished") {
-		t.Fatalf("the cancelled task ran to completion: %q", out.String())
+		t.Fatalf("the canceled task ran to completion: %q", out.String())
 	}
 }

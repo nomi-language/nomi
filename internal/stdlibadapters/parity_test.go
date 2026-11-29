@@ -19,10 +19,10 @@ import (
 )
 
 // THE PARITY SUITE: every generated adapter for a Funcs row against the
-// outcomes a reflective marshaller produced for the same argument sets
+// outcomes a reflective marshaler produced for the same argument sets
 // (testdata/funcs.golden, 698 lines).
 //
-// A marshaller error is recorded as `error <text>`. The adapters agreed with
+// A marshaler error is recorded as `error <text>`. The adapters agreed with
 // every line when it was taken (same dynamic types, qualified record names,
 // variants and fields; a failure by its text).
 //
@@ -31,7 +31,7 @@ import (
 // names (which rt.Equal does not check), the same variants, fields by name,
 // Float by bits. shapeOnly stops at types and names, for a host function
 // whose answer is not a function of its operands (OS entropy, a fresh
-// handle). Two answers are recorded by shape or masked where the marshaller
+// handle). Two answers are recorded by shape or masked where the marshaler
 // and the adapter were once compared exactly, because each run starts its own
 // server: Server.addr (the port), and a Date header the Go server generated
 // itself, which reads `<server date>`.
@@ -42,9 +42,9 @@ import (
 // exercise the by-offset fast path an engine that links descriptors takes.
 // Both must answer the recorded outcome.
 //
-// Regenerating the recording is not a way to make this pass: the marshaller
+// Regenerating the recording is not a way to make this pass: the marshaler
 // no longer exists. NOMI_UPDATE_HOST_GOLDEN rewrites it from the adapters, for
-// a deliberate change of behaviour.
+// a deliberate change of behavior.
 
 const funcsGoldenPath = "testdata/funcs.golden"
 
@@ -811,10 +811,10 @@ func TestParity_EveryBindingReproducesItsRecordedOutcomes(t *testing.T) {
 	}
 }
 
-// TestAdapterFailuresAreTheMarshallers pins the engine-level failures an
-// adapter reports, which are the texts the marshaller reported: a wrong
+// TestAdapterFailuresAreTheMarshalers pins the engine-level failures an
+// adapter reports, which are the texts the marshaler reported: a wrong
 // operand count, a wrong operand type, and a panic in the Go function.
-func TestAdapterFailuresAreTheMarshallers(t *testing.T) {
+func TestAdapterFailuresAreTheMarshalers(t *testing.T) {
 	table, err := Bind(&hostadapt.Env{})
 	if err != nil {
 		t.Fatal(err)

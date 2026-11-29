@@ -165,7 +165,7 @@ func TestStdHostKindLookupsAgree(t *testing.T) {
 // theirs.
 //
 // The other anchor families reconstruct identity from (Origin, Name) because
-// two user files may each declare a `Duration`. The obvious analogue here would
+// two user files may each declare a `Duration`. The obvious analog here would
 // be a witness in which a user declares their own `Bytes` and the anchor
 // declines it. THAT WITNESS CANNOT BE WRITTEN: the front end rejects the
 // program outright with

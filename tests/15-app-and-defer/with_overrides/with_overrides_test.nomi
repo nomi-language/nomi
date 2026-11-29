@@ -6,7 +6,7 @@ fn label() -> String
     App.label
 end
 
-fn labelled(on: Bool) -> String
+fn labeled(on: Bool) -> String
     if on then
         with App.label = "branch"
         label()
@@ -26,7 +26,7 @@ fn sequential() -> (Int, String)
     (App.n, label())
 end
 
-fn labeller() -> () -> String
+fn labeler() -> () -> String
     with App.label = "made"
     fn -> label()
 end
@@ -45,7 +45,7 @@ group "with"
     end
 
     test "a closure keeps the fields in force where it is made"
-        read = labeller()
+        read = labeler()
 
         assert read() == "made"
         with App.label = "caller"
@@ -53,8 +53,8 @@ group "with"
     end
 
     test "a with in a branch ends with the branch"
-        assert labelled(True) == "branch"
-        assert labelled(False) == "base"
+        assert labeled(True) == "branch"
+        assert labeled(False) == "base"
     end
 
     test "a with in an assertion subject's arm ends with the arm"

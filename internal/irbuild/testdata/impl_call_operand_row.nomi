@@ -108,7 +108,7 @@ end
 // routes the recording can reach.
 //
 // A SINGLE unambiguous impl on purpose. A second `impl Add<Days, X> for Day`
-// differing only in the OUTPUT type analyses clean and then panics at load
+// differing only in the OUTPUT type analyzes clean and then panics at load
 // ("impl-dispatch collision: Add.add for Day\x00Days registered twice"), which
 // is a separate open defect and not this fixture's subject.
 type Day Int

@@ -871,7 +871,7 @@ func TestTypeOperationGrid(t *testing.T) {
 
 // typeOpSeeds are the grid's cells FuzzLoweredProgramsRun starts from when
 // fuzzing: every cell of a type and an operation that a known gap names
-// (the failing cells, and their neighbours that run), and every core type
+// (the failing cells, and their neighbors that run), and every core type
 // under every core operation that must run.
 func typeOpSeeds() []loweringSeed {
 	var seeds []loweringSeed

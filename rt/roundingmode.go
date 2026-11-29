@@ -9,7 +9,7 @@ import "fmt"
 // name it, and internal/irbuild/stdenum.go pairs the std declaration with
 // this Go type.
 //
-// It carries no behaviour of its own. The mode is an argument a rounding
+// It carries no behavior of its own. The mode is an argument a rounding
 // operation takes, and the arithmetic that reads it lives with the decimal
 // representation, which is rt's: see decimal.go's Round and DivRound. Both
 // live in rt, so the seven values below are here and not in a second enum

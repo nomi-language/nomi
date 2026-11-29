@@ -82,12 +82,12 @@ test "the values row for the same struct sorts it"
     assert no_rev(r)
 end
 
-test "dbg honours a hand-written impl Debug"
+test "dbg honors a hand-written impl Debug"
     c = dbg Custom{zeta: 1, alpha: 2}
     refute no_custom(c)
 end
 
-test "the values row for the same value honours that impl"
+test "the values row for the same value honors that impl"
     c = Custom{zeta: 1, alpha: 2}
     assert no_custom(c)
 end

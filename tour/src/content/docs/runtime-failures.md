@@ -19,7 +19,7 @@ A program stops where it asks to:
 - A [`todo`](/functions-and-lambdas/#unwritten-code) that the program
   reaches stops with its file and line. `nomi build` refuses a program that
   holds one.
-- `Task.await` of a task that failed or was cancelled stops with the task's
+- `Task.await` of a task that failed or was canceled stops with the task's
   fault. `Task.outcome` waits the same way and returns how the task ended as
   a value instead ([When a task fails](/concurrency/#when-a-task-fails)).
 

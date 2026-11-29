@@ -125,7 +125,7 @@ group "Task.stream"
 
         assert first == Some(10)
         assert elapsed_seconds(start) == 10
-        // 20 and 30 were cancelled and ran their defers; 40 never started.
+        // 20 and 30 were canceled and ran their defers; 40 never started.
         assert drained(stopped) |> Iter.sort() == [10, 20, 30]
     end
 

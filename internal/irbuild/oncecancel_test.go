@@ -12,7 +12,7 @@ import (
 )
 
 // A `once` RHS runs under the FORCER's cancellation and deadline, and a
-// cancelled force leaves the cell unforced. The failure modes each row guards:
+// canceled force leaves the cell unforced. The failure modes each row guards:
 // an RHS run with no concurrent state, which a `Task.cancel` or a deadline
 // cannot reach, so the program waits out a five-minute sleep; and an RHS frame
 // built without its task or deadline, which reports `cancellation reached a
@@ -24,7 +24,7 @@ func TestOnceCancellation_RunsOnTheVM(t *testing.T) {
 		name, src, stdout, stderr string
 		exit                      int
 	}{
-		{"task cancelled while forcing", `import
+		{"task canceled while forcing", `import
   std::duration.Duration
   std::tasks.Task
   std::timer
@@ -45,7 +45,7 @@ fn main()
   dbg outcome
   Unit
 end
-`, "dbg line 19: outcome = Cancelled\n", "", 0},
+`, "dbg line 19: outcome = Canceled\n", "", 0},
 		{"deadline runs out while main forces", `import
   std::duration.Duration
   std::io
@@ -101,7 +101,7 @@ fn main()
   dbg slow
   Unit
 end
-`, "forcing\ndbg line 25: outcome = Cancelled\nforcing\ndbg line 27: slow = 1\ndbg line 28: slow = 1\n", "", 0},
+`, "forcing\ndbg line 25: outcome = Canceled\nforcing\ndbg line 27: slow = 1\ndbg line 28: slow = 1\n", "", 0},
 		{"a field read off a once", `struct P
   x: Int
 end

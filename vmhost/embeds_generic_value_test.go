@@ -11,7 +11,7 @@ import (
 // A value, not a construction, of a type holding an embedded type, where the
 // same type at the embedding enum is expected, is rebuilt at the wider type:
 // `w: Option<Shape> = m` for `m: Option<Circle>`. A Shape holding a Circle is
-// another record than the Circle, so the value is made again, not relabelled.
+// another record than the Circle, so the value is made again, not relabeled.
 // Each shape runs: Option (Some and None), Result (Ok and Err), a tuple, a
 // list, a set, a map (keys and values), a user generic enum's positional,
 // struct-shaped and bare variants, a user generic struct, a nested

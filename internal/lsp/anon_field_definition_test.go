@@ -228,7 +228,7 @@ func TestAnonFieldReferencesAcrossFiles(t *testing.T) {
 	}
 }
 
-// Rename of a literal's field renames it where it is labelled and every use
+// Rename of a literal's field renames it where it is labeled and every use
 // tied to it, in both files; a punned pattern unpuns. A field with no known
 // declaration is refused rather than renamed at the one use.
 func TestAnonFieldRename(t *testing.T) {

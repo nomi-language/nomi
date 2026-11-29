@@ -147,7 +147,7 @@
 // the lines below an `->` up to the `end` as that arm's body. A binding
 // `else` with arms uses the same layout. This is intentional: the arms of
 // one `case` always read as one table, so a reader never meets a short arm
-// laid out differently from its neighbours. Do not make arms break one at a
+// laid out differently from its neighbors. Do not make arms break one at a
 // time.
 //
 // # Alignment
