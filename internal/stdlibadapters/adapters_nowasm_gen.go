@@ -24,11 +24,7 @@ var errNoWasm = errors.New("this nomi-vm was built without WebAssembly modules; 
 // their adapters.
 const hasWasm = false
 
-func (b *bound) fn1259Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoWasm
-}
-
-func (b *bound) fn1264Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1263Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoWasm
 }
 
@@ -36,19 +32,11 @@ func (b *bound) fn1268Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoWasm
 }
 
-func (b *bound) fn1280Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1272Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoWasm
 }
 
-func (b *bound) fn1286Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoWasm
-}
-
-func (b *bound) fn1287Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoWasm
-}
-
-func (b *bound) fn1288Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1284Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoWasm
 }
 
@@ -56,11 +44,15 @@ func (b *bound) fn1290Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoWasm
 }
 
-func (b *bound) fn1293Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1291Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoWasm
 }
 
-func (b *bound) fn1295Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1292Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoWasm
+}
+
+func (b *bound) fn1294Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoWasm
 }
 
@@ -69,5 +61,13 @@ func (b *bound) fn1297Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 }
 
 func (b *bound) fn1299Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoWasm
+}
+
+func (b *bound) fn1301Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoWasm
+}
+
+func (b *bound) fn1303Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoWasm
 }

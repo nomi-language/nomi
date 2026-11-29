@@ -1,0 +1,21 @@
+//# The Go-backed half of std::canvas: a frame handed to the display the
+//# machine has, and the input of the display's next tick
+//# (internal/stdcanvas). A frame crosses as each step's code and numbers in
+//# order, and the words of its text steps in order, as std::canvas writes
+//# them. It is internal; a program imports std::canvas.
+
+import
+    int.Int
+    lists.List
+    strings.String
+    unit.Unit
+end
+
+/// Shows one frame: `codes` holds each step's code and then its numbers,
+/// and `words` the words of each text step, both in the frame's order.
+host fn present(codes: List<Int>, words: List<String>) -> Unit
+
+/// Waits for the display's next tick and answers its input as nine numbers
+/// (left, right, up, down, space, mouse x, mouse y, clicked, random; a
+/// key is 1 when held), or none when the display has closed.
+host fn next_input() -> List<Int>

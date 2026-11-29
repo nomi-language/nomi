@@ -118,6 +118,8 @@ var sharedModuleHolds = map[string]string{
 	"bytes":             "host fn",
 	"bytes/cursor":      "process-wide type",
 	"calendar":          "host fn",
+	"canvas":            "process-wide type",
+	"canvas/host":       "host fn",
 	"channels":          "host fn",
 	"checksum":          "host fn",
 	"code_points":       "host fn",

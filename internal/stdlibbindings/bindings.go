@@ -3,6 +3,7 @@ package stdlibbindings
 import (
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/stdcalendar"
+	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/stdcipher"
 	"github.com/nomi-language/nomi/internal/stdcompress"
 	"github.com/nomi-language/nomi/internal/stdcsv"
@@ -141,6 +142,11 @@ const ClassConnect = "connect"
 // server does: std/net's listen, std/udp's bind, on IP or a Unix
 // socket's path. A js/wasm or wasip1 module lacks it.
 const ClassListen = "listen"
+
+// ClassDisplay is the effect class of a function that draws a frame on a
+// screen or waits for its next tick: std/canvas's `present` and
+// `next_input`. Only a js/wasm module, run in a browser, has it.
+const ClassDisplay = "display"
 
 // Classes is the effect class of every host function that has one, by
 // its key.
@@ -911,6 +917,10 @@ func RtFuncs() []Binding {
 		{Name: "terminal/host.enter_raw", Fn: stdterminal.EnterRaw, World: Outside},
 		{Name: "terminal/host.leave_raw", Fn: stdterminal.LeaveRaw, World: Outside},
 		{Name: "terminal/host.read_byte", Fn: stdterminal.ReadByte, World: Outside},
+		// std/canvas's crossings draw on the display the machine's host
+		// gave it, and wait for its ticks.
+		{Name: "canvas/host.present", Fn: stdcanvas.Present, Class: ClassDisplay, World: Outside},
+		{Name: "canvas/host.next_input", Fn: stdcanvas.NextInput, Class: ClassDisplay, World: Outside},
 		{Name: "process/host.start", Fn: stdprocess.Start, Class: ClassProcesses, World: Outside},
 		{Name: "process/host.child_stdin", Fn: stdprocess.Stdin, World: Inside, Held: true},
 		{Name: "process/host.child_stdout", Fn: stdprocess.Stdout, World: Inside, Held: true},

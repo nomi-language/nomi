@@ -1,0 +1,9 @@
+[package]
+name = "play"
+
+[effects.self]
+effects = ["std::canvas"]
+effects_in_tests = []
+
+[effects.dependencies]
+effects = []

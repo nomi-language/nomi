@@ -46,6 +46,10 @@ func runLoaded(ctx context.Context, p *vmhost.Program, absPath string, stdout, s
 		fmt.Fprintf(stderr, "nomi run: %v\n", err)
 		return 1
 	}
+	if refused := p.CheckRun("nomi run"); refused != nil {
+		refused.Write(stderr)
+		return 1
+	}
 	if err := p.Run(ctx, stdout, args, handleSignals); err != nil {
 		if blocked, ok := vmhost.IsBlocked(err); ok {
 			blocked.Write(stderr, vmhost.DisplayPath(absPath))

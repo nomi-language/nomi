@@ -1,0 +1,253 @@
+//# A drawing surface. A program hands it a frame, a list of `Draw` steps,
+//# with `present`, and asks for the input of the next tick with
+//# `next_input`. Ticks come 60 times a second.
+//#
+//# The stage is 400 wide and 300 high. The point 0, 0 is its centre, `x`
+//# grows to the right and `y` grows upwards, and a `Turn` is anticlockwise.
+//#
+//# The `play` package builds pictures for children from shapes and colours,
+//# and draws them through this module.
+//#
+//# ```nomi
+//# import std::canvas.{self, Draw, Paint}
+//#
+//# fn main()
+//#     yellow = Paint{red: 255, green: 255, blue: 0}
+//#     canvas.present([Draw.Circle{radius: 60, fill: yellow, outline: None}])
+//# end
+//# ```
+//#
+//# `present` and `next_input` need a screen to draw on, which only a
+//# program running in a browser has. Anywhere else they stop the program.
+
+import
+    bool.Bool.{self, False, True}
+    canvas::host
+    debug.Debug
+    equatable.Equatable
+    int.Int
+    iter.Iter
+    lists.List
+    option.Option.{self, None, Some}
+    strings.String
+end
+
+/// How wide the stage is.
+//! assert width == 400
+//
+pub once width = 400
+
+/// How high the stage is.
+//! assert height == 300
+//
+pub once height = 300
+
+/// A colour as the screen gets it: red, green and blue, each 0 to 255.
+pub struct Paint
+    red:   Int
+    green: Int
+    blue:  Int
+end
+
+derive Equatable for Paint
+derive Debug for Paint
+
+/// An edge around a shape: its colour and how thick it is.
+pub struct Stroke
+    color:     Paint
+    thickness: Int
+end
+
+derive Equatable for Stroke
+derive Debug for Stroke
+
+/// One step of painting a frame, for a screen that follows the steps in
+/// order. `Move`, `Turn`, `Size` and `Opacity` change every step after
+/// them, up to the `Restore` that ends their `Save`. `Turn` is anticlockwise
+/// and `y` grows upwards. `Opacity` runs from 0 to 100 and replaces the one
+/// before.
+//! black = Paint{red: 0, green: 0, blue: 0}
+//!
+//! moved: List<Draw> = [
+//!     .Save,
+//!     .Move{x: 10, y: 0},
+//!     .Circle{radius: 5, fill: black, outline: None},
+//!     .Restore,
+//! ]
+//!
+//! assert [.Save, .Move{x:}, ..] = moved
+//! assert x == 10
+//
+pub enum Draw
+    Save
+    Restore
+    Move {x: Int, y: Int}
+    Turn {degrees: Int}
+    Size {percent: Int}
+    Opacity {percent: Int}
+    Circle {radius: Int, fill: Paint, outline: Option<Stroke>}
+    Rectangle {width: Int, height: Int, fill: Paint, outline: Option<Stroke>}
+    Line {x: Int, y: Int, color: Paint, thickness: Int}
+    Text {words: String, fill: Paint, outline: Option<Stroke>}
+end
+
+derive Equatable for Draw
+derive Debug for Draw
+
+/// What is held down and where the mouse is, at one tick. `random` is a
+/// new number from 0 to 99 each tick.
+//! moving = {..idle, right: True}
+//! assert moving.right and not moving.left
+//
+pub struct Input
+    left:    Bool
+    right:   Bool
+    up:      Bool
+    down:    Bool
+    space:   Bool
+    mouse_x: Int
+    mouse_y: Int
+    clicked: Bool
+    random:  Int
+end
+
+derive Equatable for Input
+derive Debug for Input
+
+/// The input with nothing held down, the mouse at 0, 0 and `random` 0. A
+/// test changes the parts it needs: `{..idle, space: True}`.
+//! assert not idle.space and idle.mouse_x == 0
+//
+pub once idle: Input = Input{
+    left:    False,
+    right:   False,
+    up:      False,
+    down:    False,
+    space:   False,
+    mouse_x: 0,
+    mouse_y: 0,
+    clicked: False,
+    random:  0,
+}
+
+/// Shows `steps` as the next frame, in place of the one before.
+pub fn present(steps: List<Draw>)
+    codes = steps |> Iter.flat_map(step_codes) |> Iter.to_list()
+    words = steps |> Iter.flat_map(step_words) |> Iter.to_list()
+    host.present(codes, words)
+end
+
+/// Waits for the next tick and answers the input at that moment, or `None`
+/// once the screen has closed: the reader pressed Stop or left the page.
+pub fn next_input() -> Option<Input>
+    case host.next_input()
+        [left, right, up, down, space, mouse_x, mouse_y, clicked, random] ->
+            Some(Input{
+                left:  left == 1,
+                right: right == 1,
+                up:    up == 1,
+                down:  down == 1,
+                space: space == 1,
+                mouse_x:,
+                mouse_y:,
+                clicked: clicked == 1,
+                random:,
+            })
+
+        _ ->
+            None
+    end
+end
+
+// A step as host.present takes it: its code, then its numbers. The codes
+// are internal/stdcanvas's, which reads them back.
+fn step_codes(step: Draw) -> List<Int>
+    case step
+        .Save ->
+            [1]
+
+        .Restore ->
+            [2]
+
+        .Move{x:, y:} ->
+            [3, x, y]
+
+        .Turn{degrees:} ->
+            [4, degrees]
+
+        .Size{percent:} ->
+            [5, percent]
+
+        .Opacity{percent:} ->
+            [6, percent]
+
+        .Circle{radius:, fill:, outline:} ->
+            [7, radius, ..paint_codes(fill), ..stroke_codes(outline)]
+
+        .Rectangle{width: w, height: h, fill:, outline:} ->
+            [8, w, h, ..paint_codes(fill), ..stroke_codes(outline)]
+
+        .Line{x:, y:, color:, thickness:} ->
+            [9, x, y, ..paint_codes(color), thickness]
+
+        .Text{fill:, outline:} ->
+            [10, ..paint_codes(fill), ..stroke_codes(outline)]
+    end
+end
+
+fn step_words(step: Draw) -> List<String>
+    case step
+        .Text{words:} -> [words]
+        _             -> []
+    end
+end
+
+fn paint_codes(paint: Paint) -> List<Int>
+    [paint.red, paint.green, paint.blue]
+end
+
+// An outline as 1 and its colour and thickness, or five zeros for none.
+fn stroke_codes(outline: Option<Stroke>) -> List<Int>
+    case outline
+        Some(edge) -> [1, ..paint_codes(edge.color), edge.thickness]
+        None       -> [0, 0, 0, 0, 0]
+    end
+end
+
+test "idle is the input with nothing held"
+    input = {..idle, right: True}
+
+    assert input.right
+    refute input.left or input.up or input.down or input.space or input.clicked
+    assert input != idle
+    assert {..input, right: False} == idle
+end
+
+test "each step crosses as its code and its numbers"
+    red = Paint{red: 255, green: 0, blue: 0}
+    edge = Some(Stroke{color: red, thickness: 4})
+
+    assert step_codes(.Save) == [1]
+    assert step_codes(.Restore) == [2]
+    assert step_codes(.Move{x: -3, y: 4}) == [3, -3, 4]
+    assert step_codes(.Turn{degrees: 90}) == [4, 90]
+    assert step_codes(.Size{percent: 50}) == [5, 50]
+    assert step_codes(.Opacity{percent: 25}) == [6, 25]
+
+    assert step_codes(.Circle{radius: 9, fill: red, outline: None}) == [
+        7, 9, 255, 0, 0, 0, 0, 0, 0, 0,
+    ]
+
+    assert step_codes(.Rectangle{width: 2, height: 3, fill: red, outline: edge}) == [
+        8, 2, 3, 255, 0, 0, 1, 255, 0, 0, 4,
+    ]
+
+    assert step_codes(.Line{x: 1, y: 2, color: red, thickness: 5}) == [9, 1, 2, 255, 0, 0, 5]
+
+    assert step_codes(.Text{words: "hi", fill: red, outline: None}) == [
+        10, 255, 0, 0, 0, 0, 0, 0, 0,
+    ]
+
+    assert step_words(.Text{words: "hi", fill: red, outline: None}) == ["hi"]
+    assert step_words(.Save) == []
+end
