@@ -101,6 +101,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "signatures"},
 	{module: "signatures/host"},
 	{module: "jwt"},
+	{module: "play"},
 	{module: "plural"},
 	{module: "startup"},
 	{module: "prelude"},
