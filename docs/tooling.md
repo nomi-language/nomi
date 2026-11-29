@@ -1883,7 +1883,7 @@ const { exitCode, fatal } = await run("./app.wasm", {
   runtime's message as `fatal`.
 - A program that draws (std::canvas) draws on `canvas`, which `run`
   transfers to the program's worker and sizes in device pixels. The stage
-  fits it with its shape kept, centred. While the canvas has focus, the
+  fits it with its shape kept, centerd. While the canvas has focus, the
   arrows, WASD and the space bar reach the program and do not scroll the
   page, and a pointer over it is the mouse. Aborting `stop` closes the
   canvas: the program's next `canvas.next_input` answers `None`. A canvas
