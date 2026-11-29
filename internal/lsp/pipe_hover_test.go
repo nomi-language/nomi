@@ -119,7 +119,7 @@ end
 		{"a struct's call form", `fn main()
   io.inspect({x: 1, y: 2} ▮|> Point())
 end
-`, "`{x: Int, y: Int}` → `Point(…)` → `Point`\n\n```nomi\nstruct Point\n    x: Int\n    y: Int\nend\n```\n\nBuilds the type from the piped value."},
+`, "`Point` → `Point(…)` → `Point`\n\n```nomi\nstruct Point\n    x: Int\n    y: Int\nend\n```\n\nBuilds the type from the piped value."},
 		{"a distinct type's constructor", `fn main()
   io.inspect("bob" ▮|> UserId())
 end
