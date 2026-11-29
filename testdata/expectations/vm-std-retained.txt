@@ -297,6 +297,10 @@ calendar.nomi:calendar.TimeUnit.format_relative default 4	ran
 calendar.nomi:component	ran
 calendar.nomi:day_nanos	ran
 calendar.nomi:offset_in_range	ran
+canvas.nomi:paint_codes	ran
+canvas.nomi:step_codes	ran
+canvas.nomi:step_words	ran
+canvas.nomi:stroke_codes	ran
 checksum.nomi:adler32	ran
 checksum.nomi:crc32	ran
 checksum.nomi:crc32c	ran

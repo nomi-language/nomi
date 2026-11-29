@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 100
-declared-cases 1587
+declared-cases 1561
 failing 0
 C actors
 E 0
@@ -289,6 +289,19 @@ T ok <root>/std/calendar.nomi :: DateTimePattern //! test line 2783
 T ok <root>/std/calendar.nomi :: impl / localize //! test line 2825
 T ok <root>/std/calendar.nomi :: impl / localize //! test line 2834
 T test result: ok. 82 passed, 0 failed
+T
+C canvas
+E 0
+N 7
+H 9513097ed427ff43de7b2bdb9bb2ad009629906cf73d9e4fde7906bc5637caa5
+T ok <root>/std/canvas.nomi :: width //! test line 36
+T ok <root>/std/canvas.nomi :: height //! test line 41
+T ok <root>/std/canvas.nomi :: Draw //! test lines 69-79
+T ok <root>/std/canvas.nomi :: Input //! test lines 99-100
+T ok <root>/std/canvas.nomi :: idle //! test line 119
+T ok <root>/std/canvas.nomi :: idle is the input with nothing held
+T ok <root>/std/canvas.nomi :: each step crosses as its code and its numbers
+T test result: ok. 7 passed, 0 failed
 T
 C channels
 E 0
@@ -1502,45 +1515,6 @@ N 1
 H 1b4b787aa9a7f697e30d1b7d4fdcf8ca5f92ea604cd9d326b21677ec97cab7ba
 T ok <root>/std/phrase/format.nomi :: variant_name //! test lines 20-23
 T test result: ok. 1 passed, 0 failed
-T
-C play
-E 0
-N 33
-H eef06eef42983e47518f476e8eb3137308773a2895226c7ead2698908b3a263d
-T ok <root>/std/play.nomi :: width //! test line 38
-T ok <root>/std/play.nomi :: height //! test line 43
-T ok <root>/std/play.nomi :: Color //! test lines 49-51
-T ok <root>/std/play.nomi :: Picture //! test lines 74-75
-T ok <root>/std/play.nomi :: circle //! test lines 96-97
-T ok <root>/std/play.nomi :: rectangle //! test lines 104-105
-T ok <root>/std/play.nomi :: line //! test lines 112-113
-T ok <root>/std/play.nomi :: text //! test line 121
-T ok <root>/std/play.nomi :: group //! test lines 128-129
-T ok <root>/std/play.nomi :: empty //! test line 136
-T ok <root>/std/play.nomi :: fill //! test lines 142-147
-T ok <root>/std/play.nomi :: outline //! test lines 155-157
-T ok <root>/std/play.nomi :: move //! test lines 164-165
-T ok <root>/std/play.nomi :: turn //! test lines 172-173
-T ok <root>/std/play.nomi :: size //! test lines 181-182
-T ok <root>/std/play.nomi :: fade //! test lines 190-192
-T ok <root>/std/play.nomi :: Input //! test lines 200-201
-T ok <root>/std/play.nomi :: idle //! test line 220
-T ok <root>/std/play.nomi :: near //! test lines 237-238
-T ok <root>/std/play.nomi :: Draw //! test line 270
-T ok <root>/std/play.nomi :: draw //! test lines 289-293
-T ok <root>/std/play.nomi :: each shape draws one step in black
-T ok <root>/std/play.nomi :: a later picture in a group draws on top
-T ok <root>/std/play.nomi :: move then turn differs from turn then move
-T ok <root>/std/play.nomi :: a group's fill reaches the shapes with none nearer
-T ok <root>/std/play.nomi :: an outline reaches shapes, and a line takes its colour
-T ok <root>/std/play.nomi :: a size of zero or less draws nothing
-T ok <root>/std/play.nomi :: wrappers around nothing draw nothing
-T ok <root>/std/play.nomi :: fade and colours are clamped
-T ok <root>/std/play.nomi :: fades inside fades multiply
-T ok <root>/std/play.nomi :: near counts the edge as near
-T ok <root>/std/play.nomi :: idle is the input with nothing held
-T ok <root>/std/play.nomi :: two pictures built alike are equal
-T test result: ok. 33 passed, 0 failed
 T
 C plural
 E 0

@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 98
-declared-cases 1539
+declared-cases 1523
 failing 0
 C actors
 E 0
@@ -267,6 +267,15 @@ T ok type DateTimeFields
 T ok type DatePattern
 T ok type TimePattern
 T ok type DateTimePattern
+C canvas
+E 0
+N 5
+H c973b4dcca5a172b4e4c49f4b171ed18e497de788d2bb808dfcdf68483e12c2d
+T ok canvas.width
+T ok canvas.height
+T ok enum Draw
+T ok struct Input
+T ok canvas.idle
 C channels
 E 0
 N 15
@@ -1341,31 +1350,6 @@ T ok path.extension
 T ok path.stem
 T ok path.relative
 T ok path.matches
-C play
-E 0
-N 21
-H 536d828de7dc3e002b8338fad1556d2cb696b83783716a9cdcc0ba9d1342635e
-T ok play.width
-T ok play.height
-T ok enum Color
-T ok enum Picture
-T ok play.circle
-T ok play.rectangle
-T ok play.line
-T ok play.text
-T ok play.group
-T ok play.empty
-T ok play.fill
-T ok play.outline
-T ok play.move
-T ok play.turn
-T ok play.size
-T ok play.fade
-T ok struct Input
-T ok play.idle
-T ok play.near
-T ok enum Draw
-T ok play.draw
 C plural
 E 0
 N 5
