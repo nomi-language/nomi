@@ -15,8 +15,8 @@
 // imports a package its nomi.toml's [dependencies] names, with nothing in
 // the block that says where it comes from: the Databases chapter's `import
 // sqlite` is the same line a program written by hand has. Packages lists
-// them: the sqlite and postgres drivers, migrate and sqlkit, each from its
-// directory under lib/. Each is Nomi alone, so every runner, the browser's
+// them: the sqlite and postgres drivers, migrate and sqlkit, and play, the
+// pictures and games for children, each from its directory under lib/. Each is Nomi alone, so every runner, the browser's
 // and a test binary's alike, runs it as it runs the block.
 //
 // The tour links each one's Nomi sources (packages_sources_gen.go, since

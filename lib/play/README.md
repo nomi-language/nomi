@@ -1,0 +1,41 @@
+# play
+
+Pictures and games for children, written in Nomi: shapes, colours and
+moves are values, and `play.show`, `play.animate` and `play.game` put them
+on a screen through std::canvas.
+
+```sh
+nomi add github.com/nomi-language/nomi/lib/play
+```
+
+A release `nomi` adds it with that command; with a `nomi` built from source,
+add it by its directory in a checkout of the repository:
+`nomi add ../nomi/lib/play`.
+
+```nomi
+import play.{self, Input, Picture}
+
+struct Ship
+    x: Int
+end
+
+fn update(ship: Ship, input: Input) -> Ship
+    if input.right then {..ship, x: ship.x + 4} else ship
+end
+
+fn view(ship: Ship) -> Picture
+    play.text("🚀") |> play.move(ship.x, -100)
+end
+
+fn main()
+    play.game(Ship{x: 0}, update, view)
+end
+
+test "holding the right arrow moves the ship right"
+    assert update(Ship{x: 0}, {..play.idle, right: True}).x == 4
+end
+```
+
+`update` and `view` are pure, so `nomi test` checks a game anywhere. Only a
+browser has a screen to draw on: `nomi run` refuses a program that draws,
+and `nomi build` builds one only for `js/wasm`.
