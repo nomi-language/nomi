@@ -443,7 +443,8 @@ func TestTourDoctest_ADrawingLessonRecordsItsFirstFrame(t *testing.T) {
 		"```nomi-solution\n" + game("fn update(ship: Ship, input: Input) -> Ship\n    if input.right then {..ship, x: ship.x + 4} else ship\n") + "\n```\n"
 	b, solution, bug := onlyLesson(t, page)
 	got, goal := checkTourLesson(t, b, solution, bug)
-	want := doctest.WithFrame("", `Save
+	want := doctest.WithFrame("", `Stage{width: 400, height: 300}
+Save
 Move{x: 0, y: -100}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
@@ -471,7 +472,7 @@ func TestTourDoctest_AGoalLessonRecordsItsGoal(t *testing.T) {
 	b, solution, bug := onlyLesson(t, goalPage("30", "100", ""))
 	record, goal := checkTourLesson(t, b, solution, bug)
 	circle := func(r string) string {
-		return "Circle{radius: " + r + ", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
+		return "Stage{width: 400, height: 300}\nCircle{radius: " + r + ", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
 	}
 	if want := doctest.WithFrame("", circle("30")); record != want {
 		t.Errorf("the lesson records\n%s\nwant\n%s", record, want)
