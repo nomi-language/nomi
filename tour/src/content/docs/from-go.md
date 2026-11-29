@@ -69,14 +69,21 @@ fn listen(port: Port) -> String
     "listening on ${port}"
 end
 
+fn open(n: Int) -> String
+    case Port.try_from(n)
+        Some(port) -> listen(port)
+        None       -> "${n} is not a port"
+    end
+end
+
 fn main()
     dbg listen(8080)
-    dbg Port.try_from(70000)
+    dbg open(70000)
 end
 ```
 <!-- expect
-dbg line 8: listen(8080) = "listening on 8080"
-dbg line 9: Port.try_from(70000) = None
+dbg line 15: listen(8080) = "listening on 8080"
+dbg line 16: open(70000) = "70000 is not a port"
 -->
 
 ## The same program

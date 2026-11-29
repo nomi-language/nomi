@@ -23,14 +23,23 @@ doesn't.
 ```nomi-run
 type Email String when fn s -> String.contains(s, "@")
 
+fn sign_up(typed: String) -> String
+    case Email.try_from(typed)
+        Some(_) -> "welcome, ${typed}"
+        None    -> "${typed} is not an email address"
+    end
+end
+
 fn main()
     dbg Email("ada@example.com")
-    dbg Email.try_from("ada")
+    dbg sign_up("bo@example.com")
+    dbg sign_up("bo")
 end
 ```
 <!-- expect
-dbg line 4: Email("ada@example.com") = Email("ada@example.com")
-dbg line 5: Email.try_from("ada") = None
+dbg line 11: Email("ada@example.com") = Email("ada@example.com")
+dbg line 12: sign_up("bo@example.com") = "welcome, bo@example.com"
+dbg line 13: sign_up("bo") = "bo is not an email address"
 -->
 
 `try_from` is a function of the prelude's `TryFrom` interface, which the rule
