@@ -2,8 +2,8 @@
 //# with `present`, and asks for the input of the next tick with
 //# `next_input`. Ticks come 60 times a second.
 //#
-//# The stage is 400 wide and 300 high. The point 0, 0 is its centre, `x`
-//# grows to the right and `y` grows upwards, and a `Turn` is anticlockwise.
+//# The stage is 400 wide and 300 high. The point 0, 0 is its center, `x`
+//# grows to the right and `y` grows upwards, and a `Turn` is counterclockwise.
 //#
 //# ```nomi
 //# import std::canvas.{self, Draw, Paint}
@@ -39,7 +39,7 @@ pub once width = 400
 //
 pub once height = 300
 
-/// A colour as the screen gets it: red, green and blue, each 0 to 255.
+/// A color as the screen gets it: red, green and blue, each 0 to 255.
 pub struct Paint
     red:   Int
     green: Int
@@ -49,7 +49,7 @@ end
 derive Equatable for Paint
 derive Debug for Paint
 
-/// An edge around a shape: its colour and how thick it is.
+/// An edge around a shape: its color and how thick it is.
 pub struct Stroke
     color:     Paint
     thickness: Int
@@ -60,7 +60,7 @@ derive Debug for Stroke
 
 /// One step of painting a frame, for a screen that follows the steps in
 /// order. `Move`, `Turn`, `Size` and `Opacity` change every step after
-/// them, up to the `Restore` that ends their `Save`. `Turn` is anticlockwise
+/// them, up to the `Restore` that ends their `Save`. `Turn` is counterclockwise
 /// and `y` grows upwards. `Opacity` runs from 0 to 100 and replaces the one
 /// before.
 //! black = Paint{red: 0, green: 0, blue: 0}
@@ -203,7 +203,7 @@ fn paint_codes(paint: Paint) -> List<Int>
     [paint.red, paint.green, paint.blue]
 end
 
-// An outline as 1 and its colour and thickness, or five zeros for none.
+// An outline as 1 and its color and thickness, or five zeros for none.
 fn stroke_codes(outline: Option<Stroke>) -> List<Int>
     case outline
         Some(edge) -> [1, ..paint_codes(edge.color), edge.thickness]

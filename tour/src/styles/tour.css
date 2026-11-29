@@ -1258,6 +1258,23 @@ button.nomi-copy > svg + svg {
 .nomi-run-button.is-stop::before {
   content: "\25A0";
 }
+/* A ```nomi-run predict block's output panel before Show me: the question
+   and its button in place of the picture and the output. */
+.nomi-out-panel.is-predicting > :not(.nomi-predict) {
+  display: none;
+}
+.nomi-predict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.9rem 1rem;
+  font-family: var(--sl-font);
+  color: var(--tour-fg);
+}
+.sl-markdown-content .nomi-predict > * {
+  margin: 0;
+}
 
 /* A larger block's file tree: a column beside the editor. */
 .nomi-interactive.nomi-has-tree {

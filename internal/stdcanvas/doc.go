@@ -47,12 +47,12 @@
 //
 // Present clears the canvas and sets the stage's transform: the stage,
 // StageWidth by StageHeight units, as large as the canvas holds with its
-// shape kept, centred, y up. It paints the stage white, clips to it, and
+// shape kept, centerd, y up. It paints the stage white, clips to it, and
 // follows the steps with the context's own calls: Save and Restore are
 // save and restore (an unmatched Restore does nothing, and a Save left
 // open ends with the frame), Move, Turn and Size are translate, rotate
 // and scale, and Opacity sets globalAlpha. A text step is drawn upright,
-// the y flip undone around it, centred on its point, 24 units tall, in a
+// the y flip undone around it, centerd on its point, 24 units tall, in a
 // font stack with emoji faces. The drawing touches the context only by
 // Call, Set and its canvas's size, so a test hands it a JavaScript Proxy
 // that records them (browser_js_test.go, run under Node by

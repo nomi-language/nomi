@@ -1,0 +1,233 @@
+---
+title: "2. Color and place"
+description: "Learn Programming with Nomi, chapter 2: color a circle, move it to a corner of the stage, and see when the order of steps matters."
+next: false
+---
+
+In this chapter you color the circle yellow and move it into a corner of
+the stage. The result is a sun.
+
+## A sun
+
+This program draws the sun.
+
+```nomi-run
+import play
+
+fn main()
+    play.circle(40)
+    |> play.fill(.Yellow)
+    |> play.move(150, 100)
+    |> play.show()
+end
+```
+<!-- expect
+first frame:
+Save
+Move{x: 150, y: 100}
+Circle{radius: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+-->
+
+This program has four steps, one on each line. Read each `|>` as "then":
+make a circle of 40, then fill it with yellow, then move it, then show it.
+Each step takes the picture the step before it made, and changes it.
+
+`play.fill(.Yellow)` colors the inside of the picture. A color is written
+with a dot before its name, and the name starts with a capital letter. The
+colors are `.Red`, `.Orange`, `.Yellow`, `.Green`, `.Blue`, `.Purple`,
+`.Pink`, `.Brown`, `.Black`, `.White` and `.Gray`.
+
+`play.move(150, 100)` moves the picture 150 to the right and 100 up. Every
+shape starts in the middle of the stage, so the sun ends up near the top
+right corner.
+
+The stage is 400 wide and 300 tall, and its middle is the point 0, 0. The
+two numbers of a point are its **coordinates**: the first, called x, counts
+to the right of the middle, and the second, called y, counts up. A minus
+sign counts the other way, to the left or down. These are the corners:
+
+```text
+(-200, 150)                  (200, 150)
+      +----------------------+
+      |                      |
+      |        (0, 0)        |
+      |                      |
+      +----------------------+
+(-200, -150)                 (200, -150)
+```
+
+## Change it
+
+Make these changes in the sun program.
+
+1. Change `.Yellow` to `.Orange` and press **Run**. The sun turns orange.
+2. Change `150, 100` to `-150, 100` and press **Run**. The sun moves to the
+   top left corner.
+
+The computer needs every word spelled exactly. Change `.Orange` to `.Ornge`,
+leaving out the a, and press **Run**. The program does not run, and the
+output shows this:
+
+```console
+main.nomi:5:18: no variant 'Ornge' on enum Color
+main.nomi:5:18: help: did you mean 'Orange'?
+```
+
+It means that on line 5, 18 characters along, there is no color called
+`Ornge`, and Nomi suggests `Orange`. Put the a back and press **Run**.
+
+## Predict it
+
+One more step changes the size of a picture. `play.size(200)` makes it
+twice as big, and `play.size(50)` makes it half as big.
+
+`play.circle(40) |> play.size(200) |> play.move(50, 40)` grows a circle to
+twice its size, then moves it. It draws a circle that reaches 80 from its
+center, with its center at 50, 40.
+
+The program below has the same two steps the other way around: it moves
+first, then grows. Decide where its circle will be and how big, then press
+**Show me**.
+
+```nomi-run predict
+import play
+
+fn main()
+    play.circle(40)
+    |> play.move(50, 40)
+    |> play.size(200)
+    |> play.show()
+end
+```
+<!-- expect
+first frame:
+Save
+Size{percent: 200}
+Save
+Move{x: 50, y: 40}
+Circle{radius: 40, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+-->
+
+The circle is as big as the first one, but twice as far from the middle.
+`size` grows the whole picture around the middle of the stage, so it
+doubles the picture's distance from the middle too. Moving first puts the circle at 50, 40, and
+growing then doubles that to 100, 80.
+
+So the order of two steps matters when the later step changes what the
+earlier one did. Filling and moving do not change each other: a circle
+filled and then moved looks the same as one moved and then filled.
+
+## Your turn
+
+Press **Run** to see your picture, and **Check** to test it.
+
+`grass` draws a strip of grass as wide as the stage: a rectangle 400 wide
+and 60 tall. Make it green.
+
+```nomi-run lesson
+import play
+
+fn grass() -> play.Picture
+    play.rectangle(400, 60)
+end
+
+fn main()
+    grass() |> play.show()
+end
+
+// The checks below run when you press Check. You don't need to change them.
+test "the grass is green"
+    assert grass() == play.rectangle(400, 60) |> play.fill(.Green)
+end
+```
+<!-- expect
+first frame:
+Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+-->
+
+```nomi-hint
+Add a step to the end of the rectangle's line, as the sun program fills
+its circle. Green is written .Green.
+```
+
+```nomi-solution
+import play
+
+fn grass() -> play.Picture
+    play.rectangle(400, 60) |> play.fill(.Green)
+end
+
+fn main()
+    grass() |> play.show()
+end
+
+// The checks below run when you press Check. You don't need to change them.
+test "the grass is green"
+    assert grass() == play.rectangle(400, 60) |> play.fill(.Green)
+end
+```
+
+The grass is green now, but it is in the middle of the stage. Move it down
+until its bottom edge lies along the bottom of the stage.
+
+```nomi-run lesson
+import play
+
+fn grass() -> play.Picture
+    play.rectangle(400, 60) |> play.fill(.Green)
+end
+
+fn main()
+    grass() |> play.show()
+end
+
+// The checks below run when you press Check. You don't need to change them.
+test "the grass lies along the bottom of the stage"
+    assert grass() == play.rectangle(400, 60) |> play.fill(.Green) |> play.move(0, -120)
+end
+```
+<!-- expect
+first frame:
+Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+-->
+
+```nomi-hint
+Add a move step at the end. The bottom of the stage is 150 below the
+middle. The grass is 60 tall, so its own middle must be 30 above its
+bottom edge: 120 below the middle of the stage. Down is a minus number.
+```
+
+```nomi-solution
+import play
+
+fn grass() -> play.Picture
+    play.rectangle(400, 60) |> play.fill(.Green) |> play.move(0, -120)
+end
+
+fn main()
+    grass() |> play.show()
+end
+
+// The checks below run when you press Check. You don't need to change them.
+test "the grass lies along the bottom of the stage"
+    assert grass() == play.rectangle(400, 60) |> play.fill(.Green) |> play.move(0, -120)
+end
+```
+
+## What you learned
+
+- `|>` joins one step to the next. Read it as "then": each step takes the
+  picture the step before it made, and changes it.
+- `play.fill(.Yellow)` colors a picture. A color is a dot, then its name
+  with a capital letter.
+- **Coordinates** say where a point is: x to the right of the middle of the
+  stage, and y up from it. The stage runs from -200 to 200 across, and from
+  -150 to 150 up.
+- The order of two steps matters when the later one changes what the
+  earlier one did, as `size` changes a `move` before it.
+
+Chapter 3, Many shapes, comes next. In it you build a house from several
+shapes. It is not written yet.

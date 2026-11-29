@@ -49,6 +49,14 @@ const (
 	// pass them all, and the two to hold the same tests. It has no
 	// `<!-- expect ... -->` block: the page shows nothing until a Check.
 	InfoLesson = "lesson"
+	// InfoPredict marks a block whose output the reader predicts: the page
+	// shows its code and, in place of its output or picture, asks what it
+	// will do, and reveals the recorded output or picture when the reader
+	// presses Show me. Its editor takes edits after that. A doctest runs it
+	// like any other block, and it must have an expect block to reveal. It
+	// combines with a block that draws, and with none of InfoLesson,
+	// InfoError, InfoNoRun, InfoCompileOnly and InfoManual.
+	InfoPredict = "predict"
 	// InfoReadOnly, followed by a glob (`read-only:photos/*`), marks the
 	// data files the glob matches as files whose contents the program never
 	// reads: only their names matter to the example, so the tour shows them
@@ -72,7 +80,7 @@ type Tool struct {
 }
 
 // infoWords are the words a ```nomi-run fence may carry.
-var infoWords = []string{InfoError, InfoNoRun, InfoCompileOnly, InfoManual, InfoLesson}
+var infoWords = []string{InfoError, InfoNoRun, InfoCompileOnly, InfoManual, InfoLesson, InfoPredict}
 
 // InfoWords answers the words a ```nomi-run fence may carry after its
 // language, for a message naming them.

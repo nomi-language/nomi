@@ -1,6 +1,6 @@
 # play
 
-Pictures and games for children, written in Nomi: shapes, colours and
+Pictures and games for children, written in Nomi: shapes, colors and
 moves are values, and `play.show`, `play.animate` and `play.game` put them
 on a screen through std::canvas.
 
