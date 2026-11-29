@@ -13,7 +13,7 @@ population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
 records 447
 declared-cases 205
-failing 17
+failing 16
 C app-fields.md:L105
 E 0
 N 1
@@ -220,60 +220,44 @@ H 6b69232c9c850170547e4ee927872cb7eb2f719ab756f5dc6e7b08bd25667885
 T dbg line 10: area(6, 7) = 42
 T
 C book/a-first-picture.md:L117
-E 1
+E 0
 N 0
-H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
-T --- stderr ---
-T line 271: this program draws, and nothing here can show it
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/a-first-picture.md:L14
-E 1
+E 0
 N 0
-H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
-T --- stderr ---
-T line 271: this program draws, and nothing here can show it
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/a-first-picture.md:L63
-E 1
+E 0
 N 0
-H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
-T --- stderr ---
-T line 271: this program draws, and nothing here can show it
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/a-first-picture.md:L86
-E 1
+E 0
 N 0
-H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
-T --- stderr ---
-T line 271: this program draws, and nothing here can show it
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/color-and-place.md:L132
-E 1
+E 0
 N 0
-H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
-T --- stderr ---
-T line 271: this program draws, and nothing here can show it
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/color-and-place.md:L14
-E 1
+E 0
 N 0
-H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
-T --- stderr ---
-T line 271: this program draws, and nothing here can show it
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/color-and-place.md:L164
-E 1
+E 0
 N 0
-H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
-T --- stderr ---
-T line 271: this program draws, and nothing here can show it
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/color-and-place.md:L93
-E 1
+E 0
 N 0
-H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
-T --- stderr ---
-T line 271: this program draws, and nothing here can show it
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C building-and-shipping.md:L42
 E 0
@@ -488,14 +472,14 @@ N 0
 H f606de83b4aab4f769c0742ea8f51d551726a677e08eddf129765ae46747c4af
 T dbg line 25: answer = "failed: 503"
 T
-C databases.md:L105
+C databases.md:L117
 E 0
 N 0
 H ad7644bb362150d94e26cb30eeb2479a10d122c43b2dcc91b052506f66c92bb2
 T dbg line 7: "${statement}" = "SELECT id, name FROM users WHERE email = ?1"
 T dbg line 8: statement.params = [Text("x' OR '1'='1")]
 T
-C databases.md:L138
+C databases.md:L150
 E 0
 N 0
 H 3b43a9a112a6a9538ce3bdcb795fb814c1ba4c37474310a1d92d3e76698c8b1b
@@ -503,7 +487,7 @@ T dbg line 31: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORD
 T dbg line 32: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
 T dbg line 33: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
 T
-C databases.md:L194
+C databases.md:L206
 E 0
 N 0
 H 9bc15f3a7f1587e5c9c37c61c1b1df29bccc3027900a6c91d25a1ec77a75d273
@@ -512,27 +496,21 @@ T dbg line 36: transfer(db, "ada", "bob", 30) = Err(Constraint{kind: Check, name
 T ada: 20
 T bob: 30
 T
-C databases.md:L434
-E 1
+C databases.md:L455
+E 0
 N 1
-H 562a6b446ddf847155283929e056a57302b25ac61c197fe99bcee0dead30fe6e
+H 134cd8fe93d83232d8ded4641fec7127bae547fe7b6a0ed6d51e7c7f8f487c2b
 T order 1 is paid (1 row changed)
 T user 1: ada@example.com (Ada)
 T ada@example.com: orders 1, last order 1
 T grace@example.com: orders 0, last order none
 T ok the shop / a user reads back as its row
 T ok the shop / a second user with the same email breaks the unique constraint
-T FAIL generated sql is current
-T   line 11: assertion failed
-T     assert inputs.current("db/migrations", "db/queries")
-T         == Ok("f406c9dcb238be35141df859729520ba8866db18769571aad145788a6aefa70d")
-T     values:
-T       inputs.current("db/migrations", "db/queries")
-T         = Ok("9a4b1d5b6e21d4e2abbb91c736c39aa5f8ea1c4fdd8c3ee46f1f1a1517288d69")
+T ok generated sql is current
 T ok generated sql is from the running sqlkit
-T test result: FAILED. 3 passed, 1 failed
+T test result: ok. 4 passed, 0 failed
 T
-C databases.md:L44
+C databases.md:L47
 E 0
 N 0
 H 59edbd9e54b7a922a4fde1a3540f59d8881f03d636dbd1bae2ea8e948cd4ff9c
@@ -3325,26 +3303,22 @@ T   |> Iter.filter(&(&1 > 2))
 T   |> Iter.count()
 T   = 3
 T
-C play-demo.md:L13
-E 1
+C play-demo.md:L17
+E 0
 N 0
-H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
-T --- stderr ---
-T line 271: this program draws, and nothing here can show it
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C play-demo.md:L38
-E 1
+C play-demo.md:L51
+E 0
 N 0
-H e8fd7852091cfa1aafb5a472d1e4c78ccfac4b694c4794697350155829c86ea7
-T --- stderr ---
-T line 277: this program draws, and nothing here can show it
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C play-demo.md:L56
-E 1
+C play-demo.md:L78
+E 0
 N 1
-H 8f16e31cc587d008618b041051a6e39f73f6f2549ddef4fd04cf64364059c702
-T --- stderr ---
-T line 296: this program draws, and nothing here can show it
+H 5626510fdef37d0e80b7201b7803d13e3588682ed07cdcc1c56486a3a8153dd4
+T ok holding the right arrow moves the ship right
+T test result: ok. 1 passed, 0 failed
 T
 C runtime-failures.md:L135
 E 0
