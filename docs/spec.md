@@ -2208,7 +2208,7 @@ caller outside can reach it (§14).
 
 ### Subtypes
 
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#subtypes).
+Taught in [Validated Types & Subtypes](/validated-types-and-subtypes/#subtypes).
 
 A `subtype` declaration names a narrower set of another type's values:
 its name, the types it narrows, its *parents*, joined by `and`, and a
@@ -3435,7 +3435,7 @@ narrowed value is its base at run time, as every subtype's is.
 
 ### Validated types
 
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#validated-types).
+Taught in [Validated Types & Subtypes](/validated-types-and-subtypes/#validated-types).
 
 A `type` with a `when` rule is a *validated type*: a new type, which
 converts to nothing and which nothing converts to, whose values all

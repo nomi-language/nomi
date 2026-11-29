@@ -242,7 +242,7 @@ instead ([Type annotations](/bindings-and-expressions/#type-annotations)).
   `(A as a) or B`.
 - The pattern narrows the name to no variant: `Ok(_) as r` over a
   `Result<Int, String>` binds a `Result<Int, String>`. A pattern that
-  proves a [subtype](/structs-enums-distinct/#subtypes) does narrow it:
+  proves a [subtype](/validated-types-and-subtypes/#narrowing) does narrow it:
   `[_, ..] as all` over a list binds a `NonEmptyList`.
 - It must add a name: `_ as x` is an error that asks for `x`.
 - A guard's names come from the pattern, and the guard applies to the
