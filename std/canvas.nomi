@@ -5,9 +5,6 @@
 //# The stage is 400 wide and 300 high. The point 0, 0 is its centre, `x`
 //# grows to the right and `y` grows upwards, and a `Turn` is anticlockwise.
 //#
-//# Most programs draw through the `play` package, which builds a picture
-//# from shapes and colours and hands this module its steps.
-//#
 //# ```nomi
 //# import std::canvas.{self, Draw, Paint}
 //#
