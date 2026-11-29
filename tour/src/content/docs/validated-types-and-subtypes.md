@@ -61,6 +61,10 @@ main.nomi:4:11: Email(...) takes a literal: Email is a validated type, and a Str
 main.nomi:4:11: help: check the value with `Email.try_from(typed)`, an `Option<Email>`
 -->
 
+A function that needs an `Email` takes one. With
+`fn sign_up(email: Email)`, a caller writes
+`sign_up(Email("bo@example.com"))`, and the literal is checked at the call.
+
 `try_from` is a function of the prelude's `TryFrom` interface, which the rule
 implements for the type.
 [Interfaces & Dispatch](/interfaces-and-dispatch/) covers interfaces.
