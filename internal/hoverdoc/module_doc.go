@@ -46,7 +46,7 @@ func renderModuleHover(sym *analysis.Symbol) string {
 	}
 	parts := []string{head}
 	if sym.ModuleScope != nil {
-		parts = appendNonEmpty(parts, firstParagraph(sym.ModuleScope.ModuleDoc))
+		parts = appendNonEmpty(parts, FirstParagraph(sym.ModuleScope.ModuleDoc))
 	}
 	if name, ok := stdModuleName(sym, path); ok && analysis.IsPublicStdModule(name) {
 		parts = append(parts, "More in the [reference]("+analysis.StdReferenceURL(name)+")")
@@ -144,10 +144,11 @@ func listing(dir *analysis.DirectoryError) string {
 	}
 }
 
-// firstParagraph is the first paragraph of doc, a module's `//#` comment:
-// the paragraph its reference page opens with, before any heading or code
-// block.
-func firstParagraph(doc string) string {
+// FirstParagraph is the first paragraph of doc, a module's `//#` comment
+// or the documentation completion gives an item (the tour's editors show
+// it): the paragraph a reference page opens with, before any heading or
+// code block.
+func FirstParagraph(doc string) string {
 	var para []string
 	for _, line := range strings.Split(doc, "\n") {
 		if strings.TrimSpace(line) == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "```") {

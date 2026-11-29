@@ -11,6 +11,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/catalog"
+	"github.com/nomi-language/nomi/internal/completion"
 	"github.com/nomi-language/nomi/internal/mf2"
 )
 
@@ -198,7 +199,7 @@ func (s *Server) catalogCompletion(d *catalogDoc, pos protocol.Position) []proto
 	off := offsetOfPosition(d.text, pos)
 	cur := scanCatalog(d.text, off)
 	wordStart := off
-	for wordStart > 0 && isWordByte(d.text[wordStart-1]) {
+	for wordStart > 0 && completion.IsWordByte(d.text[wordStart-1]) {
 		wordStart--
 	}
 	replace := protocol.Range{Start: positionOfOffset(d.text, wordStart), End: pos}

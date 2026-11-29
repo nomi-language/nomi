@@ -14,6 +14,7 @@
 //	nomiHover(source, line, col) -> string (markdown)               // LSP hover
 //	nomiHoverIn(source, file, line, col) -> string (markdown)       // hover in one tab of a multi-file source
 //	nomiSemTokensIn(source, ...files) -> string (JSON {file: tokens}) // semantic tokens per tab
+//	nomiCompleteIn(source, file, line, col) -> string (JSON {items, cut}) // completions in one tab
 //
 // both running entirely client-side — the engine behind an interactive language
 // tour (no server). The stdlib is //go:embed'd into the binary, so
@@ -352,7 +353,7 @@ func semTokensSrc(this js.Value, args []js.Value) (res any) {
 		return "[]"
 	}
 	src := args[0].String()
-	toks := highlight.SemanticTokens(src, std.Shared(), reachedOf(src), highlight.InFile(singleFile))
+	toks := highlight.SemanticTokens(src, std.Shared(), reachedOf(src), highlight.InFile(highlight.SingleFile))
 	data, err := json.Marshal(semTokensOf(toks))
 	if err != nil {
 		return "[]"
@@ -385,7 +386,7 @@ func hoverSrc(this js.Value, args []js.Value) (res any) {
 		return ""
 	}
 	line := args[1].Int()
-	return hoverdoc.AtReaching(fa, nodes, src, analysis.Pos{Line: line, Col: highlight.ByteCol(src, line, args[2].Int())}, reachedOf(src), highlight.InFile(singleFile))
+	return hoverdoc.AtReaching(fa, nodes, src, analysis.Pos{Line: line, Col: highlight.ByteCol(src, line, args[2].Int())}, reachedOf(src), highlight.InFile(highlight.SingleFile))
 }
 
 // reaches is the effects the programs of the sources the page last asked
@@ -440,12 +441,6 @@ func programOf(src string) *highlight.Program {
 	return lastProgram.prog
 }
 
-// singleFile is the file a single-file block is, as the loader names it. A
-// single-file block names no packages, since it has no nomi.toml, so it is
-// analyzed on its own; a block that imports one the tour links has a
-// nomi.toml tab and is analyzed whole (programOf).
-const singleFile = "main.nomi"
-
 // hoverInSrc is hoverSrc for one tab of a multi-file source (args[0], the
 // tabs stitched with `// FILE:` markers): the hover markdown at (args[2],
 // args[3]) in the file args[1] names, positions counted in that file's own
@@ -461,6 +456,42 @@ func hoverInSrc(this js.Value, args []js.Value) (res any) {
 		return ""
 	}
 	return programOf(args[0].String()).HoverIn(args[1].String(), args[2].Int(), args[3].Int(), reachedOf(args[0].String()))
+}
+
+// completer answers nomiCompleteIn from a document manager it keeps, with
+// the blocks it is asked about written under completeDir, a directory of
+// its own, so a run or a hover writing projectDir never changes the files
+// its analyses read.
+var completer = highlight.NewCompleter(completeDir)
+
+// completeDir is where completer writes a block's files.
+const completeDir = "/tour-complete"
+
+// completeInSrc answers the completions at (args[2], args[3]) in the tab
+// args[1] names of a multi-file source (args[0]), positions counted as
+// hoverInSrc counts them, as JSON (highlight.Completions): `{ items: [{
+// label, kind, detail, doc, insert, from, to }], cut }`, the items in the
+// language server's order, at most highlight.MaxCompletions, cut when
+// there were more; from and to are 0-based UTF-16 offsets into the
+// cursor's line, the text insert replaces. The text is usually mid-edit,
+// and is analyzed as the language server analyzes a document's, so a
+// source that does not parse still answers (highlight.Completer).
+func completeInSrc(this js.Value, args []js.Value) (res any) {
+	const none = `{"items":[],"cut":false}`
+	defer func() {
+		if recover() != nil {
+			res = none
+		}
+	}()
+	if len(args) < 4 {
+		return none
+	}
+	attached, _ := tourpackages.Source(args[0].String())
+	data, err := json.Marshal(completer.CompleteIn(attached, args[1].String(), args[2].Int(), args[3].Int()))
+	if err != nil {
+		return none
+	}
+	return string(data)
 }
 
 // semTokensInSrc answers the semantic tokens of every Nomi tab of a
@@ -536,6 +567,7 @@ func main() {
 	js.Global().Set("nomiHover", js.FuncOf(hoverSrc))
 	js.Global().Set("nomiHoverIn", js.FuncOf(hoverInSrc))
 	js.Global().Set("nomiSemTokensIn", js.FuncOf(semTokensInSrc))
+	js.Global().Set("nomiCompleteIn", js.FuncOf(completeInSrc))
 	js.Global().Set("nomiWarm", js.FuncOf(warm))
 	js.Global().Set("nomiDraw", js.FuncOf(draw))
 	js.Global().Set("nomiStill", js.FuncOf(still))

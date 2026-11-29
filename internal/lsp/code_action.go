@@ -1,7 +1,6 @@
 package lsp
 
 import (
-	"sort"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -237,7 +236,7 @@ func unusedImportEdit(content string, u analysis.UnusedImport) (protocol.TextEdi
 	if u.Stmt == nil {
 		return protocol.TextEdit{}, false
 	}
-	lineOffs := lineOffsets(content)
+	lineOffs := textpos.LineStarts(content)
 	switch u.ItemKind {
 	case analysis.UnusedWholeModule, analysis.UnusedModuleAlias:
 		// Internal/recovered empty-selector import: the statement's only
@@ -299,7 +298,7 @@ func selfMarkerEdit(content string, lineOffs []int, u analysis.UnusedImport) (pr
 		// `{self}` alone: self is the statement's only binding — drop it.
 		return deleteWholeStatementEdit(content, lineOffs, stmt), true
 	}
-	selfStart := posToOffset(lineOffs, stmt.SelfLine, stmt.SelfCol)
+	selfStart := textpos.Offset(lineOffs, stmt.SelfLine, stmt.SelfCol)
 	selfEnd := selfStart + len("self")
 	delStart, delEnd := removeWithComma(content, selfStart, selfEnd)
 	return rangeEdit(content, delStart, delEnd, ""), true
@@ -320,8 +319,8 @@ func replaceWithSelfOnlyImportEdit(content string, lineOffs []int, stmt *ast.Imp
 // newline included.
 func deleteWholeStatementEdit(content string, lineOffs []int, stmt *ast.ImportStmt) protocol.TextEdit {
 	start, end := statementBounds(content, lineOffs, stmt)
-	startLine := lineIndexOf(lineOffs, start)
-	endLine := lineIndexOf(lineOffs, end-1)
+	startLine := textpos.LineOf(lineOffs, start)
+	endLine := textpos.LineOf(lineOffs, end-1)
 	delStart := lineOffs[startLine]
 	delEnd := len(content)
 	if endLine+1 < len(lineOffs) {
@@ -376,7 +375,7 @@ func removeWithComma(content string, itemStart, itemEnd int) (int, int) {
 // text occupies — from the `import` keyword to the closing `}` (brace form) or
 // the end of the last path / alias token (module form).
 func statementBounds(content string, lineOffs []int, stmt *ast.ImportStmt) (int, int) {
-	start := posToOffset(lineOffs, stmt.Line, stmt.Col)
+	start := textpos.Offset(lineOffs, stmt.Line, stmt.Col)
 	end := start
 	consider := func(n ast.Node) {
 		if e, ok := importNodeEnd(lineOffs, n); ok && e > end {
@@ -394,7 +393,7 @@ func statementBounds(content string, lineOffs []int, stmt *ast.ImportStmt) (int,
 	}
 	consider(stmt.ModuleAlias)
 	if stmt.IncludeParent && stmt.SelfLine > 0 {
-		if e := posToOffset(lineOffs, stmt.SelfLine, stmt.SelfCol) + len("self"); e > end {
+		if e := textpos.Offset(lineOffs, stmt.SelfLine, stmt.SelfCol) + len("self"); e > end {
 			end = e
 		}
 	}
@@ -403,7 +402,7 @@ func statementBounds(content string, lineOffs []int, stmt *ast.ImportStmt) (int,
 	// brace; do not scan past the line looking for an unrelated `}`.
 	if len(stmt.Names) > 0 && end <= len(content) {
 		lineEnd := len(content)
-		if li := lineIndexOf(lineOffs, end); li+1 < len(lineOffs) {
+		if li := textpos.LineOf(lineOffs, end); li+1 < len(lineOffs) {
 			lineEnd = lineOffs[li+1]
 		}
 		if idx := strings.IndexByte(content[end:lineEnd], '}'); idx >= 0 {
@@ -587,7 +586,7 @@ func firstNonSynthImportBlock(nodes []ast.Node) *ast.ImportBlock {
 // block entry is fmt-mergeable where a flat statement after the block is not.
 func blockEntryInsertEdit(content string, lineOffs []int, block *ast.ImportBlock, modulePath string) protocol.TextEdit {
 	closeOff := importBlockEnd(content, lineOffs, block)
-	braceLine := lineIndexOf(lineOffs, closeOff)
+	braceLine := textpos.LineOf(lineOffs, closeOff)
 	insertAt := lineOffs[braceLine]
 	indent := strings.Repeat(" ", format.IndentWidth)
 	if len(block.Entries) > 0 && block.Entries[0].Col > 1 {
@@ -633,7 +632,7 @@ func lastImportLine(content string, lineOffs []int, nodes []ast.Node) int {
 				continue
 			}
 			_, e := statementBounds(content, lineOffs, v)
-			if l := lineIndexOf(lineOffs, e-1); l > endLine {
+			if l := textpos.LineOf(lineOffs, e-1); l > endLine {
 				endLine = l
 			}
 		case *ast.ImportBlock:
@@ -641,7 +640,7 @@ func lastImportLine(content string, lineOffs []int, nodes []ast.Node) int {
 				continue
 			}
 			closeOff := importBlockEnd(content, lineOffs, v)
-			if l := lineIndexOf(lineOffs, closeOff); l > endLine {
+			if l := textpos.LineOf(lineOffs, closeOff); l > endLine {
 				endLine = l
 			}
 		}
@@ -726,32 +725,6 @@ func lspTopLevelImportStmts(nodes []ast.Node) []*ast.ImportStmt {
 
 // --- offset / position helpers ---------------------------------------------
 
-// lineOffsets returns the byte offset of the start of each 0-based line.
-func lineOffsets(content string) []int {
-	offs := []int{0}
-	for i := 0; i < len(content); i++ {
-		if content[i] == '\n' {
-			offs = append(offs, i+1)
-		}
-	}
-	return offs
-}
-
-// posToOffset converts a 1-based (line, col) into a byte offset.
-func posToOffset(lineOffs []int, line, col int) int {
-	idx := line - 1
-	if idx < 0 || idx >= len(lineOffs) {
-		return 0
-	}
-	return lineOffs[idx] + (col - 1)
-}
-
-// lineIndexOf returns the 0-based line index containing the given byte offset.
-func lineIndexOf(lineOffs []int, offset int) int {
-	// The first line starting after offset, less one.
-	return max(sort.SearchInts(lineOffs, offset+1)-1, 0)
-}
-
 // offsetToPosition converts a byte offset into a 0-based protocol.Position,
 // its column in the UTF-16 code units the protocol counts.
 func offsetToPosition(content string, offset int) protocol.Position {
@@ -776,9 +749,9 @@ func rangeEdit(content string, startOff, endOff int, newText string) protocol.Te
 func importNodeStart(lineOffs []int, n ast.Node) (int, bool) {
 	switch v := n.(type) {
 	case *ast.Ident:
-		return posToOffset(lineOffs, v.Line, v.Col), true
+		return textpos.Offset(lineOffs, v.Line, v.Col), true
 	case *ast.TypeIdent:
-		return posToOffset(lineOffs, v.Line, v.Col), true
+		return textpos.Offset(lineOffs, v.Line, v.Col), true
 	}
 	return 0, false
 }

@@ -1,4 +1,4 @@
-package lsp
+package completion
 
 import (
 	"fmt"
@@ -6,14 +6,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/token"
 	"github.com/nomi-language/nomi/std"
-
-	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 // COMPLETION INSIDE A TYPED LITERAL.
@@ -26,8 +23,8 @@ import (
 // digits, so `2026-05-04` becomes `${1:2026}-${2:05}-${3:04}`. A type whose
 // docs write no example gets nothing.
 
-// literalExampleLimit is how many examples completion offers.
-const literalExampleLimit = 5
+// LiteralExampleLimit is how many examples completion offers.
+const LiteralExampleLimit = 5
 
 // literalBody is a cursor inside a typed literal's body.
 type literalBody struct {
@@ -66,7 +63,7 @@ func literalBodyAt(content string, off int) (literalBody, bool) {
 				delim = `"""`
 			}
 			tagStart := i
-			for tagStart > 0 && isWordByte(line[tagStart-1]) {
+			for tagStart > 0 && IsWordByte(line[tagStart-1]) {
 				tagStart--
 			}
 			tag := line[tagStart:i]
@@ -117,31 +114,19 @@ func interpolating(body, delim string) bool {
 }
 
 // literalCompletions offers the examples of the literal's type's docs.
-func (s *Server) literalCompletions(doc *analysis.DocSnapshot, lb literalBody) []protocol.CompletionItem {
-	examples := s.literalExamples(doc, lb.tag)
+func (r *completionRequest) literalCompletions(lb literalBody) []Item {
+	examples := r.literalExamples(lb.tag)
 	if len(examples) == 0 {
 		return nil
 	}
-	rng := protocol.Range{Start: offsetToPosition(doc.Content, lb.start), End: offsetToPosition(doc.Content, lb.end)}
-	kind := protocol.CompletionItemKindValue
 	detail := fmt.Sprintf("example from %s docs", lb.tag)
-	items := make([]protocol.CompletionItem, 0, len(examples))
-	for i, body := range examples {
-		item := protocol.CompletionItem{
-			Label:      body,
-			Kind:       &kind,
-			Detail:     &detail,
-			FilterText: &examples[i],
+	items := make([]Item, 0, len(examples))
+	for _, body := range examples {
+		item := Item{Label: body, Kind: KindValue, Detail: detail, Filter: body, Text: body, Start: lb.start, End: lb.end}
+		if r.env.Snippets {
+			item.Text = exampleSnippet(body)
+			item.Snippet = true
 		}
-		sortText := fmt.Sprintf("%04d", i)
-		item.SortText = &sortText
-		text := body
-		if s.snippetSupport {
-			text = exampleSnippet(body)
-			format := protocol.InsertTextFormatSnippet
-			item.InsertTextFormat = &format
-		}
-		item.TextEdit = protocol.TextEdit{Range: rng, NewText: text}
 		items = append(items, item)
 	}
 	return items
@@ -173,14 +158,14 @@ func isAlnum(c byte) bool {
 }
 
 // literalExamples are the distinct literal bodies tag's docs write, in file
-// order, at most literalExampleLimit. The type is the one whose `Literal`
+// order, at most LiteralExampleLimit. The type is the one whose `Literal`
 // impl the analysis knows under that name, read from its declaring file.
-func (s *Server) literalExamples(doc *analysis.DocSnapshot, tag string) []string {
-	fa := doc.Analysis
+func (r *completionRequest) literalExamples(tag string) []string {
+	fa := r.doc.Analysis
 	if fa == nil || fa.ModuleScope == nil || fa.ModuleScope.Lookup(tag) == nil {
 		return nil
 	}
-	return s.literalExamplesOf(doc, tag)
+	return r.literalExamplesOf(tag)
 }
 
 // stdLiteralExamples caches the examples of the standard library's literal
@@ -191,8 +176,8 @@ var stdLiteralExamples sync.Map // "std/calendar\x00Date" → []string
 // literalExamplesOf is literalExamples for a type the document may not name
 // yet: one an accepted completion item imports. A standard-library type's
 // examples are read once per process.
-func (s *Server) literalExamplesOf(doc *analysis.DocSnapshot, tag string) []string {
-	fa := doc.Analysis
+func (r *completionRequest) literalExamplesOf(tag string) []string {
+	fa := r.doc.Analysis
 	if fa == nil || fa.Program().ImplIndex == nil {
 		return nil
 	}
@@ -214,7 +199,7 @@ func (s *Server) literalExamplesOf(doc *analysis.DocSnapshot, tag string) []stri
 	if cached, ok := stdLiteralExamples.Load(key); ok {
 		return cached.([]string)
 	}
-	src, ok := s.moduleSource(home, doc)
+	src, ok := r.moduleSource(home)
 	if !ok {
 		return nil
 	}
@@ -225,18 +210,19 @@ func (s *Server) literalExamplesOf(doc *analysis.DocSnapshot, tag string) []stri
 	return examples
 }
 
-// moduleSource is the text of the file a module key names, as
-// moduleKeyToURI resolves it: the document itself, a stdlib module, or a
-// project file (open buffer first).
-func (s *Server) moduleSource(home string, doc *analysis.DocSnapshot) (string, bool) {
+// moduleSource is the text of the file a module key names: the document
+// itself, a stdlib module, or a project file, which Env.ModuleText reads.
+func (r *completionRequest) moduleSource(home string) (string, bool) {
 	switch {
 	case home == "":
-		return doc.Content, true
+		return r.doc.Content, true
 	case strings.HasPrefix(home, "std/"):
 		data, ok := std.ReadFile(strings.TrimPrefix(home, "std/"))
 		return string(data), ok
+	case r.env.ModuleText == nil:
+		return "", false
 	}
-	return s.contentForURI(s.moduleKeyToURI(home, doc.URI))
+	return r.env.ModuleText(home)
 }
 
 // docExamples scans src's doc lines about tag: the comment block above its
@@ -301,7 +287,7 @@ func docExamples(src, tag string) []string {
 			}
 			seen[body] = true
 			out = append(out, body)
-			if len(out) == literalExampleLimit {
+			if len(out) == LiteralExampleLimit {
 				return out
 			}
 		}

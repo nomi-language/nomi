@@ -1,4 +1,4 @@
-package lsp
+package completion
 
 import (
 	"path/filepath"
@@ -7,11 +7,10 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/hoverdoc"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
-
-	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 // importSource is one file a name can be imported from: a standard-library
@@ -32,8 +31,8 @@ type importSource struct {
 // other than the document itself, by module path.
 func (r *completionRequest) importSources() []importSource {
 	var out []importSource
-	if r.s.std != nil {
-		for name, scope := range r.s.std.Modules {
+	if r.env.Std != nil {
+		for name, scope := range r.env.Std.Modules {
 			if analysis.IsPublicStdModule(name) {
 				out = append(out, importSource{path: "std/" + name, name: name, scope: scope})
 			}
@@ -41,29 +40,29 @@ func (r *completionRequest) importSources() []importSource {
 	}
 	root := r.projectRoot()
 	modulePath := func(uri string) (string, bool) {
-		rel, err := filepath.Rel(root, uriToPath(uri))
+		rel, err := filepath.Rel(root, fileuri.ClientPath(uri))
 		if err != nil || strings.HasPrefix(rel, "..") {
 			return "", false
 		}
 		return filepath.ToSlash(strings.TrimSuffix(rel, ".nomi")), true
 	}
-	for _, uri := range r.s.docs.OpenURIs() {
+	for _, uri := range r.env.Docs.OpenURIs() {
 		if uri == r.doc.URI {
 			continue
 		}
-		snap := r.s.docs.Snapshot(uri)
+		snap := r.env.Docs.Snapshot(uri)
 		path, ok := modulePath(uri)
 		if snap == nil || snap.Analysis == nil || !ok {
 			continue
 		}
 		out = append(out, importSource{path: path, name: filepath.Base(path), scope: snap.Analysis.ModuleScope})
 	}
-	for _, entry := range r.s.docs.Indexed(root) {
+	for _, entry := range r.env.Docs.Indexed(root) {
 		if entry.URI == r.doc.URI {
 			continue
 		}
 		if path, ok := modulePath(entry.URI); ok {
-			out = append(out, importSource{path: path, name: filepath.Base(path), decls: entry.Decls, file: uriToPath(entry.URI)})
+			out = append(out, importSource{path: path, name: filepath.Base(path), decls: entry.Decls, file: fileuri.ClientPath(entry.URI)})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].path < out[j].path })
@@ -94,7 +93,7 @@ func (r *completionRequest) autoImportCandidates(types, values bool) []candidate
 		if bound == nil && values {
 			out = append(out, candidate{
 				label:      src.name,
-				kind:       protocol.CompletionItemKindModule,
+				kind:       KindModule,
 				detail:     "import " + strings.ReplaceAll(src.path, "/", ast.PathSeparator),
 				locality:   3,
 				importFrom: &analysis.MissingImport{ModulePath: src.path},
@@ -126,7 +125,7 @@ func (r *completionRequest) autoImportCandidates(types, values bool) []candidate
 				}
 				c := candidate{
 					label:    src.name + "." + name,
-					kind:     protocol.CompletionItemKindFunction,
+					kind:     KindFunction,
 					sym:      sym,
 					filter:   name,
 					locality: 2,
@@ -170,7 +169,7 @@ func (r *completionRequest) indexedImportCandidates(src importSource, types, val
 			}
 			c := candidate{
 				label:      src.name + "." + d.Name,
-				kind:       protocol.CompletionItemKindFunction,
+				kind:       KindFunction,
 				detail:     hoverdoc.RenderFuncSig(d.Name, d.TypeParams, d.Params, d.Return),
 				doc:        d.Doc,
 				filter:     d.Name,
@@ -223,12 +222,6 @@ func (r *completionRequest) textNodes() []ast.Node {
 		r.reparsed = true
 	}
 	return r.parsed
-}
-
-// importEdit is the edit that adds c's import, rendered as organize-imports
-// renders imports, in UTF-16 columns.
-func (r *completionRequest) importEdit(m analysis.MissingImport) (protocol.TextEdit, bool) {
-	return addImportEdit(r.doc.Content, r.lines.starts, r.textNodes(), m)
 }
 
 // seesProjectDecl reports whether the requesting document may name a

@@ -7,6 +7,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/hoverdoc"
+	"github.com/nomi-language/nomi/internal/textpos"
 
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -59,7 +60,7 @@ func (s *Server) textDocumentHover(ctx *glsp.Context, params *protocol.HoverPara
 	}
 	// A static typed literal shows its value (literal_eval.go); on its tag,
 	// below the handler's own hover.
-	literal, literalRange, onTag, isLiteral := s.literalHover(doc, posToOffset(lineOffsets(doc.Content), pos.Line, pos.Col))
+	literal, literalRange, onTag, isLiteral := s.literalHover(doc, textpos.Offset(textpos.LineStarts(doc.Content), pos.Line, pos.Col))
 	// What a typed literal is and what its slots take, or what the slot
 	// under pos takes (hoverdoc.TypedLiteralNote).
 	typed, typedSpan, inSlot := hoverdoc.TypedLiteralNote(doc.Analysis, doc.Nodes, pos)

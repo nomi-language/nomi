@@ -1,4 +1,4 @@
-package lsp
+package completion
 
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -312,10 +312,10 @@ func typeOfTypeSymbol(sym *analysis.Symbol) analysis.Type {
 
 // stdType is a standard-library file's type by name.
 func (r *completionRequest) stdType(module, name string) analysis.Type {
-	if r.s.std == nil || r.s.std.Modules[module] == nil {
+	if r.env.Std == nil || r.env.Std.Modules[module] == nil {
 		return nil
 	}
-	return typeOfTypeSymbol(r.s.std.Modules[module].LookupLocal(name))
+	return typeOfTypeSymbol(r.env.Std.Modules[module].LookupLocal(name))
 }
 
 // candidateType is the type a candidate contributes where it is inserted:

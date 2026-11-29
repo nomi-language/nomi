@@ -1,10 +1,8 @@
-package lsp
+package completion
 
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-
-	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 // namedArgCandidates offers, where a call's argument starts (`f(‸`,
@@ -93,7 +91,7 @@ func (r *completionRequest) namedArgCandidates() []candidate {
 		}
 		c := candidate{
 			label:    p.Name + ":",
-			kind:     protocol.CompletionItemKindProperty,
+			kind:     KindProperty,
 			filter:   p.Name,
 			insert:   p.Name + ": ",
 			snippet:  snippetEscape(p.Name) + ": ${1}",

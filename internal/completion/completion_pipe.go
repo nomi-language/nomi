@@ -1,12 +1,10 @@
-package lsp
+package completion
 
 import (
 	"sort"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-
-	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 // pipeKeywords are the stages a pipe takes besides a call: the unary `dbg`,
@@ -58,7 +56,7 @@ func (r *completionRequest) pipeCandidates() []candidate {
 		seen[label] = true
 		out = append(out, candidate{
 			label:      label,
-			kind:       protocol.CompletionItemKindFunction,
+			kind:       KindFunction,
 			sym:        fn,
 			filter:     fn.Name,
 			locality:   locality,

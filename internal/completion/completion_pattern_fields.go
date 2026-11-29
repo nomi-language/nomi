@@ -1,4 +1,4 @@
-package lsp
+package completion
 
 import (
 	"strings"
@@ -94,7 +94,7 @@ func (r *completionRequest) namedPatternType(h *sentinelHit, hop int, te ast.Typ
 			return t
 		}
 	}
-	return variantPatternPayload(r.patternSlotType(h, hop), variantNameOf(te))
+	return variantPatternPayload(r.patternSlotType(h, hop), VariantNameOf(te))
 }
 
 // patternSlotType is the type the position of the pattern at hop supplies:

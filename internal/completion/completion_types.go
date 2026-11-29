@@ -1,4 +1,4 @@
-package lsp
+package completion
 
 import (
 	"reflect"
@@ -18,7 +18,7 @@ type exprKey struct {
 }
 
 func keyOf(n ast.Node) (exprKey, bool) {
-	line, col := nodePos(n)
+	line, col := NodePos(n)
 	if line <= 0 || analysis.IsSynthesizedLine(line) {
 		// A derived or expanded body's node is typed for the IR builder
 		// and is at no position a document holds.
@@ -27,8 +27,8 @@ func keyOf(n ast.Node) (exprKey, bool) {
 	return exprKey{line, col, n.NodeType()}, true
 }
 
-// nodePos reads a node's Line and Col fields.
-func nodePos(n ast.Node) (int, int) {
+// NodePos reads a node's Line and Col fields.
+func NodePos(n ast.Node) (int, int) {
 	v := reflect.ValueOf(n)
 	if v.Kind() != reflect.Ptr || v.IsNil() {
 		return 0, 0
@@ -59,6 +59,10 @@ type exprIndexCache struct {
 	mu  sync.Mutex
 	idx *exprIndex
 }
+
+// exprIndexes is the index over the analysis the last request completed
+// against, which the next request against it reuses.
+var exprIndexes exprIndexCache
 
 func (c *exprIndexCache) get(fa *analysis.FileAnalysis) *exprIndex {
 	c.mu.Lock()
@@ -93,7 +97,7 @@ func (r *completionRequest) recordedType(n ast.Node) analysis.Type {
 	if !ok {
 		return nil
 	}
-	return analysis.ResolveTypeVar(r.s.exprIndex.get(r.fa).types[k])
+	return analysis.ResolveTypeVar(exprIndexes.get(r.fa).types[k])
 }
 
 // recordedExpected is the type the checker checked the snapshot's node at
@@ -103,7 +107,7 @@ func (r *completionRequest) recordedExpected(n ast.Node) analysis.Type {
 	if !ok {
 		return nil
 	}
-	return analysis.ResolveTypeVar(r.s.exprIndex.get(r.fa).expected[k])
+	return analysis.ResolveTypeVar(exprIndexes.get(r.fa).expected[k])
 }
 
 // analyzedKeyOf is n's key in the snapshot's analysis, whose text may be

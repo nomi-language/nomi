@@ -6,6 +6,8 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/completion"
+	"github.com/nomi-language/nomi/internal/textpos"
 )
 
 // "Extract variable" binds an expression to a new name on the line before
@@ -67,7 +69,7 @@ func (r *refactorRequest) extractVariable() (string, string, bool) {
 	if !ok || strings.TrimSpace(r.content[r.lineStart(stmtStart):stmtStart]) != "" {
 		return "", "", false
 	}
-	sl, sc := nodePos(stmt)
+	sl, sc := completion.NodePos(stmt)
 	name := r.freshName(deriveName(n), analysis.Pos{Line: sl, Col: sc})
 	indent := r.lineIndentOf(stmtStart)
 	edited := r.content[:stmtStart] + name + " = " + r.content[start:end] + "\n" + indent +
@@ -251,7 +253,7 @@ func deriveName(n ast.Node) string {
 	if rest, ok := strings.CutPrefix(name, "to_"); ok && rest != "" {
 		name = rest
 	}
-	if !isPlainIdent(name) || strings.HasPrefix(name, "_") {
+	if !completion.IsPlainIdent(name) || strings.HasPrefix(name, "_") {
 		return "value"
 	}
 	return name
@@ -357,7 +359,7 @@ func (r *refactorRequest) inlineVariable() (string, string, bool) {
 		return "", "", false
 	}
 	delEnd += bEnd + 1
-	useStart := posToOffset(r.offs, use.Line, use.Col)
+	useStart := textpos.Offset(r.offs, use.Line, use.Col)
 	if useStart < delEnd {
 		return "", "", false
 	}
@@ -371,7 +373,7 @@ func (r *refactorRequest) inlineVariable() (string, string, bool) {
 
 // bindingReadAt is the binding statement the name under the cursor reads.
 func (r *refactorRequest) bindingReadAt() *ast.Binding {
-	line := lineIndexOf(r.offs, r.start) + 1
+	line := textpos.LineOf(r.offs, r.start) + 1
 	col := r.start - r.offs[line-1] + 1
 	var use *ast.Ident
 	for _, n := range r.all {
@@ -441,7 +443,7 @@ func (r *refactorRequest) declares(sym *analysis.Symbol) bool {
 	}
 	first, last := 0, 0
 	if s, e, ok := r.span(r.decl); ok {
-		first, last = lineIndexOf(r.offs, s)+1, lineIndexOf(r.offs, e)+1
+		first, last = textpos.LineOf(r.offs, s)+1, textpos.LineOf(r.offs, e)+1
 	}
 	return sym.Pos.Line >= first && sym.Pos.Line <= last && (sym.SourceFile == "" || sym.SourceFile == uriToPath(r.uri))
 }

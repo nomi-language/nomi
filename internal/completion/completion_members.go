@@ -1,10 +1,8 @@
-package lsp
+package completion
 
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-
-	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 // memberCandidates offers what can follow `X.`. X names a file object, an
@@ -21,7 +19,7 @@ func (r *completionRequest) memberCandidates() []candidate {
 			// `impl Iter<T> { ... }` block declares on it (`Iter.map`).
 			out := interfaceFunctionCandidates(sym)
 			for name, fn := range r.ownerFunctions(sym.Name) {
-				out = append(out, candidate{label: name, kind: protocol.CompletionItemKindMethod, sym: fn, locality: 2})
+				out = append(out, candidate{label: name, kind: KindMethod, sym: fn, locality: 2})
 			}
 			return out
 		case isTypeParam(sym):
@@ -29,11 +27,11 @@ func (r *completionRequest) memberCandidates() []candidate {
 		case typeSymbol(sym):
 			return r.ownerCandidates(sym)
 		}
-	} else if id, ok := obj.(*ast.Ident); ok && r.s.std != nil && r.scope.Lookup(id.Name) == nil {
+	} else if id, ok := obj.(*ast.Ident); ok && r.env.Std != nil && r.scope.Lookup(id.Name) == nil {
 		// A stdlib file the document has not imported yet (`io.` with no
 		// `import std::io`): its members, so the name being typed can be
 		// found before the import is added.
-		if scope := r.s.std.Modules[id.Name]; scope != nil {
+		if scope := r.env.Std.Modules[id.Name]; scope != nil {
 			return r.scopeMemberCandidates(scope, valueSymbol)
 		}
 	}
@@ -62,16 +60,18 @@ func (r *completionRequest) declOf(t analysis.Type) *analysis.Symbol {
 }
 
 // scopeMemberCandidates offers the members of a file object's scope the
-// requesting document sees (analysis.FileAnalysis.Sees) that keep accepts. A function declared in one of the file's impl blocks is
-// not a member: it is reached through its owner, and `duration.seconds` is
-// an error.
+// requesting document sees (analysis.FileAnalysis.Sees) that keep accepts.
+// A file's scope holds more than its members (fileMember), so only those
+// are offered. A function declared in one of the file's impl blocks is not
+// a member either: it is reached through its owner, and `duration.seconds`
+// is an error.
 func (r *completionRequest) scopeMemberCandidates(scope *analysis.Scope, keep func(*analysis.Symbol) bool) []candidate {
 	if scope == nil {
 		return nil
 	}
 	var out []candidate
 	for name, sym := range scope.Symbols {
-		if !r.fa.Sees(sym) || !keep(sym) {
+		if !fileMember(sym) || !r.fa.Sees(sym) || !keep(sym) {
 			continue
 		}
 		out = append(out, candidate{
@@ -82,6 +82,27 @@ func (r *completionRequest) scopeMemberCandidates(scope *analysis.Scope, keep fu
 		})
 	}
 	return out
+}
+
+// fileMember reports whether sym, an entry of a file's scope, is a member
+// of the file another file reaches through its file object (spec §14): a
+// function, type, interface or `once` the file declares, or a name it
+// re-exports with `pub import`. The scope also binds every name the
+// file's imports bring in, the prelude's among them, its own module name,
+// the files it imports whole, and its enums' variants, which are reached
+// through their enum; none of those is a member.
+func fileMember(sym *analysis.Symbol) bool {
+	if sym == nil {
+		return false
+	}
+	if imp, ok := sym.Node.(*ast.ImportStmt); ok && !imp.Pub {
+		return false
+	}
+	switch realSymbol(sym).Kind {
+	case analysis.SymbolFunction, analysis.SymbolOnce:
+		return true
+	}
+	return typeSymbol(sym)
 }
 
 func isTypeParam(sym *analysis.Symbol) bool {
@@ -97,7 +118,7 @@ func interfaceFunctionCandidates(iface *analysis.Symbol) []candidate {
 		if m == nil || m.Kind != analysis.SymbolInterfaceMethod {
 			continue
 		}
-		out = append(out, candidate{label: name, kind: protocol.CompletionItemKindMethod, sym: m, locality: 2})
+		out = append(out, candidate{label: name, kind: KindMethod, sym: m, locality: 2})
 	}
 	return out
 }
@@ -161,7 +182,7 @@ func (r *completionRequest) ownerCandidates(owner *analysis.Symbol) []candidate 
 		return out
 	}
 	for name, fn := range r.ownerFunctions(r.ownerNameOf(owner)) {
-		out = append(out, candidate{label: name, kind: protocol.CompletionItemKindMethod, sym: fn, locality: 2})
+		out = append(out, candidate{label: name, kind: KindMethod, sym: fn, locality: 2})
 	}
 	for name, m := range owner.Members {
 		m = realSymbol(m)
@@ -170,9 +191,9 @@ func (r *completionRequest) ownerCandidates(owner *analysis.Symbol) []candidate 
 		}
 		switch m.Kind {
 		case analysis.SymbolEnumVariant:
-			out = append(out, candidate{label: name, kind: protocol.CompletionItemKindEnumMember, sym: m, locality: 2})
+			out = append(out, candidate{label: name, kind: KindEnumMember, sym: m, locality: 2})
 		case analysis.SymbolOnce:
-			out = append(out, candidate{label: name, kind: protocol.CompletionItemKindConstant, sym: m, locality: 2})
+			out = append(out, candidate{label: name, kind: KindConstant, sym: m, locality: 2})
 		}
 	}
 	return out
@@ -212,7 +233,7 @@ func fieldCandidates(fields []analysis.FieldDef, decl *analysis.Symbol) []candid
 		}
 		out = append(out, candidate{
 			label:    f.Name,
-			kind:     protocol.CompletionItemKindField,
+			kind:     KindField,
 			detail:   detail,
 			doc:      docs[f.Name],
 			locality: 0,

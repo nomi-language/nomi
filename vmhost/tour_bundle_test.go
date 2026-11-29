@@ -987,6 +987,113 @@ func TestTourWasmHoversAcrossTabs(t *testing.T) {
 	}
 }
 
+// TestTourWasmCompletesInATab asks the staged wasm for completion with the
+// arguments run-worker.js passes for an op "complete" message
+// (nomiCompleteIn(source, file, line, col), line and col 1-based, col in
+// UTF-16 units): in a block of main.nomi and a nomi.toml that names play,
+// on text being typed that does not parse, from a cold start; and in a
+// single-file editor's one file, stitched as main.nomi with no nomi.toml.
+// Each item's from and to are 0-based offsets into the cursor's line.
+func TestTourWasmCompletesInATab(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; loads a 25MB wasm under node; -short")
+	}
+	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
+		return
+	}
+	node, err := exec.LookPath("node")
+	if err != nil {
+		if os.Getenv(requireEnv) == "1" {
+			t.Fatalf("node is not on PATH (%s=1 makes this a failure)", requireEnv)
+		}
+		t.Skip("node is not on PATH")
+	}
+	const toml = "// FILE: nomi.toml\n[package]\nname = \"picture\"\nentry_points = [\"main\"]\n\n[dependencies]\nplay = { dir = \"tour_packages/play\" }\n"
+	typing := func(line string) string {
+		return "// FILE: main.nomi\nimport play\n\nfn main()\n    radius = 40\n" + line + "\nend\n\n" + toml
+	}
+	type complete struct {
+		File string `json:"file"`
+		Line int    `json:"line"`
+		Col  int    `json:"col"`
+	}
+	type probe struct {
+		Name     string   `json:"name"`
+		Source   string   `json:"source"`
+		Complete complete `json:"complete"`
+	}
+	// The cursor ends line 5 of main.nomi in each.
+	lineOf := func(s string) complete { return complete{"main.nomi", 5, len(s) + 1} }
+	probes := []probe{
+		{"cold play.", typing("    play."), lineOf("    play.")},
+		{"play.ci", typing("    play.ci"), lineOf("    play.ci")},
+		{"a fill's color", typing("    play.circle(radius) |> play.fill(."), lineOf("    play.circle(radius) |> play.fill(.")},
+		{"a local", typing("    play.circle(rad"), lineOf("    play.circle(rad")},
+		{"single file", "// FILE: main.nomi\nfn main()\n    total = 3\n    to\nend\n", complete{"main.nomi", 3, 7}},
+	}
+	answers := runUnderNode(t, node, probes)
+	if len(answers) != len(probes) {
+		t.Fatalf("staged wasm answered %d of %d completions", len(answers), len(probes))
+	}
+	type item struct {
+		Label, Kind, Detail, Doc, Insert string
+		From, To                         int
+	}
+	decoded := make([]struct {
+		Items []item
+		Cut   bool
+	}, len(answers))
+	for i, a := range answers {
+		if err := json.Unmarshal([]byte(a.Output), &decoded[i]); err != nil {
+			t.Fatalf("%s: nomiCompleteIn answered %q, not JSON (%v). Fix: %s", a.Name, a.Output, err, rebuildInstruction)
+		}
+		t.Logf("%s: %d items, cut %v, %.0f ms", a.Name, len(decoded[i].Items), decoded[i].Cut, a.Ms)
+	}
+	want := []struct {
+		label      string
+		from, to   int
+		kind       string
+		notOffered string
+	}{
+		{"circle", 9, 9, "function", "Add"},
+		{"circle", 9, 11, "function", "fill"},
+		{"Yellow", len("    play.circle(radius) |> play.fill(."), len("    play.circle(radius) |> play.fill(."), "variant", "circle"},
+		{"radius", len("    play.circle("), len("    play.circle(rad"), "local", "main"},
+		{"total", 4, 6, "local", "main"},
+	}
+	for i, w := range want {
+		got := decoded[i]
+		if len(got.Items) == 0 {
+			t.Errorf("%s: no items. Fix: %s", answers[i].Name, rebuildInstruction)
+			continue
+		}
+		for _, it := range got.Items {
+			if it.From != w.from || it.To != w.to || it.Kind == "" {
+				t.Errorf("%s: %q (%s) replaces %d to %d; want %d to %d", answers[i].Name, it.Label, it.Kind, it.From, it.To, w.from, w.to)
+				break
+			}
+			if w.notOffered != "" && it.Label == w.notOffered {
+				t.Errorf("%s: offers %q", answers[i].Name, it.Label)
+			}
+		}
+		if w.label == "" {
+			continue
+		}
+		found := false
+		for _, it := range got.Items {
+			if it.Label == w.label {
+				found = true
+				if it.Kind != w.kind {
+					t.Errorf("%s: %q is a %q; want a %q", answers[i].Name, it.Label, it.Kind, w.kind)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("%s: no %q among %d items. Fix: %s", answers[i].Name, w.label, len(got.Items), rebuildInstruction)
+		}
+	}
+}
+
 // TestTourWasmRunsTheSqliteDriversTests runs the sqlite driver module's own
 // test file (sqlite_test.nomi: std/sql/testing's conformance suite, every
 // value read back, the constraint names) through the staged wasm, as the
@@ -1321,6 +1428,13 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
         // A hover probe, as run-worker.js asks for one in a multi-file tab.
         const md = globalThis.nomiHoverIn(p.source, p.hover.file, p.hover.line, p.hover.col);
         return { name: p.name, output: md, error: "" };
+      }
+      if (p.complete) {
+        // A completion probe, with the arguments run-worker.js passes for
+        // an op "complete" message; ms is the call's wall time.
+        const start = performance.now();
+        const json = globalThis.nomiCompleteIn(p.source, p.complete.file, p.complete.line, p.complete.col);
+        return { name: p.name, output: json, error: "", ms: performance.now() - start };
       }
       if (p.module) {
         // A stdlib reference editor, as run-worker.js runs one.

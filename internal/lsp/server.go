@@ -3,14 +3,15 @@ package lsp
 import (
 	"context"
 	"fmt"
+	"path/filepath"
+	"sync"
+
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/buildversion"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/internal/stdcache"
 	"github.com/nomi-language/nomi/std"
-	"path/filepath"
-	"sync"
 
 	"github.com/tliron/commonlog"
 	"github.com/tliron/glsp"
@@ -56,11 +57,8 @@ type Server struct {
 	semanticRefresh bool
 	cancelPropagate context.CancelFunc
 	propagateMu     sync.Mutex
-	// exprIndex is completion's position index over the last completed
-	// document's recorded expression types (completion_types.go).
-	exprIndex exprIndexCache
-	// completions holds the last completion list's documentation sources
-	// for completionItem/resolve.
+	// completions holds the last completion list's items for
+	// completionItem/resolve.
 	completions completionResolveCache
 	// snippetSupport is the client's completionItem.snippetSupport.
 	snippetSupport bool

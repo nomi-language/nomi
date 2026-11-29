@@ -1,4 +1,4 @@
-package lsp
+package completion
 
 import (
 	"strings"
@@ -8,8 +8,6 @@ import (
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/token"
-
-	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 // The interface of a `derive` declaration (`derive ‸`, `derive ‸ for T`) and
@@ -89,7 +87,7 @@ func (r *completionRequest) deriveIfaceCandidates() []candidate {
 				continue
 			}
 		}
-		c := candidate{label: iface, kind: protocol.CompletionItemKindInterface, order: i, locality: 2}
+		c := candidate{label: iface, kind: KindInterface, order: i, locality: 2}
 		if sym := r.scope.Lookup(iface); sym != nil {
 			c.sym = sym
 		} else if home := analysis.DeriveHomeModule(iface); home != "" {
@@ -126,12 +124,12 @@ func (r *completionRequest) deriveTypeCandidates() []candidate {
 		if iface != "" && (has[name][iface] || !analysis.DeriveTakes(iface, n)) {
 			continue
 		}
-		c := candidate{label: name, kind: protocol.CompletionItemKindStruct, order: i, locality: 1}
+		c := candidate{label: name, kind: KindStruct, order: i, locality: 1}
 		if sym := r.fa.ModuleScope.LookupLocal(name); sym != nil {
 			c.sym = sym
 			c.kind = symbolKindToCompletionKind(realSymbol(sym).Kind)
 		} else if _, ok := n.(*ast.EnumDef); ok {
-			c.kind = protocol.CompletionItemKindEnum
+			c.kind = KindEnum
 		}
 		out = append(out, c)
 	}

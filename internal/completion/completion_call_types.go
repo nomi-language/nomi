@@ -1,4 +1,4 @@
-package lsp
+package completion
 
 import (
 	"github.com/nomi-language/nomi/internal/analysis"

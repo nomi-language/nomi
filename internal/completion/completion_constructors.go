@@ -1,12 +1,10 @@
-package lsp
+package completion
 
 import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-
-	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 // COMPLETION OF WAYS TO BUILD THE EXPECTED TYPE.
@@ -79,7 +77,7 @@ func emptyCollectionLiteral(t analysis.Type) (candidate, bool) {
 	}
 	return candidate{
 		label:    text,
-		kind:     protocol.CompletionItemKindValue,
+		kind:     KindValue,
 		detail:   "the empty " + name,
 		typ:      t,
 		insert:   text,
@@ -135,7 +133,7 @@ func (r *completionRequest) ownerConstructors(owner, want analysis.Type) []candi
 		}
 		c := candidate{
 			label:      name + "." + fn,
-			kind:       protocol.CompletionItemKindFunction,
+			kind:       KindFunction,
 			sym:        sym,
 			filter:     fn,
 			locality:   2,
@@ -208,7 +206,7 @@ func (r *completionRequest) literalConstructor(t analysis.Type) (candidate, bool
 	if !ok {
 		return candidate{}, false
 	}
-	examples := r.s.literalExamplesOf(r.doc, name)
+	examples := r.literalExamplesOf(name)
 	if len(examples) == 0 {
 		return candidate{}, false
 	}
@@ -220,7 +218,7 @@ func (r *completionRequest) literalConstructor(t analysis.Type) (candidate, bool
 	text := name + open + body + close
 	c := candidate{
 		label:      text,
-		kind:       protocol.CompletionItemKindValue,
+		kind:       KindValue,
 		detail:     "example from " + name + " docs",
 		typ:        t,
 		insert:     text,
