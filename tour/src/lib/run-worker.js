@@ -10,6 +10,8 @@
 //        { id, op: "hover", source, line, col } // LSP hover (1-based pos)
 //        { id, op: "hover", source, file, line, col } // hover in tab `file` of a multi-file
 //                                                      // source, pos in that tab's own text
+//        { id, op: "complete", source, file, line, col } // completions at the cursor in tab
+//                                                      // `file`, pos as for hover
 //        { id, op: "stdlibTest", module, context, source } // run stdlib reference test
 //        { id, op: "sem", source }           // semantic tokens alone, no run
 //        { id, op: "sem", source, files }    // the same for a multi-file source
@@ -43,6 +45,8 @@
 //                                            // compares, { frame, matches, difference }
 //        { id, op: "format", output, error }  // formatter reply
 //        { id, op: "hover", markdown }        // hover reply
+//        { id, op: "complete", items, cut }   // completion reply: the items nomiCompleteIn
+//                                            // answers, cut when it capped the list
 //        { id, op: "sem", semtokens }         // semantic tokens reply
 //   out: { type: "ready" }                   // wasm loaded, queued work flushed
 //        { type: "exited" }                  // the Go runtime stopped; replace this worker
@@ -215,6 +219,23 @@ function handleOne(msg) {
         : self.nomiHover(msg.source, msg.line, msg.col),
     );
     postMessage({ id: msg.id, op: "hover", markdown: (!r.failure && r.value) || "" });
+    return;
+  }
+
+  // A wasm without nomiCompleteIn answers no completions.
+  if (msg.op === "complete") {
+    const r =
+      typeof self.nomiCompleteIn === "function"
+        ? callGo(() => self.nomiCompleteIn(msg.source, msg.file, msg.line, msg.col))
+        : { value: "" };
+    let answer = { items: [], cut: false };
+    if (!r.failure && r.value) {
+      try {
+        const v = JSON.parse(r.value);
+        answer = { items: Array.isArray(v.items) ? v.items : [], cut: !!v.cut };
+      } catch (_) {}
+    }
+    postMessage({ id: msg.id, op: "complete", ...answer });
     return;
   }
 

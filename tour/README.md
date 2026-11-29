@@ -168,8 +168,12 @@ files a `read-only:` word marks, and binary files are locked. A binary
 file is a `// FILE: <path> (base64)` section: its tab shows one line with
 its size, the run sends the section's base64 as the block holds it, and
 the static rendering keeps the base64 in the page, hidden, since the
-editor reads its source from there. Highlighting, hovers and runs use
-the same grammar, queries, analyzer and VM the editors use, compiled to wasm.
+editor reads its source from there. Highlighting, hovers, completion and
+runs use the same grammar, queries, analyzer and VM the editors use,
+compiled to wasm. Completion (`attachCompletion`) asks after the reader
+types a `.` or a name's character and pauses, or on Ctrl+Space, and its
+list takes Up, Down, Enter, Tab and Esc only while it is open, so with it
+closed every key does what it does without it.
 Each file is highlighted in its own language (`fileLanguage` in
 `src/lib/highlight.mjs`): Nomi by the grammar, a `nomi.toml` or catalog as
 TOML, JSON as JSON, and anything else (data) uncolored. The build's static rendering of a block, which

@@ -129,8 +129,8 @@ function ensureWorker() {
       }
       return;
     }
-    if (m.op === "hover") {
-      if (m.id === hoverReq) hoverCb?.(m.markdown);
+    if (asks[m.op]) {
+      answerAsk(m);
       return;
     }
     if (m.op === "sem") {
@@ -198,33 +198,29 @@ function killWorker() {
 
 // failAll reports one worker-wide failure to everything in flight, so a broken
 // worker never masquerades as a slow program. Each pending run gets `reason`;
-// pending formatter and hover requests are released so the editor does not sit
-// in its formatting state forever waiting on a worker that is gone.
+// pending formatter, hover and completion requests are released so the
+// editor does not sit in its formatting state forever waiting on a worker
+// that is gone.
 function failAll(reason) {
   const runs = [...pending.values()];
   const formats = [...formatCbs.values()];
-  const hover = hoverCb;
   killWorker();
-  hoverCb = null;
-  hoverReq = null;
   for (const p of runs) p.cbs.onFail?.(reason);
   for (const f of formats) f.cb("", reason);
-  hover?.("");
+  releaseAsks();
 }
 
 // restartWorker replaces the worker and re-sends every run and format request
 // still waiting on it, so one block that has to be killed (a timeout) or that
 // stopped the Go runtime does not silently drop the other blocks' requests
-// queued behind it. A pending hover is released; the next mouse move asks again.
+// queued behind it. A pending hover or completion is released; the next mouse
+// move or key asks again.
 function restartWorker() {
   const runs = [...pending.values()];
   const formats = [...formatCbs.entries()];
   const sems = [...semCbs.entries()];
-  const hover = hoverCb;
   killWorker();
-  hoverCb = null;
-  hoverReq = null;
-  hover?.("");
+  releaseAsks();
   // The replacement loads the wasm again before it starts any of them. A
   // block that draws handed its canvas to the worker that is gone, so its
   // program ends with it.
@@ -333,19 +329,49 @@ function requestSem(source, files, cb) {
   postSem(id, { cb, msg });
 }
 
-// --- hover (LSP hover via the worker; shared, latest-wins) ---
-let hoverSeq = 0;
-let hoverReq = null;
-let hoverCb = null;
-// With file, source is a multi-file source and (line, col) is a position in
-// that tab's own text; the worker analyzes the whole program.
-function requestHover(source, line, col, cb, file) {
+// --- hover and completion (the language server's answers via the worker) ---
+// Each op keeps one request in flight across the page, the latest: an
+// answer to an earlier one is dropped. A released request's callback hears
+// null.
+const asks = { hover: { seq: 0, id: null, cb: null }, complete: { seq: 0, id: null, cb: null } };
+function askWorker(op, msg, cb) {
   ensureWorker();
-  hoverReq = "h" + ++hoverSeq;
-  hoverCb = cb;
-  const msg = { id: hoverReq, op: "hover", source, line, col };
+  const a = asks[op];
+  a.id = op + ++a.seq;
+  a.cb = cb;
+  worker.postMessage({ ...msg, id: a.id, op });
+}
+function answerAsk(m) {
+  const a = asks[m.op];
+  if (m.id !== a.id) return;
+  const cb = a.cb;
+  a.id = a.cb = null;
+  cb?.(m);
+}
+function releaseAsks() {
+  for (const a of Object.values(asks)) {
+    const cb = a.cb;
+    a.id = a.cb = null;
+    cb?.(null);
+  }
+}
+
+// With file, source is a multi-file source and (line, col) is a position in
+// that tab's own text; the worker analyzes the whole program. line and col
+// count from 1, col in characters.
+function requestHover(source, line, col, cb, file) {
+  const msg = { source, line, col };
   if (file) msg.file = file;
-  worker.postMessage(msg);
+  askWorker("hover", msg, (m) => cb(m?.markdown || ""));
+}
+
+// requestCompletion asks for the completions at (line, col) in the tab file
+// of source, a multi-file source, positions counted as requestHover counts
+// them. cb hears the items, none when the worker has none. The page filters
+// them as the reader types on, so a capped answer (cut) asks again only
+// once none of them matches.
+function requestCompletion(source, file, line, col, cb) {
+  askWorker("complete", { source, file, line, col }, (m) => cb(m?.items || []));
 }
 
 // tabLabel writes a tab's file name into btn, a file under a directory
@@ -1304,18 +1330,22 @@ function stitchFiles(files) {
   return files.map((f) => `// FILE: ${f.name}${f.base64 ? " (base64)" : ""}\n${f.body}`).join("\n\n");
 }
 
+// SINGLE_FILE is the file a single-file block is, as its bar and the wasm
+// (cmd/nomi-wasm's singleFile) name it.
+const SINGLE_FILE = "main.nomi";
+
 // Help tooltip for the live-indicator dot — same look as the LSP hover
 // (it reuses showTooltip / hideTooltip). The dot itself is the pulsing
 // accent indicator in the widget's top-right corner.
 const LIVE_HELP_HTML =
   "<p><strong>Interactive code.</strong> Edits run automatically as you type.</p>" +
-  "<p>Hover any identifier in the code for its signature and docs.</p>" +
+  "<p>Hover any identifier in the code for its signature and docs. Ctrl+Space lists what can go at the cursor.</p>" +
   "<p>Tab indents. Press Esc, then Tab, to move focus out of the editor.</p>";
 // The same tooltip for a ```nomi-run manual block's Run button: the block
 // runs only when asked.
 const MANUAL_HELP_HTML =
   "<p><strong>Interactive code.</strong> This example takes a moment to run, so edits run when you press <strong>Run</strong> (or Ctrl+Enter).</p>" +
-  "<p>Hover any identifier in the code for its signature and docs.</p>" +
+  "<p>Hover any identifier in the code for its signature and docs. Ctrl+Space lists what can go at the cursor.</p>" +
   "<p>Tab indents. Press Esc, then Tab, to move focus out of the editor.</p>";
 
 // chipped wraps a static block's <pre> in the element that carries its
@@ -2072,8 +2102,15 @@ const TAB_HINT = "Tab indents. Esc leaves the editor. Shift+Alt+F formats.";
 let tabHintCount = 0;
 // escapeClaimed is set while an editor's Esc keydown is dispatched, so the
 // large view's cancel, which that Esc would fire, leaves the view open: the
-// first Esc leaves the editor, the next closes the view.
+// first Esc closes the completion list or leaves the editor, the next closes
+// the view.
 let escapeClaimed = false;
+function claimEscape() {
+  escapeClaimed = true;
+  setTimeout(() => {
+    escapeClaimed = false;
+  });
+}
 
 // leaveEditor moves focus from ta to its editor's frame, which takes focus
 // only this way (tabindex -1) and names the example for a screen reader.
@@ -2148,10 +2185,7 @@ function tabKeys(ta, hint) {
     if (ev.key === "Escape") {
       ev.preventDefault();
       leaveEditor(ta);
-      escapeClaimed = true;
-      setTimeout(() => {
-        escapeClaimed = false;
-      });
+      claimEscape();
       return;
     }
     if (ev.key !== "Tab") return;
@@ -2528,7 +2562,7 @@ async function enhance(pre) {
   pre.replaceWith(widget);
   goal?.still();
   if (!predict) stage?.still();
-  widget.querySelector(".nomi-path-single").textContent = isStdlibTest ? "Interactive Tests" : "main.nomi";
+  widget.querySelector(".nomi-path-single").textContent = isStdlibTest ? "Interactive Tests" : SINGLE_FILE;
   const live = attachControls(widget, widget.querySelector(".nomi-bar"), out, expectError, runs.button ? () => run() : null,
     () => {
       edited = true;
@@ -2661,6 +2695,9 @@ async function enhance(pre) {
   tabKeys(ta, tabHint(widget.querySelector(".nomi-main")));
 
   attachHover(ta, marked, DOMPurify, (line, col, cb) => requestHover(ta.value, line, col, cb));
+  attachCompletion(ta, marked, DOMPurify, () => block.captures, (line, col, cb) =>
+    requestCompletion(stitchFiles([{ name: SINGLE_FILE, body: ta.value }]), SINGLE_FILE, line, col, cb),
+  );
 
   paint();
   if (recorded === null && !manual) {
@@ -2680,25 +2717,32 @@ async function enhance(pre) {
   });
 }
 
+// textGrid is the monospace grid an editor's textarea lays its text on: a
+// character in line l (from 0) and column c (from 0) has its top left corner
+// at (padL + c * charW, padT + l * lineH) in the textarea's box, before its
+// scroll. Hover maps the mouse to a cell with it, and completion a cell to
+// the pixels its popup sits under. Measure it when the textarea is shown,
+// since a multi-file editor's hidden tabs have no layout.
+function textGrid(ta) {
+  const cs = getComputedStyle(ta);
+  return {
+    padL: parseFloat(cs.paddingLeft) || 0,
+    padT: parseFloat(cs.paddingTop) || 0,
+    lineH: parseFloat(cs.lineHeight) || 20,
+    charW: measureCharWidth(cs),
+  };
+}
+
 // attachHover wires LSP hover to an editor's textarea: map the mouse to a
-// (line, col) on the monospace grid of the textarea's own text, ask
-// `ask(line, col, cb)` for the markdown, and show it in a tooltip, the same
-// content Zed shows. The grid is measured on first use, since a multi-file
-// editor's hidden tabs have no layout until shown.
+// (line, col) on the textarea's grid (textGrid), ask `ask(line, col, cb)`
+// for the markdown, and show it in a tooltip, the same content Zed shows.
+// The grid is measured on first use.
 function attachHover(ta, marked, DOMPurify, ask) {
   let grid = null;
   let hoverDebounce;
   let lastCell = "";
   ta.addEventListener("mousemove", (ev) => {
-    if (!grid) {
-      const cs = getComputedStyle(ta);
-      grid = {
-        padL: parseFloat(cs.paddingLeft) || 0,
-        padT: parseFloat(cs.paddingTop) || 0,
-        lineH: parseFloat(cs.lineHeight) || 20,
-        charW: measureCharWidth(cs),
-      };
-    }
+    if (!grid) grid = textGrid(ta);
     const rect = ta.getBoundingClientRect();
     const x = ev.clientX - rect.left - grid.padL + ta.scrollLeft;
     const y = ev.clientY - rect.top - grid.padT + ta.scrollTop;
@@ -2726,6 +2770,381 @@ function attachHover(ta, marked, DOMPurify, ask) {
     scheduleHideTooltip();
   });
   ta.addEventListener("scroll", hideTooltip);
+}
+
+// --- completion ---
+// attachCompletion gives an editor's textarea a completion popup, the list
+// the language server answers at the cursor (nomiCompleteIn, through
+// `ask(line, col, cb)`, positions as hover counts them). It asks after the
+// reader types a `.` or an identifier character and pauses, and at once on
+// Ctrl+Space, never in a read-only editor or in a comment or a string as
+// the editor's tree-sitter captures (`capturesOf()`) tell, and drops an
+// answer that arrives after the text or the cursor moved. An answer's item
+// replaces the columns from..to of the cursor's line with its insert. The
+// list is filtered on the page while the reader types within that word,
+// prefix matches first, and closes when the cursor leaves it.
+//
+// While the list is open, Up and Down move its selection, Enter and Tab
+// accept, and Esc closes it and does nothing else. A capturing listener on
+// the textarea's parent takes those keys before the editor's own (tabKeys,
+// format, run), so while the list is closed every key does what it does
+// without completion. Accepting inserts through the browser's own editing
+// (execCommand), so it is undone, painted and run as a typed edit is.
+//
+// The popup is one element for the page, as the hover tooltip is, placed
+// under the word on the textarea's grid (textGrid), or above it when the
+// viewport has no room below. The textarea keeps focus: it is a combobox
+// whose aria-activedescendant names the selected option.
+const COMPLETE_DELAY_MS = 150;
+const IDENT_CHAR = /[\p{L}\p{N}_]/u;
+// The node types whose text is a comment's or a string's own.
+const NOT_CODE = new Set([
+  "line_comment",
+  "doc_comment",
+  "shebang",
+  "string_content",
+  "triple_string_content",
+  "raw_string_content",
+  "escape_sequence",
+]);
+// The letter each kind's marker shows; another kind shows its first letter.
+const KIND_MARKS = { function: "f", type: "T", interface: "I", variant: "V", field: "F", module: "M", keyword: "K", local: "L" };
+const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "AltGraph"]);
+const CURSOR_KEYS = new Set(["ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
+
+let completion = null; // { root, list, doc }, the page's one popup
+let completionOwner = null; // { close, accept } of the editor showing it
+
+function completionPopup() {
+  if (!completion) {
+    const root = document.createElement("div");
+    root.className = "nomi-complete";
+    root.hidden = true;
+    const list = document.createElement("ul");
+    list.className = "nomi-complete-list";
+    list.id = "nomi-complete-list";
+    list.setAttribute("role", "listbox");
+    list.setAttribute("aria-label", "Completions");
+    const doc = document.createElement("div");
+    doc.className = "nomi-complete-doc";
+    doc.hidden = true;
+    root.append(list, doc);
+    // A press in the popup leaves focus in the editor, and a click or a
+    // tap on an option accepts it.
+    root.addEventListener("mousedown", (ev) => ev.preventDefault());
+    list.addEventListener("click", (ev) => {
+      const li = ev.target.closest?.("li[data-index]");
+      if (li) completionOwner?.accept(Number(li.dataset.index));
+    });
+    completion = { root, list, doc };
+  }
+  // In the large view, inside its dialog, which sits in the top layer.
+  const host = modal?.current ? modal.dialog : document.body;
+  if (completion.root.parentNode !== host) host.appendChild(completion.root);
+  return completion;
+}
+
+// inCommentOrString says whether the character before offset at is in a
+// comment or a string's text, by the smallest capture that holds it.
+function inCommentOrString(captures, at) {
+  const i = at - 1;
+  if (i < 0 || !captures) return false;
+  let best = null;
+  for (const c of captures) {
+    const s = c.node.startIndex, e = c.node.endIndex;
+    if (s <= i && i < e && (!best || e - s < best.e - best.s)) best = { s, e, type: c.node.type };
+  }
+  return !!best && NOT_CODE.has(best.type);
+}
+
+// rankCompletions is items whose label holds typed, ignoring case, those
+// that start with it first, each group in the answer's order, with where
+// the label holds it.
+function rankCompletions(items, typed) {
+  const t = typed.toLowerCase();
+  const prefix = [], inside = [];
+  for (const item of items) {
+    const at = String(item.label).toLowerCase().indexOf(t);
+    if (at === 0) prefix.push({ item, at });
+    else if (at > 0) inside.push({ item, at });
+  }
+  return prefix.concat(inside);
+}
+
+// firstParagraph is the doc an item shows: its text up to the first blank line.
+function firstParagraph(doc) {
+  return String(doc || "").trim().split(/\n\s*\n/)[0];
+}
+
+function attachCompletion(ta, marked, DOMPurify, capturesOf, ask) {
+  // A file only named, or a binary one, is read-only for good.
+  if (ta.readOnly) return;
+  ta.setAttribute("role", "combobox");
+  ta.setAttribute("aria-autocomplete", "list");
+  ta.setAttribute("aria-expanded", "false");
+  let timer = 0;
+  let asked = null; // the request in flight
+  // The open list: the answer's items, the cursor's line (lineStart), the
+  // cursor when asked (at), where the word starts (start), the matches
+  // shown and the selected one.
+  let shown = null;
+  let accepting = false;
+  const owner = {};
+
+  const close = () => {
+    clearTimeout(timer);
+    asked = null;
+    if (!shown) return;
+    shown = null;
+    if (completionOwner === owner) {
+      completionOwner = null;
+      completion.root.hidden = true;
+      completion.list.textContent = "";
+      document.removeEventListener("scroll", onScroll, true);
+      document.removeEventListener("pointerdown", onPointer, true);
+      window.removeEventListener("resize", close);
+    }
+    ta.setAttribute("aria-expanded", "false");
+    ta.removeAttribute("aria-controls");
+    ta.removeAttribute("aria-activedescendant");
+  };
+
+  const request = () => {
+    clearTimeout(timer);
+    if (ta.readOnly || document.activeElement !== ta) return;
+    const at = ta.selectionStart;
+    if (at !== ta.selectionEnd || inCommentOrString(capturesOf(), at)) return;
+    const value = ta.value;
+    const lineStart = value.lastIndexOf("\n", at - 1) + 1;
+    const line = value.slice(0, lineStart).split("\n").length;
+    const sent = {};
+    asked = sent;
+    ask(line, at - lineStart + 1, (items) => {
+      if (asked !== sent) return;
+      asked = null;
+      if (ta.value !== value || ta.selectionStart !== at || ta.selectionEnd !== at) return;
+      if (ta.readOnly || document.activeElement !== ta) return;
+      const usable = items.filter((it) => it && typeof it.label === "string" && it.label);
+      if (!usable.length) {
+        close();
+        return;
+      }
+      const from = Math.max(0, Math.min(Number(usable[0].from) || 0, at - lineStart));
+      open({ items: usable, lineStart, at, start: lineStart + from });
+    });
+  };
+
+  const open = (state) => {
+    if (completionOwner && completionOwner !== owner) completionOwner.close();
+    hideTooltip();
+    const pop = completionPopup();
+    if (completionOwner !== owner) {
+      completionOwner = owner;
+      document.addEventListener("scroll", onScroll, true);
+      document.addEventListener("pointerdown", onPointer, true);
+      window.addEventListener("resize", close);
+    }
+    shown = { ...state, grid: textGrid(ta), matches: [], selected: 0 };
+    pop.root.hidden = false;
+    ta.setAttribute("aria-expanded", "true");
+    ta.setAttribute("aria-controls", pop.list.id);
+    if (!refilter()) close();
+  };
+
+  // refilter shows the items matching the word typed so far, and answers
+  // whether any does.
+  const refilter = () => {
+    const typed = ta.value.slice(shown.start, ta.selectionStart);
+    const matches = rankCompletions(shown.items, typed);
+    if (!matches.length) return false;
+    shown.matches = matches;
+    shown.selected = 0;
+    const list = completion.list;
+    list.textContent = "";
+    matches.forEach(({ item, at }, i) => {
+      const li = document.createElement("li");
+      li.id = "nomi-complete-option-" + i;
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-label", item.detail ? item.label + ", " + item.detail : item.label);
+      li.dataset.index = String(i);
+      const kind = String(item.kind || "");
+      const mark = document.createElement("span");
+      mark.className = "nomi-complete-kind";
+      mark.dataset.kind = kind;
+      mark.setAttribute("aria-hidden", "true");
+      mark.title = kind;
+      mark.textContent = KIND_MARKS[kind] || kind.charAt(0);
+      const label = document.createElement("span");
+      label.className = "nomi-complete-label";
+      const typedPart = document.createElement("span");
+      typedPart.className = "nomi-complete-typed";
+      typedPart.textContent = item.label.slice(at, at + typed.length);
+      label.append(item.label.slice(0, at), typedPart, item.label.slice(at + typed.length));
+      li.append(mark, label);
+      if (item.detail) {
+        const detail = document.createElement("span");
+        detail.className = "nomi-complete-detail";
+        detail.textContent = item.detail;
+        li.append(detail);
+      }
+      list.append(li);
+    });
+    list.scrollTop = 0;
+    select(0);
+    return true;
+  };
+
+  const select = (i) => {
+    const { list, doc } = completion;
+    list.children[shown.selected]?.setAttribute("aria-selected", "false");
+    shown.selected = i;
+    const li = list.children[i];
+    li.setAttribute("aria-selected", "true");
+    ta.setAttribute("aria-activedescendant", li.id);
+    if (li.offsetTop < list.scrollTop) list.scrollTop = li.offsetTop;
+    else if (li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = li.offsetTop + li.offsetHeight - list.clientHeight;
+    }
+    const text = firstParagraph(shown.matches[i].item.doc);
+    doc.hidden = !text;
+    doc.innerHTML = text ? renderHoverMarkdown(text, marked, DOMPurify) : "";
+    place();
+  };
+
+  // place puts the popup under the word's line, its left edge at the word's
+  // start, inside the editor's box, or above the line when only above has
+  // room.
+  const place = () => {
+    const { root } = completion;
+    const { grid, start } = shown;
+    const value = ta.value;
+    const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+    const lineIndex = value.slice(0, lineStart).split("\n").length - 1;
+    const r = ta.getBoundingClientRect();
+    const box = (ta.closest(".nomi-editor") || ta).getBoundingClientRect();
+    const x = r.left + grid.padL + (start - lineStart) * grid.charW - ta.scrollLeft;
+    const top = r.top + grid.padT + lineIndex * grid.lineH - ta.scrollTop;
+    const bottom = top + grid.lineH;
+    // Measured at the viewport's corner, where nothing narrows it.
+    root.style.left = root.style.top = "0px";
+    const room = Math.max(0, Math.min(box.width, window.innerWidth - 16)) + "px";
+    root.style.minWidth = `min(18rem, ${room})`;
+    root.style.maxWidth = `min(36rem, ${room})`;
+    const p = root.getBoundingClientRect();
+    const left = Math.max(box.left, Math.min(x, box.right - p.width));
+    const below = window.innerHeight - 8 - bottom;
+    const above = top - 8;
+    const flip = p.height + 2 > below && above > below;
+    root.classList.toggle("is-above", flip);
+    root.style.left = Math.max(8, Math.min(left, window.innerWidth - 8 - p.width)) + "px";
+    root.style.top = (flip ? top - p.height - 2 : bottom + 2) + "px";
+  };
+
+  // follow keeps the list open while the cursor is in its word, filtered
+  // to what is typed there, and answers whether it is still open.
+  const follow = () => {
+    if (!shown) return false;
+    const at = ta.selectionStart;
+    const word = ta.value.slice(shown.start, at);
+    if (at !== ta.selectionEnd || at < shown.start || [...word].some((c) => !IDENT_CHAR.test(c))) {
+      close();
+      return false;
+    }
+    if (refilter()) return true;
+    close();
+    return false;
+  };
+
+  const accept = (i) => {
+    const { item } = shown.matches[i];
+    const { lineStart, at } = shown;
+    const cursor = ta.selectionStart;
+    const lineEnd = ta.value.indexOf("\n", cursor);
+    const from = Math.max(0, Math.min(Number(item.from) || 0, at - lineStart));
+    const tail = Math.max(0, lineStart + (Number(item.to) || 0) - at);
+    const start = Math.min(lineStart + from, cursor);
+    const end = Math.min(cursor + tail, lineEnd < 0 ? ta.value.length : lineEnd);
+    const insert = typeof item.insert === "string" ? item.insert : item.label;
+    close();
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(start, end);
+    accepting = true;
+    let inserted = false;
+    try {
+      inserted = document.execCommand("insertText", false, insert);
+    } finally {
+      accepting = false;
+    }
+    if (!inserted) {
+      ta.setRangeText(insert, start, end, "end");
+      ta.dispatchEvent(new Event("input"));
+    }
+  };
+
+  function onScroll(ev) {
+    if (completion.root.contains(ev.target)) return;
+    // The editor, or the large view around it, scrolled: the popup moves
+    // with the word. The page scrolled: it closes.
+    if (ev.target instanceof Element && ev.target.contains(ta)) place();
+    else close();
+  }
+  function onPointer(ev) {
+    if (!completion.root.contains(ev.target)) close();
+  }
+
+  owner.close = close;
+  owner.accept = (i) => {
+    if (shown && i < shown.matches.length) accept(i);
+  };
+
+  ta.parentElement.addEventListener(
+    "keydown",
+    (ev) => {
+      if (ev.target !== ta || ev.isComposing || ta.readOnly) return;
+      const plain = !ev.ctrlKey && !ev.altKey && !ev.metaKey && !ev.shiftKey;
+      const taken = () => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      };
+      if (ev.key === " " && ev.ctrlKey && !ev.altKey && !ev.metaKey && !ev.shiftKey) {
+        taken();
+        request();
+        return;
+      }
+      if (!shown) return;
+      const n = shown.matches.length;
+      if (plain && (ev.key === "ArrowDown" || ev.key === "ArrowUp")) {
+        taken();
+        select((shown.selected + (ev.key === "ArrowDown" ? 1 : n - 1)) % n);
+      } else if (plain && (ev.key === "Enter" || ev.key === "Tab")) {
+        taken();
+        accept(shown.selected);
+      } else if (plain && ev.key === "Escape") {
+        taken();
+        claimEscape();
+        close();
+      } else if (MODIFIER_KEYS.has(ev.key)) {
+        // Shift held to type a capital, or the start of a shortcut.
+      } else if (ev.ctrlKey || ev.altKey || ev.metaKey) {
+        // A shortcut (format, run, copy) does what it does, list closed.
+        close();
+      } else if (CURSOR_KEYS.has(ev.key)) {
+        // It moves the cursor after this event. A key that types is
+        // followed by its input.
+        setTimeout(follow, 0);
+      }
+    },
+    true,
+  );
+
+  ta.addEventListener("input", (ev) => {
+    if (accepting) return;
+    const typed = /^insert(Text|CompositionText)$/.test(ev.inputType || "") && ev.data ? [...ev.data].pop() : "";
+    if (shown && ev.inputType && follow()) return;
+    close();
+    if (typed === "." || (typed && IDENT_CHAR.test(typed))) timer = setTimeout(request, COMPLETE_DELAY_MS);
+  });
+  ta.addEventListener("blur", close);
 }
 
 // enhanceMultiFile renders a block split by `// FILE: <name>` markers as a
@@ -2946,6 +3365,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     if (p.lang === "nomi") {
       attachHover(p.ta, marked, DOMPurify, (line, col, cb) =>
         requestHover(stitchSource(), line, col, cb, p.file.name),
+      );
+      attachCompletion(p.ta, marked, DOMPurify, () => p.captures, (line, col, cb) =>
+        requestCompletion(stitchSource(), p.file.name, line, col, cb),
       );
     }
     p.ta.addEventListener("input", () => {

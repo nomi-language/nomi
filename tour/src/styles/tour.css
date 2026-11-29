@@ -1732,6 +1732,95 @@ dialog.nomi-modal::backdrop {
 }
 .nomi-hover code { font-family: var(--sl-font-mono); font-size: 1em; }
 
+/* Completion popup (nomiCompleteIn), on the hover tooltip's surface: eight
+   rows show, the rest scroll, and the selected item's doc sits below, or
+   above when the popup opens above its line. Its width stays within the
+   editor's (attachCompletion's place). */
+.nomi-complete {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text);
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  font-size: 0.85em;
+  line-height: 1.5;
+  overflow: hidden;
+}
+.nomi-complete[hidden],
+.nomi-complete-doc[hidden] { display: none; }
+.nomi-complete.is-above { flex-direction: column-reverse; }
+.nomi-complete-list {
+  position: relative;
+  max-height: calc(8 * 1.75em);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nomi-complete-list > li {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  height: 1.75em;
+  margin: 0;
+  padding: 0 0.6em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nomi-complete-list > li[aria-selected="true"] { background: var(--sl-color-accent-low); }
+.nomi-complete-kind {
+  flex: none;
+  width: 1.4em;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 4px;
+  color: var(--sl-color-gray-3);
+  font-family: var(--sl-font-mono);
+  font-size: 0.85em;
+  line-height: 1.4;
+  text-align: center;
+}
+.nomi-complete-kind[data-kind="function"] { color: var(--tok-fn); }
+.nomi-complete-kind[data-kind="type"],
+.nomi-complete-kind[data-kind="interface"],
+.nomi-complete-kind[data-kind="module"] { color: var(--tok-type); }
+.nomi-complete-kind[data-kind="variant"] { color: var(--tok-variant); }
+.nomi-complete-kind[data-kind="field"] { color: var(--tok-prop); }
+.nomi-complete-kind[data-kind="keyword"] { color: var(--tok-kw); }
+.nomi-complete-label {
+  flex: none;
+  font-family: var(--sl-font-mono);
+}
+.nomi-complete-typed {
+  color: var(--sl-color-text-accent);
+  font-weight: 700;
+}
+.nomi-complete-detail {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--sl-color-gray-3);
+  font-family: var(--sl-font-mono);
+  font-size: 0.9em;
+}
+.nomi-complete-doc {
+  max-height: 8em;
+  padding: 0.5em 0.75em;
+  border-top: 1px solid var(--sl-color-hairline);
+  overflow-y: auto;
+}
+.nomi-complete.is-above .nomi-complete-doc {
+  border-top: 0;
+  border-bottom: 1px solid var(--sl-color-hairline);
+}
+.nomi-complete-doc p { margin: 0; }
+.nomi-complete-doc code { font-family: var(--sl-font-mono); font-size: 1em; }
+
 /* Starlight asides (`:::note`, `:::tip`, etc.) — give the container more
    breathing room above so it reads as a clear pause from the main content,
    not a continuation. */
