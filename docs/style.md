@@ -2008,7 +2008,7 @@ When the rule is a test of one value that callers should go on using as
 the type it narrows (a port number, a divisor that is not zero, a
 tolerance that is not negative), declare a subtype instead (spec §4
 *Subtypes*; tour:
-[Structs, Enums & Distinct Types](/structs-enums-distinct/#subtypes)).
+[Validated Types & Subtypes](/validated-types-and-subtypes/#subtypes)).
 A parameter typed with the subtype replaces a check that traps or a
 `Result` the function returns only for that argument: a literal argument
 is checked when the program compiles, and a computed one goes through
