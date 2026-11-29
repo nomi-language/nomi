@@ -370,9 +370,10 @@ export default function rehypeShiki() {
               // ```nomi-run predict: the output panel asks the reader what
               // the block will do, and shows its record on Show me.
               if (words.includes("predict")) props.dataNomiPredict = "1";
-              // ```nomi-run lesson: a First Steps task. It runs only on its
-              // Check button, as a manual block runs on Run, and the client
-              // adds the hint and solution that follow it.
+              // ```nomi-run lesson: a task the reader finishes. It runs only
+              // on its Check button, or a goal lesson's picture's Run, as a
+              // manual block runs on Run, and the client adds the hint and
+              // solution that follow it.
               if (words.includes("lesson")) {
                 props.dataNomiManual = "1";
                 props.dataNomiLesson = "1";

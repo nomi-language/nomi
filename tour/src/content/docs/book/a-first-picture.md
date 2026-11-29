@@ -78,8 +78,8 @@ The first one is the width.
 ## Your turn
 
 Now you finish two programs yourself. Each one has a goal picture. Change
-the program until your picture matches it. Press **Run** to see your
-picture, and **Check** to compare it with the goal.
+the program until your picture matches it. Press **Run**, and the page shows
+your picture and tells you whether it matches the goal.
 
 This program draws a circle of 30. Make it draw a circle of 100.
 

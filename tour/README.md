@@ -116,13 +116,17 @@ tests alone (`nomiRun`'s mode `tests`). A goal lesson, one with no tests,
 gets a second picture, "Goal", beside its own, "Yours" (`.nomi-goal-pair`
 in `tour.css`): `rehype-shiki.mjs` carries the frame section after its
 ` ```nomi-solution ` fence as the solution's `data-nomi-goal`, and the
-worker draws it as it draws any recorded frame. Check runs the reader's
-program in mode `frame`, its main on a screen that closes at once, and the
-answer holds its first frame, drawn on "Yours", and whether it matches the
-goal, with a sentence naming the first difference (`stdcanvas.Compare`),
-which the lesson bar shows after "Not yet: your picture is not the same as
-the goal." Without `OffscreenCanvas` the picture says so and Run runs the
-tests. A block of several files gets the same picture (`drawOnStage` runs
+worker draws it as it draws any recorded frame. A goal lesson has no
+Check: the Run on "Yours" is its one button. Its drawing run carries the
+goal (`{ op: "draw", goal }`), and `nomiDraw` compares the first frame the
+program presents with it (`stdcanvas.Compare`, an empty frame when the run
+ends with none) and posts the answer at once (`{ kind: "compared" }`), so
+a game that runs on is judged by its first frame. `drawOnStage` hands it
+to the lesson bar: done, or "Not yet: your picture is not the same as the
+goal." and a sentence naming the first difference; an error the run ends
+with replaces it. Without `OffscreenCanvas` the picture says so and Run
+runs the tests, or for a goal lesson runs main on a screen that closes at
+once (`nomiRun`'s mode `frame`), which answers the same comparison. A block of several files gets the same picture (`drawOnStage` runs
 either kind), so a block that draws can show its `nomi.toml`.
 
 **Packages.** A block that imports a package the tour links (`play`,

@@ -1,12 +1,14 @@
 // A goal lesson, a ```nomi-run lesson block with no tests, shows two
-// pictures, the goal and the reader's, and its Check compares the reader's
-// first frame with the goal. The test loads tour-client.mjs into headless
-// Chrome over the DevTools protocol, on a page holding one goal lesson as
-// rehype-shiki.mjs writes it, with a run worker faked to record each
-// message: a "frame" run's answer matches the goal when the source draws a
-// circle of 100, and otherwise names a different size. It needs the staged
-// assets in public/nomi/ (scripts/build-tour-wasm.sh) and Chrome
-// (NOMI_CHROME names its binary), and skips without them.
+// pictures, the goal and the reader's, and has one button: the Run on the
+// reader's picture, which runs the program there and compares its first
+// frame with the goal. A lesson with tests keeps its Check. The test loads
+// tour-client.mjs into headless Chrome over the DevTools protocol, on a page
+// holding one lesson of each kind as rehype-shiki.mjs writes them, with a
+// run worker faked to record each message: a drawing run with a goal
+// answers a comparison that matches when the source draws a circle of 100,
+// and otherwise names a different size. It needs the staged assets in
+// public/nomi/ (scripts/build-tour-wasm.sh) and Chrome (NOMI_CHROME names
+// its binary), and skips without them.
 //
 //   npm --prefix tour test
 import { test } from "node:test";
@@ -18,6 +20,7 @@ import { TOUR, findChrome, openPage, serve } from "./chrome.mjs";
 
 const circle = (r) => `Circle{radius: ${r}, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
 const program = (r) => `import play\n\nfn main()\n    play.circle(${r}) |> play.show()\nend`;
+const tested = `fn double(n: Int) -> Int\n    n\nend\n\ntest "double"\n    assert double(2) == 4\nend`;
 
 const PAGE = `<!doctype html>
 <html><head><meta charset="utf-8">
@@ -31,16 +34,19 @@ window.Worker = class {
       if (m.op === "sem") send({ id: m.id, op: "sem", semtokens: [] });
       else if (m.op === "format") send({ id: m.id, op: "format", output: m.source, error: "" });
       else if (m.op === "hover") send({ id: m.id, op: "hover", markdown: "" });
-      else if (m.op === "still" || m.op === "display" || m.op === "resize") return;
+      else if (m.op === "still" || m.op === "display" || m.op === "resize" || m.op === "page") return;
       else {
         send({ id: m.id, kind: "start" });
         send({ id: m.id, kind: "sem", semtokens: [] });
-        const answer = { id: m.id, kind: "run", output: "", error: "", stage: "" };
-        if (m.mode === "frame") {
-          const matches = m.source.includes("circle(100)");
-          answer.compared = { frame: matches ? m.goal : "${circle(30)}", matches, difference: matches ? "" : "A shape is a different size." };
+        if (m.op === "draw") {
+          send({ id: m.id, kind: "frame" });
+          if (m.goal !== undefined) {
+            const matches = m.source.includes("circle(100)");
+            send({ id: m.id, kind: "compared", compared: { frame: matches ? m.goal : "${circle(30)}", matches, difference: matches ? "" : "A shape is a different size." } });
+          }
+          send({ id: m.id, kind: "drawn" });
         }
-        send(answer);
+        send({ id: m.id, kind: "run", output: "", error: "", stage: "" });
       }
     }, 0);
   }
@@ -54,6 +60,10 @@ window.Worker = class {
 <div class="nomi-lesson-hint" hidden data-nomi-hint><p>Change only the number.</p></div>
 <div class="nomi-lesson-solution" hidden data-nomi-solution data-nomi-goal="${circle(100)}"><pre class="nomi-tour nomi-code-nomi"><code class="language-nomi">${program(100)}
 </code></pre></div>
+<pre class="nomi-tour" data-nomi-manual="1" data-nomi-lesson="1"><code class="language-nomi-run">${tested}
+</code></pre>
+<div class="nomi-lesson-solution" hidden data-nomi-solution><pre class="nomi-tour nomi-code-nomi"><code class="language-nomi">${tested}
+</code></pre></div>
 </body></html>`;
 
 const IN_PAGE = `
@@ -62,27 +72,30 @@ const waitFor = async (what, ok) => {
     if (ok()) return;
     await new Promise((r) => setTimeout(r, 50));
   }
-  throw new Error("timed out waiting for " + what + ": " + JSON.stringify(window.posted));
+  throw new Error("timed out waiting for " + what + ": " + JSON.stringify(window.posted.map((m) => ({ ...m, canvas: undefined }))));
 };
-const widget = () => document.querySelector(".nomi-interactive");
-const status = () => document.querySelector(".nomi-lesson-status");
+const widgets = () => document.querySelectorAll(".nomi-interactive");
+const widget = () => widgets()[0];
+const status = () => widget().nextElementSibling.querySelector(".nomi-lesson-status");
 const stills = () => window.posted.filter((m) => m.op === "still").map((m) => m.frame);
-const runs = () => window.posted.filter((m) => !m.op);
-const check = async (code) => {
+const runs = () => window.posted.filter((m) => !m.op || m.op === "draw").map((m) => ({ ...m, canvas: undefined }));
+const yours = () => widget().querySelector(".nomi-goal-pair .nomi-stage:last-child .nomi-run-button");
+const run = async (code) => {
   const ta = widget().querySelector("textarea");
   if (code !== undefined) {
     ta.value = code;
     ta.dispatchEvent(new Event("input"));
   }
   const before = runs().length;
-  widget().querySelector(".nomi-out-panel > .nomi-out-head > .nomi-run-button").click();
-  await waitFor("the Check's answer", () => runs().length > before && status().textContent !== "");
+  const said = status().textContent;
+  yours().click();
+  await waitFor("the run's answer", () => runs().length > before && status().textContent !== said && yours().textContent === "Run");
   await new Promise((r) => setTimeout(r, 100));
   return { text: status().textContent, passed: status().classList.contains("is-passed"), run: runs().at(-1) };
 };
 `;
 
-test("a goal lesson shows the goal beside the reader's picture, and Check compares them", async (t) => {
+test("a goal lesson's one button is Run, which shows the reader's picture and compares it with the goal", async (t) => {
   const chrome = findChrome();
   if (!chrome) return t.skip("no Chrome; NOMI_CHROME names its binary");
   if (!existsSync(join(TOUR, "public/nomi/web-tree-sitter.js"))) {
@@ -94,14 +107,25 @@ test("a goal lesson shows the goal beside the reader's picture, and Check compar
   try {
     page = await openPage(chrome, `http://127.0.0.1:${server.address().port}/`, profile);
     const loaded = await page.evaluate(`(async () => {${IN_PAGE}
-      await waitFor("the lesson", () => widget() && stills().length === 2);
+      await waitFor("the lessons", () => widgets().length === 2 && stills().length === 2);
       const pair = widget().querySelector(".nomi-goal-pair");
+      const formatter = widget().querySelector(".nomi-bar .nomi-formatting");
       return {
         titles: [...pair.querySelectorAll(".nomi-stage .nomi-out-title")].map((e) => e.textContent),
         canvases: pair.querySelectorAll("canvas.nomi-stage-canvas").length,
         runButtons: [...pair.querySelectorAll(".nomi-stage")].map((s) => s.querySelector(".nomi-run-button")?.textContent ?? null),
+        buttons: [...widget().querySelectorAll(".nomi-run-button")].map((b) => b.textContent),
+        note: widget().querySelector(".nomi-out-panel > .nomi-out-head .nomi-out-note").textContent,
         stills: stills(),
-        check: widget().querySelector(".nomi-out-panel > .nomi-out-head > .nomi-run-button").textContent,
+        format: {
+          tag: formatter.tagName,
+          type: formatter.type,
+          name: formatter.getAttribute("aria-label"),
+          title: formatter.title,
+          text: formatter.textContent,
+          icon: formatter.querySelectorAll("svg").length,
+        },
+        testLessonButtons: [...widgets()[1].querySelectorAll(".nomi-run-button")].map((b) => b.textContent),
         runs: runs().length,
       };
     })()`);
@@ -109,24 +133,25 @@ test("a goal lesson shows the goal beside the reader's picture, and Check compar
       titles: ["Goal", "Yours"],
       canvases: 2,
       runButtons: [null, "Run"],
+      buttons: ["Run"],
+      note: "Press Run to compare your picture with the goal.",
       stills: [circle(100), circle(30)],
-      check: "Check",
+      format: { tag: "BUTTON", type: "button", name: "Format the code (Shift+Alt+F)", title: "Format the code (Shift+Alt+F)", text: "", icon: 1 },
+      testLessonButtons: ["Check"],
       runs: 0,
-    }, "the goal and the reader's picture each draw their frame, and only the reader's has a Run button");
+    }, "the goal and the reader's picture each draw their frame, the reader's Run is the goal lesson's one button, Format is an icon button, and a lesson with tests keeps Check");
 
-    const starter = await page.evaluate(`(async () => {${IN_PAGE} return check(); })()`);
+    const starter = await page.evaluate(`(async () => {${IN_PAGE} return run(); })()`);
     assert.equal(starter.text, "Not yet: your picture is not the same as the goal. A shape is a different size.");
     assert.equal(starter.passed, false);
-    assert.equal(starter.run.mode, "frame");
-    assert.equal(starter.run.goal, circle(100), "Check sends the goal with the reader's code");
+    assert.equal(starter.run.op, "draw", "Run runs the program on the reader's picture");
+    assert.equal(starter.run.goal, circle(100), "Run sends the goal with the reader's code");
 
-    const solved = await page.evaluate(`(async () => {${IN_PAGE}
-      const result = await check(${JSON.stringify(program(100))});
-      return { ...result, stills: stills() };
-    })()`);
+    const solved = await page.evaluate(`(async () => {${IN_PAGE} return run(${JSON.stringify(program(100))}); })()`);
     assert.equal(solved.passed, true);
     assert.match(solved.text, /^Your picture is the same as the goal\./);
-    assert.equal(solved.stills.at(-1), circle(100), "Check draws the frame it compared on the reader's picture");
+    assert.equal(solved.run.op, "draw");
+    assert.equal(solved.run.source, program(100));
   } finally {
     await page?.close();
     server.close();

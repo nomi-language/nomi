@@ -403,40 +403,19 @@ pre.nomi-tour {
   outline: 2px solid var(--sl-color-accent);
   outline-offset: 1px;
 }
-.nomi-formatting {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35em;
-  height: 18px;
-  padding: 0 0.55em;
-  border: 1px solid color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--tour-bg) 88%, var(--sl-color-accent) 12%);
-  color: var(--sl-color-accent);
-  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
-  font-size: 0.66em;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  opacity: 0.7;
-  transition: opacity 120ms ease-out;
-}
-.nomi-formatting:hover,
-.nomi-formatting:focus-visible {
-  opacity: 1;
-}
-.nomi-formatting:focus-visible {
-  outline: 2px solid var(--sl-color-accent);
-  outline-offset: 1px;
-}
-/* The spinner shows only while a format runs. */
+/* The Format button is an icon button like Copy and Open large (below).
+   While a format runs, and for a moment after one changed the code, a
+   spinner in the accent color takes its icon's place. */
 .nomi-interactive.is-formatting .nomi-formatting {
-  opacity: 1;
+  color: var(--sl-color-accent);
+}
+.nomi-interactive.is-formatting .nomi-formatting > svg {
+  display: none;
 }
 .nomi-interactive.is-formatting .nomi-formatting::before {
   content: "";
-  width: 0.62em;
-  height: 0.62em;
+  width: 10px;
+  height: 10px;
   flex: 0 0 auto;
   border-radius: 50%;
   border: 1.5px solid var(--sl-color-accent);
@@ -869,8 +848,9 @@ pre.nomi-tour {
   min-width: 0;
 }
 
-/* The button that opens a block in the large view, and every block's Copy
-   button (copyButton in tour-client.mjs). */
+/* The button that opens a block in the large view, a live block's Format
+   button, and every block's Copy button (copyButton in tour-client.mjs). */
+.nomi-formatting,
 .nomi-expand,
 .nomi-copy {
   display: inline-flex;
@@ -885,11 +865,13 @@ pre.nomi-tour {
   color: color-mix(in srgb, var(--tour-fg) 70%, transparent);
   cursor: pointer;
 }
+.nomi-formatting:hover,
 .nomi-expand:hover,
 .nomi-copy:hover {
   border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
   color: var(--sl-color-accent);
 }
+.nomi-formatting:focus-visible,
 .nomi-expand:focus-visible,
 .nomi-copy:focus-visible {
   outline: 2px solid var(--sl-color-accent);

@@ -123,8 +123,8 @@ filled and then moved looks the same as one moved and then filled.
 ## Your turn
 
 Each of these programs has a goal picture. Change the program until your
-picture matches it. Press **Run** to see your picture, and **Check** to
-compare it with the goal.
+picture matches it. Press **Run**, and the page shows your picture and tells
+you whether it matches the goal.
 
 This program draws a strip of grass as wide as the stage: a rectangle 400
 wide and 60 tall. Make it green.

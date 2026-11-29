@@ -545,8 +545,11 @@ func modTime(t *testing.T, path string) string {
 // tests' report after its output included, so the staged wasm's output is
 // compared with it whole, for a block with tests too. A First Steps lesson
 // with tests has no expect block: the staged wasm must print its tests'
-// report. A goal lesson's starter runs as its Check runs it, and the staged
-// wasm must answer its recorded first frame, not matching the goal.
+// report. A goal lesson's starter runs for its first frame (nomiRun's mode
+// "frame", as a page that cannot draw runs it), and the staged wasm must
+// answer its recorded first frame, not matching the goal;
+// TestTourWasmDrawsAndStops compares a drawing run's first frame as the
+// page's Run does.
 func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; loads a 25MB wasm under node; -short")
@@ -583,10 +586,10 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 		Tools []doctest.Tool `json:"tools,omitempty"`
 		// RetryOverMs runs the block again when its first run took longer.
 		RetryOverMs float64 `json:"retryOverMs,omitempty"`
-		// Mode is nomiRun's mode. A block that draws runs as a lesson's
-		// Check runs one: "tests", its tests alone, since Node has no
-		// screen, or for a goal lesson "frame", its first frame compared
-		// with Goal.
+		// Mode is nomiRun's mode. A block that draws runs as a page that
+		// cannot draw runs one: "tests", its tests alone, since Node has
+		// no screen, or for a goal lesson "frame", its first frame
+		// compared with Goal.
 		Mode string `json:"mode,omitempty"`
 		Goal string `json:"goal,omitempty"`
 	}
@@ -649,7 +652,7 @@ line under its subject).`,
 				return
 			}
 			if b.goal != "" {
-				// A goal lesson's Check runs the starter for its first
+				// A goal lesson's run of the starter answers its first
 				// frame, which must be the one its record holds, and
 				// compares it with the goal, which it must not match;
 				// TestTourDoctests holds the lesson to that.
@@ -816,6 +819,9 @@ func TestTourWasmDrawsAndStops(t *testing.T) {
 	}
 	type draw struct {
 		StopAfter int `json:"stopAfter"`
+		// Goal is a goal lesson's goal, which the run compares its first
+		// frame with, as the page's Run does in a goal lesson.
+		Goal *string `json:"goal,omitempty"`
 	}
 	type probe struct {
 		Name   string  `json:"name"`
@@ -852,17 +858,35 @@ entry_points = ["main"]
 [dependencies]
 ` + tourpackages.Entry("play") + "\n"
 	frame := "Save\nMove{x: 0, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n"
+	other := "Circle{radius: 20, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
 	answers := runUnderNode(t, node, []probe{
 		{Name: "game", Source: game, Draw: &draw{StopAfter: 5}},
 		{Name: "picture", Still: &frame},
 		{Name: "no frame", Still: new("Square{size: 3}")},
+		{Name: "game drawing its goal", Source: game, Draw: &draw{StopAfter: 5, Goal: &frame}},
+		{Name: "game drawing another goal", Source: game, Draw: &draw{StopAfter: 5, Goal: &other}},
 	})
-	if len(answers) != 3 {
-		t.Fatalf("staged wasm answered %d of 3 probes", len(answers))
+	if len(answers) != 5 {
+		t.Fatalf("staged wasm answered %d of 5 probes", len(answers))
 	}
-	if got := answers[0]; got.Error != "" || got.Frames < 5 || !got.Drawn || !strings.Contains(got.Output, "test result: ok. 1 passed, 0 failed") {
-		t.Errorf("the game through nomiDraw: %d frames, main returned %v, output %q, error %q; want at least 5 frames, main returned, the tests' report and no error. Fix: %s",
-			got.Frames, got.Drawn, got.Output, got.Error, rebuildInstruction)
+	for _, got := range []nodeAnswer{answers[0], answers[3], answers[4]} {
+		if got.Error != "" || got.Frames < 5 || !got.Drawn || !strings.Contains(got.Output, "test result: ok. 1 passed, 0 failed") {
+			t.Errorf("%s through nomiDraw: %d frames, main returned %v, output %q, error %q; want at least 5 frames, main returned, the tests' report and no error. Fix: %s",
+				got.Name, got.Frames, got.Drawn, got.Output, got.Error, rebuildInstruction)
+		}
+	}
+	if got := answers[0]; got.Compares != 0 {
+		t.Errorf("a drawing run with no goal compared %d times; want none", got.Compares)
+	}
+	// A goal lesson's run compares its first frame with the goal once,
+	// though the game runs on for more frames.
+	if got := answers[3]; got.Compares != 1 || !got.Matches || got.Difference != "" || strings.TrimSuffix(got.Frame, "\n") != strings.TrimSuffix(frame, "\n") {
+		t.Errorf("the game drawing its goal compared %d times, matching %v (%q), first frame\n%s\nwant one comparison, matching, of the first frame\n%s\nFix: %s",
+			got.Compares, got.Matches, got.Difference, got.Frame, frame, rebuildInstruction)
+	}
+	if got := answers[4]; got.Compares != 1 || got.Matches || got.Difference == "" {
+		t.Errorf("the game drawing another goal compared %d times, matching %v (%q); want one comparison, not matching, naming the difference. Fix: %s",
+			got.Compares, got.Matches, got.Difference, rebuildInstruction)
 	}
 	if got := answers[1]; got.Error != "" || !strings.Contains(got.Output, "arc") || !strings.Contains(got.Output, "fill") {
 		t.Errorf("nomiStill drew the calls\n%s\nerror %q; want an arc filled. Fix: %s", got.Output, got.Error, rebuildInstruction)
@@ -1139,7 +1163,9 @@ type nodeAnswer struct {
 	Drawn  bool `json:"drawn"`
 	Calls  int  `json:"calls"`
 	// Frame, Matches and Difference are a "frame" run's first frame and
-	// how it compares with the probe's goal.
+	// how it compares with the probe's goal, or what a drawing run with a
+	// goal told its compared, which it called Compares times.
+	Compares   int    `json:"compares"`
 	Frame      string `json:"frame"`
 	Matches    bool   `json:"matches"`
 	Difference string `json:"difference"`
@@ -1265,6 +1291,8 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
       let frames = 0;
       let mainReturned = false;
       let events = null;
+      let compares = 0;
+      let compared = {};
       events = globalThis.nomiDraw(p.source, fakeContext(calls), {
         presented() {
           frames++;
@@ -1273,10 +1301,17 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
         drawn() {
           mainReturned = true;
         },
-        done(r) {
-          resolve({ name: p.name, output: r.output, error: r.error, stage: r.stage || "", frames, drawn: mainReturned, calls: calls.length });
+        compared(c) {
+          compares++;
+          compared = { frame: c.frame, matches: c.matches, difference: c.difference };
         },
-      });
+        done(r) {
+          resolve({
+            name: p.name, output: r.output, error: r.error, stage: r.stage || "", frames, drawn: mainReturned, calls: calls.length,
+            compares, frame: compared.frame || "", matches: !!compared.matches, difference: compared.difference || "",
+          });
+        },
+      }, p.draw.goal);
       if (frames >= p.draw.stopAfter) events.stop();
     });
   }

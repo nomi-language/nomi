@@ -846,17 +846,18 @@ the doctest:
   before `nomi run`.
 - **`lesson`**: a task the reader finishes (`tour/src/content/docs/learn/`
   and `tour/src/content/docs/book/`). One file holds the code, and in a lesson with tests the `test`
-  blocks that check it, with a comment saying the tests need no change. It
-  runs only on its Check button and has no expect block. A ` ```nomi-hint `
+  blocks that check it, with a comment saying the tests need no change. A
+  lesson with tests runs only on its Check button and has no expect block. A ` ```nomi-hint `
   fence (plain text) and a ` ```nomi-solution ` fence (the file, solved)
   follow it, and the page reveals them on request. The doctest requires the
   starter to compile and fail a test, the solution to pass every test, and
   both to hold the same tests from the first `test` line on
   (`vmhost/tour_lesson_test.go`). A lesson whose starter has no `test`
   block is a goal lesson, and draws: its panel shows two pictures, "Goal"
-  and "Yours", and Check runs the reader's program for its first frame and
-  passes when that is the same steps as the goal's (`stdcanvas.Compare`),
-  else names the first difference. The goal is the solution's first frame,
+  and "Yours", and has one button, the Run on "Yours": it runs the program
+  there, live, and its first frame passes when it is the same steps as
+  the goal's (`stdcanvas.Compare`), else the lesson bar names the first
+  difference. The goal is the solution's first frame,
   recorded in an expect block after the ` ```nomi-solution ` fence as a
   `first frame:` section, written by the same regeneration. The doctest
   requires the starter and the solution to compile and draw different first
@@ -867,7 +868,7 @@ the doctest:
   must pass, then on the bug, where one must fail. There the starter and
   solution share the code before the first `test` line instead, and the
   doctest requires the starter's tests to pass on both and the solution's
-  to catch the bug. A Check that does not compile shows a
+  to catch the bug. A lesson's run that does not compile shows a
   plain note for its first error from `tour/public/lesson-notes.json`;
   `TestLessonNotesMatchTheirErrors` compiles each note's example and
   requires its first error to find that note first, so reword a message
@@ -885,8 +886,8 @@ program runs only then, on its own goroutine in the worker, drawing on an
 OffscreenCanvas; Stop or an edit ends it and leaves its last frame, and one
 picture runs at a time. Instead of the run budget, a running program that
 draws no frame for 2 seconds is stopped. A lesson may draw: Check runs its
-tests alone, or a goal lesson's first frame, and its expect block holds
-only the frame section. A block
+tests alone, a goal lesson's Run compares its first frame, and its expect
+block holds only the frame section. A block
 that draws is one file, with no `manual` or `tool:` word.
 `tour/src/content/docs/play-demo.md`, a page no sidebar lists, holds one of
 each kind.

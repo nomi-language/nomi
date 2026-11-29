@@ -4,7 +4,7 @@
 // GOARCH=wasm, it registers these global functions:
 //
 //	nomiRun(source, mode?, goal?) -> { output, error, stage }        // run a program on the VM
-//	nomiDraw(source, context, page) -> { key, pointer, press, stop } // start a program that draws (draw.go)
+//	nomiDraw(source, context, page, goal?) -> { key, pointer, press, stop } // start a program that draws (draw.go)
 //	nomiStill(context, frame)   -> string (error)                    // draw a recorded frame
 //	nomiRunStdlibTest(module, body, context) -> { output, error, stage }
 //	nomiTool(source, module, name) -> { output, error, stage, source, files } // `nomi tool` in a block's project
@@ -71,10 +71,9 @@ const (
 // mode. With none it runs main and then the tests. With "tests" it runs
 // the tests alone, as a Check of a lesson that draws and has tests runs
 // it: its main would wait for a screen the run has none of. With "frame"
-// it runs main on a screen that closes at once, as a goal lesson's Check
-// runs the reader's program (runForFrame), and the answer also holds
-// `frame`, `matches` and `difference`, measured against args[2], the
-// goal's first frame as text.
+// it runs main on a screen that closes at once (runForFrame), and the
+// answer also holds `frame`, `matches` and `difference`, measured against
+// args[2], the goal's first frame as text.
 func run(this js.Value, args []js.Value) any {
 	if len(args) < 1 {
 		return result("", "no source provided")
@@ -98,14 +97,15 @@ func run(this js.Value, args []js.Value) any {
 
 // runForFrame runs src, its main and then its tests, on a recording screen
 // with no input, so `show` presents its one frame and `animate` and `game`
-// their first before the screen closes, and adds to runSource's answer the
-// first frame src presented as text (stdcanvas.Frame.Text, "" for none),
-// and whether it matches goal, a frame's text, and if not how it differs
-// (stdcanvas.Compare).
+// their first before the screen closes, and adds to runSource's answer how
+// the first frame src presented (an empty frame for none) compares with
+// goal, a frame's text (comparison). The page runs a goal lesson so only
+// in a browser that cannot draw; one that can compares the first frame of
+// the drawing run (draw.go).
 func runForFrame(src, goal string) any {
-	want, err := stdcanvas.ParseFrame(goal)
+	want, err := parseGoal(goal)
 	if err != nil {
-		return result("", "the goal is no frame: "+err.Error())
+		return result("", err.Error())
 	}
 	screen := stdcanvas.NewRecording()
 	res := runSource(src, screen, true, func() {}).(map[string]any)
@@ -113,9 +113,28 @@ func runForFrame(src, goal string) any {
 	if frames := screen.Frames(); len(frames) > 0 {
 		yours = frames[0]
 	}
-	res["frame"] = yours.Text()
-	res["matches"], res["difference"] = stdcanvas.Compare(want, yours)
+	for k, v := range comparison(want, yours) {
+		res[k] = v
+	}
 	return res
+}
+
+// parseGoal reads a goal lesson's goal, its solution's first frame as text.
+func parseGoal(goal string) (stdcanvas.Frame, error) {
+	want, err := stdcanvas.ParseFrame(goal)
+	if err != nil {
+		return nil, fmt.Errorf("the goal is no frame: %w", err)
+	}
+	return want, nil
+}
+
+// comparison answers how yours, a run's first frame, compares with want, a
+// goal lesson's goal, as the page reads it: `{ frame, matches, difference }`,
+// yours as text (stdcanvas.Frame.Text), whether the two match and, if not,
+// how they differ (stdcanvas.Compare).
+func comparison(want, yours stdcanvas.Frame) map[string]any {
+	matches, difference := stdcanvas.Compare(want, yours)
+	return map[string]any{"frame": yours.Text(), "matches": matches, "difference": difference}
 }
 
 // runSource loads src, a block, runs its main when runMain is set and then

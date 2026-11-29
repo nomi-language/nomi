@@ -28,12 +28,13 @@ import (
 //     lessonOf). It is held by checkTestWritingLesson.
 //   - A goal lesson, with none: the starter and the solution each compile
 //     and draw, and their first frames differ. The solution's first frame
-//     is the goal, which the page shows beside the reader's picture and
-//     Check compares the reader's first frame with (stdcanvas.Compare). It
-//     has no ```nomi-bug fence. It is held by goalLesson.
+//     is the goal, which the page shows beside the reader's picture, and
+//     the picture's Run compares the reader's first frame with it
+//     (stdcanvas.Compare). It has no ```nomi-bug fence. It is held by
+//     goalLesson.
 //
 // It answers what the lesson's <!-- expect --> block holds (lessonRecord):
-// the page shows no output until the reader presses Check, so a lesson has
+// the page shows no output until the reader runs it, so a lesson has
 // none, unless its starter draws. It answers too what the solution's
 // <!-- expect --> block holds: for a goal lesson the goal's frame section,
 // and for a lesson with tests nothing. page is the lesson's page, as
@@ -102,9 +103,10 @@ func goalLesson(t *testing.T, page string, b doctest.Block, solution, bug *docte
 	return doctest.WithFrame("", want.Text()), ""
 }
 
-// lessonFrame runs a goal lesson's file as its Check runs it (cmd/nomi-wasm's
-// nomiRun, mode "frame"), its main on a screen that closes at once, and
-// answers the first frame it drew, or what keeps it from drawing one.
+// lessonFrame runs a goal lesson's file as cmd/nomi-wasm's nomiRun runs it
+// in mode "frame", its main on a screen that closes at once, and answers
+// the first frame it drew, which the page's Run compares, or what keeps it
+// from drawing one.
 func lessonFrame(t *testing.T, page, code string) (frame stdcanvas.Frame, msg string) {
 	t.Helper()
 	screen := vmhost.NewRecordingDisplay()
