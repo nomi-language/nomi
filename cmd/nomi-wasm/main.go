@@ -14,7 +14,6 @@
 //	nomiHover(source, line, col) -> string (markdown)               // LSP hover
 //	nomiHoverIn(source, file, line, col) -> string (markdown)       // hover in one tab of a multi-file source
 //	nomiSemTokensIn(source, ...files) -> string (JSON {file: tokens}) // semantic tokens per tab
-//	nomiSetPage(path)                                                // the page's URL path, which tourpackages.Source reads
 //
 // both running entirely client-side — the engine behind an interactive language
 // tour (no server). The stdlib is //go:embed'd into the binary, so
@@ -151,7 +150,7 @@ func runSource(src string, screen vmhost.Display, runMain bool, drawn func()) (r
 	// A block whose nomi.toml names a package the tour links (`sqlite = {
 	// dir = "tour_packages/sqlite" }`) gets the package's files there
 	// (tourpackages.Source).
-	src, err := tourpackages.Source(page, src)
+	src, err := tourpackages.Source(src)
 	if err != nil {
 		return failed("", err.Error(), stageCompile)
 	}
@@ -224,7 +223,7 @@ func tool(this js.Value, args []js.Value) (res any) {
 		return result("", "source, module and tool name required")
 	}
 	src := args[0].String()
-	attached, err := tourpackages.Source(page, src)
+	attached, err := tourpackages.Source(src)
 	if err != nil {
 		return failed("", err.Error(), stageCompile)
 	}
@@ -353,14 +352,7 @@ func semTokensSrc(this js.Value, args []js.Value) (res any) {
 		return "[]"
 	}
 	src := args[0].String()
-	var toks []semtokens.Token
-	if namesTourPackages(src) {
-		// A block that imports a module the tour links is analyzed as the
-		// project nomiRun loads, so the module's names resolve.
-		toks = programOf(src).SemanticTokensIn(attachedEntry, reachedOf(src))
-	} else {
-		toks = highlight.SemanticTokens(src, std.Shared(), reachedOf(src), highlight.InFile(attachedEntry))
-	}
+	toks := highlight.SemanticTokens(src, std.Shared(), reachedOf(src), highlight.InFile(singleFile))
 	data, err := json.Marshal(semTokensOf(toks))
 	if err != nil {
 		return "[]"
@@ -388,15 +380,12 @@ func hoverSrc(this js.Value, args []js.Value) (res any) {
 		return ""
 	}
 	src := args[0].String()
-	if namesTourPackages(src) {
-		return programOf(src).HoverIn(attachedEntry, args[1].Int(), args[2].Int(), reachedOf(src))
-	}
 	fa, nodes := highlight.AnalyzeNodes(src, std.Shared())
 	if fa == nil {
 		return ""
 	}
 	line := args[1].Int()
-	return hoverdoc.AtReaching(fa, nodes, src, analysis.Pos{Line: line, Col: highlight.ByteCol(src, line, args[2].Int())}, reachedOf(src), highlight.InFile(attachedEntry))
+	return hoverdoc.AtReaching(fa, nodes, src, analysis.Pos{Line: line, Col: highlight.ByteCol(src, line, args[2].Int())}, reachedOf(src), highlight.InFile(singleFile))
 }
 
 // reaches is the effects the programs of the sources the page last asked
@@ -445,35 +434,17 @@ func programOf(src string) *highlight.Program {
 		lastProgram.source = src
 		// A source Source refuses is analyzed as it is, so its tabs still
 		// highlight; the run reports the refusal.
-		attached, _ := tourpackages.Source(page, src)
+		attached, _ := tourpackages.Source(src)
 		lastProgram.prog = highlight.AnalyzeProgram(attached, projectDir, std.Shared())
 	}
 	return lastProgram.prog
 }
 
-// page is the path of the page the worker runs blocks for, which the page
-// tells it once (nomiSetPage): tourpackages.Source reads it.
-var page string
-
-// setPage sets page to args[0], the page's URL path (`/databases/`).
-func setPage(this js.Value, args []js.Value) any {
-	if len(args) > 0 {
-		page = args[0].String()
-	}
-	return nil
-}
-
-// namesTourPackages reports whether src gets packages the tour links
-// (tourpackages.Source), so that it is analyzed as the project nomiRun
-// loads and their names resolve.
-func namesTourPackages(src string) bool {
-	attached, err := tourpackages.Source(page, src)
-	return err == nil && attached != src
-}
-
-// attachedEntry is a single-file block's file once tourpackages.Source has
-// attached the modules it imports.
-const attachedEntry = "main.nomi"
+// singleFile is the file a single-file block is, as the loader names it. A
+// single-file block names no packages, since it has no nomi.toml, so it is
+// analyzed on its own; a block that imports one the tour links has a
+// nomi.toml tab and is analyzed whole (programOf).
+const singleFile = "main.nomi"
 
 // hoverInSrc is hoverSrc for one tab of a multi-file source (args[0], the
 // tabs stitched with `// FILE:` markers): the hover markdown at (args[2],
@@ -568,7 +539,6 @@ func main() {
 	js.Global().Set("nomiWarm", js.FuncOf(warm))
 	js.Global().Set("nomiDraw", js.FuncOf(draw))
 	js.Global().Set("nomiStill", js.FuncOf(still))
-	js.Global().Set("nomiSetPage", js.FuncOf(setPage))
 	// Keep the Go runtime alive so the exported functions stay callable.
 	select {}
 }

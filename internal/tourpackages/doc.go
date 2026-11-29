@@ -47,13 +47,8 @@
 //
 // A block that imports a tour package and names no entry for it is an
 // error, at the import, whose help gives the lines to add, in the browser
-// and in the doctest alike. The one exception is the beginners' book
-// (pages under tour/src/content/docs/book/, attachesUnnamed): a first
-// chapter shows a program as the one file a beginner writes, so Source
-// writes the entry out of sight, in the block's nomi.toml or in one it
-// adds. The rule reads the page's path under the tour's docs, which the
-// doctest passes from the page's file and the page's worker from its URL
-// (nomiSetPage).
+// and in the doctest alike, on every page. A block of the beginners' book
+// shows its nomi.toml tab too.
 //
 // TestTourWasmAnswersTheTourBlocks runs every block on the staged wasm
 // under Node, held to its expect block; TestTourWasmRunsTheSqliteDriversTests

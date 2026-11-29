@@ -135,6 +135,24 @@ pre.nomi-tour {
 .nomi-lesson-solution .nomi-chip-nomi::before {
   content: "Solution";
 }
+/* A solution of several files shows as tabs (solutionTabs in
+   tour-client.mjs), labeled at the right of its bar as the chip labels a
+   solution of one file. */
+.nomi-solution-label {
+  order: 2;
+  align-self: center;
+  margin-left: auto;
+  margin-right: 0.75em;
+  padding: 0.2em 0.5em;
+  border-radius: 3px;
+  background: #5b79e3;
+  color: #fff;
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
 .nomi-chip-go::before {
   content: "Go";
   background: #25845f;

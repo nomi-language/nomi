@@ -12,9 +12,9 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// runDrawing loads src as a block of the beginners' book, one file whose
-// packages the tour attaches (tourpackages.Source), with opts, runs its main
-// and answers what it printed and how the run ended.
+// runDrawing loads src, one file, as a block of the beginners' book holds
+// it (bookSource), with opts, runs its main and answers what it printed and
+// how the run ended.
 func runDrawing(t *testing.T, src string, opts ...vmhost.Option) (string, error) {
 	t.Helper()
 	p, _, err := vmhost.LoadMarked(bookSource(t, src), t.TempDir(), opts...)
@@ -26,11 +26,16 @@ func runDrawing(t *testing.T, src string, opts ...vmhost.Option) (string, error)
 	return out.String(), err
 }
 
-// bookSource is src, one file, as a page of the beginners' book loads it:
-// with the packages it imports attached (tourpackages.Source).
+// bookSource is src, one file, as a block of the beginners' book holds it,
+// main.nomi beside a nomi.toml that names the tour packages it imports, and
+// as the tour loads it, with those packages attached (tourpackages.Source).
 func bookSource(t *testing.T, src string) string {
 	t.Helper()
-	attached, err := tourpackages.Source("book/", src)
+	block := "// FILE: main.nomi\n" + src + "\n// FILE: nomi.toml\n[package]\nname = \"picture\"\nentry_points = [\"main\"]\n\n[dependencies]\n"
+	for _, name := range tourpackages.Imported(src) {
+		block += tourpackages.Entry(name) + "\n"
+	}
+	attached, err := tourpackages.Source(block)
 	if err != nil {
 		t.Fatalf("the tour does not load the program: %v", err)
 	}

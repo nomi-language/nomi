@@ -103,9 +103,6 @@ let formatSeq = 0;
 function ensureWorker() {
   if (worker) return;
   worker = new Worker(ASSET("run-worker.js"));
-  // The worker loads a block by its page (tourpackages.Source), so it hears
-  // the page first.
-  worker.postMessage({ op: "page", page: location.pathname });
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.type === "ready") return;
@@ -1860,6 +1857,41 @@ function drawingStage(frame, launch, label = "Picture") {
   return stage;
 }
 
+// blockPicture gives a block that draws (frame, its recorded first frame,
+// or null for a block that draws nothing) its picture at the top of its
+// output panel, out, whose Run calls launch (drawingStage), and answers
+// { stage, goal }: that picture, and for a goal lesson (lesson, lessonOf's)
+// the goal's, which only shows its frame, before it, side by side where
+// there is room (tour.css's .nomi-goal-pair). The block draws their frames
+// (still) once it is in the page.
+function blockPicture(out, frame, launch, lesson) {
+  if (frame === null) return { stage: null, goal: null };
+  const goal = lesson?.goal != null ? drawingStage(lesson.goal, null, "Goal") : null;
+  const stage = drawingStage(frame, launch, goal ? "Yours" : "Picture");
+  if (goal) {
+    const pair = document.createElement("div");
+    pair.className = "nomi-goal-pair";
+    pair.append(goal.el, stage.el);
+    out.panel.prepend(pair);
+  } else out.panel.prepend(stage.el);
+  return { stage, goal };
+}
+
+// blockRuns answers how a block's runs go, for a block of one file or of
+// several: button, whether its output panel has a Run button (a manual
+// block's, which a lesson with tests calls Check; a goal lesson's one
+// button is its picture's Run); onStage, whether its picture's Run runs
+// it, so an edit only stops it (a block that draws, but for a lesson with
+// tests, which Check runs); and mode, dispatch's mode for that button's
+// run.
+function blockRuns(draws, manual, lesson) {
+  return {
+    button: manual && lesson?.goal == null,
+    onStage: draws && (!lesson || lesson.goal !== null),
+    mode: lesson ? lesson.mode : draws ? "tests" : "",
+  };
+}
+
 // drawOnStage runs code, a block's source, on canvas, its picture's (the
 // stage's launch), or with no canvas runs its tests, and answers the run's
 // id. files names a multi-file source's Nomi tabs, as for a run, and
@@ -2115,17 +2147,44 @@ function tabKeys(ta, hint) {
 // its first frame with the goal (drawOnStage). The ```nomi-hint
 // and ```nomi-solution fences that follow the block arrive as hidden
 // siblings (rehype-shiki.mjs), and the bar under the widget reveals them:
-// the hint first, then the solution. Nothing is kept between visits: a
-// lesson starts from its starter each time.
+// the hint first, then the solution. A lesson is one file or several
+// (`// FILE:` sections), and a block of either kind wires it the same way:
+// lessonOf, blockPicture, blockRuns and drawOnStage serve both. Nothing is
+// kept between visits: a lesson starts from its starter each time.
 const LESSON_PASSED = /test result: ok\./;
 const LESSON_FAILED = /test result: FAILED|^FAIL /m;
 
-// lessonTests is the part of a lesson's file from its first `test` line
-// on: the reader's tests, in a lesson where they write them.
-function lessonTests(code) {
-  const lines = code.split("\n");
+// testsOf is the part of text from its first `test` line on.
+function testsOf(text) {
+  const lines = text.split("\n");
   const i = lines.findIndex((l) => l.startsWith("test "));
   return i < 0 ? "" : lines.slice(i).join("\n");
+}
+
+// lessonTests answers the reader's tests in a lesson's code, a lesson where
+// they write them: { name, tests }, the tests from the first `test` line on
+// of the file that holds them (its first Nomi file with one), and that
+// file's name, null for a lesson of one file.
+function lessonTests(code) {
+  const files = splitFiles(code);
+  if (!files) return { name: null, tests: testsOf(code) };
+  const file = files.find((f) => fileLanguage(f.name) === "nomi" && testsOf(f.body) !== "");
+  return file ? { name: file.name, tests: testsOf(file.body) } : { name: null, tests: "" };
+}
+
+// withTests is code, a lesson's bug, with tests after the code of its file
+// named name (null for a lesson of one file), as the doctest runs them
+// (vmhost's withLessonTests).
+function withTests(code, name, tests) {
+  const files = splitFiles(code);
+  if (!files || name === null) return code + "\n\n" + tests;
+  return stitchFiles(files.map((f) => (f.name === name ? { ...f, body: f.body.replace(/\n+$/, "") + "\n\n" + tests } : f)));
+}
+
+// nomiFilesOf names a multi-file source's Nomi files, whose tokens a run
+// answers per file, or is undefined for a source of one file.
+function nomiFilesOf(source) {
+  return splitFiles(source)?.filter((f) => fileLanguage(f.name) === "nomi").map((f) => f.name);
 }
 
 // A compile error after a lesson's run gets a plain note under the status, from
@@ -2178,12 +2237,54 @@ function lessonNoteElement(note, groups) {
   return p;
 }
 
+// solutionTabs shows a lesson's solution of several files (`// FILE:`
+// sections) as the lesson's own editor shows its files: a tab per file
+// (tabsNav), opening on the first that is no setup file, each file
+// highlighted in its language and read-only. A solution of one file stays
+// the highlighted block it is.
+async function solutionTabs(solution) {
+  if (solution.dataset.tabs) return;
+  solution.dataset.tabs = "1";
+  const files = splitFiles(solution.querySelector("pre")?.textContent.replace(/\n+$/, "") ?? "");
+  if (!files || files.length < 2) return;
+  const { parser, query } = await syntax();
+  const view = document.createElement("div");
+  view.className = "nomi-interactive nomi-multifile nomi-solution-files";
+  const main = document.createElement("div");
+  main.className = "nomi-main";
+  const bar = document.createElement("div");
+  bar.className = "nomi-bar";
+  const label = document.createElement("span");
+  label.className = "nomi-solution-label";
+  label.textContent = "Solution";
+  bar.append(label);
+  const editors = document.createElement("div");
+  editors.className = "nomi-editors";
+  main.append(bar, editors);
+  view.append(main);
+  const first = Math.max(0, files.findIndex((f) => !isSetupFile(f.name)));
+  const panes = files.map((file, i) => {
+    const lang = fileLanguage(file.name);
+    const pane = document.createElement("div");
+    pane.className = "nomi-editor is-readonly";
+    pane.hidden = i !== first;
+    const code = document.createElement("pre");
+    code.className = "nomi-tour nomi-hl";
+    code.innerHTML = lang === "nomi" ? render(query.captures(parser.parse(file.body).rootNode), [], file.body) : renderData(lang, file.body);
+    pane.append(code);
+    editors.append(pane);
+    return { file, pane };
+  });
+  tabsNav(view, bar, panes, first, (i) => panes.forEach((p, j) => (p.pane.hidden = i !== j)));
+  solution.replaceChildren(view);
+}
+
 // lessonOf collects the lesson's hint, solution and goal before the block
 // is replaced by its widget, and answers what attaches the lesson's bar,
 // its goal (a goal lesson's, or null) and how Check runs the reader's code
-// in a lesson with tests (mode: dispatch's). A lesson that draws and has
-// tests checks its tests alone, since its main waits for a screen (its
-// picture's Run runs that).
+// in a lesson with tests (mode: dispatch's), for a block of one file or of
+// several alike. A lesson that draws and has tests checks its tests alone,
+// since its main waits for a screen (its picture's Run runs that).
 function lessonOf(pre) {
   const draws = pre.dataset.nomiDraws === "1";
   let hint = null;
@@ -2244,9 +2345,10 @@ function lessonOf(pre) {
         showSolution.className = "nomi-lesson-button";
         showSolution.textContent = "Show the solution";
         showSolution.hidden = !!hint;
-        showSolution.addEventListener("click", () => {
-          solution.hidden = false;
+        showSolution.addEventListener("click", async () => {
           showSolution.hidden = true;
+          await solutionTabs(solution);
+          solution.hidden = false;
         });
         buttons.append(showSolution);
       }
@@ -2264,11 +2366,12 @@ function lessonOf(pre) {
         status.append(link);
       }
     },
-    // result judges a Check's run of the reader's file, code, or a goal
-    // lesson's Run of it. In a lesson with a planted bug (```nomi-bug) the
-    // reader writes the tests: they pass on the lesson's function, and
-    // then they run once more on the
-    // bug in its place, where at least one must fail. In a goal lesson,
+    // result judges a Check's run of the reader's code, its file or its
+    // files stitched, or a goal lesson's Run of it. In a lesson with a
+    // planted bug (```nomi-bug, the lesson's files with a mistake in their
+    // code) the reader writes the tests: they pass on the lesson's code,
+    // and then they run once more after the bug's code in the file that
+    // holds them (withTests), where at least one must fail. In a goal lesson,
     // compared is how the run's first frame compares with the goal
     // (stdcanvas.Compare): its difference names how it differs, or is ""
     // for a difference no sentence names.
@@ -2308,7 +2411,9 @@ function lessonOf(pre) {
             status.textContent = "Your tests didn't run on the function with the mistake: " + (err || "no report") + ".";
           }
         };
-        dispatch(++reqSeq, bug + "\n\n" + lessonTests(code), { onRun: settle, onFail: (reason) => settle("", reason) }, undefined, [], true, draws ? "tests" : "");
+        const { name, tests } = lessonTests(code);
+        const planted = withTests(bug, name, tests);
+        dispatch(++reqSeq, planted, { onRun: settle, onFail: (reason) => settle("", reason) }, nomiFilesOf(planted), [], true, draws ? "tests" : "");
       } else if (!error && !LESSON_FAILED.test(shown) && bug != null) {
         status.className = "nomi-lesson-status is-failed";
         status.textContent = "Write at least one test below the function, then press Check.";
@@ -2373,8 +2478,9 @@ async function enhance(pre) {
       .split(" ")
       .filter(Boolean)
       .map((w) => ({ module: w.slice(0, w.indexOf("/")), name: w.slice(w.indexOf("/") + 1) }));
-    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools, predict, frame);
+    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools, predict, frame, lesson);
   }
+  const runs = blockRuns(draws, manual, lesson);
 
   const widget = document.createElement("div");
   widget.className = "nomi-interactive" + (isStdlibTest ? " nomi-stdlib-test" : "");
@@ -2392,22 +2498,12 @@ async function enhance(pre) {
     "</div>";
   const out = outputPanel("Output");
   widget.append(out.panel);
-  // A goal lesson's panel holds two pictures, the goal and the reader's,
-  // side by side where there is room (tour.css's .nomi-goal-pair).
-  const goal = draws && lesson?.goal != null ? drawingStage(lesson.goal, null, "Goal") : null;
-  const stage = draws ? drawingStage(frame, (canvas) => drawRun(canvas), goal ? "Yours" : "Picture") : null;
-  if (goal) {
-    const pair = document.createElement("div");
-    pair.className = "nomi-goal-pair";
-    pair.append(goal.el, stage.el);
-    out.panel.prepend(pair);
-  } else if (stage) out.panel.prepend(stage.el);
+  const { stage, goal } = blockPicture(out, frame, (canvas) => drawRun(canvas), lesson);
   pre.replaceWith(widget);
   goal?.still();
   if (!predict) stage?.still();
   widget.querySelector(".nomi-path-single").textContent = isStdlibTest ? "Interactive Tests" : "main.nomi";
-  // A goal lesson's one button is its picture's Run, which also compares.
-  const live = attachControls(widget, widget.querySelector(".nomi-bar"), out, expectError, manual && !goal ? () => run() : null,
+  const live = attachControls(widget, widget.querySelector(".nomi-bar"), out, expectError, runs.button ? () => run() : null,
     () => {
       edited = true;
       formatNow(ta.value);
@@ -2443,11 +2539,10 @@ async function enhance(pre) {
       rerun();
     }, isStdlibTest ? "formatTestBody" : "format");
   };
-  // After an edit the code runs again, except a block that draws and is no
-  // lesson with tests: its picture's Run runs it, and the edit stops it.
-  const onStage = draws && (!lesson || goal !== null);
+  // After an edit the code runs again, except a block its picture's Run
+  // runs (blockRuns): the edit stops it.
   const rerun = () => {
-    if (onStage) stage.edited();
+    if (runs.onStage) stage.edited();
     else run();
   };
   // Leaving the editor formats text a run found good, as saving does.
@@ -2465,7 +2560,7 @@ async function enhance(pre) {
     const status = out.beginRun(manual ? 0 : STATUS_DELAY_MS);
     const runner = isStdlibTest
       ? (callbacks) => dispatchStdlibTest(id, stdlibModule, stdlibContext, code, callbacks)
-      : (callbacks) => dispatch(id, code, callbacks, undefined, [], manual, lesson ? lesson.mode : draws ? "tests" : "");
+      : (callbacks) => dispatch(id, code, callbacks, undefined, [], manual, runs.mode);
     runner({
       onLoading: status.loading,
       onStart: status.started,
@@ -2498,7 +2593,7 @@ async function enhance(pre) {
     const { code, captures } = block;
     return drawOnStage(block, stage, out, code, undefined, canvas, parser, query, (sem) => {
       hl.innerHTML = render(captures, sem, code, EDITOR_RENDER);
-    }, goal ? lesson : null);
+    }, lesson);
   };
 
   let debounce;
@@ -2533,7 +2628,7 @@ async function enhance(pre) {
     }
     if ((manual || draws) && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
       ev.preventDefault();
-      if (onStage) stage.start();
+      if (runs.onStage) stage.start();
       else run();
     }
   });
@@ -2622,9 +2717,11 @@ function attachHover(ta, marked, DOMPurify, ask) {
 // tab's text is its file's text, so a position in the tab is a position in
 // that file and needs no offset. TOML tabs get neither. A block that draws
 // (frame, its recorded first frame, or null) gets the picture a
-// single-file one gets (drawingStage), whose Run runs it.
-async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools = [], predict = false, frame = null) {
+// single-file one gets (blockPicture), whose Run runs it, and a lesson
+// (lesson, lessonOf's, or null) is wired as a single-file one is.
+async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools = [], predict = false, frame = null, lesson = null) {
   const draws = frame !== null;
+  const runs = blockRuns(draws, manual, lesson);
   const tree = usesTree(files);
   const widget = document.createElement("div");
   widget.className = "nomi-interactive nomi-multifile" + (tree ? " nomi-has-tree" : "");
@@ -2639,8 +2736,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const hint = tabHint(main);
   const out = outputPanel("Output");
   widget.append(main, out.panel);
-  const stage = draws ? drawingStage(frame, (canvas) => drawRun(canvas)) : null;
-  if (stage) out.panel.prepend(stage.el);
+  const { stage, goal } = blockPicture(out, frame, (canvas) => drawRun(canvas), lesson);
 
   // The block opens on its first file, the one the prose is about, unless
   // that is a setup file (go.mod, nomi.toml), which is never opened first.
@@ -2686,8 +2782,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   split.render();
 
   pre.replaceWith(widget);
+  goal?.still();
   if (!predict) stage?.still();
-  const live = attachControls(widget, bar, out, expectError, manual ? () => run() : null, () => {
+  const live = attachControls(widget, bar, out, expectError, runs.button ? () => run() : null, () => {
     edited = true;
     formatNow(nomiPanes.map((q) => ({ p: q, body: q.ta.value })));
   }, !draws);
@@ -2754,17 +2851,17 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       if (p.code === code) p.hl.innerHTML = render(captures, sem?.[p.file.name] || [], code, EDITOR_RENDER);
     }
   };
-  // After an edit the code runs again, except a block that draws: its
-  // picture's Run runs it, and the edit stops it.
+  // After an edit the code runs again, except a block its picture's Run
+  // runs (blockRuns): the edit stops it.
   const rerun = () => {
-    if (draws) stage.edited();
+    if (runs.onStage) stage.edited();
     else run();
   };
   const drawRun = (canvas) => {
     const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
     return drawOnStage(block, stage, out, stitchSource(), nomiPanes.map((p) => p.file.name), canvas, parser, query, (sem) =>
       paintTabs(painted, sem),
-    );
+    lesson);
   };
 
   const run = () => {
@@ -2799,6 +2896,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
         }
         trackExpected(stitched, error);
         showOutput(out, output, error, stage, parser, query);
+        lesson?.result(output, error, stitched);
         cleanFormatSnapshots = error ? null : snapshots;
         if (error) live.setFormatting(false);
         else formatIfLeft();
@@ -2808,10 +2906,11 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
         live.setRunning(false);
         status.end();
         showOutput(out, "", reason, stage || "", parser, query);
+        lesson?.result("", reason, stitched);
         cleanFormatSnapshots = null;
         live.setFormatting(false);
       },
-    }, nomiPanes.map((p) => p.file.name), tools, manual);
+    }, nomiPanes.map((p) => p.file.name), tools, manual, runs.mode);
   };
 
   let debounce;
@@ -2854,7 +2953,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       }
       if ((manual || draws) && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
         ev.preventDefault();
-        if (draws) stage.start();
+        if (runs.onStage) stage.start();
         else run();
       }
     });
@@ -2871,6 +2970,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   // runs it.
   showRecorded(out, recorded, expectError, manual || draws, parser, query);
   if (predict) holdForPrediction(out, panes.map((p) => p.ta), () => stage?.still());
+  lesson?.attach(widget, out);
   const id = ++reqSeq;
   block.req = id;
   const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));

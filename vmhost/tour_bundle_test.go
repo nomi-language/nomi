@@ -578,9 +578,6 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 	type probe struct {
 		Name   string `json:"name"`
 		Source string `json:"source"`
-		// Page is the block's page, which the page's worker hears first
-		// (nomiSetPage).
-		Page string `json:"page"`
 		// Tools are the block's tool: words, which the page runs before
 		// each run (nomiTool), its output first.
 		Tools []doctest.Tool `json:"tools,omitempty"`
@@ -610,7 +607,7 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 		case draws:
 			mode = "tests"
 		}
-		probes = append(probes, probe{Name: b.name, Source: b.block.Code, Page: b.page, Tools: b.block.Tools(), RetryOverMs: limitOf(b), Mode: mode, Goal: b.goal})
+		probes = append(probes, probe{Name: b.name, Source: b.block.Code, Tools: b.block.Tools(), RetryOverMs: limitOf(b), Mode: mode, Goal: b.goal})
 	}
 	answers := runUnderNode(t, node, probes)
 	if len(answers) != len(probes) {
@@ -830,7 +827,7 @@ func TestTourWasmDrawsAndStops(t *testing.T) {
 		Still  *string `json:"still,omitempty"`
 	}
 	// A game of two files, its program and the nomi.toml that names play,
-	// as a block outside the beginners' book names it.
+	// as a tour block names it.
 	game := `// FILE: main.nomi
 import play.{self, Input, Picture}
 
@@ -1072,9 +1069,7 @@ func tourRunLimits(t *testing.T) (run, manual float64) {
 }
 
 type tourBlock struct {
-	name string
-	// page is the block's page, as tourpackages.Source reads it (tourPage).
-	page     string
+	name     string
 	block    doctest.Block
 	hasTests bool
 	// goal is a goal lesson's goal, the first frame its solution's expect
@@ -1114,7 +1109,6 @@ func tourRunBlocks(t *testing.T) []tourBlock {
 			if b.HasInfo(doctest.InfoError) {
 				out = append(out, tourBlock{
 					name:  fmt.Sprintf("%s:L%d", filepath.Base(chapter), b.Line),
-					page:  tourPage(t, root, chapter),
 					block: b,
 				})
 				continue
@@ -1135,7 +1129,6 @@ func tourRunBlocks(t *testing.T) []tourBlock {
 			}
 			out = append(out, tourBlock{
 				name:     fmt.Sprintf("%s:L%d", filepath.Base(chapter), b.Line),
-				page:     tourPage(t, root, chapter),
 				block:    b,
 				hasTests: hasTests,
 				goal:     goal,
@@ -1317,8 +1310,6 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
   }
   function answer(p) {
     try {
-      // The page the block is on, as run-worker.js hears it first.
-      globalThis.nomiSetPage(p.page || "");
       if (p.draw) return drawn(p);
       if (p.still !== undefined) {
         // A recorded frame, drawn as the page draws a block's picture.
