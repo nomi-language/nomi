@@ -75,9 +75,9 @@ type SubtypeSiteStep struct {
 	// one after is a subtype of the next. 2 for the step Short of a
 	// literal of `type F E when ...` over `type E Short when ...`.
 	Wrapping int
-	// Key, for a generic subtype, names its declaration
-	// (genericSubtypeKey), so vmhost reports a rule with effects once,
-	// at the declaration, and not again at each literal.
+	// Key names the declaration of the step's type (subtypeKey), as the
+	// SubtypeRuleSite of that declaration does, so vmhost reports a rule
+	// with effects once, at the declaration, and not again at each literal.
 	Key string
 	// Of, when set, is the name of the subtype the literal's head names,
 	// whose rule this step is (analysis.SubtypeStep.Of): a diagnostic names
@@ -85,11 +85,15 @@ type SubtypeSiteStep struct {
 	Of string
 }
 
-// genericSubtypeKey names the declaration of the subtype t, a type
-// of it or the declaration itself: its declaring file and its name.
-func genericSubtypeKey(t analysis.Type) string {
-	if dt, ok := t.(*analysis.DistinctType); ok {
-		return dt.Origin + "\x00" + dt.Name
+// subtypeKey names the declaration of t, a type with a rule (a subtype, a
+// validated type or a validated struct) at any type arguments, or the
+// declaration itself: its declaring file and its name.
+func subtypeKey(t analysis.Type) string {
+	switch tt := t.(type) {
+	case *analysis.DistinctType:
+		return tt.Origin + "\x00" + tt.Name
+	case *analysis.StructType:
+		return tt.Origin + "\x00" + tt.Name
 	}
 	return ""
 }
@@ -111,8 +115,8 @@ type SubtypeRuleSite struct {
 	// instance's `try_from` of it (analysis.SubtypeRuleCheck), in place
 	// of TryFrom.
 	Check *ir.Func
-	// Key, for a generic subtype, names its declaration
-	// (genericSubtypeKey), as the steps of its literals' sites do.
+	// Key names the declaration (subtypeKey), as the steps of its
+	// literals' sites do.
 	Key string
 	// Instances, for a generic subtype, is the prefix of the linkage
 	// name of every instance of its `try_from`: each instance the program
@@ -179,7 +183,7 @@ func (g *gen) subtypeRules() []SubtypeRuleSite {
 				// declaration cycle), each an error where it is declared.
 				continue
 			}
-			site := SubtypeRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), Key: genericSubtypeKey(rc.Type)}
+			site := SubtypeRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), Key: subtypeKey(rc.Type)}
 			if prefix := g.genericTryFromInstances(name, td.Subtype); prefix != "" && !plantedMissingCheck(name) {
 				site.Instances = prefix
 			} else {
@@ -205,16 +209,18 @@ func (g *gen) subtypeRules() []SubtypeRuleSite {
 			continue
 		}
 		recv := kindInvalid
-		if td, isType := n.(*ast.TypeDef); isStruct(n) || (isType && !td.Subtype) {
-			// A struct with a rule, or a validated type, is a receiver
-			// kind of its own: the kind of the checker's type for the
-			// declaration.
-			dl, dc := nodePos(n)
-			if sym := fa.Definitions[analysis.Pos{Line: dl, Col: dc}]; sym != nil {
+		var key string
+		dl, dc := nodePos(n)
+		if sym := fa.Definitions[analysis.Pos{Line: dl, Col: dc}]; sym != nil {
+			key = subtypeKey(sym.Type)
+			if td, isType := n.(*ast.TypeDef); isStruct(n) || (isType && !td.Subtype) {
+				// A struct with a rule, or a validated type, is a receiver
+				// kind of its own: the kind of the checker's type for the
+				// declaration.
 				recv = g.project(sym.Type)
 			}
 		}
-		site := SubtypeRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), TryFrom: tryFrom(recv)}
+		site := SubtypeRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), TryFrom: tryFrom(recv), Key: key}
 		if site.TryFrom == "" || plantedMissingCheck(name) {
 			site.TryFrom, site.Unchecked = "", fmt.Sprintf("could not be found (%s)", declaredTryFromName(fa, n, name))
 		}
@@ -358,12 +364,12 @@ func (g *gen) subtypeSites() []SubtypeSite {
 				Rule:     analysis.SubtypeRule(step.Type),
 				Via:      via,
 				Wrapping: wrapping,
+				Key:      subtypeKey(step.Type),
 			}
 			if step.Of != nil {
 				ss.Of = analysis.Elaborate(step.Of).String()
 			}
 			if step.Check != nil {
-				ss.Key = genericSubtypeKey(step.Type)
 				if ss.Check = g.subtypeCheckBuild(n, fieldsRecord(step), step.Check, g.stepReads(step)); ss.Check == nil {
 					unchecked(fmt.Sprintf("could not be built (%s at the literal's type arguments does not lower)", tryFromName(step.Type)))
 				}

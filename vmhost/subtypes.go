@@ -82,11 +82,18 @@ func (p *Program) checkSubtypes(m *vm.Machine) (frontend.Diagnostics, error) {
 		}
 	}
 	var out frontend.Diagnostics
-	impure := map[string]bool{}
-	// A rule refused here is not reported again at each literal of it.
+	// A rule refused here is not reported again at each literal of it: the
+	// declaration's key (irbuild.SubtypeRuleSite.Key) is the key of every
+	// literal's step of it.
+	refused := map[string]bool{}
+	refuse := func(rule irbuild.SubtypeRuleSite) {
+		if rule.Key != "" {
+			refused[rule.Key] = true
+		}
+	}
 	for _, rule := range p.res.SubtypeRules {
 		unchecked := rule.Unchecked
-		if unchecked == "" && rule.Key == "" && funcs[rule.TryFrom] == nil {
+		if unchecked == "" && rule.TryFrom != "" && funcs[rule.TryFrom] == nil {
 			unchecked = fmt.Sprintf("could not be found (%s)", rule.TryFrom)
 		}
 		if unchecked != "" {
@@ -95,10 +102,7 @@ func (p *Program) checkSubtypes(m *vm.Machine) (frontend.Diagnostics, error) {
 			d.Hints = append(d.Hints, internalCheckHint)
 			d.Code = UncheckedSubtypeCode
 			out = append(out, d)
-			impure[rule.TryFrom] = true
-			if rule.Key != "" {
-				impure[rule.Key] = true
-			}
+			refuse(rule)
 			continue
 		}
 		var checks []*ir.Func
@@ -153,21 +157,15 @@ func (p *Program) checkSubtypes(m *vm.Machine) (frontend.Diagnostics, error) {
 		default:
 			continue
 		}
-		impure[rule.TryFrom] = true
-		if rule.Key != "" {
-			impure[rule.Key] = true
-		}
+		refuse(rule)
 		d := frontend.NewDiagnostic(rule.Path, p.sources[rule.Path], rule.Line, rule.Col, msg)
 		d.Hints = append(d.Hints, hint)
 		d.Code = code
 		out = append(out, d)
 	}
 	for _, site := range p.res.Subtypes {
-		if len(site.Steps) > 0 {
-			last := site.Steps[len(site.Steps)-1]
-			if last.TryFrom != "" && impure[last.TryFrom] || last.Key != "" && impure[last.Key] {
-				continue
-			}
+		if len(site.Steps) > 0 && refused[site.Steps[len(site.Steps)-1].Key] {
+			continue
 		}
 		d, failed, err := p.checkSubtype(m, funcs, site)
 		if err != nil {
