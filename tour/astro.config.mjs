@@ -247,6 +247,7 @@ export default defineConfig({
 						{ label: 'Collections', link: '/collections/' },
 						{ label: 'Iteration & Loops', link: '/iteration-and-loops/' },
 						{ label: 'Structs, Enums, Distinct Types', link: '/structs-enums-distinct/' },
+						{ label: 'Validated Types & Subtypes', link: '/validated-types-and-subtypes/' },
 						{ label: 'Pattern Matching, Option & Result', link: '/pattern-matching/' },
 						{ label: 'What Can Fail at Run Time', link: '/runtime-failures/' },
 						{ label: 'Testing', link: '/testing/' },

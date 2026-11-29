@@ -213,7 +213,7 @@ var keywordDocs = []keywordDoc{
 		link: "/functions-and-lambdas/#unwritten-code"},
 	{word: "subtype", form: "subtype Name Parent when rule",
 		text: "Declares a subtype: the values of its parents, joined by `and`, that its `when` rule holds for. A subtype converts up to its parents and their base; a value of the base enters it as a literal checked when the program is compiled, or through `Name.try_from(value)`.",
-		link: "/structs-enums-distinct/#subtypes"},
+		link: "/validated-types-and-subtypes/#subtypes"},
 	{word: "type", form: "type Name Inner",
 		text: "Declares a distinct type: a new nominal type over its representation, which is a tuple, a generic or single type, a function type, or nothing for a zero-sized type. `Name(value)` wraps a value and the pattern `Name(x)` unwraps one. With a `when` rule it is a validated type, built only from a checked literal or `Name.try_from(value)`.",
 		link: "/structs-enums-distinct/#distinct-types"},

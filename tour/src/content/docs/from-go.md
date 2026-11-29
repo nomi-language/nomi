@@ -52,6 +52,40 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `import "app/db/posts"`, then `posts.Find(1)` | `import db::posts`, then `posts.find(1)`; where `posts` is taken, `import db` imports the directory and `db::posts.find(1)` reaches the file, instead of an import alias |
 | `mux.HandleFunc("GET /users/{id}", show)`, then `r.PathValue("id")` | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. `Route"GET /users/{id}"` on its own has a `String` field, as `PathValue` returns. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
 
+## Subtypes
+
+In Go, `func NewPort(n int) (Port, error)` and a comment asking callers to
+use it are a convention: `Port(0)` still compiles. A Nomi `subtype` puts the
+rule in the type. A literal is checked when the program compiles, any other
+value goes through `Port.try_from`, which returns an `Option<Port>`, and a
+`Port` is still an `Int` wherever one is expected. A check the code already
+makes counts too: inside `if n >= 1 and n <= 65535`, `n` is a `Port`. See
+[Validated Types & Subtypes](/validated-types-and-subtypes/).
+
+```nomi-run
+subtype Port Int when fn p -> p >= 1 and p <= 65535
+
+fn listen(port: Port) -> String
+    "listening on ${port}"
+end
+
+fn open(n: Int) -> String
+    case Port.try_from(n)
+        Some(port) -> listen(port)
+        None       -> "${n} is not a port"
+    end
+end
+
+fn main()
+    dbg listen(8080)
+    dbg open(70000)
+end
+```
+<!-- expect
+dbg line 15: listen(8080) = "listening on 8080"
+dbg line 16: open(70000) = "70000 is not a port"
+-->
+
 ## The same program
 
 ```go

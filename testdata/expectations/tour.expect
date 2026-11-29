@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 428
+records 436
 declared-cases 204
 failing 16
 C app-fields.md:L105
@@ -1862,19 +1862,33 @@ H 9a99ee5f06ecd57afeda01cb5386e5896ef9825352f6cc02294aa484dfe8175c
 T no settings.toml, so the defaults
 T logs: not found
 T
-C from-elixir.md:L73
+C from-elixir.md:L105
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-go.md:L78
+C from-elixir.md:L64
+E 0
+N 0
+H 565ad8d81e4afd34775bcf206cf8562beadb4adc86789394b71aef704d745eb2
+T dbg line 13: rating(3) = "***"
+T dbg line 14: rating(-1) = "unrated"
+T
+C from-go.md:L112
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
+T
+C from-go.md:L65
+E 0
+N 0
+H 5083c4669e4b11a2cea7e379ef7bafb7e9d8647fb7a62db83174fb37aa59600b
+T dbg line 15: listen(8080) = "listening on 8080"
+T dbg line 16: open(70000) = "70000 is not a port"
 T
 C from-kotlin.md:L78
 E 0
@@ -1897,12 +1911,19 @@ H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-rust.md:L87
+C from-rust.md:L118
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
+T
+C from-rust.md:L68
+E 0
+N 0
+H 045f2c22ec8d44a90bf26754255ad751ea03f9a0a478fcbbf36e240a0c43ee64
+T dbg line 13: bar(70) = "#######"
+T dbg line 14: show(30) = "###"
 T
 C from-swift.md:L84
 E 0
@@ -3454,61 +3475,14 @@ T dbg line 12: Path[3, 1, 4] = Path(Vector[3, 1, 4])
 T dbg line 13: Scores{"ada" => 3} = Scores({"ada" => 3})
 T dbg line 16: home = Path(Vector[0, 0])
 T
-C structs-enums-distinct.md:L406
-E 0
-N 0
-H ef518b2f29e4b672f49bd0054d3731dbebbc1b6d2ed545683bb8c6f37a0e1bb7
-T dbg line 4: Email("ada@example.com") = Email("ada@example.com")
-T dbg line 5: Email.try_from("ada") = None
-T
-C structs-enums-distinct.md:L433
-E 0
-N 0
-H 233ac3bb7e6832542674dc41ae0f2439415427ba5e02a52dfd9244f6924b8c2e
-T dbg line 12: serve(8080) = "listening on 8080"
-T dbg line 16: Port.try_from(base + 80) = Some(8080)
-T dbg line 17: Port.try_from(base * 10) = None
-T dbg line 21: scale(10.0, half) = 5.0
-T dbg line 22: Float.floor(half) = 0.0
-T
-C structs-enums-distinct.md:L504
-E 0
-N 0
-H 66430cac782554f0fbd76cf4f1b0dd16866671f0e2057291257947c7c5956ed6
-T dbg line 15: start(8080) = "listening on 8080"
-T dbg line 16: start(0) = "0 is not a port"
-T
-C structs-enums-distinct.md:L532
-E 0
-N 0
-H faf4bf695ae342a416ac5c239befb6a96dca70fc0a9a8a13e75b3fbc8abfe5a8
-T dbg line 13: greet(["Ada", "Bo"]) = "Hello, Ada"
-T dbg line 16: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
-T dbg line 17: welcome(typed) = "Hello, Cy"
-T dbg line 21: greet(typed) = "Hello, Cy"
-T
-C structs-enums-distinct.md:L572
-E 0
-N 0
-H 4d1fa4fff3f96207ce75d9f3c577f8b25cdbd7692b80f3906c225dfa8d5344e9
-T dbg line 22: width(Wide{low: 1, high: 20}) = 19
-T dbg line 23: sum(Pair[3, 4]) = 7
-T dbg line 24: sum([1, 2, 3]) = 0
-T
-C structs-enums-distinct.md:L65
-E 0
-N 0
-H 55261e44626589291e1917a4a2e1c0c448a2c51f8ef97e338c87a02c6c1c7276
-T dbg line 14: ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
-T
-C structs-enums-distinct.md:L653
+C structs-enums-distinct.md:L402
 E 0
 N 0
 H caa2c7537f180822fbe1354f21b84575c40aa9aa16d97536f082e01cd1abf304
 T dbg line 7: state = Expired
 T dbg line 8: Online = Online
 T
-C structs-enums-distinct.md:L689
+C structs-enums-distinct.md:L438
 E 0
 N 0
 H dc5d10561384c90bcfd162c700b3d04eea6cc2ac5744299c64bb221a7d67fb62
@@ -3516,33 +3490,39 @@ T dbg line 14: Direction.North = North
 T dbg line 17: c = Circle(3.0)
 T dbg line 20: r = Rectangle{width: 4.0, height: 5.0}
 T
-C structs-enums-distinct.md:L724
+C structs-enums-distinct.md:L473
 E 0
 N 0
 H 38c6069ff4a4e3f28c2d1c5d6802955c4e74334b35bc0dd40c90dec518aca38e
 T dbg line 21: describe(.North) = "up"
 T dbg line 22: describe(.West) = "left"
 T
-C structs-enums-distinct.md:L790
+C structs-enums-distinct.md:L539
 E 0
 N 0
 H 2173ea1bbc0759a94c9aa3b8ed9eec733df5655d591eb881c020f7cd4a8cc0e5
 T dbg line 18: User.full_name(alice) = "Ada Lovelace"
 T dbg line 21: User.full_name(renamed) = "Augusta Lovelace"
 T
-C structs-enums-distinct.md:L830
+C structs-enums-distinct.md:L579
 E 0
 N 0
 H c2c34c1d0c53993b4411a413b1e27710756f1df5b9d9a071651a1687086dcf10
 T dbg line 22: events = [Click{x: 10, y: 20}, KeyDown{key: "Enter"}, FocusLost]
 T
-C structs-enums-distinct.md:L897
+C structs-enums-distinct.md:L646
 E 0
 N 0
 H 6f4c2b3bfc7d3916e23f6afc85f015c1a9fda0dc7e071e9d95425d64dd0b85f8
 T dbg line 21: problems("al", rules) = ["too short"]
 T dbg line 22: problems("ada lovelace", rules) = ["has a space"]
 T dbg line 23: problems("ada", rules) = []
+T
+C structs-enums-distinct.md:L65
+E 0
+N 0
+H 55261e44626589291e1917a4a2e1c0c448a2c51f8ef97e338c87a02c6c1c7276
+T dbg line 14: ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
 T
 C testing.md:L100
 E 0
@@ -3723,4 +3703,86 @@ E 0
 N 0
 H dcd79cb93e78f47ef1d0827cf0b8ad8031ffa168b961ed44d0869fbf00469803
 T <p>Hello, Tom &amp; &lt;Jerry&gt;</p>
+T
+C validated-types-and-subtypes.md:L154
+E 0
+N 0
+H 6a6318b1ef2031ec6607f4cc87f7370892d171b03ef5a4e7ea2c09fcf98dd9ec
+T dbg line 15: rating(3) = "***"
+T dbg line 16: rating(0) = "unrated"
+T dbg line 17: mean(10, 4) = 2
+T dbg line 18: mean(10, 0) = 0
+T
+C validated-types-and-subtypes.md:L190
+E 0
+N 0
+H 2bafe03fb4ca44ccd8bef54e377799d02493e37a1bc8b9f366a1efa21360cc0d
+T dbg line 14: longest(["a", "bcd", "ef"]) = "bcd"
+T dbg line 15: span(["Ada", "Bo", "Cy"]) = "Ada to Cy"
+T dbg line 16: span([]) = "nobody"
+T
+C validated-types-and-subtypes.md:L222
+E 0
+N 0
+H 6cddb28c69f974e0ead6a53fc00ee127b41f4de2b1b60afbfe7bd56a4f33f571
+T dbg line 19: start(8080) = "listening on 8080"
+T dbg line 20: start(0) = "0 is not a port"
+T dbg line 21: restart(443) = "listening on 443"
+T
+C validated-types-and-subtypes.md:L23
+E 0
+N 0
+H 471f3cfb6fad97a20021c30ddfa682d81b18810ca7e0bd7295d276e912f38eea
+T dbg line 11: Email("ada@example.com") = Email("ada@example.com")
+T dbg line 12: sign_up("bo@example.com") = "welcome, bo@example.com"
+T dbg line 13: sign_up("bo") = "bo is not an email address"
+T
+C validated-types-and-subtypes.md:L257
+E 0
+N 0
+H 4df7b9d7969c2ff4d8a6b5cd8e61d9ffe08a37fc456dc3374d8632310ad3a9ca
+T dbg line 16: halve(10) = 5
+T dbg line 17: halve(7) = 7
+T
+C validated-types-and-subtypes.md:L291
+E 0
+N 0
+H 24bddf2d0569f752f3c3274f3abac97e23891eff3b5bb11446f0e1683a58991b
+T dbg line 6: last_index(5) = 4
+T dbg line 7: last_index(0) = 1
+T
+C validated-types-and-subtypes.md:L308
+E 0
+N 0
+H 323131f6093c83396e2e5e7e9366a21d607569a0bfee4867ad585d5323673ba9
+T dbg line 24: connect("localhost", "8080") = "localhost:8080, a user port"
+T dbg line 25: connect("example.com", "443") = "example.com:443, a system port"
+T dbg line 26: connect("localhost", "99999") = "bad port: 99999"
+T
+C validated-types-and-subtypes.md:L354
+E 0
+N 0
+H faf4bf695ae342a416ac5c239befb6a96dca70fc0a9a8a13e75b3fbc8abfe5a8
+T dbg line 13: greet(["Ada", "Bo"]) = "Hello, Ada"
+T dbg line 16: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
+T dbg line 17: welcome(typed) = "Hello, Cy"
+T dbg line 21: greet(typed) = "Hello, Cy"
+T
+C validated-types-and-subtypes.md:L396
+E 0
+N 0
+H 4d1fa4fff3f96207ce75d9f3c577f8b25cdbd7692b80f3906c225dfa8d5344e9
+T dbg line 22: width(Wide{low: 1, high: 20}) = 19
+T dbg line 23: sum(Pair[3, 4]) = 7
+T dbg line 24: sum([1, 2, 3]) = 0
+T
+C validated-types-and-subtypes.md:L59
+E 0
+N 0
+H 233ac3bb7e6832542674dc41ae0f2439415427ba5e02a52dfd9244f6924b8c2e
+T dbg line 12: serve(8080) = "listening on 8080"
+T dbg line 16: Port.try_from(base + 80) = Some(8080)
+T dbg line 17: Port.try_from(base * 10) = None
+T dbg line 21: scale(10.0, half) = 5.0
+T dbg line 22: Float.floor(half) = 0.0
 T
