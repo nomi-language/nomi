@@ -1,13 +1,20 @@
-//# Pictures and games for children. A picture is a value: a shape from
-//# `circle`, `rectangle`, `line` or `text`, changed by `fill`, `outline`,
-//# `move`, `turn`, `size` and `fade`, and put together with `group`. Every
-//# number is a whole `Int`.
+//# The library the book Learn Programming with Nomi uses (the book under
+//# `/book/` at nomi-lang.org), for pictures and small games. It is for
+//# learning and small sketches. It is not a general graphics library and
+//# has no images or sound; a program that needs more draws through
+//# `std::canvas` directly.
+//#
+//# A picture is a value: a shape from `circle`, `rectangle`, `line`,
+//# `polygon` or `text`, changed by `fill`, `outline`, `move`, `turn`, `size`
+//# and `fade`, and put together with `group`. Every number is a whole
+//# `Int`.
 //#
 //# The stage is 400 wide and 300 high. The point 0, 0 is its center, `x`
 //# grows to the right and `y` grows upward, as in school math.
 //#
 //# A size of zero or less draws nothing: a circle's radius, a rectangle's
-//# width or height, and the percent `size` takes. An outline of zero or
+//# width or height, and the percent `size` takes. So does a polygon of
+//# fewer than three points. An outline of zero or
 //# less thickness draws no outline. `fade` and colors are clamped into
 //# their range.
 //#
@@ -38,8 +45,8 @@
 //# ```
 //#
 //# `game` keeps a state. Every tick `update` gets the state and the
-//# `Input` (the keys held, the mouse, a click, a random number) and answers
-//# the next state, and `view` draws it:
+//# `Input` (the arrows or WASD held, the space bar, the mouse, a click, a
+//# random number) and answers the next state, and `view` draws it:
 //#
 //# ```nomi
 //# import play.{self, Input, Picture}
@@ -77,8 +84,57 @@
 //# `animate` and `game` need a screen, which a program running in a browser
 //# has.
 
-import std::canvas.{self, Draw, Paint, Stroke}
-pub import std::canvas.{Input, idle}
+import
+    std::canvas.{self, Draw, Paint, Stage, Stroke}
+    std::random.{Generator, Seed}
+end
+
+/// How wide the stage is.
+//! assert width == 400
+//
+pub once width: PositiveInt = 400
+
+/// How high the stage is.
+//! assert height == 300
+//
+pub once height: PositiveInt = 300
+
+/// What is held down and where the mouse is, at one tick. The arrows and
+/// W, A, S and D hold the four directions, and `random` is a new number
+/// from 0 to 99 each tick.
+//! moving = {..idle, right: True}
+//! assert moving.right and not moving.left
+//
+pub struct Input
+    left:    Bool
+    right:   Bool
+    up:      Bool
+    down:    Bool
+    space:   Bool
+    mouse_x: Int
+    mouse_y: Int
+    clicked: Bool
+    random:  Int
+end
+
+derive Equatable for Input
+derive Debug for Input
+
+/// The input with nothing held down, the mouse at 0, 0 and `random` 0. A
+/// test changes the parts it needs: `{..idle, space: True}`.
+//! assert not idle.space and idle.mouse_x == 0
+//
+pub once idle: Input = Input{
+    left:    False,
+    right:   False,
+    up:      False,
+    down:    False,
+    space:   False,
+    mouse_x: 0,
+    mouse_y: 0,
+    clicked: False,
+    random:  0,
+}
 
 /// A color for `fill` and `outline`. `Rgb(red, green, blue)` mixes one:
 /// each part runs from 0 to 255, and a number outside that is clamped.
@@ -104,8 +160,8 @@ end
 derive Equatable for Color
 derive Debug for Color
 
-/// A picture to draw. Make one with `circle`, `rectangle`, `line`, `text`
-/// or `group`, and change it with `fill`, `outline`, `move`, `turn`, `size`
+/// A picture to draw. Make one with `circle`, `rectangle`, `line`,
+/// `polygon`, `text` or `group`, and change it with `fill`, `outline`, `move`, `turn`, `size`
 /// and `fade`. Two pictures are equal when they draw the same steps, so
 /// filling and then moving equals moving and then filling. Moving and then
 /// turning draws other steps than turning and then moving, so those two
@@ -121,6 +177,7 @@ pub opaque enum Picture
     Circle Int
     Rectangle {width: Int, height: Int}
     Line {x: Int, y: Int}
+    Polygon List<(Int, Int)>
     Text String
     Group List<Picture>
     Fill {picture: Picture, color: Color}
@@ -161,6 +218,18 @@ end
 //
 pub fn line(x: Int, y: Int) -> Picture
     Picture.Line{x:, y:}
+end
+
+/// A closed shape through `points` in order, back to the first. It is black
+/// until it is filled, and fewer than three points draw nothing.
+//! roof = polygon([(-50, 0), (50, 0), (0, 40)])
+//!
+//! assert [
+//!     Draw.Polygon{points: [(-50, 0), (50, 0), (0, 40)]},
+//! ] = draw(roof)
+//
+pub fn polygon(points: List<(Int, Int)>) -> Picture
+    Picture.Polygon(points)
 end
 
 /// Words, or an emoji, with their center at 0, 0. `text("🚀")` is a
@@ -268,19 +337,19 @@ end
 
 /// Puts `picture` on the screen.
 pub fn show(picture: Picture)
-    canvas.present(draw(picture))
+    present(picture)
 end
 
 /// Puts a new picture on the screen every tick until the screen closes.
 /// `view` gets the count of ticks so far, from 0.
 pub fn animate(view: (Int) -> Picture)
-    canvas.present(draw(view(0)))
+    present(view(0))
 
     _ = Iter.loop(0, fn tick ->
         case canvas.next_input()
             Some(_) ->
                 next = tick + 1
-                canvas.present(draw(view(next)))
+                present(view(next))
                 next
 
             None ->
@@ -293,19 +362,46 @@ end
 /// every tick passes the state and that tick's input to `update` and
 /// shows `view` of the state it answers.
 pub fn game<S>(start: S, update: (S, Input) -> S, view: (S) -> Picture)
-    canvas.present(draw(view(start)))
+    present(view(start))
+    seed = Seed.from_os() |> Result.with_default(Seed.from_int(0))
 
-    _ = Iter.loop(start, fn state ->
+    _ = Iter.loop((start, seed), fn (state, seed) ->
         case canvas.next_input()
-            Some(input) ->
-                next = update(state, input)
-                canvas.present(draw(view(next)))
-                next
+            Some(held) ->
+                (random, seed) = Generator.int(0..=99) |> Generator.step(seed)
+                next = update(state, input_of(held, random))
+                present(view(next))
+                (next, seed)
 
             None ->
                 break
         end
     end)
+end
+
+// The stage every picture is drawn on.
+once stage = Stage{width:, height:}
+
+fn present(picture: Picture)
+    canvas.present(stage, draw(picture))
+end
+
+// A game's input from the screen's: the arrows and WASD hold the four
+// directions, and the pointer is the mouse.
+fn input_of(held: canvas.Input, random: Int) -> Input
+    holds = fn code: String -> Set.contains(held.keys, code)
+
+    Input{
+        left:    holds("ArrowLeft") or holds("KeyA"),
+        right:   holds("ArrowRight") or holds("KeyD"),
+        up:      holds("ArrowUp") or holds("KeyW"),
+        down:    holds("ArrowDown") or holds("KeyS"),
+        space:   holds("Space"),
+        mouse_x: held.pointer_x,
+        mouse_y: held.pointer_y,
+        clicked: held.pointer_pressed,
+        random:,
+    }
 end
 
 // What the pictures around a shape have set for it.
@@ -336,6 +432,13 @@ fn steps(picture: Picture, style: Style) -> List<Draw>
             case style.outline
                 Some(edge) -> [.Line{x:, y:, color: edge.color, thickness: edge.thickness}]
                 None       -> [.Line{x:, y:, color: style.fill, thickness: 2}]
+            end
+
+        .Polygon(points) ->
+            if List.length(points) >= 3 then
+                [.Polygon{points:, fill: style.fill, outline: style.outline}]
+            else
+                []
             end
 
         .Text(words) ->
@@ -417,6 +520,11 @@ test "each shape draws one step in black"
     assert draw(rectangle(3, 4)) == [.Rectangle{width: 3, height: 4, fill: black, outline: None}]
     assert draw(line(5, 6)) == [.Line{x: 5, y: 6, color: black, thickness: 2}]
     assert draw(text("hi")) == [.Text{words: "hi", fill: black, outline: None}]
+
+    assert draw(polygon([(0, 0), (4, 0), (0, 3)])) == [
+        .Polygon{points: [(0, 0), (4, 0), (0, 3)], fill: black, outline: None},
+    ]
+
     assert draw(group([])) == []
     assert draw(empty) == []
 end
@@ -486,6 +594,67 @@ test "a size of zero or less draws nothing"
     assert draw(rectangle(5, -1)) == []
     assert draw(size(circle(5), 0)) == []
     assert draw(size(circle(5), -50)) == []
+    assert draw(polygon([])) == []
+    assert draw(polygon([(0, 0), (5, 5)])) == []
+end
+
+test "a polygon takes the fill, the outline and the moves of its pictures"
+    triangle = [(0, 0), (10, 0), (0, 10)]
+    edge = Stroke{color: paint(.Red), thickness: 2}
+
+    shape =
+        polygon(triangle)
+        |> fill(.Blue)
+        |> outline(.Red)
+        |> move(5, 5)
+        |> turn(90)
+        |> size(50)
+        |> fade(50)
+
+    assert draw(shape) == [
+        .Save,
+        .Opacity{percent: 50},
+        .Save,
+        .Size{percent: 50},
+        .Save,
+        .Turn{degrees: 90},
+        .Save,
+        .Move{x: 5, y: 5},
+        .Polygon{points: triangle, fill: paint(.Blue), outline: Some(edge)},
+        .Restore,
+        .Restore,
+        .Restore,
+        .Restore,
+    ]
+
+    assert polygon(triangle) |> fill(.Blue) |> move(1, 1) == polygon(triangle)
+    |> move(1, 1)
+    |> fill(.Blue)
+
+    refute polygon(triangle) == polygon([(0, 0), (0, 10), (10, 0)])
+end
+
+test "a game's input holds a direction for its arrow or its letter"
+    held = fn keys: Set<String> -> input_of({..canvas.idle, keys:}, 7)
+
+    assert input_of(canvas.idle, 0) == idle
+    assert held(["ArrowLeft"]).left and held(["KeyA"]).left
+    assert held(["ArrowRight"]).right and held(["KeyD"]).right
+    assert held(["ArrowUp"]).up and held(["KeyW"]).up
+    assert held(["ArrowDown"]).down and held(["KeyS"]).down
+    assert held(["Space"]).space
+    assert held(["KeyQ", "Enter"]) == {..idle, random: 7}
+
+    pointer = {
+        ..canvas.idle,
+        pointer_x:       -20,
+        pointer_y:       30,
+        pointer_down:    True,
+        pointer_pressed: True,
+    }
+
+    assert input_of(pointer, 99) == {..idle, mouse_x: -20, mouse_y: 30, clicked: True, random: 99}
+    assert input_of({..pointer, pointer_pressed: False}, 0) == {..idle, mouse_x: -20, mouse_y: 30}
 end
 
 test "wrappers around nothing draw nothing"

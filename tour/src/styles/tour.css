@@ -1240,8 +1240,9 @@ button.nomi-copy > svg + svg {
   display: block;
   box-sizing: border-box;
   width: calc(100% - 2em);
-  max-width: calc(70vh * 4 / 3);
-  aspect-ratio: 4 / 3;
+  /* The recorded frame's stage, which tour-client.mjs sets. */
+  max-width: calc(70vh * var(--stage-width, 4) / var(--stage-height, 3));
+  aspect-ratio: var(--stage-width, 4) / var(--stage-height, 3);
   margin: 0.2em 1em 0;
   border: 1px solid var(--sl-color-hairline);
   border-radius: 8px;

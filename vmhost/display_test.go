@@ -3,6 +3,7 @@ package vmhost_test
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"runtime"
 	"strings"
 	"testing"
@@ -41,13 +42,13 @@ func bookSource(t *testing.T, src string) string {
 // the program wrote, which holds std/canvas.nomi's codes to
 // internal/stdcanvas's reading of them.
 func TestDisplay_EveryStepReachesTheDisplayAsWritten(t *testing.T) {
-	src := `import std::canvas.{self, Draw, Paint, Stroke}
+	src := `import std::canvas.{self, Draw, Paint, Stage, Stroke}
 
 fn main()
     red = Paint{red: 255, green: 0, blue: 0}
     edge = Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})
 
-    canvas.present([
+    canvas.present(Stage{width: 640, height: 360}, [
         Draw.Save,
         .Move{x: -3, y: 4},
         .Turn{degrees: 90},
@@ -58,6 +59,8 @@ fn main()
         .Line{x: 1, y: 2, color: red, thickness: 5},
         .Text{words: "🚀", fill: red, outline: edge},
         .Text{words: "two", fill: red, outline: None},
+        .Polygon{points: [(0, 0), (-10, 5), (3, -4)], fill: red, outline: edge},
+        .Polygon{points: [], fill: red, outline: None},
         .Restore,
     ])
 end
@@ -70,7 +73,8 @@ end
 	if len(frames) != 1 {
 		t.Fatalf("presented %d frames, want 1", len(frames))
 	}
-	want := `Save
+	want := `Stage{width: 640, height: 360}
+Save
 Move{x: -3, y: 4}
 Turn{degrees: 90}
 Size{percent: 50}
@@ -80,6 +84,8 @@ Rectangle{width: 2, height: 3, fill: Paint{red: 255, green: 0, blue: 0}, outline
 Line{x: 1, y: 2, color: Paint{red: 255, green: 0, blue: 0}, thickness: 5}
 Text{words: "🚀", fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
 Text{words: "two", fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Polygon{points: [(0, 0), (-10, 5), (3, -4)], fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
+Polygon{points: [], fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Restore
 `
 	if got := frames[0].Text(); got != want {
@@ -88,10 +94,10 @@ Restore
 	// One step of every kind: a kind added to stdcanvas without a step here
 	// fails.
 	seen := map[stdcanvas.Op]bool{}
-	for _, s := range frames[0] {
+	for _, s := range frames[0].Steps {
 		seen[s.Op] = true
 	}
-	for op := stdcanvas.OpSave; op <= stdcanvas.OpText; op++ {
+	for op := stdcanvas.OpSave; op.String() != fmt.Sprintf("Op(%d)", op); op++ {
 		if !seen[op] {
 			t.Errorf("no step of kind %s", op)
 		}
@@ -110,12 +116,12 @@ fn main()
     io.print(Debug.inspect(canvas.next_input()))
 end
 `
-	rec := vmhost.NewRecordingDisplay(vmhost.DisplayInput{Right: true, Space: true, MouseX: -7, MouseY: 9, Clicked: true, Random: 42})
+	rec := vmhost.NewRecordingDisplay(vmhost.DisplayInput{Keys: []string{"ArrowRight", "KeyW", "Space"}, PointerX: -7, PointerY: 9, PointerDown: true, PointerPressed: true})
 	out, err := runDrawing(t, src, vmhost.WithDisplay(rec))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "Some(Input{left: False, right: True, up: False, down: False, space: True, mouse_x: -7, mouse_y: 9, clicked: True, random: 42})\nNone\n"
+	want := `Some(Input{keys: Set["ArrowRight", "KeyW", "Space"], pointer_x: -7, pointer_y: 9, pointer_down: True, pointer_pressed: True})` + "\nNone\n"
 	if out != want {
 		t.Errorf("the program printed\n%s\nwant\n%s", out, want)
 	}
@@ -123,10 +129,10 @@ end
 
 // A program run with no display stops at its first drawing with one line.
 func TestDisplay_WithNoDisplayAProgramThatDrawsStops(t *testing.T) {
-	src := `import std::canvas
+	src := `import std::canvas.{self, Stage}
 
 fn main()
-    canvas.present([])
+    canvas.present(Stage{width: 1, height: 1}, [])
 end
 `
 	_, err := runDrawing(t, src)
@@ -141,10 +147,10 @@ end
 // drawTargets are the targets a program that draws is checked against.
 var drawTargets = [][2]string{{"linux", "amd64"}, {"darwin", "arm64"}, {"windows", "amd64"}, {"wasip1", "wasm"}, {"js", "wasm"}}
 
-const presentsOnce = `import std::canvas.{self, Draw}
+const presentsOnce = `import std::canvas.{self, Draw, Stage}
 
 fn main()
-    canvas.present([Draw.Save, .Restore])
+    canvas.present(Stage{width: 4, height: 3}, [Draw.Save, .Restore])
 end
 `
 

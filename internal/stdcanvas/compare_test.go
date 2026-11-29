@@ -18,6 +18,14 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 		return "Save\nMove{x: " + x + ", y: " + y + "}\n" + inner + "Restore\n"
 	}
 	sized := func(p, inner string) string { return "Save\nSize{percent: " + p + "}\n" + inner + "Restore\n" }
+	turned := func(d, inner string) string { return "Save\nTurn{degrees: " + d + "}\n" + inner + "Restore\n" }
+	polygon := func(points, fill string) string {
+		return "Polygon{points: " + points + ", fill: " + fill + ", outline: None}\n"
+	}
+	const (
+		stage = "Stage{width: 400, height: 300}\n"
+		wide  = "Stage{width: 800, height: 300}\n"
+	)
 	for _, c := range []struct {
 		name, goal, yours string
 		same              bool
@@ -40,12 +48,23 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 		{"grown to the same size", sized("200", circle("40")), circle("80"), false, ""},
 		{"turned", "Save\nTurn{degrees: 45}\n" + rect("10", "20", black) + "Restore\n", rect("10", "20", black), false, ""},
 		{"faded", "Save\nOpacity{percent: 50}\n" + circle("10") + "Restore\n", circle("10"), false, DifferentColor},
+		// A polygon is sized by the box around its points and placed by its
+		// first point.
+		{"the same polygon", polygon("[(0, 0), (40, 0), (0, 30)]", green), polygon("[(0, 0), (40, 0), (0, 30)]", green), true, ""},
+		{"a polygon for a rectangle", rect("40", "30", green), polygon("[(0, 0), (40, 0), (0, 30)]", green), false, DifferentKind},
+		{"a taller polygon", polygon("[(0, 0), (40, 0), (0, 30)]", green), polygon("[(0, 0), (40, 0), (0, 60)]", green), false, DifferentSize},
+		{"a polygon left black", polygon("[(0, 0), (40, 0), (0, 30)]", green), polygon("[(0, 0), (40, 0), (0, 30)]", black), false, DifferentColor},
+		{"a polygon drawn from elsewhere", polygon("[(10, 10), (50, 10), (10, 40)]", green), polygon("[(0, 0), (40, 0), (0, 30)]", green), false, DifferentPlace},
+		{"a polygon moved to its place", polygon("[(10, 10), (50, 10), (10, 40)]", green), moved("10", "10", polygon("[(0, 0), (40, 0), (0, 30)]", green)), false, ""},
+		// Turned about the origin, the first point lands elsewhere.
+		{"a polygon turned", turned("90", polygon("[(10, 0), (20, 0), (10, 10)]", green)), polygon("[(10, 0), (20, 0), (10, 10)]", green), false, DifferentPlace},
+		{"the same box, other corners", polygon("[(0, 0), (40, 0), (0, 30)]", green), polygon("[(0, 0), (40, 30), (0, 30)]", green), false, ""},
 	} {
-		goal, err := ParseFrame(c.goal)
+		goal, err := ParseFrame(stage + c.goal)
 		if err != nil {
 			t.Fatalf("%s: the goal: %v", c.name, err)
 		}
-		yours, err := ParseFrame(c.yours)
+		yours, err := ParseFrame(stage + c.yours)
 		if err != nil {
 			t.Fatalf("%s: yours: %v", c.name, err)
 		}
@@ -54,16 +73,23 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 			t.Errorf("%s: Compare answers %v, %q; want %v, %q", c.name, same, got, c.same, c.want)
 		}
 	}
+	// The same steps on another stage are another picture, and no sentence
+	// says how.
+	goal, _ := ParseFrame(stage + circle("10"))
+	yours, _ := ParseFrame(wide + circle("10"))
+	if same, got := Compare(goal, yours); same || got != "" {
+		t.Errorf("a circle on a wider stage: Compare answers %v, %q; want false, no sentence", same, got)
+	}
 }
 
 // Compare places and measures a step of every kind, so a kind added to
 // Op that it does not know panics here.
 func TestCompare_KnowsEveryStep(t *testing.T) {
-	var frame Frame
+	frame := Frame{Stage: Stage{Width: 4, Height: 3}}
 	for op := OpSave; op.known(); op++ {
-		frame = append(frame, Step{Op: op})
+		frame.Steps = append(frame.Steps, Step{Op: op})
 	}
-	for _, s := range shapesOf(frame) {
+	for _, s := range shapesOf(frame.Steps) {
 		s.sizes()
 	}
 	if same, _ := Compare(frame, frame); !same {

@@ -1882,10 +1882,15 @@ const { exitCode, fatal } = await run("./app.wasm", {
   allocation past 1 GiB, the run resolves with exit code 2 and the
   runtime's message as `fatal`.
 - A program that draws (std::canvas) draws on `canvas`, which `run`
-  transfers to the program's worker and sizes in device pixels. The stage
-  fits it with its shape kept, centerd. While the canvas has focus, the
-  arrows, WASD and the space bar reach the program and do not scroll the
-  page, and a pointer over it is the mouse. Aborting `stop` closes the
+  transfers to the program's worker and sizes in device pixels. The
+  canvas takes the shape of the stage the program's frames name, and the
+  stage fits it with its shape kept, centered. While the canvas has focus,
+  every key but Escape reaches the program by its `KeyboardEvent.code`,
+  and the keys that scroll the page (the arrows, the space bar, Page Up,
+  Page Down, Home and End) do nothing else unless Ctrl, Cmd or Alt is
+  held. Escape and leaving the canvas give the keys back to the page. A
+  pointer over it is the program's pointer, and its main button the
+  pointer's button. Aborting `stop` closes the
   canvas: the program's next `canvas.next_input` answers `None`. A canvas
   is handed over once, so each run takes a new one. In a browser without
   `OffscreenCanvas` the run says so on stderr, and the program stops at

@@ -272,8 +272,8 @@ func Shown(output, failure string) string {
 
 // FrameHeading opens the frame section of a block that draws: its expect
 // block holds what the page shows in the output panel, then this line, then
-// the first frame the program presented, one step per line
-// (stdcanvas.Frame.Text). The page draws that frame as the block's picture
+// the first frame the program presented: its stage, then one step per line
+// (stdcanvas.Frame.Text). The page shapes the block's picture to that stage. The page draws that frame as the block's picture
 // before any run, and its build knows a block that draws by the section
 // (rehype-shiki.mjs's FRAME_HEADING, the same line). The section is the
 // last line that reads FrameHeading and the lines after it.

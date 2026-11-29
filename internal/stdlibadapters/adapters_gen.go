@@ -1768,8 +1768,8 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "terminal/host.enter_raw", Fn: (*bound).fn1178Regs, In: []rt.SlotType{rt.SlotBool, rt.SlotBool}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d16},
 	{Key: "terminal/host.leave_raw", Fn: (*bound).fn1179Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "terminal/host.read_byte", Fn: (*bound).fn1181Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d16},
-	{Key: "canvas/host.present", Fn: (*bound).fn1182Regs, In: []rt.SlotType{rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "canvas/host.next_input", Fn: (*bound).fn1184Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "canvas/host.present", Fn: (*bound).fn1182Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotInt, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
+	{Key: "canvas/host.next_input", Fn: (*bound).fn1184Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotBool, rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotBool, rt.SlotBool}},
 	{Key: "process/host.child_stdin", Fn: (*bound).fn1191Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "process/host.child_stdout", Fn: (*bound).fn1194Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "process/host.child_stderr", Fn: (*bound).fn1196Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
@@ -12598,15 +12598,17 @@ func (b *bound) fn1181Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 
 // fn1182Regs is canvas/host.present over slots.
 func (b *bound) fn1182Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in439(fr, s.R[0])
+	a0 := s.Int(0)
+	a1 := s.Int(1)
+	a2, err := b.in439(fr, s.R[2])
 	if err != nil {
-		return false, hostadapt.Param("canvas/host.present", 0, "canvas/host.present", "codes", err)
+		return false, hostadapt.Param("canvas/host.present", 2, "canvas/host.present", "codes", err)
 	}
-	a1, err := b.in392(fr, s.R[1])
+	a3, err := b.in392(fr, s.R[3])
 	if err != nil {
-		return false, hostadapt.Param("canvas/host.present", 1, "canvas/host.present", "words", err)
+		return false, hostadapt.Param("canvas/host.present", 3, "canvas/host.present", "words", err)
 	}
-	r0 := stdcanvas.Present(fr, a0, a1)
+	r0 := stdcanvas.Present(fr, a0, a1, a2, a3)
 	w1183, err := b.out522(r0)
 	if err != nil {
 		return false, hostadapt.Returned("canvas/host.present", err)
@@ -12617,12 +12619,17 @@ func (b *bound) fn1182Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 
 // fn1184Regs is canvas/host.next_input over slots.
 func (b *bound) fn1184Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	r0 := stdcanvas.NextInput(fr)
-	w1185, err := b.out850(r0)
+	r0, r1, r2, r3, r4, r5 := stdcanvas.NextInput(fr)
+	s.W[0] = rt.BoolWord(bool(r0))
+	w1185, err := b.out240(r1)
 	if err != nil {
-		return false, hostadapt.Returned("canvas/host.next_input", err)
+		return false, hostadapt.Returned("canvas/host.next_input", fmt.Errorf("%s: marshaling return 1: %w", "canvas/host.next_input", err))
 	}
-	s.R[0] = w1185
+	s.R[1] = w1185
+	s.SetInt64(2, int64(r2))
+	s.SetInt64(3, int64(r3))
+	s.W[4] = rt.BoolWord(bool(r4))
+	s.W[5] = rt.BoolWord(bool(r5))
 	return true, nil
 }
 

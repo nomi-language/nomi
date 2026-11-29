@@ -110,18 +110,18 @@ func lessonFrame(t *testing.T, page, code string) (frame stdcanvas.Frame, msg st
 	screen := vmhost.NewRecordingDisplay()
 	src, err := tourpackages.Source(page, code)
 	if err != nil {
-		return nil, "is not loaded by the tour:\n" + err.Error()
+		return stdcanvas.Frame{}, "is not loaded by the tour:\n" + err.Error()
 	}
 	p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(io.Discard), vmhost.WithDisplay(screen))
 	if err != nil {
-		return nil, "does not compile:\n" + err.Error()
+		return stdcanvas.Frame{}, "does not compile:\n" + err.Error()
 	}
 	if err := p.Run(context.Background(), io.Discard, nil, false); err != nil {
-		return nil, "stops: " + vmhost.FormatFailure(err)
+		return stdcanvas.Frame{}, "stops: " + vmhost.FormatFailure(err)
 	}
 	frames := screen.Frames()
 	if len(frames) == 0 {
-		return nil, "draws nothing"
+		return stdcanvas.Frame{}, "draws nothing"
 	}
 	return frames[0], ""
 }

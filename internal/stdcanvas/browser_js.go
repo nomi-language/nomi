@@ -5,7 +5,7 @@ package stdcanvas
 import (
 	"fmt"
 	"math"
-	"math/rand/v2"
+	"slices"
 	"sync"
 	"syscall/js"
 	"time"
@@ -19,8 +19,8 @@ const tickEvery = time.Second / 60
 const textFont = `24px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`
 
 // Browser is a display over a JavaScript 2D drawing context (package doc,
-// "In a browser"). Its input comes from Key, Pointer, Press and Stop,
-// which the page calls with what its reader does (Events).
+// "In a browser"). Its input comes from Key, Pointer, Button, LetGo and
+// Stop, which the page calls with what its reader does (Events).
 type Browser struct {
 	ctx   js.Value
 	ticks <-chan time.Time
@@ -28,12 +28,19 @@ type Browser struct {
 	stopTicks func()
 	// closed is closed by Stop.
 	closed chan struct{}
+	// onStage hears each new stage a frame names (OnStage), or is nil.
+	onStage func(Stage)
+	// last is the frame presented last, which Resize draws again.
+	last Frame
 
-	mu             sync.Mutex
-	held           map[string]bool
-	mouseX, mouseY int64
-	clicked        bool
-	stopped        bool
+	mu                 sync.Mutex
+	held               map[string]bool
+	pointerX, pointerY int64
+	down, pressed      bool
+	stopped            bool
+	// stage is the stage of the frame presented last, which Pointer
+	// measures in.
+	stage Stage
 }
 
 // NewBrowser is a display drawing on ctx, a CanvasRenderingContext2D or an
@@ -50,20 +57,16 @@ func newBrowser(ctx js.Value, ticks <-chan time.Time) *Browser {
 	return &Browser{ctx: ctx, ticks: ticks, stopTicks: func() {}, closed: make(chan struct{}), held: map[string]bool{}}
 }
 
-// keyFields is which of Input's held keys each key a page reports holds, by
-// KeyboardEvent.code: the arrows, WASD and the space bar.
-var keyFields = map[string]int{
-	"ArrowLeft": 0, "KeyA": 0,
-	"ArrowRight": 1, "KeyD": 1,
-	"ArrowUp": 2, "KeyW": 2,
-	"ArrowDown": 3, "KeyS": 3,
-	"Space": 4,
-}
+// OnStage has f hear the stage of each frame presented whose stage is not
+// the one before it, for a page that gives its canvas the stage's shape.
+// Before such a frame is drawn the canvas takes the stage's shape at its
+// width, so the frame fills it as the page's canvas will show it.
+func (b *Browser) OnStage(f func(Stage)) { b.onStage = f }
 
 // Key reports the key code (a KeyboardEvent.code) going down or up. A key
-// Input does not hold is ignored.
+// with no code is ignored.
 func (b *Browser) Key(code string, down bool) {
-	if _, ok := keyFields[code]; !ok {
+	if code == "" {
 		return
 	}
 	b.mu.Lock()
@@ -75,25 +78,39 @@ func (b *Browser) Key(code string, down bool) {
 	}
 }
 
-// Pointer reports the mouse at x, y in the canvas's pixels, from its top
-// left corner, which the next input gives in stage units.
+// Pointer reports the pointer at x, y in the canvas's pixels, from its top
+// left corner, which the next input gives in the units of the stage
+// presented last.
 func (b *Browser) Pointer(x, y float64) {
-	scale, cx, cy := fit(b.size())
+	w, h := b.size()
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	scale, cx, cy := fit(w, h, b.stage)
 	if scale <= 0 {
 		return
 	}
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	b.mouseX = int64(math.Round((x - cx) / scale))
-	b.mouseY = int64(math.Round((cy - y) / scale))
+	b.pointerX = int64(math.Round((x - cx) / scale))
+	b.pointerY = int64(math.Round((cy - y) / scale))
 }
 
-// Press reports a mouse button or a touch going down, which the next input
-// gives as clicked.
-func (b *Browser) Press() {
+// Button reports the pointer's main button, or a touch, going down or up.
+// Going down is a press the next input reports.
+func (b *Browser) Button(down bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.clicked = true
+	b.down = down
+	if down {
+		b.pressed = true
+	}
+}
+
+// LetGo lets go of every key and the button, as when the canvas loses
+// the keys and no key-up or button-up will reach it.
+func (b *Browser) LetGo() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	clear(b.held)
+	b.down = false
 }
 
 // Stop closes the display: NextInput answers false from now on, and a
@@ -109,9 +126,23 @@ func (b *Browser) Stop() {
 	close(b.closed)
 }
 
+// Resize makes the canvas w by h pixels, which clears it, and draws the
+// frame presented last again.
+func (b *Browser) Resize(w, h int) {
+	if w <= 0 || h <= 0 {
+		return
+	}
+	canvas := b.ctx.Get("canvas")
+	canvas.Set("width", w)
+	canvas.Set("height", h)
+	if b.last.Stage != (Stage{}) {
+		b.draw(b.last)
+	}
+}
+
 // Events is the functions a page calls with what its reader does, by
-// name, as js.ValueOf takes them: key(code, down), pointer(x, y), press()
-// and stop().
+// name, as js.ValueOf takes them: key(code, down), pointer(x, y),
+// button(down), letGo(), resize(width, height) and stop().
 func (b *Browser) Events() map[string]any {
 	arg := func(args []js.Value, i int) js.Value {
 		if i < len(args) {
@@ -136,8 +167,16 @@ func (b *Browser) Events() map[string]any {
 			b.Pointer(number(arg(args, 0)), number(arg(args, 1)))
 			return nil
 		}),
-		"press": js.FuncOf(func(js.Value, []js.Value) any {
-			b.Press()
+		"button": js.FuncOf(func(_ js.Value, args []js.Value) any {
+			b.Button(arg(args, 0).Truthy())
+			return nil
+		}),
+		"letGo": js.FuncOf(func(js.Value, []js.Value) any {
+			b.LetGo()
+			return nil
+		}),
+		"resize": js.FuncOf(func(_ js.Value, args []js.Value) any {
+			b.Resize(int(number(arg(args, 0))), int(number(arg(args, 1))))
 			return nil
 		}),
 		"stop": js.FuncOf(func(js.Value, []js.Value) any {
@@ -166,17 +205,13 @@ func (b *Browser) NextInput() (Input, bool) {
 	if b.stopped {
 		return Input{}, false
 	}
-	var held [5]bool
+	keys := make([]string, 0, len(b.held))
 	for code := range b.held {
-		held[keyFields[code]] = true
+		keys = append(keys, code)
 	}
-	in := Input{
-		Left: held[0], Right: held[1], Up: held[2], Down: held[3], Space: held[4],
-		MouseX: b.mouseX, MouseY: b.mouseY,
-		Clicked: b.clicked,
-		Random:  rand.Int64N(100),
-	}
-	b.clicked = false
+	slices.Sort(keys)
+	in := Input{Keys: keys, PointerX: b.pointerX, PointerY: b.pointerY, PointerDown: b.down, PointerPressed: b.pressed}
+	b.pressed = false
 	return in, true
 }
 
@@ -186,31 +221,58 @@ func (b *Browser) size() (w, h float64) {
 	return canvas.Get("width").Float(), canvas.Get("height").Float()
 }
 
-// fit is how the stage sits on a canvas w by h pixels: as large as fits
-// with its shape kept, scale pixels to a unit, its center at cx, cy.
-func fit(w, h float64) (scale, cx, cy float64) {
-	return math.Min(w/StageWidth, h/StageHeight), w / 2, h / 2
+// fit is how stage sits on a canvas w by h pixels: as large as fits with
+// its shape kept, scale pixels to a unit, its center at cx, cy. A stage of
+// no area has no scale.
+func fit(w, h float64, stage Stage) (scale, cx, cy float64) {
+	if stage.Width <= 0 || stage.Height <= 0 {
+		return 0, w / 2, h / 2
+	}
+	return math.Min(w/float64(stage.Width), h/float64(stage.Height)), w / 2, h / 2
 }
 
-// Present clears the canvas, paints the stage white and follows the
-// frame's steps on it, in stage units: the origin at the center, y up.
-// Nothing is drawn outside the stage. A Restore with no Save before it in
-// the frame does nothing, and a Save left open ends with the frame.
+// Present follows the frame's steps on the canvas (draw). A frame on a
+// stage other than the one before it first tells onStage, which the canvas
+// takes the shape of.
 func (b *Browser) Present(frame Frame) {
+	b.mu.Lock()
+	changed := frame.Stage != b.stage
+	b.stage = frame.Stage
+	b.mu.Unlock()
+	if changed && b.onStage != nil && frame.Stage.Width > 0 && frame.Stage.Height > 0 {
+		canvas := b.ctx.Get("canvas")
+		w := canvas.Get("width").Float()
+		canvas.Set("height", max(1, int(math.Round(w*float64(frame.Stage.Height)/float64(frame.Stage.Width)))))
+		b.onStage(frame.Stage)
+	}
+	b.last = frame
+	b.draw(frame)
+}
+
+// draw clears the canvas, paints the stage white and follows the frame's
+// steps on it, in stage units: the origin at the center, y up. Nothing is
+// drawn outside the stage. A Restore with no Save before it in the frame
+// does nothing, and a Save left open ends with the frame.
+func (b *Browser) draw(frame Frame) {
 	c := b.ctx
 	w, h := b.size()
-	scale, cx, cy := fit(w, h)
+	scale, cx, cy := fit(w, h, frame.Stage)
 	c.Call("save")
 	c.Call("setTransform", 1, 0, 0, 1, 0, 0)
 	c.Call("clearRect", 0, 0, w, h)
+	if scale <= 0 {
+		c.Call("restore")
+		return
+	}
+	sw, sh := float64(frame.Stage.Width), float64(frame.Stage.Height)
 	c.Call("setTransform", scale, 0, 0, -scale, cx, cy)
 	c.Call("beginPath")
-	c.Call("rect", -StageWidth/2, -StageHeight/2, StageWidth, StageHeight)
+	c.Call("rect", -sw/2, -sh/2, sw, sh)
 	c.Call("clip")
 	c.Set("fillStyle", "rgb(255, 255, 255)")
-	c.Call("fillRect", -StageWidth/2, -StageHeight/2, StageWidth, StageHeight)
+	c.Call("fillRect", -sw/2, -sh/2, sw, sh)
 	depth := 0
-	for _, s := range frame {
+	for _, s := range frame.Steps {
 		depth = b.step(s, depth)
 	}
 	for ; depth >= 0; depth-- {
@@ -270,6 +332,17 @@ func (b *Browser) step(s Step, depth int) int {
 			b.stroke(*s.Outline, "strokeText", s.Words, 0, 0)
 		}
 		c.Call("restore")
+	case OpPolygon:
+		// Fewer than three points enclose nothing.
+		if len(s.Points) >= 3 {
+			c.Call("beginPath")
+			c.Call("moveTo", s.Points[0].X, s.Points[0].Y)
+			for _, p := range s.Points[1:] {
+				c.Call("lineTo", p.X, p.Y)
+			}
+			c.Call("closePath")
+			b.paint(s.Fill, s.Outline)
+		}
 	}
 	return depth
 }
