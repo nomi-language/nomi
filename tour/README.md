@@ -76,7 +76,12 @@ code (`src/lib/rehype-shiki.mjs`, empty for a block with no expect block).
 The reader's first edit runs the block. A `manual` block runs only on its
 Run button, labeled "Recorded output. Press Run to run it." until then. A
 `no-run` block runs when it scrolls into view, as a stdlib reference example
-does. The panel shows the record as a run's output. An error block's record
+does. A `predict` block (`data-nomi-predict`) holds its panel, the record
+and a block's picture, behind "What will this do? Decide, then look." and
+a Show me button, with its editors read-only, until the reader presses the
+button (`holdForPrediction`); then it is an ordinary block, and a block
+that draws draws its recorded frame only then. The panel shows the record
+as a run's output. An error block's record
 whose first line names a file, line and column is a compile error, shown
 under the heading "Didn't compile" with no output. Any other is a run that
 stopped: its failure is its last line, or its last two when the last is
@@ -180,7 +185,7 @@ steps are `## 1. Install` headings in `docs/install.md`, which docgen
 writes as an ordered list. `test/tab-groups.test.mjs` holds the client to
 this in headless Chrome.
 
-**Tests.** `npm --prefix tour test` loads recorded, manual and unrecorded
+**Tests.** `npm --prefix tour test` loads recorded, manual, unrecorded and predict
 blocks into headless Chrome with a fake worker and holds them to the rules
 above, and holds a multi-file block's files to their languages (`test/`; the
 Chrome tests skip without Chrome or the staged `public/nomi/`).

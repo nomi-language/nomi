@@ -30,7 +30,9 @@ import (
 // error, or the output then the failure: doctest.Shown). A ```nomi-run no-run
 // block must compile and is not run. A `read-only:<glob>` word marks data
 // files the run must not read, and the run must read every data file not
-// marked (checkTourReads). Any other info word fails. Plain
+// marked (checkTourReads). A ```nomi-run predict block runs as any other
+// and needs the expect block its page reveals (predictErrors). Any other
+// info word fails. Plain
 // ```nomi blocks are highlighted-only snippets.
 // Content lives in the Astro Starlight site at tour/src/content/docs/.
 //
@@ -97,6 +99,10 @@ func TestTourDoctests(t *testing.T) {
 			// block shows "(no output)", which the run below holds to.
 			if b.HasInfo(doctest.InfoManual) && b.Expected == nil {
 				t.Errorf("%s: a manual block's page shows its <!-- expect ... --> block until the reader runs it, so it needs one:\n%s", name, b.Code)
+				continue
+			}
+			if msg := predictErrors(b); msg != "" {
+				t.Errorf("%s: %s:\n%s", name, msg, b.Code)
 				continue
 			}
 			if tools := b.Tools(); len(tools) > 0 {
@@ -170,6 +176,57 @@ func TestTourDoctests(t *testing.T) {
 	}
 	if runnable == 0 {
 		t.Fatal("no runnable ```nomi-run blocks found under ../tour/src/content/docs")
+	}
+}
+
+// predictErrors answers what keeps a ```nomi-run predict block from being
+// one, or "": the page hides the block's recorded output or picture until
+// the reader presses Show me, so the block runs as written and has a
+// record to reveal. A lesson shows nothing before Check, an error block
+// fails, a no-run or compile-only block has no record, and a manual block
+// shows its record with a Run button; none of them is a predict block.
+func predictErrors(b doctest.Block) string {
+	if !b.HasInfo(doctest.InfoPredict) {
+		return ""
+	}
+	var clash []string
+	for _, w := range []string{doctest.InfoLesson, doctest.InfoError, doctest.InfoNoRun, doctest.InfoCompileOnly, doctest.InfoManual} {
+		if b.HasInfo(w) {
+			clash = append(clash, w)
+		}
+	}
+	if len(clash) > 0 {
+		return fmt.Sprintf("a predict block reveals what its run as written records, so it carries no %s", strings.Join(clash, " or "))
+	}
+	if b.Expected == nil {
+		return "a predict block's page reveals its <!-- expect ... --> block when the reader presses Show me, so it needs one"
+	}
+	return ""
+}
+
+// A predict block combines with none of the words that change what its
+// page shows before a run, and needs a record to reveal.
+func TestTourDoctest_APredictBlockRevealsItsRecord(t *testing.T) {
+	page := "```nomi-run predict\nfn main()\n    dbg 1\nend\n```\n<!-- expect\ndbg line 2: 1 = 1\n-->\n\n" +
+		"```nomi-run predict lesson\nx\n```\n\n```nomi-run predict error manual\nx\n```\n\n" +
+		"```nomi-run predict no-run\nx\n```\n\n```nomi-run predict compile-only\nx\n```\n\n" +
+		"```nomi-run predict\nfn main()\nend\n```\n"
+	want := []string{
+		"",
+		"a predict block reveals what its run as written records, so it carries no lesson",
+		"a predict block reveals what its run as written records, so it carries no error or manual",
+		"a predict block reveals what its run as written records, so it carries no no-run",
+		"a predict block reveals what its run as written records, so it carries no compile-only",
+		"a predict block's page reveals its <!-- expect ... --> block when the reader presses Show me, so it needs one",
+	}
+	blocks := doctest.ExtractBlocks(page, "nomi-run")
+	if len(blocks) != len(want) {
+		t.Fatalf("%d blocks, want %d", len(blocks), len(want))
+	}
+	for i, b := range blocks {
+		if got := predictErrors(b); got != want[i] {
+			t.Errorf("block %d (%v): %q, want %q", i, b.Info, got, want[i])
+		}
 	}
 }
 

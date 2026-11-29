@@ -210,6 +210,17 @@ export default defineConfig({
 				{ tag: 'script', attrs: { type: 'module', src: '/nomi/tour-client.mjs' } },
 			],
 			sidebar: [
+				// The book for someone who has never programmed: a chapter a
+				// page, each with programs to run, change and predict, and
+				// tasks checked in the page.
+				{
+					label: 'Learn Programming',
+					items: [
+						{ label: 'About this book', link: '/book/' },
+						{ label: '1. A first picture', link: '/book/a-first-picture/' },
+						{ label: '2. Color and place', link: '/book/color-and-place/' },
+					],
+				},
 				// For someone who has never programmed: one idea per lesson,
 				// each ending in a task checked in the page (```nomi-run lesson).
 				{

@@ -1,0 +1,41 @@
+---
+title: Learn Programming with Nomi
+description: An interactive book for someone who has never written a program. Each chapter has programs you run and change on the page.
+---
+
+This book teaches programming from the beginning. It is for adults who have
+never written a program. A child of nine or ten can follow it with an adult
+beside them. You need nothing but this page: every program runs here.
+
+The programs are written in Nomi, a programming language. The first part of
+the book draws pictures, so you see at once what a program does.
+
+## How a page works
+
+Each chapter starts with a program that already works. You run it, change
+it, and watch what changes.
+
+- **Run** makes the computer follow the program and shows you the result.
+- **Change** a program by clicking into its text and typing. Press Run again
+  to see what your change does.
+- **Show me** appears on programs whose result is hidden. Decide what the
+  program will do first, then press it to see if you were right.
+- **Check** is the button on each task. You finish a program, and Check
+  tells you whether it does what the task asks. Each task has a hint and a
+  solution for when you get stuck.
+
+Nothing you type is kept. Reloading the page puts every program back as it
+was.
+
+## The parts
+
+1. **Pictures.** [A first picture](/book/a-first-picture/),
+   [Color and place](/book/color-and-place/). Coming: Many shapes, Words,
+   Names, Your own shapes, Functions that use functions, and a scene of your
+   own.
+2. **Decisions and motion.** Coming.
+3. **Data.** Coming.
+4. **When things are missing or wrong.** Coming.
+5. **A real program.** Coming.
+
+Start with [A first picture](/book/a-first-picture/).

@@ -358,7 +358,8 @@ export default function rehypeShiki() {
             // node's meta; the client reads these attributes to show the
             // "Expected error" badge, to give a ```nomi-run manual block a
             // Run button, to show a ```nomi-run expand block's expansion as
-            // its output, to make the data files a `read-only:<glob>`
+            // its output, to hold a ```nomi-run predict block's output until
+            // the reader asks for it, to make the data files a `read-only:<glob>`
             // word matches read-only, and to run a `tool:<module>/<name>`
             // word's tool before each run.
             const words = String(code.data?.meta || "").split(/\s+/);
@@ -366,6 +367,9 @@ export default function rehypeShiki() {
               const props = { ...(child.properties || {}) };
               if (words.includes("error")) props.dataNomiExpect = "error";
               if (words.includes("manual")) props.dataNomiManual = "1";
+              // ```nomi-run predict: the output panel asks the reader what
+              // the block will do, and shows its record on Show me.
+              if (words.includes("predict")) props.dataNomiPredict = "1";
               // ```nomi-run lesson: a First Steps task. It runs only on its
               // Check button, as a manual block runs on Run, and the client
               // adds the hint and solution that follow it.

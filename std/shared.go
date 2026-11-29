@@ -46,7 +46,10 @@ package std
 // functions, a program that lowers a listed module, the module's cases
 // (TestDecls), and an editor's hover, which shows a declaration's attached
 // tests (AttachedTests). internal/irbuild asks through its stdBodies before
-// it reads a body. Body checks write the module's own analysis; the module
+// it reads a body. The test declarations are checked after the module's own
+// declarations and before the impls the synthesis appends to them, where
+// Load has them, since every std module's tests follow its declarations.
+// Body checks write the module's own analysis; the module
 // scope's symbols stay as they are, and only the prelude's scope, every
 // program file's parent, is marked shared, since no build parents a scope
 // under another std module's.
@@ -666,18 +669,11 @@ func (c *stdCore) bodiesLocked(module string) error {
 	if err != nil {
 		return fmt.Errorf("std/%s: %w", module, err)
 	}
-	// As Load checks a module: its declarations, then its test
-	// declarations.
-	nodes := cur.Nodes[module]
-	checked := make([]ast.Node, 0, len(nodes)+len(tests))
-	checked = append(checked, nodes...)
-	for _, td := range tests {
-		checked = append(checked, td)
-	}
 	// The module's demands and diagnostics are the facts' (Install), which
 	// the check makes again.
 	manifest := fa.ImplManifest
-	if _, ok := fa.CheckDeferredBodies(checked); !ok {
+	checked, _, ok := fa.CheckDeferredBodies(cur.Nodes[module], tests)
+	if !ok {
 		return fmt.Errorf("std/%s was not built from its interface", module)
 	}
 	fa.ImplManifest = manifest
