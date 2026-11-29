@@ -2100,7 +2100,15 @@
 //     a check call on the value it reads (SubtypeStep.Check). So under
 //     `subtype Sub Over` over `type Over S when ...` over `subtype S
 //     List<String> when ...`, a literal of Sub is checked by Sub's
-//     `try_from` on the Over and by a call of S's on the list. A field
+//     `try_from` on the Over and by a call of S's on the list. A
+//     validated struct's step names the struct literal whose fields are
+//     the record its rule is checked on (SubtypeStep.Record): the literal
+//     recorded, or, when a record on a call form replaces the struct's
+//     own, the literal that one named, so in `l: Low = Held({low: 2,
+//     high: 3})`, with `subtype Low Held` over `type Held Span when ...`,
+//     the record is on the call and Span's step names `{low: 2, high:
+//     3}`. The builder reads the record from the step and from nothing
+//     else. A field
 //     the literal leaves out takes the struct's default,
 //     and vmhost refuses a literal whose default it cannot evaluate to
 //     the value the program builds (defaultNotConstant).
