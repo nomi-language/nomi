@@ -1055,7 +1055,7 @@ func TestTourWasmCompletesInATab(t *testing.T) {
 		kind       string
 		notOffered string
 	}{
-		{"", 9, 9, "", ""},
+		{"circle", 9, 9, "function", "Add"},
 		{"circle", 9, 11, "function", "fill"},
 		{"Yellow", len("    play.circle(radius) |> play.fill(."), len("    play.circle(radius) |> play.fill(."), "variant", "circle"},
 		{"radius", len("    play.circle("), len("    play.circle(rad"), "local", "main"},

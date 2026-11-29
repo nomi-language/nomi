@@ -59,6 +59,8 @@ func TestCompleteIn_ATextBeingTyped(t *testing.T) {
 		want, notWant []string
 		typed         int
 	}{
+		{"a package and a dot at the end of a line", "import play\n\nfn main()\n    play." + cursor + "\nend\n",
+			[]string{"circle", "rectangle", "fill", "show", "Color", "width"}, []string{"Add", "Ok", "main", "present", "Red", "canvas"}, 0},
 		{"a package member's first letters", "import play\n\nfn main()\n    play.ci" + cursor + "\nend\n",
 			[]string{"circle"}, []string{"fill", "show"}, 2},
 		{"a std module member's first letters", "import std::io\n\nfn main()\n    io.pr" + cursor + "\nend\n",

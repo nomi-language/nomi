@@ -18,10 +18,12 @@ func (r *completionRequest) projectRoot() string {
 	return r.env.Docs.FindProjectRoot(fileuri.ClientPath(r.doc.URI))
 }
 
-// importPathCandidates offers the next segment of an import path: `std` and
-// the project's top-level files and directories first, then the standard
-// library's public files (analysis.IsPublicStdModule) after `std/`, or the
-// files and directories of a project directory.
+// importPathCandidates offers the next segment of an import path: `std`,
+// the packages the package's nomi.toml names under [dependencies] by the
+// names its files import them by, and the project's top-level files and
+// directories first, then the standard library's public files
+// (analysis.IsPublicStdModule) after `std/`, or the files and directories
+// of a project directory.
 func (r *completionRequest) importPathCandidates() []candidate {
 	stmt, seg := r.ctx.importStmt, r.ctx.importSeg
 	var segs []string
@@ -31,6 +33,11 @@ func (r *completionRequest) importPathCandidates() []candidate {
 	var out []candidate
 	if seg == 0 {
 		out = append(out, candidate{label: "std", kind: KindModule, detail: "the standard library", locality: 2})
+		if m, err := analysis.LoadManifest(r.projectRoot()); err == nil && m != nil {
+			for _, dep := range m.Dependencies {
+				out = append(out, candidate{label: dep.Name, kind: KindModule, detail: "package " + dep.Name + " (nomi.toml)", locality: 2})
+			}
+		}
 	}
 	if len(segs) == 1 && segs[0] == "std" {
 		if r.env.Std == nil {
