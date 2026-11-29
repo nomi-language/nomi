@@ -777,7 +777,7 @@ github.com/nomi-language/tree-sitter-nomi, a read-only mirror of
 and, when its tree differs from HEAD's `tree-sitter-nomi/`, makes one commit
 with that tree on top of the mirror's tip and pushes it as `main` (a
 fast-forward, never forced). It then writes the published sha into both
-files; commit those two files afterwards. A rerun with no grammar change does
+files; commit those two files afterward. A rerun with no grammar change does
 nothing. `--dry-run` reports only; `--remote <url>` pushes somewhere other
 than the https URL (for example over ssh). `make publish-main` runs it, over
 ssh, whenever `tree-sitter-nomi/` differs between `origin/main` and `next`,

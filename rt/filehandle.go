@@ -29,7 +29,7 @@ import (
 // handle, never to the process, and closing the handle releases it. Lock
 // never waits: FileLock waits by asking again, with the handle's lock let
 // go between attempts, so another task can unlock through the same handle,
-// and a wait ends when its task is cancelled as a sleep does.
+// and a wait ends when its task is canceled as a sleep does.
 
 // File is std/io's `File`. The value names the open file and never changes.
 type File struct{ h *fileHandle }

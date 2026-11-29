@@ -31,16 +31,16 @@ impl Comparable for Widget
     end
 end
 
-pub struct Backwards
+pub struct Backward
     n: Int
 end
 
-pub fn back(n: Int) -> Backwards
-    Backwards{n:}
+pub fn back(n: Int) -> Backward
+    Backward{n:}
 end
 
-impl Comparable for Backwards
-    fn compare(a: Backwards, b: Backwards) -> Ordering
+impl Comparable for Backward
+    fn compare(a: Backward, b: Backward) -> Ordering
         Int.compare(b.n, a.n)
     end
 end
@@ -50,7 +50,7 @@ fn main()
     bs = [back(3), back(1), back(2)]
 
     io.print("sort widget ${Iter.sort(ws) |> Iter.map(fn w -> w.weight) |> Iter.to_list()}")
-    io.print("sort backwards ${Iter.sort(bs) |> Iter.map(fn b -> b.n) |> Iter.to_list()}")
+    io.print("sort backward ${Iter.sort(bs) |> Iter.map(fn b -> b.n) |> Iter.to_list()}")
 
     io.print(
         "sort_by widget ${Iter.sort_by(ws, fn w -> w)

@@ -210,7 +210,7 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 	if lp := bl.callablePlan(v); lp != nil {
 		lp.entry, lp.entryKind, lp.entryGroup = entry, ek, entryPlan.group
 	}
-	// With no plan the value is a signalling callback's adapter, which its
+	// With no plan the value is a signaling callback's adapter, which its
 	// operation calls with every argument.
 	return v, k, mobile, true
 }

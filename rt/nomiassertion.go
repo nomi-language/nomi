@@ -251,7 +251,7 @@ func reportSubtests(xs *List[NomiSubtestFailure]) []SubtestFailure {
 	return out
 }
 
-// reportOptionString is nomiOptionString read backwards: `None` is "", which is
+// reportOptionString is nomiOptionString read backward: `None` is "", which is
 // what the renderer already treats as absence.
 func reportOptionString(m Option[string]) string {
 	if m.Tag != TagSome {

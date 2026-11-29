@@ -1,4 +1,4 @@
-// The delimiters of data shape are highlighted as type, the colour of a struct
+// The delimiters of data shape are highlighted as type, the color of a struct
 // name: a literal that builds a value (struct, anonymous struct, map and
 // update braces, list, vector and set brackets, tuple parentheses, and the
 // `#` or `%` a literal starts with), a constructor call's parentheses

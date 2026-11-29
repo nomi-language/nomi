@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 384
+records 386
 declared-cases 0
-failing 89
+failing 90
 C assert_subject_test.nomi@cbda3e84c0be00e0
 E 1
 N 0
@@ -2138,7 +2138,7 @@ T
 C group_test.nomi@0c05a911d4606d0a
 E 1
 N 0
-H 6b7edc1e0fc12e6d819817ace3b76240bed27c6287fcc649b7d6642cfd3b54ea
+H 5082f9d0dd5c676d3cf7d0dc6d46c97262c3de684ef5225566a0fccea70c8a9a
 S -- group_test.nomi 893 --
 S import
 S   std::instant.Instant
@@ -2185,7 +2185,7 @@ S end
 S
 S
 T FAIL <dir>/group_test.nomi
-T error: Task bound to 'long' is never awaited or cancelled: line 26 copies it to `_l`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`
+T error: Task bound to 'long' is never awaited or canceled: line 26 copies it to `_l`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`
 T   --> <dir>/group_test.nomi:25:7
 T    |
 T 25 |       long = Task.spawn(fn -> long_sleep())
@@ -2290,6 +2290,258 @@ T         = "booted"
 T       word
 T         = "one"
 T test result: FAILED. 0 passed, 2 failed
+T
+C group_test.nomi@5c98c1a97d68eeef
+E 0
+N 0
+H 9fb3004f92c0c9f46e3113d502f2bcaa2b914ec2bfb95e62d939d76edf503bd4
+S -- counter_app.nomi 6208 --
+S //# A single long-lived worker owning mutable state, driven by messages.
+S //#
+S //# This is the shape you reach for when several callers need to share
+S //# state that has to change: instead of guarding it, give it to one task
+S //# and talk to that task. Nothing else can reach the state, and one task
+S //# handles one message at a time, so there is nothing to guard.
+S //#
+S //# **The server is a value started by a helper.** `start()` builds
+S //# the inbox, the group, and the worker, and hands back the one field the
+S //# app's config struct stores. Callers touch neither a channel nor a group.
+S //#
+S //# Owning its group is what lets the server declare `Restart.Permanent`
+S //# — a worker meant to run until something stops it has failed if it
+S //# returns on its own. A group shared with one-shot work could not say
+S //# that, since for that work returning is exactly the point.
+S //#
+S //# The state lives in `Iter.loop`'s accumulator, inside the task. That is
+S //# what makes it private: a binding inside a running task is not
+S //# reachable from anywhere else, so "who else might be writing this?" has
+S //# one answer, and it is nobody.
+S
+S import
+S     std::channels.{Channel, Receiver, Sender}
+S     std::duration.Duration
+S     std::io
+S     std::supervisors.{Backoff, Restart, Supervisor}
+S end
+S
+S /// What callers can ask the worker to do.
+S ///
+S /// `Increment` is fire-and-forget. `Get` needs an answer, so it carries
+S /// the channel to answer on — a request wanting a reply brings its own
+S /// return address, since a channel only goes one way.
+S pub enum Request
+S     Increment Int
+S     Get {reply: Channel<Int>}
+S     Explode
+S end
+S
+S /// A running counter. Holding one is how you address the worker; the
+S /// channel inside is an implementation detail callers never see.
+S pub struct Counter
+S     inbox: Channel<Request>
+S end
+S
+S /// Create the inbox, the group, and the worker. One call, and the
+S /// caller stores one field.
+S ///
+S /// Creating the group here is legal because `boot` calls this — the
+S /// rule is that groups are created *during* boot, not that the call is
+S /// written inside it. Calling `start()` from anywhere boot does not reach is a
+S /// compile error.
+S ///
+S /// Owning its own group is what lets the server set
+S /// `Restart.Permanent`. A shared group cannot: permanence says
+S /// returning is a failure, which is right for this worker and wrong for
+S /// the one-shot work that would sit beside it.
+S fn start() -> Counter
+S     inbox = Channel.buffered<Request>(16)
+S
+S     // The group handle is not kept. Every group is registered with the
+S     // runtime when it is created, and shutdown drains all of them, so
+S     // holding one only matters if you want to `Supervisor.flush` on it —
+S     // which for a permanent worker you cannot do anyway, since it never
+S     // finishes.
+S     _ =
+S         Supervisor.new(
+S             shutdown_timeout: Duration.seconds(5),
+S             max_running:      1,
+S             restart:          Restart.Permanent,
+S             backoff: Backoff.Exponential{
+S                 max_restarts: 3,
+S                 max_elapsed:  Duration.minutes(5),
+S             },
+S         )
+S         |> Supervisor.spawn(fn -> serve(inbox))
+S
+S     Counter{inbox:}
+S end
+S
+S /// The worker. Runs until its inbox closes or shutdown cancels it.
+S ///
+S /// `count` is the state. It is an ordinary loop accumulator, so each
+S /// branch returns the next value: updating the state and returning from
+S /// the handler are the same act, and there is no way to forget one.
+S ///
+S /// What serializes the work is that exactly one of these runs per
+S /// inbox — not the group's `max_running`, which is about how much of
+S /// the group's whole workload runs at once.
+S fn serve(inbox: Channel<Request>) -> Unit
+S     _final = Iter.loop(0, fn count ->
+S         case Receiver.receive(inbox.receiver)
+S             Some(Request.Increment(n)) ->
+S                 count + n
+S
+S             Some(Request.Get{reply:}) ->
+S                 // Best-effort: a caller that gave up is not worth crashing over.
+S                 _ = Sender.send(reply.sender, count)
+S                 count
+S
+S             // Stands in for a handler with a bug in it.
+S             Some(Request.Explode) ->
+S                 divisor = NonZeroInt.try_from(0)!
+S                 count / divisor
+S
+S             // The inbox closed and drained: no more work is coming.
+S             None ->
+S                 break count
+S         end
+S     end)
+S
+S     Unit
+S end
+S
+S /// Fire-and-forget: returns as soon as the message is queued.
+S pub fn increment(counter: Counter, n: Int) -> Unit
+S     case Sender.send(counter.inbox.sender, Request.Increment(n))
+S         Ok(_)  -> Unit
+S         Err(_) -> Unit
+S     end
+S end
+S
+S /// Ask and wait. The reply channel is made per call, so two callers in
+S /// flight can never take each other's answer.
+S ///
+S /// Capacity 1 so the worker never blocks handing the reply back, even
+S /// if this caller has already given up and stopped listening.
+S pub fn get(counter: Counter) -> Int
+S     reply = Channel.buffered<Int>(1)
+S     _ = Sender.send(counter.inbox.sender, Request.Get{reply:})
+S
+S     case Receiver.receive(reply.receiver)
+S         Some(v) -> v
+S         None    -> 0
+S     end
+S end
+S
+S pub fn explode(counter: Counter) -> Unit
+S     case Sender.send(counter.inbox.sender, Request.Explode)
+S         Ok(_)  -> Unit
+S         Err(_) -> Unit
+S     end
+S end
+S
+S // There is deliberately no `flush` here.
+S //
+S // `Supervisor.flush` waits for a group's tasks to *finish*, and a
+S // permanent worker never does — waiting on this server's group blocks
+S // until shutdown cancels it, which under a virtual clock is reported as
+S // a deadlock. It is the right answer to the wrong question.
+S //
+S // `get` is the synchronization point instead: it round-trips through
+S // the worker, so everything queued before it has necessarily been
+S // handled by the time it returns. A request that wants an answer is
+S // also a barrier.
+S pub struct Config
+S     context: Context
+S
+S     // One field. The server owns its inbox, its group, and its policy, so
+S     // adding a second server adds one more field and nothing else.
+S     counter: Counter
+S end
+S
+S pub fn boot() -> Result<Config, String>
+S     Ok(Config{context: Context.root(), counter: start()})
+S end
+S
+S fn main()
+S     increment(Config.counter, 5)
+S     increment(Config.counter, 7)
+S     io.print("count=${get(Config.counter)}")
+S end
+S
+S -- group_test.nomi 2355 --
+S // Exercises the message-driven counter in counter_app.nomi, booted as that
+S // entry file boots it.
+S import
+S     std::testing.Clock
+S     counter_app.{self, Config, explode, get, increment}
+S end
+S
+S group "a message-driven worker"
+S     // Nothing here sleeps, but the worker blocks on its inbox and the group
+S     // drains at the end of every case — all of which a virtual clock makes
+S     // instant and repeatable.
+S     clock Clock.Virtual
+S
+S     boot counter_app.boot()
+S
+S     test "messages accumulate into state a caller can read back"
+S         increment(Config.counter, 5)
+S         increment(Config.counter, 7)
+S
+S         assert get(Config.counter) == 12
+S     end
+S
+S     test "each caller gets its own reply"
+S         increment(Config.counter, 1)
+S         first = get(Config.counter)
+S         increment(Config.counter, 1)
+S         second = get(Config.counter)
+S
+S         assert first == 1
+S         assert second == 2
+S     end
+S
+S     test "a handler that breaks restarts the worker with fresh state"
+S         increment(Config.counter, 5)
+S         explode(Config.counter) // the handler divides by zero
+S         increment(Config.counter, 7)
+S
+S         // The group re-invoked the spawn's closure, so the loop started over
+S         // from 0 and only the message after the crash counts. Restarting
+S         // rebuilds state, exactly as re-running the function would — there is
+S         // nothing else it could do, since the closure is the only description
+S         // of the work.
+S         //
+S         // Note what survived: the inbox. The closure captured it, so the
+S         // restarted worker reads the same channel and messages queued during
+S         // the crash are still there. The failed message itself is gone,
+S         // consumed before the handler broke, so a poison message cannot loop.
+S         assert get(Config.counter) == 7
+S     end
+S
+S     test "a call observes every cast queued before it"
+S         // Casts return as soon as the message is queued, so nothing here has
+S         // necessarily run yet.
+S         increment(Config.counter, 1)
+S         increment(Config.counter, 2)
+S         increment(Config.counter, 3)
+S
+S         // The inbox is FIFO and one worker drains it, so this reply cannot
+S         // come back before all three have been applied. That ordering is the
+S         // whole reason to put state behind a single task.
+S         assert get(Config.counter) == 6
+S     end
+S end
+S
+S
+T ok <dir>/group_test.nomi :: a message-driven worker / messages accumulate into state a caller can read back
+T ok <dir>/group_test.nomi :: a message-driven worker / each caller gets its own reply
+T ok <dir>/group_test.nomi :: a message-driven worker / a handler that breaks restarts the worker with fresh state
+T ok <dir>/group_test.nomi :: a message-driven worker / a call observes every cast queued before it
+T test result: ok. 4 passed, 0 failed
+T --- stderr ---
+T nomi: background task errored (attempt 1): line 103: `NonZeroInt.try_from(0)` found nothing — retrying in <jitter>
 T
 C group_test.nomi@606dbbd38ca9172b
 E 1
@@ -2524,7 +2776,7 @@ T
 C group_test.nomi@ae26860590b98fb9
 E 1
 N 0
-H 8e13054fc0c7f60e5b91992eae7a75fbf070d7a9236d707a04bd0ce991487d3f
+H 7264c55a0a0031336e29e77855bda0e4b830498ec2fb2200dbbca59be420bf24
 S -- group_test.nomi 955 --
 S import
 S   std::instant.Instant
@@ -2571,7 +2823,7 @@ S end
 S
 S
 T FAIL <dir>/group_test.nomi
-T error: Task bound to 'long' is never awaited or cancelled: line 26 awaits or cancels it only inside a lambda, which may never run; pass it to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`
+T error: Task bound to 'long' is never awaited or canceled: line 26 awaits or cancels it only inside a lambda, which may never run; pass it to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`
 T   --> <dir>/group_test.nomi:25:7
 T    |
 T 25 |       long = Task.spawn(fn -> long_sleep())
@@ -3024,7 +3276,7 @@ T
 C group_test.nomi@dd45159c9281cc2a
 E 1
 N 0
-H 861890b008f52d464dda68a600bee0708749fb0d79ee699d5a0bda412d1429cd
+H ab866da64d3ac79f07a5631e3a38fda00239dfb51e7b300025f73e6c975a4259
 S -- group_test.nomi 1938 --
 S import
 S   std::channels.{Channel, Receiver, Sender}
@@ -3110,22 +3362,21 @@ S   end
 S end
 S
 S
-T ok <dir>/group_test.nomi :: tasks / a cancelled task reports Cancelled
-T FAIL <dir>/group_test.nomi :: tasks / a failing outcome comparison shows its rows
-T   line 65: assertion failed
-T     assert Task.outcome(done) == cancelled
-T     values:
-T       done
-T         = <task>
-T       Task.outcome(done)
-T         = Completed(Unit)
-T       cancelled
-T         = Cancelled
-T ok <dir>/group_test.nomi :: tasks / any and all over a drained list
-T FAIL <dir>/group_test.nomi :: tasks / a failing any shows its operand
-T   line 80: assertion failed
-T     assert drain() |> Iter.all_match(fn m -> m == "y")
-T test result: FAILED. 2 passed, 2 failed
+T FAIL <dir>/group_test.nomi
+T error: no variant 'Cancelled' on enum Outcome
+T   --> <dir>/group_test.nomi:57:32
+T    |
+T 57 |     cancelled: Outcome<Unit> = .Cancelled
+T    |                                ^
+T    = help: did you mean 'Canceled'?
+T
+T error: no variant 'Cancelled' on enum Outcome
+T   --> <dir>/group_test.nomi:64:32
+T    |
+T 64 |     cancelled: Outcome<Unit> = .Cancelled
+T    |                                ^
+T    = help: did you mean 'Canceled'?
+T test result: FAILED. 0 passed, 1 failed
 T
 C group_test.nomi@edb5ac70d6941e4a
 E 0
@@ -3235,6 +3486,112 @@ T ok <dir>/group_test.nomi :: group / binds the value with a nested pattern
 T   boot [group]
 T test result: ok. 3 passed, 0 failed
 T
+C group_test.nomi@fd0f14ec17870ee0
+E 1
+N 0
+H dce497c28e115f027cc9bd465b639bbbdd151927244731affe13bf573057a791
+S -- group_test.nomi 1930 --
+S import
+S   std::channels.{Channel, Receiver, Sender}
+S   std::duration.Duration
+S   std::supervisors.Supervisor
+S   std::tasks.{Outcome, Task}
+S   std::testing.Clock
+S   std::timer
+S end
+S
+S pub struct App
+S   context: Context
+S   work: Supervisor
+S   alerts: Channel<String>
+S end
+S
+S fn report(message: String) -> Unit
+S   case Sender.send(App.alerts.sender, message)
+S     Ok(_) -> Unit
+S     Err(_) -> Unit
+S   end
+S end
+S
+S fn slow() -> Unit
+S   timer.sleep(Duration.seconds(30))
+S   report("SHOULD NOT ARRIVE")
+S end
+S
+S fn drain() -> List<String>
+S   Sender.close(App.alerts.sender)
+S   Iter.loop([], fn seen ->
+S     case Receiver.receive(App.alerts.receiver)
+S       Some(message) -> [message, ..seen]
+S       None -> break seen
+S     end
+S   end
+S   )
+S end
+S
+S pub fn boot() -> Result<App, String>
+S   Ok(App{
+S     context: Context.root(),
+S     work: Supervisor.new(max_running: 2),
+S     alerts: Channel.buffered<String>(8),
+S   })
+S end
+S
+S fn main() end
+S
+S group "tasks"
+S   clock Clock.Virtual
+S
+S   boot boot()
+S
+S   test "a canceled task reports Canceled"
+S     doomed = Supervisor.spawn(App.work, fn -> slow())
+S     Task.cancel(doomed)
+S     canceled: Outcome<Unit> = .Canceled
+S     assert Task.outcome(doomed) == canceled
+S   end
+S
+S   test "a failing outcome comparison shows its rows"
+S     done = Supervisor.spawn(App.work, fn -> report("quick"))
+S     _ = Supervisor.flush(App.work)
+S     canceled: Outcome<Unit> = .Canceled
+S     assert Task.outcome(done) == canceled
+S   end
+S
+S   test "any and all over a drained list"
+S     _ = Supervisor.spawn(App.work, fn -> report("audited 7"))
+S     _ = Supervisor.flush(App.work)
+S     seen = drain()
+S     assert Iter.any_match(seen, fn m -> m == "audited 7")
+S     assert Iter.all_match(seen, fn m -> String.contains(m, "audited"))
+S     refute Iter.any_match(seen, fn m -> m == "missing")
+S   end
+S
+S   test "a failing any shows its operand"
+S     _ = Supervisor.spawn(App.work, fn -> report("x"))
+S     _ = Supervisor.flush(App.work)
+S     assert drain() |> Iter.all_match(fn m -> m == "y")
+S   end
+S end
+S
+S
+T ok <dir>/group_test.nomi :: tasks / a canceled task reports Canceled
+T FAIL <dir>/group_test.nomi :: tasks / a failing outcome comparison shows its rows
+T   line 65: assertion failed
+T     assert Task.outcome(done) == canceled
+T     values:
+T       done
+T         = <task>
+T       Task.outcome(done)
+T         = Completed(Unit)
+T       canceled
+T         = Canceled
+T ok <dir>/group_test.nomi :: tasks / any and all over a drained list
+T FAIL <dir>/group_test.nomi :: tasks / a failing any shows its operand
+T   line 80: assertion failed
+T     assert drain() |> Iter.all_match(fn m -> m == "y")
+T test result: FAILED. 2 passed, 2 failed
+T
 C internal/irbuild/testdata/anon_recursive.nomi@98328af8628a69c5
 E 0
 N 0
@@ -3295,7 +3652,7 @@ T ok <dir>/app_fields.nomi :: app fields / a later case does not see an earlier 
 T ok <dir>/app_fields.nomi :: an override in a setup / reaches the test body
 T test result: ok. 8 passed, 0 failed
 T
-C internal/irbuild/testdata/app_override_outlives_scope.nomi@768b13976d3f23c5
+C internal/irbuild/testdata/app_override_outlives_scope.nomi@5892ea71f50f9efc
 E 0
 N 0
 H f0c4785ad586ae053e983f9508cd3ef5582fa69cb578e4aa03f88c7f5c7960ec
@@ -3307,14 +3664,14 @@ T Supervisor.spawn context = value-inherited deadline-detached
 T joined inside scope = handler-override
 T after the scope = root
 T
-C internal/irbuild/testdata/arg_slots.nomi@021eab3ea0482fd4
+C internal/irbuild/testdata/arg_slots.nomi@0d8ef8a17197bf26
 E 0
 N 0
-H 4d649ad9ad7e3dfb5b943c4807244abf6e6617bbef6161a1b3aecda88e49dc7d
+H ce1fa6df2c9097975d922d696afa4e0ec3a9ad0a3e90836f889fa7c7e33da319
 T pick = 52
 T pick full = 56
 T transform = 115
-T labelled = t:7
+T labeled = t:7
 T
 C internal/irbuild/testdata/arithmetic.nomi@85062c4c8f1defd8
 E 0
@@ -3332,7 +3689,7 @@ T not = False
 T branch taken
 T joined: 6 7 small
 T
-C internal/irbuild/testdata/assert_boundary.nomi@4ff5b4595e5ff493
+C internal/irbuild/testdata/assert_boundary.nomi@6df600ee3226f42f
 E 1
 N 0
 H acb744b6f9a0f34b8472b3199843d09dae79df178c6e325d506361a64ba3d58d
@@ -3386,7 +3743,7 @@ T       find(2)
 T     actual: None
 T test result: FAILED. 3 passed, 5 failed
 T
-C internal/irbuild/testdata/assertable_subject.nomi@496f32e7a17fa905
+C internal/irbuild/testdata/assertable_subject.nomi@f02d9daa80fd0d1f
 E 1
 N 0
 H a16c28275f375a445e3d88dcc068dc75eb60c3f5e2f85b9dd94f95dc06f65551
@@ -3553,7 +3910,7 @@ T 5
 T 42
 T 3 7
 T
-C internal/irbuild/testdata/branch_untyped_literal.nomi@522982dcdfee8c45
+C internal/irbuild/testdata/branch_untyped_literal.nomi@7c7367dfa8cf55b0
 E 0
 N 0
 H 71f655e2cda60293ca062a7ab030e4ca46251073ba203640bbf9650c313b3884
@@ -3607,7 +3964,7 @@ T zoned_micros = 2026-03-07T12:00:00.0015-05:00[America/New_York]
 T zoned_nanos = 2026-03-07T12:00:00.0000015-05:00[America/New_York]
 T zoned_sub = 2026-03-07T10:30:00-05:00[America/New_York]
 T
-C internal/irbuild/testdata/calendar_date_time.nomi@9917a7ea1051f412
+C internal/irbuild/testdata/calendar_date_time.nomi@a74b51d18504e6d1
 E 0
 N 0
 H 1bbbe2ef1977f614ef394ea76c581555fae4f6e80fd707f5dbc44865e2ad2b29
@@ -3721,7 +4078,7 @@ T tokyo = 2026-11-01T15:30:00+09:00[Asia/Tokyo]
 T tokyo_equals_later = True
 T tokyo_equals_earlier = False
 T
-C internal/irbuild/testdata/calendar_naive_new.nomi@c484bd92238fd0fe
+C internal/irbuild/testdata/calendar_naive_new.nomi@b3d63e9d6a2e0120
 E 0
 N 0
 H 4a097e10102485ce9bc4626778a7bd92f9f8e9523662841ed221475bdc36d3e2
@@ -3949,7 +4306,7 @@ T it names main: True
 T it names other: True
 T first diagnostic line is 1, col 12
 T
-C internal/irbuild/testdata/check_shape.nomi@839b9fc0a23205bb
+C internal/irbuild/testdata/check_shape.nomi@a2ba53ffd3a43e72
 E 1
 N 0
 H 9b1fcfde4e2dbeede007c3afcfbe763cc4a4f175ce7e9a265dc5c6276d7d56be
@@ -3993,7 +4350,7 @@ T inner y = 900
 T outer(1) = 11
 T adder(3)(4) = 7
 T
-C internal/irbuild/testdata/codepoint.nomi@68bba19691c97b78
+C internal/irbuild/testdata/codepoint.nomi@6001c239ce539663
 E 0
 N 0
 H c37445a6bcf90c7173fad3efe4fcfc657aaebc15233a1ca40ecd84d31f354336
@@ -4050,7 +4407,7 @@ T parse_error = line 1, col 1: expected '}' in struct pattern
 T type_error = line 2, col 16: type mismatch: expected Int, got String
 T no_target = no hover target at line 4, col 1
 T
-C internal/irbuild/testdata/compiler_run.nomi@9865b0aabb5e951f
+C internal/irbuild/testdata/compiler_run.nomi@7fb89625be8545dc
 E 0
 N 0
 H de1f86fdd83154f2d9072f627f07bff7bac929fbea9134125a4b8bd73bda7041
@@ -4108,7 +4465,7 @@ T passed remaining = Some(0s)
 T returned remaining = Some(0s)
 T name = svc
 T
-C internal/irbuild/testdata/context_render_fault.nomi@4d924f2090f002da
+C internal/irbuild/testdata/context_render_fault.nomi@7221922069151442
 E 1
 N 0
 H e04d492cfed4c7147602bcb41d17c5999a1e164f6b11d71f7fb178526f229729
@@ -4206,10 +4563,10 @@ T dbg line 83: "first\nsecond\tthird" = "first\nsecond\tthird"
 T h=first
 T second	third
 T
-C internal/irbuild/testdata/dbg_surfaces.nomi@064539fd870fe7f8
+C internal/irbuild/testdata/dbg_surfaces.nomi@617bf2dc4bf7dea2
 E 1
 N 0
-H 27c63093c48236424ee644d71e75a296d21eaef8ac2b8abe1c011b5b4fe3616e
+H 395abd333236936f83245056aa8cec1fd7fb10a159ace0ac0fc99a37a1696547
 T ok <dir>/dbg_surfaces.nomi :: dbg renders a struct in declaration order
 T   dbg line 76: Rev{zeta: 1, alpha: 2} = Rev{zeta: 1, alpha: 2}
 T FAIL <dir>/dbg_surfaces.nomi :: the values row for the same struct sorts it
@@ -4218,9 +4575,9 @@ T     assert no_rev(r)
 T     values:
 T       r
 T         = Rev{alpha: 2, zeta: 1}
-T ok <dir>/dbg_surfaces.nomi :: dbg honours a hand-written impl Debug
+T ok <dir>/dbg_surfaces.nomi :: dbg honors a hand-written impl Debug
 T   dbg line 86: Custom{zeta: 1, alpha: 2} = CUSTOM-DEBUG
-T FAIL <dir>/dbg_surfaces.nomi :: the values row for the same value honours that impl
+T FAIL <dir>/dbg_surfaces.nomi :: the values row for the same value honors that impl
 T   line 92: assertion failed
 T     assert no_custom(c)
 T     values:
@@ -4254,11 +4611,11 @@ T       r
 T         = Rev{alpha: 4, zeta: 3}
 T test result: FAILED. 5 passed, 4 failed
 T
-C internal/irbuild/testdata/deadline_blocking_wait.nomi@c0ef5567b45d666b
+C internal/irbuild/testdata/deadline_blocking_wait.nomi@c74963038019a5f2
 E 0
 N 0
-H 99041651e44e3948c0b6db44037aee8b5eb003b29854425587e7c7da9631798a
-T bounded: cancelled
+H 2a1cee9d7758faafff61e3778ce98fd6a5fdef2c4cdadab13ea091e71333119a
+T bounded: canceled
 T met: completed 2
 T plain: completed 2
 T after: completed 2
@@ -4288,10 +4645,10 @@ T Some(Pt{zz: 1, a: 2})
 T [Some(1), None]
 T Some([1, 2])
 T
-C internal/irbuild/testdata/debug_display_surfaces.nomi@c8f84eeab400cea9
+C internal/irbuild/testdata/debug_display_surfaces.nomi@62b78923525ff52c
 E 1
 N 0
-H 43fad985c3ff8f3f049833ccd13f2eaa4b9601c1429515d1abda08da86cdacdd
+H 2aa3008e6da7fb7025a0dbd716bbd297a9c8d5e3af5e7bd776ee05e9de033fa2
 T ok <dir>/debug_display_surfaces.nomi :: the four renderings of one value
 T   1 Display.to_string(r) = REV-DISPLAY
 T   2 interpolated r       = REV-DISPLAY
@@ -4311,7 +4668,7 @@ T     assert no_rev(r)
 T     values:
 T       r
 T         = Rev{alpha: 2, zeta: 1}
-T FAIL <dir>/debug_display_surfaces.nomi :: values row honours a hand-written impl Debug
+T FAIL <dir>/debug_display_surfaces.nomi :: values row honors a hand-written impl Debug
 T   line 184: assertion failed
 T     assert no_custom(c)
 T     values:
@@ -4343,7 +4700,7 @@ T       m
 T         = Meters(7)
 T test result: FAILED. 1 passed, 6 failed
 T
-C internal/irbuild/testdata/debug_embeds.nomi@4620d9f212c21407
+C internal/irbuild/testdata/debug_embeds.nomi@f9fa44d81c73981f
 E 1
 N 0
 H 500eff49cac53ab42dce92b4844ec86fb0bab4166e5da610227c3265f1cb689e
@@ -4390,7 +4747,7 @@ T       m
 T         = Meters(7)
 T test result: FAILED. 1 passed, 5 failed
 T
-C internal/irbuild/testdata/debug_erased.nomi@df01379dea1cc89a
+C internal/irbuild/testdata/debug_erased.nomi@16de099c7f83a8ca
 E 1
 N 0
 H a72ddd2575c3f586bbd873ef492a675e78efd6730f0d692a49bc10579ff3b28e
@@ -4415,7 +4772,7 @@ T       r
 T         = Rev{alpha: 2, zeta: 1}
 T test result: FAILED. 1 passed, 1 failed
 T
-C internal/irbuild/testdata/decimal.nomi@d94d10747abde016
+C internal/irbuild/testdata/decimal.nomi@8e3fc93bae0b497c
 E 1
 N 0
 H 46052556b3ad3bf78a2b9346a6a302cae9e4218688f292b954924c8a173a8f87
@@ -4442,7 +4799,7 @@ T       right
 T         = 2.25d
 T test result: FAILED. 13 passed, 1 failed
 T
-C internal/irbuild/testdata/decimal_keys.nomi@c394cda5d86f9d25
+C internal/irbuild/testdata/decimal_keys.nomi@fc23b094c5f0375d
 E 0
 N 0
 H 361d26ca9931356937fedcc8c1624721158166ea1c6f5287f5cd4ea6d0e0a089
@@ -4470,7 +4827,7 @@ T set has absent = False
 T returned = {0.99 => 1, 19.99 => 2}
 T total = 2
 T
-C internal/irbuild/testdata/decimal_render.nomi@f0347dab143908b3
+C internal/irbuild/testdata/decimal_render.nomi@aee254b6a3eb34cb
 E 0
 N 0
 H 8c31c62013b19d31f7b8835102ee8c32aff6a65c071f9db87f3f31f242b9dbff
@@ -4939,7 +5296,7 @@ T scaled = 35
 T coerced = 409
 T sums = [205, 304]
 T
-C internal/irbuild/testdata/foreign/main.nomi@5af099423b86b4b7
+C internal/irbuild/testdata/foreign/main.nomi@45dad9338071f211
 E 0
 N 0
 H d9d6338800dc285a0b4c7ab44b4623ebe3e3100b205916f062e32114d06653b6
@@ -5100,10 +5457,10 @@ T ok <dir>/generic_mono.nomi :: a tuple return keeps the element type at each in
 T ok <dir>/generic_mono.nomi :: the same instantiation reached twice is one function
 T test result: ok. 7 passed, 0 failed
 T
-C internal/irbuild/testdata/generic_receiver_debug.nomi@f84484b4e23a9946
+C internal/irbuild/testdata/generic_receiver_debug.nomi@b4944676007eeade
 E 0
 N 0
-H 5fec4b77bef9b857585b2af2e6c9eacf8b920d42b8af230a7c24f59334608360
+H 0f83b6b268d5e072f85f92377750b475a033ebe6241396df687c7e09424f643f
 T Vector[1, 2, 3]
 T Vector["Ada", "Grace"]
 T Vector[Ada, Grace]
@@ -5114,12 +5471,12 @@ T Vector[Some(1), Some(2)]
 T dbg line 120: names = Vector["Ada", "Grace", "Katherine"]
 T Completed(7)
 T Completed("7")
-T Cancelled
-T Cancelled
+T Canceled
+T Canceled
 T Errored("boom")
 T Panicked("aiee")
 T [Completed(1), Completed(2)]
-T Vector[Cancelled]
+T Vector[Canceled]
 T (2, 1)
 T "v4"
 T 42
@@ -5207,13 +5564,13 @@ N 0
 H d9014c4624844aa5bac314773d6b689ad467fa4e1d1a50a1b8a99d5a95f72ff5
 T Hello, world!
 T
-C internal/irbuild/testdata/i6_std_named_arg_order.nomi@678c1fe619b56c2d
+C internal/irbuild/testdata/i6_std_named_arg_order.nomi@74c9f2f87e3d7407
 E 0
 N 0
-H a51a0bf561e1bae466cb7e8a9ead765bbcf7f917ecb8e5aeff020fd35e213d15
+H a5d42eb6c85d5a0d38e8752c31a964acdc7dab8f408449ab57b1938b9d43e692
 T eval B
 T eval A
-T backwards=10:30:0
+T backward=10:30:0
 T eval P
 T eval S
 T eval N
@@ -5270,7 +5627,7 @@ T 9
 T 3
 T 9
 T
-C internal/irbuild/testdata/impl_call_operand_row.nomi@899719dd45f11624
+C internal/irbuild/testdata/impl_call_operand_row.nomi@5ab84667535c9cea
 E 1
 N 0
 H 421f57e9df23cc7aa2b91af70d289637635ef96bda821b7dfd676c50a8e4b387
@@ -5619,7 +5976,7 @@ T   src 2
 T   seed 100
 T 103
 T
-C internal/irbuild/testdata/iter_sources.nomi@88681254637b975d
+C internal/irbuild/testdata/iter_sources.nomi@7d84ad1d04038bf9
 E 0
 N 0
 H 285081a4d3cc774ee97a0daddd0f23768896ace7c5f530874da19f3ea631c7a1
@@ -5776,7 +6133,7 @@ T a
 T b
 T 2
 T
-C internal/irbuild/testdata/iter_user_source.nomi@f50493b9996f9550
+C internal/irbuild/testdata/iter_user_source.nomi@46ce311268660b4f
 E 0
 N 0
 H 969bd65fead316ddb746753295eb207253d4fd93bc0ce4fd0a3e55b14089217c
@@ -5910,7 +6267,7 @@ N 0
 H 73a1fd45efde8f8e3333d3db01a0af1986dcf2b3e7230e8fa9279c58c5ca003a
 T all rows agree
 T
-C internal/irbuild/testdata/list_methods.nomi@1c58f896dbd37792
+C internal/irbuild/testdata/list_methods.nomi@935fe257f8e061e4
 E 0
 N 0
 H 573a3cbb7a6dbf96f5eade918d5f86a090f044a0b0ccfeb410e7ea14460b7b21
@@ -5959,7 +6316,7 @@ T [3]
 T []
 T ["w", "x", "y", "z"]
 T
-C internal/irbuild/testdata/lists.nomi@16eddd6511c88f30
+C internal/irbuild/testdata/lists.nomi@a79632d12f1e66e8
 E 0
 N 0
 H 5d476b57dcba1d9a23468a9b6113d8068c857c9b21feb5b90ed7f1f2d62db204
@@ -6002,7 +6359,7 @@ T static/c
 T dynamic/7
 T |static/a|dynamic/b|static/z
 T
-C internal/irbuild/testdata/literal_sibling_impl/main.nomi@f41355c426710b51
+C internal/irbuild/testdata/literal_sibling_impl/main.nomi@c805015508b84383
 E 0
 N 0
 H 00614806df1427eb8d57357fea2abc13b892f808b61d01df1c56f0b13874e563
@@ -6046,10 +6403,10 @@ T later arm still matches:
 T   eval k
 T   answer = second arm yes
 T
-C internal/irbuild/testdata/map_patterns.nomi@6676438c13511939
+C internal/irbuild/testdata/map_patterns.nomi@00d25b6466f05097
 E 0
 N 0
-H 55ba693f7ad5b2a55c98d837ffe2bfd1daaccbb12ff6cd0a73280725c7cbfe5b
+H 170d1e1c61a88731d105649826a2cd18f43bc7754fb0a42dadd9fe209785e113
 T one key = debug
 T one key miss = not debug
 T two keys = localhost/debug
@@ -6069,7 +6426,7 @@ T evaluating key 1
 T first key absent = no pair
 T computed key = computed
 T pair key = b
-T colour key = g
+T color key = g
 T id key = five
 T nested = k=42
 T nested miss = no k
@@ -6201,7 +6558,7 @@ T L0
 T aa/bb
 T xy/z
 T
-C internal/irbuild/testdata/named_equality.nomi@c1c265f8ec8de1da
+C internal/irbuild/testdata/named_equality.nomi@ea8d8d9223414111
 E 0
 N 0
 H 746fa0ad7992a5310b1774ab3f2562e2bab5ff6aff7ea89de265977e470c4068
@@ -6363,7 +6720,7 @@ T   line 104: assertion failed
 T     assert Priority{level: 9} < Priority{level: 1}
 T test result: FAILED. 5 passed, 1 failed
 T
-C internal/irbuild/testdata/pattern_assert.nomi@07c109a3ad830ccc
+C internal/irbuild/testdata/pattern_assert.nomi@77fc51901e2ead99
 E 1
 N 0
 H c4d50bcd3651b95fb149aa37bb5ce49ca5bc07f5617e346d72f940cd357b5c2c
@@ -6603,7 +6960,7 @@ T     assert Ok(True) = unpiped_check()
 T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "String.contains(\"Ada Lovelace\", \"Grace\")", keyword: "check", line: 52, reason: "check failed", subtests: [], values: [AssertionValue{expression: "\"Ada Lovelace\"", pipeline: [], value: "\"Ada Lovelace\""}, AssertionValue{expression: "\"Grace\"", pipeline: [], value: "\"Grace\""}]})
 T test result: FAILED. 0 passed, 4 failed
 T
-C internal/irbuild/testdata/pipes.nomi@439bfc1e2eb9c6aa
+C internal/irbuild/testdata/pipes.nomi@b95152a7883b8936
 E 0
 N 0
 H 2a47204b30a5a385657414851cfb44715548f3850b7d6e312eb9d0bc0cfda397
@@ -6795,7 +7152,7 @@ H 4ff5f12ba4d28d29fcee8a449e73034b0ec4f7a2134aefd130f4c2e296216f05
 T label=staged
 T tier=7
 T
-C internal/irbuild/testdata/ranges.nomi@8eab5caca843a060
+C internal/irbuild/testdata/ranges.nomi@13bb84ca24ca6d3b
 E 0
 N 0
 H a70248c59fc13f38a409040f940d68d8b2ea979d8787ccdefd975015a12d5649
@@ -6891,7 +7248,7 @@ T 1 pt5
 T pt6
 T pt7
 T
-C internal/irbuild/testdata/run_file/main.nomi@60875b7e5ad4bbc0
+C internal/irbuild/testdata/run_file/main.nomi@6a050073489ef30a
 E 0
 N 0
 H daf9ffb34b5cd91077f0a0a45cdfe3b0e9e3eed1946b987d0d8ce21e26c0f036
@@ -7186,12 +7543,12 @@ T held
 T Circle{r: 2}
 T ada
 T
-C internal/irbuild/testdata/sortscope/main.nomi@806dfb56fee33a49
+C internal/irbuild/testdata/sortscope/main.nomi@291013b58edbc42f
 E 0
 N 0
-H 0091aa20b83dcbae36d7149a8157d3068553685c16d2f9c117f5cd4d228bf4d3
+H 45437a2a24f69e694264debb46ac6cd280e11761410526d3404fa61debede3ce
 T sort widget [1, 2, 3]
-T sort backwards [3, 2, 1]
+T sort backward [3, 2, 1]
 T sort_by widget [1, 2, 3]
 T sort widget desc [3, 2, 1]
 T sort_by widget desc [3, 2, 1]
@@ -7210,12 +7567,12 @@ T tag x
 T eq True
 T ne False
 T
-C internal/irbuild/testdata/sortscope_local.nomi@1b8fcca64ea4ab98
+C internal/irbuild/testdata/sortscope_local.nomi@a9a9fba17d92fa7b
 E 0
 N 0
-H ed814455b698aa83aef5677467988c6da354a92217595ef7544c15bb5e30274e
+H 7fbd284d23cdb2e88a427fb8a9ff3b649003385f84de4a159a561a1153a6402b
 T sort widget [1, 2, 3]
-T sort backwards [3, 2, 1]
+T sort backward [3, 2, 1]
 T sort_by widget [1, 2, 3]
 T sort widget desc [3, 2, 1]
 T lt True
@@ -7544,7 +7901,7 @@ T generic Inner{a: 9, b: 2}/old
 T origin Outer{inner: Inner{a: 1, b: 2}, k: 3}
 T other Outer{inner: Inner{a: 100, b: 200}, k: 40}
 T
-C internal/irbuild/testdata/struct_update.nomi@6fe2bfdd8875218a
+C internal/irbuild/testdata/struct_update.nomi@d19c4c60d66e0751
 E 0
 N 0
 H 9cbef515b2b0579a3ea417f400a8ba8ab9229f73322050383262fb73ebf9f47e
@@ -7629,22 +7986,22 @@ H 8d58f634a5b5051db5ee0bb9d005779b382be410e8ebd5144590f2f0429f9220
 T 2
 T 2
 T
-C internal/irbuild/testdata/task_outcome.nomi@012f7891fa588d7a
+C internal/irbuild/testdata/task_outcome.nomi@63f144ad879d59e2
 E 0
 N 0
-H 0fb3b2e3f8168fc6392766ff686a3b28c145af1edfe82ef9aa240678eefd1f55
+H 1a0a7a4b672dbba087e9eef40e66db0ab6c6f12990e5ca3d8d40c97f5675406d
 T done = 42
 T stopped = -1
 T broke = -2
 T done tag = completed
-T stopped tag = cancelled
+T stopped tag = canceled
 T broke tag = failed
 T why done = none
 T why broke = errored:boom
 T why panicked = panicked:oops
 T qualified done = 7
 T label = hello
-T label cancelled = (cancelled)
+T label canceled = (canceled)
 T nested done = 5
 T nested stopped = -1
 T nested none = -3
@@ -7656,7 +8013,7 @@ T qualified agrees = True
 T failed same = True
 T failed differ = False
 T
-C internal/irbuild/testdata/testing_check.nomi@af61d13155a39514
+C internal/irbuild/testdata/testing_check.nomi@0aa075fafcb89878
 E 0
 N 0
 H d9b7d2d8f51cb83346f749b5a4d35bce2ef05f56b9f88172c6abae9ffda7613b
@@ -7814,7 +8171,7 @@ T       xs
 T         = ["a", "b"]
 T test result: FAILED. 0 passed, 1 failed
 T
-C internal/irbuild/testdata/tests_lambda_boundary.nomi@9ee68cc95eb721e2
+C internal/irbuild/testdata/tests_lambda_boundary.nomi@8bfa2d1c6f4d7161
 E 1
 N 0
 H 8efd3eb0effbdbdfeae6d800d7efade8ecfeb2fb647d0960676c2541501f7c8c
@@ -7867,7 +8224,7 @@ T     assert 1 == 2
 T ok <dir>/tests_mixed.nomi :: third still runs
 T test result: FAILED. 2 passed, 1 failed
 T
-C internal/irbuild/testdata/tests_operands.nomi@01d0c7bd18e94e7a
+C internal/irbuild/testdata/tests_operands.nomi@d7b952b3a3d3a2fa
 E 1
 N 0
 H 2a72b7e14c5530e70594737e3cab8e4a3db3541496b980aae4158947db7de738
@@ -8103,7 +8460,7 @@ T ok 30
 T outer body ran
 T err negative -1
 T
-C internal/irbuild/testdata/try_check_in_test.nomi@2435c98f4827a534
+C internal/irbuild/testdata/try_check_in_test.nomi@bac6585dc4f6800d
 E 1
 N 0
 H 63e453e2ccec10c9689ebe9d9933266751b9360ab9baf59bb42c006200cdffc4
@@ -8406,7 +8763,7 @@ T 5/1
 T lib
 T entry
 T
-C internal/irbuild/testdata/vectors.nomi@e1306e14ed082a73
+C internal/irbuild/testdata/vectors.nomi@28dfeade1ec6a2aa
 E 0
 N 0
 H b60254e3648ce07dd1b460406cec24d9fb2023db393d7a464a9a064e64b0d328
@@ -8478,7 +8835,7 @@ T iter3 [6, 8]
 T iter filter 1
 T iter sort [1, 2, 3]
 T
-C internal/irbuild/testdata/virtual_clock.nomi@41d140daf4feaa13
+C internal/irbuild/testdata/virtual_clock.nomi@86b3a7139f607d84
 E 0
 N 0
 H 3ddcd6dc30fe885646e6b0193751090df8929ca2e308a235c743012c94a115c2
@@ -9570,7 +9927,7 @@ T
 C pattern_test.nomi@2ad7d37acadb272d
 E 1
 N 0
-H 88e21e53d1e5d024958736c08166252b81ce312fcba6cfe68d46f2428b883c94
+H 6619b5ed657a6f16e288920506d35530f50a4df5c38c99c2f1269ec1704c52f0
 S -- pattern_test.nomi 1280 --
 S import
 S   std::duration.Duration
@@ -9637,7 +9994,7 @@ S end
 S
 S
 T FAIL <dir>/pattern_test.nomi
-T error: Task bound to 'long' is never awaited or cancelled: line 30 copies it to `_l`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`
+T error: Task bound to 'long' is never awaited or canceled: line 30 copies it to `_l`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`
 T   --> <dir>/pattern_test.nomi:29:7
 T    |
 T 29 |       long = Task.spawn(fn -> long_sleep())
@@ -9766,7 +10123,7 @@ T
 C pattern_test.nomi@888e891179518094
 E 1
 N 0
-H dee9bc571b45586641c1616f0c2e4b5fd52290c0ccd8db0acc0108db94e4229e
+H af39dcb90b9fc4aec17edc54d2936a2b0d49edf128e52c3f8d02ab018cd6d8d0
 S -- pattern_test.nomi 1342 --
 S import
 S   std::duration.Duration
@@ -9833,7 +10190,7 @@ S end
 S
 S
 T FAIL <dir>/pattern_test.nomi
-T error: Task bound to 'long' is never awaited or cancelled: line 30 awaits or cancels it only inside a lambda, which may never run; pass it to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`
+T error: Task bound to 'long' is never awaited or canceled: line 30 awaits or cancels it only inside a lambda, which may never run; pass it to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`
 T   --> <dir>/pattern_test.nomi:29:7
 T    |
 T 29 |       long = Task.spawn(fn -> long_sleep())
@@ -10222,16 +10579,16 @@ T [INFO] hello, Ada
 T [WARN] config checked
 T console ready
 T
-C tests/16-concurrency/supervisors/supervisors_test.nomi@f7c42c9bece6b177
+C tests/16-concurrency/supervisors/supervisors_test.nomi@eec83f550b04781e
 E 0
 N 0
-H 6a549762fe2dfec708f75fdec9161615172e205170b69b9263ed6978a9c72694
+H 73082f16179b20a0638f2a0c136b60b4736c6f8d3b40f9937f542d9722f2df2e
 T ok <dir>/supervisors_test.nomi :: named task groups / work outlives the call that started it
 T ok <dir>/supervisors_test.nomi :: named task groups / a failure nobody awaits still goes somewhere
 T ok <dir>/supervisors_test.nomi :: named task groups / a batch is bounded by the group's own limit
 T ok <dir>/supervisors_test.nomi :: named task groups / the handles a batch returns can be awaited on their own
-T ok <dir>/supervisors_test.nomi :: named task groups / cancelling one grouped task leaves the rest alone
-T ok <dir>/supervisors_test.nomi :: named task groups / a cancelled task reports Cancelled rather than Completed
+T ok <dir>/supervisors_test.nomi :: named task groups / canceling one grouped task leaves the rest alone
+T ok <dir>/supervisors_test.nomi :: named task groups / a canceled task reports Canceled rather than Completed
 T ok <dir>/supervisors_test.nomi :: named task groups / a spawn in an assertion's subject
 T test result: ok. 7 passed, 0 failed
 T

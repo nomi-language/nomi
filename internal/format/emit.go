@@ -2180,12 +2180,12 @@ func newStatementItem(s ast.Node, doc Doc) statementItem {
 // emitStatementSequence lays out a block's statements, one per line, with one
 // blank line between two of them when:
 //   - either one spans more than one line, so a multi-line statement stands
-//     apart from its neighbours (no blank line is added at the top or bottom
+//     apart from its neighbors (no blank line is added at the top or bottom
 //     of the block). A pipe statement is no exception either way: a stacked
 //     one, or one that breaks to fit the width, is set apart, and one that
-//     fits on its line sits with its neighbours. A binding with an else
+//     fits on its line sits with its neighbors. A binding with an else
 //     block counts by its head alone: a guard whose `Pattern = value else {`
-//     is one line sits with its neighbours however its block breaks (an else
+//     is one line sits with its neighbors however its block breaks (an else
 //     with arms is laid out as a case, and counts whole);
 //   - the first is an import and the second is not;
 //   - the source wrote one there.
@@ -2696,7 +2696,7 @@ func nodeHasDangling(n ast.Node) bool {
 
 // emitStructFieldValWithLeading renders one struct-literal field with
 // its leading-comment block above. A value that is the field's own name is
-// written punned, `name:`. Any other value aligns with its neighbours' as
+// written punned, `name:`. Any other value aligns with its neighbors' as
 // item it.
 func emitStructFieldValWithLeading(f ast.StructFieldVal, it alignItem) Doc {
 	parts := []Doc{}

@@ -16,7 +16,7 @@
 // The last three lines are side effects printed from INSIDE the slots. The
 // desugaring builds a right-nested cons chain, so a lowering that let the
 // slots evaluate in nesting order rather than source order prints them
-// backwards.
+// backward.
 import
     std::calendar.Date
     std::io

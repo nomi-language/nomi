@@ -86,7 +86,7 @@ type jsonTestRecord struct {
 	Blocked   int     `json:"blocked"`
 }
 
-// runNomiSplit runs nomi in dir with colour off and returns stdout and stderr
+// runNomiSplit runs nomi in dir with color off and returns stdout and stderr
 // separately, since json mode's contract is about which stream gets what.
 func runNomiSplit(t *testing.T, cacheRoot, dir string, args ...string) (string, string, error) {
 	t.Helper()
@@ -214,9 +214,9 @@ func TestTestCommand_JSONFormat(t *testing.T) {
 	}
 }
 
-// Colour belongs to `report` alone: `message` never carries escapes, even
-// when colour is forced, and no raw escape byte reaches stdout.
-func TestTestCommand_JSONFormatMessageHasNoColour(t *testing.T) {
+// Color belongs to `report` alone: `message` never carries escapes, even
+// when color is forced, and no raw escape byte reaches stdout.
+func TestTestCommand_JSONFormatMessageHasNoColor(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
@@ -242,13 +242,13 @@ func TestTestCommand_JSONFormatMessageHasNoColour(t *testing.T) {
 	if rep := records[2].Report; rep == nil || !strings.Contains(*rep, "\x1b[") {
 		t.Fatalf("NOMI_COLOR=always left the report plain, so this test checks nothing: %v", rep)
 	}
-	// The same run in text mode is coloured, so the check above is not vacuous.
+	// The same run in text mode is colored, so the check above is not vacuous.
 	text := exec.Command(nomiBin, "test", "fixture_test.nomi")
 	text.Dir = dir
 	text.Env = cmd.Env
 	out, _ := text.Output()
 	if !strings.Contains(string(out), "\x1b[") {
-		t.Fatalf("NOMI_COLOR=always did not colour the text report, so this test checks nothing")
+		t.Fatalf("NOMI_COLOR=always did not color the text report, so this test checks nothing")
 	}
 }
 
@@ -263,7 +263,7 @@ end
 `
 
 // runReportFixture runs `nomi test a_test.nomi` over reportFixture with env
-// added to a colour-neutral environment, and returns stdout.
+// added to a color-neutral environment, and returns stdout.
 func runReportFixture(t *testing.T, dir string, env []string, args ...string) string {
 	t.Helper()
 	cmd := exec.Command(nomiBin, append([]string{"test", "a_test.nomi"}, args...)...)
@@ -276,8 +276,8 @@ func runReportFixture(t *testing.T, dir string, env []string, args ...string) st
 	return stdout.String()
 }
 
-// Each record's `report` is the text report's bytes for that record: coloured
-// and highlighted when colour is forced, plain otherwise. The reports plus the
+// Each record's `report` is the text report's bytes for that record: colored
+// and highlighted when color is forced, plain otherwise. The reports plus the
 // summary line are the text run's output, so the two cannot drift.
 func TestTestCommand_JSONFormatReport(t *testing.T) {
 	if testing.Short() {
@@ -338,7 +338,7 @@ func TestTestCommand_JSONFormatReport(t *testing.T) {
 }
 
 // A file record's report is the text report's `FAIL <file>` block: here the
-// rendered compiler diagnostic, coloured when colour is forced.
+// rendered compiler diagnostic, colored when color is forced.
 func TestTestCommand_JSONFormatFileReport(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
@@ -346,16 +346,16 @@ func TestTestCommand_JSONFormatFileReport(t *testing.T) {
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "a_test.nomi"), "test \"bad\"\n    assert undefined_name == 1\nend\n")
 	for _, c := range []struct {
-		env    string
-		colour bool
+		env   string
+		color bool
 	}{{"NOMI_COLOR=always", true}, {"NOMI_COLOR=never", false}} {
 		records := parseJSONRecords(t, runReportFixture(t, dir, []string{c.env}, "--format", "json"))
 		rec := records[0]
 		if rec.Type != "file" || rec.Report == nil {
 			t.Fatalf("%s: record = %+v", c.env, rec)
 		}
-		if strings.Contains(*rec.Report, "\x1b[") != c.colour {
-			t.Errorf("%s: report colour = %v, want %v:\n%q", c.env, !c.colour, c.colour, *rec.Report)
+		if strings.Contains(*rec.Report, "\x1b[") != c.color {
+			t.Errorf("%s: report color = %v, want %v:\n%q", c.env, !c.color, c.color, *rec.Report)
 		}
 		if strings.Contains(deref(rec.Message), "\x1b") {
 			t.Errorf("%s: message carries escapes: %q", c.env, deref(rec.Message))
@@ -501,7 +501,7 @@ end
 
 // What a test writes, `dbg` and `io.print` alike, is reported under its own
 // line: indented in text mode, and in json mode in the record's `output`
-// (plain) and `report` (coloured as text mode is). Nothing reaches stdout
+// (plain) and `report` (colored as text mode is). Nothing reaches stdout
 // outside a record, or stderr.
 func TestTestCommand_OutputUnderItsTest(t *testing.T) {
 	if testing.Short() {
@@ -569,7 +569,7 @@ func TestTestCommand_OutputUnderItsTest(t *testing.T) {
 }
 
 // runOutputFixture runs `nomi test a_test.nomi` with env added to a
-// colour-neutral environment, and returns stdout and stderr.
+// color-neutral environment, and returns stdout and stderr.
 func runOutputFixture(t *testing.T, dir string, env []string, args ...string) (string, string) {
 	t.Helper()
 	cmd := exec.Command(nomiBin, append([]string{"test", "a_test.nomi"}, args...)...)

@@ -8,7 +8,7 @@
 //     branch a match lowers to would be scoped to that branch, so the
 //     declarations are hoisted above the match and the match only assigns.
 //     A fixture that never READ a bound name
-//     afterwards would pass under a builder that scoped them wrongly.
+//     afterward would pass under a builder that scoped them wrongly.
 //
 //  2. **A pattern that does not match is an assertion FAILURE**, with its own
 //     reason line — `pattern did not match` — and the value that did not match

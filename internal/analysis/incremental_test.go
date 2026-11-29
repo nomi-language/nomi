@@ -318,7 +318,7 @@ var orderEdits = []editStep{
 	replace("body only", "report", `"area ${Shape.area(shape)}"`, `"area: ${Shape.area(shape)}"`),
 	replace("body only, a once's value reads it", "main", `"hello"`, `"hello there"`),
 	replace("body only, positions shift", "shapes", "        value.radius + Iter.count(Settings.tag)\n",
-		"        // The tag counts towards the area.\n\n        value.radius + Iter.count(Settings.tag)\n"),
+		"        // The tag counts toward the area.\n\n        value.radius + Iter.count(Settings.tag)\n"),
 	replace("signature", "settings", "pub fn default_tag() -> String\n    main.greeting()\nend",
 		"pub fn default_tag(suffix: String) -> String\n    main.greeting() + suffix\nend"),
 	replace("body only, a caller follows the new signature", "main", `io.print(report.title())`, `io.print(report.title())
@@ -334,7 +334,7 @@ var orderEdits = []editStep{
 	appendText("impl added", "shapes", "\npub struct Square\n    side: Int\nend\n\nimpl Shape for Square\n    fn area(value: Square) -> Int\n        value.side * value.side\n    end\nend\n"),
 	appendText("derive added", "shapes", "\nderive Display for Square\n"),
 	restore("impl and derive removed", "shapes"),
-	replace("derive removed", "report", "derive Display for Labelled\n", ""),
+	replace("derive removed", "report", "derive Display for Labeled\n", ""),
 	restore("derive back", "report"),
 	replace("impl removed", "report", "impl Shape for Circle\n    fn area(value: Circle) -> Int\n        value.radius\n    end\nend\n", ""),
 	restore("impl back", "report"),
@@ -369,7 +369,7 @@ var orderEdits = []editStep{
 	// file.
 	appendText("type function named as an impl function", "shapes", "\nimpl Circle\n    pub fn area(circle: Circle, _scale: Int) -> Int\n        circle.radius\n    end\nend\n"),
 	replace("body only, the clash moves", "shapes", "        value.radius + Iter.count(Settings.tag)\n",
-		"        // The tag counts towards the area.\n\n        value.radius + Iter.count(Settings.tag)\n"),
+		"        // The tag counts toward the area.\n\n        value.radius + Iter.count(Settings.tag)\n"),
 	replace("type function renamed", "shapes", "pub fn area(circle: Circle", "pub fn scaled_area(circle: Circle"),
 	restore("type function and its impl block removed", "shapes"),
 	appendText("type function no impl function names, in an impl block", "shapes", "\nimpl Circle\n    pub fn to_string(_circle: Circle, _width: Int) -> String\n        \"circle\"\n    end\nend\n"),

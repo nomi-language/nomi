@@ -59,7 +59,7 @@ func withCode(errs []analysis.TypeError, code string) []analysis.TypeError {
 	return out
 }
 
-func TestTestFile_DoesNotNameItsNeighboursPrivateDeclarations(t *testing.T) {
+func TestTestFile_DoesNotNameItsNeighborsPrivateDeclarations(t *testing.T) {
 	errs := testFileErrors(t, `import shapes.{Hidden, area}
 
 test "area"
@@ -86,7 +86,7 @@ end
 	}
 }
 
-func TestTestFile_DoesNotBuildItsNeighboursOpaqueType(t *testing.T) {
+func TestTestFile_DoesNotBuildItsNeighborsOpaqueType(t *testing.T) {
 	errs := testFileErrors(t, `import shapes.{self, Area}
 
 test "area"
@@ -102,7 +102,7 @@ end
 	}
 }
 
-func TestTestFile_DoesNotDeriveForItsNeighboursType(t *testing.T) {
+func TestTestFile_DoesNotDeriveForItsNeighborsType(t *testing.T) {
 	errs := testFileErrors(t, `import shapes.Shape
 
 derive Equatable for Shape

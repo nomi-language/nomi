@@ -8,11 +8,11 @@
 //
 //   - EXACTNESS against BINARY FLOATING POINT. `0.1d + 0.2d` must render
 //     "0.3". Under a float64 it renders "0.30000000000000004", and under a
-//     decimal that normalises too eagerly it renders "0.3" from the wrong
+//     decimal that normalizes too eagerly it renders "0.3" from the wrong
 //     mantissa. This is the single most discriminating row in the file.
 //   - EQUALITY against SCALE. `1.50d == 1.5d` is TRUE while their scales are 2
 //     and 1. An implementation that compared mantissa-and-scale would pass
-//     every rendering case and fail here; one that normalised on construction
+//     every rendering case and fail here; one that normalized on construction
 //     would pass here and fail every rendering case. Neither derivation alone
 //     can see the other's bug.
 //   - `Display` against `Debug`. `to_string` is the canonical renderer;

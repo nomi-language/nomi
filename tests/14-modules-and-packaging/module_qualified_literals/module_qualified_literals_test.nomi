@@ -9,7 +9,7 @@
 //# a separate literal: `shapes.Shape.Ring{r: 1}` then reports `non-final
 //# expression has type {r: Int}`, and a std enum's struct variant reports
 //# `return type mismatch: expected Error, got {reason: String}`. The
-//# neighbouring `dotted_type_names` fixture looks like it covers this and
+//# neighboring `dotted_type_names` fixture looks like it covers this and
 //# does not: `Probe.Reading` is ONE name containing a dot, so its literals
 //# start at an uppercase segment and take a different parser path.
 //#

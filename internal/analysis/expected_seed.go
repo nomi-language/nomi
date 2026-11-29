@@ -11,7 +11,7 @@ import "github.com/nomi-language/nomi/internal/ast"
 // wherever a value converts (an Int into Display, an Iter<Int> into an
 // Iter<Display>). So `x: Iter<Display> = [1, 2] |> Iter.filter(fn n -> n > 1)`
 // is filter at Int, whose lambda compares Ints, and its Iter<Int> result is
-// relabelled as an Iter<Display>.
+// relabeled as an Iter<Display>.
 //
 // The checker still solves what the expected type would give (the seed,
 // computed as before from the call's result type), but holds it back.

@@ -95,7 +95,7 @@
 // request whose connection is hijacked, so the listener holds each request
 // the program took until its `finish` and waits for those too, within the
 // same budget: a WebSocket whose handler is still returning after its
-// client closed is not cancelled by the shutdown. `http.serve_here` serves
+// client closed is not canceled by the shutdown. `http.serve_here` serves
 // requests as tasks of the enclosing `concurrent` block;
 // `std::http::testing.with_server` uses it with a certificate from
 // `std::http::host.test_certificate`.
@@ -200,7 +200,7 @@
 // crossings for all of them. A stream connection is read and written
 // through one rt `Reader` and one unbuffered `Writer`; a context.AfterFunc
 // on the opening task's context sets a past deadline when it ends, so a
-// cancelled task's I/O stops. `dial_with` and `net_listen_with` take the
+// canceled task's I/O stops. `dial_with` and `net_listen_with` take the
 // network ("tcp" or "unix"), and the datagram crossings take "udp" or
 // "unixgram": the same Go dialer, listen config and address resolution
 // serve every family (dialer, resolveAddr). A listener (rt.NetListener)

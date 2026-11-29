@@ -41,7 +41,7 @@ func rtFault(f func()) (err error) {
 }
 
 // safePoint stops the computation on runtime at a call, a backward branch or
-// an iteration element when its task was cancelled or its deadline passed
+// an iteration element when its task was canceled or its deadline passed
 // (rt.SafePoint), as a wait there would: a main line's deadline fault comes
 // back as this machine's fault, and a task's cancellation unwind continues
 // to the task wrapper. The callers read runtime.Stopping() first, so a run
@@ -209,7 +209,7 @@ func outcomeValue(o rt.Outcome[any]) any {
 	switch o.Tag {
 	case rt.TagCompleted:
 		return outcomeDesc.MakeVariant(0, o.Completed)
-	case rt.TagCancelled:
+	case rt.TagCanceled:
 		return outcomeDesc.NewVariant(1)
 	}
 	kind := "Errored"

@@ -22,7 +22,7 @@
 // The rule: when the propagated value is an AssertionFailure, the early-return
 // report declines and the assertion report wins, at every site a test body
 // can propagate from. `?` carrying an assertion failure is an ASSERTION failure that
-// happens to have travelled through a `?`; the `?` is transport, not the
+// happens to have traveled through a `?`; the `?` is transport, not the
 // diagnosis.
 //
 // Four cases, and the fourth is the one that catches an over-broad fix:

@@ -323,7 +323,7 @@ func DeclTypeParamBounds(fa *FileAnalysis, fd *ast.FuncDef, ib *ast.ImplBlock) m
 
 // subtypeMakesBaseError is the error for subtype t where an impl of iface is
 // needed and iface makes a value of its implementing type. required says
-// what needs it, as the neighbouring bound errors say it (`where T: Parse`,
+// what needs it, as the neighboring bound errors say it (`where T: Parse`,
 // `Parse.parse`), and may be empty.
 func subtypeMakesBaseError(line, col int, t Type, iface *InterfaceType, required string) TypeError {
 	base := formatTypeForError(SubtypeBase(t))

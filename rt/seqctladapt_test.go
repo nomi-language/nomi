@@ -240,7 +240,7 @@ func TestSeqAdapterCtlPerFamilyRules(t *testing.T) {
 //
 // `Seq.Run` reports exhaustion rather than "nothing stopped me". A callback's
 // break is this stage finishing, so it answers true; a downstream consumer
-// refusing an element answers false. Backwards, and `concat(map(a, f), b)`
+// refusing an element answers false. Backward, and `concat(map(a, f), b)`
 // silently stops at `a`.
 func TestSeqAdapterCtlRunAnswer(t *testing.T) {
 	fr := NewFrame(nil)

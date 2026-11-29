@@ -392,7 +392,7 @@ func (d *typeDef) reachesOn(target *typeDef, path typePath) bool {
 //
 // Two passes, because Nomi has no forward-declaration rule: `struct A { b: B }`
 // may precede `struct B`, and two types may refer to each other. So every
-// declaration gets its shell first and the components are resolved afterwards
+// declaration gets its shell first and the components are resolved afterward
 // against a complete table.
 //
 // The phases are separate functions because a group of files whose types

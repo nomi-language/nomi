@@ -51,10 +51,10 @@
 // name them though only the host calls it. The frame's Go context
 // (rt.Frame.Context) carries the deadline of the Context in force (`with
 // App.context = Context.with_timeout(...)`) and ends when the task is
-// cancelled, by Task.cancel or by the context passed to Call. A Func that
+// canceled, by Task.cancel or by the context passed to Call. A Func that
 // waits selects on it. When it ends, the Func either answers a value, and
 // the task goes on with it, or calls rt.CancelIfDone(fr), which stops the
-// task as a cancelled std wait does. A Call's own activation is stopped as
+// task as a canceled std wait does. A Call's own activation is stopped as
 // a task is (rt.NewHostFrame): when the context passed to Call ends, the
 // call unwinds and answers that context's error, context.Canceled or
 // context.DeadlineExceeded. hosttable_test.go holds each of these.

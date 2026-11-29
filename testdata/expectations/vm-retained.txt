@@ -1681,8 +1681,8 @@
 15-app-and-defer/with_overrides/app.nomi:main	ran
 15-app-and-defer/with_overrides/with_overrides_test.nomi:debug_level	ran
 15-app-and-defer/with_overrides/with_overrides_test.nomi:label	ran
-15-app-and-defer/with_overrides/with_overrides_test.nomi:labelled	ran
-15-app-and-defer/with_overrides/with_overrides_test.nomi:labeller	ran
+15-app-and-defer/with_overrides/with_overrides_test.nomi:labeled	ran
+15-app-and-defer/with_overrides/with_overrides_test.nomi:labeler	ran
 15-app-and-defer/with_overrides/with_overrides_test.nomi:sequential	ran
 16-concurrency/actor/counter_actor.nomi:boot	ran
 16-concurrency/actor/counter_actor.nomi:boot failure	ran
@@ -2840,7 +2840,7 @@ exercism/forth/forth.nomi:execute	ran
 exercism/forth/forth.nomi:resolve	ran
 exercism/forth/forth.nomi:run	ran
 exercism/game-of-life/game_of_life.nomi:cell_at	ran
-exercism/game-of-life/game_of_life.nomi:live_neighbours	ran
+exercism/game-of-life/game_of_life.nomi:live_neighbors	ran
 exercism/game-of-life/game_of_life.nomi:next_state	ran
 exercism/game-of-life/game_of_life.nomi:tick	ran
 exercism/gigasecond/gigasecond.nomi:add	ran

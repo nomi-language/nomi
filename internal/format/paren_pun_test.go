@@ -6,7 +6,7 @@ import "testing"
 // on the first format. The formatter drops parentheses around a name, so
 // it once wrote `t: t`, and only a second format punned that to `t`.
 
-func TestFormat_ParenthesisedPunFieldIsPunnedAtOnce(t *testing.T) {
+func TestFormat_ParenthesizedPunFieldIsPunnedAtOnce(t *testing.T) {
 	cases := []struct{ name, src, want string }{
 		{
 			name: "fuzzer input",

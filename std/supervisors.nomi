@@ -25,7 +25,7 @@ end
 /// A restart calls the function the spawn was given again, so whatever
 /// state that function sets up is built again.
 ///
-/// A cancelled task is never restarted, under any value. Shutdown cancels
+/// A canceled task is never restarted, under any value. Shutdown cancels
 /// tasks, and a restart then would keep the program from exiting.
 pub enum Restart
     /// Never restarted. This is the default, since most work spawned under a
@@ -126,7 +126,7 @@ pub enum FlushOutcome
     Flushed
 
     /// The bound ran out with work still outstanding. Nothing was
-    /// cancelled: the work carries on, and shutdown still bounds it.
+    /// canceled: the work carries on, and shutdown still bounds it.
     TimedOut
 end
 
@@ -184,8 +184,8 @@ impl Supervisor
     /// `max_running: 1`.
     ///
     /// `shutdown_timeout` is how long shutdown lets this supervisor's work
-    /// run before cancelling it. Work that finishes within it is never
-    /// cancelled. With a zero or negative timeout, shutdown cancels the
+    /// run before canceling it. Work that finishes within it is never
+    /// canceled. With a zero or negative timeout, shutdown cancels the
     /// work at once. Supervisors drain at the same time, each within its
     /// own timeout, so a 30-second one and a 200-millisecond one do not
     /// wait for each other. When the timeout runs out, the runtime cancels

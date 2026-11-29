@@ -198,7 +198,7 @@ func TestDiagnosticShape_UndeterminedLambdaParameter(t *testing.T) {
 			all = append(all, e.Error())
 		}
 		// The parameter's error comes first; a case's branches may still
-		// disagree with it afterwards.
+		// disagree with it afterward.
 		if len(errs) == 0 || errs[0].Message != "cannot infer type for parameter x" ||
 			fmt.Sprintf("%d:%d", errs[0].Line, errs[0].Col) != tc.at {
 			t.Errorf("%s: want `cannot infer type for parameter x` at %s first, got:\n  %s", tc.src, tc.at, strings.Join(all, "\n  "))

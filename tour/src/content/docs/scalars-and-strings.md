@@ -165,7 +165,7 @@ NaN compares three ways, chosen so maps, sorting and patterns behave:
 scale shows in display but not in equality: `1.50d == 1.5d`.
 
 Spec: [Float Special Values](/spec/types/#float-special-values),
-[NaN and the three comparison behaviours](/spec/type-relations/#nan-and-the-three-comparison-behaviours),
+[NaN and the three comparison behaviors](/spec/type-relations/#nan-and-the-three-comparison-behaviors),
 [Decimal arithmetic](/spec/expressions/#decimal-arithmetic).
 
 </div>

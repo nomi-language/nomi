@@ -281,9 +281,9 @@ type checker struct {
 	// propagating Err of its own), consumed by resolveBoundaryErr to check the
 	// boundary's result and bind its error side.
 	//
-	// It carries the operand's FLAVOUR and not only its error type, because
+	// It carries the operand's FLAVOR and not only its error type, because
 	// spec §11's boundary rule has three clauses and two of them are about the
-	// flavour: a `?` on an `Option` contributes no error type at all, so an
+	// flavor: a `?` on an `Option` contributes no error type at all, so an
 	// error-type-only accumulator cannot see an `Option` propagating out of a
 	// boundary that produces neither an `Option` nor anything else.
 	//
@@ -3231,7 +3231,7 @@ func (c *checker) implMethodIfacesFor(fn *ast.FuncDef) []string {
 
 // indexFileImplBlocks builds c.blockMethodIfaces from the file's interface-impl
 // blocks, including those nested inside modules, mapping each method FuncDef to
-// the interface(s) it impls. This is the per-file analogue of the project impl
+// the interface(s) it impls. This is the per-file analog of the project impl
 // index; it lets dispatch resolution recognize a block method's owning
 // interface in single-file analysis. A method appearing in multiple
 // `impl Iface for T` blocks accumulates all owning interfaces.
@@ -3751,7 +3751,7 @@ func exprStartLineCol(n ast.Node) (int, int) {
 // lambda-shaped value: the body is a fresh expression scope whose
 // last statement supplies the block's type, and `return`/`?`
 // unwind to the block boundary (not the enclosing fn). The runtime
-// behaviour (task spawning, cancellation cascade, safe-point checks)
+// behavior (task spawning, cancellation cascade, safe-point checks)
 // is layered on by the VM and rt; layer 1 only needs the type-check
 // path to reach end-to-end.
 //
@@ -3795,7 +3795,7 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 // `?`-boundary (a `concurrent` block or a lambda), which is the only kind of
 // boundary whose result type is not written down anywhere.
 //
-// Flavour is the operand's prelude enum name — a member of
+// Flavor is the operand's prelude enum name — a member of
 // TryOperandTypeNames — and Err is the `Result`'s error type, nil for an
 // `Option`. Line/Col locate the site so a diagnostic lands on it rather than on
 // the block.
@@ -3803,16 +3803,16 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 // Assertion marks the entries that are NOT `?` sites: an `assert` inside a
 // `concurrent` block also propagates an `Err`, of `AssertionFailure`, and has
 // contributed to this accumulator since it existed. It is flagged because the
-// flavour/result check (checkInferredBoundaryFlavour) must speak only about
+// flavor/result check (checkInferredBoundaryFlavor) must speak only about
 // `?`: a diagnostic reading "`?` cannot propagate…" pointed at an `assert`
 // names a keyword the user did not write.
 //
 // An assertion inside a `concurrent` block exits the block as
-// `Err(AssertionFailure)`, so checkInferredBoundaryFlavour requires the
+// `Err(AssertionFailure)`, so checkInferredBoundaryFlavor requires the
 // block's value to be a `Result`, and resolveBoundaryErr unifies its error
 // side with AssertionFailure, as checkAssertionBoundaryAt does for a `fn`.
 type tryUnwind struct {
-	Flavour   string
+	Flavor    string
 	Err       Type
 	Assertion bool
 	Line, Col int
@@ -3864,7 +3864,7 @@ func (c *checker) checkLambdaBody(n *ast.Lambda, expected Type) Type {
 // as a `(T, T) -> Ordering` resolves its dot variant as a fn body ending in
 // `.Less` does. A result still holding a type parameter or an unsolved
 // variable is nil: the body is what solves it, and checkLambdaExpecting
-// unifies the body's type against it afterwards. A Unit result is nil too: a
+// unifies the body's type against it afterward. A Unit result is nil too: a
 // callback for `Iter.each` may end in any expression and discard it.
 func lambdaTailExpected(ret Type) Type {
 	if ret == nil || ContainsTypeParam(ret) || containsTypeVar(ret) || isUnitLike(ret) {
@@ -3941,13 +3941,13 @@ func (c *checker) recordBoundaryReturn(n *ast.Return, ty Type) {
 //
 // bodyTy is the boundary's body/result type; unwinds are its `?` sites.
 //
-//   - Clause 1 and 2 (the result must be a `Result`/`Option`, and the flavours
+//   - Clause 1 and 2 (the result must be a `Result`/`Option`, and the flavors
 //     must agree) are reported at the offending `?`. Without them a lambda
 //     whose result is `Int` could carry a propagating `?` and hand an
 //     `Err`/`None` to a caller expecting an `Int` — the same soundness hole
 //     checkTryBoundary closes for a `fn`, reached through the boundary that has
 //     no declaration to check against.
-//   - Clause 3 (the error types) is the ORIGINAL behaviour, unchanged: the
+//   - Clause 3 (the error types) is the ORIGINAL behavior, unchanged: the
 //     accumulated error types are unified together, then bound into the
 //     result's error side when it is still an unresolved variable, or
 //     validated against it when it is already concrete. This direction is why
@@ -3959,12 +3959,12 @@ func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col
 		return bodyTy
 	}
 	rt, resultIsEnum := resolveTypeVar(bodyTy).(*EnumType)
-	if !c.checkInferredBoundaryFlavour(bodyTy, rt, resultIsEnum, unwinds) {
+	if !c.checkInferredBoundaryFlavor(bodyTy, rt, resultIsEnum, unwinds) {
 		return bodyTy
 	}
 	// Only a `Result` boundary has an error side to resolve. An `Option` one
 	// accumulated no error types, and a non-enum result reaches here only when
-	// every accumulated entry was an ASSERTION (which the flavour check waves
+	// every accumulated entry was an ASSERTION (which the flavor check waves
 	// through by design), so `rt` may legitimately be nil.
 	if !resultIsEnum || !isStdType(rt, stdResultType) || len(rt.TypeArgs) != 2 {
 		return bodyTy
@@ -4005,7 +4005,7 @@ func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col
 	return bodyTy
 }
 
-// checkInferredBoundaryFlavour reports whether an inferring boundary's result
+// checkInferredBoundaryFlavor reports whether an inferring boundary's result
 // can hold what its `?` sites propagate, emitting a diagnostic at the
 // offending site when it cannot. Returns false when the caller must stop.
 //
@@ -4027,7 +4027,7 @@ func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col
 // guard swallowed every boundary it was meant to wave through only the
 // divergent ones. Found because it silenced
 // TestTryErrInference_ConflictingTryErrTypes_Rejected.
-func (c *checker) checkInferredBoundaryFlavour(bodyTy Type, rt *EnumType, resultIsEnum bool, unwinds []tryUnwind) bool {
+func (c *checker) checkInferredBoundaryFlavor(bodyTy Type, rt *EnumType, resultIsEnum bool, unwinds []tryUnwind) bool {
 	resolved := resolveTypeVar(bodyTy)
 	switch resolved.(type) {
 	case *TypeVar, *TypeParam_:
@@ -4068,16 +4068,16 @@ func (c *checker) checkInferredBoundaryFlavour(bodyTy Type, rt *EnumType, result
 		u := tries[0]
 		c.addError(u.Line, u.Col, fmt.Sprintf(
 			"`?` cannot propagate %s %s out of a %s whose result is %s: the %s must produce a Result or an Option",
-			ArticleFor(u.Flavour), u.Flavour, kind, bodyTy, kind))
+			ArticleFor(u.Flavor), u.Flavor, kind, bodyTy, kind))
 		return false
 	}
 	for _, u := range tries {
-		if u.Flavour == rt.Name {
+		if u.Flavor == rt.Name {
 			continue
 		}
 		c.addError(u.Line, u.Col, fmt.Sprintf(
 			"`?` on %s %s cannot propagate out of a %s whose result is %s: the %s must produce %s %s",
-			ArticleFor(u.Flavour), u.Flavour, kind, bodyTy, kind, ArticleFor(u.Flavour), u.Flavour))
+			ArticleFor(u.Flavor), u.Flavor, kind, bodyTy, kind, ArticleFor(u.Flavor), u.Flavor))
 		return false
 	}
 	return true
@@ -4142,7 +4142,7 @@ func (c *checker) checkAssertionSubject(n *ast.Assertion, ty Type) Type {
 	}
 	if c.tryUnwinds != nil && c.tryBoundary != "lambda" {
 		*c.tryUnwinds = append(*c.tryUnwinds, tryUnwind{
-			Flavour: "Result", Err: c.assertionFailureType(), Assertion: true,
+			Flavor: "Result", Err: c.assertionFailureType(), Assertion: true,
 			Line: n.Line, Col: n.Col,
 		})
 	} else {
@@ -6124,7 +6124,7 @@ func (c *checker) specializeInterfaceMethod(fn ast.Node, ft *FuncType, firstArg 
 	argTy := firstTy
 	if argTy == nil {
 		// A collection literal is never typed as the interface itself, so it
-		// specialises nothing. Checking it here, before its parameter's expected
+		// specializes nothing. Checking it here, before its parameter's expected
 		// type is known, would also check it a second time against whatever
 		// expected type encloses the call: `.North` inside
 		// `Iter.to_map([(.North, .Cave)])` would be reported against the call's
@@ -7194,7 +7194,7 @@ func interfaceMethodFuncType(iface *InterfaceType, name string) *FuncType {
 // that import proxy symbols carry. Used as a narrow fallback in checkCall when
 // the direct symbol lookup returned nil, so that calls to imported variant
 // constructors and functions resolve to the real signature without changing
-// the broader behaviour of checkIdent/checkTypeIdent. Walks the full Resolved
+// the broader behavior of checkIdent/checkTypeIdent. Walks the full Resolved
 // chain (not just one hop) so multi-hop re-export chains — A re-exports from
 // B which re-exports from C — reach C's original symbol whose `.Type` is set.
 // Returns nil when the node is not an ident/type-ident, or no Resolved chain
@@ -8528,7 +8528,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 		// direct call reports it.
 		return c.checkCallOfNoFunction(pipeCall, fnTy)
 	}
-	// `it |> Iter.to_list()` is specialised from the piped value as
+	// `it |> Iter.to_list()` is specialized from the piped value as
 	// `Iter.to_list(it)` is from its first argument (checkCall).
 	skipReturnInfer := false
 	if argTy != nil {
@@ -8828,7 +8828,7 @@ func (c *checker) checkOpaqueConstructor(callee ast.Node, dt *DistinctType) bool
 
 // checkTypeParamQualifiedCall resolves a call whose qualifier is a generic
 // type parameter — `T.method(x)` where `T: SomeIface`. It is the
-// type-parameter analogue of an interface-qualified call: at runtime the call
+// type-parameter analog of an interface-qualified call: at runtime the call
 // dispatches on the argument's type, and here we *type* it by the bound interface's method
 // signature — the same FuncType an `Iface.method(x)` callee resolves to — so
 // arguments and the return are checked identically.
@@ -9135,7 +9135,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		return c.checkTestingCheckCall(n, nil)
 	}
 	// When the callee is an interface method (`Interface.method(...)`), pre-
-	// specialise the interface's own type parameters from the first argument's
+	// specialize the interface's own type parameters from the first argument's
 	// type args so the method's return type is pinned to the actual element
 	// type. Without this, `Iter.each_while(x: Iter<T>, …)` returns a FuncType
 	// with an unsolved interface-T, which checkGenericCall later tries to
@@ -9145,7 +9145,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	if ft, ok := fnTy.(*FuncType); ok && len(n.Args) > 0 {
 		if specialized, ok := c.specializeInterfaceMethod(n.Func, ft, n.Args[0], nil); ok {
 			fnTy = specialized
-			// After interface-method specialisation, any remaining TypeParam_s
+			// After interface-method specialization, any remaining TypeParam_s
 			// in the return belong to the caller's scope (e.g. the impl's T),
 			// not callee unknowns. Don't unify the return against the enclosing
 			// function's return type — that would mis-bind the caller's own T
@@ -10074,7 +10074,7 @@ func (c *checker) typeQualifierName(n ast.Node) string {
 }
 
 // StdTestingCheck is std/testing's `check`, whose call is the assertion
-// judgement delivered as a value (checkTestingCheckCall).
+// judgment delivered as a value (checkTestingCheckCall).
 var StdTestingCheck = StdFunc{Module: "std/testing", Name: "check"}
 
 // isTestingCheckCall reports whether n calls std/testing's `check`, by the
@@ -11045,7 +11045,7 @@ func (c *checker) namesFunction(pos Pos) bool {
 // checkGenericCall handles calls to generic functions by inferring type params.
 // When skipReturnInfer is true, the post-argument unification of the return
 // type against the enclosing function's return type is skipped — used for
-// interface-method calls that have already been specialised from argument
+// interface-method calls that have already been specialized from argument
 // type args, so any remaining TypeParam_s belong to the caller's scope and
 // should stay nominal.
 func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bool, expected Type, flatVariant bool, head *pipedHead) Type {
@@ -11108,7 +11108,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	//     (e.g. E in `Result.Ok(n)`) are still solved by the post-argument
 	//     back-stop below.
 	//   - `!skipReturnInfer` — shared with that back-stop (interface-method
-	//     specialisation leaves caller-scope params in the return).
+	//     specialization leaves caller-scope params in the return).
 	//   - tentative — the seed is unified into a copy and kept only when the
 	//     whole result type unifies with `expected`. An expected type the result
 	//     does not match (an interface slot, a mismatch the caller reports)
@@ -11479,7 +11479,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// Only parameters still open are taken: what the arguments solved
 	// stands. The expected type may hold an inference variable, as
 	// `n: Int = Row.get(row, "id")?` expects `Result<Int, ?E>`: the trial
-	// unify may bind it, so its variables are restored afterwards, and only
+	// unify may bind it, so its variables are restored afterward, and only
 	// a parameter solved to a type with no variable in it is taken.
 	if len(openSlots) == 0 && !skipReturnInfer && expected != nil && !ContainsTypeParam(expected) && c.containsForeignTypeParam(Substitute(ft.Return, subs)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
@@ -14382,7 +14382,7 @@ func (c *checker) checkPatternDestructure(n *ast.PatternDestructure) Type {
 	}
 	if c.tryUnwinds != nil && c.tryBoundary != "lambda" {
 		*c.tryUnwinds = append(*c.tryUnwinds, tryUnwind{
-			Flavour: "Result", Err: c.assertionFailureType(), Assertion: true,
+			Flavor: "Result", Err: c.assertionFailureType(), Assertion: true,
 			Line: n.AssertLine, Col: n.AssertCol,
 		})
 	} else {
@@ -16009,12 +16009,12 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	// A `?` contributes an early exit to the enclosing `?`-boundary. Record
 	// it so an INFERRING boundary (concurrent block, lambda) can check its
 	// result against what the site propagates and resolve its error side. The
-	// FLAVOUR is recorded for every operand — a `?` on an Option carries no
+	// FLAVOR is recorded for every operand — a `?` on an Option carries no
 	// error type but still constrains the boundary — and the error type only
 	// for a Result.
 	if c.tryUnwinds != nil {
 		line, col := nodeLineCol(at)
-		u := tryUnwind{Flavour: et.Name, Line: line, Col: col}
+		u := tryUnwind{Flavor: et.Name, Line: line, Col: col}
 		if isStdType(et, stdResultType) && len(et.TypeArgs) >= 2 {
 			u.Err = et.TypeArgs[1]
 		}
@@ -16031,7 +16031,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 //
 //  1. the boundary is not a `Result` or an `Option` at all (`fn f() -> Int`, or a
 //     `fn` with no declared return type, whose result is Unit);
-//  2. the flavours disagree — `?` on an `Option` inside a `Result`-returning
+//  2. the flavors disagree — `?` on an `Option` inside a `Result`-returning
 //     function, or the reverse;
 //  3. both are `Result`s and the ERROR TYPES differ.
 //
@@ -16053,7 +16053,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 //
 // Boundaries this deliberately does not police:
 //
-//   - an INFERRING boundary (`concurrent` block, lambda), signalled by a live
+//   - an INFERRING boundary (`concurrent` block, lambda), signaled by a live
 //     `c.tryUnwinds` accumulator. resolveBoundaryErr owns those and applies
 //     the SAME three clauses from the other direction — against the result the
 //     body produced, because there is no declaration to check against.
@@ -18783,7 +18783,7 @@ func (c *checker) variantNameOfHead(head ast.TypeExpr) string {
 
 // payloadOfVariantPattern returns the pattern matched against the variant's
 // payload value. Bare variants and binding-only payloads are conceptually
-// unconstrained — they're modelled as a wildcard so they recurse cleanly.
+// unconstrained — they're modeled as a wildcard so they recurse cleanly.
 func payloadOfVariantPattern(p *ast.EnumPattern) ast.Node {
 	if p.Binding != "" || p.Payload == nil {
 		return &ast.WildcardPattern{Line: p.Line, Col: p.Col}
@@ -19272,7 +19272,7 @@ func collectTypeParamsByName(ft *FuncType) map[string]*TypeParam_ {
 			}
 		case *DistinctType:
 			// A generic distinct type's Inner is written in its own
-			// parameters, which its TypeArgs bind (`Labelled<String>`
+			// parameters, which its TypeArgs bind (`Labeled<String>`
 			// holds `(Int, L)`): they are not the signature's.
 			if len(tt.TypeParamDefs) == 0 || len(tt.TypeArgs) == 0 {
 				walkType(tt.Inner, visit)
@@ -19865,7 +19865,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 	// If the body type has unsolved type params (e.g. Ok returns Result<String, E>)
 	// and we have an expected return type, unify to solve them. We skip when
 	// bodyTy is itself a bare TypeParam_ — that means the body was a single
-	// reference to a type-parameterised binding (e.g. a lambda body that
+	// reference to a type-parameterized binding (e.g. a lambda body that
 	// returns `k` whose type is the caller's outer type param), and unifying
 	// it against the callee's expected TypeParam_ would clobber the caller's
 	// name with the callee's.
@@ -20610,7 +20610,7 @@ func enumAsDeclared(et *EnumType) *EnumType {
 // hovered `_`: `Box{value: 1}` gave `value: _`, `Pair{left: 1, right: "x"}`
 // gave `left: _` and `right: _`, `App{config: load()}` gave `config: _`, and
 // a field declared `inner: Box<T>` gave `inner: Box<_>`. A non-generic
-// `Point{x: 1}` was already right, which is what localises the fault to
+// `Point{x: 1}` was already right, which is what localizes the fault to
 // substitution rather than to the reference. The builder cannot do better:
 // the literal names no type arguments, so the field's instantiated type comes
 // from unifying each VALUE's inferred type against the declared field type,
@@ -22119,7 +22119,7 @@ func resolveConcreteImplMatching(p *Program, ifaceName, ifaceOrigin, ifaceKey, m
 	return match
 }
 
-// resolveConcreteImplExtern is the `host fn` analogue of resolveConcreteImpl:
+// resolveConcreteImplExtern is the `host fn` analog of resolveConcreteImpl:
 // it resolves an interface-method call to the single EXTERN impl method it
 // dispatches to for a concrete receiver, or nil. Externs are never
 // @derive-synthesized, so there is no synthesized-line skip; matching is by the

@@ -197,11 +197,11 @@ type literalTarget struct {
 	// (genericLiteralImpl); nil otherwise.
 	item *implItem
 	inst *stdInst
-	// rivalled marks a receiver with MORE THAN ONE written provider of this
+	// rivaled marks a receiver with MORE THAN ONE written provider of this
 	// method, program-wide. Carried on the target rather than asked at the
 	// refusal site because the count needs the method NAME, which only the
 	// resolution has. Never set for a std handler; see literalHandlerRivals.
-	rivalled bool
+	rivaled bool
 }
 
 // literalImpl is the impl function `<Tag>.from_fragments` resolves to, plus the
@@ -283,7 +283,7 @@ func (g *gen) literalTagDef(t *ast.TaggedString) *typeDef {
 // `from_fragments` or `build`, or a CheckedLiteral's `check`.
 func (g *gen) literalImplFor(t *ast.TaggedString, fd *ast.FuncDef) (literalTarget, bool) {
 	label := t.Tag + "." + fd.Name
-	rivalled := g.literalHandlerRivals(t, fd.Name)
+	rivaled := g.literalHandlerRivals(t, fd.Name)
 	for _, d := range g.implOrder {
 		if !d.lowerable || d.decl == nil || !implBlockDeclares(d.decl, fd) {
 			continue
@@ -292,14 +292,14 @@ func (g *gen) literalImplFor(t *ast.TaggedString, fd *ast.FuncDef) (literalTarge
 		if it == nil || !it.lowerable {
 			return literalTarget{}, false
 		}
-		return literalTarget{params: it.params, result: it.result, label: label, unit: -1, rivalled: rivalled}, true
+		return literalTarget{params: it.params, result: it.result, label: label, unit: -1, rivaled: rivaled}, true
 	}
 	if h, found := g.genericLiteralImpl(t, fd, label); found {
-		h.rivalled = rivalled
+		h.rivaled = rivaled
 		return h, true
 	}
 	if h, found := g.siblingLiteralImpl(t, fd, label); found {
-		h.rivalled = rivalled
+		h.rivaled = rivaled
 		return h, true
 	}
 	return g.stdLiteralImpl(t, fd, label)

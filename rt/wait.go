@@ -18,15 +18,15 @@ import (
 
 // The cases a parker's claim answers besides an entry's index.
 const (
-	wonCancelled = -1
-	wonDeadlock  = -2
+	wonCanceled = -1
+	wonDeadlock = -2
 )
 
 // parker is one goroutine's wait.
 type parker struct {
 	// state is 0 while the wait is open and 1 once claimed.
 	state atomic.Uint32
-	// won is what claimed it: an entry's index, wonCancelled or
+	// won is what claimed it: an entry's index, wonCanceled or
 	// wonDeadlock. Written by the claimer before the token, read after it.
 	won int
 	// wake carries the token a claimer other than the waiter sends. Made
@@ -106,7 +106,7 @@ func (p *parker) block(w wait) {
 }
 
 // sleep waits for p to be claimed: by a waker, by w's context's end
-// (wonCancelled) or by its timer (w.afterWon). The waiter claims its own
+// (wonCanceled) or by its timer (w.afterWon). The waiter claims its own
 // parker for the last two, and records itself running.
 func (p *parker) sleep(w wait) int {
 	var done <-chan struct{}
@@ -124,7 +124,7 @@ func (p *parker) sleep(w wait) int {
 	case <-p.wake:
 		return p.won
 	case <-done:
-		won = wonCancelled
+		won = wonCanceled
 	case <-expired:
 		won = w.afterWon
 	}

@@ -10,7 +10,7 @@ import (
 
 // pathEscapes is the text of the error an *os.Root answers for a name that
 // leaves its directory. Go does not export the error, so it is matched by
-// its text; TestWithinRefusesEscapes holds the match to Go's behaviour.
+// its text; TestWithinRefusesEscapes holds the match to Go's behavior.
 const pathEscapes = "path escapes from parent"
 
 // Classify is the io.Error a program sees for err, a failure of operation

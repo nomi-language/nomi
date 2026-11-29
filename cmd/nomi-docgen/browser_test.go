@@ -46,7 +46,7 @@ func TestReferencePromptsTheBrowserCannotRunAreNotEditors(t *testing.T) {
 			}
 		}
 		if found == nil {
-			t.Errorf("std/%s: no prompt labelled %q on its page", tc.module, tc.label)
+			t.Errorf("std/%s: no prompt labeled %q on its page", tc.module, tc.label)
 			continue
 		}
 		if found.BrowserLacks != tc.lacks {

@@ -37,8 +37,8 @@ fn main()
     // declared.
     empty = Reading.Empty
     whole = Reading.Whole(9)
-    labelled = Reading.Labelled{name: "n", at: o}
-    io.print("match-here = ${tell(empty)}|${tell(whole)}|${tell(labelled)}")
+    labeled = Reading.Labeled{name: "n", at: o}
+    io.print("match-here = ${tell(empty)}|${tell(whole)}|${tell(labeled)}")
 
     // The same values described by the DECLARING file, so both directions of the
     // boundary are exercised on one value.
@@ -53,8 +53,8 @@ end
 
 fn tell(r: Reading) -> String
     case r
-        Reading.Empty                -> "e"
-        Reading.Whole(n)             -> "w${n}"
-        Reading.Labelled{name:, at:} -> "l${name}${at.tag}"
+        Reading.Empty               -> "e"
+        Reading.Whole(n)            -> "w${n}"
+        Reading.Labeled{name:, at:} -> "l${name}${at.tag}"
     end
 end

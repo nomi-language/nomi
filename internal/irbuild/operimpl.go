@@ -268,7 +268,7 @@ func isNamedTypeExpr(te ast.TypeExpr, name string) bool {
 // Called from resolveImplDef at the one arm that otherwise refuses every user impl
 // of a stdlib generic interface by name. It runs BEFORE the receiver and the
 // items are resolved, because it only decides ROUTE: whether this block is an
-// operator impl at all. The shape agreement is checked afterwards, by
+// operator impl at all. The shape agreement is checked afterward, by
 // operShapeRefusal, since it compares the block's own parameter kinds against
 // the header's type arguments.
 //

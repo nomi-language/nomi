@@ -513,7 +513,7 @@ func (s *Server) propagateAsync(uri string) {
 
 	go func() {
 		defer recoverPanic("propagating a change to "+uri, nil)
-		// Fast-path bail: if a newer propagation has already cancelled
+		// Fast-path bail: if a newer propagation has already canceled
 		// us before we even start the walk, skip the (potentially
 		// expensive) PropagateChange entirely. The publish-loop check
 		// below catches mid-walk cancellation; this one catches "the

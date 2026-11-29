@@ -9,7 +9,7 @@ import "testing"
 // The rungs are one-line wrappers over CivilShift and DateTimeCivilShift, whose
 // rules are pinned in calendar_test.go. What is NOT pinned there is the WIRING:
 // CivilShift takes seven positional Ints, and a wrapper that passed its
-// operand into the neighbouring slot would still have the right operand TYPE,
+// operand into the neighboring slot would still have the right operand TYPE,
 // still compile, and still be accepted by every guard that reads signatures —
 // internal/irbuild's TestCalendarUnitsAreNominallyDistinctAtTheGoLevel included,
 // because that one compares `rt.Minutes` against the key's `Minutes` and cannot

@@ -80,7 +80,7 @@ end
 //#   `١,٢٣٤,٥٦٧`.
 //# - **Options** are typed: a digit count is a `NonNegativeInt`, and the
 //#   digits after the decimal point are one `ClosedRange<NonNegativeInt>`,
-//#   `fraction: 0..=2`, so a negative count or a backwards range is a
+//#   `fraction: 0..=2`, so a negative count or a backward range is a
 //#   compile error. A count has no upper bound: it is what the caller
 //#   asked for.
 //#

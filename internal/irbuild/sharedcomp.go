@@ -40,7 +40,7 @@ import (
 //
 // A shared entry is IMMUTABLE after creation. `compKind`'s three fields are
 // written once, in the constructor below, and nothing assigns to them
-// afterwards. An entry holds no pointer that belongs to any gen: its
+// afterward. An entry holds no pointer that belongs to any gen: its
 // components are what packageNeutral certifies. So concurrent gens sharing one
 // entry observe only the value it was constructed with.
 

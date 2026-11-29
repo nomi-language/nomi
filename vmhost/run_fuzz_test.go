@@ -181,7 +181,7 @@ func effectClass(effects []string) (outside string, nondeterministic bool) {
 // loopMarkers are the constructs that repeat work without a bound in the
 // program's text: the unbounded iteration sources, `Iter.loop`, and a range
 // (`..`, which also matches a rest pattern or a struct spread, erring
-// towards "may loop").
+// toward "may loop").
 var loopMarkers = regexp.MustCompile(`Iter\.(loop|repeat|from|iterate|cycle|unfold)\b|\.\.|concurrent|Task\.|spawn`)
 
 var fnDecl = regexp.MustCompile(`\bfn\s+([a-z_][A-Za-z0-9_]*\??)[(<]`)
@@ -189,7 +189,7 @@ var fnDecl = regexp.MustCompile(`\bfn\s+([a-z_][A-Za-z0-9_]*\??)[(<]`)
 // mayLoop reports whether src may repeat work without a bound its text
 // shows: it holds a loop marker, or a function reaches itself through the
 // names its body mentions (a function's body runs from its `fn` to the next
-// one at the same or a shallower indent, which is coarse and errs towards
+// one at the same or a shallower indent, which is coarse and errs toward
 // finding a cycle). A loop-free program cannot use the step budget, so one
 // that does is a crash.
 func mayLoop(src string) bool {

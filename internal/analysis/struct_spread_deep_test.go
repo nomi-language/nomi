@@ -429,7 +429,7 @@ end
 // The positives behind those two zeros. An over-broad guard — one that refused
 // any nested patch reaching a struct declared in another file, or any patch
 // whose path passes an opaque field — passes both negatives and breaks these.
-func TestSpreadDeep_OpaqueNeighbourAndWholesaleReplacementStillWork(t *testing.T) {
+func TestSpreadDeep_OpaqueNeighborAndWholesaleReplacementStillWork(t *testing.T) {
 	cases := map[string]string{
 		// Patching the wrapper's own transparent field, with an opaque
 		// field sitting beside it untouched.

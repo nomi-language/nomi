@@ -49,13 +49,13 @@
 // Every struct here declares `zeta` BEFORE `alpha`, so declaration order and
 // alphabetical order DISAGREE and the four renderings cannot collapse:
 //
-//	Debug.inspect(v)      declaration order, honours a hand-written impl
+//	Debug.inspect(v)      declaration order, honors a hand-written impl
 //	assertion `values:`   structural walk, sorts the composed strings
 //	Display / "${v}"      the user's `impl Display`
 //	opaque under Debug    name only, strictly LESS than the structural walk
 //
 // `Custom` carries a hand-written `impl Debug` and is embedded in `Node`, so
-// the delegation is required to honour PRECEDENCE (explicit impl > derive >
+// the delegation is required to honor PRECEDENCE (explicit impl > derive >
 // auto-synthesized) one level down rather than only at the top level.
 //
 // # The `host type` row lives elsewhere

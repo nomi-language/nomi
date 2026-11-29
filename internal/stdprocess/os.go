@@ -38,7 +38,7 @@ type osProcess struct {
 	// once makes the wait happen once, by `wait` or by `kill`.
 	once sync.Once
 	// ctx is the context the child was started under: when it ends (the
-	// task was cancelled, a deadline passed) the child is killed.
+	// task was canceled, a deadline passed) the child is killed.
 	ctx context.Context
 }
 

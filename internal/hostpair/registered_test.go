@@ -187,7 +187,7 @@ func TestEveryHostDeclarationInAGoBackedModuleIsRegistered(t *testing.T) {
 			"internal/stdlibbindings. Add one. Nothing else will tell you: the call fails "+
 			"at RUN TIME with a message that does not name the declaration — `cannot access "+
 			"field ... on Unit` for an impl-owned function, an analyzer complaint about a "+
-			"DIFFERENT member for a top-level one, a boundary marshalling error for a type.", u)
+			"DIFFERENT member for a top-level one, a boundary marshaling error for a type.", u)
 	}
 	for _, o := range report.Orphans {
 		t.Errorf("internal/stdlibbindings row %s matches no host declaration in std. "+

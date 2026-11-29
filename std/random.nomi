@@ -43,7 +43,7 @@ end
 /// A range of Floats that holds a value and has an end, both ends finite:
 /// what `Generator.float` draws from, since an infinite end has no uniform
 /// draw. It narrows `BoundedRange<Float>` to finite ends, so it has no NaN
-/// end either, and a backwards or empty literal breaks `NonEmptyRange`'s
+/// end either, and a backward or empty literal breaks `NonEmptyRange`'s
 /// rule. A literal with finite ends, `0.0..1.0`, is checked when the
 /// program is compiled; `FiniteRange.try_from(r)` checks a range computed
 /// when it runs.
@@ -174,7 +174,7 @@ impl Generator<T>
     end
 
     /// Uniform integer in `range`, a `BoundedRange`: `1..=6` draws 1 to 6
-    /// and `0..10` draws 0 to 9. A backwards or empty range (`6..=1`,
+    /// and `0..10` draws 0 to 9. A backward or empty range (`6..=1`,
     /// `4..4`) is an error when the program is compiled, and a range
     /// computed when it runs goes through `BoundedRange.try_from`. Any range
     /// draws uniformly, the whole of `Int` included.
@@ -199,7 +199,7 @@ impl Generator<T>
 
     /// Uniform float in `range`, a `FiniteRange`: `1.5..2.5` draws from 1.5
     /// up to but not including 2.5. An inclusive range draws the same way,
-    /// so `x..=x` always draws `x`. A backwards or empty range is an error
+    /// so `x..=x` always draws `x`. A backward or empty range is an error
     /// when the program is compiled, and a range computed when it runs goes
     /// through `FiniteRange.try_from`, which also refuses a NaN or an
     /// infinite end. Ends whose difference is too large for a Float still

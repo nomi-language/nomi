@@ -12,7 +12,7 @@ import (
 // file moves, no identifier is reserved against a predecessor, and no name is
 // mangled.
 //
-// Over-merging changes no observable behaviour, since a bigger package still
+// Over-merging changes no observable behavior, since a bigger package still
 // runs the same program, so no output comparison can see it. And a test that
 // asked componentOwners which units it merged and checked only the rest would
 // pass a partition that merged everything. So the assertion below is the
@@ -27,14 +27,14 @@ func TestComponent_MergesExactlyTheCycles(t *testing.T) {
 	}
 	_, files := corpusAnalysis(t)
 	// wantCyclic is the number of corpus files with a component to merge.
-	// Each file is analysed as its own entry, so an SCC contributes one
+	// Each file is analyzed as its own entry, so an SCC contributes one
 	// program per member plus each entry above it: {app, prod, test} under
 	// config_pattern/ and {app, dev, prod, test} under effects/ with
 	// `main.nomi` above it, and {protocols, things} under cross_file_impls/
 	// with `impls.nomi` and the test file above it, and {ast, value} under
 	// cross_file_enum_cycle/, which import each other through their
 	// package's own name, with the test file above it. `greeter.nomi` imports
-	// app.EffectsApp to read its fields, and analysed as its own entry it
+	// app.EffectsApp to read its fields, and analyzed as its own entry it
 	// reaches no boot, so those reads are errors and it is not a program
 	// here. Absolute, because a partition
 	// that merged more or less than the cycles would still satisfy every other

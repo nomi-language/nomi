@@ -250,7 +250,7 @@ var keywordDocs = []keywordDoc{
 		text: "Selects the clock the group's tests run under, `Clock.System` by default. Under `Clock.Virtual`, time moves only when every task in the test is blocked.",
 		link: "/testing/#groups-and-setup"},
 	{word: "concurrent", form: "concurrent\n    ...\nend",
-		text: "A block that opens a task scope: every task started in it has finished or been cancelled before the block's value is produced. `return`, `?`, `break` and `continue` leave the block, not the function.",
+		text: "A block that opens a task scope: every task started in it has finished or been canceled before the block's value is produced. `return`, `?`, `break` and `continue` leave the block, not the function.",
 		link: "/concurrency/#concurrent-taskspawn-taskawait"},
 	{word: "derive", form: "derive Interface for Type",
 		text: "Asks the compiler to write `Type`'s impl of `Interface` from its fields or variants. It sits in the file of the type's declaration.",

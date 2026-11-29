@@ -15,7 +15,7 @@ test "the disk keeps the rules the sandbox models"
     assert testing.conformance(dir) == []
 end
 
-test "a temporary directory is gone afterwards"
+test "a temporary directory is gone afterward"
     made = made_and_removed()?
 
     assert fs.exists(made) == Ok(False)

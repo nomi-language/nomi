@@ -61,8 +61,8 @@ func (bl *irScalarBuilder) nativeArithmetic(t *ast.Binary, op ir.ArithOp, lhs, r
 		bl.side(c.Dst(), irScalarSide{k: kindString})
 		return c.Dst(), kindString, false, true
 	}
-	ak, modelled := bl.g.irArithKind(op, lk, t.Wrapping)
-	if !modelled {
+	ak, modeled := bl.g.irArithKind(op, lk, t.Wrapping)
+	if !modeled {
 		return no()
 	}
 	a := ir.NewArith(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op, ak, lhs, rhs)
@@ -121,8 +121,8 @@ func (bl *irScalarBuilder) bitwiseNot(t *ast.Unary, src ir.Temp, k kind) (ir.Tem
 	machine := bl.g.machineRouteOf(use)
 	switch {
 	case machine == routeNative:
-		ak, modelled := bl.g.irArithKind(ir.OpNot, k, false)
-		if !modelled {
+		ak, modeled := bl.g.irArithKind(ir.OpNot, k, false)
+		if !modeled {
 			panic("irbuild: bitwiseNot: the record names a BitwiseNot impl machineImpls computes natively, over an operand the machine has no `~~~` for")
 		}
 		a := ir.NewUnaryArith(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), ir.OpNot, ak, src)

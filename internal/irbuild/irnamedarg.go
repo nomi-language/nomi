@@ -114,13 +114,13 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 		temps[i] = ir.NoTemp
 	}
 	// An iteration operation's callback given by name (`Iter.find(xs, f:
-	// is_big)`) is widened to its signalling form as typeQualCall widens a
+	// is_big)`) is widened to its signaling form as typeQualCall widens a
 	// positional one, before it is lowered here.
 	_, typeOwner := fa.Object.(*ast.TypeIdent)
 	signalOwner := false
 	if typeOwner && len(names) == 2 {
 		_, key := bl.g.recordedQualRoute(t, fa.Field.Name)
-		signalOwner = irSignallingCallback(key) && !irSeededIterMethod(key.Method)
+		signalOwner = irSignalingCallback(key) && !irSeededIterMethod(key.Method)
 	}
 	for _, i := range plan.order {
 		a := argExpr(t.Args[i])

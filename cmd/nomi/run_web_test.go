@@ -309,7 +309,7 @@ func TestRunWeb(t *testing.T) {
 		t.Fatalf("after a broken edit: %+v", state)
 	}
 	if strings.Contains(state.Error, "\x1b[") {
-		t.Fatalf("the event's error carries terminal colour: %q", state.Error)
+		t.Fatalf("the event's error carries terminal color: %q", state.Error)
 	}
 	if still, _ := s.get("app.wasm"); !bytes.Equal(still, second) {
 		t.Fatal("a failed build changed the app.wasm served")

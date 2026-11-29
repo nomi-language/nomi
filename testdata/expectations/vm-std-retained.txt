@@ -691,6 +691,8 @@ strings.nomi:NonEmptyString.lowercase	ran
 strings.nomi:NonEmptyString.normalize	ran
 strings.nomi:NonEmptyString.repeat	ran
 strings.nomi:NonEmptyString.reverse	ran
+strings.nomi:NonEmptyString.take	ran
+strings.nomi:NonEmptyString.take_last	ran
 strings.nomi:NonEmptyString.try_from	ran
 strings.nomi:NonEmptyString.unchecked	ran
 strings.nomi:NonEmptyString.uppercase	ran

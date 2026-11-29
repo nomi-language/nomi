@@ -4,7 +4,7 @@
 //
 // # What the recorded output can and cannot see here
 //
-// Almost every line of behaviour in this file is std's own Nomi source.
+// Almost every line of behavior in this file is std's own Nomi source.
 // `Range.contains` and `is_bounded` are `case r.end` in std/ranges.nomi;
 // `Discrete.next`, `Discrete.steps_between` and `Steppable.step_by` at each
 // element type are ordinary Nomi in std/int.nomi, std/code_points.nomi and
@@ -314,7 +314,7 @@ fn main()
     // --- 12. Codepoint: THE ELEMENT'S OWN PREDICATE, NOT A COPY ------------
     // `Discrete.next` at Codepoint SKIPS the UTF-16 surrogate block, and
     // `Steppable.step_by` skips it in both directions. 55_295 and 57_344 are the
-    // neighbours across the block, so a naive `n + 1` answers a different list —
+    // neighbors across the block, so a naive `n + 1` answers a different list —
     // and `Int.to_codepoint` would refuse the value it produced, which is why a
     // wrong successor shows up as a SHORT list rather than a wrong one.
     io.print(show_option_str(cp_walk(97, 100)))

@@ -48,7 +48,7 @@ func TestSignatureHelp_DestructuringParamLabel(t *testing.T) {
 }
 
 // TestSignatureHelp_TypeOnlyParamLabel: a parameter written as its type
-// alone, `fn stats(Request)`, is labelled and shown by its type, not as
+// alone, `fn stats(Request)`, is labeled and shown by its type, not as
 // `_: Request`, and a call's placeholder for it is the type.
 func TestSignatureHelp_TypeOnlyParamLabel(t *testing.T) {
 	s := NewServer()
@@ -74,7 +74,7 @@ func TestSignatureHelp_TypeOnlyParamLabel(t *testing.T) {
 	}
 }
 
-// A parameter written as a generic or tuple type alone is labelled by that
+// A parameter written as a generic or tuple type alone is labeled by that
 // type in signature help, and shown so in the function's hover.
 func TestSignatureHelp_TypeOnlyGenericParamLabel(t *testing.T) {
 	s := NewServer()

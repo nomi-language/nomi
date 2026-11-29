@@ -112,7 +112,7 @@ func TestFragmentInternKeyCarriesTheTypeArguments(t *testing.T) {
 }
 
 // TestTryOperandSetsAgreeWithTheChecker is a tripwire on an AGREEMENT, not a
-// guard on live behaviour.
+// guard on live behavior.
 //
 // "Which enums may be a `?` operand" is written down twice: the checker
 // admits an operand by name (analysis.TryOperandTypeNames), and the builder
@@ -122,7 +122,7 @@ func TestFragmentInternKeyCarriesTheTypeArguments(t *testing.T) {
 // `Static String` / `Dynamic T`, two variants with the first carrying one
 // payload, so a shape rule would lower `frag?` as "unwind on Dynamic,
 // unwrap Static", a wrong answer. The front end blocks that, so this guards
-// the agreement rather than reachable behaviour.
+// the agreement rather than reachable behavior.
 func TestTryOperandSetsAgreeWithTheChecker(t *testing.T) {
 	var emitter []string
 	for i := range preludeSpecs {

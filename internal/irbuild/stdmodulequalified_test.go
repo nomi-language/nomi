@@ -8,7 +8,7 @@ import "testing"
 // `supervisors.Supervisor.new` with named and defaulted arguments in boot, an
 // app field of type `supervisors.Supervisor`, `random.Error.OsEntropy{...}`
 // built and matched, and `json.Json.Int(3)` and `json.Json.Null`. The
-// intrinsic arms recognise std's function by the call's record
+// intrinsic arms recognize std's function by the call's record
 // (intrinsicArm), so the local types keep their own calls.
 func TestStdModuleQualified_TypesResolveByDeclaration(t *testing.T) {
 	if testing.Short() {

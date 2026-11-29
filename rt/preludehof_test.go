@@ -31,7 +31,7 @@ func TestHofAbsentArmPreservesTheTag(t *testing.T) {
 // TestHofDoesNotCallTheCallbackOnTheAbsentArm is the property that a Go zero
 // value makes possible to get wrong and impossible to see from the answer
 // alone. map_err's absent arm is the Ok one, which is the mirror and the
-// easiest to get backwards: a driver testing `TagErr` where it meant `TagOk`
+// easiest to get backward: a driver testing `TagErr` where it meant `TagOk`
 // inverts both arms and still type-checks.
 func TestHofDoesNotCallTheCallbackOnTheAbsentArm(t *testing.T) {
 	calls := 0

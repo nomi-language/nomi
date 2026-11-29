@@ -19,7 +19,7 @@ end
 
 type Id Int
 
-enum Colour
+enum Color
     Red
     Mix(Int)
 end
@@ -43,7 +43,7 @@ fn each<T>(value: T, f: (Int) -> Int) -> String
     g = sub
     n = g(f(2))
     _ = Id(n)
-    _ = Colour.Mix(n)
+    _ = Color.Mix(n)
     _ = Point({x: n})
     _ = sub(n, 1)
     _ = String.length("ab")
@@ -76,7 +76,7 @@ end
 		"g":             analysis.CalleeValue,
 		"f":             analysis.CalleeValue,
 		"Id":            analysis.CalleeConstructor,
-		"Colour.Mix":    analysis.CalleeVariant,
+		"Color.Mix":     analysis.CalleeVariant,
 		"Point":         analysis.CalleeConstructor,
 		"sub":           analysis.CalleeFunction,
 		"String.length": analysis.CalleeHost,

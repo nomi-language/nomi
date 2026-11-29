@@ -2829,7 +2829,7 @@ function showOutput(panel, output, error, stage, parser, query) {
 const DIAGNOSTIC_ASIDE = /^[^\s:]+\.nomi:\d+:\d+: (help|note): /;
 
 // appendDiagnostics writes a compile error's lines: each error in the
-// error colour, and each help or note that follows one in the text's.
+// error color, and each help or note that follows one in the text's.
 function appendDiagnostics(out, text) {
   for (const line of text.replace(/\n+$/, "").split("\n")) {
     if (out.childNodes.length) out.appendChild(document.createTextNode("\n"));
@@ -2913,7 +2913,7 @@ function appendHighlightedRunLine(out, line, parser, query) {
   const code = line.match(/^(\s{4,})(.+)$/);
   if (!code) return false;
   if (/^(where\b|defined as:|pipeline values:|values:|actual:)/.test(code[2])) return false;
-  // A line diff's header and rows are not source: classForRunLine colours them.
+  // A line diff's header and rows are not source: classForRunLine colors them.
   if (DIFF_HEADER.test(line) || DIFF_ROW.test(line)) return false;
 
   out.appendChild(document.createTextNode(code[1]));

@@ -349,7 +349,7 @@ func TestChannelDefsArePackageNeutral(t *testing.T) {
 	// Spelled against sharedGenHostInstance rather than through the gen-scoped
 	// door, because this table is what the assertion is about: with the
 	// per-gen fallback, `g.genHostInstance` answers true for
-	// `Sender<Point>` by design and would make this row read backwards. The
+	// `Sender<Point>` by design and would make this row read backward. The
 	// paired positive — that the per-gen def it hands back is NOT neutral —
 	// is TestGenStructPerGenInstanceIsNotPackageNeutral.
 	local := &typeDef{nomi: "Point", lowerable: true}
@@ -467,7 +467,7 @@ func TestChannelKindsAgreeAcrossEveryChannel(t *testing.T) {
 
 // TestChannelClosedIsAMarkerAndNotALeafWithContents pins the one field that
 // distinguishes the two families stdgenhost.go holds, because getting it
-// backwards is silent in both directions.
+// backward is silent in both directions.
 //
 // `ChannelClosed` is a genuine zero-sized marker: two of them ARE always equal
 // and there is nothing to hash, so `rtOpaque` must be FALSE. `Sender<Int>` is a

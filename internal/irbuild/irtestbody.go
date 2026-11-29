@@ -873,7 +873,7 @@ func (bl *irScalarBuilder) pipeStageValues(prefixes []ast.Node) (ir.Temp, kind, 
 }
 
 // assertion lowers `assert e` / `refute e` in statement position: the rows the
-// report will print, then the judgement.
+// report will print, then the judgment.
 //
 // THE ROWS ARE BUILT BY THE SUBJECT'S OWN LOWERING, not here. A comparison,
 // a call's arguments and `shortCircuit`'s two branches each record their own
@@ -911,7 +911,7 @@ func (bl *irScalarBuilder) assertionValue(t *ast.Assertion) (ir.Temp, kind, bool
 	if !ok {
 		return ir.NoTemp, kindInvalid, false
 	}
-	// An `Option`/`Result` or `Assertable` subject is a different judgement —
+	// An `Option`/`Result` or `Assertable` subject is a different judgment —
 	// a tag comparison or the value's own `failure` impl — and
 	// `rt.AssertionSite` has a separate entry point for each. The VM reads
 	// the shape off the value; an Assertable's verdict is its impl's answer,

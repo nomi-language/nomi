@@ -49,7 +49,7 @@ end
 // A task spawned inside a task and never awaited still belongs to the block:
 // the block cancels it on exit and waits for it, so nothing outlives the
 // block and the run does not hang on its five-minute sleep.
-func TestNestedSpawn_UnawaitedIsCancelledAndWaitedForAtBlockExit(t *testing.T) {
+func TestNestedSpawn_UnawaitedIsCanceledAndWaitedForAtBlockExit(t *testing.T) {
 	src := `
 import std::tasks.Task
 import std::duration.Duration
@@ -80,11 +80,11 @@ end
 	if strings.Contains(out, "background finished") {
 		t.Fatalf("the unawaited nested task ran to the end: %q", out)
 	}
-	assertVirtualized(t, elapsed, "an unawaited nested task cancelled at block exit")
+	assertVirtualized(t, elapsed, "an unawaited nested task canceled at block exit")
 }
 
 // A nested task's failure fails the task that awaits it, which fails the
-// block, and the block's other tasks are cancelled.
+// block, and the block's other tasks are canceled.
 func TestNestedSpawn_FailurePropagatesToTheBlock(t *testing.T) {
 	src := `
 import std::tasks.Task
@@ -156,10 +156,10 @@ end
 	}
 }
 
-// Cancelling a task that is waiting on a task it spawned cancels it alone:
-// its outcome is Cancelled, and the task it spawned, which belongs to the
-// block, is cancelled and waited for when the block exits.
-func TestNestedSpawn_CancellingTheParent(t *testing.T) {
+// Canceling a task that is waiting on a task it spawned cancels it alone:
+// its outcome is Canceled, and the task it spawned, which belongs to the
+// block, is canceled and waited for when the block exits.
+func TestNestedSpawn_CancelingTheParent(t *testing.T) {
 	src := `
 import std::tasks.Task
 import std::duration.Duration
@@ -178,21 +178,21 @@ fn outer() -> Int
 end
 
 fn main() -> Unit
-  cancelled = concurrent
+  canceled = concurrent
     parent = Task.spawn(fn -> outer())
     timer.sleep(Duration.seconds(1))
     Task.cancel(parent)
     case Task.outcome(parent)
-      .Cancelled -> True
+      .Canceled -> True
       _ -> False
     end
   end
-  io.print("cancelled ${cancelled}")
+  io.print("canceled ${canceled}")
 end
 `
-	out, elapsed := runInBubble(t, src, "cancelled True")
+	out, elapsed := runInBubble(t, src, "canceled True")
 	if strings.Contains(out, "slow finished") {
 		t.Fatalf("the nested task outlived its block: %q", out)
 	}
-	assertVirtualized(t, elapsed, "cancelling a parent waiting on a nested task")
+	assertVirtualized(t, elapsed, "canceling a parent waiting on a nested task")
 }

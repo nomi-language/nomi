@@ -108,7 +108,7 @@ func TestStreamFailure_NetAndHTTPErrorsAreTheirVariants(t *testing.T) {
 // failed`, are each the variant that names what happened: a TLS alert the
 // peer sent and a reset connection are Reset, a TLS record that does not
 // decode is Corrupt, a body written past its length or for a status that
-// takes none is Closed, a cancelled wait is Closed, and what a chunked or
+// takes none is Closed, a canceled wait is Closed, and what a chunked or
 // multipart decoder refuses is Corrupt.
 func TestStreamFailure_EachFailureIsItsVariant(t *testing.T) {
 	const name = "<connection>"
@@ -134,8 +134,8 @@ func TestStreamFailure_EachFailureIsItsVariant(t *testing.T) {
 			&net.OpError{Op: "write", Net: "tcp", Err: os.NewSyscallError("write", syscall.ECONNABORTED)}, reset},
 		{"a body for a status that takes none", streamFailure(name), http.ErrBodyNotAllowed, closed},
 		{"a body past its Content-Length", streamFailure(name), http.ErrContentLength, closed},
-		{"a cancelled wait", streamFailure(name), context.Canceled, closed},
-		{"a cancelled read of a request body", streamFailure(name), func() error {
+		{"a canceled wait", streamFailure(name), context.Canceled, closed},
+		{"a canceled read of a request body", streamFailure(name), func() error {
 			// A read that unwinds, as one under a stopped task's frame does.
 			_, err := readerInput{}.Read(make([]byte, 1))
 			return err

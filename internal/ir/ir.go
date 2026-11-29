@@ -898,13 +898,13 @@ type Return struct {
 	ctl    Ctl
 }
 
-// Ctl is a signalling callback's control outcome: what `break` and `continue`
+// Ctl is a signaling callback's control outcome: what `break` and `continue`
 // tell the iteration that called it. It is set only on a return a control
-// statement produced; an ordinary return from a signalling callback is
+// statement produced; an ordinary return from a signaling callback is
 // CtlEmit's answer, and from any other function it has no outcome at all.
 //
 // The widened calling convention itself is recorded at the call, by
-// Iter.Signalling; this records which statement produced the return, which
+// Iter.Signaling; this records which statement produced the return, which
 // only the callback's own graph can say.
 type Ctl uint8
 
@@ -947,7 +947,7 @@ func NewReturnUnit(pos Pos) *Return {
 	return &Return{pos: pos}
 }
 
-// NewReturnCtl returns from a signalling callback with a control outcome.
+// NewReturnCtl returns from a signaling callback with a control outcome.
 // val is the answered value; CtlSkip and CtlStop carry none, and CtlEmitStop
 // always carries one.
 func NewReturnCtl(pos Pos, val Temp, ctl Ctl) *Return {

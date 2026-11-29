@@ -402,7 +402,7 @@ func attachedTestCaseName(owner string, at ast.AttachedTest) string {
 // never added to the table; a pass COUNT does not see it either.
 //
 // Every arm below is the front end's, including that an ast.ImplBlock is the literal
-// "impl" in all three of its shapes and that an unrecognised declaration is
+// "impl" in all three of its shapes and that an unrecognized declaration is
 // "declaration" rather than its construct name.
 func attachedTestOwner(n ast.Node) string {
 	switch v := n.(type) {

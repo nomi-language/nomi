@@ -2,7 +2,7 @@
 //# `testing.run(sandbox, body)`, every std::fs call `body` makes, and
 //# every call the tasks it starts make, goes to an in-memory file system
 //# built from the sandbox. `run` returns what `body` returned together
-//# with the files afterwards, each operation in order and the handles left
+//# with the files afterward, each operation in order and the handles left
 //# open. As with `io.capture`, the sandbox lasts for the call and follows
 //# its tasks, two tasks running their own `testing.run` at once never
 //# see each other's files, and a nested `run` takes over for its own call.
@@ -149,7 +149,7 @@ pub struct Ran<T>
 end
 
 /// Runs `body` with an in-memory file system built from `sandbox`, and
-/// returns what it returned with the files afterwards. Nothing touches the
+/// returns what it returned with the files afterward. Nothing touches the
 /// disk. If `body` traps, the trap propagates.
 //! ran = run(Sandbox{files: {"in.txt" => "b\na\n"}}, fn ->
 //!     names = Result.collect(fs.lines("in.txt"))?

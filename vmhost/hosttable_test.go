@@ -249,7 +249,7 @@ end
 fn ending(outcome: Outcome<String>) -> String
     case outcome
         Outcome.Completed(text) -> "completed: ${text}"
-        Outcome.Cancelled       -> "cancelled"
+        Outcome.Canceled       -> "canceled"
         Outcome.Failed(_)       -> "failed"
     end
 end
@@ -338,12 +338,12 @@ func TestHosts_TheTasksDeadlineReachesTheHost(t *testing.T) {
 }
 
 // A host function that waits on its frame's context sees it end when its
-// task is cancelled, by Task.cancel in Nomi or by the context the embedder
+// task is canceled, by Task.cancel in Nomi or by the context the embedder
 // passed to Call. What the task does then is the host function's choice: one
 // that returns a value lets the task complete with it, and one that calls
-// rt.CancelIfDone stops the task as a cancelled std wait does, which
-// Task.outcome reads as Cancelled and which fails a Call.
-func TestHosts_ACancelledTaskEndsTheHostsWait(t *testing.T) {
+// rt.CancelIfDone stops the task as a canceled std wait does, which
+// Task.outcome reads as Canceled and which fails a Call.
+func TestHosts_ACanceledTaskEndsTheHostsWait(t *testing.T) {
 	c := newContextTable()
 	p, err := vmhost.LoadSource("main", contextProgram, vmhost.WithHosts(c.table))
 	if err != nil {
@@ -353,12 +353,12 @@ func TestHosts_ACancelledTaskEndsTheHostsWait(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if text, want := rt.DisplayText(got), `("completed: context canceled", "cancelled")`; text != want {
+	if text, want := rt.DisplayText(got), `("completed: context canceled", "canceled")`; text != want {
 		t.Errorf("cancel_waiting() = %s, want %s", text, want)
 	}
 	for range 2 {
 		if e := <-c.ended; !errors.Is(e, context.Canceled) {
-			t.Errorf("a cancelled task's wait ended with %v, want cancellation", e)
+			t.Errorf("a canceled task's wait ended with %v, want cancellation", e)
 		}
 	}
 
@@ -369,10 +369,10 @@ func TestHosts_ACancelledTaskEndsTheHostsWait(t *testing.T) {
 	}()
 	got, err = p.Call(ctx, "unbounded", 60000)
 	if text, want := rt.DisplayText(got), `(False, "context canceled")`; err != nil || text != want {
-		t.Errorf("unbounded(60000) under a cancelled Call = %s, %v; want %s", text, err, want)
+		t.Errorf("unbounded(60000) under a canceled Call = %s, %v; want %s", text, err, want)
 	}
 	if e := <-c.ended; !errors.Is(e, context.Canceled) {
-		t.Errorf("the wait under a cancelled Call ended with %v, want cancellation", e)
+		t.Errorf("the wait under a canceled Call ended with %v, want cancellation", e)
 	}
 	ctx, cancel = context.WithCancel(context.Background())
 	go func() {
@@ -380,10 +380,10 @@ func TestHosts_ACancelledTaskEndsTheHostsWait(t *testing.T) {
 		cancel()
 	}()
 	if got, err = p.Call(ctx, "stopped", 60000); !errors.Is(err, context.Canceled) {
-		t.Errorf("stopped(60000) under a cancelled Call = %s, %v; want context.Canceled", rt.DisplayText(got), err)
+		t.Errorf("stopped(60000) under a canceled Call = %s, %v; want context.Canceled", rt.DisplayText(got), err)
 	}
 	if e := <-c.ended; !errors.Is(e, context.Canceled) {
-		t.Errorf("the wait under a cancelled Call ended with %v, want cancellation", e)
+		t.Errorf("the wait under a canceled Call ended with %v, want cancellation", e)
 	}
 	ctx, cancel = context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
@@ -397,9 +397,9 @@ func TestHosts_ACancelledTaskEndsTheHostsWait(t *testing.T) {
 }
 
 // A Call whose context ends while the program waits in std's timer.sleep
-// answers the context's error, cancelled or past its deadline, even under
+// answers the context's error, canceled or past its deadline, even under
 // a deadline of the program's own that has not run out.
-func TestHosts_ACancelledCallEndsATimersWait(t *testing.T) {
+func TestHosts_ACanceledCallEndsATimersWait(t *testing.T) {
 	const src = `import
     std::duration.Duration
     std::timer
@@ -432,7 +432,7 @@ end
 		ctx, cancel := context.WithCancel(context.Background())
 		time.AfterFunc(20*time.Millisecond, cancel)
 		if got, err := p.Call(ctx, name, 60000); !errors.Is(err, context.Canceled) {
-			t.Errorf("%s(60000) under a cancelled Call = %v, %v; want context.Canceled", name, got, err)
+			t.Errorf("%s(60000) under a canceled Call = %v, %v; want context.Canceled", name, got, err)
 		}
 		cancel()
 		ctx, cancel = context.WithTimeout(context.Background(), 20*time.Millisecond)

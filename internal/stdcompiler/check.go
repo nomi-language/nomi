@@ -27,7 +27,7 @@
 //
 // None of that touches rt. rt reaches nothing in this module and none of the
 // front end; `rt.Hover` and `rt.Diagnostic` are string and int64 fields with no
-// behaviour. The split that must survive is data in rt, implementation here, and
+// behavior. The split that must survive is data in rt, implementation here, and
 // anything renderer-shaped drifting toward rt is a defect rather than a
 // simplification.
 package stdcompiler

@@ -176,7 +176,7 @@ group "timers on the virtual clock"
         assert seconds_since(start) == 4
     end
 
-    test "a task waiting in a select is cancelled with its block"
+    test "a task waiting in a select is canceled with its block"
         ch = Channel.buffered<Int>(1)
         start = Instant.now()
 
@@ -188,7 +188,7 @@ group "timers on the virtual clock"
                 Task.outcome(waiter)
             end
 
-        assert outcome == Outcome.Cancelled
+        assert outcome == Outcome.Canceled
         assert seconds_since(start) == 1
     end
 end

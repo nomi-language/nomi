@@ -78,7 +78,7 @@ program reads, so it must not change from reader to reader.
 Each format function takes named arguments for the digits:
 `Float.format(rating, locale, fraction: 0..=1)` writes `4.8125` as `4,8`
 in German. The digits after the point are one range, at least its start
-and at most its end, so a backwards range is a compile error. [`Int.format`](/reference/int/#intformat),
+and at most its end, so a backward range is a compile error. [`Int.format`](/reference/int/#intformat),
 [`Float.format`](/reference/float/#floatformat) and
 [`Decimal.format`](/reference/decimal/#decimalformat) list every option
 and how each type rounds.

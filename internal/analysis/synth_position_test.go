@@ -69,7 +69,7 @@ func synthBlockSlots(nodes []ast.Node) map[string]int {
 // the emitted-stdlib reproducibility guard, and it is deliberately not the
 // same assertion.
 //
-// A determinism test passes if a scheme merely STABILISES. Seed the old global
+// A determinism test passes if a scheme merely STABILIZES. Seed the old global
 // counter once per process and every derive in the build would collapse onto
 // one slot: byte-identical output, and every synthesized position aliasing
 // every other, which is precisely the clobbering in fa.Definitions the band

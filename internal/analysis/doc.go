@@ -355,7 +355,7 @@
 // above. The call is recorded at the instance the arguments
 // solved, and its result meets the expected type as any value does: a
 // Coercion record at the call where it enters an interface, an IterViews
-// record where an Iter is relabelled, a Conversions record where it
+// record where an Iter is relabeled, a Conversions record where it
 // converts below its top. The rules and their reasons are in
 // expected_seed.go. An interface's function called through the interface
 // is a generic call in `self` even where its signature names no `self`
@@ -373,7 +373,7 @@
 // is no function or a variant with no payload (checkCallOfNoFunction), a
 // positional variant's named payload (rejectNamedVariantArgs), a bare
 // interface function's name (rejectBareNameDispatch), an interface
-// method's specialisation (specializeInterfaceMethod, from the piped
+// method's specialization (specializeInterfaceMethod, from the piped
 // value's type) and impl selection (selectCallImpl). A constructor's call
 // form, a type name and an operator interface's function have a piped
 // sibling of the direct call's check (checkPipedVariantCtor,
@@ -894,7 +894,7 @@
 // Contains is the test's error at the collection, and the demand of one
 // with an impl names the `in` there (recordInterfaceSelf).
 // A check classifies the calls it recorded (settleCallees), so a test
-// checked against a file afterwards (CheckAddedTest), whose copy shares
+// checked against a file afterward (CheckAddedTest), whose copy shares
 // the file's records, leaves them as the file's check made them: a `fn`
 // declared inside one of the file's bodies stays a function value.
 // One function follows a callee back to the function behind it
@@ -1829,7 +1829,7 @@
 // them for the parameter of a callback a std Iter function passes them
 // to (element_ranges.go: noted with its source as the call is checked,
 // seeded when the callback is; a callback whose parameter is a subtype
-// that range proves takes the type the position passes, by one judgement
+// that range proves takes the type the position passes, by one judgment
 // for a lambda's annotated parameter, a partial capture's slot and a
 // function passed by name, elemProves). As each expression is checked,
 // rangeTyped records its range and types it as the narrowest std numeric

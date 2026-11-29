@@ -132,7 +132,7 @@ On a 4000 by 3000 photo, on an Apple M2 Max shared with other work:
 
 Four decode, fit and encode passes on a 2048 by 1536 photo take about
 0.37 s in one task and 0.16 s spread over four: each call has an
-instance of its own. A cancelled task finishes the call it is in, which
+instance of its own. A canceled task finishes the call it is in, which
 the pixel limit keeps short, then ends.
 
 - **Targets.** On amd64 and arm64 the engine runs as machine code;

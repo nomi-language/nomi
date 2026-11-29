@@ -49,7 +49,7 @@ func supervisorSpawnHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 // supervisedOn is f as the body of a supervised task running on fr. The
 // task starts from the fields f kept (rt.WithKeptFields at the spawn) with
 // their context's deadline dropped, since a supervised task outlives the
-// work that spawned it (rt's supervisorEnrol), so f runs under fr's fields
+// work that spawned it (rt's supervisorEnroll), so f runs under fr's fields
 // as they are rather than entering its own again, which would bring the
 // deadline back.
 func (f *functionValue) supervisedOn(fr *rt.Frame) *functionValue {

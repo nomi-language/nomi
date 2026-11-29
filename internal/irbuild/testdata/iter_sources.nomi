@@ -27,7 +27,7 @@ fn main()
 
     // A FUSED chain over a String. Three lazy stages compose into one walk, and
     // the element type changes on the way through.
-    labelled =
+    labeled =
         "abcde"
         |> Iter.drop(1)
         |> Iter.with_index()
@@ -37,7 +37,7 @@ fn main()
         end)
         |> Iter.to_list()
 
-    io.print("${labelled}")
+    io.print("${labeled}")
 
     // The empty String yields nothing rather than one empty element.
     io.print("${"" |> Iter.to_list()}")

@@ -6,7 +6,7 @@ import (
 )
 
 // Merging segments to make room for the image's leaves memory initialized
-// to the same bytes, and joins the neighbours with the smallest gaps.
+// to the same bytes, and joins the neighbors with the smallest gaps.
 func TestMergeClosestSegments_KeepsMemoryAndJoinsTheSmallestGaps(t *testing.T) {
 	segs := []dataSegment{
 		{offset: 100, data: []byte{1, 2}},

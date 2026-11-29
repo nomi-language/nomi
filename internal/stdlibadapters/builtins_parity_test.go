@@ -3,7 +3,7 @@ package stdlibadapters
 // THE BUILTIN SUITE: the RtFuncs rows that joined the table after the VM's
 // hand-written hosts were deleted, each against recorded outcomes for the same
 // key (testdata/builtins.golden). Those rows had no
-// hand-written host to record, and the marshaller cannot carry their types.
+// hand-written host to record, and the marshaler cannot carry their types.
 //
 // An error is recorded as an rt trap. The adapters
 // for all 373 agreed with it when it was taken. A temporary directory's path
@@ -13,7 +13,7 @@ package stdlibadapters
 // dynamic type, qualified record name, variant and fields, a trap by its text.
 // Regenerating the recording is not a way to make this pass: the reference it
 // was taken from no longer exists. NOMI_UPDATE_HOST_GOLDEN rewrites it from
-// the adapters, for a deliberate change of behaviour.
+// the adapters, for a deliberate change of behavior.
 //
 // The Context rows are held to rt's own functions over rt values in
 // TestRtFuncs_ContextRowsConvertRtsContext.

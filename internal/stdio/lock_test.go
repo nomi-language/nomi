@@ -212,8 +212,8 @@ func TestFileLock_AWaitEndsAtTheUnlockOrItsTimeout(t *testing.T) {
 	}
 }
 
-// A cancelled task stops waiting: FileLock unwinds as a sleep does.
-func TestFileLock_ACancelledWaitStops(t *testing.T) {
+// A canceled task stops waiting: FileLock unwinds as a sleep does.
+func TestFileLock_ACanceledWaitStops(t *testing.T) {
 	m := NewMemory("/work")
 	ctx, cancel := context.WithCancel(context.Background())
 	fr := rt.EnterFiles(rt.NewFrame(ctx), rt.NewFileSystem(m, true))
@@ -229,7 +229,7 @@ func TestFileLock_ACancelledWaitStops(t *testing.T) {
 	select {
 	case <-ended:
 	case <-time.After(10 * time.Second):
-		t.Fatal("a wait on a cancelled frame did not end")
+		t.Fatal("a wait on a canceled frame did not end")
 	}
 }
 

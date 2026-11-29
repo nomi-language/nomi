@@ -163,7 +163,7 @@ var opaqueSpecs = []opaqueSpec{
 	// wrap and unwrap it. See rt/locale.go.
 	{origin: "std/locale", nomi: "Locale", form: formOpaque, inner: kindString, decl: "String", goType: reflect.TypeFor[rt.Locale]()},
 	// std/calendar's civil periods. Ten rows for ten declarations rather than
-	// one parameterised entry, because each is a DISTINCT Nomi type with a
+	// one parameterized entry, because each is a DISTINCT Nomi type with a
 	// distinct rt Go type and the whole point of the family is that
 	// `Add<Hours, DateTime>` and `Add<Minutes, DateTime>` must not share a
 	// signature. The order is std's own declaration order — largest unit

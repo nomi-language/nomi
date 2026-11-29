@@ -18,9 +18,9 @@ package ir
 //	a String         Row `"f.txt"`     Display `f.txt`  Debug `"f.txt"`
 //	a struct         Row SORTED fields          Debug DECLARATION order
 //	a function       Row `<func: double>`       Debug `<function>`
-//	a hand impl      Row HONOURS a user's       Debug HONOURS it
+//	a hand impl      Row HONORS a user's       Debug HONORS it
 //	                 (Module.ImplementRowDebug)
-//	a derived impl   Row IGNORES it             Debug HONOURS it
+//	a derived impl   Row IGNORES it             Debug HONORS it
 //
 // A row's leaves are Debug's: a Decimal and a Dynamic read as their written
 // `impl Debug` renders them, and a host value with none as its bare type
@@ -44,7 +44,7 @@ package ir
 // whether the rendering consults an `impl`, whether it sorts — so a field
 // would be a vacuous field that repeats the kind.
 // `Dispatches` below is a PREDICATE OVER THE KIND, the `Assert.Refuted`
-// species and not the `Proj.Faults` species, and it is labelled as such.
+// species and not the `Proj.Faults` species, and it is labeled as such.
 //
 // What is below this node is which function spells a discipline at a kind,
 // and that function's body. The VM renders by walking its own values (rt.RowText,
@@ -195,7 +195,7 @@ func (r *Render) Src() Temp { return r.src }
 // declarations, so its answer depends on what the program declared and not
 // only on the value's type.
 //
-// A PREDICATE OVER THE KIND, and it is labelled that deliberately. It is the
+// A PREDICATE OVER THE KIND, and it is labeled that deliberately. It is the
 // `Assert.Refuted` species — one field, and a question a consumer asks,
 // derived rather than stored so no producer can write a state no source can
 // mean. It is NOT the `Proj.Faults` species: nothing here is un-derivable.
@@ -203,7 +203,7 @@ func (r *Render) Src() Temp { return r.src }
 // It is worth asking out loud because the two answers have different
 // FAILURE MODES. A dispatched rendering that finds no implementation is a
 // refusal, which can be reported. A structural rendering cannot
-// refuse for that reason and cannot honour a hand-written impl either — so a
+// refuse for that reason and cannot honor a hand-written impl either — so a
 // consumer that substituted one for the other would print a wrong string with
 // nothing to report. `internal/irbuild/debuginspect.go`'s header describes
 // that mistake.

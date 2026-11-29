@@ -88,12 +88,12 @@ fn mono() -> Mono
     Mono{run: fn s -> (s * 2, s)}
 end
 
-fn cancelled_int() -> Outcome<Int>
-    Outcome.Cancelled
+fn canceled_int() -> Outcome<Int>
+    Outcome.Canceled
 end
 
-fn cancelled_text() -> Outcome<String>
-    Outcome.Cancelled
+fn canceled_text() -> Outcome<String>
+    Outcome.Canceled
 end
 
 fn main()
@@ -122,8 +122,8 @@ fn main()
     // --- the std generic enum, at two instantiations ----------------------
     io.print(Debug.inspect(Outcome.Completed(7)))
     io.print(Debug.inspect(Outcome.Completed("7")))
-    io.print(Debug.inspect(cancelled_int()))
-    io.print(Debug.inspect(cancelled_text()))
+    io.print(Debug.inspect(canceled_int()))
+    io.print(Debug.inspect(canceled_text()))
 
     // The named payload enum on its own. Without a renderer for it the whole
     // `Outcome<T>` walk fails, so it is pinned directly and not only through
@@ -134,7 +134,7 @@ fn main()
     // A std generic enum inside a container, and a Vector of one, so the two
     // arms compose with each other in both directions.
     io.print(Debug.inspect([Outcome.Completed(1), Outcome.Completed(2)]))
-    io.print(Debug.inspect(Vector[cancelled_int()]))
+    io.print(Debug.inspect(Vector[canceled_int()]))
 
     // --- a function-valued field, called ---------------------------------
     ig = int_gen()

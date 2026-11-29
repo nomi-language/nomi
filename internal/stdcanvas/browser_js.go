@@ -258,7 +258,7 @@ func (b *Browser) step(s Step, depth int) int {
 			b.stroke(Stroke{Color: s.Color, Thickness: s.Thickness}, "stroke")
 		}
 	case OpText:
-		// Upright: the stage's y grows upwards, a glyph's downwards.
+		// Upright: the stage's y grows upward, a glyph's downward.
 		c.Call("save")
 		c.Call("scale", 1, -1)
 		c.Set("font", textFont)

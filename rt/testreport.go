@@ -20,10 +20,10 @@ import (
 // It lives in rt because rt links no front end, so anything that runs a
 // program can reach it.
 //
-// Note which writer the colour decision reads: the ok/FAIL markers and the
-// report body key their colouring off os.Stdout even when the report is being
+// Note which writer the color decision reads: the ok/FAIL markers and the
+// report body key their coloring off os.Stdout even when the report is being
 // written into a buffer. A caller that captures into a buffer depends on it:
-// the buffer's colour state must still be "whatever the terminal says".
+// the buffer's color state must still be "whatever the terminal says".
 
 // TestReporter prints test outcomes and tallies them.
 //
@@ -191,7 +191,7 @@ func writeOK(w io.Writer, name, output string, count CaseCount) {
 // writeTestOutput writes what a test printed under its ok, FAIL or BLOCKED
 // line, each line indented two spaces, as the block under a FAIL line is. A
 // blank line stays blank, and output that does not end in a newline is ended
-// with one. The output's own colour (a `dbg` line's) is kept.
+// with one. The output's own color (a `dbg` line's) is kept.
 func writeTestOutput(w io.Writer, output string) {
 	if output == "" {
 		return
@@ -394,7 +394,7 @@ func writeEarlyReturnFailure(w io.Writer, earlyErr *EarlyReturnFailure) {
 }
 
 // nomiSource renders a fragment of Nomi source the way the report shows it.
-// See Highlight for why a compiled binary leaves it uncoloured.
+// See Highlight for why a compiled binary leaves it uncolored.
 func nomiSource(src string) string { return highlight(os.Stdout, src) }
 
 // One traversal renders an assertion failure, and there are two callers with
@@ -532,7 +532,7 @@ func writeAssertionBlock(w io.Writer, failure *AssertionFailure, st assertionRep
 		// Every direct row under `values:` first, then every pipeline row under
 		// `pipeline values:`, whatever order the two kinds were recorded in — so
 		// the trace is walked twice rather than partitioned into a slice nobody
-		// needs afterwards.
+		// needs afterward.
 		hasDirectValues := false
 		hasPipelineValues := false
 		for _, observed := range failure.Values {
@@ -577,7 +577,7 @@ func writeAssertionBlock(w io.Writer, failure *AssertionFailure, st assertionRep
 		// An Assertable value's own rows. Neither half goes through `source`: a
 		// detail label and its value are prose the user authored in an `impl
 		// Assertable`, not source the runtime rendered, so highlighting them
-		// would colour words inside a sentence. Not split on "\n" either, for
+		// would color words inside a sentence. Not split on "\n" either, for
 		// the same reason `actual:` is not — a label is a label.
 		fmt.Fprintf(w, "%s  %s\n", p, st.label("details:"))
 		for _, detail := range failure.Details {
@@ -737,14 +737,14 @@ type Test struct {
 	Live io.Writer
 }
 
-// RunTestsLabelled is the same run with the label a case is reported under
-// supplied, because there are two labellings:
+// RunTestsLabeled is the same run with the label a case is reported under
+// supplied, because there are two labelings:
 //
 //	`nomi test <file>`   `<path> :: <case>`, which is TestName's
 //	the tour playground  `<case>`, bare
 //
 // The second has no path at all, because a playground block has no file a
-// reader could open. Both labellings are in `testdata/expectations/` (the
+// reader could open. Both labelings are in `testdata/expectations/` (the
 // tour's records carry the bare form), so a run compared against those
 // records needs both, and `TestName` cannot produce the bare form for any
 // argument (`DisplayPath("")` is not empty).
@@ -753,14 +753,14 @@ type Test struct {
 // second loop inside `internal/vm`, which is the "comparison of formatters"
 // this file's header refuses.
 //
-// A function rather than a `bare bool`, because the two labellings are not a
+// A function rather than a `bare bool`, because the two labelings are not a
 // switch: `TestName` composes a DisplayPath with a separator, and a third
-// caller with a third labelling would otherwise add a third boolean. The
+// caller with a third labeling would otherwise add a third boolean. The
 // caller that has the label is the caller that knows how its command reports.
-func RunTestsLabelled(ctx context.Context, w io.Writer, label func(string) string,
+func RunTestsLabeled(ctx context.Context, w io.Writer, label func(string) string,
 	tests []Test) int {
 	if label == nil {
-		panic("rt.RunTestsLabelled: a run with no labelling reports every case as \"\"")
+		panic("rt.RunTestsLabeled: a run with no labeling reports every case as \"\"")
 	}
 	restoreEnv, err := DefaultTestEnv()
 	if err != nil {
@@ -781,7 +781,7 @@ func RunTestsLabelled(ctx context.Context, w io.Writer, label func(string) strin
 	return 0
 }
 
-// RunTestCases is the run half of RunTestsLabelled: every case in order, each
+// RunTestCases is the run half of RunTestsLabeled: every case in order, each
 // on its own frame and clock with rt's per-case supervisor drain and boot
 // cleanup, answering each case's error (nil when it passed) and the output
 // it wrote. It reports nothing and does not default NOMI_ENV, so a caller
@@ -792,7 +792,7 @@ func RunTestsLabelled(ctx context.Context, w io.Writer, label func(string) strin
 // The cases run one after another, never in parallel. Each runs under its
 // own test capture (EnterTestCapture), so its output is its own: what its
 // boot, body, tasks and forced `once` initializers wrote, `dbg` included,
-// with `dbg` coloured as the report colours its lines. A case that fails
+// with `dbg` colored as the report colors its lines. A case that fails
 // keeps the output it wrote before failing. rows is how many `subtests` rows
 // each case ran (EnterSubtests), which CountCases reads.
 //
@@ -826,7 +826,7 @@ func RunTestCases(ctx context.Context, tests []Test) (failures []error, outputs 
 // traps. Converting first means a bubbled trap and an unbubbled trap produce
 // the same error value by construction rather than by two agreeing formatters.
 //
-// One behaviour deliberately differs, and only for a bug in rt or its caller:
+// One behavior deliberately differs, and only for a bug in rt or its caller:
 // outside a bubble a panic that is not a Nomi fault is re-panicked so it keeps
 // its Go traceback, and inside one vclock converts it instead. Re-panicking
 // there is not available — it would reach synctest's own handler, which
