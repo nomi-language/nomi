@@ -260,3 +260,63 @@ subtype Low Id when fn Id(n) -> n < 10
 		})
 	}
 }
+
+// A validated struct's rule is checked on the record of a struct literal's
+// fields, and its step names that literal (SubtypeStep.Record): the literal
+// recorded, or the struct literal under the call forms a literal of a
+// `type` over the struct is written with. No other step names one.
+func TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord(t *testing.T) {
+	const decls = `struct Span
+    low: Int
+    high: Int
+    when fn span -> span.low <= span.high
+end
+
+type Held Span when fn s -> s.low > 0
+
+subtype Low Held when fn Held(s) -> s.low < 5
+
+subtype Lowest Low when fn Held(s) -> s.low < 3
+
+type Outer Held when fn Held(s) -> s.high < 100
+
+subtype Tight Span when fn s -> s.high - s.low < 3
+
+`
+	for _, tc := range []struct{ name, body, want, record string }{
+		{"the struct's own literal", `_a = Span{low: 2, high: 3}`, "Span: Span", "Span{low: 2, high: 3}"},
+		{"a subtype of the struct", `_a = Tight{low: 2, high: 3}`, "Tight: Span, Tight", "Tight{low: 2, high: 3}"},
+		{"the type's call form", `_a = Held({low: 2, high: 3})`, "Held: Span, Held", "{low: 2, high: 3}"},
+		{"the type's call form where a subtype of the type is expected", `_a: Low = Held({low: 2, high: 3})`, "Low: Span, Held, Low", "{low: 2, high: 3}"},
+		{"the type's call form on the named literal, where the subtype is expected", `_a: Low = Held(Span{low: 2, high: 3})`, "Low: Span, Held, Low", "Span{low: 2, high: 3}"},
+		{"the type's call form in the subtype's", `_a = Low(Held({low: 2, high: 3}))`, "Low: Span, Held, Low", "{low: 2, high: 3}"},
+		{"where a subtype of the subtype is expected", `_a: Lowest = Held({low: 2, high: 3})`, "Lowest: Span, Held, Low, Lowest", "{low: 2, high: 3}"},
+		{"a type over the type", `_a = Outer(Held({low: 2, high: 3}))`, "Outer: Span, Held, Outer", "{low: 2, high: 3}"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fa, errs := checkSubtypeLits(decls + "fn main()\n    " + tc.body + "\nend\n")
+			if len(errs) != 0 {
+				t.Fatalf("the checker rejects this: %v", errs)
+			}
+			if got := recordedChecks(fa); !slices.Equal(got, []string{tc.want}) {
+				t.Fatalf("recorded %q, want the one %q", got, tc.want)
+			}
+			for _, rec := range fa.SubtypeLiterals {
+				for _, step := range rec.Steps {
+					if !analysis.IsValidatedStruct(step.Type) {
+						if step.Record != nil {
+							t.Errorf("step %s names the record `%s`; only a validated struct's step reads one", step.Type, analysis.RenderLiteral(step.Record))
+						}
+						continue
+					}
+					if step.Record == nil {
+						t.Fatalf("step %s names no struct literal for its record", step.Type)
+					}
+					if got := analysis.RenderLiteral(step.Record); got != tc.record {
+						t.Errorf("step %s names the record `%s`, want `%s`", step.Type, got, tc.record)
+					}
+				}
+			}
+		})
+	}
+}

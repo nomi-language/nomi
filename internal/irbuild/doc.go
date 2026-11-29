@@ -2477,10 +2477,15 @@
 // struct the checker recorded for it (targetStruct), whichever name heads
 // it, and a variant typed as a subtype of its enum is the enum's, the
 // subtype's base (builtType). A validated struct's own check reads the
-// record of the literal's fields, and every other check of a struct
-// literal the struct it builds (fieldsRecord): in `Tight{low: 1, high:
-// 2}`, with `subtype Tight Span when ...` over a validated struct, Span's
-// check reads the record and Tight's the Span. The builds run
+// record of a struct literal's fields, the literal the checker names for
+// the step (analysis.SubtypeStep.Record, read by fieldsRecord), and every
+// other check reads the value the recorded literal builds: in `Tight{low:
+// 1, high: 2}`, with `subtype Tight Span when ...` over a validated
+// struct, Span's check reads the record and Tight's the Span, and in `l:
+// Low = Held({low: 2, high: 3})`, with `subtype Low Held` over `type Held
+// Span when ...`, the recorded literal is the call, Span's check reads the
+// record of the struct literal under it, Held's the Span and Low's the
+// Held. The builds run
 // in source order:
 // a typed literal's build declares its cell in the unit's module, so the
 // module's cells and functions, and the std bundle written from them,

@@ -320,7 +320,7 @@ func (g *gen) subtypeSites() []SubtypeSite {
 			// type over a tuple written from the tuple's elements, `Asc(1,
 			// 2)`, or a variant on its payload.
 			site.Compound = true
-			record := fieldsRecord(n, readBy)
+			record := fieldsRecord(readBy)
 			why := "the literal does not lower"
 			if record != nil {
 				why = "the record of its fields does not lower"
@@ -364,7 +364,7 @@ func (g *gen) subtypeSites() []SubtypeSite {
 			}
 			if step.Check != nil {
 				ss.Key = genericSubtypeKey(step.Type)
-				if ss.Check = g.subtypeCheckBuild(n, fieldsRecord(n, step), step.Check, g.stepReads(step)); ss.Check == nil {
+				if ss.Check = g.subtypeCheckBuild(n, fieldsRecord(step), step.Check, g.stepReads(step)); ss.Check == nil {
 					unchecked(fmt.Sprintf("could not be built (%s at the literal's type arguments does not lower)", tryFromName(step.Type)))
 				}
 				site.Steps = append(site.Steps, ss)
@@ -440,14 +440,14 @@ func compareNodePos(a, b ast.Node) int {
 	return cmp.Compare(ae.EndCol, be.EndCol)
 }
 
-// fieldsRecord is the record of the fields of lit, each a literal the
-// checker typed, when step is a validated struct's check and lit a struct
-// literal: a validated struct's `try_from` reads that record, where every
-// other check of a struct literal reads the struct it builds. Nil for any
-// other step or literal.
-func fieldsRecord(lit ast.Node, step analysis.SubtypeStep) *ast.StructLit {
-	st, isStruct := lit.(*ast.StructLit)
-	if !isStruct || st.EmptyMap || !analysis.IsValidatedStruct(step.Type) {
+// fieldsRecord is the record a validated struct's check, step, reads: the
+// fields of the struct literal the checker named for it
+// (analysis.SubtypeStep.Record), each a literal the checker typed. Every
+// other check of a struct literal reads the struct it builds, and has none:
+// nil.
+func fieldsRecord(step analysis.SubtypeStep) *ast.StructLit {
+	st := step.Record
+	if st == nil {
 		return nil
 	}
 	return &ast.StructLit{Fields: st.Fields, Line: st.Line, Col: st.Col}
@@ -511,8 +511,8 @@ func (g *gen) stepReads(step analysis.SubtypeStep) kind {
 // literal's is: `UserId(5)`, `Pair(1, "x")` and `Ordered((1, 2))` where a
 // subtype of the type is expected, and `Good(1, "x")`, a subtype of Pair
 // written from the tuple's elements. A validated struct's own check reads
-// record, the record of the literal's fields (fieldsRecord), nil for
-// every other check.
+// record, the record of the fields of the struct literal the checker names
+// for it (fieldsRecord), nil for every other check.
 func (bl *irScalarBuilder) checkedValue(lit ast.Node, record *ast.StructLit, reads kind) (ir.Temp, kind, bool) {
 	if bl.g.srcFA().SubtypeLiterals[lit] == nil {
 		return ir.NoTemp, kindInvalid, false

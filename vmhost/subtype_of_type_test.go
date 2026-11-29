@@ -394,3 +394,79 @@ end
 		})
 	}
 }
+
+// A subtype of a `type` over a validated struct, and a `type` over that
+// type, are written as the type's call form on the struct's literal (spec
+// §4 *Validated types*). The struct's rule is checked on the record of the
+// literal's fields, the type's on the struct and the subtype's on the type,
+// whichever form the literal is written in.
+func TestSubtypeOfType_OverATypeOverAValidatedStruct(t *testing.T) {
+	const decls = `struct Span
+    low: Int
+    high: Int
+    when fn span -> span.low <= span.high
+end
+
+type Held Span when fn s -> s.low > 0
+
+subtype Low Held when fn Held(s) -> s.low < 5
+
+subtype Lowest Low when fn Held(s) -> s.low < 3
+
+type Outer Held when fn Held(s) -> s.high < 100
+
+`
+	const sound = `fn main()
+    l: Low = Held({low: 2, high: 3})
+    dbg l
+    dbg Low(Held({low: 2, high: 4}))
+    m: Low = Held(Span{low: 2, high: 5})
+    dbg m
+    dbg Outer(Held({low: 1, high: 6}))
+    n: Lowest = Held({low: 2, high: 7})
+    dbg n
+    dbg Low.try_from(Held({low: 9, high: 9}))
+end
+`
+	p, err := LoadSource("main", decls+sound)
+	if err != nil {
+		t.Fatalf("the front end or the literal checks reject this: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Join([]string{
+		`dbg line 17: l = Held(Span{low: 2, high: 3})`,
+		`dbg line 18: Low(Held({low: 2, high: 4})) = Held(Span{low: 2, high: 4})`,
+		`dbg line 20: m = Held(Span{low: 2, high: 5})`,
+		`dbg line 21: Outer(Held({low: 1, high: 6})) = Outer(Held(Span{low: 1, high: 6}))`,
+		`dbg line 23: n = Held(Span{low: 2, high: 7})`,
+		`dbg line 24: Low.try_from(Held({low: 9, high: 9})) = None`,
+	}, "\n") + "\n"
+	if out.String() != want {
+		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
+	}
+
+	for _, tc := range []struct{ name, body, want string }{
+		{"the struct's rule", `_l: Low = Held({low: 4, high: 3})`,
+			"this Low literal breaks the rule of Span, a supertype of it: `fn span -> span.low <= span.high` is false"},
+		{"the struct's rule, on the named literal in the subtype's call form", `dbg Low(Held(Span{low: 4, high: 3}))`,
+			"this Low literal breaks the rule of Span, a supertype of it: `fn span -> span.low <= span.high` is false"},
+		{"the rule of the type it narrows", `_l: Low = Held({low: 0, high: 3})`,
+			"this Low literal breaks the rule of Held, a supertype of it: `fn s -> s.low > 0` is false"},
+		{"the subtype's own rule", `_l: Low = Held({low: 7, high: 9})`,
+			"this Low literal breaks its rule: `fn Held(s) -> s.low < 5` is false"},
+		{"the rule of a subtype between", `_l: Lowest = Held({low: 4, high: 9})`,
+			"this Lowest literal breaks its rule: `fn Held(s) -> s.low < 3` is false"},
+		{"the struct's rule under a type over the type", `dbg Outer(Held({low: 3, high: 2}))`,
+			"this Outer literal breaks the rule of Span: Outer wraps Held, which wraps Span, and its rule `fn span -> span.low <= span.high` is false"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ds := literalDiagnostics(t, decls+"fn main()\n    "+tc.body+"\nend\n")
+			if len(ds) != 1 || ds[0].Message != tc.want {
+				t.Errorf("diagnostics = %v, want one reading %q", ds, tc.want)
+			}
+		})
+	}
+}

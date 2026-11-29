@@ -53,6 +53,13 @@ type SubtypeStep struct {
 	// ...`, with S3 a subtype of S, is checked against S3's rule as the S3
 	// it says it is. Nil for a rule of the literal's own type.
 	Of Type
+	// Record, for a validated struct's step, is the struct literal whose
+	// fields are the record the struct's rule is checked on: the literal
+	// itself, or the struct literal under the call forms the literal is
+	// written with, `{low: 2, high: 3}` in `Held({low: 2, high: 3})` where
+	// a subtype of `type Held Span when ...` is expected. Nil for every
+	// other step.
+	Record *ast.StructLit
 }
 
 // subtypeLiteral reports whether n, ungrouped, is a literal a subtype
@@ -378,7 +385,9 @@ func (c *checker) recordSubtypeLiteral(node ast.Node, t Type) {
 // "b"])` over `type Over S when ...` is checked as an S, an S3 and an
 // Over. own's steps come first, in their order, since a subtype's
 // `try_from` checks its ancestors' rules too and the first step that fails
-// is the one a diagnostic names.
+// is the one a diagnostic names. A validated struct's step keeps the struct
+// literal own's names (SubtypeStep.Record), which node, a call form on it,
+// is not.
 func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type, own *SubtypeLiteral) {
 	if c.fa.SubtypeLiterals == nil {
 		c.fa.SubtypeLiterals = map[ast.Node]*SubtypeLiteral{}
@@ -391,7 +400,7 @@ func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type, own 
 	var steps []SubtypeStep
 	if own != nil {
 		for _, s := range own.Steps {
-			step := SubtypeStep{Type: s.Type}
+			step := SubtypeStep{Type: s.Type, Record: s.Record}
 			if !slices.ContainsFunc(checks, func(check Type) bool { return sameRule(check, s.Type) }) {
 				if step.Of = s.Of; step.Of == nil {
 					step.Of = own.Type
@@ -417,6 +426,11 @@ func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type, own 
 			from = step.Of
 		}
 		step.Via = subtypeVia(from, check)
+		if lit, isStruct := ungroupExpr(node).(*ast.StructLit); isStruct && step.Record == nil && IsValidatedStruct(check) {
+			// The struct's own check of the literal records it here; a
+			// record that replaces that one carries it (own).
+			step.Record = lit
+		}
 		dt := subtypeOf(check)
 		if dt == nil || len(dt.TypeArgs) == 0 {
 			// A checked `type`'s `try_from` is its TryFrom impl's, which a
