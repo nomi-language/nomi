@@ -2191,7 +2191,15 @@
 // (callSpelling) and placed on the refused argument's extent, from where
 // the argument starts: in `Percent(Small(m))` with `m = 5`, where
 // `Small(m)` is admitted by its range, Percent's refusal of a computed
-// Small stands on `Small(m)`, as an argument of the wrong type does. A
+// Small stands on `Small(m)`, as an argument of the wrong type does. Every
+// other error about a constructor's argument stands on its extent too: a
+// value of another type than a distinct type wraps (checkDistinctInner), a
+// record whose fields are matched by type (checkAnonStructTypeAgainstStruct),
+// a value that is no record, and a literal of another type than a subtype's
+// literal (subtypeCtorArg, checkSubtypeLiteralAs), so `name()` in
+// `Id(name())` is underlined from `name`. vmhost reports a literal that
+// breaks a rule on the extent irbuild's site gives it, so `l: Low =
+// Held({low: 4, high: 3})` is underlined from `Held`. A
 // literal's check for a part that is no literal takes an error at either
 // place, the part's own position or its start, as the part's refusal
 // (reportNoLiteral). The refusal says: a value that is of the type already, computed or a

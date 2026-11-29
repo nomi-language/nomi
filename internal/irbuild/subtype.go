@@ -20,8 +20,9 @@ import (
 type SubtypeSite struct {
 	// Path is the file's path, or an in-memory file's module path.
 	Path string
-	// Line and Col are the literal's position, EndLine and EndCol one past
-	// its end (0 when unknown).
+	// Line and Col are where the literal's extent starts, its first token,
+	// EndLine and EndCol one past its end (0 when unknown, and then Line
+	// and Col are the literal's own position).
 	Line, Col       int
 	EndLine, EndCol int
 	// Text is the literal as the source writes it.
@@ -296,7 +297,11 @@ func (g *gen) subtypeSites() []SubtypeSite {
 			site.Path = g.nomiPath
 		}
 		if hs, isSpan := n.(ast.HasSpan); isSpan && !hs.GetSpan().IsZero() {
-			site.EndLine, site.EndCol = hs.GetSpan().EndLine, hs.GetSpan().EndCol
+			// The literal's whole extent, from its first token: a call
+			// form's own position is its parenthesis, and `Held({...})`
+			// is underlined from `Held`.
+			sp := hs.GetSpan()
+			site.Line, site.Col, site.EndLine, site.EndCol = sp.StartLine, sp.StartCol, sp.EndLine, sp.EndCol
 		}
 		unchecked := func(why string) {
 			if site.Unchecked == "" {

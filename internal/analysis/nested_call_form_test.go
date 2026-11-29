@@ -141,3 +141,77 @@ func TestNestedCallForm_ALiteralAddsNothingToItsPartsRefusal(t *testing.T) {
 		}
 	}
 }
+
+// An argument a constructor refuses for its type or its fields is refused
+// on its whole extent, as a call form's refusal of a computed value is: a
+// call is underlined from its callee, not from its parenthesis, piped or
+// not, by the type's own name and through an enum that embeds a struct.
+func TestNestedCallForm_AnArgumentOfTheWrongTypeStandsOnTheWholeArgument(t *testing.T) {
+	const decls = `type Id Int
+
+type UserId Int
+
+subtype Admin UserId when fn UserId(n) -> n < 10
+
+subtype Asc (Int, Int) when fn p -> p.first <= p.second
+
+struct Point
+    x: Int
+    y: Int
+end
+
+enum Amount
+    embeds Point
+    Zero
+end
+
+fn name() -> String
+    "a"
+end
+
+fn bad() -> {x: String, y: Int}
+    {x: "a", y: 1}
+end
+
+fn more() -> {x: Int, y: Int, z: Int}
+    {x: 1, y: 1, z: 1}
+end
+
+fn onlyx() -> {x: Int}
+    {x: 1}
+end
+
+fn num() -> Int
+    1
+end
+
+`
+	for _, tc := range []struct{ name, form, arg, want string }{
+		{"a value of another type than a distinct type wraps", "Id(name())", "name()", "Id wraps Int, so Id(...) takes an Int; got String"},
+		{"piped", "name() |> Id()", "name()", "Id wraps Int, so Id(...) takes an Int; got String"},
+		{"a record with a field of another type", "Point(bad())", "bad()", "field 'x' of Point: expected Int, got String"},
+		{"a record with a field the struct lacks", "Point(more())", "more()", "Point has no field 'z'"},
+		{"a record that leaves a field out", "Point(onlyx())", "onlyx()", "missing field 'y' of Point"},
+		{"a value that is no record, through an enum", "Amount.Point(num())", "num()", "Amount.Point expects an anonymous struct literal {...} matching its fields, got Int"},
+		{"a literal of another shape than a subtype's base", "Asc([1, 2])", "[1, 2]", "type mismatch: expected Asc, got List<Int>"},
+		{"a literal of what the type a subtype narrows wraps", "Admin(-5)", "-5", "type mismatch: expected Admin, got Int"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := decls + "fn main()\n    _a = " + tc.form + "\nend\n"
+			_, errs := checkSubtypeLits(src)
+			if len(errs) == 0 {
+				t.Fatalf("the checker admits `%s`; want %q", tc.form, tc.want)
+			}
+			if len(errs) != 1 || errs[0].Message != tc.want {
+				t.Fatalf("errors %v, want the one %q", errs, tc.want)
+			}
+			line, col := sourcePos(t, src, "= "+tc.form)
+			col += 2 + indexOf(t, tc.form, tc.arg)
+			e := errs[0]
+			if e.Line != line || e.Col != col || e.EndLine != line || e.EndCol != col+len(tc.arg) {
+				t.Errorf("the error stands at %d:%d to %d:%d, want on `%s`, %d:%d to %d:%d",
+					e.Line, e.Col, e.EndLine, e.EndCol, tc.arg, line, col, line, col+len(tc.arg))
+			}
+		})
+	}
+}

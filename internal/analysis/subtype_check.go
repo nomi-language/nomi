@@ -150,7 +150,7 @@ func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase 
 		fits = c.argMatchesParam(ty, base, c.site(line, col, RecordingKindCallSite))
 	}
 	if !fits {
-		c.addMismatch(line, col, dt, ty, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, dt), formatTypeForError(ty)))
+		c.addMismatchAt(node, dt, ty, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, dt), formatTypeForError(ty)))
 		return dt
 	}
 	if subtypeLiteral(node) {
@@ -884,10 +884,10 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, form callSpelli
 		// records it or reports its first part that is no literal.
 		argTy := c.checkNodeExpecting(arg, dt)
 		if argTy != nil && !c.isAlready(dt, argTy) {
-			line, col := startOf(arg)
 			if base := subtypeBaseOf(dt); c.unifyInto(base, argTy, nil) != nil {
-				// A literal of another shape than the base's.
-				c.addMismatch(line, col, dt, argTy, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, dt), formatTypeForError(argTy)))
+				// A literal of another shape than the base's, on its extent
+				// (callFormRefusal).
+				c.addMismatchAt(arg, dt, argTy, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, dt), formatTypeForError(argTy)))
 				return
 			}
 			c.report(c.callFormRefusal(arg, dt, argTy, form))

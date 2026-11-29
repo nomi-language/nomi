@@ -311,7 +311,7 @@ func (c *checker) checkVariantRecordArg(at ast.Node, argTy Type, form variantCto
 		// more about.
 		return form.et
 	}
-	line, col := startOf(at)
+	line, _ := startOf(at)
 	if st, ok := form.vd.Embedded.(*StructType); ok && sameNominal(resolveTypeVar(argTy), st) {
 		// On the argument's extent, as the embedded spelling of a type
 		// with a rule says it of a value already built (callFormNotNeeded).
@@ -321,7 +321,7 @@ func (c *checker) checkVariantRecordArg(at ast.Node, argTy Type, form variantCto
 	}
 	anon, ok := resolveTypeVar(argTy).(*AnonStructType)
 	if !ok {
-		c.addError(line, col, fmt.Sprintf(
+		c.addErrorAt(at, fmt.Sprintf(
 			"%s expects an anonymous struct literal {...} matching its fields, got %s",
 			form.label, formatTypeForError(argTy)))
 		return form.et

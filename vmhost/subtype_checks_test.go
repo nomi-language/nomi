@@ -688,7 +688,7 @@ func TestSubtype_ALiteralWhoseCheckIsMissingIsAnInternalError(t *testing.T) {
 			[]want{
 				{1, 24, "internal: the check of Asc's rule could not be found (Asc.try_from)"},
 				{4, 14, "internal: the check for this Asc literal could not be found (Asc.try_from)"},
-				{6, 12, "internal: the check for this Asc literal could not be found (Asc.try_from)"},
+				{6, 9, "internal: the check for this Asc literal could not be found (Asc.try_from)"},
 			}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

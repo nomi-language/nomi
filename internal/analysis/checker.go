@@ -13121,8 +13121,8 @@ func (c *checker) checkPipedStructCallForm(call *ast.Call, piped ast.Node, st *S
 // from having a TYPE rather than syntax:
 //
 //   - No positions. `*AnonStructType` has field names and field types and
-//     no `Pos`, so `at` — the argument expression — is the site of every
-//     diagnostic. Field names are still named.
+//     no `Pos`, so every diagnostic stands on `at`'s extent, the whole
+//     argument expression. Field names are still named.
 //   - No expected-type push and no hover symbols. There is no field VALUE
 //     node here to check against the declared type or to register, because
 //     the fields were checked wherever the value was built. Lambda field
@@ -13141,7 +13141,7 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 	for _, f := range anon.Fields {
 		declared, found := findFieldType(st.Fields, f.Name)
 		if !found {
-			c.addError(line, col, fmt.Sprintf(
+			c.addErrorAt(at, fmt.Sprintf(
 				"%s has no field '%s'", st.Name, f.Name))
 			continue
 		}
@@ -13154,7 +13154,7 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 			continue
 		}
 		if !c.argMatchesParam(f.Type, declared, c.site(line, col, RecordingKindInterfaceTypedParam)) {
-			c.addMismatch(line, col, declared, f.Type, c.typef("field '%s' of %s: expected %s, got %s", f.Name, st.Name, declared, f.Type))
+			c.report(errAt(at, c.typef("field '%s' of %s: expected %s, got %s", f.Name, st.Name, declared, f.Type)).WithHint(c.mismatchHint(declared, f.Type)))
 		}
 	}
 
@@ -13162,8 +13162,8 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 		if provided[sf.Name] || sf.HasDefault {
 			continue
 		}
-		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-			"missing field '%s' of %s", sf.Name, st.Name)}.coded(MissingFieldCode, sf.Name))
+		c.report(errAt(at, fmt.Sprintf(
+			"missing field '%s' of %s", sf.Name, st.Name)).coded(MissingFieldCode, sf.Name))
 	}
 
 	if canInferArgs && len(subs) > 0 {
