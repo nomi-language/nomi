@@ -508,3 +508,35 @@ subtype Top Outer when fn Outer(Over(xs)) -> List.length(xs) < 2
 		t.Errorf("output = %q, want %q", got, want)
 	}
 }
+
+// A literal in parentheses given to a checked `type`'s call form runs and is
+// checked as the literal without them: one diagnostic, the same one.
+func TestSubtypeOfType_ALiteralInParenthesesIsTheLiteralInside(t *testing.T) {
+	const decls = `struct Span
+    low: Int
+    high: Int
+    when fn span -> span.low <= span.high
+end
+
+type Held Span when fn s -> s.low > 0
+
+`
+	p, err := LoadSource("main", decls+"fn main()\n    dbg Held(({low: 1, high: 2}))\nend\n")
+	if err != nil {
+		t.Fatalf("the front end or the literal checks reject this: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := out.String(), "dbg line 10: Held(({low: 1, high: 2})) = Held(Span{low: 1, high: 2})\n"; got != want {
+		t.Errorf("output = %q, want %q", got, want)
+	}
+	const want = "this Held literal breaks the rule of Span: Held wraps Span, and its rule `fn span -> span.low <= span.high` is false"
+	for _, form := range []string{"Held({low: 4, high: 3})", "Held(({low: 4, high: 3}))"} {
+		ds := literalDiagnostics(t, decls+"fn main()\n    dbg "+form+"\nend\n")
+		if len(ds) != 1 || ds[0].Message != want {
+			t.Errorf("`%s`: diagnostics = %v, want one reading %q", form, ds, want)
+		}
+	}
+}

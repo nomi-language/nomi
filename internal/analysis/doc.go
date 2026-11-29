@@ -2108,7 +2108,10 @@
 //     high: 3})`, with `subtype Low Held` over `type Held Span when ...`,
 //     the record is on the call and Span's step names `{low: 2, high:
 //     3}`. The builder reads the record from the step and from nothing
-//     else. A field
+//     else. A literal written from parts in parentheses is the literal
+//     inside them, in a call form's argument as where a subtype is
+//     expected (checkSubtypeLiteral), so `Held(({low: 4, high: 3}))` is
+//     one record, as `Held({low: 4, high: 3})` is. A field
 //     the literal leaves out takes the struct's default,
 //     and vmhost refuses a literal whose default it cannot evaluate to
 //     the value the program builds (defaultNotConstant).

@@ -434,3 +434,45 @@ subtype Tighter Tight when fn s -> s.high - s.low < 2
 		})
 	}
 }
+
+// A literal in parentheses given to a checked `type`'s call form is the
+// literal inside them: it is recorded once, as the literal written without
+// them is, and not again as a struct or a type of its own.
+func TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce(t *testing.T) {
+	const decls = `struct Span
+    low: Int
+    high: Int
+    when fn span -> span.low <= span.high
+end
+
+type Held Span when fn s -> s.low > 0
+
+type Few List<Int> when fn xs -> List.length(xs) < 3
+
+type B Few when fn Few(xs) -> List.length(xs) > 0
+
+`
+	for _, tc := range []struct{ name, bare, grouped string }{
+		{"a struct literal under a type over a validated struct", "Held({low: 2, high: 3})", "Held(({low: 2, high: 3}))"},
+		{"twice in parentheses", "Held({low: 2, high: 3})", "Held((({low: 2, high: 3})))"},
+		{"a list literal under a validated type", "Few([1, 2])", "Few(([1, 2]))"},
+		{"a type's named literal under a type over it", "B(Few[1])", "B((Few[1]))"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var records [2][]string
+			for i, form := range []string{tc.bare, tc.grouped} {
+				fa, errs := checkSubtypeLits(decls + "fn main()\n    _a = " + form + "\nend\n")
+				if len(errs) != 0 {
+					t.Fatalf("the checker rejects `%s`: %v", form, errs)
+				}
+				records[i] = recordedChecks(fa)
+			}
+			if len(records[0]) != 1 {
+				t.Fatalf("`%s` records %q, want one literal", tc.bare, records[0])
+			}
+			if !slices.Equal(records[0], records[1]) {
+				t.Errorf("`%s` records %q, and `%s` %q", tc.bare, records[0], tc.grouped, records[1])
+			}
+		})
+	}
+}

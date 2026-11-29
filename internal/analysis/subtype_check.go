@@ -111,6 +111,16 @@ func subtypeLiteral(n ast.Node) bool {
 // `Point{x: 1, y: 2}` and `.Circle(1.0)` are checked as the Point or Shape
 // they build and then against dt's rules.
 func (c *checker) checkSubtypeLiteral(node ast.Node, dt *DistinctType) Type {
+	if g, grouped := node.(*ast.GroupedExpr); grouped && !subtypeLiteral(node) {
+		// A literal written from parts in parentheses is the literal inside
+		// them, checked and recorded there, as checkNodeExpecting descends
+		// through them where a subtype is expected (`x: Tight = ({low: 4,
+		// high: 3})`): `Held(({low: 4, high: 3}))` is `Held({low: 4, high:
+		// 3})`, whose struct's own record the type's then replaces.
+		ty := c.checkSubtypeLiteral(g.Expr, dt)
+		c.fa.recordExprType(g, c.fa.ExprTypes[g.Expr])
+		return ty
+	}
 	return c.checkSubtypeLiteralAs(node, dt, func(base Type) Type { return c.checkNodeExpecting(node, base) })
 }
 
