@@ -28,15 +28,30 @@ var live *liveRun
 
 // pageScreen is the screen a drawing run draws on: a Browser over the
 // page's canvas that tells the page of each frame it presents, which the
-// page's frame budget counts.
+// page's frame budget counts. For a goal lesson it holds the goal, and
+// tells the page once how the first frame compares with it.
 type pageScreen struct {
 	*stdcanvas.Browser
-	presented js.Value
+	page js.Value
+	goal *stdcanvas.Frame // nil when the run has no goal
+	// compared is set once the page has heard the comparison.
+	compared bool
 }
 
-func (s pageScreen) Present(frame stdcanvas.Frame) {
+func (s *pageScreen) Present(frame stdcanvas.Frame) {
 	s.Browser.Present(frame)
-	s.presented.Invoke()
+	s.compare(frame)
+	s.page.Call("presented")
+}
+
+// compare tells the page how yours, the run's first frame, compares with
+// the goal, the first time it is called in a run with a goal.
+func (s *pageScreen) compare(yours stdcanvas.Frame) {
+	if s.goal == nil || s.compared {
+		return
+	}
+	s.compared = true
+	s.page.Call("compared", comparison(*s.goal, yours))
 }
 
 // draw starts args[0], a block that draws, on args[1], a 2D drawing
@@ -45,17 +60,33 @@ func (s pageScreen) Present(frame stdcanvas.Frame) {
 // button(down), letGo(), resize(width, height) and stop()
 // (stdcanvas.Browser.Events). args[2] is the page's side:
 //
-//	{ presented(), drawn(), done({ output, error, stage }) }
+//	{ presented(), drawn(), done({ output, error, stage }), compared({ frame, matches, difference }) }
 //
 // presented is called after each frame the program presents, drawn once its
 // main has returned (its tests run after), and done with what nomiRun
 // answers for the block, its tests' report included. stop closes the
 // screen, so the program's next_input answers None and its main returns.
+//
+// args[3], when given, is a goal lesson's goal, its solution's first frame
+// as text. The run then compares its first frame with it, as runForFrame
+// does, and calls compared with the answer as soon as that frame is
+// presented, so a game that runs on is judged by its first frame. A run
+// that ends with no error and no frame is compared as an empty frame,
+// before done.
 func draw(this js.Value, args []js.Value) any {
 	if len(args) < 3 {
 		return nil
 	}
 	src, page := args[0].String(), args[2]
+	var goal *stdcanvas.Frame
+	if len(args) > 3 && args[3].Type() == js.TypeString {
+		want, err := parseGoal(args[3].String())
+		if err != nil {
+			page.Call("done", result("", err.Error()))
+			return nil
+		}
+		goal = &want
+	}
 	screen := stdcanvas.NewBrowser(args[1])
 	events := screen.Events()
 	before := live
@@ -67,10 +98,14 @@ func draw(this js.Value, args []js.Value) any {
 			before.screen.Stop()
 			<-before.done
 		}
-		res := runSource(src, pageScreen{screen, page.Get("presented")}, true, func() {
+		ps := &pageScreen{Browser: screen, page: page, goal: goal}
+		res := runSource(src, ps, true, func() {
 			screen.Stop()
 			page.Call("drawn")
 		})
+		if res.(map[string]any)["error"] == "" {
+			ps.compare(stdcanvas.Frame{})
+		}
 		page.Call("done", res)
 		if live == run {
 			live = nil

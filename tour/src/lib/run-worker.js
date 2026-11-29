@@ -16,15 +16,17 @@
 //        { id, source, files, tools }        // run tools ([{ module, name }]) first
 //        { id, source, mode: "tests" }       // run only the tests (a lesson that draws and has tests)
 //        { id, source, mode: "frame", goal } // run main on a screen that closes at once (a goal
-//                                            // lesson's Check), and compare its first frame with goal
+//                                            // lesson where the page cannot draw), and compare
+//                                            // its first frame with goal
 //        { id, op: "draw", source, canvas }  // run a block that draws on canvas, an
 //                                            // OffscreenCanvas, until it ends or stops
+//        { id, op: "draw", source, canvas, goal } // the same for a goal lesson: its first
+//                                            // frame is compared with goal
 //        { op: "display", call, args }       // the reader's input to the drawing run:
 //                                            // key(code, down), pointer(x, y), button(down),
 //                                            // letGo(), resize(width, height) of its canvas
 //                                            // in device pixels, stop()
 //        { op: "still", frame, canvas }      // draw a recorded frame's text on canvas
-//        { op: "page", page }                // the page's URL path, sent first (nomiSetPage)
 //   out: { id, kind: "start" }               // the run starts: the wasm and any module
 //                                            // it imports are loaded
 //        { id, kind: "sem", semtokens }      // analyzer tokens — computed first,
@@ -37,6 +39,8 @@
 //        { id, kind: "frame" }               // a drawing run presented a frame (a few a
 //                                            // second at most: the page's frame budget)
 //        { id, kind: "drawn" }               // a drawing run's main returned; its tests run
+//        { id, kind: "compared", compared }  // a drawing run with a goal: how its first frame
+//                                            // compares, { frame, matches, difference }
 //        { id, op: "format", output, error }  // formatter reply
 //        { id, op: "hover", markdown }        // hover reply
 //        { id, op: "sem", semtokens }         // semantic tokens reply
@@ -182,12 +186,6 @@ let drawing = null;
 const FRAME_REPORT_MS = 250;
 
 function handleOne(msg) {
-  if (msg.op === "page") {
-    // The page's path, which decides whether a block gets a package it
-    // names no nomi.toml entry for (tourpackages.Source).
-    callGo(() => self.nomiSetPage(msg.page));
-    return;
-  }
   if (msg.op === "display") {
     const call = drawing?.events?.[msg.call];
     if (typeof call === "function") callGo(() => call(...msg.args));
@@ -306,15 +304,23 @@ function handleOne(msg) {
   const res = r.failure ? { output: "", error: r.failure, stage: sem.failure ? "" : "run" } : r.value;
   const output = res.stage === "compile" ? "" : printed + res.output;
   const answer = { id: msg.id, kind: "run", output, error: res.error, stage: res.stage || "", written };
-  if (msg.mode === "frame") answer.compared = { frame: res.frame || "", matches: !!res.matches, difference: res.difference || "" };
+  if (msg.mode === "frame") answer.compared = comparedOf(res);
   postMessage(answer);
+}
+
+// comparedOf is how a run's first frame compares with a goal lesson's goal,
+// from the answer of a "frame" run or a drawing run's compared call
+// (cmd/nomi-wasm's comparison).
+function comparedOf(c) {
+  return { frame: c.frame || "", matches: !!c.matches, difference: c.difference || "" };
 }
 
 // startDrawing starts a block that draws on msg.canvas (nomiDraw), which
 // returns while the program waits for its next tick. The run's end comes
 // later, through done, as the "run" answer a plain run posts, its tests'
 // report included. done can come before nomiDraw returns, for a program
-// that does not compile or ends at once.
+// that does not compile or ends at once. A goal lesson's run (msg.goal)
+// also posts how its first frame compares with the goal, once.
 function startDrawing(msg, source, printed, written) {
   const run = { events: null, ended: false };
   let reported = 0;
@@ -329,13 +335,16 @@ function startDrawing(msg, source, printed, written) {
       drawn() {
         postMessage({ id: msg.id, kind: "drawn" });
       },
+      compared(c) {
+        postMessage({ id: msg.id, kind: "compared", compared: comparedOf(c) });
+      },
       done(res) {
         run.ended = true;
         if (drawing === run) drawing = null;
         const output = res.stage === "compile" ? "" : printed + res.output;
         postMessage({ id: msg.id, kind: "run", output, error: res.error, stage: res.stage || "", written });
       },
-    }),
+    }, msg.goal),
   );
   if (r.failure) {
     postMessage({ id: msg.id, kind: "run", output: "", error: r.failure, stage: "run", written });

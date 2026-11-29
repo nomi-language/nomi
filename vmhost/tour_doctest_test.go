@@ -40,8 +40,7 @@ import (
 // names a package the tour links (`sqlite = { dir =
 // "tour_packages/sqlite" }`) runs with the package's files there, as the
 // page runs it, and a block that imports one with no such entry fails,
-// with the lines to add, outside the beginners' book
-// (tourpackages.Source). A block that draws runs on a
+// with the lines to add (tourpackages.Source). A block that draws runs on a
 // recording screen, and its expect block ends with the first frame it drew
 // (withTourFrame). A ```nomi-run lesson block is held by checkTourLesson,
 // and a goal lesson's ```nomi-solution fence is followed by an expect
@@ -85,10 +84,6 @@ func TestTourDoctests(t *testing.T) {
 		if err != nil {
 			t.Fatalf("read %s: %v", chapter, err)
 		}
-		// The page by its path under the tour's docs, which decides
-		// whether a block gets a package it names no entry for
-		// (tourpackages.Source).
-		page := tourPage(t, root, chapter)
 		for _, b := range doctest.ExtractBlocks(string(data), "nomi-run") {
 			b := b
 			name := fmt.Sprintf("%s:'L%d", filepath.Base(chapter), b.Line)
@@ -116,7 +111,7 @@ func TestTourDoctests(t *testing.T) {
 			}
 			if tools := b.Tools(); len(tools) > 0 {
 				t.Run(name, func(t *testing.T) {
-					if shown, ok := checkTourToolBlock(t, page, b, tools); ok {
+					if shown, ok := checkTourToolBlock(t, b, tools); ok {
 						if regenerate {
 							shownAt[chapter] = append(shownAt[chapter], tourShown{Line: b.Line, Text: shown})
 							return
@@ -132,7 +127,7 @@ func TestTourDoctests(t *testing.T) {
 				solution := lessonSolution(string(data), b)
 				bug := lessonBug(string(data), b)
 				t.Run(name, func(t *testing.T) {
-					record, goal := checkTourLesson(t, page, b, solution, bug)
+					record, goal := checkTourLesson(t, b, solution, bug)
 					if regenerate {
 						shownAt[chapter] = append(shownAt[chapter], tourShown{Line: b.Line, Text: record}, tourShown{Line: solution.Line, Text: goal})
 						return
@@ -162,12 +157,12 @@ func TestTourDoctests(t *testing.T) {
 				continue
 			}
 			if b.HasInfo(doctest.InfoError) {
-				t.Run(name, func(t *testing.T) { checkTourErrorBlock(t, page, b) })
+				t.Run(name, func(t *testing.T) { checkTourErrorBlock(t, b) })
 				continue
 			}
 			if b.CompilesOnly() {
 				t.Run(name, func(t *testing.T) {
-					if msg := tourCompileError(t, page, b.Code); msg != "" {
+					if msg := tourCompileError(t, b.Code); msg != "" {
 						t.Fatalf("a no-run or compile-only tour block must compile:\n%s\n\nerror:\n%s", b.Code, msg)
 					}
 					if b.Expected != nil {
@@ -178,7 +173,7 @@ func TestTourDoctests(t *testing.T) {
 			}
 			runnable++
 			t.Run(name, func(t *testing.T) {
-				shown, failure := tourBlockShown(t, page, b, b.Code, "")
+				shown, failure := tourBlockShown(t, b, b.Code, "")
 				if regenerate {
 					shownAt[chapter] = append(shownAt[chapter], tourShown{Line: b.Line, Text: shown})
 					return
@@ -297,14 +292,14 @@ func rewriteTourExpects(chapter string, shown []tourShown) error {
 // must fail, either to compile or while it runs, and its hidden
 // <!-- expect ... --> block must be what the tour's runner shows for it,
 // line for line: the compile error, or the run's output then its failure.
-func checkTourErrorBlock(t *testing.T, page string, b doctest.Block) {
+func checkTourErrorBlock(t *testing.T, b doctest.Block) {
 	t.Helper()
-	msg := tourCompileError(t, page, b.Code)
+	msg := tourCompileError(t, b.Code)
 	if msg != "" && !tourCompileErrorLine.MatchString(msg) {
 		t.Fatalf("the page shows an error block's record as a compile error when its first line names a file, line and column, and this one's does not:\n%s\n\nerror:\n%s", b.Code, msg)
 	}
 	if msg == "" {
-		msg = tourRunFailure(t, page, b)
+		msg = tourRunFailure(t, b)
 	}
 	if msg == "" {
 		t.Fatalf("an error tour block compiles and runs; drop `error` from its fence or make it fail again:\n%s", b.Code)
@@ -326,7 +321,7 @@ func checkTourErrorBlock(t *testing.T, page string, b doctest.Block) {
 // and its tests' report, and the run's failure. It fails the test on what
 // no expect block may hold: a case the VM cannot run, a failed test, or a
 // run that stops.
-func tourBlockShown(t *testing.T, page string, b doctest.Block, code, printed string) (shown, failure string) {
+func tourBlockShown(t *testing.T, b doctest.Block, code, printed string) (shown, failure string) {
 	t.Helper()
 	files, data := tourFileSystem(t, b)
 	out := bytes.NewBufferString(printed)
@@ -338,7 +333,7 @@ func tourBlockShown(t *testing.T, page string, b doctest.Block, code, printed st
 	// the output, as the tour's runner shows it (cmd/nomi-wasm's nomiRun).
 	// The packages the tour links that it names, attached as the
 	// playground attaches them (tourpackages.Source).
-	src, err := tourpackages.Source(page, code)
+	src, err := tourpackages.Source(code)
 	if err != nil {
 		t.Fatalf("the tour does not load this block:\n%s\n\nerror:\n%s", b.Code, err)
 	}
@@ -435,7 +430,7 @@ func withTourFrame(t *testing.T, b doctest.Block, p *vmhost.Program, screen *vmh
 // block on the files they wrote, and shown is what the page shows, what the
 // tools printed first. The files the tools write must
 // be the ones the block holds, which the page shows before any run.
-func checkTourToolBlock(t *testing.T, page string, b doctest.Block, tools []doctest.Tool) (shown string, ok bool) {
+func checkTourToolBlock(t *testing.T, b doctest.Block, tools []doctest.Tool) (shown string, ok bool) {
 	t.Helper()
 	if b.CompilesOnly() {
 		t.Fatalf("a tool runs before the block's run, so a block with a tool: word is run; drop `no-run` or `compile-only`:\n%s", b.Code)
@@ -462,7 +457,7 @@ func checkTourToolBlock(t *testing.T, page string, b doctest.Block, tools []doct
 	code := b.Code
 	var printed bytes.Buffer
 	for _, tool := range tools {
-		attached, err := tourpackages.Source(page, code)
+		attached, err := tourpackages.Source(code)
 		if err != nil {
 			t.Fatalf("the tour does not load this block:\n%s\n\nerror:\n%s", b.Code, err)
 		}
@@ -475,7 +470,7 @@ func checkTourToolBlock(t *testing.T, page string, b doctest.Block, tools []doct
 	if code != b.Code {
 		t.Fatalf("the block's tools write other files than the block holds, and the page shows the block's before any run; put the tools' files in the block:\n%s", code)
 	}
-	shown, _ = tourBlockShown(t, page, b, code, printed.String())
+	shown, _ = tourBlockShown(t, b, code, printed.String())
 	return shown, true
 }
 
@@ -551,14 +546,14 @@ func TestTourDoctest_SiblingProjectsBlock(t *testing.T) {
 // tourRunFailure runs a block that compiles and answers what the tour shows
 // when the run stops (the output, then the failure), or "" when it runs to
 // the end.
-func tourRunFailure(t *testing.T, page string, b doctest.Block) string {
+func tourRunFailure(t *testing.T, b doctest.Block) string {
 	t.Helper()
 	code := b.Code
 	files, data := tourFileSystem(t, b)
 	var embedded []string
 	defer func() { checkTourReads(t, b, files, data, embedded) }()
 	var out bytes.Buffer
-	src, err := tourpackages.Source(page, code)
+	src, err := tourpackages.Source(code)
 	if err != nil {
 		t.Fatalf("the tour does not load this block:\n%s\n\nerror:\n%s", code, err)
 	}
@@ -696,9 +691,9 @@ func readOnlyGlobErrors(b doctest.Block) string {
 // nomiRun) shows for a block that does not compile, or "" when it compiles:
 // the tour's refusal of a package the block names no entry for
 // (tourpackages.Source) is one.
-func tourCompileError(t *testing.T, page, code string) string {
+func tourCompileError(t *testing.T, code string) string {
 	t.Helper()
-	src, err := tourpackages.Source(page, code)
+	src, err := tourpackages.Source(code)
 	if err != nil {
 		return err.Error()
 	}
@@ -706,15 +701,4 @@ func tourCompileError(t *testing.T, page, code string) string {
 		return err.Error()
 	}
 	return ""
-}
-
-// tourPage is chapter's page as tourpackages.Source reads it: its path
-// under root, the tour's docs, slash-separated.
-func tourPage(t *testing.T, root, chapter string) string {
-	t.Helper()
-	rel, err := filepath.Rel(root, chapter)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return filepath.ToSlash(rel)
 }

@@ -12,11 +12,20 @@ Below is a program. Under it is the **stage**, the box where the program's
 pictures appear. The page already shows the picture this program draws.
 
 ```nomi-run
+// FILE: main.nomi
 import play
 
 fn main()
     play.circle(60) |> play.show()
 end
+
+// FILE: nomi.toml
+[package]
+name = "picture"
+entry_points = ["main"]
+
+[dependencies]
+play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
@@ -40,9 +49,10 @@ value and the program does something different.
 circle of 60, then show it.
 
 The other lines are in every program in this book. `import play` lets the
-program use the drawing words that start with `play.`. `fn main()` marks
-where the program starts, and `end` marks where it stops. Later chapters
-explain them.
+program use the drawing words that start with `play.`. The tab named
+`nomi.toml` says where `play` comes from. `fn main()` marks where the
+program starts, and `end` marks where it stops. Later chapters explain
+them.
 
 ## Change it
 
@@ -62,11 +72,20 @@ Read this program and decide what it will draw: which shape, and which way
 it is longer. Then press **Show me**.
 
 ```nomi-run predict
+// FILE: main.nomi
 import play
 
 fn main()
     play.rectangle(20, 200) |> play.show()
 end
+
+// FILE: nomi.toml
+[package]
+name = "picture"
+entry_points = ["main"]
+
+[dependencies]
+play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
@@ -80,17 +99,26 @@ The first one is the width.
 ## Your turn
 
 Now you finish two programs yourself. Each one has a goal picture. Change
-the program until your picture matches it. Press **Run** to see your
-picture, and **Check** to compare it with the goal.
+the program until your picture matches it. Press **Run**, and the page shows
+your picture and tells you whether it matches the goal.
 
 This program draws a circle of 30. Make it draw a circle of 100.
 
 ```nomi-run lesson
+// FILE: main.nomi
 import play
 
 fn main()
     play.circle(30) |> play.show()
 end
+
+// FILE: nomi.toml
+[package]
+name = "picture"
+entry_points = ["main"]
+
+[dependencies]
+play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
@@ -103,11 +131,20 @@ Change only the number inside play.circle(30).
 ```
 
 ```nomi-solution
+// FILE: main.nomi
 import play
 
 fn main()
     play.circle(100) |> play.show()
 end
+
+// FILE: nomi.toml
+[package]
+name = "picture"
+entry_points = ["main"]
+
+[dependencies]
+play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
@@ -119,11 +156,20 @@ A door is taller than it is wide. This door is 80 wide and 160 tall, but
 it lies on its side. Stand it up.
 
 ```nomi-run lesson
+// FILE: main.nomi
 import play
 
 fn main()
     play.rectangle(160, 80) |> play.show()
 end
+
+// FILE: nomi.toml
+[package]
+name = "picture"
+entry_points = ["main"]
+
+[dependencies]
+play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
@@ -136,11 +182,20 @@ The first number is the width and the second is the height. Swap them.
 ```
 
 ```nomi-solution
+// FILE: main.nomi
 import play
 
 fn main()
     play.rectangle(80, 160) |> play.show()
 end
+
+// FILE: nomi.toml
+[package]
+name = "picture"
+entry_points = ["main"]
+
+[dependencies]
+play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:

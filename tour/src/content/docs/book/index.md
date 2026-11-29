@@ -20,10 +20,9 @@ it, and watch what changes.
   to see what your change does.
 - **Show me** appears on programs whose result is hidden. Decide what the
   program will do first, then press it to see if you were right.
-- **Check** is the button on each task. A task shows a goal picture beside
-  your own. You change the program, and Check tells you whether your
-  picture matches the goal. Each task has a hint and a solution for when
-  you get stuck.
+- **Tasks** show a goal picture beside your own. You change the program and
+  press Run. The page shows your picture and tells you whether it matches
+  the goal. Each task has a hint and a solution for when you get stuck.
 
 Nothing you type is kept. Reloading the page puts every program back as it
 was.

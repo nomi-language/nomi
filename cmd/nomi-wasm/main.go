@@ -4,7 +4,7 @@
 // GOARCH=wasm, it registers these global functions:
 //
 //	nomiRun(source, mode?, goal?) -> { output, error, stage }        // run a program on the VM
-//	nomiDraw(source, context, page) -> { key, pointer, button, ... } // start a program that draws (draw.go)
+//	nomiDraw(source, context, page, goal?) -> { key, pointer, button, ... } // start a program that draws (draw.go)
 //	nomiStill(context, frame)   -> string (error)                    // draw a recorded frame
 //	nomiRunStdlibTest(module, body, context) -> { output, error, stage }
 //	nomiTool(source, module, name) -> { output, error, stage, source, files } // `nomi tool` in a block's project
@@ -14,7 +14,6 @@
 //	nomiHover(source, line, col) -> string (markdown)               // LSP hover
 //	nomiHoverIn(source, file, line, col) -> string (markdown)       // hover in one tab of a multi-file source
 //	nomiSemTokensIn(source, ...files) -> string (JSON {file: tokens}) // semantic tokens per tab
-//	nomiSetPage(path)                                                // the page's URL path, which tourpackages.Source reads
 //
 // both running entirely client-side — the engine behind an interactive language
 // tour (no server). The stdlib is //go:embed'd into the binary, so
@@ -71,10 +70,9 @@ const (
 // mode. With none it runs main and then the tests. With "tests" it runs
 // the tests alone, as a Check of a lesson that draws and has tests runs
 // it: its main would wait for a screen the run has none of. With "frame"
-// it runs main on a screen that closes at once, as a goal lesson's Check
-// runs the reader's program (runForFrame), and the answer also holds
-// `frame`, `matches` and `difference`, measured against args[2], the
-// goal's first frame as text.
+// it runs main on a screen that closes at once (runForFrame), and the
+// answer also holds `frame`, `matches` and `difference`, measured against
+// args[2], the goal's first frame as text.
 func run(this js.Value, args []js.Value) any {
 	if len(args) < 1 {
 		return result("", "no source provided")
@@ -98,14 +96,15 @@ func run(this js.Value, args []js.Value) any {
 
 // runForFrame runs src, its main and then its tests, on a recording screen
 // with no input, so `show` presents its one frame and `animate` and `game`
-// their first before the screen closes, and adds to runSource's answer the
-// first frame src presented as text (stdcanvas.Frame.Text, "" for none),
-// and whether it matches goal, a frame's text, and if not how it differs
-// (stdcanvas.Compare).
+// their first before the screen closes, and adds to runSource's answer how
+// the first frame src presented (an empty frame for none) compares with
+// goal, a frame's text (comparison). The page runs a goal lesson so only
+// in a browser that cannot draw; one that can compares the first frame of
+// the drawing run (draw.go).
 func runForFrame(src, goal string) any {
-	want, err := stdcanvas.ParseFrame(goal)
+	want, err := parseGoal(goal)
 	if err != nil {
-		return result("", "the goal is no frame: "+err.Error())
+		return result("", err.Error())
 	}
 	screen := stdcanvas.NewRecording()
 	res := runSource(src, screen, true, func() {}).(map[string]any)
@@ -113,9 +112,28 @@ func runForFrame(src, goal string) any {
 	if frames := screen.Frames(); len(frames) > 0 {
 		yours = frames[0]
 	}
-	res["frame"] = yours.Text()
-	res["matches"], res["difference"] = stdcanvas.Compare(want, yours)
+	for k, v := range comparison(want, yours) {
+		res[k] = v
+	}
 	return res
+}
+
+// parseGoal reads a goal lesson's goal, its solution's first frame as text.
+func parseGoal(goal string) (stdcanvas.Frame, error) {
+	want, err := stdcanvas.ParseFrame(goal)
+	if err != nil {
+		return stdcanvas.Frame{}, fmt.Errorf("the goal is no frame: %w", err)
+	}
+	return want, nil
+}
+
+// comparison answers how yours, a run's first frame, compares with want, a
+// goal lesson's goal, as the page reads it: `{ frame, matches, difference }`,
+// yours as text (stdcanvas.Frame.Text), whether the two match and, if not,
+// how they differ (stdcanvas.Compare).
+func comparison(want, yours stdcanvas.Frame) map[string]any {
+	matches, difference := stdcanvas.Compare(want, yours)
+	return map[string]any{"frame": yours.Text(), "matches": matches, "difference": difference}
 }
 
 // runSource loads src, a block, runs its main when runMain is set and then
@@ -132,7 +150,7 @@ func runSource(src string, screen vmhost.Display, runMain bool, drawn func()) (r
 	// A block whose nomi.toml names a package the tour links (`sqlite = {
 	// dir = "tour_packages/sqlite" }`) gets the package's files there
 	// (tourpackages.Source).
-	src, err := tourpackages.Source(page, src)
+	src, err := tourpackages.Source(src)
 	if err != nil {
 		return failed("", err.Error(), stageCompile)
 	}
@@ -205,7 +223,7 @@ func tool(this js.Value, args []js.Value) (res any) {
 		return result("", "source, module and tool name required")
 	}
 	src := args[0].String()
-	attached, err := tourpackages.Source(page, src)
+	attached, err := tourpackages.Source(src)
 	if err != nil {
 		return failed("", err.Error(), stageCompile)
 	}
@@ -334,14 +352,7 @@ func semTokensSrc(this js.Value, args []js.Value) (res any) {
 		return "[]"
 	}
 	src := args[0].String()
-	var toks []semtokens.Token
-	if namesTourPackages(src) {
-		// A block that imports a module the tour links is analyzed as the
-		// project nomiRun loads, so the module's names resolve.
-		toks = programOf(src).SemanticTokensIn(attachedEntry, reachedOf(src))
-	} else {
-		toks = highlight.SemanticTokens(src, std.Shared(), reachedOf(src), highlight.InFile(attachedEntry))
-	}
+	toks := highlight.SemanticTokens(src, std.Shared(), reachedOf(src), highlight.InFile(singleFile))
 	data, err := json.Marshal(semTokensOf(toks))
 	if err != nil {
 		return "[]"
@@ -369,15 +380,12 @@ func hoverSrc(this js.Value, args []js.Value) (res any) {
 		return ""
 	}
 	src := args[0].String()
-	if namesTourPackages(src) {
-		return programOf(src).HoverIn(attachedEntry, args[1].Int(), args[2].Int(), reachedOf(src))
-	}
 	fa, nodes := highlight.AnalyzeNodes(src, std.Shared())
 	if fa == nil {
 		return ""
 	}
 	line := args[1].Int()
-	return hoverdoc.AtReaching(fa, nodes, src, analysis.Pos{Line: line, Col: highlight.ByteCol(src, line, args[2].Int())}, reachedOf(src), highlight.InFile(attachedEntry))
+	return hoverdoc.AtReaching(fa, nodes, src, analysis.Pos{Line: line, Col: highlight.ByteCol(src, line, args[2].Int())}, reachedOf(src), highlight.InFile(singleFile))
 }
 
 // reaches is the effects the programs of the sources the page last asked
@@ -426,35 +434,17 @@ func programOf(src string) *highlight.Program {
 		lastProgram.source = src
 		// A source Source refuses is analyzed as it is, so its tabs still
 		// highlight; the run reports the refusal.
-		attached, _ := tourpackages.Source(page, src)
+		attached, _ := tourpackages.Source(src)
 		lastProgram.prog = highlight.AnalyzeProgram(attached, projectDir, std.Shared())
 	}
 	return lastProgram.prog
 }
 
-// page is the path of the page the worker runs blocks for, which the page
-// tells it once (nomiSetPage): tourpackages.Source reads it.
-var page string
-
-// setPage sets page to args[0], the page's URL path (`/databases/`).
-func setPage(this js.Value, args []js.Value) any {
-	if len(args) > 0 {
-		page = args[0].String()
-	}
-	return nil
-}
-
-// namesTourPackages reports whether src gets packages the tour links
-// (tourpackages.Source), so that it is analyzed as the project nomiRun
-// loads and their names resolve.
-func namesTourPackages(src string) bool {
-	attached, err := tourpackages.Source(page, src)
-	return err == nil && attached != src
-}
-
-// attachedEntry is a single-file block's file once tourpackages.Source has
-// attached the modules it imports.
-const attachedEntry = "main.nomi"
+// singleFile is the file a single-file block is, as the loader names it. A
+// single-file block names no packages, since it has no nomi.toml, so it is
+// analyzed on its own; a block that imports one the tour links has a
+// nomi.toml tab and is analyzed whole (programOf).
+const singleFile = "main.nomi"
 
 // hoverInSrc is hoverSrc for one tab of a multi-file source (args[0], the
 // tabs stitched with `// FILE:` markers): the hover markdown at (args[2],
@@ -549,7 +539,6 @@ func main() {
 	js.Global().Set("nomiWarm", js.FuncOf(warm))
 	js.Global().Set("nomiDraw", js.FuncOf(draw))
 	js.Global().Set("nomiStill", js.FuncOf(still))
-	js.Global().Set("nomiSetPage", js.FuncOf(setPage))
 	// Keep the Go runtime alive so the exported functions stay callable.
 	select {}
 }

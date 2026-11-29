@@ -845,29 +845,37 @@ the doctest:
   in the block's project before each run, as a reader runs `sqlkit generate`
   before `nomi run`.
 - **`lesson`**: a task the reader finishes (`tour/src/content/docs/learn/`
-  and `tour/src/content/docs/book/`). One file holds the code, and in a lesson with tests the `test`
-  blocks that check it, with a comment saying the tests need no change. It
+  and `tour/src/content/docs/book/`). It is one file or several
+  (`// FILE:` sections, as in any block): its Nomi files hold the code,
+  and in a lesson with tests one of them holds the `test` blocks that check
+  it, with a comment saying the tests need no change. A lesson with tests
   runs only on its Check button and has no expect block. A ` ```nomi-hint `
-  fence (plain text) and a ` ```nomi-solution ` fence (the file, solved)
-  follow it, and the page reveals them on request. The doctest requires the
-  starter to compile and fail a test, the solution to pass every test, and
-  both to hold the same tests from the first `test` line on
-  (`vmhost/tour_lesson_test.go`). A lesson whose starter has no `test`
+  fence (plain text) and a ` ```nomi-solution ` fence (the lesson's files,
+  solved, in the same `// FILE:` form) follow it, and the page reveals them
+  on request, a solution of several files as tabs like the lesson's own.
+  The doctest requires the solution (and a ` ```nomi-bug ` fence) to hold
+  the lesson's files in the same order and to differ from them only in
+  Nomi files, the starter to compile and fail a test, the solution to pass
+  every test, and the file that holds the tests (its first Nomi file with
+  a `test` line) to hold the same tests in both from the first `test` line
+  on (`vmhost/tour_lesson_test.go`). A lesson whose starter has no `test`
   block is a goal lesson, and draws: its panel shows two pictures, "Goal"
-  and "Yours", and Check runs the reader's program for its first frame and
-  passes when that is the same steps as the goal's (`stdcanvas.Compare`),
-  else names the first difference. The goal is the solution's first frame,
+  and "Yours", and has one button, the Run on "Yours": it runs the program
+  there, live, and its first frame passes when it is the same steps as
+  the goal's (`stdcanvas.Compare`), else the lesson bar names the first
+  difference. The goal is the solution's first frame,
   recorded in an expect block after the ` ```nomi-solution ` fence as a
   `first frame:` section, written by the same regeneration. The doctest
   requires the starter and the solution to compile and draw different first
   frames, and refuses a goal lesson with a ` ```nomi-bug ` fence. A
   ` ```nomi-bug ` fence after a lesson
-  (the lesson's code with a mistake planted in it, never shown) makes the
-  reader write the tests: Check runs them on the lesson's code, where all
-  must pass, then on the bug, where one must fail. There the starter and
-  solution share the code before the first `test` line instead, and the
+  (the lesson's files with a mistake planted in their code and no tests,
+  never shown) makes the reader write the tests: Check runs them on the
+  lesson's code, where all must pass, then after the bug's code in the
+  file that holds them, where one must fail. There the starter and
+  solution share everything but the tests instead, and the
   doctest requires the starter's tests to pass on both and the solution's
-  to catch the bug. A Check that does not compile shows a
+  to catch the bug. A lesson's run that does not compile shows a
   plain note for its first error from `tour/public/lesson-notes.json`;
   `TestLessonNotesMatchTheirErrors` compiles each note's example and
   requires its first error to find that note first, so reword a message
@@ -886,9 +894,9 @@ program runs only then, on its own goroutine in the worker, drawing on an
 OffscreenCanvas; Stop or an edit ends it and leaves its last frame, and one
 picture runs at a time. Instead of the run budget, a running program that
 draws no frame for 2 seconds is stopped. A lesson may draw: Check runs its
-tests alone, or a goal lesson's first frame, and its expect block holds
-only the frame section. A block
-that draws is one file, with no `manual` or `tool:` word.
+tests alone, a goal lesson's Run compares its first frame, and its expect
+block holds only the frame section. A block
+that draws has no `manual` or `tool:` word.
 `tour/src/content/docs/play-demo.md`, a page no sidebar lists, holds one of
 each kind.
 
@@ -911,10 +919,8 @@ do. A block that imports a linked package names it in its `nomi.toml`, as
 a reader's project would: `play = { dir = "tour_packages/play" }`, the
 package's place in the block's file system, where the tour puts its files,
 in `TestTourDoctests` as on the page. A block with no such entry fails, and
-the message gives the lines to add, except on the beginners' book's pages
-(`tour/src/content/docs/book/`), where a first chapter shows one file and
-the entry is written out of sight. A block that draws may have several
-files, so it can show its `nomi.toml`; a lesson stays one file. How blocks of packages,
+the message gives the lines to add, on every page: the beginners' book's
+blocks show their `nomi.toml` tab too. How blocks of packages,
 sibling projects and the linked packages run is in the
 [`internal/tourpackages` package doc](internal/tourpackages/doc.go); the live editor's
 layout is in [`tour/README.md`](tour/README.md).

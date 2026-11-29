@@ -12,6 +12,7 @@ the stage. The result is a sun.
 This program draws the sun.
 
 ```nomi-run
+// FILE: main.nomi
 import play
 
 fn main()
@@ -20,6 +21,14 @@ fn main()
     |> play.move(150, 100)
     |> play.show()
 end
+
+// FILE: nomi.toml
+[package]
+name = "picture"
+entry_points = ["main"]
+
+[dependencies]
+play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
@@ -92,6 +101,7 @@ first, then grows. Decide where its circle will be and how big, then press
 **Show me**.
 
 ```nomi-run predict
+// FILE: main.nomi
 import play
 
 fn main()
@@ -100,6 +110,14 @@ fn main()
     |> play.size(200)
     |> play.show()
 end
+
+// FILE: nomi.toml
+[package]
+name = "picture"
+entry_points = ["main"]
+
+[dependencies]
+play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
@@ -125,18 +143,27 @@ filled and then moved looks the same as one moved and then filled.
 ## Your turn
 
 Each of these programs has a goal picture. Change the program until your
-picture matches it. Press **Run** to see your picture, and **Check** to
-compare it with the goal.
+picture matches it. Press **Run**, and the page shows your picture and tells
+you whether it matches the goal.
 
 This program draws a strip of grass as wide as the stage: a rectangle 400
 wide and 60 tall. Make it green.
 
 ```nomi-run lesson
+// FILE: main.nomi
 import play
 
 fn main()
     play.rectangle(400, 60) |> play.show()
 end
+
+// FILE: nomi.toml
+[package]
+name = "picture"
+entry_points = ["main"]
+
+[dependencies]
+play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
@@ -150,11 +177,20 @@ its circle. Green is written .Green.
 ```
 
 ```nomi-solution
+// FILE: main.nomi
 import play
 
 fn main()
     play.rectangle(400, 60) |> play.fill(.Green) |> play.show()
 end
+
+// FILE: nomi.toml
+[package]
+name = "picture"
+entry_points = ["main"]
+
+[dependencies]
+play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
@@ -166,11 +202,20 @@ The grass is green now, but it is in the middle of the stage. Move it down
 until its bottom edge lies along the bottom of the stage.
 
 ```nomi-run lesson
+// FILE: main.nomi
 import play
 
 fn main()
     play.rectangle(400, 60) |> play.fill(.Green) |> play.show()
 end
+
+// FILE: nomi.toml
+[package]
+name = "picture"
+entry_points = ["main"]
+
+[dependencies]
+play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
@@ -185,6 +230,7 @@ bottom edge: 120 below the middle of the stage. Down is a minus number.
 ```
 
 ```nomi-solution
+// FILE: main.nomi
 import play
 
 fn main()
@@ -193,6 +239,14 @@ fn main()
     |> play.move(0, -120)
     |> play.show()
 end
+
+// FILE: nomi.toml
+[package]
+name = "picture"
+entry_points = ["main"]
+
+[dependencies]
+play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:

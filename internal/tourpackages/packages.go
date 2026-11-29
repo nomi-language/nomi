@@ -64,24 +64,7 @@ func Entry(name string) string {
 	return name + " = { dir = \"" + PackagesDir + "/" + name + "\" }"
 }
 
-// bookPages is where the pages of the beginners' book are, as a page's path
-// under the tour's docs names it. Its blocks import play with no nomi.toml:
-// a first chapter shows a program as the one file a beginner writes, before
-// the book has said what a project is. This is the one rule that decides
-// which blocks get a package they name no entry for (attachesUnnamed).
-const bookPages = "book/"
-
-// attachesUnnamed reports whether Source attaches a tour package that a
-// block on page imports and names no entry for, and writes the entry for
-// it, out of the reader's sight.
-func attachesUnnamed(page string) bool {
-	return strings.HasPrefix(strings.TrimPrefix(page, "/"), bookPages)
-}
-
-// Source is a tour block's source as the tour loads it. page is the
-// block's page, by its path under the tour's docs: the path of its source
-// under tour/src/content/docs (`databases.md`), or its URL's path
-// (`/databases/`), which name the same page.
+// Source is a tour block's source as the tour loads it.
 //
 // A block names a tour package as a project on disk names a package in a
 // directory: an entry of its nomi.toml's [dependencies] whose dir is the
@@ -94,12 +77,8 @@ func attachesUnnamed(page string) bool {
 // tour package is src unchanged.
 //
 // A tour package a block's Nomi files import, with no entry of that name
-// in any of its nomi.toml files, is an error that gives the entry to add,
-// except on a page of the beginners' book (attachesUnnamed) for a block
-// that names no packages of its own: there Source writes the entry, in the
-// block's nomi.toml or in one it adds that names the package `tour`, and
-// a single-file block becomes main.nomi.
-func Source(page, src string) (string, error) {
+// in any of its nomi.toml files, is an error that gives the entry to add.
+func Source(src string) (string, error) {
 	b, ok := readBlock(src)
 	if !ok {
 		return src, nil
@@ -135,37 +114,16 @@ func Source(page, src string) (string, error) {
 			unnamed = append(unnamed, m)
 		}
 	}
-	var out strings.Builder
-	switch {
-	case len(unnamed) > 0 && (!attachesUnnamed(page) || virtualproject.NamesPackages(b.files)):
+	if len(unnamed) > 0 {
 		return src, b.unnamedError(unnamed)
-	case len(unnamed) > 0:
-		if b.single {
-			out.WriteString("// FILE: " + b.entry + "\n")
-		}
-		out.WriteString(src)
-		if !strings.HasSuffix(src, "\n") {
-			out.WriteString("\n")
-		}
-		deps := "[dependencies]\n"
-		for _, m := range unnamed {
-			deps += Entry(m.Name) + "\n"
-			need(m.Name)
-		}
-		text := out.String()
-		out.Reset()
-		if _, ok := b.files["nomi.toml"]; ok {
-			out.WriteString(appendToSection(text, "nomi.toml", "\n"+deps))
-		} else {
-			out.WriteString(text + "\n// FILE: nomi.toml\n[package]\nname = \"tour\"\nentry_points = [\"" + strings.TrimSuffix(b.entry, ".nomi") + "\"]\n\n" + deps)
-		}
-	case len(needed) == 0:
+	}
+	if len(needed) == 0 {
 		return src, nil
-	default:
-		out.WriteString(src)
-		if !strings.HasSuffix(src, "\n") {
-			out.WriteString("\n")
-		}
+	}
+	var out strings.Builder
+	out.WriteString(src)
+	if !strings.HasSuffix(src, "\n") {
+		out.WriteString("\n")
 	}
 	for _, m := range Packages {
 		if !needed[m.Name] {
@@ -190,13 +148,8 @@ func Source(page, src string) (string, error) {
 // block is a tour block's files as Source reads them.
 type block struct {
 	// files is every section by its path from the block's root, a
-	// single-file block's as entry.
+	// single-file block's as its entry's file, main.nomi.
 	files map[string]string
-	// single is set for a block of one file with no `// FILE:` line.
-	single bool
-	// entry is the path of the block's entry, main.nomi for a single-file
-	// block.
-	entry string
 }
 
 // readBlock is src's files, or false for a block whose sections do not
@@ -207,10 +160,9 @@ func readBlock(src string) (block, bool) {
 		return block{}, false
 	}
 	if project.Files == nil {
-		entry := project.EntryName + ".nomi"
-		return block{files: map[string]string{entry: src}, single: true, entry: entry}, true
+		return block{files: map[string]string{project.EntryName + ".nomi": src}}, true
 	}
-	return block{files: project.Files, entry: project.EntryName}, true
+	return block{files: project.Files}, true
 }
 
 // manifests is the paths of the block's nomi.toml files, in order.
@@ -282,24 +234,6 @@ func (b block) unnamedError(unnamed []Package) error {
 		msg.WriteString(Entry(m.Name) + "\n")
 	}
 	return errors.New(strings.TrimSuffix(msg.String(), "\n"))
-}
-
-// appendToSection is src, a marked source, with text added at the end of
-// its section named name.
-func appendToSection(src, name, text string) string {
-	lines := strings.SplitAfter(src, "\n")
-	in := false
-	for i, line := range lines {
-		names := virtualproject.FileNames(strings.TrimRight(line, "\n"))
-		ok := len(names) == 1
-		switch {
-		case ok && in:
-			return strings.Join(lines[:i], "") + text + "\n" + strings.Join(lines[i:], "")
-		case ok && names[0] == name:
-			in = true
-		}
-	}
-	return src + text
 }
 
 // Imported is the names of the tour packages src's Nomi files import.
