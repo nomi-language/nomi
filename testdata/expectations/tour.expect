@@ -219,7 +219,7 @@ N 0
 H 6b69232c9c850170547e4ee927872cb7eb2f719ab756f5dc6e7b08bd25667885
 T dbg line 10: area(6, 7) = 42
 T
-C book/a-first-picture.md:L121
+C book/a-first-picture.md:L107
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -229,17 +229,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-first-picture.md:L64
+C book/a-first-picture.md:L158
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-first-picture.md:L88
+C book/a-first-picture.md:L74
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L134
+C book/color-and-place.md:L103
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -249,12 +249,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L168
+C book/color-and-place.md:L152
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L94
+C book/color-and-place.md:L204
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

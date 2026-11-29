@@ -16,7 +16,9 @@
 //# once stage = Stage{width: 640, height: 360}
 //#
 //# fn frame(radius: Int) -> List<Draw>
-//#     [Draw.Circle{radius:, fill: Paint{red: 255, green: 200, blue: 0}, outline: None}]
+//#     [
+//#         Draw.Circle{radius:, fill: Paint{red: 255, green: 200, blue: 0}, outline: None},
+//#     ]
 //# end
 //#
 //# fn main()
