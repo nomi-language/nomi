@@ -7,6 +7,7 @@ package stdcanvas
 // (scripts/test-js.sh), has no canvas.
 
 import (
+	"reflect"
 	"strconv"
 	"strings"
 	"syscall/js"
@@ -77,6 +78,9 @@ var frameStart = []string{
 	"fillRect(-200, -150, 400, 300)",
 }
 
+// on400 is steps as a frame on a stage 400 by 300 units.
+func on400(steps []Step) Frame { return Frame{Stage: Stage{Width: 400, Height: 300}, Steps: steps} }
+
 func checkCalls(t *testing.T, got, want []string) {
 	t.Helper()
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
@@ -91,7 +95,7 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 	red := Paint{Red: 255}
 	blue := Paint{Blue: 255}
 	edge := &Stroke{Color: blue, Thickness: 3}
-	newBrowser(ctx.value, nil).Present(Frame{
+	newBrowser(ctx.value, nil).Present(on400([]Step{
 		{Op: OpSave},
 		{Op: OpMove, X: 10, Y: -20},
 		{Op: OpTurn, Degrees: 90},
@@ -101,8 +105,9 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 		{Op: OpRectangle, Width: 40, Height: 10, Fill: red, Outline: edge},
 		{Op: OpLine, X: 5, Y: 6, Color: blue, Thickness: 2},
 		{Op: OpText, Words: "🚀", Fill: red, Outline: edge},
+		{Op: OpPolygon, Points: []Point{{0, 0}, {10, 0}, {0, -10}}, Fill: blue, Outline: edge},
 		{Op: OpRestore},
-	})
+	}))
 	checkCalls(t, ctx.calls, append(append([]string{}, frameStart...),
 		"save()",
 		"translate(10, -20)",
@@ -137,6 +142,16 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 		"lineWidth = 3",
 		`strokeText("🚀", 0, 0)`,
 		"restore()",
+		"beginPath()",
+		"moveTo(0, 0)",
+		"lineTo(10, 0)",
+		"lineTo(0, -10)",
+		"closePath()",
+		`fillStyle = "rgb(0, 0, 255)"`,
+		"fill()",
+		`strokeStyle = "rgb(0, 0, 255)"`,
+		"lineWidth = 3",
+		"stroke()",
 		"restore()",
 		"restore()",
 	))
@@ -148,7 +163,7 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 func TestBrowser_SavesNestAndBalance(t *testing.T) {
 	ctx := newFakeContext(400, 300)
 	b := newBrowser(ctx.value, nil)
-	b.Present(Frame{
+	b.Present(on400([]Step{
 		{Op: OpSave},
 		{Op: OpMove, X: 1, Y: 2},
 		{Op: OpSave},
@@ -159,7 +174,7 @@ func TestBrowser_SavesNestAndBalance(t *testing.T) {
 		{Op: OpSave},
 		{Op: OpSave},
 		{Op: OpSize, Percent: 200},
-	})
+	}))
 	checkCalls(t, ctx.calls, append(append([]string{}, frameStart...),
 		"save()",
 		"translate(1, 2)",
@@ -184,16 +199,19 @@ func TestBrowser_SavesNestAndBalance(t *testing.T) {
 	}
 }
 
-// A circle of no radius and an edge of no thickness draw nothing, and an
-// opacity past its range is held to it.
+// A circle of no radius, a polygon of fewer than three points and an edge
+// of no thickness draw nothing, and an opacity past its range is held to
+// it.
 func TestBrowser_NothingToDrawMakesNoCall(t *testing.T) {
 	ctx := newFakeContext(400, 300)
-	newBrowser(ctx.value, nil).Present(Frame{
+	newBrowser(ctx.value, nil).Present(on400([]Step{
 		{Op: OpCircle, Radius: -4},
 		{Op: OpLine, X: 1, Y: 1, Thickness: 0},
 		{Op: OpOpacity, Percent: 150},
 		{Op: OpCircle, Radius: 2, Outline: &Stroke{Thickness: 0}},
-	})
+		{Op: OpPolygon, Points: []Point{{1, 1}, {2, 2}}},
+		{Op: OpPolygon},
+	}))
 	checkCalls(t, ctx.calls, append(append([]string{}, frameStart...),
 		"globalAlpha = 1",
 		"beginPath()",
@@ -204,35 +222,81 @@ func TestBrowser_NothingToDrawMakesNoCall(t *testing.T) {
 	))
 }
 
+
 // The stage is as large as the canvas holds with its shape kept, and
-// centerd on it.
+// centered on it, whatever its own shape.
 func TestBrowser_TheStageFitsTheCanvas(t *testing.T) {
 	for _, c := range []struct {
-		w, h int
-		want string
+		w, h   int
+		stage  Stage
+		want   string
+		bounds string
 	}{
-		{400, 300, "setTransform(1, 0, 0, -1, 200, 150)"},
-		{800, 300, "setTransform(1, 0, 0, -1, 400, 150)"},
-		{400, 600, "setTransform(1, 0, 0, -1, 200, 300)"},
-		{800, 600, "setTransform(2, 0, 0, -2, 400, 300)"},
-		{200, 300, "setTransform(0.5, 0, 0, -0.5, 100, 150)"},
+		{400, 300, Stage{400, 300}, "setTransform(1, 0, 0, -1, 200, 150)", "rect(-200, -150, 400, 300)"},
+		{800, 300, Stage{400, 300}, "setTransform(1, 0, 0, -1, 400, 150)", "rect(-200, -150, 400, 300)"},
+		{400, 600, Stage{400, 300}, "setTransform(1, 0, 0, -1, 200, 300)", "rect(-200, -150, 400, 300)"},
+		{800, 600, Stage{400, 300}, "setTransform(2, 0, 0, -2, 400, 300)", "rect(-200, -150, 400, 300)"},
+		{200, 300, Stage{400, 300}, "setTransform(0.5, 0, 0, -0.5, 100, 150)", "rect(-200, -150, 400, 300)"},
+		// A wide stage on a canvas of play's shape, and a tall one.
+		{400, 300, Stage{640, 360}, "setTransform(0.625, 0, 0, -0.625, 200, 150)", "rect(-320, -180, 640, 360)"},
+		{400, 300, Stage{100, 200}, "setTransform(1.5, 0, 0, -1.5, 200, 150)", "rect(-50, -100, 100, 200)"},
 	} {
 		ctx := newFakeContext(c.w, c.h)
-		newBrowser(ctx.value, nil).Present(nil)
-		if len(ctx.calls) < 4 || ctx.calls[3] != c.want {
-			t.Errorf("%d by %d: the calls were %q, want the stage's transform %s", c.w, c.h, ctx.calls, c.want)
+		newBrowser(ctx.value, nil).Present(Frame{Stage: c.stage})
+		if len(ctx.calls) < 6 || ctx.calls[3] != c.want || ctx.calls[5] != c.bounds {
+			t.Errorf("%d by %d, stage %v: the calls were %q, want the stage's transform %s and its bounds %s", c.w, c.h, c.stage, ctx.calls, c.want, c.bounds)
+			continue
 		}
 		if want := "clearRect(0, 0, " + strconv.Itoa(c.w) + ", " + strconv.Itoa(c.h) + ")"; ctx.calls[2] != want {
 			t.Errorf("%d by %d: %s, want %s", c.w, c.h, ctx.calls[2], want)
 		}
 	}
+	// A stage of no area, as a frame with no text has, only clears.
+	ctx := newFakeContext(400, 300)
+	newBrowser(ctx.value, nil).Present(Frame{})
+	checkCalls(t, ctx.calls, []string{"save()", "setTransform(1, 0, 0, 1, 0, 0)", "clearRect(0, 0, 400, 300)", "restore()"})
 }
 
-// browserWithTicks is a display on an 800 by 600 canvas and the channel
-// its ticks come from, which holds one as a ticker's does.
+// A display whose page follows the stage tells it of each new stage, and
+// gives its canvas the stage's shape at its width first; one that does not
+// keeps its canvas as it is. Resize draws the last frame again at the new
+// size.
+func TestBrowser_TheCanvasTakesTheStagesShape(t *testing.T) {
+	ctx := newFakeContext(800, 800)
+	b := newBrowser(ctx.value, nil)
+	var heard []Stage
+	b.OnStage(func(s Stage) { heard = append(heard, s) })
+	b.Present(Frame{Stage: Stage{400, 300}})
+	b.Present(Frame{Stage: Stage{400, 300}})
+	if w, h := b.size(); w != 800 || h != 600 || len(heard) != 1 || heard[0] != (Stage{400, 300}) {
+		t.Errorf("after two frames on a 400 by 300 stage the canvas is %v by %v and the page heard %v; want 800 by 600 and one stage", w, h, heard)
+	}
+	b.Present(Frame{Stage: Stage{100, 100}})
+	if w, h := b.size(); w != 800 || h != 800 || len(heard) != 2 {
+		t.Errorf("after a square stage the canvas is %v by %v and the page heard %v", w, h, heard)
+	}
+
+	plain := newFakeContext(800, 800)
+	newBrowser(plain.value, nil).Present(Frame{Stage: Stage{400, 300}})
+	if plain.calls[3] != "setTransform(2, 0, 0, -2, 400, 400)" {
+		t.Errorf("a display with no page to tell reshaped its canvas: %q", plain.calls[3])
+	}
+
+	ctx.calls = nil
+	b.Resize(200, 200)
+	if w, h := b.size(); w != 200 || h != 200 || len(ctx.calls) < 4 || ctx.calls[3] != "setTransform(2, 0, 0, -2, 100, 100)" {
+		t.Errorf("after Resize the canvas is %v by %v and the calls were %q; want the last frame drawn again at 200 by 200", w, h, ctx.calls)
+	}
+}
+
+// browserWithTicks is a display on an 800 by 600 canvas, showing a stage
+// 400 by 300, and the channel its ticks come from, which holds one as a
+// ticker's does.
 func browserWithTicks() (*Browser, chan time.Time) {
 	ticks := make(chan time.Time, 1)
-	return newBrowser(newFakeContext(800, 600).value, ticks), ticks
+	b := newBrowser(newFakeContext(800, 600).value, ticks)
+	b.Present(Frame{Stage: Stage{400, 300}})
+	return b, ticks
 }
 
 // fresh is a tick due after the NextInput it is sent to was called, and
@@ -251,77 +315,67 @@ func next(t *testing.T, b *Browser, ticks chan time.Time) Input {
 	return in
 }
 
-// The input at a tick holds the keys down then, by arrow or WASD, the
-// mouse in stage units, and a click since the tick before.
+// The input at a tick holds every key down then, by its code and in order,
+// the pointer in stage units, whether the button is held, and whether it
+// went down since the tick before.
 func TestBrowser_TheInputIsTheStateAtTheTick(t *testing.T) {
 	b, ticks := browserWithTicks()
-	if in := next(t, b, ticks); in != (Input{Random: in.Random}) {
+	if in := next(t, b, ticks); !reflect.DeepEqual(in, Input{Keys: []string{}}) {
 		t.Errorf("before any event: %+v", in)
 	}
 
-	b.Key("ArrowRight", true)
-	b.Key("Space", true)
-	b.Key("KeyQ", true)
-	if in := next(t, b, ticks); !in.Right || !in.Space || in.Left || in.Up || in.Down {
-		t.Errorf("right and space down: %+v", in)
-	}
-	b.Key("ArrowRight", false)
-	b.Key("Space", false)
-	if in := next(t, b, ticks); in.Right || in.Space {
-		t.Errorf("right and space up: %+v", in)
-	}
-
-	for code, field := range map[string]func(Input) bool{
-		"KeyA": func(in Input) bool { return in.Left },
-		"KeyD": func(in Input) bool { return in.Right },
-		"KeyW": func(in Input) bool { return in.Up },
-		"KeyS": func(in Input) bool { return in.Down },
-	} {
-		b.Key(code, true)
-		if in := next(t, b, ticks); !field(in) {
-			t.Errorf("%s down: %+v", code, in)
-		}
-		b.Key(code, false)
-		if in := next(t, b, ticks); field(in) {
-			t.Errorf("%s up: %+v", code, in)
-		}
-	}
-	// Two keys that hold one field: it is held until both are up.
-	b.Key("ArrowUp", true)
 	b.Key("KeyW", true)
-	b.Key("ArrowUp", false)
-	if in := next(t, b, ticks); !in.Up {
-		t.Errorf("W still down: %+v", in)
+	b.Key("Space", true)
+	b.Key("Digit1", true)
+	b.Key("ShiftLeft", true)
+	b.Key("", true)
+	if in := next(t, b, ticks); !reflect.DeepEqual(in.Keys, []string{"Digit1", "KeyW", "ShiftLeft", "Space"}) {
+		t.Errorf("four keys down: %q", in.Keys)
 	}
 	b.Key("KeyW", false)
+	b.Key("Space", false)
+	b.Key("Space", true)
+	if in := next(t, b, ticks); !reflect.DeepEqual(in.Keys, []string{"Digit1", "ShiftLeft", "Space"}) {
+		t.Errorf("W up, space up and down again: %q", in.Keys)
+	}
+	b.LetGo()
+	if in := next(t, b, ticks); len(in.Keys) != 0 {
+		t.Errorf("after letting go: %q", in.Keys)
+	}
 
 	// The canvas is 800 by 600, two pixels to a unit, the center at 400,
 	// 300 and y up.
 	b.Pointer(600, 100)
-	b.Press()
+	b.Button(true)
 	in := next(t, b, ticks)
-	if in.MouseX != 100 || in.MouseY != 100 || !in.Clicked {
-		t.Errorf("a click at pixel 600, 100: %+v, want mouse 100, 100 clicked", in)
+	if in.PointerX != 100 || in.PointerY != 100 || !in.PointerDown || !in.PointerPressed {
+		t.Errorf("a press at pixel 600, 100: %+v, want 100, 100, down and pressed", in)
 	}
 	b.Pointer(0, 600)
-	if in := next(t, b, ticks); in.MouseX != -200 || in.MouseY != -150 || in.Clicked {
-		t.Errorf("the next tick, the mouse at the bottom left: %+v, want -200, -150 and the click gone", in)
+	if in := next(t, b, ticks); in.PointerX != -200 || in.PointerY != -150 || !in.PointerDown || in.PointerPressed {
+		t.Errorf("the next tick, held at the bottom left: %+v, want -200, -150, down and the press gone", in)
 	}
-}
+	b.Button(false)
+	if in := next(t, b, ticks); in.PointerDown || in.PointerPressed {
+		t.Errorf("after the button came up: %+v", in)
+	}
+	// A press and release between two ticks is a press, with the button up.
+	b.Button(true)
+	b.Button(false)
+	if in := next(t, b, ticks); in.PointerDown || !in.PointerPressed {
+		t.Errorf("a click between ticks: %+v, want pressed and not down", in)
+	}
+	b.Button(true)
+	b.LetGo()
+	if in := next(t, b, ticks); in.PointerDown {
+		t.Errorf("letting go leaves the button down: %+v", in)
+	}
 
-// random is from 0 to 99 at every tick, and not the same at every one.
-func TestBrowser_RandomIsFreshEachTick(t *testing.T) {
-	b, ticks := browserWithTicks()
-	seen := map[int64]bool{}
-	for range 200 {
-		in := next(t, b, ticks)
-		if in.Random < 0 || in.Random > 99 {
-			t.Fatalf("random %d", in.Random)
-		}
-		seen[in.Random] = true
-	}
-	if len(seen) < 10 {
-		t.Errorf("200 ticks gave %d different numbers", len(seen))
+	// A wider stage on the same canvas: 640 units across 800 pixels.
+	b.Present(Frame{Stage: Stage{640, 360}})
+	b.Pointer(800, 300)
+	if in := next(t, b, ticks); in.PointerX != 320 || in.PointerY != 0 {
+		t.Errorf("the right edge of a 640 by 360 stage: %+v, want 320, 0", in)
 	}
 }
 
@@ -370,12 +424,22 @@ func TestBrowser_StopCloses(t *testing.T) {
 func TestBrowser_EventsReachTheInput(t *testing.T) {
 	b, ticks := browserWithTicks()
 	page := js.ValueOf(b.Events())
-	page.Call("key", "ArrowLeft", true)
+	page.Call("key", "KeyQ", true)
+	page.Call("key", "Enter", true)
+	page.Call("key", "Enter", false)
 	page.Call("pointer", 400, 300)
-	page.Call("press")
+	page.Call("button", true)
 	page.Call("key", 3)
-	if in := next(t, b, ticks); !in.Left || !in.Clicked || in.MouseX != 0 || in.MouseY != 0 {
-		t.Errorf("after key, pointer and press: %+v", in)
+	if in := next(t, b, ticks); !reflect.DeepEqual(in.Keys, []string{"KeyQ"}) || !in.PointerDown || !in.PointerPressed || in.PointerX != 0 || in.PointerY != 0 {
+		t.Errorf("after key, pointer and button: %+v", in)
+	}
+	page.Call("letGo")
+	if in := next(t, b, ticks); len(in.Keys) != 0 || in.PointerDown {
+		t.Errorf("after letGo: %+v", in)
+	}
+	page.Call("resize", 400, 300)
+	if w, h := b.size(); w != 400 || h != 300 {
+		t.Errorf("after resize the canvas is %v by %v", w, h)
 	}
 	page.Call("stop")
 	if _, ok := b.NextInput(); ok {

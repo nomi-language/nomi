@@ -31,7 +31,8 @@ end
 	if len(frames) != 1 {
 		t.Fatalf("show presented %d frames, want 1", len(frames))
 	}
-	want := `Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+	want := `Stage{width: 400, height: 300}
+Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Save
 Move{x: 0, y: 80}
 Save
@@ -64,7 +65,7 @@ func TestPlay_AnimatePresentsAFramePerTick(t *testing.T) {
 		t.Fatalf("animate presented %d frames over 3 inputs, want 4", len(frames))
 	}
 	for tick, f := range frames {
-		if len(f) < 2 || f[1].Op != stdcanvas.OpMove || f[1].X != int64(tick) {
+		if len(f.Steps) < 2 || f.Steps[1].Op != stdcanvas.OpMove || f.Steps[1].X != int64(tick) {
 			t.Errorf("frame %d is not the rocket at tick %d:\n%s", tick, tick, f.Text())
 		}
 	}
@@ -107,10 +108,13 @@ fn main()
 end
 `
 
-// game shows the start and each state update answers, one per input.
+// game shows the start and each state update answers, one per input. The
+// right arrow and D both hold right, and another key held beside them
+// changes nothing.
 func TestPlay_GameMovesTheShip(t *testing.T) {
-	right := vmhost.DisplayInput{Right: true}
-	rec := vmhost.NewRecordingDisplay(right, right, right)
+	right := vmhost.DisplayInput{Keys: []string{"ArrowRight"}}
+	letter := vmhost.DisplayInput{Keys: []string{"KeyD", "KeyQ"}}
+	rec := vmhost.NewRecordingDisplay(right, letter, right)
 	if _, err := runDrawing(t, shipGame, vmhost.WithDisplay(rec)); err != nil {
 		t.Fatal(err)
 	}
@@ -119,9 +123,65 @@ func TestPlay_GameMovesTheShip(t *testing.T) {
 		t.Fatalf("game presented %d frames over 3 inputs, want 4", len(frames))
 	}
 	for i, f := range frames {
-		if len(f) < 2 || f[1].Op != stdcanvas.OpMove || f[1].X != int64(4*i) || f[1].Y != -100 {
+		if f.Stage != (stdcanvas.Stage{Width: 400, Height: 300}) || len(f.Steps) < 2 || f.Steps[1].Op != stdcanvas.OpMove || f.Steps[1].X != int64(4*i) || f.Steps[1].Y != -100 {
 			t.Errorf("frame %d is not the ship at x %d:\n%s", i, 4*i, f.Text())
 		}
+	}
+}
+
+// A game's input carries the pointer as the mouse, a press as a click, and
+// a random number from 0 to 99 that is not the same every tick.
+func TestPlay_GameInputHasTheMouseAndARandomNumber(t *testing.T) {
+	src := `import play.{self, Input, Picture}
+
+fn update((Int, Int, Bool, Int), input: Input) -> (Int, Int, Bool, Int)
+    (input.mouse_x, input.mouse_y, input.clicked, input.random)
+end
+
+fn view(seen: (Int, Int, Bool, Int)) -> Picture
+    (x, y, clicked, random) = seen
+    play.group([play.circle(random + 1) |> play.move(x, y), play.text(if clicked then "c" else "-")])
+end
+
+fn main()
+    play.game((0, 0, False, 0), update, view)
+end
+`
+	const ticks = 50
+	script := make([]vmhost.DisplayInput, ticks)
+	script[0] = vmhost.DisplayInput{PointerX: -30, PointerY: 40, PointerDown: true, PointerPressed: true}
+	script[1] = vmhost.DisplayInput{PointerX: -30, PointerY: 40, PointerDown: true}
+	rec := vmhost.NewRecordingDisplay(script...)
+	if _, err := runDrawing(t, src, vmhost.WithDisplay(rec)); err != nil {
+		t.Fatal(err)
+	}
+	frames := rec.Frames()
+	if len(frames) != ticks+1 {
+		t.Fatalf("game presented %d frames over %d inputs, want %d", len(frames), ticks, ticks+1)
+	}
+	// Each frame after the first: Save, Move, Circle, Restore, Text.
+	at := func(f stdcanvas.Frame) (x, y, radius int64, words string) {
+		if len(f.Steps) != 5 {
+			t.Fatalf("a frame of %d steps:\n%s", len(f.Steps), f.Text())
+		}
+		return f.Steps[1].X, f.Steps[1].Y, f.Steps[2].Radius, f.Steps[4].Words
+	}
+	if x, y, _, words := at(frames[1]); x != -30 || y != 40 || words != "c" {
+		t.Errorf("after a press at -30, 40: the circle at %d, %d and %q, want -30, 40 and a click", x, y, words)
+	}
+	if _, _, _, words := at(frames[2]); words != "-" {
+		t.Errorf("the button still held is a click again: %q", words)
+	}
+	randoms := map[int64]bool{}
+	for _, f := range frames[1:] {
+		_, _, radius, _ := at(f)
+		if radius < 1 || radius > 100 {
+			t.Fatalf("random %d is outside 0 to 99", radius-1)
+		}
+		randoms[radius] = true
+	}
+	if len(randoms) < 5 {
+		t.Errorf("%d ticks gave %d different random numbers", ticks, len(randoms))
 	}
 }
 

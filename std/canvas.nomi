@@ -1,16 +1,38 @@
-//# A drawing surface. A program hands it a frame, a list of `Draw` steps,
-//# with `present`, and asks for the input of the next tick with
-//# `next_input`. Ticks come 60 times a second.
+//# A drawing surface for a library that draws. A program hands it a frame,
+//# a `Stage` and a list of `Draw` steps, with `present`, and asks for the
+//# input of the next tick with `next_input`. Ticks come 60 times a second.
 //#
-//# The stage is 400 wide and 300 high. The point 0, 0 is its center, `x`
-//# grows to the right and `y` grows upward, and a `Turn` is counterclockwise.
+//# The stage is the program's choice, as many units wide and high as it
+//# says, and the screen fits it into its picture with its shape kept. The
+//# point 0, 0 is the stage's center, `x` grows to the right and `y` grows
+//# upward. A `Turn` is in degrees, counterclockwise, and `Size` and
+//# `Opacity` are in percent.
+//#
+//# This program grows a circle while the space bar is held:
 //#
 //# ```nomi
-//# import std::canvas.{self, Draw, Paint}
+//# import std::canvas.{self, Draw, Paint, Stage}
+//#
+//# once stage = Stage{width: 640, height: 360}
+//#
+//# fn frame(radius: Int) -> List<Draw>
+//#     [Draw.Circle{radius:, fill: Paint{red: 255, green: 200, blue: 0}, outline: None}]
+//# end
 //#
 //# fn main()
-//#     yellow = Paint{red: 255, green: 255, blue: 0}
-//#     canvas.present([Draw.Circle{radius: 60, fill: yellow, outline: None}])
+//#     canvas.present(stage, frame(20))
+//#
+//#     _ = Iter.loop(20, fn radius ->
+//#         case canvas.next_input()
+//#             Some(input) ->
+//#                 grown = if Set.contains(input.keys, "Space") then radius + 1 else radius
+//#                 canvas.present(stage, frame(grown))
+//#                 grown
+//#
+//#             None ->
+//#                 break
+//#         end
+//#     end)
 //# end
 //# ```
 //#
@@ -18,26 +40,31 @@
 //# program running in a browser has. Anywhere else they stop the program.
 
 import
-    bool.Bool.{self, False, True}
+    bool.Bool.{self, False}
     canvas::host
     debug.Debug
     equatable.Equatable
-    int.Int
+    int.{Int, PositiveInt}
     iter.Iter
     lists.List
     option.Option.{self, None, Some}
+    sets.Set
     strings.String
 end
 
-/// How wide the stage is.
-//! assert width == 400
+/// The stage a frame is drawn on: how many units wide and high it is. The
+/// screen shows the whole stage, as large as it fits with its shape kept,
+/// centered.
+//! wide = Stage{width: 640, height: 360}
+//! assert wide.width > wide.height
 //
-pub once width = 400
+pub struct Stage
+    width:  PositiveInt
+    height: PositiveInt
+end
 
-/// How high the stage is.
-//! assert height == 300
-//
-pub once height = 300
+derive Equatable for Stage
+derive Debug for Stage
 
 /// A color as the screen gets it: red, green and blue, each 0 to 255.
 pub struct Paint
@@ -62,13 +89,15 @@ derive Debug for Stroke
 /// order. `Move`, `Turn`, `Size` and `Opacity` change every step after
 /// them, up to the `Restore` that ends their `Save`. `Turn` is counterclockwise
 /// and `y` grows upward. `Opacity` runs from 0 to 100 and replaces the one
-/// before.
+/// before. A `Polygon` is the closed shape through its points in order, and
+/// one of fewer than three points draws nothing.
 //! black = Paint{red: 0, green: 0, blue: 0}
 //!
 //! moved: List<Draw> = [
 //!     .Save,
 //!     .Move{x: 10, y: 0},
 //!     .Circle{radius: 5, fill: black, outline: None},
+//!     .Polygon{points: [(0, 0), (20, 0), (0, 20)], fill: black, outline: None},
 //!     .Restore,
 //! ]
 //!
@@ -86,73 +115,74 @@ pub enum Draw
     Rectangle {width: Int, height: Int, fill: Paint, outline: Option<Stroke>}
     Line {x: Int, y: Int, color: Paint, thickness: Int}
     Text {words: String, fill: Paint, outline: Option<Stroke>}
+    Polygon {points: List<(Int, Int)>, fill: Paint, outline: Option<Stroke>}
 end
 
 derive Equatable for Draw
 derive Debug for Draw
 
-/// What is held down and where the mouse is, at one tick. `random` is a
-/// new number from 0 to 99 each tick.
-//! moving = {..idle, right: True}
-//! assert moving.right and not moving.left
+/// What the reader holds and where the pointer is, at one tick.
+///
+/// `keys` holds the name of each key held down, as the browser's
+/// `KeyboardEvent.code` names it: `"ArrowLeft"`, `"KeyA"`, `"Space"`,
+/// `"Enter"`, `"Digit1"`, `"ShiftLeft"`. The name is the key's place on
+/// the keyboard and does not depend on its layout, so `"KeyW"` is the key
+/// above `"KeyS"` on every keyboard.
+///
+/// `pointer_x` and `pointer_y` are where the mouse or the touch is, in
+/// stage units. `pointer_down` is whether its main button is held, and
+/// `pointer_pressed` whether it went down since the tick before.
+//! jumping = {..idle, keys: Set["Space"]}
+//! assert Set.contains(jumping.keys, "Space")
+//! refute Set.contains(jumping.keys, "KeyW")
 //
 pub struct Input
-    left:    Bool
-    right:   Bool
-    up:      Bool
-    down:    Bool
-    space:   Bool
-    mouse_x: Int
-    mouse_y: Int
-    clicked: Bool
-    random:  Int
+    keys:            Set<String>
+    pointer_x:       Int
+    pointer_y:       Int
+    pointer_down:    Bool
+    pointer_pressed: Bool
 end
 
 derive Equatable for Input
 derive Debug for Input
 
-/// The input with nothing held down, the mouse at 0, 0 and `random` 0. A
-/// test changes the parts it needs: `{..idle, space: True}`.
-//! assert not idle.space and idle.mouse_x == 0
+/// The input with nothing held and the pointer at 0, 0. A test changes the
+/// parts it needs: `{..idle, keys: Set["Space"]}`.
+//! assert Set.size(idle.keys) == 0 and idle.pointer_x == 0
 //
 pub once idle: Input = Input{
-    left:    False,
-    right:   False,
-    up:      False,
-    down:    False,
-    space:   False,
-    mouse_x: 0,
-    mouse_y: 0,
-    clicked: False,
-    random:  0,
+    keys:            [],
+    pointer_x:       0,
+    pointer_y:       0,
+    pointer_down:    False,
+    pointer_pressed: False,
 }
 
-/// Shows `steps` as the next frame, in place of the one before.
-pub fn present(steps: List<Draw>)
+/// Shows `steps` on `stage` as the next frame, in place of the one before.
+pub fn present(stage: Stage, steps: List<Draw>)
     codes = steps |> Iter.flat_map(step_codes) |> Iter.to_list()
     words = steps |> Iter.flat_map(step_words) |> Iter.to_list()
-    host.present(codes, words)
+    host.present(stage.width, stage.height, codes, words)
 end
 
 /// Waits for the next tick and answers the input at that moment, or `None`
 /// once the screen has closed: the reader pressed Stop or left the page.
 pub fn next_input() -> Option<Input>
-    case host.next_input()
-        [left, right, up, down, space, mouse_x, mouse_y, clicked, random] ->
-            Some(Input{
-                left:  left == 1,
-                right: right == 1,
-                up:    up == 1,
-                down:  down == 1,
-                space: space == 1,
-                mouse_x:,
-                mouse_y:,
-                clicked: clicked == 1,
-                random:,
-            })
+    (open, keys, pointer_x, pointer_y, pointer_down, pointer_pressed) = host.next_input()
 
-        _ ->
-            None
+    if open then
+        Some(
+            Input{
+                keys: keys |> Iter.to_set(),
+                pointer_x:,
+                pointer_y:,
+                pointer_down:,
+                pointer_pressed:,
+            }
+        )
+    else
+        None
     end
 end
 
@@ -189,6 +219,11 @@ fn step_codes(step: Draw) -> List<Int>
 
         .Text{fill:, outline:} ->
             [10, ..paint_codes(fill), ..stroke_codes(outline)]
+
+        // A polygon's points cross as their count and then each x and y.
+        .Polygon{points:, fill:, outline:} ->
+            corners = points |> Iter.flat_map(fn (x, y) -> [x, y]) |> Iter.to_list()
+            [11, List.length(points), ..corners, ..paint_codes(fill), ..stroke_codes(outline)]
     end
 end
 
@@ -212,12 +247,12 @@ fn stroke_codes(outline: Option<Stroke>) -> List<Int>
 end
 
 test "idle is the input with nothing held"
-    input = {..idle, right: True}
+    input = {..idle, keys: Set["ArrowRight"]}
 
-    assert input.right
-    refute input.left or input.up or input.down or input.space or input.clicked
+    assert Set.contains(input.keys, "ArrowRight")
+    refute idle.pointer_down or idle.pointer_pressed
     assert input != idle
-    assert {..input, right: False} == idle
+    assert {..input, keys: []} == idle
 end
 
 test "each step crosses as its code and its numbers"
@@ -243,6 +278,14 @@ test "each step crosses as its code and its numbers"
 
     assert step_codes(.Text{words: "hi", fill: red, outline: None}) == [
         10, 255, 0, 0, 0, 0, 0, 0, 0,
+    ]
+
+    assert step_codes(.Polygon{points: [(1, 2), (-3, 4), (5, -6)], fill: red, outline: edge}) == [
+        11, 3, 1, 2, -3, 4, 5, -6, 255, 0, 0, 1, 255, 0, 0, 4,
+    ]
+
+    assert step_codes(.Polygon{points: [], fill: red, outline: None}) == [
+        11, 0, 255, 0, 0, 0, 0, 0, 0, 0,
     ]
 
     assert step_words(.Text{words: "hi", fill: red, outline: None}) == ["hi"]

@@ -42,7 +42,8 @@ func (s pageScreen) Present(frame stdcanvas.Frame) {
 // draw starts args[0], a block that draws, on args[1], a 2D drawing
 // context (an OffscreenCanvas's, in the worker), and returns the functions
 // the page calls with what its reader does: key(code, down), pointer(x, y),
-// press() and stop() (stdcanvas.Browser.Events). args[2] is the page's side:
+// button(down), letGo(), resize(width, height) and stop()
+// (stdcanvas.Browser.Events). args[2] is the page's side:
 //
 //	{ presented(), drawn(), done({ output, error, stage }) }
 //
@@ -85,7 +86,8 @@ func draw(this js.Value, args []js.Value) any {
 
 // still draws args[1], a frame's text (stdcanvas.Frame.Text), on args[0], a
 // 2D drawing context, as a program's present draws it: the first frame a
-// block that draws records, which the page shows until the reader runs it.
+// block that draws records, which the page shows until the reader runs it
+// on a canvas it shaped to the frame's stage.
 // It answers "" or why the text is no frame.
 func still(this js.Value, args []js.Value) any {
 	if len(args) < 2 {

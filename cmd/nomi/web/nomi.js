@@ -62,20 +62,23 @@
 //
 // A run given a canvas transfers it to the worker as an OffscreenCanvas,
 // sized in device pixels. The worker sets globalThis.nomiDisplay to
-// { context } with its 2D context, which the runner draws on and on which
-// it puts the functions the page's events call (vmrunner/display_js.go):
-// the keys a program reads (KEYS), the pointer over the canvas in its
-// pixels, a press, and the `stop` option's abort. With no OffscreenCanvas
-// the run says so on stderr and hands over nothing, and the program stops
-// at its first frame.
+// { context, stage } with its 2D context, which the runner draws on and on
+// which it puts the functions the page's events call
+// (vmrunner/display_js.go): every key but Escape, which gives the keys
+// back to the page, the pointer over the canvas in its pixels and its main
+// button, the canvas's new size, and the `stop` option's abort. stage
+// tells the page of each new stage the program's frames name, and the
+// canvas takes its shape. With no OffscreenCanvas the run says so on
+// stderr and hands over nothing, and the program stops at its first frame.
 //
 // Protocol between the page and a worker:
 //   in:  { type: "start", module, image, url, locales, args, env, stdinKind, stdinText, files, mode?, canvas? }
 //        { type: "line", line }          // answer to "read": a string, or null for end of input
 //        { type: "call", id, name, args } // mode "call" only: args is the JSON text of the argument array
-//        { type: "resize", width, height } // the canvas's new size in device pixels
-//        { type: "display", call, args }  // key(code, down), pointer(x, y), press() or stop()
+//        { type: "display", call, args }  // key(code, down), pointer(x, y), button(down), letGo(),
+//                                         // resize(width, height) in device pixels, or stop()
 //   out: { type: "output", fd, text }    // fd 1 is stdout, fd 2 stderr
+//        { type: "stage", width, height } // a frame's stage is new: the canvas takes its shape
 //        { type: "read" }                // the program reads stdin and wants a line
 //        { type: "exit", code, fatal?, files? } // the program ended; files when it returned them
 //        { type: "ready", exports }      // mode "call": main ran and calls can start
@@ -324,7 +327,10 @@ function serveThePage() {
         // page's "display" messages call on this object
         // (vmrunner/display_js.go).
         screen = msg.canvas;
-        globalThis.nomiDisplay = { context: screen.getContext("2d") };
+        globalThis.nomiDisplay = {
+          context: screen.getContext("2d"),
+          stage: (width, height) => post({ type: "stage", width, height }),
+        };
       }
       if (msg.mode === "call") {
         globalThis.nomiServe = (served) => {
@@ -346,13 +352,13 @@ function serveThePage() {
       const resolve = lineWaiter;
       lineWaiter = null;
       resolve(msg.line);
-    } else if (msg.type === "resize" && screen) {
-      // The next frame the program presents fills the new size.
-      screen.width = msg.width;
-      screen.height = msg.height;
     } else if (msg.type === "display") {
       const call = globalThis.nomiDisplay?.[msg.call];
-      if (typeof call === "function") call(...msg.args);
+      try {
+        if (typeof call === "function") call(...msg.args);
+      } catch {
+        // The program has ended, and its last frame stays as it is.
+      }
     } else if (msg.type === "call") {
       const { id, name, args } = msg;
       calls = calls
@@ -517,14 +523,15 @@ export async function run(url, options = {}) {
   return runInWorker(init, io, timeoutMs, signal, screen);
 }
 
-// KEYS are the keys a program's canvas.next_input reads, by
-// KeyboardEvent.code: the arrows, WASD and the space bar. While the canvas
-// has focus they reach the program and do not scroll the page.
-const KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "Space"];
+// SCROLL_KEYS are the keys, by KeyboardEvent.code, that scroll a page or
+// move its focus. While the canvas has focus every key but Escape reaches
+// the program, and these do nothing else, unless Ctrl, Cmd or Alt is held.
+const SCROLL_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "PageUp", "PageDown", "Home", "End"];
 
 // handOver sizes canvas's drawing buffer to its box in device pixels and
 // transfers it, and answers the OffscreenCanvas with wire, which sends the
-// canvas's events and stop's abort to a run's worker, and unwire.
+// canvas's events and stop's abort to a run's worker, unwire, and reshape,
+// which gives the canvas a stage's shape.
 function handOver(canvas, stop) {
   const size = () => {
     const box = canvas.getBoundingClientRect();
@@ -551,25 +558,44 @@ function handOver(canvas, stop) {
         return [((e.clientX - box.left) * width) / box.width, ((e.clientY - box.top) * height) / box.height];
       };
       const key = (down) => (e) => {
-        if (!KEYS.includes(e.code)) return;
-        e.preventDefault();
+        if (down && e.code === "Escape") {
+          canvas.blur();
+          return;
+        }
+        if (!e.code) return;
+        if (SCROLL_KEYS.includes(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault();
         send("key", e.code, down);
       };
       on(canvas, "keydown", key(true));
       on(canvas, "keyup", key(false));
-      // A key let go elsewhere sends no keyup here.
-      on(canvas, "blur", () => KEYS.forEach((code) => send("key", code, false)));
+      // A key or button let go elsewhere sends nothing here.
+      on(canvas, "blur", () => send("letGo"));
       on(canvas, "pointermove", (e) => send("pointer", ...at(e)));
       on(canvas, "pointerdown", (e) => {
+        canvas.focus({ preventScroll: true });
         send("pointer", ...at(e));
-        send("press");
+        if (e.button !== 0) return;
+        // The button's release reaches the canvas even off its edge.
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch {
+          // A pointer the browser no longer has: its release came already.
+        }
+        send("button", true);
       });
+      const release = (e) => {
+        if (e.button !== 0 && e.type === "pointerup") return;
+        send("pointer", ...at(e));
+        send("button", false);
+      };
+      on(canvas, "pointerup", release);
+      on(canvas, "pointercancel", release);
       if (typeof ResizeObserver === "function") {
         const observer = new ResizeObserver(() => {
           const [w, h] = size();
           if (w === width && h === height) return;
           [width, height] = [w, h];
-          worker.postMessage({ type: "resize", width, height });
+          send("resize", width, height);
         });
         observer.observe(canvas);
         unwires.push(() => observer.disconnect());
@@ -580,6 +606,13 @@ function handOver(canvas, stop) {
     unwire() {
       unwires.forEach((unwire) => unwire());
       unwires = [];
+    },
+    // reshape gives the canvas the shape of a stage w by h units, which
+    // the drawing keeps undistorted while its buffer catches up.
+    reshape(w, h) {
+      canvas.style.aspectRatio = `${w} / ${h}`;
+      canvas.style.objectFit = "contain";
+      canvas.style.setProperty("--nomi-stage-ratio", String(w / h));
     },
   };
 }
@@ -732,6 +765,8 @@ function runInWorker(init, io, timeoutMs, signal, screen) {
         io.readLine().then((line) => {
           if (!done) worker.postMessage({ type: "line", line });
         });
+      } else if (msg.type === "stage") {
+        screen?.reshape(msg.width, msg.height);
       } else if (msg.type === "exit") {
         finish(exitResult(msg));
       }
@@ -783,8 +818,10 @@ function runOnThisThread(init, io, timeoutMs, signal) {
 // mount puts a terminal on el (output, an input line that is enabled while
 // the program waits for a line, a status line and a Run again button) and
 // runs the program el's data-nomi-program names. A <canvas> in el is the
-// program's screen: it stays above the output, as wide as el with its
-// width and height attributes' shape, with a Stop button beside Run again.
+// program's screen: it stays above the output, as wide as el, with a Stop
+// button beside Run again. It has its width and height attributes' shape
+// until the program presents a frame, and then the shape of the frame's
+// stage.
 // A canvas is handed over once, so each run after the first draws on a
 // new one in its place. Styles are set from script so a strict style-src
 // needs no exception.
@@ -793,10 +830,11 @@ export function mount(el, url = el.getAttribute("data-nomi-program")) {
   let canvas = el.querySelector("canvas");
   const shape = canvas ? [canvas.width, canvas.height] : null;
   const styleCanvas = (c) => {
+    c.style.setProperty("--nomi-stage-ratio", String(shape[0] / shape[1]));
     Object.assign(c.style, {
       display: "block",
       width: "100%",
-      maxWidth: `calc(70vh * ${shape[0]} / ${shape[1]})`,
+      maxWidth: "calc(70vh * var(--nomi-stage-ratio))",
       aspectRatio: `${shape[0]} / ${shape[1]}`,
       margin: "0 auto 8px",
       background: "#fff",
@@ -911,8 +949,8 @@ export function mount(el, url = el.getAttribute("data-nomi-program")) {
     status.textContent = "running";
     if (canvas) {
       if (handed) {
+        // The copy keeps the style, and so the shape of the stage drawn last.
         const fresh = canvas.cloneNode(false);
-        styleCanvas(fresh);
         canvas.replaceWith(fresh);
         canvas = fresh;
       }

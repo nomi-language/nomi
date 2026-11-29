@@ -48,7 +48,8 @@ var Packages = []Package{
 	// postgres driver, for its tools and tests.
 	{Name: "migrate", Dir: "lib/sql/migrate", Requires: []string{"postgres", "sqlite"}, Files: packageSources["migrate"], Embedded: packageEmbedded["migrate"]},
 	{Name: "sqlkit", Dir: "lib/sql/sqlkit", Requires: []string{"migrate", "postgres", "sqlite"}, Files: packageSources["sqlkit"], Embedded: packageEmbedded["sqlkit"]},
-	// play is pictures and games for children, drawn through std::canvas.
+	// play is the book's companion library for pictures and small games,
+	// over std::canvas.
 	{Name: "play", Dir: "lib/play", Files: packageSources["play"], Embedded: packageEmbedded["play"]},
 }
 

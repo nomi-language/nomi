@@ -122,10 +122,10 @@ fn main()
 end
 `,
 	// A program that draws: its page has a canvas.
-	"draw.nomi": `import std::canvas.{self, Draw, Paint}
+	"draw.nomi": `import std::canvas.{self, Draw, Paint, Stage}
 
 fn main()
-  canvas.present([Draw.Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}])
+  canvas.present(Stage{width: 400, height: 300}, [Draw.Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}])
 end
 `,
 	"spin.nomi": `fn main()
@@ -252,11 +252,12 @@ func TestBuildWeb(t *testing.T) {
 		}
 	})
 
-	// A program that draws gets a canvas of the stage's shape in the
-	// element the terminal mounts on; one that does not gets none.
+	// A program that draws gets a canvas in the element the terminal
+	// mounts on, which takes the shape of the stage its frames name; one
+	// that does not gets none.
 	t.Run("canvas", func(t *testing.T) {
 		const canvas = `    <main data-nomi-program="app.wasm">
-      <canvas width="400" height="300"></canvas>
+      <canvas></canvas>
       <noscript>`
 		if index, _ := os.ReadFile(filepath.Join(folders["draw.nomi"], "index.html")); !strings.Contains(string(index), canvas) {
 			t.Fatalf("draw's index.html:\n%s", index)

@@ -4,7 +4,7 @@
 // GOARCH=wasm, it registers these global functions:
 //
 //	nomiRun(source, mode?, goal?) -> { output, error, stage }        // run a program on the VM
-//	nomiDraw(source, context, page) -> { key, pointer, press, stop } // start a program that draws (draw.go)
+//	nomiDraw(source, context, page) -> { key, pointer, button, ... } // start a program that draws (draw.go)
 //	nomiStill(context, frame)   -> string (error)                    // draw a recorded frame
 //	nomiRunStdlibTest(module, body, context) -> { output, error, stage }
 //	nomiTool(source, module, name) -> { output, error, stage, source, files } // `nomi tool` in a block's project

@@ -1,8 +1,15 @@
 # play
 
-Pictures and games for children, written in Nomi: shapes, colors and
-moves are values, and `play.show`, `play.animate` and `play.game` put them
-on a screen through std::canvas.
+The library the book Learn Programming with Nomi uses (the book under
+`/book/` at nomi-lang.org), for pictures and small games. It is for
+learning and small sketches. It is not a general graphics library and has
+no images or sound; a program that needs more draws through std::canvas
+directly.
+
+Shapes, colors and moves are values, written in Nomi, and `play.show`,
+`play.animate` and `play.game` put them on a stage 400 wide and 300 high
+through std::canvas. In a game, the arrows and W, A, S and D hold the four
+directions.
 
 ```sh
 nomi add github.com/nomi-language/nomi/lib/play
