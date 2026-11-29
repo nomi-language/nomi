@@ -13,7 +13,7 @@ population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
 records 447
 declared-cases 209
-failing 16
+failing 17
 C app-fields.md:L105
 E 0
 N 1
@@ -222,58 +222,58 @@ T
 C book/a-first-picture.md:L14
 E 1
 N 0
-H 93a319f6b164dc8ac1dafe66ca282498113f3360c2f3e6f5400b55f3eaed7e60
+H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
-T line 260: this program draws, and nothing here can show it
+T line 271: this program draws, and nothing here can show it
 T
 C book/a-first-picture.md:L140
 E 1
 N 1
-H 93a319f6b164dc8ac1dafe66ca282498113f3360c2f3e6f5400b55f3eaed7e60
+H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
-T line 260: this program draws, and nothing here can show it
+T line 271: this program draws, and nothing here can show it
 T
 C book/a-first-picture.md:L63
 E 1
 N 0
-H 93a319f6b164dc8ac1dafe66ca282498113f3360c2f3e6f5400b55f3eaed7e60
+H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
-T line 260: this program draws, and nothing here can show it
+T line 271: this program draws, and nothing here can show it
 T
 C book/a-first-picture.md:L95
 E 1
 N 1
-H 93a319f6b164dc8ac1dafe66ca282498113f3360c2f3e6f5400b55f3eaed7e60
+H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
-T line 260: this program draws, and nothing here can show it
+T line 271: this program draws, and nothing here can show it
 T
 C book/color-and-place.md:L130
 E 1
 N 1
-H 93a319f6b164dc8ac1dafe66ca282498113f3360c2f3e6f5400b55f3eaed7e60
+H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
-T line 260: this program draws, and nothing here can show it
+T line 271: this program draws, and nothing here can show it
 T
 C book/color-and-place.md:L14
 E 1
 N 0
-H 93a319f6b164dc8ac1dafe66ca282498113f3360c2f3e6f5400b55f3eaed7e60
+H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
-T line 260: this program draws, and nothing here can show it
+T line 271: this program draws, and nothing here can show it
 T
 C book/color-and-place.md:L176
 E 1
 N 1
-H 93a319f6b164dc8ac1dafe66ca282498113f3360c2f3e6f5400b55f3eaed7e60
+H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
-T line 260: this program draws, and nothing here can show it
+T line 271: this program draws, and nothing here can show it
 T
 C book/color-and-place.md:L93
 E 1
 N 0
-H 93a319f6b164dc8ac1dafe66ca282498113f3360c2f3e6f5400b55f3eaed7e60
+H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
-T line 260: this program draws, and nothing here can show it
+T line 271: this program draws, and nothing here can show it
 T
 C building-and-shipping.md:L42
 E 0
@@ -459,8 +459,8 @@ T
 C concurrency.md:L303
 E 0
 N 0
-H 400fbb45b606708f4c377d90b8fe23d6df0656c0d476838432651063459a77ba
-T dbg line 23: outcome = Cancelled
+H fb9d5f201e1bf6040f403a38ae78bb57e6b29c233b9aaa1661bfe0e37f882941
+T dbg line 23: outcome = Canceled
 T
 C concurrency.md:L349
 E 0
@@ -513,18 +513,24 @@ T ada: 20
 T bob: 30
 T
 C databases.md:L434
-E 0
+E 1
 N 1
-H 134cd8fe93d83232d8ded4641fec7127bae547fe7b6a0ed6d51e7c7f8f487c2b
+H 562a6b446ddf847155283929e056a57302b25ac61c197fe99bcee0dead30fe6e
 T order 1 is paid (1 row changed)
 T user 1: ada@example.com (Ada)
 T ada@example.com: orders 1, last order 1
 T grace@example.com: orders 0, last order none
 T ok the shop / a user reads back as its row
 T ok the shop / a second user with the same email breaks the unique constraint
-T ok generated sql is current
+T FAIL generated sql is current
+T   line 11: assertion failed
+T     assert inputs.current("db/migrations", "db/queries")
+T         == Ok("f406c9dcb238be35141df859729520ba8866db18769571aad145788a6aefa70d")
+T     values:
+T       inputs.current("db/migrations", "db/queries")
+T         = Ok("9a4b1d5b6e21d4e2abbb91c736c39aa5f8ea1c4fdd8c3ee46f1f1a1517288d69")
 T ok generated sql is from the running sqlkit
-T test result: ok. 4 passed, 0 failed
+T test result: FAILED. 3 passed, 1 failed
 T
 C databases.md:L44
 E 0
@@ -3322,23 +3328,23 @@ T
 C play-demo.md:L13
 E 1
 N 0
-H 93a319f6b164dc8ac1dafe66ca282498113f3360c2f3e6f5400b55f3eaed7e60
+H 17ad3e075f3161504dc97903dc99ba9c9825a8301ba5186614c7e8a5a7c6011c
 T --- stderr ---
-T line 260: this program draws, and nothing here can show it
+T line 271: this program draws, and nothing here can show it
 T
 C play-demo.md:L38
 E 1
 N 0
-H aa8e02b9ee812e2c4d7c29c8190bc8348660715d4ac56c0cd3a47708884f8606
+H e8fd7852091cfa1aafb5a472d1e4c78ccfac4b694c4794697350155829c86ea7
 T --- stderr ---
-T line 266: this program draws, and nothing here can show it
+T line 277: this program draws, and nothing here can show it
 T
 C play-demo.md:L56
 E 1
 N 1
-H 0e0ed02c5db17fb17832ea398799456c733e667e315f07b82270cd77f230fa13
+H 8f16e31cc587d008618b041051a6e39f73f6f2549ddef4fd04cf64364059c702
 T --- stderr ---
-T line 285: this program draws, and nothing here can show it
+T line 296: this program draws, and nothing here can show it
 T
 C runtime-failures.md:L135
 E 0
