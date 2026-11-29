@@ -122,25 +122,18 @@ filled and then moved looks the same as one moved and then filled.
 
 ## Your turn
 
-Press **Run** to see your picture, and **Check** to test it.
+Each of these programs has a goal picture. Change the program until your
+picture matches it. Press **Run** to see your picture, and **Check** to
+compare it with the goal.
 
-`grass` draws a strip of grass as wide as the stage: a rectangle 400 wide
-and 60 tall. Make it green.
+This program draws a strip of grass as wide as the stage: a rectangle 400
+wide and 60 tall. Make it green.
 
 ```nomi-run lesson
 import play
 
-fn grass() -> play.Picture
-    play.rectangle(400, 60)
-end
-
 fn main()
-    grass() |> play.show()
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "the grass is green"
-    assert grass() == play.rectangle(400, 60) |> play.fill(.Green)
+    play.rectangle(400, 60) |> play.show()
 end
 ```
 <!-- expect
@@ -149,26 +142,21 @@ Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 0, blue: 0}, outlin
 -->
 
 ```nomi-hint
-Add a step to the end of the rectangle's line, as the sun program fills
+Add a step between the rectangle and play.show(), as the sun program fills
 its circle. Green is written .Green.
 ```
 
 ```nomi-solution
 import play
 
-fn grass() -> play.Picture
-    play.rectangle(400, 60) |> play.fill(.Green)
-end
-
 fn main()
-    grass() |> play.show()
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "the grass is green"
-    assert grass() == play.rectangle(400, 60) |> play.fill(.Green)
+    play.rectangle(400, 60) |> play.fill(.Green) |> play.show()
 end
 ```
+<!-- expect
+first frame:
+Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+-->
 
 The grass is green now, but it is in the middle of the stage. Move it down
 until its bottom edge lies along the bottom of the stage.
@@ -176,17 +164,8 @@ until its bottom edge lies along the bottom of the stage.
 ```nomi-run lesson
 import play
 
-fn grass() -> play.Picture
-    play.rectangle(400, 60) |> play.fill(.Green)
-end
-
 fn main()
-    grass() |> play.show()
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "the grass lies along the bottom of the stage"
-    assert grass() == play.rectangle(400, 60) |> play.fill(.Green) |> play.move(0, -120)
+    play.rectangle(400, 60) |> play.fill(.Green) |> play.show()
 end
 ```
 <!-- expect
@@ -195,7 +174,7 @@ Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outl
 -->
 
 ```nomi-hint
-Add a move step at the end. The bottom of the stage is 150 below the
+Add a move step after the fill. The bottom of the stage is 150 below the
 middle. The grass is 60 tall, so its own middle must be 30 above its
 bottom edge: 120 below the middle of the stage. Down is a minus number.
 ```
@@ -203,19 +182,20 @@ bottom edge: 120 below the middle of the stage. Down is a minus number.
 ```nomi-solution
 import play
 
-fn grass() -> play.Picture
-    play.rectangle(400, 60) |> play.fill(.Green) |> play.move(0, -120)
-end
-
 fn main()
-    grass() |> play.show()
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "the grass lies along the bottom of the stage"
-    assert grass() == play.rectangle(400, 60) |> play.fill(.Green) |> play.move(0, -120)
+    play.rectangle(400, 60)
+    |> play.fill(.Green)
+    |> play.move(0, -120)
+    |> play.show()
 end
 ```
+<!-- expect
+first frame:
+Save
+Move{x: 0, y: -120}
+Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+-->
 
 ## What you learned
 

@@ -844,15 +844,24 @@ the doctest:
 - **`tool:<package>/<name>`** (repeatable): runs `nomi tool <package> <name>`
   in the block's project before each run, as a reader runs `sqlkit generate`
   before `nomi run`.
-- **`lesson`**: a First Steps task (`tour/src/content/docs/learn/`). One file
-  holds the function the reader finishes and the `test` blocks that check
-  it, with a comment saying the tests need no change. It runs only on its
-  Check button and has no expect block. A ` ```nomi-hint ` fence (plain
-  text) and a ` ```nomi-solution ` fence (the file, solved) follow it, and
-  the page reveals them on request. The doctest requires the starter to
-  compile and fail a test, the solution to pass every test, and both to
-  hold the same tests from the first `test` line on
-  (`vmhost/tour_lesson_test.go`). A ` ```nomi-bug ` fence after a lesson
+- **`lesson`**: a task the reader finishes (`tour/src/content/docs/learn/`
+  and `tour/src/content/docs/book/`). One file holds the code, and in a lesson with tests the `test`
+  blocks that check it, with a comment saying the tests need no change. It
+  runs only on its Check button and has no expect block. A ` ```nomi-hint `
+  fence (plain text) and a ` ```nomi-solution ` fence (the file, solved)
+  follow it, and the page reveals them on request. The doctest requires the
+  starter to compile and fail a test, the solution to pass every test, and
+  both to hold the same tests from the first `test` line on
+  (`vmhost/tour_lesson_test.go`). A lesson whose starter has no `test`
+  block is a goal lesson, and draws: its panel shows two pictures, "Goal"
+  and "Yours", and Check runs the reader's program for its first frame and
+  passes when that is the same steps as the goal's (`stdcanvas.Compare`),
+  else names the first difference. The goal is the solution's first frame,
+  recorded in an expect block after the ` ```nomi-solution ` fence as a
+  `first frame:` section, written by the same regeneration. The doctest
+  requires the starter and the solution to compile and draw different first
+  frames, and refuses a goal lesson with a ` ```nomi-bug ` fence. A
+  ` ```nomi-bug ` fence after a lesson
   (the lesson's code with a mistake planted in it, never shown) makes the
   reader write the tests: Check runs them on the lesson's code, where all
   must pass, then on the bug, where one must fail. There the starter and
@@ -876,7 +885,8 @@ program runs only then, on its own goroutine in the worker, drawing on an
 OffscreenCanvas; Stop or an edit ends it and leaves its last frame, and one
 picture runs at a time. Instead of the run budget, a running program that
 draws no frame for 2 seconds is stopped. A lesson may draw: Check runs its
-tests alone, and its expect block holds only the frame section. A block
+tests alone, or a goal lesson's first frame, and its expect block holds
+only the frame section. A block
 that draws is one file, with no `manual` or `tool:` word.
 `tour/src/content/docs/play-demo.md`, a page no sidebar lists, holds one of
 each kind.

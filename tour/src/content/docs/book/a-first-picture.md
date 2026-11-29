@@ -77,35 +77,17 @@ The first one is the width.
 
 ## Your turn
 
-Now you finish two programs yourself. Each one has a part named `picture`
-or `door`, which starts with `fn` and closes with `end`. Like `main`, it is
-a named part of the program: it makes a picture, and `main` shows it.
-`-> play.Picture` says that what it makes is a picture.
-
-Under each program are its **checks**, from the line that starts with
-`test` to the end. They say what the picture must be, and `==` means "is
-the same as". A line that starts with `//` is a note for people, and the
-computer skips it.
-
-Press **Run** to see your picture, and **Check** to find out whether it is
-the one the checks ask for. You do not need to change the checks.
+Now you finish two programs yourself. Each one has a goal picture. Change
+the program until your picture matches it. Press **Run** to see your
+picture, and **Check** to compare it with the goal.
 
 This program draws a circle of 30. Make it draw a circle of 100.
 
 ```nomi-run lesson
 import play
 
-fn picture() -> play.Picture
-    play.circle(30)
-end
-
 fn main()
-    picture() |> play.show()
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "the picture is a circle of 100"
-    assert picture() == play.circle(100)
+    play.circle(30) |> play.show()
 end
 ```
 <!-- expect
@@ -120,19 +102,14 @@ Change only the number inside play.circle(30).
 ```nomi-solution
 import play
 
-fn picture() -> play.Picture
-    play.circle(100)
-end
-
 fn main()
-    picture() |> play.show()
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "the picture is a circle of 100"
-    assert picture() == play.circle(100)
+    play.circle(100) |> play.show()
 end
 ```
+<!-- expect
+first frame:
+Circle{radius: 100, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+-->
 
 A door is taller than it is wide. This door is 80 wide and 160 tall, but
 it lies on its side. Stand it up.
@@ -140,17 +117,8 @@ it lies on its side. Stand it up.
 ```nomi-run lesson
 import play
 
-fn door() -> play.Picture
-    play.rectangle(160, 80)
-end
-
 fn main()
-    door() |> play.show()
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "the door is 80 wide and 160 tall"
-    assert door() == play.rectangle(80, 160)
+    play.rectangle(160, 80) |> play.show()
 end
 ```
 <!-- expect
@@ -165,19 +133,14 @@ The first number is the width and the second is the height. Swap them.
 ```nomi-solution
 import play
 
-fn door() -> play.Picture
-    play.rectangle(80, 160)
-end
-
 fn main()
-    door() |> play.show()
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "the door is 80 wide and 160 tall"
-    assert door() == play.rectangle(80, 160)
+    play.rectangle(80, 160) |> play.show()
 end
 ```
+<!-- expect
+first frame:
+Rectangle{width: 80, height: 160, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+-->
 
 ## What you learned
 

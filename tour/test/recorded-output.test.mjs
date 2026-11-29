@@ -88,6 +88,26 @@ test("the build carries each block's expect block into the page", async () => {
   assert.equal(blank.pre.properties.dataNomiDraws, "1", "a lesson that draws records only its frame");
   assert.equal(recordedSpan(blank.pre), "");
   assert.equal(frameSpan(blank.pre), "");
+
+  // A goal lesson's solution records its first frame, the goal, which its
+  // hidden wrapper carries; a lesson with tests has none.
+  const solution = (after) => {
+    const pre = {
+      type: "element",
+      tagName: "pre",
+      properties: {},
+      children: [{ type: "element", tagName: "code", properties: { className: ["language-nomi-solution"] }, children: [{ type: "text", value: "fn main()\nend\n" }] }],
+    };
+    const tree = { type: "root", children: [pre, { type: "text", value: "\n" }, ...after] };
+    return { tree, wrapper: () => tree.children[0] };
+  };
+  const goal = solution([{ type: "comment", value: " expect\nfirst frame:\nSave\nRestore\n" }]);
+  await transform(goal.tree);
+  assert.equal(goal.wrapper().properties.dataNomiSolution, "");
+  assert.equal(goal.wrapper().properties.dataNomiGoal, "Save\nRestore");
+  const tested = solution([]);
+  await transform(tested.tree);
+  assert.equal(tested.wrapper().properties.dataNomiGoal, undefined, "a lesson with tests has no goal");
 });
 
 function frameSpan(pre) {

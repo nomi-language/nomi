@@ -1248,6 +1248,17 @@ button.nomi-copy > svg + svg {
   background: #fff;
   touch-action: none;
 }
+/* A goal lesson's two pictures, the goal and the reader's: side by side
+   where the panel has room for both, one above the other where it has
+   not. Each is a stage, with its border and white background. */
+.nomi-goal-pair {
+  display: flex;
+  flex-wrap: wrap;
+}
+.nomi-goal-pair > .nomi-stage {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
 /* The picture has the keys while it has focus. */
 .nomi-stage-canvas:focus {
   outline: 2px solid var(--sl-color-accent);

@@ -544,7 +544,9 @@ func modTime(t *testing.T, path string) string {
 // A block's expect block holds what its page shows before any run, its
 // tests' report after its output included, so the staged wasm's output is
 // compared with it whole, for a block with tests too. A First Steps lesson
-// has no expect block: the staged wasm must print its tests' report.
+// with tests has no expect block: the staged wasm must print its tests'
+// report. A goal lesson's starter runs as its Check runs it, and the staged
+// wasm must answer its recorded first frame, not matching the goal.
 func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; loads a 25MB wasm under node; -short")
@@ -578,9 +580,12 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 		Tools []doctest.Tool `json:"tools,omitempty"`
 		// RetryOverMs runs the block again when its first run took longer.
 		RetryOverMs float64 `json:"retryOverMs,omitempty"`
-		// TestsOnly runs a block that draws as a lesson's Check runs one:
-		// its tests alone, since Node has no screen.
-		TestsOnly bool `json:"testsOnly,omitempty"`
+		// Mode is nomiRun's mode. A block that draws runs as a lesson's
+		// Check runs one: "tests", its tests alone, since Node has no
+		// screen, or for a goal lesson "frame", its first frame compared
+		// with Goal.
+		Mode string `json:"mode,omitempty"`
+		Goal string `json:"goal,omitempty"`
 	}
 	runLimit, manualLimit := tourRunLimits(t)
 	limitOf := func(b tourBlock) float64 {
@@ -592,7 +597,14 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 	probes := make([]probe, 0, len(blocks))
 	for _, b := range blocks {
 		_, _, draws := doctest.SplitFrame(b.block.Expected)
-		probes = append(probes, probe{Name: b.name, Source: b.block.Code, Tools: b.block.Tools(), RetryOverMs: limitOf(b), TestsOnly: draws})
+		mode := ""
+		switch {
+		case b.goal != "":
+			mode = "frame"
+		case draws:
+			mode = "tests"
+		}
+		probes = append(probes, probe{Name: b.name, Source: b.block.Code, Tools: b.block.Tools(), RetryOverMs: limitOf(b), Mode: mode, Goal: b.goal})
 	}
 	answers := runUnderNode(t, node, probes)
 	if len(answers) != len(probes) {
@@ -630,6 +642,17 @@ line under its subject).`,
 				lines := strings.Split(strings.TrimRight(got.Output, "\n"), "\n")
 				if got.Error != "" || got.Output != "" && (len(lines) > len(shown) || !slices.Equal(lines, shown[len(shown)-len(lines):])) {
 					t.Errorf("block %s draws; the staged wasm runs its tests to output\n%s\nerror %q, which does not end its record:\n%s\nFix: %s", b.name, got.Output, got.Error, strings.Join(shown, "\n"), rebuildInstruction)
+				}
+				return
+			}
+			if b.goal != "" {
+				// A goal lesson's Check runs the starter for its first
+				// frame, which must be the one its record holds, and
+				// compares it with the goal, which it must not match;
+				// TestTourDoctests holds the lesson to that.
+				_, frame, _ := doctest.SplitFrame(b.block.Expected)
+				if got.Error != "" || strings.TrimSuffix(got.Frame, "\n") != strings.Join(frame, "\n") || got.Matches {
+					t.Errorf("goal lesson %s: the staged wasm answers frame\n%s\nmatching the goal %v, error %q; want the recorded frame\n%s\nnot matching, no error. Fix: %s", b.name, got.Frame, got.Matches, got.Error, strings.Join(frame, "\n"), rebuildInstruction)
 				}
 				return
 			}
@@ -1012,6 +1035,9 @@ type tourBlock struct {
 	name     string
 	block    doctest.Block
 	hasTests bool
+	// goal is a goal lesson's goal, the first frame its solution's expect
+	// block records, as text; "" for any other block.
+	goal string
 }
 
 // tourRunBlocks enumerates the same population TestTourDoctests does, with the
@@ -1058,10 +1084,17 @@ func tourRunBlocks(t *testing.T) []tourBlock {
 			if err != nil {
 				t.Fatalf("SourceContainsTests failed for %s:L%d: %v", chapter, b.Line, err)
 			}
+			goal := ""
+			if solution := lessonSolution(string(data), b); b.HasInfo(doctest.InfoLesson) && !hasTests && solution != nil {
+				if _, frame, ok := doctest.SplitFrame(solution.Expected); ok {
+					goal = strings.Join(frame, "\n")
+				}
+			}
 			out = append(out, tourBlock{
 				name:     fmt.Sprintf("%s:L%d", filepath.Base(chapter), b.Line),
 				block:    b,
 				hasTests: hasTests,
+				goal:     goal,
 			})
 		}
 	}
@@ -1085,6 +1118,11 @@ type nodeAnswer struct {
 	Frames int  `json:"frames"`
 	Drawn  bool `json:"drawn"`
 	Calls  int  `json:"calls"`
+	// Frame, Matches and Difference are a "frame" run's first frame and
+	// how it compares with the probe's goal.
+	Frame      string `json:"frame"`
+	Matches    bool   `json:"matches"`
+	Difference string `json:"difference"`
 }
 
 // runUnderNode loads the staged bundle in one node process and calls its
@@ -1178,10 +1216,10 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
   // own time is no more than either.
   let lastRunMs = 0;
   const run = globalThis.nomiRun;
-  globalThis.nomiRun = (source, testsOnly) => {
+  globalThis.nomiRun = (source, mode, goal) => {
     const wall = performance.now();
     const cpu = process.cpuUsage();
-    const r = run(source, testsOnly);
+    const r = run(source, mode, goal);
     const used = process.cpuUsage(cpu);
     lastRunMs = Math.min(performance.now() - wall, (used.user + used.system) / 1000);
     return r;
@@ -1255,13 +1293,16 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
       // worker answers the semantic tokens, after any tools have run. A run
       // over retryOverMs runs again and the faster time counts, so one
       // stall does not fail the block.
-      const r = globalThis.nomiRun(source, !!p.testsOnly);
+      const r = globalThis.nomiRun(source, p.mode || "", p.goal || "");
       let ms = lastRunMs;
       if (p.retryOverMs && ms > p.retryOverMs) {
-        globalThis.nomiRun(source, !!p.testsOnly);
+        globalThis.nomiRun(source, p.mode || "", p.goal || "");
         ms = Math.min(ms, lastRunMs);
       }
-      return { name: p.name, output: r.stage === "compile" ? "" : printed + r.output, error: r.error, stage: r.stage || "", ms };
+      return {
+        name: p.name, output: r.stage === "compile" ? "" : printed + r.output, error: r.error, stage: r.stage || "", ms,
+        frame: r.frame || "", matches: !!r.matches, difference: r.difference || "",
+      };
     } catch (err) {
       return { name: p.name, output: "", error: "host threw: " + String(err) };
     }

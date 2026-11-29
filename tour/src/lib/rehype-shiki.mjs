@@ -327,15 +327,15 @@ export default function rehypeShiki() {
             // reveals once the hint has been shown.
             // The block sits in a hidden wrapper, since the client rebuilds
             // the block itself to highlight it; tour.css labels its chip
-            // "Solution" by the wrapper.
+            // "Solution" by the wrapper. A goal lesson's solution records
+            // its first frame, the goal, in a frame section after it, which
+            // the wrapper carries as data-nomi-goal.
             code.properties = { ...(code.properties || {}), className: ["language-nomi"] };
             setCodeLabel(child, "Nomi");
-            node.children[i] = {
-              type: "element",
-              tagName: "div",
-              properties: { className: ["nomi-lesson-solution"], hidden: true, dataNomiSolution: "" },
-              children: [child],
-            };
+            const props = { className: ["nomi-lesson-solution"], hidden: true, dataNomiSolution: "" };
+            const { frame: goal } = splitFrame(recordedOutput(node, i) ?? "");
+            if (goal !== null) props.dataNomiGoal = goal;
+            node.children[i] = { type: "element", tagName: "div", properties: props, children: [child] };
             visit(child, node.children[i]);
             continue;
           } else if (
