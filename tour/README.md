@@ -111,9 +111,18 @@ the program's click. Stop, an edit, or another picture's Run stops it,
 leaving its last frame. The worker reports a frame a few times a second;
 the page gives the first frame and the tests the run budget, and between
 frames `FRAME_BUDGET_MS`, past which it replaces the worker and says the
-program stopped responding. A lesson that draws checks its tests alone
-(`testsOnly`). Without `OffscreenCanvas` the picture says so and Run runs
-the tests.
+program stopped responding. A lesson that draws and has tests checks its
+tests alone (`nomiRun`'s mode `tests`). A goal lesson, one with no tests,
+gets a second picture, "Goal", beside its own, "Yours" (`.nomi-goal-pair`
+in `tour.css`): `rehype-shiki.mjs` carries the frame section after its
+` ```nomi-solution ` fence as the solution's `data-nomi-goal`, and the
+worker draws it as it draws any recorded frame. Check runs the reader's
+program in mode `frame`, its main on a screen that closes at once, and the
+answer holds its first frame, drawn on "Yours", and whether it matches the
+goal, with a sentence naming the first difference (`stdcanvas.Compare`),
+which the lesson bar shows after "Not yet: your picture is not the same as
+the goal." Without `OffscreenCanvas` the picture says so and Run runs the
+tests.
 
 **The worker.** `src/lib/run-worker.js` runs the Nomi wasm. It lowers the
 standard library (`nomiWarm`, `vmhost.Warm`) before its first run, inside the

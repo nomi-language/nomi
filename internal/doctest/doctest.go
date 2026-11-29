@@ -41,13 +41,18 @@ const (
 	// block's expect block, which it must have. A doctest runs it like any
 	// other block, and it combines with InfoError.
 	InfoManual = "manual"
-	// InfoLesson marks a First Steps task: one file holding the function
-	// the reader writes and the `test` blocks that check it. The tour runs
-	// it only on its Check button, and shows the ```nomi-hint and
-	// ```nomi-solution fences that follow it on request. A doctest requires
-	// the starter to fail a test, the solution (the same file, solved) to
-	// pass them all, and the two to hold the same tests. It has no
-	// `<!-- expect ... -->` block: the page shows nothing until a Check.
+	// InfoLesson marks a First Steps task: one file the reader finishes.
+	// The tour runs it only on its Check button, and shows the ```nomi-hint
+	// and ```nomi-solution fences that follow it on request; the solution
+	// is the same file, solved. A lesson whose file holds `test` blocks is
+	// checked by them: a doctest requires the starter to fail a test, the
+	// solution to pass them all, and the two to hold the same tests. A goal
+	// lesson, with no `test` block, draws: Check compares the first frame
+	// the reader's program draws with the solution's, the goal, which the
+	// expect block after the solution's fence holds as a frame section. A
+	// doctest requires the starter and the solution to draw different first
+	// frames. A lesson has no `<!-- expect ... -->` block of its own unless
+	// its starter draws: the page shows nothing until a Check.
 	InfoLesson = "lesson"
 	// InfoPredict marks a block whose output the reader predicts: the page
 	// shows its code and, in place of its output or picture, asks what it

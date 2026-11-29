@@ -8,40 +8,56 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/doctest"
+	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/tourpackages"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
 // checkTourLesson holds a ```nomi-run lesson block, a First Steps task, to
-// its purpose: its starter compiles and fails at least one of its tests,
-// the ```nomi-solution fence that follows it passes every test, and the two
-// hold the same tests, so the reader's checks are the ones the solution
-// was proved against. It answers what the lesson's <!-- expect --> block
-// holds (lessonRecord): the page shows no output until the reader presses
-// Check, so a lesson has none, unless its starter draws.
+// its purpose. The block is one file, followed by a ```nomi-solution fence
+// holding the same file solved, and the lesson is one of two kinds, by
+// whether its starter holds a `test` block:
 //
-// A lesson followed by a ```nomi-bug fence is one where the reader writes
-// the tests: the fence is the lesson's code with a mistake planted in it,
-// and Check runs the reader's tests on the lesson's code and then on the
-// bug in its place (tour-client.mjs, lessonOf). It is held by
-// checkTestWritingLesson instead.
-func checkTourLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block) (record string) {
+//   - A lesson with tests: the starter compiles and fails at least one of
+//     its tests, the solution passes every test, and the two hold the same
+//     tests, so the reader's checks are the ones the solution was proved
+//     against. A lesson followed by a ```nomi-bug fence is one where the
+//     reader writes the tests: the fence is the lesson's code with a
+//     mistake planted in it, and Check runs the reader's tests on the
+//     lesson's code and then on the bug in its place (tour-client.mjs,
+//     lessonOf). It is held by checkTestWritingLesson.
+//   - A goal lesson, with none: the starter and the solution each compile
+//     and draw, and their first frames differ. The solution's first frame
+//     is the goal, which the page shows beside the reader's picture and
+//     Check compares the reader's first frame with (stdcanvas.Compare). It
+//     has no ```nomi-bug fence. It is held by goalLesson.
+//
+// It answers what the lesson's <!-- expect --> block holds (lessonRecord):
+// the page shows no output until the reader presses Check, so a lesson has
+// none, unless its starter draws. It answers too what the solution's
+// <!-- expect --> block holds: for a goal lesson the goal's frame section,
+// and for a lesson with tests nothing.
+func checkTourLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block) (record, goal string) {
 	t.Helper()
-	if bug != nil {
-		checkTestWritingLesson(t, b, solution, bug)
-		return lessonRecord(t, b)
-	}
 	if strings.Contains(b.Code, "// FILE:") {
-		t.Fatalf("a lesson block is one file, the reader's function and its tests:\n%s", b.Code)
+		t.Fatalf("a lesson block is one file, the reader's code and any tests:\n%s", b.Code)
 	}
 	if solution == nil {
 		t.Fatalf("a lesson block is followed by a ```nomi-solution fence, its starter solved:\n%s", b.Code)
 	}
+	if lessonTests(b.Code) == "" {
+		goal, refusal := goalLesson(t, b, solution, bug)
+		if refusal != "" {
+			t.Fatalf("%s:\n%s", refusal, b.Code)
+		}
+		return lessonRecord(t, b), goal
+	}
+	if bug != nil {
+		checkTestWritingLesson(t, b, solution, bug)
+		return lessonRecord(t, b), ""
+	}
 	if got, want := lessonTests(solution.Code), lessonTests(b.Code); got != want {
 		t.Fatalf("a lesson's solution holds the starter's tests unchanged; the starter's tests:\n%s\n\nthe solution's:\n%s", want, got)
-	}
-	if lessonTests(b.Code) == "" {
-		t.Fatalf("a lesson block holds the `test` blocks that check it:\n%s", b.Code)
 	}
 	failed, total, msg := lessonRun(t, b.Code)
 	if msg != "" {
@@ -57,7 +73,52 @@ func checkTourLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block
 	if failed != 0 {
 		t.Fatalf("a lesson's solution passes all its tests; %d of %d failed:\n%s", failed, total, solution.Code)
 	}
-	return lessonRecord(t, b)
+	return lessonRecord(t, b), ""
+}
+
+// goalLesson holds a goal lesson (checkTourLesson) and answers its goal,
+// the frame section its solution's <!-- expect --> block holds, or why the
+// lesson is refused.
+func goalLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block) (goal, refusal string) {
+	t.Helper()
+	if bug != nil {
+		return "", "a goal lesson, one with no test block, compares pictures and runs no tests, so it has no ```nomi-bug fence"
+	}
+	if lessonTests(solution.Code) != "" {
+		return "", "a goal lesson's solution is its starter solved, with no test block either"
+	}
+	starter, msg := lessonFrame(t, b.Code)
+	if msg != "" {
+		return "", "a goal lesson's starter compiles and draws, and this one " + msg
+	}
+	want, msg := lessonFrame(t, solution.Code)
+	if msg != "" {
+		return "", "a goal lesson's solution compiles and draws its goal, and this one " + msg
+	}
+	if same, _ := stdcanvas.Compare(want, starter); same {
+		return "", "a goal lesson's starter already draws the goal, so the lesson is done before the reader starts"
+	}
+	return doctest.WithFrame("", want.Text()), ""
+}
+
+// lessonFrame runs a goal lesson's file as its Check runs it (cmd/nomi-wasm's
+// nomiRun, mode "frame"), its main on a screen that closes at once, and
+// answers the first frame it drew, or what keeps it from drawing one.
+func lessonFrame(t *testing.T, code string) (frame stdcanvas.Frame, msg string) {
+	t.Helper()
+	screen := vmhost.NewRecordingDisplay()
+	p, _, err := vmhost.LoadMarked(tourpackages.Source(code), t.TempDir(), vmhost.WithErrorOutput(io.Discard), vmhost.WithDisplay(screen))
+	if err != nil {
+		return nil, "does not compile:\n" + err.Error()
+	}
+	if err := p.Run(context.Background(), io.Discard, nil, false); err != nil {
+		return nil, "stops: " + vmhost.FormatFailure(err)
+	}
+	frames := screen.Frames()
+	if len(frames) == 0 {
+		return nil, "draws nothing"
+	}
+	return frames[0], ""
 }
 
 // lessonRecord is what a lesson's <!-- expect --> block holds: nothing, or
@@ -141,14 +202,74 @@ func TestTourDoctest_ADrawingLessonRecordsItsFirstFrame(t *testing.T) {
 	if len(blocks) != 1 {
 		t.Fatalf("%d blocks", len(blocks))
 	}
-	got := checkTourLesson(t, blocks[0], lessonSolution(page, blocks[0]), lessonBug(page, blocks[0]))
+	got, goal := checkTourLesson(t, blocks[0], lessonSolution(page, blocks[0]), lessonBug(page, blocks[0]))
 	want := doctest.WithFrame("", `Save
 Move{x: 0, y: -100}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 `)
-	if got != want {
-		t.Errorf("the lesson records\n%s\nwant\n%s", got, want)
+	if got != want || goal != "" {
+		t.Errorf("the lesson records\n%s\nand its solution\n%s\nwant\n%s\nand nothing", got, goal, want)
+	}
+}
+
+// goalPage is a page holding a goal lesson whose starter draws a circle of
+// starter and whose solution draws one of solution, and after them more.
+func goalPage(starter, solution, more string) string {
+	file := func(radius string) string {
+		return "import play\n\nfn main()\n    play.circle(" + radius + ") |> play.show()\nend"
+	}
+	return "```nomi-run lesson\n" + file(starter) + "\n```\n\n```nomi-solution\n" + file(solution) + "\n```\n" + more
+}
+
+// A goal lesson, one with no test block, records its starter's first frame
+// as a lesson that draws does, and its solution's as the goal.
+func TestTourDoctest_AGoalLessonRecordsItsGoal(t *testing.T) {
+	page := goalPage("30", "100", "")
+	blocks := doctest.ExtractBlocks(page, "nomi-run")
+	if len(blocks) != 1 {
+		t.Fatalf("%d blocks", len(blocks))
+	}
+	record, goal := checkTourLesson(t, blocks[0], lessonSolution(page, blocks[0]), lessonBug(page, blocks[0]))
+	circle := func(r string) string {
+		return "Circle{radius: " + r + ", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
+	}
+	if want := doctest.WithFrame("", circle("30")); record != want {
+		t.Errorf("the lesson records\n%s\nwant\n%s", record, want)
+	}
+	if want := doctest.WithFrame("", circle("100")); goal != want {
+		t.Errorf("the lesson's goal is\n%s\nwant\n%s", goal, want)
+	}
+}
+
+// A goal lesson is refused when its starter already draws the goal, when
+// it has a ```nomi-bug fence, whose tests it would have none of, and when
+// its solution draws nothing or does not compile, so has no goal.
+func TestTourDoctest_AGoalLessonIsRefused(t *testing.T) {
+	for _, c := range []struct {
+		name, page, want string
+	}{
+		{"its starter already matches", goalPage("30", "30", ""),
+			"a goal lesson's starter already draws the goal, so the lesson is done before the reader starts"},
+		{"it has a planted bug", goalPage("30", "100", "\n```nomi-bug\nimport play\n```\n"),
+			"a goal lesson, one with no test block, compares pictures and runs no tests, so it has no ```nomi-bug fence"},
+		{"its solution draws nothing", "```nomi-run lesson\nimport play\n\nfn main()\n    play.circle(30) |> play.show()\nend\n```\n\n" +
+			"```nomi-solution\nimport play\n\nfn main()\n    _ = play.circle(30)\nend\n```\n",
+			"a goal lesson's solution compiles and draws its goal, and this one draws nothing"},
+		{"its solution does not compile", goalPage("30", "\"big\"", ""),
+			"a goal lesson's solution compiles and draws its goal, and this one does not compile:\n"},
+	} {
+		blocks := doctest.ExtractBlocks(c.page, "nomi-run")
+		if len(blocks) != 1 {
+			t.Fatalf("%s: %d blocks", c.name, len(blocks))
+		}
+		b := blocks[0]
+		_, refusal := goalLesson(t, b, lessonSolution(c.page, b), lessonBug(c.page, b))
+		if refusal == "" {
+			t.Errorf("%s: the lesson is admitted", c.name)
+		} else if !strings.HasPrefix(refusal, c.want) {
+			t.Errorf("%s: refused with %q, want %q", c.name, refusal, c.want)
+		}
 	}
 }
 

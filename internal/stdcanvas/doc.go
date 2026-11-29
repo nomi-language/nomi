@@ -73,4 +73,21 @@
 // Recording is a display for tests: it hands out a script of inputs, one
 // per tick, then reports closed, and keeps every frame presented, whose
 // text form (Frame.Text) is one step per line.
+//
+// # Comparing frames
+//
+// Compare decides whether a frame matches a goal: when the two are the
+// same steps, which is when their text is the same. The tour's goal
+// lessons check a reader's picture with it (cmd/nomi-wasm's nomiRun, mode
+// "frame"), and their doctest refuses a lesson whose starter already
+// matches its goal. When the frames differ, Compare names the first
+// difference a reader can see, in one of the sentences it declares: a
+// different number of shapes, or, at the first shape that differs, a
+// different kind, size, color or place. A shape is a Circle, Rectangle,
+// Line or Text step, placed by the Move, Turn and Size steps before it in
+// its Save, so a shape grown after a move is in another place than one
+// moved after it grows; its size is its own measures grown by those Size
+// steps, and its color is its fill, its outline's color and its opacity.
+// A difference none of these names (a turn, other words, the same size
+// drawn by other steps) answers no sentence.
 package stdcanvas
