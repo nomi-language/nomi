@@ -8,9 +8,9 @@
 // it on the context every frame it runs is built over (WithDisplay), as it
 // does the file system and the phrases. `present` and `next_input` read it
 // from the calling frame (displayOf). With none installed, as under `nomi
-// run` on a desktop and `nomi test`, each traps with NoDisplay, which ends
-// the program with that one line. A test of a game's `update` and `view`
-// reaches neither crossing, so it runs anywhere.
+// test` and on a machine outside a browser, each traps with NoDisplay,
+// which ends the program with that one line. A test of a game's `update`
+// and `view` reaches neither crossing, so it runs anywhere.
 //
 // Present hands the display one frame, which replaces the one before.
 // NextInput waits for the display's next tick and answers the input then,
@@ -29,6 +29,37 @@
 // `step_codes`, held to this package's reading by vmhost's display tests,
 // which present one step of every kind. An input crosses the other way as
 // nine numbers, a held key 1, or none once the display has closed.
+//
+// # In a browser
+//
+// Browser (js/wasm only, browser_js.go) is a display over a JavaScript 2D
+// drawing context, a canvas's or, in a worker, an OffscreenCanvas's. It
+// knows nothing of the page that made it: the web runner's nomi.js hands
+// it a context through vmrunner (display_js.go), and the tour can hand it
+// one the same way.
+//
+// Present clears the canvas and sets the stage's transform: the stage,
+// StageWidth by StageHeight units, as large as the canvas holds with its
+// shape kept, centred, y up. It paints the stage white, clips to it, and
+// follows the steps with the context's own calls: Save and Restore are
+// save and restore (an unmatched Restore does nothing, and a Save left
+// open ends with the frame), Move, Turn and Size are translate, rotate
+// and scale, and Opacity sets globalAlpha. A text step is drawn upright,
+// the y flip undone around it, centred on its point, 24 units tall, in a
+// font stack with emoji faces. The drawing touches the context only by
+// Call, Set and its canvas's size, so a test hands it a JavaScript Proxy
+// that records them (browser_js_test.go, run under Node by
+// scripts/test-js.sh).
+//
+// Its input lives on the Go side. The page reports what its reader does
+// through Key (a KeyboardEvent.code down or up; the arrows and WASD hold
+// the four directions), Pointer (in the canvas's pixels, kept in stage
+// units), Press and Stop; Events wraps them as JavaScript functions.
+// NextInput waits for a tick of a Go ticker, 60 a second, and answers the
+// state then: a press since the last tick is a click, and random is drawn
+// fresh. A tick due before the call, missed while the program drew, is
+// dropped, so a slow frame waits for the next tick. After Stop it answers
+// closed.
 //
 // # Recording
 //

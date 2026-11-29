@@ -12,6 +12,8 @@
 //     worker: true,             // false runs on the page's own thread
 //     locales: "./locales/",    // where Locale.load fetches <tag>.nomil; default beside app.wasm
 //     files: { "data/prices.csv": csvText },  // the files std/fs sees: string or Uint8Array
+//     canvas,                   // a <canvas> std::canvas draws on, handed over once
+//     stop,                     // an AbortSignal that closes the canvas: next_input answers None
 //   });
 //   // files: every file in the program's file system when it ended, by
 //   // path, as Uint8Array
@@ -58,10 +60,21 @@
 // app.wasm; its Locale.load fetches each other one's locales/<tag>.nomil
 // through globalThis.nomiLocale, which runProgram sets (vmrunner/locales_js.go).
 //
+// A run given a canvas transfers it to the worker as an OffscreenCanvas,
+// sized in device pixels. The worker sets globalThis.nomiDisplay to
+// { context } with its 2D context, which the runner draws on and on which
+// it puts the functions the page's events call (vmrunner/display_js.go):
+// the keys a program reads (KEYS), the pointer over the canvas in its
+// pixels, a press, and the `stop` option's abort. With no OffscreenCanvas
+// the run says so on stderr and hands over nothing, and the program stops
+// at its first frame.
+//
 // Protocol between the page and a worker:
-//   in:  { type: "start", module, image, url, locales, args, env, stdinKind, stdinText, files, mode? }
+//   in:  { type: "start", module, image, url, locales, args, env, stdinKind, stdinText, files, mode?, canvas? }
 //        { type: "line", line }          // answer to "read": a string, or null for end of input
 //        { type: "call", id, name, args } // mode "call" only: args is the JSON text of the argument array
+//        { type: "resize", width, height } // the canvas's new size in device pixels
+//        { type: "display", call, args }  // key(code, down), pointer(x, y), press() or stop()
 //   out: { type: "output", fd, text }    // fd 1 is stdout, fd 2 stderr
 //        { type: "read" }                // the program reads stdin and wants a line
 //        { type: "exit", code, fatal?, files? } // the program ended; files when it returned them
@@ -275,7 +288,17 @@ async function runProgram(init, post, requestLine) {
 // worker.
 function serveThePage() {
   let lineWaiter = null;
-  const post = (msg) => globalThis.postMessage(msg);
+  // The OffscreenCanvas the page handed over, or null.
+  let screen = null;
+  const post = (msg) => {
+    // A worker's canvas shows what was drawn at its next animation frame,
+    // so the exit, after which the page ends the worker, waits for one.
+    if (msg.type === "exit" && screen && typeof globalThis.requestAnimationFrame === "function") {
+      globalThis.requestAnimationFrame(() => globalThis.postMessage(msg));
+      return;
+    }
+    globalThis.postMessage(msg);
+  };
   const fail = (err) => {
     post({ type: "exit", code: 2, fatal: "the program stopped the Nomi runtime: " + String(err?.message ?? err) });
   };
@@ -296,6 +319,13 @@ function serveThePage() {
   globalThis.onmessage = (e) => {
     const msg = e.data;
     if (msg.type === "start") {
+      if (msg.canvas) {
+        // The runner draws on the context and puts the functions the
+        // page's "display" messages call on this object
+        // (vmrunner/display_js.go).
+        screen = msg.canvas;
+        globalThis.nomiDisplay = { context: screen.getContext("2d") };
+      }
       if (msg.mode === "call") {
         globalThis.nomiServe = (served) => {
           if (served.error !== undefined) {
@@ -316,6 +346,13 @@ function serveThePage() {
       const resolve = lineWaiter;
       lineWaiter = null;
       resolve(msg.line);
+    } else if (msg.type === "resize" && screen) {
+      // The next frame the program presents fills the new size.
+      screen.width = msg.width;
+      screen.height = msg.height;
+    } else if (msg.type === "display") {
+      const call = globalThis.nomiDisplay?.[msg.call];
+      if (typeof call === "function") call(...msg.args);
     } else if (msg.type === "call") {
       const { id, name, args } = msg;
       calls = calls
@@ -415,8 +452,12 @@ const timedOut = (ms) => ({ exitCode: 124, fatal: `the program ran for ${ms} ms 
  * loaded or an option is malformed.
  */
 export async function run(url, options = {}) {
-  const { args = [], env = {}, stdout, stderr, stdin, timeoutMs, signal, worker = true, locales, files = {} } = options;
+  const { args = [], env = {}, stdout, stderr, stdin, timeoutMs, signal, worker = true, locales, files = {}, canvas, stop } =
+    options;
   if (!Array.isArray(args)) throw new TypeError("run: args must be an array of strings");
+  if (canvas !== undefined && canvas !== null && !worker) {
+    throw new TypeError("run: a canvas needs worker: true, since the program draws from its worker");
+  }
   if (files === null || typeof files !== "object" || Array.isArray(files)) {
     throw new TypeError("run: files must be an object of paths to strings or Uint8Arrays");
   }
@@ -463,7 +504,84 @@ export async function run(url, options = {}) {
       }
     },
   };
-  return worker ? runInWorker(init, io, timeoutMs, signal) : runOnThisThread(init, io, timeoutMs, signal);
+  if (!worker) return runOnThisThread(init, io, timeoutMs, signal);
+  let screen = null;
+  if (canvas) {
+    if (typeof OffscreenCanvas === "undefined" || typeof canvas.transferControlToOffscreen !== "function") {
+      io.err.write("this browser cannot show this program's pictures: it has no OffscreenCanvas\n");
+    } else {
+      screen = handOver(canvas, stop);
+      init.canvas = screen.offscreen;
+    }
+  }
+  return runInWorker(init, io, timeoutMs, signal, screen);
+}
+
+// KEYS are the keys a program's canvas.next_input reads, by
+// KeyboardEvent.code: the arrows, WASD and the space bar. While the canvas
+// has focus they reach the program and do not scroll the page.
+const KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "Space"];
+
+// handOver sizes canvas's drawing buffer to its box in device pixels and
+// transfers it, and answers the OffscreenCanvas with wire, which sends the
+// canvas's events and stop's abort to a run's worker, and unwire.
+function handOver(canvas, stop) {
+  const size = () => {
+    const box = canvas.getBoundingClientRect();
+    const dpr = globalThis.devicePixelRatio || 1;
+    if (!(box.width > 0 && box.height > 0)) return [canvas.width, canvas.height];
+    return [Math.max(1, Math.round(box.width * dpr)), Math.max(1, Math.round(box.height * dpr))];
+  };
+  let [width, height] = size();
+  canvas.width = width;
+  canvas.height = height;
+  const offscreen = canvas.transferControlToOffscreen();
+  let unwires = [];
+  return {
+    offscreen,
+    wire(worker) {
+      const send = (call, ...args) => worker.postMessage({ type: "display", call, args });
+      const on = (target, type, listener, opts) => {
+        target.addEventListener(type, listener, opts);
+        unwires.push(() => target.removeEventListener(type, listener, opts));
+      };
+      // Where a pointer event is, in the canvas's pixels.
+      const at = (e) => {
+        const box = canvas.getBoundingClientRect();
+        return [((e.clientX - box.left) * width) / box.width, ((e.clientY - box.top) * height) / box.height];
+      };
+      const key = (down) => (e) => {
+        if (!KEYS.includes(e.code)) return;
+        e.preventDefault();
+        send("key", e.code, down);
+      };
+      on(canvas, "keydown", key(true));
+      on(canvas, "keyup", key(false));
+      // A key let go elsewhere sends no keyup here.
+      on(canvas, "blur", () => KEYS.forEach((code) => send("key", code, false)));
+      on(canvas, "pointermove", (e) => send("pointer", ...at(e)));
+      on(canvas, "pointerdown", (e) => {
+        send("pointer", ...at(e));
+        send("press");
+      });
+      if (typeof ResizeObserver === "function") {
+        const observer = new ResizeObserver(() => {
+          const [w, h] = size();
+          if (w === width && h === height) return;
+          [width, height] = [w, h];
+          worker.postMessage({ type: "resize", width, height });
+        });
+        observer.observe(canvas);
+        unwires.push(() => observer.disconnect());
+      }
+      if (stop?.aborted) send("stop");
+      else if (stop) on(stop, "abort", () => send("stop"), { once: true });
+    },
+    unwire() {
+      unwires.forEach((unwire) => unwire());
+      unwires = [];
+    },
+  };
 }
 
 /**
@@ -587,7 +705,7 @@ function exitResult(msg) {
   return result;
 }
 
-function runInWorker(init, io, timeoutMs, signal) {
+function runInWorker(init, io, timeoutMs, signal, screen) {
   return new Promise((resolve) => {
     // This module, from its own URL: a file the host serves, so a strict
     // worker-src 'self' needs no blob: exception.
@@ -598,6 +716,7 @@ function runInWorker(init, io, timeoutMs, signal) {
       if (done) return;
       done = true;
       unguard();
+      screen?.unwire();
       worker.terminate();
       io.out.flush();
       io.err.flush();
@@ -621,7 +740,8 @@ function runInWorker(init, io, timeoutMs, signal) {
       e.preventDefault?.();
       finish({ exitCode: 2, fatal: "the program stopped the Nomi runtime: " + (e.message || "the worker failed") });
     };
-    worker.postMessage(init);
+    worker.postMessage(init, screen ? [screen.offscreen] : []);
+    screen?.wire(worker);
   });
 }
 
@@ -662,10 +782,33 @@ function runOnThisThread(init, io, timeoutMs, signal) {
 
 // mount puts a terminal on el (output, an input line that is enabled while
 // the program waits for a line, a status line and a Run again button) and
-// runs the program el's data-nomi-program names. Styles are set from script
-// so a strict style-src needs no exception.
+// runs the program el's data-nomi-program names. A <canvas> in el is the
+// program's screen: it stays above the output, as wide as el with its
+// width and height attributes' shape, with a Stop button beside Run again.
+// A canvas is handed over once, so each run after the first draws on a
+// new one in its place. Styles are set from script so a strict style-src
+// needs no exception.
 export function mount(el, url = el.getAttribute("data-nomi-program")) {
   const doc = el.ownerDocument;
+  let canvas = el.querySelector("canvas");
+  const shape = canvas ? [canvas.width, canvas.height] : null;
+  const styleCanvas = (c) => {
+    Object.assign(c.style, {
+      display: "block",
+      width: "100%",
+      maxWidth: `calc(70vh * ${shape[0]} / ${shape[1]})`,
+      aspectRatio: `${shape[0]} / ${shape[1]}`,
+      margin: "0 auto 8px",
+      background: "#fff",
+      boxShadow: "0 0 0 1px GrayText",
+      borderRadius: "6px",
+      touchAction: "none",
+    });
+    c.setAttribute("tabindex", "0");
+    c.setAttribute("aria-label", "The program's picture");
+  };
+  if (canvas) styleCanvas(canvas);
+  let handed = false;
   const make = (tag, style, attrs = {}) => {
     const node = doc.createElement(tag);
     Object.assign(node.style, style);
@@ -716,7 +859,14 @@ export function mount(el, url = el.getAttribute("data-nomi-program")) {
   again.textContent = "Run again";
   again.disabled = true;
   footer.append(status, again);
-  el.replaceChildren(output, form, footer);
+  // The canvas's Stop closes it, and a program's next_input answers None.
+  let stopper = null;
+  const stopButton = make("button", { font: "inherit" }, { type: "button" });
+  stopButton.textContent = "Stop";
+  stopButton.disabled = true;
+  stopButton.addEventListener("click", () => stopper?.abort());
+  if (canvas) footer.insertBefore(stopButton, again);
+  el.replaceChildren(...(canvas ? [canvas] : []), output, form, footer);
 
   const append = (text, isError) => {
     const atBottom = output.scrollTop + output.clientHeight >= output.scrollHeight - 4;
@@ -759,17 +909,32 @@ export function mount(el, url = el.getAttribute("data-nomi-program")) {
     again.disabled = true;
     output.replaceChildren();
     status.textContent = "running";
+    if (canvas) {
+      if (handed) {
+        const fresh = canvas.cloneNode(false);
+        styleCanvas(fresh);
+        canvas.replaceWith(fresh);
+        canvas = fresh;
+      }
+      handed = true;
+      stopper = new AbortController();
+      stopButton.disabled = false;
+      canvas.focus();
+    }
     try {
       const result = await run(url, {
         stdout: (text) => append(text, false),
         stderr: (text) => append(text, true),
         stdin: ask,
+        canvas: canvas ?? undefined,
+        stop: stopper?.signal,
       });
       reply(null);
       status.textContent = `exited with status ${result.exitCode}` + (result.fatal ? `: ${result.fatal}` : "");
     } catch (err) {
       status.textContent = `could not run ${url}: ${err.message ?? err}`;
     }
+    stopButton.disabled = true;
     again.disabled = false;
   };
   again.addEventListener("click", start);

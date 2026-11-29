@@ -192,8 +192,9 @@ Not yet implemented:
 - A wasip1 program with an `export fn` builds as a WASI reactor, with `nomi-wasi.js` beside it to call its exports from browsers and Node.
 - A program that uses std::wasm builds for every target but `wasip1/wasm`, which refuses it: no wasip1 runner links the WebAssembly runtime, since with it the reactor would declare 16.9 MiB of initial memory, past the 16.4 MiB it is held to. A program that uses the network and no std::wasm still gets the runner that links the runtime, 2.3 MB larger (0.8 MB gzipped); only a program that uses neither gets the runner without both. A `js/wasm` build runs modules on the host's own engine, where a trap after a module asked its memory to grow past its limit is the trap it is, not `MemoryLimit`, and an import's function must not wait for anything that needs JavaScript's event loop, such as a write to a Node process's output.
 - `--web` writes a folder a static host serves, with typed `call`s for exported functions; `nomi run --web` serves it on localhost and reloads on each change.
-- A program that draws through std::canvas (the `play` package's `show`, `animate` and `game`) builds only for `js/wasm`, and `nomi run` refuses it.
-  - [ ] No page gives it a screen yet: neither the tour nor `nomi run --web` installs a display, so it stops at its first frame there too.
+- A program that draws through std::canvas (the `play` package's `show`, `animate` and `game`) builds only for `js/wasm`, and draws on the page's canvas there; `nomi run` serves it to a browser.
+  - [ ] The tour gives it no canvas, so a tour block that draws stops at its first frame.
+  - [ ] A browser without `OffscreenCanvas` (Safari before 16.4) cannot show it: the page says so and the program stops at its first frame.
 - Every build carries the files the program's `embed` declarations name, in its image.
 - `--no-vm` writes a `.nomic` compiled program. `nomi build-vm` (`--compiler`, `--no-network`, `--reactor`) writes a runner for `.nomic` files.
 - A file starting with `#!` runs as a script, with or without the `.nomi` extension.

@@ -138,7 +138,7 @@ func boot(image *Image, stdout, stderr io.Writer, stdin io.Reader, args []string
 		return nil, err
 	}
 	m := vm.NewProgram(entry, im.Modules, stdout).WithHosts(hosts...).WithErrorOutput(stderr).WithLocaleData(locales).WithPhrases(phrases(im)).
-		WithEmbeddedSource(newImageEmbedded(im.Files, image.files))
+		WithEmbeddedSource(newImageEmbedded(im.Files, image.files)).WithDisplay(cfg.display)
 	if stdin != nil {
 		m = m.WithInput(rt.NewInput(stdin))
 	}

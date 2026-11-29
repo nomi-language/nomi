@@ -8,7 +8,7 @@
 //
 // usage: node harness.mjs '<json>' where json is
 //   { runs: [{ folder, contentType?, stdin?, stdinLines?, args?, env?,
-//              timeoutMs?, abortAfterMs?, worker?, files? }] }
+//              timeoutMs?, abortAfterMs?, worker?, files?, canvas? }] }
 // and it prints one JSON array of { stdout, stderr, exitCode, fatal,
 // events, fetches, files }, files decoded as UTF-8 text.
 import { pathToFileURL } from "node:url";
@@ -37,6 +37,8 @@ for (const r of spec.runs) {
     timeoutMs: r.timeoutMs,
     worker: r.worker,
     files: r.files,
+    // A canvas element as far as run looks before transferring one.
+    canvas: r.canvas ? {} : undefined,
   };
   if (typeof r.stdin === "string") options.stdin = r.stdin;
   if (Array.isArray(r.stdinLines)) {
