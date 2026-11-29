@@ -2210,18 +2210,19 @@
 // (validatedStructNeedsLiteral, read by structCallFormArg and
 // checkVariantRecordArg).
 //
-// A validated struct's call form checks its one argument itself as well,
-// by one function in each spelling: structCallFormArg for the struct's
-// name, prefix (checkStructCallForm) and piped (checkPipedStructCallForm),
-// and structShapedVariantArg through an enum that embeds it, prefix
-// (checkStructShapedVariantCall) and piped (checkPipedVariantCtor). The
-// pipe leaves the head of such a stage unchecked too (stageChecksHead), so
+// A struct's call form checks its one argument itself as well, with a rule
+// or without, by one function in each spelling: structCallFormArg for the
+// struct's name, prefix (checkStructCallForm) and piped
+// (checkPipedStructCallForm), and structShapedVariantArg through an enum
+// that embeds it, prefix (checkStructShapedVariantCall) and piped
+// (checkPipedVariantCtor). The pipe leaves the head of a struct's stage
+// unchecked too (stageChecksHead), so `x |> Point()` answers as `Point(x)`:
 // `{low: 1, high: 3} |> Span()` is the literal `Span({low: 1, high: 3})`
-// takes, recorded for the rule, and a record the prefix call refuses is
-// refused piped. An argument that is no record is refused for its shape
-// before the rule is asked about, so `Span(5)` is the error `Point(5)` and
-// `Amount.Span(5)` are. The head of a stage that builds a struct with no rule is
-// checked before the stage, and matched to the fields by its type.
+// takes, recorded for the rule, a record the prefix call refuses is
+// refused piped, a literal's fields are checked where they are written,
+// and a field's lambda is typed from the struct. An argument that is no
+// record is refused for its shape before the rule is asked about, so
+// `Span(5)` is the error `Point(5)` and `Amount.Span(5)` are.
 //
 // A generic type's call form is a fresh instance whose arguments its
 // argument solves (freshDistinct). A literal of a subtype below what the

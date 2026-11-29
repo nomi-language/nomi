@@ -294,3 +294,59 @@ func TestPipedCallForm_AValidatedStructsStageWithMoreArgumentsStillChecksItsHead
 		})
 	}
 }
+
+// A pipe into the call form of a struct with no rule is that call form with
+// the piped value as its argument: `x |> Point()` answers as `Point(x)`, a
+// literal's fields checked against the struct's, each error where the field
+// is written, and a field's lambda typed from the struct.
+func TestPipedCallForm_AStructWithNoRuleIsCheckedAsThePrefixCallsArgument(t *testing.T) {
+	const decls = `struct Point
+    x: Int
+    y: Int = 0
+end
+
+struct Handler
+    run: (Int) -> Int
+end
+
+struct Box<T>
+    v: T
+end
+
+`
+	for _, tc := range []struct{ name, prefix, piped, want, at string }{
+		{"a field of another type", `Point({x: "s"})`, `{x: "s"} |> Point()`, "field 'x' of Point: expected Int, got String", `"s"`},
+		{"a field the struct lacks", `Point({x: 1, z: 1})`, `{x: 1, z: 1} |> Point()`, "Point has no field 'z'", "z"},
+		{"a field left out", `Point({y: 1})`, `{y: 1} |> Point()`, "missing field 'x' of Point", "{"},
+		{"a value that is no record", "Point(5)", "5 |> Point()", "Point expects an anonymous struct literal {...} matching its fields, got Int", "5"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, form := range []string{tc.prefix, tc.piped} {
+				line := "    _a = " + form
+				_, errs := checkSubtypeLits(decls + "fn main()\n" + line + "\nend\n")
+				if len(errs) == 0 {
+					t.Fatalf("the checker admits `%s`; want %q", form, tc.want)
+				}
+				if len(errs) != 1 || errs[0].Message != tc.want {
+					t.Fatalf("`%s`: errors %v, want the one %q", form, errs, tc.want)
+				}
+				if col := strings.Index(line, tc.at) + 1; errs[0].Col != col {
+					t.Errorf("`%s`: the error is at column %d, want %d, at `%s`", form, errs[0].Col, col, tc.at)
+				}
+			}
+		})
+	}
+	for _, form := range []string{
+		"{run: fn n -> n + 1} |> Handler()",
+		"Handler({run: fn n -> n + 1})",
+		"{x: 1} |> Point()",
+		"{v: 1} |> Box<Int>()",
+	} {
+		if _, errs := checkSubtypeLits(decls + "fn main()\n    _a = " + form + "\nend\n"); len(errs) != 0 {
+			t.Errorf("the checker rejects `%s`: %v", form, errs)
+		}
+	}
+	if _, errs := checkSubtypeLits(decls + "fn main()\n    _b: Box<List<Int>> = {v: []} |> Box()\nend\n"); len(errs) != 0 {
+		t.Errorf("the checker rejects a piped record typed from the expected instance: %v", errs)
+	}
+}
