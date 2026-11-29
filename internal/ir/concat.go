@@ -53,7 +53,7 @@ import "strconv"
 // TWO OPERANDS MINIMUM. A join of one is that one operand, and both producers
 // already answer that way without building anything: `gen.interp` returns
 // `parts[0]` for a single part. A one-operand Concat would be a node a
-// consumer must recognise as the identity, a node that carries no
+// consumer must recognize as the identity, a node that carries no
 // information. A join of ZERO is the empty String, which
 // is `ir.NewString(pos, dst, "")` and already has a node.
 

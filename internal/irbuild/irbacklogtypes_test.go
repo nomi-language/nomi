@@ -12,7 +12,7 @@ import (
 // wrapper nested in another, a tuple pattern in a variant payload, a bare std
 // variant constructor, literal-attach forms, a user enum's List and Map
 // payloads, user enum map values, partial application, a distinct lambda
-// parameter pattern and statement, a signalling callback's tail if, sets of
+// parameter pattern and statement, a signaling callback's tail if, sets of
 // tuples, lists of maps, a checked branch binding, an interface-qualified
 // turbofish over a concrete type, the struct call form over a record value and
 // lists of a distinct. The failing report matches the recorded one, byte for

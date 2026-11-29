@@ -85,7 +85,7 @@ import (
 // A case in a virtual-time bubble (RunBubbled) drains inside the bubble, so a
 // drain budget is spent in virtual time, and the registry stays drained until
 // the bubble has ended: a task the drain woke that registers a drain hook,
-// makes a supervisor or subscribes to signals afterwards has it end at once,
+// makes a supervisor or subscribes to signals afterward has it end at once,
 // on its own goroutine, inside its own bubble. The registry is dropped only
 // once nothing the case started can run again. Clearing it inside the bubble
 // would let such a task register into the next case's registry, whose drain
@@ -336,7 +336,7 @@ func SupervisorNewExact(
 //
 // site is the spawn, which names the task in a deadlock's report.
 func SupervisorSpawn(fr *Frame, site Site, sup Supervisor, body func(*Frame) Unit) Task[Unit] {
-	return supervisorEnrol(fr, site, sup, body)
+	return supervisorEnroll(fr, site, sup, body)
 }
 
 // SupervisorSpawnAll is `Supervisor.spawn_all(supervisor, source, f)`: one task
@@ -354,7 +354,7 @@ func SupervisorSpawn(fr *Frame, site Site, sup Supervisor, body func(*Frame) Uni
 func SupervisorSpawnAll[T any](fr *Frame, site Site, sup Supervisor, source Seq[T], f func(*Frame, T) Unit) *List[Task[Unit]] {
 	var handles []Task[Unit]
 	source.Run(fr, func(_ *Frame, item T) bool {
-		handles = append(handles, supervisorEnrol(fr, site, sup, func(taskFr *Frame) Unit {
+		handles = append(handles, supervisorEnroll(fr, site, sup, func(taskFr *Frame) Unit {
 			return f(taskFr, item)
 		}))
 		return true
@@ -362,9 +362,9 @@ func SupervisorSpawnAll[T any](fr *Frame, site Site, sup Supervisor, source Seq[
 	return listFromSlice(handles)
 }
 
-// supervisorEnrol is the shared half of `spawn` and `spawn_all`: one task,
+// supervisorEnroll is the shared half of `spawn` and `spawn_all`: one task,
 // enrolled and running under the supervisor's policy.
-func supervisorEnrol(fr *Frame, site Site, sup Supervisor, body func(*Frame) Unit) Task[Unit] {
+func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body func(*Frame) Unit) Task[Unit] {
 	g := sup.s
 	if g == nil {
 		// Not reachable from lowered Nomi: a Supervisor value exists only
@@ -394,7 +394,7 @@ func supervisorEnrol(fr *Frame, site Site, sup Supervisor, body func(*Frame) Uni
 	// (spawnScopeTask).
 	rec := newTask(fr, site, g)
 
-	// Enrol before returning. See supervisor.idle.
+	// Enroll before returning. See supervisor.idle.
 	g.idle.add(1)
 
 	// The frame each attempt's body runs on.
@@ -631,7 +631,7 @@ func (g *supervisor) decideRestart(attempt int64, backoffStep int, sinceFirstFai
 	return backoffDelay(backoffStep), true
 }
 
-// backoffDelay is exponential from a second, doubling each step, levelling off
+// backoffDelay is exponential from a second, doubling each step, leveling off
 // at a minute, with jitter applied.
 //
 // Jitter is not optional. Without it a supervisor restarting fifty identical
@@ -737,9 +737,9 @@ func (g *supervisor) recordFatal(err error) {
 // `shutdown_timeout:` budget: shutdown cancels what is left when it expires,
 // and this never cancels anything. It waits and reports.
 //
-// "Outstanding" means enrolled by the time you call: `spawn` enrols before it
+// "Outstanding" means enrolled by the time you call: `spawn` enrolls before it
 // returns, so work started on an earlier line is always included, and work a
-// flushed task spawns is waited for too. Work that arrives afterwards is not —
+// flushed task spawns is waited for too. Work that arrives afterward is not —
 // this is a checkpoint, not a barrier that closes the supervisor.
 //
 // The bound and the ambient deadline end differently and that asymmetry is

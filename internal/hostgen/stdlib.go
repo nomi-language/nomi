@@ -18,7 +18,7 @@ type FuncRow struct {
 	Fn any
 	// PanicsPropagate leaves a panic in the Go function to the adapter's
 	// caller. Unset, the adapter turns every panic into its error with the
-	// marshaller's text (`<name>: panic: <value>`). Set, a panic unwinds
+	// marshaler's text (`<name>: panic: <value>`). Set, a panic unwinds
 	// through the adapter untouched: an rt
 	// trap (*rt.Error) stays a trap the engine reports as a Nomi fault with
 	// rt's text, and a cancellation unwind (rt.TimerSleep on a canceled

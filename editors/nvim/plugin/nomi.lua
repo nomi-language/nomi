@@ -9,7 +9,7 @@ vim.treesitter.language.register('nomi', 'nomi')
 
 -- The language server's `effect` modifier marks code that has effects (a
 -- call that reads a file, a function that can): bold, on top of the token's
--- own colour. `default` leaves a user's own definition alone, and a
+-- own color. `default` leaves a user's own definition alone, and a
 -- colorscheme that clears highlights gets it again.
 local function define_effect()
   vim.api.nvim_set_hl(0, '@lsp.mod.effect.nomi', { bold = true, default = true })

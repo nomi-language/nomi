@@ -63,7 +63,7 @@ end
 // TestClock_OneImplementationOfTheVariantRead is the expiry condition for the
 // shared read, and it names the file and symbol whose change voids it.
 //
-// The rule decides observable behaviour: if `internal/frontend` and
+// The rule decides observable behavior: if `internal/frontend` and
 // `internal/irbuild` read the clause differently, one group runs under two clocks and the two paths
 // DIFFER on every timing assertion. So there is exactly one implementation, in
 // `ast`, and this fails if a second appears in either caller.

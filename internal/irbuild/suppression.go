@@ -86,7 +86,7 @@ type Suppression struct {
 // the two wrappers below exist so a guard reads as a single expression.
 //
 // `at` is the node the declined check would have been REPORTED at — the same
-// node the neighbouring `g.reject` names. That makes a suppression's position
+// node the neighboring `g.reject` names. That makes a suppression's position
 // directly comparable to the refusal it stands in for, which is what the
 // completeness report needs it to be.
 func (g *gen) suppress(at ast.Node) {

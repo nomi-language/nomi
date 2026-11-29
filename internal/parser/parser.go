@@ -131,7 +131,7 @@ func (p *Parser) parse() ([]ast.Node, error) {
 			// Trivia after the last top-level decl is end-of-file trivia.
 			// Stashed on the parser so ParseFile callers (the formatter)
 			// can preserve trailing top-level comments — Parse drops it
-			// for backwards compatibility with non-formatter callers.
+			// for backward compatibility with non-formatter callers.
 			p.fileEndTrivia = leading
 			break
 		}
@@ -177,7 +177,7 @@ func ParseWithRecovery(tokens []token.Token) ([]ast.Node, []ParseError) {
 //   - nodes: the recovered tree. May contain *ast.ErrorNode, and a
 //     declaration containing one is PARTIAL — some of its body was never
 //     read. Suitable for scopes, symbols and navigation. Not suitable for
-//     any judgement about the declaration as a whole.
+//     any judgment about the declaration as a whole.
 //   - errs: the parse errors. These come from the STRICT pass, not the
 //     resilient one, so the editor's syntax diagnostics are exactly the
 //     ones ParseWithRecovery reports today. Recovery adds nodes; it never
@@ -3293,7 +3293,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		nameTok := p.peek()
 		p.advance() // consume TYPE_IDENT
 		// Literal-attach form: `.X[...]` (list). The TypeName field
-		// carries a DotVariantType, signalling the analyzer to resolve
+		// carries a DotVariantType, signaling the analyzer to resolve
 		// against the expected enum.
 		if !p.atEnd() && p.peek().Type == token.LBRACKET {
 			dvt := &ast.DotVariantType{Name: nameTok.Lexeme, Line: tok.Line, Col: tok.Col}
@@ -6238,7 +6238,7 @@ func stampParamDefaultEnum(def ast.Node, enumName string) {
 	// carry the variant name in a TypeName slot as a DotVariantType
 	// rather than as a DotVariant expression, so stamping the node
 	// itself reaches nothing. Left unstamped, the default parses and
-	// analyses clean but constructs against no enum at all.
+	// analyzes clean but constructs against no enum at all.
 	case *ast.StructLit:
 		stampDotVariantType(n.TypeName, enumName)
 	case *ast.ListLit:

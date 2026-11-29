@@ -23,7 +23,7 @@ import (
 // flipping between two stdlib modules' `Error` while checking a
 // call whose receiver was std/calendar's.
 //
-// The fix is the identity KEY, not a stabilised order: sorting the union would
+// The fix is the identity KEY, not a stabilized order: sorting the union would
 // pick one every time and leave the others unreachable.
 // `TypeMethodKey` carries the receiver's Origin, which makes the collapse
 // unrepresentable rather than merely detected.

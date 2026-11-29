@@ -10,7 +10,7 @@ import (
 // Type-parameter-qualified dispatch: `T.method(x)` where T is a generic
 // parameter bounded by an interface. The analyzer resolves T to the bound
 // that declares the method and types the call by that method's signature —
-// the type-param analogue of an interface-qualified call. See
+// the type-param analog of an interface-qualified call. See
 // checkTypeParamQualifiedCall in analysis/checker.go.
 
 func TestTypeParamQualifiedDispatch_Valid(t *testing.T) {

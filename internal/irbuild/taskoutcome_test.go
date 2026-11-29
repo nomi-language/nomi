@@ -47,7 +47,7 @@ func TestOutcome_FailurePayloadMatchesStdSource(t *testing.T) {
 				"compile error", spec.origin, spec.nomi)
 		}
 	}
-	// The CO-DECLARATION, which is the whole licence for the name check inside
+	// The CO-DECLARATION, which is the whole license for the name check inside
 	// preludeSpec.matches. Asserted rather than assumed, and asserted from the
 	// referencing side so a spec whose payload drifted to another module fails
 	// here by name.
@@ -123,7 +123,7 @@ func TestOutcome_LayoutMatchesRT(t *testing.T) {
 		}
 		if len(d.slots) != len(seen) {
 			t.Fatalf("%s's def has %d slots for %d distinct field names; the dedup is the "+
-				"spec's to state and the def builder's to honour", spec.nomi, len(d.slots), len(seen))
+				"spec's to state and the def builder's to honor", spec.nomi, len(d.slots), len(seen))
 		}
 	}
 	// rt's own constructors, spelled out rather than derived: these are the

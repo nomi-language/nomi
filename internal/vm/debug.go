@@ -1439,7 +1439,7 @@ var debugEveryMachine atomic.Bool
 
 // DebugEveryMachine makes every machine opened from now on a debug machine
 // with an idle debugger, and answers the function that turns it off. For
-// tests: it changes no program's behaviour, which is what they check.
+// tests: it changes no program's behavior, which is what they check.
 func DebugEveryMachine() (restore func()) {
 	debugEveryMachine.Store(true)
 	return func() { debugEveryMachine.Store(false) }

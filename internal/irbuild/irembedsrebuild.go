@@ -18,7 +18,7 @@ import (
 // a Circle is the enum's record around the Circle record
 // (ir.NewMakeVariantEmbed), a List<Int> held as a Display is boxed, and a
 // Box<Int>'s descriptor names its type argument. So the value is rebuilt at
-// the wider type, not relabelled, each part converted by convertTo (which
+// the wider type, not relabeled, each part converted by convertTo (which
 // boxes it, widens it into its enum, wraps a function or comes back here for
 // a nested value):
 //

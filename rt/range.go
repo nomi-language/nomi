@@ -44,7 +44,7 @@ import "math"
 // # Every function here is std's own body with the recursion flattened
 //
 // The rule set.go states applies unchanged, and for a Range the thing that must
-// be preserved exactly is the boundary behaviour, since all of it is observable:
+// be preserved exactly is the boundary behavior, since all of it is observable:
 //
 //   - `each_while` stops when `start > end` (inclusive) or `start >= end`
 //     (exclusive), so `5..1` and `5..=1` are both empty rather than descending.

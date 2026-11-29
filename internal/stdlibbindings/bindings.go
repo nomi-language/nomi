@@ -928,7 +928,7 @@ func RtFuncs() []Binding {
 		{Name: "process/host.wait", Fn: stdprocess.Wait, World: Inside, Held: true},
 		{Name: "process/host.captured", Fn: stdprocess.Captured, World: Inside, Held: true},
 		{Name: "process/host.kill", Fn: stdprocess.Kill, World: Inside, Held: true},
-		// Signalling and the child's id act through the Child the program
+		// Signaling and the child's id act through the Child the program
 		// holds. This process's own id is read from outside the machine, as
 		// std/system's facts are, and every target answers it: no class.
 		{Name: "process/host.child_id", Fn: stdprocess.ChildID, World: Inside, Held: true},

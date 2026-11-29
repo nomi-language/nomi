@@ -441,7 +441,7 @@ Err(invalid path "../private.txt": the path leads outside the directory it is co
 A test should not depend on what is on the disk of the computer it runs
 on. [`std::fs::testing`](/reference/fs/testing/) runs a function against a
 sandbox: a file system in memory, made from the files you give it.
-`std::fs::testing.run` returns the function's result and every file afterwards:
+`std::fs::testing.run` returns the function's result and every file afterward:
 
 ```nomi-run
 import

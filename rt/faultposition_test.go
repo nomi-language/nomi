@@ -89,7 +89,7 @@ func positionedFaults() []positionedFault {
 		{"BangNoneError", func(l int) string { return BangNoneError(l, `Map.get(m, "z")`).Error() }},
 		{"DbgText", func(l int) string {
 			// A plain buffer rather than a terminal, so ColorEnabledFor
-			// answers false and the header is uncoloured — the shape the
+			// answers false and the header is uncolored — the shape the
 			// committed expectations record.
 			return DbgText(&bytes.Buffer{}, l, "41 + 1", "42")
 		}},

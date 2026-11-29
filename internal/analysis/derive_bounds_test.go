@@ -30,7 +30,7 @@ var loadStd = sync.OnceValue(std.Load)
 
 func loadStdlibOnce() *std.StdLib { return loadStd() }
 
-// buildWithStdlibForDerive parses and analyses src with stdlib loaded,
+// buildWithStdlibForDerive parses and analyzes src with stdlib loaded,
 // returning the FileAnalysis: the JSON derive gates (CheckDeriveBounds),
 // the checker, whose pass over each derive's parts records their demands
 // (checkDerivedParts), and FinalizeCoherence, which reports the demands no

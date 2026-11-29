@@ -284,7 +284,7 @@ func TestReceiverTypeParamsComeFromTheFrontEnd(t *testing.T) {
 // receiver-generic signatures use, at the level of the walk rather than
 // through std.
 //
-// Written as source text and analysed, so the AST shapes are the parser's own
+// Written as source text and analyzed, so the AST shapes are the parser's own
 // rather than hand-built nodes that might not match what std produces. The
 // negative rows are the ones that matter: a walk that answered `true` for
 // everything would satisfy the invariant test above by over-firing, and would
@@ -321,7 +321,7 @@ func TestTypeNamesAnyWalksEveryCompositeForm(t *testing.T) {
 	}
 }
 
-// parseStdTypeExpr reads one type expression out of an analysed declaration, so
+// parseStdTypeExpr reads one type expression out of an analyzed declaration, so
 // the nodes under test are the front end's own rather than hand-built ones that
 // might not match what std produces. `fn f<T, K>(x: …, _t: T, _k: K)` declares
 // the two parameters so the annotation is front-end valid (a type parameter the
@@ -376,7 +376,7 @@ func parseStdTypeImporting(t *testing.T, item, src string) (ast.TypeExpr, analys
 		te := fd.Params[0].TypeAnnotation
 		return te, p.Entry().FA.TypeExprTypes[te]
 	}
-	t.Fatalf("no `fn f` in the analysed program for `x: %s`", src)
+	t.Fatalf("no `fn f` in the analyzed program for `x: %s`", src)
 	return nil, nil
 }
 

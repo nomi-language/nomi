@@ -18,7 +18,7 @@ package rt
 // module — so a program that merely names the type in a signature, without
 // calling anything, would drag the whole front end in.
 //
-// Plain int64 and string fields and no behaviour: this file adds no dependency
+// Plain int64 and string fields and no behavior: this file adds no dependency
 // to rt and nothing here can reach a front-end package.
 //
 // # Field types are int64, not int

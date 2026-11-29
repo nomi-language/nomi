@@ -103,7 +103,7 @@ func TestConcurrent_APanickingTaskDoesNotKillTheProcess(t *testing.T) {
 //	Task.await   -> the fault propagates with that exact text
 //
 // Both halves, because a runtime that classified correctly and swallowed the
-// text, or propagated correctly and mislabelled the tag, would pass one each.
+// text, or propagated correctly and mislabeled the tag, would pass one each.
 func TestConcurrent_ANomiFaultIsErroredAndAwaitInheritsIt(t *testing.T) {
 	const text = "line 7: division by zero"
 	t.Run("outcome reports it as a value", func(t *testing.T) {
@@ -206,7 +206,7 @@ func TestConcurrent_ScopeExitCancelsAndWaitsForUnawaitedTasks(t *testing.T) {
 }
 
 // TestConcurrent_AwaitAllShortCircuitsOnAFailureAndNotOnAnErr is std's rule, and
-// the two halves are what make it a rule rather than a behaviour.
+// the two halves are what make it a rule rather than a behavior.
 //
 // The short-circuit half is timed: item 0 sleeps for an hour and item 1 fails at
 // once, so a loop that awaited in order would not return. The not-on-err half
@@ -252,7 +252,7 @@ func TestConcurrent_AwaitAllShortCircuitsOnAFailureAndNotOnAnErr(t *testing.T) {
 			t.Fatalf("await_all returned %d values, want 3", len(got))
 		}
 		// In spawn order, which is std's documented contract and the thing a
-		// cons-list fold gets backwards if the reversal is dropped.
+		// cons-list fold gets backward if the reversal is dropped.
 		for i, want := range []int64{0, 10, 20} {
 			if got[i] != want {
 				t.Errorf("result %d is %d, want %d — await_all must preserve spawn order", i, got[i], want)

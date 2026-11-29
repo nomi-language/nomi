@@ -107,8 +107,8 @@ type session struct {
 	// request answers, so the stop it leads to is reported after the
 	// response.
 	restartMu sync.Mutex
-	// travelled says the console has explained going back once.
-	travelled bool
+	// traveled says the console has explained going back once.
+	traveled bool
 	// locs are the location references handed out (protocol.go), by
 	// reference - 1, and locIndex the reference of each position.
 	locs     []ir.Pos

@@ -1515,7 +1515,7 @@ func (cp *compiler) term(b *ir.Block, cmp *ir.Compare) {
 		}
 		switch {
 		case t.Ctl() != ir.CtlNone:
-			// A signalling callback's control return: the outcome and its
+			// A signaling callback's control return: the outcome and its
 			// value travel boxed to the driver that called the callback.
 			cp.c.ctls = append(cp.c.ctls, t)
 			cp.emit(cp.op(opRetCtl, uint32(len(cp.c.ctls)-1)))

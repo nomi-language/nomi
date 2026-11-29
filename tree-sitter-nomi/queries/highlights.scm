@@ -98,7 +98,7 @@
 ; a pattern binds that way reads as a comment. The
 ; anonymous `_` token appears only where a pattern binds (and as a blank Go
 ; package name); a `_` read as a value (an error: a capture's parameter is `&1`)
-; lexes as an identifier and keeps its variable colour, and so does a read of
+; lexes as an identifier and keeps its variable color, and so does a read of
 ; a top-level `fn _helper` or `once _cache`. The regex allows leading
 ; whitespace because some identifiers after a field name or `as` carry it.
 "_" @comment
@@ -203,7 +203,7 @@
 ; directly in a call, tuple, list, struct construction, anonymous
 ; struct or map value, under at most two calls, tuples or lists
 ; (`Ok(Some((_a, b)))`).
-; A deeper one keeps its colour. Each depth costs query compile time (the
+; A deeper one keeps its color. Each depth costs query compile time (the
 ; tour compiles this file once per page), which is what stops it at three.
 ((_ .
   [
@@ -667,7 +667,7 @@
   "}" @punctuation.special)
 
 ; Tag identifiers on tagged literals are PascalCase type names
-; (`Date"..."`, `Sql"..."`), coloured by the general type_identifier
+; (`Date"..."`, `Sql"..."`), colored by the general type_identifier
 ; rule — the tag resolves to the type's own symbol.
 
 (integer) @number
@@ -713,7 +713,7 @@
 "=" @operator
 "->" @operator
 
-; Delimiters. The delimiters of data shape are @type, the colour of a struct
+; Delimiters. The delimiters of data shape are @type, the color of a struct
 ; name: a literal that builds a value (a struct's, map's or struct update's
 ; braces, a bracket literal's brackets, a tuple's parentheses: `{`,
 ; `Point{`, `Kvs{`, `[`, `Path[`), a constructor call's parentheses, and

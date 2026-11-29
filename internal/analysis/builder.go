@@ -3106,7 +3106,7 @@ func implBlockFuncDefs(n *ast.ImplBlock) []*ast.FuncDef {
 	return out
 }
 
-// implBlockExternFuncs is the `host fn` analogue of implBlockFuncDefs — the
+// implBlockExternFuncs is the `host fn` analog of implBlockFuncDefs — the
 // items implBlockFuncDefs filters out. Used to carry an interface block's
 // extern impl methods through the dispatch-target index for go-to-def / hover.
 func implBlockExternFuncs(n *ast.ImplBlock) []*ast.ExternFunc {
@@ -3747,7 +3747,7 @@ func (fa *FileAnalysis) setPunnedFieldLabel(pos Pos, field *Symbol) {
 // field name in a literal show the field's declared type.
 //
 // Skips fields whose Line is zero (parser didn't track the position —
-// e.g. for synthesised literals from anonymous-struct inference).
+// e.g. for synthesized literals from anonymous-struct inference).
 func (b *builder) registerStructLitFieldRefs(n *ast.StructLit, scope *Scope) {
 	if n.TypeName == nil {
 		return // anonymous struct literal — no declaration to point at

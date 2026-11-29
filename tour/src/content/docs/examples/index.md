@@ -17,7 +17,7 @@ chapters each solution uses, and the sidebar groups the examples by subject.
 
 The exercises come from
 [exercism/problem-specifications](https://github.com/exercism/problem-specifications),
-MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
+MIT license, Copyright (c) 2014, 2019, 2021 Exercism.
 
 <div class="nomi-examples-filter" data-examples-filter hidden>
 <label>Subject <select data-filter="subject">
@@ -151,7 +151,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <tr data-subject="games-and-simulation" data-chapters="bindings-and-expressions functions-and-lambdas pipes collections iteration-and-loops structs-enums-distinct pattern-matching">
 <td><a href="/examples/camicia/">Camicia</a></td>
 <td>Games &amp; Simulation</td>
-<td>Play out a game of Camicia, a beggar-my-neighbour card game, from two starting decks, and report whether it finishes or loops, how many cards were played and how many tricks were taken.</td>
+<td>Play out a game of Camicia, a beggar-my-neighbor card game, from two starting decks, and report whether it finishes or loops, how many cards were played and how many tricks were taken.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
 <tr data-subject="collections-and-algorithms" data-chapters="bindings-and-expressions functions-and-lambdas pipes collections iteration-and-loops structs-enums-distinct pattern-matching">
@@ -205,7 +205,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <tr data-subject="games-and-simulation" data-chapters="pattern-matching">
 <td><a href="/examples/darts/">Darts</a></td>
 <td>Games &amp; Simulation</td>
-<td>Score a dart by how far from the centre of the target it lands.</td>
+<td>Score a dart by how far from the center of the target it lands.</td>
 <td><a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
 <tr data-subject="strings-and-text" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops">

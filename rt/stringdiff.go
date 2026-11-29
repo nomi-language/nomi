@@ -45,7 +45,7 @@ import (
 // `\r`, because a raw one would move the terminal's cursor. When one string
 // ends in a newline and the other does not, the changed last line of the one
 // without is followed by `\ no newline at end`, git's spelling.
-// All of it is ASCII, so it reads the same with colour off.
+// All of it is ASCII, so it reads the same with color off.
 
 // AssertionStringDiff is the two sides of a failed String equality, with the
 // source each was written as.
@@ -305,7 +305,7 @@ func visibleDiffText(text string, marked bool) (string, bool) {
 }
 
 // writeStringDiff writes the diff block at indent: its header, a blank line,
-// then one row per line at indent plus four spaces. del and ins colour a `-`
+// then one row per line at indent plus four spaces. del and ins color a `-`
 // and a `+` row; label dims the line numbers, `(empty line)` and the notes.
 func (st assertionReportStyle) writeStringDiff(w io.Writer, indent string, d *AssertionStringDiff) {
 	fmt.Fprintf(w, "%s%s\n\n", indent, st.label(d.header()))

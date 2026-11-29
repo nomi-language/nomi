@@ -189,8 +189,8 @@ func (sess *session) travel(req *godap.Request, thread int, goBack func(int) err
 	}
 	sess.mu.Lock()
 	sess.refs, sess.localsRefs, sess.frames = nil, map[int]int{}, map[int]frameKind{}
-	first := !sess.travelled
-	sess.travelled = true
+	first := !sess.traveled
+	sess.traveled = true
 	sess.mu.Unlock()
 	if first {
 		sess.s.output("console", "Going back runs the program again from its start, answering input, the clock, "+

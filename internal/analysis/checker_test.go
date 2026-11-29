@@ -462,7 +462,7 @@ end
 }
 
 // No annotation: the inferred type still attaches to the symbol.
-func TestCheckBinding_NoAnnotationBackwardsCompat(t *testing.T) {
+func TestCheckBinding_NoAnnotationBackwardCompat(t *testing.T) {
 	src := `fn m() -> Int
     x = 5
 x + 1
@@ -4922,7 +4922,7 @@ end`
 // fine there because the scrutinee disambiguates the enum (covered
 // separately in pattern-checker tests).
 //
-// These tests pin all three flavours of value-position rejection
+// These tests pin all three flavors of value-position rejection
 // (flat-form map, flat-form list, call-form), plus the qualified
 // counterparts that should keep working unchanged.
 
@@ -5538,7 +5538,7 @@ end
 // cosmetic; generic inference is one of three things the branch omitted.
 //
 // THE STRUCT ROWS ARE THE CONTROL. `Box`'s literal path reported every one of
-// these, which is what localises the fault to the enum branch rather than to
+// these, which is what localizes the fault to the enum branch rather than to
 // the field-checking machinery it should have been using.
 func TestCheck_QualifiedStructVariantLit_ValidatesFields(t *testing.T) {
 	cases := []struct {

@@ -1,14 +1,14 @@
 // Draws `//!` attached tests dimmed, as Neovim, Helix and Zed do: on each
 // attached-test line, the text after the `//!` marker is drawn either in one
-// muted colour, as a comment reads (style "comment", the default), or at
-// reduced opacity, keeping its syntax colours (style "opacity"). The attached
+// muted color, as a comment reads (style "comment", the default), or at
+// reduced opacity, keeping its syntax colors (style "opacity"). The attached
 // test a selection touches is drawn normally. The decoration sets only the
-// text's colour or opacity, so diagnostics' squiggles, which VS Code draws in
+// text's color or opacity, so diagnostics' squiggles, which VS Code draws in
 // a separate layer, stay at full strength.
 //
-// An extension cannot read the theme's comment colour (token colours are not
-// theme colours), so "comment" uses editorCodeLens.foreground, the muted
-// colour themes give secondary text in the editor.
+// An extension cannot read the theme's comment color (token colors are not
+// theme colors), so "comment" uses editorCodeLens.foreground, the muted
+// color themes give secondary text in the editor.
 //
 // Settings: nomi.attachedTests.dim, nomi.attachedTests.style,
 // nomi.attachedTests.revealUnderCursor and nomi.attachedTests.dimOpacity.

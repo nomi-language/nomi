@@ -919,7 +919,7 @@ Range.start(r))`: `a..b` with `a < b`, `a..=b` with `a <= b`, or an
 unbounded range. `ClosedRange<T>` is a NonEmptyRange that holds its end or
 has none, `a..=b` or `Range.from(n)`, and `BoundedRange<T>` is a
 NonEmptyRange with an end. A function whose two bounds must agree takes one
-of them, so a literal written backwards is an error when the program is
+of them, so a literal written backward is an error when the program is
 compiled, with the rule that is false:
 ``this ClosedRange<Int> literal breaks the rule of NonEmptyRange<Int>, a supertype of it: `fn r -> Range.contains(r, Range.start(r))` is false``.
 `Comparable.clamp(value, 0..=11)` takes a ClosedRange (§5),
@@ -4549,7 +4549,7 @@ first..=last)`, `Version.max(a, b)` on a derived impl, or `Comparable.min(a,
 b)` in a function generic over `T: Comparable`. A tie returns the first
 argument. `clamp(value, range)` holds `value` to a `ClosedRange<T>` (§3
 *Range literals*): the range's start when `value` is below it, its end when above,
-and an unbounded `Range.from(n)` clamps only below. A backwards range
+and an unbounded `Range.from(n)` clamps only below. A backward range
 (`10..=1`) or an exclusive one (`0..10`) is an error when the program is
 compiled, and a range computed when it runs goes through
 `ClosedRange.try_from`. `Float` overrides all three: `min` and `max` are IEEE
@@ -4565,11 +4565,11 @@ type. An anonymous struct is never `Comparable`, since nothing declares it:
 ``no impl of `Comparable` for `{x: Int}` (required via ordering operator `<`); anonymous struct types cannot implement `Comparable` ``.
 Its equality is unaffected.
 
-#### NaN and the three comparison behaviours
+#### NaN and the three comparison behaviors
 
 `Float` compares in three ways:
 
-| | Behaviour | On NaN |
+| | Behavior | On NaN |
 |---|---|---|
 | `==`, `!=`, `Equatable.equal` | reflexive | `nan == nan` is `True` |
 | `Comparable.compare` | a total order, NaN highest | `Float.compare(nan, nan)` is `Equal` |
@@ -11456,7 +11456,7 @@ fn main()
 end
 ```
 
-- The literal is checked as the tagged one is: its slots take the impl's slot type, `check` runs when the program is checked, and a refusal is an error at the place it names, labelled with the type: ``a `Url` literal "https://${host}/a" is invalid: a slot in the scheme, user or host cannot be escaped``.
+- The literal is checked as the tagged one is: its slots take the impl's slot type, `check` runs when the program is checked, and a refusal is an error at the place it names, labeled with the type: ``a `Url` literal "https://${host}/a" is invalid: a slot in the scheme, user or host cannot be escaped``.
 - Only a literal converts. A `String` value where a `Url` is expected is the ordinary mismatch, `` argument 1: expected Url, got String ``.
 - A checked literal, tagged or not, passed to a generic function where its parameter's type holds a type parameter that another argument solves on its own is checked after that argument, against the solved type. An argument solves it on its own when its type does not depend on its slot: a name of a value or function that is not generic, a lambda whose parameters are all annotated, or a call of a named function on such arguments whose result names no type parameter its parameters leave out. With `fn update(r: Request, p: {id: Int}) -> Response`, `Route.to_with("PATCH /todos/{id}", update)` checks the route as a `Route<{id: Int}>`, and so does `Route.to_with("PATCH /todos/{id}", auth(update))` with a middleware `fn auth<P>(handler: (Request, P) -> Response) -> (Request, P) -> Response`, through any number of layers. A lambda that leaves a parameter's type to the call, `fn r, p -> ...`, takes it from the literal, which is checked first, as written. The arguments still run in the order they are written. A literal piped into such a stage, `"PATCH /todos/{id}" |> Route.to_with(update)`, is typed the same way, though there only a name of a value or a call on such names counts, since the head is checked before the stage.
 - With no expected type, or one with no `CheckedLiteral` impl, the literal is a `String`, as always. A `Literal` impl does not make a literal typed by its position, since such a literal is its handler's result, usually a `Result` built when the program runs.

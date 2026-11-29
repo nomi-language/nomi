@@ -33,7 +33,7 @@ func TestToPipe_LiteralSubjectLeads(t *testing.T) {
 }
 
 // One stage stays on its line, and the one-line statement sits with its
-// neighbours.
+// neighbors.
 func TestToPipe_InnermostCallWithoutArgumentsLeads(t *testing.T) {
 	decls := "fn seed() -> List<Int>\n    [1, 2]\nend\n\n"
 	got := checkRefactor(t, fnMainAfter(decls, "n = Iter.count(se‸ed())\nio.inspect(n)\n"), "Convert to pipe", rewrite)

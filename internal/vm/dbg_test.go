@@ -1,6 +1,6 @@
 package vm_test
 
-// `dbg` IN THE VM: THE FOUR OBSERVABLE SHAPES, THE COLOUR RULE, AND THE PLANT
+// `dbg` IN THE VM: THE FOUR OBSERVABLE SHAPES, THE COLOR RULE, AND THE PLANT
 // THAT MAKES THE RECORD COMPARISON WORTH ANYTHING.
 //
 // Five of the nine records this engine is compared against are `dbg`
@@ -37,9 +37,9 @@ package vm_test
 //	   rt/dbg_test.go pins it for `rt.DbgText`; this pins that the VM reaches the
 //	   same ordering, which it does by calling the same function.
 //
-// # THE COLOUR RULE, AND WHY IT IS THE ONE MOST LIKELY TO DIVERGE SILENTLY
+// # THE COLOR RULE, AND WHY IT IS THE ONE MOST LIKELY TO DIVERGE SILENTLY
 //
-// Colour is a function of the WRITER: `rt.ColorEnabledFor` ends in
+// Color is a function of the WRITER: `rt.ColorEnabledFor` ends in
 // `w.(*os.File)` plus a character-device test. A test writer is a
 // `strings.Builder` and a harness writer is a pipe, so BOTH answer false and
 // every fixture in this repository would pass for an engine that made the
@@ -48,9 +48,9 @@ package vm_test
 // And this engine has the wrong writer ready to hand. `Machine.out` is a
 // `*syncWriter`, which is not an `*os.File` whatever it wraps — so unless rt
 // asked about its Destination, a machine over `os.Stdout` attached to a
-// terminal would print `dbg` UNCOLOURED where `nomi run` colours it, and
+// terminal would print `dbg` UNCOLORED where `nomi run` colors it, and
 // nothing in the five populations could see it.
-// `TestVMDbg_ColourFollowsTheDestination` is the reading, with `/dev/null` as
+// `TestVMDbg_ColorFollowsTheDestination` is the reading, with `/dev/null` as
 // a character device that exists without a terminal.
 
 import (
@@ -189,8 +189,8 @@ func TestVMDbg_TheLayoutIsRtsAndNotASecondCopy(t *testing.T) {
 }
 
 // captureRtDbg runs f with os.Stdout replaced by a pipe and answers what it
-// wrote. The colour decision is asked of os.Stdout, so observing it needs the
-// fd swapped; a PIPE and not a temporary file, because the colour decision reads
+// wrote. The color decision is asked of os.Stdout, so observing it needs the
+// fd swapped; a PIPE and not a temporary file, because the color decision reads
 // `Mode()&os.ModeCharDevice` and a pipe is what a harnessed run gets.
 // rt/dbg_test.go's own helper, copied because it is
 // unexported there.
@@ -255,13 +255,13 @@ func TestVMDbg_TheDebugRenderingMatchesStdDebug(t *testing.T) {
 	}
 }
 
-// TestVMDbg_ColourFollowsTheDestination is the reading for the colour rule,
+// TestVMDbg_ColorFollowsTheDestination is the reading for the color rule,
 // and it is the one fixture-shaped test cannot give.
 //
 // THE HAZARD, RESTATED AS THE THING MEASURED: `rt.ColorEnabledFor` ends in
 // `w.(*os.File)`, `Machine.out` is a `*syncWriter`, and every writer any
 // fixture or harness in this repository hands a machine is a non-terminal. So
-// "the VM never colours" and "the VM asks the wrong writer" produce identical
+// "the VM never colors" and "the VM asks the wrong writer" produce identical
 // output everywhere it is currently observed. rt asks its question of the
 // wrapper's Destination (rt.Destination), which this reads.
 //
@@ -273,7 +273,7 @@ func TestVMDbg_TheDebugRenderingMatchesStdDebug(t *testing.T) {
 // the LAST one it reaches: NOMI_COLOR, NO_COLOR and TERM=dumb all decide ahead
 // of it, so a machine running under any of them would answer the same for
 // every writer and this test would measure nothing.
-func TestVMDbg_ColourFollowsTheDestination(t *testing.T) {
+func TestVMDbg_ColorFollowsTheDestination(t *testing.T) {
 	t.Setenv("NOMI_COLOR", "")
 	t.Setenv("NO_COLOR", "")
 	t.Setenv("CLICOLOR_FORCE", "")
@@ -291,7 +291,7 @@ func TestVMDbg_ColourFollowsTheDestination(t *testing.T) {
 			os.DevNull)
 	}
 	if rt.ColorEnabledFor(vm.New(dbgGraph(t, 7, "x", dbgInt(42)), new(strings.Builder)).Output()) {
-		t.Fatal("THE CONTROL FAILED: a machine over a buffer is seen as colourable")
+		t.Fatal("THE CONTROL FAILED: a machine over a buffer is seen as colorable")
 	}
 
 	// The machine's own wrapper is what `dbgHost` hands rt, and rt must see
@@ -299,12 +299,12 @@ func TestVMDbg_ColourFollowsTheDestination(t *testing.T) {
 	m := vm.New(dbgGraph(t, 7, "x", dbgInt(42)), devNull)
 	if !rt.ColorEnabledFor(m.Output()) {
 		t.Fatal("ColorEnabledFor answered FALSE for the machine's output over a " +
-			"character device, so a machine over a terminal prints `dbg` uncoloured " +
-			"where `nomi run` colours it")
+			"character device, so a machine over a terminal prints `dbg` uncolored " +
+			"where `nomi run` colors it")
 	}
 	if text := rt.DbgText(m.Output(), 7, "x", "42"); !strings.Contains(text, "\x1b[") {
 		t.Fatalf("the destination is a character device so the header must be "+
-			"coloured: %q", text)
+			"colored: %q", text)
 	}
 	// AND THE BINDING ASKS ABOUT A WRITER THAT LEADS THERE, which the readings
 	// above cannot give: they are about rt's rule, and this is about the
@@ -326,7 +326,7 @@ func TestVMDbg_ColourFollowsTheDestination(t *testing.T) {
 	}
 	for _, w := range asked {
 		if !rt.ColorEnabledFor(w) {
-			t.Fatalf("the binding handed rt.DbgText %T, whose colour is not the "+
+			t.Fatalf("the binding handed rt.DbgText %T, whose color is not the "+
 				"character device's", w)
 		}
 	}

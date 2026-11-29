@@ -293,7 +293,7 @@ type frame struct {
 	trace []rt.AssertionValueContext
 	// stages is the `pipeline values:` rows a piped `testing.check` in this
 	// activation has recorded (`ir.RecordStage`), spent by the check's
-	// judgement. See assert.go.
+	// judgment. See assert.go.
 	stages []rt.AssertionPipelineStage
 	// deferred is this activation's registered, not-yet-run deferred calls,
 	// in registration order. See defer.go.

@@ -130,7 +130,7 @@ func TestFormat_BindingElse_PipeValue(t *testing.T) {
 }
 
 // A guard whose `Pattern = value else {` is one line sits with its
-// neighbours however its block breaks, so a run of guards reads as one step.
+// neighbors however its block breaks, so a run of guards reads as one step.
 // One whose value breaks across lines is set apart like any statement.
 func TestFormat_BindingElse_GuardsSitTogether(t *testing.T) {
 	short := "fn f(a: String, b: String) -> Result<Int, String>\n" +

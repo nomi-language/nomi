@@ -10,7 +10,7 @@ package irbuild
 // LEAVING. The pattern is tested as a `case` arm tests it (patternTest).
 // The success edge binds its names and the rest of the block continues there.
 // The failure edge runs the else, every path of which leaves: `return`, or a
-// signalling callback's `break` or `continue` (the checker requires it).
+// signaling callback's `break` or `continue` (the checker requires it).
 //
 // FALLBACK. The pattern is one variant with a payload whose own pattern always
 // matches (`Some(email)`, `Ok((w, h))`, `.Valid{addr:, score:}`), so an else path

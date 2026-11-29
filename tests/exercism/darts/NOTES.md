@@ -2,7 +2,7 @@
 
 Subject: Games & Simulation
 
-Score a dart by how far from the centre of the target it lands.
+Score a dart by how far from the center of the target it lands.
 
 Adapted from Exercism problem-specifications (MIT), exercises/darts.
 

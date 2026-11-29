@@ -505,7 +505,7 @@
 // analysis.FileAnalysis.InterfaceCallee): the type a value entering an
 // interface has is the coercion's record of it, else the type the checker
 // recorded for the expression (`valueCheckerType`), and a collection
-// relabelled as one of an interface passes each element's down
+// relabeled as one of an interface passes each element's down
 // (`relabels`). One on a value held by its kind alone (an instance a kind
 // walk asks for, `checkSubstCensus`) names the interface's function and no
 // type, and is planned by the routes after. Either way the record names
@@ -1862,7 +1862,7 @@
 // the type the checker recorded for it: the template it names
 // (`receiverTemplate`) and which of its arguments are the block's type
 // parameters (`receiverTypeParamNames`). Whether a dotted chain in
-// expression position (`Probe.Reading.Steady`, `shapes.Colour.Red`) names
+// expression position (`Probe.Reading.Steady`, `shapes.Color.Red`) names
 // a type is the checker's reference at its last name
 // (`dottedTypeName`, `dottedTypeRef`). A generic struct literal's,
 // a struct call form's and a struct-shaped variant literal's template is
@@ -2274,19 +2274,19 @@
 //     the result as `convertTo` does.
 //   - a collection into an `Iter`: a view.
 //
-// A value whose every element converts with no work is relabelled: the
+// A value whose every element converts with no work is relabeled: the
 // builder returns it with one `ir.Copy` typed at the wider kind
 // (`relabels`, `irCopyRelabel`, irrelabel.go), in `convertTo` before any
 // rebuild is tried and in `qualSignature`, so a std or sibling function's
 // argument passes as it is. Where the checker recorded the conversion, its
-// record decides (analysis.Conversion.Cost, `relabelsAt`): relabelled where
+// record decides (analysis.Conversion.Cost, `relabelsAt`): relabeled where
 // it says free, rebuilt where it says rebuilt, and by the kinds only where
 // a generic body's instances decide. The hover reads the same record
 // (internal/hoverdoc/conversions.go), so it says what the builder does; a
 // record that says free where the kinds cannot relabel is a decline, never
 // a silent rebuild. [ir.ValType.Accepts] accepts the copy: two
 // instances of Option or of Result (`sameCovariantEnum`), and a function
-// parameter either way round. A relabelled record may hold an `Int` in a
+// parameter either way round. A relabeled record may hold an `Int` in a
 // word slot where its new type says a reference, so the VM reads a field
 // through the record's own descriptor (`frame.writeField`, `opProjF`,
 // `opProjP`), and equality and hashing read each slot by its own layout
@@ -2313,11 +2313,11 @@
 // then that type's equality, so the rebuilt collection has the size it
 // had); a tuple, record or struct made again from its converted fields; a
 // generic enum (Option, Result, a user enum) through an adapter that
-// matches each variant. A declared generic type is never relabelled, even
+// matches each variant. A declared generic type is never relabeled, even
 // where each element would be: its instance's descriptor names its type
 // arguments ([rt.TypeDesc].Inst, `main.Box<Int>`), and a dispatch on an
 // erased instance (the VM's `implOf`) and an erased Display rendering
-// select by that name, so a relabelled `Box<Int>` held as `Box<Display>`
+// select by that name, so a relabeled `Box<Int>` held as `Box<Display>`
 // would reach `Box<Int>`'s impls. The rebuilt value is a `Box<Display>`.
 //
 // Where nothing says which way values flow (two typed collections joined

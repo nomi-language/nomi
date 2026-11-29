@@ -35,7 +35,7 @@ func buildAndCheckProject(t *testing.T, src string) (*analysis.FileAnalysis, []a
 	// draft of this test measured zero diagnostics. buildProjectWithCache
 	// synthesizes into its OWN local copy (`entryNodes = extendedEntry`), so
 	// a CheckTypes call handed the raw parse never walks a synthesized body.
-	// internal/frontend's Checker.Prepare does exactly this before analysing.
+	// internal/frontend's Checker.Prepare does exactly this before analyzing.
 	entryNodes, lowerErrs := analysis.LowerDerives(entryNodes)
 	if len(lowerErrs) > 0 {
 		t.Fatalf("LowerDerives: %v", lowerErrs)

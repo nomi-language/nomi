@@ -127,7 +127,7 @@ step() {
 
 # gofmt: fail listing every tracked Go file gofmt would change. The
 # Benchmarks Game Go programs under benchmarks/game/go are third-party
-# baselines kept verbatim from upstream under their BSD licence, so they
+# baselines kept verbatim from upstream under their BSD license, so they
 # are left as published.
 gofmtcheck() {
   local out

@@ -106,7 +106,7 @@ func TestDynamicTypeNameVocabulary(t *testing.T) {
 //	                an unguarded conversion answers a negative number for a
 //	                positive input.
 //
-// Each has its in-range neighbour beside it, because a guard that rejects
+// Each has its in-range neighbor beside it, because a guard that rejects
 // everything passes a test that only checks rejection.
 func TestDynamicNumericBoundaries(t *testing.T) {
 	// An Int holds a whole number of any size, so 2^63 and a uint64 past

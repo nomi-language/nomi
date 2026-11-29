@@ -123,7 +123,7 @@ func streamFailure(name string) func(op string, err error) rt.IOError {
 // peer over a record it read. Go exports neither these words nor the
 // alert's type, so they are matched as Go writes them, and
 // TestStreamFailure_TLSAlertsOnAConnection holds the match to Go's
-// behaviour.
+// behavior.
 const (
 	tlsPeerAlert = "remote error"
 	tlsOwnAlert  = "local error"

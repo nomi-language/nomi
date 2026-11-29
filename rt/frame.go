@@ -92,11 +92,11 @@ type Frame struct {
 	// Context.with_timeout(…)`, then a `timer.sleep` past it) would reach a fault
 	// that reads as a lowering bug instead of the deadline. A flag rather than
 	// reading `fr.ctx.Err()`, so the cause is recorded where the deadline is
-	// installed rather than reconstructed from the error afterwards.
+	// installed rather than reconstructed from the error afterward.
 	//
 	// Scoped by the frame like `inBoot`, and for the same reason: the caller
 	// uses the child frame for the rebind's scope and the parent after, so a callee
-	// several frames down sees the flag and a sibling statement afterwards does
+	// several frames down sees the flag and a sibling statement afterward does
 	// not.
 	underDeadline bool
 	// host is the context of the activation a host started this lineage
@@ -155,13 +155,13 @@ type Frame struct {
 func (fr *Frame) DebugThread() any { return fr.debug }
 
 // SetDebugThread records the debugger's thread for this frame's lineage.
-// Frames derived from fr afterwards carry it.
+// Frames derived from fr afterward carry it.
 func (fr *Frame) SetDebugThread(th any) { fr.debug = th }
 
 // EnterBoot returns the frame the app value is constructed on.
 //
 // A child frame rather than a mutation, for EnterScope's reason: the parent
-// outlives the construction and must not report `inBoot` afterwards. Everything
+// outlives the construction and must not report `inBoot` afterward. Everything
 // else is carried across, because a boot expression is an ordinary expression
 // that may force a `once` or read a context.
 func EnterBoot(parent *Frame) *Frame {

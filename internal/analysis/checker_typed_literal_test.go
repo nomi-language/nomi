@@ -509,7 +509,7 @@ func TestTypedLiteral_ASecondInterfaceNotDeclaringFromFragmentsIsNotARival(t *te
 	expectTypedLiteralError(t, checkTypedLiteralProject(t, entry, nil), "is not part of the interface")
 }
 
-// TestTypedLiteral_UnrivalledHandlerIsNotReportedAsItsOwnRival is the fence the
+// TestTypedLiteral_UnrivaledHandlerIsNotReportedAsItsOwnRival is the fence the
 // ambiguity check needs, and it is here because the check FAILED it once.
 //
 // The first version compared the resolved type-method symbol's `Node` against
@@ -519,7 +519,7 @@ func TestTypedLiteral_ASecondInterfaceNotDeclaringFromFragmentsIsNotARival(t *te
 // `DateTime"…"` in the tour was reported ambiguous (vmhost.TestTourDoctests).
 // A local handler shares one parse and would have passed, which is why the
 // stdlib case is the one asserted.
-func TestTypedLiteral_UnrivalledHandlerIsNotReportedAsItsOwnRival(t *testing.T) {
+func TestTypedLiteral_UnrivaledHandlerIsNotReportedAsItsOwnRival(t *testing.T) {
 	entry := "import std::calendar.NaiveDateTime\n\n" +
 		"fn main()\n  q = NaiveDateTime\"2026-11-01T01:30:00\"\n  _ = q\nend\n"
 	for _, e := range checkTypedLiteralProject(t, entry, nil) {

@@ -808,7 +808,7 @@ fn item_values(item: Piece, f: Field) -> Result<Set<Int>, CronError>
                         return Err(
                             CronError{
                                 offset:  item.offset,
-                                message: "the range ${range} runs backwards",
+                                message: "the range ${range} runs backward",
                             }
                         )
                     end

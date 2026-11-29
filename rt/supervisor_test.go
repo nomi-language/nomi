@@ -185,7 +185,7 @@ func TestSupervisorNewTakesANegativeBudgetAsNone(t *testing.T) {
 // peak of 2 against `max_running: 2` with eight tasks queued is the positive
 // that says the semaphore was entered, and the same measurement with the bound
 // raised is the control that says the meter can read higher — without it,
-// "peak <= 2" is also what a serialised runtime reports.
+// "peak <= 2" is also what a serialized runtime reports.
 func TestSupervisorMaxRunningIsAConcurrencyCeiling(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
@@ -263,7 +263,7 @@ func measurePeak(t *testing.T, fr *Frame, maxRunning int64, n int) int64 {
 //
 // The second half is the one a "did it time out?" assertion would miss. A flush
 // that timed out by canceling would report TimedOut too, and the work would
-// then be gone — so the test waits for the abandoned task to finish afterwards
+// then be gone — so the test waits for the abandoned task to finish afterward
 // and asserts it did its work.
 func TestSupervisorFlushBoundReportsRatherThanUnwinds(t *testing.T) {
 	fr, done := supervisorFixture(t)
@@ -302,7 +302,7 @@ func TestSupervisorFlushBoundReportsRatherThanUnwinds(t *testing.T) {
 
 // TestSupervisorFlushOfAnIdleSupervisorIsFlushed: with nothing enrolled a
 // bounded flush is Flushed, even with a bound of 0, every time. A flush that
-// learnt the supervisor was idle from a goroutine it started answered
+// learned the supervisor was idle from a goroutine it started answered
 // TimedOut whenever its timer fired first, which a bound of 0 or 1 ms on a
 // busy machine (or on Windows) did.
 func TestSupervisorFlushOfAnIdleSupervisorIsFlushed(t *testing.T) {
@@ -697,7 +697,7 @@ func TestSupervisorClassifiesLikeTaskSpawn(t *testing.T) {
 //
 // A worker sleeping rather than parked is the other case: a timer has a
 // scheduled wake, so work is genuinely still coming and the budget must be
-// honoured in full. This test covers only the parked case.
+// honored in full. This test covers only the parked case.
 func TestSupervisorDrainSettlesAPermanentWorkerEarly(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
@@ -718,7 +718,7 @@ func TestSupervisorDrainSettlesAPermanentWorkerEarly(t *testing.T) {
 	})
 	<-parked
 	// The park is recorded once the receive has actually blocked, which is
-	// after `parked` closes. A short wait rather than a synchronisation point,
+	// after `parked` closes. A short wait rather than a synchronization point,
 	// because the registry is deliberately not observable from outside rt.
 	time.Sleep(20 * time.Millisecond)
 

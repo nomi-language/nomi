@@ -13,7 +13,7 @@ import (
 // a type switch or a type assertion on a closed set of dynamic types.
 
 // Recover turns a panic in a host function into the adapter's error, as the
-// marshaller's wrapper does (`<name>: panic: <value>`). It must be deferred
+// marshaler's wrapper does (`<name>: panic: <value>`). It must be deferred
 // directly: `defer hostadapt.Recover("Regex.compile", &err)`.
 func Recover(name string, err *error) {
 	if r := recover(); r != nil {
@@ -291,7 +291,7 @@ type Unsigned interface {
 }
 
 // ToSigned narrows an Int (an int64 or a *rt.BigInt) to a Go signed type,
-// refusing a value that does not fit, as the marshaller does. An Int is exact
+// refusing a value that does not fit, as the marshaler does. An Int is exact
 // at any size and a Go integer is not, so this is where a value too large
 // for the Go side stops, with an error the adapter names its binding in.
 func ToSigned[T Signed](v rt.Value, goType string) (T, error) {

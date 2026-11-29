@@ -259,7 +259,7 @@ func (s *Server) declaringURI(uri string, sym *analysis.Symbol) protocol.Documen
 // For `{self}` owner imports, jumps to the module file.
 // For item imports (import models.{User, Point}), jumps to the definition in the module file.
 // Stdlib imports (import std::lists.List, import std::option.Option) jump to the
-// materialised stdlib file URI rather than a project-relative path.
+// materialized stdlib file URI rather than a project-relative path.
 func (s *Server) resolveImportDefinition(currentURI string, imp *ast.ImportStmt, sym *analysis.Symbol) (any, error) {
 	// Build the module path string
 	modPath := make([]string, len(imp.ModulePath))
@@ -413,7 +413,7 @@ func (s *Server) dispatchImplLocation(fa *analysis.FileAnalysis, impl ast.ImplMe
 //
 //   - "" — the project entry file, which has no module-path key by
 //     design; resolve to the open document's own URI.
-//   - "std/<mod>" — a stdlib module; route through the materialised
+//   - "std/<mod>" — a stdlib module; route through the materialized
 //     stdlib file URI (the same machinery go-to-def uses for stdlib
 //     symbols), not a project-relative path.
 //   - anything else — a project module resolved against the project root.

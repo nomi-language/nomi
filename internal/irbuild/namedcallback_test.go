@@ -77,7 +77,7 @@ end
 
 // A named function that uses `break` or `continue` (an iter-sensitive
 // function) passed as the callback of the iteration operations that catch
-// them. Its body is lowered in the signalling form its arity names: two
+// them. Its body is lowered in the signaling form its arity names: two
 // parameters is a reduction's, one an adapter's or `Iter.each`'s. A
 // reduction takes it as its callback with the starting value as `from:`, so
 // its signals stop the reduction.

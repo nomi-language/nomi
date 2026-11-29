@@ -26,7 +26,7 @@ func runnerWouldDiscover(path string) bool {
 }
 
 // denominatorDeficit is the cases `nomi test` would run in files this sweep
-// could not analyse. TestSites_DenominatorDeficitIsReported holds it.
+// could not analyze. TestSites_DenominatorDeficitIsReported holds it.
 func denominatorDeficit(programs []corpusFile) (int, []string) {
 	deficit := 0
 	var names []string

@@ -75,7 +75,7 @@ func nomiFailureValue(f rt.NomiAssertionFailure) any {
 }
 
 // nomiFailureOf reads an `AssertionFailure` record back into rt's Nomi shape,
-// nomiFailureValue read backwards. ok is false for any other value.
+// nomiFailureValue read backward. ok is false for any other value.
 func nomiFailureOf(v any) (rt.NomiAssertionFailure, bool) {
 	r, ok := structRecord(v, "assertions.AssertionFailure")
 	if !ok {

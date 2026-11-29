@@ -37,7 +37,7 @@
 //# - A read of standard input that is waiting for input is a safe point. A
 //#   task canceled while it waits (`Task.cancel`, the teardown of its
 //#   `concurrent` block, a supervisor drain) unwinds there at once, as one
-//#   waiting on a channel does, and what arrives afterwards is returned to
+//#   waiting on a channel does, and what arrives afterward is returned to
 //#   the next read, a partial line included.
 //#
 //# `io.is_terminal(stream)` says whether one of the three, named by a
@@ -457,7 +457,7 @@ host fn standard_error() -> Writer
 
 /// One of the program's three standard streams, for a question about what
 /// it is connected to: `io.is_terminal`, and std::terminal's size and
-/// colour.
+/// color.
 pub enum Stream
     /// Standard input, which `io.stdin` reads.
     Stdin
@@ -487,7 +487,7 @@ end
 /// Whether `stream` is connected to a terminal, as when a person runs the
 /// program in a shell, rather than to a pipe or a file. A program decides
 /// by it whether to draw progress or ask a question; std::terminal's
-/// `supports_color` decides colour. It is `False` inside `io.capture` and
+/// `supports_color` decides color. It is `False` inside `io.capture` and
 /// in a test, whose streams are the capture's, in a browser and in a WASI
 /// module.
 ///

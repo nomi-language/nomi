@@ -3,7 +3,7 @@ package stdlibadapters
 // THE RtFuncs SUITE: every generated adapter for an
 // internal/stdlibbindings.RtFuncs row against the outcomes the VM's
 // hand-written hosts recorded before they were deleted
-// (testdata/rtfuncs.golden, 966 argument sets). The marshaller cannot be the
+// (testdata/rtfuncs.golden, 966 argument sets). The marshaler cannot be the
 // reference for these rows: it carries neither rt.Option[int64], rt.Json nor
 // rt.Decimal.
 //
@@ -21,7 +21,7 @@ package stdlibadapters
 // Regenerating the recording is not a way to make this pass: it was taken
 // from the hand-written hosts (commit "vm: record the hand-written hosts'
 // outcomes"), which no longer exist. NOMI_UPDATE_HOST_GOLDEN rewrites it from
-// the adapters, for a deliberate change of behaviour.
+// the adapters, for a deliberate change of behavior.
 //
 // A line is
 //

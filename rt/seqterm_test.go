@@ -128,7 +128,7 @@ func TestTerminalAnswersArePinnedAbsolutely(t *testing.T) {
 
 	// `each` visits every element in order, and answers Unit. The order is
 	// recorded rather than the count, because a terminal that walked the source
-	// backwards would produce the same count.
+	// backward would produce the same count.
 	var seen []int64
 	if got := SeqEach(fr, four, func(fr *Frame, x int64) Unit {
 		seen = append(seen, x)

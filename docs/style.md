@@ -512,7 +512,7 @@ ids = rows |> Iter.map(.id) |> Iter.map(UserId) |> Iter.to_list()
 
 somes: List<Option<Int>> = Iter.map(ns, Some) |> Iter.to_list()
 
-labelled = Result.map_err(result, ParseError)
+labeled = Result.map_err(result, ParseError)
 ```
 
 Keep the lambda when it does more than wrap: a computation inside the
@@ -1367,7 +1367,7 @@ When code asks what stands at positions of a grid, read the grid once into a
 `Set` of the positions that hold something, or a `Map` from each position to
 what is there ([std::sets](/reference/sets/), [std::maps](/reference/maps/);
 tour: [Collections](/collections/#sets)), and ask that. A position off the
-grid is absent, so a neighbour needs no bounds check and no
+grid is absent, so a neighbor needs no bounds check and no
 `Vector.get(...)!` pair:
 
 ```nomi
@@ -1382,7 +1382,7 @@ flowers =
     end)
     |> Iter.to_set()
 
-count = Iter.count_by(neighbours, fn (dr, dc) -> (row + dr, column + dc) in flowers)
+count = Iter.count_by(neighbors, fn (dr, dc) -> (row + dr, column + dc) in flowers)
 ```
 
 Keep a `Vector<Vector<T>>` read with `Vector.get` when the code reads whole
@@ -1422,7 +1422,7 @@ balances = deposits |> Iter.scan(opening, fn balance, amount -> balance + amount
 ```
 
 not an `Iter.reduce` whose accumulator is a `(state, list)` pair that conses
-each result and is reversed afterwards. Use `scan` when the outputs are the
+each result and is reversed afterward. Use `scan` when the outputs are the
 states themselves, and it stays lazy, so it can run over an unbounded source
 under a `take`. Use `map_reduce` when each element has its own output and
 the state only carries what the next one needs.

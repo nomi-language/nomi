@@ -87,7 +87,7 @@ func TestDebugDisplay_FourSurfacesArePinnedAbsolutely(t *testing.T) {
 		"    values:\n" +
 		"      r\n" +
 		"        = Rev{alpha: 2, zeta: 1}\n" +
-		"FAIL " + f + " :: values row honours a hand-written impl Debug\n" +
+		"FAIL " + f + " :: values row honors a hand-written impl Debug\n" +
 		"  line 184: assertion failed\n" +
 		"    assert no_custom(c)\n" +
 		"    values:\n" +

@@ -4952,7 +4952,7 @@ func TestFuncDefDocCommentPreservesIndent(t *testing.T) {
 
 // A blank `///` line round-trips as an empty string in the joined doc;
 // trailing whitespace on a `///` line is dropped (it'd otherwise produce
-// a phantom-space line that the formatter would normalise away anyway).
+// a phantom-space line that the formatter would normalize away anyway).
 func TestFuncDefDocCommentBlankAndTrailingSpace(t *testing.T) {
 	source := "/// First paragraph.\n" +
 		"///   \n" + // trailing whitespace on a logically-blank line
@@ -4965,7 +4965,7 @@ func TestFuncDefDocCommentBlankAndTrailingSpace(t *testing.T) {
 	}
 	want := "First paragraph.\n\nSecond paragraph."
 	if fd.Doc != want {
-		t.Errorf("blank-line normalisation wrong:\ngot  %q\nwant %q", fd.Doc, want)
+		t.Errorf("blank-line normalization wrong:\ngot  %q\nwant %q", fd.Doc, want)
 	}
 }
 
@@ -6233,7 +6233,7 @@ end
 	}
 }
 
-// findStructDef / findEnumDef / findTypeDef are the type-decl analogues of
+// findStructDef / findEnumDef / findTypeDef are the type-decl analogs of
 // findFuncDef: scan top-level parse output for a node of the given kind
 // with the given name and fail the test if it isn't there.
 func findStructDef(t *testing.T, nodes []ast.Node, name string) *ast.StructDef {

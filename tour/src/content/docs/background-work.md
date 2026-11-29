@@ -5,7 +5,7 @@ description: "Keep work running after the call that started it, under supervisor
 
 [Concurrency](/concurrency/) showed tasks in a `concurrent` block, which
 the caller waits for. Some work shouldn't make the caller wait. A signup
-responds right away and sends the welcome email afterwards. A request
+responds right away and sends the welcome email afterward. A request
 returns before its audit record is written. A worker processes a queue for
 as long as the program runs.
 

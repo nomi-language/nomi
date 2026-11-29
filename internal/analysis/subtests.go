@@ -129,7 +129,7 @@ func (c *checker) checkSubtestsName(name ast.Node) {
 func (c *checker) checkSubtestsBoundary(n *ast.Subtests) {
 	if c.tryUnwinds != nil && c.tryBoundary != "lambda" {
 		*c.tryUnwinds = append(*c.tryUnwinds, tryUnwind{
-			Flavour: "Result", Err: c.assertionFailureType(), Assertion: true,
+			Flavor: "Result", Err: c.assertionFailureType(), Assertion: true,
 			Line: n.Line, Col: n.Col,
 		})
 		return

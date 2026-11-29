@@ -171,7 +171,7 @@ export function render(captures, semTokens, code, options = {}) {
     // A capture may map to "" (default foreground) — it still claims its range,
     // so a more-specific default capture (e.g. an `operator` or
     // `punctuation.special` inside a string interpolation) overrides a broader
-    // coloured one (the enclosing `string`), instead of inheriting its colour.
+    // colored one (the enclosing `string`), instead of inheriting its color.
     const c = classForCapture(cap.name);
     const s = cap.node.startIndex;
     const e = cap.node.endIndex;
@@ -264,7 +264,7 @@ export function splitFiles(source) {
 // fileLanguage names the language a multi-file example's tab holds, by its
 // file name: "nomi" for a Nomi source, "toml" for a manifest or phrase
 // catalog, "json" for JSON data, and "text" for anything else
-// (`notes.txt`, `go.mod`), shown uncoloured.
+// (`notes.txt`, `go.mod`), shown uncolored.
 export function fileLanguage(name) {
   if (name.endsWith(".nomi")) return "nomi";
   if (name.endsWith(".json")) return "json";
@@ -272,8 +272,8 @@ export function fileLanguage(name) {
 }
 
 // renderData highlights a file whose language (fileLanguage) is not Nomi,
-// which needs a parse the caller has: TOML and JSON in their colours,
-// anything else uncoloured.
+// which needs a parse the caller has: TOML and JSON in their colors,
+// anything else uncolored.
 export function renderData(lang, code, options = {}) {
   if (lang === "toml") return renderToml(code, options);
   if (lang === "json") return renderJson(code, options);
@@ -306,8 +306,8 @@ export function renderFiles(sections, file) {
   return out.join("\n");
 }
 
-// renderJson colours a JSON tab: object keys, strings, and numbers and the
-// literals true, false and null. Text that is not JSON keeps the colours of
+// renderJson colors a JSON tab: object keys, strings, and numbers and the
+// literals true, false and null. Text that is not JSON keeps the colors of
 // whatever parts of it read as JSON.
 export function renderJson(code, options = {}) {
   const n = code.length;
@@ -338,11 +338,11 @@ export function renderJson(code, options = {}) {
 }
 
 // renderToml highlights a TOML file (a multi-file example's `nomi.toml` or
-// message catalog) in the colours the build-time Shiki pass gives a static
+// message catalog) in the colors the build-time Shiki pass gives a static
 // ```toml block: table names, keys, strings, numbers, booleans and dates,
-// and comments, with punctuation in the default colour. It is a small
+// and comments, with punctuation in the default color. It is a small
 // scanner, not a validating parser: text it does not recognize stays the
-// default colour.
+// default color.
 export function renderToml(code, options = {}) {
   const n = code.length;
   const cls = new Array(n).fill("");

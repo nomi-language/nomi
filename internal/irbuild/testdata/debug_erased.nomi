@@ -90,7 +90,7 @@ test "the four renderings of one value survive erasure"
     io.print("5 param  String = " + erased_param("hi"))
 
     // Surface 3 through an EXISTENTIAL. Only the two Tagged implementors reach
-    // here, and `Custom` is the one that proves the table honours a hand-written
+    // here, and `Custom` is the one that proves the table honors a hand-written
     // impl rather than re-deriving a structural string.
     io.print("6 iface  Rev    = " + erased_iface(r))
     io.print("7 iface  Custom = " + erased_iface(c))

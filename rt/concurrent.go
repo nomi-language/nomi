@@ -148,7 +148,7 @@ func (s *Scope) noteFailure(f Failure) {
 // runs on.
 //
 // A child frame rather than a mutation of the parent, because the parent frame
-// outlives the block and must not observe the block's cancellation afterwards.
+// outlives the block and must not observe the block's cancellation afterward.
 // `forcing` and `app` are carried across for the reason frame.go gives them:
 // they are dynamic context propagated caller-to-callee, and a `once` being
 // forced through a `concurrent` block is still being forced, while a `with
@@ -185,7 +185,7 @@ func EnterScope(parent *Frame) *Frame {
 //
 // Called behind a Go `defer`, so it also runs while a panic unwinds — a `?`
 // propagating out of the block, a Nomi fault, or a cancellation from an
-// ancestor. The panic continues afterwards, so the exit signal is re-raised
+// ancestor. The panic continues afterward, so the exit signal is re-raised
 // outward for free.
 //
 // Waiting is unbounded, deliberately. Every call, loop iteration and wait is
@@ -392,7 +392,7 @@ func TaskSpawn[T any](fr *Frame, site Site, body func(*Frame) T) Task[T] {
 	return spawnScopeTask(fr, site, s, nil, body)
 }
 
-// spawnScopeTask enrols one task in a scope and returns its handle.
+// spawnScopeTask enrolls one task in a scope and returns its handle.
 //
 // Shared by `Task.spawn` and `Task.spawn_all`, which differ only in what they
 // hand it: `spawn` a body closing over nothing and no limit, `spawn_all` a body
@@ -451,10 +451,10 @@ func spawnScopeTask[T any](fr *Frame, site Site, s *Scope, sem *semaphore, body 
 	rec := newTask(fr, site, nil)
 	// `app` is carried from the spawn site's frame: a snapshot taken at
 	// spawn. A block task keeps the spawner's deadline, unlike a supervised
-	// one, because the block joins it — see supervisorEnrol.
+	// one, because the block joins it — see supervisorEnroll.
 	//
 	// `scope` is the block's: the body runs in the block's dynamic extent,
-	// so a spawn inside it, directly or through a helper, enrols in the same
+	// so a spawn inside it, directly or through a helper, enrolls in the same
 	// block (spec §16 *Static guarantees*, rule 1). Such a task is the
 	// block's like any other: its context is the block's, so canceling the
 	// task that spawned it does not reach it, and the block cancels and
@@ -761,7 +761,7 @@ func listToSlice[T any](xs *List[T]) []T {
 
 // listFromSlice folds a slice back into a cons list, preserving order.
 //
-// Backwards, because `Cons` prepends: walking forwards would reverse the batch,
+// Backward, because `Cons` prepends: walking forward would reverse the batch,
 // and `await_all`'s documented contract is "in the order the tasks were
 // spawned".
 func listFromSlice[T any](vs []T) *List[T] {

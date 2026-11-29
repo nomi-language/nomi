@@ -380,7 +380,7 @@ var FixturesLoaded = sync.OnceValue(func() bool {
 // MakeLoader returns the analysis.FileLoader the front end loads with.
 // Stdlib-routed loads use embedded
 // stdlib files; ordinary project loads read disk first so a local file
-// such as json.nomi is not shadowed by std/json.nomi. Centralised here
+// such as json.nomi is not shadowed by std/json.nomi. Centralized here
 // so both call sites share one implementation — runtime.makeLoader
 func MakeLoader() analysis.FileLoader { return MakeReportingLoader(nil) }
 

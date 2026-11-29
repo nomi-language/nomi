@@ -12,9 +12,9 @@ import (
 	"time"
 )
 
-// signalled runs `nomi run` on src and answers the process and a function
+// signaled runs `nomi run` on src and answers the process and a function
 // that waits for its next line of output to be want.
-func signalled(t *testing.T, src string) (*exec.Cmd, func(want string), *bytes.Buffer) {
+func signaled(t *testing.T, src string) (*exec.Cmd, func(want string), *bytes.Buffer) {
 	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows has no SIGHUP to send, and std::signals answers Unsupported there")
@@ -116,7 +116,7 @@ end
 // A program that receives Hangup gets one value per SIGHUP and keeps
 // running.
 func TestSignals_EachSIGHUPIsAValue(t *testing.T) {
-	cmd, next, stderr := signalled(t, `import
+	cmd, next, stderr := signaled(t, `import
     std::channels.Receiver
     std::io
     std::signals.{self, Signal}
@@ -145,7 +145,7 @@ end
 // A program that has not subscribed is ended by SIGHUP, as any process
 // that does not handle it is.
 func TestSignals_SIGHUPEndsAProgramThatDoesNotReceiveIt(t *testing.T) {
-	cmd, next, stderr := signalled(t, `import
+	cmd, next, stderr := signaled(t, `import
     std::duration.Duration
     std::io
     std::timer
@@ -166,7 +166,7 @@ end
 // `concurrent` block closes when the block ends and leaves the other
 // working, and when the outer one closes too, SIGHUP ends the program again.
 func TestSignals_TwoReceiversAndClosingThem(t *testing.T) {
-	cmd, next, stderr := signalled(t, `import
+	cmd, next, stderr := signaled(t, `import
     std::channels.Receiver
     std::duration.Duration
     std::io
@@ -212,7 +212,7 @@ end
 
 // A receiver waits in Channel.select beside a timer.
 func TestSignals_ASelectBetweenASignalAndATimer(t *testing.T) {
-	cmd, next, stderr := signalled(t, `import
+	cmd, next, stderr := signaled(t, `import
     std::channels.{Arm, Channel, Receiver}
     std::duration.Duration
     std::io
@@ -245,7 +245,7 @@ end
 // ends when the drain closes it, boot's cleanup runs, and the program
 // exits with 128 plus SIGTERM's number, as it does without a receiver.
 func TestSignals_SIGTERMDrainsATaskBlockedOnAReceiver(t *testing.T) {
-	cmd, next, stderr := signalled(t, `import
+	cmd, next, stderr := signaled(t, `import
     std::channels.Receiver
     std::duration.Duration
     std::io
@@ -289,7 +289,7 @@ end
 // that receives Hangup: the drain closed its receivers and keeps the signal
 // caught, so the program still exits with SIGTERM's status.
 func TestSignals_ASIGHUPDuringTheDrainIsDropped(t *testing.T) {
-	cmd, next, stderr := signalled(t, `import
+	cmd, next, stderr := signaled(t, `import
     std::duration.Duration
     std::io
     std::signals.{self, Signal}

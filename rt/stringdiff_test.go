@@ -375,10 +375,10 @@ func TestReplayDiffHeader(t *testing.T) {
 	}
 }
 
-// In colour, `-` rows are red, `+` rows green, and the numbers, the header,
+// In color, `-` rows are red, `+` rows green, and the numbers, the header,
 // `(empty line)` and the notes dim; with the escapes removed the report is
 // the plain one byte for byte.
-func TestStringDiffColour(t *testing.T) {
+func TestStringDiffColor(t *testing.T) {
 	t.Setenv("NOMI_COLOR", "always")
 	d := StringDiff("actual", "a\n\nb", "expected", "a\nc\n")
 	d.ExpectedLine = 7
@@ -393,12 +393,12 @@ func TestStringDiffColour(t *testing.T) {
 		"\x1b[2m\\ no newline at end\x1b[0m",
 	} {
 		if !strings.Contains(got, want) {
-			t.Errorf("the coloured report lacks %q:\n%q", want, got)
+			t.Errorf("the colored report lacks %q:\n%q", want, got)
 		}
 	}
 	plain := "  " + strings.ReplaceAll(FormatAssertionFailure(failure), "\n", "\n  ") + "\n"
 	plain = strings.ReplaceAll(plain, "  \n", "\n")
 	if stripped := stripANSI(got); stripped != plain {
-		t.Fatalf("colour changed more than the escape codes:\n%q\n%q", stripped, plain)
+		t.Fatalf("color changed more than the escape codes:\n%q\n%q", stripped, plain)
 	}
 }

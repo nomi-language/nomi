@@ -128,7 +128,7 @@ import "strconv"
 
 // CallSite is whether a call is in tail position.
 //
-// A TYPED ENUM AND NOT A BOOL, for `NewIterSignalling`'s reason stated the
+// A TYPED ENUM AND NOT A BOOL, for `NewIterSignaling`'s reason stated the
 // other way round. That uses two constructors because a bool parameter is one
 // somebody passes the wrong way round; here there are three forms, so two
 // constructors each would be six. A named type with no

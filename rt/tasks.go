@@ -52,7 +52,7 @@ const (
 //
 // Monomorphic, so the two String payloads share one field — the same slot
 // dedup rt.CalendarError's five String variants use, and internal/irbuild's
-// stdEnumDefs honours it from the spec's own `field` name. A generic struct
+// stdEnumDefs honors it from the spec's own `field` name. A generic struct
 // could not do this (see Fragment), but this one is not generic.
 //
 // Cancellation is deliberately absent from this enum, and that is std's design

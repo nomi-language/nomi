@@ -103,7 +103,7 @@ type preludeSpec struct {
 	// other.
 	//
 	// TestAssertionSubjectSetsAgreeWithTheChecker holds it against the CHECKER's
-	// own answer in both directions — behaviourally, by asking the front end
+	// own answer in both directions — behaviorally, by asking the front end
 	// whether `assert` accepts a value of each spec's type, because a list
 	// compared against a list would still pass if both were wrong.
 	assertionSubject bool
@@ -456,7 +456,7 @@ func (s *preludeSpec) matches(decl *ast.EnumDef) bool {
 			// Concrete but NOT a scalar: the payload names a monomorphic std
 			// enum CO-DECLARED with this spec's own type. The name check is an
 			// identity check only because of that co-declaration, and the
-			// origins are compared here so the licence is enforced at the
+			// origins are compared here so the license is enforced at the
 			// point it is used rather than trusted from the table.
 			//
 			// The payload enum's own SHAPE is validated separately, against

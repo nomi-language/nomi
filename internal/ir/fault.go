@@ -34,7 +34,7 @@ package ir
 // NO EDGE MEANS THE FAULT LEAVES THE FUNCTION, and that is recorded rather
 // than left as silence. `Block.Fault` answers `(id, false)` and the second
 // result is the statement: this block's faults unwind to the caller, which is
-// what the VM does, so the default is the behaviour and not an absence.
+// what the VM does, so the default is the behavior and not an absence.
 //
 // WHAT IS NOT TAKEN. No producer SETS a fault edge, because no Nomi construct
 // catches a fault: `?` is Nomi's non-local exit

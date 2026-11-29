@@ -4,7 +4,7 @@
 //# number is a whole `Int`.
 //#
 //# The stage is 400 wide and 300 high. The point 0, 0 is its center, `x`
-//# grows to the right and `y` grows upwards, as in school maths.
+//# grows to the right and `y` grows upward, as in school math.
 //#
 //# A size of zero or less draws nothing: a circle's radius, a rectangle's
 //# width or height, and the percent `size` takes. An outline of zero or

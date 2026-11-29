@@ -18,7 +18,7 @@ var v11pos = ir.At("v11.nomi", 1, 1)
 //
 // No retained body in either population lands in the HOST bucket, and a zero
 // nothing validates is indistinguishable from a classifier that stopped
-// recognising the failure. The plant is a marked crossing whose name the
+// recognizing the failure. The plant is a marked crossing whose name the
 // machine binds nothing for. The control is the same graph with `io.print`,
 // which the machine binds, so it also shows the crossing path itself works
 // rather than only that the classifier fires.

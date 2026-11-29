@@ -45,7 +45,7 @@ import "strconv"
 // | the position                       | WHERE THE FAILURE GOES              |
 //
 // The last row is the fault/delivery division of ir.go's package header, and
-// it is the reason there is no `trap bool` here. `assert`, `refute` and `testing.check` are ONE judgement with THREE
+// it is the reason there is no `trap bool` here. `assert`, `refute` and `testing.check` are ONE judgment with THREE
 // deliveries — a `return` out of a test function, a `return` of
 // `Err(f.NomiFailure())` out of an ordinary `fn`, and an ordinary `Result`
 // VALUE for `check`. irbuild picks the delivery from the boundary the checker
@@ -76,7 +76,7 @@ const (
 	// KeywordRefute is `refute e`: the polarity is inverted, and the consumer
 	// inverts the same comparison rather than writing a second one.
 	KeywordRefute
-	// KeywordCheck is `testing.check(e)`: the same judgement delivered as a
+	// KeywordCheck is `testing.check(e)`: the same judgment delivered as a
 	// `Result` value instead of an exit. It is the keyword whose Assert WRITES
 	// a destination; see NewAssert.
 	KeywordCheck
@@ -108,7 +108,7 @@ type Assert struct {
 	binding  *AssertBinding
 	// answer is an `Assertable` subject's own verdict: the
 	// `Option<AssertionDetails>` its `Assertable.failure` returned, which the
-	// producer calls before the judgement. NoTemp for every other subject.
+	// producer calls before the judgment. NoTemp for every other subject.
 	answer Temp
 }
 
@@ -138,7 +138,7 @@ type AssertStage struct {
 
 // NewAssert judges subj, which the report will print as text.
 //
-// dst is the temporary the judgement WRITES, and it is NoTemp for `assert` and
+// dst is the temporary the judgment WRITES, and it is NoTemp for `assert` and
 // `refute`. That is not an omission: their value is the subject itself (irbuild
 // returns the subject's own expression), which is what makes `truth = assert holds()` an ordinary
 // binding — so no instruction produces anything. `check` answers a fresh
@@ -193,8 +193,8 @@ func (a *Assert) WithBinding(b AssertBinding) *Assert {
 // WithAnswer marks the subject as an `Assertable` and attaches the
 // `Option<AssertionDetails>` its `Assertable.failure` answered, and answers a.
 //
-// AN OPERAND AND NOT A KIND FLAG. Which judgement applies is still read off
-// the subject (see the file header). What the judgement cannot read off the
+// AN OPERAND AND NOT A KIND FLAG. Which judgment applies is still read off
+// the subject (see the file header). What the judgment cannot read off the
 // subject is the verdict a user impl computes, because selecting that impl is
 // the producer's static dispatch. So the producer calls it and hands the
 // answer over.

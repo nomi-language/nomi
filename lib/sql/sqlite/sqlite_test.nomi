@@ -486,7 +486,7 @@ test "a rolled-back transaction leaves another task's write standing"
 end
 
 // A statement stops when its task does: a recursive query with no end
-// runs until its task is canceled, and the connection works afterwards.
+// runs until its task is canceled, and the connection works afterward.
 test "a statement stops when its task is canceled, and the connection goes on"
     db = sqlite.memory()?
     defer sql.close_quietly(db)

@@ -311,11 +311,11 @@ func CaptureDbg(fr *Frame, text func() string) bool {
 	return false
 }
 
-// DbgReportText is DbgText for a test report: coloured as the report colours
+// DbgReportText is DbgText for a test report: colored as the report colors
 // its own lines, by what stdout is, since the report is where the line
 // appears.
 func DbgReportText(line int, expr, rendered string) string {
-	return DbgText(colourAsStdout{io.Discard}, line, expr, rendered)
+	return DbgText(colorAsStdout{io.Discard}, line, expr, rendered)
 }
 
 // captureFor is the frame's innermost open capture that answers reads, or

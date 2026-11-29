@@ -124,7 +124,7 @@ func partOfEmoji(cluster []rune, k int) bool {
 // the rune before it and the rune after it are both non-ASCII letters or
 // combining marks. That keeps a Devanagari conjunct (`क्‍ष`, ZWJ after a
 // virama) and a Persian word (`می‌خواهم`, ZWNJ between letters) as typed.
-// It reads the neighbours from s, not the cluster, since uniseg ends the
+// It reads the neighbors from s, not the cluster, since uniseg ends the
 // cluster before the joiner with it (`क्‍` then `ष`, `ی‌` then `خ`), so the
 // letter it joins is in the next cluster. A joiner at either end of s, beside
 // an ASCII letter, a space, punctuation or another joiner stays escaped.

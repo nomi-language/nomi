@@ -2028,7 +2028,7 @@ func renderTryOpHover(sym *analysis.Symbol) string {
 		op = "!"
 	}
 	inputStr := displayValueType(sym.TryOp.InputTy)
-	successStr := inputStr // unrecognised input: show the raw type
+	successStr := inputStr // unrecognized input: show the raw type
 	branch := ""
 	if et, ok := sym.TryOp.InputTy.(*analysis.EnumType); ok {
 		switch {

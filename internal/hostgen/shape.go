@@ -363,7 +363,7 @@ func (r *Resolver) named(mod *Module, name string, params []ast.TypeExpr) (*Shap
 		return s, nil
 	case *ast.EnumDef:
 		// An enum resolves; whether it crosses is decided by the Go side. The
-		// marshaller projects only Bool, Option and Result as variants, so an
+		// marshaler projects only Bool, Option and Result as variants, so an
 		// enum crosses only where the Go type is rt's tagged-struct encoding
 		// of it (rt.Json, rt.Ordering, rt.Restart, ...); emit.go refuses the
 		// rest.

@@ -16,7 +16,7 @@
 // (mode_windows.go). A js/wasm or wasip1 build has no terminal: x/term
 // answers no there, so std::terminal answers NotATerminal at run time, and
 // one program builds for every target. `supports_color` asks the
-// environment first, by the rule the runtime's own colour follows
+// environment first, by the rule the runtime's own color follows
 // (rt.ColorChosen).
 //
 // # Modes

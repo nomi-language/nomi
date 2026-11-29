@@ -67,7 +67,7 @@ end
 `, "seed\n230\n9\ndbg line 21: until = [10, 20, 30]\ndbg line 26: last = [1, 2, 99]\ndbg line 31: kept = [2, 4]\n")
 }
 
-// A signal ending a `case` arm of a signalling callback leaves the callback
+// A signal ending a `case` arm of a signaling callback leaves the callback
 // as one ending a guard arm does: `break` stops with the accumulator, `break
 // v` with v, and `continue` keeps the accumulator.
 func TestIRSignal_CaseArmSignalLeavesTheCallback(t *testing.T) {

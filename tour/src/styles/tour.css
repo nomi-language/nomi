@@ -286,7 +286,7 @@ pre.nomi-tour {
 .nomi-tour .tok-var     { color: var(--tok-plain); }
 /* Code that has effects (files, the network, output), as its hover says:
    the language server's `effect` modifier. Bold in the token's own
-   colour, from the JetBrains Mono 700 face loaded above, so a marked
+   color, from the JetBrains Mono 700 face loaded above, so a marked
    token keeps the width of every other. */
 .nomi-tour .tok-effect {
   font-weight: 700;
@@ -300,7 +300,7 @@ pre.nomi-tour {
   color: var(--shiki-dark) !important;
 }
 /* A multi-file example's TOML tabs (highlight.mjs's renderToml), in the
-   colours Shiki's one-light and one-dark-pro give a static ```toml block. */
+   colors Shiki's one-light and one-dark-pro give a static ```toml block. */
 .nomi-tour .toml-table   { color: #4078f2; }
 .nomi-tour .toml-key,
 .nomi-tour .json-key     { color: #e45649; }
@@ -445,7 +445,7 @@ pre.nomi-tour {
   animation: nomi-spin 0.75s linear infinite;
 }
 /* A ```nomi-run error block: the example fails to compile on purpose. The
-   badge says so in words; the colour only repeats it. */
+   badge says so in words; the color only repeats it. */
 .nomi-expected-error {
   display: inline-flex;
   align-items: center;
@@ -454,7 +454,7 @@ pre.nomi-tour {
   border: 1px solid color-mix(in srgb, var(--tour-err) 55%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--tour-bg) 88%, var(--tour-err) 12%);
-  /* Pulled toward the text colour so the small label stays above 4.5:1. */
+  /* Pulled toward the text color so the small label stays above 4.5:1. */
   color: color-mix(in srgb, var(--tour-err) 80%, var(--tour-fg));
   font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
   font-size: 0.66em;
@@ -1185,7 +1185,7 @@ button.nomi-copy > svg + svg {
   color: color-mix(in srgb, var(--tour-fg) 70%, var(--tour-out-bg));
 }
 /* Over a program that did not compile: "Didn't compile", in the error
-   colour pulled toward the text's so the small heading stays above 4.5:1. */
+   color pulled toward the text's so the small heading stays above 4.5:1. */
 .nomi-out-title.is-compile-error {
   color: color-mix(in srgb, var(--tour-err) 80%, var(--tour-fg));
 }

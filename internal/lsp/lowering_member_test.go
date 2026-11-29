@@ -69,11 +69,11 @@ end
 
 pub once base = Iter.count(main.greeting())
 
-pub struct Labelled
+pub struct Labeled
     circle: Circle
 end
 
-derive Display for Labelled
+derive Display for Labeled
 
 impl Shape for Circle
     fn area(value: Circle) -> Int

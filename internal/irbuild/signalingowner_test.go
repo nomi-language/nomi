@@ -2,13 +2,13 @@ package irbuild
 
 import "testing"
 
-// Whether a qualified call drives its callback as a signalling one is read
+// Whether a qualified call drives its callback as a signaling one is read
 // from what the call's record says it is qualified with (recordedQualRoute,
-// irSignallingCallback), never from how the owner is spelled. A std type
+// irSignalingCallback), never from how the owner is spelled. A std type
 // imported under the name `Iter` keeps its own two-operand `map`, and
 // std's `Iter.map` and `Map.map_values`, named under other names, keep
-// their signalling callbacks.
-func TestSignallingCallback_ReadsTheOwnerTheRecordNames(t *testing.T) {
+// their signaling callbacks.
+func TestSignalingCallback_ReadsTheOwnerTheRecordNames(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}

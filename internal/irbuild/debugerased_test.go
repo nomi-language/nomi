@@ -16,7 +16,7 @@ import (
 //
 // Four renderings are pinned APART here and none may be collapsed into another:
 //
-//	Debug.inspect        declaration order, honours a hand-written impl
+//	Debug.inspect        declaration order, honors a hand-written impl
 //	assert values: row   rt.RowText / rt.InspectStruct — NAME sort,
 //	                     non-overridable
 //	Display / ${x}       a third renderer entirely

@@ -321,7 +321,7 @@ the lambda.
 
 A lambda can't return from the function it is written in. To stop a whole
 iteration because of something a callback saw, `break` from the callback and
-check the result afterwards.
+check the result afterward.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
