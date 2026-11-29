@@ -68,6 +68,11 @@ func renameTarget(dm *analysis.DocumentManager, doc *analysis.DocSnapshot, pos a
 	if target.Kind == analysis.SymbolModule && isImportPathSegment(doc.Nodes, target.Pos) {
 		return nil, protocol.Range{}, fmt.Errorf("'%s' is part of an import path; rename the file to change it", target.Name)
 	}
+	if target.Kind == analysis.SymbolDirectory {
+		// A directory or a package an import path names, at the import or
+		// at a use: its name is the directory's or the package's own.
+		return nil, protocol.Range{}, fmt.Errorf("'%s' is part of an import path; rename the directory to change it", target.Name)
+	}
 	if analysis.IsSynthesizedLine(target.Pos.Line) && target.ImplInterface == "" {
 		// A function the front end wrote for a declaration (a subtype's
 		// `try_from` and `unchecked`): the source holds its uses and no
