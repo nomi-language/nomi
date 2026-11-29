@@ -1,4 +1,4 @@
-package lsp
+package completion
 
 import (
 	"reflect"
@@ -269,17 +269,17 @@ func (h *sentinelHit) insideErrorNode() bool {
 // what was typed before the cursor and off..end the rest of the word.
 func wordBounds(content string, off int) (start, end int) {
 	start = off
-	for start > 0 && isWordByte(content[start-1]) {
+	for start > 0 && IsWordByte(content[start-1]) {
 		start--
 	}
 	end = off
-	for end < len(content) && isWordByte(content[end]) {
+	for end < len(content) && IsWordByte(content[end]) {
 		end++
 	}
 	return start, end
 }
 
-func isWordByte(c byte) bool {
+func IsWordByte(c byte) bool {
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'
 }
 
@@ -387,7 +387,7 @@ func pathBeforeWord(content string, start int) ([]string, bool) {
 	for i >= 2 && content[i-2:i] == "::" {
 		j := i - 2
 		k := j
-		for k > 0 && isWordByte(content[k-1]) {
+		for k > 0 && IsWordByte(content[k-1]) {
 			k--
 		}
 		if k == j {
@@ -396,7 +396,7 @@ func pathBeforeWord(content string, start int) ([]string, bool) {
 		segs = append([]string{content[k:j]}, segs...)
 		i = k
 	}
-	if len(segs) == 0 || i > 0 && (content[i-1] == '.' || isWordByte(content[i-1])) {
+	if len(segs) == 0 || i > 0 && (content[i-1] == '.' || IsWordByte(content[i-1])) {
 		return nil, false
 	}
 	line := content[strings.LastIndexByte(content[:i], '\n')+1 : i]

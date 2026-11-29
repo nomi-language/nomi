@@ -6,9 +6,11 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/completion"
 	"github.com/nomi-language/nomi/internal/format"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/textpos"
 	"github.com/nomi-language/nomi/internal/token"
 )
 
@@ -85,14 +87,14 @@ func (r *refactorRequest) ifCaseAtHeader() ast.Node {
 			if v.Then == nil || v.Cond == nil {
 				continue
 			}
-			start = posToOffset(r.offs, v.Line, v.Col)
+			start = textpos.Offset(r.offs, v.Line, v.Col)
 			if p, ok := r.parent[v].(*ast.If); ok && p.Else == v && p.Then != nil && p.Then.EndLine > 0 {
 				// The parent's branch ends at this rung's `else`.
-				start = posToOffset(r.offs, p.Then.EndLine, p.Then.EndCol)
+				start = textpos.Offset(r.offs, p.Then.EndLine, p.Then.EndCol)
 			}
 			// A block branch starts just past its `then`; an inline one
 			// at the `then`.
-			end = posToOffset(r.offs, v.Then.Line, v.Then.Col)
+			end = textpos.Offset(r.offs, v.Then.Line, v.Then.Col)
 			if v.Inline {
 				end += len("then")
 			}
@@ -100,7 +102,7 @@ func (r *refactorRequest) ifCaseAtHeader() ast.Node {
 			if r.isPipeStage(v) {
 				continue
 			}
-			start = posToOffset(r.offs, v.Line, v.Col)
+			start = textpos.Offset(r.offs, v.Line, v.Col)
 			end = r.caseBodyOpen(v)
 		default:
 			continue
@@ -115,7 +117,7 @@ func (r *refactorRequest) ifCaseAtHeader() ast.Node {
 // caseBodyOpen is the offset of the end of c's header line, where its arms
 // begin below, or -1.
 func (r *refactorRequest) caseBodyOpen(c *ast.Case) int {
-	from := posToOffset(r.offs, c.Line, c.Col) + len("case")
+	from := textpos.Offset(r.offs, c.Line, c.Col) + len("case")
 	if c.Value != nil {
 		_, e, ok := r.span(c.Value)
 		if !ok {
@@ -142,7 +144,7 @@ func (r *refactorRequest) ifCaseOffer(title string, old, built ast.Node) (offer,
 		return offer{}, false
 	}
 	edited := r.replace(start, end, text)
-	if !reparsesAs(edited, lineIndexOf(r.offs, start)+1, start-r.offs[lineIndexOf(r.offs, start)]+1, built) {
+	if !reparsesAs(edited, textpos.LineOf(r.offs, start)+1, start-r.offs[textpos.LineOf(r.offs, start)]+1, built) {
 		return offer{}, false
 	}
 	return offer{title: title, edited: edited}, true
@@ -489,7 +491,7 @@ func branchBlock(b *ast.CaseBranch) *ast.Block {
 	if blk, ok := b.Body.(*ast.Block); ok {
 		return blk
 	}
-	line, _ := nodePos(b.Body)
+	line, _ := completion.NodePos(b.Body)
 	var stmt ast.Node
 	switch v := b.Body.(type) {
 	case *ast.Return, *ast.Break, *ast.Continue:

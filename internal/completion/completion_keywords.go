@@ -1,12 +1,11 @@
-package lsp
+package completion
 
 import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/format"
-
-	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/nomi-language/nomi/internal/textpos"
 )
 
 // keywordShape is a keyword that opens a block, and the snippet it inserts
@@ -49,10 +48,10 @@ func (r *completionRequest) shapedKeywordCandidates(words []string) []candidate 
 			out[i].detail = shape.detail
 			out[i].asIs = true
 		}
-		if out[i].label == "if" && r.s.snippetSupport {
+		if out[i].label == "if" && r.env.Snippets {
 			out = append(out, candidate{
 				label:    "if else",
-				kind:     protocol.CompletionItemKindKeyword,
+				kind:     KindKeyword,
 				locality: 2,
 				snippet:  shapeText(ifElseShape.snippet, indent),
 				detail:   ifElseShape.detail,
@@ -67,8 +66,8 @@ func (r *completionRequest) shapedKeywordCandidates(words []string) []candidate 
 // cursor: not on a `//!` line, whose later lines would need the prompt too,
 // and not inside a string's `${...}`.
 func (r *completionRequest) shapesFit() bool {
-	offs := r.lines.starts
-	line := r.doc.Content[offs[lineIndexOf(offs, r.ctx.start)]:r.ctx.start]
+	offs := r.starts
+	line := r.doc.Content[offs[textpos.LineOf(offs, r.ctx.start)]:r.ctx.start]
 	if strings.HasPrefix(strings.TrimLeft(line, " \t"), "//!") {
 		return false
 	}

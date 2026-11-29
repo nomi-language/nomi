@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/textpos"
+
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
@@ -103,7 +105,7 @@ func TestImportInsertEdit_KeepsShebangFirst(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			edit := importInsertEdit(tc.content, lineOffsets(tc.content), nil, "import std::io")
+			edit := importInsertEdit(tc.content, textpos.LineStarts(tc.content), nil, "import std::io")
 			got := applyEditsForShebangTest(tc.content, edit)
 			if got != tc.want {
 				t.Fatalf("got %q, want %q", got, tc.want)
@@ -113,7 +115,7 @@ func TestImportInsertEdit_KeepsShebangFirst(t *testing.T) {
 }
 
 func applyEditsForShebangTest(content string, edit protocol.TextEdit) string {
-	offs := lineOffsets(content)
+	offs := textpos.LineStarts(content)
 	start := offs[edit.Range.Start.Line] + int(edit.Range.Start.Character)
 	end := offs[edit.Range.End.Line] + int(edit.Range.End.Character)
 	return content[:start] + edit.NewText + content[end:]

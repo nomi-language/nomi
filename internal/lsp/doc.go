@@ -27,6 +27,12 @@
 // of these requests waits up to analysisWait for its first analysis,
 // completion and signature help included.
 //
+// Completion in a Nomi document is internal/completion's answer, which the
+// tour's editors read too; textDocumentCompletion turns its items into the
+// protocol's (UTF-16 ranges, a sort text keeping its ranking, the edit
+// that adds an item's import) and keeps them for completionItem/resolve,
+// which renders an item's documentation.
+//
 // Checking a std module's bodies (std.StdLib.Bodies, which a process's
 // first lowering, an instance of a generic std function and hover's
 // examples ask for) writes into the shared stdlib's nodes, analyses and

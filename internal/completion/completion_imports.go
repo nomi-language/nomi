@@ -1,4 +1,4 @@
-package lsp
+package completion
 
 import (
 	"os"
@@ -11,13 +11,11 @@ import (
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
-
-	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 // projectRoot is the root the document's imports resolve from.
 func (r *completionRequest) projectRoot() string {
-	return r.s.docs.FindProjectRoot(uriToPath(r.doc.URI))
+	return r.env.Docs.FindProjectRoot(fileuri.ClientPath(r.doc.URI))
 }
 
 // importPathCandidates offers the next segment of an import path: `std` and
@@ -32,24 +30,24 @@ func (r *completionRequest) importPathCandidates() []candidate {
 	}
 	var out []candidate
 	if seg == 0 {
-		out = append(out, candidate{label: "std", kind: protocol.CompletionItemKindModule, detail: "the standard library", locality: 2})
+		out = append(out, candidate{label: "std", kind: KindModule, detail: "the standard library", locality: 2})
 	}
 	if len(segs) == 1 && segs[0] == "std" {
-		if r.s.std == nil {
+		if r.env.Std == nil {
 			return nil
 		}
-		for name := range r.s.std.Modules {
+		for name := range r.env.Std.Modules {
 			if !analysis.IsPublicStdModule(name) {
 				continue
 			}
-			out = append(out, candidate{label: name, kind: protocol.CompletionItemKindModule, detail: "std::" + name, locality: 2})
+			out = append(out, candidate{label: name, kind: KindModule, detail: "std::" + name, locality: 2})
 		}
 		return out
 	}
 	if len(segs) > 0 && segs[0] == "std" {
 		return out
 	}
-	self := uriToPath(r.doc.URI)
+	self := fileuri.ClientPath(r.doc.URI)
 	dir := filepath.Join(append([]string{r.projectRoot()}, segs...)...)
 	entries, _ := os.ReadDir(dir)
 	for _, e := range entries {
@@ -60,9 +58,9 @@ func (r *completionRequest) importPathCandidates() []candidate {
 		path := strings.Join(append(append([]string(nil), segs...), strings.TrimSuffix(name, ".nomi")), "/")
 		switch {
 		case e.IsDir():
-			out = append(out, candidate{label: name, kind: protocol.CompletionItemKindFolder, detail: path + "/", locality: 1})
+			out = append(out, candidate{label: name, kind: KindFolder, detail: path + "/", locality: 1})
 		case strings.HasSuffix(name, ".nomi") && filepath.Join(dir, name) != self:
-			out = append(out, candidate{label: strings.TrimSuffix(name, ".nomi"), kind: protocol.CompletionItemKindFile, detail: path, locality: 1})
+			out = append(out, candidate{label: strings.TrimSuffix(name, ".nomi"), kind: KindFile, detail: path, locality: 1})
 		}
 	}
 	return out
@@ -84,7 +82,7 @@ func (r *completionRequest) importNameCandidates() []candidate {
 	}
 	var out []candidate
 	if !stmt.IncludeParent {
-		out = append(out, candidate{label: "self", kind: protocol.CompletionItemKindKeyword, detail: "the file itself", locality: 2})
+		out = append(out, candidate{label: "self", kind: KindKeyword, detail: "the file itself", locality: 2})
 	}
 	for _, c := range r.filePublicNames(segs) {
 		if !listed[c.label] {
@@ -103,8 +101,8 @@ func (r *completionRequest) filePublicNames(segs []string) []candidate {
 		return nil
 	}
 	if segs[0] == "std" {
-		if len(segs) == 2 && r.s.std != nil {
-			return r.scopeMemberCandidates(r.s.std.Modules[segs[1]], func(*analysis.Symbol) bool { return true })
+		if len(segs) == 2 && r.env.Std != nil {
+			return r.scopeMemberCandidates(r.env.Std.Modules[segs[1]], func(*analysis.Symbol) bool { return true })
 		}
 		return nil
 	}
@@ -113,7 +111,7 @@ func (r *completionRequest) filePublicNames(segs []string) []candidate {
 
 // filePublicNamesAt is filePublicNames of the project file at path.
 func (r *completionRequest) filePublicNamesAt(path string) []candidate {
-	if snap := r.s.docs.Snapshot(fileuri.FromPath(path)); snap != nil && snap.Analysis != nil {
+	if snap := r.env.Docs.Snapshot(fileuri.FromPath(path)); snap != nil && snap.Analysis != nil {
 		return r.scopeMemberCandidates(snap.Analysis.ModuleScope, func(*analysis.Symbol) bool { return true })
 	}
 	data, err := os.ReadFile(path)
@@ -130,14 +128,14 @@ func (r *completionRequest) filePublicNamesAt(path string) []candidate {
 
 type publicDecl struct {
 	name string
-	kind protocol.CompletionItemKind
+	kind Kind
 }
 
 // seenDecls lists a file's top-level declarations by name, those whose
 // level sees accepts.
 func seenDecls(nodes []ast.Node, sees func(ast.Visibility) bool) []publicDecl {
 	var out []publicDecl
-	add := func(vis ast.Visibility, name string, kind protocol.CompletionItemKind) {
+	add := func(vis ast.Visibility, name string, kind Kind) {
 		if sees(vis) && name != "" {
 			out = append(out, publicDecl{name, kind})
 		}
@@ -145,23 +143,23 @@ func seenDecls(nodes []ast.Node, sees func(ast.Visibility) bool) []publicDecl {
 	for _, n := range nodes {
 		switch d := n.(type) {
 		case *ast.FuncDef:
-			add(d.Visibility, d.Name, protocol.CompletionItemKindFunction)
+			add(d.Visibility, d.Name, KindFunction)
 		case *ast.ExternFunc:
-			add(d.Visibility, d.Name, protocol.CompletionItemKindFunction)
+			add(d.Visibility, d.Name, KindFunction)
 		case *ast.StructDef:
-			add(d.Visibility, d.Name, protocol.CompletionItemKindStruct)
+			add(d.Visibility, d.Name, KindStruct)
 		case *ast.EnumDef:
-			add(d.Visibility, d.Name, protocol.CompletionItemKindEnum)
+			add(d.Visibility, d.Name, KindEnum)
 		case *ast.TypeDef:
-			add(d.Visibility, d.Name, protocol.CompletionItemKindClass)
+			add(d.Visibility, d.Name, KindClass)
 		case *ast.ExternType:
-			add(d.Visibility, d.Name, protocol.CompletionItemKindClass)
+			add(d.Visibility, d.Name, KindClass)
 		case *ast.TypeAlias:
-			add(d.Visibility, d.Name, protocol.CompletionItemKindClass)
+			add(d.Visibility, d.Name, KindClass)
 		case *ast.InterfaceDef:
-			add(d.Visibility, d.Name, protocol.CompletionItemKindInterface)
+			add(d.Visibility, d.Name, KindInterface)
 		case *ast.OnceBinding:
-			add(d.Visibility, d.Name, protocol.CompletionItemKindConstant)
+			add(d.Visibility, d.Name, KindConstant)
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].name < out[j].name })
@@ -190,16 +188,16 @@ func (r *completionRequest) pathSegmentCandidates() []candidate {
 		return nil
 	}
 	spelled := strings.Join(segs, ast.PathSeparator) + ast.PathSeparator
-	self := uriToPath(r.doc.URI)
+	self := fileuri.ClientPath(r.doc.URI)
 	var out []candidate
 	for _, f := range listing.Files {
 		if listing.Dir != "" && filepath.Join(listing.Dir, f+".nomi") == self {
 			continue
 		}
-		out = append(out, candidate{label: f, kind: protocol.CompletionItemKindFile, detail: spelled + f, locality: 1})
+		out = append(out, candidate{label: f, kind: KindFile, detail: spelled + f, locality: 1})
 	}
 	for _, d := range listing.Dirs {
-		out = append(out, candidate{label: d, kind: protocol.CompletionItemKindFolder, detail: spelled + d + ast.PathSeparator, locality: 1})
+		out = append(out, candidate{label: d, kind: KindFolder, detail: spelled + d + ast.PathSeparator, locality: 1})
 	}
 	return out
 }

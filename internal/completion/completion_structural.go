@@ -1,4 +1,4 @@
-package lsp
+package completion
 
 import (
 	"fmt"
@@ -7,8 +7,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/format"
-
-	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/nomi-language/nomi/internal/textpos"
 )
 
 // structFieldCandidates offers the fields a struct literal has not written
@@ -108,15 +107,15 @@ func (r *completionRequest) caseArmCandidates() []candidate {
 				snippet.WriteString("\n" + indent)
 				plain.WriteString("\n" + indent)
 			}
-			pat, next := variantPattern(v, n, true)
+			pat, next := VariantPattern(v, n, true)
 			snippet.WriteString(fmt.Sprintf("%s -> ${%d}", pat, next))
 			n = next + 1
-			plainPat, _ := variantPattern(v, 0, false)
+			plainPat, _ := VariantPattern(v, 0, false)
 			plain.WriteString(plainPat + " -> ")
 		}
 		out = append(out, candidate{
 			label:    "all missing arms",
-			kind:     protocol.CompletionItemKindSnippet,
+			kind:     KindSnippet,
 			detail:   fmt.Sprintf("%d arms of %s", len(missing), et.Name),
 			insert:   plain.String(),
 			snippet:  snippet.String(),
@@ -131,11 +130,11 @@ func (r *completionRequest) caseArmCandidates() []candidate {
 		members = sym.Members
 	}
 	for i, v := range missing {
-		pat, next := variantPattern(v, 1, true)
-		plainPat, _ := variantPattern(v, 0, false)
+		pat, next := VariantPattern(v, 1, true)
+		plainPat, _ := VariantPattern(v, 0, false)
 		out = append(out, candidate{
 			label:   "." + v.Name,
-			kind:    protocol.CompletionItemKindEnumMember,
+			kind:    KindEnumMember,
 			sym:     realSymbol(members[v.Name]),
 			insert:  plainPat + " -> ",
 			snippet: fmt.Sprintf("%s -> ${%d}", pat, next),
@@ -165,9 +164,9 @@ func coveredVariants(c *ast.Case, skip int) (map[string]bool, bool) {
 		case *ast.DotVariant:
 			covered[p.Name] = true
 		case *ast.EnumPattern:
-			covered[variantNameOf(p.Variant)] = true
+			covered[VariantNameOf(p.Variant)] = true
 		case *ast.StructPattern:
-			covered[variantNameOf(p.TypeName)] = true
+			covered[VariantNameOf(p.TypeName)] = true
 		case *ast.OrPattern:
 			for _, alt := range p.Alternatives {
 				if mark(alt, guarded) {
@@ -188,9 +187,9 @@ func coveredVariants(c *ast.Case, skip int) (map[string]bool, bool) {
 	return covered, false
 }
 
-// variantNameOf reads the variant a pattern head names: `.Red`, `Red`,
+// VariantNameOf reads the variant a pattern head names: `.Red`, `Red`,
 // `Color.Red`.
-func variantNameOf(te ast.TypeExpr) string {
+func VariantNameOf(te ast.TypeExpr) string {
 	switch v := te.(type) {
 	case *ast.DotVariantType:
 		return v.Name
@@ -200,15 +199,15 @@ func variantNameOf(te ast.TypeExpr) string {
 		}
 		return v.Name
 	case *ast.QualifiedType:
-		return variantNameOf(v.Member)
+		return VariantNameOf(v.Member)
 	}
 	return ""
 }
 
-// variantPattern renders the dot-leading pattern that matches v and binds its
+// VariantPattern renders the dot-leading pattern that matches v and binds its
 // payload: `.Point`, `.Some(value)`, `.Rect{w:, h:}`. As a snippet each binding
 // is a placeholder numbered from n; it returns the next free number.
-func variantPattern(v analysis.VariantDef, n int, snippet bool) (string, int) {
+func VariantPattern(v analysis.VariantDef, n int, snippet bool) (string, int) {
 	hole := func(name string) string {
 		if !snippet {
 			return name
@@ -247,8 +246,8 @@ func fieldNames(fields []analysis.FieldDef, hole func(string) string) string {
 
 // lineIndent is the leading whitespace of the cursor's line.
 func (r *completionRequest) lineIndent() string {
-	offs := r.lines.starts
-	start := offs[lineIndexOf(offs, r.ctx.start)]
+	offs := r.starts
+	start := offs[textpos.LineOf(offs, r.ctx.start)]
 	end := start
 	for end < len(r.doc.Content) && (r.doc.Content[end] == ' ' || r.doc.Content[end] == '\t') {
 		end++
@@ -270,10 +269,10 @@ func (r *completionRequest) bootCandidates() []candidate {
 		switch {
 		case real.Kind == analysis.SymbolModule && real.ModuleScope != nil:
 			if boot := real.ModuleScope.LookupLocal("boot"); boot != nil && isBoot(boot) {
-				out = append(out, candidate{label: name + ".boot", kind: protocol.CompletionItemKindFunction, sym: boot, filter: name, locality: -1})
+				out = append(out, candidate{label: name + ".boot", kind: KindFunction, sym: boot, filter: name, locality: -1})
 			}
 		case name == "boot" && isBoot(sym):
-			out = append(out, candidate{label: "boot", kind: protocol.CompletionItemKindFunction, sym: sym, locality: -1})
+			out = append(out, candidate{label: "boot", kind: KindFunction, sym: sym, locality: -1})
 		}
 	}
 	return append(out, r.scopeCandidates(valueSymbol)...)

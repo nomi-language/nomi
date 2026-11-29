@@ -1,6 +1,9 @@
-package lsp
+package completion
 
-import "github.com/nomi-language/nomi/internal/analysis"
+import (
+	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/textpos"
+)
 
 // completionPositions maps positions of the latest text, which completion
 // reparses, into the text the snapshot's analysis was built from. The two
@@ -42,12 +45,12 @@ func newCompletionPositions(analyzed, latest string) completionPositions {
 		suffix++
 	}
 	m := completionPositions{
-		newOffs:   lineOffsets(latest),
-		oldOffs:   lineOffsets(analyzed),
+		newOffs:   textpos.LineStarts(latest),
+		oldOffs:   textpos.LineStarts(analyzed),
 		changeEnd: len(latest) - suffix,
 		delta:     len(latest) - len(analyzed),
 	}
-	m.lineStart = m.newOffs[lineIndexOf(m.newOffs, prefix)]
+	m.lineStart = m.newOffs[textpos.LineOf(m.newOffs, prefix)]
 	m.editPos = offsetPos(m.oldOffs, prefix)
 	return m
 }
@@ -58,7 +61,7 @@ func (m completionPositions) toAnalyzed(p analysis.Pos) (analysis.Pos, bool) {
 	if m.identity {
 		return p, true
 	}
-	off := posToOffset(m.newOffs, p.Line, p.Col)
+	off := textpos.Offset(m.newOffs, p.Line, p.Col)
 	switch {
 	case off < m.lineStart:
 		return p, true
@@ -90,6 +93,6 @@ func (m completionPositions) analyzedKey(k exprKey) (exprKey, bool) {
 
 // offsetPos converts a byte offset into a 1-based position.
 func offsetPos(offs []int, off int) analysis.Pos {
-	line := lineIndexOf(offs, off)
+	line := textpos.LineOf(offs, off)
 	return analysis.Pos{Line: line + 1, Col: off - offs[line] + 1}
 }

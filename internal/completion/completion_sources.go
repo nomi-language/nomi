@@ -1,4 +1,4 @@
-package lsp
+package completion
 
 import (
 	"sort"
@@ -6,8 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/hoverdoc"
-
-	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 // Keywords offered by position. A statement position offers everything an
@@ -27,7 +25,7 @@ var (
 func keywordCandidates(words []string) []candidate {
 	out := make([]candidate, 0, len(words))
 	for _, w := range words {
-		out = append(out, candidate{label: w, kind: protocol.CompletionItemKindKeyword, locality: 2})
+		out = append(out, candidate{label: w, kind: KindKeyword, locality: 2})
 	}
 	return out
 }
@@ -157,7 +155,7 @@ func (r *completionRequest) variantCandidates() []candidate {
 	var out []candidate
 	for name, owners := range byName {
 		if len(owners) == 1 {
-			out = append(out, candidate{label: name, kind: protocol.CompletionItemKindEnumMember, sym: owners[0].variant, locality: 2})
+			out = append(out, candidate{label: name, kind: KindEnumMember, sym: owners[0].variant, locality: 2})
 			continue
 		}
 		// Accepting the variant inserts the same text whichever enum it
@@ -191,7 +189,7 @@ func (r *completionRequest) variantCandidates() []candidate {
 		}
 		out = append(out, candidate{
 			label:    name,
-			kind:     protocol.CompletionItemKindEnumMember,
+			kind:     KindEnumMember,
 			locality: 2,
 			detail:   "variant of " + strings.Join(enums, ", "),
 			doc:      strings.Join(docs, "\n\n"),
@@ -209,7 +207,7 @@ func (r *completionRequest) enumVariantCandidates(et *analysis.EnumType) []candi
 	}
 	out := make([]candidate, 0, len(et.Variants))
 	for _, v := range et.Variants {
-		c := candidate{label: v.Name, kind: protocol.CompletionItemKindEnumMember, locality: 2, typ: et}
+		c := candidate{label: v.Name, kind: KindEnumMember, locality: 2, typ: et}
 		if m := realSymbol(members[v.Name]); m != nil {
 			c.sym = m
 		} else {
@@ -254,8 +252,8 @@ func (r *completionRequest) moduleScopeOf(name string) *analysis.Scope {
 		}
 		return nil
 	}
-	if r.s.std != nil {
-		return r.s.std.Modules[name]
+	if r.env.Std != nil {
+		return r.env.Std.Modules[name]
 	}
 	return nil
 }
@@ -276,7 +274,7 @@ func testGroupCandidates(has map[string]bool, indent string) []candidate {
 		snippet, plain := testGroupLine(kw, indent)
 		out = append(out, candidate{
 			label:    kw,
-			kind:     protocol.CompletionItemKindKeyword,
+			kind:     KindKeyword,
 			locality: 2,
 			order:    i,
 			snippet:  snippet,

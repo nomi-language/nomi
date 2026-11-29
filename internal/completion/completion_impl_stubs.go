@@ -1,4 +1,4 @@
-package lsp
+package completion
 
 import (
 	"fmt"
@@ -10,9 +10,8 @@ import (
 	"github.com/nomi-language/nomi/internal/hoverdoc"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/textpos"
 	"github.com/nomi-language/nomi/internal/token"
-
-	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 // Inside `impl Iface for T { ... }`, where a function declaration can start,
@@ -46,10 +45,10 @@ func classifyImplItem(ctx *completionContext, content string, off int) bool {
 	if !strings.Contains(content[:ctx.start], "impl") {
 		return false
 	}
-	offs := lineOffsets(content)
+	offs := textpos.LineStarts(content)
 	tokens := lexer.Lex(content)
-	offOf := func(t token.Token) int { return posToOffset(offs, t.Line, t.Col) }
-	lineStart := offs[lineIndexOf(offs, ctx.start)]
+	offOf := func(t token.Token) int { return textpos.Offset(offs, t.Line, t.Col) }
+	lineStart := offs[textpos.LineOf(offs, ctx.start)]
 
 	// first is the first token at or after the word; the tokens on the
 	// cursor's line before it may only be `fn`.
@@ -121,7 +120,7 @@ func classifyImplItem(ctx *completionContext, content string, off int) bool {
 
 	// The block runs to its `end`, or, unclosed, to the next line after
 	// the cursor's that starts at column 1.
-	cursorLine := lineIndexOf(offs, ctx.start) + 1
+	cursorLine := textpos.LineOf(offs, ctx.start) + 1
 	site := &implStubSite{header: header, written: map[string]bool{}}
 	end, closed := len(content), false
 	if close := spans[impl]; close >= 0 {
@@ -232,7 +231,7 @@ func (r *completionRequest) implStubCandidates() []candidate {
 		}
 		out = append(out, candidate{
 			label:    "all missing functions",
-			kind:     protocol.CompletionItemKindSnippet,
+			kind:     KindSnippet,
 			detail:   fmt.Sprintf("%d functions of %s", len(required), ifaceName),
 			insert:   lead + plain.String(),
 			snippet:  lead + snippet.String(),
@@ -248,7 +247,7 @@ func (r *completionRequest) implStubCandidates() []candidate {
 		}
 		out = append(out, candidate{
 			label:   m.Name,
-			kind:    protocol.CompletionItemKindMethod,
+			kind:    KindMethod,
 			detail:  detail,
 			doc:     m.Doc,
 			insert:  lead + g.stub(m, indent, "", false),
@@ -290,6 +289,53 @@ func (r *completionRequest) interfaceDecl(te ast.TypeExpr) *ast.InterfaceDef {
 	return idef
 }
 
+// Stubs writes the declarations of the functions an impl of an interface
+// requires and does not write, as completion writes them in the block
+// (the quick fix "Implement missing functions").
+type Stubs struct {
+	// Required are the interface's functions with no default that the
+	// block does not write, in the interface's order.
+	Required []*ast.InterfaceMethod
+	g        *stubGen
+}
+
+// ImplStubs answers the Stubs of impl, an interface impl block of fa, the
+// interface found as completion finds it from the header in fa's module
+// scope, or nil when the interface is not found.
+func ImplStubs(env Env, fa *analysis.FileAnalysis, impl *ast.ImplBlock) *Stubs {
+	r := &completionRequest{env: env, fa: fa, scope: fa.ModuleScope}
+	idef := r.interfaceDecl(impl.Interface)
+	if idef == nil {
+		return nil
+	}
+	site := &implStubSite{header: impl, items: impl.Items, written: map[string]bool{}}
+	for _, item := range impl.Items {
+		switch it := item.(type) {
+		case *ast.FuncDef:
+			site.written[it.Name] = true
+		case *ast.ExternFunc:
+			site.written[it.Name] = true
+		}
+	}
+	s := &Stubs{g: newStubGen(idef, site)}
+	for i := range idef.Methods {
+		m := &idef.Methods[i]
+		if m.Body == nil && !m.Extern && !site.written[m.Name] {
+			s.Required = append(s.Required, m)
+		}
+	}
+	return s
+}
+
+// Stub is m's declaration in plain text, its signature and then body on
+// its own line one level in from indent, the indentation of its `end`.
+func (s *Stubs) Stub(m *ast.InterfaceMethod, indent, body string) string {
+	return s.g.stub(m, indent, body, false)
+}
+
+// Signature is m's signature as the block's receiver writes it.
+func (s *Stubs) Signature(m *ast.InterfaceMethod) string { return s.g.signature(m, false) }
+
 // stubGen writes the declarations of one interface's functions for one
 // impl block.
 type stubGen struct {
@@ -307,7 +353,7 @@ func newStubGen(idef *ast.InterfaceDef, site *implStubSite) *stubGen {
 	recv := site.header.Receiver
 	g := &stubGen{
 		receiver: recv.TypeString(),
-		selfName: snakeCase(receiverBaseName(recv)),
+		selfName: snakeCase(ReceiverBaseName(recv)),
 		args:     map[string]string{},
 		holes:    map[string]int{},
 	}
@@ -472,7 +518,7 @@ func (g *stubGen) selfNameFor(m *ast.InterfaceMethod) string {
 			selfs++
 		}
 	}
-	if selfs != 1 || !isPlainIdent(g.selfName) {
+	if selfs != 1 || !IsPlainIdent(g.selfName) {
 		return ""
 	}
 	for _, p := range m.Params {
@@ -557,23 +603,23 @@ func typeParamNames(tps []ast.TypeParam) map[string]bool {
 	return out
 }
 
-// receiverBaseName is the receiver type's own name, without its file or
+// ReceiverBaseName is the receiver type's own name, without its file or
 // type arguments: `Set` for `Set<T>`, `Item` for `shop.Item`.
-func receiverBaseName(te ast.TypeExpr) string {
+func ReceiverBaseName(te ast.TypeExpr) string {
 	switch t := te.(type) {
 	case *ast.SimpleType:
 		return t.Name
 	case *ast.GenericType:
 		return t.Name
 	case *ast.QualifiedType:
-		return receiverBaseName(t.Member)
+		return ReceiverBaseName(t.Member)
 	}
 	return ""
 }
 
-// isPlainIdent reports whether s lexes as one ordinary identifier, not a
+// IsPlainIdent reports whether s lexes as one ordinary identifier, not a
 // keyword (`test`, `case`, `type`).
-func isPlainIdent(s string) bool {
+func IsPlainIdent(s string) bool {
 	if s == "" {
 		return false
 	}

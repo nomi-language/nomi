@@ -2,10 +2,44 @@
 // which the lexer and analyzer count, and UTF-16 code units, which LSP
 // clients count by default and JavaScript strings index by. The language
 // server (internal/lsp) and the tour's highlighter (internal/semtokens,
-// cmd/nomi-wasm) both convert through it.
+// cmd/nomi-wasm) both convert through it. It also finds a byte offset and
+// its line from the starts of a text's lines (LineStarts), as the language
+// server and completion (internal/completion) read them.
 package textpos
 
-import "unicode/utf8"
+import (
+	"sort"
+	"unicode/utf8"
+)
+
+// LineStarts is the byte offset of the start of each 0-based line of
+// content.
+func LineStarts(content string) []int {
+	offs := []int{0}
+	for i := 0; i < len(content); i++ {
+		if content[i] == '\n' {
+			offs = append(offs, i+1)
+		}
+	}
+	return offs
+}
+
+// Offset is the byte offset of the 1-based line and byte column over starts
+// (LineStarts), or 0 for a line out of range.
+func Offset(starts []int, line, col int) int {
+	idx := line - 1
+	if idx < 0 || idx >= len(starts) {
+		return 0
+	}
+	return starts[idx] + (col - 1)
+}
+
+// LineOf is the 0-based line of starts (LineStarts) that holds the byte at
+// offset.
+func LineOf(starts []int, offset int) int {
+	// The first line starting after offset, less one.
+	return max(sort.SearchInts(starts, offset+1)-1, 0)
+}
 
 // UTF16Col is the 0-based UTF-16 column of the 0-based byte column byteCol
 // in line. A byte column inside a multi-byte character counts that whole

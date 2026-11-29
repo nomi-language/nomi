@@ -12,6 +12,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/textpos"
 	"github.com/nomi-language/nomi/internal/token"
 	"github.com/nomi-language/nomi/vmhost"
 
@@ -154,7 +155,7 @@ func staticLiterals(content string, fa *analysis.FileAnalysis) []staticLiteral {
 	if fa == nil || fa.Program().ImplIndex == nil || !strings.ContainsAny(content, "\"`") {
 		return nil
 	}
-	offs := lineOffsets(content)
+	offs := textpos.LineStarts(content)
 	var out []staticLiteral
 	for _, tok := range lexer.Lex(content) {
 		var delim string
@@ -168,7 +169,7 @@ func staticLiterals(content string, fa *analysis.FileAnalysis) []staticLiteral {
 		default:
 			continue
 		}
-		open := posToOffset(offs, tok.Line, tok.Col)
+		open := textpos.Offset(offs, tok.Line, tok.Col)
 		start := open - len(tok.Tag)
 		if start < 0 || !strings.HasPrefix(content[open:], delim) || content[start:open] != tok.Tag {
 			continue
@@ -383,7 +384,7 @@ func (s *Server) literalHover(snap *analysis.DocSnapshot, off int) (text string,
 			return "", protocol.Range{}, false, false
 		}
 		md := fmt.Sprintf("```nomi\n%s: %s\n```\n\n```text\n%s\n```", literalLabel(lit), lit.typ, r.text)
-		return md, byteRange(lineOffsets(snap.Content), lit.start, lit.end), off < lit.start+len(lit.tag), true
+		return md, byteRange(textpos.LineStarts(snap.Content), lit.start, lit.end), off < lit.start+len(lit.tag), true
 	}
 	return "", protocol.Range{}, false, false
 }
@@ -406,7 +407,7 @@ func literalLabel(lit staticLiteral) string {
 
 // byteRange is the protocol range of a byte span, in byte columns.
 func byteRange(offs []int, start, end int) protocol.Range {
-	sl, el := lineIndexOf(offs, start), lineIndexOf(offs, end)
+	sl, el := textpos.LineOf(offs, start), textpos.LineOf(offs, end)
 	return protocol.Range{
 		Start: protocol.Position{Line: uint32(sl), Character: uint32(start - offs[sl])},
 		End:   protocol.Position{Line: uint32(el), Character: uint32(end - offs[el])},

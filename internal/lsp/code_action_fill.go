@@ -8,8 +8,10 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/completion"
 	"github.com/nomi-language/nomi/internal/format"
 	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/textpos"
 	"github.com/nomi-language/nomi/internal/token"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -239,42 +241,22 @@ func (f *fillRequest) fillFunctions(t *fillTarget) (string, string, bool) {
 	if impl == nil {
 		return "", "", false
 	}
-	r := &completionRequest{s: f.s, fa: f.fa, scope: f.fa.ModuleScope}
-	idef := r.interfaceDecl(impl.Interface)
-	if idef == nil {
+	g := completion.ImplStubs(f.s.completionEnv(), f.fa, impl)
+	if g == nil || len(g.Required) == 0 {
 		return "", "", false
 	}
-	site := &implStubSite{header: impl, items: impl.Items, written: map[string]bool{}}
-	for _, item := range impl.Items {
-		switch it := item.(type) {
-		case *ast.FuncDef:
-			site.written[it.Name] = true
-		case *ast.ExternFunc:
-			site.written[it.Name] = true
-		}
-	}
-	var required []*ast.InterfaceMethod
-	for i := range idef.Methods {
-		m := &idef.Methods[i]
-		if m.Body == nil && !m.Extern && !site.written[m.Name] {
-			required = append(required, m)
-		}
-	}
-	if len(required) == 0 {
-		return "", "", false
-	}
-	g := newStubGen(idef, site)
+	required := g.Required
 	indent := strings.Repeat(" ", format.IndentWidth)
 	stubs := make([]string, len(required))
 	for i, m := range required {
-		stubs[i] = indent + g.stub(m, indent, f.placeholderAt(impl.Line, impl.Col, g.signature(m, false)), false)
+		stubs[i] = indent + g.Stub(m, indent, f.placeholderAt(impl.Line, impl.Col, g.Signature(m)))
 	}
 
 	title := "Implement missing functions"
 	if len(required) == 1 {
 		title = fmt.Sprintf("Implement missing function '%s'", required[0].Name)
 	}
-	endOff := posToOffset(f.offs, impl.EndLine, impl.EndCol)
+	endOff := textpos.Offset(f.offs, impl.EndLine, impl.EndCol)
 	if impl.EndLine == 0 || !f.endAt(endOff) {
 		return "", "", false
 	}
@@ -292,7 +274,7 @@ func (f *fillRequest) fillFunctions(t *fillTarget) (string, string, bool) {
 	if f.endOnHeaderLine(endOff) {
 		lines = strings.Join(stubs, "\n\n") + "\n"
 	}
-	return title, f.insertBeforeEnd(endOff, posToOffset(f.offs, impl.Line, impl.Col), lines), true
+	return title, f.insertBeforeEnd(endOff, textpos.Offset(f.offs, impl.Line, impl.Col), lines), true
 }
 
 // endAt reports whether the `end` keyword starts at off.
@@ -363,7 +345,7 @@ func (f *fillRequest) fillFields(t *fillTarget) (string, string, bool) {
 	if len(missing) == 0 {
 		return "", "", false
 	}
-	open, close, ok := f.braceAfter(posToOffset(f.offs, lit.Line, lit.Col))
+	open, close, ok := f.braceAfter(textpos.Offset(f.offs, lit.Line, lit.Col))
 	if !ok {
 		return "", "", false
 	}
@@ -408,7 +390,7 @@ func (f *fillRequest) missingFields(lit *ast.StructLit) []string {
 	case *analysis.StructType:
 		fields = t.Fields
 	case *analysis.EnumType:
-		name := variantNameOf(lit.TypeName)
+		name := completion.VariantNameOf(lit.TypeName)
 		for _, v := range t.Variants {
 			if v.Name != name {
 				continue
@@ -455,7 +437,7 @@ func (f *fillRequest) fillArms(t *fillTarget) (string, string, bool) {
 		found := false
 		for _, v := range et.Variants {
 			if v.Name == name {
-				pat, _ := variantPattern(v, 0, false)
+				pat, _ := completion.VariantPattern(v, 0, false)
 				arms = append(arms, pat+" -> "+f.placeholderAt(c.Line, c.Col, pat))
 				found = true
 			}
@@ -470,11 +452,11 @@ func (f *fillRequest) fillArms(t *fillTarget) (string, string, bool) {
 	if c.Span.IsZero() {
 		return "", "", false
 	}
-	endOff := posToOffset(f.offs, c.Span.EndLine, c.Span.EndCol) - len("end")
+	endOff := textpos.Offset(f.offs, c.Span.EndLine, c.Span.EndCol) - len("end")
 	if !f.endAt(endOff) {
 		return "", "", false
 	}
-	headerOff := posToOffset(f.offs, c.Line, c.Col)
+	headerOff := textpos.Offset(f.offs, c.Line, c.Col)
 	indent := f.lineIndentAt(headerOff) + strings.Repeat(" ", format.IndentWidth)
 	if len(c.Branches) > 0 {
 		indent = strings.Repeat(" ", c.Branches[0].Col-1)
@@ -573,11 +555,11 @@ func (f *fillRequest) tokenAt(off int) int {
 }
 
 func (f *fillRequest) offOf(t token.Token) int {
-	return posToOffset(f.offs, t.Line, t.Col)
+	return textpos.Offset(f.offs, t.Line, t.Col)
 }
 
 func (f *fillRequest) lineStart(off int) int {
-	return f.offs[lineIndexOf(f.offs, off)]
+	return f.offs[textpos.LineOf(f.offs, off)]
 }
 
 // lineIndentAt is the leading whitespace of the line holding off.

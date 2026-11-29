@@ -1,10 +1,8 @@
-package lsp
+package completion
 
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-
-	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
 // memberCandidates offers what can follow `X.`. X names a file object, an
@@ -21,7 +19,7 @@ func (r *completionRequest) memberCandidates() []candidate {
 			// `impl Iter<T> { ... }` block declares on it (`Iter.map`).
 			out := interfaceFunctionCandidates(sym)
 			for name, fn := range r.ownerFunctions(sym.Name) {
-				out = append(out, candidate{label: name, kind: protocol.CompletionItemKindMethod, sym: fn, locality: 2})
+				out = append(out, candidate{label: name, kind: KindMethod, sym: fn, locality: 2})
 			}
 			return out
 		case isTypeParam(sym):
@@ -29,11 +27,11 @@ func (r *completionRequest) memberCandidates() []candidate {
 		case typeSymbol(sym):
 			return r.ownerCandidates(sym)
 		}
-	} else if id, ok := obj.(*ast.Ident); ok && r.s.std != nil && r.scope.Lookup(id.Name) == nil {
+	} else if id, ok := obj.(*ast.Ident); ok && r.env.Std != nil && r.scope.Lookup(id.Name) == nil {
 		// A stdlib file the document has not imported yet (`io.` with no
 		// `import std::io`): its members, so the name being typed can be
 		// found before the import is added.
-		if scope := r.s.std.Modules[id.Name]; scope != nil {
+		if scope := r.env.Std.Modules[id.Name]; scope != nil {
 			return r.scopeMemberCandidates(scope, valueSymbol)
 		}
 	}
@@ -97,7 +95,7 @@ func interfaceFunctionCandidates(iface *analysis.Symbol) []candidate {
 		if m == nil || m.Kind != analysis.SymbolInterfaceMethod {
 			continue
 		}
-		out = append(out, candidate{label: name, kind: protocol.CompletionItemKindMethod, sym: m, locality: 2})
+		out = append(out, candidate{label: name, kind: KindMethod, sym: m, locality: 2})
 	}
 	return out
 }
@@ -161,7 +159,7 @@ func (r *completionRequest) ownerCandidates(owner *analysis.Symbol) []candidate 
 		return out
 	}
 	for name, fn := range r.ownerFunctions(r.ownerNameOf(owner)) {
-		out = append(out, candidate{label: name, kind: protocol.CompletionItemKindMethod, sym: fn, locality: 2})
+		out = append(out, candidate{label: name, kind: KindMethod, sym: fn, locality: 2})
 	}
 	for name, m := range owner.Members {
 		m = realSymbol(m)
@@ -170,9 +168,9 @@ func (r *completionRequest) ownerCandidates(owner *analysis.Symbol) []candidate 
 		}
 		switch m.Kind {
 		case analysis.SymbolEnumVariant:
-			out = append(out, candidate{label: name, kind: protocol.CompletionItemKindEnumMember, sym: m, locality: 2})
+			out = append(out, candidate{label: name, kind: KindEnumMember, sym: m, locality: 2})
 		case analysis.SymbolOnce:
-			out = append(out, candidate{label: name, kind: protocol.CompletionItemKindConstant, sym: m, locality: 2})
+			out = append(out, candidate{label: name, kind: KindConstant, sym: m, locality: 2})
 		}
 	}
 	return out
@@ -212,7 +210,7 @@ func fieldCandidates(fields []analysis.FieldDef, decl *analysis.Symbol) []candid
 		}
 		out = append(out, candidate{
 			label:    f.Name,
-			kind:     protocol.CompletionItemKindField,
+			kind:     KindField,
 			detail:   detail,
 			doc:      docs[f.Name],
 			locality: 0,

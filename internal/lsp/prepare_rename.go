@@ -8,6 +8,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/textpos"
 
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -157,7 +158,7 @@ func textAt(content string, r protocol.Range) string {
 	if r.Start.Line != r.End.Line {
 		return ""
 	}
-	offs := lineOffsets(content)
+	offs := textpos.LineStarts(content)
 	if int(r.Start.Line) >= len(offs) {
 		return ""
 	}
