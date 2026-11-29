@@ -200,6 +200,7 @@ var listedModuleStops = map[string]string{
 	"parse":            "position: generic std type instance",
 	"passwords":        "none",
 	"phrase":           "none",
+	"play":             "none",
 	"presence":         "declares a generic type",
 	"process":          "none",
 	"process/testing":  "declares a generic type",

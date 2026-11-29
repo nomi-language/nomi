@@ -96,6 +96,7 @@ const referenceItems = [
 		'passwords',
 		'path',
 		'phrase',
+		'play',
 		'plural',
 		'presence',
 		'process',
