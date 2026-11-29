@@ -25,7 +25,7 @@ import (
 // and it is the one Unix answers for the failure on every system (Errno).
 // A connection reset or aborted under a read or write is Reset. Then the
 // sentinels of io/fs, io, os and context a stream returns: a closed file
-// or pipe, or a cancelled wait, is Closed, a stream that ends inside its
+// or pipe, or a canceled wait, is Closed, a stream that ends inside its
 // framing (io.ErrUnexpectedEOF) Truncated, and any timeout that is not an
 // errno's TimedOut. What no variant names is Other, with Go's operation word
 // (`open`, `read`) and the errno's name, or `unknown` when the error
@@ -68,7 +68,7 @@ func IOErrorOf(op, path string, err error) IOError {
 	case errors.Is(err, fs.ErrPermission):
 		return tag(TagIOPermissionDenied)
 	case errors.Is(err, fs.ErrClosed), errors.Is(err, io.ErrClosedPipe), errors.Is(err, context.Canceled):
-		// A context cancelled under a wait is the task waiting being
+		// A context canceled under a wait is the task waiting being
 		// stopped, which closes what it waits on, as net.Error's Closed
 		// says.
 		return IOError{Tag: TagIOClosed}

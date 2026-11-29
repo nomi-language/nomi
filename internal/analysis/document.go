@@ -385,8 +385,8 @@ func (dm *DocumentManager) IsOpen(uri string) bool {
 // AnalyzeLatest analyzes uri's latest text unless that text is already
 // analyzed. It returns the version it analyzed and true, or false when
 // there was nothing to do: the document is untracked, already current, or
-// ctx was cancelled before the build started. A build that started runs to
-// completion and is installed even if ctx is cancelled meanwhile, because
+// ctx was canceled before the build started. A build that started runs to
+// completion and is installed even if ctx is canceled meanwhile, because
 // it is newer than the analysis it replaces.
 func (dm *DocumentManager) AnalyzeLatest(ctx context.Context, uri string) (int, bool) {
 	dm.mu.RLock()

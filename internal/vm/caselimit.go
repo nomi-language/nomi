@@ -19,7 +19,7 @@ package vm
 //
 // # A wait the stop cannot reach
 //
-// The flag stops computing and the cancelled context wakes a wait, std's
+// The flag stops computing and the canceled context wakes a wait, std's
 // waits outside the program among them, so a case on the real clock ends
 // once its time runs out, and the tests after it run. A bubbled case
 // has no context the limit may cancel, so a wait outside the program (a

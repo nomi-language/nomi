@@ -37,7 +37,7 @@ type Binding struct {
 	// to the VM, instead of the adapter turning it into its error with the
 	// text `<name>: panic: <value>` (hostadapt.Recover). Set on every RtFuncs
 	// row: an rt trap (*rt.Error) is a Nomi fault the VM reports with rt's
-	// text, and a cancellation unwind (rt.TimerSleep in a cancelled task) must
+	// text, and a cancellation unwind (rt.TimerSleep in a canceled task) must
 	// keep unwinding the task. Set too on the Funcs rows that trap: on a
 	// value past a range (std/random's range checks, a TLS cipher suite
 	// past 16 bits), and std/calendar's zoned civil shifts on a broken

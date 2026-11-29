@@ -170,7 +170,7 @@ test "env context timeout cancels blocked channel receives"
     assert "the context in force when `main` blocked" in fault
 end
 
-// A `concurrent` block's signature behaviour is cancelling siblings when
+// A `concurrent` block's signature behaviour is canceling siblings when
 // one task short-circuits, and until virtual time there was no way to
 // assert it. Causing the cascade and observing it are mutually
 // exclusive: the short-circuit exits the block, so nothing after it
@@ -207,7 +207,7 @@ group "sibling cancellation is observable under a virtual clock"
         assert elapsed == 0
     end
 
-    test "cancellation reaches tasks nested inside a cancelled sibling"
+    test "cancellation reaches tasks nested inside a canceled sibling"
         before = Instant.now()
 
         outcome =

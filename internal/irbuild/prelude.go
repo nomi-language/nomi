@@ -228,18 +228,18 @@ var preludeSpecs = []preludeSpec{
 		},
 	},
 	{
-		// `pub enum Outcome<T> { Completed T; Cancelled; Failed Failure }`
+		// `pub enum Outcome<T> { Completed T; Canceled; Failed Failure }`
 		// (std/tasks). THREE variants, and the first row to need all three
 		// payload shapes at once: parametric, absent, and CONCRETE-but-named.
 		//
-		// `Cancelled` is also the first payload-less variant any spec declares
+		// `Canceled` is also the first payload-less variant any spec declares
 		// besides `Option.None`, which is what generalized the bare-variant
 		// sentinel. See taskoutcome.go.
 		origin: "std/tasks", nomi: "Outcome", rtType: "rt.Outcome", tagField: "Tag",
 		params: []string{"T"},
 		variants: []preludeVariantSpec{
 			{nomi: "Completed", param: 0, field: "Completed"},
-			{nomi: "Cancelled", param: -1},
+			{nomi: "Canceled", param: -1},
 			{nomi: "Failed", param: -1, namedPayload: outcomeFailure, field: "Failed"},
 		},
 	},

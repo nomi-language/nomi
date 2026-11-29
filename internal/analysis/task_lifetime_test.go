@@ -138,7 +138,7 @@ func TestTaskLifetime_DiscardingTheHandle_Errors(t *testing.T) {
   end
 end`
 	errs := analyzeConcurrent(src)
-	expectConcurrentError(t, errs, "Task bound to 't' is never awaited or cancelled: line 6 discards it with `_ =`")
+	expectConcurrentError(t, errs, "Task bound to 't' is never awaited or canceled: line 6 discards it with `_ =`")
 
 	awaited := `fn demo() -> Int
   concurrent

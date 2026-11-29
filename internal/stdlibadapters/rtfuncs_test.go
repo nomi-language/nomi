@@ -616,9 +616,9 @@ func (p *rtFuncsSuite) jsonCases() map[string][]hostCase {
 // runtime handle.
 func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	boot := rt.EnterBoot(rt.NewFrame(context.Background()))
-	cancelledCtx, cancel := context.WithCancel(context.Background())
+	canceledCtx, cancel := context.WithCancel(context.Background())
 	cancel()
-	cancelled := rt.NewFrame(cancelledCtx)
+	canceled := rt.NewFrame(canceledCtx)
 
 	root := rt.ContextRoot()
 	bounded := rt.ContextWithTimeout(rt.ContextRoot(), rt.Duration(time.Hour))
@@ -644,7 +644,7 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 		close(release)
 		rt.SupervisorFlushBounded(rt.NewFrame(context.Background()), busy, rt.Wait{Tag: rt.TagForever})
 	})
-	// A cancelled TASK frame: timer.sleep on it unwinds the task with rt's
+	// A canceled TASK frame: timer.sleep on it unwinds the task with rt's
 	// cancellation panic rather than trapping, and both sides must let that
 	// panic through untouched.
 	taskFrame := make(chan *rt.Frame)
@@ -668,10 +668,10 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	return map[string][]hostCase{
 		"timer.sleep": {
 			{args: args(hDur(0))}, {args: args(hDur(int64(time.Millisecond)))}, {args: args(hDur(-5))},
-			{args: args(hDur(int64(time.Hour))), frame: cancelled},
+			{args: args(hDur(int64(time.Hour))), frame: canceled},
 			{args: args(hDur(int64(time.Hour))), frame: inTask},
 			{args: args(hBigDur("-100000000000000000000000000000"))},
-			{args: args(hBigDur("100000000000000000000000000000")), frame: cancelled},
+			{args: args(hBigDur("100000000000000000000000000000")), frame: canceled},
 		},
 		"context.Context.root": cases(args()),
 		"context.Context.with_timeout": cases(

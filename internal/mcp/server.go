@@ -116,7 +116,7 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 			continue
 		}
 		if m.Method == "" || len(m.ID) == 0 {
-			// A response or a notification (initialized, cancelled):
+			// A response or a notification (initialized, canceled):
 			// nothing to answer.
 			continue
 		}

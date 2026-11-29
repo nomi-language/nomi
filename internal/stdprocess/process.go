@@ -139,7 +139,7 @@ func Stderr(c rt.ChildProcess) rt.Reader {
 // input, so it sees the end of its input, and waits for it to finish. The
 // answer is `[0, code]` when it exited and `[1, signal]` when a signal
 // ended it. A second wait answers the first's status. A wait whose task is
-// cancelled, or whose deadline passes, kills the child and unwinds.
+// canceled, or whose deadline passes, kills the child and unwinds.
 func Wait(fr *rt.Frame, c rt.ChildProcess) rt.Result[*rt.List[int64], rt.IOError] {
 	ch := childOf(c)
 	if ch.piped[0] {
@@ -251,7 +251,7 @@ type readerInput struct {
 func (in readerInput) Read(p []byte) (n int, err error) {
 	defer func() {
 		if recover() != nil {
-			n, err = 0, errors.New("process: the input's read was cancelled")
+			n, err = 0, errors.New("process: the input's read was canceled")
 		}
 	}()
 	chunk := rt.ReaderRead(in.fr, in.r, rt.SmallInt(int64(len(p))))

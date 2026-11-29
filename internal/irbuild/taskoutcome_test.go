@@ -131,8 +131,8 @@ func TestOutcome_LayoutMatchesRT(t *testing.T) {
 	if rt.Panicked("x").Tag != 1 || rt.Errored("x").Tag != 2 {
 		t.Fatal("rt disagrees with Panicked=1 Errored=2")
 	}
-	if rt.Completed[int64](0).Tag != 1 || rt.Cancelled[int64]().Tag != 2 ||
+	if rt.Completed[int64](0).Tag != 1 || rt.Canceled[int64]().Tag != 2 ||
 		rt.Failed[int64](rt.Failure{}).Tag != 3 {
-		t.Fatal("rt disagrees with Completed=1 Cancelled=2 Failed=3")
+		t.Fatal("rt disagrees with Completed=1 Canceled=2 Failed=3")
 	}
 }

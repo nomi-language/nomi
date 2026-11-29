@@ -47,7 +47,7 @@ end
 }
 
 // The tour's worker loop (concurrency.md, "A task's own context") has no
-// `break`: it runs until its task is cancelled. It is a plain block, since a
+// `break`: it runs until its task is canceled. It is a plain block, since a
 // doctest cannot wait for that, so this checks it as `nomi check` does,
 // beside the declarations it names.
 func TestTourWorkerLoopChecks(t *testing.T) {

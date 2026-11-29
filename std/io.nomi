@@ -35,7 +35,7 @@
 //#   order with `io.print`'s. Inside `io.capture` the handles reach the
 //#   capture as `io.print` and `io.read_line` do.
 //# - A read of standard input that is waiting for input is a safe point. A
-//#   task cancelled while it waits (`Task.cancel`, the teardown of its
+//#   task canceled while it waits (`Task.cancel`, the teardown of its
 //#   `concurrent` block, a supervisor drain) unwinds there at once, as one
 //#   waiting on a channel does, and what arrives afterwards is returned to
 //#   the next read, a partial line included.
@@ -379,7 +379,7 @@ pub host fn ewrite<T>(value: T) -> Unit where T: Display
 /// the byte offset of its first bad sequence within the line; the lines
 /// after it read as usual. A last line with
 /// no newline is still a line. Inside `io.capture` it reads the capture's
-/// input instead. A task cancelled while the read waits for input stops
+/// input instead. A task canceled while the read waits for input stops
 /// there at once, and the input that arrives later is the next read's.
 ///
 /// ```nomi

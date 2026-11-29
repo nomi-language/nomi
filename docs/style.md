@@ -1161,10 +1161,10 @@ no answer, pick the first of these that fits (spec §4 *Subtypes*, §11
 
 A failed task is the one trap that crosses a boundary: `Task.await`
 propagates the trap of the task it waits for, and the cancellation of a
-cancelled one, to the code that awaits it. That is by design. The trap was
+canceled one, to the code that awaits it. That is by design. The trap was
 a bug in the task's body, and it surfaces as it would have had the body run
 inline; an `Err` the body returned is a value and arrives as one. Where a
-task's failure is an outcome rather than a bug, because the code cancelled
+task's failure is an outcome rather than a bug, because the code canceled
 the task or runs work whose failure it reports, wait with `Task.outcome`,
 the total form, which returns how the task ended as an `Outcome`.
 

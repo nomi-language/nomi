@@ -27,7 +27,7 @@ import (
 // listeners, TLS over them, and datagram sockets (datagram.go). A
 // connection is read and written through one Reader and one Writer, made
 // when it opens. Its reads and writes stop when the task that opened it is
-// cancelled (the frame's context sets a past deadline), so a cancelled task
+// canceled (the frame's context sets a past deadline), so a canceled task
 // never stays blocked on the network. An Err is a net.Error or tls.Error
 // variant's name and its fields.
 
@@ -673,7 +673,7 @@ func TLSVerifyHostname(c rt.NetConn, host string) string {
 
 // netListener is what std/http/host's `TcpListener` wraps. A goroutine
 // accepts connections into conns, so an accept can stop when the task
-// waiting in it is cancelled; the program's drain closes the socket.
+// waiting in it is canceled; the program's drain closes the socket.
 type netListener struct {
 	ln     net.Listener
 	conns  chan net.Conn

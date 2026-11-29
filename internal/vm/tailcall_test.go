@@ -282,7 +282,7 @@ fn main()
     worker = Task.spawn(fn -> count(500000, 0))
     case Task.outcome(worker)
       .Completed(v) -> io.print("done: ${v}")
-      .Cancelled -> io.print("cancelled")
+      .Canceled -> io.print("canceled")
       .Failed(e) -> io.inspect(e)
     end
   end

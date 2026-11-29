@@ -16,7 +16,7 @@ end
 group "named task groups"
     // Background work is what virtual time is for: every test below either
     // sleeps or waits for a group, and none of it costs real time. A
-    // cancelled 30-second task unwinds at once rather than being slept
+    // canceled 30-second task unwinds at once rather than being slept
     // through.
     clock Clock.Virtual
 
@@ -62,28 +62,28 @@ group "named task groups"
         assert Iter.count(drain_alerts()) == 2
     end
 
-    test "cancelling one grouped task leaves the rest alone"
+    test "canceling one grouped task leaves the rest alone"
         doomed = Supervisor.spawn(Config.notify, fn -> slow_work())
         _ = Supervisor.spawn(Config.notify, fn -> send_welcome("keeper@example.com"))
 
         Task.cancel(doomed)
         _ = Supervisor.flush(Config.notify)
 
-        // The cancelled task never reported, and the sibling was untouched
-        // — a cancelled task is not a failed one, so nothing was alerted.
+        // The canceled task never reported, and the sibling was untouched
+        // — a canceled task is not a failed one, so nothing was alerted.
         assert Iter.count(drain_alerts()) == 0
     end
 
-    test "a cancelled task reports Cancelled rather than Completed"
+    test "a canceled task reports Canceled rather than Completed"
         doomed = Supervisor.spawn(Config.notify, fn -> slow_work())
         Task.cancel(doomed)
 
-        // `Task.outcome`, not `Task.await`: awaiting a task you cancelled
+        // `Task.outcome`, not `Task.await`: awaiting a task you canceled
         // yourself would propagate a cancellation you asked for.
         // Annotated because `==` constrains neither side, so the shorthand
         // has nothing to resolve against.
-        cancelled: Outcome<Unit> = .Cancelled
-        assert Task.outcome(doomed) == cancelled
+        canceled: Outcome<Unit> = .Canceled
+        assert Task.outcome(doomed) == canceled
     end
 
     test "a spawn in an assertion's subject"

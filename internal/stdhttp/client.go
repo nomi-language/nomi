@@ -474,7 +474,7 @@ type readerInput struct {
 func (in readerInput) Read(p []byte) (n int, err error) {
 	defer func() {
 		if recover() != nil {
-			n, err = 0, fmt.Errorf("http: the request body's read was cancelled: %w", context.Canceled)
+			n, err = 0, fmt.Errorf("http: the request body's read was canceled: %w", context.Canceled)
 		}
 	}()
 	chunk := rt.ReaderRead(in.fr, in.r, rt.SmallInt(int64(len(p))))

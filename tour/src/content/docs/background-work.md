@@ -185,12 +185,12 @@ finish first. `max_running` limits how many run at once, not their order.
 Each function lives on the type it needs. Creating a supervisor, starting a
 task under it, and waiting for all its work need the supervisor:
 `Supervisor.new`, `Supervisor.spawn`, `Supervisor.flush`. Awaiting,
-inspecting and cancelling one task need only its handle: `Task.await`,
+inspecting and canceling one task need only its handle: `Task.await`,
 `Task.outcome`, `Task.cancel`. Those work the same whichever kind of owner
 the task has.
 
 The difference is whether you must use the handle. A task owned by a
-`concurrent` block must be awaited or cancelled before the block can end. A
+`concurrent` block must be awaited or canceled before the block can end. A
 task owned by a supervisor need not be, because the supervisor waits for it.
 
 For batches, `Supervisor.spawn_all` works like
@@ -237,9 +237,9 @@ and a 200 ms timeout don't add up. Shutdown takes as long as the
 slowest supervisor that still has work.
 
 Work that finishes within the timeout finishes normally. When the timeout
-runs out, the remaining work is cancelled, and the program waits up to a
+runs out, the remaining work is canceled, and the program waits up to a
 second for it to run its deferred calls before it stops waiting. Boot's
-deferred calls run after that. Anything a cancelled task already did stays
+deferred calls run after that. Anything a canceled task already did stays
 done, so a write with several steps can be left half finished.
 
 A second Ctrl-C skips the wait and exits immediately.
@@ -293,7 +293,7 @@ can still take a long time waiting on the mail server.
 ## Stopping a task and giving it a deadline
 
 `Task.cancel` stops a supervised task as it stops one in a `concurrent`
-block ([Cancelling one task](/concurrency/#cancelling-one-task)). You can
+block ([Canceling one task](/concurrency/#canceling-one-task)). You can
 drop a supervised task's handle. The supervisor still owns the task and
 still waits for it at shutdown; the handle only gives you a way to stop
 the task early.
@@ -333,7 +333,7 @@ workers = Supervisor.new(
 ```
 
 `Restart.Transient` restarts a task that failed. A task that completed, or
-that you cancelled, is not restarted.
+that you canceled, is not restarted.
 
 ### Work that shouldn't finish
 
@@ -347,8 +347,8 @@ end on its own. If a task returns, that counts as a failure, so it is
 reported and restarted. Without it, a worker that returned would stay
 stopped and nothing would report it.
 
-Being cancelled isn't returning on its own, so shutdown still works. When
-shutdown or `Task.cancel` stops a permanent task, it is cancelled, not
+Being canceled isn't returning on its own, so shutdown still works. When
+shutdown or `Task.cancel` stops a permanent task, it is canceled, not
 failed.
 
 ### When restarts stop

@@ -91,7 +91,7 @@ type forcing struct {
 // scoped fields. `ctx` is the forcer's, so a `Task.cancel` or a deadline stops a
 // slow RHS at its next blocking operation; `inTask` and `underDeadline` travel
 // with it so that stop unwinds the forcer the way it would unwind any other
-// work (a task settles Cancelled, the main line reports its deadline), rather
+// work (a task settles Canceled, the main line reports its deadline), rather
 // than landing on raiseCanceled's producer-bug arm, which a frame built
 // without them would reach. `task` travels for the same reason: the RHS runs
 // as the forcer's task, so a wait inside it blocks that task's record. The unwind leaves the cell unforced,

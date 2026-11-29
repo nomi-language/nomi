@@ -114,7 +114,7 @@ func (in HTTPIncoming) Done() context.Context { return in.done }
 // EnterRequest returns the frame a request's handler runs on: a child of
 // parent under the scoped execution context c (the app's Context field reads
 // it, as after a `with` of that field), floored by the deadline in force,
-// and stopped when done ends as when the task is cancelled. release ends it.
+// and stopped when done ends as when the task is canceled. release ends it.
 func EnterRequest(parent *Frame, done context.Context, c Context) (*Frame, func()) {
 	next := ContextWithFloor(ActiveContext(parent), c)
 	fr := EnterContext(parent, next)

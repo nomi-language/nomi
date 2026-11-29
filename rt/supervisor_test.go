@@ -259,10 +259,10 @@ func measurePeak(t *testing.T, fr *Frame, maxRunning int64, n int) int64 {
 
 // TestSupervisorFlushBoundReportsRatherThanUnwinds pins the asymmetry std draws
 // between a flush bound and an ambient deadline: the bound returns a value
-// either way, and nothing is cancelled.
+// either way, and nothing is canceled.
 //
 // The second half is the one a "did it time out?" assertion would miss. A flush
-// that timed out by cancelling would report TimedOut too, and the work would
+// that timed out by canceling would report TimedOut too, and the work would
 // then be gone — so the test waits for the abandoned task to finish afterwards
 // and asserts it did its work.
 func TestSupervisorFlushBoundReportsRatherThanUnwinds(t *testing.T) {
@@ -287,10 +287,10 @@ func TestSupervisorFlushBoundReportsRatherThanUnwinds(t *testing.T) {
 	select {
 	case <-finished:
 	case <-time.After(5 * time.Second):
-		t.Fatal("the task never finished, so the bound cancelled it — a flush bound must not cancel")
+		t.Fatal("the task never finished, so the bound canceled it — a flush bound must not cancel")
 	}
 	if !didWork.Load() {
-		t.Error("the task did not complete its work; the flush bound cancelled rather than reported")
+		t.Error("the task did not complete its work; the flush bound canceled rather than reported")
 	}
 
 	// The paired positive: an unbounded flush on the same supervisor reports
@@ -350,7 +350,7 @@ func TestSupervisorDrainIsAGracePeriodNotAnUnwindWindow(t *testing.T) {
 		})
 		DrainSupervisors()
 		if !completed.Load() {
-			t.Error("a 40ms task under a 3s drain budget did not finish: the drain cancelled first, " +
+			t.Error("a 40ms task under a 3s drain budget did not finish: the drain canceled first, " +
 				"which makes every budget decorative")
 		}
 	}()
@@ -478,13 +478,13 @@ func TestSupervisorPermanentReturnIsReportedAsAFailure(t *testing.T) {
 	}
 }
 
-// TestSupervisorCancelledTaskIsNotAFailure pins the corpus's own shape:
-// `Task.cancel` on a supervised task, then `Task.outcome` reporting Cancelled.
+// TestSupervisorCanceledTaskIsNotAFailure pins the corpus's own shape:
+// `Task.cancel` on a supervised task, then `Task.outcome` reporting Canceled.
 //
-// Being cancelled is never a restart trigger under any disposition — a policy
+// Being canceled is never a restart trigger under any disposition — a policy
 // that fought its own shutdown would never let the program exit — so this runs
 // under Permanent, where a wrong classification would restart forever.
-func TestSupervisorCancelledTaskIsNotAFailure(t *testing.T) {
+func TestSupervisorCanceledTaskIsNotAFailure(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
 
@@ -507,11 +507,11 @@ func TestSupervisorCancelledTaskIsNotAFailure(t *testing.T) {
 	if out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever}); out.Tag != TagFlushed {
 		t.Fatalf("flush did not complete after the cancel: tag %d", out.Tag)
 	}
-	if got := TaskOutcomeOf(fr, Site{}, h); got.Tag != TagCancelled {
-		t.Errorf("outcome is tag %d, want Cancelled(%d)", got.Tag, TagCancelled)
+	if got := TaskOutcomeOf(fr, Site{}, h); got.Tag != TagCanceled {
+		t.Errorf("outcome is tag %d, want Canceled(%d)", got.Tag, TagCanceled)
 	}
 	if got := runs.Load(); got != 1 {
-		t.Errorf("the body ran %d times; a cancelled task was restarted, which would fight the thing that stopped it", got)
+		t.Errorf("the body ran %d times; a canceled task was restarted, which would fight the thing that stopped it", got)
 	}
 }
 

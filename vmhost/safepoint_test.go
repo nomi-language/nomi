@@ -1,10 +1,10 @@
 package vmhost_test
 
-// Safe points: a cancelled task, or one past its deadline, stops while it
+// Safe points: a canceled task, or one past its deadline, stops while it
 // computes, not only when it waits. Every call, backward branch and element
 // an iteration driven in Go passes along reads the frame's stop flag
 // (rt.SafePoint), and stopping there unwinds as a wait does: deferred calls
-// run and the task settles Cancelled, or the main line reports its deadline.
+// run and the task settles Canceled, or the main line reports its deadline.
 //
 // Each busy body runs a bound it can reach (tens of millions of steps), so a
 // regression fails by its outcome (`Completed(...)`, the `finished` line)
@@ -69,22 +69,22 @@ func runSafePoint(t *testing.T, src string) (string, error) {
 	return out.String(), err
 }
 
-func assertCancelledMidWork(t *testing.T, src string) {
+func assertCanceledMidWork(t *testing.T, src string) {
 	t.Helper()
 	out, err := runSafePoint(t, src)
 	if err != nil {
 		t.Fatalf("run: %v\noutput: %q", err, out)
 	}
-	if strings.Contains(out, "finished") || !strings.Contains(out, "outcome = Cancelled") {
-		t.Fatalf("the cancelled task ran its work to the end instead of stopping at a safe point; output: %q", out)
+	if strings.Contains(out, "finished") || !strings.Contains(out, "outcome = Canceled") {
+		t.Fatalf("the canceled task ran its work to the end instead of stopping at a safe point; output: %q", out)
 	}
 	if !strings.Contains(out, "cleanup ran") {
 		t.Fatalf("the task stopped without running its deferred call; output: %q", out)
 	}
 }
 
-func TestSafePoint_ACancelledLoopStops(t *testing.T) {
-	assertCancelledMidWork(t, safePointTask(`fn spin(limit: Int) -> Int
+func TestSafePoint_ACanceledLoopStops(t *testing.T) {
+	assertCanceledMidWork(t, safePointTask(`fn spin(limit: Int) -> Int
     Iter.loop(
         0,
         fn i ->
@@ -97,10 +97,10 @@ func TestSafePoint_ACancelledLoopStops(t *testing.T) {
 end`, "spin(30_000_000)"))
 }
 
-func TestSafePoint_ACancelledRecursionStops(t *testing.T) {
+func TestSafePoint_ACanceledRecursionStops(t *testing.T) {
 	// A tail call into itself and a plain call per step: the transfer and the
 	// call are both safe points.
-	assertCancelledMidWork(t, safePointTask(`fn step(acc: Int) -> Int
+	assertCanceledMidWork(t, safePointTask(`fn step(acc: Int) -> Int
     acc + 1
 end
 
@@ -112,14 +112,14 @@ fn spin(n: Int, acc: Int) -> Int
 end`, "spin(30_000_000, 0)"))
 }
 
-func TestSafePoint_ACancelledReduceOverARangeStops(t *testing.T) {
-	assertCancelledMidWork(t, safePointTask("", "Iter.reduce(0..30_000_000, 0, fn acc, x -> acc + x % 7)"))
+func TestSafePoint_ACanceledReduceOverARangeStops(t *testing.T) {
+	assertCanceledMidWork(t, safePointTask("", "Iter.reduce(0..30_000_000, 0, fn acc, x -> acc + x % 7)"))
 }
 
-func TestSafePoint_ACancelledIterationDrivenInGoStops(t *testing.T) {
+func TestSafePoint_ACanceledIterationDrivenInGoStops(t *testing.T) {
 	// No Nomi callback per element: only the element safe point the
 	// machine wraps around the source can stop it.
-	assertCancelledMidWork(t, safePointTask("", "Iter.from(0) |> Iter.take(30_000_000) |> Iter.last() |> Option.with_default(0)"))
+	assertCanceledMidWork(t, safePointTask("", "Iter.from(0) |> Iter.take(30_000_000) |> Iter.last() |> Option.with_default(0)"))
 }
 
 // A deadline on the main line over a loop that never waits: the program
@@ -170,7 +170,7 @@ end
 }
 
 // A deadline inside a task over a loop that never waits settles the task
-// Cancelled, as a deadline reached in a wait does.
+// Canceled, as a deadline reached in a wait does.
 func TestSafePoint_ADeadlineStopsABusyLoopInATask(t *testing.T) {
 	out, err := runSafePoint(t, `import
     std::duration.Duration
@@ -217,7 +217,7 @@ end
 	if err != nil {
 		t.Fatalf("run: %v\noutput: %q", err, out)
 	}
-	if strings.Contains(out, "finished") || !strings.Contains(out, "outcome = Cancelled") {
+	if strings.Contains(out, "finished") || !strings.Contains(out, "outcome = Canceled") {
 		t.Fatalf("the task ran its loop to the end past its deadline; output: %q", out)
 	}
 	if !strings.Contains(out, "cleanup ran") {

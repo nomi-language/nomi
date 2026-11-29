@@ -11,7 +11,7 @@
 //#
 //# Each of them registers `wire.abandon` first, so a task stopped before
 //# the server has answered leaves the link owing that answer, and the
-//# statement is cancelled on the server.
+//# statement is canceled on the server.
 
 import
     std::sql.{self, Row, Value}

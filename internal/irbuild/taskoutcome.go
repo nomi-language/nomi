@@ -15,7 +15,7 @@ import (
 // This file owns both pieces so prelude.go takes short routes to them: the
 // handler lives in its owner's file and the table-holder adds a line.
 //
-// Without it, `Outcome.Cancelled` refuses as `type-qualified reference` and
+// Without it, `Outcome.Canceled` refuses as `type-qualified reference` and
 // `Outcome.Completed(v)` as `qualified call`: one absent representation under
 // two key names, selected by nothing but whether the variant carries data.
 

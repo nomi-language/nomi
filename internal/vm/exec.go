@@ -880,7 +880,7 @@ func (m *Machine) runBody(fr *frame) error {
 var errNeedsGuard = errors.New("vm: re-enter with exit hooks")
 
 // execGuarded runs an activation with its exit hooks: the Context deadlines
-// its rebinds entered end, and a panic unwinding through it (a cancelled
+// its rebinds entered end, and a panic unwinding through it (a canceled
 // task) runs its deferred calls first.
 func (m *Machine) execGuarded(fr *frame) error {
 	defer func() {

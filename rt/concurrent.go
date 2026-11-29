@@ -51,7 +51,7 @@ import (
 //
 // # The failure taxonomy is std's
 //
-// `Completed | Cancelled | Failed(Panicked | Errored)`. An `Err` a body returned
+// `Completed | Canceled | Failed(Panicked | Errored)`. An `Err` a body returned
 // deliberately is `Completed(Err(e))` and is not a failure — std/tasks.nomi says
 // so in as many words, and that distinction is why the enum exists. `Failed` is the
 // unplanned.
@@ -69,31 +69,31 @@ import (
 // for a Go-level panic, and nothing in Nomi source panics on demand, so an
 // end-to-end program cannot exercise it.
 //
-// # Awaiting a task the caller cancelled
+// # Awaiting a task the caller canceled
 //
-// std/tasks.nomi: "Awaiting a task you cancelled propagates the cancellation".
-// Inside a task the awaiter unwinds and settles Cancelled; on the main line
+// std/tasks.nomi: "Awaiting a task you canceled propagates the cancellation".
+// Inside a task the awaiter unwinds and settles Canceled; on the main line
 // there is no owner above, so the program fails with
-// AwaitedCancelledTaskText. See raiseAwaitedCancel.
+// AwaitedCanceledTaskText. See raiseAwaitedCancel.
 //
-// # Reading a cancelled task from a frame that was stopped too
+// # Reading a canceled task from a frame that was stopped too
 //
 // A deadline and an embedder's cancel end the context of the code that
 // waits and then the contexts derived from it, its tasks' among them, so
 // one of them stops a task and the code waiting for it together. The task
-// settles Cancelled on its own goroutine, which wakes the waiter, whose own
+// settles Canceled on its own goroutine, which wakes the waiter, whose own
 // context has woken it as well. Which wake the waiter takes is the
 // scheduler's choice, and a waiter that had not yet started to wait finds
 // the task settled already. The answer does not depend on it:
 // `Task.await`, `Task.await_all` and `Task.outcome` each answer a task that
-// settled Cancelled, on a frame whose own context has ended, with that
+// settled Canceled, on a frame whose own context has ended, with that
 // frame's stop (raiseCanceled), which on a main line under a deadline is
-// MainDeadlineFault. `Task.outcome` answers `Cancelled` as a value only to a
+// MainDeadlineFault. `Task.outcome` answers `Canceled` as a value only to a
 // frame still running. So the code under a deadline never reads the timeout
 // as a value and runs on (spec §16 *Errors and cancellation*).
 //
 // A block's exit cancels its tasks in no order, so a task reading a sibling
-// then may read `Cancelled` before its own cancel arrives. It stops at its
+// then may read `Canceled` before its own cancel arrives. It stops at its
 // next safe point.
 
 // Scope is one `concurrent { }` block: the cancellation context its tasks
@@ -210,16 +210,16 @@ func ScopeExit(fr *Frame, site Site) {
 
 // --- the cancellation sentinel ----------------------------------------------
 
-// canceled is the unwind a cancelled blocking operation raises.
+// canceled is the unwind a canceled blocking operation raises.
 //
 // Its own type rather than an `*Error`, because the two are recovered by
 // different code for different reasons: an `*Error` is a Nomi fault the VM
 // reports and exits 1 on, and this is a cooperative unwind that a task
-// wrapper turns into `Outcome.Cancelled`. A shared type would make the wrapper
-// unable to tell "my task was cancelled" from "my task divided by zero", which
+// wrapper turns into `Outcome.Canceled`. A shared type would make the wrapper
+// unable to tell "my task was canceled" from "my task divided by zero", which
 // is precisely the distinction std/tasks' enum exists to draw.
 //
-// Empty: there is nothing to carry. Which task was cancelled is known to the
+// Empty: there is nothing to carry. Which task was canceled is known to the
 // wrapper that recovers it, and a cancellation has no message because it is not
 // a failure.
 type canceled struct{}
@@ -296,11 +296,11 @@ func raiseCanceled(fr *Frame) {
 	panic(canceled{})
 }
 
-// AwaitedCancelledTaskText is the fault a program reports when its main line
-// awaits a task that was cancelled. One spelling, used by `Task.await` and
+// AwaitedCanceledTaskText is the fault a program reports when its main line
+// awaits a task that was canceled. One spelling, used by `Task.await` and
 // `Task.await_all`.
-func AwaitedCancelledTaskText() string {
-	return "task cancelled: `main` awaited a task that was cancelled, so the remaining " +
+func AwaitedCanceledTaskText() string {
+	return "task canceled: `main` awaited a task that was canceled, so the remaining " +
 		"work was not run; use `Task.outcome` to read a cancellation you asked for"
 }
 
@@ -309,14 +309,14 @@ func AwaitedCancelledTaskText() string {
 // std/tasks.nomi: the cancellation "propagates up the ownership chain rather
 // than being returned, the same way it would have surfaced had the body run
 // inline". Inside a task that is the ordinary unwind, and the awaiting task
-// settles Cancelled. On the main line there is no owner above, so the program
+// settles Canceled. On the main line there is no owner above, so the program
 // fails, and neither of raiseCanceled's two answers is the reason: nothing
-// cancelled the caller's context and no deadline ran out — `Task.cancel` stopped
+// canceled the caller's context and no deadline ran out — `Task.cancel` stopped
 // the awaited task. A caller whose own context has ended (a deadline that also
-// cancelled the task, say) is raiseCanceled's case and keeps its text.
+// canceled the task, say) is raiseCanceled's case and keeps its text.
 func raiseAwaitedCancel(fr *Frame) {
 	if !fr.inTask && fr.ctx.Err() == nil {
-		Trap(AwaitedCancelledTaskText())
+		Trap(AwaitedCanceledTaskText())
 	}
 	raiseCanceled(fr)
 }
@@ -441,7 +441,7 @@ func TaskSpawn[T any](fr *Frame, site Site, body func(*Frame) T) Task[T] {
 // contract ("`max_running` throttles execution, not enqueueing").
 //
 // A task still queued when the block unwinds never runs and settles
-// `Cancelled` — starting work the block is about to cancel helps nobody. The
+// `Canceled` — starting work the block is about to cancel helps nobody. The
 // wait is on the task's `ctx`, which is the `fr.ctx` of the frame this body
 // will run on, so this wait obeys the one deadline chokepoint like every other
 // blocking operation in this package rather than reading a second clock.
@@ -456,7 +456,7 @@ func spawnScopeTask[T any](fr *Frame, site Site, s *Scope, sem *semaphore, body 
 	// `scope` is the block's: the body runs in the block's dynamic extent,
 	// so a spawn inside it, directly or through a helper, enrols in the same
 	// block (spec §16 *Static guarantees*, rule 1). Such a task is the
-	// block's like any other: its context is the block's, so cancelling the
+	// block's like any other: its context is the block's, so canceling the
 	// task that spawned it does not reach it, and the block cancels and
 	// waits for it on exit.
 	taskFr := &Frame{ctx: ctx, forcing: fr.forcing, app: fr.app, booted: fr.booted, scope: s, inTask: true, stop: stopFlag(ctx), task: rec, capture: fr.capture, files: fr.files, processes: fr.processes, network: fr.network}
@@ -472,7 +472,7 @@ func spawnScopeTask[T any](fr *Frame, site Site, s *Scope, sem *semaphore, body 
 			switch r := recover().(type) {
 			case nil:
 			case canceled:
-				t.tag = TagCancelled
+				t.tag = TagCanceled
 			case *Error:
 				// A Nomi fault. `Errored` rather than `Panicked` because a Nomi
 				// runtime error is reported that way (see the file
@@ -495,8 +495,8 @@ func spawnScopeTask[T any](fr *Frame, site Site, s *Scope, sem *semaphore, body 
 		if sem != nil {
 			if !sem.acquire(taskFr, wait{kind: waitSlot, site: site, ctx: ctx}) {
 				// `case nil:` above leaves this tag alone, so returning here
-				// settles the task Cancelled without the body ever running.
-				t.tag = TagCancelled
+				// settles the task Canceled without the body ever running.
+				t.tag = TagCanceled
 				return
 			}
 			// Released ahead of the classification defer, which is correct
@@ -538,8 +538,8 @@ func TaskAwait[T any](fr *Frame, site Site, h Task[T]) T {
 	switch t.tag {
 	case TagCompleted:
 		return t.value
-	case TagCancelled:
-		// std/tasks.nomi: "awaiting a task you cancelled propagates the
+	case TagCanceled:
+		// std/tasks.nomi: "awaiting a task you canceled propagates the
 		// cancellation for the same reason". See raiseAwaitedCancel for what
 		// that means on the main line.
 		raiseAwaitedCancel(fr)
@@ -562,21 +562,21 @@ func TaskAwait[T any](fr *Frame, site Site, h Task[T]) T {
 // The wait is identical to `await`'s. The distinction is what happens after it,
 // not whether there is one.
 //
-// `Cancelled` is a value only to a frame that still runs. A frame whose own
+// `Canceled` is a value only to a frame that still runs. A frame whose own
 // context has ended was stopped too, by the deadline or the cancel that
 // stopped the task, and unwinds here as it would have had its wait ended on
 // its context: which of the two woke it, or whether the task had settled
 // before it looked, does not change the answer (the file header, "Reading a
-// cancelled task from a frame that was stopped too").
+// canceled task from a frame that was stopped too").
 func TaskOutcomeOf[T any](fr *Frame, site Site, h Task[T]) Outcome[T] {
 	t := h.t
 	awaitTask(fr, site, t)
 	switch t.tag {
 	case TagCompleted:
 		return Completed(t.value)
-	case TagCancelled:
+	case TagCanceled:
 		CancelIfDone(fr)
-		return Cancelled[T]()
+		return Canceled[T]()
 	default:
 		return Failed[T](t.fail)
 	}
@@ -586,7 +586,7 @@ func TaskOutcomeOf[T any](fr *Frame, site Site, h Task[T]) Outcome[T] {
 // first, the one wait `await` and `outcome` share.
 func awaitTask[T any](fr *Frame, site Site, t *task[T]) {
 	switch waitLatches(fr, wait{kind: waitTask, site: site, ctx: fr.ctx}, &t.end) {
-	case wonCancelled:
+	case wonCanceled:
 		raiseCanceled(fr)
 	case wonDeadlock:
 		Trap(fr.task.deadlock)
@@ -723,7 +723,7 @@ func TaskAwaitAll[T any](fr *Frame, site Site, batch *List[Task[T]]) *List[T] {
 		switch won {
 		case 1:
 			TrapAwaited(fr.scope.firstFailure.Msg)
-		case wonCancelled:
+		case wonCanceled:
 			raiseCanceled(fr)
 		case wonDeadlock:
 			Trap(fr.task.deadlock)
@@ -731,7 +731,7 @@ func TaskAwaitAll[T any](fr *Frame, site Site, batch *List[Task[T]]) *List[T] {
 		switch t.tag {
 		case TagCompleted:
 			out = append(out, t.value)
-		case TagCancelled:
+		case TagCanceled:
 			raiseAwaitedCancel(fr)
 		default:
 			TrapAwaited(t.fail.Msg)

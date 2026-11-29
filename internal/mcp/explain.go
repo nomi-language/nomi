@@ -184,7 +184,7 @@ var explanations = map[string]string{
 	"recursive-protocol": "An `Equatable` `equal`, `Comparable` `compare` or `Hashable` `hash` impl compares or hashes " +
 		"its own arguments through the function it is defining, which never ends. Compare or hash the fields, or `derive` the impl.",
 	"task-not-settled": "A handle bound from `Task.spawn`, or a list of handles from `Task.spawn_all`, in a `concurrent` block " +
-		"is not awaited or cancelled on every path to the block's end. Pass it to `Task.await`, `Task.await_all`, " +
+		"is not awaited or canceled on every path to the block's end. Pass it to `Task.await`, `Task.await_all`, " +
 		"`Task.try_await_all`, `Task.outcome` or `Task.cancel`, directly, through a function argument " +
 		"(`Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`) or a pipe " +
 		"(`handles |> Task.await_all()`), in both branches of an `if` and in every arm of a `case`, or after them. " +

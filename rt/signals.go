@@ -52,7 +52,7 @@ import (
 // # Who closes a feed
 //
 // A feed belongs to the frame that made it: it closes when that frame's
-// context ends (the task that subscribed returns or is cancelled, the
+// context ends (the task that subscribed returns or is canceled, the
 // `concurrent` block it was made in ends), and when the program starts
 // draining its supervisors (OnDrain), as a listener does. Closing the
 // channel ends a receive waiting on it with None. A feed the drain closes
@@ -136,7 +136,7 @@ func stopLocked(sig os.Signal) {
 }
 
 // detachedFrame is the frame a port's sender sends on: in no task and
-// never cancelled, since the feed's channel closing is what ends a send.
+// never canceled, since the feed's channel closing is what ends a send.
 var detachedFrame = &Frame{ctx: context.Background()}
 
 // SubscribeSignals feeds s from the process's signals: from this call on,

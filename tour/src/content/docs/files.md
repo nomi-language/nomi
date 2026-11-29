@@ -255,7 +255,7 @@ their bytes as they are read.
 <p class="tour-details-label">Fine print</p>
 
 - A read that waits, on standard input or a slow stream, is a safe point. A
-  task cancelled while it waits stops there, and its `defer` closes the
+  task canceled while it waits stops there, and its `defer` closes the
   stream.
 - Reading a file, as `fs.read_text` does, is one call, and it is not
   interrupted. The task stops once the call returns.

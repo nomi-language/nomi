@@ -43,7 +43,7 @@
 // rt.InstallShutdownSignals) before it exits, so a program killed inside
 // raw mode or a password read leaves the shell's terminal as it found it.
 // std::terminal releases raw mode with a deferred `RawMode.restore`, which
-// runs when its block ends, traps or is cancelled; a password read restores
+// runs when its block ends, traps or is canceled; a password read restores
 // echo with a Go defer around its read, which a cancellation unwinds
 // through. SIGKILL and SIGQUIT end the process with no drain.
 //
