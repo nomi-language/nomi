@@ -789,17 +789,30 @@ func (fa *FileAnalysis) rebuildBodies(nodes []ast.Node) ([]TypeError, bool) {
 }
 
 // CheckDeferredBodies walks and checks the bodies of fa, a stdlib module
-// built from its interface (BuildStdDeclarations), once its nodes hold the
-// module's bodies again: what Sweep B-bodies, the unused checks and
-// CheckTypes did for the module in a build from source. It answers the
-// module's own diagnostics, as std.Load gathers them before the checks
-// over every module, and false when fa was not built that way.
-func (fa *FileAnalysis) CheckDeferredBodies(nodes []ast.Node) ([]TypeError, bool) {
-	if !fa.walkBodies(nodes, false) {
-		return nil, false
+// built from its interface (BuildStdDeclarations), once nodes, the
+// module's nodes as that build answered them, hold the module's bodies
+// again (GraftBodies), with tests, the module's test declarations: what
+// Sweep B-bodies, the unused checks and CheckTypes did for the module in a
+// build from source. The tests go after the module's own declarations and
+// before the impls synthesis appended to them, where a build from source
+// has a module's tests when they follow its declarations, as every std
+// module's do; the walk makes the module's scopes and the check its
+// diagnostics in that order. It answers the nodes it checked, the module's
+// own diagnostics, as std.Load gathers them before the checks over every
+// module, and false when fa was not built that way.
+func (fa *FileAnalysis) CheckDeferredBodies(nodes []ast.Node, tests []*ast.TestDecl) ([]ast.Node, []TypeError, bool) {
+	_, end := ownNodeBounds(fa, nodes, false, 0)
+	checked := make([]ast.Node, 0, len(nodes)+len(tests))
+	checked = append(checked, nodes[:end]...)
+	for _, td := range tests {
+		checked = append(checked, td)
+	}
+	checked = append(checked, nodes[end:]...)
+	if !fa.walkBodies(checked, false) {
+		return nil, nil, false
 	}
 	errs := slices.Clone(fa.TypeErrors)
-	return append(errs, CheckTypes(fa, nodes)...), true
+	return checked, append(errs, CheckTypes(fa, checked)...), true
 }
 
 // walkBodiesAgain is rebuildBodies up to CheckTypes: it throws the body part
