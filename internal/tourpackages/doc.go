@@ -16,8 +16,9 @@
 // the block that says where it comes from: the Databases chapter's `import
 // sqlite` is the same line a program written by hand has. Packages lists
 // them: the sqlite and postgres drivers, migrate and sqlkit, and play, the
-// pictures and games for children, each from its directory under lib/. Each is Nomi alone, so every runner, the browser's
-// and a test binary's alike, runs it as it runs the block.
+// book's companion library for pictures and small games over std::canvas,
+// each from its directory under lib/. Each is Nomi alone, so every runner,
+// the browser's and a test binary's alike, runs it as it runs the block.
 //
 // The tour links each one's Nomi sources (packages_sources_gen.go, since
 // go:embed reaches no file outside this Go package's directory). The files a

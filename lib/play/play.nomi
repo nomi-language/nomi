@@ -1,7 +1,13 @@
-//# Pictures and games for children. A picture is a value: a shape from
-//# `circle`, `rectangle`, `line`, `polygon` or `text`, changed by `fill`,
-//# `outline`, `move`, `turn`, `size` and `fade`, and put together with
-//# `group`. Every number is a whole `Int`.
+//# The library the book Learn Programming with Nomi uses (the book under
+//# `/book/` at nomi-lang.org), for pictures and small games. It is for
+//# learning and small sketches. It is not a general graphics library and
+//# has no images or sound; a program that needs more draws through
+//# `std::canvas` directly.
+//#
+//# A picture is a value: a shape from `circle`, `rectangle`, `line`,
+//# `polygon` or `text`, changed by `fill`, `outline`, `move`, `turn`, `size`
+//# and `fade`, and put together with `group`. Every number is a whole
+//# `Int`.
 //#
 //# The stage is 400 wide and 300 high. The point 0, 0 is its center, `x`
 //# grows to the right and `y` grows upward, as in school math.
