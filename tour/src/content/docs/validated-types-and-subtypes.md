@@ -42,6 +42,25 @@ dbg line 12: sign_up("bo@example.com") = "welcome, bo@example.com"
 dbg line 13: sign_up("bo") = "bo is not an email address"
 -->
 
+Inside `sign_up`, `typed` is whatever `String` a caller passes, so the
+compiler can't check it, and the literal form is an error there:
+
+```nomi-run error
+type Email String when fn s -> String.contains(s, "@")
+
+fn sign_up(typed: String) -> Email
+    Email(typed)
+end
+
+fn main()
+    dbg sign_up("bo@example.com")
+end
+```
+<!-- expect
+main.nomi:4:11: Email(...) takes a literal: Email is a validated type, and a String computed when the program runs may not satisfy its rule `fn s -> String.contains(s, "@")`
+main.nomi:4:11: help: check the value with `Email.try_from(typed)`, an `Option<Email>`
+-->
+
 `try_from` is a function of the prelude's `TryFrom` interface, which the rule
 implements for the type.
 [Interfaces & Dispatch](/interfaces-and-dispatch/) covers interfaces.
