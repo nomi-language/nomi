@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -191,7 +192,7 @@ func TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled(t *testing.T) {
 		ids     = "this FewIds<Int> literal breaks its rule: `fn Ids(xs) -> List.length(xs) < 3` is false"
 		tight   = "this Tight literal breaks its rule: `fn Ordered(a, b) -> b - a < 3` is false"
 		ordered = "this Tight literal breaks the rule of Ordered, a supertype of it: `fn p -> p.first <= p.second` is false"
-		lots    = "this TwoLots literal breaks the rule of NonEmptyList<Int>, a supertype of it: `fn list -> not Iter.is_empty(list)` is false"
+		lots    = "this TwoLots literal breaks the rule of NonEmptyList<Int>: TwoLots is a subtype of Lots, which wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.is_empty(list)` is false"
 	)
 	for _, tc := range []struct{ name, body, want string }{
 		{"a scalar type's call form where the subtype is expected", "    a: Admin = UserId(50)\n    dbg a\n", admin},
@@ -380,9 +381,9 @@ end
 		{"the rule of the type it narrows", `dbg Sub(Over["a", "b", "c"])`,
 			"this Sub literal breaks the rule of Over, a supertype of it: `fn xs -> List.length(xs) < 3` is false"},
 		{"the rule of the subtype under the type", `dbg Sub["a", "b", "c", "d"]`,
-			"this Sub literal breaks the rule of S, a supertype of it: `fn xs -> List.length(xs) < 4` is false"},
+			"this Sub literal breaks the rule of S: Sub is a subtype of Over, which wraps S, and its rule `fn xs -> List.length(xs) < 4` is false"},
 		{"the rule of a subtype of Int under a type", "dbg Low(Id(0))",
-			"this Low literal breaks the rule of P, a supertype of it: `fn n -> n > 0` is false"},
+			"this Low literal breaks the rule of P: Low is a subtype of Id, which wraps P, and its rule `fn n -> n > 0` is false"},
 		{"the rule of a subtype of a type over a subtype of Int", "dbg Low(Id(50))",
 			"this Low literal breaks its rule: `fn Id(n) -> n < 10` is false"},
 	} {
@@ -450,9 +451,9 @@ end
 
 	for _, tc := range []struct{ name, body, want string }{
 		{"the struct's rule", `_l: Low = Held({low: 4, high: 3})`,
-			"this Low literal breaks the rule of Span, a supertype of it: `fn span -> span.low <= span.high` is false"},
+			"this Low literal breaks the rule of Span: Low is a subtype of Held, which wraps Span, and its rule `fn span -> span.low <= span.high` is false"},
 		{"the struct's rule, on the named literal in the subtype's call form", `dbg Low(Held(Span{low: 4, high: 3}))`,
-			"this Low literal breaks the rule of Span, a supertype of it: `fn span -> span.low <= span.high` is false"},
+			"this Low literal breaks the rule of Span: Low is a subtype of Held, which wraps Span, and its rule `fn span -> span.low <= span.high` is false"},
 		{"the rule of the type it narrows", `_l: Low = Held({low: 0, high: 3})`,
 			"this Low literal breaks the rule of Held, a supertype of it: `fn s -> s.low > 0` is false"},
 		{"the subtype's own rule", `_l: Low = Held({low: 7, high: 9})`,
@@ -468,5 +469,74 @@ end
 				t.Errorf("diagnostics = %v, want one reading %q", ds, tc.want)
 			}
 		})
+	}
+}
+
+// A subtype of a `type` over a subtype of a `type` takes no unnamed list:
+// `Top(["a"])` is a mismatch whose help names Outer's call form, and the
+// form it names runs.
+func TestSubtypeOfType_ATypeOverASubtypeOfATypeNamesItsCallForm(t *testing.T) {
+	const decls = `subtype S List<String> when fn xs -> List.length(xs) < 6
+
+type Over S when fn xs -> List.length(xs) < 5
+
+subtype Sub Over when fn Over(xs) -> List.length(xs) < 4
+
+type Outer Sub when fn Over(xs) -> List.length(xs) < 3
+
+subtype Top Outer when fn Outer(Over(xs)) -> List.length(xs) < 2
+
+`
+	ds := literalDiagnostics(t, decls+"fn main()\n    dbg Top([\"a\"])\nend\n")
+	const want = "type mismatch: expected Top, got List<String>"
+	const hint = "Top is a subtype of Outer, so its literal is Outer's: write `Outer(...)`, or check an Outer with `Top.try_from(...)`"
+	if len(ds) != 1 || ds[0].Message != want {
+		t.Fatalf("diagnostics = %v, want one reading %q", ds, want)
+	}
+	if !slices.Contains(ds[0].Hints, hint) {
+		t.Errorf("hints %q, want %q among them", ds[0].Hints, hint)
+	}
+	p, err := LoadSource("main", decls+"fn main()\n    dbg Top(Outer([\"a\"]))\nend\n")
+	if err != nil {
+		t.Fatalf("the form the help names is rejected: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := out.String(), "dbg line 12: Top(Outer([\"a\"])) = Outer(Over([\"a\"]))\n"; got != want {
+		t.Errorf("output = %q, want %q", got, want)
+	}
+}
+
+// A literal in parentheses given to a checked `type`'s call form runs and is
+// checked as the literal without them: one diagnostic, the same one.
+func TestSubtypeOfType_ALiteralInParenthesesIsTheLiteralInside(t *testing.T) {
+	const decls = `struct Span
+    low: Int
+    high: Int
+    when fn span -> span.low <= span.high
+end
+
+type Held Span when fn s -> s.low > 0
+
+`
+	p, err := LoadSource("main", decls+"fn main()\n    dbg Held(({low: 1, high: 2}))\nend\n")
+	if err != nil {
+		t.Fatalf("the front end or the literal checks reject this: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := out.String(), "dbg line 10: Held(({low: 1, high: 2})) = Held(Span{low: 1, high: 2})\n"; got != want {
+		t.Errorf("output = %q, want %q", got, want)
+	}
+	const want = "this Held literal breaks the rule of Span: Held wraps Span, and its rule `fn span -> span.low <= span.high` is false"
+	for _, form := range []string{"Held({low: 4, high: 3})", "Held(({low: 4, high: 3}))"} {
+		ds := literalDiagnostics(t, decls+"fn main()\n    dbg "+form+"\nend\n")
+		if len(ds) != 1 || ds[0].Message != want {
+			t.Errorf("`%s`: diagnostics = %v, want one reading %q", form, ds, want)
+		}
 	}
 }

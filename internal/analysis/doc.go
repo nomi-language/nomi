@@ -2108,7 +2108,10 @@
 //     high: 3})`, with `subtype Low Held` over `type Held Span when ...`,
 //     the record is on the call and Span's step names `{low: 2, high:
 //     3}`. The builder reads the record from the step and from nothing
-//     else. A field
+//     else. A literal written from parts in parentheses is the literal
+//     inside them, in a call form's argument as where a subtype is
+//     expected (checkSubtypeLiteral), so `Held(({low: 4, high: 3}))` is
+//     one record, as `Held({low: 4, high: 3})` is. A field
 //     the literal leaves out takes the struct's default,
 //     and vmhost refuses a literal whose default it cannot evaluate to
 //     the value the program builds (defaultNotConstant).
@@ -2191,7 +2194,15 @@
 // (callSpelling) and placed on the refused argument's extent, from where
 // the argument starts: in `Percent(Small(m))` with `m = 5`, where
 // `Small(m)` is admitted by its range, Percent's refusal of a computed
-// Small stands on `Small(m)`, as an argument of the wrong type does. A
+// Small stands on `Small(m)`, as an argument of the wrong type does. Every
+// other error about a constructor's argument stands on its extent too: a
+// value of another type than a distinct type wraps (checkDistinctInner), a
+// record whose fields are matched by type (checkAnonStructTypeAgainstStruct),
+// a value that is no record, and a literal of another type than a subtype's
+// literal (subtypeCtorArg, checkSubtypeLiteralAs), so `name()` in
+// `Id(name())` is underlined from `name`. vmhost reports a literal that
+// breaks a rule on the extent irbuild's site gives it, so `l: Low =
+// Held({low: 4, high: 3})` is underlined from `Held`. A
 // literal's check for a part that is no literal takes an error at either
 // place, the part's own position or its start, as the part's refusal
 // (reportNoLiteral). The refusal says: a value that is of the type already, computed or a
@@ -2210,16 +2221,19 @@
 // (validatedStructNeedsLiteral, read by structCallFormArg and
 // checkVariantRecordArg).
 //
-// A validated struct's call form checks its one argument itself as well,
-// by one function in each spelling: structCallFormArg for the struct's
-// name, prefix (checkStructCallForm) and piped (checkPipedStructCallForm),
-// and structShapedVariantArg through an enum that embeds it, prefix
-// (checkStructShapedVariantCall) and piped (checkPipedVariantCtor). The
-// pipe leaves the head of such a stage unchecked too (stageChecksHead), so
+// A struct's call form checks its one argument itself as well, with a rule
+// or without, by one function in each spelling: structCallFormArg for the
+// struct's name, prefix (checkStructCallForm) and piped
+// (checkPipedStructCallForm), and structShapedVariantArg through an enum
+// that embeds it, prefix (checkStructShapedVariantCall) and piped
+// (checkPipedVariantCtor). The pipe leaves the head of a struct's stage
+// unchecked too (stageChecksHead), so `x |> Point()` answers as `Point(x)`:
 // `{low: 1, high: 3} |> Span()` is the literal `Span({low: 1, high: 3})`
-// takes, recorded for the rule, and a record the prefix call refuses is
-// refused piped. The head of a stage that builds a struct with no rule is
-// checked before the stage, and matched to the fields by its type.
+// takes, recorded for the rule, a record the prefix call refuses is
+// refused piped, a literal's fields are checked where they are written,
+// and a field's lambda is typed from the struct. An argument that is no
+// record is refused for its shape before the rule is asked about, so
+// `Span(5)` is the error `Point(5)` and `Amount.Span(5)` are.
 //
 // A generic type's call form is a fresh instance whose arguments its
 // argument solves (freshDistinct). A literal of a subtype below what the

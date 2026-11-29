@@ -202,7 +202,8 @@ func (c *checker) checkPipedDistinctCtor(call *ast.Call, piped ast.Node, pipedTy
 
 // checkDistinctInner checks one already-typed argument against the type the
 // distinct wraps. ctor is how the constructor was spelled (`Id`,
-// `Shape.Id`), which the message names beside the distinct itself.
+// `Shape.Id`), which the message names beside the distinct itself. The
+// error stands on the argument's extent (callFormRefusal).
 func (c *checker) checkDistinctInner(at ast.Node, argTy Type, ctor string, dt *DistinctType) {
 	if argTy == nil {
 		return
@@ -211,12 +212,12 @@ func (c *checker) checkDistinctInner(at ast.Node, argTy Type, ctor string, dt *D
 	inner := distinctInnerOf(dt)
 	if ContainsTypeParam(inner) || containsTypeVar(inner) {
 		if err := c.unify(inner, argTy, map[*TypeParam_]Type{}); err != nil {
-			c.addError(line, col, distinctArgMessage(ctor, dt, argTy))
+			c.addErrorAt(at, distinctArgMessage(ctor, dt, argTy))
 		}
 		return
 	}
 	if !c.argMatchesParam(argTy, inner, c.site(line, col, RecordingKindCallSite)) {
-		c.addError(line, col, distinctArgMessage(ctor, dt, argTy))
+		c.addErrorAt(at, distinctArgMessage(ctor, dt, argTy))
 	}
 }
 

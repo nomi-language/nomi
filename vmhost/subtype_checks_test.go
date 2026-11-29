@@ -688,7 +688,7 @@ func TestSubtype_ALiteralWhoseCheckIsMissingIsAnInternalError(t *testing.T) {
 			[]want{
 				{1, 24, "internal: the check of Asc's rule could not be found (Asc.try_from)"},
 				{4, 14, "internal: the check for this Asc literal could not be found (Asc.try_from)"},
-				{6, 12, "internal: the check for this Asc literal could not be found (Asc.try_from)"},
+				{6, 9, "internal: the check for this Asc literal could not be found (Asc.try_from)"},
 			}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -767,6 +767,29 @@ func TestSubtype_AValidatedTypesRuleWithEffectsIsAnError(t *testing.T) {
 	const want = "the rule of Email has effects (loud calls io.print): a rule is a pure function of the value it checks"
 	if len(ds) != 1 || ds[0].Message != want || ds[0].Line != 8 || ds[0].Code != InvalidSubtypeCode {
 		t.Errorf("diagnostics = %v, want one at line 8 reading %q", ds, want)
+	}
+}
+
+// A rule with effects is one error, at its `when`, and a literal checked
+// against it is not reported again, whatever has the rule: a subtype, a
+// validated type, a validated struct, a generic subtype or a generic
+// validated type.
+func TestSubtype_ARuleWithEffectsIsReportedOnceForEveryKindOfType(t *testing.T) {
+	const decls = "import std::io\n\nfn noisy(n: Int) -> Bool\n    io.print(\"checking\")\n    n > 0\nend\n\n"
+	for _, tc := range []struct{ name, decl, use string }{
+		{"a subtype", "subtype Quiet Int when noisy", "Quiet(6)"},
+		{"a validated type", "type Loud Int when noisy", "Loud(5)"},
+		{"a validated struct", "struct Span\n    low: Int\n    high: Int\n    when fn s -> noisy(s.high - s.low)\nend", "Span{low: 1, high: 2}"},
+		{"a generic subtype", "subtype Many<T> List<T> when fn xs -> noisy(List.length(xs))", "Many([1])"},
+		{"a generic validated type", "type Short<T> List<T> when fn xs -> noisy(List.length(xs))", "Short[1]"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ds := literalDiagnostics(t, decls+tc.decl+"\n\nfn main()\n    dbg "+tc.use+"\nend\n")
+			when := 8 + strings.Count(tc.decl[:strings.Index(tc.decl, "when")], "\n")
+			if len(ds) != 1 || !strings.HasPrefix(ds[0].Message, "the rule of ") || !strings.Contains(ds[0].Message, " has effects (") || ds[0].Line != when {
+				t.Errorf("diagnostics = %v, want one at the rule's line %d saying it has effects", ds, when)
+			}
+		})
 	}
 }
 

@@ -1624,7 +1624,7 @@ func decodeObject(l *ir.Linker, data []byte, opts ...ir.DecodeOption) (*ir.Modul
 // The kept lowering's encoding.
 const (
 	keptMagic   = "NOMIKEPT"
-	keptVersion = 11
+	keptVersion = 12
 )
 
 // Encode writes k as bytes, with a CRC over them.
@@ -1930,7 +1930,10 @@ func (w keptWriter) subtype(kr KeptSubtype) {
 		w.str(st.Key)
 		w.str(st.Of)
 		w.flag(slices.Contains(kr.Checks, i))
-		w.uv(uint64(st.Wrapping))
+		w.uv(uint64(len(st.Wrapping)))
+		for _, wraps := range st.Wrapping {
+			w.flag(wraps)
+		}
 		w.uv(uint64(len(st.Via)))
 		for _, v := range st.Via {
 			w.str(v)
@@ -1975,7 +1978,10 @@ func (r *keptReader) subtype() KeptSubtype {
 		if r.flag() {
 			kr.Checks = append(kr.Checks, i)
 		}
-		st.Wrapping = int(r.uv())
+		edges := r.count()
+		for j := 0; j < edges && r.err == nil; j++ {
+			st.Wrapping = append(st.Wrapping, r.flag())
+		}
 		vias := r.count()
 		for j := 0; j < vias && r.err == nil; j++ {
 			st.Via = append(st.Via, r.str())

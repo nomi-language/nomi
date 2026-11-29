@@ -320,3 +320,159 @@ subtype Tight Span when fn s -> s.high - s.low < 3
 		})
 	}
 }
+
+// A subtype of a `type` over what is no list takes no unnamed list, at any
+// depth of its chain: with `type Outer Sub when ...` over `subtype Sub Over`
+// over `type Over S when ...` over a subtype of a list, Outer has no
+// unnamed literal, so neither has `subtype Top Outer` (spec §4 *Literals,
+// `try_from` and `unchecked`*). Outer's call form takes the list, and the
+// help says to write it. A `type` over a `type` over a type over Int is
+// helped the same way.
+func TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt(t *testing.T) {
+	const decls = `subtype S List<String> when fn xs -> List.length(xs) < 6
+
+type Over S when fn xs -> List.length(xs) < 5
+
+subtype Sub Over when fn Over(xs) -> List.length(xs) < 4
+
+type Outer Sub when fn Over(xs) -> List.length(xs) < 3
+
+subtype Top Outer when fn Outer(Over(xs)) -> List.length(xs) < 2
+
+type A Int
+
+type B A when fn A(n) -> n > 0
+
+type C B when fn B(A(n)) -> n < 10
+
+`
+	const ofOuter = "Top is a subtype of Outer, so its literal is Outer's: write `Outer(...)`, or check an Outer with `Top.try_from(...)`"
+	for _, tc := range []struct{ name, body, want, hint string }{
+		{"the list in the subtype's call form", `_t = Top(["a"])`, "type mismatch: expected Top, got List<String>", ofOuter},
+		{"the list where the subtype is expected", `_t: Top = ["a"]`, "type mismatch: expected Top, got List<String>", ofOuter},
+		{"an Int in the call form of a type over a type over a type", "_c = C(5)", "type mismatch: expected C, got Int",
+			"C is built from a B, so its call form takes B's literal: write `C(B(...))`, or check a B with `C.try_from(...)`"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSubtypeLits(decls + "fn main()\n    " + tc.body + "\nend\n")
+			if len(errs) == 0 {
+				t.Fatalf("the checker admits this; want %q", tc.want)
+			}
+			if len(errs) != 1 || errs[0].Message != tc.want {
+				t.Fatalf("errors %v, want the one %q", errs, tc.want)
+			}
+			if !slices.Contains(errs[0].Hints, tc.hint) {
+				t.Errorf("hints %q, want %q among them", errs[0].Hints, tc.hint)
+			}
+		})
+	}
+	// What the help says to write is accepted.
+	for _, body := range []string{`_t = Top(Outer(["a"]))`, `_t: Top = Outer(["a"])`, "_c = C(B(A(5)))"} {
+		if _, errs := checkSubtypeLits(decls + "fn main()\n    " + body + "\nend\n"); len(errs) != 0 {
+			t.Errorf("%s: the checker rejects what the help says to write: %v", body, errs)
+		}
+	}
+}
+
+// A step's Via is the path from the literal's type to the step's, through
+// each subtype's parent and each `type`'s wrapped type: a rule under a
+// `type` the literal's subtype narrows is reached through that type, so a
+// diagnostic can say the type wraps it rather than call it a supertype.
+func TestSubtypeOfType_AStepsViaGoesThroughTheTypesItWraps(t *testing.T) {
+	const decls = `struct Span
+    low: Int
+    high: Int
+    when fn span -> span.low <= span.high
+end
+
+type Held Span when fn s -> s.low > 0
+
+subtype Low Held when fn Held(s) -> s.low < 5
+
+subtype S List<String> when fn xs -> List.length(xs) < 4
+
+type Over S when fn xs -> List.length(xs) < 3
+
+subtype Sub Over when fn Over(xs) -> List.length(xs) < 2
+
+subtype Tight Span when fn s -> s.high - s.low < 3
+
+subtype Tighter Tight when fn s -> s.high - s.low < 2
+
+`
+	for _, tc := range []struct{ name, body, step, via string }{
+		{"a struct under the type a subtype narrows", "_a: Low = Held({low: 2, high: 3})", "Span", "Held"},
+		{"a subtype under the type a subtype narrows", `_a = Sub["a"]`, "S", "Over"},
+		{"the type a subtype narrows", `_a = Sub["a"]`, "Over", ""},
+		{"a struct a type wraps", "_a = Held({low: 2, high: 3})", "Span", ""},
+		{"a chain of subtypes", "_a = Tighter{low: 2, high: 3}", "Span", "Tight"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fa, errs := checkSubtypeLits(decls + "fn main()\n    " + tc.body + "\nend\n")
+			if len(errs) != 0 {
+				t.Fatalf("the checker rejects this: %v", errs)
+			}
+			found := false
+			for _, rec := range fa.SubtypeLiterals {
+				for _, step := range rec.Steps {
+					if analysis.Elaborate(step.Type).String() != tc.step {
+						continue
+					}
+					found = true
+					var via []string
+					for _, v := range step.Via {
+						via = append(via, analysis.Elaborate(v).String())
+					}
+					if got := strings.Join(via, ", "); got != tc.via {
+						t.Errorf("the step %s of a %s literal has Via [%s], want [%s]", tc.step, analysis.Elaborate(rec.Type), got, tc.via)
+					}
+				}
+			}
+			if !found {
+				t.Fatalf("no literal has a step %s; recorded %q", tc.step, recordedChecks(fa))
+			}
+		})
+	}
+}
+
+// A literal in parentheses given to a checked `type`'s call form is the
+// literal inside them: it is recorded once, as the literal written without
+// them is, and not again as a struct or a type of its own.
+func TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce(t *testing.T) {
+	const decls = `struct Span
+    low: Int
+    high: Int
+    when fn span -> span.low <= span.high
+end
+
+type Held Span when fn s -> s.low > 0
+
+type Few List<Int> when fn xs -> List.length(xs) < 3
+
+type B Few when fn Few(xs) -> List.length(xs) > 0
+
+`
+	for _, tc := range []struct{ name, bare, grouped string }{
+		{"a struct literal under a type over a validated struct", "Held({low: 2, high: 3})", "Held(({low: 2, high: 3}))"},
+		{"twice in parentheses", "Held({low: 2, high: 3})", "Held((({low: 2, high: 3})))"},
+		{"a list literal under a validated type", "Few([1, 2])", "Few(([1, 2]))"},
+		{"a type's named literal under a type over it", "B(Few[1])", "B((Few[1]))"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var records [2][]string
+			for i, form := range []string{tc.bare, tc.grouped} {
+				fa, errs := checkSubtypeLits(decls + "fn main()\n    _a = " + form + "\nend\n")
+				if len(errs) != 0 {
+					t.Fatalf("the checker rejects `%s`: %v", form, errs)
+				}
+				records[i] = recordedChecks(fa)
+			}
+			if len(records[0]) != 1 {
+				t.Fatalf("`%s` records %q, want one literal", tc.bare, records[0])
+			}
+			if !slices.Equal(records[0], records[1]) {
+				t.Errorf("`%s` records %q, and `%s` %q", tc.bare, records[0], tc.grouped, records[1])
+			}
+		})
+	}
+}

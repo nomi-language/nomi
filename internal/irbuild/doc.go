@@ -2431,8 +2431,10 @@
 //
 // Each literal the checker typed as a subtype
 // (analysis.FileAnalysis.SubtypeLiterals) becomes a SubtypeSite: the
-// literal, and the `try_from` of each subtype whose rule it must
-// satisfy (analysis.SubtypeChecks) by linkage name (implFuncLink: a
+// literal, placed on its whole extent from its first token (`Held` of
+// `Held({...})`, not its parenthesis), and the `try_from` of each
+// subtype whose rule it must satisfy (analysis.SubtypeChecks) by linkage
+// name (implFuncLink: a
 // shared std module's by the function's declaration, a listed one's and
 // a program's by its block, with an interface impl's written arguments,
 // `impl TryFrom<base(Email)> for Email`'s) with the path of parents to

@@ -42,10 +42,12 @@ type SubtypeStep struct {
 	// Nil otherwise: every step with TryFrom set reads one value, the one
 	// the literal's own type's `try_from` reads.
 	Check ast.Node
-	// Via are the subtypes between the literal's type and Type, along
-	// the first path of parents that reaches it: for `Top` over `Mid` over
-	// `Low`, the step Low has Via [Mid]. Empty for Type itself and its
-	// parents. For a step with Of set, the path starts at Of.
+	// Via are the types between the literal's type and Type, along the
+	// first path of parents and wrapped types that reaches it
+	// (subtypeVia): for `Top` over `Mid` over `Low`, the step Low has Via
+	// [Mid], and for `subtype Low Held` over `type Held Span when ...`,
+	// the step Span has Via [Held]. Empty for Type itself and its parents.
+	// For a step with Of set, the path starts at Of.
 	Via []Type
 	// Of is the subtype the literal's head names when Type is a rule of
 	// that subtype's chain which a value of the literal's type need not
@@ -109,6 +111,16 @@ func subtypeLiteral(n ast.Node) bool {
 // `Point{x: 1, y: 2}` and `.Circle(1.0)` are checked as the Point or Shape
 // they build and then against dt's rules.
 func (c *checker) checkSubtypeLiteral(node ast.Node, dt *DistinctType) Type {
+	if g, grouped := node.(*ast.GroupedExpr); grouped && !subtypeLiteral(node) {
+		// A literal written from parts in parentheses is the literal inside
+		// them, checked and recorded there, as checkNodeExpecting descends
+		// through them where a subtype is expected (`x: Tight = ({low: 4,
+		// high: 3})`): `Held(({low: 4, high: 3}))` is `Held({low: 4, high:
+		// 3})`, whose struct's own record the type's then replaces.
+		ty := c.checkSubtypeLiteral(g.Expr, dt)
+		c.fa.recordExprType(g, c.fa.ExprTypes[g.Expr])
+		return ty
+	}
 	return c.checkSubtypeLiteralAs(node, dt, func(base Type) Type { return c.checkNodeExpecting(node, base) })
 }
 
@@ -150,7 +162,7 @@ func (c *checker) checkSubtypeLiteralAs(node ast.Node, dt *DistinctType, asBase 
 		fits = c.argMatchesParam(ty, base, c.site(line, col, RecordingKindCallSite))
 	}
 	if !fits {
-		c.addMismatch(line, col, dt, ty, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, dt), formatTypeForError(ty)))
+		c.addMismatchAt(node, dt, ty, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, dt), formatTypeForError(ty)))
 		return dt
 	}
 	if subtypeLiteral(node) {
@@ -783,25 +795,24 @@ func (c *checker) recordSubtypeRuleCheck(n *ast.TypeDef) {
 	}
 }
 
-// subtypeVia answers the subtypes strictly between from and its
-// ancestor to, along the first path of parents that reaches it, parents
-// taken in the order they are written.
+// subtypeVia answers the types strictly between from and to, whose rule a
+// literal of from is checked against, along the first path that reaches
+// it: from a subtype to each of its parents, taken in the order they are
+// written, and from a `type` with a rule in its chain (checkedDistinctOf)
+// to what it wraps. So `subtype Low Held` over `type Held Span when ...`
+// reaches Span through Held.
 func subtypeVia(from, to Type) []Type {
-	if checked := checkedDistinctOf(from); checked != nil {
-		// A type over a subtype: the path starts at what it wraps.
-		inner := DistinctInner(checked)
-		if TypesIdentical(inner, to) || TypesIdentical(from, to) {
-			return nil
-		}
-		return append([]Type{inner}, subtypeVia(inner, to)...)
-	}
 	var path []Type
 	var walk func(t Type, depth int) bool
 	walk = func(t Type, depth int) bool {
 		if depth > maxSubtypeChain {
 			return false
 		}
-		for _, p := range SubtypeParents(t) {
+		next := SubtypeParents(t)
+		if checked := checkedDistinctOf(t); checked != nil {
+			next = []Type{DistinctInner(checked)}
+		}
+		for _, p := range next {
 			if TypesIdentical(p, to) {
 				return true
 			}
@@ -884,10 +895,10 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, form callSpelli
 		// records it or reports its first part that is no literal.
 		argTy := c.checkNodeExpecting(arg, dt)
 		if argTy != nil && !c.isAlready(dt, argTy) {
-			line, col := startOf(arg)
 			if base := subtypeBaseOf(dt); c.unifyInto(base, argTy, nil) != nil {
-				// A literal of another shape than the base's.
-				c.addMismatch(line, col, dt, argTy, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, dt), formatTypeForError(argTy)))
+				// A literal of another shape than the base's, on its extent
+				// (callFormRefusal).
+				c.addMismatchAt(arg, dt, argTy, fmt.Sprintf("type mismatch: expected %s, got %s", typeAsWritten(dt, dt), formatTypeForError(argTy)))
 				return
 			}
 			c.report(c.callFormRefusal(arg, dt, argTy, form))
@@ -1300,15 +1311,22 @@ func (c *checker) subtypeMismatchHint(want, have Type) (string, bool) {
 }
 
 // literalTypeUnder answers the `type` whose literal builds a t
-// (literalTypeOf) when have is what that type wraps or is built from: an
-// Int where an `Admin` or an `Outer` over `type UserId Int` is wanted, which
-// is a literal of neither. Nil otherwise.
+// (literalTypeOf) when have is what that type wraps or is built from, or
+// what the literal of that is built from in its turn, at any depth: an Int
+// where an `Admin` or an `Outer` over `type UserId Int` is wanted, and a
+// List<String> where `Top` over `type Outer Sub when ...` is wanted, with
+// Sub a subtype of a `type` over a list. Neither is a literal of t, and t's
+// call form takes the literal of the type answered. Nil otherwise.
 func literalTypeUnder(t *DistinctType, have Type) *DistinctType {
 	base := literalTypeOf(t)
-	if base == nil || !TypesIdentical(DistinctInner(base), have) && !TypesIdentical(subtypeBaseOf(base), have) {
-		return nil
+	layer := base
+	for depth := 0; layer != nil && depth <= maxSubtypeChain; depth++ {
+		if TypesIdentical(DistinctInner(layer), have) || TypesIdentical(subtypeBaseOf(layer), have) {
+			return base
+		}
+		layer = literalTypeOf(layer)
 	}
-	return base
+	return nil
 }
 
 // checkUncheckedSubtype types a generated `unchecked`'s body: the value,

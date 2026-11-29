@@ -157,6 +157,8 @@ end
 			"Span(...) takes a literal" + computed},
 		{"a computed record through an enum", "r = {low: 3, high: 1}\n    dbg Amount.Span(r)", "r = {low: 3, high: 1}\n    dbg r |> Amount.Span()",
 			"Amount.Span(...) takes a literal" + computed},
+		{"a value that is no record", "dbg Span(5)", "dbg 5 |> Span()", "Span expects an anonymous struct literal {...} matching its fields, got Int"},
+		{"a value that is no record, through an enum", "dbg Amount.Span(5)", "dbg 5 |> Amount.Span()", "Amount.Span expects an anonymous struct literal {...} matching its fields, got Int"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			for _, body := range []string{tc.prefix, tc.piped} {
@@ -166,5 +168,54 @@ end
 				}
 			}
 		})
+	}
+}
+
+// A record piped into the call form of a struct with no rule is the call
+// form's argument, so it runs as the prefix call does: a field's default is
+// filled, a field's lambda is typed from the struct, and a generic struct
+// is built at the instance its position or its type arguments name.
+func TestPipe_ARecordPipedIntoAStructRunsAsThePrefixCall(t *testing.T) {
+	const src = `struct Point
+    x: Int
+    y: Int = 0
+end
+
+struct Handler
+    run: (Int) -> Int
+end
+
+struct Box<T>
+    v: T
+end
+
+fn main()
+    dbg {x: 1} |> Point()
+    r = {x: 3, y: 4}
+    dbg r |> Point()
+    h = {run: fn n -> n + 1} |> Handler()
+    dbg h.run(1)
+    b: Box<List<Int>> = {v: []} |> Box()
+    dbg b
+    dbg {v: 1} |> Box<Int>()
+end
+`
+	p, err := LoadSource("main", src)
+	if err != nil {
+		t.Fatalf("the front end rejects this: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Join([]string{
+		`dbg line 15: {x: 1} |> Point() = Point{x: 1, y: 0}`,
+		`dbg line 17: r |> Point() = Point{x: 3, y: 4}`,
+		`dbg line 19: h.run(1) = 2`,
+		`dbg line 21: b = Box{v: []}`,
+		`dbg line 22: {v: 1} |> Box<Int>() = Box{v: 1}`,
+	}, "\n") + "\n"
+	if out.String() != want {
+		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
 	}
 }

@@ -298,16 +298,17 @@ func (c *checker) calleeNamedType(callee ast.Node, calleeTy Type) (typeNameRef, 
 
 // checkPipedTypeNameCall is checkTypeNameCall for a pipe stage,
 // `"4" |> Int()`, whose piped value is the first argument. A struct's call
-// form takes the piped value as its record (checkPipedStructCallForm). A
-// distinct's construction keeps its own path, so handled is false for it
-// and for any callee that is not a type name.
-func (c *checker) checkPipedTypeNameCall(call *ast.Call, piped ast.Node, pipedTy, calleeTy Type) (Type, bool) {
+// form takes the piped value as its record (checkPipedStructCallForm), the
+// pipe expected to be expected. A distinct's construction keeps its own
+// path, so handled is false for it and for any callee that is not a type
+// name.
+func (c *checker) checkPipedTypeNameCall(call *ast.Call, piped ast.Node, pipedTy, calleeTy, expected Type) (Type, bool) {
 	ref, resolved, ok := c.calleeNamedType(call.Func, calleeTy)
 	if !ok {
 		return nil, false
 	}
 	if st, isStruct := resolved.(*StructType); isStruct {
-		return c.checkPipedStructCallForm(call, piped, pipedTy, st), true
+		return c.checkPipedStructCallForm(call, piped, st, expected), true
 	}
 	args := append([]ast.Node{piped}, call.Args...)
 	argTys := make([]Type, len(args))
