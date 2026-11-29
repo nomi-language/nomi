@@ -42,10 +42,10 @@ import (
 // a program uses files rather than refusing it (WebFilesNote).
 //
 // Only a js/wasm module has `display`, a screen std::canvas draws on, which
-// the page gives it. `nomi run` here has none either, so it refuses a
-// program that reaches one before it starts (CheckRun) and says to run it
-// in a browser. An embedder that hands a program a screen (WithDisplay)
-// runs it anywhere.
+// the page gives it. A machine here has none either: CheckRun refuses a
+// program that reaches one before it starts and says to run it in a
+// browser, which a plain `nomi run` then does for it. An embedder that
+// hands a program a screen (WithDisplay) runs it anywhere.
 //
 // Effects.
 //

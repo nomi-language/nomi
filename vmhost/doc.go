@@ -79,8 +79,9 @@
 // A program that draws through std::canvas draws on the [Display] the host
 // hands it (WithDisplay): each `canvas.present` is a [DisplayFrame], and
 // each `canvas.next_input` waits on the display's next tick. With none, a
-// program stops at its first drawing, and `nomi run`, which has none,
-// refuses such a program before it starts (CheckRun). [RecordingDisplay]
+// program stops at its first drawing, and CheckRun refuses such a program
+// before it starts; `nomi run` serves it to a browser instead, whose page
+// is the display. [RecordingDisplay]
 // answers a script of inputs and keeps the frames, for tests.
 //
 // # Holding a program to a list

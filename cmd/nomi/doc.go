@@ -62,12 +62,18 @@
 // locale (fetched by Locale.load through nomi.js), and its image's phrase
 // tables omit those locales' texts. nomi.js's load starts the worker in
 // call mode, which runs one exported function at a time on the booted
-// program.
+// program. The page of a program that reaches the display class has a
+// canvas, which nomi.js's run transfers to the worker for the runner to
+// draw on (vmrunner's display_js.go, internal/stdcanvas's Browser).
 //
 // `nomi run --web` (run_web.go) serves the generated files from a
 // temporary directory and the static files in place, on localhost. It polls
 // both: a source change rebuilds, a static change only reloads. The reload
-// script is added to each .html page as it is served, never written.
+// script is added to each .html page as it is served, never written. A
+// plain `nomi run` of a program that draws, which nothing here can show,
+// loads it (vmcmd.Load), finds that CheckRun refuses it, and serves it as
+// `--web --open` does (vm_cmd.go); NOMI_BROWSER names the command that
+// opens the page, or `none`.
 //
 // # REPL
 //

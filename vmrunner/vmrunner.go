@@ -12,6 +12,7 @@ import (
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/cpuprofile"
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/stdphraseformat"
 	"github.com/nomi-language/nomi/internal/vm"
 	"github.com/nomi-language/nomi/rt"
@@ -132,6 +133,9 @@ type config struct {
 	stop context.Context
 	// hostCalls is WithHostCalls' host, or nil.
 	hostCalls *hostCalls
+	// display is the screen a page handed the program, or nil
+	// (display_js.go).
+	display stdcanvas.Display
 }
 
 // WithStop bounds what a load or a run runs by ctx: the boot (Start, Boot,
@@ -182,8 +186,12 @@ func Main(opts ...Option) {
 		os.Exit(1)
 	}
 	// A page's `run` hands the program its files and takes them back
-	// (files_js.go); elsewhere both do nothing.
+	// (files_js.go), and may hand it a canvas to draw on (display_js.go);
+	// elsewhere these do nothing.
 	seedPageFiles()
+	if d := pageDisplay(); d != nil {
+		opts = append(opts[:len(opts):len(opts)], func(c *config) { c.display = d })
+	}
 	if serveCalls(image, opts) {
 		return
 	}
@@ -297,7 +305,7 @@ func run(image *Image, stdout, stderr io.Writer, stdin io.Reader, args []string,
 		return 1
 	}
 	m := vm.NewProgram(entry, im.Modules, stdout).WithHosts(hosts...).WithErrorOutput(stderr).WithLocaleData(locales).WithPhrases(phrases(im)).
-		WithEmbeddedSource(newImageEmbedded(im.Files, image.files))
+		WithEmbeddedSource(newImageEmbedded(im.Files, image.files)).WithDisplay(cfg.display)
 	if in != nil {
 		m = m.WithInput(in)
 	}
