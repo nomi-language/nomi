@@ -192,7 +192,7 @@ func TestSubtypeOfType_EachFormIsCheckedWhenTheProgramIsCompiled(t *testing.T) {
 		ids     = "this FewIds<Int> literal breaks its rule: `fn Ids(xs) -> List.length(xs) < 3` is false"
 		tight   = "this Tight literal breaks its rule: `fn Ordered(a, b) -> b - a < 3` is false"
 		ordered = "this Tight literal breaks the rule of Ordered, a supertype of it: `fn p -> p.first <= p.second` is false"
-		lots    = "this TwoLots literal breaks the rule of NonEmptyList<Int>, a supertype of it: `fn list -> not Iter.is_empty(list)` is false"
+		lots    = "this TwoLots literal breaks the rule of NonEmptyList<Int>: TwoLots is a subtype of Lots, which wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.is_empty(list)` is false"
 	)
 	for _, tc := range []struct{ name, body, want string }{
 		{"a scalar type's call form where the subtype is expected", "    a: Admin = UserId(50)\n    dbg a\n", admin},
@@ -381,9 +381,9 @@ end
 		{"the rule of the type it narrows", `dbg Sub(Over["a", "b", "c"])`,
 			"this Sub literal breaks the rule of Over, a supertype of it: `fn xs -> List.length(xs) < 3` is false"},
 		{"the rule of the subtype under the type", `dbg Sub["a", "b", "c", "d"]`,
-			"this Sub literal breaks the rule of S, a supertype of it: `fn xs -> List.length(xs) < 4` is false"},
+			"this Sub literal breaks the rule of S: Sub is a subtype of Over, which wraps S, and its rule `fn xs -> List.length(xs) < 4` is false"},
 		{"the rule of a subtype of Int under a type", "dbg Low(Id(0))",
-			"this Low literal breaks the rule of P, a supertype of it: `fn n -> n > 0` is false"},
+			"this Low literal breaks the rule of P: Low is a subtype of Id, which wraps P, and its rule `fn n -> n > 0` is false"},
 		{"the rule of a subtype of a type over a subtype of Int", "dbg Low(Id(50))",
 			"this Low literal breaks its rule: `fn Id(n) -> n < 10` is false"},
 	} {
@@ -451,9 +451,9 @@ end
 
 	for _, tc := range []struct{ name, body, want string }{
 		{"the struct's rule", `_l: Low = Held({low: 4, high: 3})`,
-			"this Low literal breaks the rule of Span, a supertype of it: `fn span -> span.low <= span.high` is false"},
+			"this Low literal breaks the rule of Span: Low is a subtype of Held, which wraps Span, and its rule `fn span -> span.low <= span.high` is false"},
 		{"the struct's rule, on the named literal in the subtype's call form", `dbg Low(Held(Span{low: 4, high: 3}))`,
-			"this Low literal breaks the rule of Span, a supertype of it: `fn span -> span.low <= span.high` is false"},
+			"this Low literal breaks the rule of Span: Low is a subtype of Held, which wraps Span, and its rule `fn span -> span.low <= span.high` is false"},
 		{"the rule of the type it narrows", `_l: Low = Held({low: 0, high: 3})`,
 			"this Low literal breaks the rule of Held, a supertype of it: `fn s -> s.low > 0` is false"},
 		{"the subtype's own rule", `_l: Low = Held({low: 7, high: 9})`,

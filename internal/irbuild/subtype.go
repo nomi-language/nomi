@@ -70,12 +70,14 @@ type SubtypeSiteStep struct {
 	// Via are the names of the subtypes between the literal's type and
 	// this one (analysis.SubtypeStep.Via), which a diagnostic names.
 	Via []string
-	// Wrapping counts the types of the path from the literal's type
-	// through Via, the first ones, that are a `type` over the next
-	// (analysis.IsCheckedDistinct), which a diagnostic says wraps it; each
-	// one after is a subtype of the next. 2 for the step Short of a
-	// literal of `type F E when ...` over `type E Short when ...`.
-	Wrapping int
+	// Wrapping says, for each type of the path from the literal's type (or
+	// Of) through Via, whether it is a `type` over the next
+	// (analysis.IsCheckedDistinct), which a diagnostic says wraps it; one
+	// that is not is a subtype of the next. [true, true] for the step Short
+	// of a literal of `type F E when ...` over `type E Short when ...`, and
+	// [false, true] for the step Span of a literal of `subtype Low Held`
+	// over `type Held Span when ...`.
+	Wrapping []bool
 	// Key names the declaration of the step's type (subtypeKey), as the
 	// SubtypeRuleSite of that declaration does, so vmhost reports a rule
 	// with effects once, at the declaration, and not again at each literal.
@@ -354,15 +356,14 @@ func (g *gen) subtypeSites() []SubtypeSite {
 		}
 		for _, step := range rec.Steps {
 			var via []string
-			wrapping := 0
-			if site.Wraps && step.Of == nil {
-				wrapping = 1
+			from := rec.Type
+			if step.Of != nil {
+				from = step.Of
 			}
+			wrapping := []bool{analysis.IsCheckedDistinct(from)}
 			for _, v := range step.Via {
 				via = append(via, analysis.Elaborate(v).String())
-				if analysis.IsCheckedDistinct(v) {
-					wrapping++
-				}
+				wrapping = append(wrapping, analysis.IsCheckedDistinct(v))
 			}
 			ss := SubtypeSiteStep{
 				Type:     analysis.Elaborate(step.Type).String(),

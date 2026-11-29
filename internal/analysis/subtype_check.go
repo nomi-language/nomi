@@ -42,10 +42,12 @@ type SubtypeStep struct {
 	// Nil otherwise: every step with TryFrom set reads one value, the one
 	// the literal's own type's `try_from` reads.
 	Check ast.Node
-	// Via are the subtypes between the literal's type and Type, along
-	// the first path of parents that reaches it: for `Top` over `Mid` over
-	// `Low`, the step Low has Via [Mid]. Empty for Type itself and its
-	// parents. For a step with Of set, the path starts at Of.
+	// Via are the types between the literal's type and Type, along the
+	// first path of parents and wrapped types that reaches it
+	// (subtypeVia): for `Top` over `Mid` over `Low`, the step Low has Via
+	// [Mid], and for `subtype Low Held` over `type Held Span when ...`,
+	// the step Span has Via [Held]. Empty for Type itself and its parents.
+	// For a step with Of set, the path starts at Of.
 	Via []Type
 	// Of is the subtype the literal's head names when Type is a rule of
 	// that subtype's chain which a value of the literal's type need not
@@ -783,25 +785,24 @@ func (c *checker) recordSubtypeRuleCheck(n *ast.TypeDef) {
 	}
 }
 
-// subtypeVia answers the subtypes strictly between from and its
-// ancestor to, along the first path of parents that reaches it, parents
-// taken in the order they are written.
+// subtypeVia answers the types strictly between from and to, whose rule a
+// literal of from is checked against, along the first path that reaches
+// it: from a subtype to each of its parents, taken in the order they are
+// written, and from a `type` with a rule in its chain (checkedDistinctOf)
+// to what it wraps. So `subtype Low Held` over `type Held Span when ...`
+// reaches Span through Held.
 func subtypeVia(from, to Type) []Type {
-	if checked := checkedDistinctOf(from); checked != nil {
-		// A type over a subtype: the path starts at what it wraps.
-		inner := DistinctInner(checked)
-		if TypesIdentical(inner, to) || TypesIdentical(from, to) {
-			return nil
-		}
-		return append([]Type{inner}, subtypeVia(inner, to)...)
-	}
 	var path []Type
 	var walk func(t Type, depth int) bool
 	walk = func(t Type, depth int) bool {
 		if depth > maxSubtypeChain {
 			return false
 		}
-		for _, p := range SubtypeParents(t) {
+		next := SubtypeParents(t)
+		if checked := checkedDistinctOf(t); checked != nil {
+			next = []Type{DistinctInner(checked)}
+		}
+		for _, p := range next {
 			if TypesIdentical(p, to) {
 				return true
 			}

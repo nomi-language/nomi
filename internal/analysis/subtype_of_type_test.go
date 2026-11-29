@@ -373,3 +373,64 @@ type C B when fn B(A(n)) -> n < 10
 		}
 	}
 }
+
+// A step's Via is the path from the literal's type to the step's, through
+// each subtype's parent and each `type`'s wrapped type: a rule under a
+// `type` the literal's subtype narrows is reached through that type, so a
+// diagnostic can say the type wraps it rather than call it a supertype.
+func TestSubtypeOfType_AStepsViaGoesThroughTheTypesItWraps(t *testing.T) {
+	const decls = `struct Span
+    low: Int
+    high: Int
+    when fn span -> span.low <= span.high
+end
+
+type Held Span when fn s -> s.low > 0
+
+subtype Low Held when fn Held(s) -> s.low < 5
+
+subtype S List<String> when fn xs -> List.length(xs) < 4
+
+type Over S when fn xs -> List.length(xs) < 3
+
+subtype Sub Over when fn Over(xs) -> List.length(xs) < 2
+
+subtype Tight Span when fn s -> s.high - s.low < 3
+
+subtype Tighter Tight when fn s -> s.high - s.low < 2
+
+`
+	for _, tc := range []struct{ name, body, step, via string }{
+		{"a struct under the type a subtype narrows", "_a: Low = Held({low: 2, high: 3})", "Span", "Held"},
+		{"a subtype under the type a subtype narrows", `_a = Sub["a"]`, "S", "Over"},
+		{"the type a subtype narrows", `_a = Sub["a"]`, "Over", ""},
+		{"a struct a type wraps", "_a = Held({low: 2, high: 3})", "Span", ""},
+		{"a chain of subtypes", "_a = Tighter{low: 2, high: 3}", "Span", "Tight"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fa, errs := checkSubtypeLits(decls + "fn main()\n    " + tc.body + "\nend\n")
+			if len(errs) != 0 {
+				t.Fatalf("the checker rejects this: %v", errs)
+			}
+			found := false
+			for _, rec := range fa.SubtypeLiterals {
+				for _, step := range rec.Steps {
+					if analysis.Elaborate(step.Type).String() != tc.step {
+						continue
+					}
+					found = true
+					var via []string
+					for _, v := range step.Via {
+						via = append(via, analysis.Elaborate(v).String())
+					}
+					if got := strings.Join(via, ", "); got != tc.via {
+						t.Errorf("the step %s of a %s literal has Via [%s], want [%s]", tc.step, analysis.Elaborate(rec.Type), got, tc.via)
+					}
+				}
+			}
+			if !found {
+				t.Fatalf("no literal has a step %s; recorded %q", tc.step, recordedChecks(fa))
+			}
+		})
+	}
+}

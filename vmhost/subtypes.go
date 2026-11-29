@@ -311,7 +311,9 @@ func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site ir
 					msg = fmt.Sprintf("%s is not %s: %s is a subtype of %s, and %s's rule `%s` is false",
 						site.Text, notA(site, step), member, chain, step.Type, step.Rule)
 				}
-			} else if site.Compound && site.Wraps && step.Type != site.Type {
+			} else if site.Compound && step.Type != site.Type && slices.Contains(step.Wrapping, true) {
+				// A type on the way wraps the next, so step's type is no
+				// supertype of the literal's: the path says what it is.
 				msg = fmt.Sprintf("this %s literal breaks the rule of %s: %s, and its rule `%s` is false", site.Type, step.Type, pathTo(site, step), step.Rule)
 			} else if site.Compound && step.Type != site.Type {
 				msg = fmt.Sprintf("this %s literal breaks the rule of %s, a supertype of it: `%s` is false", site.Type, step.Type, step.Rule)
@@ -360,16 +362,17 @@ func defaultNotConstant(p *Program, found vm.Effects) string {
 // pathTo spells how the literal's type reaches step's, the type whose
 // rule it broke, through the types between them (step.Via): "Positive is
 // a subtype of NonNegative", for a `type` over a subtype "UserId wraps
-// PositiveInt, which is a subtype of NonZeroInt", and for a `type` over a
-// `type` "F wraps E, which wraps Short". The first step.Wrapping types of
-// the path each wrap the next.
+// PositiveInt, which is a subtype of NonZeroInt", for a `type` over a
+// `type` "F wraps E, which wraps Short", and for a subtype of a `type`
+// over a struct "Low is a subtype of Held, which wraps Span". A type of the
+// path that step.Wrapping marks wraps the next.
 func pathTo(site irbuild.SubtypeSite, step irbuild.SubtypeSiteStep) string {
 	path := site.Type
 	for i, next := range append(slices.Clone(step.Via), step.Type) {
 		if i > 0 {
 			path += ", which"
 		}
-		if i < step.Wrapping {
+		if i < len(step.Wrapping) && step.Wrapping[i] {
 			path += " wraps " + next
 		} else {
 			path += " is a subtype of " + next
