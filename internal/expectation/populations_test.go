@@ -378,7 +378,9 @@ func runTourBlock(page string, b doctest.Block) (observed, bool) {
 	if err != nil {
 		return observed{stderr: err.Error() + "\n", exit: 1}, false
 	}
-	p, hasTests, err := vmhost.LoadMarked(src, dir)
+	// A block that draws runs on the screen every recorded run of a block
+	// draws on (tourpackages.Screen).
+	p, hasTests, err := vmhost.LoadMarked(src, dir, vmhost.WithDisplay(tourpackages.Screen()))
 	if err != nil {
 		return observed{stdout: out.String(), stderr: err.Error() + "\n", exit: 1}, hasTests
 	}

@@ -4,10 +4,11 @@
 //
 // Every runner of tour blocks (cmd/nomi-wasm, vmhost's TestTourDoctests and
 // TestTourWasmAnswersTheTourBlocks, the expectation and VM harnesses) loads
-// a block through Source and vmhost.LoadMarked. How a block's files, data
-// files, packages and sibling projects load is in vmhost.LoadMarked and
-// vmhost.BlockFiles; how a `tool:` step runs is in vmhost.ToolMarked; how
-// the page shows and runs a block is in tour/README.md.
+// a block through Source and vmhost.LoadMarked, and every run held to a
+// record draws on Screen. How a block's files, data files, packages and
+// sibling projects load is in vmhost.LoadMarked and vmhost.BlockFiles; how
+// a `tool:` step runs is in vmhost.ToolMarked; how the page shows and runs
+// a block is in tour/README.md.
 //
 // # Packages the tour links
 //

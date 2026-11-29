@@ -66,7 +66,7 @@ func checkTourLesson(t *testing.T, page string, b doctest.Block, solution, bug *
 // reader presses its Run.
 func lessonRecord(t *testing.T, page string, b doctest.Block) string {
 	t.Helper()
-	screen := tourScreen()
+	screen := tourpackages.Screen()
 	src, err := tourpackages.Source(page, b.Code)
 	if err != nil {
 		t.Fatalf("the tour does not load a lesson's starter:\n%s\n\nerror:\n%s", b.Code, err)

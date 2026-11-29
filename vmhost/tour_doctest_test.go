@@ -328,9 +328,9 @@ func tourBlockShown(t *testing.T, page string, b doctest.Block, code, printed st
 	if err != nil {
 		t.Fatalf("the tour does not load this block:\n%s\n\nerror:\n%s", b.Code, err)
 	}
-	// A block that draws runs on a recording screen: tourTicks ticks of
-	// nothing held, then closed (tourScreen).
-	screen := tourScreen()
+	// A block that draws runs on the screen of every recorded run: a few
+	// ticks of nothing held, then closed (tourpackages.Screen).
+	screen := tourpackages.Screen()
 	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(out), vmhost.WithFileSystem(files), vmhost.WithDisplay(screen))
 	if err != nil {
 		t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", b.Code, err)
@@ -382,16 +382,6 @@ func TestTourFrameHeadingIsThePagesOwn(t *testing.T) {
 	if !strings.Contains(string(data), want) {
 		t.Errorf("rehype-shiki.mjs declares no `%s`, so the page would not find the blocks that draw", want)
 	}
-}
-
-// tourTicks is how many ticks a block that draws runs for in a doctest
-// before its screen closes.
-const tourTicks = 30
-
-// tourScreen is the screen a doctest runs a block on: tourTicks ticks of
-// nothing held, then closed.
-func tourScreen() *vmhost.RecordingDisplay {
-	return vmhost.NewRecordingDisplay(make([]vmhost.DisplayInput, tourTicks)...)
 }
 
 // withTourFrame is what a block's expect block holds, shown and, for a
@@ -558,7 +548,7 @@ func tourRunFailure(t *testing.T, page string, b doctest.Block) string {
 	if err != nil {
 		t.Fatalf("the tour does not load this block:\n%s\n\nerror:\n%s", code, err)
 	}
-	p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(&out), vmhost.WithFileSystem(files))
+	p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(&out), vmhost.WithFileSystem(files), vmhost.WithDisplay(tourpackages.Screen()))
 	if err != nil {
 		t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", code, err)
 	}
