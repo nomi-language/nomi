@@ -3,7 +3,7 @@
 // Command nomi-wasm exposes Nomi to the browser. Built with GOOS=js
 // GOARCH=wasm, it registers these global functions:
 //
-//	nomiRun(source, testsOnly?) -> { output, error, stage }          // run a program on the VM
+//	nomiRun(source, mode?, goal?) -> { output, error, stage }        // run a program on the VM
 //	nomiDraw(source, context, page) -> { key, pointer, press, stop } // start a program that draws (draw.go)
 //	nomiStill(context, frame)   -> string (error)                    // draw a recorded frame
 //	nomiRunStdlibTest(module, body, context) -> { output, error, stage }
@@ -41,6 +41,7 @@ import (
 	"github.com/nomi-language/nomi/internal/highlight"
 	"github.com/nomi-language/nomi/internal/hoverdoc"
 	"github.com/nomi-language/nomi/internal/semtokens"
+	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/tourpackages"
 	"github.com/nomi-language/nomi/std"
 	"github.com/nomi-language/nomi/vmhost"
@@ -66,15 +67,55 @@ const (
 )
 
 // run executes args[0] as a Nomi program and returns a JS object
-// `{ output, error, stage }`. error is "" on success. With args[1] true it
-// runs the program's tests alone, as a lesson's Check runs a program that
-// draws: its main would wait for a screen the run has none of.
+// `{ output, error, stage }`. error is "" on success. args[1] is the run's
+// mode. With none it runs main and then the tests. With "tests" it runs
+// the tests alone, as a Check of a lesson that draws and has tests runs
+// it: its main would wait for a screen the run has none of. With "frame"
+// it runs main on a screen that closes at once, as a goal lesson's Check
+// runs the reader's program (runForFrame), and the answer also holds
+// `frame`, `matches` and `difference`, measured against args[2], the
+// goal's first frame as text.
 func run(this js.Value, args []js.Value) any {
 	if len(args) < 1 {
 		return result("", "no source provided")
 	}
-	testsOnly := len(args) > 1 && args[1].Truthy()
-	return runSource(args[0].String(), nil, !testsOnly, func() {})
+	mode := ""
+	if len(args) > 1 && args[1].Type() == js.TypeString {
+		mode = args[1].String()
+	}
+	switch mode {
+	case "tests":
+		return runSource(args[0].String(), nil, false, func() {})
+	case "frame":
+		goal := ""
+		if len(args) > 2 && args[2].Type() == js.TypeString {
+			goal = args[2].String()
+		}
+		return runForFrame(args[0].String(), goal)
+	}
+	return runSource(args[0].String(), nil, true, func() {})
+}
+
+// runForFrame runs src, its main and then its tests, on a recording screen
+// with no input, so `show` presents its one frame and `animate` and `game`
+// their first before the screen closes, and adds to runSource's answer the
+// first frame src presented as text (stdcanvas.Frame.Text, "" for none),
+// and whether it matches goal, a frame's text, and if not how it differs
+// (stdcanvas.Compare).
+func runForFrame(src, goal string) any {
+	want, err := stdcanvas.ParseFrame(goal)
+	if err != nil {
+		return result("", "the goal is no frame: "+err.Error())
+	}
+	screen := stdcanvas.NewRecording()
+	res := runSource(src, screen, true, func() {}).(map[string]any)
+	var yours stdcanvas.Frame
+	if frames := screen.Frames(); len(frames) > 0 {
+		yours = frames[0]
+	}
+	res["frame"] = yours.Text()
+	res["matches"], res["difference"] = stdcanvas.Compare(want, yours)
+	return res
 }
 
 // runSource loads src, a block, runs its main when runMain is set and then

@@ -14,7 +14,9 @@
 //        { id, op: "sem", source }           // semantic tokens alone, no run
 //        { id, op: "sem", source, files }    // the same for a multi-file source
 //        { id, source, files, tools }        // run tools ([{ module, name }]) first
-//        { id, source, testsOnly: true }     // run only the tests (a lesson that draws)
+//        { id, source, mode: "tests" }       // run only the tests (a lesson that draws and has tests)
+//        { id, source, mode: "frame", goal } // run main on a screen that closes at once (a goal
+//                                            // lesson's Check), and compare its first frame with goal
 //        { id, op: "draw", source, canvas }  // run a block that draws on canvas, an
 //                                            // OffscreenCanvas, until it ends or stops
 //        { op: "display", call, args }       // the reader's input to the drawing run:
@@ -29,7 +31,8 @@
 //        { id, kind: "run", output, error, stage, written } // so a hanging run still highlights;
 //                                            // written: the files the tools wrote, by path;
 //                                            // stage: where it failed ("compile", "run",
-//                                            // "tests"; cmd/nomi-wasm's stages), or ""
+//                                            // "tests"; cmd/nomi-wasm's stages), or ""; after a
+//                                            // "frame" run, compared: { frame, matches, difference }
 //        { id, kind: "frame" }               // a drawing run presented a frame (a few a
 //                                            // second at most: the page's frame budget)
 //        { id, kind: "drawn" }               // a drawing run's main returned; its tests run
@@ -303,13 +306,15 @@ function handleOne(msg) {
     : callGo(() =>
         msg.op === "stdlibTest"
           ? self.nomiRunStdlibTest(msg.module, msg.source, msg.context || "")
-          : self.nomiRun(source, !!msg.testsOnly),
+          : self.nomiRun(source, msg.mode || "", msg.goal || ""),
       );
   // A program that stops the Go runtime (the memory cap, the engine's
   // stack) stopped while it ran; analysis that does is no stage of it.
   const res = r.failure ? { output: "", error: r.failure, stage: sem.failure ? "" : "run" } : r.value;
   const output = res.stage === "compile" ? "" : printed + res.output;
-  postMessage({ id: msg.id, kind: "run", output, error: res.error, stage: res.stage || "", written });
+  const answer = { id: msg.id, kind: "run", output, error: res.error, stage: res.stage || "", written };
+  if (msg.mode === "frame") answer.compared = { frame: res.frame || "", matches: !!res.matches, difference: res.difference || "" };
+  postMessage(answer);
 }
 
 // startDrawing starts a block that draws on msg.canvas (nomiDraw), which

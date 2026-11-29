@@ -43,7 +43,9 @@ import (
 // with the lines to add, outside the beginners' book
 // (tourpackages.Source). A block that draws runs on a
 // recording screen, and its expect block ends with the first frame it drew
-// (withTourFrame).
+// (withTourFrame). A ```nomi-run lesson block is held by checkTourLesson,
+// and a goal lesson's ```nomi-solution fence is followed by an expect
+// block holding its goal, written by the same regeneration.
 func TestTourDoctests(t *testing.T) {
 	root := filepath.Clean("../tour/src/content/docs")
 	var chapters []string
@@ -130,10 +132,22 @@ func TestTourDoctests(t *testing.T) {
 				solution := lessonSolution(string(data), b)
 				bug := lessonBug(string(data), b)
 				t.Run(name, func(t *testing.T) {
-					record := checkTourLesson(t, page, b, solution, bug)
+					record, goal := checkTourLesson(t, page, b, solution, bug)
 					if regenerate {
-						shownAt[chapter] = append(shownAt[chapter], tourShown{Line: b.Line, Text: record})
+						shownAt[chapter] = append(shownAt[chapter], tourShown{Line: b.Line, Text: record}, tourShown{Line: solution.Line, Text: goal})
 						return
+					}
+					// A goal lesson's solution records the goal, which the
+					// page draws beside the reader's picture; a lesson with
+					// tests records nothing there.
+					if goal == "" && solution.Expected != nil {
+						t.Fatalf("a lesson with tests compares no pictures, so its ```nomi-solution fence has no <!-- expect ... --> block:\n%s", solution.Code)
+					}
+					if goal != "" && solution.Expected == nil {
+						t.Fatalf("a goal lesson's ```nomi-solution fence needs a hidden <!-- expect ... --> block holding its first frame, the goal:\n%s\n\nit holds:\n%s", solution.Code, goal)
+					}
+					if err := doctest.CheckOutput(solution.Expected, goal); err != nil {
+						t.Fatalf("a goal lesson's solution draws another first frame than its <!-- expect --> block holds:\n%s\n\n%s", solution.Code, err)
 					}
 					if record == "" && b.Expected != nil {
 						t.Fatalf("a lesson block shows nothing until the reader presses Check, so it has no <!-- expect ... --> block:\n%s", b.Code)
