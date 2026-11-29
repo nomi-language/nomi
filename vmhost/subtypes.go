@@ -102,7 +102,8 @@ func (p *Program) checkSubtypes(m *vm.Machine) (frontend.Diagnostics, error) {
 			d.Hints = append(d.Hints, internalCheckHint)
 			d.Code = UncheckedSubtypeCode
 			out = append(out, d)
-			refuse(rule)
+			// Not refused: each literal of it reports its own lost check,
+			// so no literal is let through unchecked.
 			continue
 		}
 		var checks []*ir.Func
