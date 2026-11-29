@@ -124,7 +124,7 @@ var opNames = [...]string{
 }
 
 func (o Op) String() string {
-	if o == 0 || int(o) >= len(opNames) {
+	if !o.known() {
 		return fmt.Sprintf("Op(%d)", o)
 	}
 	return opNames[o]
@@ -207,65 +207,109 @@ func (r *reader) outline() *Stroke {
 	return &edge
 }
 
-// step reads one step: its code, then the fields its variant declares, in
-// the order std/canvas.nomi's `step_codes` writes them.
+// step reads one step: its code, then its fields (fields), as
+// std/canvas.nomi's `step_codes` writes them. A Text step's words come
+// from the frame's words.
 func (r *reader) step() (Step, error) {
 	s := Step{Op: Op(r.num())}
-	switch s.Op {
-	case OpSave, OpRestore:
-	case OpMove:
-		s.X, s.Y = r.num(), r.num()
-	case OpTurn:
-		s.Degrees = r.num()
-	case OpSize, OpOpacity:
-		s.Percent = r.num()
-	case OpCircle:
-		s.Radius, s.Fill, s.Outline = r.num(), r.paint(), r.outline()
-	case OpRectangle:
-		s.Width, s.Height, s.Fill, s.Outline = r.num(), r.num(), r.paint(), r.outline()
-	case OpLine:
-		s.X, s.Y, s.Color, s.Thickness = r.num(), r.num(), r.paint(), r.num()
-	case OpText:
-		s.Fill, s.Outline = r.paint(), r.outline()
-		if len(r.words) == 0 {
-			return s, fmt.Errorf("a text step has no words")
-		}
-		s.Words, r.words = r.words[0], r.words[1:]
-	default:
+	if !s.Op.known() {
 		return s, fmt.Errorf("%d is no step's code", s.Op)
+	}
+	for _, f := range fields[s.Op] {
+		switch v := f.of(&s).(type) {
+		case *int64:
+			*v = r.num()
+		case *Paint:
+			*v = r.paint()
+		case **Stroke:
+			*v = r.outline()
+		case *string:
+			if len(r.words) == 0 {
+				return s, fmt.Errorf("a text step has no words")
+			}
+			*v, r.words = r.words[0], r.words[1:]
+		}
 	}
 	return s, r.err
 }
 
+// A field is one field of a `Draw` variant: its name, and where a Step
+// keeps it, as an *int64, a *Paint, a **Stroke (nil for no outline) or a
+// *string.
+type field struct {
+	name string
+	of   func(*Step) any
+}
+
+// fields is each Op's fields, in the order std/canvas.nomi's `Draw`
+// declares them. A frame crosses in that order (reader.step; a Text
+// step's words cross apart, in the frame's words), and a step's text form
+// names them in that order (Step.Text, ParseFrame).
+var fields = [...][]field{
+	OpSave:    nil,
+	OpRestore: nil,
+	OpMove:    {{"x", func(s *Step) any { return &s.X }}, {"y", func(s *Step) any { return &s.Y }}},
+	OpTurn:    {{"degrees", func(s *Step) any { return &s.Degrees }}},
+	OpSize:    {{"percent", func(s *Step) any { return &s.Percent }}},
+	OpOpacity: {{"percent", func(s *Step) any { return &s.Percent }}},
+	OpCircle: {
+		{"radius", func(s *Step) any { return &s.Radius }},
+		{"fill", func(s *Step) any { return &s.Fill }},
+		{"outline", func(s *Step) any { return &s.Outline }},
+	},
+	OpRectangle: {
+		{"width", func(s *Step) any { return &s.Width }},
+		{"height", func(s *Step) any { return &s.Height }},
+		{"fill", func(s *Step) any { return &s.Fill }},
+		{"outline", func(s *Step) any { return &s.Outline }},
+	},
+	OpLine: {
+		{"x", func(s *Step) any { return &s.X }},
+		{"y", func(s *Step) any { return &s.Y }},
+		{"color", func(s *Step) any { return &s.Color }},
+		{"thickness", func(s *Step) any { return &s.Thickness }},
+	},
+	OpText: {
+		{"words", func(s *Step) any { return &s.Words }},
+		{"fill", func(s *Step) any { return &s.Fill }},
+		{"outline", func(s *Step) any { return &s.Outline }},
+	},
+}
+
+// known reports whether o is a step's code.
+func (o Op) known() bool { return o != 0 && int(o) < len(opNames) }
+
 // Text is the step as std::canvas writes the `Draw` value:
 // `Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}`.
+// ParseFrame reads it back.
 func (s Step) Text() string {
-	paint := func(p Paint) string {
-		return fmt.Sprintf("Paint{red: %d, green: %d, blue: %d}", p.Red, p.Green, p.Blue)
+	if !s.Op.known() || len(fields[s.Op]) == 0 {
+		return s.Op.String()
 	}
-	outline := func(o *Stroke) string {
-		if o == nil {
-			return "None"
+	parts := make([]string, 0, len(fields[s.Op]))
+	for _, f := range fields[s.Op] {
+		var value string
+		switch v := f.of(&s).(type) {
+		case *int64:
+			value = strconv.FormatInt(*v, 10)
+		case *Paint:
+			value = paintText(*v)
+		case **Stroke:
+			value = "None"
+			if edge := *v; edge != nil {
+				value = fmt.Sprintf("Some(Stroke{color: %s, thickness: %d})", paintText(edge.Color), edge.Thickness)
+			}
+		case *string:
+			value = strconv.Quote(*v)
 		}
-		return fmt.Sprintf("Some(Stroke{color: %s, thickness: %d})", paint(o.Color), o.Thickness)
+		parts = append(parts, f.name+": "+value)
 	}
-	switch s.Op {
-	case OpMove:
-		return fmt.Sprintf("Move{x: %d, y: %d}", s.X, s.Y)
-	case OpTurn:
-		return fmt.Sprintf("Turn{degrees: %d}", s.Degrees)
-	case OpSize, OpOpacity:
-		return fmt.Sprintf("%s{percent: %d}", s.Op, s.Percent)
-	case OpCircle:
-		return fmt.Sprintf("Circle{radius: %d, fill: %s, outline: %s}", s.Radius, paint(s.Fill), outline(s.Outline))
-	case OpRectangle:
-		return fmt.Sprintf("Rectangle{width: %d, height: %d, fill: %s, outline: %s}", s.Width, s.Height, paint(s.Fill), outline(s.Outline))
-	case OpLine:
-		return fmt.Sprintf("Line{x: %d, y: %d, color: %s, thickness: %d}", s.X, s.Y, paint(s.Color), s.Thickness)
-	case OpText:
-		return fmt.Sprintf("Text{words: %s, fill: %s, outline: %s}", strconv.Quote(s.Words), paint(s.Fill), outline(s.Outline))
-	}
-	return s.Op.String()
+	return fmt.Sprintf("%s{%s}", s.Op, strings.Join(parts, ", "))
+}
+
+// paintText is p as Step.Text writes it, and textReader.paint reads it.
+func paintText(p Paint) string {
+	return fmt.Sprintf("Paint{red: %d, green: %d, blue: %d}", p.Red, p.Green, p.Blue)
 }
 
 // Text is the frame one step per line, each as Step.Text writes it.
@@ -276,4 +320,159 @@ func (f Frame) Text() string {
 		b.WriteString("\n")
 	}
 	return b.String()
+}
+
+// ParseFrame reads a frame back from its text form (Frame.Text): one step
+// per line. An empty text is a frame of no steps.
+func ParseFrame(text string) (Frame, error) {
+	text = strings.TrimSuffix(text, "\n")
+	if text == "" {
+		return nil, nil
+	}
+	var frame Frame
+	for i, line := range strings.Split(text, "\n") {
+		s, err := parseStep(line)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", i+1, err)
+		}
+		frame = append(frame, s)
+	}
+	return frame, nil
+}
+
+// parseStep reads one step as Step.Text writes it.
+func parseStep(line string) (Step, error) {
+	p := &textReader{text: line}
+	var s Step
+	name := p.name()
+	for op := OpSave; op.known(); op++ {
+		if op.String() == name {
+			s.Op = op
+		}
+	}
+	if s.Op == 0 {
+		return s, fmt.Errorf("%q is no step", name)
+	}
+	if fs := fields[s.Op]; len(fs) > 0 {
+		p.literal("{")
+		for i, f := range fs {
+			if i > 0 {
+				p.literal(", ")
+			}
+			p.literal(f.name + ": ")
+			switch v := f.of(&s).(type) {
+			case *int64:
+				*v = p.int()
+			case *Paint:
+				*v = p.paint()
+			case **Stroke:
+				*v = p.outline()
+			case *string:
+				*v = p.quoted()
+			}
+		}
+		p.literal("}")
+	}
+	if p.err == nil && p.at != len(line) {
+		p.fail("more after the step")
+	}
+	return s, p.err
+}
+
+// textReader walks one line of a frame's text form.
+type textReader struct {
+	text string
+	at   int
+	err  error
+}
+
+func (p *textReader) fail(what string) {
+	if p.err == nil {
+		p.err = fmt.Errorf("%s at column %d", what, p.at+1)
+	}
+}
+
+// name reads a step's name, its letters.
+func (p *textReader) name() string {
+	start := p.at
+	for p.at < len(p.text) && ('a' <= p.text[p.at] && p.text[p.at] <= 'z' || 'A' <= p.text[p.at] && p.text[p.at] <= 'Z') {
+		p.at++
+	}
+	return p.text[start:p.at]
+}
+
+// literal reads want, or fails.
+func (p *textReader) literal(want string) {
+	if p.err != nil {
+		return
+	}
+	if !strings.HasPrefix(p.text[p.at:], want) {
+		p.fail(fmt.Sprintf("want %q", want))
+		return
+	}
+	p.at += len(want)
+}
+
+// int reads a whole number, with a minus sign before one below zero.
+func (p *textReader) int() int64 {
+	if p.err != nil {
+		return 0
+	}
+	start := p.at
+	if p.at < len(p.text) && p.text[p.at] == '-' {
+		p.at++
+	}
+	for p.at < len(p.text) && '0' <= p.text[p.at] && p.text[p.at] <= '9' {
+		p.at++
+	}
+	n, err := strconv.ParseInt(p.text[start:p.at], 10, 64)
+	if err != nil {
+		p.at = start
+		p.fail("want a number")
+	}
+	return n
+}
+
+// paint reads a Paint as paintText writes it.
+func (p *textReader) paint() Paint {
+	var c Paint
+	p.literal("Paint{red: ")
+	c.Red = p.int()
+	p.literal(", green: ")
+	c.Green = p.int()
+	p.literal(", blue: ")
+	c.Blue = p.int()
+	p.literal("}")
+	return c
+}
+
+// outline reads an outline as Step.Text writes it: None, or Some of a
+// Stroke.
+func (p *textReader) outline() *Stroke {
+	if p.err == nil && strings.HasPrefix(p.text[p.at:], "None") {
+		p.at += len("None")
+		return nil
+	}
+	var edge Stroke
+	p.literal("Some(Stroke{color: ")
+	edge.Color = p.paint()
+	p.literal(", thickness: ")
+	edge.Thickness = p.int()
+	p.literal("})")
+	return &edge
+}
+
+// quoted reads a string as strconv.Quote writes it.
+func (p *textReader) quoted() string {
+	if p.err != nil {
+		return ""
+	}
+	q, err := strconv.QuotedPrefix(p.text[p.at:])
+	if err != nil {
+		p.fail("want a quoted string")
+		return ""
+	}
+	p.at += len(q)
+	s, _ := strconv.Unquote(q)
+	return s
 }

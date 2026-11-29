@@ -1230,6 +1230,34 @@ button.nomi-copy > svg + svg {
   border: 0;
 }
 .nomi-out-panel > .nomi-out { padding-top: 0.2em; }
+/* A block that draws: its picture, above its output, with its own Run
+   button. The canvas is the stage's shape, as wide as the panel, no taller
+   than most of the window, and white until the program paints it. */
+.nomi-stage {
+  padding-bottom: 0.6em;
+}
+.nomi-stage-canvas {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 2em);
+  max-width: calc(70vh * 4 / 3);
+  aspect-ratio: 4 / 3;
+  margin: 0.2em 1em 0;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 8px;
+  background: #fff;
+  touch-action: none;
+}
+/* The picture has the keys while it has focus. */
+.nomi-stage-canvas:focus {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+/* While the program runs, the picture's button stops it: a square takes
+   the play triangle's place. */
+.nomi-run-button.is-stop::before {
+  content: "\25A0";
+}
 
 /* A larger block's file tree: a column beside the editor. */
 .nomi-interactive.nomi-has-tree {

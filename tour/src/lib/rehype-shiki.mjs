@@ -257,6 +257,19 @@ function recordedOutput(parent, index) {
   return null;
 }
 
+// A block that draws records its first frame after its output, under a
+// line that reads FRAME_HEADING (internal/doctest's FrameHeading, which
+// TestTourDoctests holds this to): the section is the last such line and
+// the lines after it. splitFrame answers the output before it and the
+// frame's text, or null for a block that draws nothing.
+const FRAME_HEADING = "first frame:";
+function splitFrame(text) {
+  const lines = text.split("\n");
+  const at = lines.lastIndexOf(FRAME_HEADING);
+  if (at < 0) return { output: text, frame: null };
+  return { output: lines.slice(0, at).join("\n"), frame: lines.slice(at + 1).join("\n") };
+}
+
 export default function rehypeShiki() {
   return async function transform(tree) {
     const edits = [];
@@ -370,9 +383,14 @@ export default function rehypeShiki() {
               // shows its expect block, which the build carries in a hidden
               // span after the code, as text (empty for a block that prints
               // nothing, which has none). A no-run block's output reads the
-              // clock, so it has no record, and it runs on load.
+              // clock, so it has no record, and it runs on load. A block
+              // that draws carries data-nomi-draws and its first frame's
+              // text in a second span, which the client draws as its
+              // picture before any run.
               if (!words.includes("no-run")) {
-                recorded.push({ pre: child, text: recordedOutput(node, i) ?? "" });
+                const { output, frame } = splitFrame(recordedOutput(node, i) ?? "");
+                if (frame !== null) props.dataNomiDraws = "1";
+                recorded.push({ pre: child, text: output, frame });
               }
             }
           }
@@ -385,13 +403,21 @@ export default function rehypeShiki() {
     for (const edit of edits) {
       edit.parent.children[edit.index] = await highlight(edit.code, SHIKI_LANGS[edit.fence]);
     }
-    for (const { pre, text } of recorded) {
+    for (const { pre, text, frame } of recorded) {
       pre.children.push({
         type: "element",
         tagName: "span",
         properties: { hidden: true, dataNomiRecorded: "" },
         children: [{ type: "text", value: text }],
       });
+      if (frame !== null) {
+        pre.children.push({
+          type: "element",
+          tagName: "span",
+          properties: { hidden: true, dataNomiFrame: "", dataPagefindIgnore: "" },
+          children: [{ type: "text", value: frame }],
+        });
+      }
     }
   };
 }

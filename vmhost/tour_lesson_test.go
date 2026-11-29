@@ -3,10 +3,12 @@ package vmhost_test
 import (
 	"bytes"
 	"context"
+	"io"
 	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/doctest"
+	"github.com/nomi-language/nomi/internal/tourpackages"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
@@ -14,22 +16,20 @@ import (
 // its purpose: its starter compiles and fails at least one of its tests,
 // the ```nomi-solution fence that follows it passes every test, and the two
 // hold the same tests, so the reader's checks are the ones the solution
-// was proved against. A lesson has no <!-- expect --> block: the page shows
-// nothing until the reader presses Check.
+// was proved against. It answers what the lesson's <!-- expect --> block
+// holds (lessonRecord): the page shows no output until the reader presses
+// Check, so a lesson has none, unless its starter draws.
 //
 // A lesson followed by a ```nomi-bug fence is one where the reader writes
 // the tests: the fence is the lesson's code with a mistake planted in it,
 // and Check runs the reader's tests on the lesson's code and then on the
 // bug in its place (tour-client.mjs, lessonOf). It is held by
 // checkTestWritingLesson instead.
-func checkTourLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block) {
+func checkTourLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block) (record string) {
 	t.Helper()
 	if bug != nil {
 		checkTestWritingLesson(t, b, solution, bug)
-		return
-	}
-	if b.Expected != nil {
-		t.Fatalf("a lesson block shows nothing until the reader presses Check, so it has no <!-- expect ... --> block:\n%s", b.Code)
+		return lessonRecord(t, b)
 	}
 	if strings.Contains(b.Code, "// FILE:") {
 		t.Fatalf("a lesson block is one file, the reader's function and its tests:\n%s", b.Code)
@@ -57,6 +57,27 @@ func checkTourLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block
 	if failed != 0 {
 		t.Fatalf("a lesson's solution passes all its tests; %d of %d failed:\n%s", failed, total, solution.Code)
 	}
+	return lessonRecord(t, b)
+}
+
+// lessonRecord is what a lesson's <!-- expect --> block holds: nothing, or
+// for a lesson whose starter draws, the starter's frame section
+// (withTourFrame), which the page draws as the lesson's picture until the
+// reader presses its Run.
+func lessonRecord(t *testing.T, b doctest.Block) string {
+	t.Helper()
+	screen := tourScreen()
+	p, _, err := vmhost.LoadMarked(tourpackages.Source(b.Code), t.TempDir(), vmhost.WithErrorOutput(io.Discard), vmhost.WithDisplay(screen))
+	if err != nil {
+		t.Fatalf("a lesson's starter compiles:\n%s\n\nerror:\n%s", b.Code, err)
+	}
+	if !p.Uses(vmhost.ClassDisplay, false) {
+		return ""
+	}
+	if err := p.Run(context.Background(), io.Discard, nil, false); err != nil {
+		t.Fatalf("a lesson's starter that draws runs on its picture's Run, and this one stops:\n%s\n\nerror: %s", b.Code, vmhost.FormatFailure(err))
+	}
+	return withTourFrame(t, b, p, screen, "")
 }
 
 // checkTestWritingLesson holds a lesson whose reader writes the tests. The
@@ -66,9 +87,6 @@ func checkTourLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block
 // on the code and fail on the bug, so Check accepts them.
 func checkTestWritingLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block) {
 	t.Helper()
-	if b.Expected != nil {
-		t.Fatalf("a lesson block shows nothing until the reader presses Check, so it has no <!-- expect ... --> block:\n%s", b.Code)
-	}
 	if solution == nil {
 		t.Fatalf("a lesson block is followed by a ```nomi-solution fence, its starter solved:\n%s", b.Code)
 	}
@@ -106,6 +124,34 @@ func checkTestWritingLesson(t *testing.T, b doctest.Block, solution, bug *doctes
 	}
 }
 
+// A lesson whose starter is a game is checked by its tests alone, as the
+// page's Check runs it, and records the starter's first frame, which the
+// page draws as its picture until the reader presses Run.
+func TestTourDoctest_ADrawingLessonRecordsItsFirstFrame(t *testing.T) {
+	game := func(update string) string {
+		return "import play.{self, Input, Picture}\n\nstruct Ship\n    x: Int\nend\n\n" +
+			update + "end\n\n" +
+			"fn view(ship: Ship) -> Picture\n    play.text(\"🚀\") |> play.move(ship.x, -100)\nend\n\n" +
+			"fn main()\n    play.game(Ship{x: 0}, update, view)\nend\n\n" +
+			"test \"holding the right arrow moves the ship right\"\n    assert update(Ship{x: 0}, {..play.idle, right: True}).x == 4\nend"
+	}
+	page := "```nomi-run lesson\n" + game("fn update(ship: Ship, Input) -> Ship\n    ship\n") + "\n```\n\n" +
+		"```nomi-solution\n" + game("fn update(ship: Ship, input: Input) -> Ship\n    if input.right then {..ship, x: ship.x + 4} else ship\n") + "\n```\n"
+	blocks := doctest.ExtractBlocks(page, "nomi-run")
+	if len(blocks) != 1 {
+		t.Fatalf("%d blocks", len(blocks))
+	}
+	got := checkTourLesson(t, blocks[0], lessonSolution(page, blocks[0]), lessonBug(page, blocks[0]))
+	want := doctest.WithFrame("", `Save
+Move{x: 0, y: -100}
+Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+`)
+	if got != want {
+		t.Errorf("the lesson records\n%s\nwant\n%s", got, want)
+	}
+}
+
 // lessonCode is the part of a lesson's file before its first `test` block.
 func lessonCode(code string) string {
 	return strings.TrimSuffix(code, lessonTests(code))
@@ -123,20 +169,26 @@ func lessonTests(code string) string {
 	return ""
 }
 
-// lessonRun loads a lesson's file and runs its tests, answering how many
-// cases failed and how many ran, or the compile error.
+// lessonRun loads a lesson's file and runs it as the page's Check does, its
+// main and then its tests, answering how many cases failed and how many
+// ran, or the compile error. A file that draws runs its tests alone, as
+// Check runs it (cmd/nomi-wasm's nomiRun, tests only).
 func lessonRun(t *testing.T, code string) (failed, total int, msg string) {
 	t.Helper()
 	var errOut bytes.Buffer
-	p, hasTests, err := vmhost.LoadMarked(code, t.TempDir(), vmhost.WithErrorOutput(&errOut))
+	// The modules the tour links that it imports, attached as the page
+	// attaches them (tourpackages.Source).
+	p, hasTests, err := vmhost.LoadMarked(tourpackages.Source(code), t.TempDir(), vmhost.WithErrorOutput(&errOut))
 	if err != nil {
 		return 0, 0, err.Error()
 	}
 	if !hasTests {
 		return 0, 0, "the file declares no tests"
 	}
-	if err := p.Run(context.Background(), &errOut, nil, false); err != nil {
-		return 0, 0, vmhost.FormatFailure(err)
+	if !p.Uses(vmhost.ClassDisplay, false) {
+		if err := p.Run(context.Background(), &errOut, nil, false); err != nil {
+			return 0, 0, vmhost.FormatFailure(err)
+		}
 	}
 	var out bytes.Buffer
 	for _, c := range p.Cases(&out, vmhost.TestOptions{}) {

@@ -89,6 +89,27 @@ holds each error block's stage to its record's shape.
 `astro.config.mjs` passes a hash of `rehype-shiki.mjs` as the plugin's
 option, so an edit to it clears Astro's cache of rendered pages.
 
+**Blocks that draw.** A block whose expect block has a `first frame:`
+section draws: `rehype-shiki.mjs` marks it `data-nomi-draws` and carries
+the frame's text beside the record. `drawingStage` in `tour-client.mjs`
+puts a picture in its output panel, a canvas shaped like the 400 by 300
+stage, as wide as the panel and sized in device pixels. Before any run the
+worker draws the recorded frame on it (`nomiStill`, the Go display the
+program draws with, reading the frame's text). Run hands a fresh canvas
+to the worker as an `OffscreenCanvas` (`{ op: "draw" }`) and the button
+reads Stop. `nomiDraw` starts the program on its own goroutine and returns,
+and the run's end arrives as a plain run's answer, its tests' report
+included. While the canvas has focus the arrows, WASD and space reach the
+program (`{ op: "display" }`), not the page; Escape and leaving it give the
+keys back, and leaving it lets go of each one. A click focuses it and is
+the program's click. Stop, an edit, or another picture's Run stops it,
+leaving its last frame. The worker reports a frame a few times a second;
+the page gives the first frame and the tests the run budget, and between
+frames `FRAME_BUDGET_MS`, past which it replaces the worker and says the
+program stopped responding. A lesson that draws checks its tests alone
+(`testsOnly`). Without `OffscreenCanvas` the picture says so and Run runs
+the tests.
+
 **The worker.** `src/lib/run-worker.js` runs the Nomi wasm. It lowers the
 standard library (`nomiWarm`, `vmhost.Warm`) before its first run, inside the
 page's load allowance (`LOAD_BUDGET_MS`) and outside the run's budget; tokens,

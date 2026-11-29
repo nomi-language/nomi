@@ -30,6 +30,13 @@
 // which present one step of every kind. An input crosses the other way as
 // nine numbers, a held key 1, or none once the display has closed.
 //
+// One table, fields, names each variant's fields in the order `Draw`
+// declares them and says where a Step keeps each. The crossing's reader
+// follows it, and so does a step's text form: Step.Text writes the `Draw`
+// value as Nomi writes it, and ParseFrame reads a frame's text back. The
+// tour records a block's first frame as that text and draws it from there
+// before the block runs (cmd/nomi-wasm's nomiStill).
+//
 // # In a browser
 //
 // Browser (js/wasm only, browser_js.go) is a display over a JavaScript 2D

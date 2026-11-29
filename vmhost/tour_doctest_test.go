@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -35,7 +36,9 @@ import (
 //
 // A test case the VM cannot run fails the block. A block that imports a
 // tour module (`import sqlite`) runs with the module's files attached, as
-// the page runs it (tourpackages.Source).
+// the page runs it (tourpackages.Source). A block that draws runs on a
+// recording screen, and its expect block ends with the first frame it drew
+// (withTourFrame).
 func TestTourDoctests(t *testing.T) {
 	root := filepath.Clean("../tour/src/content/docs")
 	var chapters []string
@@ -113,7 +116,22 @@ func TestTourDoctests(t *testing.T) {
 			if b.HasInfo(doctest.InfoLesson) {
 				solution := lessonSolution(string(data), b)
 				bug := lessonBug(string(data), b)
-				t.Run(name, func(t *testing.T) { checkTourLesson(t, b, solution, bug) })
+				t.Run(name, func(t *testing.T) {
+					record := checkTourLesson(t, b, solution, bug)
+					if regenerate {
+						shownAt[chapter] = append(shownAt[chapter], tourShown{Line: b.Line, Text: record})
+						return
+					}
+					if record == "" && b.Expected != nil {
+						t.Fatalf("a lesson block shows nothing until the reader presses Check, so it has no <!-- expect ... --> block:\n%s", b.Code)
+					}
+					if record != "" && b.Expected == nil {
+						t.Fatalf("a lesson that draws needs a hidden <!-- expect ... --> block holding its first frame, which the page draws before any run:\n%s\n\nit holds:\n%s", b.Code, record)
+					}
+					if err := doctest.CheckOutput(b.Expected, record); err != nil {
+						t.Fatalf("a lesson's starter draws another first frame than its <!-- expect --> block holds:\n%s\n\n%s", b.Code, err)
+					}
+				})
 				continue
 			}
 			if b.HasInfo(doctest.InfoError) {
@@ -243,7 +261,10 @@ func tourBlockShown(t *testing.T, b doctest.Block, code, printed string) (shown,
 	// The modules the tour links that it imports, attached as the
 	// playground attaches them (tourpackages.Source).
 	src := tourpackages.Source(code)
-	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(out), vmhost.WithFileSystem(files))
+	// A block that draws runs on a recording screen: tourTicks ticks of
+	// nothing held, then closed (tourScreen).
+	screen := tourScreen()
+	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(out), vmhost.WithFileSystem(files), vmhost.WithDisplay(screen))
 	if err != nil {
 		t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", b.Code, err)
 	}
@@ -280,7 +301,57 @@ func tourBlockShown(t *testing.T, b doctest.Block, code, printed string) (shown,
 		}
 	}
 	checkTourReads(t, b, files, data, p.EmbeddedFiles())
-	return doctest.Shown(out.String()+report, failure), failure
+	return withTourFrame(t, b, p, screen, doctest.Shown(out.String()+report, failure)), failure
+}
+
+// The page's build finds a block that draws by the line that opens its
+// frame section, which rehype-shiki.mjs spells as doctest does.
+func TestTourFrameHeadingIsThePagesOwn(t *testing.T) {
+	data, err := os.ReadFile("../tour/src/lib/rehype-shiki.mjs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "const FRAME_HEADING = " + strconv.Quote(doctest.FrameHeading) + ";"
+	if !strings.Contains(string(data), want) {
+		t.Errorf("rehype-shiki.mjs declares no `%s`, so the page would not find the blocks that draw", want)
+	}
+}
+
+// tourTicks is how many ticks a block that draws runs for in a doctest
+// before its screen closes.
+const tourTicks = 30
+
+// tourScreen is the screen a doctest runs a block on: tourTicks ticks of
+// nothing held, then closed.
+func tourScreen() *vmhost.RecordingDisplay {
+	return vmhost.NewRecordingDisplay(make([]vmhost.DisplayInput, tourTicks)...)
+}
+
+// withTourFrame is what a block's expect block holds, shown and, for a
+// block that draws (its program reaches the display class), the frame
+// section with the first frame the program presented on screen, which the
+// page draws as the block's picture before any run (doctest.WithFrame). The
+// page runs a block that draws only on its picture's Run button, and gives
+// a picture only to a block of one file with no tool.
+func withTourFrame(t *testing.T, b doctest.Block, p *vmhost.Program, screen *vmhost.RecordingDisplay, shown string) string {
+	t.Helper()
+	if !p.Uses(vmhost.ClassDisplay, false) {
+		if slices.Contains(strings.Split(shown, "\n"), doctest.FrameHeading) {
+			t.Fatalf("the block prints %q, the line that opens a drawing block's frame section, and it draws nothing:\n%s", doctest.FrameHeading, b.Code)
+		}
+		return shown
+	}
+	if b.HasInfo(doctest.InfoManual) {
+		t.Fatalf("a block that draws runs only when the reader presses its picture's Run, so it carries no `manual`:\n%s", b.Code)
+	}
+	if len(b.Tools()) > 0 || strings.Contains(b.Code, "// FILE:") {
+		t.Fatalf("a block that draws is one file with no tool: word, since the page gives a picture to no other block:\n%s", b.Code)
+	}
+	frame := ""
+	if frames := screen.Frames(); len(frames) > 0 {
+		frame = frames[0].Text()
+	}
+	return doctest.WithFrame(shown, frame)
 }
 
 // checkTourToolBlock holds a ```nomi-run tool:<package>/<name> block to its
