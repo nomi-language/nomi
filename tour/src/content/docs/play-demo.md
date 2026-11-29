@@ -8,9 +8,14 @@ Each block below draws on a stage above its output. The picture is the
 program's first frame until you press Run. While a block runs, its Run
 button reads Stop.
 
+The blocks use the `play` package. Each one's `nomi.toml` tab names it with
+a `dir` entry, where the page keeps its copy. In a project of your own,
+`nomi add github.com/nomi-language/nomi/lib/play` adds it.
+
 A still picture:
 
 ```nomi-run
+// FILE: main.nomi
 import play
 
 fn main()
@@ -20,6 +25,14 @@ fn main()
     ])
     |> play.show()
 end
+
+// FILE: nomi.toml
+[package]
+name = "rocket"
+entry_points = ["main"]
+
+[dependencies]
+play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
@@ -36,11 +49,20 @@ Restore
 An animation, a picture for each tick:
 
 ```nomi-run
+// FILE: main.nomi
 import play
 
 fn main()
     play.animate(fn tick -> play.text("🚀") |> play.move(tick * 2 - 200, 0))
 end
+
+// FILE: nomi.toml
+[package]
+name = "flight"
+entry_points = ["main"]
+
+[dependencies]
+play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:
@@ -54,6 +76,7 @@ A game. Click the stage, then hold the left or right arrow. Press Escape to
 give the keys back to the page.
 
 ```nomi-run
+// FILE: main.nomi
 import play.{self, Input, Picture}
 
 struct Ship
@@ -82,6 +105,14 @@ test "holding the right arrow moves the ship right"
     ship = update(Ship{x: 0}, {..play.idle, right: True})
     assert ship.x == 4
 end
+
+// FILE: nomi.toml
+[package]
+name = "ship"
+entry_points = ["main"]
+
+[dependencies]
+play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 ok holding the right arrow moves the ship right

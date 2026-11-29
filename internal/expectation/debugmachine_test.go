@@ -84,7 +84,7 @@ func TestExpectation_ADebugMachineRunsEveryProgramAsAPlainOneDoes(t *testing.T) 
 			if block%every != 0 {
 				continue
 			}
-			o, _ := runTourBlock(b)
+			o, _ := runTourBlock(filepath.ToSlash(rel), b)
 			compare("tour", fmt.Sprintf("%s:L%d", filepath.ToSlash(rel), b.Line), o)
 			ran++
 		}

@@ -575,6 +575,9 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 	type probe struct {
 		Name   string `json:"name"`
 		Source string `json:"source"`
+		// Page is the block's page, which the page's worker hears first
+		// (nomiSetPage).
+		Page string `json:"page"`
 		// Tools are the block's tool: words, which the page runs before
 		// each run (nomiTool), its output first.
 		Tools []doctest.Tool `json:"tools,omitempty"`
@@ -604,7 +607,7 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 		case draws:
 			mode = "tests"
 		}
-		probes = append(probes, probe{Name: b.name, Source: b.block.Code, Tools: b.block.Tools(), RetryOverMs: limitOf(b), Mode: mode, Goal: b.goal})
+		probes = append(probes, probe{Name: b.name, Source: b.block.Code, Page: b.page, Tools: b.block.Tools(), RetryOverMs: limitOf(b), Mode: mode, Goal: b.goal})
 	}
 	answers := runUnderNode(t, node, probes)
 	if len(answers) != len(probes) {
@@ -820,7 +823,10 @@ func TestTourWasmDrawsAndStops(t *testing.T) {
 		Draw   *draw   `json:"draw,omitempty"`
 		Still  *string `json:"still,omitempty"`
 	}
-	game := `import play.{self, Input, Picture}
+	// A game of two files, its program and the nomi.toml that names play,
+	// as a block outside the beginners' book names it.
+	game := `// FILE: main.nomi
+import play.{self, Input, Picture}
 
 fn update(x: Int, input: Input) -> Int
     if input.right then x + 4 else x
@@ -837,7 +843,14 @@ end
 test "the right arrow moves it"
     assert update(0, {..play.idle, right: True}) == 4
 end
-`
+
+// FILE: nomi.toml
+[package]
+name = "game"
+entry_points = ["main"]
+
+[dependencies]
+` + tourpackages.Entry("play") + "\n"
 	frame := "Save\nMove{x: 0, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n"
 	answers := runUnderNode(t, node, []probe{
 		{Name: "game", Source: game, Draw: &draw{StopAfter: 5}},
@@ -956,7 +969,7 @@ func TestTourWasmHoversAcrossTabs(t *testing.T) {
 // TestTourWasmRunsTheSqliteDriversTests runs the sqlite driver module's own
 // test file (sqlite_test.nomi: std/sql/testing's conformance suite, every
 // value read back, the constraint names) through the staged wasm, as the
-// page runs a block that imports sqlite: the driver's SQLite engine, a
+// page runs a block whose nomi.toml names sqlite: the driver's SQLite engine, a
 // WebAssembly module, run on Node's own engine by the browser build's
 // std::wasm, over the page's in-memory files. cmd/nomi's TestLibModules
 // runs the same file (lib/sql/sqlite/sqlite_test.nomi) natively, so the two
@@ -992,7 +1005,10 @@ func TestTourWasmRunsTheSqliteDriversTests(t *testing.T) {
 		Name   string `json:"name"`
 		Source string `json:"source"`
 	}
-	answers := runUnderNode(t, node, []probe{{Name: "sqlite_test.nomi", Source: string(text)}})
+	// The test file in a project whose nomi.toml names the driver, as a
+	// block does.
+	source := "// FILE: sqlite_test.nomi\n" + string(text) + "\n// FILE: nomi.toml\n[package]\nname = \"driver_tests\"\n\n[dependencies]\n" + tourpackages.Entry("sqlite") + "\n"
+	answers := runUnderNode(t, node, []probe{{Name: "sqlite_test.nomi", Source: source}})
 	if len(answers) != 1 {
 		t.Fatalf("staged wasm answered %d of 1 blocks", len(answers))
 	}
@@ -1032,7 +1048,9 @@ func tourRunLimits(t *testing.T) (run, manual float64) {
 }
 
 type tourBlock struct {
-	name     string
+	name string
+	// page is the block's page, as tourpackages.Source reads it (tourPage).
+	page     string
 	block    doctest.Block
 	hasTests bool
 	// goal is a goal lesson's goal, the first frame its solution's expect
@@ -1072,6 +1090,7 @@ func tourRunBlocks(t *testing.T) []tourBlock {
 			if b.HasInfo(doctest.InfoError) {
 				out = append(out, tourBlock{
 					name:  fmt.Sprintf("%s:L%d", filepath.Base(chapter), b.Line),
+					page:  tourPage(t, root, chapter),
 					block: b,
 				})
 				continue
@@ -1092,6 +1111,7 @@ func tourRunBlocks(t *testing.T) []tourBlock {
 			}
 			out = append(out, tourBlock{
 				name:     fmt.Sprintf("%s:L%d", filepath.Base(chapter), b.Line),
+				page:     tourPage(t, root, chapter),
 				block:    b,
 				hasTests: hasTests,
 				goal:     goal,
@@ -1262,6 +1282,8 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
   }
   function answer(p) {
     try {
+      // The page the block is on, as run-worker.js hears it first.
+      globalThis.nomiSetPage(p.page || "");
       if (p.draw) return drawn(p);
       if (p.still !== undefined) {
         // A recorded frame, drawn as the page draws a block's picture.

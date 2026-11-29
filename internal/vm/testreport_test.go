@@ -288,14 +288,10 @@ func vmLowerTests(path string) (*irbuild.Program, *irbuild.Result, *ir.Module, s
 }
 
 // vmTestMachine is the machine path's cases run on, over mods with mod as
-// the entry, writing to out: with the program's locales, and a tour block's
-// data files, which its tests read as its run does (tourFiles).
+// the entry, writing to out: with the program's locales, and as a tour
+// block runs (asTourBlock).
 func vmTestMachine(prog *irbuild.Program, path string, mod *ir.Module, mods []*ir.Module, out io.Writer) *vm.Machine {
-	m := vm.NewProgram(mod, mods, out).WithLocaleData(programLocales(prog))
-	if files := tourFiles(path); files != nil {
-		m = m.WithFiles(files)
-	}
-	return m
+	return asTourBlock(vm.NewProgram(mod, mods, out).WithLocaleData(programLocales(prog)), path)
 }
 
 // reportCases is the number of cases a report's `test result:` line counts,

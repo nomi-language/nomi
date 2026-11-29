@@ -28,7 +28,7 @@ type Project struct {
 	// and a `(base64)` section's file holding its decoded bytes.
 	// The tour seeds a block's in-memory file system with them.
 	DataFiles map[string]string
-	// Files is set for a block that names packages (namesPackages): every
+	// Files is set for a block that names packages (NamesPackages): every
 	// section by its path from the project root, as the same files on disk
 	// would hold them (a data file's text as dataText gives it). Its
 	// imports resolve through its nomi.toml's [dependencies], so it
@@ -199,7 +199,7 @@ func fromMarked(src, forced string, asPackages bool) (Project, error) {
 	var err error
 	var entry string
 	candidates := nomiNames
-	if asPackages || namesPackages(files) {
+	if asPackages || NamesPackages(files) {
 		project, entry, candidates, err = fromPackageFiles(files, binary, order, forced)
 	} else {
 		entry = forced
@@ -251,10 +251,10 @@ func fallbackEntry(files map[string]string, nomiNames []string) string {
 	return ""
 }
 
-// namesPackages reports whether a block names packages: a section is a
-// nomi.toml in a directory under its root, a package of its own, or its
-// root nomi.toml has a [dependencies] table.
-func namesPackages(files map[string]string) bool {
+// NamesPackages reports whether a block's files, by their marked paths,
+// name packages: a section is a nomi.toml in a directory under its root, a
+// package of its own, or its root nomi.toml has a [dependencies] table.
+func NamesPackages(files map[string]string) bool {
 	for name, body := range files {
 		clean := path.Clean(name)
 		if path.Base(clean) != "nomi.toml" {

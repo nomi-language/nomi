@@ -103,6 +103,9 @@ let formatSeq = 0;
 function ensureWorker() {
   if (worker) return;
   worker = new Worker(ASSET("run-worker.js"));
+  // The worker loads a block by its page (tourpackages.Source), so it hears
+  // the page first.
+  worker.postMessage({ op: "page", page: location.pathname });
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.type === "ready") return;
@@ -272,9 +275,11 @@ function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "",
 
 // dispatchDraw runs a block that draws on canvas, an OffscreenCanvas the
 // worker takes, until the program ends or the reader stops it (postDisplay).
-// cbs.onFrame hears of its frames, and cbs.onRun of its end.
-function dispatchDraw(id, source, canvas, cbs) {
-  post({ id, op: "draw", source, canvas }, cbs, RUN_BUDGET_MS, [canvas]);
+// cbs.onFrame hears of its frames, and cbs.onRun of its end. files names a
+// multi-file source's Nomi tabs, as for a run.
+function dispatchDraw(id, source, canvas, cbs, files) {
+  const msg = files ? { id, op: "draw", source, canvas, files } : { id, op: "draw", source, canvas };
+  post(msg, cbs, RUN_BUDGET_MS, [canvas]);
 }
 
 // postDisplay hands the drawing run what the reader does: key(code, down),
@@ -1840,6 +1845,42 @@ function drawingStage(frame, launch, label = "Picture") {
   return stage;
 }
 
+// drawOnStage runs code, a block's source, on canvas, its picture's (the
+// stage's launch), or with no canvas runs its tests, and answers the run's
+// id. files names a multi-file source's Nomi tabs, as for a run, and
+// paintSem paints the tokens the run answers while block.req is the run.
+// The output panel shows the run's status until its first frame, and what
+// the program printed and its tests' report when it ends.
+function drawOnStage(block, stage, out, code, files, canvas, parser, query, paintSem) {
+  const id = ++reqSeq;
+  block.req = id;
+  out.setNote("");
+  const status = out.beginRun(0);
+  const cbs = {
+    onLoading: status.loading,
+    onStart: status.started,
+    onFrame: status.end,
+    onSem: (sem) => {
+      if (block.req === id) paintSem(sem);
+    },
+    onRun: (output, error, _written, stage_) => {
+      stage.ended(id);
+      status.end();
+      if (block.req !== id) return;
+      showOutput(out, output, error, stage_, parser, query);
+    },
+    onFail: (reason, stage_) => {
+      stage.ended(id);
+      status.end();
+      if (block.req !== id) return;
+      showOutput(out, "", reason, stage_ || "", parser, query);
+    },
+  };
+  if (canvas) dispatchDraw(id, code, canvas, cbs, files);
+  else dispatch(id, code, cbs, files, [], false, "tests");
+  return id;
+}
+
 // expectedErrorTracker follows a ```nomi-run error block as the reader edits
 // it, and shows its "Expected error" badge after each run: the badge stays
 // until an edit compiles, and comes back with the original code.
@@ -2290,7 +2331,7 @@ async function enhance(pre) {
       .split(" ")
       .filter(Boolean)
       .map((w) => ({ module: w.slice(0, w.indexOf("/")), name: w.slice(w.indexOf("/") + 1) }));
-    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools, predict);
+    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools, predict, frame);
   }
 
   const widget = document.createElement("div");
@@ -2412,40 +2453,11 @@ async function enhance(pre) {
       },
     });
   };
-  // drawRun runs the code on its picture's canvas (the stage's launch),
-  // or with no canvas runs its tests, and answers the run's id. The output
-  // panel shows the run's status until its first frame, and what the
-  // program printed and its tests' report when it ends.
   const drawRun = (canvas) => {
-    const id = ++reqSeq;
-    block.req = id;
-    const code = block.code;
-    const captures = block.captures;
-    out.setNote("");
-    const status = out.beginRun(0);
-    const cbs = {
-      onLoading: status.loading,
-      onStart: status.started,
-      onFrame: status.end,
-      onSem: (sem) => {
-        if (block.req === id) hl.innerHTML = render(captures, sem, code, EDITOR_RENDER);
-      },
-      onRun: (output, error, _written, stage_) => {
-        stage.ended(id);
-        status.end();
-        if (block.req !== id) return;
-        showOutput(out, output, error, stage_, parser, query);
-      },
-      onFail: (reason, stage_) => {
-        stage.ended(id);
-        status.end();
-        if (block.req !== id) return;
-        showOutput(out, "", reason, stage_ || "", parser, query);
-      },
-    };
-    if (canvas) dispatchDraw(id, code, canvas, cbs);
-    else dispatch(id, code, cbs, undefined, [], false, "tests");
-    return id;
+    const { code, captures } = block;
+    return drawOnStage(block, stage, out, code, undefined, canvas, parser, query, (sem) => {
+      hl.innerHTML = render(captures, sem, code, EDITOR_RENDER);
+    });
   };
 
   let debounce;
@@ -2567,8 +2579,11 @@ function attachHover(ta, marked, DOMPurify, ask) {
 // analysis of the whole program (every tab, nomi.toml and the catalogs, as
 // the run builds it), so a name one tab imports from another resolves. A
 // tab's text is its file's text, so a position in the tab is a position in
-// that file and needs no offset. TOML tabs get neither.
-async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools = [], predict = false) {
+// that file and needs no offset. TOML tabs get neither. A block that draws
+// (frame, its recorded first frame, or null) gets the picture a
+// single-file one gets (drawingStage), whose Run runs it.
+async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools = [], predict = false, frame = null) {
+  const draws = frame !== null;
   const tree = usesTree(files);
   const widget = document.createElement("div");
   widget.className = "nomi-interactive nomi-multifile" + (tree ? " nomi-has-tree" : "");
@@ -2583,6 +2598,8 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const hint = tabHint(main);
   const out = outputPanel("Output");
   widget.append(main, out.panel);
+  const stage = draws ? drawingStage(frame, (canvas) => drawRun(canvas)) : null;
+  if (stage) out.panel.prepend(stage.el);
 
   // The block opens on its first file, the one the prose is about, unless
   // that is a setup file (go.mod, nomi.toml), which is never opened first.
@@ -2628,10 +2645,11 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   split.render();
 
   pre.replaceWith(widget);
+  if (!predict) stage?.still();
   const live = attachControls(widget, bar, out, expectError, manual ? () => run() : null, () => {
     edited = true;
     formatNow(nomiPanes.map((q) => ({ p: q, body: q.ta.value })));
-  });
+  }, !draws);
   const trackExpected = expectError ? expectedErrorTracker(stitchFiles(files), live) : () => {};
   // Only the Nomi files go through the formatter: `nomi fmt` would read a
   // nomi.toml or a data file as Nomi statements and space them apart.
@@ -2672,7 +2690,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
         remaining--;
         if (remaining === 0 && token === formatToken && changed) {
           live.flashFormatting();
-          run();
+          rerun();
         }
       });
     }
@@ -2688,6 +2706,25 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   // after a run reuses the worker's analysis of it.
   const stitchSource = () =>
     stitchFiles(panes.map((p) => ({ name: p.file.name, base64: p.file.base64, body: p.file.base64 ? p.file.body : p.ta.value })));
+  // paintTabs paints each Nomi tab still holding the code it had when the
+  // tokens were asked for (painted) with its tokens in sem.
+  const paintTabs = (painted, sem) => {
+    for (const { p, code, captures } of painted) {
+      if (p.code === code) p.hl.innerHTML = render(captures, sem?.[p.file.name] || [], code, EDITOR_RENDER);
+    }
+  };
+  // After an edit the code runs again, except a block that draws: its
+  // picture's Run runs it, and the edit stops it.
+  const rerun = () => {
+    if (draws) stage.edited();
+    else run();
+  };
+  const drawRun = (canvas) => {
+    const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
+    return drawOnStage(block, stage, out, stitchSource(), nomiPanes.map((p) => p.file.name), canvas, parser, query, (sem) =>
+      paintTabs(painted, sem),
+    );
+  };
 
   const run = () => {
     const id = ++reqSeq;
@@ -2703,10 +2740,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       onLoading: status.loading,
       onStart: status.started,
       onSem: (sem) => {
-        if (block.req !== id) return;
-        for (const { p, code, captures } of painted) {
-          if (p.code === code) p.hl.innerHTML = render(captures, sem?.[p.file.name] || [], code, EDITOR_RENDER);
-        }
+        if (block.req === id) paintTabs(painted, sem);
       },
       onRun: (output, error, written, stage) => {
         if (block.req !== id) return;
@@ -2756,8 +2790,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       live.setFormatting(false);
       paint(p);
       clearTimeout(debounce);
+      stage?.edited();
       if (manual) live.setStale(true);
-      else debounce = setTimeout(run, DEBOUNCE_MS);
+      else if (!draws) debounce = setTimeout(run, DEBOUNCE_MS);
     });
     p.ta.addEventListener("compositionstart", () => {
       p.composing = true;
@@ -2776,9 +2811,10 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
         formatNow(nomiPanes.map((q) => ({ p: q, body: q.ta.value })));
         return;
       }
-      if (manual && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+      if ((manual || draws) && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
         ev.preventDefault();
-        run();
+        if (draws) stage.start();
+        else run();
       }
     });
     tabKeys(p.ta, hint);
@@ -2792,16 +2828,13 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   // them (a tool's generated files as committed), and asks only for the
   // analyzer's tokens, which a run would bring; the reader's first edit
   // runs it.
-  showRecorded(out, recorded, expectError, manual, parser, query);
-  if (predict) holdForPrediction(out, panes.map((p) => p.ta), () => {});
+  showRecorded(out, recorded, expectError, manual || draws, parser, query);
+  if (predict) holdForPrediction(out, panes.map((p) => p.ta), () => stage?.still());
   const id = ++reqSeq;
   block.req = id;
   const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
   requestSem(stitchSource(), nomiPanes.map((p) => p.file.name), (sem) => {
-    if (block.req !== id || !sem) return;
-    for (const { p, code, captures } of painted) {
-      if (p.code === code) p.hl.innerHTML = render(captures, sem[p.file.name] || [], code, EDITOR_RENDER);
-    }
+    if (block.req === id && sem) paintTabs(painted, sem);
   });
 }
 
