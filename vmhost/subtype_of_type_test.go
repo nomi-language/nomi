@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -468,5 +469,42 @@ end
 				t.Errorf("diagnostics = %v, want one reading %q", ds, tc.want)
 			}
 		})
+	}
+}
+
+// A subtype of a `type` over a subtype of a `type` takes no unnamed list:
+// `Top(["a"])` is a mismatch whose help names Outer's call form, and the
+// form it names runs.
+func TestSubtypeOfType_ATypeOverASubtypeOfATypeNamesItsCallForm(t *testing.T) {
+	const decls = `subtype S List<String> when fn xs -> List.length(xs) < 6
+
+type Over S when fn xs -> List.length(xs) < 5
+
+subtype Sub Over when fn Over(xs) -> List.length(xs) < 4
+
+type Outer Sub when fn Over(xs) -> List.length(xs) < 3
+
+subtype Top Outer when fn Outer(Over(xs)) -> List.length(xs) < 2
+
+`
+	ds := literalDiagnostics(t, decls+"fn main()\n    dbg Top([\"a\"])\nend\n")
+	const want = "type mismatch: expected Top, got List<String>"
+	const hint = "Top is a subtype of Outer, so its literal is Outer's: write `Outer(...)`, or check an Outer with `Top.try_from(...)`"
+	if len(ds) != 1 || ds[0].Message != want {
+		t.Fatalf("diagnostics = %v, want one reading %q", ds, want)
+	}
+	if !slices.Contains(ds[0].Hints, hint) {
+		t.Errorf("hints %q, want %q among them", ds[0].Hints, hint)
+	}
+	p, err := LoadSource("main", decls+"fn main()\n    dbg Top(Outer([\"a\"]))\nend\n")
+	if err != nil {
+		t.Fatalf("the form the help names is rejected: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := out.String(), "dbg line 12: Top(Outer([\"a\"])) = Outer(Over([\"a\"]))\n"; got != want {
+		t.Errorf("output = %q, want %q", got, want)
 	}
 }

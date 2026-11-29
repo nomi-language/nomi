@@ -1300,15 +1300,22 @@ func (c *checker) subtypeMismatchHint(want, have Type) (string, bool) {
 }
 
 // literalTypeUnder answers the `type` whose literal builds a t
-// (literalTypeOf) when have is what that type wraps or is built from: an
-// Int where an `Admin` or an `Outer` over `type UserId Int` is wanted, which
-// is a literal of neither. Nil otherwise.
+// (literalTypeOf) when have is what that type wraps or is built from, or
+// what the literal of that is built from in its turn, at any depth: an Int
+// where an `Admin` or an `Outer` over `type UserId Int` is wanted, and a
+// List<String> where `Top` over `type Outer Sub when ...` is wanted, with
+// Sub a subtype of a `type` over a list. Neither is a literal of t, and t's
+// call form takes the literal of the type answered. Nil otherwise.
 func literalTypeUnder(t *DistinctType, have Type) *DistinctType {
 	base := literalTypeOf(t)
-	if base == nil || !TypesIdentical(DistinctInner(base), have) && !TypesIdentical(subtypeBaseOf(base), have) {
-		return nil
+	layer := base
+	for depth := 0; layer != nil && depth <= maxSubtypeChain; depth++ {
+		if TypesIdentical(DistinctInner(layer), have) || TypesIdentical(subtypeBaseOf(layer), have) {
+			return base
+		}
+		layer = literalTypeOf(layer)
 	}
-	return base
+	return nil
 }
 
 // checkUncheckedSubtype types a generated `unchecked`'s body: the value,
