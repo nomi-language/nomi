@@ -3704,7 +3704,7 @@ N 0
 H dcd79cb93e78f47ef1d0827cf0b8ad8031ffa168b961ed44d0869fbf00469803
 T <p>Hello, Tom &amp; &lt;Jerry&gt;</p>
 T
-C validated-types-and-subtypes.md:L173
+C validated-types-and-subtypes.md:L177
 E 0
 N 0
 H 6a6318b1ef2031ec6607f4cc87f7370892d171b03ef5a4e7ea2c09fcf98dd9ec
@@ -3713,7 +3713,7 @@ T dbg line 16: rating(0) = "unrated"
 T dbg line 17: mean(10, 4) = 2
 T dbg line 18: mean(10, 0) = 0
 T
-C validated-types-and-subtypes.md:L209
+C validated-types-and-subtypes.md:L213
 E 0
 N 0
 H 2bafe03fb4ca44ccd8bef54e377799d02493e37a1bc8b9f366a1efa21360cc0d
@@ -3729,7 +3729,7 @@ T dbg line 11: Email("ada@example.com") = Email("ada@example.com")
 T dbg line 12: sign_up("bo@example.com") = "welcome, bo@example.com"
 T dbg line 13: sign_up("bo") = "bo is not an email address"
 T
-C validated-types-and-subtypes.md:L241
+C validated-types-and-subtypes.md:L245
 E 0
 N 0
 H 6cddb28c69f974e0ead6a53fc00ee127b41f4de2b1b60afbfe7bd56a4f33f571
@@ -3737,21 +3737,21 @@ T dbg line 19: start(8080) = "listening on 8080"
 T dbg line 20: start(0) = "0 is not a port"
 T dbg line 21: restart(443) = "listening on 443"
 T
-C validated-types-and-subtypes.md:L276
+C validated-types-and-subtypes.md:L280
 E 0
 N 0
 H 4df7b9d7969c2ff4d8a6b5cd8e61d9ffe08a37fc456dc3374d8632310ad3a9ca
 T dbg line 16: halve(10) = 5
 T dbg line 17: halve(7) = 7
 T
-C validated-types-and-subtypes.md:L310
+C validated-types-and-subtypes.md:L314
 E 0
 N 0
 H 24bddf2d0569f752f3c3274f3abac97e23891eff3b5bb11446f0e1683a58991b
 T dbg line 6: last_index(5) = 4
 T dbg line 7: last_index(0) = 1
 T
-C validated-types-and-subtypes.md:L327
+C validated-types-and-subtypes.md:L331
 E 0
 N 0
 H 323131f6093c83396e2e5e7e9366a21d607569a0bfee4867ad585d5323673ba9
@@ -3759,7 +3759,7 @@ T dbg line 24: connect("localhost", "8080") = "localhost:8080, a user port"
 T dbg line 25: connect("example.com", "443") = "example.com:443, a system port"
 T dbg line 26: connect("localhost", "99999") = "bad port: 99999"
 T
-C validated-types-and-subtypes.md:L373
+C validated-types-and-subtypes.md:L377
 E 0
 N 0
 H faf4bf695ae342a416ac5c239befb6a96dca70fc0a9a8a13e75b3fbc8abfe5a8
@@ -3768,7 +3768,7 @@ T dbg line 16: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, 
 T dbg line 17: welcome(typed) = "Hello, Cy"
 T dbg line 21: greet(typed) = "Hello, Cy"
 T
-C validated-types-and-subtypes.md:L415
+C validated-types-and-subtypes.md:L419
 E 0
 N 0
 H 4d1fa4fff3f96207ce75d9f3c577f8b25cdbd7692b80f3906c225dfa8d5344e9
@@ -3776,7 +3776,7 @@ T dbg line 22: width(Wide{low: 1, high: 20}) = 19
 T dbg line 23: sum(Pair[3, 4]) = 7
 T dbg line 24: sum([1, 2, 3]) = 0
 T
-C validated-types-and-subtypes.md:L78
+C validated-types-and-subtypes.md:L82
 E 0
 N 0
 H 233ac3bb7e6832542674dc41ae0f2439415427ba5e02a52dfd9244f6924b8c2e
