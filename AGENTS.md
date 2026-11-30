@@ -915,6 +915,9 @@ A program still running at the screen's last tick, an animation, ends the
 section with a `later frame:` line and the frame it showed then. The build finds
 the block by that section (`rehype-shiki.mjs`): the page gives it a
 picture above its output, shaped like that stage and showing that frame.
+The page draws a faint coordinate grid over every picture and reads the
+point under the pointer in its heading, until the reader turns both off
+with the picture's Grid button (`tour/README.md`, "Blocks that draw").
 The program runs only on the picture's button, on its own goroutine in
 the worker, drawing on an OffscreenCanvas, and one block's pictures run
 at a time. A still picture's button is Run, which reads Stop while the

@@ -1208,7 +1208,8 @@ button.nomi-copy > svg + svg {
    (tour-client.mjs's showOutput): its canvases are put away, a goal
    lesson's goal with them, so the message sits right under the picture's
    heading and its Run button. */
-.nomi-out-panel.is-failed .nomi-stage-canvas {
+.nomi-out-panel.is-failed .nomi-stage-canvas,
+.nomi-out-panel.is-failed .nomi-stage-grid {
   display: none;
 }
 .nomi-out-head {
@@ -1280,11 +1281,18 @@ button.nomi-copy > svg + svg {
 }
 /* A block that draws: its picture, above its output, with its own Run
    button, or an animation's time control. The canvas is the stage's shape, as wide as the panel, no taller
-   than most of the window, and white until the program paints it. */
+   than most of the window, and white until the program paints it. The
+   grid (.nomi-stage-grid) shares the canvas's grid cell and size, so it
+   lies over the canvas wherever the canvas is. */
 .nomi-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   padding-bottom: 0.6em;
 }
-.nomi-stage-canvas {
+.nomi-stage-canvas,
+.nomi-stage-grid {
+  grid-area: 2 / 1;
+  align-self: start;
   display: block;
   box-sizing: border-box;
   width: calc(100% - 2em);
@@ -1296,6 +1304,106 @@ button.nomi-copy > svg + svg {
   border-radius: 8px;
   background: #fff;
   touch-action: none;
+}
+/* The coordinate grid over a picture (tour-client.mjs's stageGrid): faint
+   lines every 100 units, the two through the origin a little stronger, and
+   their numbers, small, along the bottom and left edges. It is drawn white
+   and blended by difference at low opacity, so it shows as a light line on
+   a dark picture and a dark one on a light picture. It takes no pointer
+   events, so the program has the pointer as before. The page hides it
+   while the reader has turned it off (the root's nomi-grid-off). */
+.nomi-stage-grid {
+  position: relative;
+  overflow: hidden;
+  border-color: transparent;
+  background: none;
+  pointer-events: none;
+  mix-blend-mode: difference;
+}
+:root.nomi-grid-off .nomi-stage-grid {
+  display: none;
+}
+.nomi-grid-x,
+.nomi-grid-y {
+  position: absolute;
+  display: flex;
+  box-sizing: border-box;
+  font-family: var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 9px;
+  line-height: 1;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.5);
+  --grid-line: rgb(255 255 255 / 0.2);
+}
+.nomi-grid-x.is-origin,
+.nomi-grid-y.is-origin {
+  --grid-line: rgb(255 255 255 / 0.32);
+}
+/* A line up the stage at its x, numbered at the bottom edge. */
+.nomi-grid-x {
+  top: 0;
+  bottom: 0;
+  width: 0;
+  align-items: flex-end;
+  padding: 0 0 3px 3px;
+  border-left: 1px solid var(--grid-line);
+}
+/* A line across the stage at its y, numbered at the left edge. */
+.nomi-grid-y {
+  left: 0;
+  right: 0;
+  height: 0;
+  padding: 3px 0 0 3px;
+  border-top: 1px solid var(--grid-line);
+}
+/* The point under the pointer, in the stage's coordinates, in the
+   picture's heading. It takes the title's spare room, so it moves nothing
+   as it fills and empties, and is hidden with the grid. */
+.nomi-stage-where {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.72em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--tour-fg) 70%, var(--tour-out-bg));
+}
+:root.nomi-grid-off .nomi-stage-where {
+  visibility: hidden;
+}
+/* The Grid button, in the heading of each picture but a goal lesson's
+   goal: a pill like the Run button, without its triangle, tinted while
+   the grid shows and plain while it is off. The static view's copy is a
+   span. */
+.nomi-grid-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 18px;
+  margin: 0;
+  padding: 0 0.6em;
+  border: 1px solid color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tour-bg) 88%, var(--sl-color-accent) 12%);
+  color: var(--sl-color-accent);
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.66em;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+button.nomi-grid-button {
+  cursor: pointer;
+}
+:root.nomi-grid-off .nomi-grid-button {
+  border-color: var(--sl-color-hairline);
+  background: transparent;
+  color: color-mix(in srgb, var(--tour-fg) 70%, var(--tour-out-bg));
+}
+.nomi-grid-button:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 1px;
 }
 /* A goal lesson's two pictures, the goal and the reader's: side by side
    where the panel has room for both, one above the other where it has

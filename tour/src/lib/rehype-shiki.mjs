@@ -1,6 +1,8 @@
 import { codeToHast } from "shiki";
 import {
+  DEFAULT_STAGE,
   GOAL_LABEL,
+  GRID_LABEL,
   OUTPUT_LABEL,
   PICTURE_LABEL,
   PREDICT_BUTTON,
@@ -9,6 +11,7 @@ import {
   fileSections,
   fileTree,
   firstFile,
+  gridLines,
   isSetupFile,
   shownFile,
   stageOf,
@@ -308,7 +311,7 @@ const text = (value) => ({ type: "text", value });
 // (firstFile) alone, in pre, whose <code> still holds the block's whole
 // text with every other line hidden (shownFile), since the editor reads
 // its source from there; and the output panel, with the block's picture
-// (a goal lesson's two), an animation's time control, and its recorded
+// (a goal lesson's two) and its grid, an animation's time control, and its recorded
 // output, or a predict block's question in their place. A lesson (lesson, lessonAfter's, or null) whose
 // bar will offer buttons is marked is-lesson, and tour.css keeps the bar's
 // room under it. The block's data attributes and its frame move from pre
@@ -341,10 +344,30 @@ function staticView(pre, code, sections, record, frame, lesson) {
       element("input", { type: "range", className: "nomi-stage-time", min: "0", max: "1000", value: "0", disabled: true, ariaHidden: "true", tabIndex: -1 }),
       element("span", { className: "nomi-stage-tick" }, [text("tick 0")]),
     ]);
-  const stage = (title, shown, animates = false) =>
+  // A picture, as the editor first shows it (tour-client.mjs's
+  // drawingStage): its heading with the pointer's readout, empty, and the
+  // Grid button, pressed, which a goal lesson's goal (toggle false) leaves
+  // to the reader's picture beside it; the canvas's place; and the grid
+  // over it.
+  const stage = (title, shown, animates = false, toggle = true) =>
     element("div", { className: "nomi-stage" }, [
-      head(title),
+      element("div", { className: "nomi-out-head", dataPagefindIgnore: "" }, [
+        element("span", { className: "nomi-out-title" }, [text(title)]),
+        element("span", { className: "nomi-stage-where" }),
+        ...(toggle ? [element("span", { className: "nomi-grid-button" }, [text(GRID_LABEL)])] : []),
+      ]),
       element("div", { className: "nomi-stage-canvas", style: shapeOf(shown) }),
+      element(
+        "div",
+        { className: "nomi-stage-grid", style: shapeOf(shown), ariaHidden: "true", dataPagefindIgnore: "" },
+        gridLines(stageOf(shown) ?? DEFAULT_STAGE).map((line) =>
+          element(
+            "span",
+            { className: `nomi-grid-${line.axis}` + (line.value === 0 ? " is-origin" : ""), style: `${line.axis === "x" ? "left" : "top"}:${line.at}%` },
+            [text(String(line.value))],
+          ),
+        ),
+      ),
       ...(animates ? [control(shown)] : []),
     ]);
 
@@ -395,7 +418,7 @@ function staticView(pre, code, sections, record, frame, lesson) {
   const pictures =
     frame === null ? []
     : goal != null ? [
-        element("div", { className: "nomi-goal-pair" }, [stage(GOAL_LABEL, goal), stage(YOURS_LABEL, frame)]),
+        element("div", { className: "nomi-goal-pair" }, [stage(GOAL_LABEL, goal, false, false), stage(YOURS_LABEL, frame)]),
         ...(lesson.later != null ? [control(frame)] : []),
       ]
     : [stage(PICTURE_LABEL, frame, data.dataNomiAnimates === "1")];
