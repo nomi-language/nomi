@@ -364,7 +364,11 @@ Restore
 -->
 
 ```nomi-hint
-tick == 20 is True at one tick only. The sun should be orange at tick 20 and at every tick after it: greater than or equal to 20.
+tick == 20 is True at one tick only, tick 20 itself. At tick 21 the answer is False again, and the sun goes back to yellow.
+```
+
+```nomi-hint
+The sun should be orange at tick 20 and at every tick after it. That is greater than or equal to 20, written >=.
 ```
 
 ```nomi-solution

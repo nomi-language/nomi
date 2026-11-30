@@ -356,7 +356,11 @@ Restore
 -->
 
 ```nomi-hint
-Change only the second number of the move. One step for every four ticks is tick / 4.
+Change only the second number of the move. It is 0 now, so the sun never rises. It has to grow as the tick grows.
+```
+
+```nomi-hint
+One step up for every four ticks is tick / 4.
 ```
 
 ```nomi-solution

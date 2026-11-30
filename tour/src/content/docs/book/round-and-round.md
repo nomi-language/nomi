@@ -246,6 +246,10 @@ Restore
 -->
 
 ```nomi-hint
+For the sun to cross twice as fast, time has to pass twice as fast for it. The chapter's Change it did that to the tick.
+```
+
+```nomi-hint
 Multiply the tick by 2 before the remainder is taken: tick * 2 % 460.
 ```
 
@@ -337,7 +341,11 @@ Restore
 -->
 
 ```nomi-hint
-The ball should use a count that starts again every 20 ticks in place of the tick itself. That count is tick % 20.
+The ball's place comes from the tick, and the tick only goes up. The ball needs a count that starts again every 20 ticks.
+```
+
+```nomi-hint
+That count is tick % 20. Put it where tick is now, so the move begins tick % 20 * 5.
 ```
 
 ```nomi-solution
