@@ -222,7 +222,6 @@ func TestBrowser_NothingToDrawMakesNoCall(t *testing.T) {
 	))
 }
 
-
 // The stage is as large as the canvas holds with its shape kept, and
 // centered on it, whatever its own shape.
 func TestBrowser_TheStageFitsTheCanvas(t *testing.T) {
