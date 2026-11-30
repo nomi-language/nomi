@@ -338,7 +338,7 @@ function staticView(pre, code, sections, record, frame, lesson) {
   const control = (shown) =>
     element("div", { className: "nomi-stage-control", style: shapeOf(shown), dataPagefindIgnore: "" }, [
       element("span", { className: "nomi-hold-button is-held" }, [text("Play")]),
-      element("input", { type: "range", className: "nomi-stage-time", min: "0", max: "300", value: "0", disabled: true, ariaHidden: "true", tabIndex: -1 }),
+      element("input", { type: "range", className: "nomi-stage-time", min: "0", max: "1000", value: "0", disabled: true, ariaHidden: "true", tabIndex: -1 }),
       element("span", { className: "nomi-stage-tick" }, [text("tick 0")]),
     ]);
   const stage = (title, shown, animates = false) =>

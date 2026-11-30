@@ -1740,8 +1740,8 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // holds it. The slider sets the program's time: the picture shows the
 // frame of the tick chosen and the program is held there
 // (stdcanvas.Browser.Seek), and before the program has started it starts
-// the program held at that tick. It reaches TIME_ROOM_TICKS past the
-// furthest tick the run has shown, and its arrow keys step one tick. An
+// the program held at that tick. It spans TIME_SPAN_TICKS, or reaches
+// the furthest tick the run has shown when that is later, and its arrow keys step one tick. An
 // animation has no Stop: an edit ends its run, and so does another block's
 // pictures starting, and the next Play starts it from tick 0.
 //
@@ -1768,9 +1768,9 @@ const STAGE_PAUSE_LABEL = "Pause the program";
 const STAGE_START_LABEL = "Play the program on its picture";
 const STAGE_PLAY_LABEL = "Let the program go on from this tick";
 const STAGE_TIME_LABEL = "The program's time, in ticks";
-// How far past the furthest tick a run has shown its time slider reaches:
-// 5 seconds of ticks.
-const TIME_ROOM_TICKS = 300;
+// The ticks a time slider spans: a little under 17 seconds. A run that has
+// shown a later tick has a slider that ends at its furthest one.
+const TIME_SPAN_TICKS = 1000;
 // Run then runs the tests, or a goal lesson's comparison (drawOnStage).
 const NO_OFFSCREEN_NOTE = "This browser cannot show the picture.";
 
@@ -2022,7 +2022,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   };
   // showTime draws the time control at the tick the canvas shows.
   const showTime = () =>
-    control?.show({ tick, max: furthest + TIME_ROOM_TICKS, playing: live() && !held, started: live(), dragging });
+    control?.show({ tick, max: Math.max(TIME_SPAN_TICKS, furthest), playing: live() && !held, started: live(), dragging });
   const key = ++stageSeq; // the worker's name for this picture's still
   let stillText = null; // the still frame the picture shows, or null
   let redraws = 0;

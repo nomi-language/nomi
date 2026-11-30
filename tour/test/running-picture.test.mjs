@@ -211,7 +211,7 @@ test("an animation's picture has one Play control and pauses while the reader ca
       return said;
     })()`);
     assert.deepEqual(seen, {
-      before: { readout: "tick 0", hold: "Play", slider: ["0", "300"], run: null, note: "Recorded output. Press Play to run it.", draws: 0 },
+      before: { readout: "tick 0", hold: "Play", slider: ["0", "1000"], run: null, note: "Recorded output. Press Play to run it.", draws: 0 },
       running: { calls: [], hold: "Pause" },
       "out of the window": { calls: ["pause"], hold: "Pause" },
       "and hidden": { calls: ["pause"], hold: "Pause" },
@@ -276,11 +276,11 @@ test("an animation's picture has one Play control and pauses while the reader ca
       return said;
     })()`);
     assert.deepEqual(paused, {
-      started: { readout: "tick 0", hold: "Pause", slider: ["0", "300"] },
-      drawn: { readout: "tick 137", hold: "Pause", slider: ["137", "437"] },
-      paused: { readout: "tick 137", hold: "Play", slider: ["137", "437"], calls: ["pause"] },
-      awayAndBack: { readout: "tick 137", hold: "Play", slider: ["137", "437"], calls: ["pause"] },
-      played: { readout: "tick 137", hold: "Pause", slider: ["137", "437"], calls: ["pause", "resume"] },
+      started: { readout: "tick 0", hold: "Pause", slider: ["0", "1000"] },
+      drawn: { readout: "tick 137", hold: "Pause", slider: ["137", "1000"] },
+      paused: { readout: "tick 137", hold: "Play", slider: ["137", "1000"], calls: ["pause"] },
+      awayAndBack: { readout: "tick 137", hold: "Play", slider: ["137", "1000"], calls: ["pause"] },
+      played: { readout: "tick 137", hold: "Pause", slider: ["137", "1000"], calls: ["pause", "resume"] },
     }, "the readout shows the tick drawn, and a pause the reader made outlasts the picture leaving sight");
 
     // The slider holds the program and seeks. An edit ends the run and
@@ -307,10 +307,10 @@ test("an animation's picture has one Play control and pauses while the reader ca
       return said;
     })()`);
     assert.deepEqual(sought, {
-      sought: { readout: "tick 50", hold: "Play", slider: ["50", "437"], displays: [["pause"], ["seek", 50]] },
-      edited: { readout: "tick 50", hold: "Play", slider: ["50", "437"], last: "stop" },
-      again: { readout: "tick 0", hold: "Pause", slider: ["0", "300"] },
-      unstarted: { readout: "tick 20", hold: "Play", slider: ["20", "320"], draws: 1, displays: [["pause"], ["seek", 20]] },
+      sought: { readout: "tick 50", hold: "Play", slider: ["50", "1000"], displays: [["pause"], ["seek", 50]] },
+      edited: { readout: "tick 50", hold: "Play", slider: ["50", "1000"], last: "stop" },
+      again: { readout: "tick 0", hold: "Pause", slider: ["0", "1000"] },
+      unstarted: { readout: "tick 20", hold: "Play", slider: ["20", "1000"], draws: 1, displays: [["pause"], ["seek", 20]] },
       played: { hold: "Pause", last: "resume" },
     }, "the slider holds the program and seeks to its tick; an edit ends the run and Play starts again from tick 0; the slider starts a program that has not started, held at its tick");
 
@@ -360,7 +360,7 @@ test("an animation's picture has one Play control and pauses while the reader ca
       controls: 1,
       underBoth: true,
       note: "Press Play to compare your picture with the goal.",
-      before: { readout: "tick 0", hold: "Play", slider: ["0", "300"] },
+      before: { readout: "tick 0", hold: "Play", slider: ["0", "1000"] },
       draw: [
         { name: "yours", goal: true, later: true, solution: false },
         { name: "goal", goal: false, later: false, solution: true },
@@ -368,7 +368,7 @@ test("an animation's picture has one Play control and pauses while the reader ca
       differs: {
         readout: "tick 30",
         hold: "Play",
-        slider: ["30", "330"],
+        slider: ["30", "1000"],
         displays: [["yours", "pause"], ["goal", "pause"], ["yours", "seek", 30], ["goal", "seek", 30]],
       },
       played: [["yours", "resume"], ["goal", "resume"]],

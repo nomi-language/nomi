@@ -70,7 +70,7 @@ test("a block of several files is built as its editor's first view", async () =>
   // under its canvas, as the editor first shows it.
   const animates = await build(fence("nomi-run", "", source, `${frame(60)}\nlater frame:\nStage{width: 400, height: 300}\n${circle(70)}`));
   assert.match(animates, /data-nomi-animates="1"/);
-  assert.match(animates, /<div class="nomi-stage-canvas" style="--stage-width:400;--stage-height:300"><\/div><div class="nomi-stage-control" style="--stage-width:400;--stage-height:300" data-pagefind-ignore=""><span class="nomi-hold-button is-held">Play<\/span><input type="range" class="nomi-stage-time" min="0" max="300" value="0" disabled aria-hidden="true" tabindex="-1"><span class="nomi-stage-tick">tick 0<\/span><\/div><\/div>/);
+  assert.match(animates, /<div class="nomi-stage-canvas" style="--stage-width:400;--stage-height:300"><\/div><div class="nomi-stage-control" style="--stage-width:400;--stage-height:300" data-pagefind-ignore=""><span class="nomi-hold-button is-held">Play<\/span><input type="range" class="nomi-stage-time" min="0" max="1000" value="0" disabled aria-hidden="true" tabindex="-1"><span class="nomi-stage-tick">tick 0<\/span><\/div><\/div>/);
 
   const predict = await build(fence("nomi-run", "predict", source, "printed"));
   assert.match(predict, /<div class="nomi-out-panel is-predicting">/);
