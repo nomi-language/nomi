@@ -1496,9 +1496,14 @@ function outputPanel(label) {
   };
 }
 
-// The note over a ```nomi-run manual block's output before its first run.
-const RECORDED_NOTE = "Recorded output. Press Run to run it.";
-const UNRECORDED_NOTE = "Press Run to run it.";
+// The note over a ```nomi-run manual block's output before its first run,
+// naming the button that runs it (runWord).
+const recordedNote = (word) => "Recorded output. Press " + word + " to run it.";
+const unrecordedNote = (word) => "Press " + word + " to run it.";
+
+// runWord is the word on the button that runs a block: Play on a picture
+// with a time control (drawingStage), else Run.
+const runWord = (stage) => (stage?.control ? "Play" : "Run");
 
 // The output panel's heading over a program that did not compile.
 const COMPILE_HEADING = "Didn't compile";
@@ -1516,13 +1521,14 @@ const EXIT_STATUS = /^exit status (\d+)$/;
 // shape: a compile error's first line names a file, line and column, and
 // a run's failure is its last line, or its last two when the last is `exit
 // status N`. TestTourDoctests holds every error block to that split (its
-// recordedFailure keeps the same rule). A manual block's panel says the
-// output is recorded, and one with no record (null) shows only the note.
-function showRecorded(panel, recorded, expectError, manual, parser, query) {
+// recordedFailure keeps the same rule). A manual block's panel, one with a
+// button that runs it (button, the word on it, or null), says the output is
+// recorded, and one with no record (null) shows only the note.
+function showRecorded(panel, recorded, expectError, button, parser, query) {
   if (recorded === null) {
     panel.out.textContent = "";
     panel.setHeading("");
-    panel.setNote(UNRECORDED_NOTE);
+    panel.setNote(unrecordedNote(button ?? "Run"));
     return;
   }
   let output = recorded;
@@ -1543,7 +1549,7 @@ function showRecorded(panel, recorded, expectError, manual, parser, query) {
   }
   if (output) output += "\n";
   showOutput(panel, output, error, stage, parser, query);
-  panel.setNote(manual ? RECORDED_NOTE : "");
+  panel.setNote(button ? recordedNote(button) : "");
 }
 
 // A ```nomi-run predict block asks the reader what it will do before it
@@ -1718,30 +1724,40 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // frame section in its expect block, which TestTourDoctests writes and
 // rehype-shiki.mjs turns into data-nomi-draws and the first frame's text.
 // The block gets a picture above its output: a canvas shaped like the
-// stage the recorded frame names, as wide as the block, with its own Run
-// button. Until the reader presses Run it shows the recorded first frame,
-// drawn by the worker (nomiStill). Run hands a fresh canvas to the worker
-// as an OffscreenCanvas (a canvas transfers once), where the program draws
-// on it from Go; the button reads Stop until the program ends, and Stop
-// leaves its last frame showing. While the program runs, the picture has a
-// time control: the tick of the frame it shows ("tick 137") and a Pause
-// button beside Stop, and a slider under the canvas. Pause holds the
-// program and reads Play until the reader lets it go on. The slider sets
-// the program's time: the picture shows the frame of the tick chosen and
-// the program is held there (stdcanvas.Browser.Seek); it reaches
-// TIME_ROOM_TICKS past the furthest tick the run has shown, and its arrow
-// keys step one tick. While the canvas is out of the window or the page is
-// hidden the program is paused too, and it goes on when the canvas is in
-// sight again, unless the reader paused it (drawingStage's settle). One
-// block's pictures run at a time on a page. While the canvas has focus (a
-// click gives it focus) every key but Escape goes to the program, and the
-// keys that scroll the page do not, unless Ctrl, Cmd or Alt is held;
-// Escape and leaving it give the keys back, and leaving it lets go of
-// every key and the button. A goal lesson's panel has a second picture
-// before it, the goal, which shows its frame. When the goal moves, the
-// reader's Run runs the solution on the goal's picture beside the reader's
-// program, the two in step on one clock, and the one time control holds,
-// seeks and stops both; the goal's program gets no keys.
+// stage the recorded frame names, as wide as the block. Until the program
+// runs it shows the recorded first frame, drawn by the worker (nomiStill).
+// Running hands a fresh canvas to the worker as an OffscreenCanvas (a
+// canvas transfers once), where the program draws on it from Go.
+//
+// A still picture, one whose program draws and returns, has a Run button,
+// which reads Stop until the program ends; Stop leaves its last frame
+// showing. An animation, a program still running at the recording screen's
+// last tick (its record holds a later frame, data-nomi-animates), has a
+// time control under its canvas instead, there before anything runs
+// (timeControl): one button, the tick of the frame shown ("tick 137") and
+// a slider. The button reads Play until the program goes and Pause while
+// it does: Play starts the program, or lets a held one go on, and Pause
+// holds it. The slider sets the program's time: the picture shows the
+// frame of the tick chosen and the program is held there
+// (stdcanvas.Browser.Seek), and before the program has started it starts
+// the program held at that tick. It reaches TIME_ROOM_TICKS past the
+// furthest tick the run has shown, and its arrow keys step one tick. An
+// animation has no Stop: an edit ends its run, and so does another block's
+// pictures starting, and the next Play starts it from tick 0.
+//
+// While the canvas is out of the window or the page is hidden the program
+// is paused too, and it goes on when the canvas is in sight again, unless
+// the reader paused it (drawingStage's settle). One block's pictures run at
+// a time on a page. While the canvas has focus (a click gives it focus)
+// every key but Escape goes to the program, and the keys that scroll the
+// page do not, unless Ctrl, Cmd or Alt is held; Escape and leaving it give
+// the keys back, and leaving it lets go of every key and the button. A goal
+// lesson's panel has a second picture before it, the goal, which shows its
+// frame. A goal that stands still leaves the reader's picture a Run button.
+// When the goal moves, the pair has one time control, under both pictures,
+// and its Play runs the solution on the goal's picture beside the reader's
+// program, the two in step on one clock; the control holds and seeks both,
+// and the goal's program gets no keys.
 
 // The keys, by KeyboardEvent.code, that scroll a page or move its focus,
 // which do nothing else while the picture has the keys.
@@ -1749,6 +1765,7 @@ const SCROLL_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space",
 const STAGE_RUN_LABEL = "Run the program on its picture";
 const STAGE_STOP_LABEL = "Stop the program";
 const STAGE_PAUSE_LABEL = "Pause the program";
+const STAGE_START_LABEL = "Play the program on its picture";
 const STAGE_PLAY_LABEL = "Let the program go on from this tick";
 const STAGE_TIME_LABEL = "The program's time, in ticks";
 // How far past the furthest tick a run has shown its time slider reaches:
@@ -1776,17 +1793,61 @@ function frameOf(pre) {
   return pre.dataset.nomiDraws === "1" ? pre.querySelector("span[data-nomi-frame]")?.textContent ?? "" : null;
 }
 
+// timeControl builds the time control of a picture whose program runs on,
+// an animation's or a moving goal lesson's pair (the section above): its
+// button, then the slider and the readout. show draws it for the state
+// given; the picture listens to its parts.
+function timeControl() {
+  const el = document.createElement("div");
+  el.className = "nomi-stage-control";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "nomi-hold-button";
+  const slider = document.createElement("input");
+  slider.type = "range";
+  slider.className = "nomi-stage-time";
+  slider.min = "0";
+  slider.step = "1";
+  slider.setAttribute("aria-label", STAGE_TIME_LABEL);
+  const readout = document.createElement("span");
+  readout.className = "nomi-stage-tick";
+  el.append(button, slider, readout);
+  return {
+    el,
+    button,
+    slider,
+    // show draws the control at tick, its slider reaching max unless the
+    // reader holds it (dragging), its button reading Pause while the
+    // program goes (playing) and Play while it is held (started) or has
+    // not started.
+    show({ tick, max, playing, started, dragging }) {
+      readout.textContent = "tick " + tick;
+      button.textContent = playing ? "Pause" : "Play";
+      button.classList.toggle("is-held", !playing);
+      button.setAttribute("aria-label", playing ? STAGE_PAUSE_LABEL : started ? STAGE_PLAY_LABEL : STAGE_START_LABEL);
+      if (!dragging) {
+        slider.max = String(max);
+        slider.value = String(tick);
+      }
+      slider.setAttribute("aria-valuetext", "tick " + tick);
+    },
+  };
+}
+
 // drawingStage builds a block's picture, titled label. launch(canvases)
 // starts the program on canvases[0], an OffscreenCanvas, and a partner's
 // on canvases[1], or with no OffscreenCanvas in this browser (null) runs
 // its tests, and answers the runs' ids, this picture's first; the block
 // calls ended(id) when a run reports its end, and shown(id, tick) for each
 // frame it draws. With no launch the picture only shows frames, and has no
-// Run button and no time control: a goal lesson's goal. partner, a picture
-// with no launch, is a goal that moves: Run lends its canvas to the
-// solution's program (lend, follow), which runs beside this one's, in
-// step, and this picture's time control and Stop reach both.
-function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null) {
+// button: a goal lesson's goal. With animates the picture's program runs
+// on, and the picture has a time control (timeControl, stage.control) in
+// place of a Run button; without it, a Run button that reads Stop while
+// the program runs. partner, a picture with no launch, is a goal that
+// moves: starting lends its canvas to the solution's program (lend,
+// follow), which runs beside this one's, in step, and this picture's time
+// control reaches both; the block puts the control under the two.
+function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, animates = false) {
   const el = document.createElement("div");
   el.className = "nomi-stage";
   const head = document.createElement("div");
@@ -1797,25 +1858,19 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null) {
   const note = document.createElement("span");
   note.className = "nomi-out-note";
   note.hidden = true;
+  head.append(title, note);
+  el.append(head);
+  const supported =
+    typeof OffscreenCanvas === "function" &&
+    typeof HTMLCanvasElement === "function" &&
+    typeof HTMLCanvasElement.prototype.transferControlToOffscreen === "function";
+  // A picture whose program runs on has the time control, where a browser
+  // can show the picture; any other with a program has the Run button.
+  const control = launch && animates && supported ? timeControl() : null;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "nomi-run-button";
-  // The time control: the tick readout and Pause in the head, the slider
-  // under the canvas.
-  const readout = document.createElement("span");
-  readout.className = "nomi-stage-tick";
-  const hold = document.createElement("button");
-  hold.type = "button";
-  hold.className = "nomi-hold-button";
-  const time = document.createElement("input");
-  time.type = "range";
-  time.className = "nomi-stage-time";
-  time.min = "0";
-  time.step = "1";
-  time.setAttribute("aria-label", STAGE_TIME_LABEL);
-  head.append(title, note);
-  if (launch) head.append(readout, hold, button);
-  el.append(head);
+  if (launch && !control) head.append(button);
   let canvas = null;
   // fresh puts a new canvas in the old one's place, since a canvas is
   // handed to the worker once, shaped like the stage of text, a frame's
@@ -1826,10 +1881,10 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null) {
     const shape = stageOf(text);
     if (shape) {
       [c.width, c.height] = shape;
-      c.style.setProperty("--stage-width", String(shape[0]));
-      c.style.setProperty("--stage-height", String(shape[1]));
-      time.style.setProperty("--stage-width", String(shape[0]));
-      time.style.setProperty("--stage-height", String(shape[1]));
+      for (const e of [c, control?.el]) {
+        e?.style.setProperty("--stage-width", String(shape[0]));
+        e?.style.setProperty("--stage-height", String(shape[1]));
+      }
     }
     if (launch) {
       c.tabIndex = 0;
@@ -1843,8 +1898,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null) {
     return c;
   };
   fresh();
-  if (launch) el.append(time);
-  const supported = typeof OffscreenCanvas === "function" && typeof canvas.transferControlToOffscreen === "function";
+  if (control) el.append(control.el);
   // size is the canvas's box in device pixels, or its own size before it
   // has a box.
   const size = (c) => {
@@ -1859,8 +1913,8 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null) {
     return c.transferControlToOffscreen();
   };
   let runId = null; // this picture's run in flight, or null
+  let stopped = false; // whether the page stopped that run, whose end is still to come
   let unwire = null;
-  let timed = false; // whether the time control shows: from Run to Stop or the run's end
   let paused = false; // whether the display holds the programs
   let held = false; // whether the reader paused them (Pause, the slider)
   let away = false; // whether the reader cannot see the picture
@@ -1868,6 +1922,8 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null) {
   let furthest = 0; // the furthest tick this run has shown
   let sought = null; // the tick a seek asked for, until its frame is drawn
   let dragging = false; // whether the reader holds the slider
+  // live answers whether the picture's run goes on: started and not stopped.
+  const live = () => runId !== null && !stopped;
   // runs is the runs this picture's controls reach: its own, and its
   // partner's while that runs.
   const runs = () => [runId, partner?.running() ?? null].filter((id) => id !== null);
@@ -1957,30 +2013,16 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null) {
   // paused.
   const settle = () => {
     const on = held || away;
-    if (runId === null || paused === on) return;
+    if (!live() || paused === on) return;
     paused = on;
     for (const id of runs()) {
       postDisplay(id, on ? "pause" : "resume");
       pauseBudget(id, on);
     }
   };
-  // showTime shows the time control while the run has one, at the tick
-  // the canvas shows.
-  const showTime = () => {
-    if (!launch) return;
-    readout.hidden = hold.hidden = time.hidden = !timed;
-    if (!timed) return;
-    readout.textContent = "tick " + tick;
-    hold.textContent = held ? "Play" : "Pause";
-    hold.classList.toggle("is-held", held);
-    hold.setAttribute("aria-label", held ? STAGE_PLAY_LABEL : STAGE_PAUSE_LABEL);
-    // The slider stays as the reader holds it.
-    if (!dragging) {
-      time.max = String(furthest + TIME_ROOM_TICKS);
-      time.value = String(tick);
-    }
-    time.setAttribute("aria-valuetext", "tick " + tick);
-  };
+  // showTime draws the time control at the tick the canvas shows.
+  const showTime = () =>
+    control?.show({ tick, max: furthest + TIME_ROOM_TICKS, playing: live() && !held, started: live(), dragging });
   const key = ++stageSeq; // the worker's name for this picture's still
   let stillText = null; // the still frame the picture shows, or null
   let redraws = 0;
@@ -2001,19 +2043,21 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null) {
     note.textContent = NO_OFFSCREEN_NOTE;
     note.hidden = false;
   }
-  // ends puts the picture's run away: its time control, its wiring and its
-  // budgets' pause.
+  // ends puts the picture's run away: its wiring and its budgets' pause.
+  // The time control stays at the tick shown, reading Play.
   const ends = () => {
     unwire?.();
     unwire = null;
     if (paused) for (const id of runs()) pauseBudget(id, false);
-    paused = held = away = dragging = timed = false;
+    paused = held = away = dragging = false;
     sought = null;
     showTime();
   };
   const stage = {
     el,
     partner,
+    // control is the picture's time control's element, or null.
+    control: control?.el ?? null,
     // running answers the picture's run in flight, or null.
     running: () => runId,
     // still draws text, a frame's text (the recorded first frame unless
@@ -2029,13 +2073,18 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null) {
     redraw() {
       if (stillText !== null && redraws++ < 2) stage.still(stillText);
     },
+    // start runs the program from its start. A run the page stopped and
+    // whose end has not come is let go: its end reaches nothing (ended).
     start() {
-      if (runId !== null) return;
+      if (live()) return;
       if (activeStage && activeStage !== stage) activeStage.stop();
       activeStage = stage;
       unstill();
       button.classList.remove("is-stale");
+      control?.button.classList.remove("is-stale");
+      stopped = false;
       show(true);
+      tick = furthest = 0;
       if (!supported) {
         [runId] = launch(null);
         return;
@@ -2050,8 +2099,6 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null) {
       runId = ids[0];
       partner?.follow(ids[1] ?? null);
       unwire = wire(c, true);
-      tick = furthest = 0;
-      timed = true;
       showTime();
       c.focus({ preventScroll: true });
     },
@@ -2066,13 +2113,14 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null) {
     // reach it.
     follow(id) {
       if (id === null) return;
+      unwire?.();
       runId = id;
       unwire = wire(canvas, false);
     },
     // shown hears that run id drew the frame of tick: the time control
     // shows it, but while a seek waits for the frame of its own tick.
     shown(id, at) {
-      if (id !== runId || !timed) return;
+      if (id !== runId || !live()) return;
       if (sought !== null) {
         if (at !== sought) return;
         sought = null;
@@ -2082,10 +2130,14 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null) {
       showTime();
     },
     // seek sets the running programs' time to tick and holds them there
-    // (stdcanvas.Browser.Seek): the slider's, and a goal lesson's where
-    // the reader's picture differs from the goal.
+    // (stdcanvas.Browser.Seek): the slider's, and a moving goal lesson's
+    // where the reader's picture differs from the goal. Before the program
+    // has started, it starts the program held at tick. A picture with no
+    // time control does not seek.
     seek(at) {
-      if (!timed) return;
+      if (!control) return;
+      if (!live()) stage.start();
+      if (!live()) return;
       at = Math.max(0, Math.round(at));
       held = true;
       settle();
@@ -2099,66 +2151,82 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null) {
     // reports its end. The page tells the runs nothing more, so a picture
     // stopped as another starts never reaches the other's runs.
     stop() {
-      if (runId === null) return;
+      if (!live()) return;
       for (const id of runs()) postDisplay(id, "stop");
+      stopped = true;
       ends();
     },
     // ended hears that run id ended. A picture whose own run ended on its
     // own, not stopped, stops its partner's, which goes with it.
     ended(id) {
       if (id !== runId) return;
-      if (timed) postDisplay(partner?.running() ?? null, "stop");
+      if (!stopped) postDisplay(partner?.running() ?? null, "stop");
       ends();
       runId = null;
+      stopped = false;
       show(false);
+      showTime();
       if (activeStage === stage) activeStage = null;
     },
     // edited stops the programs, whose code the reader changed, and marks
-    // Run as having something new to run.
+    // the picture's button as having something new to run.
     edited() {
       stage.stop();
-      button.classList.add("is-stale");
+      (control?.button ?? button).classList.add("is-stale");
     },
   };
-  button.addEventListener("click", () => (runId !== null ? stage.stop() : stage.start()));
-  hold.addEventListener("click", () => {
-    held = !held;
-    if (!held) sought = null;
-    settle();
-    showTime();
-  });
-  // The slider seeks as it moves, by the pointer or a key, one tick to an
-  // arrow key.
-  time.addEventListener("pointerdown", () => (dragging = true));
-  time.addEventListener("input", () => stage.seek(Number(time.value)));
-  const letGo = () => {
-    dragging = false;
-    showTime();
-  };
-  time.addEventListener("pointerup", letGo);
-  time.addEventListener("pointercancel", letGo);
-  time.addEventListener("change", letGo);
+  button.addEventListener("click", () => (live() ? stage.stop() : stage.start()));
+  if (control) {
+    // The control's button starts the program, holds it, and lets it go on.
+    control.button.addEventListener("click", () => {
+      if (!live()) {
+        stage.start();
+        return;
+      }
+      held = !held;
+      if (!held) sought = null;
+      settle();
+      showTime();
+    });
+    // The slider seeks as it moves, by the pointer or a key, one tick to
+    // an arrow key.
+    const time = control.slider;
+    time.addEventListener("pointerdown", () => (dragging = true));
+    time.addEventListener("input", () => stage.seek(Number(time.value)));
+    const letGo = () => {
+      dragging = false;
+      showTime();
+    };
+    time.addEventListener("pointerup", letGo);
+    time.addEventListener("pointercancel", letGo);
+    time.addEventListener("change", letGo);
+  }
   return stage;
 }
 
 // blockPicture gives a block that draws (frame, its recorded first frame,
 // or null for a block that draws nothing) its picture at the top of its
-// output panel, out, whose Run calls launch (drawingStage), and answers
-// { stage, goal }: that picture, and for a goal lesson (lesson, lessonOf's)
-// the goal's before it, side by side where there is room (tour.css's
-// .nomi-goal-pair). The goal's picture shows its frame. A goal that moves
-// (lesson.later) is the reader's picture's partner: its Run runs the
-// solution there too (drawOnStage). The block draws their frames (still)
-// once it is in the page.
-function blockPicture(out, frame, launch, lesson) {
+// output panel, out, whose program launch starts (drawingStage), and
+// answers { stage, goal }: that picture, and for a goal lesson (lesson,
+// lessonOf's) the goal's before it, side by side where there is room
+// (tour.css's .nomi-goal-pair). The goal's picture shows its frame. A
+// picture whose program runs on (animates, the block's data-nomi-animates)
+// has a time control; in a goal lesson that is decided by the goal instead.
+// A goal that moves (lesson.later) is the reader's picture's partner: their
+// one time control, under the two, plays the solution there too
+// (drawOnStage). A goal that stands still leaves the reader's picture its
+// Run button. The block draws their frames (still) once it is in the page.
+function blockPicture(out, frame, launch, lesson, animates) {
   if (frame === null) return { stage: null, goal: null };
   const goal = lesson?.goal != null ? drawingStage(lesson.goal, null, GOAL_LABEL) : null;
-  const stage = drawingStage(frame, launch, goal ? YOURS_LABEL : PICTURE_LABEL, lesson?.later != null ? goal : null);
+  const moves = goal ? lesson.later != null : animates;
+  const stage = drawingStage(frame, launch, goal ? YOURS_LABEL : PICTURE_LABEL, goal && moves ? goal : null, moves);
   if (goal) {
     const pair = document.createElement("div");
     pair.className = "nomi-goal-pair";
     pair.append(goal.el, stage.el);
     out.panel.prepend(pair);
+    if (stage.control) pair.after(stage.control);
   } else out.panel.prepend(stage.el);
   return { stage, goal };
 }
@@ -2166,7 +2234,7 @@ function blockPicture(out, frame, launch, lesson) {
 // blockRuns answers how a block's runs go, for a block of one file or of
 // several: button, whether its output panel has a Run button (a manual
 // block's, which a lesson with tests calls Check; a goal lesson's one
-// button is its picture's Run); onStage, whether its picture's Run runs
+// button is its picture's); onStage, whether its picture's button runs
 // it, so an edit only stops it (a block that draws, but for a lesson with
 // tests, which Check runs); and mode, dispatch's mode for that button's
 // run.
@@ -2190,11 +2258,12 @@ function blockRuns(draws, manual, lesson) {
 // drawing run compares its first frame with the goal's, and for a goal
 // that moves its frame at the later tick with the goal's later frame, and
 // the lesson bar reports that as soon as it is known, and an error the run
-// ends with afterwards replaces it. A run that differs is then held at the
-// tick whose frames differ (stage.seek), so the reader sees the two
-// frames side by side. A goal that moves runs the lesson's solution on
-// canvases[1], the goal's picture's (stage.partner), beside the reader's
-// program and on its clock; it prints nothing to the panel. With no
+// ends with afterwards replaces it. A run that differs from a goal that
+// moves is then held at the tick whose frames differ (stage.seek), so the
+// reader sees the two frames side by side. A goal that moves runs the
+// lesson's solution on canvases[1], the goal's picture's (stage.partner),
+// beside the reader's program and on its clock; it prints nothing to the
+// panel. With no
 // canvases it runs main on the recording screen of every tour run (mode
 // "frame"), which answers the same comparison with the run's end.
 //
@@ -2640,6 +2709,8 @@ function lessonOf(pre) {
   let status;
   let note = null;
   let runs = 0;
+  // The word on the button that runs a goal lesson's picture (attach).
+  let runsWith = "Run";
   return {
     goal,
     later,
@@ -2647,10 +2718,14 @@ function lessonOf(pre) {
     // its block (solutionTabs), which the goal's picture runs.
     solution: solution?.querySelector("pre")?.textContent.replace(/\n+$/, "") ?? "",
     mode: draws ? "tests" : "",
-    attach(widget, out) {
+    // attach puts the lesson's bar in widget, under its output panel, out.
+    // word is the word on the button that runs a goal lesson's picture
+    // (runWord): Run, or Play for a goal that moves.
+    attach(widget, out, word) {
+      runsWith = word;
       // A lesson with tests has the output's own button, which reads
-      // Check; one that draws has its picture's Run too. A goal lesson has
-      // only its picture's Run.
+      // Check; one that draws has its picture's button too. A goal lesson
+      // has only its picture's.
       const button = out.head.querySelector(".nomi-run-button");
       if (button) {
         button.dataset.idleLabel = "Check";
@@ -2658,7 +2733,7 @@ function lessonOf(pre) {
         button.textContent = button.dataset.idleLabel;
         button.setAttribute("aria-label", button.dataset.idleAria);
       }
-      out.setNote(goal !== null ? "Press Run to compare your picture with the goal." : "Press Check to test your code.");
+      out.setNote(goal !== null ? "Press " + runsWith + " to compare your picture with the goal." : "Press Check to test your code.");
       const bar = document.createElement("div");
       bar.className = "nomi-lesson-bar";
       status = document.createElement("p");
@@ -2775,7 +2850,7 @@ function lessonOf(pre) {
         status.className = "nomi-lesson-status is-failed";
         status.textContent = /^execution timed out/.test(error)
           ? "Your code ran too long, so the page stopped it."
-          : "Your code doesn't run yet. Read the message in the output, fix it, and press " + (goal !== null ? "Run" : "Check") + " again.";
+          : "Your code doesn't run yet. Read the message in the output, fix it, and press " + (goal !== null ? runsWith : "Check") + " again.";
         const first = firstLessonError(error);
         loadLessonNotes().then((notes) => {
           if (run !== runs) return;
@@ -2932,7 +3007,7 @@ async function enhance(pre) {
     "</div>";
   const out = outputPanel(OUTPUT_LABEL);
   widget.append(out.panel);
-  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson);
+  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson, pre.dataset.nomiAnimates === "1");
   pre.replaceWith(widget);
   goal?.still();
   if (!predict) stage?.still();
@@ -3086,9 +3161,9 @@ async function enhance(pre) {
   }
   // The block shows its recorded output and asks only for the analyzer's
   // tokens, which a run would bring; the reader's first edit runs it.
-  showRecorded(out, recorded, expectError, manual || draws, parser, query);
+  showRecorded(out, recorded, expectError, manual || draws ? runWord(stage) : null, parser, query);
   if (predict) holdForPrediction(out, [ta], () => stage?.still());
-  lesson?.attach(widget, out);
+  lesson?.attach(widget, out, runWord(stage));
   const id = ++reqSeq;
   block.req = id;
   const { code, captures } = block;
@@ -3563,7 +3638,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const hint = tabHint(main);
   const out = outputPanel(OUTPUT_LABEL);
   widget.append(main, out.panel);
-  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson);
+  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson, pre.dataset.nomiAnimates === "1");
 
   // The block opens on the file its static view shows (firstFile).
   const first = firstFile(files);
@@ -3803,9 +3878,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   // them (a tool's generated files as committed), and asks only for the
   // analyzer's tokens, which a run would bring; the reader's first edit
   // runs it.
-  showRecorded(out, recorded, expectError, manual || draws, parser, query);
+  showRecorded(out, recorded, expectError, manual || draws ? runWord(stage) : null, parser, query);
   if (predict) holdForPrediction(out, panes.map((p) => p.ta), () => stage?.still());
-  lesson?.attach(widget, out);
+  lesson?.attach(widget, out, runWord(stage));
   const id = ++reqSeq;
   block.req = id;
   const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));

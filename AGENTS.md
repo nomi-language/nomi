@@ -881,10 +881,11 @@ the doctest:
   reader's frame at that tick must match it too (`stdcanvas.CompareSeen`):
   a picture that starts right and then differs gets "It starts right, but
   a moment later" and the difference, and one that stops moving says so.
-  The Run on "Yours" then plays the solution on "Goal" too, its code still
-  hidden, the two programs in step, and one time control holds, seeks and
-  stops both. A run that differs is held at the tick whose frames differ,
-  0 or the later tick, so the reader sees the two frames side by side.
+  Such a lesson has no Run: its one button is the Play of the time control
+  under both pictures, which plays the solution on "Goal" too, its code
+  still hidden, the two programs in step, and the control holds and seeks
+  both. A run that differs is held at the tick whose frames differ, 0 or
+  the later tick, so the reader sees the two frames side by side.
   The doctest requires the starter and the solution to
   compile and draw different first frames or different later ones, and
   refuses a goal lesson with a ` ```nomi-bug ` fence. A
@@ -907,27 +908,34 @@ word says so. `TestTourDoctests` runs it on a recording screen, 30 ticks
 of nothing held and then closed, and its expect block holds its output
 and tests' report,
 then a `first frame:` line and the first frame it presented: its stage, as
-a `Stage` value, then one step per line, as std::picture's `Step` values. The build finds
+a `Stage` value, then one step per line, as std::picture's `Step` values.
+A program still running at the screen's last tick, an animation, ends the
+section with a `later frame:` line and the frame it showed then. The build finds
 the block by that section (`rehype-shiki.mjs`): the page gives it a
-picture above its output, shaped like that stage and showing that frame,
-with a Run button that reads Stop while the program runs. The
-program runs only then, on its own goroutine in the worker, drawing on an
-OffscreenCanvas; Stop or an edit ends it and leaves its last frame, and one
-block's pictures run at a time. While it runs, the picture shows the tick
-of the frame it draws ("tick 137"), a Pause button beside Stop, and a
-slider under the canvas that sets the program's time: the picture shows
-the frame of the tick chosen and the program is held there. For an
-earlier tick the program runs again from its start and passes the ticks
-up to it at once, with the input it saw at each (internal/stdcanvas
-package doc, "Seeking"). While its picture is out of the window or the page
+picture above its output, shaped like that stage and showing that frame.
+The program runs only on the picture's button, on its own goroutine in
+the worker, drawing on an OffscreenCanvas, and one block's pictures run
+at a time. A still picture's button is Run, which reads Stop while the
+program runs; Stop or an edit ends it and leaves its last frame. An
+animation has a time control under its canvas instead, from the start:
+one button, the tick of the frame shown ("tick 0"), and a slider that
+sets the program's time. The button reads Play, and Pause while the
+program goes: Play starts the program or lets it go on, and Pause holds
+it. The slider shows the frame of the tick chosen and holds the program
+there, and before the program has started it starts it held there. For
+an earlier tick the program runs again from its start and passes the
+ticks up to it at once, with the input it saw at each (internal/stdcanvas
+package doc, "Seeking"). An animation has no Stop: an edit ends its run,
+and so does another block's pictures starting, and the next Play starts
+it from tick 0. While its picture is out of the window or the page
 is hidden, the program is paused at its next input, with the keys let go,
 and it goes on from there when the picture is in sight again, unless the
 reader paused it. Instead of the run budget, a running program that draws
 no frame for 2 seconds is stopped, a budget that waits through a pause or
 a seek and starts again after it.
 A lesson may draw: Check runs its
-tests alone, a goal lesson's Run compares its frames, and its expect
-block holds only the frame section. A block
+tests alone, a goal lesson's picture's button compares its frames, and
+its expect block holds only the frame section. A block
 that draws has no `manual` or `tool:` word.
 `tour/src/content/docs/play-demo.md`, a page no sidebar lists, holds one of
 each kind.

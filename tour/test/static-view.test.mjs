@@ -1,7 +1,8 @@
 // A ```nomi-run block of several files arrives in the page as its editor's
 // first view (rehype-shiki.mjs's staticView): the files' tabs with the open
 // one marked, that file alone, and the output panel with the block's
-// picture and recorded output, while its <code> still holds the block's
+// picture, an animation's time control and the recorded output, while its
+// <code> still holds the block's
 // whole text for the editor. The first test holds the build's HTML to that.
 // The second loads the page into headless Chrome with the site's
 // stylesheet, measures each block and where the text after it starts,
@@ -63,6 +64,13 @@ test("a block of several files is built as its editor's first view", async () =>
   assert.match(draws, /data-nomi-draws="1"/);
   assert.match(draws, /<div class="nomi-stage"><div class="nomi-out-head" data-pagefind-ignore=""><span class="nomi-out-title">Picture<\/span><\/div><div class="nomi-stage-canvas" style="--stage-width:400;--stage-height:300"><\/div><\/div>/);
   assert.match(draws, /<span hidden data-nomi-frame="" data-pagefind-ignore="">Stage/);
+  assert.doesNotMatch(draws, /nomi-stage-control|data-nomi-animates/, "a still has no time control");
+
+  // An animation, whose record holds a later frame, has its time control
+  // under its canvas, as the editor first shows it.
+  const animates = await build(fence("nomi-run", "", source, `${frame(60)}\nlater frame:\nStage{width: 400, height: 300}\n${circle(70)}`));
+  assert.match(animates, /data-nomi-animates="1"/);
+  assert.match(animates, /<div class="nomi-stage-canvas" style="--stage-width:400;--stage-height:300"><\/div><div class="nomi-stage-control" style="--stage-width:400;--stage-height:300" data-pagefind-ignore=""><span class="nomi-hold-button is-held">Play<\/span><input type="range" class="nomi-stage-time" min="0" max="300" value="0" disabled aria-hidden="true" tabindex="-1"><span class="nomi-stage-tick">tick 0<\/span><\/div><\/div>/);
 
   const predict = await build(fence("nomi-run", "predict", source, "printed"));
   assert.match(predict, /<div class="nomi-out-panel is-predicting">/);
@@ -104,6 +112,16 @@ const blocks = [
   ["plain", fence("nomi-run", "", twoFiles("play.circle(60)"), "Circle drawn\nok 1 test")],
   ["manual", fence("nomi-run", "manual", twoFiles("play.circle(60)"), "Circle drawn")],
   ["draws", fence("nomi-run", "", twoFiles("play.circle(60)"), frame(60))],
+  // An animation, whose record holds a later frame, and a goal lesson whose
+  // goal moves: each has a time control under its pictures.
+  ["animates", fence("nomi-run", "", twoFiles("play.circle(60)"), `${frame(60)}\nlater frame:\nStage{width: 400, height: 300}\n${circle(70)}`)],
+  [
+    "moving goal lesson",
+    [
+      ...fence("nomi-run", "lesson", twoFiles("play.circle(30)"), frame(30)),
+      ...fence("nomi-solution", "", twoFiles("play.circle(100)"), `${frame(100)}\nlater frame:\nStage{width: 400, height: 300}\n${circle(110)}`),
+    ],
+  ],
   ["predict", fence("nomi-run", "predict", twoFiles("play.rectangle(20, 200)"), frame(0))],
   [
     "goal lesson",

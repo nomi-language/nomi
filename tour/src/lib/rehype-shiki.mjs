@@ -275,9 +275,10 @@ function recordedOutput(parent, index) {
 // A block that draws records its first frame after its output, under a
 // line that reads FRAME_HEADING (internal/doctest's FrameHeading, which
 // TestTourDoctests holds this to): the section is the last such line and
-// the lines after it. A goal lesson's goal that moves ends the section
-// with its later frame, under a line that reads LATER_FRAME_HEADING
-// (doctest's LaterFrameHeading). splitFrame answers the output before the
+// the lines after it. A program still running at the recording screen's
+// last tick, an animation, a goal lesson's goal that moves among them,
+// ends the section with its frame there, under a line that reads
+// LATER_FRAME_HEADING (doctest's LaterFrameHeading). splitFrame answers the output before the
 // section, the first frame's text, or null for a block that draws nothing,
 // and the later frame's text, or null for none.
 const FRAME_HEADING = "first frame:";
@@ -307,8 +308,8 @@ const text = (value) => ({ type: "text", value });
 // (firstFile) alone, in pre, whose <code> still holds the block's whole
 // text with every other line hidden (shownFile), since the editor reads
 // its source from there; and the output panel, with the block's picture
-// (a goal lesson's two) and its recorded output, or a predict block's
-// question in their place. A lesson (lesson, lessonAfter's, or null) whose
+// (a goal lesson's two), an animation's time control, and its recorded
+// output, or a predict block's question in their place. A lesson (lesson, lessonAfter's, or null) whose
 // bar will offer buttons is marked is-lesson, and tour.css keeps the bar's
 // room under it. The block's data attributes and its frame move from pre
 // to the view, which the editor reads them from. With no script the
@@ -328,11 +329,24 @@ function staticView(pre, code, sections, record, frame, lesson) {
   // reads, so it reads none of them here.
   const head = (title) =>
     element("div", { className: "nomi-out-head", dataPagefindIgnore: "" }, [element("span", { className: "nomi-out-title" }, [text(title)])]);
-  const stage = (title, shown) => {
+  const shapeOf = (shown) => {
     const shape = stageOf(shown);
-    const style = shape ? `--stage-width:${shape[0]};--stage-height:${shape[1]}` : undefined;
-    return element("div", { className: "nomi-stage" }, [head(title), element("div", { className: "nomi-stage-canvas", style })]);
+    return shape ? `--stage-width:${shape[0]};--stage-height:${shape[1]}` : undefined;
   };
+  // An animation's time control, as the editor first shows it
+  // (tour-client.mjs's timeControl): Play, the slider at 0 and tick 0.
+  const control = (shown) =>
+    element("div", { className: "nomi-stage-control", style: shapeOf(shown), dataPagefindIgnore: "" }, [
+      element("span", { className: "nomi-hold-button is-held" }, [text("Play")]),
+      element("input", { type: "range", className: "nomi-stage-time", min: "0", max: "300", value: "0", disabled: true, ariaHidden: "true", tabIndex: -1 }),
+      element("span", { className: "nomi-stage-tick" }, [text("tick 0")]),
+    ]);
+  const stage = (title, shown, animates = false) =>
+    element("div", { className: "nomi-stage" }, [
+      head(title),
+      element("div", { className: "nomi-stage-canvas", style: shapeOf(shown) }),
+      ...(animates ? [control(shown)] : []),
+    ]);
 
   const view = (s) => (s ? [element("span", { hidden: true }, [text(s)])] : []);
   const shown = shownFile(sections, first);
@@ -376,10 +390,15 @@ function staticView(pre, code, sections, record, frame, lesson) {
   }
 
   const predict = data.dataNomiPredict === "1";
+  // A picture whose program runs on has a time control, an animation's
+  // under its canvas and a moving goal lesson's under the two pictures.
   const pictures =
     frame === null ? []
-    : goal != null ? [element("div", { className: "nomi-goal-pair" }, [stage(GOAL_LABEL, goal), stage(YOURS_LABEL, frame)])]
-    : [stage(PICTURE_LABEL, frame)];
+    : goal != null ? [
+        element("div", { className: "nomi-goal-pair" }, [stage(GOAL_LABEL, goal), stage(YOURS_LABEL, frame)]),
+        ...(lesson.later != null ? [control(frame)] : []),
+      ]
+    : [stage(PICTURE_LABEL, frame, data.dataNomiAnimates === "1")];
   // The recorded output shows where the editor shows it; the editor reads
   // it from the same span.
   const out = element("pre", { className: "nomi-out" }, record === null ? [] : [element("span", { dataNomiRecorded: "" }, [text(record)])]);
@@ -406,18 +425,20 @@ function staticView(pre, code, sections, record, frame, lesson) {
 
 // lessonAfter answers what follows the lesson whose block is
 // parent.children[index], before the next block, as lessonOf in
-// tour-client.mjs collects it: { goal, buttons }, goal the data-nomi-goal
-// of its ```nomi-solution (a goal lesson's goal frame) or null, and
+// tour-client.mjs collects it: { goal, later, buttons }, goal the
+// data-nomi-goal of its ```nomi-solution (a goal lesson's goal frame) or
+// null, later its data-nomi-goal-later (a goal that moves) or null, and
 // buttons whether it has a hint or a solution, which its lesson bar
 // offers.
 function lessonAfter(parent, index) {
-  const found = { goal: null, buttons: false };
+  const found = { goal: null, later: null, buttons: false };
   for (let j = index + 1; j < parent.children.length; j++) {
     const c = parent.children[j];
     if (c.type !== "element") continue;
     const props = c.properties || {};
     if ("dataNomiSolution" in props) {
       found.goal = props.dataNomiGoal ?? null;
+      found.later = props.dataNomiGoalLater ?? null;
       found.buttons = true;
     } else if ("dataNomiHint" in props) found.buttons = true;
     else if (c.tagName === "pre" || /\bnomi-interactive\b/.test(String(props.className ?? ""))) break;
@@ -558,8 +579,9 @@ export default function rehypeShiki() {
               // view (staticView), built once the page's blocks are read.
               const sections = fileSections(textContent(code).replace(/\n+$/, ""));
               if (sections && sections.files.length > 1) {
-                const { output, frame } = words.includes("no-run") ? { output: null, frame: null } : splitFrame(recordedOutput(node, i) ?? "");
+                const { output, frame, later } = words.includes("no-run") ? { output: null, frame: null, later: null } : splitFrame(recordedOutput(node, i) ?? "");
                 if (frame !== null) props.dataNomiDraws = "1";
+                if (later !== null) props.dataNomiAnimates = "1";
                 views.push({ parent: node, index: i, pre: child, code, sections, output, frame });
                 continue;
               }
@@ -570,10 +592,12 @@ export default function rehypeShiki() {
               // clock, so it has no record, and it runs on load. A block
               // that draws carries data-nomi-draws and its first frame's
               // text in a second span, which the client draws as its
-              // picture before any run.
+              // picture before any run, and an animation, one whose record
+              // holds a later frame, carries data-nomi-animates.
               if (!words.includes("no-run")) {
-                const { output, frame } = splitFrame(recordedOutput(node, i) ?? "");
+                const { output, frame, later } = splitFrame(recordedOutput(node, i) ?? "");
                 if (frame !== null) props.dataNomiDraws = "1";
+                if (later !== null) props.dataNomiAnimates = "1";
                 recorded.push({ pre: child, text: output, frame });
               }
             }
