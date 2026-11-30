@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
-records 98
-declared-cases 1530
+records 99
+declared-cases 1548
 failing 0
 C actors
 E 0
@@ -269,10 +269,9 @@ T ok type TimePattern
 T ok type DateTimePattern
 C canvas
 E 0
-N 4
-H 05301b72afad2f24afd5f07088ce0f06cccbd8559e01fa1c4e96dba0a379acb4
+N 3
+H 955ddcfde73e8748bb0991e13eefdcefbf48d427b61be08ee549d5ba0afaf179
 T ok struct Stage
-T ok enum Draw
 T ok struct Input
 T ok canvas.idle
 C channels
@@ -1351,6 +1350,29 @@ T ok path.extension
 T ok path.stem
 T ok path.relative
 T ok path.matches
+C picture
+E 0
+N 19
+H 92872f130152e2c1ebb811434c1c571d79890588fc39b9069a43bbdb40b987b1
+T ok enum Color
+T ok enum Picture
+T ok struct Paint
+T ok struct Stroke
+T ok enum Step
+T ok picture.circle
+T ok picture.rectangle
+T ok picture.line
+T ok picture.polygon
+T ok picture.text
+T ok picture.group
+T ok picture.empty
+T ok picture.fill
+T ok picture.outline
+T ok picture.move
+T ok picture.turn
+T ok picture.size
+T ok picture.fade
+T ok picture.steps
 C plural
 E 0
 N 5

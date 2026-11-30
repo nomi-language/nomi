@@ -632,6 +632,23 @@ path.nomi:set_items	ran
 phrase/format.nomi:format	ran
 phrase/format.nomi:load	ran
 phrase/format.nomi:noun_text	ran
+picture.nomi:circle	ran
+picture.nomi:clamp	ran
+picture.nomi:fade	ran
+picture.nomi:fill	ran
+picture.nomi:group	ran
+picture.nomi:line	ran
+picture.nomi:move	ran
+picture.nomi:outline	ran
+picture.nomi:paint	ran
+picture.nomi:picture.outline default 3	ran
+picture.nomi:polygon	ran
+picture.nomi:rectangle	ran
+picture.nomi:rgb	ran
+picture.nomi:size	ran
+picture.nomi:text	ran
+picture.nomi:turn	ran
+picture.nomi:wrap	ran
 plural.nomi:Decimal.plural_operand	ran
 plural.nomi:Int.plural_operand	ran
 plural.nomi:PluralCategory.cardinal	LINKING: a declaration this module did not retain
