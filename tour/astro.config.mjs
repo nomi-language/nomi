@@ -251,6 +251,7 @@ export default defineConfig({
 								{ label: '11. Decisions', link: '/book/decisions/' },
 								{ label: '12. And, or, not', link: '/book/and-or-not/' },
 								{ label: '13. Checking your work', link: '/book/checking-your-work/' },
+								{ label: '14. A thing with parts', link: '/book/a-thing-with-parts/' },
 							],
 						},
 					],

@@ -49,7 +49,8 @@ const (
 	// ```nomi-solution fence on request; the solution is the same file,
 	// solved. A lesson whose file holds `test` blocks is
 	// checked by them: a doctest requires the starter to fail a test, the
-	// solution to pass them all, and the two to hold the same tests. A goal
+	// solution to pass them all, and the two to differ in their code or in
+	// their tests, not both. A goal
 	// lesson, with no `test` block, draws: its Run compares the first frame
 	// the reader's program draws with the solution's, the goal, which the
 	// expect block after the solution's fence holds as a frame section, and

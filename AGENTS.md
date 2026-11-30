@@ -866,9 +866,10 @@ the doctest:
   The doctest requires the solution (and a ` ```nomi-bug ` fence) to hold
   the lesson's files in the same order and to differ from them only in
   Nomi files, the starter to compile and fail a test, the solution to pass
-  every test, and the file that holds the tests (its first Nomi file with
-  a `test` line) to hold the same tests in both from the first `test` line
-  on (`vmhost/tour_lesson_test.go`). A lesson whose starter has no `test`
+  every test, and the solution to change one side of the file that holds
+  the tests (its first Nomi file with a `test` line): the code before the
+  first `test` line, or, in a lesson whose mistake is in a test, the tests
+  from that line on (`vmhost/tour_lesson_test.go`). A lesson whose starter has no `test`
   block is a goal lesson, and draws: its panel shows two pictures, "Goal"
   and "Yours", and has one button, the Run on "Yours": it runs the program
   there, live, and its first frame passes when it is the same steps as

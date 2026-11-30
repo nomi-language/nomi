@@ -1,7 +1,6 @@
 ---
 title: "13. Checking your work"
 description: "Learn Programming with Nomi, chapter 13: write tests, small checks in the program that the computer runs for you, and see one fail."
-next: false
 ---
 
 So far you have checked a function by looking at the picture, or by
@@ -204,15 +203,12 @@ test "hour 23 is night, not evening"
 end
 ```
 
-### A test that catches a mistake
+### A test that is wrong
 
-`is_night` works, and it has one test. The test is a weak one: it only
-checks an hour that is not night. If `is_night` were broken so that it
-never said `True`, the test would still pass.
-
-Add a test that would fail then. **Check** tries your tests on this
-`is_night`, where they must pass, and on a broken one, where one of them
-must fail.
+A test is written by a person, so a test can be wrong too. In this program
+`is_night` is right: night is before 6 and from 18 on. One of the three
+tests says something else. Press **Check**, read which test fails, and fix
+that test.
 
 ```nomi-run lesson
 fn hour(tick: Int) -> Int
@@ -223,24 +219,26 @@ fn is_night(tick: Int) -> Bool
     hour(tick) < 6 or hour(tick) >= 18
 end
 
-// Write your tests below. Check runs them on this is_night and on one with a mistake.
+// One of the tests below is wrong. Fix the test, not the function.
 test "noon is not night"
     assert not is_night(120)
+end
+
+test "six in the morning is night"
+    assert is_night(60)
+end
+
+test "the evening is night"
+    assert is_night(200)
 end
 ```
 
 ```nomi-hint
-The test here only checks an hour that is not night. A broken is_night might say False for every hour and still pass it. Check an hour that is night.
+The test that fails asks about tick 60. Work out hour(60), then ask whether that hour is before 6.
 ```
 
-```nomi-bug
-fn hour(tick: Int) -> Int
-    tick / 10 % 24
-end
-
-fn is_night(tick: Int) -> Bool
-    hour(tick) < 6 and hour(tick) >= 18
-end
+```nomi-hint
+Tick 60 is hour 6, and night ends when hour 6 starts. Change the assert to say so with not, and change the test's name to match.
 ```
 
 ```nomi-solution
@@ -252,13 +250,16 @@ fn is_night(tick: Int) -> Bool
     hour(tick) < 6 or hour(tick) >= 18
 end
 
-// Write your tests below. Check runs them on this is_night and on one with a mistake.
+// One of the tests below is wrong. Fix the test, not the function.
 test "noon is not night"
     assert not is_night(120)
 end
 
-test "midnight and the evening are night"
-    assert is_night(0)
+test "six in the morning is not night"
+    assert not is_night(60)
+end
+
+test "the evening is night"
     assert is_night(200)
 end
 ```
@@ -272,8 +273,8 @@ end
 - The report says `ok` or `FAIL` for each test, and for a failure it
   shows the `assert` that was not true.
 - A test is worth the most at an edge, where the answer changes.
-- A good test can fail. One that passes whatever the function does
-  checks nothing.
+- A test can be wrong too. When one fails, decide which is mistaken, the
+  code or the test.
 
-Chapter 14, A thing with parts, comes next. In it one value holds a place
-and a size together. It is not written yet.
+Next: [A thing with parts](/book/a-thing-with-parts/), where one value
+holds a place and a size together.
