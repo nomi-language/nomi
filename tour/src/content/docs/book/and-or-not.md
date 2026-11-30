@@ -10,7 +10,7 @@ at night.
 
 ## A day from 6 to 18
 
-Press **Run** on the program below. Watch the sky and the window as the
+Press **Play** on the program below. Watch the sky and the window as the
 days pass.
 
 ```nomi-run
@@ -85,6 +85,25 @@ Save
 Move{x: 0, y: -50}
 Rectangle{width: 40, height: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 0, y: -120}
+Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Save
+Turn{degrees: 45}
+Rectangle{width: 113, height: 113, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -60}
+Rectangle{width: 160, height: 120, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -50}
+Rectangle{width: 40, height: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
 -->
 
 ### Two questions at once
@@ -119,7 +138,7 @@ asks `not is_day(tick)`, and has no need of a second function for night.
 
 ## Change it
 
-The program below is the same one. Make these changes, and press **Run**
+The program below is the same one. Make these changes, and press **Play**
 after each.
 
 1. In `is_day`, change `6` to `9`. The day starts three hours later, and
@@ -202,6 +221,25 @@ Save
 Move{x: 0, y: -50}
 Rectangle{width: 40, height: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 0, y: -120}
+Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Save
+Turn{degrees: 45}
+Rectangle{width: 113, height: 113, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -60}
+Rectangle{width: 160, height: 120, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -50}
+Rectangle{width: 40, height: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
 -->
 
 ## Predict it
@@ -244,7 +282,7 @@ question.
 
 ## Your turn
 
-Each of these programs has a goal picture that changes. **Run** plays the
+Each of these programs has a goal picture that changes. **Play** runs the
 goal and yours side by side, tick by tick; pause, or drag the slider, to
 compare them at any tick. Change the program until yours does the same.
 
@@ -288,6 +326,10 @@ end
 ```
 <!-- expect
 first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Circle{radius: 30, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Circle{radius: 30, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
@@ -387,6 +429,10 @@ end
 ```
 <!-- expect
 first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}

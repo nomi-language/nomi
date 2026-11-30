@@ -8,7 +8,7 @@ comes back, again and again. That takes one new sign, `%`.
 
 ## A sun that comes back
 
-Press **Run** on the program below. Watch the sun reach the right edge,
+Press **Play** on the program below. Watch the sun reach the right edge,
 which takes a little under seven seconds, and see what it does next.
 
 ```nomi-run
@@ -55,6 +55,17 @@ Save
 Move{x: 0, y: -100}
 Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -170, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
 -->
 
 The only change from chapter 9 is in `sun`: `tick - 200` has become
@@ -83,7 +94,7 @@ A clock does the same. After 12 comes 1, not 13.
 ## Change it
 
 The program below is the same one. Make these changes in the `sun`
-function, and press **Run** after each.
+function, and press **Play** after each.
 
 1. Watch the edges first: the sun appears and vanishes half on the canvas.
    Change `400` to `460` and `200` to `230`. The lap is now 60 longer, the
@@ -131,6 +142,17 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
 Move{x: -200, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -170, y: 100}
 Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
@@ -191,7 +213,7 @@ day.
 
 ## Your turn
 
-Each of these programs has a goal picture that moves. **Run** plays the goal
+Each of these programs has a goal picture that moves. **Play** runs the goal
 and yours side by side, tick by tick; pause, or drag the slider, to compare
 them at any tick. Change the program until yours moves the same way.
 
@@ -237,6 +259,17 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
 Move{x: -230, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -200, y: 100}
 Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
@@ -336,6 +369,12 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: -50, y: 0}
+Circle{radius: 20, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 100, y: 0}
 Circle{radius: 20, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Restore
 -->

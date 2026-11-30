@@ -17,6 +17,7 @@ Each chapter starts with a program that already works. You run it, change
 it, and watch what changes.
 
 - **Run** makes the computer follow the program and shows you the result.
+  A picture that moves has **Play** in its place.
 - **Change** a program by clicking into its text and typing. Press Run again
   to see what your change does.
 - **Show me** appears on programs whose result is hidden. Decide what the

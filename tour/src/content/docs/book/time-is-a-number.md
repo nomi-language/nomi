@@ -9,8 +9,9 @@ project.
 
 ## A sun that moves
 
-Press **Run** on the program below and watch the sun. Press **Stop** when
-you have seen enough.
+A picture that moves has a **Play** button where a still one has Run.
+Press it on the program below and watch the sun. Press **Pause** when you
+have seen enough.
 
 ```nomi-run
 import
@@ -56,6 +57,17 @@ Save
 Move{x: 0, y: -100}
 Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -170, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
 -->
 
 Nothing in this program moves a picture. It draws a new picture many times
@@ -95,7 +107,7 @@ it, once for every tick. So `main` hands the function over by its name.
 ## Change it
 
 The program below is the same one. Make these changes in the `sun`
-function, and press **Run** after each.
+function, and press **Play** after each.
 
 1. Change `tick - 200` to `tick`. The sun starts in the middle and leaves
    on the right twice as soon.
@@ -149,6 +161,17 @@ Save
 Move{x: 0, y: -100}
 Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -170, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
 -->
 
 Any number in a picture can come from the tick: a place, a size, a turn.
@@ -188,7 +211,7 @@ its result type is `Int`. A function can hand back any type of value.
 
 ## Your turn
 
-Each of these programs has a goal picture that moves. **Run** plays the goal
+Each of these programs has a goal picture that moves. **Play** runs the goal
 and yours side by side, tick by tick; pause, or drag the slider, to compare
 them at any tick. Change the program until yours moves the same way.
 
@@ -235,6 +258,17 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
 Move{x: -200, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -230, y: 100}
 Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
@@ -347,6 +381,17 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
 Move{x: -200, y: 0}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -170, y: 0}
 Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save

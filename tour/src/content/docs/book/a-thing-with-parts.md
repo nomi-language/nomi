@@ -224,7 +224,7 @@ dbg line 14: moved = Ship{x: 150, y: 50, size: 100}
 
 ## A ship that flies
 
-A changed copy and a tick make a ship that moves. Press **Run** on the
+A changed copy and a tick make a ship that moves. Press **Play** on the
 program below.
 
 ```nomi-run
@@ -278,6 +278,20 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
 Move{x: -250, y: 50}
+Save
+Size{percent: 100}
+Save
+Move{x: 0, y: 10}
+Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: -220, y: 50}
 Save
 Size{percent: 100}
 Save
@@ -542,6 +556,20 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
 Move{x: -250, y: 0}
+Save
+Size{percent: 100}
+Save
+Move{x: 0, y: 10}
+Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: -220, y: 0}
 Save
 Size{percent: 100}
 Save

@@ -9,7 +9,7 @@ the day and black for the other half.
 
 ## Day and night
 
-Press **Run** on the program below. A day lasts four seconds. Watch the
+Press **Play** on the program below. A day lasts four seconds. Watch the
 sky.
 
 ```nomi-run
@@ -77,6 +77,21 @@ Save
 Move{x: 0, y: -60}
 Rectangle{width: 160, height: 120, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
 Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: 0, y: -120}
+Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Save
+Turn{degrees: 45}
+Rectangle{width: 113, height: 113, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -60}
+Rectangle{width: 160, height: 120, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
 -->
 
 The program has the clock from chapter 10, `hour`, which counts the hours
@@ -118,7 +133,7 @@ Chapter 12 gives it a morning and an evening.
 ## Change it
 
 The program below is the same one. Make these changes in `sky_color`, and
-press **Run** after each.
+press **Play** after each.
 
 1. Change `12` to `18`. The sky now stays blue until hour 18, six in the
    evening, and the night is short.
@@ -191,6 +206,21 @@ Save
 Move{x: 0, y: -60}
 Rectangle{width: 160, height: 120, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
 Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: 0, y: -120}
+Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Save
+Turn{degrees: 45}
+Rectangle{width: 113, height: 113, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -60}
+Rectangle{width: 160, height: 120, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
 -->
 
 ## Predict it
@@ -232,7 +262,7 @@ that.
 
 ## Your turn
 
-Each of these programs has a goal picture that changes. **Run** plays the
+Each of these programs has a goal picture that changes. **Play** runs the
 goal and yours side by side, tick by tick; pause, or drag the slider, to
 compare them at any tick. Change the program until yours does the same.
 
@@ -274,6 +304,10 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Circle{radius: 40, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 -->
 
 ```nomi-hint
@@ -359,6 +393,13 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
 Move{x: 0, y: 60}
+Circle{radius: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: 0, y: 30}
 Circle{radius: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 -->

@@ -278,12 +278,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L306
+C book/a-thing-with-parts.md:L320
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L432
+C book/a-thing-with-parts.md:L446
 E 1
 N 1
 H c4476bf26f549b3770f60cf0180a5b96969187bbefbd658dbc621fa5aab903a7
@@ -298,12 +298,12 @@ T         = 50
 T ok grown keeps the place
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-thing-with-parts.md:L494
+C book/a-thing-with-parts.md:L508
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L133
+C book/and-or-not.md:L152
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -313,7 +313,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L212
+C book/and-or-not.md:L250
 E 0
 N 0
 H cd266e0e5c3e99fa1522fa2950264c2adaefc332a32a01bf612110197fd6ee57
@@ -324,12 +324,12 @@ T dbg line 13: hour(100) = 10
 T dbg line 14: is_day(100) = True
 T dbg line 15: is_day(200) = False
 T
-C book/and-or-not.md:L256
+C book/and-or-not.md:L294
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L351
+C book/and-or-not.md:L393
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -413,7 +413,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L129
+C book/decisions.md:L144
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -423,7 +423,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L201
+C book/decisions.md:L231
 E 0
 N 0
 H f8984145740a57b74993b777ed09cf652fcc1fde74525ad2b9bbf968dc70754f
@@ -433,12 +433,12 @@ T dbg line 12: hour(50) = 5
 T dbg line 13: is_morning(50) = True
 T dbg line 14: is_morning(150) = False
 T
-C book/decisions.md:L244
+C book/decisions.md:L274
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L327
+C book/decisions.md:L361
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -523,12 +523,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
+C book/round-and-round.md:L107
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
 C book/round-and-round.md:L14
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L167
+C book/round-and-round.md:L189
 E 0
 N 0
 H 65399964579ab5fc8da8c78b4d572280baacd8d2abd227dc2f62e1fca8fcb944
@@ -538,32 +543,27 @@ T dbg line 8: hour(95) = 9
 T dbg line 9: hour(239) = 23
 T dbg line 10: hour(240) = 0
 T
-C book/round-and-round.md:L202
+C book/round-and-round.md:L224
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L318
+C book/round-and-round.md:L351
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L96
+C book/time-is-a-number.md:L120
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L108
+C book/time-is-a-number.md:L16
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L15
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/time-is-a-number.md:L166
+C book/time-is-a-number.md:L189
 E 0
 N 0
 H be7017f17391e90acb4898053e815134c3fff7e4fb8a48c516b698bdcba4f247
@@ -571,12 +571,12 @@ T dbg line 6: sun_x(0) = -200
 T dbg line 7: sun_x(60) = -140
 T dbg line 8: sun_x(400) = 200
 T
-C book/time-is-a-number.md:L200
+C book/time-is-a-number.md:L223
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L312
+C book/time-is-a-number.md:L346
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -3690,7 +3690,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C play-demo.md:L69
+C play-demo.md:L75
 E 0
 N 1
 H 5626510fdef37d0e80b7201b7803d13e3588682ed07cdcc1c56486a3a8153dd4

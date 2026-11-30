@@ -61,6 +61,12 @@ Save
 Move{x: -200, y: 0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
+later frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: -140, y: 0}
+Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
 -->
 
 A game. Click the stage, then hold the left or right arrow. Press Escape to
@@ -112,6 +118,12 @@ play = { dir = "tour_packages/play" }
 ok holding the right arrow moves the ship right
 test result: ok. 1 passed, 0 failed
 first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 0, y: -100}
+Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+later frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: 0, y: -100}
