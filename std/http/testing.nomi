@@ -273,8 +273,10 @@ pub fn with_server<T>(
 
             (
                 Some(ServerConfig{certificates: [certificate]}),
+
                 Client.new(ClientOptions{transport: {..Transport.default, force_http2: http2}})
                 |> Client.with_tls(ClientConfig{roots: Roots.Pem(cert)})!,
+
                 Some(Certificate.info(certificate)),
             )
         else if http2 then

@@ -607,8 +607,10 @@ fn list_response(memory: Memory, bucket: String, query: Query) -> Response
     options = ListOptions{
         prefix:    "${within}${prefix}",
         delimiter: Query.get(query, "delimiter") |> Option.with_default(""),
+
         continuation: Query.get(query, "continuation-token")
         |> Option.map(fn token -> "${within}${token}"),
+
         limit: Query.get(query, "max-keys")
         |> Option.flat_map(String.to_int)
         |> Option.with_default(1000),

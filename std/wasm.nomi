@@ -375,22 +375,29 @@ pub fn instantiate(
 
     host.instantiate(
         module.compiled,
+
         imports
         |> Iter.map(.module)
         |> Iter.to_list(),
+
         imports
         |> Iter.map(.name)
         |> Iter.to_list(),
+
         imports
         |> Iter.map(fn i -> kinds(i.params))
         |> Iter.to_list(),
+
         imports
         |> Iter.map(fn i -> kinds(i.results))
         |> Iter.to_list(),
+
         stops,
+
         imports
         |> Iter.map(serve)
         |> Iter.to_list(),
+
         memory_limit,
     )
     |> Result.map(fn live -> Instance{live:})

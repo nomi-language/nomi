@@ -85,6 +85,7 @@ impl Display for Problem
 
         Iter.concat(
             [p.message],
+
             p.hints
             |> Iter.map(fn h -> "help: ${h}"),
         )

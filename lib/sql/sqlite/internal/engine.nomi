@@ -141,6 +141,7 @@ fn close(e: Engine, db: Int) -> Result<Unit, Failure>
     _ = call(
         e,
         "close",
+
         Builder.new()
         |> Builder.push_int32_le(db)
         |> Builder.to_bytes(),
@@ -172,6 +173,7 @@ fn step(e: Engine, handle: Int, max: Int, width: Int) -> Result<Stepped, Failure
     data = call(
         e,
         "step",
+
         Builder.new()
         |> Builder.push_int32_le(handle)
         |> Builder.push_int32_le(max)
@@ -188,6 +190,7 @@ fn finalize(e: Engine, handle: Int)
     _ = call(
         e,
         "finalize",
+
         Builder.new()
         |> Builder.push_int32_le(handle)
         |> Builder.to_bytes(),
@@ -199,6 +202,7 @@ fn describe(e: Engine, db: Int, sql: String) -> Result<Description, Failure>
     data = call(
         e,
         "describe",
+
         Builder.new()
         |> Builder.push_int32_le(db)
         |> Builder.push_bytes(String.to_bytes(sql))

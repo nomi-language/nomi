@@ -817,11 +817,11 @@ func emitNode(n ast.Node) Doc {
 		if authored {
 			return forceBrokenItems(open, "]", elems, v.Items, v.EndTrivia)
 		}
-		return emitBracedList(open, "]", elems)
+		return bracedList(open, "]", elems, true, v.Items)
 	case *ast.MapLit:
 		open := shapeOpen("", v.TypeName, "{")
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
-		items, elems := mapLitParts(v, emit, newAlignBlock(alignMap))
+		items, ends, elems := mapLitParts(v, emit, newAlignBlock(alignMap))
 		lastComma := !endsInSpread(len(v.Entries), v.Spreads)
 		first := 0
 		if len(v.Spreads) > 0 && v.Spreads[0].At == 0 {
@@ -833,9 +833,9 @@ func emitNode(n ast.Node) Doc {
 		// break after the `{` (brokenAfterOpen).
 		if hasEndTrivia || nodesHaveComments(items) || tooDeep(v, len(v.Entries)) || brokenAfterOpen(v.Line, first) {
 			cs, _ := nodesComments(items)
-			return commentedList(open, "}", elems, cs, v.EndTrivia, lastComma)
+			return commentedList(open, "}", elems, cs, v.EndTrivia, lastComma, ends)
 		}
-		return bracedList(open, "}", elems, lastComma)
+		return bracedList(open, "}", elems, lastComma, ends)
 	case *ast.TupleLit:
 		elems := make([]Doc, 0, len(v.Items))
 		for _, it := range v.Items {
@@ -1600,7 +1600,7 @@ func emitSubtestsPattern(n ast.Node) Doc {
 	if hasComments {
 		return emitPattern(n)
 	}
-	return withDangling(n, bracedList("(", ")", elems, false))
+	return withDangling(n, bracedList("(", ")", elems, false, nil))
 }
 
 // emitDefer renders `defer call(...)`.
@@ -2517,34 +2517,14 @@ func compoundDepth(n ast.Node) int {
 // Empty input renders as "<open><close>" with no space or Group — no layout
 // decision is needed.
 func emitBracedList(open, close string, elems []Doc) Doc {
-	return bracedList(open, close, elems, true)
+	return bracedList(open, close, elems, true, nil)
 }
 
 // bracedList is emitBracedList, with the broken form's trailing comma only
-// when lastComma is set.
-func bracedList(open, close string, elems []Doc, lastComma bool) Doc {
-	if len(elems) == 0 {
-		return Text(open + close)
-	}
-	parts := make([]Doc, 0, len(elems)*2-1)
-	for i, e := range elems {
-		if i > 0 {
-			parts = append(parts, Text(","), Line())
-		}
-		parts = append(parts, e)
-	}
-	inner := Concat(parts...)
-	comma := Nil()
-	if lastComma {
-		comma = IfBroken(Nil(), Text(","))
-	}
-	return Group(Concat(
-		Text(open),
-		Nest(defaultIndent, Concat(LineOrEmpty(), inner)),
-		comma,
-		LineOrEmpty(),
-		Text(close),
-	))
+// when lastComma is set, and ends, the node each element ends with
+// (listDoc).
+func bracedList(open, close string, elems []Doc, lastComma bool, ends []ast.Node) Doc {
+	return listDoc(byWidth, open, close, elems, nil, ends, nil, lastComma)
 }
 
 // emitStructLit renders a struct literal, nominal (`User{...}`) or with no
@@ -2558,21 +2538,25 @@ func emitStructLit(v *ast.StructLit) Doc {
 	hasEndTrivia := trailingHasComment(v.EndTrivia)
 	hasInterFieldTrivia := structFieldValsHaveLeading(v.Fields) || structFieldValsHaveLeading(v.Positional) || v.Spread != nil && itemComments(v.Spread) != nil
 	elems := make([]Doc, 0, len(v.Fields)+len(v.Positional)+1)
+	ends := make([]ast.Node, 0, cap(elems))
 	// `..head` leads, always. The position rule is the parser's and the
 	// formatter has no freedom here: moving it would be a different
 	// program (a spread after a field does not parse).
 	if v.Spread != nil {
 		elems = append(elems, Concat(Text(".."), emit(v.Spread)))
+		ends = append(ends, v.Spread)
 	}
 	values := newAlignBlock(alignValues)
 	for _, f := range v.Fields {
-		elems = append(elems, emitStructFieldValWithLeading(f, values.item()))
+		elems = append(elems, emitStructFieldVal(f, values.item()))
+		ends = append(ends, f.Value)
 	}
 	// A value written with no field name is an error the checker reports;
 	// the formatter, which runs without it, keeps the value after the
 	// named fields.
 	for _, f := range v.Positional {
-		elems = append(elems, Concat(append(emitLeadingComments(withoutBlankTrivia(f.LeadingComments)), emitPositionalValue(f.Value))...))
+		elems = append(elems, emitPositionalValue(f.Value))
+		ends = append(ends, f.Value)
 	}
 	// EndTrivia (trailing in-body comment) or any inter-field leading
 	// comment forces the broken form — a `// comment` can't share a
@@ -2580,9 +2564,9 @@ func emitStructLit(v *ast.StructLit) Doc {
 	// three compound levels deep (tooDeep) and a line break after the `{`
 	// (brokenAfterOpen).
 	if brokenAfterOpen(v.Line, structLitFirstLine(v)) || hasEndTrivia || hasInterFieldTrivia || tooDeep(v, len(v.Fields)) {
-		return emitCommentedList(open, "}", elems, structLitComments(v), v.EndTrivia)
+		return commentedList(open, "}", elems, structLitComments(v), v.EndTrivia, true, ends)
 	}
-	return emitBracedList(open, "}", elems)
+	return bracedList(open, "}", elems, true, ends)
 }
 
 // emitPositionalValue writes a struct literal's value with no field name. A
@@ -2638,20 +2622,19 @@ func structFieldValsHaveLeading(fields []ast.StructFieldVal) bool {
 	return false
 }
 
-// structLitComments is the comments emitCommentedList writes beside each
-// of emitStructLit's elements: the spread's first, when there is one, then
-// each field's same-line comment. A field's leading comments are part of
-// its element's document.
+// structLitComments is the comments commentedList writes beside each of
+// emitStructLit's elements: the spread's first, when there is one, then
+// each field's comments on the lines above it and its same-line comment.
 func structLitComments(v *ast.StructLit) []*ast.ItemComments {
 	var out []*ast.ItemComments
 	if v.Spread != nil {
 		out = append(out, itemComments(v.Spread))
 	}
 	for _, f := range v.Fields {
-		out = append(out, &ast.ItemComments{Trailing: f.Trailing})
+		out = append(out, &ast.ItemComments{Before: commentTrivia(f.LeadingComments), Trailing: f.Trailing})
 	}
 	for _, f := range v.Positional {
-		out = append(out, &ast.ItemComments{Trailing: f.Trailing})
+		out = append(out, &ast.ItemComments{Before: commentTrivia(f.LeadingComments), Trailing: f.Trailing})
 	}
 	return out
 }
@@ -2694,19 +2677,15 @@ func nodeHasDangling(n ast.Node) bool {
 	return ok && (len(h.GetDanglingBefore()) > 0 || len(h.GetDanglingAfter()) > 0)
 }
 
-// emitStructFieldValWithLeading renders one struct-literal field with
-// its leading-comment block above. A value that is the field's own name is
-// written punned, `name:`. Any other value aligns with its neighbors' as
-// item it.
-func emitStructFieldValWithLeading(f ast.StructFieldVal, it alignItem) Doc {
-	parts := []Doc{}
-	parts = append(parts, emitLeadingComments(withoutBlankTrivia(f.LeadingComments))...)
+// emitStructFieldVal renders one struct-literal field, without the
+// comments above it (structLitComments). A value that is the field's own
+// name is written punned, `name:`. Any other value aligns with its
+// neighbors' as item it.
+func emitStructFieldVal(f ast.StructFieldVal, it alignItem) Doc {
 	if fieldValueIsPun(f) {
-		parts = append(parts, Text(f.Name+":"))
-		return Concat(parts...)
+		return Text(f.Name + ":")
 	}
-	parts = append(parts, it.wrap(emitValueAfter(Text(f.Name+":"), it.col(0), f.Value)))
-	return Concat(parts...)
+	return it.wrap(emitValueAfter(Text(f.Name+":"), it.col(0), f.Value))
 }
 
 // emitCase renders a case expression. It always breaks, one arm per line,
@@ -2914,7 +2893,7 @@ func emitCall(v *ast.Call) Doc {
 		return Concat(callee, emitEmptyArgList(v))
 	}
 	if cs, ok := nodesComments(v.Args); ok {
-		return Concat(callee, emitCommentedArgs(callArgDocs(v.Args), cs))
+		return Concat(callee, emitCommentedArgs(callArgDocs(v.Args), cs, v.Args))
 	}
 	if lam, tailIsLambda := v.Args[n-1].(*ast.Lambda); tailIsLambda {
 		leading := v.Args[:n-1]
@@ -2975,14 +2954,16 @@ func emitCall(v *ast.Call) Doc {
 
 // emitArgDocs is v's argument list from elems, its arguments' documents,
 // when no argument is a lambda after the others and none holds a comment.
+// A call with one argument writes no comma after it when it breaks, so a
+// wrapper around a triple-quoted string stays quiet.
 func emitArgDocs(v *ast.Call, elems []Doc) Doc {
 	if keepsBrokenList(nodeEndLine(v.Func), v.Args, elems) {
-		return brokenList("(", ")", elems, len(elems) > 1)
+		return brokenList("(", ")", elems, len(elems) > 1, v.Args)
 	}
-	return emitArgList(elems)
+	return bracedList("(", ")", elems, len(elems) > 1, v.Args)
 }
 
-// callArgDocs is each of args as emitArgList writes it. Named arguments
+// callArgDocs is each of args as emitArgDocs writes it. Named arguments
 // align their values, and arguments that are rows (rowsBlock) their
 // columns.
 func callArgDocs(args []ast.Node) []Doc {
@@ -3072,41 +3053,6 @@ func emitTypeArgs(args []ast.TypeExpr) Doc {
 	}
 	parts = append(parts, Text(">"))
 	return Concat(parts...)
-}
-
-// emitArgList produces the paren-delimited argument list portion of a call.
-// Empty arg list renders as "()".
-//
-// Flat form:    "(a, b, c)"
-// Broken form, multiple args: "(\n  a,\n  b,\n  c,\n)"
-// Broken form, one arg:       "(\n  a\n)"
-//
-// For multiple args, the trailing comma on break is produced via IfBroken so
-// it only appears when the Group actually breaks. A single visible arg omits
-// that comma so wrappers around triple-quoted strings stay quiet.
-func emitArgList(args []Doc) Doc {
-	if len(args) == 0 {
-		return Text("()")
-	}
-	parts := make([]Doc, 0, len(args)*2-1)
-	for i, a := range args {
-		if i > 0 {
-			parts = append(parts, Text(","), Line())
-		}
-		parts = append(parts, a)
-	}
-	inner := Concat(parts...)
-	trailingComma := Nil()
-	if len(args) > 1 {
-		trailingComma = IfBroken(Nil(), Text(","))
-	}
-	return Group(Concat(
-		Text("("),
-		Nest(defaultIndent, Concat(LineOrEmpty(), inner)),
-		trailingComma,
-		LineOrEmpty(),
-		Text(")"),
-	))
 }
 
 // emitCallArg renders one argument inside a call's argument list. A pipe
@@ -3659,7 +3605,7 @@ func emitPatternNode(n ast.Node) Doc {
 		}
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
 		// Spread patterns (`[a, b, ..rest]`) skip the
-		// emitBracedList/forceBrokenBracedWithEndTrivia path: the trailing `..rest`
+		// emitBracedList/emitCommentedList path: the trailing `..rest`
 		// piece is not a comma-separated entry, and the existing
 		// formatter convention (mirroring ListSpreadLit) is to emit
 		// spread patterns flat regardless.
@@ -3712,7 +3658,8 @@ func emitPatternNode(n ast.Node) Doc {
 		// break after the `{` (brokenAfterOpen).
 		keys := mapPatternKeys(v.Entries)
 		if hasEndTrivia || nodesHaveComments(keys) || tooDeep(v, len(v.Entries)) || itemsBrokenAfterOpen(v.Line, keys) {
-			return forceBrokenItems(open, "}", elems, keys, v.EndTrivia)
+			cs, _ := nodesComments(keys)
+			return emitCommentedList(open, "}", elems, cs, v.EndTrivia)
 		}
 		return emitBracedList(open, "}", elems)
 	}
@@ -4403,7 +4350,7 @@ func emitTypeExprNode(t ast.TypeExpr) Doc {
 		}
 		if len(n.Params) == 0 && trailingHasComment(n.EndTrivia) {
 			// `( // why` then `) -> R`: the list's own comments, inside it.
-			list := commentedList("(", ")", nil, nil, n.EndTrivia, false)
+			list := commentedList("(", ")", nil, nil, n.EndTrivia, false, nil)
 			return Concat(list, Text(" -> "), emitTypeExpr(n.Return))
 		}
 		if cs, ok := typesComments(n.Params); ok {
@@ -4504,30 +4451,20 @@ func emitBracedStructFieldsWithEndTrivia(open string, fields []ast.StructField, 
 		if len(endTrivia) == 0 {
 			return Text(open + "}")
 		}
-		return forceBrokenBracedWithEndTrivia(open, "}", nil, endTrivia)
+		return emitCommentedList(open, "}", nil, nil, endTrivia)
 	}
 	elems := make([]Doc, 0, len(fields))
 	for _, f := range fields {
 		elems = append(elems, emitStructField(f))
 	}
 	if structFieldsUserMultiLine(fields) || len(endTrivia) > 0 || structFieldsHaveComments(fields) {
-		trailing := make([][]ast.Trivia, len(fields))
+		trailing := make([]*ast.ItemComments, len(fields))
 		for i, f := range fields {
-			trailing[i] = f.Trailing
+			trailing[i] = &ast.ItemComments{Trailing: f.Trailing}
 		}
-		return forceBrokenBracedWithTrailing(open, "}", elems, trailing, endTrivia)
+		return emitCommentedList(open, "}", elems, trailing, endTrivia)
 	}
-	body := []Doc{LineOrEmpty(), elems[0]}
-	for _, e := range elems[1:] {
-		body = append(body, Text(","), Line(), e)
-	}
-	return Group(Concat(
-		Text(open),
-		Nest(defaultIndent, Concat(body...)),
-		IfBroken(Nil(), Text(",")),
-		LineOrEmpty(),
-		Text("}"),
-	))
+	return emitBracedList(open, "}", elems)
 }
 
 // structFieldsUserMultiLine reports whether the source had this field
@@ -4552,52 +4489,6 @@ func structFieldsHaveComments(fields []ast.StructField) bool {
 		}
 	}
 	return false
-}
-
-// forceBrokenBracedWithEndTrivia renders `{e1, e2, ...}` always-broken: each
-// elem on its own indented line, trailing comma on the last, then an
-// optional trailing EndTrivia block between the last element and the closing
-// delimiter. Used by the preserve-user-multi-line paths, so the layout does
-// not depend on width, and by struct / anon struct emit paths to preserve
-// trailing in-body comments.
-//
-// Wrapped in LocalBroken so the inner HardLines don't propagate up to
-// ancestor Groups (the param-list Group, the call-arg-list Group, etc.).
-// Without LocalBroken, a multi-line struct literal inside a single param
-// would force the param list to break too — see LocalBroken doc for the
-// underlying Wadler limitation.
-//
-// When elems is empty and endTrivia is set, the trivia renders by itself
-// inside the braces.
-func forceBrokenBracedWithEndTrivia(open, close string, elems []Doc, endTrivia []ast.Trivia) Doc {
-	return forceBrokenBracedWithTrailing(open, close, elems, nil, endTrivia)
-}
-
-// forceBrokenBracedWithTrailing is forceBrokenBracedWithEndTrivia plus
-// each element's same-line comments, rendered after its comma
-// (`x: Int, // note`). trailing is indexed like elems and may be nil.
-//
-// The end trivia's blank lines are dropped: every element is written with
-// a comma, and the lexer emits no blank-line token after a comma or after a
-// comment that follows one, so a blank line kept here would be gone on the
-// next format.
-func forceBrokenBracedWithTrailing(open, close string, elems []Doc, trailing [][]ast.Trivia, endTrivia []ast.Trivia) Doc {
-	body := make([]Doc, 0, len(elems)*4+1)
-	for i, e := range elems {
-		body = append(body, HardLine(), e, Text(","))
-		if i < len(trailing) {
-			body = append(body, emitSameLineComments(trailing[i])...)
-		}
-	}
-	if endTrivia = withoutBlankTrivia(endTrivia); len(endTrivia) > 0 {
-		body = append(body, emitEndTrivia(endTrivia))
-	}
-	return LocalBroken(Concat(
-		Text(open),
-		Nest(defaultIndent, Concat(body...)),
-		HardLine(),
-		Text(close),
-	))
 }
 
 // emitDocComment renders doc comment lines as `/// ` prefixed HardLines.
@@ -6017,9 +5908,9 @@ func emitListSpreadLit(v *ast.ListLit) Doc {
 	authored := brokenAfterOpen(v.Line, firstOperandLine(v.Items, v.Spreads))
 	if hasEndTrivia || nodesHaveComments(items) || tooDeep(v, len(v.Items)) || authored {
 		cs, _ := nodesComments(items)
-		return commentedList(open, "]", elems, cs, v.EndTrivia, lastComma)
+		return commentedList(open, "]", elems, cs, v.EndTrivia, lastComma, items)
 	}
-	return bracedList(open, "]", elems, lastComma)
+	return bracedList(open, "]", elems, lastComma, items)
 }
 
 // emitSeqPattern writes a list pattern with elements after its `..`: open,

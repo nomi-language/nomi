@@ -212,6 +212,7 @@ impl Queue for Inline
                         ..unlocked,
                         state:  .Available,
                         run_at: at,
+
                         errors: stored.errors + [
                             JobError{attempt: stored.attempt, at: now, error:},
                         ],
@@ -223,6 +224,7 @@ impl Queue for Inline
                         state:   .Available,
                         run_at:  at,
                         attempt: stored.attempt - 1,
+
                         errors: stored.errors + [
                             JobError{attempt: stored.attempt, at: now, error:},
                         ],
@@ -233,6 +235,7 @@ impl Queue for Inline
                         ..unlocked,
                         state:       .Discarded,
                         finished_at: Some(now),
+
                         errors: stored.errors + [
                             JobError{attempt: stored.attempt, at: now, error:},
                         ],
@@ -275,6 +278,7 @@ impl Queue for Inline
                     ..job,
                     locked_by:    None,
                     locked_until: None,
+
                     errors: .. + [
                         JobError{attempt: job.attempt, at: now, error: "lease expired"},
                     ],

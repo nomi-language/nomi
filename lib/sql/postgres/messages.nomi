@@ -157,6 +157,7 @@ end
 pub fn password(text: String) -> Bytes
     typed(
         "p",
+
         Builder.new()
         |> c_string(text)
         |> Builder.to_bytes(),
@@ -191,6 +192,7 @@ end
 pub fn query(sql: String) -> Bytes
     typed(
         "Q",
+
         Builder.new()
         |> c_string(sql)
         |> Builder.to_bytes(),
@@ -209,6 +211,7 @@ pub fn parse(name: String, sql: String, types: List<Int>) -> Bytes
 
     typed(
         "P",
+
         Iter.reduce(types, start, Builder.push_int32_be)
         |> Builder.to_bytes(),
     )
@@ -257,6 +260,7 @@ pub fn bind(
         |> Iter.reduce(
             with_params
             |> Builder.push_int16_be(Iter.count(result_formats)),
+
             Builder.push_int16_be,
         )
         |> Builder.to_bytes()
@@ -268,6 +272,7 @@ end
 pub fn describe_statement(name: String) -> Bytes
     typed(
         "D",
+
         Builder.new()
         |> Builder.push_string("S")
         |> c_string(name)
@@ -280,6 +285,7 @@ end
 pub fn execute(portal: String, max_rows: Int) -> Bytes
     typed(
         "E",
+
         Builder.new()
         |> c_string(portal)
         |> Builder.push_int32_be(max_rows)
@@ -305,6 +311,7 @@ end
 pub fn close_statement(name: String) -> Bytes
     typed(
         "C",
+
         Builder.new()
         |> Builder.push_string("S")
         |> c_string(name)
@@ -316,6 +323,7 @@ end
 pub fn copy_fail(reason: String) -> Bytes
     typed(
         "f",
+
         Builder.new()
         |> c_string(reason)
         |> Builder.to_bytes(),

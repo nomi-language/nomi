@@ -227,6 +227,7 @@ pub fn status(conn: Conn, migrations: List<Migration>) -> Result<Status, Error>
                     None      -> False
                 end
             end),
+
             missing: Map.keys(recorded)
             |> Iter.filter(fn v -> not (v in versions))
             |> Iter.sort()

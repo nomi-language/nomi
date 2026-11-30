@@ -22,6 +22,7 @@ fn main()
     picture.group([
         picture.rectangle(170, 110)
         |> picture.fill(.Orange),
+
         picture.rectangle(40, 70)
         |> picture.fill(.Brown)
         |> picture.move(0, -20),
@@ -68,6 +69,7 @@ fn main()
         picture.rectangle(40, 70)
         |> picture.fill(.Brown)
         |> picture.move(0, -20),
+
         picture.rectangle(170, 110)
         |> picture.fill(.Orange),
     ])
@@ -118,6 +120,7 @@ fn main()
     picture.group([
         picture.rectangle(170, 110)
         |> picture.fill(.Orange),
+
         picture.rectangle(40, 70)
         |> picture.fill(.Brown)
         |> picture.move(0, -20),
@@ -156,9 +159,11 @@ fn main()
         picture.rectangle(170, 110)
         |> picture.fill(.Orange)
         |> picture.move(0, -40),
+
         picture.rectangle(40, 70)
         |> picture.fill(.Brown)
         |> picture.move(0, -60),
+
         picture.rectangle(120, 120)
         |> picture.turn(45)
         |> picture.fill(.Red)
@@ -203,9 +208,11 @@ fn main()
         |> picture.turn(45)
         |> picture.fill(.Red)
         |> picture.move(0, 15),
+
         picture.rectangle(170, 110)
         |> picture.fill(.Orange)
         |> picture.move(0, -40),
+
         picture.rectangle(40, 70)
         |> picture.fill(.Brown)
         |> picture.move(0, -60),
@@ -248,6 +255,7 @@ fn main()
         |> picture.turn(45)
         |> picture.fill(.Red)
         |> picture.move(0, 15),
+
         picture.rectangle(170, 110)
         |> picture.fill(.Orange)
         |> picture.move(0, -40),
@@ -287,9 +295,11 @@ fn main()
         |> picture.turn(45)
         |> picture.fill(.Red)
         |> picture.move(0, 15),
+
         picture.rectangle(170, 110)
         |> picture.fill(.Orange)
         |> picture.move(0, -40),
+
         picture.rectangle(40, 70)
         |> picture.fill(.Brown)
         |> picture.move(0, -60),

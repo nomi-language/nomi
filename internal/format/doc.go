@@ -248,6 +248,30 @@
 // levels breaks for it; its elements are laid out on their own merits, so a
 // nested literal one level down can stay on one line inside it.
 //
+// # Bracketed sequences
+//
+// One function, listDoc, writes every bracketed, comma-separated sequence
+// that can be laid out one element per line: a literal's elements, a call's
+// arguments, a parameter list, a pattern's items. Its caller picks one of
+// three layouts: a Group that is one line
+// when it fits and one element per line when it does not (byWidth), one
+// element per line as a Group that breaks (onePerLine, a list kept broken
+// from the source), and one element per line as LocalBroken (a list
+// holding a comment). A call whose last argument is a lambda written after
+// the others on their line is not such a sequence.
+//
+// Laid out one per line, an open element stands apart from its neighbors
+// by one blank line, as a statement over several lines does in a block: an
+// element that ends with a pipeline or another binary operator chain
+// (endsOpen; for a named argument, a field or a map entry, its value) and
+// spans lines. Nothing closes it, so the blank line marks where it ends.
+// Whether it spans lines depends on the column the elements start at, so
+// openGaps decides at render time, as emitStatementSequence does. No blank
+// line goes after the opening bracket or before the closing one, two open
+// neighbors share one, and the line goes outside the element's comments. A
+// blank line the source writes between two elements is not kept, so the
+// next format finds the same layout.
+//
 // # Comments
 //
 // The parser attaches a comment inside a bracketed, comma-separated list to

@@ -25,6 +25,7 @@ impl Literal for SQL
                     .Dynamic(_) -> acc + "?"
                 end
             end),
+
             params: Iter.flat_map(fragments, fn frag ->
                 case frag
                     .Static(_)  -> []

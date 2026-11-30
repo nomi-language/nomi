@@ -190,6 +190,7 @@ fn at_scale(query: String, row: Row, position: Int, scale: Int) -> Result<Row, s
             Ok(
                 Row.new(
                     Row.query(row),
+
                     Iter.zip(columns, values)
                     |> Iter.to_list(),
                 )

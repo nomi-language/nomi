@@ -67,10 +67,12 @@ fn run_once<A>(
 
     wire.send(
         link,
+
         messages.bind("", prepared.name, formats, values, prepared.formats) + messages.execute(
             "",
             0,
         ) + messages.sync(),
+
         1,
     )?
 
