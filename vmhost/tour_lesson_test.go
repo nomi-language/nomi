@@ -433,9 +433,9 @@ func onlyLesson(t *testing.T, page string) (doctest.Block, *doctest.Block, *doct
 // main.nomi, beside the nomi.toml that names play.
 func TestTourDoctest_ADrawingLessonRecordsItsFirstFrame(t *testing.T) {
 	game := func(update string) string {
-		return playProject("import play.{self, Input, Picture}\n\nstruct Ship\n    x: Int\nend\n\n" +
+		return playProject("import\n    std::picture.{self, Picture}\n    play.{self, Input}\nend\n\nstruct Ship\n    x: Int\nend\n\n" +
 			update + "end\n\n" +
-			"fn view(ship: Ship) -> Picture\n    play.text(\"🚀\") |> play.move(ship.x, -100)\nend\n\n" +
+			"fn view(ship: Ship) -> Picture\n    picture.text(\"🚀\") |> picture.move(ship.x, -100)\nend\n\n" +
 			"fn main()\n    play.game(Ship{x: 0}, update, view)\nend\n\n" +
 			"test \"holding the right arrow moves the ship right\"\n    assert update(Ship{x: 0}, {..play.idle, right: True}).x == 4\nend")
 	}
@@ -456,14 +456,14 @@ Restore
 
 // circleProgram is a program that draws a circle of radius.
 func circleProgram(radius string) string {
-	return "import play\n\nfn main()\n    play.circle(" + radius + ") |> play.show()\nend"
+	return "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    picture.circle(" + radius + ") |> canvas.show()\nend"
 }
 
 // goalPage is a page holding a goal lesson whose starter draws a circle of
-// starter and whose solution draws one of solution, each beside the
-// nomi.toml that names play, and after them more.
+// starter and whose solution draws one of solution, each a single file,
+// and after them more.
 func goalPage(starter, solution, more string) string {
-	return "```nomi-run lesson\n" + playProject(circleProgram(starter)) + "\n```\n\n```nomi-solution\n" + playProject(circleProgram(solution)) + "\n```\n" + more
+	return "```nomi-run lesson\n" + circleProgram(starter) + "\n```\n\n```nomi-solution\n" + circleProgram(solution) + "\n```\n" + more
 }
 
 // A goal lesson, one with no test block, records its starter's first frame
@@ -491,10 +491,10 @@ func TestTourDoctest_AGoalLessonIsRefused(t *testing.T) {
 	}{
 		{"its starter already matches", goalPage("30", "30", ""),
 			"a goal lesson's starter already draws the goal, so the lesson is done before the reader starts"},
-		{"it has a planted bug", goalPage("30", "100", "\n```nomi-bug\n"+playProject("import play")+"\n```\n"),
+		{"it has a planted bug", goalPage("30", "100", "\n```nomi-bug\n"+circleProgram("20")+"\n```\n"),
 			"a goal lesson, one with no test block, compares pictures and runs no tests, so it has no ```nomi-bug fence"},
-		{"its solution draws nothing", "```nomi-run lesson\n" + playProject(circleProgram("30")) + "\n```\n\n" +
-			"```nomi-solution\n" + playProject("import play\n\nfn main()\n    _ = play.circle(30)\nend") + "\n```\n",
+		{"its solution draws nothing", "```nomi-run lesson\n" + circleProgram("30") + "\n```\n\n" +
+			"```nomi-solution\nimport std::picture\n\nfn main()\n    _ = picture.circle(30)\nend\n```\n",
 			"a goal lesson's solution compiles and draws its goal, and this one draws nothing"},
 		{"its solution does not compile", goalPage("30", "\"big\"", ""),
 			"a goal lesson's solution compiles and draws its goal, and this one does not compile:\n"},

@@ -12,20 +12,14 @@ Below is a program. Under it is the **stage**, the box where the program's
 pictures appear. The page already shows the picture this program draws.
 
 ```nomi-run frame
-// FILE: main.nomi
-import play
-
-fn main()
-    play.circle(60) |> play.show()
+import
+    std::canvas
+    std::picture
 end
 
-// FILE: nomi.toml
-[package]
-name = "picture"
-entry_points = ["main"]
-
-[dependencies]
-play = { dir = "tour_packages/play" }
+fn main()
+    picture.circle(60) |> canvas.show()
+end
 ```
 <!-- expect
 first frame:
@@ -38,21 +32,21 @@ follows it one line at a time, from the top down. Press **Run**, just above
 the stage, and the computer follows this program and draws the circle
 again.
 
-The line that does the work is `play.circle(60) |> play.show()`. It does
+The line that does the work is `picture.circle(60) |> canvas.show()`. It does
 two things: it makes a circle, and then it shows it.
 
-**Making the circle: `play.circle(60)`**
+**Making the circle: `picture.circle(60)`**
 
 - `play` is a library: code that someone else already wrote, ready for you
   to use. This one draws.
 - `circle` is one of the things `play` can do. Each thing a library can do
-  is called a **function**. The dot says where to find it: `play.circle`
+  is called a **function**. The dot says where to find it: `picture.circle`
   is the `circle` function inside `play`.
 - `(60)` tells `circle` how big to make it. Whatever a function needs to
   know goes in parentheses after its name. This circle reaches 60 from its
   center to its edge.
 
-**Showing it: `|> play.show()`**
+**Showing it: `|> canvas.show()`**
 
 Making a circle does not put it anywhere you can see. `show` is the
 function that puts a picture on the stage.
@@ -82,10 +76,10 @@ Make these changes in the program above.
 
 1. Change `60` to `120` and press **Run**, then change it to `20` and press
    **Run** again. The circle grows to twice its size, then shrinks.
-2. Replace `play.circle(20)` with `play.rectangle(160, 100)` and press
+2. Replace `picture.circle(20)` with `picture.rectangle(160, 100)` and press
    **Run**. The stage now shows a rectangle instead of a circle.
 
-`play.rectangle` takes two values, with a comma between them. The first is
+`picture.rectangle` takes two values, with a comma between them. The first is
 how wide the rectangle is, and the second is how tall.
 
 ## Predict it
@@ -94,20 +88,14 @@ Read this program and decide what it will draw: which shape, and which way
 it is longer. Then press **Show me**.
 
 ```nomi-run predict frame
-// FILE: main.nomi
-import play
-
-fn main()
-    play.rectangle(20, 200) |> play.show()
+import
+    std::canvas
+    std::picture
 end
 
-// FILE: nomi.toml
-[package]
-name = "picture"
-entry_points = ["main"]
-
-[dependencies]
-play = { dir = "tour_packages/play" }
+fn main()
+    picture.rectangle(20, 200) |> canvas.show()
+end
 ```
 <!-- expect
 first frame:
@@ -127,20 +115,14 @@ your picture and tells you whether it matches the goal.
 This program draws a circle of 30. Make it draw a circle of 100.
 
 ```nomi-run lesson frame
-// FILE: main.nomi
-import play
-
-fn main()
-    play.circle(30) |> play.show()
+import
+    std::canvas
+    std::picture
 end
 
-// FILE: nomi.toml
-[package]
-name = "picture"
-entry_points = ["main"]
-
-[dependencies]
-play = { dir = "tour_packages/play" }
+fn main()
+    picture.circle(30) |> canvas.show()
+end
 ```
 <!-- expect
 first frame:
@@ -149,24 +131,18 @@ Circle{radius: 30, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
 ```nomi-hint
-Change only the number inside play.circle(30).
+Change only the number inside picture.circle(30).
 ```
 
 ```nomi-solution
-// FILE: main.nomi
-import play
-
-fn main()
-    play.circle(100) |> play.show()
+import
+    std::canvas
+    std::picture
 end
 
-// FILE: nomi.toml
-[package]
-name = "picture"
-entry_points = ["main"]
-
-[dependencies]
-play = { dir = "tour_packages/play" }
+fn main()
+    picture.circle(100) |> canvas.show()
+end
 ```
 <!-- expect
 first frame:
@@ -178,20 +154,14 @@ A door is taller than it is wide. This door is 80 wide and 160 tall, but
 it lies on its side. Stand it up.
 
 ```nomi-run lesson frame
-// FILE: main.nomi
-import play
-
-fn main()
-    play.rectangle(160, 80) |> play.show()
+import
+    std::canvas
+    std::picture
 end
 
-// FILE: nomi.toml
-[package]
-name = "picture"
-entry_points = ["main"]
-
-[dependencies]
-play = { dir = "tour_packages/play" }
+fn main()
+    picture.rectangle(160, 80) |> canvas.show()
+end
 ```
 <!-- expect
 first frame:
@@ -204,20 +174,14 @@ The first number is the width and the second is the height. Swap them.
 ```
 
 ```nomi-solution
-// FILE: main.nomi
-import play
-
-fn main()
-    play.rectangle(80, 160) |> play.show()
+import
+    std::canvas
+    std::picture
 end
 
-// FILE: nomi.toml
-[package]
-name = "picture"
-entry_points = ["main"]
-
-[dependencies]
-play = { dir = "tour_packages/play" }
+fn main()
+    picture.rectangle(80, 160) |> canvas.show()
+end
 ```
 <!-- expect
 first frame:
@@ -232,12 +196,12 @@ Rectangle{width: 80, height: 160, fill: Paint{red: 0, green: 0, blue: 0}, outlin
 - A **value** is a piece of information, such as the number 60. Change a
   value and the program's result changes.
 - A library is code someone else wrote, and a **function** is one thing it
-  can do. `play.circle` is the `circle` function of the `play` library,
+  can do. `picture.circle` is the `circle` function of the `play` library,
   and what it needs to know goes in its parentheses.
-- `play.circle(60)` asks for a circle 60 from center to edge, and
-  `play.rectangle(160, 100)` for a rectangle 160 wide and 100 tall.
+- `picture.circle(60)` asks for a circle 60 from center to edge, and
+  `picture.rectangle(160, 100)` for a rectangle 160 wide and 100 tall.
 - `|>` is a **pipe**. It takes what is on its left and gives it to the
-  function on its right. `play.show()` puts the picture it is given on the
+  function on its right. `canvas.show()` puts the picture it is given on the
   stage.
 
 Next: [Color and place](/book/color-and-place/), where the circle becomes

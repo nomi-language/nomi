@@ -1,15 +1,13 @@
 # play
 
 The library the book Learn Programming with Nomi uses (the book under
-`/book/` at nomi-lang.org), for pictures and small games. It is for
-learning and small sketches. It is not a general graphics library and has
-no images or sound; a program that needs more draws through std::canvas
-directly.
+`/book/` at nomi-lang.org), for small animations and games. It is for
+learning and small sketches.
 
-Shapes, colors and moves are values, written in Nomi, and `play.show`,
-`play.animate` and `play.game` put them on a stage 400 wide and 300 high
-through std::canvas. In a game, the arrows and W, A, S and D hold the four
-directions.
+Pictures are std::picture's values. `play.animate` and `play.game` put a
+new one on a stage 400 wide and 300 high every tick, through std::canvas.
+In a game, the arrows and W, A, S and D hold the four directions. To show
+one picture, a program needs no package: `canvas.show` does it.
 
 ```sh
 nomi add github.com/nomi-language/nomi/lib/play
@@ -20,7 +18,10 @@ add it by its directory in a checkout of the repository:
 `nomi add ../nomi/lib/play`.
 
 ```nomi
-import play.{self, Input, Picture}
+import
+    std::picture.{self, Picture}
+    play.{self, Input}
+end
 
 struct Ship
     x: Int
@@ -31,7 +32,7 @@ fn update(ship: Ship, input: Input) -> Ship
 end
 
 fn view(ship: Ship) -> Picture
-    play.text("🚀") |> play.move(ship.x, -100)
+    picture.text("🚀") |> picture.move(ship.x, -100)
 end
 
 fn main()

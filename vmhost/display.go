@@ -7,8 +7,8 @@ import "github.com/nomi-language/nomi/internal/stdcanvas"
 // input then, or false once the screen has closed.
 type Display = stdcanvas.Display
 
-// DisplayFrame is what one `canvas.present` hands a Display, its stage and
-// its steps, and DisplayStep one step: std::canvas's `Draw`.
+// DisplayFrame is what one `canvas.show` hands a Display, its stage and
+// its picture's steps, and DisplayStep one step: std::picture's `Step`.
 type (
 	DisplayFrame = stdcanvas.Frame
 	DisplayStep  = stdcanvas.Step
@@ -29,7 +29,7 @@ func NewRecordingDisplay(script ...DisplayInput) *RecordingDisplay {
 }
 
 // WithDisplay makes d the screen the program's std::canvas calls draw on,
-// for every run of the program. Without one, `canvas.present` and
+// for every run of the program. Without one, `canvas.show` and
 // `canvas.next_input` stop the program.
 func WithDisplay(d Display) Option {
 	return func(c *config) { c.display = d }

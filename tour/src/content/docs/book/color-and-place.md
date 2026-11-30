@@ -12,23 +12,17 @@ the stage. The result is a sun.
 This program draws the sun.
 
 ```nomi-run frame
-// FILE: main.nomi
-import play
-
-fn main()
-    play.circle(40)
-    |> play.fill(.Yellow)
-    |> play.move(150, 100)
-    |> play.show()
+import
+    std::canvas
+    std::picture
 end
 
-// FILE: nomi.toml
-[package]
-name = "picture"
-entry_points = ["main"]
-
-[dependencies]
-play = { dir = "tour_packages/play" }
+fn main()
+    picture.circle(40)
+    |> picture.fill(.Yellow)
+    |> picture.move(150, 100)
+    |> canvas.show()
+end
 ```
 <!-- expect
 first frame:
@@ -42,25 +36,25 @@ Restore
 This program has four steps, one on each line. Here is what the picture
 looks like after each one:
 
-1. `play.circle(40)` makes a black circle in the middle of the stage, as in
+1. `picture.circle(40)` makes a black circle in the middle of the stage, as in
    chapter 1.
-2. `|> play.fill(.Yellow)` takes that circle and hands back a yellow one.
-3. `|> play.move(150, 100)` takes the yellow circle and hands back one in a
+2. `|> picture.fill(.Yellow)` takes that circle and hands back a yellow one.
+3. `|> picture.move(150, 100)` takes the yellow circle and hands back one in a
    new place.
-4. `|> play.show()` takes the finished picture and puts it on the stage.
+4. `|> canvas.show()` takes the finished picture and puts it on the stage.
 
 Each line after the first starts with a pipe, `|>`. The pipe gives the
 line the picture that the line above it made. Several pipes in a row are a
 **pipeline**: the picture starts at the top and is handed down, one line
 to the next, and each line changes it.
 
-`play.fill` colors the inside of a picture, and the value in its
+`picture.fill` colors the inside of a picture, and the value in its
 parentheses says which color. A color is written with a dot before its
 name, and the name starts with a capital letter. The colors are `.Red`,
 `.Orange`, `.Yellow`, `.Green`, `.Blue`, `.Purple`, `.Pink`, `.Brown`,
 `.Black`, `.White` and `.Gray`.
 
-`play.move(150, 100)` moves the picture 150 to the right and 100 up. Every
+`picture.move(150, 100)` moves the picture 150 to the right and 100 up. Every
 shape starts in the middle of the stage, so the sun ends up near the top
 right corner.
 
@@ -101,10 +95,10 @@ It means that on line 5, 18 characters along, there is no color called
 
 ## Predict it
 
-One more step changes the size of a picture. `play.size(200)` makes it
-twice as big, and `play.size(50)` makes it half as big.
+One more step changes the size of a picture. `picture.size(200)` makes it
+twice as big, and `picture.size(50)` makes it half as big.
 
-`play.circle(40) |> play.size(200) |> play.move(50, 40)` grows a circle to
+`picture.circle(40) |> picture.size(200) |> picture.move(50, 40)` grows a circle to
 twice its size, then moves it. It draws a circle that reaches 80 from its
 center, with its center at 50, 40.
 
@@ -113,23 +107,17 @@ first, then grows. Decide where its circle will be and how big, then press
 **Show me**.
 
 ```nomi-run predict frame
-// FILE: main.nomi
-import play
-
-fn main()
-    play.circle(40)
-    |> play.move(50, 40)
-    |> play.size(200)
-    |> play.show()
+import
+    std::canvas
+    std::picture
 end
 
-// FILE: nomi.toml
-[package]
-name = "picture"
-entry_points = ["main"]
-
-[dependencies]
-play = { dir = "tour_packages/play" }
+fn main()
+    picture.circle(40)
+    |> picture.move(50, 40)
+    |> picture.size(200)
+    |> canvas.show()
+end
 ```
 <!-- expect
 first frame:
@@ -162,20 +150,14 @@ This program draws a strip of grass as wide as the stage: a rectangle 400
 wide and 60 tall. Make it green.
 
 ```nomi-run lesson frame
-// FILE: main.nomi
-import play
-
-fn main()
-    play.rectangle(400, 60) |> play.show()
+import
+    std::canvas
+    std::picture
 end
 
-// FILE: nomi.toml
-[package]
-name = "picture"
-entry_points = ["main"]
-
-[dependencies]
-play = { dir = "tour_packages/play" }
+fn main()
+    picture.rectangle(400, 60) |> canvas.show()
+end
 ```
 <!-- expect
 first frame:
@@ -184,25 +166,19 @@ Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 0, blue: 0}, outlin
 -->
 
 ```nomi-hint
-Add a step between the rectangle and play.show(), as the sun program fills
+Add a step between the rectangle and canvas.show(), as the sun program fills
 its circle. Green is written .Green.
 ```
 
 ```nomi-solution
-// FILE: main.nomi
-import play
-
-fn main()
-    play.rectangle(400, 60) |> play.fill(.Green) |> play.show()
+import
+    std::canvas
+    std::picture
 end
 
-// FILE: nomi.toml
-[package]
-name = "picture"
-entry_points = ["main"]
-
-[dependencies]
-play = { dir = "tour_packages/play" }
+fn main()
+    picture.rectangle(400, 60) |> picture.fill(.Green) |> canvas.show()
+end
 ```
 <!-- expect
 first frame:
@@ -214,20 +190,14 @@ The grass is green now, but it is in the middle of the stage. Move it down
 until its bottom edge lies along the bottom of the stage.
 
 ```nomi-run lesson frame
-// FILE: main.nomi
-import play
-
-fn main()
-    play.rectangle(400, 60) |> play.fill(.Green) |> play.show()
+import
+    std::canvas
+    std::picture
 end
 
-// FILE: nomi.toml
-[package]
-name = "picture"
-entry_points = ["main"]
-
-[dependencies]
-play = { dir = "tour_packages/play" }
+fn main()
+    picture.rectangle(400, 60) |> picture.fill(.Green) |> canvas.show()
+end
 ```
 <!-- expect
 first frame:
@@ -242,23 +212,17 @@ bottom edge: 120 below the middle of the stage. Down is a minus number.
 ```
 
 ```nomi-solution
-// FILE: main.nomi
-import play
-
-fn main()
-    play.rectangle(400, 60)
-    |> play.fill(.Green)
-    |> play.move(0, -120)
-    |> play.show()
+import
+    std::canvas
+    std::picture
 end
 
-// FILE: nomi.toml
-[package]
-name = "picture"
-entry_points = ["main"]
-
-[dependencies]
-play = { dir = "tour_packages/play" }
+fn main()
+    picture.rectangle(400, 60)
+    |> picture.fill(.Green)
+    |> picture.move(0, -120)
+    |> canvas.show()
+end
 ```
 <!-- expect
 first frame:
@@ -273,7 +237,7 @@ Restore
 
 - A **pipeline** is several pipes in a row. Each step takes the picture
   the step before it made, changes it, and hands it to the next.
-- `play.fill(.Yellow)` colors a picture. A color is a dot, then its name
+- `picture.fill(.Yellow)` colors a picture. A color is a dot, then its name
   with a capital letter.
 - **Coordinates** say where a point is: x to the right of the middle of the
   stage, and y up from it. The stage runs from -200 to 200 across, and from

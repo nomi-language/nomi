@@ -77,7 +77,7 @@
 // Nomi builds in.
 //
 // A program that draws through std::canvas draws on the [Display] the host
-// hands it (WithDisplay): each `canvas.present` is a [DisplayFrame], and
+// hands it (WithDisplay): each `canvas.show` is a [DisplayFrame], and
 // each `canvas.next_input` waits on the display's next tick. With none, a
 // program stops at its first drawing, and CheckRun refuses such a program
 // before it starts; `nomi run` serves it to a browser instead, whose page

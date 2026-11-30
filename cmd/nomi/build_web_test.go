@@ -122,10 +122,13 @@ fn main()
 end
 `,
 	// A program that draws: its page has a canvas.
-	"draw.nomi": `import std::canvas.{self, Draw, Paint, Stage}
+	"draw.nomi": `import
+  std::canvas
+  std::picture
+end
 
 fn main()
-  canvas.present(Stage{width: 400, height: 300}, [Draw.Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}])
+  picture.circle(60) |> picture.fill(.Yellow) |> canvas.show()
 end
 `,
 	"spin.nomi": `fn main()

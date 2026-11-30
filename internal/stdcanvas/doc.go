@@ -26,22 +26,23 @@
 //
 // # How a frame crosses
 //
-// std::canvas declares Stage, Draw, Paint, Stroke and Input in Nomi, in a
-// module lowered once for the process, so no Go type is theirs at the host
-// boundary. A frame crosses as numbers instead, as std/signatures' keys
-// cross as codes: its stage's width and height, then each step's code and
-// its fields (Op, and reader.step for each code's fields; a polygon's
-// points cross as their count and then each x and y), and the words of
-// its text steps in order. This package reads them back into a Frame. The
+// std::picture declares Step, Paint and Stroke, and std::canvas Stage and
+// Input, in Nomi, in modules lowered once for the process, so no Go type is
+// theirs at the host boundary. std::canvas's `show` flattens its picture
+// with `picture.steps`, and the frame crosses as numbers, as
+// std/signatures' keys cross as codes: its stage's width and height, then
+// each step's code and its fields (Op, and reader.step for each code's
+// fields; a polygon's points cross as their count and then each x and y),
+// and the words of its text steps in order. This package reads them back into a Frame. The
 // codes are std/canvas.nomi's `step_codes`, held to this package's reading
 // by vmhost's display tests, which present one step of every kind. An
 // input crosses the other way as a tuple of std::canvas's `Input` fields
 // in order, after whether the display is still open, with the keys as a
 // list of names, which std::canvas collects into a Set.
 //
-// One table, fields, names each variant's fields in the order `Draw`
+// One table, fields, names each variant's fields in the order `Step`
 // declares them and says where a Step keeps each. The crossing's reader
-// follows it, and so does a step's text form: Step.Text writes the `Draw`
+// follows it, and so does a step's text form: Step.Text writes the `Step`
 // value as Nomi writes it, and ParseFrame reads a frame's text back. A
 // frame's text is its stage on the first line, as Nomi writes the `Stage`
 // value, then one step per line. The tour records a block's first frame as

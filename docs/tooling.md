@@ -692,7 +692,7 @@ calls](#bold-calls)).
 |---|---|
 | `std::actors` | `Actor.call`, `Actor.start`, `Agent.get`, `Agent.get_and_update`, `Agent.start`, `Agent.update` |
 | `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
-| `std::canvas` | `canvas.next_input`, `canvas.present` |
+| `std::canvas` | `canvas.next_input`, `canvas.show` |
 | `std::channels` | `Arm.after`, `Channel.buffered`, `Channel.unbuffered`, `Receiver.receive_within` |
 | `std::cipher` | `Key.generate`, `cipher.seal` |
 | `std::compiler` | `compiler.check`, `compiler.check_project`, `compiler.hover`, `compiler.run`, `compiler.run_file` |
@@ -1744,7 +1744,7 @@ cannot has an effect class:
 | `network` | std::http's requests |
 | `connect` | std::net's, std::tls's and std::udp's dials (a Unix socket's included) and std::net's name lookups |
 | `listen` | a server, a listener or a bound datagram socket |
-| `display` | std::canvas's `present` and `next_input`, which draw on a screen |
+| `display` | std::canvas's `show` and `next_input`, which draw on a screen |
 
 | Target | Has |
 |---|---|

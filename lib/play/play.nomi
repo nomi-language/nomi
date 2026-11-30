@@ -1,46 +1,19 @@
 //# The library the book Learn Programming with Nomi uses (the book under
-//# `/book/` at nomi-lang.org), for pictures and small games. It is for
-//# learning and small sketches. It is not a general graphics library and
-//# has no images or sound; a program that needs more draws through
-//# `std::canvas` directly.
-//#
-//# A picture is a value: a shape from `circle`, `rectangle`, `line`,
-//# `polygon` or `text`, changed by `fill`, `outline`, `move`, `turn`, `size`
-//# and `fade`, and put together with `group`. Every number is a whole
-//# `Int`.
-//#
-//# The stage is 400 wide and 300 high. The point 0, 0 is its center, `x`
-//# grows to the right and `y` grows upward, as in school math.
-//#
-//# A size of zero or less draws nothing: a circle's radius, a rectangle's
-//# width or height, and the percent `size` takes. So does a polygon of
-//# fewer than three points. An outline of zero or
-//# less thickness draws no outline. `fade` and colors are clamped into
-//# their range.
-//#
-//# A program puts a picture on the screen in one of three ways. `show`
-//# draws one picture:
-//#
-//# ```nomi
-//# import play
-//#
-//# fn main()
-//#     play.group([
-//#         play.circle(60) |> play.fill(.Yellow),
-//#         play.text("🚀") |> play.size(300) |> play.move(0, 80),
-//#     ])
-//#     |> play.show()
-//# end
-//# ```
+//# `/book/` at nomi-lang.org), for small animations and games. It is for
+//# learning and small sketches. Its pictures are `std::picture`'s, and it
+//# draws them through `std::canvas`, on a stage 400 wide and 300 high.
 //#
 //# `animate` draws a new picture every tick, 60 times a second, from the
 //# count of ticks so far:
 //#
 //# ```nomi
-//# import play
+//# import
+//#     std::picture
+//#     play
+//# end
 //#
 //# fn main()
-//#     play.animate(fn tick -> play.text("🚀") |> play.move(tick * 2 - 200, 0))
+//#     play.animate(fn tick -> picture.text("🚀") |> picture.move(tick * 2 - 200, 0))
 //# end
 //# ```
 //#
@@ -49,7 +22,10 @@
 //# random number) and answers the next state, and `view` draws it:
 //#
 //# ```nomi
-//# import play.{self, Input, Picture}
+//# import
+//#     std::picture.{self, Picture}
+//#     play.{self, Input}
+//# end
 //#
 //# struct Ship
 //#     x: Int
@@ -66,7 +42,7 @@
 //# end
 //#
 //# fn view(ship: Ship) -> Picture
-//#     play.text("🚀") |> play.move(ship.x, -100)
+//#     picture.text("🚀") |> picture.move(ship.x, -100)
 //# end
 //#
 //# fn main()
@@ -80,12 +56,12 @@
 //# ```
 //#
 //# `update` and `view` draw nothing themselves, so a test checks a game
-//# with ordinary asserts, and `nomi test` runs it anywhere. `show`,
-//# `animate` and `game` need a screen, which a program running in a browser
-//# has.
+//# with ordinary asserts, and `nomi test` runs it anywhere. `animate` and
+//# `game` need a screen, which a program running in a browser has.
 
 import
-    std::canvas.{self, Draw, Paint, Stage, Stroke}
+    std::canvas.{self, Stage}
+    std::picture.Picture
     std::random.{Generator, Seed}
 end
 
@@ -136,181 +112,6 @@ pub once idle: Input = Input{
     random:  0,
 }
 
-/// A color for `fill` and `outline`. `Rgb(red, green, blue)` mixes one:
-/// each part runs from 0 to 255, and a number outside that is clamped.
-//! orange = circle(5) |> fill(.Rgb(300, 165, -4))
-//! assert [Draw.Circle{fill:}] = draw(orange)
-//! assert fill == Paint{red: 255, green: 165, blue: 0}
-//
-pub enum Color
-    Red
-    Orange
-    Yellow
-    Green
-    Blue
-    Purple
-    Pink
-    Brown
-    Black
-    White
-    Gray
-    Rgb (Int, Int, Int)
-end
-
-derive Equatable for Color
-derive Debug for Color
-
-/// A picture to draw. Make one with `circle`, `rectangle`, `line`,
-/// `polygon`, `text` or `group`, and change it with `fill`, `outline`, `move`, `turn`, `size`
-/// and `fade`. Two pictures are equal when they draw the same steps, so
-/// filling and then moving equals moving and then filling. Moving and then
-/// turning draws other steps than turning and then moving, so those two
-/// differ. The steps are compared as they are, so `move(10, 0)` then
-/// `move(5, 0)` differs from `move(15, 0)`, though both end in the same
-/// place.
-//! sun = circle(40) |> fill(.Yellow) |> move(150, 100)
-//! assert sun == circle(40) |> move(150, 100) |> fill(.Yellow)
-//! assert circle(40) |> move(150, 100) |> turn(90) != circle(40) |> turn(90) |> move(150, 100)
-//
-pub opaque enum Picture
-    Empty
-    Circle Int
-    Rectangle {width: Int, height: Int}
-    Line {x: Int, y: Int}
-    Polygon List<(Int, Int)>
-    Text String
-    Group List<Picture>
-    Fill {picture: Picture, color: Color}
-    Outline {picture: Picture, color: Color, thickness: Int}
-    Move {picture: Picture, x: Int, y: Int}
-    Turn {picture: Picture, degrees: Int}
-    Size {picture: Picture, percent: Int}
-    Fade {picture: Picture, percent: Int}
-end
-
-derive Debug for Picture
-
-impl Equatable for Picture
-    fn equal(a: Picture, b: Picture) -> Bool
-        draw(a) == draw(b)
-    end
-end
-
-/// A circle with its center at 0, 0. It is black until it is filled.
-//! black = Paint{red: 0, green: 0, blue: 0}
-//! assert draw(circle(20)) == [Draw.Circle{radius: 20, fill: black, outline: None}]
-//
-pub fn circle(radius: Int) -> Picture
-    Picture.Circle(radius)
-end
-
-/// A rectangle with its center at 0, 0.
-//! door = rectangle(40, 80)
-//! assert [Draw.Rectangle{width: 40, height: 80}] = draw(door)
-//
-pub fn rectangle(width: Int, height: Int) -> Picture
-    Picture.Rectangle{width:, height:}
-end
-
-/// A straight line from 0, 0 to `x`, `y`, 2 thick.
-//! slope = line(30, -10)
-//! assert [Draw.Line{x: 30, y: -10, thickness: 2}] = draw(slope)
-//
-pub fn line(x: Int, y: Int) -> Picture
-    Picture.Line{x:, y:}
-end
-
-/// A closed shape through `points` in order, back to the first. It is black
-/// until it is filled, and fewer than three points draw nothing.
-//! roof = polygon([(-50, 0), (50, 0), (0, 40)])
-//!
-//! assert [
-//!     Draw.Polygon{points: [(-50, 0), (50, 0), (0, 40)]},
-//! ] = draw(roof)
-//
-pub fn polygon(points: List<(Int, Int)>) -> Picture
-    Picture.Polygon(points)
-end
-
-/// Words, or an emoji, with their center at 0, 0. `text("🚀")` is a
-/// rocket.
-//! assert [Draw.Text{words: "🚀"}] = draw(text("🚀"))
-//
-pub fn text(words: String) -> Picture
-    Picture.Text(words)
-end
-
-/// Several pictures in one. Each one is drawn on top of the ones before it.
-//! face = group([circle(50) |> fill(.Yellow), text("🙂")])
-//! assert [Draw.Circle{radius: 50}, Draw.Text{words: "🙂"}] = draw(face)
-//
-pub fn group(pictures: List<Picture>) -> Picture
-    Picture.Group(pictures)
-end
-
-/// A picture that draws nothing.
-//! assert draw(empty) == []
-//
-pub once empty: Picture = Picture.Empty
-
-/// Colors the inside of a picture. In a group, a shape that has a fill
-/// of its own keeps it, and the others take this one.
-//! sky = group([circle(10), circle(20) |> fill(.White)]) |> fill(.Blue)
-//!
-//! assert draw(sky) == [
-//!     Draw.Circle{radius: 10, fill: Paint{red: 0, green: 0, blue: 255}, outline: None},
-//!     Draw.Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None},
-//! ]
-//
-pub fn fill(picture: Picture, color: Color) -> Picture
-    Picture.Fill{picture:, color:}
-end
-
-/// Draws an edge around a picture, `thickness` wide. A line takes the
-/// outline's color and thickness.
-//! ring = circle(30) |> fill(.White) |> outline(.Red, thickness: 4)
-//! assert [Draw.Circle{outline: Some(edge)}] = draw(ring)
-//! assert edge == Stroke{color: Paint{red: 255, green: 0, blue: 0}, thickness: 4}
-//
-pub fn outline(picture: Picture, color: Color, thickness: Int = 2) -> Picture
-    Picture.Outline{picture:, color:, thickness:}
-end
-
-/// Moves a picture `x` to the right and `y` up.
-//! rocket = text("🚀") |> move(0, 80)
-//! assert [Draw.Save, Draw.Move{x: 0, y: 80}, ..] = draw(rocket)
-//
-pub fn move(picture: Picture, x: Int, y: Int) -> Picture
-    Picture.Move{picture:, x:, y:}
-end
-
-/// Turns a picture counterclockwise by `degrees` around 0, 0.
-//! tilted = rectangle(40, 10) |> turn(45)
-//! assert [Draw.Save, Draw.Turn{degrees: 45}, ..] = draw(tilted)
-//
-pub fn turn(picture: Picture, degrees: Int) -> Picture
-    Picture.Turn{picture:, degrees:}
-end
-
-/// Makes a picture bigger or smaller around 0, 0. 100 keeps its size, 200
-/// doubles it and 50 halves it.
-//! big = text("🚀") |> size(300)
-//! assert [Draw.Save, Draw.Size{percent: 300}, ..] = draw(big)
-//
-pub fn size(picture: Picture, percent: Int) -> Picture
-    Picture.Size{picture:, percent:}
-end
-
-/// Makes a picture see-through. 0 leaves it solid, 50 is half faded and
-/// 100 hides it.
-//! ghost = text("👻") |> fade(25)
-//! assert [Draw.Save, Draw.Opacity{percent: 75}, ..] = draw(ghost)
-//! assert draw(fade(ghost, 100)) == []
-//
-pub fn fade(picture: Picture, percent: Int) -> Picture
-    Picture.Fade{picture:, percent:}
-end
-
 /// Whether the point `x1`, `y1` is at most `within` away from `x2`, `y2`.
 /// Two circles touch when their centers are near within their two radiuses
 /// added together.
@@ -323,33 +124,16 @@ pub fn near(x1: Int, y1: Int, x2: Int, y2: Int, within: Int) -> Bool
     within >= 0 and dx * dx + dy * dy <= within * within
 end
 
-/// The steps that paint `picture`, first to last, as std::canvas takes
-/// them.
-//! sun = circle(60) |> fill(.Yellow)
-//!
-//! assert draw(sun) == [
-//!     Draw.Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None},
-//! ]
-//
-pub fn draw(picture: Picture) -> List<Draw>
-    steps(picture, Style{fill: black, outline: None, opacity: 100})
-end
-
-/// Puts `picture` on the screen.
-pub fn show(picture: Picture)
-    present(picture)
-end
-
 /// Puts a new picture on the screen every tick until the screen closes.
 /// `view` gets the count of ticks so far, from 0.
 pub fn animate(view: (Int) -> Picture)
-    present(view(0))
+    canvas.show(view(0), stage)
 
     _ = Iter.loop(0, fn tick ->
         case canvas.next_input()
             Some(_) ->
                 next = tick + 1
-                present(view(next))
+                canvas.show(view(next), stage)
                 next
 
             None ->
@@ -362,7 +146,7 @@ end
 /// every tick passes the state and that tick's input to `update` and
 /// shows `view` of the state it answers.
 pub fn game<S>(start: S, update: (S, Input) -> S, view: (S) -> Picture)
-    present(view(start))
+    canvas.show(view(start), stage)
     seed = Seed.from_os() |> Result.with_default(Seed.from_int(0))
 
     _ = Iter.loop((start, seed), fn (state, seed) ->
@@ -370,7 +154,7 @@ pub fn game<S>(start: S, update: (S, Input) -> S, view: (S) -> Picture)
             Some(held) ->
                 (random, seed) = Generator.int(0..=99) |> Generator.step(seed)
                 next = update(state, input_of(held, random))
-                present(view(next))
+                canvas.show(view(next), stage)
                 (next, seed)
 
             None ->
@@ -381,10 +165,6 @@ end
 
 // The stage every picture is drawn on.
 once stage = Stage{width:, height:}
-
-fn present(picture: Picture)
-    canvas.present(stage, draw(picture))
-end
 
 // A game's input from the screen's: the arrows and WASD hold the four
 // directions, and the pointer is the mouse.
@@ -402,236 +182,6 @@ fn input_of(held: canvas.Input, random: Int) -> Input
         clicked: held.pointer_pressed,
         random:,
     }
-end
-
-// What the pictures around a shape have set for it.
-struct Style
-    fill:    Paint
-    outline: Option<Stroke>
-    opacity: Int
-end
-
-once black = Paint{red: 0, green: 0, blue: 0}
-
-fn steps(picture: Picture, style: Style) -> List<Draw>
-    case picture
-        .Empty ->
-            []
-
-        .Circle(radius) ->
-            if radius > 0 then [.Circle{radius:, fill: style.fill, outline: style.outline}] else []
-
-        .Rectangle{width: w, height: h} ->
-            if w > 0 and h > 0 then
-                [.Rectangle{width: w, height: h, fill: style.fill, outline: style.outline}]
-            else
-                []
-            end
-
-        .Line{x:, y:} ->
-            case style.outline
-                Some(edge) -> [.Line{x:, y:, color: edge.color, thickness: edge.thickness}]
-                None       -> [.Line{x:, y:, color: style.fill, thickness: 2}]
-            end
-
-        .Polygon(points) ->
-            if List.length(points) >= 3 then
-                [.Polygon{points:, fill: style.fill, outline: style.outline}]
-            else
-                []
-            end
-
-        .Text(words) ->
-            [.Text{words:, fill: style.fill, outline: style.outline}]
-
-        .Group(pictures) ->
-            pictures |> Iter.flat_map(fn p -> steps(p, style)) |> Iter.to_list()
-
-        .Fill{picture: inner, color:} ->
-            steps(inner, {..style, fill: paint(color)})
-
-        .Outline{picture: inner, color:, thickness:} ->
-            edge = if thickness > 0 then Some(Stroke{color: paint(color), thickness:}) else None
-            steps(inner, {..style, outline: edge})
-
-        .Move{picture: inner, x:, y:} ->
-            wrap(Draw.Move{x:, y:}, steps(inner, style))
-
-        .Turn{picture: inner, degrees:} ->
-            wrap(Draw.Turn{degrees:}, steps(inner, style))
-
-        .Size{picture: inner, percent:} ->
-            if percent > 0 then wrap(Draw.Size{percent:}, steps(inner, style)) else []
-
-        .Fade{picture: inner, percent:} ->
-            opacity = style.opacity * (100 - clamp(percent, 100)) / 100
-
-            if opacity > 0 then
-                wrap(Draw.Opacity{percent: opacity}, steps(inner, {..style, opacity:}))
-            else
-                []
-            end
-    end
-end
-
-// `inner` between a Save with `change` and a Restore, or nothing when
-// `inner` draws nothing.
-fn wrap(change: Draw, inner: List<Draw>) -> List<Draw>
-    case inner
-        [] -> []
-        _  -> [.Save, change, ..inner, .Restore]
-    end
-end
-
-// `n` brought into 0 to `top`.
-fn clamp(n: Int, top: Int) -> Int
-    if n < 0 then
-        0
-    else if n > top then
-        top
-    else
-        n
-    end
-end
-
-fn paint(color: Color) -> Paint
-    case color
-        .Red          -> rgb(255, 0, 0)
-        .Orange       -> rgb(255, 165, 0)
-        .Yellow       -> rgb(255, 255, 0)
-        .Green        -> rgb(0, 128, 0)
-        .Blue         -> rgb(0, 0, 255)
-        .Purple       -> rgb(128, 0, 128)
-        .Pink         -> rgb(255, 192, 203)
-        .Brown        -> rgb(165, 42, 42)
-        .Black        -> rgb(0, 0, 0)
-        .White        -> rgb(255, 255, 255)
-        .Gray         -> rgb(128, 128, 128)
-        .Rgb(r, g, b) -> rgb(r, g, b)
-    end
-end
-
-fn rgb(red: Int, green: Int, blue: Int) -> Paint
-    Paint{red: clamp(red, 255), green: clamp(green, 255), blue: clamp(blue, 255)}
-end
-
-test "each shape draws one step in black"
-    assert draw(circle(1)) == [.Circle{radius: 1, fill: black, outline: None}]
-    assert draw(rectangle(3, 4)) == [.Rectangle{width: 3, height: 4, fill: black, outline: None}]
-    assert draw(line(5, 6)) == [.Line{x: 5, y: 6, color: black, thickness: 2}]
-    assert draw(text("hi")) == [.Text{words: "hi", fill: black, outline: None}]
-
-    assert draw(polygon([(0, 0), (4, 0), (0, 3)])) == [
-        .Polygon{points: [(0, 0), (4, 0), (0, 3)], fill: black, outline: None},
-    ]
-
-    assert draw(group([])) == []
-    assert draw(empty) == []
-end
-
-test "a later picture in a group draws on top"
-    assert draw(group([circle(1), text("a")])) == [
-        .Circle{radius: 1, fill: black, outline: None},
-        .Text{words: "a", fill: black, outline: None},
-    ]
-end
-
-test "move then turn differs from turn then move"
-    moved_first = circle(1) |> move(10, 0) |> turn(90)
-    turned_first = circle(1) |> turn(90) |> move(10, 0)
-    dot = Draw.Circle{radius: 1, fill: black, outline: None}
-
-    assert draw(moved_first) == [
-        .Save,
-        .Turn{degrees: 90},
-        .Save,
-        .Move{x: 10, y: 0},
-        dot,
-        .Restore,
-        .Restore,
-    ]
-
-    assert draw(turned_first) == [
-        .Save,
-        .Move{x: 10, y: 0},
-        .Save,
-        .Turn{degrees: 90},
-        dot,
-        .Restore,
-        .Restore,
-    ]
-end
-
-test "a group's fill reaches the shapes with none nearer"
-    red = paint(.Red)
-    blue = paint(.Blue)
-    picture = group([circle(1), circle(2) |> fill(.Blue), line(3, 3)]) |> fill(.Red)
-
-    assert draw(picture) == [
-        .Circle{radius: 1, fill: red, outline: None},
-        .Circle{radius: 2, fill: blue, outline: None},
-        .Line{x: 3, y: 3, color: red, thickness: 2},
-    ]
-end
-
-test "an outline reaches shapes, and a line takes its color"
-    edge = Stroke{color: paint(.Green), thickness: 5}
-    picture = group([rectangle(2, 2), line(1, 0)]) |> outline(.Green, thickness: 5)
-
-    assert draw(picture) == [
-        .Rectangle{width: 2, height: 2, fill: black, outline: Some(edge)},
-        .Line{x: 1, y: 0, color: edge.color, thickness: 5},
-    ]
-
-    thin = circle(1) |> outline(.Green, thickness: 0)
-    assert draw(thin) == [.Circle{radius: 1, fill: black, outline: None}]
-end
-
-test "a size of zero or less draws nothing"
-    assert draw(circle(0)) == []
-    assert draw(circle(-5)) == []
-    assert draw(rectangle(0, 5)) == []
-    assert draw(rectangle(5, -1)) == []
-    assert draw(size(circle(5), 0)) == []
-    assert draw(size(circle(5), -50)) == []
-    assert draw(polygon([])) == []
-    assert draw(polygon([(0, 0), (5, 5)])) == []
-end
-
-test "a polygon takes the fill, the outline and the moves of its pictures"
-    triangle = [(0, 0), (10, 0), (0, 10)]
-    edge = Stroke{color: paint(.Red), thickness: 2}
-
-    shape =
-        polygon(triangle)
-        |> fill(.Blue)
-        |> outline(.Red)
-        |> move(5, 5)
-        |> turn(90)
-        |> size(50)
-        |> fade(50)
-
-    assert draw(shape) == [
-        .Save,
-        .Opacity{percent: 50},
-        .Save,
-        .Size{percent: 50},
-        .Save,
-        .Turn{degrees: 90},
-        .Save,
-        .Move{x: 5, y: 5},
-        .Polygon{points: triangle, fill: paint(.Blue), outline: Some(edge)},
-        .Restore,
-        .Restore,
-        .Restore,
-        .Restore,
-    ]
-
-    assert polygon(triangle) |> fill(.Blue) |> move(1, 1) == polygon(triangle)
-    |> move(1, 1)
-    |> fill(.Blue)
-
-    refute polygon(triangle) == polygon([(0, 0), (0, 10), (10, 0)])
 end
 
 test "a game's input holds a direction for its arrow or its letter"
@@ -657,73 +207,10 @@ test "a game's input holds a direction for its arrow or its letter"
     assert input_of({..pointer, pointer_pressed: False}, 0) == {..idle, mouse_x: -20, mouse_y: 30}
 end
 
-test "wrappers around nothing draw nothing"
-    wrapped =
-        empty
-        |> move(1, 1)
-        |> turn(5)
-        |> size(50)
-        |> fade(10)
-        |> fill(.Red)
-
-    assert draw(wrapped) == []
-    assert draw(move(group([empty, circle(0)]), 3, 3)) == []
-end
-
-test "fade and colors are clamped"
-    dot = Draw.Circle{radius: 1, fill: black, outline: None}
-
-    assert draw(fade(circle(1), 100)) == []
-    assert draw(fade(circle(1), 150)) == []
-    assert draw(fade(circle(1), -20)) == [.Save, .Opacity{percent: 100}, dot, .Restore]
-    assert paint(.Rgb(-1, 128, 999)) == Paint{red: 0, green: 128, blue: 255}
-end
-
-test "fades inside fades multiply"
-    dot = Draw.Circle{radius: 1, fill: black, outline: None}
-    twice = circle(1) |> fade(50) |> fade(50)
-
-    assert draw(twice) == [
-        .Save,
-        .Opacity{percent: 50},
-        .Save,
-        .Opacity{percent: 25},
-        dot,
-        .Restore,
-        .Restore,
-    ]
-end
-
 test "near counts the edge as near"
     assert near(1, 1, 4, 5, 5)
     assert near(1, 1, 2, 2, 5)
     assert near(7, 7, 7, 7, 0)
     refute near(1, 1, 4, 5, 4)
     refute near(0, 0, 0, 0, -1)
-end
-
-test "pictures that draw the same steps are equal"
-    sun = circle(40) |> fill(.Yellow) |> move(150, 100)
-
-    assert sun == sun
-    assert sun == circle(40) |> move(150, 100) |> fill(.Yellow)
-
-    filled_group = group([circle(1), rectangle(2, 3)]) |> fill(.Red)
-    filled_shapes = group([circle(1) |> fill(.Red), rectangle(2, 3) |> fill(.Red)])
-    assert filled_group == filled_shapes
-
-    assert empty == empty |> move(1, 1)
-end
-
-test "pictures that draw other steps differ"
-    refute circle(1) |> move(10, 0) |> turn(90) == circle(1) |> turn(90) |> move(10, 0)
-    refute circle(1) |> fill(.Red) == circle(1) |> fill(.Blue)
-end
-
-test "two pictures built alike are equal"
-    a = group([circle(60) |> fill(.Yellow), text("🚀") |> size(300) |> move(0, 80)])
-    b = group([circle(60) |> fill(.Yellow), text("🚀") |> size(300) |> move(0, 80)])
-
-    assert a == b
-    assert a != move(b, 1, 0)
 end

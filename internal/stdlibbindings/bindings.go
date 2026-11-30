@@ -144,7 +144,7 @@ const ClassConnect = "connect"
 const ClassListen = "listen"
 
 // ClassDisplay is the effect class of a function that draws a frame on a
-// screen or waits for its next tick: std/canvas's `present` and
+// screen or waits for its next tick: std/canvas's `show` and
 // `next_input`. Only a js/wasm module, run in a browser, has it.
 const ClassDisplay = "display"
 
