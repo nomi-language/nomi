@@ -907,8 +907,12 @@ picture above its output, shaped like that stage and showing that frame,
 with a Run button that reads Stop while the program runs. The
 program runs only then, on its own goroutine in the worker, drawing on an
 OffscreenCanvas; Stop or an edit ends it and leaves its last frame, and one
-picture runs at a time. Instead of the run budget, a running program that
-draws no frame for 2 seconds is stopped. A lesson may draw: Check runs its
+picture runs at a time. While its picture is out of the window or the page
+is hidden, the program is paused at its next input, with the keys let go,
+and it goes on from there when the picture is in sight again. Instead of
+the run budget, a running program that draws no frame for 2 seconds is
+stopped, a budget that waits through a pause and starts again after it.
+A lesson may draw: Check runs its
 tests alone, a goal lesson's Run compares its frames, and its expect
 block holds only the frame section. A block
 that draws has no `manual` or `tool:` word.

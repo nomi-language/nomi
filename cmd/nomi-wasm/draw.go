@@ -78,14 +78,15 @@ func (s *pageScreen) compare(ended bool) {
 // draw starts args[0], a block that draws, on args[1], a 2D drawing
 // context (an OffscreenCanvas's, in the worker), and returns the functions
 // the page calls with what its reader does: key(code, down), pointer(x, y),
-// button(down), letGo(), resize(width, height) and stop()
-// (stdcanvas.Browser.Events). args[2] is the page's side:
+// button(down), letGo(), resize(width, height), pause(), resume() and
+// stop() (stdcanvas.Browser.Events). args[2] is the page's side:
 //
 //	{ presented(), drawn(), done({ output, error, stage }), compared({ frame, matches, difference }) }
 //
 // presented is called after each frame the program presents, drawn once its
 // main has returned (its tests run after), and done with what nomiRun
-// answers for the block, its tests' report included. stop closes the
+// answers for the block, its tests' report included. pause holds the
+// program at its next next_input until resume, and stop closes the
 // screen, so the program's next_input answers None and its main returns.
 //
 // args[3], when given, is a goal lesson's goal, its solution's first frame

@@ -27,7 +27,9 @@
 //        { op: "display", call, args }       // the reader's input to the drawing run:
 //                                            // key(code, down), pointer(x, y), button(down),
 //                                            // letGo(), resize(width, height) of its canvas
-//                                            // in device pixels, stop()
+//                                            // in device pixels, pause() and resume() as its
+//                                            // picture leaves the reader's sight and comes
+//                                            // back, stop()
 //        { op: "still", key, frame, canvas } // draw a recorded frame's text on canvas, and keep it
 //        { op: "forget", key }               // that picture shows another canvas now
 //   out: { id, kind: "start" }               // the run starts: the wasm and any module
