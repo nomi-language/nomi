@@ -206,17 +206,13 @@ end
 
 ### A test that catches a mistake
 
-The `is_night` in the program below is right. The page also holds a second
-copy of it, which you cannot see, with a mistake in it. Your job is to
-write a test that tells the two apart.
+`is_night` works, and it has one test. The test is a weak one: it only
+checks an hour that is not night. If `is_night` were broken so that it
+never said `True`, the test would still pass.
 
-**Check** runs your tests on both copies:
-
-- On the one below, every test must pass.
-- On the hidden one, at least one test must fail.
-
-The test that is already there passes on both, so it would not notice the
-mistake. Add one that does.
+Add a test that would fail then. **Check** tries your tests on this
+`is_night`, where they must pass, and on a broken one, where one of them
+must fail.
 
 ```nomi-run lesson
 fn hour(tick: Int) -> Int
