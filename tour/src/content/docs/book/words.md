@@ -102,29 +102,37 @@ Restore
 ## Kinds of value
 
 A number and a string are different kinds of value, and a function takes
-only the kind it was written for. `picture.circle` needs a number. The
-program below gives it a string instead: `"60"`, with quotes.
+only the kind it was written for. `picture.circle` needs a number.
 
-Press **Run** and read the message. Then take the two quotes away and
-press **Run** again.
+In the program below, put double quotes around the `60`, so that it reads
+`"60"`, and press **Run**. Read the message that appears under the
+program. Then take the quotes away and press **Run** again.
 
-```nomi-run error frame
+```nomi-run frame
 import
     std::canvas
     std::picture
 end
 
 fn main()
-    picture.circle("60")
+    picture.circle(60)
     |> canvas.show()
 end
 ```
 <!-- expect
-main.nomi:7:20: argument 1: expected Int, got String
+first frame:
+Stage{width: 400, height: 300}
+Circle{radius: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
-With the quotes, the program does not run. The message ends with
-`expected Int, got String`:
+With the quotes, the program does not run, and the page shows this:
+
+```console
+main.nomi:7:20: argument 1: expected Int, got String
+```
+
+It means that on line 7, `circle` was given a String where it needs an
+Int.
 
 - `Int` is Nomi's word for a whole number. It is short for integer.
 - `String` is its word for text.
