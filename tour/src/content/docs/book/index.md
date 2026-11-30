@@ -58,7 +58,7 @@ Only the first five of these chapters are written.
 13. [Checking your work](/book/checking-your-work/): checks for the clock
     and the night
 14. [A thing with parts](/book/a-thing-with-parts/): a ship with a place and a size
-15. Remembering: a ship that drifts and bounces
+15. [Remembering](/book/remembering/): a ship that drifts and bounces
 16. A small game: the ship catches a star
 17. Project: change the game, with a second star, a score or a different
     ship
