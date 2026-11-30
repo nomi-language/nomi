@@ -575,9 +575,9 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 64: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
-dbg line 65: app(testing.request(.Get, "/dashboard")).status = Status(303)
-dbg line 72: app(Request.add_cookie(forged, cookie)).status = Status(403)
+dbg line 66: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
+dbg line 67: app(testing.request(.Get, "/dashboard")).status = Status(303)
+dbg line 74: app(Request.add_cookie(forged, cookie)).status = Status(403)
 -->
 
 There is no CSRF token. `cross_origin_protection` refuses a `POST`, `PUT`,
