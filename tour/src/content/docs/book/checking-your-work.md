@@ -1,7 +1,6 @@
 ---
 title: "13. Checking your work"
 description: "Learn Programming with Nomi, chapter 13: write tests, small checks in the program that the computer runs for you, and see one fail."
-next: false
 ---
 
 So far you have checked a function by looking at the picture, or by
@@ -277,5 +276,5 @@ end
 - A test can be wrong too. When one fails, decide which is mistaken, the
   code or the test.
 
-Chapter 14, A thing with parts, comes next. In it one value holds a place
-and a size together. It is not written yet.
+Next: [A thing with parts](/book/a-thing-with-parts/), where one value
+holds a place and a size together.

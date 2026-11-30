@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 503
-declared-cases 209
-failing 18
+records 510
+declared-cases 210
+failing 19
 C app-fields.md:L105
 E 0
 N 1
@@ -254,6 +254,55 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
+C book/a-thing-with-parts.md:L122
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L16
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L192
+E 0
+N 0
+H 9d59aab903310533a816851de4d344b4bc81b48111ab38f9ce02dbe39d1bd57e
+T dbg line 11: moved.x = 150
+T dbg line 12: moved.size = 100
+T dbg line 13: ship.x = 0
+T dbg line 14: moved = Ship{x: 150, y: 50, size: 100}
+T
+C book/a-thing-with-parts.md:L227
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L303
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L429
+E 1
+N 1
+H c4476bf26f549b3770f60cf0180a5b96969187bbefbd658dbc621fa5aab903a7
+T FAIL grown doubles the size
+T   line 13: assertion failed
+T     assert grown(Ship{x: 10, y: 20, size: 50}).size == 100
+T     values:
+T       Ship{x: 10, y: 20, size: 50}
+T         = Ship{size: 50, x: 10, y: 20}
+T       grown(Ship{x: 10, y: 20, size: 50}).size
+T         = 50
+T ok grown keeps the place
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/a-thing-with-parts.md:L491
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
 C book/and-or-not.md:L133
 E 0
 N 0
@@ -285,7 +334,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/checking-your-work.md:L117
+C book/checking-your-work.md:L116
 E 0
 N 0
 H a875bf538b2dfe4c6a8533378abd36e67751ec117a33adb981d89747f25a25d7
@@ -293,7 +342,7 @@ T dbg line 10: is_day(60) = True
 T dbg line 11: is_day(180) = False
 T dbg line 12: hour(239) == 23 = True
 T
-C book/checking-your-work.md:L153
+C book/checking-your-work.md:L152
 E 1
 N 1
 H e3fd4b13c6b05cf5e9b341e3446363fa9fc20457c2cc4cebb683ba84bef19071
@@ -307,7 +356,7 @@ T       230
 T         = 230
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/checking-your-work.md:L17
+C book/checking-your-work.md:L16
 E 0
 N 1
 H 53eebafd0b60b4fd4f8ae75174cd314aa2aa326bef4fd1f790c52330618b1ef1
@@ -316,7 +365,7 @@ T ok midnight is not day
 T ok the day starts at six
 T test result: ok. 3 passed, 0 failed
 T
-C book/checking-your-work.md:L214
+C book/checking-your-work.md:L213
 E 1
 N 1
 H 4552f789707d7eb72f73ade2e059815896e88cb394a3b99382cc7d126fc1cf1c
@@ -330,7 +379,7 @@ T         = 60
 T ok the evening is night
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/checking-your-work.md:L78
+C book/checking-your-work.md:L77
 E 0
 N 1
 H 53eebafd0b60b4fd4f8ae75174cd314aa2aa326bef4fd1f790c52330618b1ef1
