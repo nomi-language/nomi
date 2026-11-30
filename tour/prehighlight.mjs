@@ -16,6 +16,8 @@
 // - inline code in prose (marked data-nomi-inline by rehype-shiki.mjs): when
 //   a Nomi block on the same page holds its text, it gets that text's colors
 //   there, in <code class="nomi-inline">; otherwise it is left as it was.
+//   On the dev server, which runs no build, tour-client.mjs's
+//   colorInlineCode does the same in the browser.
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { webcrypto } from "node:crypto";
 import { gunzipSync } from "node:zlib";
@@ -23,11 +25,10 @@ import { fileURLToPath } from "node:url";
 import { Parser, Language, Query } from "./public/nomi/web-tree-sitter.js";
 import {
   emit,
-  fileLanguage,
   fileSections,
-  fileText,
   firstFile,
   inlineClasses,
+  nomiFiles,
   render,
   renderData,
   renderFiles,
@@ -92,12 +93,10 @@ function highlight(code, runnable, framed, sources) {
     const frame = sem.frame ?? null;
     return { html: emit(code, classes(code, sem.tokens ?? [], frame)), frame };
   }
-  const nomiFiles = sections.files.filter((f) => fileLanguage(f.name) === "nomi");
-  const sem = JSON.parse(globalThis.nomiSemTokensIn(code, ...nomiFiles.map((f) => f.name)) || "{}");
+  const files = nomiFiles(code);
+  const sem = JSON.parse(globalThis.nomiSemTokensIn(code, ...files.map((f) => f.name)) || "{}");
   const frame = sem.frame ?? {};
-  const fileClasses = new Map(
-    nomiFiles.filter((f) => !f.base64).map((f) => [f.name, classes(fileText(f), sem.tokens?.[f.name] ?? [], frame[f.name])]),
-  );
+  const fileClasses = new Map(files.map((f) => [f.name, classes(f.text, sem.tokens?.[f.name] ?? [], frame[f.name])]));
   const shown = runnable && sections.files.length > 1 ? firstFile(sections.files) : -1;
   const html = renderFiles(sections, (name, lang, text) => {
     if (lang !== "nomi") return renderData(lang, text);

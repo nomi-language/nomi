@@ -343,6 +343,18 @@ export function splitFiles(source) {
   return sections && sections.files.map((f) => ({ name: f.name, base64: f.base64, body: fileText(f) }));
 }
 
+// nomiFiles is each Nomi file of a block, [{ name, text }], as its tab
+// holds it: a block of one file is one, named null, whose text is the
+// block. A file's semantic tokens come from the analysis of the whole
+// block, asked for by these names.
+export function nomiFiles(source) {
+  const sections = fileSections(source);
+  if (!sections) return [{ name: null, text: source }];
+  return sections.files
+    .filter((f) => fileLanguage(f.name) === "nomi" && !f.base64)
+    .map((f) => ({ name: f.name, text: fileText(f) }));
+}
+
 // fileLanguage names the language a multi-file example's tab holds, by its
 // file name: "nomi" for a Nomi source, "toml" for a manifest or phrase
 // catalog, "json" for JSON data, and "text" for anything else
