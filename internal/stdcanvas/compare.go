@@ -69,22 +69,23 @@ const (
 // later frame, yours has one that matches it too. When the first frames
 // differ, the sentence is Compare's for them. When only the later ones do,
 // it is StartsRight followed by Compare's sentence for them, or StopsMoving
-// when yours has no later frame (package doc, "Comparing frames").
-func CompareSeen(goal, yours Seen) (same bool, difference string) {
+// when yours has no later frame (package doc, "Comparing frames"), and
+// later reports that the first frames match and the later ones differ.
+func CompareSeen(goal, yours Seen) (same bool, difference string, later bool) {
 	if same, difference := Compare(goal.First, yours.First); !same || goal.Later == nil {
-		return same, difference
+		return same, difference, false
 	}
 	if yours.Later == nil {
-		return false, StopsMoving
+		return false, StopsMoving, true
 	}
 	same, difference = Compare(*goal.Later, *yours.Later)
 	if same {
-		return true, ""
+		return true, "", false
 	}
 	if difference == "" {
-		return false, StartsRight + LaterNotSame
+		return false, StartsRight + LaterNotSame, true
 	}
-	return false, StartsRight + strings.ToLower(difference[:1]) + difference[1:]
+	return false, StartsRight + strings.ToLower(difference[:1]) + difference[1:], true
 }
 
 // same reports whether two shapes draw the same thing in the same place.

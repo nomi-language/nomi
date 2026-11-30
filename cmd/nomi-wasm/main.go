@@ -4,7 +4,7 @@
 // GOARCH=wasm, it registers these global functions:
 //
 //	nomiRun(source, mode?, goal?, later?) -> { output, error, stage } // run a program on the VM
-//	nomiDraw(source, context, page, goal?, later?) -> { key, pointer, button, ... } // start a program that draws (draw.go)
+//	nomiDraw(pictures) -> [{ key, pointer, button, ... }, ...] // start a block's programs that draw (draw.go)
 //	nomiStill(context, frame)   -> string (error)                    // draw a recorded frame
 //	nomiRunStdlibTest(module, body, context) -> { output, error, stage }
 //	nomiTool(source, module, name) -> { output, error, stage, source, files } // `nomi tool` in a block's project
@@ -52,6 +52,10 @@ import (
 // in-memory file system the tour's worker gives Go (go-memfs.js).
 const projectDir = "/tour"
 
+// loading is held while a run loads its block, so two runs never write
+// under projectDir at once.
+var loading sync.Mutex
+
 // A run's stage names where it failed, so the page can tell a program that
 // did not compile from one that stopped while it ran: stageCompile when
 // checking or lowering refused it (error is the diagnostics, and output
@@ -87,11 +91,11 @@ func run(this js.Value, args []js.Value) any {
 	}
 	switch str(1) {
 	case "tests":
-		return runSource(args[0].String(), nil, false, func() {})
+		return runSource(args[0].String(), nil, false, func() {}, nil)
 	case "frame":
 		return runForFrame(args[0].String(), str(2), str(3))
 	}
-	return runSource(args[0].String(), nil, true, func() {})
+	return runSource(args[0].String(), nil, true, func() {}, nil)
 }
 
 // runForFrame runs src, its main and then its tests, on the screen every
@@ -107,7 +111,7 @@ func runForFrame(src, first, later string) any {
 		return result("", err.Error())
 	}
 	screen := stdcanvas.NewWatch(tourpackages.Screen(), tourpackages.ScreenTicks)
-	res := runSource(src, screen, true, func() {}).(map[string]any)
+	res := runSource(src, screen, true, func() {}, nil).(map[string]any)
 	yours, _ := screen.Seen()
 	for k, v := range comparison(goal, yours) {
 		res[k] = v
@@ -135,19 +139,28 @@ func parseGoal(first, later string) (stdcanvas.Seen, error) {
 }
 
 // comparison answers how yours, what a run showed, compares with goal, a
-// goal lesson's goal, as the page reads it: `{ frame, matches, difference }`,
-// yours's first frame as text (stdcanvas.Frame.Text), whether the run
-// matches and, if not, how it differs (stdcanvas.CompareSeen).
+// goal lesson's goal, as the page reads it: `{ frame, matches, difference,
+// tick }`, yours's first frame as text (stdcanvas.Frame.Text), whether the
+// run matches and, if not, how it differs (stdcanvas.CompareSeen) and the
+// tick whose frames differ: 0, or the later tick (tourpackages.ScreenTicks)
+// for a run that starts right.
 func comparison(goal, yours stdcanvas.Seen) map[string]any {
-	matches, difference := stdcanvas.CompareSeen(goal, yours)
-	return map[string]any{"frame": yours.First.Text(), "matches": matches, "difference": difference}
+	matches, difference, later := stdcanvas.CompareSeen(goal, yours)
+	tick := 0
+	if later {
+		tick = tourpackages.ScreenTicks
+	}
+	return map[string]any{"frame": yours.First.Text(), "matches": matches, "difference": difference, "tick": tick}
 }
 
 // runSource loads src, a block, runs its main when runMain is set and then
 // its tests, and answers `{ output, error, stage }`. With screen the
 // program draws on it (vmhost.WithDisplay), and drawn is called once main
-// has returned, before the tests run.
-func runSource(src string, screen vmhost.Display, runMain bool, drawn func()) (res any) {
+// has returned, before the tests run. again, when not nil, is asked each
+// time main returns whether to run it again from its start, as a seek
+// back on a drawing run's screen asks (stdcanvas.Browser.Ended). What a
+// main that runs again printed is dropped, and so is how it ended.
+func runSource(src string, screen vmhost.Display, runMain bool, drawn func(), again func() bool) (res any) {
 	var buf bytes.Buffer
 	defer func() {
 		if r := recover(); r != nil {
@@ -177,14 +190,27 @@ func runSource(src string, screen vmhost.Display, runMain bool, drawn func()) (r
 	if screen != nil {
 		opts = append(opts, vmhost.WithDisplay(screen))
 	}
+	// A goal lesson's two pictures load at once (draw.go), and a load
+	// writes its files under projectDir.
+	loading.Lock()
 	p, hasTests, err := vmhost.LoadMarked(src, projectDir, opts...)
+	loading.Unlock()
 	if err != nil {
 		return failed("", err.Error(), stageCompile)
 	}
 	stopped := ""
 	if runMain {
-		if err := p.Run(context.Background(), &buf, nil, false); err != nil {
-			stopped = formatRunError(err)
+		before := buf.Len()
+		for {
+			err := p.Run(context.Background(), &buf, nil, false)
+			if again != nil && again() {
+				buf.Truncate(before)
+				continue
+			}
+			if err != nil {
+				stopped = formatRunError(err)
+			}
+			break
 		}
 	}
 	drawn()

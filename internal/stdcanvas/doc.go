@@ -84,24 +84,71 @@
 // the page keeps), Pointer (in the canvas's pixels, kept in the units of
 // the stage presented last), Button (the main button or a touch, down or
 // up), LetGo (the canvas lost the keys, so nothing held is held any more)
-// and Stop; Events wraps them, Resize, Pause and Resume as JavaScript
-// functions. NextInput waits for a tick of a Go ticker, 60 a second, and
-// answers the state then: the keys held, sorted, and a press since the last
-// tick. A tick due before the call, missed while the program drew, is
-// dropped, so a slow frame waits for the next tick. After Stop it answers
-// closed.
+// and Stop; Events wraps them, Resize, Pause, Resume and Seek as
+// JavaScript functions. NextInput waits for a tick of the display's Clock,
+// 60 a second, and answers the state then: the keys held, sorted, and a
+// press since the last tick. A tick due before the call, missed while the
+// program drew, is dropped, so a slow frame waits for the next tick. After
+// Stop it answers closed. The display counts the ticks it answers, and
+// tells a page that asks (OnShow) the tick of each frame it draws, which
+// the tour shows as the picture's "tick 137".
 //
-// The tour pauses a program while the reader cannot see its picture: the
-// canvas is out of the window or the page is hidden. Pause holds the
-// program in its next NextInput, or the one it waits in, stops the ticker,
-// and lets go of every key and the button, as LetGo does; a key or the
-// button that changes during the pause is ignored. Resume starts the
-// ticker again, and the held call answers at the first tick after it, so
-// the program sees one tick for the whole pause and goes on from where it
-// was: animate's count of ticks carries on, and run's state is kept. Stop
-// during a pause ends the held call with closed. A Watch counts the held
-// call once, so a goal lesson's later frame comes a pause later, and is
-// the same frame.
+// The tour pauses a program while the reader cannot see its picture (the
+// canvas is out of the window or the page is hidden) and when the reader
+// presses Pause. Pause holds the program in its next NextInput, or the one
+// it waits in, stops the clock, and lets go of every key and the button,
+// as LetGo does; a key or the button that changes during the pause is
+// ignored. Resume starts the clock again, and the held call answers at the
+// first tick after it, so the program sees one tick for the whole pause
+// and goes on from where it was: animate's count of ticks carries on, and
+// run's state is kept. Stop during a pause ends the held call with closed.
+// A Watch counts the held call once, so a goal lesson's later frame comes
+// a pause later, and is the same frame. Which pause is in force is the
+// page's to decide: a picture coming back into sight does not resume a
+// program the reader paused.
+//
+// # Seeking
+//
+// The tour's time slider sets a program's time with Seek: the picture
+// shows the frame of the tick chosen, and the program is held there, as
+// Pause holds it. A program cannot run backward. For a tick before the one
+// it is at, its next NextInput answers closed, its main returns, and its
+// runner, which calls Ended each time main returns, runs main again from
+// its start on the same display (cmd/nomi-wasm's runSource drops the
+// output of a main it runs again). The display then counts from 0, and
+// NextInput answers each tick before the one sought at once, with no wait,
+// while Present draws none of their frames. Each such tick's input is the
+// one the display answered at that tick in this run, which it keeps when
+// asked (Record): a run program that read keys reaches the same state. A
+// tick past the record is answered with nothing held, and joins the
+// record. A live tick after a seek replaces the record from there, since
+// the ticks after it are another course of the run. For a tick past the
+// one the program is at, it goes on from there the same way, without
+// starting again. Once the program has presented the frame of the tick
+// sought, or asks for the next input without presenting one, that frame
+// is drawn and the program is held; Resume lets it go on from that tick.
+// A program whose frames depend on something besides its input and its
+// ticks, such as a seed it reads from the system, does not replay the
+// same, and a seek shows what the run that starts again draws.
+//
+// A Watch over a program that runs again watches the run that starts
+// again (Restart), which, given the recorded input, shows the same frames
+// at the same ticks, so a goal lesson's comparison is the one an
+// uninterrupted run would answer, and the tour's runner tells the page of
+// it once.
+//
+// # Pictures in step
+//
+// A Clock is the ticks of one or more displays. Each display is on one
+// (NewBrowser makes a clock for its display alone, Clock.Browser puts one
+// on a clock that exists), and a tick goes to every display on the clock
+// at once, when each of them waits for it and none is paused. A program
+// that is slow holds the others, and one paused pauses them all, so their
+// programs always pass the same count of ticks. A display leaves its clock
+// at Stop, and when its program ends (Ended), so the others go on without
+// it. The tour runs a goal lesson whose goal moves as two pictures on one
+// clock, the solution on the goal's and the reader's program on theirs,
+// and pauses, seeks and stops both together.
 //
 // # Recording
 //
@@ -139,7 +186,8 @@
 // the first frames, and when the goal has a later frame the later ones,
 // each with Compare. Its sentence is Compare's for the first frames, or
 // for the later ones StartsRight and then Compare's sentence, or
-// StopsMoving for a run with no later frame. The tour's drawing run
+// StopsMoving for a run with no later frame, and it says which frames
+// differ, so the tour can hold both pictures at that tick. The tour's drawing run
 // (cmd/nomi-wasm's draw.go), its run where the page cannot draw (nomiRun,
 // mode "frame") and the doctest, which refuses a lesson whose starter
 // already matches its goal, all watch a run this way.

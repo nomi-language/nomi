@@ -20,16 +20,17 @@
 //        { id, source, mode: "frame", goal } // run main on a screen that closes at once (a goal
 //                                            // lesson where the page cannot draw), and compare
 //                                            // its first frame with goal
-//        { id, op: "draw", source, canvas }  // run a block that draws on canvas, an
-//                                            // OffscreenCanvas, until it ends or stops
-//        { id, op: "draw", source, canvas, goal } // the same for a goal lesson: its first
-//                                            // frame is compared with goal
-//        { op: "display", call, args }       // the reader's input to the drawing run:
-//                                            // key(code, down), pointer(x, y), button(down),
-//                                            // letGo(), resize(width, height) of its canvas
-//                                            // in device pixels, pause() and resume() as its
-//                                            // picture leaves the reader's sight and comes
-//                                            // back, stop()
+//        { op: "draw", pictures }            // run a block's pictures, each
+//                                            // { id, source, canvas, files?, goal?, later? }, a
+//                                            // program on canvas, an OffscreenCanvas, until it
+//                                            // ends or stops, all on one clock; with goal (and
+//                                            // later) its frames are compared with the goal's
+//        { op: "display", id, call, args }   // the page's call to picture id's run: key(code,
+//                                            // down), pointer(x, y), button(down), letGo(),
+//                                            // resize(width, height) of its canvas in device
+//                                            // pixels, pause() and resume() as the reader
+//                                            // pauses it or loses sight of it and as it goes
+//                                            // on, seek(tick), stop()
 //        { op: "still", key, frame, canvas } // draw a recorded frame's text on canvas, and keep it
 //        { op: "forget", key }               // that picture shows another canvas now
 //   out: { id, kind: "start" }               // the run starts: the wasm and any module
@@ -42,11 +43,11 @@
 //                                            // stage: where it failed ("compile", "run",
 //                                            // "tests"; cmd/nomi-wasm's stages), or ""; after a
 //                                            // "frame" run, compared: { frame, matches, difference }
-//        { id, kind: "frame" }               // a drawing run presented a frame (a few a
-//                                            // second at most: the page's frame budget)
+//        { id, kind: "frame", tick }         // a drawing run drew the frame of tick (the
+//                                            // page's tick readout and frame budget)
 //        { id, kind: "drawn" }               // a drawing run's main returned; its tests run
-//        { id, kind: "compared", compared }  // a drawing run with a goal: how its first frame
-//                                            // compares, { frame, matches, difference }
+//        { id, kind: "compared", compared }  // a drawing run with a goal: how its frames
+//                                            // compare, { frame, matches, difference, tick }
 //        { id, op: "format", output, error }  // formatter reply
 //        { id, op: "hover", markdown }        // hover reply
 //        { id, op: "complete", items, cut }   // completion reply: the items nomiCompleteIn
@@ -184,21 +185,19 @@ function handle(msg) {
 }
 
 // A block that draws runs on in the Go runtime after nomiDraw returns: its
-// main waits for each tick (cmd/nomi-wasm's draw.go). drawing is that run,
-// { events }, until it reports its end: events are the functions the
-// page's "display" messages call (stdcanvas.Browser.Events). One
-// runs at a time; nomiDraw stops the one before.
-let drawing = null;
-// A drawing run tells the page of a frame at most this often, which is
-// enough for the page's frame budget and costs nothing per frame.
-const FRAME_REPORT_MS = 250;
+// mains wait for each tick (cmd/nomi-wasm's draw.go). drawing holds its
+// pictures' runs by id, { events }, until each reports its end: events
+// are the functions the page's "display" messages for that id call
+// (stdcanvas.Browser.Events). One block's pictures run at a time;
+// nomiDraw stops the ones before.
+let drawing = new Map();
 
 // The canvases showing a still frame, by the page's key for each picture.
 const stills = new Map();
 
 function handleOne(msg) {
   if (msg.op === "display") {
-    const call = drawing?.events?.[msg.call];
+    const call = drawing.get(msg.id)?.events?.[msg.call];
     if (typeof call === "function") callGo(() => call(...msg.args));
     return;
   }
@@ -276,14 +275,21 @@ function handleOne(msg) {
   // tokens, hovers and the formatter never need, so a page that is only
   // read never pays for it. It happens before the run's start, inside the
   // page's load allowance, not the run's budget.
+  const runs = msg.op === "draw" ? msg.pictures : [msg];
   if (!warmed) {
     const w = callGo(() => self.nomiWarm());
     if (w.failure) {
-      postMessage({ id: msg.id, kind: "sem", semtokens: msg.files ? {} : [] });
-      postMessage({ id: msg.id, kind: "run", output: "", error: w.failure, written: {} });
+      for (const r of runs) {
+        postMessage({ id: r.id, kind: "sem", semtokens: r.files ? {} : [] });
+        postMessage({ id: r.id, kind: "run", output: "", error: w.failure, written: {} });
+      }
       return;
     }
     warmed = true;
+  }
+  if (msg.op === "draw") {
+    drawPictures(msg.pictures);
+    return;
   }
 
   // The run starts here, after the loads it waited for: the page's status
@@ -318,10 +324,6 @@ function handleOne(msg) {
   const sem = semOf(msg, source);
   postMessage({ id: msg.id, kind: "sem", semtokens: sem.semtokens, frame: sem.frame });
 
-  if (msg.op === "draw" && !sem.failure) {
-    startDrawing(msg, source, printed, written);
-    return;
-  }
   const r = sem.failure
     ? sem
     : callGo(() =>
@@ -362,47 +364,65 @@ function semOf(msg, source) {
 // from the answer of a "frame" run or a drawing run's compared call
 // (cmd/nomi-wasm's comparison).
 function comparedOf(c) {
-  return { frame: c.frame || "", matches: !!c.matches, difference: c.difference || "" };
+  return { frame: c.frame || "", matches: !!c.matches, difference: c.difference || "", tick: c.tick || 0 };
 }
 
-// startDrawing starts a block that draws on msg.canvas (nomiDraw), which
-// returns while the program waits for its next tick. The run's end comes
-// later, through done, as the "run" answer a plain run posts, its tests'
-// report included. done can come before nomiDraw returns, for a program
-// that does not compile or ends at once. A goal lesson's run (msg.goal,
-// and msg.later for a goal that moves) also posts how what it shows
-// compares with the goal, once.
-function startDrawing(msg, source, printed, written) {
-  const run = { events: null, ended: false };
-  let reported = 0;
+// drawPictures starts a block's pictures (a "draw" message's), each a
+// program on its canvas, together on one clock (nomiDraw), which returns
+// while the programs wait for their next tick. Each picture's tokens come
+// first, as a run's do; one whose analysis stopped the runtime ends there.
+// A run's end comes later, through done, as the "run" answer a plain run
+// posts, its tests' report included. done can come before nomiDraw
+// returns, for a goal that is no frame. A goal lesson's run (goal, and
+// later for a goal that moves) also posts how what it shows compares with
+// the goal, once.
+function drawPictures(pictures) {
+  const starting = [];
+  for (const p of pictures) {
+    postMessage({ id: p.id, kind: "start" });
+    const sem = semOf(p, p.source);
+    postMessage({ id: p.id, kind: "sem", semtokens: sem.semtokens, frame: sem.frame });
+    if (sem.failure) postMessage({ id: p.id, kind: "run", output: "", error: sem.failure, stage: "", written: {} });
+    else starting.push(p);
+  }
+  if (!starting.length) return;
+  const runs = starting.map((p) => ({ id: p.id, events: null, ended: false }));
   const r = callGo(() =>
-    self.nomiDraw(source, msg.canvas.getContext("2d"), {
-      presented() {
-        const now = performance.now();
-        if (now - reported < FRAME_REPORT_MS) return;
-        reported = now;
-        postMessage({ id: msg.id, kind: "frame" });
-      },
-      drawn() {
-        postMessage({ id: msg.id, kind: "drawn" });
-      },
-      compared(c) {
-        postMessage({ id: msg.id, kind: "compared", compared: comparedOf(c) });
-      },
-      done(res) {
-        run.ended = true;
-        if (drawing === run) drawing = null;
-        const output = res.stage === "compile" ? "" : printed + res.output;
-        postMessage({ id: msg.id, kind: "run", output, error: res.error, stage: res.stage || "", written });
-      },
-    }, msg.goal, msg.later || ""),
+    self.nomiDraw(
+      starting.map((p, i) => ({
+        source: p.source,
+        context: p.canvas.getContext("2d"),
+        goal: p.goal,
+        later: p.later || "",
+        page: {
+          presented(tick) {
+            postMessage({ id: p.id, kind: "frame", tick });
+          },
+          drawn() {
+            postMessage({ id: p.id, kind: "drawn" });
+          },
+          compared(c) {
+            postMessage({ id: p.id, kind: "compared", compared: comparedOf(c) });
+          },
+          done(res) {
+            runs[i].ended = true;
+            if (drawing.get(p.id) === runs[i]) drawing.delete(p.id);
+            const output = res.stage === "compile" ? "" : res.output;
+            postMessage({ id: p.id, kind: "run", output, error: res.error, stage: res.stage || "", written: {} });
+          },
+        },
+      })),
+    ),
   );
   if (r.failure) {
-    postMessage({ id: msg.id, kind: "run", output: "", error: r.failure, stage: "run", written });
+    for (const p of starting) postMessage({ id: p.id, kind: "run", output: "", error: r.failure, stage: "run", written: {} });
     return;
   }
-  if (!run.ended) {
-    run.events = r.value;
-    drawing = run;
-  }
+  // nomiDraw stopped the pictures before; the page sends them nothing more.
+  drawing = new Map();
+  runs.forEach((run, i) => {
+    if (run.ended || !r.value[i]) return;
+    run.events = r.value[i];
+    drawing.set(run.id, run);
+  });
 }

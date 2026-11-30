@@ -232,9 +232,9 @@ that.
 
 ## Your turn
 
-Each of these programs has a goal picture that changes. Press **Run** on
-the goal to watch it. Then change the program until yours does the same,
-and press **Run** on yours to compare.
+Each of these programs has a goal picture that changes. **Run** plays the
+goal and yours side by side, tick by tick; pause, or drag the slider, to
+compare them at any tick. Change the program until yours does the same.
 
 ### A lamp the right way around
 

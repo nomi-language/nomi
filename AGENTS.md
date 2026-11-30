@@ -881,8 +881,11 @@ the doctest:
   reader's frame at that tick must match it too (`stdcanvas.CompareSeen`):
   a picture that starts right and then differs gets "It starts right, but
   a moment later" and the difference, and one that stops moving says so.
-  "Goal" then has a Run of its own, which plays the solution there, its
-  code still hidden. The doctest requires the starter and the solution to
+  The Run on "Yours" then plays the solution on "Goal" too, its code still
+  hidden, the two programs in step, and one time control holds, seeks and
+  stops both. A run that differs is held at the tick whose frames differ,
+  0 or the later tick, so the reader sees the two frames side by side.
+  The doctest requires the starter and the solution to
   compile and draw different first frames or different later ones, and
   refuses a goal lesson with a ` ```nomi-bug ` fence. A
   ` ```nomi-bug ` fence after a lesson
@@ -910,11 +913,18 @@ picture above its output, shaped like that stage and showing that frame,
 with a Run button that reads Stop while the program runs. The
 program runs only then, on its own goroutine in the worker, drawing on an
 OffscreenCanvas; Stop or an edit ends it and leaves its last frame, and one
-picture runs at a time. While its picture is out of the window or the page
+block's pictures run at a time. While it runs, the picture shows the tick
+of the frame it draws ("tick 137"), a Pause button beside Stop, and a
+slider under the canvas that sets the program's time: the picture shows
+the frame of the tick chosen and the program is held there. For an
+earlier tick the program runs again from its start and passes the ticks
+up to it at once, with the input it saw at each (internal/stdcanvas
+package doc, "Seeking"). While its picture is out of the window or the page
 is hidden, the program is paused at its next input, with the keys let go,
-and it goes on from there when the picture is in sight again. Instead of
-the run budget, a running program that draws no frame for 2 seconds is
-stopped, a budget that waits through a pause and starts again after it.
+and it goes on from there when the picture is in sight again, unless the
+reader paused it. Instead of the run budget, a running program that draws
+no frame for 2 seconds is stopped, a budget that waits through a pause or
+a seek and starts again after it.
 A lesson may draw: Check runs its
 tests alone, a goal lesson's Run compares its frames, and its expect
 block holds only the frame section. A block
