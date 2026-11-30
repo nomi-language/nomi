@@ -93,9 +93,9 @@ has.
 `Ship{x: -100, y: 50, size: 100}` makes a ship. It is the type's name,
 then braces, and inside them a value for each field by name.
 
-Because the fields are named, the line says what each number is for.
-Compare it with `draw_ship(-100, 50, 100)`, where you would have to
-remember the order.
+The three numbers are now one value. It can have one name, go into a
+function as one input, and come back from a function as one result. A
+ship that later needs a fourth number gets it in one place, the struct.
 
 ### Reading a field
 
