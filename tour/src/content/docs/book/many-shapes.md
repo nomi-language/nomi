@@ -10,7 +10,8 @@ so far showed one shape. These show several.
 ## Two shapes
 
 `canvas.show` shows one picture. To show two shapes, a program first joins
-them into one picture. This program does that with a wall and a door.
+them into one picture. This program does that with a wall and a door: it
+lists the two shapes, groups them, and shows the group.
 
 ```nomi-run frame
 import
@@ -19,14 +20,15 @@ import
 end
 
 fn main()
-    picture.group([
+    [
         picture.rectangle(170, 110)
         |> picture.fill(.Orange),
 
         picture.rectangle(40, 70)
         |> picture.fill(.Brown)
         |> picture.move(0, -20),
-    ])
+    ]
+    |> picture.group()
     |> canvas.show()
 end
 ```
@@ -47,11 +49,12 @@ with a comma after each one. This list holds two pictures.
 - The second is the door, a brown rectangle moved down by 20. It is three
   lines long.
 
-Each picture in the list is a small pipeline of its own. It starts on a
-line with no pipe and ends at a comma.
+Each picture in the list is a small pipeline of its own, ending at its
+comma. A blank line keeps them apart.
 
-`picture.group` takes the list and makes one picture from it. The last
-pipe hands that picture to `canvas.show`.
+After the list come two pipes. The first hands the whole list to
+`picture.group`, which makes one picture from it. The second hands that
+picture to `canvas.show`.
 
 ## Predict it
 
@@ -65,14 +68,15 @@ import
 end
 
 fn main()
-    picture.group([
+    [
         picture.rectangle(40, 70)
         |> picture.fill(.Brown)
         |> picture.move(0, -20),
 
         picture.rectangle(170, 110)
         |> picture.fill(.Orange),
-    ])
+    ]
+    |> picture.group()
     |> canvas.show()
 end
 ```
@@ -106,6 +110,9 @@ it.
    |> picture.move(140, 100),
    ```
 
+   You don't need to line the new lines up or match the spaces. When a
+   program runs, the page tidies its text for you.
+
 2. Delete the door's three lines and press **Run**. The wall and the sun
    are still there. A list can hold as many pictures as you like, or as
    few.
@@ -117,14 +124,15 @@ import
 end
 
 fn main()
-    picture.group([
+    [
         picture.rectangle(170, 110)
         |> picture.fill(.Orange),
 
         picture.rectangle(40, 70)
         |> picture.fill(.Brown)
         |> picture.move(0, -20),
-    ])
+    ]
+    |> picture.group()
     |> canvas.show()
 end
 ```
@@ -155,7 +163,7 @@ import
 end
 
 fn main()
-    picture.group([
+    [
         picture.rectangle(170, 110)
         |> picture.fill(.Orange)
         |> picture.move(0, -40),
@@ -168,7 +176,8 @@ fn main()
         |> picture.turn(45)
         |> picture.fill(.Red)
         |> picture.move(0, 15),
-    ])
+    ]
+    |> picture.group()
     |> canvas.show()
 end
 ```
@@ -193,7 +202,7 @@ Restore
 -->
 
 ```nomi-hint
-The roof is the last four lines of the list, from picture.rectangle(120, 120) to the comma after its move. Cut those four lines and paste them on a new line right after picture.group([.
+The roof is the last four lines of the list, from picture.rectangle(120, 120) to the comma after its move. Cut those four lines and paste them on a new line right after the [ that opens the list.
 ```
 
 ```nomi-solution
@@ -203,7 +212,7 @@ import
 end
 
 fn main()
-    picture.group([
+    [
         picture.rectangle(120, 120)
         |> picture.turn(45)
         |> picture.fill(.Red)
@@ -216,7 +225,8 @@ fn main()
         picture.rectangle(40, 70)
         |> picture.fill(.Brown)
         |> picture.move(0, -60),
-    ])
+    ]
+    |> picture.group()
     |> canvas.show()
 end
 ```
@@ -250,7 +260,7 @@ import
 end
 
 fn main()
-    picture.group([
+    [
         picture.rectangle(120, 120)
         |> picture.turn(45)
         |> picture.fill(.Red)
@@ -259,7 +269,8 @@ fn main()
         picture.rectangle(170, 110)
         |> picture.fill(.Orange)
         |> picture.move(0, -40),
-    ])
+    ]
+    |> picture.group()
     |> canvas.show()
 end
 ```
@@ -290,7 +301,7 @@ import
 end
 
 fn main()
-    picture.group([
+    [
         picture.rectangle(120, 120)
         |> picture.turn(45)
         |> picture.fill(.Red)
@@ -303,7 +314,8 @@ fn main()
         picture.rectangle(40, 70)
         |> picture.fill(.Brown)
         |> picture.move(0, -60),
-    ])
+    ]
+    |> picture.group()
     |> canvas.show()
 end
 ```
