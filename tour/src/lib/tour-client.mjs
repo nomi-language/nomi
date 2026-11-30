@@ -2319,8 +2319,14 @@ async function solutionTabs(solution, framed) {
 // in a lesson with tests (mode: dispatch's), for a block of one file or of
 // several alike. A lesson that draws and has tests checks its tests alone,
 // since its main waits for a screen (its picture's Run runs that).
+// The page's last lesson, read before any block is enhanced: the one whose
+// passing links the next page. A lesson with another below it links nothing,
+// since the reader's next step is that lesson.
+const LAST_LESSON = [...document.querySelectorAll('pre[data-nomi-lesson="1"]')].at(-1) ?? null;
+
 function lessonOf(pre) {
   const draws = pre.dataset.nomiDraws === "1";
+  const last = pre === LAST_LESSON;
   let hint = null;
   let solution = null;
   let bug = null;
@@ -2391,7 +2397,7 @@ function lessonOf(pre) {
     },
     done(said = "All the checks pass. ") {
       status.className = "nomi-lesson-status is-passed";
-      const next = document.querySelector('.pagination-links a[rel="next"]');
+      const next = last ? document.querySelector('.pagination-links a[rel="next"]') : null;
       status.textContent = said;
       if (next) {
         const link = document.createElement("a");
