@@ -84,6 +84,14 @@ test("a frame block's muting is not carried over", () => {
   assert.equal(emit("play", inlineClasses("play", [framed])), '<span class="tok-ns">play</span>');
 });
 
+test("a number no block holds is a number on a page with a block", () => {
+  assert.equal(emit("120", inlineClasses("120", [pipeSource()])), '<span class="tok-num">120</span>');
+  assert.equal(emit("-0.5", inlineClasses("-0.5", [pipeSource()])), '<span class="tok-num">-0.5</span>');
+  assert.equal(inlineClasses("120", []), null, "a page with no Nomi block");
+  assert.equal(inlineClasses("120px", [pipeSource()]), null);
+  assert.equal(inlineClasses("1.2.3", [pipeSource()]), null);
+});
+
 test("a snippet no block holds is left alone", () => {
   for (const snippet of ["nomi.toml", ".Ornge", "main.nomi", "nomi run main.nomi", "", " "]) {
     assert.equal(inlineClasses(snippet, [pipeSource()]), null, snippet);

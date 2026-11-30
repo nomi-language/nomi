@@ -254,7 +254,9 @@ export function tokenBounds(root, n) {
 // token bounds, or null when none does. A space in the snippet also matches
 // a line break and the indentation after it, so a pipeline written across
 // lines matches the same pipeline written on one. A frame line's muting
-// belongs to its block, and is not taken.
+// belongs to its block, and is not taken. A snippet that is one number
+// reads the same wherever it stands, so on a page with a source it is a
+// number whether or not a block holds it: `120` beside a block's `60`.
 export function inlineClasses(snippet, sources) {
   if (!snippet.trim() || snippet.includes("\n")) return null;
   for (const source of sources) {
@@ -266,6 +268,7 @@ export function inlineClasses(snippet, sources) {
       );
     }
   }
+  if (sources.length > 0 && /^-?\d[\d_]*(\.\d+)?$/.test(snippet)) return Array.from(snippet, () => "tok-num");
   return null;
 }
 
