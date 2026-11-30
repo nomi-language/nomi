@@ -1,4 +1,19 @@
 import { codeToHast } from "shiki";
+import {
+  GOAL_LABEL,
+  OUTPUT_LABEL,
+  PICTURE_LABEL,
+  PREDICT_BUTTON,
+  PREDICT_PROMPT,
+  YOURS_LABEL,
+  fileSections,
+  fileTree,
+  firstFile,
+  isSetupFile,
+  shownFile,
+  stageOf,
+  usesTree,
+} from "./highlight.mjs";
 
 function textContent(node) {
   if (!node) return "";
@@ -270,10 +285,139 @@ function splitFrame(text) {
   return { output: lines.slice(0, at).join("\n"), frame: lines.slice(at + 1).join("\n") };
 }
 
+const element = (tagName, properties, children = []) => ({ type: "element", tagName, properties, children });
+const text = (value) => ({ type: "text", value });
+
+// staticView is a ```nomi-run block of several files (sections, cut by
+// fileSections) as the page shows it until its editor opens, built in the
+// shape and with the classes of the editor's first view
+// (enhanceMultiFile in tour-client.mjs), so the editor that replaces it
+// takes the same room: a tab strip, or a file tree by usesTree, naming
+// each file with the open one marked; the file the editor opens on
+// (firstFile) alone, in pre, whose <code> still holds the block's whole
+// text with every other line hidden (shownFile), since the editor reads
+// its source from there; and the output panel, with the block's picture
+// (a goal lesson's two) and its recorded output, or a predict block's
+// question in their place. A lesson (lesson, lessonAfter's, or null) whose
+// bar will offer buttons is marked is-lesson, and tour.css keeps the bar's
+// room under it. The block's data attributes and its frame move from pre
+// to the view, which the editor reads them from. With no script the
+// reader sees the open file and the other files' names.
+function staticView(pre, code, sections, record, frame, lesson) {
+  const goal = lesson?.goal ?? null;
+  const files = sections.files;
+  const first = firstFile(files);
+  const tree = usesTree(files);
+  const { className, ...data } = pre.properties;
+  const label = (name) => {
+    const slash = name.lastIndexOf("/");
+    if (slash < 0) return [text(name)];
+    return [element("span", { className: "nomi-tab-dir" }, [text(name.slice(0, slash + 1))]), text(name.slice(slash + 1))];
+  };
+  // The view's labels are the editor's, which the site's search never
+  // reads, so it reads none of them here.
+  const head = (title) =>
+    element("div", { className: "nomi-out-head", dataPagefindIgnore: "" }, [element("span", { className: "nomi-out-title" }, [text(title)])]);
+  const stage = (title, shown) => {
+    const shape = stageOf(shown);
+    const style = shape ? `--stage-width:${shape[0]};--stage-height:${shape[1]}` : undefined;
+    return element("div", { className: "nomi-stage" }, [head(title), element("div", { className: "nomi-stage-canvas", style })]);
+  };
+
+  const view = (s) => (s ? [element("span", { hidden: true }, [text(s)])] : []);
+  const shown = shownFile(sections, first);
+  code.children = [...view(shown.before), text(shown.text), ...view(shown.after)];
+  pre.properties = { className: "nomi-tour nomi-code-nomi" };
+
+  let nav = [];
+  let bar;
+  if (tree) {
+    const list = (node, depth) =>
+      element("ul", {}, [
+        ...node.dirs.map(([name, child]) =>
+          element("li", {}, [
+            element("span", { className: "nomi-tree-folder", style: `--depth:${depth}` }, [text(name + "/")]),
+            list(child, depth + 1),
+          ]),
+        ),
+        ...node.files.map((i) => {
+          const name = files[i].name;
+          const cls = "nomi-tree-file" + (isSetupFile(name) ? " is-setup" : "") + (i === first ? " is-active" : "");
+          return element("li", {}, [element("span", { className: cls, style: `--depth:${depth}` }, [text(name.slice(name.lastIndexOf("/") + 1))])]);
+        }),
+      ]);
+    nav = [element("nav", { className: "nomi-tree", ariaLabel: "Files", dataPagefindIgnore: "" }, [list(fileTree(files.map((f) => f.name)), 0)])];
+    bar = [
+      element("span", { className: "nomi-filemenu" }, label(files[first].name)),
+      element("span", { className: "nomi-path" }, label(files[first].name)),
+    ];
+  } else {
+    bar = [
+      element(
+        "div",
+        { className: "nomi-tabs" },
+        files.map((f, i) =>
+          element("span", { className: "nomi-tab-slot" }, [element("span", { className: "nomi-tab" + (i === first ? " is-active" : "") }, label(f.name))]),
+        ),
+      ),
+    ];
+  }
+
+  const predict = data.dataNomiPredict === "1";
+  const pictures =
+    frame === null ? []
+    : goal != null ? [element("div", { className: "nomi-goal-pair" }, [stage(GOAL_LABEL, goal), stage(YOURS_LABEL, frame)])]
+    : [stage(PICTURE_LABEL, frame)];
+  // The recorded output shows where the editor shows it; the editor reads
+  // it from the same span.
+  const out = element("pre", { className: "nomi-out" }, record === null ? [] : [element("span", { dataNomiRecorded: "" }, [text(record)])]);
+  const cover = predict
+    ? [element("div", { className: "nomi-predict", dataPagefindIgnore: "" }, [element("p", {}, [text(PREDICT_PROMPT)]), element("span", { className: "nomi-lesson-button" }, [text(PREDICT_BUTTON)])])]
+    : [];
+  const panel = element("div", { className: "nomi-out-panel" + (predict ? " is-predicting" : "") }, [...pictures, head(OUTPUT_LABEL), out, ...cover]);
+  const frameSpan = frame === null ? [] : [element("span", { hidden: true, dataNomiFrame: "", dataPagefindIgnore: "" }, [text(frame)])];
+
+  return element(
+    "div",
+    { ...data, className: "nomi-interactive nomi-multifile" + (tree ? " nomi-has-tree" : "") + " is-static" + (lesson?.buttons ? " is-lesson" : "") },
+    [
+      ...nav,
+      element("div", { className: "nomi-main" }, [
+        element("div", { className: "nomi-bar", dataPagefindIgnore: "" }, bar),
+        element("div", { className: "nomi-editors" }, [element("div", { className: "nomi-editor" }, [pre])]),
+      ]),
+      panel,
+      ...frameSpan,
+    ],
+  );
+}
+
+// lessonAfter answers what follows the lesson whose block is
+// parent.children[index], before the next block, as lessonOf in
+// tour-client.mjs collects it: { goal, buttons }, goal the data-nomi-goal
+// of its ```nomi-solution (a goal lesson's goal frame) or null, and
+// buttons whether it has a hint or a solution, which its lesson bar
+// offers.
+function lessonAfter(parent, index) {
+  const found = { goal: null, buttons: false };
+  for (let j = index + 1; j < parent.children.length; j++) {
+    const c = parent.children[j];
+    if (c.type !== "element") continue;
+    const props = c.properties || {};
+    if ("dataNomiSolution" in props) {
+      found.goal = props.dataNomiGoal ?? null;
+      found.buttons = true;
+    } else if ("dataNomiHint" in props) found.buttons = true;
+    else if (c.tagName === "pre" || /\bnomi-interactive\b/.test(String(props.className ?? ""))) break;
+  }
+  return found;
+}
+
 export default function rehypeShiki() {
   return async function transform(tree) {
     const edits = [];
     const recorded = [];
+    const views = [];
 
     function visit(node, parent) {
       if (!node || !node.children) return;
@@ -353,6 +497,9 @@ export default function rehypeShiki() {
             hasClass(code, "language-nomi-test")
           ) {
             setCodeLabel(child, "Nomi");
+            // A runnable block has the box of a code block until its editor
+            // replaces it.
+            if (!hasClass(code, "language-nomi")) addClass(child, "nomi-tour");
             // ```nomi-run error: the example fails to compile on purpose.
             // The fence's words after the language arrive as the code
             // node's meta; the client reads these attributes to show the
@@ -384,6 +531,15 @@ export default function rehypeShiki() {
               const tools = words.filter((w) => w.startsWith("tool:")).map((w) => w.slice("tool:".length));
               if (tools.length) props.dataNomiTools = tools.join(" ");
               child.properties = props;
+              // A block of several files is shown as its editor's first
+              // view (staticView), built once the page's blocks are read.
+              const sections = fileSections(textContent(code).replace(/\n+$/, ""));
+              if (sections && sections.files.length > 1) {
+                const { output, frame } = words.includes("no-run") ? { output: null, frame: null } : splitFrame(recordedOutput(node, i) ?? "");
+                if (frame !== null) props.dataNomiDraws = "1";
+                views.push({ parent: node, index: i, pre: child, code, sections, output, frame });
+                continue;
+              }
               // A block runs nothing when the page loads: its output panel
               // shows its expect block, which the build carries in a hidden
               // span after the code, as text (empty for a block that prints
@@ -407,6 +563,10 @@ export default function rehypeShiki() {
     visit(tree, null);
     for (const edit of edits) {
       edit.parent.children[edit.index] = await highlight(edit.code, SHIKI_LANGS[edit.fence]);
+    }
+    for (const { parent, index, pre, code, sections, output, frame } of views) {
+      const lesson = pre.properties.dataNomiLesson === "1" ? lessonAfter(parent, index) : null;
+      parent.children[index] = staticView(pre, code, sections, output, frame, lesson);
     }
     for (const { pre, text, frame } of recorded) {
       pre.children.push({

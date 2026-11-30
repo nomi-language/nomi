@@ -6,7 +6,7 @@
 // solution shows as tabs. The test loads tour-client.mjs into headless
 // Chrome over the DevTools protocol, on a page holding a goal lesson of one
 // file, a lesson with tests and a goal lesson of two files, as
-// rehype-shiki.mjs writes them, with a run worker faked to record each
+// rehype-shiki.mjs writes them (the last written by it), with a run worker faked to record each
 // message: a drawing run with a goal answers a comparison that matches
 // when the source draws a circle of 100, and otherwise names a different
 // size. It needs the staged assets in public/nomi/
@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { TOUR, findChrome, openPage, serve } from "./chrome.mjs";
+import { TOUR, built, fence, findChrome, openPage, serve } from "./chrome.mjs";
 
 const circle = (r) => `Circle{radius: ${r}, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
 const program = (r) => `import play\n\nfn main()\n    play.circle(${r}) |> play.show()\nend`;
@@ -71,7 +71,11 @@ ${goalLesson(program(30), program(100), circle(100), circle(30))}
 </code></pre>
 <div class="nomi-lesson-solution" hidden data-nomi-solution><pre class="nomi-tour nomi-code-nomi"><code class="language-nomi">${tested}
 </code></pre></div>
-${goalLesson(project(30), project(100), circle(100), circle(30))}
+${await built([
+  ...fence("nomi-run", "lesson", project(30), `first frame:\n${circle(30)}`),
+  ...fence("nomi-hint", "", "Change only the number."),
+  ...fence("nomi-solution", "", project(100), `first frame:\n${circle(100)}`),
+])}
 </body></html>`;
 
 const IN_PAGE = `

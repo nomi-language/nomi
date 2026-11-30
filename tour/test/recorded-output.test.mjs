@@ -18,7 +18,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import rehypeShiki from "../src/lib/rehype-shiki.mjs";
-import { TOUR, findChrome, openPage, serve } from "./chrome.mjs";
+import { TOUR, built, fence, findChrome, openPage, serve } from "./chrome.mjs";
 
 function runBlock(meta, after) {
   const pre = {
@@ -175,15 +175,7 @@ window.Worker = class {
 }
 </code><span hidden data-nomi-recorded>recorded &lt;one&gt;
 second line</span></pre>
-<pre class="nomi-tour" data-nomi-manual="1" data-nomi-expect="error"><code class="language-nomi-run">// FILE: main.nomi
-fn main() {
-    io.print("two")
-}
-
-// FILE: notes.txt
-two
-</code><span hidden data-nomi-recorded>two
-error: boom</span></pre>
+${await built(fence("nomi-run", "manual error", '// FILE: main.nomi\nfn main() {\n    io.print("two")\n}\n\n// FILE: notes.txt\ntwo', "two\nerror: boom"))}
 <pre class="nomi-tour"><code class="language-nomi-run">fn main() {
     io.print("three")
 }
