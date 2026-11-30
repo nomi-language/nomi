@@ -1198,14 +1198,12 @@ button.nomi-copy > svg + svg {
   min-width: 0;
   background: var(--tour-out-bg);
 }
-/* A failure goes above the picture (tour-client.mjs's showOutput): the
-   picture, or a goal lesson's pair, is drawn last. */
-.nomi-out-panel.is-failed {
-  display: flex;
-  flex-direction: column;
-}
-.nomi-out-panel.is-failed > :is(.nomi-stage, .nomi-goal-pair) {
-  order: 1;
+/* A program that did not compile or that stopped has no picture to show
+   (tour-client.mjs's showOutput): its canvases are put away, a goal
+   lesson's goal with them, so the message sits right under the picture's
+   heading and its Run button. */
+.nomi-out-panel.is-failed .nomi-stage-canvas {
+  display: none;
 }
 .nomi-out-head {
   display: flex;

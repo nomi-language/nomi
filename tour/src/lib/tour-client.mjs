@@ -1878,6 +1878,9 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
         runId = launch(null);
         return;
       }
+      // A failed run put the canvas away; it comes back before the new
+      // one is measured, so the program draws at the canvas's own size.
+      el.closest(".nomi-out-panel")?.classList.remove("is-failed");
       const c = fresh();
       const offscreen = handOver(c);
       unwire = wire(c);
@@ -3550,9 +3553,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 //   - "tests", or "" (a failure outside the program, such as the wasm not
 //     loading): the error follows the output, on the line after it.
 //
-// A program that did not compile or that stopped shows its panel's text
-// above its picture (tour.css's .is-failed), next to the code the failure
-// is about; any other run's output stays under the picture.
+// A program that did not compile or that stopped has its picture's canvas
+// put away (tour.css's .is-failed), so its message sits under the
+// picture's heading, next to the code the failure is about.
 //
 // internal/doctest's Shown is the output and then the error, which a
 // block that fails on purpose holds in its expect block (showRecorded).
