@@ -47,12 +47,12 @@ was.
 
 ### Part 2: Decisions and motion
 
-Only the first two of these chapters are written.
+Only the first three of these chapters are written.
 
 9. [Time is a number](/book/time-is-a-number/): the sun crossing your
    scene
 10. [Round and round](/book/round-and-round/): a sun that comes back
-11. Decisions: day turns to night
+11. [Decisions](/book/decisions/): day turns to night
 12. And, or, not: a window lit only at night
 13. Checking your work: checks for the sun and the night
 14. A thing with parts: a ship with a place and a size

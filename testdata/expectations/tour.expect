@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 488
+records 493
 declared-cases 205
 failing 16
 C app-fields.md:L105
@@ -279,6 +279,36 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
+C book/decisions.md:L111
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/decisions.md:L16
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/decisions.md:L166
+E 0
+N 0
+H 09ab994f8c7aa436a8de99e23f17c43b0118514e8828f3589beabcd1b35b360e
+T dbg line 6: 3 < 5 = True
+T dbg line 7: 4 == 5 = False
+T dbg line 8: is_day(100) = True
+T dbg line 9: is_day(300) = False
+T dbg line 10: is_day(500) = True
+T
+C book/decisions.md:L204
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/decisions.md:L266
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
 C book/functions-that-use-functions.md:L114
 E 0
 N 0
@@ -359,12 +389,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L15
+C book/round-and-round.md:L14
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L152
+C book/round-and-round.md:L151
 E 0
 N 0
 H e77b6c2cc81cbaa4122f32724ccdc486c71ca3f0625ea7733832769406248bde
@@ -373,17 +403,17 @@ T dbg line 7: lap(99) = 99
 T dbg line 8: lap(100) = 0
 T dbg line 9: lap(250) = 50
 T
-C book/round-and-round.md:L184
+C book/round-and-round.md:L183
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L296
+C book/round-and-round.md:L295
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L97
+C book/round-and-round.md:L96
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

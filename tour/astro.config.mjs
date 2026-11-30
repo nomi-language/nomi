@@ -248,6 +248,7 @@ export default defineConfig({
 							items: [
 								{ label: '9. Time is a number', link: '/book/time-is-a-number/' },
 								{ label: '10. Round and round', link: '/book/round-and-round/' },
+								{ label: '11. Decisions', link: '/book/decisions/' },
 							],
 						},
 					],
