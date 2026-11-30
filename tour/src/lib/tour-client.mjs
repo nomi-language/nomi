@@ -307,7 +307,7 @@ function pauseBudget(id, paused) {
 // on the recording screen of every tour run, as a goal lesson runs where
 // the page cannot draw, and the answer compares what it shows with goal,
 // the goal's first frame as text, and later, its later frame or null for
-// a goal that stands still (cmd/nomi-wasm's nomiRun), which cbs.onRun
+// a goal whose program has ended by then (cmd/nomi-wasm's nomiRun), which cbs.onRun
 // hears as its fifth argument.
 function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "", goal = "", later = null) {
   const msg = files ? { id, source, files } : { id, source };
@@ -323,7 +323,7 @@ function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "",
 // cbs.onFrame hears of its frames, and cbs.onRun of its end. files names a
 // multi-file source's Nomi tabs, as for a run. A goal lesson's run takes
 // goal, the goal's first frame as text, and later, its later frame or null
-// for a goal that stands still, and cbs.onCompared hears once how what the
+// for a goal whose program has ended by then, and cbs.onCompared hears once how what the
 // run shows compares with them.
 function dispatchDraw(id, source, canvas, cbs, files, goal = null, later = null) {
   const msg = files ? { id, op: "draw", source, canvas, files } : { id, op: "draw", source, canvas };
@@ -1753,7 +1753,7 @@ function frameOf(pre) {
 // OffscreenCanvas in this browser (null) runs its tests, and answers the
 // run's id; the block calls ended(id) when that run reports its end. With
 // no launch the picture only shows frames, and has no Run button: a goal
-// lesson's goal that stands still.
+// lesson's goal whose program shows one picture and ends.
 function drawingStage(frame, launch, label = PICTURE_LABEL) {
   const el = document.createElement("div");
   el.className = "nomi-stage";

@@ -873,7 +873,7 @@ the doctest:
   difference. The goal is the solution's first frame,
   recorded in an expect block after the ` ```nomi-solution ` fence as a
   `first frame:` section, written by the same regeneration. When the
-  solution's picture moves, the section ends with a `later frame:` line
+  solution is still running then, the section ends with a `later frame:` line
   and the frame it showed at the recording screen's last tick, and the
   reader's frame at that tick must match it too (`stdcanvas.CompareSeen`):
   a picture that starts right and then differs gets "It starts right, but

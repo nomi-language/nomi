@@ -54,7 +54,7 @@ func (s *pageScreen) NextInput() (stdcanvas.Input, bool) {
 
 // compare tells the page how the run compares with the goal, once, in a
 // run with a goal, as soon as that is known: at the first frame when it
-// differs from the goal's or the goal stands still, else once the run has
+// differs from the goal's or the goal has no later frame, else once the run has
 // shown its later frame, and at the latest when the run ends (ended), an
 // ending with no frame compared as an empty frame and one with no later
 // frame as a picture that stops moving.

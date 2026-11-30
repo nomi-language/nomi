@@ -291,7 +291,7 @@ func Shown(output, failure string) string {
 // FRAME_HEADING, the same line). The section is the last line that reads
 // FrameHeading and the lines after it.
 //
-// A goal lesson's goal whose picture moves holds a second frame at the end
+// A goal lesson's goal whose program runs on holds a second frame at the end
 // of the section, after a line that reads LaterFrameHeading
 // (rehype-shiki.mjs's LATER_FRAME_HEADING): the frame the solution showed
 // at a later tick (stdcanvas.Watch), which the reader's frame at that tick

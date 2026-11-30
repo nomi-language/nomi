@@ -74,7 +74,7 @@ const (
 // it runs main on the recording screen of every tour run (runForFrame),
 // and the answer also holds `frame`, `matches` and `difference`, measured
 // against the goal: args[2], the goal's first frame as text, and args[3],
-// its later frame or "" for a goal that stands still.
+// its later frame or "" for a goal whose program has ended by then.
 func run(this js.Value, args []js.Value) any {
 	if len(args) < 1 {
 		return result("", "no source provided")

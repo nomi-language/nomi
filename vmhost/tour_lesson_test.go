@@ -141,12 +141,13 @@ func goalLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block) (go
 	if msg != "" {
 		return "", "a goal lesson's solution compiles and draws its goal, and this one " + msg
 	}
-	// The goal holds a later frame only when the solution's picture moves.
+	// The goal holds a later frame when the solution is still running at
+	// that tick, whether or not its picture has changed by then: the page
+	// lets the reader play such a goal, and a starter that starts there and
+	// then goes wrong differs from it.
 	later := ""
-	if want.Later != nil && want.Later.Text() != want.First.Text() {
+	if want.Later != nil {
 		later = want.Later.Text()
-	} else {
-		want.Later = nil
 	}
 	if same, _ := stdcanvas.CompareSeen(want, starter); same {
 		return "", "a goal lesson's starter already draws the goal, so the lesson is done before the reader starts"
@@ -533,10 +534,10 @@ func slidAt(x int) string {
 	return fmt.Sprintf("Stage{width: 400, height: 300}\nSave\nMove{x: %d, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n", x)
 }
 
-// A goal lesson whose solution's picture moves records the solution's frame
-// at the last tick of the recording screen as well as its first, and a
-// starter that stands still where the solution starts is admitted: it
-// differs from the goal a moment later.
+// A goal lesson whose solution is still running at the last tick of the
+// recording screen records the solution's frame at that tick as well as
+// its first, and a starter that stands still where the solution starts is
+// admitted: it differs from the goal a moment later.
 func TestTourDoctest_AGoalThatMovesRecordsItsLaterFrame(t *testing.T) {
 	b, solution, bug := onlyLesson(t, sliding("0", "2"))
 	record, goal := checkTourLesson(t, b, solution, bug)
@@ -552,19 +553,23 @@ func TestTourDoctest_AGoalThatMovesRecordsItsLaterFrame(t *testing.T) {
 	}
 }
 
-// A goal lesson is refused when its starter moves as the solution does, and
-// a goal that stands still is compared by its first frame alone, so a
-// starter that starts there and then moves is refused too.
+// A goal lesson is refused when its starter moves as the solution does. A
+// goal whose program runs on with its picture standing still records its
+// later frame too, so a starter that starts there and then moves is
+// admitted.
 func TestTourDoctest_AMovingGoalLessonIsRefused(t *testing.T) {
 	const want = "a goal lesson's starter already draws the goal, so the lesson is done before the reader starts"
-	for _, c := range []struct{ name, page string }{
-		{"its starter moves as the solution does", sliding("2", "2")},
-		{"its goal stands still where its starter starts", sliding("3", "0")},
-	} {
-		b, solution, bug := onlyLesson(t, c.page)
-		if _, refusal := goalLesson(t, b, solution, bug); refusal != want {
-			t.Errorf("%s: refused with %q, want %q", c.name, refusal, want)
-		}
+	b, solution, bug := onlyLesson(t, sliding("2", "2"))
+	if _, refusal := goalLesson(t, b, solution, bug); refusal != want {
+		t.Errorf("its starter moves as the solution does: refused with %q, want %q", refusal, want)
+	}
+	b, solution, bug = onlyLesson(t, sliding("3", "0"))
+	goal, refusal := goalLesson(t, b, solution, bug)
+	if refusal != "" {
+		t.Fatalf("its goal runs on, standing still, where its starter starts: refused with %q", refusal)
+	}
+	if want := doctest.WithFrame("", slidAt(-100), slidAt(-100)); goal != want {
+		t.Errorf("the goal is\n%s\nwant\n%s", goal, want)
 	}
 }
 

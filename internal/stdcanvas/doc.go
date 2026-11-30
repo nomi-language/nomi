@@ -135,7 +135,7 @@
 // a later tick, the last tick of the tour's recording screen
 // (tourpackages.ScreenTicks). A program that asks fewer times, one that
 // shows a picture once or whose screen closes sooner, shows no later
-// frame, and a goal that stands still records none. CompareSeen compares
+// frame, and a goal whose program has ended by then records none. CompareSeen compares
 // the first frames, and when the goal has a later frame the later ones,
 // each with Compare. Its sentence is Compare's for the first frames, or
 // for the later ones StartsRight and then Compare's sentence, or

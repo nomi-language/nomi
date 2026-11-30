@@ -157,7 +157,7 @@ shows (`stdcanvas.Watch`): its first frame, and its frame when it asks
 for the input after that last tick. It compares them with the goal
 (`stdcanvas.CompareSeen`, an empty frame when the run ends with none) and
 posts the answer once it is known (`{ kind: "compared" }`): at the first
-frame when that differs or the goal stands still, else at the later tick
+frame when that differs or the goal has no later frame, else at the later tick
 or the run's end, so a game that runs on is judged by those frames.
 `drawOnStage` hands it to the lesson bar: done, or "Not yet: your picture
 is not the same as the goal." and a sentence naming the first difference,
