@@ -57,9 +57,8 @@ code, pre, kbd, samp, textarea {
   --tok-type: #3882b7; --tok-fn: #5b79e3; --tok-variant: #c18401; --tok-prop: #d3604f;
   --tok-plain: #242529;
   --nomi-ref-muted: #8f949d;
-  /* A frame line's strength: the least that keeps a keyword, a name and a
-     type on it at 3:1 against --tour-bg (--tok-fn is the weakest). */
-  --tour-frame: 0.85;
+  /* A frame line's one color, at 3:1 against --tour-bg. */
+  --tour-frame: #8a8f98;
 }
 :root[data-theme="dark"] {
   /* Starlight chrome — One Dark. */
@@ -83,8 +82,7 @@ code, pre, kbd, samp, textarea {
   --tok-type: #6eb4bf; --tok-fn: #73ade9; --tok-variant: #dfc184; --tok-prop: #d07277;
   --tok-plain: #acb2be;
   --nomi-ref-muted: var(--sl-color-gray-3);
-  /* As in the light theme; --tok-kw is the weakest here. */
-  --tour-frame: 0.75;
+  --tour-frame: #747a86;
 }
 
 /* Code blocks. */
@@ -320,9 +318,9 @@ pre.nomi-tour {
   opacity: 0.55;
 }
 /* A ```nomi-run frame block's frame, the lines every program has (its
-   imports, main's first line and its end): its colors at reduced strength.
+   imports, main's first line and its end): one gray in place of its colors.
    The editor leaves the line the cursor is on unmuted (editorLayer). */
-.nomi-tour .nomi-frame { opacity: var(--tour-frame); }
+.nomi-tour span.nomi-frame { color: var(--tour-frame) !important; }
 :root[data-theme="dark"] .nomi-tour span[style*="--shiki-dark"] {
   color: var(--shiki-dark) !important;
 }
