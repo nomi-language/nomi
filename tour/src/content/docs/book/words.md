@@ -1,7 +1,6 @@
 ---
 title: "4. Words"
 description: "Learn Programming with Nomi, chapter 4: put words on the canvas, build a sign, and see what happens when a function gets the wrong kind of value."
-next: false
 ---
 
 In this chapter you put words on the canvas and build a sign. You also
@@ -370,5 +369,5 @@ Restore
 - Everything between two quotes is text. The computer never follows it as
   part of the program.
 
-Chapter 5, Names, comes next. In it you give a value a name and use it
-twice. It is not written yet.
+Next: [Names](/book/names/), where you give a value a name and use it
+twice.

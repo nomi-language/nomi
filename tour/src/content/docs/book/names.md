@@ -1,0 +1,361 @@
+---
+title: "5. Names"
+description: "Learn Programming with Nomi, chapter 5: give a picture or a number a name, use the name more than once, and let the computer do arithmetic."
+next: false
+---
+
+In this chapter you give values names. A program with names is easier to
+read, and a value with a name can be used in more than one place.
+
+## A name for a picture
+
+The program below is the wall and door from chapter 3, but each picture
+now has a name, and the list at the end holds the two names.
+
+Swap the names in the list, so that it reads `[door, wall]`, and press
+**Run**. Then swap them back.
+
+```nomi-run frame
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    wall =
+        picture.rectangle(170, 110)
+        |> picture.fill(.Orange)
+
+    door =
+        picture.rectangle(40, 70)
+        |> picture.fill(.Brown)
+        |> picture.move(0, -20)
+
+    [wall, door]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 170, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: 0, y: -20}
+Rectangle{width: 40, height: 70, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+-->
+
+With the door first, the wall covers it, as in chapter 3. This time the
+change was two short words, and the list says what it holds.
+
+`wall =` gives a name to the picture written under it. From that line on,
+writing `wall` means that picture. A name together with its value is
+called a **binding**.
+
+You choose the names. The computer does not care what they are, so pick
+ones that say what the thing is. A name is written in small letters, with
+`_` where you would want a space, as in `front_door`.
+
+## A name for a number
+
+A number can have a name too, and a name can be used more than once. In
+the program below, `width` is used twice: for the wall, and for a flat
+roof that is a little wider than the wall.
+
+Change `170` to `250` and press **Run**. Watch both the wall and the roof.
+
+```nomi-run frame
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    width = 170
+
+    wall =
+        picture.rectangle(width, 110)
+        |> picture.fill(.Orange)
+
+    roof =
+        picture.rectangle(width + 40, 20)
+        |> picture.fill(.Red)
+        |> picture.move(0, 65)
+
+    [wall, roof]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 170, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: 0, y: 65}
+Rectangle{width: 210, height: 20, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+-->
+
+Both grew, and the roof is still a little wider than the wall. You changed
+one number, and every place that uses `width` followed.
+
+`width + 40` is arithmetic. The computer works it out before it makes the
+rectangle: 170 + 40 is 210, so the roof is 210 wide. These are the signs:
+
+- `+` adds.
+- `-` takes away.
+- `*` multiplies. `width * 2` is twice the width.
+
+## Change it
+
+The program below is the first one again. Make this change in it.
+
+Take `door` out of the list, so that it reads `[wall]`, and press **Run**.
+The program does not run, and the page shows this:
+
+```console
+main.nomi:11:5: binding 'door' is never read
+main.nomi:11:5: help: prefix it with '_' if the value is intentionally ignored
+```
+
+The first line says that the name `door`, made on line 11, is never used.
+Nomi stops for that, because a name nobody uses is nearly always a
+mistake: something you meant to use and forgot. The second line is about
+keeping such a name on purpose, which you will not need.
+
+Put `door` back in the list and press **Run**.
+
+```nomi-run frame
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    wall =
+        picture.rectangle(170, 110)
+        |> picture.fill(.Orange)
+
+    door =
+        picture.rectangle(40, 70)
+        |> picture.fill(.Brown)
+        |> picture.move(0, -20)
+
+    [wall, door]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 170, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: 0, y: -20}
+Rectangle{width: 40, height: 70, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+-->
+
+## Predict it
+
+Read this program and decide how big its circle will be. Then press
+**Show me**.
+
+```nomi-run predict frame
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    size = 50
+
+    picture.circle(size * 2)
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Circle{radius: 100, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+-->
+
+The circle reaches 100 from its center. The computer works out `size * 2`
+first, which is 50 times 2, and gives `picture.circle` the result.
+
+## Your turn
+
+Each of these programs has a goal picture. Change the program until your
+picture matches it, and press **Run** to compare.
+
+This house is 170 wide. Make it 250 wide by changing one number.
+
+```nomi-run lesson frame
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    width = 170
+
+    wall =
+        picture.rectangle(width, 110)
+        |> picture.fill(.Orange)
+
+    roof =
+        picture.rectangle(width + 40, 20)
+        |> picture.fill(.Red)
+        |> picture.move(0, 65)
+
+    [wall, roof]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 170, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: 0, y: 65}
+Rectangle{width: 210, height: 20, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+-->
+
+```nomi-hint
+Change the number on the line that starts with width. The wall and the roof both use that name.
+```
+
+```nomi-solution
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    width = 250
+
+    wall =
+        picture.rectangle(width, 110)
+        |> picture.fill(.Orange)
+
+    roof =
+        picture.rectangle(width + 40, 20)
+        |> picture.fill(.Red)
+        |> picture.move(0, 65)
+
+    [wall, roof]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 250, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: 0, y: 65}
+Rectangle{width: 290, height: 20, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+-->
+
+This house has one window, on the left. Use the name `window` a second
+time to add the same window on the right, moved to 50, 10.
+
+```nomi-run lesson frame
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    wall =
+        picture.rectangle(170, 110)
+        |> picture.fill(.Orange)
+
+    window =
+        picture.rectangle(30, 30)
+        |> picture.fill(.White)
+
+    [
+        wall,
+
+        window
+        |> picture.move(-50, 10),
+    ]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 170, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -50, y: 10}
+Rectangle{width: 30, height: 30, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+-->
+
+```nomi-hint
+Add two lines to the end of the list, after the comma: window, then a pipe and picture.move(50, 10) with a comma after it.
+```
+
+```nomi-solution
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    wall =
+        picture.rectangle(170, 110)
+        |> picture.fill(.Orange)
+
+    window =
+        picture.rectangle(30, 30)
+        |> picture.fill(.White)
+
+    [
+        wall,
+
+        window
+        |> picture.move(-50, 10),
+
+        window
+        |> picture.move(50, 10),
+    ]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 170, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: -50, y: 10}
+Rectangle{width: 30, height: 30, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Save
+Move{x: 50, y: 10}
+Rectangle{width: 30, height: 30, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+-->
+
+## What you learned
+
+- `wall =` gives a value a name. A name with its value is a **binding**,
+  and after it the name stands for the value.
+- A name can be used more than once. Change the value in one place and
+  every use follows.
+- The computer does arithmetic with `+`, `-` and `*`, and works it out
+  before it uses the result.
+- A name that is never used stops the program, since it is nearly always
+  a mistake.
+
+Chapter 6, Your own shapes, comes next. In it you write a function of your
+own. It is not written yet.

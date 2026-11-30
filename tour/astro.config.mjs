@@ -221,6 +221,7 @@ export default defineConfig({
 						{ label: '2. Color and place', link: '/book/color-and-place/' },
 						{ label: '3. Many shapes', link: '/book/many-shapes/' },
 						{ label: '4. Words', link: '/book/words/' },
+						{ label: '5. Names', link: '/book/names/' },
 					],
 				},
 				// For someone who has never programmed: one idea per lesson,
