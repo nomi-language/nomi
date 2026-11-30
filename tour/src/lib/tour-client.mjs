@@ -2368,7 +2368,12 @@ function lessonOf(pre) {
         showHint.addEventListener("click", () => {
           hint.hidden = false;
           showHint.hidden = true;
-          if (showSolution) showSolution.hidden = false;
+          // The solution opens under the hint, so its button goes there
+          // too: the row moves from the bar to just after the hint.
+          if (showSolution) {
+            showSolution.hidden = false;
+            hint.after(buttons);
+          } else buttons.remove();
         });
         buttons.append(showHint);
       }
@@ -2380,7 +2385,7 @@ function lessonOf(pre) {
         showSolution.textContent = "Show the solution";
         showSolution.hidden = !!hint;
         showSolution.addEventListener("click", async () => {
-          showSolution.hidden = true;
+          buttons.remove();
           await solutionTabs(solution, pre.dataset.nomiFramed === "1");
           solution.hidden = false;
         });
