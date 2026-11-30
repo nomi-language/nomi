@@ -1,0 +1,203 @@
+---
+title: "9. Time is a number"
+description: "Learn Programming with Nomi, chapter 9: make a picture move by drawing it again and again from a number that grows."
+next: false
+---
+
+Part 1 drew pictures that stand still. In this part they move. In this
+chapter the sun crosses the sky of a scene like the one you built in the
+project.
+
+## A sun that moves
+
+Press **Run** on the program below and watch the sun. Press **Stop** when
+you have seen enough.
+
+```nomi-run
+import
+    std::canvas
+    std::picture
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(tick - 200, 100)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn main()
+    canvas.animate(scene)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -200, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+-->
+
+Nothing in this program moves a picture. It draws a new picture many times
+a second, and each one has the sun a little further along. Seen one after
+another, the pictures look like one sun moving. A film works the same way.
+
+### A number that counts
+
+`scene` has an input, `tick`, and hands it on to `sun`. A **tick** is one
+turn of the clock that drives the animation. There are 60 ticks in a
+second, and they are counted from 0.
+
+For every tick, the page calls `scene` with the count so far: `scene(0)`,
+then `scene(1)`, then `scene(2)`, and so on. Each call makes one picture.
+
+`sun` uses the count to place itself: `picture.move(tick - 200, 100)`.
+
+- At tick 0, that is 0 - 200, so the sun is at -200, the left edge.
+- At tick 200, it is at 0, the middle.
+- At tick 400, it is at 200, the right edge. That is a little under seven
+  seconds after the start.
+
+So time, in this program, is a number that goes up by one, and where the
+sun is depends on it.
+
+### Handing over a function
+
+`main` has one line: `canvas.animate(scene)`. Look at how `scene` is
+written there. It has no parentheses after it.
+
+- `scene(0)` calls the function and stands for the picture it hands back.
+- `scene` alone stands for the function itself.
+
+`canvas.animate` needs the function, because it is the one that will call
+it, once for every tick. So `main` hands the function over by its name.
+
+## Change it
+
+The program below is the same one. Make these changes in the `sun`
+function, and press **Run** after each.
+
+1. Change `tick - 200` to `tick`. The sun starts in the middle and leaves
+   on the right twice as soon.
+2. Change `tick` back to `tick - 200`, and change the `100` after it to
+   `tick / 4`. The sun now climbs as it crosses, one step up for every
+   four ticks.
+3. Change `picture.circle(30)` to `picture.circle(tick / 10)`. The sun
+   starts as nothing and grows.
+
+```nomi-run
+import
+    std::canvas
+    std::picture
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(tick - 200, 100)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn main()
+    canvas.animate(scene)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -200, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+-->
+
+Any number in a picture can come from the tick: a place, a size, a turn.
+Whatever depends on it changes as time passes.
+
+## Predict it
+
+When a picture moves, it helps to ask where it will be at one moment. The
+word `dbg` shows a value: put it in front of anything, and the page prints
+what that thing is, with the line it is on.
+
+This program draws nothing. It asks where the sun is at three ticks.
+Decide the three numbers, then press **Show me**.
+
+```nomi-run predict
+fn sun_x(tick: Int) -> Int
+    tick - 200
+end
+
+fn main()
+    dbg sun_x(0)
+    dbg sun_x(60)
+    dbg sun_x(400)
+end
+```
+<!-- expect
+dbg line 6: sun_x(0) = -200
+dbg line 7: sun_x(60) = -140
+dbg line 8: sun_x(400) = 200
+-->
+
+The answers are -200, -140 and 200. Tick 60 is one second in, and by then
+the sun has moved 60 to the right of where it started.
+
+`sun_x` is a function that hands back a number instead of a picture, so
+its result type is `Int`. A function can hand back any type of value.
+
+## What you learned
+
+- A picture moves when the program draws it again and again, each time a
+  little different.
+- A **tick** is one step of the animation's clock. There are 60 in a
+  second, counted from 0.
+- `canvas.animate(scene)` calls `scene` once for every tick, with the
+  count so far, and shows the picture it hands back.
+- A function's name with no parentheses stands for the function itself,
+  which can be handed to another function.
+- `dbg` prints a value, with the line it is on.
+
+Chapter 10, Round and round, comes next. In it the sun comes back after it
+leaves. It is not written yet.

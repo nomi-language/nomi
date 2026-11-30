@@ -7,8 +7,9 @@ This book teaches programming from the beginning. It is for adults who have
 never written a program. A child of nine or ten can follow it with an adult
 beside them. You need nothing but this page: every program runs here.
 
-The programs are written in Nomi, a programming language. The first part of
-the book draws pictures, so you see at once what a program does.
+The programs are written in Nomi, a programming language. The first two
+parts of the book draw pictures, still ones and then moving ones, so you
+see at once what a program does.
 
 ## How a page works
 
@@ -23,6 +24,10 @@ it, and watch what changes.
 - **Tasks** show a goal picture beside your own. You change the program and
   press Run. The page shows your picture and tells you whether it matches
   the goal. Each task has a hint and a solution for when you get stuck.
+- **Hold the pointer over a name** in a program, and a box says what it
+  is.
+- **Suggestions** appear as you type. Pick one with the arrow keys and
+  press Enter, or keep typing.
 
 Nothing you type is kept. Reloading the page puts every program back as it
 was.
@@ -38,24 +43,23 @@ was.
 5. [Names](/book/names/)
 6. [Your own shapes](/book/your-own-shapes/)
 7. [Functions that use functions](/book/functions-that-use-functions/)
-
-The part ends with a project, [A scene of your own](/book/a-scene-of-your-own/).
+8. [Project: A scene of your own](/book/a-scene-of-your-own/)
 
 ### Part 2: Decisions and motion
 
-These chapters are not written yet.
+Only the first of these chapters is written.
 
-8. Time is a number: the sun crossing your scene
-9. Round and round: a sun that comes back
-10. Decisions: day turns to night
-11. And, or, not: a window lit only at night
-12. Checking your work: checks for the sun and the night
-13. A thing with parts: a ship with a place and a size
-14. Remembering: a ship that drifts and bounces
-15. A small game: the ship catches a star
-
-The part ends with a project: change the game, with a second star, a score
-or a different ship.
+9. [Time is a number](/book/time-is-a-number/): the sun crossing your
+   scene
+10. Round and round: a sun that comes back
+11. Decisions: day turns to night
+12. And, or, not: a window lit only at night
+13. Checking your work: checks for the sun and the night
+14. A thing with parts: a ship with a place and a size
+15. Remembering: a ship that drifts and bounces
+16. A small game: the ship catches a star
+17. Project: change the game, with a second star, a score or a different
+    ship
 
 ### Parts still to come
 

@@ -217,14 +217,25 @@ export default defineConfig({
 					label: 'Learn Programming',
 					items: [
 						{ label: 'About this book', link: '/book/' },
-						{ label: '1. A first picture', link: '/book/a-first-picture/' },
-						{ label: '2. Color and place', link: '/book/color-and-place/' },
-						{ label: '3. Many shapes', link: '/book/many-shapes/' },
-						{ label: '4. Words', link: '/book/words/' },
-						{ label: '5. Names', link: '/book/names/' },
-						{ label: '6. Your own shapes', link: '/book/your-own-shapes/' },
-						{ label: '7. Functions that use functions', link: '/book/functions-that-use-functions/' },
-						{ label: 'Project: A scene of your own', link: '/book/a-scene-of-your-own/' },
+						{
+							label: 'Part 1: Pictures',
+							items: [
+								{ label: '1. A first picture', link: '/book/a-first-picture/' },
+								{ label: '2. Color and place', link: '/book/color-and-place/' },
+								{ label: '3. Many shapes', link: '/book/many-shapes/' },
+								{ label: '4. Words', link: '/book/words/' },
+								{ label: '5. Names', link: '/book/names/' },
+								{ label: '6. Your own shapes', link: '/book/your-own-shapes/' },
+								{ label: '7. Functions that use functions', link: '/book/functions-that-use-functions/' },
+								{ label: '8. Project: A scene of your own', link: '/book/a-scene-of-your-own/' },
+							],
+						},
+						{
+							label: 'Part 2: Decisions and motion',
+							items: [
+								{ label: '9. Time is a number', link: '/book/time-is-a-number/' },
+							],
+						},
 					],
 				},
 				// For someone who has never programmed: one idea per lesson,
