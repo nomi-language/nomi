@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 493
+records 498
 declared-cases 205
 failing 16
 C app-fields.md:L105
@@ -254,6 +254,37 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
+C book/and-or-not.md:L117
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/and-or-not.md:L16
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/and-or-not.md:L176
+E 0
+N 0
+H cd266e0e5c3e99fa1522fa2950264c2adaefc332a32a01bf612110197fd6ee57
+T dbg line 10: 3 < 5 and 5 < 4 = False
+T dbg line 11: 3 < 5 or 5 < 4 = True
+T dbg line 12: not (3 < 5) = False
+T dbg line 13: hour(100) = 10
+T dbg line 14: is_day(100) = True
+T dbg line 15: is_day(200) = False
+T
+C book/and-or-not.md:L220
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/and-or-not.md:L287
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
 C book/color-and-place.md:L16
 E 0
 N 0
@@ -279,17 +310,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L112
+C book/decisions.md:L111
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L16
+C book/decisions.md:L15
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L167
+C book/decisions.md:L166
 E 0
 N 0
 H 09ab994f8c7aa436a8de99e23f17c43b0118514e8828f3589beabcd1b35b360e
@@ -299,12 +330,12 @@ T dbg line 8: is_day(100) = True
 T dbg line 9: is_day(300) = False
 T dbg line 10: is_day(500) = True
 T
-C book/decisions.md:L205
+C book/decisions.md:L204
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L267
+C book/decisions.md:L266
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

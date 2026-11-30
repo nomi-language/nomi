@@ -1,0 +1,361 @@
+---
+title: "12. And, or, not"
+description: "Learn Programming with Nomi, chapter 12: join two questions with and and or, turn one around with not, and light a window only at night."
+next: false
+---
+
+One question was enough to tell day from night in chapter 11. In this
+chapter a day has hours, and "is it day?" takes two questions at once. A
+window in a house is lit only at night.
+
+## A day with hours
+
+Press **Run** on the program below. A whole day passes every four seconds.
+Watch the sky and the window.
+
+```nomi-run
+import
+    std::canvas
+    std::picture
+end
+
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
+end
+
+fn is_day(tick: Int) -> Bool
+    hour(tick) >= 6 and hour(tick) < 18
+end
+
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(if is_day(tick) then .Blue else .Black)
+end
+
+fn wall() -> picture.Picture
+    picture.rectangle(160, 120)
+    |> picture.fill(.Orange)
+    |> picture.move(0, -60)
+end
+
+fn window(tick: Int) -> picture.Picture
+    picture.rectangle(40, 40)
+    |> picture.fill(if not is_day(tick) then .Yellow else .Gray)
+    |> picture.move(0, -50)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), wall(), window(tick)]
+    |> picture.group()
+end
+
+fn main()
+    canvas.animate(scene)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 0, y: -60}
+Rectangle{width: 160, height: 120, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -50}
+Rectangle{width: 40, height: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+-->
+
+`hour` turns the tick into an hour of the day. `tick / 10` goes up by one
+every 10 ticks, and `% 24` makes it start again after 23, so the hours run
+from 0 to 23 as a clock's do.
+
+### Two questions at once
+
+It is day from 6 o'clock until 18 o'clock, which is 6 in the evening. That
+is two questions, and both must be true:
+
+```nomi
+hour(tick) >= 6 and hour(tick) < 18
+```
+
+`and` joins two questions into one. The answer is `True` only when both
+answers are `True`. At hour 3 the first is false, at hour 20 the second is
+false, and at hour 10 both are true.
+
+### One or the other
+
+Night is the rest: before 6, or from 18 on. Either one is enough:
+
+```nomi
+hour(tick) < 6 or hour(tick) >= 18
+```
+
+`or` also joins two questions. The answer is `True` when at least one of
+the answers is `True`.
+
+### The other way around
+
+The window is lit when it is not day. `not` turns an answer around: `not`
+before `True` is `False`, and before `False` it is `True`. So the window
+asks `not is_day(tick)`, and has no need of a second function for night.
+
+## Change it
+
+The program below is the same one. Make these changes, and press **Run**
+after each.
+
+1. In `is_day`, change `6` to `9`. The day starts three hours later, and
+   the window stays lit until then.
+2. In `window`, change `not is_day(tick)` to `hour(tick) >= 18`. The
+   window is now lit in the evening only. At midnight the hours start
+   again from 0, and it goes dark.
+3. In the same place, add `or hour(tick) < 2` after `hour(tick) >= 18`.
+   The window now stays lit for two hours after midnight.
+
+```nomi-run
+import
+    std::canvas
+    std::picture
+end
+
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
+end
+
+fn is_day(tick: Int) -> Bool
+    hour(tick) >= 6 and hour(tick) < 18
+end
+
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(if is_day(tick) then .Blue else .Black)
+end
+
+fn wall() -> picture.Picture
+    picture.rectangle(160, 120)
+    |> picture.fill(.Orange)
+    |> picture.move(0, -60)
+end
+
+fn window(tick: Int) -> picture.Picture
+    picture.rectangle(40, 40)
+    |> picture.fill(if not is_day(tick) then .Yellow else .Gray)
+    |> picture.move(0, -50)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), wall(), window(tick)]
+    |> picture.group()
+end
+
+fn main()
+    canvas.animate(scene)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 0, y: -60}
+Rectangle{width: 160, height: 120, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -50}
+Rectangle{width: 40, height: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+-->
+
+## Predict it
+
+This program draws nothing. It prints six values. Decide each one, then
+press **Show me**.
+
+```nomi-run predict
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
+end
+
+fn is_day(tick: Int) -> Bool
+    hour(tick) >= 6 and hour(tick) < 18
+end
+
+fn main()
+    dbg 3 < 5 and 5 < 4
+    dbg 3 < 5 or 5 < 4
+    dbg not (3 < 5)
+    dbg hour(100)
+    dbg is_day(100)
+    dbg is_day(200)
+end
+```
+<!-- expect
+dbg line 10: 3 < 5 and 5 < 4 = False
+dbg line 11: 3 < 5 or 5 < 4 = True
+dbg line 12: not (3 < 5) = False
+dbg line 13: hour(100) = 10
+dbg line 14: is_day(100) = True
+dbg line 15: is_day(200) = False
+-->
+
+The answers are `False`, `True`, `False`, 10, `True` and `False`. Tick 100
+is hour 10, which is day. Tick 200 is hour 20, which is not.
+
+The parentheses in `not (3 < 5)` make `not` turn around the whole
+question.
+
+## Your turn
+
+Each of these programs has a goal picture that changes. Press **Run** on
+the goal to watch it. Then change the program until yours does the same,
+and press **Run** on yours to compare.
+
+### A porch light
+
+This light should be on at night: before hour 6, or from hour 18 on. It
+never comes on. Fix `is_night`.
+
+```nomi-run lesson
+import
+    std::canvas
+    std::picture
+end
+
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
+end
+
+fn is_night(tick: Int) -> Bool
+    hour(tick) < 6 and hour(tick) >= 18
+end
+
+fn light(tick: Int) -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(if is_night(tick) then .Yellow else .Gray)
+end
+
+fn main()
+    canvas.animate(light)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Circle{radius: 30, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+-->
+
+```nomi-hint
+No hour is both less than 6 and at least 18, so and is never True here. Night is one or the other.
+```
+
+```nomi-solution
+import
+    std::canvas
+    std::picture
+end
+
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
+end
+
+fn is_night(tick: Int) -> Bool
+    hour(tick) < 6 or hour(tick) >= 18
+end
+
+fn light(tick: Int) -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(if is_night(tick) then .Yellow else .Gray)
+end
+
+fn main()
+    canvas.animate(light)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+-->
+
+### A light that blinks at night
+
+This lamp is lit all night. Make it blink at night instead: lit for 10
+ticks, dark for 10. It should stay dark all day, as it does now.
+
+```nomi-run lesson
+import
+    std::canvas
+    std::picture
+end
+
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
+end
+
+fn is_day(tick: Int) -> Bool
+    hour(tick) >= 6 and hour(tick) < 18
+end
+
+fn lamp(tick: Int) -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(if not is_day(tick) then .Yellow else .Gray)
+end
+
+fn main()
+    canvas.animate(lamp)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+-->
+
+```nomi-hint
+The lamp is lit when two things are both true: it is not day, and the blink is in its lit half. The second question is tick % 20 < 10. Join it to the first with and.
+```
+
+```nomi-solution
+import
+    std::canvas
+    std::picture
+end
+
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
+end
+
+fn is_day(tick: Int) -> Bool
+    hour(tick) >= 6 and hour(tick) < 18
+end
+
+fn lamp(tick: Int) -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(if not is_day(tick) and tick % 20 < 10 then .Yellow else .Gray)
+end
+
+fn main()
+    canvas.animate(lamp)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+later frame:
+Stage{width: 400, height: 300}
+Circle{radius: 30, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+-->
+
+## What you learned
+
+- `and` joins two questions. The answer is `True` only when both are.
+- `or` joins two questions. The answer is `True` when at least one is.
+- `not` turns an answer around.
+- A question with a name, such as `is_day`, can be used inside other
+  questions.
+
+Chapter 13, Checking your work, comes next. In it you write checks that a
+function does what you meant. It is not written yet.

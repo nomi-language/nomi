@@ -1,7 +1,6 @@
 ---
 title: "11. Decisions"
 description: "Learn Programming with Nomi, chapter 11: make a program choose between two things with if and else, by comparing numbers."
-next: false
 ---
 
 So far a program has done the same thing at every tick, with bigger
@@ -341,5 +340,5 @@ Restore
   answer is `True` and the second when it is `False`.
 - A function can hand back a `Bool`, which gives a question a name.
 
-Chapter 12, And, or, not, comes next. In it a window lights up only at
-night. It is not written yet.
+Next: [And, or, not](/book/and-or-not/), where a window lights up only at
+night.
