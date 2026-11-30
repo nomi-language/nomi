@@ -45,13 +45,14 @@ The part ends with a project, [A scene of your own](/book/a-scene-of-your-own/).
 
 These chapters are not written yet.
 
-8. Time is a number: a rocket crossing the canvas
-9. Round and round: a rocket that comes back
+8. Time is a number: the sun crossing your scene
+9. Round and round: a sun that comes back
 10. Decisions: day turns to night
-11. And, or, not: a light that blinks only at night
-12. When it goes wrong: a broken program, fixed
-13. Remembering: a ship that keeps its place
-14. A small game: the ship catches a star
+11. And, or, not: a window lit only at night
+12. Checking your work: checks for the sun and the night
+13. A thing with parts: a ship with a place and a size
+14. Remembering: a ship that drifts and bounces
+15. A small game: the ship catches a star
 
 The part ends with a project: change the game, with a second star, a score
 or a different ship.
