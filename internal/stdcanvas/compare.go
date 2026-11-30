@@ -6,6 +6,7 @@ import "math"
 // from the one it should match.
 const (
 	DifferentCount = "Your picture has a different number of shapes."
+	DifferentOrder = "Your shapes are right, but in a different order."
 	DifferentKind  = "A shape is a different kind of shape."
 	DifferentSize  = "A shape is a different size."
 	DifferentColor = "A shape is a different color."
@@ -29,6 +30,9 @@ func Compare(goal, yours Frame) (same bool, difference string) {
 	if len(want) != len(got) {
 		return false, DifferentCount
 	}
+	if reordered(want, got) {
+		return false, DifferentOrder
+	}
 	for i := range want {
 		w, g := want[i], got[i]
 		switch {
@@ -45,6 +49,35 @@ func Compare(goal, yours Frame) (same bool, difference string) {
 		}
 	}
 	return false, ""
+}
+
+// same reports whether two shapes draw the same thing in the same place.
+func (w shape) same(g shape) bool {
+	return w.step.Text() == g.step.Text() && near(w.x, g.x) && near(w.y, g.y) &&
+		near(w.scale, g.scale) && sameNumbers(w.turn[:], g.turn[:]) && near(w.opacity, g.opacity)
+}
+
+// reordered reports whether got holds want's shapes, each once, in another
+// order: which is drawn on top of which is then the only difference.
+func reordered(want, got []shape) bool {
+	inOrder := true
+	used := make([]bool, len(got))
+	for i, w := range want {
+		if !w.same(got[i]) {
+			inOrder = false
+		}
+		found := false
+		for j, g := range got {
+			if !used[j] && w.same(g) {
+				used[j], found = true, true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return !inOrder
 }
 
 // A shape is a step that draws (a Circle, Rectangle, Line, Text or
