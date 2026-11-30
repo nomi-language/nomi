@@ -1921,6 +1921,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   let tick = 0; // the tick of the frame the canvas shows
   let furthest = 0; // the furthest tick this run has shown
   let sought = null; // the tick a seek asked for, until its frame is drawn
+  let next = null; // the newest tick the slider asked for while that seek was out
   let dragging = false; // whether the reader holds the slider
   // live answers whether the picture's run goes on: started and not stopped.
   const live = () => runId !== null && !stopped;
@@ -2050,7 +2051,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     unwire = null;
     if (paused) for (const id of runs()) pauseBudget(id, false);
     paused = held = away = dragging = false;
-    sought = null;
+    sought = next = null;
     showTime();
   };
   const stage = {
@@ -2124,6 +2125,12 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       if (sought !== null) {
         if (at !== sought) return;
         sought = null;
+        const then = next;
+        next = null;
+        if (then !== null && then !== at) {
+          stage.seek(then);
+          return;
+        }
       }
       tick = at;
       furthest = Math.max(furthest, at);
@@ -2133,12 +2140,22 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     // (stdcanvas.Browser.Seek): the slider's, and a moving goal lesson's
     // where the reader's picture differs from the goal. Before the program
     // has started, it starts the program held at tick. A picture with no
-    // time control does not seek.
+    // time control does not seek. One seek is out at a time: a seek to an
+    // earlier tick runs the program again from its start, so a slider that
+    // sent one for every step of a drag would queue that work. While a
+    // seek waits for its frame, the control shows the newest tick asked
+    // for, and only that one is sent when the frame arrives.
     seek(at) {
       if (!control) return;
+      at = Math.max(0, Math.round(at));
+      if (live() && sought !== null) {
+        next = tick = at;
+        furthest = Math.max(furthest, at);
+        showTime();
+        return;
+      }
       if (!live()) stage.start();
       if (!live()) return;
-      at = Math.max(0, Math.round(at));
       held = true;
       settle();
       for (const id of runs()) postDisplay(id, "seek", at);
@@ -2184,7 +2201,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
         return;
       }
       held = !held;
-      if (!held) sought = null;
+      if (!held) sought = next = null;
       settle();
       showTime();
     });

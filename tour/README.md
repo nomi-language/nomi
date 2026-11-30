@@ -157,7 +157,9 @@ lets it go on (`resume()`). The slider sets the program's time
 the tick is earlier, passes the ticks up to it at once with the input
 this run saw at each, draws that tick's frame alone and holds the program
 there (internal/stdcanvas package doc, "Seeking"); before the program has
-started, the slider starts it held at that tick. The slider spans
+started, the slider starts it held at that tick. One seek is out at a
+time: while it waits for its frame the control shows the newest tick the
+slider asked for, and only that one is sent next. The slider spans
 `TIME_SPAN_TICKS`, 1000, or reaches the furthest tick the run has shown
 when that is later, and its arrow keys step one tick. An animation has no Stop: after
 an edit ends its run the control stays at the tick shown, and the next

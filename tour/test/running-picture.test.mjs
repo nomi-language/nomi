@@ -291,6 +291,14 @@ test("an animation's picture has one Play control and pauses while the reader ca
       let at = displays().length;
       await seek(0, 50);
       const said = { sought: { ...control(), displays: displays().slice(at).map((m) => [m.call, ...m.args]) } };
+      at = displays().length;
+      for (const tick of [60, 70, 80]) {
+        slider(0).value = String(tick);
+        slider(0).dispatchEvent(new Event("input"));
+      }
+      said.dragging = { ...control(), displays: displays().slice(at).map((m) => [m.call, ...m.args]) };
+      await frames();
+      said.dragged = { ...control(), displays: displays().slice(at).map((m) => [m.call, ...m.args]) };
       await edit();
       said.edited = { ...control(), last: calls().at(-1) };
       await play();
@@ -308,11 +316,13 @@ test("an animation's picture has one Play control and pauses while the reader ca
     })()`);
     assert.deepEqual(sought, {
       sought: { readout: "tick 50", hold: "Play", slider: ["50", "1000"], displays: [["pause"], ["seek", 50]] },
-      edited: { readout: "tick 50", hold: "Play", slider: ["50", "1000"], last: "stop" },
+      dragging: { readout: "tick 80", hold: "Play", slider: ["80", "1000"], displays: [["seek", 60]] },
+      dragged: { readout: "tick 80", hold: "Play", slider: ["80", "1000"], displays: [["seek", 60], ["seek", 80]] },
+      edited: { readout: "tick 80", hold: "Play", slider: ["80", "1000"], last: "stop" },
       again: { readout: "tick 0", hold: "Pause", slider: ["0", "1000"] },
       unstarted: { readout: "tick 20", hold: "Play", slider: ["20", "1000"], draws: 1, displays: [["pause"], ["seek", 20]] },
       played: { hold: "Pause", last: "resume" },
-    }, "the slider holds the program and seeks to its tick; an edit ends the run and Play starts again from tick 0; the slider starts a program that has not started, held at its tick");
+    }, "the slider holds the program and seeks to its tick, one seek out at a time and the newest tick next; an edit ends the run and Play starts again from tick 0; the slider starts a program that has not started, held at its tick");
 
     // A goal lesson whose goal moves: one control under both pictures and
     // no Run, whose Play runs the reader's program and the solution
