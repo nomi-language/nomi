@@ -1,7 +1,6 @@
 ---
 title: "10. Round and round"
 description: "Learn Programming with Nomi, chapter 10: make the sun come back after it leaves, with the remainder of a division, and change its speed."
-next: false
 ---
 
 In chapter 9 the sun crossed the sky once and was gone. In this chapter it
@@ -364,5 +363,4 @@ Restore
 - When a line has several signs, `*`, `/` and `%` are worked out before `+`
   and `-`.
 
-Chapter 11, Decisions, comes next. In it day turns to night. It is not
-written yet.
+Next: [Decisions](/book/decisions/), where day turns to night.
