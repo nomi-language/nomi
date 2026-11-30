@@ -1117,11 +1117,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			return bl.siblingCall(t, site)
 		}
 		if hasNamed {
-			// A seeded iteration call, as its record names it, places its
-			// own `from:` and `f:` (iterReduceCall, iterLoop), since its
-			// callback is lowered in a signaling form and its seed may come
-			// from the callback.
-			if route, _ := bl.g.recordedQualRoute(t, fa.Field.Name); route != routeIterSeeded && route != routeIterLoop {
+			if route, _ := bl.g.recordedQualRoute(t, fa.Field.Name); !route.placesNamedArgs() {
 				return bl.namedQualCall(t, fa)
 			}
 		}
@@ -1215,8 +1211,16 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		if v, k, mobile, ok, handled := bl.stdShortCallRoute(t); handled {
 			return v, k, mobile, ok
 		}
-	}
-	if sig == nil && !hasNamed {
+		if hasNamed && !target.Std.IsZero() {
+			// `encode(b, padded: False)`: its operands placed as
+			// `base64.encode(b, padded: False)` places them, and the call
+			// written positionally then takes the routes below. A route
+			// that places its own (`reduce(xs, from: 0, f: add)`) takes the
+			// call as written, as the qualified spelling does.
+			if route, _ := bl.g.recordedQualRoute(t, target.Std.Name); !route.placesNamedArgs() {
+				return bl.namedQualCall(t, nil)
+			}
+		}
 		if v, k, mobile, ok, handled := bl.bareStdMethodCall(t); handled {
 			return v, k, mobile, ok
 		}

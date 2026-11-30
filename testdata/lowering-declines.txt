@@ -352,8 +352,7 @@ b	-	irScalarBuilder.mapEntryGet | note | "a map pattern key of kind " + kk.nomi(
 a	-	irScalarBuilder.mapEntryGet | false | !ok ¦¦ (kk != keyK && !irMapKeyKind(kk))#1	irmappattern.go:47	irbuild	
 b	-	irScalarBuilder.mapEntryGet | note | "a map pattern over values outside the retained Option payloads: " + mk.nomi()#1	irmappattern.go:51	-	Option of a retained map's value is a retained enum; tried Int, function, Set and Vector values
 b	-	irScalarBuilder.mapEntryGet | false | some == nil ¦¦ len(some.payloads) != 1#1	irmappattern.go:56	-	std Option's Some always has one payload
-b	-	irScalarBuilder.namedQualCall | false | sym == nil#1	irnamedarg.go:51	-	checker records a reference for every qualified callee it resolves
-b	-	irScalarBuilder.namedQualCall | false | unguarded#1	irnamedarg.go:80	-	checker rejects named arguments to anything but a fn, host fn or interface method ("no parameter named", positional payloads)
+b	-	irScalarBuilder.namedQualCall | false | unguarded#1	irnamedarg.go:80	-	checker records a reference for every callee it resolves, and rejects named arguments to anything but a fn, host fn or interface method ("no parameter named", positional payloads)
 b	-	irScalarBuilder.namedQualCall | false | !planned#1	irnamedarg.go:90	-	the record places every written argument (TestElaborationGate), over the parameters of the declaration the call's reference names
 a	-	irScalarBuilder.namedQualCall | false | !ok ¦¦ !irCallOperandKind(k)#1	irnamedarg.go:139	irbuild	
 a	-	irScalarBuilder.namedQualCall | false | !irCallOperandKind(kinds[i])#1	irnamedarg.go:184	irbuild	

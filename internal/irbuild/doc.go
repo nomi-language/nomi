@@ -307,9 +307,10 @@
 // analysis.ResolvedCall: what fills each of the callee's parameters, and
 // the written arguments in evaluation order), and every route reads the
 // record through `callPlan` (callplan.go): a direct call, a sibling file's
-// function, a qualified call with named arguments or omitted defaults, a
-// std short call, a call through a function value, a partial application,
-// `Task.spawn_all`, a supervisor's functions and `Struct.update`. A pipe
+// function, a call with named arguments, a qualified call with omitted
+// defaults, a std short call, a call through a function value, a partial
+// application, `Task.spawn_all`, a supervisor's functions and
+// `Struct.update`. A pipe
 // stage is lowered as its call with the head spliced in first, and reads
 // the stage's record, in which the head fills a slot. A bare `if` or
 // `case` stage is lowered as the stage itself, the head standing for its
@@ -999,7 +1000,15 @@
 // the module's accessor for each omitted slot and then the full body, by
 // one route (`stdShortCallRoute`; stdslotfill.go,
 // which also records what this costs against a wrapper of the shorter
-// arity). The
+// arity). A call that names its arguments and leaves none out
+// (`base64.encode(b, padded: False)`, or `encode(b, padded: False)` by a
+// name an import binds) is placed by one function, `namedQualCall`
+// (irnamedarg.go): its operands are evaluated as written and stand in, in
+// slot order, for the same call written positionally, which then takes the
+// route a positional call of that spelling takes. A route that places its
+// own named arguments (`stdRoute.placesNamedArgs`: a seeded iteration
+// call, `Iter.loop`, `Struct.update`) takes the call as written, however it
+// is spelled. The
 // shared lowering retains no generic function, so for one (`Iter.sort_by(xs,
 // key: f)`, past `direction: Direction = Direction.Ascending`) the program
 // builds the accessor, in a gen of the declaring module at the call's type
