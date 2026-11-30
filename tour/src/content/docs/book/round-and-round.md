@@ -172,9 +172,9 @@ the count starts again, and 250 is two 100s with 50 left over.
 
 ## Your turn
 
-Each of these programs has a goal picture that moves. Press **Run** on the
-goal to watch it. Then change the program until yours moves the same way,
-and press **Run** on yours to compare.
+Each of these programs has a goal picture that moves. **Run** plays the goal
+and yours side by side, tick by tick; pause, or drag the slider, to compare
+them at any tick. Change the program until yours moves the same way.
 
 ### A faster sun
 

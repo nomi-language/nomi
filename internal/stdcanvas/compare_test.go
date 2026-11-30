@@ -86,7 +86,8 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 
 // CompareSeen compares a run's first frame with the goal's, and then, when
 // the goal moves, the run's later frame with the goal's: a picture that
-// starts right and then differs, or never moves, is named so.
+// starts right and then differs, or never moves, is named so, and is
+// reported as differing later.
 func TestCompareSeen_ComparesTheLaterFrameWhenTheGoalMoves(t *testing.T) {
 	frame := func(x string) *Frame {
 		f, err := ParseFrame("Stage{width: 400, height: 300}\nSave\nMove{x: " + x + ", y: 0}\nText{words: \"🌞\", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n")
@@ -106,19 +107,21 @@ func TestCompareSeen_ComparesTheLaterFrameWhenTheGoalMoves(t *testing.T) {
 		goal, yours Seen
 		same        bool
 		want        string
+		later       bool
 	}{
-		{"the same moves", moves, moves, true, ""},
-		{"starts elsewhere", moves, Seen{First: *frame("0"), Later: frame("-140")}, false, DifferentPlace},
-		{"starts right, then elsewhere", moves, Seen{First: *frame("-200"), Later: frame("-170")}, false, "It starts right, but a moment later a shape is in a different place."},
-		{"starts right, then turned", moves, Seen{First: *frame("-200"), Later: &turned}, false, "It starts right, but a moment later your picture is not the same."},
-		{"starts right, and stays there", moves, Seen{First: *frame("-200"), Later: frame("-200")}, false, "It starts right, but a moment later a shape is in a different place."},
-		{"starts right, and draws once", moves, stands, false, StopsMoving},
+		{"the same moves", moves, moves, true, "", false},
+		{"starts elsewhere", moves, Seen{First: *frame("0"), Later: frame("-140")}, false, DifferentPlace, false},
+		{"starts right, then elsewhere", moves, Seen{First: *frame("-200"), Later: frame("-170")}, false, "It starts right, but a moment later a shape is in a different place.", true},
+		{"starts right, then turned", moves, Seen{First: *frame("-200"), Later: &turned}, false, "It starts right, but a moment later your picture is not the same.", true},
+		{"starts right, and stays there", moves, Seen{First: *frame("-200"), Later: frame("-200")}, false, "It starts right, but a moment later a shape is in a different place.", true},
+		{"starts right, and draws once", moves, stands, false, StopsMoving, true},
 		// A goal that stands still is compared by its first frame alone.
-		{"a still goal, a moving picture", stands, moves, true, ""},
+		{"a still goal, a moving picture", stands, moves, true, "", false},
+		{"a still goal, another picture", stands, Seen{First: *frame("0")}, false, DifferentPlace, false},
 	} {
-		same, got := CompareSeen(c.goal, c.yours)
-		if same != c.same || got != c.want {
-			t.Errorf("%s: CompareSeen answers %v, %q; want %v, %q", c.name, same, got, c.same, c.want)
+		same, got, later := CompareSeen(c.goal, c.yours)
+		if same != c.same || got != c.want || later != c.later {
+			t.Errorf("%s: CompareSeen answers %v, %q, later %v; want %v, %q, later %v", c.name, same, got, later, c.same, c.want, c.later)
 		}
 	}
 }
@@ -155,6 +158,29 @@ func TestWatch_KeepsTheFirstAndTheLaterFrame(t *testing.T) {
 	}
 	if seen, drew := run(3, 0); drew || seen.Later != nil || len(seen.First.Steps) != 0 {
 		t.Errorf("nothing shown: %v %+v; want nothing", drew, seen)
+	}
+}
+
+// After Restart a watch keeps the frames of the run that starts again,
+// counting its ticks from its start.
+func TestWatch_RestartWatchesTheRunThatStartsAgain(t *testing.T) {
+	frame := func(n int64) Frame { return Frame{Stage: Stage{Width: 400, Height: 300 + n}} }
+	w := NewWatch(NewRecording(make([]Input, 10)...), 2)
+	w.Present(frame(50))
+	w.NextInput()
+	w.Present(frame(51))
+	w.Restart()
+	if _, drew := w.Seen(); drew {
+		t.Fatal("after Restart the watch has still seen a frame")
+	}
+	w.Present(frame(0))
+	for n := int64(1); n <= 3; n++ {
+		w.NextInput()
+		w.Present(frame(n))
+	}
+	seen, drew := w.Seen()
+	if !drew || seen.First.Text() != frame(0).Text() || seen.Later == nil || seen.Later.Text() != frame(2).Text() {
+		t.Errorf("the run that started again: %v %+v; want its first frame and its frame of tick 2", drew, seen)
 	}
 }
 

@@ -2,8 +2,8 @@
 // pictures, the goal and the reader's, and has one button: the Run on the
 // reader's picture, which runs the program there and compares its first
 // frame with the goal. A goal that moves also has a later frame, which the
-// Run sends with the goal, and a Run on the goal's picture, which plays the
-// solution there. A lesson with tests keeps its Check. A lesson of several
+// Run sends with the goal, and the same Run plays the solution on the
+// goal's picture beside the reader's. A lesson with tests keeps its Check. A lesson of several
 // files (`// FILE:` sections) is wired as one of one file, and its
 // solution shows as tabs. The test loads tour-client.mjs into headless
 // Chrome over the DevTools protocol, on a page holding a goal lesson of one
@@ -57,24 +57,24 @@ window.Worker = class {
       else if (m.op === "format") send({ id: m.id, op: "format", output: m.source, error: "" });
       else if (m.op === "hover") send({ id: m.id, op: "hover", markdown: "" });
       else if (m.op === "still" || m.op === "display" || m.op === "resize") return;
-      else {
-        send({ id: m.id, kind: "start" });
-        send({ id: m.id, kind: "sem", semtokens: m.files ? {} : [] });
+      else for (const p of m.op === "draw" ? m.pictures : [m]) {
+        send({ id: p.id, kind: "start" });
+        send({ id: p.id, kind: "sem", semtokens: p.files ? {} : [] });
         if (m.op === "draw") {
-          send({ id: m.id, kind: "frame" });
-          if (m.goal !== undefined && m.later !== undefined) {
-            const matches = m.source.includes("tick * 2 ");
+          send({ id: p.id, kind: "frame", tick: 0 });
+          if (p.goal !== undefined && p.later !== undefined) {
+            const matches = p.source.includes("tick * 2 ");
             const difference = matches ? ""
-              : m.source.includes("show()") ? "It starts right, but your picture should keep moving, and it stops."
+              : p.source.includes("show()") ? "It starts right, but your picture should keep moving, and it stops."
               : "It starts right, but a moment later a shape is in a different place.";
-            send({ id: m.id, kind: "compared", compared: { frame: m.goal, matches, difference } });
-          } else if (m.goal !== undefined) {
-            const matches = m.source.includes("circle(100)");
-            send({ id: m.id, kind: "compared", compared: { frame: matches ? m.goal : "${circle(30)}", matches, difference: matches ? "" : "A shape is a different size." } });
+            send({ id: p.id, kind: "compared", compared: { frame: p.goal, matches, difference, tick: 30 } });
+          } else if (p.goal !== undefined) {
+            const matches = p.source.includes("circle(100)");
+            send({ id: p.id, kind: "compared", compared: { frame: matches ? p.goal : "${circle(30)}", matches, difference: matches ? "" : "A shape is a different size.", tick: 0 } });
           }
-          send({ id: m.id, kind: "drawn" });
+          send({ id: p.id, kind: "drawn" });
         }
-        send({ id: m.id, kind: "run", output: "", error: "", stage: "" });
+        send({ id: p.id, kind: "run", output: "", error: "", stage: "" });
       }
     }, 0);
   }
@@ -111,9 +111,12 @@ const widgets = () => document.querySelectorAll(".nomi-interactive:not(.nomi-sol
 const bar = (i) => widgets()[i].nextElementSibling;
 const status = (i) => bar(i).querySelector(".nomi-lesson-status");
 const stills = () => window.posted.filter((m) => m.op === "still").map((m) => m.frame);
-const runs = () => window.posted.filter((m) => !m.op || m.op === "draw").map((m) => ({ ...m, canvas: undefined }));
+// A drawing run is its first picture's, with the picture beside it as
+// beside.
+const picture = (p) => ({ ...p, canvas: undefined });
+const runs = () => window.posted.filter((m) => !m.op || m.op === "draw")
+  .map((m) => m.op === "draw" ? { op: "draw", ...picture(m.pictures[0]), beside: m.pictures[1] && picture(m.pictures[1]) } : picture(m));
 const yours = (i) => widgets()[i].querySelector(".nomi-goal-pair .nomi-stage:last-child .nomi-run-button");
-const goalRun = (i) => widgets()[i].querySelector(".nomi-goal-pair .nomi-stage:first-child .nomi-run-button");
 const run = async (i, code) => {
   const ta = widgets()[i].querySelector("textarea");
   if (code !== undefined) {
@@ -180,12 +183,12 @@ test("a goal lesson's one button is Run, which shows the reader's picture and co
     assert.deepEqual(loaded, {
       one: goalLessonShown,
       two: { ...goalLessonShown, tabs: ["main.nomi", "nomi.toml"] },
-      moving: { ...goalLessonShown, runButtons: ["Run", "Run"], buttons: ["Run", "Run"] },
+      moving: goalLessonShown,
       stills: [circle(100), circle(30), circle(100), circle(30), at(-100), at(-100)],
       format: { tag: "BUTTON", type: "button", name: "Format the code (Shift+Alt+F)", title: "Format the code (Shift+Alt+F)", text: "", icon: 1 },
       testLessonButtons: ["Check"],
       runs: 0,
-    }, "each goal lesson's pictures draw their frames and its reader's Run is its one button, but for a goal that moves, whose picture has a Run too; Format is an icon button, and a lesson with tests keeps Check");
+    }, "each goal lesson's pictures draw their frames and its reader's Run is its one button, a moving goal's too; Format is an icon button, and a lesson with tests keeps Check");
 
     for (const [i, starterCode, solvedCode] of [[0, program(30), program(100)], [2, project(30), program(100)]]) {
       const starter = await page.evaluate(`(async () => {${IN_PAGE} return run(${i}); })()`);
@@ -204,7 +207,9 @@ test("a goal lesson's one button is Run, which shows the reader's picture and co
 
     // A goal that moves: Run sends both of its frames, and the lesson bar
     // passes a picture that moves as the goal does, and says when one
-    // starts right and then differs, or stops.
+    // starts right and then differs, or stops. The same Run plays the
+    // solution on the goal's picture beside the reader's program, compared
+    // with nothing, and the solution's code stays hidden.
     for (const [code, passed, text] of [
       [undefined, false, "Not yet: your picture is not the same as the goal. It starts right, but a moment later a shape is in a different place."],
       [once, false, "Not yet: your picture is not the same as the goal. It starts right, but your picture should keep moving, and it stops."],
@@ -216,29 +221,11 @@ test("a goal lesson's one button is Run, which shows the reader's picture and co
       assert.equal(got.run.op, "draw");
       assert.equal(got.run.goal, at(-100), "Run sends the goal's first frame");
       assert.equal(got.run.later, at(-40), "and its later frame");
+      assert.equal(got.run.beside?.source, slide(2), "and runs the solution beside it");
+      assert.equal(got.run.beside?.goal, undefined, "with nothing to compare");
     }
-
-    // The goal's Run plays the solution on the goal's picture, compares
-    // nothing, and leaves the solution's code hidden.
-    const played = await page.evaluate(`(async () => {${IN_PAGE}
-      const said = status(3).textContent;
-      const before = runs().length;
-      goalRun(3).click();
-      const running = goalRun(3).textContent;
-      await waitFor("the goal's run", () => runs().length > before && goalRun(3).textContent === "Run");
-      return {
-        running,
-        run: runs().at(-1),
-        said: status(3).textContent === said,
-        hidden: document.querySelectorAll(".nomi-lesson-solution")[3].hidden,
-      };
-    })()`);
-    assert.equal(played.running, "Stop", "the goal's Run reads Stop while the solution plays");
-    assert.equal(played.run.op, "draw", "the goal's Run draws");
-    assert.equal(played.run.source, slide(2), "on the solution's code");
-    assert.equal(played.run.goal, undefined, "with nothing to compare");
-    assert.equal(played.said, true, "the lesson bar says what it said");
-    assert.equal(played.hidden, true, "the solution stays hidden");
+    const hidden = await page.evaluate(`document.querySelectorAll(".nomi-lesson-solution")[3].hidden`);
+    assert.equal(hidden, true, "the solution stays hidden");
 
     // The two-file lesson ran its tabs stitched, and its solution shows as
     // tabs like the lesson's own.

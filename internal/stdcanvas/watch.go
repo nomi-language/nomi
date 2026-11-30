@@ -45,6 +45,17 @@ func (w *Watch) NextInput() (Input, bool) {
 	return w.Display.NextInput()
 }
 
+// Restart forgets what the watch has seen, for a program that runs again
+// from its start on the same display, as a seek back makes it (Browser.Ended).
+// The run watched is then the one that starts again, which, given the
+// input the display recorded, shows the same frames at the same ticks.
+func (w *Watch) Restart() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.asked = 0
+	w.first, w.shown, w.later = nil, nil, nil
+}
+
 // Seen is what a goal lesson compares of a run: its first frame, the empty
 // frame when it presented none, and its frame at the later tick, nil when
 // it showed none (Watch).

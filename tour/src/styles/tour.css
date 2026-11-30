@@ -473,8 +473,10 @@ pre.nomi-tour {
    example runs only when the reader presses it. It is
    filled while the code has changed since the last run. While a run is in
    flight it says "Running", is disabled, and a spinner takes the play
-   triangle's place. */
-.nomi-run-button {
+   triangle's place. A running picture's Pause button (.nomi-hold-button)
+   looks the same. */
+.nomi-run-button,
+.nomi-hold-button {
   display: inline-flex;
   align-items: center;
   height: 18px;
@@ -491,12 +493,14 @@ pre.nomi-tour {
   white-space: nowrap;
   cursor: pointer;
 }
-.nomi-run-button::before {
+.nomi-run-button::before,
+.nomi-hold-button::before {
   content: "\25B6"; /* a play triangle */
   margin-right: 0.4em;
   font-size: 0.85em;
 }
 .nomi-run-button:hover,
+.nomi-hold-button:hover,
 .nomi-run-button.is-stale {
   background: var(--sl-color-accent);
   border-color: var(--sl-color-accent);
@@ -519,7 +523,8 @@ pre.nomi-tour {
   border-top-color: transparent;
   animation: nomi-spin 0.75s linear infinite;
 }
-.nomi-run-button:focus-visible {
+.nomi-run-button:focus-visible,
+.nomi-hold-button:focus-visible {
   outline: 2px solid var(--sl-color-accent);
   outline-offset: 1px;
 }
@@ -1311,6 +1316,41 @@ button.nomi-copy > svg + svg {
    the play triangle's place. */
 .nomi-run-button.is-stop::before {
   content: "\25A0";
+}
+/* A running picture's time control (tour-client.mjs's drawingStage): the
+   tick of the frame it shows and its Pause button, beside Stop, and the
+   slider under the canvas, as wide as the canvas. Pause shows two bars,
+   and while the program is held reads Play with the play triangle. */
+.nomi-stage-tick {
+  flex: 0 0 auto;
+  min-width: 7ch;
+  text-align: right;
+  font-family: var(--sl-font-mono);
+  font-size: 0.72em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--tour-fg) 70%, var(--tour-out-bg));
+}
+.nomi-hold-button::before {
+  content: "\275A\275A";
+  letter-spacing: -0.2em;
+}
+.nomi-hold-button.is-held::before {
+  content: "\25B6";
+  letter-spacing: normal;
+}
+.nomi-stage-time {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 2em);
+  max-width: calc(70vh * var(--stage-width, 4) / var(--stage-height, 3));
+  margin: 0.5em 1em 0;
+  accent-color: var(--sl-color-accent);
+}
+.nomi-stage-tick[hidden],
+.nomi-hold-button[hidden],
+.nomi-stage-time[hidden] {
+  display: none;
 }
 /* A ```nomi-run predict block's output panel before Show me: the question
    and its button in place of the picture and the output. */

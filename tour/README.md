@@ -123,24 +123,40 @@ frame's first line names, as wide as the panel and sized in device
 pixels. Before any run the
 worker draws the recorded frame on it (`nomiStill`, the Go display the
 program draws with, reading the frame's text). Run hands a fresh canvas
-to the worker as an `OffscreenCanvas` (`{ op: "draw" }`) and the button
-reads Stop. `nomiDraw` starts the program on its own goroutine and returns,
-and the run's end arrives as a plain run's answer, its tests' report
-included. While the canvas has focus every key but Escape reaches the
-program (`{ op: "display" }`), and the keys that scroll the page do not
+to the worker as an `OffscreenCanvas` (`{ op: "draw", pictures }`, each
+picture `{ id, source, canvas }`) and the button reads Stop. `nomiDraw`
+starts each picture's program on its own goroutine, all on one clock
+(`stdcanvas.Clock`), and returns, and each run's end arrives as a plain
+run's answer, its tests' report included. One block's pictures run at a
+time. While the canvas has focus every key but Escape reaches the
+program (`{ op: "display", id }`), and the keys that scroll the page do not
 scroll it unless Ctrl, Cmd or Alt is held; Escape and leaving it give the
 keys back, and leaving it lets go of every key and the button. A click
 focuses it, and the pointer and its main button are the program's. Stop, an edit, or another picture's Run stops it,
-leaving its last frame. While the canvas is out of the window or the page
-is hidden, the page pauses the program (`pause()` and `resume()` among the
-`display` calls): the display holds it at its next input, with every key
-and the button let go, and the program goes on from where it was when the
-canvas is in sight again. The button reads Stop throughout, and Stop ends
-a paused program. The worker reports a frame a few times a second;
-the page gives the first frame and the tests the run budget, and between
-frames `FRAME_BUDGET_MS`, past which it replaces the worker and says the
-program stopped responding. No budget runs while the program is paused,
-and the one it was in starts again whole when it goes on. A lesson that draws and has tests checks its
+leaving its last frame.
+
+While the program runs the picture has a time control: the tick of the
+frame it shows ("tick 137") and a Pause button beside Stop, and a slider
+under the canvas. The worker reports each frame drawn with its tick
+(`{ kind: "frame", tick }`). Pause holds the program (`pause()` among the
+`display` calls) and reads Play until the reader lets it go on
+(`resume()`). The slider sets the program's time (`seek(tick)`): the
+display runs the program again from its start when the tick is earlier,
+passes the ticks up to it at once with the input this run saw at each,
+draws that tick's frame alone and holds the program there (internal/stdcanvas
+package doc, "Seeking"). The slider reaches `TIME_ROOM_TICKS`, 5 seconds
+of ticks, past the furthest tick the run has shown, and its arrow keys step
+one tick. While the canvas is out of the window or the page is hidden,
+the page pauses the program too, and it goes on from where it was when
+the canvas is in sight again, unless the reader paused it. The button
+reads Stop throughout, Stop ends a paused program, and Stop and an edit put
+the control away. The page gives the first frame and the tests the run
+budget, and between frames `FRAME_BUDGET_MS`, past which it replaces the
+worker and says the program stopped responding. No budget runs while the
+program is paused or held by a seek, and the one it was in starts again
+whole when it goes on.
+
+A lesson that draws and has tests checks its
 tests alone (`nomiRun`'s mode `tests`). A goal lesson, one with no tests,
 gets a second picture, "Goal", beside its own, "Yours" (`.nomi-goal-pair`
 in `tour.css`): `rehype-shiki.mjs` carries the frame section after its
@@ -149,10 +165,12 @@ worker draws it as it draws any recorded frame. A goal that moves ends
 that section with a `later frame:` line and the frame the solution showed
 at the recording screen's last tick, which the solution carries as
 `data-nomi-goal-later`. A goal lesson has no Check: the Run on "Yours" is
-its one button, but for a goal that moves, whose picture has a Run too,
-which plays the solution there through `drawOnStage` as any drawing block
-runs, its code still hidden. The reader's drawing run carries the goal
-(`{ op: "draw", goal, later }`), and `nomiDraw` watches what the program
+its one button. For a goal that moves, that Run also plays the solution
+on "Goal", its code still hidden, as a second picture of the same `draw`
+message: the two programs pass their ticks together, the goal's gets no
+keys, and the one time control on "Yours" pauses, seeks and stops both.
+The reader's drawing run carries the goal
+(`{ goal, later }` in its picture), and `nomiDraw` watches what the program
 shows (`stdcanvas.Watch`): its first frame, and its frame when it asks
 for the input after that last tick. It compares them with the goal
 (`stdcanvas.CompareSeen`, an empty frame when the run ends with none) and
@@ -162,7 +180,9 @@ or the run's end, so a game that runs on is judged by those frames.
 `drawOnStage` hands it to the lesson bar: done, or "Not yet: your picture
 is not the same as the goal." and a sentence naming the first difference,
 which for a picture that starts right begins "It starts right, but a
-moment later"; an error the run ends with replaces it. Without
+moment later"; an error the run ends with replaces it. A run that differs
+is held at the tick whose frames differ, 0 or the later tick, which the
+answer names (`tick`), so the reader sees the two frames side by side. Without
 `OffscreenCanvas` the picture says so and Run runs the tests, or for a
 goal lesson runs main on the recording screen (`nomiRun`'s mode
 `frame`), which answers the same comparison. A block of several files gets the same picture (`drawOnStage` runs

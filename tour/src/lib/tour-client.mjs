@@ -112,7 +112,7 @@ function syntax() {
 
 // --- execution worker (shared per page), created lazily, killed on timeout ---
 let worker = null;
-const pending = new Map(); // reqId -> { msg, cbs, budget, loadTimer, runTimer, phase, paused } (budget)
+const pending = new Map(); // reqId -> { id, msg, cbs, budget, loadTimer, runTimer, phase, paused } (track, budget)
 const formatCbs = new Map(); // reqId -> { cb, msg }
 const semCbs = new Map(); // reqId -> { cb, msg }
 let reqSeq = 0;
@@ -173,10 +173,10 @@ function ensureWorker() {
       budget(p);
       p.cbs.onSem?.(m.semtokens, m.frame);
     } else if (m.kind === "frame") {
-      // A block that draws presented a frame: its frame budget starts again.
+      // A block that draws drew a frame: its frame budget starts again.
       p.phase = "frame";
       budget(p);
-      p.cbs.onFrame?.();
+      p.cbs.onFrame?.(m.tick ?? 0);
     } else if (m.kind === "drawn") {
       // Its main returned, and its tests run within the run budget.
       p.phase = "tests";
@@ -265,12 +265,16 @@ function fail(id, reason = TIMED_OUT) {
   p.cbs.onFail?.(reason, "run");
 }
 
-// transfer lists what msg hands to the worker: a drawing run's canvas.
-function post(msg, cbs, budget = RUN_BUDGET_MS, transfer = []) {
+function post(msg, cbs, budget = RUN_BUDGET_MS) {
   ensureWorker();
-  const loadTimer = setTimeout(() => fail(msg.id), LOAD_BUDGET_MS);
-  pending.set(msg.id, { msg, cbs, budget, loadTimer, runTimer: null, phase: null, paused: false });
-  worker.postMessage(msg, transfer);
+  track(msg.id, msg, cbs, budget);
+  worker.postMessage(msg);
+}
+
+// track waits for run id, sent in msg, within its budgets (budget).
+function track(id, msg, cbs, budget) {
+  const loadTimer = setTimeout(() => fail(id), LOAD_BUDGET_MS);
+  pending.set(id, { id, msg, cbs, budget, loadTimer, runTimer: null, phase: null, paused: false });
 }
 
 // budget starts p's run timer again for the phase its run is in: "run"
@@ -284,7 +288,7 @@ function budget(p) {
   clearTimeout(p.runTimer);
   p.runTimer = null;
   if (p.phase === null || (p.paused && p.phase !== "tests")) return;
-  const id = p.msg.id;
+  const id = p.id;
   if (p.phase === "frame") p.runTimer = setTimeout(() => fail(id, STALLED), FRAME_BUDGET_MS);
   else p.runTimer = setTimeout(() => fail(id), p.phase === "tests" ? RUN_BUDGET_MS : p.budget);
 }
@@ -318,28 +322,37 @@ function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "",
   post(msg, cbs, manual ? MANUAL_RUN_BUDGET_MS : RUN_BUDGET_MS);
 }
 
-// dispatchDraw runs a block that draws on canvas, an OffscreenCanvas the
-// worker takes, until the program ends or the reader stops it (postDisplay).
-// cbs.onFrame hears of its frames, and cbs.onRun of its end. files names a
-// multi-file source's Nomi tabs, as for a run. A goal lesson's run takes
-// goal, the goal's first frame as text, and later, its later frame or null
-// for a goal whose program has ended by then, and cbs.onCompared hears once how what the
-// run shows compares with them.
-function dispatchDraw(id, source, canvas, cbs, files, goal = null, later = null) {
-  const msg = files ? { id, op: "draw", source, canvas, files } : { id, op: "draw", source, canvas };
-  if (goal !== null) msg.goal = goal;
-  if (goal !== null && later !== null) msg.later = later;
-  post(msg, cbs, RUN_BUDGET_MS, [canvas]);
+// dispatchDraw runs a block's pictures, runs, together on one clock, each
+// { id, source, canvas, cbs, files, goal, later }: a program on canvas, an
+// OffscreenCanvas the worker takes, until it ends or the reader stops it
+// (postDisplay). cbs.onFrame hears the tick of each frame it draws, and
+// cbs.onRun of its end. files names a multi-file source's Nomi tabs, as
+// for a run. A goal lesson's run takes goal, the goal's first frame as
+// text, and later, its later frame or null for a goal whose program has
+// ended by then, and cbs.onCompared hears once how what the run shows
+// compares with them.
+function dispatchDraw(runs) {
+  ensureWorker();
+  const pictures = runs.map(({ id, source, canvas, files, goal, later }) => {
+    const p = { id, source, canvas };
+    if (files) p.files = files;
+    if (goal != null) p.goal = goal;
+    if (goal != null && later != null) p.later = later;
+    return p;
+  });
+  const msg = { op: "draw", pictures };
+  for (const r of runs) track(r.id, msg, r.cbs, RUN_BUDGET_MS);
+  worker.postMessage(msg, runs.map((r) => r.canvas));
 }
 
-// postDisplay hands the drawing run what the reader does: key(code, down),
+// postDisplay hands drawing run id what the reader does: key(code, down),
 // pointer(x, y), button(down), letGo() or stop(), resize(width, height)
-// for its canvas, or pause() and resume() as its picture goes out of
-// sight and comes back (stdcanvas.Browser.Events). With no drawing run
-// the worker drops it.
-function postDisplay(call, ...args) {
-  if (!worker) return;
-  worker.postMessage({ op: "display", call, args });
+// for its canvas, pause() and resume() as the reader pauses it or loses
+// sight of it and as it goes on, or seek(tick) (stdcanvas.Browser.Events).
+// For a run that has ended the worker drops it.
+function postDisplay(id, call, ...args) {
+  if (!worker || id === null) return;
+  worker.postMessage({ op: "display", id, call, args });
 }
 
 // postStill draws frame, a recorded frame's text, on canvas, an
@@ -1710,22 +1723,37 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // drawn by the worker (nomiStill). Run hands a fresh canvas to the worker
 // as an OffscreenCanvas (a canvas transfers once), where the program draws
 // on it from Go; the button reads Stop until the program ends, and Stop
-// leaves its last frame showing. While the canvas is out of the window or
-// the page is hidden the program is paused, and it goes on when the
-// canvas is in sight again (drawingStage's pause). One picture's program
-// runs at a time on a page. While the canvas has focus (a click gives it focus) every key but
-// Escape goes to the program, and the keys that scroll the page do not,
-// unless Ctrl, Cmd or Alt is held; Escape and leaving it give the keys
-// back, and leaving it lets go of every key and the button. A goal
-// lesson's panel has a second picture before it, the goal, which shows
-// its frame, and when the goal moves has a Run that runs the solution on
-// it, so the reader can watch the goal move.
+// leaves its last frame showing. While the program runs, the picture has a
+// time control: the tick of the frame it shows ("tick 137") and a Pause
+// button beside Stop, and a slider under the canvas. Pause holds the
+// program and reads Play until the reader lets it go on. The slider sets
+// the program's time: the picture shows the frame of the tick chosen and
+// the program is held there (stdcanvas.Browser.Seek); it reaches
+// TIME_ROOM_TICKS past the furthest tick the run has shown, and its arrow
+// keys step one tick. While the canvas is out of the window or the page is
+// hidden the program is paused too, and it goes on when the canvas is in
+// sight again, unless the reader paused it (drawingStage's settle). One
+// block's pictures run at a time on a page. While the canvas has focus (a
+// click gives it focus) every key but Escape goes to the program, and the
+// keys that scroll the page do not, unless Ctrl, Cmd or Alt is held;
+// Escape and leaving it give the keys back, and leaving it lets go of
+// every key and the button. A goal lesson's panel has a second picture
+// before it, the goal, which shows its frame. When the goal moves, the
+// reader's Run runs the solution on the goal's picture beside the reader's
+// program, the two in step on one clock, and the one time control holds,
+// seeks and stops both; the goal's program gets no keys.
 
 // The keys, by KeyboardEvent.code, that scroll a page or move its focus,
 // which do nothing else while the picture has the keys.
 const SCROLL_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "PageUp", "PageDown", "Home", "End"];
 const STAGE_RUN_LABEL = "Run the program on its picture";
 const STAGE_STOP_LABEL = "Stop the program";
+const STAGE_PAUSE_LABEL = "Pause the program";
+const STAGE_PLAY_LABEL = "Let the program go on from this tick";
+const STAGE_TIME_LABEL = "The program's time, in ticks";
+// How far past the furthest tick a run has shown its time slider reaches:
+// 5 seconds of ticks.
+const TIME_ROOM_TICKS = 300;
 // Run then runs the tests, or a goal lesson's comparison (drawOnStage).
 const NO_OFFSCREEN_NOTE = "This browser cannot show the picture.";
 
@@ -1748,13 +1776,17 @@ function frameOf(pre) {
   return pre.dataset.nomiDraws === "1" ? pre.querySelector("span[data-nomi-frame]")?.textContent ?? "" : null;
 }
 
-// drawingStage builds a block's picture, titled label. launch(canvas)
-// starts the program on canvas, an OffscreenCanvas, or with no
-// OffscreenCanvas in this browser (null) runs its tests, and answers the
-// run's id; the block calls ended(id) when that run reports its end. With
-// no launch the picture only shows frames, and has no Run button: a goal
-// lesson's goal whose program shows one picture and ends.
-function drawingStage(frame, launch, label = PICTURE_LABEL) {
+// drawingStage builds a block's picture, titled label. launch(canvases)
+// starts the program on canvases[0], an OffscreenCanvas, and a partner's
+// on canvases[1], or with no OffscreenCanvas in this browser (null) runs
+// its tests, and answers the runs' ids, this picture's first; the block
+// calls ended(id) when a run reports its end, and shown(id, tick) for each
+// frame it draws. With no launch the picture only shows frames, and has no
+// Run button and no time control: a goal lesson's goal. partner, a picture
+// with no launch, is a goal that moves: Run lends its canvas to the
+// solution's program (lend, follow), which runs beside this one's, in
+// step, and this picture's time control and Stop reach both.
+function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null) {
   const el = document.createElement("div");
   el.className = "nomi-stage";
   const head = document.createElement("div");
@@ -1768,8 +1800,21 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "nomi-run-button";
+  // The time control: the tick readout and Pause in the head, the slider
+  // under the canvas.
+  const readout = document.createElement("span");
+  readout.className = "nomi-stage-tick";
+  const hold = document.createElement("button");
+  hold.type = "button";
+  hold.className = "nomi-hold-button";
+  const time = document.createElement("input");
+  time.type = "range";
+  time.className = "nomi-stage-time";
+  time.min = "0";
+  time.step = "1";
+  time.setAttribute("aria-label", STAGE_TIME_LABEL);
   head.append(title, note);
-  if (launch) head.append(button);
+  if (launch) head.append(readout, hold, button);
   el.append(head);
   let canvas = null;
   // fresh puts a new canvas in the old one's place, since a canvas is
@@ -1783,6 +1828,8 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
       [c.width, c.height] = shape;
       c.style.setProperty("--stage-width", String(shape[0]));
       c.style.setProperty("--stage-height", String(shape[1]));
+      time.style.setProperty("--stage-width", String(shape[0]));
+      time.style.setProperty("--stage-height", String(shape[1]));
     }
     if (launch) {
       c.tabIndex = 0;
@@ -1796,6 +1843,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
     return c;
   };
   fresh();
+  if (launch) el.append(time);
   const supported = typeof OffscreenCanvas === "function" && typeof canvas.transferControlToOffscreen === "function";
   // size is the canvas's box in device pixels, or its own size before it
   // has a box.
@@ -1810,15 +1858,40 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
     [c.width, c.height] = size(c);
     return c.transferControlToOffscreen();
   };
-  // wire sends what the reader does on c to the drawing run, and answers
-  // what undoes it.
-  const wire = (c) => {
+  let runId = null; // this picture's run in flight, or null
+  let unwire = null;
+  let timed = false; // whether the time control shows: from Run to Stop or the run's end
+  let paused = false; // whether the display holds the programs
+  let held = false; // whether the reader paused them (Pause, the slider)
+  let away = false; // whether the reader cannot see the picture
+  let tick = 0; // the tick of the frame the canvas shows
+  let furthest = 0; // the furthest tick this run has shown
+  let sought = null; // the tick a seek asked for, until its frame is drawn
+  let dragging = false; // whether the reader holds the slider
+  // runs is the runs this picture's controls reach: its own, and its
+  // partner's while that runs.
+  const runs = () => [runId, partner?.running() ?? null].filter((id) => id !== null);
+  // wire sends what the reader does on c to the run: its size, and with
+  // inputs the keys, the pointer and whether the reader can see it. It
+  // answers what undoes it.
+  const wire = (c, inputs) => {
     let [width, height] = [c.width, c.height];
     const undo = [];
     const on = (type, listener) => {
       c.addEventListener(type, listener);
       undo.push(() => c.removeEventListener(type, listener));
     };
+    if (typeof ResizeObserver === "function") {
+      const observer = new ResizeObserver(() => {
+        const [w, h] = size(c);
+        if (w === width && h === height) return;
+        [width, height] = [w, h];
+        postDisplay(runId, "resize", width, height);
+      });
+      observer.observe(c);
+      undo.push(() => observer.disconnect());
+    }
+    if (!inputs) return () => undo.forEach((f) => f());
     // Where a pointer event is, in the canvas's pixels.
     const at = (e) => {
       const box = c.getBoundingClientRect();
@@ -1831,16 +1904,16 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
       }
       if (!e.code || e.code === "Escape") return;
       if (SCROLL_KEYS.includes(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault();
-      postDisplay("key", e.code, down);
+      postDisplay(runId, "key", e.code, down);
     };
     on("keydown", key(true));
     on("keyup", key(false));
     // A key or button let go elsewhere sends nothing here.
-    on("blur", () => postDisplay("letGo"));
-    on("pointermove", (e) => postDisplay("pointer", ...at(e)));
+    on("blur", () => postDisplay(runId, "letGo"));
+    on("pointermove", (e) => postDisplay(runId, "pointer", ...at(e)));
     on("pointerdown", (e) => {
       c.focus({ preventScroll: true });
-      postDisplay("pointer", ...at(e));
+      postDisplay(runId, "pointer", ...at(e));
       if (e.button !== 0) return;
       // The button's release reaches the canvas even off its edge.
       try {
@@ -1848,29 +1921,22 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
       } catch {
         // A pointer the browser no longer has: its release came already.
       }
-      postDisplay("button", true);
+      postDisplay(runId, "button", true);
     });
     const release = (e) => {
       if (e.button !== 0 && e.type === "pointerup") return;
-      postDisplay("pointer", ...at(e));
-      postDisplay("button", false);
+      postDisplay(runId, "pointer", ...at(e));
+      postDisplay(runId, "button", false);
     };
     on("pointerup", release);
     on("pointercancel", release);
-    if (typeof ResizeObserver === "function") {
-      const observer = new ResizeObserver(() => {
-        const [w, h] = size(c);
-        if (w === width && h === height) return;
-        [width, height] = [w, h];
-        postDisplay("resize", width, height);
-      });
-      observer.observe(c);
-      undo.push(() => observer.disconnect());
-    }
-    // The program pauses while the canvas is out of the window or the
-    // page is hidden, and goes on when both are back (pause).
+    // The programs pause while the canvas is out of the window or the
+    // page is hidden, and go on when both are back (settle).
     let inView = true;
-    const look = () => pause(!inView || document.visibilityState === "hidden");
+    const look = () => {
+      away = !inView || document.visibilityState === "hidden";
+      settle();
+    };
     if (typeof IntersectionObserver === "function") {
       const watcher = new IntersectionObserver((entries) => {
         inView = entries.at(-1).isIntersecting;
@@ -1883,36 +1949,75 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
     undo.push(() => document.removeEventListener("visibilitychange", look));
     return () => undo.forEach((f) => f());
   };
-  let runId = null; // the run in flight, or null
-  let unwire = null;
-  let paused = false; // whether the run's program is paused
-  // pause pauses the running program while the reader cannot see its
-  // picture, or lets it go on, through its display, which holds it at its
-  // next input and lets go of the keys and the button; its budget waits
-  // with it (pauseBudget). The button still reads Stop.
-  const pause = (on) => {
+  // settle holds the running programs while the reader paused them or
+  // cannot see the picture, and lets them go on when neither holds,
+  // through their displays, which hold each at its next input and let go
+  // of the keys and the button; their budgets wait with them (pauseBudget).
+  // A picture coming back into sight never lets go a program the reader
+  // paused.
+  const settle = () => {
+    const on = held || away;
     if (runId === null || paused === on) return;
     paused = on;
-    postDisplay(on ? "pause" : "resume");
-    pauseBudget(runId, on);
+    for (const id of runs()) {
+      postDisplay(id, on ? "pause" : "resume");
+      pauseBudget(id, on);
+    }
+  };
+  // showTime shows the time control while the run has one, at the tick
+  // the canvas shows.
+  const showTime = () => {
+    if (!launch) return;
+    readout.hidden = hold.hidden = time.hidden = !timed;
+    if (!timed) return;
+    readout.textContent = "tick " + tick;
+    hold.textContent = held ? "Play" : "Pause";
+    hold.classList.toggle("is-held", held);
+    hold.setAttribute("aria-label", held ? STAGE_PLAY_LABEL : STAGE_PAUSE_LABEL);
+    // The slider stays as the reader holds it.
+    if (!dragging) {
+      time.max = String(furthest + TIME_ROOM_TICKS);
+      time.value = String(tick);
+    }
+    time.setAttribute("aria-valuetext", "tick " + tick);
   };
   const key = ++stageSeq; // the worker's name for this picture's still
   let stillText = null; // the still frame the picture shows, or null
   let redraws = 0;
+  // unstill tells the worker the picture shows no still now.
+  const unstill = () => {
+    stillText = null;
+    stillStages.delete(stage);
+    forgetStill(key);
+  };
   const show = (running) => {
     button.textContent = running ? "Stop" : "Run";
     button.classList.toggle("is-stop", running);
     button.setAttribute("aria-label", running ? STAGE_STOP_LABEL : STAGE_RUN_LABEL);
   };
   show(false);
+  showTime();
   if (!supported && launch) {
     note.textContent = NO_OFFSCREEN_NOTE;
     note.hidden = false;
   }
+  // ends puts the picture's run away: its time control, its wiring and its
+  // budgets' pause.
+  const ends = () => {
+    unwire?.();
+    unwire = null;
+    if (paused) for (const id of runs()) pauseBudget(id, false);
+    paused = held = away = dragging = timed = false;
+    sought = null;
+    showTime();
+  };
   const stage = {
     el,
+    partner,
+    // running answers the picture's run in flight, or null.
+    running: () => runId,
     // still draws text, a frame's text (the recorded first frame unless
-    // given), on a fresh canvas, unless the program is running on it.
+    // given), on a fresh canvas, unless a program is running on it.
     still(text = frame) {
       if (!supported || text === null || runId !== null) return;
       stillText = text;
@@ -1928,13 +2033,11 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
       if (runId !== null) return;
       if (activeStage && activeStage !== stage) activeStage.stop();
       activeStage = stage;
-      stillText = null;
-      stillStages.delete(stage);
-      forgetStill(key);
+      unstill();
       button.classList.remove("is-stale");
       show(true);
       if (!supported) {
-        runId = launch(null);
+        [runId] = launch(null);
         return;
       }
       // A failed run put the canvas away; it comes back before the new
@@ -1942,34 +2045,75 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
       el.closest(".nomi-out-panel")?.classList.remove("is-failed");
       const c = fresh();
       const offscreen = handOver(c);
-      unwire = wire(c);
+      const beside = partner?.lend() ?? null;
+      const ids = launch(beside ? [offscreen, beside] : [offscreen]);
+      runId = ids[0];
+      partner?.follow(ids[1] ?? null);
+      unwire = wire(c, true);
+      tick = furthest = 0;
+      timed = true;
+      showTime();
       c.focus({ preventScroll: true });
-      runId = launch(offscreen);
     },
-    // stop closes the screen, a paused one too: the program's next_input
-    // answers None and its main returns, then its tests run and the run
-    // reports its end. The page tells the run nothing more, so a picture
-    // stopped as another starts never reaches the other's run.
+    // lend gives a partner's run a fresh canvas of this picture, which
+    // shows no still while it runs (follow), and answers it as an
+    // OffscreenCanvas.
+    lend() {
+      unstill();
+      return handOver(fresh());
+    },
+    // follow marks id as the run on the lent canvas, whose size changes
+    // reach it.
+    follow(id) {
+      if (id === null) return;
+      runId = id;
+      unwire = wire(canvas, false);
+    },
+    // shown hears that run id drew the frame of tick: the time control
+    // shows it, but while a seek waits for the frame of its own tick.
+    shown(id, at) {
+      if (id !== runId || !timed) return;
+      if (sought !== null) {
+        if (at !== sought) return;
+        sought = null;
+      }
+      tick = at;
+      furthest = Math.max(furthest, at);
+      showTime();
+    },
+    // seek sets the running programs' time to tick and holds them there
+    // (stdcanvas.Browser.Seek): the slider's, and a goal lesson's where
+    // the reader's picture differs from the goal.
+    seek(at) {
+      if (!timed) return;
+      at = Math.max(0, Math.round(at));
+      held = true;
+      settle();
+      for (const id of runs()) postDisplay(id, "seek", at);
+      sought = tick = at;
+      furthest = Math.max(furthest, at);
+      showTime();
+    },
+    // stop closes the screens, paused ones too: each program's next_input
+    // answers None and its main returns, then its tests run and its run
+    // reports its end. The page tells the runs nothing more, so a picture
+    // stopped as another starts never reaches the other's runs.
     stop() {
       if (runId === null) return;
-      postDisplay("stop");
-      unwire?.();
-      unwire = null;
-      if (paused) {
-        paused = false;
-        pauseBudget(runId, false);
-      }
+      for (const id of runs()) postDisplay(id, "stop");
+      ends();
     },
+    // ended hears that run id ended. A picture whose own run ended on its
+    // own, not stopped, stops its partner's, which goes with it.
     ended(id) {
       if (id !== runId) return;
+      if (timed) postDisplay(partner?.running() ?? null, "stop");
+      ends();
       runId = null;
-      paused = false;
-      unwire?.();
-      unwire = null;
       show(false);
       if (activeStage === stage) activeStage = null;
     },
-    // edited stops the program, whose code the reader changed, and marks
+    // edited stops the programs, whose code the reader changed, and marks
     // Run as having something new to run.
     edited() {
       stage.stop();
@@ -1977,6 +2121,23 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
     },
   };
   button.addEventListener("click", () => (runId !== null ? stage.stop() : stage.start()));
+  hold.addEventListener("click", () => {
+    held = !held;
+    if (!held) sought = null;
+    settle();
+    showTime();
+  });
+  // The slider seeks as it moves, by the pointer or a key, one tick to an
+  // arrow key.
+  time.addEventListener("pointerdown", () => (dragging = true));
+  time.addEventListener("input", () => stage.seek(Number(time.value)));
+  const letGo = () => {
+    dragging = false;
+    showTime();
+  };
+  time.addEventListener("pointerup", letGo);
+  time.addEventListener("pointercancel", letGo);
+  time.addEventListener("change", letGo);
   return stage;
 }
 
@@ -1985,23 +2146,14 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
 // output panel, out, whose Run calls launch (drawingStage), and answers
 // { stage, goal }: that picture, and for a goal lesson (lesson, lessonOf's)
 // the goal's before it, side by side where there is room (tour.css's
-// .nomi-goal-pair). The goal's picture shows its frame, and a goal that
-// moves (lesson.later) has a Run too, which runs the lesson's solution on
-// it as any drawing block runs (drawOnStage), its output in out (parser
-// and query highlight it). The block draws their frames (still) once it is
-// in the page.
-function blockPicture(out, frame, launch, lesson, parser, query) {
+// .nomi-goal-pair). The goal's picture shows its frame. A goal that moves
+// (lesson.later) is the reader's picture's partner: its Run runs the
+// solution there too (drawOnStage). The block draws their frames (still)
+// once it is in the page.
+function blockPicture(out, frame, launch, lesson) {
   if (frame === null) return { stage: null, goal: null };
-  let goal = null;
-  if (lesson?.goal != null) {
-    const solved = { req: 0 }; // the goal's runs, apart from the block's own
-    const play =
-      lesson.later !== null
-        ? (canvas) => drawOnStage(solved, goal, out, lesson.solution, nomiFilesOf(lesson.solution), canvas, parser, query, () => {})
-        : null;
-    goal = drawingStage(lesson.goal, play, GOAL_LABEL);
-  }
-  const stage = drawingStage(frame, launch, goal ? YOURS_LABEL : PICTURE_LABEL);
+  const goal = lesson?.goal != null ? drawingStage(lesson.goal, null, GOAL_LABEL) : null;
+  const stage = drawingStage(frame, launch, goal ? YOURS_LABEL : PICTURE_LABEL, lesson?.later != null ? goal : null);
   if (goal) {
     const pair = document.createElement("div");
     pair.className = "nomi-goal-pair";
@@ -2026,25 +2178,30 @@ function blockRuns(draws, manual, lesson) {
   };
 }
 
-// drawOnStage runs code, a block's source, on canvas, its picture's (the
-// stage's launch), or with no canvas runs its tests, and answers the run's
-// id. files names a multi-file source's Nomi tabs, as for a run, and
-// paintSem paints the tokens the run answers while block.req is the run.
-// The output panel shows the run's status until its first frame, and what
-// the program printed and its tests' report when it ends.
+// drawOnStage runs code, a block's source, on canvases[0], its picture's
+// (the stage's launch), or with no canvases runs its tests, and answers the
+// runs' ids, its own first. files names a multi-file source's Nomi tabs,
+// as for a run, and paintSem paints the tokens the run answers while
+// block.req is the run. The output panel shows the run's status until its
+// first frame, and what the program printed and its tests' report when it
+// ends. Each frame drawn moves the picture's time control (stage.shown).
 //
 // A goal lesson's run (lesson, with its goal) is also its check: the
 // drawing run compares its first frame with the goal's, and for a goal
 // that moves its frame at the later tick with the goal's later frame, and
 // the lesson bar reports that as soon as it is known, and an error the run
-// ends with afterwards replaces it. With no canvas it runs main on the
-// recording screen of every tour run (mode "frame"), which answers the
-// same comparison with the run's end.
+// ends with afterwards replaces it. A run that differs is then held at the
+// tick whose frames differ (stage.seek), so the reader sees the two
+// frames side by side. A goal that moves runs the lesson's solution on
+// canvases[1], the goal's picture's (stage.partner), beside the reader's
+// program and on its clock; it prints nothing to the panel. With no
+// canvases it runs main on the recording screen of every tour run (mode
+// "frame"), which answers the same comparison with the run's end.
 //
 // good() is called once, when the run shows the text good: at its first
 // frame, or at an end with no error. The block formats the text then if
 // the reader has left the editor, as after any other run.
-function drawOnStage(block, stage, out, code, files, canvas, parser, query, paintSem, lesson = null, good = () => {}) {
+function drawOnStage(block, stage, out, code, files, canvases, parser, query, paintSem, lesson = null, good = () => {}) {
   const id = ++reqSeq;
   block.req = id;
   out.setNote("");
@@ -2064,9 +2221,10 @@ function drawOnStage(block, stage, out, code, files, canvas, parser, query, pain
   const cbs = {
     onLoading: status.loading,
     onStart: status.started,
-    onFrame: () => {
+    onFrame: (tick) => {
       status.end();
       isGood();
+      stage.shown(id, tick);
     },
     onSem: (sem) => {
       if (block.req === id) paintSem(sem);
@@ -2074,6 +2232,7 @@ function drawOnStage(block, stage, out, code, files, canvas, parser, query, pain
     onCompared: (c) => {
       compared = c;
       judge("", "");
+      if (!c.matches && block.req === id) stage.seek(c.tick);
     },
     onRun: (output, error, _written, stage_, answered) => {
       stage.ended(id);
@@ -2094,10 +2253,20 @@ function drawOnStage(block, stage, out, code, files, canvas, parser, query, pain
       judge("", reason);
     },
   };
-  if (canvas) dispatchDraw(id, code, canvas, cbs, files, goal, later);
-  else if (goal !== null) dispatch(id, code, cbs, files, [], false, "frame", goal, later);
-  else dispatch(id, code, cbs, files, [], false, "tests");
-  return id;
+  if (!canvases) {
+    if (goal !== null) dispatch(id, code, cbs, files, [], false, "frame", goal, later);
+    else dispatch(id, code, cbs, files, [], false, "tests");
+    return [id];
+  }
+  const runs = [{ id, source: code, canvas: canvases[0], cbs, files, goal, later }];
+  if (canvases[1]) {
+    const beside = ++reqSeq;
+    const ended = () => stage.partner.ended(beside);
+    const source = lesson.solution;
+    runs.push({ id: beside, source, canvas: canvases[1], cbs: { onRun: ended, onFail: ended }, files: nomiFilesOf(source) });
+  }
+  dispatchDraw(runs);
+  return runs.map((r) => r.id);
 }
 
 // expectedErrorTracker follows a ```nomi-run error block as the reader edits
@@ -2753,7 +2922,7 @@ async function enhance(pre) {
     "</div>";
   const out = outputPanel(OUTPUT_LABEL);
   widget.append(out.panel);
-  const { stage, goal } = blockPicture(out, frame, (canvas) => drawRun(canvas), lesson, parser, query);
+  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson);
   pre.replaceWith(widget);
   goal?.still();
   if (!predict) stage?.still();
@@ -2847,9 +3016,9 @@ async function enhance(pre) {
       },
     });
   };
-  const drawRun = (canvas) => {
+  const drawRun = (canvases) => {
     const { code, captures } = block;
-    return drawOnStage(block, stage, out, code, undefined, canvas, parser, query, (sem, frame) => {
+    return drawOnStage(block, stage, out, code, undefined, canvases, parser, query, (sem, frame) => {
       layer.draw(captures, sem, code, frame);
     }, lesson, () => {
       cleanFormatSource = code;
@@ -3384,7 +3553,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const hint = tabHint(main);
   const out = outputPanel(OUTPUT_LABEL);
   widget.append(main, out.panel);
-  const { stage, goal } = blockPicture(out, frame, (canvas) => drawRun(canvas), lesson, parser, query);
+  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson);
 
   // The block opens on the file its static view shows (firstFile).
   const first = firstFile(files);
@@ -3506,10 +3675,10 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const rerun = () => {
     if (!runs.onStage) run();
   };
-  const drawRun = (canvas) => {
+  const drawRun = (canvases) => {
     const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
     const snapshots = nomiPanes.map((p) => ({ p, body: p.ta.value }));
-    return drawOnStage(block, stage, out, stitchSource(), nomiPanes.map((p) => p.file.name), canvas, parser, query, (sem, frame) =>
+    return drawOnStage(block, stage, out, stitchSource(), nomiPanes.map((p) => p.file.name), canvases, parser, query, (sem, frame) =>
       paintTabs(painted, sem, frame),
     lesson, () => {
       cleanFormatSnapshots = snapshots;

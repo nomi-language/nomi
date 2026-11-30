@@ -149,7 +149,7 @@ func goalLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block) (go
 	if want.Later != nil {
 		later = want.Later.Text()
 	}
-	if same, _ := stdcanvas.CompareSeen(want, starter); same {
+	if same, _, _ := stdcanvas.CompareSeen(want, starter); same {
 		return "", "a goal lesson's starter already draws the goal, so the lesson is done before the reader starts"
 	}
 	return doctest.WithFrame("", want.First.Text(), later), ""
