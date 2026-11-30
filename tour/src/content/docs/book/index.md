@@ -41,9 +41,23 @@ was.
 
 The part ends with a project, [A scene of your own](/book/a-scene-of-your-own/).
 
+### Part 2: Decisions and motion
+
+These chapters are not written yet.
+
+8. Time is a number: a rocket crossing the canvas
+9. Round and round: a rocket that comes back
+10. Decisions: day turns to night
+11. And, or, not: a light that blinks only at night
+12. When it goes wrong: a broken program, fixed
+13. Remembering: a ship that keeps its place
+14. A small game: the ship catches a star
+
+The part ends with a project: change the game, with a second star, a score
+or a different ship.
+
 ### Parts still to come
 
-- Part 2: Decisions and motion
 - Part 3: Data
 - Part 4: When things are missing or wrong
 - Part 5: A real program
