@@ -204,15 +204,11 @@ test "hour 23 is night, not evening"
 end
 ```
 
-### A test that catches a mistake
+### A night that never comes
 
-`is_night` works, and it has one test. The test is a weak one: it only
-checks an hour that is not night. If `is_night` were broken so that it
-never said `True`, the test would still pass.
-
-Add a test that would fail then. **Check** tries your tests on this
-`is_night`, where they must pass, and on a broken one, where one of them
-must fail.
+This program has three tests, and two of them fail. Press **Check** and
+read which. The tests are right, so the mistake is in `is_night`. Fix it
+until all three pass.
 
 ```nomi-run lesson
 fn hour(tick: Int) -> Int
@@ -220,27 +216,29 @@ fn hour(tick: Int) -> Int
 end
 
 fn is_night(tick: Int) -> Bool
-    hour(tick) < 6 or hour(tick) >= 18
+    hour(tick) < 6 and hour(tick) >= 18
 end
 
-// Write your tests below. Check runs them on this is_night and on one with a mistake.
+// The checks below run when you press Check. You don't need to change them.
 test "noon is not night"
     assert not is_night(120)
+end
+
+test "midnight is night"
+    assert is_night(0)
+end
+
+test "the evening is night"
+    assert is_night(200)
 end
 ```
 
 ```nomi-hint
-The test here only checks an hour that is not night. A broken is_night might say False for every hour and still pass it. Check an hour that is night.
+The two tests that fail both say an hour is night, and is_night says it is not. Look at the word that joins its two questions.
 ```
 
-```nomi-bug
-fn hour(tick: Int) -> Int
-    tick / 10 % 24
-end
-
-fn is_night(tick: Int) -> Bool
-    hour(tick) < 6 and hour(tick) >= 18
-end
+```nomi-hint
+No hour is both less than 6 and at least 18. Night is one or the other.
 ```
 
 ```nomi-solution
@@ -252,13 +250,16 @@ fn is_night(tick: Int) -> Bool
     hour(tick) < 6 or hour(tick) >= 18
 end
 
-// Write your tests below. Check runs them on this is_night and on one with a mistake.
+// The checks below run when you press Check. You don't need to change them.
 test "noon is not night"
     assert not is_night(120)
 end
 
-test "midnight and the evening are night"
+test "midnight is night"
     assert is_night(0)
+end
+
+test "the evening is night"
     assert is_night(200)
 end
 ```
@@ -272,8 +273,6 @@ end
 - The report says `ok` or `FAIL` for each test, and for a failure it
   shows the `assert` that was not true.
 - A test is worth the most at an edge, where the answer changes.
-- A good test can fail. One that passes whatever the function does
-  checks nothing.
 
 Chapter 14, A thing with parts, comes next. In it one value holds a place
 and a size together. It is not written yet.

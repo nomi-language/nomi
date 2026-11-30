@@ -13,7 +13,7 @@ population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
 records 503
 declared-cases 209
-failing 17
+failing 18
 C app-fields.md:L105
 E 0
 N 1
@@ -316,12 +316,24 @@ T ok midnight is not day
 T ok the day starts at six
 T test result: ok. 3 passed, 0 failed
 T
-C book/checking-your-work.md:L217
-E 0
+C book/checking-your-work.md:L213
+E 1
 N 1
-H 84fe57c24b5670db4b3ba4ef67f807e7de884460ac6aac16c2e63ae1707d89f5
+H 9450c06922d2c0eb3f4a6b0d7fbe11d0f91cfa042380dc2e09fc689170fac2f2
 T ok noon is not night
-T test result: ok. 1 passed, 0 failed
+T FAIL midnight is night
+T   line 15: assertion failed
+T     assert is_night(0)
+T     values:
+T       0
+T         = 0
+T FAIL the evening is night
+T   line 19: assertion failed
+T     assert is_night(200)
+T     values:
+T       200
+T         = 200
+T test result: FAILED. 1 passed, 2 failed
 T
 C book/checking-your-work.md:L78
 E 0
