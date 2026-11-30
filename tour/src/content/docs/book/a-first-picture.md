@@ -101,6 +101,8 @@ Now you finish two programs yourself. Each one has a goal picture. Change
 the program until your picture matches it. Press **Run**, and the page shows
 your picture and tells you whether it matches the goal.
 
+### A bigger circle
+
 This program draws a circle of 30. Make it draw a circle of 100.
 
 ```nomi-run lesson frame
@@ -140,6 +142,8 @@ first frame:
 Stage{width: 400, height: 300}
 Circle{radius: 100, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
+
+### A door standing up
 
 A door is taller than it is wide. This door is 80 wide and 160 tall, but
 it lies on its side. Stand it up.

@@ -190,6 +190,8 @@ value 50, so inside the function `size` is 50 and `size * 2` is 100.
 Each of these programs has a goal picture. Change the program until your
 picture matches it, and press **Run** to compare.
 
+### A third tree
+
 This program draws two trees, at -100 and at 100. Add a third between
 them, at 0.
 
@@ -300,6 +302,8 @@ Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 Restore
 -->
+
+### Trees in a row
 
 These three trees should stand in a row, at -100, 0 and 100. They are
 stacked on top of each other instead, because the function moves each

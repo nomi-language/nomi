@@ -150,6 +150,8 @@ Restore
 Each of these programs has a goal picture. Change the program until your
 picture matches it, and press **Run** to compare.
 
+### The roof behind the wall
+
 This house has a red roof. The roof is a square turned onto its corner by
 `picture.turn(45)`, so it has a point at the top. It belongs behind the
 wall, with only its top half showing, but it is last in the list and
@@ -248,6 +250,8 @@ Move{x: 0, y: -60}
 Rectangle{width: 40, height: 70, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 -->
+
+### A door
 
 This house has no door. Add one as the last picture in the list: a
 rectangle 40 wide and 70 tall, filled with `.Brown`, then moved to 0, -60.

@@ -177,6 +177,8 @@ the program.
 Each of these programs has a goal picture. Change the program until your
 picture matches it, and press **Run** to compare.
 
+### A closed sign
+
 The shop is shut. Change the sign from `Open` to `Closed`.
 
 ```nomi-run lesson frame
@@ -262,6 +264,8 @@ Move{x: 0, y: 40}
 Text{words: "Closed", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
+
+### A bigger rocket
 
 The rocket on this sign is too small to see from the road. Make it three
 times as big, which is a size of 300. Size works around the middle of the

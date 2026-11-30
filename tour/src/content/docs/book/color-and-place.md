@@ -193,6 +193,8 @@ Each of these programs has a goal picture. Change the program until your
 picture matches it. Press **Run**, and the page shows your picture and tells
 you whether it matches the goal.
 
+### Green grass
+
 This program draws a strip of grass as wide as the canvas: a rectangle 400
 wide and 60 tall. Make it green.
 
@@ -235,6 +237,8 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 -->
+
+### Grass on the ground
 
 The grass is green now, but it is in the middle of the canvas. Move it down
 until its bottom edge lies along the bottom of the canvas.

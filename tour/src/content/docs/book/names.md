@@ -191,6 +191,8 @@ first, which is 50 times 2, and gives `picture.circle` the result.
 Each of these programs has a goal picture. Change the program until your
 picture matches it, and press **Run** to compare.
 
+### A wider house
+
 This house is 170 wide. Make it 250 wide by changing one number.
 
 ```nomi-run lesson frame
@@ -262,6 +264,8 @@ Move{x: 0, y: 65}
 Rectangle{width: 290, height: 20, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Restore
 -->
+
+### A second window
 
 This house has one window, on the left. Use the name `window` a second
 time to add the same window on the right, moved to 50, 10.
