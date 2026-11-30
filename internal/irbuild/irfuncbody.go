@@ -1106,32 +1106,8 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			}
 			return bl.readerFromChunks(t, id.Name)
 		}
-		if bl.stdShortCallee(t) != nil {
-			if bl.recording > 0 && namedArgNode(t.Args) == nil && bl.stdShortCallShape(t) {
-				// Inside an assertion subject, its rows recorded after
-				// the call as any other qualified call's are.
-				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-					v, k, mobile, ok, _ := bl.stdShortCall(t)
-					return v, k, mobile, ok
-				})
-			}
-			if bl.recording > 0 && namedArgNode(t.Args) != nil && bl.stdShortCallShape(t) && bl.stdShortCallLeavesAHole(t) {
-				// Inside an assertion subject a named call that leaves out
-				// a default before a written slot
-				// (`String.join_list(xs, l, width: .Short)`) lowers as it
-				// does outside one; its operands record no rows, since the
-				// hole's default sits between them.
-				recording := bl.recording
-				bl.recording = 0
-				v, k, mobile, ok, handled := bl.stdShortCall(t)
-				bl.recording = recording
-				if handled {
-					return v, k, mobile, ok
-				}
-			}
-			if v, k, mobile, ok, handled := bl.stdShortCall(t); handled {
-				return v, k, mobile, ok
-			}
+		if v, k, mobile, ok, handled := bl.stdShortCallRoute(t); handled {
+			return v, k, mobile, ok
 		}
 		if site, ok := bl.siblingQualSite(fa); ok {
 			// `lib.add(1)` or `lib.add(1, b: 5)`: placed and filled as a
@@ -1233,6 +1209,13 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	// file's scope; the bare call reaches the same route the qualified
 	// spelling reaches.
 	sig := bl.g.sigByDecl[target.Decl]
+	if sig == nil {
+		// `import std::base64.{encode}` then `encode(b)`, leaving `padded`
+		// to its default: filled as `base64.encode(b)` fills it.
+		if v, k, mobile, ok, handled := bl.stdShortCallRoute(t); handled {
+			return v, k, mobile, ok
+		}
+	}
 	if sig == nil && !hasNamed {
 		if v, k, mobile, ok, handled := bl.bareStdMethodCall(t); handled {
 			return v, k, mobile, ok

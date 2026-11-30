@@ -218,6 +218,42 @@ func (bl *irScalarBuilder) stdShortCall(t *ast.Call) (ir.Temp, kind, bool, bool,
 	return v, k, mobile, ok, true
 }
 
+// stdShortCallRoute lowers a call of a std function that leaves some of its
+// parameters to their defaults (stdShortCall), however the call spells the
+// callee: qualified (`base64.encode(b)`, `Float.round(x)`) or a name an
+// import binds (`encode(b)` after `import std::base64.{encode}`), piped or
+// not. The function is the one the call's record names (stdShortCallee).
+// handled is false when the record names no std function or the call is
+// not that shape, so the caller's other routes answer it.
+func (bl *irScalarBuilder) stdShortCallRoute(t *ast.Call) (ir.Temp, kind, bool, bool, bool) {
+	if bl.stdShortCallee(t) == nil {
+		return ir.NoTemp, kindInvalid, false, false, false
+	}
+	if bl.recording > 0 && namedArgNode(t.Args) == nil && bl.stdShortCallShape(t) {
+		// Inside an assertion subject, its rows recorded after the call as
+		// any other qualified call's are.
+		v, k, mobile, ok := bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
+			v, k, mobile, ok, _ := bl.stdShortCall(t)
+			return v, k, mobile, ok
+		})
+		return v, k, mobile, ok, true
+	}
+	if bl.recording > 0 && namedArgNode(t.Args) != nil && bl.stdShortCallShape(t) && bl.stdShortCallLeavesAHole(t) {
+		// Inside an assertion subject a named call that leaves out a default
+		// before a written slot (`String.join_list(xs, l, width: .Short)`)
+		// lowers as it does outside one; its operands record no rows, since
+		// the hole's default sits between them.
+		recording := bl.recording
+		bl.recording = 0
+		v, k, mobile, ok, handled := bl.stdShortCall(t)
+		bl.recording = recording
+		if handled {
+			return v, k, mobile, ok, true
+		}
+	}
+	return bl.stdShortCall(t)
+}
+
 // stdShortCalleeLowered reports whether a std module's call of another
 // module's function that leaves parameters to their defaults, positional
 // (`Reader.chunks(r)`) or named (`Bytes.index_of(b, n, from: i)`, which
