@@ -40,7 +40,7 @@ circle.
   dot joins the two names: `picture.circle` is the `circle` function in
   `picture`.
 - The parentheses hold what the function needs to know. A circle needs one
-  value, how far it reaches from its center to its edge.
+  value, its radius: how far it reaches from its center to its edge.
 
 The second line, `|> canvas.show()`, puts the circle on the canvas. Until
 then the circle is made but not on the screen.
