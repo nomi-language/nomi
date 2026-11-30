@@ -49,8 +49,10 @@ value and the program does something different.
 circle of 60, then show it.
 
 The muted lines are the frame, and every program in this book has one. The
-line inside the frame is the one you change. The tab named `nomi.toml` says
-where `play` comes from, and later chapters explain the frame.
+line inside the frame is the one you change. You don't need to understand
+the frame yet. Chapter 6 explains `fn` and `end`, when you write functions
+of your own, and the book comes back to `import` and to the tab named
+`nomi.toml`, which says where `play` comes from.
 
 ## Change it
 
