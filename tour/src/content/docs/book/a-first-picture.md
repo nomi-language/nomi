@@ -38,15 +38,27 @@ follows it one line at a time, from the top down. Press **Run**, just above
 the stage, and the computer follows this program and draws the circle
 again.
 
-The line that does the work is `play.circle(60) |> play.show()`.
-`play.circle(60)` asks for a circle. The 60 says how big: the circle
-reaches 60 from its center to its edge.
+The line that does the work is `play.circle(60) |> play.show()`. Take it
+one piece at a time.
+
+`play` is a library: a set of ready-made tools that someone else wrote.
+This one holds tools for drawing. `play.circle` means "the `circle` tool
+from `play`". The dot joins the two names.
+
+The parentheses hand a tool what it needs to do its job. A circle needs a
+size, so `play.circle(60)` asks for a circle that reaches 60 from its
+center to its edge.
 
 60 is a **value**: a piece of information the program works with. Change a
 value and the program does something different.
 
-`|> play.show()` puts the circle on the stage. Read `|>` as "then": make a
-circle of 60, then show it.
+So far the program has made a circle, and nothing has put it on the stage.
+`|>` passes the circle on to the next tool. Read it as "then".
+
+`play.show` is the tool that puts a picture on the stage. Its parentheses
+are empty because the circle that `|>` passes to it is all it needs.
+
+Now read the whole line aloud: make a circle of 60, then show it.
 
 The muted lines are the frame, and every program in this book has one. The
 line inside the frame is the one you change. You don't need to understand
@@ -209,9 +221,12 @@ Rectangle{width: 80, height: 160, fill: Paint{red: 0, green: 0, blue: 0}, outlin
   top.
 - A **value** is a piece of information, such as the number 60. Change a
   value and the program's result changes.
+- `play` is a library of drawing tools. `play.circle` is its `circle`
+  tool, and the parentheses hand the tool what it needs.
 - `play.circle(60)` asks for a circle 60 from center to edge, and
   `play.rectangle(160, 100)` for a rectangle 160 wide and 100 tall.
-- `|> play.show()` puts a picture on the stage. Read `|>` as "then".
+- `|>` passes a picture on to the next tool, and `play.show()` puts it on
+  the stage. Read `|>` as "then".
 
 Next: [Color and place](/book/color-and-place/), where the circle becomes
 a yellow sun in a corner of the stage.

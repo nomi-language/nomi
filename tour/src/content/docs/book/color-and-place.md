@@ -39,14 +39,25 @@ Circle{radius: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 -->
 
-This program has four steps, one on each line. Read each `|>` as "then":
-make a circle of 40, then fill it with yellow, then move it, then show it.
-Each step takes the picture the step before it made, and changes it.
+This program has four steps, one on each line. Here is what the picture
+looks like after each one:
 
-`play.fill(.Yellow)` colors the inside of the picture. A color is written
-with a dot before its name, and the name starts with a capital letter. The
-colors are `.Red`, `.Orange`, `.Yellow`, `.Green`, `.Blue`, `.Purple`,
-`.Pink`, `.Brown`, `.Black`, `.White` and `.Gray`.
+1. `play.circle(40)` makes a black circle in the middle of the stage, as in
+   chapter 1.
+2. `|> play.fill(.Yellow)` takes that circle and hands back a yellow one.
+3. `|> play.move(150, 100)` takes the yellow circle and hands back one in a
+   new place.
+4. `|> play.show()` takes the finished picture and puts it on the stage.
+
+Each line after the first starts with `|>` because it works on what the
+line above it made. Read each `|>` as "then": make a circle of 40, then
+fill it with yellow, then move it, then show it.
+
+`play.fill` colors the inside of a picture, and the value in its
+parentheses says which color. A color is written with a dot before its
+name, and the name starts with a capital letter. The colors are `.Red`,
+`.Orange`, `.Yellow`, `.Green`, `.Blue`, `.Purple`, `.Pink`, `.Brown`,
+`.Black`, `.White` and `.Gray`.
 
 `play.move(150, 100)` moves the picture 150 to the right and 100 up. Every
 shape starts in the middle of the stage, so the sun ends up near the top
