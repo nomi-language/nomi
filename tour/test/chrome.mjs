@@ -3,13 +3,37 @@
 // test's page at / and the client's files under /nomi/, and openPage drives
 // a page over the DevTools protocol. serve answers /tour.css with the
 // site's stylesheet, for a test that measures where the page puts things.
+// fence and built write a page's blocks as the build does.
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { toHtml } from "hast-util-to-html";
+import rehypeShiki from "../src/lib/rehype-shiki.mjs";
 
 export const TOUR = fileURLToPath(new URL("..", import.meta.url));
+
+// fence is a fence as the Markdown reaches rehype: its <pre><code>, the
+// words after its language as the code's meta, and its expect block, if
+// any, after it.
+export const fence = (lang, meta, source, expect) => [
+  {
+    type: "element",
+    tagName: "pre",
+    properties: {},
+    children: [{ type: "element", tagName: "code", properties: { className: [`language-${lang}`] }, data: { meta }, children: [{ type: "text", value: source + "\n" }] }],
+  },
+  ...(expect === undefined ? [] : [{ type: "text", value: "\n" }, { type: "comment", value: ` expect\n${expect}\n` }]),
+];
+
+// built is the HTML rehype-shiki.mjs writes for nodes, a page's fences
+// (fence) and whatever else it holds.
+export async function built(nodes) {
+  const tree = { type: "root", children: nodes };
+  await rehypeShiki()(tree);
+  return toHtml(tree);
+}
 
 export function findChrome() {
   const candidates = [

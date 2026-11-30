@@ -4,6 +4,12 @@
 // editable tour examples) and passes the captures here. The grammar +
 // queries/highlights.scm are the source of truth for the tour and Helix; Zed
 // keeps a reverse-priority query copy for its own highlighter.
+//
+// It also holds what a block's editor (tour-client.mjs) and the build's
+// static view of the block (rehype-shiki.mjs, prehighlight.mjs) agree on:
+// how a block of several files splits, which file it opens on, whether it
+// lists its files in a tree, the shape of its picture, and the words both
+// show.
 
 // Maps a tree-sitter capture name to a token CSS class. Dotted names fall back
 // to their prefix (e.g. "function.call" -> "function"); unmapped names render
@@ -294,14 +300,111 @@ export function renderData(lang, code, options = {}) {
   return emit(code, new Array(code.length).fill(""), options);
 }
 
-// renderFiles highlights a multi-file block whole, as its editor shows each
-// tab: each marker line as a Nomi comment, and each file by `file(name,
-// lang, text)`, given the file as its tab holds it (fileText), with the
-// blank lines around it kept. The lines before the first marker are given
-// to `file` as a Nomi file named "". The page's static rendering of a
-// block uses it, so the block reads before the editor opens as it does
-// after.
-export function renderFiles(sections, file) {
+// A setup file says how the project builds rather than what it does; a
+// file tree lists it muted and a block never opens on it.
+const SETUP_FILES = new Set(["nomi.toml"]);
+export function isSetupFile(name) {
+  return SETUP_FILES.has(name.slice(name.lastIndexOf("/") + 1));
+}
+
+// projectDir is the directory a block runs in, from the block's root, as
+// vmhost.LoadMarked picks it: "" for a block whose root is its project,
+// else, for a block of sibling projects (no nomi.toml at its root, and one
+// in two or more top-level directories), the top-level directory of its
+// first file, with a trailing slash ("rates/").
+export function projectDir(files) {
+  if (files.some((f) => f.name === "nomi.toml")) return "";
+  const modules = new Set(
+    files.filter((f) => /^[^/]+\/nomi\.toml$/.test(f.name)).map((f) => f.name.split("/")[0]),
+  );
+  if (modules.size < 2 || !files[0].name.includes("/")) return "";
+  return files[0].name.split("/")[0] + "/";
+}
+
+// firstFile is the index of the file a multi-file block opens on: its
+// first file, the one the prose is about, unless that is a setup file,
+// which is never opened first. A block of sibling projects opens on its
+// project's first such file. The editor (tour-client.mjs) and the page's
+// static rendering of the block (rehype-shiki.mjs, prehighlight.mjs) both
+// open on it.
+export function firstFile(files) {
+  const dir = projectDir(files);
+  const at = files.findIndex((f) => !isSetupFile(f.name) && f.name.startsWith(dir));
+  return at < 0 ? 0 : at;
+}
+
+// usesTree says whether a multi-file block shows a file tree beside its
+// editor rather than a tab strip above it: when it has more than four
+// files, or any file under a directory.
+export function usesTree(files) {
+  return files.length > 4 || files.some((f) => f.name.includes("/"));
+}
+
+// fileTree lays a block's file names out as its file tree shows them: a
+// node is { dirs, files }, dirs its folders in the block's order as
+// [label, node] pairs and files the indexes of the files directly in it,
+// setup files last. A directory holding only one directory reads as one
+// folder (`a/b` when `a/` holds only `b/`).
+export function fileTree(names) {
+  const root = { dirs: new Map(), files: [] };
+  names.forEach((name, i) => {
+    let node = root;
+    for (const dir of name.split("/").slice(0, -1)) {
+      if (!node.dirs.has(dir)) node.dirs.set(dir, { dirs: new Map(), files: [] });
+      node = node.dirs.get(dir);
+    }
+    node.files.push(i);
+  });
+  const shape = (node) => ({
+    dirs: [...node.dirs].map(([label, child]) => {
+      while (child.files.length === 0 && child.dirs.size === 1) {
+        const [[inner, grandchild]] = child.dirs;
+        label += "/" + inner;
+        child = grandchild;
+      }
+      return [label, shape(child)];
+    }),
+    files: [...node.files.filter((i) => !isSetupFile(names[i])), ...node.files.filter((i) => isSetupFile(names[i]))],
+  });
+  return shape(root);
+}
+
+// stageOf answers the stage a frame's text names on its first line
+// (stdcanvas.Stage.Text), as [width, height], or null: the shape of a
+// block's picture.
+export function stageOf(frame) {
+  const m = /^Stage\{width: (\d+), height: (\d+)\}/.exec(frame ?? "");
+  return m && Number(m[1]) > 0 && Number(m[2]) > 0 ? [Number(m[1]), Number(m[2])] : null;
+}
+
+// The words a block's editor and its static rendering share: the output
+// panel's heading, a picture's title (a goal lesson's two are the goal's
+// and the reader's), and a ```nomi-run predict block's question and its
+// button.
+export const OUTPUT_LABEL = "Output";
+export const PICTURE_LABEL = "Picture";
+export const GOAL_LABEL = "Goal";
+export const YOURS_LABEL = "Yours";
+export const PREDICT_PROMPT = "What will this do? Decide, then look.";
+export const PREDICT_BUTTON = "Show me";
+
+// renderFiles highlights a multi-file block, each file by `file(name,
+// lang, text)`, given the file as its tab holds it (fileText). With shown
+// left out it renders the block whole, as a static block shows it: each
+// marker line as a Nomi comment and each file with the blank lines around
+// it kept, and the lines before the first marker given to `file` as a Nomi
+// file named "". With shown, a file's index (firstFile), it renders the
+// block as its editor first shows it: that file alone, and every other
+// line of the block, marker lines included, in hidden spans and not
+// colored, so the element still holds the block's whole text, which the
+// editor reads its source from. The page's static rendering of a block
+// uses it, so the block reads before the editor opens as it does after.
+export function renderFiles(sections, file, shown = -1) {
+  if (shown >= 0) {
+    const { before, name, text, after } = shownFile(sections, shown);
+    const hidden = (s) => (s ? `<span hidden>${escapeHtml(s)}</span>` : "");
+    return hidden(before) + file(name, fileLanguage(name), text) + hidden(after);
+  }
   const part = (name, lang, lines) => {
     const text = lines.join("\n");
     const core = text.replace(/^\n+/, "").replace(/\n+$/, "");
@@ -318,6 +421,34 @@ export function renderFiles(sections, file) {
     else if (f.lines.length) out.push(part(f.name, fileLanguage(f.name), f.lines));
   }
   return out.join("\n");
+}
+
+// shownFile cuts a multi-file block's text around the file of index shown
+// as its editor first shows it: { before, name, text, after }, text the
+// file as its tab holds it (fileText), and before and after the rest of the
+// block's text, so before + text + after is the block.
+export function shownFile(sections, shown) {
+  // The block's lines before the shown file's and after it.
+  const pre = [...sections.head];
+  const post = [];
+  sections.files.forEach((f, i) => {
+    const into = i <= shown ? pre : post;
+    into.push(f.marker);
+    if (i !== shown) into.push(...f.lines);
+  });
+  const f = sections.files[shown];
+  const text = fileText(f);
+  // The section is its file's text with the blank lines around it.
+  const all = f.lines.join("\n");
+  const lead = all.slice(0, all.length - all.replace(/^\n+/, "").length);
+  const trail = all.slice(lead.length + text.length);
+  const rest = post.length ? "\n" + post.join("\n") : "";
+  return {
+    before: pre.join("\n") + (f.lines.length ? "\n" + lead : ""),
+    name: f.name,
+    text,
+    after: (f.lines.length ? trail : "") + rest,
+  };
 }
 
 // renderJson colors a JSON tab: object keys, strings, and numbers and the

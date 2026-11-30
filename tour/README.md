@@ -108,7 +108,8 @@ while the code does not parse (a frame of null), it keeps the last answer's
 lines, carried onto the edited text by the lines before and after the edit
 (`carryLines`), and the line the cursor is on is never muted.
 `prehighlight.mjs` mutes them in the built page and bakes the answer into
-the block (`data-nomi-frame-lines`), so the editor mutes them from its
+the block's `<pre>` (`data-nomi-frame-lines`; a static view's `<pre>` keeps
+`data-nomi-framed` for it), so the editor mutes them from its
 first paint; under `astro dev` a block shows them unmuted until the worker
 answers. A frame lesson's solution mutes its frame too, asking the worker
 when the page has not baked it.
@@ -195,9 +196,26 @@ list takes Up, Down, Enter, Tab and Esc only while it is open, so with it
 closed every key does what it does without it.
 Each file is highlighted in its own language (`fileLanguage` in
 `src/lib/highlight.mjs`): Nomi by the grammar, a `nomi.toml` or catalog as
-TOML, JSON as JSON, and anything else (data) uncolored. The build's static rendering of a block, which
-the page shows until the editor opens (`prehighlight.mjs`), colors each file
-the same way (`renderFiles`).
+TOML, JSON as JSON, and anything else (data) uncolored.
+
+**Before the editor opens.** A block becomes an editor when it nears the
+window, after the page has loaded the grammar. Until then a block of
+several files is in the page as the editor's first view, built by
+`staticView` in `rehype-shiki.mjs` for the dev server and the production
+build alike: the editor's box and classes, its tab strip or file tree with
+the open file marked, the file the editor opens on (`firstFile` in
+`highlight.mjs`, which the editor calls too), and the output panel with
+the block's picture and recorded output, or a predict block's question in
+their place. Its `<code>` holds the block's whole text with every other
+line in hidden spans, and the editor reads its source from there. So the
+editor takes the room its view took, and nothing below the block moves; a
+lesson's view keeps the room of the bar that goes under the editor in its
+bottom margin. `tour/test/static-view.test.mjs` measures it. With no
+script the reader sees the open file and the other files' names. The
+production build colors the shown file (`prehighlight.mjs`, through
+`renderFiles`), each file in its own language. A block of one file is a
+plain code block until its editor opens, which adds the bar above it and
+the output panel below it.
 
 **Copy buttons.** Every code block has one Copy button, made by
 `copyButton` in `src/lib/tour-client.mjs`: a static block's at its top

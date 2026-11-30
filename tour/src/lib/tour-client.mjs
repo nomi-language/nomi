@@ -16,9 +16,27 @@
 //              reaches what a browser cannot do (a socket, a process)
 //              arrives as a plain language-nomi block, only highlighted
 //              (cmd/nomi-docgen's promptClassifier).
+// A block of several files arrives as its editor's first view, built by
+// rehype-shiki.mjs (staticView), which the editor replaces whole.
 // Served statically from /nomi/ (no bundling); web-tree-sitter + the wasm load
 // lazily when the first example scrolls into view.
-import { fileLanguage, render, renderData, splitFiles } from "./highlight.mjs";
+import {
+  GOAL_LABEL,
+  OUTPUT_LABEL,
+  PICTURE_LABEL,
+  PREDICT_BUTTON,
+  PREDICT_PROMPT,
+  YOURS_LABEL,
+  fileLanguage,
+  fileTree,
+  firstFile,
+  isSetupFile,
+  render,
+  renderData,
+  splitFiles,
+  stageOf,
+  usesTree,
+} from "./highlight.mjs";
 
 const ASSET = (f) => new URL(f, import.meta.url).href;
 const DEBOUNCE_MS = 300;
@@ -389,34 +407,6 @@ function tabLabel(btn, name) {
   btn.append(dir, document.createTextNode(name.slice(slash + 1)));
 }
 
-// A setup file says how the project builds rather than what it does; a
-// file tree lists it muted and the block never opens on it.
-const SETUP_FILES = new Set(["nomi.toml"]);
-function isSetupFile(name) {
-  return SETUP_FILES.has(name.slice(name.lastIndexOf("/") + 1));
-}
-
-// projectDir is the directory a block runs in, from the block's root, as
-// vmhost.LoadMarked picks it: "" for a block whose root is its project,
-// else, for a block of sibling projects (no nomi.toml at its root, and one
-// in two or more top-level directories), the top-level directory of its
-// first file, with a trailing slash ("rates/").
-function projectDir(files) {
-  if (files.some((f) => f.name === "nomi.toml")) return "";
-  const modules = new Set(
-    files.filter((f) => /^[^/]+\/nomi\.toml$/.test(f.name)).map((f) => f.name.split("/")[0]),
-  );
-  if (modules.size < 2 || !files[0].name.includes("/")) return "";
-  return files[0].name.split("/")[0] + "/";
-}
-
-// usesTree says whether a multi-file block shows a file tree beside its
-// editor rather than a tab strip above it: when it has more than four
-// files, or any file under a directory.
-function usesTree(files) {
-  return files.length > 4 || files.some((f) => f.name.includes("/"));
-}
-
 // A file in a live example is editable only when an edit can change what
 // the example prints. readOnlyReason answers why a file is not, the
 // tooltip its lock carries, or "" for an editable file: a nomi.toml whose
@@ -605,28 +595,11 @@ function treeNav(widget, bar, panes, first, select, controls = null) {
   // The open file's move arrows sit after its name.
   if (controls) bar.append(controls);
 
-  // Folders, from the files' paths, in the block's order.
-  const root = { dirs: new Map(), files: [] };
-  panes.forEach((p, i) => {
-    const parts = p.file.name.split("/");
-    let node = root;
-    for (const dir of parts.slice(0, -1)) {
-      if (!node.dirs.has(dir)) node.dirs.set(dir, { dirs: new Map(), files: [] });
-      node = node.dirs.get(dir);
-    }
-    node.files.push(i);
-  });
+  // Folders, from the files' paths, in the block's order (fileTree).
   const fileBtns = [];
   const build = (node, depth) => {
     const ul = document.createElement("ul");
-    for (let [name, child] of node.dirs) {
-      // A directory holding only one directory reads as one folder
-      // (`a/b/` when `a/` holds only `b/`).
-      while (child.files.length === 0 && child.dirs.size === 1) {
-        const [[inner, grandchild]] = child.dirs;
-        name += "/" + inner;
-        child = grandchild;
-      }
+    for (const [name, child] of node.dirs) {
       const li = document.createElement("li");
       const folder = document.createElement("button");
       folder.type = "button";
@@ -643,9 +616,7 @@ function treeNav(widget, bar, panes, first, select, controls = null) {
       li.append(folder, sub);
       ul.append(li);
     }
-    const order = [...node.files.filter((i) => !isSetupFile(panes[i].file.name)),
-      ...node.files.filter((i) => isSetupFile(panes[i].file.name))];
-    for (const i of order) {
+    for (const i of node.files) {
       const p = panes[i];
       const li = document.createElement("li");
       const btn = document.createElement("button");
@@ -670,7 +641,7 @@ function treeNav(widget, bar, panes, first, select, controls = null) {
     }
     return ul;
   };
-  nav.append(build(root, 0));
+  nav.append(build(fileTree(panes.map((p) => p.file.name)), 0));
 
   const activate = (i) => {
     fileBtns.forEach((btn, j) => {
@@ -1529,7 +1500,6 @@ function showRecorded(panel, recorded, expectError, manual, parser, query) {
 // showRecorded wrote, and a block's picture), and makes its editors
 // read-only. Show me takes them away, gives the editors back, and calls
 // reveal, which draws a block's picture once its canvas has a box.
-const PREDICT_PROMPT = "What will this do? Decide, then look.";
 function holdForPrediction(panel, editors, reveal) {
   const held = editors.filter((ta) => !ta.readOnly);
   for (const ta of held) ta.readOnly = true;
@@ -1540,7 +1510,7 @@ function holdForPrediction(panel, editors, reveal) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "nomi-lesson-button";
-  button.textContent = "Show me";
+  button.textContent = PREDICT_BUTTON;
   cover.append(prompt, button);
   panel.panel.classList.add("is-predicting");
   panel.panel.append(cover);
@@ -1726,20 +1696,13 @@ function frameOf(pre) {
   return pre.dataset.nomiDraws === "1" ? pre.querySelector("span[data-nomi-frame]")?.textContent ?? "" : null;
 }
 
-// stageOf answers the stage a frame's text names on its first line
-// (stdcanvas.Stage.Text), as [width, height], or null.
-function stageOf(frame) {
-  const m = /^Stage\{width: (\d+), height: (\d+)\}/.exec(frame ?? "");
-  return m && Number(m[1]) > 0 && Number(m[2]) > 0 ? [Number(m[1]), Number(m[2])] : null;
-}
-
 // drawingStage builds a block's picture, titled label. launch(canvas)
 // starts the program on canvas, an OffscreenCanvas, or with no
 // OffscreenCanvas in this browser (null) runs its tests, and answers the
 // run's id; the block calls ended(id) when that run reports its end. With
 // no launch the picture only shows frames, and has no Run button: a goal
 // lesson's goal.
-function drawingStage(frame, launch, label = "Picture") {
+function drawingStage(frame, launch, label = PICTURE_LABEL) {
   const el = document.createElement("div");
   el.className = "nomi-stage";
   const head = document.createElement("div");
@@ -1922,8 +1885,8 @@ function drawingStage(frame, launch, label = "Picture") {
 // (still) once it is in the page.
 function blockPicture(out, frame, launch, lesson) {
   if (frame === null) return { stage: null, goal: null };
-  const goal = lesson?.goal != null ? drawingStage(lesson.goal, null, "Goal") : null;
-  const stage = drawingStage(frame, launch, goal ? "Yours" : "Picture");
+  const goal = lesson?.goal != null ? drawingStage(lesson.goal, null, GOAL_LABEL) : null;
+  const stage = drawingStage(frame, launch, goal ? YOURS_LABEL : PICTURE_LABEL);
   if (goal) {
     const pair = document.createElement("div");
     pair.className = "nomi-goal-pair";
@@ -2299,7 +2262,7 @@ function lessonNoteElement(note, groups) {
 
 // solutionTabs shows a lesson's solution of several files (`// FILE:`
 // sections) as the lesson's own editor shows its files: a tab per file
-// (tabsNav), opening on the first that is no setup file, each file
+// (tabsNav), opening on the file the lesson's editor opens on (firstFile), each file
 // highlighted in its language and read-only. A solution of one file stays
 // the highlighted block it is. The solution of a ```nomi-run frame lesson
 // (framed) mutes each Nomi file's frame, as the lesson's editor does, once
@@ -2325,7 +2288,7 @@ async function solutionTabs(solution, framed) {
   editors.className = "nomi-editors";
   main.append(bar, editors);
   view.append(main);
-  const first = Math.max(0, files.findIndex((f) => !isSetupFile(f.name)));
+  const first = firstFile(files);
   const panes = files.map((file, i) => {
     const lang = fileLanguage(file.name);
     const pane = document.createElement("div");
@@ -2365,7 +2328,7 @@ function lessonOf(pre) {
     if (el.matches("[data-nomi-hint]")) hint = el;
     else if (el.matches("[data-nomi-solution]")) solution = el;
     else if (el.matches("[data-nomi-bug]")) bug = el.textContent;
-    else if (el.querySelector?.("[data-nomi-lesson]") || el.matches("pre")) break;
+    else if (el.querySelector?.("[data-nomi-lesson]") || el.matches("pre, .nomi-interactive")) break;
   }
   // A goal lesson's goal picture, its solution's first frame, or null.
   const goal = solution?.dataset.nomiGoal ?? null;
@@ -2579,12 +2542,14 @@ function carryLines(from, to, lines) {
 }
 
 // frameSeed is the frame lines the build baked into a ```nomi-run frame
-// block's page for its code (prehighlight.mjs, data-nomi-frame-lines): an
-// array for a block of one file, an object by file name for one of
-// several, or null when the page has none.
-function frameSeed(pre) {
+// block's page for its code (prehighlight.mjs, data-nomi-frame-lines, on
+// the block's <pre>, which a block of several files holds in its static
+// view): an array for a block of one file, an object by file name for one
+// of several, or null when the page has none.
+function frameSeed(block) {
+  const baked = block.matches("[data-nomi-frame-lines]") ? block : block.querySelector("pre[data-nomi-frame-lines]");
   try {
-    return pre.dataset.nomiFrameLines ? JSON.parse(pre.dataset.nomiFrameLines) : null;
+    return baked ? JSON.parse(baked.dataset.nomiFrameLines) : null;
   } catch {
     return null;
   }
@@ -2648,7 +2613,7 @@ async function enhance(pre) {
     '<textarea class="nomi-src" rows="1" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Code"></textarea>' +
     "</div>" +
     "</div>";
-  const out = outputPanel("Output");
+  const out = outputPanel(OUTPUT_LABEL);
   widget.append(out.panel);
   const { stage, goal } = blockPicture(out, frame, (canvas) => drawRun(canvas), lesson);
   pre.replaceWith(widget);
@@ -3275,16 +3240,12 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   editors.className = "nomi-editors";
   main.append(bar, editors);
   const hint = tabHint(main);
-  const out = outputPanel("Output");
+  const out = outputPanel(OUTPUT_LABEL);
   widget.append(main, out.panel);
   const { stage, goal } = blockPicture(out, frame, (canvas) => drawRun(canvas), lesson);
 
-  // The block opens on its first file, the one the prose is about, unless
-  // that is a setup file (go.mod, nomi.toml), which is never opened first.
-  // A block of sibling projects opens on its project's first such file.
-  const dir = projectDir(files);
-  let first = files.findIndex((f) => !isSetupFile(f.name) && f.name.startsWith(dir));
-  if (first < 0) first = 0;
+  // The block opens on the file its static view shows (firstFile).
+  const first = firstFile(files);
   const seed = frameSeed(pre);
 
   const panes = files.map((file, i) => {
@@ -4093,7 +4054,7 @@ const io = new IntersectionObserver(
 );
 document
   .querySelectorAll("pre > code.language-nomi, pre > code.language-nomi-run, pre > code.language-nomi-test")
-  .forEach((code) => io.observe(code.parentElement));
+  .forEach((code) => io.observe(code.closest(".nomi-interactive.is-static") ?? code.parentElement));
 
 // --- the Examples intro's filter (generated by cmd/nomi-docgen/examples.go) ---
 // The page ships the selects hidden and the whole table, so without this

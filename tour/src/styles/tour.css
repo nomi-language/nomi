@@ -774,6 +774,24 @@ pre.nomi-tour {
 .nomi-editors > .nomi-editor[hidden] {
   display: none !important;
 }
+/* A block of several files before its editor opens (staticView in
+   rehype-shiki.mjs): the editor's first view, with a span where the editor
+   has a button, laid out as the button is, so the editor takes its room. */
+.nomi-interactive.is-static .nomi-tab {
+  display: inline-block;
+  line-height: normal;
+  cursor: default;
+}
+.nomi-interactive.is-static :is(.nomi-tree-folder, .nomi-tree-file) {
+  cursor: default;
+}
+/* A lesson's bar (.nomi-lesson-bar) goes under its editor, so its static
+   view keeps the bar's room in its bottom margin: the editor's margin, the
+   bar's row of buttons (.nomi-lesson-button: 0.9em text and its padding
+   and border) and the margin the next block keeps from it. */
+.nomi-interactive.is-static.is-lesson {
+  margin-bottom: calc(2em + 0.9lh + 0.54em + 2px);
+}
 
 /* The widget's parts. Starlight spaces adjacent blocks in the page's
    content apart; inside a widget nothing is. */
