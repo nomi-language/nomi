@@ -69,7 +69,10 @@ again. One line decides which: the line inside `sky_color`.
 ### A question with two answers
 
 `tick % 460 < 230` is a question: is this number less than 230? The answer
-is one of two values, `True` or `False`. Their type is `Bool`, for Boolean.
+is one of two values, `True` or `False`.
+
+A value that can only be `True` or `False` is called a **Boolean**. Its
+type is written `Bool`, as a whole number's is written `Int`.
 
 `tick % 460` counts from 0 to 459 and starts again, as in chapter 10. For
 the first half of that count it is less than 230, and for the second half
@@ -329,7 +332,7 @@ Restore
 ## What you learned
 
 - A comparison such as `tick < 230` is a question whose answer is `True`
-  or `False`. Those two values have the type `Bool`.
+  or `False`. Such a value is a **Boolean**, and its type is `Bool`.
 - The comparing signs are `<`, `>`, `<=`, `>=`, `==` and `!=`.
 - `if question then one else other` stands for the first value when the
   answer is `True` and the second when it is `False`.
