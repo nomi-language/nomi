@@ -69,7 +69,7 @@ again. One line decides which: the line inside `sky_color`.
 ### A question with two answers
 
 `tick % 460 < 230` is a question: is this number less than 230? The answer
-is one of two values, `True` or `False`. Their type is called `Bool`.
+is one of two values, `True` or `False`. Their type is `Bool`, for Boolean.
 
 `tick % 460` counts from 0 to 459 and starts again, as in chapter 10. For
 the first half of that count it is less than 230, and for the second half
