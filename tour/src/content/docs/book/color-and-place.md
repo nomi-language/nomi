@@ -49,9 +49,10 @@ looks like after each one:
    new place.
 4. `|> play.show()` takes the finished picture and puts it on the stage.
 
-Each line after the first starts with a pipe, `|>`, because it works on
-what the line above it made. Several pipes in a row are a **pipeline**:
-the picture goes in at the top, and each step changes it and sends it on.
+Each line after the first starts with a pipe, `|>`. The pipe gives the
+line the picture that the line above it made. Several pipes in a row are a
+**pipeline**: the picture starts at the top and is handed down, one line
+to the next, and each line changes it.
 
 `play.fill` colors the inside of a picture, and the value in its
 parentheses says which color. A color is written with a dot before its
@@ -271,7 +272,7 @@ Restore
 ## What you learned
 
 - A **pipeline** is several pipes in a row. Each step takes the picture
-  the step before it made, changes it, and sends it on.
+  the step before it made, changes it, and hands it to the next.
 - `play.fill(.Yellow)` colors a picture. A color is a dot, then its name
   with a capital letter.
 - **Coordinates** say where a point is: x to the right of the middle of the

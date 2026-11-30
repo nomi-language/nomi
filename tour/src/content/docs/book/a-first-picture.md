@@ -38,19 +38,31 @@ follows it one line at a time, from the top down. Press **Run**, just above
 the stage, and the computer follows this program and draws the circle
 again.
 
-The line that does the work is `play.circle(60) |> play.show()`. It has
-five pieces:
+The line that does the work is `play.circle(60) |> play.show()`. It does
+two things: it makes a circle, and then it shows it.
 
-- `play` is a library, a set of ready-made functions for drawing. A
-  **function** is a named piece of a program that does one job.
-- `.circle` picks the function named `circle` from it.
-- `(60)` hands the function what it needs. A circle needs a size: this one
-  reaches 60 from its center to its edge.
-- `|>` is a **pipe**. It sends the circle into the next function.
-- `play.show()` puts the circle on the stage. Its parentheses are empty
-  because the circle is all it needs.
+**Making the circle: `play.circle(60)`**
 
-In words, the line says: make a circle of 60 and send it to `show`.
+- `play` is a library: code that someone else already wrote, ready for you
+  to use. This one draws.
+- `circle` is one of the things `play` can do. Each thing a library can do
+  is called a **function**. The dot means "the `circle` that belongs to
+  `play`".
+- `(60)` tells `circle` how big to make it. Whatever a function needs to
+  know goes in parentheses after its name. This circle reaches 60 from its
+  center to its edge.
+
+**Showing it: `|> play.show()`**
+
+Making a circle does not put it anywhere you can see. `show` is the
+function that puts a picture on the stage.
+
+- `|>` hands the circle to `show`. It takes what is on its left, the
+  circle, and gives it to the function on its right. It is called a
+  **pipe**, because the circle travels through it from one function to the
+  next.
+- `show` has nothing in its parentheses. The picture is all it needs to
+  know, and the pipe already gave it that.
 
 60 is a **value**: a piece of information the program works with. Change a
 value and the program does something different.
@@ -216,13 +228,14 @@ Rectangle{width: 80, height: 160, fill: Paint{red: 0, green: 0, blue: 0}, outlin
   top.
 - A **value** is a piece of information, such as the number 60. Change a
   value and the program's result changes.
-- A **function** is a named piece of a program that does one job. `play`
-  is a library of functions for drawing, `play.circle` is one of them, and
-  the parentheses hand it what it needs.
+- A library is code someone else wrote, and a **function** is one thing it
+  can do. `play.circle` is the `circle` function of the `play` library,
+  and what it needs to know goes in its parentheses.
 - `play.circle(60)` asks for a circle 60 from center to edge, and
   `play.rectangle(160, 100)` for a rectangle 160 wide and 100 tall.
-- `|>` is a **pipe**. It sends a picture into the next function, and
-  `play.show()` puts the picture on the stage.
+- `|>` is a **pipe**. It takes what is on its left and gives it to the
+  function on its right. `play.show()` puts the picture it is given on the
+  stage.
 
 Next: [Color and place](/book/color-and-place/), where the circle becomes
 a yellow sun in a corner of the stage.
