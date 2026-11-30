@@ -14,7 +14,7 @@ The last lines of the program use it.
 
 Find `tree(0)` near the end, change it to `tree(120)`, and press **Run**.
 
-```nomi-run frame
+```nomi-run
 import
     std::canvas
     std::picture
@@ -81,6 +81,14 @@ Using a function is **calling** it. `tree(120)` calls `tree` with 120 for
 program. It needs no input, so its parentheses are empty, and it hands
 nothing back, so it has no `->`.
 
+That leaves the `import` lines at the top. They name the libraries the
+program uses: `std::canvas` and `std::picture`. `std` is the standard
+library, the set of libraries that comes with Nomi. A program can use only
+the libraries it imports.
+
+You can now read every line of the program, so from this chapter on the
+page no longer grays any of them.
+
 Hold the pointer over `circle` in the program. The box shows
 `fn circle(radius: Int) -> Picture`: one input, a whole number, and a
 picture for a result. It is written the same way as your `tree`.
@@ -99,7 +107,7 @@ in it.
 The tree is written once. Every call draws it again, so one change in the
 function changes every tree.
 
-```nomi-run frame
+```nomi-run
 import
     std::canvas
     std::picture
@@ -160,7 +168,7 @@ Restore
 This function uses its input twice. Decide how wide and how tall its
 rectangle will be, then press **Show me**.
 
-```nomi-run predict frame
+```nomi-run predict
 import
     std::canvas
     std::picture
@@ -194,7 +202,7 @@ picture matches it, and press **Run** to compare.
 This program draws two trees, at -100 and at 100. Add a third between
 them, at 0.
 
-```nomi-run lesson frame
+```nomi-run lesson
 import
     std::canvas
     std::picture
@@ -308,7 +316,7 @@ These three trees should stand in a row, at -100, 0 and 100. They are
 stacked on top of each other instead, because the function moves each
 tree up by `x` when it should move it across. Fix the function.
 
-```nomi-run lesson frame
+```nomi-run lesson
 import
     std::canvas
     std::picture

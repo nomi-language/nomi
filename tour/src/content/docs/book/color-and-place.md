@@ -50,7 +50,7 @@ then the circle is made but not on the screen.
   picture on the canvas. Its parentheses are empty because the pipe already
   gave it the picture.
 
-:::note[The muted lines]
+:::note[The gray lines]
 The `import` lines name the two libraries the program uses. Chapter 6
 explains `fn` and `end`.
 :::

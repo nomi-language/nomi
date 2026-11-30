@@ -16,7 +16,7 @@ three times.
 
 Change `row(-60)` in `main` to `row(20)` and press **Run**.
 
-```nomi-run frame
+```nomi-run
 import
     std::canvas
     std::picture
@@ -108,7 +108,7 @@ twice. Make these changes in it.
 tree is, what a row is, what a forest is. A change to a tree is made in
 `tree`, and nowhere else.
 
-```nomi-run frame
+```nomi-run
 import
     std::canvas
     std::picture
@@ -205,7 +205,7 @@ written and where it is called.
 Follow the calls in this program, starting at `main`, and count the trees
 it will draw. Then press **Show me**.
 
-```nomi-run predict frame
+```nomi-run predict
 import
     std::canvas
     std::picture
@@ -352,7 +352,7 @@ Each row of this forest has three trees. Give each row five, by adding a
 tree at -160 at the start of the list in `row` and a tree at 160 at the
 end.
 
-```nomi-run lesson frame
+```nomi-run lesson
 import
     std::canvas
     std::picture
@@ -564,7 +564,7 @@ This picture has a `sun` function, but its sun is black and sits in the
 middle of the canvas, just above the trees. In `sun`, fill the circle with `.Yellow`, then move
 it to 140, 100.
 
-```nomi-run lesson frame
+```nomi-run lesson
 import
     std::canvas
     std::picture
