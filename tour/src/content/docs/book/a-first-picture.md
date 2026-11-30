@@ -41,15 +41,16 @@ again.
 The line that does the work is `play.circle(60) |> play.show()`. It has
 five pieces:
 
-- `play` is a library, a set of ready-made tools for drawing.
-- `.circle` picks the `circle` tool from it.
-- `(60)` hands the tool what it needs. A circle needs a size: this one
+- `play` is a library, a set of ready-made functions for drawing. A
+  **function** is a named piece of a program that does one job.
+- `.circle` picks the function named `circle` from it.
+- `(60)` hands the function what it needs. A circle needs a size: this one
   reaches 60 from its center to its edge.
-- `|>` passes the circle on to the next tool. Read it as "then".
+- `|>` is a **pipe**. It sends the circle into the next function.
 - `play.show()` puts the circle on the stage. Its parentheses are empty
   because the circle is all it needs.
 
-Read aloud, the line says: make a circle of 60, then show it.
+In words, the line says: make a circle of 60 and send it to `show`.
 
 60 is a **value**: a piece of information the program works with. Change a
 value and the program does something different.
@@ -215,12 +216,13 @@ Rectangle{width: 80, height: 160, fill: Paint{red: 0, green: 0, blue: 0}, outlin
   top.
 - A **value** is a piece of information, such as the number 60. Change a
   value and the program's result changes.
-- `play` is a library of drawing tools. `play.circle` is its `circle`
-  tool, and the parentheses hand the tool what it needs.
+- A **function** is a named piece of a program that does one job. `play`
+  is a library of functions for drawing, `play.circle` is one of them, and
+  the parentheses hand it what it needs.
 - `play.circle(60)` asks for a circle 60 from center to edge, and
   `play.rectangle(160, 100)` for a rectangle 160 wide and 100 tall.
-- `|>` passes a picture on to the next tool, and `play.show()` puts it on
-  the stage. Read `|>` as "then".
+- `|>` is a **pipe**. It sends a picture into the next function, and
+  `play.show()` puts the picture on the stage.
 
 Next: [Color and place](/book/color-and-place/), where the circle becomes
 a yellow sun in a corner of the stage.
