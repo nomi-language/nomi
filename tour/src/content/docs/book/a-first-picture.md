@@ -8,11 +8,12 @@ to draw a bigger circle, a smaller one, and a rectangle.
 
 ## A program that draws
 
-A **program** is text that tells the computer what to do. The computer
-follows it one line at a time, from the top down.
+A **program** is text that tells a computer what to do. Below is one. The
+white box under it is the **canvas**, and the circle on it is what this
+program draws.
 
-Below is a program. Under it is the **canvas**, the box where the program's
-pictures appear. The page already shows the picture this program draws.
+Find the `60` in the program and change it to `120`. Then press **Run**,
+just above the canvas, and watch the circle.
 
 ```nomi-run frame
 import
@@ -31,56 +32,49 @@ Stage{width: 400, height: 300}
 Circle{radius: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
-Press **Run**, just above the canvas, and the computer follows the program
-and draws the circle again.
+The circle is twice as big. You changed the text, and when you pressed
+**Run** the computer followed the new text. A number like `60` or `120` is
+called a **value**: a piece of information the program works with.
 
-Two lines do the work. `picture.circle(60)` makes a circle, and the line
-under it, `|> canvas.show()`, shows it.
+## What the program says
 
-**Making the circle: `picture.circle(60)`**
+Two lines draw the picture. The muted lines around them are in every
+program in this book, and you can leave them alone for now.
 
-- `picture` is a library: code that someone else already wrote, ready for
-  you to use. This one makes pictures.
-- `circle` is one of the things `picture` can do. Each thing a library can
-  do is called a **function**. The dot says where to find it:
-  `picture.circle` is the `circle` function inside `picture`.
-- `(60)` tells `circle` how big to make it. Whatever a function needs to
-  know goes in parentheses after its name. This circle reaches 60 from its
-  center to its edge.
+The first line, `picture.circle(120)`, makes a circle.
 
-**Showing it: `|> canvas.show()`**
+- `picture` is a **library**: code someone else wrote, ready for you to
+  use. This one makes pictures.
+- `circle` is one of its **functions**, the things a library can do. The
+  dot joins the two names: `picture.circle` is the `circle` function in
+  `picture`.
+- The parentheses hold what the function needs to know. A circle needs one
+  number, how far it reaches from its center to its edge.
 
-Making a circle does not put it anywhere you can see. `canvas` is a second
-library, for the box under the program. Its `show` function puts a picture
-there.
+The second line, `|> canvas.show()`, puts the circle on the canvas. Until
+then the circle is made but not on the screen.
 
-- `|>` hands the circle to `show`. It takes what the line above it made,
-  the circle, and gives it to the function that follows. It is called a
-  **pipe**, because the circle travels through it from one function to the
-  next.
-- `show` has nothing in its parentheses. The picture is all it needs to
-  know, and the pipe already gave it that.
+- `|>` is a **pipe**. It takes what the line above made, the circle, and
+  hands it to the function that comes next.
+- `canvas` is a second library, and `show` is its function that puts a
+  picture on the canvas. Its parentheses are empty because the pipe already
+  gave it the picture.
 
-The page can tell you what any name in a program is. Hold the pointer over
-`circle` in the program above, and a box says what the function does.
-
-60 is a **value**: a piece of information the program works with. Change a
-value and the program does something different.
+To see what any name does, hold the pointer over it in the program. Try it
+on `circle`.
 
 :::note[The muted lines]
-Every program in this book has them, and you don't need to understand them
-yet. The `import` lines name the two libraries the program uses, and
-chapter 6 explains `fn` and `end`.
+The `import` lines name the two libraries the program uses. Chapter 6
+explains `fn` and `end`.
 :::
 
 ## Change it
 
 Make these changes in the program above.
 
-1. Change `60` to `120` and press **Run**, then change it to `20` and press
-   **Run** again. The circle grows to twice its size, then shrinks.
+1. Change `120` to `20` and press **Run**. The circle shrinks.
 2. Replace `picture.circle(20)` with `picture.rectangle(160, 100)` and press
-   **Run**. The canvas now shows a rectangle instead of a circle.
+   **Run**. The canvas now shows a rectangle.
 
 `picture.rectangle` takes two values, with a comma between them. The first is
 how wide the rectangle is, and the second is how tall.
