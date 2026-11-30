@@ -8,6 +8,9 @@ to draw a bigger circle, a smaller one, and a rectangle.
 
 ## A program that draws
 
+A **program** is text that tells the computer what to do. The computer
+follows it one line at a time, from the top down.
+
 Below is a program. Under it is the **canvas**, the box where the program's
 pictures appear. The page already shows the picture this program draws.
 
@@ -28,10 +31,8 @@ Stage{width: 400, height: 300}
 Circle{radius: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
-A **program** is text that tells the computer what to do. The computer
-follows it one line at a time, from the top down. Press **Run**, just above
-the canvas, and the computer follows this program and draws the circle
-again.
+Press **Run**, just above the canvas, and the computer follows the program
+and draws the circle again.
 
 Two lines do the work. `picture.circle(60)` makes a circle, and the line
 under it, `|> canvas.show()`, shows it.
