@@ -426,8 +426,9 @@ export default function rehypeShiki() {
 
     // prose is whether node is outside every pre and heading. Inline code
     // there, a backtick span holding only text, is marked
-    // data-nomi-inline, and prehighlight.mjs draws it in the colors the
-    // page's Nomi blocks give its text.
+    // data-nomi-inline, and prehighlight.mjs (or, on the dev server,
+    // tour-client.mjs) draws it in the colors the page's Nomi blocks give
+    // its text.
     function visit(node, parent, prose = true) {
       if (!node || !node.children) return;
       for (let i = 0; i < node.children.length; i++) {
