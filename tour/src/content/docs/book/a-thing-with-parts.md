@@ -1,7 +1,6 @@
 ---
 title: "14. A thing with parts"
 description: "Learn Programming with Nomi, chapter 14: put a place and a size together in one value, a struct with named fields, and make a changed copy of it."
-next: false
 ---
 
 A ship in a picture has a place and a size. So far those would be three
@@ -681,5 +680,5 @@ Restore
 - `{..ship, x: 150}` makes a copy with one field changed. The ship it was
   copied from stays as it was.
 
-Chapter 15, Remembering, comes next. In it the ship keeps going from
-where it was a moment ago. It is not written yet.
+Next: [Remembering](/book/remembering/), where the ship keeps going from
+where it was a moment ago.

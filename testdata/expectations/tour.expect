@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 510
-declared-cases 210
-failing 19
+records 517
+declared-cases 211
+failing 20
 C app-fields.md:L105
 E 0
 N 1
@@ -254,17 +254,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L125
+C book/a-thing-with-parts.md:L124
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L16
+C book/a-thing-with-parts.md:L15
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L195
+C book/a-thing-with-parts.md:L194
 E 0
 N 0
 H 9d59aab903310533a816851de4d344b4bc81b48111ab38f9ce02dbe39d1bd57e
@@ -273,17 +273,17 @@ T dbg line 12: moved.size = 100
 T dbg line 13: ship.x = 0
 T dbg line 14: moved = Ship{x: 150, y: 50, size: 100}
 T
-C book/a-thing-with-parts.md:L230
+C book/a-thing-with-parts.md:L229
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L320
+C book/a-thing-with-parts.md:L319
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L446
+C book/a-thing-with-parts.md:L445
 E 1
 N 1
 H 992a26f6a42ab3fb545ab0cd9d69962aeb1e02fc87b05465681ada0e26b2fc3d
@@ -298,7 +298,7 @@ T         = 50
 T ok grown keeps the place
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-thing-with-parts.md:L512
+C book/a-thing-with-parts.md:L511
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -519,6 +519,53 @@ N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/names.md:L67
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/remembering.md:L138
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/remembering.md:L18
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/remembering.md:L217
+E 0
+N 0
+H e8621902b90d986ea202f78b902f2f55530c8d3ed8d777cfe0dc1703099d9a4d
+T dbg line 16: second.x = 3
+T dbg line 17: third.x = 6
+T dbg line 18: first.x = 0
+T
+C book/remembering.md:L252
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/remembering.md:L355
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/remembering.md:L513
+E 1
+N 1
+H c2103177998c911ac93b93a96b235518df51268ab606fd83f7f56b18915debd0
+T ok past the right wall
+T FAIL past the left wall
+T   line 21: assertion failed
+T     assert at_wall(ship)
+T     values:
+T       ship
+T         = Ship{speed: -2, x: -151, y: 0}
+T ok in the middle
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/remembering.md:L585
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
