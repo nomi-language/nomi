@@ -43,9 +43,10 @@ The part ends with a project, [A scene of your own](/book/a-scene-of-your-own/).
 
 ### Part 2: Decisions and motion
 
-These chapters are not written yet.
+Only the first of these chapters is written.
 
-8. Time is a number: the sun crossing your scene
+8. [Time is a number](/book/time-is-a-number/): the sun crossing your
+   scene
 9. Round and round: a sun that comes back
 10. Decisions: day turns to night
 11. And, or, not: a window lit only at night

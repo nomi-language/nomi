@@ -1,7 +1,6 @@
 ---
 title: "Project: A scene of your own"
 description: "Learn Programming with Nomi, the project that ends Part 1: plan a scene as a list of pieces, then build it one function at a time."
-next: false
 ---
 
 You now know enough to draw a picture that nobody handed you. In this
@@ -257,5 +256,5 @@ ones you have met.
 - Big things are built from small functions that call each other
   ([chapter 7](/book/functions-that-use-functions/)).
 
-Part 2, Decisions and motion, comes next. In it your pictures start to
-move. It is not written yet.
+Next: [Time is a number](/book/time-is-a-number/), the first chapter of
+Part 2, where your pictures start to move.
