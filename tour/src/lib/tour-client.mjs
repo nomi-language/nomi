@@ -2319,14 +2319,8 @@ async function solutionTabs(solution, framed) {
 // in a lesson with tests (mode: dispatch's), for a block of one file or of
 // several alike. A lesson that draws and has tests checks its tests alone,
 // since its main waits for a screen (its picture's Run runs that).
-// The page's last lesson, read before any block is enhanced: the one whose
-// passing links the next page. A lesson with another below it links nothing,
-// since the reader's next step is that lesson.
-const LAST_LESSON = [...document.querySelectorAll('pre[data-nomi-lesson="1"]')].at(-1) ?? null;
-
 function lessonOf(pre) {
   const draws = pre.dataset.nomiDraws === "1";
-  const last = pre === LAST_LESSON;
   let hint = null;
   let solution = null;
   let bug = null;
@@ -2395,16 +2389,9 @@ function lessonOf(pre) {
       bar.append(buttons);
       widget.after(bar);
     },
-    done(said = "All the checks pass. ") {
+    done(said = "All the checks pass.") {
       status.className = "nomi-lesson-status is-passed";
-      const next = last ? document.querySelector('.pagination-links a[rel="next"]') : null;
       status.textContent = said;
-      if (next) {
-        const link = document.createElement("a");
-        link.href = next.href;
-        link.textContent = "Next lesson →";
-        status.append(link);
-      }
     },
     // result judges a Check's run of the reader's code, its file or its
     // files stitched, or a goal lesson's Run of it. In a lesson with a
@@ -2421,7 +2408,7 @@ function lessonOf(pre) {
       note.replaceChildren();
       if (goal !== null && !error) {
         if (compared?.matches) {
-          this.done("Your picture is the same as the goal. ");
+          this.done("Your picture is the same as the goal.");
           return;
         }
         status.className = "nomi-lesson-status is-failed";
@@ -2442,7 +2429,7 @@ function lessonOf(pre) {
         const settle = (out, err) => {
           if (run !== runs) return;
           if (LESSON_FAILED.test(out + "\n" + (err || ""))) {
-            this.done("Your tests pass on the right function and catch the mistake. ");
+            this.done("Your tests pass on the right function and catch the mistake.");
           } else if (!err && LESSON_PASSED.test(out)) {
             status.className = "nomi-lesson-status is-failed";
             status.textContent = "Not yet: your tests pass on the function with the mistake too, so they wouldn't catch it. Add an assert whose answer the mistake gets wrong.";
