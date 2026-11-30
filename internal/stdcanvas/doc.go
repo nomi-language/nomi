@@ -105,8 +105,8 @@
 // matches its goal. Two frames on different stages are different pictures,
 // with no sentence. When the frames differ on one stage, Compare names the
 // first difference a reader can see, in one of the sentences it declares:
-// a different number of shapes, or, at the first shape that differs, a
-// different kind, size, color or place. A shape is a Circle, Rectangle,
+// a different number of shapes, the same shapes in another order, or, at
+// the first shape that differs, a different kind, size, color or place. A shape is a Circle, Rectangle,
 // Line, Text or Polygon step, placed by the Move, Turn and Size steps
 // before it in its Save, so a shape grown after a move is in another place
 // than one moved after it grows. Its place is where its center lands, and

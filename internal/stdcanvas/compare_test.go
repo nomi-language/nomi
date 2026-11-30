@@ -38,6 +38,8 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 		{"grass left in the middle", moved("0", "-120", rect("400", "60", green)), rect("400", "60", green), false, DifferentPlace},
 		{"a circle for a rectangle", rect("40", "40", black), circle("20"), false, DifferentKind},
 		{"a shape missing", circle("10") + circle("20"), circle("10"), false, DifferentCount},
+		{"two shapes the other way around", circle("10") + rect("40", "60", green), rect("40", "60", green) + circle("10"), false, DifferentOrder},
+		{"the same shape twice, in order", circle("10") + circle("10"), circle("10") + circle("10"), true, ""},
 		{"nothing drawn", circle("10"), "", false, DifferentCount},
 		{"a second shape moved", circle("10") + moved("5", "5", circle("20")), circle("10") + circle("20"), false, DifferentPlace},
 		// Growing after a move doubles the distance from the middle too, so
