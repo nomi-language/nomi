@@ -64,6 +64,9 @@ function that puts a picture on the stage.
 - `show` has nothing in its parentheses. The picture is all it needs to
   know, and the pipe already gave it that.
 
+The page can tell you what any name in a program is. Hold the pointer over
+`circle` in the program above, and a box says what the function does.
+
 60 is a **value**: a piece of information the program works with. Change a
 value and the program does something different.
 
