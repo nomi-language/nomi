@@ -1,11 +1,60 @@
 ---
 title: "2. Color and place"
-description: "Learn Programming with Nomi, chapter 2: color a circle, move it to a corner of the canvas, and see when the order of steps matters."
+description: "Learn Programming with Nomi, chapter 2: read what each part of a program does, color a circle, move it to a corner of the canvas, and see when the order of steps matters."
 next: false
 ---
 
-In this chapter you color the circle yellow and move it into a corner of
-the canvas. The result is a sun.
+In this chapter you find out what each part of chapter 1's program does.
+Then you color the circle yellow and move it into a corner of the canvas.
+The result is a sun.
+
+## What the program says
+
+Here is chapter 1's program again. As you read about it, hold the pointer
+over a name in the program, such as `circle`, and the page says what that
+name does.
+
+```nomi-run frame
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    picture.circle(60)
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Circle{radius: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+-->
+
+Two lines draw the picture. The first, `picture.circle(60)`, makes a
+circle.
+
+- `picture` is a **library**: code someone else wrote, ready for you to
+  use. This one makes pictures.
+- `circle` is one of its **functions**, the things a library can do. The
+  dot joins the two names: `picture.circle` is the `circle` function in
+  `picture`.
+- The parentheses hold what the function needs to know. A circle needs one
+  value, how far it reaches from its center to its edge.
+
+The second line, `|> canvas.show()`, puts the circle on the canvas. Until
+then the circle is made but not on the screen.
+
+- `|>` is a **pipe**. It takes what the line above made, the circle, and
+  hands it to the function that comes next.
+- `canvas` is a second library, and `show` is its function that puts a
+  picture on the canvas. Its parentheses are empty because the pipe already
+  gave it the picture.
+
+:::note[The muted lines]
+The `import` lines name the two libraries the program uses. Chapter 6
+explains `fn` and `end`.
+:::
 
 ## A sun
 
@@ -36,8 +85,7 @@ Restore
 This program has four steps, one on each line. Here is what the picture
 looks like after each one:
 
-1. `picture.circle(40)` makes a black circle in the middle of the canvas, as in
-   chapter 1.
+1. `picture.circle(40)` makes a black circle in the middle of the canvas.
 2. `|> picture.fill(.Yellow)` takes that circle and hands back a yellow one.
 3. `|> picture.move(150, 100)` takes the yellow circle and hands back one in a
    new place.
@@ -240,6 +288,11 @@ Restore
 
 ## What you learned
 
+- A **library** is code someone else wrote, and a **function** is one
+  thing it can do. `picture.circle` is the `circle` function in `picture`,
+  and what it needs to know goes in its parentheses.
+- `|>` is a **pipe**. It takes what the line above it made and hands it to
+  the function that comes next.
 - A **pipeline** is several pipes in a row. Each step takes the picture
   the step before it made, changes it, and hands it to the next.
 - `picture.fill(.Yellow)` colors a picture. A color is a dot, then its name
