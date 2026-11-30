@@ -3492,11 +3492,16 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 //   - "tests", or "" (a failure outside the program, such as the wasm not
 //     loading): the error follows the output, on the line after it.
 //
+// A program that did not compile or that stopped shows its panel's text
+// above its picture (tour.css's .is-failed), next to the code the failure
+// is about; any other run's output stays under the picture.
+//
 // internal/doctest's Shown is the output and then the error, which a
 // block that fails on purpose holds in its expect block (showRecorded).
 function showOutput(panel, output, error, stage, parser, query) {
   const out = panel.out;
   panel.setHeading(error ? stage : "");
+  panel.panel.classList.toggle("is-failed", !!error && (stage === "compile" || stage === "run"));
   out.textContent = "";
   if (error && stage === "compile") {
     appendDiagnostics(out, error);
