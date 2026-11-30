@@ -107,6 +107,8 @@ rectangle: 170 + 40 is 210, so the roof is 210 wide. These are the signs:
 - `+` adds.
 - `-` takes away.
 - `*` multiplies. `width * 2` is twice the width.
+- `/` divides, and drops anything left over. `width / 2` is half the
+  width, and `7 / 2` is 3.
 
 ## Change it
 
@@ -352,8 +354,8 @@ Restore
   and after it the name stands for the value.
 - A name can be used more than once. Change the value in one place and
   every use follows.
-- The computer does arithmetic with `+`, `-` and `*`, and works it out
-  before it uses the result.
+- The computer does arithmetic with `+`, `-`, `*` and `/`, and works it
+  out before it uses the result.
 - A name that is never used stops the program, since it is nearly always
   a mistake.
 
