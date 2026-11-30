@@ -1,7 +1,6 @@
 ---
 title: "12. And, or, not"
 description: "Learn Programming with Nomi, chapter 12: join two questions with and and or, turn one around with not, and light a window only at night."
-next: false
 ---
 
 Chapter 11's day ran from midnight to noon, which one question could
@@ -453,5 +452,5 @@ Circle{radius: 30, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 - A question with a name, such as `is_day`, can be used inside other
   questions.
 
-Chapter 13, Checking your work, comes next. In it you write checks that a
-function does what you meant. It is not written yet.
+Next: [Checking your work](/book/checking-your-work/), where you write
+checks that a function does what you meant.

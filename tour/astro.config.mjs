@@ -250,6 +250,7 @@ export default defineConfig({
 								{ label: '10. Round and round', link: '/book/round-and-round/' },
 								{ label: '11. Decisions', link: '/book/decisions/' },
 								{ label: '12. And, or, not', link: '/book/and-or-not/' },
+								{ label: '13. Checking your work', link: '/book/checking-your-work/' },
 							],
 						},
 					],
