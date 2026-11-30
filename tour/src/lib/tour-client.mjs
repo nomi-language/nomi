@@ -1956,7 +1956,11 @@ function blockRuns(draws, manual, lesson) {
 // with afterwards replaces it. With no canvas it runs main on a screen
 // that closes at once (mode "frame"), which answers the comparison with
 // the run's end.
-function drawOnStage(block, stage, out, code, files, canvas, parser, query, paintSem, lesson = null) {
+//
+// good() is called once, when the run shows the text good: at its first
+// frame, or at an end with no error. The block formats the text then if
+// the reader has left the editor, as after any other run.
+function drawOnStage(block, stage, out, code, files, canvas, parser, query, paintSem, lesson = null, good = () => {}) {
   const id = ++reqSeq;
   block.req = id;
   out.setNote("");
@@ -1966,10 +1970,19 @@ function drawOnStage(block, stage, out, code, files, canvas, parser, query, pain
   const judge = (output, error) => {
     if (goal !== null && block.req === id) lesson.result(output, error, code, compared);
   };
+  let toldGood = false;
+  const isGood = () => {
+    if (toldGood || block.req !== id) return;
+    toldGood = true;
+    good();
+  };
   const cbs = {
     onLoading: status.loading,
     onStart: status.started,
-    onFrame: status.end,
+    onFrame: () => {
+      status.end();
+      isGood();
+    },
     onSem: (sem) => {
       if (block.req === id) paintSem(sem);
     },
@@ -1982,6 +1995,7 @@ function drawOnStage(block, stage, out, code, files, canvas, parser, query, pain
       status.end();
       if (block.req !== id) return;
       showOutput(out, output, error, stage_, parser, query);
+      if (!error) isGood();
       if (error || !compared) {
         compared ??= answered ?? null;
         judge(output, error);
@@ -2742,7 +2756,10 @@ async function enhance(pre) {
     const { code, captures } = block;
     return drawOnStage(block, stage, out, code, undefined, canvas, parser, query, (sem, frame) => {
       layer.draw(captures, sem, code, frame);
-    }, lesson);
+    }, lesson, () => {
+      cleanFormatSource = code;
+      formatIfLeft();
+    });
   };
 
   let debounce;
@@ -3395,9 +3412,13 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   };
   const drawRun = (canvas) => {
     const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
+    const snapshots = nomiPanes.map((p) => ({ p, body: p.ta.value }));
     return drawOnStage(block, stage, out, stitchSource(), nomiPanes.map((p) => p.file.name), canvas, parser, query, (sem, frame) =>
       paintTabs(painted, sem, frame),
-    lesson);
+    lesson, () => {
+      cleanFormatSnapshots = snapshots;
+      formatIfLeft();
+    });
   };
 
   const run = () => {
