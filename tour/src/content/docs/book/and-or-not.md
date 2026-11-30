@@ -32,6 +32,18 @@ fn sky(tick: Int) -> picture.Picture
     |> picture.fill(if is_day(tick) then .Blue else .Black)
 end
 
+fn ground() -> picture.Picture
+    picture.rectangle(400, 60)
+    |> picture.fill(.Green)
+    |> picture.move(0, -120)
+end
+
+fn roof() -> picture.Picture
+    picture.rectangle(113, 113)
+    |> picture.turn(45)
+    |> picture.fill(.Red)
+end
+
 fn wall() -> picture.Picture
     picture.rectangle(160, 120)
     |> picture.fill(.Orange)
@@ -45,7 +57,7 @@ fn window(tick: Int) -> picture.Picture
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(tick), wall(), window(tick)]
+    [sky(tick), ground(), roof(), wall(), window(tick)]
     |> picture.group()
 end
 
@@ -57,6 +69,14 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 0, y: -120}
+Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Save
+Turn{degrees: 45}
+Rectangle{width: 113, height: 113, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
 Save
 Move{x: 0, y: -60}
 Rectangle{width: 160, height: 120, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
@@ -133,6 +153,18 @@ fn sky(tick: Int) -> picture.Picture
     |> picture.fill(if is_day(tick) then .Blue else .Black)
 end
 
+fn ground() -> picture.Picture
+    picture.rectangle(400, 60)
+    |> picture.fill(.Green)
+    |> picture.move(0, -120)
+end
+
+fn roof() -> picture.Picture
+    picture.rectangle(113, 113)
+    |> picture.turn(45)
+    |> picture.fill(.Red)
+end
+
 fn wall() -> picture.Picture
     picture.rectangle(160, 120)
     |> picture.fill(.Orange)
@@ -146,7 +178,7 @@ fn window(tick: Int) -> picture.Picture
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(tick), wall(), window(tick)]
+    [sky(tick), ground(), roof(), wall(), window(tick)]
     |> picture.group()
 end
 
@@ -158,6 +190,14 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: 0, y: -120}
+Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Save
+Turn{degrees: 45}
+Rectangle{width: 113, height: 113, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
 Save
 Move{x: 0, y: -60}
 Rectangle{width: 160, height: 120, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}

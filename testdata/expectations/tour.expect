@@ -254,7 +254,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L117
+C book/and-or-not.md:L137
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -264,7 +264,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L176
+C book/and-or-not.md:L216
 E 0
 N 0
 H cd266e0e5c3e99fa1522fa2950264c2adaefc332a32a01bf612110197fd6ee57
@@ -275,12 +275,12 @@ T dbg line 13: hour(100) = 10
 T dbg line 14: is_day(100) = True
 T dbg line 15: is_day(200) = False
 T
-C book/and-or-not.md:L220
+C book/and-or-not.md:L260
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L287
+C book/and-or-not.md:L327
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
