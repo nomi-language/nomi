@@ -187,6 +187,236 @@ the sun has moved 60 to the right of where it started.
 `sun_x` is a function that hands back a number instead of a picture, so
 its result type is `Int`. A function can hand back any type of value.
 
+## Your turn
+
+Each of these programs has a goal picture that moves. Press **Run** on the
+goal to watch it. Then change the program until yours moves the same way,
+and press **Run** on yours to compare.
+
+### A sun that crosses
+
+This sun should cross the sky from left to right, as the goal's does. It
+goes the other way and leaves the canvas at once. Fix the `sun` function.
+
+```nomi-run lesson
+import
+    std::canvas
+    std::picture
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(-200 - tick, 100)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn main()
+    canvas.animate(scene)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -200, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+-->
+
+```nomi-hint
+The first number of the move must grow as the tick grows. In -200 - tick it shrinks. The chapter's first program has the one you need.
+```
+
+```nomi-solution
+import
+    std::canvas
+    std::picture
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(tick - 200, 100)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn main()
+    canvas.animate(scene)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -200, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -170, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+-->
+
+### A sun that climbs
+
+This sun crosses the sky at one height. Make it climb as it goes, one step
+up for every four ticks, starting from a height of 0.
+
+```nomi-run lesson
+import
+    std::canvas
+    std::picture
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(tick - 200, 0)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn main()
+    canvas.animate(scene)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -200, y: 0}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+-->
+
+```nomi-hint
+Change only the second number of the move. One step for every four ticks is tick / 4.
+```
+
+```nomi-solution
+import
+    std::canvas
+    std::picture
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(tick - 200, tick / 4)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn main()
+    canvas.animate(scene)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -200, y: 0}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -170, y: 7}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+-->
+
 ## What you learned
 
 - A picture moves when the program draws it again and again, each time a
