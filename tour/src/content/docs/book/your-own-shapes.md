@@ -77,9 +77,10 @@ that the tree stands near the bottom of the canvas.
 Using a function is **calling** it. `tree(120)` calls `tree` with 120 for
 `x`.
 
-`main` is a function too. It is the one the computer calls to start the
-program. It needs no input, so its parentheses are empty, and it hands
-nothing back, so it has no `->`.
+`main` is a function too, and its name is special. The computer starts
+every program by calling the function named `main`, so a program needs
+one, and it cannot have another name. It takes no input, so its
+parentheses are empty, and it hands nothing back, so it has no `->`.
 
 That leaves the `import` lines at the top. They name the libraries the
 program uses: `std::canvas` and `std::picture`. `std` is the standard
@@ -442,7 +443,8 @@ Restore
   give a different input.
 - A thing written once in a function can be drawn many times, and changed
   in one place.
-- `main` is the function the computer calls to start the program.
+- `main` is a special name: it is the function the computer calls to
+  start the program.
 
 Next: [Functions that use functions](/book/functions-that-use-functions/),
 where you build a forest from your tree.
