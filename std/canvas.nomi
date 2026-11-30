@@ -8,39 +8,36 @@
 //# stage into its window with its shape kept. The point 0, 0 is the stage's
 //# center, `x` grows to the right and `y` grows upward.
 //#
+//# `run` is the loop most programs want. It keeps a state, and at each tick
+//# passes the state and the input to `update` and shows `view` of the state
+//# it answers. `animate` is `run` with the count of ticks as the state. Both
+//# run until the screen closes; a loop the program must end itself is
+//# written with `show` and `next_input`.
+//#
 //# This program grows a circle while the space bar is held:
 //#
 //# ```nomi
 //# import
-//#     std::canvas.{self, Stage}
+//#     std::canvas.{self, Input, Stage}
 //#     std::picture.{self, Picture}
 //# end
 //#
-//# once stage = Stage{width: 640, height: 360}
+//# fn grow(radius: Int, input: Input) -> Int
+//#     if Set.contains(input.keys, "Space") then radius + 1 else radius
+//# end
 //#
-//# fn frame(radius: Int) -> Picture
+//# fn view(radius: Int) -> Picture
 //#     picture.circle(radius) |> picture.fill(.Yellow)
 //# end
 //#
 //# fn main()
-//#     canvas.show(frame(20), stage)
-//#
-//#     _ = Iter.loop(20, fn radius ->
-//#         case canvas.next_input()
-//#             Some(input) ->
-//#                 grown = if Set.contains(input.keys, "Space") then radius + 1 else radius
-//#                 canvas.show(frame(grown), stage)
-//#                 grown
-//#
-//#             None ->
-//#                 break
-//#         end
-//#     end)
+//#     canvas.run(20, grow, Stage{width: 640, height: 360}, view)
 //# end
 //# ```
 //#
-//# `show` and `next_input` need a screen to draw on, which only a program
-//# running in a browser has. Anywhere else they stop the program.
+//# `show` and `next_input`, and so `run` and `animate`, need a screen to
+//# draw on, which only a program running in a browser has. Anywhere else
+//# they stop the program.
 
 import
     bool.Bool.{self, False}
@@ -135,6 +132,58 @@ pub fn next_input() -> Option<Input>
     else
         None
     end
+end
+
+/// Runs a program that keeps a state, until the screen closes. It shows
+/// `view(start)`, and then at each tick passes the state and that tick's
+/// input to `update` and shows `view` of the state it answers. A program
+/// has no way yet to end the loop itself: it runs until the reader presses
+/// Stop or leaves the page.
+///
+/// `stage` comes before `view` so that `view`, the last argument, may be
+/// a lambda while the stage is left out.
+///
+/// ```nomi
+/// fn grow(radius: Int, input: Input) -> Int
+///     if Set.contains(input.keys, "Space") then radius + 1 else radius
+/// end
+///
+/// fn main()
+///     canvas.run(20, grow, fn radius -> picture.circle(radius) |> picture.fill(.Yellow))
+/// end
+/// ```
+pub fn run<S>(
+    start:  S,
+    update: (S, Input) -> S,
+    stage:  Stage = Stage{width: 400, height: 300},
+    view:   (S) -> Picture,
+)
+    show(view(start), stage)
+
+    _ = Iter.loop(start, fn state ->
+        case next_input()
+            Some(input) ->
+                next = update(state, input)
+                show(view(next), stage)
+                next
+
+            None ->
+                break
+        end
+    end)
+end
+
+/// Shows a new picture at each tick until the screen closes. `view` gets
+/// the count of ticks so far, from 0, and answers the picture for it. A
+/// stage, when the program names one, comes first:
+/// `canvas.animate(Stage{width: 640, height: 360}, view)`. As with `run`, a
+/// program has no way yet to end the animation itself.
+///
+/// ```nomi
+/// canvas.animate(fn tick -> picture.text("🚀") |> picture.move(tick * 2 - 200, 0))
+/// ```
+pub fn animate(stage: Stage = Stage{width: 400, height: 300}, view: (Int) -> Picture)
+    run(0, fn tick, _ -> tick + 1, stage, view)
 end
 
 // A step as host.present takes it: its code, then its numbers. The codes

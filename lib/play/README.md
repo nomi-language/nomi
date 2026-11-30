@@ -4,10 +4,11 @@ The library the book Learn Programming with Nomi uses (the book under
 `/book/` at nomi-lang.org), for small animations and games. It is for
 learning and small sketches.
 
-Pictures are std::picture's values. `play.animate` and `play.game` put a
-new one on a stage 400 wide and 300 high every tick, through std::canvas.
-In a game, the arrows and W, A, S and D hold the four directions. To show
-one picture, a program needs no package: `canvas.show` does it.
+Pictures are std::picture's values. `play.game` puts a new one on a stage
+400 wide and 300 high every tick, through std::canvas's `run`. In a game,
+the arrows and W, A, S and D hold the four directions, and each tick brings
+a random number. To show one picture or an animation, a program needs no
+package: `canvas.show` and `canvas.animate` do it.
 
 ```sh
 nomi add github.com/nomi-language/nomi/lib/play

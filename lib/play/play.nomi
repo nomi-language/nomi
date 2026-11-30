@@ -3,23 +3,24 @@
 //# learning and small sketches. Its pictures are `std::picture`'s, and it
 //# draws them through `std::canvas`, on a stage 400 wide and 300 high.
 //#
-//# `animate` draws a new picture every tick, 60 times a second, from the
-//# count of ticks so far:
+//# A picture that moves on its own needs no state of its own:
+//# `std::canvas`'s `animate` draws a new picture every tick, 60 times a
+//# second, from the count of ticks so far:
 //#
 //# ```nomi
 //# import
+//#     std::canvas
 //#     std::picture
-//#     play
 //# end
 //#
 //# fn main()
-//#     play.animate(fn tick -> picture.text("🚀") |> picture.move(tick * 2 - 200, 0))
+//#     canvas.animate(fn tick -> picture.text("🚀") |> picture.move(tick * 2 - 200, 0))
 //# end
 //# ```
 //#
-//# `game` keeps a state. Every tick `update` gets the state and the
-//# `Input` (the arrows or WASD held, the space bar, the mouse, a click, a
-//# random number) and answers the next state, and `view` draws it:
+//# This package's `game` keeps a state. Every tick `update` gets the state
+//# and the `Input` (the arrows or WASD held, the space bar, the mouse, a
+//# click, a random number) and answers the next state, and `view` draws it:
 //#
 //# ```nomi
 //# import
@@ -56,8 +57,8 @@
 //# ```
 //#
 //# `update` and `view` draw nothing themselves, so a test checks a game
-//# with ordinary asserts, and `nomi test` runs it anywhere. `animate` and
-//# `game` need a screen, which a program running in a browser has.
+//# with ordinary asserts, and `nomi test` runs it anywhere. `game` needs a
+//# screen, which a program running in a browser has.
 
 import
     std::canvas.{self, Stage}
@@ -124,43 +125,24 @@ pub fn near(x1: Int, y1: Int, x2: Int, y2: Int, within: Int) -> Bool
     within >= 0 and dx * dx + dy * dy <= within * within
 end
 
-/// Puts a new picture on the screen every tick until the screen closes.
-/// `view` gets the count of ticks so far, from 0.
-pub fn animate(view: (Int) -> Picture)
-    canvas.show(view(0), stage)
-
-    _ = Iter.loop(0, fn tick ->
-        case canvas.next_input()
-            Some(_) ->
-                next = tick + 1
-                canvas.show(view(next), stage)
-                next
-
-            None ->
-                break
-        end
-    end)
-end
-
 /// Runs a game until the screen closes. It shows `view(start)`, and then
 /// every tick passes the state and that tick's input to `update` and
-/// shows `view` of the state it answers.
+/// shows `view` of the state it answers. It is `std::canvas`'s `run` with
+/// this package's `Input`.
 pub fn game<S>(start: S, update: (S, Input) -> S, view: (S) -> Picture)
-    canvas.show(view(start), stage)
     seed = Seed.from_os() |> Result.with_default(Seed.from_int(0))
 
-    _ = Iter.loop((start, seed), fn (state, seed) ->
-        case canvas.next_input()
-            Some(held) ->
-                (random, seed) = Generator.int(0..=99) |> Generator.step(seed)
-                next = update(state, input_of(held, random))
-                canvas.show(view(next), stage)
-                (next, seed)
-
-            None ->
-                break
-        end
-    end)
+    // The seed rides beside the game's state, so each tick draws a new
+    // random number.
+    canvas.run(
+        (start, seed),
+        fn (state, seed), held ->
+            (random, seed) = Generator.int(0..=99) |> Generator.step(seed)
+            (update(state, input_of(held, random)), seed)
+        end,
+        stage,
+        &view(&1.first),
+    )
 end
 
 // The stage every picture is drawn on.

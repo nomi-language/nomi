@@ -889,9 +889,10 @@ the doctest:
   and its note's match together.
 
 A block draws when its program reaches the `display` class (it calls
-std::canvas's `show`, or `play`'s `animate` or `game`); no fence word says so.
-`TestTourDoctests` runs it on a recording screen, 30 ticks of nothing held
-and then closed, and its expect block holds its output and tests' report,
+std::canvas's `show`, `run` or `animate`, or `play`'s `game`); no fence
+word says so. `TestTourDoctests` runs it on a recording screen, 30 ticks
+of nothing held and then closed, and its expect block holds its output
+and tests' report,
 then a `first frame:` line and the first frame it presented: its stage, as
 a `Stage` value, then one step per line, as std::picture's `Step` values. The build finds
 the block by that section (`rehype-shiki.mjs`): the page gives it a

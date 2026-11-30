@@ -1029,7 +1029,7 @@ func TestTourWasmCompletesInATab(t *testing.T) {
 	lineOf := func(s string) complete { return complete{"main.nomi", 8, len(s) + 1} }
 	probes := []probe{
 		{"cold play.", typing("    play."), lineOf("    play.")},
-		{"play.an", typing("    play.an"), lineOf("    play.an")},
+		{"play.ga", typing("    play.ga"), lineOf("    play.ga")},
 		{"a fill's color", typing("    picture.circle(radius) |> picture.fill(."), lineOf("    picture.circle(radius) |> picture.fill(.")},
 		{"a local", typing("    picture.circle(rad"), lineOf("    picture.circle(rad")},
 		{"single file", "// FILE: main.nomi\nfn main()\n    total = 3\n    to\nend\n", complete{"main.nomi", 3, 7}},
@@ -1058,8 +1058,8 @@ func TestTourWasmCompletesInATab(t *testing.T) {
 		kind       string
 		notOffered string
 	}{
-		{"animate", 9, 9, "function", "Add"},
-		{"animate", 9, 11, "function", "game"},
+		{"game", 9, 9, "function", "Add"},
+		{"game", 9, 11, "function", "near"},
 		{"Yellow", len("    picture.circle(radius) |> picture.fill(."), len("    picture.circle(radius) |> picture.fill(."), "variant", "circle"},
 		{"radius", len("    picture.circle("), len("    picture.circle(rad"), "local", "main"},
 		{"total", 4, 6, "local", "main"},
