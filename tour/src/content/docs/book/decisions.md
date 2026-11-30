@@ -101,10 +101,11 @@ goes, `sky_color` then has a color to hand back.
 The program below is the same one. Make these changes in `sky_color`, and
 press **Run** after each.
 
-1. Change `< 230` to `< 115`. Leave the other `230`, in `sun`, alone.
-   Night now falls halfway through the sun's crossing.
-2. Change `<` to `>=`. Day and night change places, and the program
-   starts at night.
+1. Change `< 230` to `< 460`. Leave the other `230`, in `sun`, alone. It
+   is now always day: `tick % 460` is never as much as 460, so the answer
+   is always `True`.
+2. Change `< 460` to `>= 230`. The night comes back, and day and night
+   have changed places, so the program starts at night.
 3. Change `.Black` to `.Purple`, or to any color you like.
 
 ```nomi-run

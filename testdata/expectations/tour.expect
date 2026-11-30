@@ -279,7 +279,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L110
+C book/decisions.md:L111
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -289,7 +289,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L165
+C book/decisions.md:L166
 E 0
 N 0
 H 09ab994f8c7aa436a8de99e23f17c43b0118514e8828f3589beabcd1b35b360e
@@ -299,12 +299,12 @@ T dbg line 8: is_day(100) = True
 T dbg line 9: is_day(300) = False
 T dbg line 10: is_day(500) = True
 T
-C book/decisions.md:L203
+C book/decisions.md:L204
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L265
+C book/decisions.md:L266
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
