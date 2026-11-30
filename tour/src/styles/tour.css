@@ -473,8 +473,8 @@ pre.nomi-tour {
    example runs only when the reader presses it. It is
    filled while the code has changed since the last run. While a run is in
    flight it says "Running", is disabled, and a spinner takes the play
-   triangle's place. A running picture's Pause button (.nomi-hold-button)
-   looks the same. */
+   triangle's place. An animation's Play button (.nomi-hold-button) looks
+   the same. */
 .nomi-run-button,
 .nomi-hold-button {
   display: inline-flex;
@@ -501,7 +501,8 @@ pre.nomi-tour {
 }
 .nomi-run-button:hover,
 .nomi-hold-button:hover,
-.nomi-run-button.is-stale {
+.nomi-run-button.is-stale,
+.nomi-hold-button.is-stale {
   background: var(--sl-color-accent);
   border-color: var(--sl-color-accent);
   color: var(--sl-color-black);
@@ -1273,7 +1274,7 @@ button.nomi-copy > svg + svg {
 }
 .nomi-out-panel > .nomi-out { padding-top: 0.2em; }
 /* A block that draws: its picture, above its output, with its own Run
-   button. The canvas is the stage's shape, as wide as the panel, no taller
+   button, or an animation's time control. The canvas is the stage's shape, as wide as the panel, no taller
    than most of the window, and white until the program paints it. */
 .nomi-stage {
   padding-bottom: 0.6em;
@@ -1317,10 +1318,24 @@ button.nomi-copy > svg + svg {
 .nomi-run-button.is-stop::before {
   content: "\25A0";
 }
-/* A running picture's time control (tour-client.mjs's drawingStage): the
-   tick of the frame it shows and its Pause button, beside Stop, and the
-   slider under the canvas, as wide as the canvas. Pause shows two bars,
-   and while the program is held reads Play with the play triangle. */
+/* An animation's time control (tour-client.mjs's timeControl), under its
+   canvas and as wide as it, or under both of a moving goal lesson's
+   pictures: the Play button, the slider, and the tick of the frame shown.
+   The button reads Pause with two bars while the program goes, and Play
+   with the play triangle while it is held or has not started. */
+.nomi-stage-control {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  box-sizing: border-box;
+  width: calc(100% - 2em);
+  max-width: calc(70vh * var(--stage-width, 4) / var(--stage-height, 3));
+  margin: 0.5em 1em 0;
+}
+.nomi-goal-pair + .nomi-stage-control {
+  max-width: none;
+  padding-bottom: 0.6em;
+}
 .nomi-stage-tick {
   flex: 0 0 auto;
   min-width: 7ch;
@@ -1340,17 +1355,10 @@ button.nomi-copy > svg + svg {
   letter-spacing: normal;
 }
 .nomi-stage-time {
-  display: block;
-  box-sizing: border-box;
-  width: calc(100% - 2em);
-  max-width: calc(70vh * var(--stage-width, 4) / var(--stage-height, 3));
-  margin: 0.5em 1em 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
   accent-color: var(--sl-color-accent);
-}
-.nomi-stage-tick[hidden],
-.nomi-hold-button[hidden],
-.nomi-stage-time[hidden] {
-  display: none;
 }
 /* A ```nomi-run predict block's output panel before Show me: the question
    and its button in place of the picture and the output. */

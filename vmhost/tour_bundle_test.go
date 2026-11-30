@@ -824,6 +824,10 @@ func TestTourWasmDrawsAndStops(t *testing.T) {
 		// match too.
 		Goal  *string `json:"goal,omitempty"`
 		Later string  `json:"later,omitempty"`
+		// Beside is the goal's program, run on a second picture on the
+		// same clock, as a goal lesson whose goal moves runs it beside the
+		// reader's program.
+		Beside string `json:"beside,omitempty"`
 	}
 	type probe struct {
 		Name   string  `json:"name"`
@@ -871,6 +875,12 @@ entry_points = ["main"]
 		return fmt.Sprintf("Stage{width: 400, height: 300}\nSave\nMove{x: %d, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n", x)
 	}
 	start := at(0)
+	goalLater := at(2 * tourpackages.ScreenTicks)
+	// The same circle moving left, which starts right and then differs,
+	// as the sun lesson's starter does; and one that draws its first frame
+	// and returns.
+	backward := strings.Replace(moving, "tick * 2", "0 - tick * 2", 1)
+	once := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.show(picture.circle(10) |> picture.move(0, 0))\nend\n"
 	answers := runUnderNode(t, node, []probe{
 		{Name: "game", Source: game, Draw: &draw{StopAfter: 5}},
 		{Name: "picture", Still: &frame},
@@ -879,9 +889,12 @@ entry_points = ["main"]
 		{Name: "game drawing another goal", Source: game, Draw: &draw{StopAfter: 5, Goal: &other}},
 		{Name: "animation drawing its moving goal", Source: moving, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: at(2 * tourpackages.ScreenTicks)}},
 		{Name: "animation drawing a faster goal", Source: moving, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: at(4 * tourpackages.ScreenTicks)}},
+		{Name: "animation beside its moving goal", Source: moving, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: goalLater, Beside: moving}},
+		{Name: "animation moving the wrong way beside its goal", Source: backward, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: goalLater, Beside: moving}},
+		{Name: "one frame beside a moving goal", Source: once, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: goalLater, Beside: moving}},
 	})
-	if len(answers) != 7 {
-		t.Fatalf("staged wasm answered %d of 7 probes", len(answers))
+	if len(answers) != 10 {
+		t.Fatalf("staged wasm answered %d of 10 probes", len(answers))
 	}
 	for _, got := range []nodeAnswer{answers[0], answers[3], answers[4]} {
 		if got.Error != "" || got.Frames < 5 || !got.Drawn || !strings.Contains(got.Output, "test result: ok. 1 passed, 0 failed") {
@@ -912,6 +925,24 @@ entry_points = ["main"]
 	if got := answers[6]; got.Compares != 1 || got.Matches || !strings.HasPrefix(got.Difference, stdcanvas.StartsRight) {
 		t.Errorf("the animation drawing a faster goal compared %d times, matching %v (%q); want one comparison, not matching, starting %q. Fix: %s",
 			got.Compares, got.Matches, got.Difference, stdcanvas.StartsRight, rebuildInstruction)
+	}
+	// Beside its goal's program, on one clock, a run is compared once, as
+	// the same run alone is: at its later tick, or when it ends. A run
+	// that differs at the later tick is held there, both pictures, after
+	// the seek the page makes.
+	if got := answers[7]; got.Error != "" || got.Compares != 1 || !got.Matches || got.Difference != "" {
+		t.Errorf("the animation beside its moving goal compared %d times, matching %v (%q), error %q; want one comparison, matching. Fix: %s",
+			got.Compares, got.Matches, got.Difference, got.Error, rebuildInstruction)
+	}
+	wrongWay := stdcanvas.StartsRight + "a shape is in a different place."
+	if got := answers[8]; got.Error != "" || got.Compares != 1 || got.Matches || got.Difference != wrongWay ||
+		got.Tick != tourpackages.ScreenTicks || !slices.Equal(got.Held, []int{tourpackages.ScreenTicks, tourpackages.ScreenTicks}) {
+		t.Errorf("the animation moving the wrong way beside its goal compared %d times, matching %v (%q) at tick %d, held at %v, error %q; want one comparison, not matching, %q at tick %d, both pictures held there. Fix: %s",
+			got.Compares, got.Matches, got.Difference, got.Tick, got.Held, got.Error, wrongWay, tourpackages.ScreenTicks, rebuildInstruction)
+	}
+	if got := answers[9]; got.Error != "" || got.Compares != 1 || got.Matches || got.Difference != stdcanvas.StopsMoving || got.Tick != tourpackages.ScreenTicks {
+		t.Errorf("one frame beside a moving goal compared %d times, matching %v (%q) at tick %d, error %q; want one comparison, not matching, %q at tick %d. Fix: %s",
+			got.Compares, got.Matches, got.Difference, got.Tick, got.Error, stdcanvas.StopsMoving, tourpackages.ScreenTicks, rebuildInstruction)
 	}
 	if got := answers[1]; got.Error != "" || !strings.Contains(got.Output, "arc") || !strings.Contains(got.Output, "fill") {
 		t.Errorf("nomiStill drew the calls\n%s\nerror %q; want an arc filled. Fix: %s", got.Output, got.Error, rebuildInstruction)
@@ -1299,6 +1330,11 @@ type nodeAnswer struct {
 	Frame      string `json:"frame"`
 	Matches    bool   `json:"matches"`
 	Difference string `json:"difference"`
+	// Tick is the tick whose frames a drawing run's comparison says
+	// differ, and Held the tick each of its pictures drew last after the
+	// probe sought them there, -1 for one that drew none.
+	Tick int   `json:"tick"`
+	Held []int `json:"held"`
 }
 
 // runUnderNode loads the staged bundle in one node process and calls its
@@ -1412,37 +1448,86 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
       set: () => true,
     });
   }
-  // A block that draws, run as run-worker.js runs one (nomiDraw): it
-  // stops the program after p.draw.stopAfter frames and answers when the
-  // run reports its end.
+  // A block that draws, run as run-worker.js runs one (nomiDraw, a "draw"
+  // message's pictures): the probe's program, and with p.draw.beside the
+  // goal's program on a second picture on the same clock, as a goal
+  // lesson whose goal moves runs them. It stops the pictures after the
+  // probe's program draws p.draw.stopAfter frames and answers when every
+  // picture's run reports its end. A run with a partner that compares and
+  // differs is sought to the comparison's tick, both pictures, as the page
+  // does, and stopped once both have drawn that tick, which held reports.
   function drawn(p) {
     return new Promise((resolve) => {
       const calls = [];
       let frames = 0;
       let mainReturned = false;
-      let events = null;
+      let events = [];
       let compares = 0;
       let compared = {};
-      events = globalThis.nomiDraw(p.source, fakeContext(calls), {
-        presented() {
-          frames++;
-          if (frames >= p.draw.stopAfter && events) events.stop();
+      let result = null;
+      let seekTo = -1;
+      const held = [];
+      const ends = [];
+      let safeguard = null;
+      // A picture's functions are released with its end.
+      const stop = () => events.forEach((e, i) => e && !ends[i] && e.stop());
+      const ended = (i) => {
+        ends[i] = true;
+        if (result && pictures.every((_, j) => ends[j])) {
+          clearTimeout(safeguard);
+          resolve(result);
+        }
+      };
+      const shown = (i, tick) => {
+        if (seekTo < 0) return;
+        held[i] = tick;
+        if (pictures.every((_, j) => held[j] === seekTo)) stop();
+      };
+      const pictures = [{
+        source: p.source, context: fakeContext(calls), goal: p.draw.goal, later: p.draw.later || "",
+        page: {
+          presented(tick) {
+            frames++;
+            shown(0, tick);
+            if (seekTo < 0 && frames >= p.draw.stopAfter) stop();
+          },
+          drawn() {
+            mainReturned = true;
+          },
+          compared(c) {
+            compares++;
+            compared = { frame: c.frame, matches: c.matches, difference: c.difference, tick: c.tick };
+            if (!c.matches && pictures.length > 1) {
+              // The worker posts the comparison, and the page's seek comes
+              // back in a later message.
+              setTimeout(() => {
+                seekTo = c.tick;
+                events.forEach((e, i) => e && !ends[i] && e.seek(c.tick));
+                // A safeguard, so a seek that never draws its tick fails
+                // the probe instead of hanging it.
+                safeguard = setTimeout(stop, 10000);
+              }, 0);
+            }
+          },
+          done(r) {
+            result = {
+              name: p.name, output: r.output, error: r.error, stage: r.stage || "", frames, drawn: mainReturned, calls: calls.length,
+              compares, frame: compared.frame || "", matches: !!compared.matches, difference: compared.difference || "",
+              tick: compared.tick || 0, held: held.map((t) => (t === undefined ? -1 : t)),
+            };
+            stop();
+            ended(0);
+          },
         },
-        drawn() {
-          mainReturned = true;
-        },
-        compared(c) {
-          compares++;
-          compared = { frame: c.frame, matches: c.matches, difference: c.difference };
-        },
-        done(r) {
-          resolve({
-            name: p.name, output: r.output, error: r.error, stage: r.stage || "", frames, drawn: mainReturned, calls: calls.length,
-            compares, frame: compared.frame || "", matches: !!compared.matches, difference: compared.difference || "",
-          });
-        },
-      }, p.draw.goal, p.draw.later || "");
-      if (frames >= p.draw.stopAfter) events.stop();
+      }];
+      if (p.draw.beside) {
+        pictures.push({
+          source: p.draw.beside, context: fakeContext([]),
+          page: { presented(tick) { shown(1, tick); }, drawn() {}, compared() {}, done() { ended(1); } },
+        });
+      }
+      events = globalThis.nomiDraw(pictures) || [];
+      if (frames >= p.draw.stopAfter) stop();
     });
   }
   function answer(p) {

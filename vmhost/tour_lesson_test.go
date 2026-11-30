@@ -186,10 +186,10 @@ func lessonSeen(t *testing.T, code string) (seen stdcanvas.Seen, msg string) {
 // lessonRecord is what a lesson's <!-- expect --> block holds: nothing, or
 // for a lesson whose starter draws, the starter's frame section
 // (withTourFrame), which the page draws as the lesson's picture until the
-// reader presses its Run.
+// reader presses its button.
 func lessonRecord(t *testing.T, b doctest.Block) string {
 	t.Helper()
-	screen := tourpackages.Screen()
+	screen := stdcanvas.NewWatch(tourpackages.Screen(), tourpackages.ScreenTicks)
 	src, err := tourpackages.Source(b.Code)
 	if err != nil {
 		t.Fatalf("the tour does not load a lesson's starter:\n%s\n\nerror:\n%s", b.Code, err)
@@ -486,12 +486,15 @@ func TestTourDoctest_ADrawingLessonRecordsItsFirstFrame(t *testing.T) {
 		"```nomi-solution\n" + game("fn update(ship: Ship, input: Input) -> Ship\n    if input.right then {..ship, x: ship.x + 4} else ship\n") + "\n```\n"
 	b, solution, bug := onlyLesson(t, page)
 	got, goal := checkTourLesson(t, b, solution, bug)
-	want := doctest.WithFrame("", `Stage{width: 400, height: 300}
+	// The game runs on, so its record holds its frame at the screen's last
+	// tick too, the ship where it started with nothing held.
+	ship := `Stage{width: 400, height: 300}
 Save
 Move{x: 0, y: -100}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
-`, "")
+`
+	want := doctest.WithFrame("", ship, ship)
 	if got != want || goal != "" {
 		t.Errorf("the lesson records\n%s\nand its solution\n%s\nwant\n%s\nand nothing", got, goal, want)
 	}
@@ -561,6 +564,28 @@ func sliding(speed, solved string) string {
 	return "```nomi-run lesson\n" + program(speed) + "\n```\n\n```nomi-solution\n" + program(solved) + "\n```\n"
 }
 
+// A block that draws records its first frame, and an animation, a program
+// still running at the recording screen's last tick, its frame there too,
+// which gives its picture a time control (rehype-shiki.mjs's
+// data-nomi-animates). A program that draws and returns records no later
+// frame.
+func TestTourDoctest_AnAnimationRecordsItsLaterFrame(t *testing.T) {
+	animation := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(tick * 2 - 100, 0))\nend"
+	still := "Stage{width: 400, height: 300}\nCircle{radius: 30, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
+	for _, c := range []struct{ name, code, want string }{
+		{"a still", circleProgram("30"), doctest.WithFrame("", still, "")},
+		{"an animation", animation, doctest.WithFrame("", slidAt(-100), slidAt(2*tourpackages.ScreenTicks-100))},
+	} {
+		blocks := doctest.ExtractBlocks("```nomi-run\n"+c.code+"\n```\n", "nomi-run")
+		if len(blocks) != 1 {
+			t.Fatalf("%s: %d blocks", c.name, len(blocks))
+		}
+		if got, failure := tourBlockShown(t, blocks[0], blocks[0].Code, ""); got != c.want || failure != "" {
+			t.Errorf("%s records\n%s\nfailing %q; want\n%s", c.name, got, failure, c.want)
+		}
+	}
+}
+
 // slidAt is the frame of sliding's circle at x.
 func slidAt(x int) string {
 	return fmt.Sprintf("Stage{width: 400, height: 300}\nSave\nMove{x: %d, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n", x)
@@ -569,11 +594,12 @@ func slidAt(x int) string {
 // A goal lesson whose solution is still running at the last tick of the
 // recording screen records the solution's frame at that tick as well as
 // its first, and a starter that stands still where the solution starts is
-// admitted: it differs from the goal a moment later.
+// admitted: it differs from the goal a moment later. The starter runs on
+// too, so its record holds its frame at that tick.
 func TestTourDoctest_AGoalThatMovesRecordsItsLaterFrame(t *testing.T) {
 	b, solution, bug := onlyLesson(t, sliding("0", "2"))
 	record, goal := checkTourLesson(t, b, solution, bug)
-	if want := doctest.WithFrame("", slidAt(-100), ""); record != want {
+	if want := doctest.WithFrame("", slidAt(-100), slidAt(-100)); record != want {
 		t.Errorf("the lesson records\n%s\nwant\n%s", record, want)
 	}
 	if want := doctest.WithFrame("", slidAt(-100), slidAt(2*tourpackages.ScreenTicks-100)); goal != want {

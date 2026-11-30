@@ -72,7 +72,10 @@ func (s *pageScreen) compare(ended bool) {
 		if !drew {
 			return
 		}
-		if same, _, _ := stdcanvas.CompareSeen(*s.goal, yours); same && s.goal.Later != nil && yours.Later == nil {
+		// A first frame that is the goal's waits for the later frame, when
+		// the goal has one. CompareSeen cannot say this: it answers a run
+		// with no later frame as one that stopped moving.
+		if same, _ := stdcanvas.Compare(s.goal.First, yours.First); same && s.goal.Later != nil && yours.Later == nil {
 			return
 		}
 	}

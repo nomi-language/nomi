@@ -3,8 +3,9 @@ package tourpackages
 import "github.com/nomi-language/nomi/internal/stdcanvas"
 
 // ScreenTicks is how many ticks a recorded run of a tour block that draws
-// runs for before its screen closes (Screen). A goal lesson's later frame
-// is the one its program shows at this tick (stdcanvas.Watch).
+// runs for before its screen closes (Screen). A program still running at
+// this tick is an animation, and its later frame, a goal lesson's goal's
+// among them, is the one it shows at this tick (stdcanvas.Watch).
 const ScreenTicks = 30
 
 // Screen is the screen a recorded run of a tour block draws on:

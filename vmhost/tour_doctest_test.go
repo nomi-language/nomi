@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/doctest"
 	"github.com/nomi-language/nomi/internal/highlight"
+	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/tourpackages"
 	"github.com/nomi-language/nomi/internal/virtualproject"
 	"github.com/nomi-language/nomi/vmhost"
@@ -43,8 +44,8 @@ import (
 // "tour_packages/sqlite" }`) runs with the package's files there, as the
 // page runs it, and a block that imports one with no such entry fails,
 // with the lines to add (tourpackages.Source). A block that draws runs on a
-// recording screen, and its expect block ends with the first frame it drew
-// (withTourFrame). A ```nomi-run lesson block is held by checkTourLesson,
+// recording screen, and its expect block ends with the first frame it drew,
+// and for an animation its frame at the screen's last tick (withTourFrame). A ```nomi-run lesson block is held by checkTourLesson,
 // its hints by lessonHintRefusal,
 // and a goal lesson's ```nomi-solution fence is followed by an expect
 // block holding its goal, written by the same regeneration.
@@ -391,8 +392,9 @@ func tourBlockShown(t *testing.T, b doctest.Block, code, printed string) (shown,
 		t.Fatalf("the tour does not load this block:\n%s\n\nerror:\n%s", b.Code, err)
 	}
 	// A block that draws runs on the screen of every recorded run: a few
-	// ticks of nothing held, then closed (tourpackages.Screen).
-	screen := tourpackages.Screen()
+	// ticks of nothing held, then closed (tourpackages.Screen), watched to
+	// its last tick.
+	screen := stdcanvas.NewWatch(tourpackages.Screen(), tourpackages.ScreenTicks)
 	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(out), vmhost.WithFileSystem(files), vmhost.WithDisplay(screen))
 	if err != nil {
 		t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", b.Code, err)
@@ -452,10 +454,14 @@ func TestTourFrameHeadingIsThePagesOwn(t *testing.T) {
 // withTourFrame is what a block's expect block holds, shown and, for a
 // block that draws (its program reaches the display class), the frame
 // section with the first frame the program presented on screen, which the
-// page draws as the block's picture before any run (doctest.WithFrame). The
-// page runs a block that draws only on its picture's Run button, and gives
-// a picture only to a block with no tool.
-func withTourFrame(t *testing.T, b doctest.Block, p *vmhost.Program, screen *vmhost.RecordingDisplay, shown string) string {
+// page draws as the block's picture before any run (doctest.WithFrame), and
+// for a program still running at the screen's last tick, an animation, its
+// frame there, which tells the page to give the picture a Play button and
+// a slider. screen is the recording screen the program ran on
+// (tourpackages.Screen), watched to that tick. The page runs a block that
+// draws only on its picture's button, and gives a picture only to a block
+// with no tool.
+func withTourFrame(t *testing.T, b doctest.Block, p *vmhost.Program, screen *stdcanvas.Watch, shown string) string {
 	t.Helper()
 	if !p.Uses(vmhost.ClassDisplay, false) {
 		if slices.Contains(strings.Split(shown, "\n"), doctest.FrameHeading) {
@@ -469,11 +475,15 @@ func withTourFrame(t *testing.T, b doctest.Block, p *vmhost.Program, screen *vmh
 	if len(b.Tools()) > 0 {
 		t.Fatalf("a block that draws has no tool: word, since the page gives a picture to no block whose tools run first:\n%s", b.Code)
 	}
-	frame := ""
-	if frames := screen.Frames(); len(frames) > 0 {
-		frame = frames[0].Text()
+	seen, drew := screen.Seen()
+	frame, later := "", ""
+	if drew {
+		frame = seen.First.Text()
 	}
-	return doctest.WithFrame(shown, frame, "")
+	if seen.Later != nil {
+		later = seen.Later.Text()
+	}
+	return doctest.WithFrame(shown, frame, later)
 }
 
 // checkTourToolBlock holds a ```nomi-run tool:<package>/<name> block to its
