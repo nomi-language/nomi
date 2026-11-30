@@ -13,12 +13,27 @@
 //   client still finds + turns it into the editor) but highlight inside. A
 //   block of several files is the <pre> inside its static view
 //   (rehype-shiki.mjs), and only the file the view shows is highlighted.
+// - inline code in prose (marked data-nomi-inline by rehype-shiki.mjs): when
+//   a Nomi block on the same page holds its text, it gets that text's colors
+//   there, in <code class="nomi-inline">; otherwise it is left as it was.
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { webcrypto } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { Parser, Language, Query } from "./public/nomi/web-tree-sitter.js";
-import { fileLanguage, fileSections, firstFile, render, renderData, renderFiles } from "./public/nomi/highlight.mjs";
+import {
+  emit,
+  fileLanguage,
+  fileSections,
+  fileText,
+  firstFile,
+  inlineClasses,
+  render,
+  renderData,
+  renderFiles,
+  tokenBounds,
+  tokenClasses,
+} from "./public/nomi/highlight.mjs";
 
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 const asset = (f) => fileURLToPath(new URL(`./public/nomi/${f}`, import.meta.url));
@@ -61,20 +76,32 @@ function decode(s) {
 // (firstFile), as rehype-shiki.mjs's staticView laid it out; a static
 // block shows every file. A ```nomi-run frame block (framed) has its frame
 // lines muted, as its editor mutes them.
-function highlight(code, runnable, framed) {
+//
+// Each Nomi file of the block, shown or not, joins sources, the page's
+// files its inline code takes its colors from (inlineClasses).
+function highlight(code, runnable, framed, sources) {
+  const classes = (text, tokens, frameLines) => {
+    const tree = parser.parse(text);
+    const cls = tokenClasses(query.captures(tree.rootNode), tokens, text, framed ? { frameLines: frameLines ?? [] } : {});
+    sources.push({ text, cls, bounds: tokenBounds(tree.rootNode, text.length) });
+    return cls;
+  };
   const sections = fileSections(code);
   if (!sections) {
-    const captures = query.captures(parser.parse(code).rootNode);
     const sem = JSON.parse(globalThis.nomiSemTokens(code) || "{}");
     const frame = sem.frame ?? null;
-    return { html: render(captures, sem.tokens ?? [], code, framed ? { frameLines: frame ?? [] } : {}), frame };
+    return { html: emit(code, classes(code, sem.tokens ?? [], frame)), frame };
   }
-  const nomiFiles = sections.files.filter((f) => fileLanguage(f.name) === "nomi").map((f) => f.name);
-  const sem = JSON.parse(globalThis.nomiSemTokensIn(code, ...nomiFiles) || "{}");
+  const nomiFiles = sections.files.filter((f) => fileLanguage(f.name) === "nomi");
+  const sem = JSON.parse(globalThis.nomiSemTokensIn(code, ...nomiFiles.map((f) => f.name)) || "{}");
   const frame = sem.frame ?? {};
+  const fileClasses = new Map(
+    nomiFiles.filter((f) => !f.base64).map((f) => [f.name, classes(fileText(f), sem.tokens?.[f.name] ?? [], frame[f.name])]),
+  );
   const shown = runnable && sections.files.length > 1 ? firstFile(sections.files) : -1;
   const html = renderFiles(sections, (name, lang, text) => {
     if (lang !== "nomi") return renderData(lang, text);
+    if (fileClasses.has(name)) return emit(text, fileClasses.get(name));
     const options = framed ? { frameLines: frame[name] ?? [] } : {};
     return render(query.captures(parser.parse(text).rootNode), sem.tokens?.[name] ?? [], text, options);
   }, shown);
@@ -93,18 +120,29 @@ function frameAttr(frame) {
 // static view (rehype-shiki.mjs), whose <code> holds hidden spans: the
 // block's text is the code's text without its tags.
 const BLOCK = /<pre([^>]*)><code class="language-(nomi(?:-run|-test)?)"([^>]*)>([\s\S]*?)<\/code>((?:<span hidden[\s\S]*?)?)<\/pre>/g;
+// Inline code in prose, which rehype-shiki.mjs marks. One whose text a
+// Nomi block on the page holds (inlineClasses) is drawn in that block's
+// colors, with the class nomi-inline; any other keeps its markup, without
+// the mark.
+const INLINE = /<code data-nomi-inline(?:="")?([^>]*)>([^<]*)<\/code>/g;
+const inlineCount = { colored: 0, plain: 0 };
 function processHtml(html) {
+  const sources = [];
   const highlighted = html.replace(BLOCK, (_m, preAttrs, lang, codeAttrs, body, hidden) => {
     const framed = /\bdata-nomi-framed="1"/.test(preAttrs);
-    const { html: hl, frame } = highlight(decode(body.replace(/<[^>]*>/g, "")).replace(/\n$/, ""), lang !== "nomi", framed);
+    const { html: hl, frame } = highlight(decode(body.replace(/<[^>]*>/g, "")).replace(/\n$/, ""), lang !== "nomi", framed, sources);
     return lang === "nomi"
       ? `<div class="nomi-chip nomi-chip-nomi"><pre class="nomi-tour nomi-code-nomi">${hl}</pre></div>`
       : `<pre${preAttrs}${framed ? frameAttr(frame) : ""}><code class="language-${lang}"${codeAttrs}>${hl}</code>${hidden}</pre>`;
   });
-  return highlighted.replace(
-    /<pre class="nomi-tour"([^>]*)><span class="line">/g,
-    '<pre class="nomi-tour nomi-code-go"$1><span class="line">',
-  );
+  return highlighted
+    .replace(/<pre class="nomi-tour"([^>]*)><span class="line">/g, '<pre class="nomi-tour nomi-code-go"$1><span class="line">')
+    .replace(INLINE, (_m, attrs, body) => {
+      const snippet = decode(body);
+      const cls = inlineClasses(snippet, sources);
+      inlineCount[cls ? "colored" : "plain"]++;
+      return cls ? `<code class="nomi-inline"${attrs}>${emit(snippet, cls)}</code>` : `<code${attrs}>${body}</code>`;
+    });
 }
 
 function walk(dir) {
@@ -121,5 +159,5 @@ function walk(dir) {
 
 const distDir = fileURLToPath(new URL(process.argv[2] || "dist", import.meta.url));
 walk(distDir);
-console.log("prehighlight: done");
+console.log(`prehighlight: done; inline code: ${inlineCount.colored} in a block's colors, ${inlineCount.plain} left plain`);
 process.exit(0);
