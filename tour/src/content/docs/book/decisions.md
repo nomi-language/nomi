@@ -74,9 +74,10 @@ is one of two values, `True` or `False`.
 A value that can only be `True` or `False` is called a **Boolean**. Its
 type is written `Bool`, as a whole number's is written `Int`.
 
-`tick % 460` counts from 0 to 459 and starts again, as in chapter 10. For
-the first half of that count it is less than 230, and for the second half
-it is not. So the answer is `True` for 230 ticks, then `False` for 230.
+`tick` itself only goes up. What starts again is `tick % 460`, the part
+left over: it runs from 0 to 459 and back to 0, as in chapter 10. For the
+first half of each run it is less than 230, and for the second half it is
+not. So the answer is `True` for 230 ticks, then `False` for 230.
 
 These are the signs that compare two numbers:
 
