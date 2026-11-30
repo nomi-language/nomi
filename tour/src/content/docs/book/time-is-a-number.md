@@ -1,7 +1,6 @@
 ---
 title: "9. Time is a number"
 description: "Learn Programming with Nomi, chapter 9: make a picture move by drawing it again and again from a number that grows."
-next: false
 ---
 
 Part 1 drew pictures that stand still. In this part they move. In this
@@ -429,5 +428,5 @@ Restore
   which can be handed to another function.
 - `dbg` prints a value, with the line it is on.
 
-Chapter 10, Round and round, comes next. In it the sun comes back after it
-leaves. It is not written yet.
+Next: [Round and round](/book/round-and-round/), where the sun comes back
+after it leaves.
