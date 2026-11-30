@@ -54,8 +54,9 @@ Restore
 Restore
 -->
 
-The tree moved to the right. The number you changed is the function's
-**input**, and the function used it to decide where the tree goes.
+With 0 the tree stood in the middle of the canvas. With 120 it stands 120
+to the right. The number you changed is the function's **input**, and the
+function uses it to decide where the tree goes.
 
 The first line of the function says what it is:
 
@@ -63,13 +64,16 @@ The first line of the function says what it is:
 - `tree` is its name. You choose it, as you choose the name in a binding.
 - `(x: Int)` is its input. Each time the function is used it is given a
   value, which has the name `x` inside the function. `Int` says the value
-  must be a whole number.
+  must be a whole number. The name is `x` because the value is how far
+  across the tree stands, the x of chapter 2. Any name would work, and you
+  could call it `across`.
 - `-> picture.Picture` is the type of its **result**, the value the
   function hands back. This one hands back a picture.
 
 The lines between are what the function does. It makes a trunk and a
 crown, as chapter 5 did, and groups them. The last thing in a function is
-its result: here, the group moved across by `x`.
+its result. Here that is the group, moved across by `x` and down by 60 so
+that the tree stands near the bottom of the canvas.
 
 Using a function is **calling** it. `tree(120)` calls `tree` with 120 for
 `x`.
