@@ -7,8 +7,9 @@ This book teaches programming from the beginning. It is for adults who have
 never written a program. A child of nine or ten can follow it with an adult
 beside them. You need nothing but this page: every program runs here.
 
-The programs are written in Nomi, a programming language. The first part of
-the book draws pictures, so you see at once what a program does.
+The programs are written in Nomi, a programming language. The first two
+parts of the book draw pictures, still ones and then moving ones, so you
+see at once what a program does.
 
 ## How a page works
 
@@ -23,6 +24,10 @@ it, and watch what changes.
 - **Tasks** show a goal picture beside your own. You change the program and
   press Run. The page shows your picture and tells you whether it matches
   the goal. Each task has a hint and a solution for when you get stuck.
+- **Hold the pointer over a name** in a program, and a box says what it
+  is.
+- **Suggestions** appear as you type. Pick one with the arrow keys and
+  press Enter, or keep typing.
 
 Nothing you type is kept. Reloading the page puts every program back as it
 was.
