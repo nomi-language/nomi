@@ -47,12 +47,22 @@ func labels(res highlight.Completions) []string {
 	return out
 }
 
+// drawing is the book's first pipeline with its second stage replaced by
+// stage, a line being typed, and the stages after it left in place.
+func drawing(stage string) string {
+	return "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    picture.circle(40)\n" + stage +
+		"    |> picture.move(150, 100)\n    |> canvas.show()\nend\n"
+}
+
+// colors are std::picture's Color variants a completion lists after a dot.
+var colors = []string{"Black", "Blue", "Brown", "Gray", "Green", "Orange", "Pink", "Purple", "Red", "Rgb", "White", "Yellow"}
+
 // Completion in a tour block answers from a cold start, on text that does
 // not parse, what the language server answers: the members of a package
 // after its name and a dot, the names in scope for a bare prefix, a
 // struct's fields after a value and a dot, and an enum's variants after a
-// dot where the enum is expected. Each item replaces the part of the word
-// already typed.
+// dot where the enum is expected, with nothing typed after the dot as with
+// a letter. Each item replaces the part of the word already typed.
 func TestCompleteIn_ATextBeingTyped(t *testing.T) {
 	tests := []struct {
 		name, main    string
@@ -73,6 +83,18 @@ func TestCompleteIn_ATextBeingTyped(t *testing.T) {
 			[]string{"x", "y"}, []string{"circle", "main", "Point"}, 0},
 		{"a dot where a color is expected, the call unclosed", "import std::picture\n\nfn main()\n    picture.circle(40) |> picture.fill(." + cursor + "\nend\n",
 			[]string{"Yellow", "Red", "Gray"}, []string{"circle", "main"}, 0},
+		{"a dot where a color is expected, in a middle stage", drawing("    |> picture.fill(." + cursor + ")\n"),
+			colors, []string{"circle", "main"}, 0},
+		{"a module and a dot as a middle stage", drawing("    |> picture." + cursor + "\n"),
+			[]string{"circle", "fill", "move"}, []string{"Yellow", "main", "show"}, 0},
+		{"a module member's first letter as a middle stage", drawing("    |> picture.f" + cursor + "\n"),
+			[]string{"fade", "fill"}, []string{"circle", "move"}, 1},
+		{"a dot as a call's second argument", "import std::picture\n\nfn main()\n    picture.fill(picture.circle(40), ." + cursor + ")\nend\n",
+			colors, []string{"circle", "main"}, 0},
+		{"a dot as an annotated binding's value", "import std::picture\n\nfn main()\n    c: picture.Color = ." + cursor + "\nend\n",
+			colors, []string{"circle", "main"}, 0},
+		{"a dot as a case arm's pattern", "import std::picture\n\nfn name(c: picture.Color) -> String\n    case c\n        ." + cursor + "\n    end\nend\n",
+			colors, []string{"circle", "name"}, 0},
 	}
 	c := highlight.NewCompleter(filepath.Join(t.TempDir(), "block"))
 	for _, tt := range tests {
