@@ -1,7 +1,6 @@
 ---
 title: "7. Functions that use functions"
 description: "Learn Programming with Nomi, chapter 7: build a row of trees from the tree function, and a forest from the row, each a small function that calls another."
-next: false
 ---
 
 In chapter 6 you wrote a function that draws a tree. In this chapter you
@@ -716,5 +715,5 @@ Restore
 - A function can take two inputs, with a comma between them, or none.
 - The functions of a program can be written in any order.
 
-That is the last chapter of Part 1. Next comes a project, a scene of your
-own. It is not written yet.
+Next: [A scene of your own](/book/a-scene-of-your-own/), the project that
+ends Part 1.

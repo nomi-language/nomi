@@ -34,8 +34,8 @@ was.
    [Many shapes](/book/many-shapes/), [Words](/book/words/),
    [Names](/book/names/), [Your own shapes](/book/your-own-shapes/),
    [Functions that use functions](/book/functions-that-use-functions/).
-   The part ends with a project, a scene of your own, which is not written
-   yet.
+   The part ends with a project,
+   [A scene of your own](/book/a-scene-of-your-own/).
 2. **Decisions and motion.** Coming.
 3. **Data.** Coming.
 4. **When things are missing or wrong.** Coming.

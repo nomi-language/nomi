@@ -224,6 +224,7 @@ export default defineConfig({
 						{ label: '5. Names', link: '/book/names/' },
 						{ label: '6. Your own shapes', link: '/book/your-own-shapes/' },
 						{ label: '7. Functions that use functions', link: '/book/functions-that-use-functions/' },
+						{ label: 'Project: A scene of your own', link: '/book/a-scene-of-your-own/' },
 					],
 				},
 				// For someone who has never programmed: one idea per lesson,
