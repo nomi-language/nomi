@@ -793,7 +793,7 @@ pre.nomi-tour {
   margin-bottom: 1em;
 }
 .nomi-interactive.is-static.is-lesson {
-  margin-bottom: calc(2em + 0.9lh + 0.54em + 2px);
+  margin-bottom: calc(1em + 2.5rem + 0.9lh + 0.54em + 2px);
 }
 
 /* The widget's parts. Starlight spaces adjacent blocks in the page's
@@ -2118,10 +2118,18 @@ dialog.nomi-modal::backdrop {
 .nomi-lesson-hint p {
   margin: 0;
 }
-/* A shown solution ends its lesson, and keeps the room below it that a
-   runnable block keeps (.nomi-interactive). */
-.nomi-lesson-solution {
-  margin-bottom: 1.75em;
+/* The text after a lesson starts the next thing, often the next lesson,
+   so it keeps more room above it than a paragraph does: after the lesson's
+   bar, its hint, the row of buttons under the hint or its solution,
+   whichever is the last one showing. The static view's bottom margin
+   (.is-static.is-lesson) counts the same room. */
+:is(.nomi-lesson-bar, .nomi-lesson-hint, .nomi-lesson-buttons, .nomi-lesson-solution) {
+  margin-bottom: 2.5rem;
+}
+:is(.nomi-lesson-bar, .nomi-lesson-hint, .nomi-lesson-buttons):has(
+    + :is(.nomi-lesson-hint, .nomi-lesson-buttons, .nomi-lesson-solution):not([hidden])
+  ) {
+  margin-bottom: 0;
 }
 .nomi-lesson-hint p + p {
   margin-top: 0.5rem;
