@@ -263,11 +263,16 @@
 // Laid out one per line, an open element stands apart from its neighbors
 // by one blank line, as a statement over several lines does in a block: an
 // element that ends with a pipeline or another binary operator chain
-// (endsOpen; for a named argument, a field or a map entry, its value) and
-// spans lines. Nothing closes it, so the blank line marks where it ends.
-// Whether it spans lines depends on the column the elements start at, so
-// openGaps decides at render time, as emitStatementSequence does. No blank
-// line goes after the opening bracket or before the closing one, two open
+// (elementChain; for a named argument, a field or a map entry, its value)
+// that breaks at its own operator. Nothing closes it, so the blank line
+// marks where it ends. A chain that spans lines only because a bracket
+// inside it broke is closed by that bracket. The emitters mark each place a
+// chain's operator follows a line break it may make (OperatorAt, in
+// pipeStages and emitBinary), and a render records the chains whose mark
+// starts a line. Whether a chain breaks depends on the column the elements
+// start at, so openGaps asks at render time (chainBreaksAt), as
+// emitStatementSequence asks whether a statement spans lines. No blank line
+// goes after the opening bracket or before the closing one, two open
 // neighbors share one, and the line goes outside the element's comments. A
 // blank line the source writes between two elements is not kept, so the
 // next format finds the same layout.
@@ -388,6 +393,9 @@ type docLineSuffix struct { // see LineSuffix and CommentBefore
 type docInString struct{ d Doc } // see InString
 type docMark struct{ s string }  // an alignment mark (align.go)
 type docBodyBelow struct{}       // see BodyBelow
+type docOperatorAt struct {      // see OperatorAt
+	chain any
+}
 
 // docBrokenTail is the part of a broken Group that follows a nested
 // document on its line, as render passes it to that document's fits checks:
@@ -413,6 +421,7 @@ func (docLineSuffix) doc()   {}
 func (docInString) doc()     {}
 func (docMark) doc()         {}
 func (docBodyBelow) doc()    {}
+func (docOperatorAt) doc()   {}
 func (docBrokenTail) doc()   {}
 
 // Nil is the empty document.
@@ -559,6 +568,13 @@ func CommentBefore(comment string) Doc { return docLineSuffix{s: comment, before
 // comment there as the body's first: it goes on a line of its own at the
 // body's indent, above the body's first line. It takes no column.
 func BodyBelow() Doc { return docBodyBelow{} }
+
+// OperatorAt marks where an operator of chain, the node of a pipeline or an
+// operator chain, is written after a line break the chain may make. It
+// takes no column. A render records each chain one of whose marks starts a
+// line, after its indentation (renderOut.chainLines): the chain broke at
+// its own operator. chainBreaksAt asks that of a document.
+func OperatorAt(chain any) Doc { return docOperatorAt{chain: chain} }
 
 // InString marks d as a multi-line string's body and closing delimiter. Its
 // line breaks are the string's own, so a pending LineSuffix waits until the

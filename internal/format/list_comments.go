@@ -111,10 +111,13 @@ const (
 // since nothing else marks where it ends. ends gives the node each element
 // ends with (a named argument's, a field's or an entry's value; nil where
 // there is none), and an element is open when that node is a pipeline or
-// another binary operator chain (endsOpen) and the element spans lines
-// where it is written. The blank line goes outside the element and its
-// comments, never after the opening bracket or before the closing one, and
-// two open neighbors share one.
+// another binary operator chain (elementChain) that breaks at its own
+// operator where it is written: a line of the element starts with `|>`,
+// `and` or another of the chain's operators (chainBreaksAt). An element
+// that spans lines only because a bracket inside it broke is not open. The
+// blank line goes outside the element and its comments, never after the
+// opening bracket or before the closing one, and two open neighbors share
+// one.
 func listDoc(layout listLayout, open, close string, elems []Doc, comments []*ast.ItemComments, ends []ast.Node, end []ast.Trivia, lastComma bool) Doc {
 	end = withoutBlankTrivia(end)
 	if layout == byWidth && len(elems) == 0 {
@@ -176,45 +179,48 @@ func listDoc(layout listLayout, open, close string, elems []Doc, comments []*ast
 
 // openGaps is what listDoc writes between each two of elems after the
 // line break that separates them: a second line break, which leaves a
-// blank line, when either is open, else nothing. Whether an element spans
-// lines depends on the column the list's elements start at, known only at
-// render time, so the decision is made there (WithIndent), measuring the
-// element with the comma that ends its line. The measures are memoized per
-// indent and width, since enclosing layout decisions build them again. In a
-// list on one line the second break, LineOrEmpty, writes nothing.
+// blank line, when either is open, else nothing. Whether an element's chain
+// breaks at its operator depends on the column the list's elements start
+// at, known only at render time, so the decision is made there
+// (WithIndent), rendering the element with the comma that ends its line
+// (chainBreaksAt). The answers are memoized per indent and width, since
+// enclosing layout decisions build them again. In a list on one line the
+// second break, LineOrEmpty, writes nothing.
 func openGaps(elems []Doc, ends []ast.Node, lastComma bool) []Doc {
 	gaps := make([]Doc, len(elems))
-	candidate := make([]bool, len(elems))
+	chains := make([]*ast.Binary, len(elems))
 	for i := range elems {
 		gaps[i] = Nil()
-		candidate[i] = i < len(ends) && endsOpen(ends[i])
+		if i < len(ends) {
+			chains[i] = elementChain(ends[i])
+		}
 	}
 	type key struct{ indent, width int }
 	measured := map[key][]bool{}
-	spans := func(indent, width int) []bool {
+	open := func(indent, width int) []bool {
 		k := key{indent, width}
 		if s, ok := measured[k]; ok {
 			return s
 		}
 		s := make([]bool, len(elems))
 		for i, e := range elems {
-			if !candidate[i] {
+			if chains[i] == nil {
 				continue
 			}
 			if i < len(elems)-1 || lastComma {
 				e = Concat(e, Text(","))
 			}
-			s[i] = spansLines(e, indent, width)
+			s[i] = chainBreaksAt(e, chains[i], indent, width)
 		}
 		measured[k] = s
 		return s
 	}
 	for i := 0; i+1 < len(elems); i++ {
-		if !candidate[i] && !candidate[i+1] {
+		if chains[i] == nil && chains[i+1] == nil {
 			continue
 		}
 		gaps[i] = WithIndent(func(indent, width int) Doc {
-			if s := spans(indent, width); s[i] || s[i+1] {
+			if s := open(indent, width); s[i] || s[i+1] {
 				return LineOrEmpty()
 			}
 			return Nil()
@@ -223,19 +229,28 @@ func openGaps(elems []Doc, ends []ast.Node, lastComma bool) []Doc {
 	return gaps
 }
 
-// endsOpen reports whether an element that ends with n, written over
-// several lines, has no closing bracket or `end` to mark where it ends:
-// n is a pipeline or another binary operator chain, or a named argument
-// whose value is one. Any other node closes what it opens, and a node in
-// parentheses is a GroupedExpr, closed by its `)`.
-func endsOpen(n ast.Node) bool {
+// elementChain is the chain an element that ends with n ends with: n when
+// it is a pipeline or another binary operator chain, a named argument's
+// value when that is one, else nil. Any other node closes what it opens,
+// and a chain in parentheses is a GroupedExpr, closed by its `)`.
+func elementChain(n ast.Node) *ast.Binary {
 	switch v := n.(type) {
 	case *ast.Binary:
-		return true
+		return v
 	case *ast.NamedArg:
-		return endsOpen(v.Value)
+		return elementChain(v.Value)
 	}
-	return false
+	return nil
+}
+
+// chainBreaksAt reports whether d, starting at column indent of a
+// width-wide line, writes a line that starts with an operator of chain:
+// whether chain broke at its own operator (OperatorAt). A chain that spans
+// lines only because a bracket inside it broke has no such line.
+func chainBreaksAt(d Doc, chain *ast.Binary, indent, width int) bool {
+	var out renderOut
+	render(&out, d, indent, indent, noFlatGroup, nil, width, false)
+	return out.chainLines[chain]
 }
 
 // nodesHaveComments reports whether any of nodes holds a comment as a list

@@ -3,9 +3,9 @@ package format
 import "testing"
 
 // An element of a sequence laid out one per line is open when it is a
-// pipeline or another binary operator chain written over several lines:
-// its continuation lines start at its own column, and no closing bracket or
-// `end` marks where it ends. One blank line sets it apart from the element
+// pipeline or another binary operator chain that breaks at its own
+// operator: a line of it starts with `|>`, `and` or another of the chain's
+// operators, and no closing bracket or `end` marks where it ends. One blank line sets it apart from the element
 // before it and the one after it, never after the opening bracket or before
 // the closing one, and two open neighbors share one.
 func TestFormat_OpenElementStandsApart(t *testing.T) {
@@ -185,6 +185,79 @@ func TestFormat_OpenElementStandsApart(t *testing.T) {
 				"        x: xs\n" +
 				"        |> Iter.sum(),\n" +
 				"    }\n" +
+				"end\n",
+		},
+		{
+			// A chain that spans lines only because a bracket inside it
+			// broke stays on its line, and the bracket marks where it ends:
+			// not open.
+			"a chain broken only inside a bracket, as a field",
+			"fn main()\n" +
+				"    job = {\n" +
+				"        ..unlocked,\n" +
+				"        run_at: at,\n" +
+				"        errors: stored.errors + [\n" +
+				"            JobError{attempt: stored.attempt, at: now, error:},\n" +
+				"        ],\n" +
+				"        state: .Available,\n" +
+				"    }\n" +
+				"end\n",
+			"fn main()\n" +
+				"    job = {\n" +
+				"        ..unlocked,\n" +
+				"        run_at: at,\n" +
+				"        errors: stored.errors + [\n" +
+				"            JobError{attempt: stored.attempt, at: now, error:},\n" +
+				"        ],\n" +
+				"        state: .Available,\n" +
+				"    }\n" +
+				"end\n",
+		},
+		{
+			"a chain broken only inside a bracket, as an argument",
+			"fn main()\n" +
+				"    wire.send(\n" +
+				"        link,\n" +
+				"        messages.bind(\"\", prepared.name, formats, values, prepared.formats) + messages.execute(\n" +
+				"            \"\",\n" +
+				"            0,\n" +
+				"        ) + messages.sync(),\n" +
+				"        1,\n" +
+				"    )\n" +
+				"end\n",
+			"fn main()\n" +
+				"    wire.send(\n" +
+				"        link,\n" +
+				"        messages.bind(\"\", prepared.name, formats, values, prepared.formats) + messages.execute(\n" +
+				"            \"\",\n" +
+				"            0,\n" +
+				"        ) + messages.sync(),\n" +
+				"        1,\n" +
+				"    )\n" +
+				"end\n",
+		},
+		{
+			// A pipeline that keeps its stages on one line, its last stage
+			// hugging a literal written across lines, does not break at
+			// its `|>`.
+			"a pipeline broken only inside its last stage",
+			"fn main()\n" +
+				"    xs = [\n" +
+				"        a,\n" +
+				"        y |> f(Point{\n" +
+				"            a: 1,\n" +
+				"        }),\n" +
+				"        b,\n" +
+				"    ]\n" +
+				"end\n",
+			"fn main()\n" +
+				"    xs = [\n" +
+				"        a,\n" +
+				"        y |> f(Point{\n" +
+				"            a: 1,\n" +
+				"        }),\n" +
+				"        b,\n" +
+				"    ]\n" +
 				"end\n",
 		},
 		{

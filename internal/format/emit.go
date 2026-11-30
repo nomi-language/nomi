@@ -928,7 +928,7 @@ func emitNode(n ast.Node) Doc {
 		if pipe, ok := v.Value.(*ast.Binary); ok && pipe.Op == "|>" {
 			source, steps := collectPipeChain(pipe)
 			prefix := Concat(Text("assert "), emitPattern(v.Pattern), Text(" = "), emitWithTrivia(source))
-			return withPipeDangling(pipe, emitPrefixedPipeParts(prefix, source, steps, false))
+			return withPipeDangling(pipe, emitPrefixedPipeParts(prefix, pipe, steps, false))
 		}
 		return Concat(Text("assert "), emitPattern(v.Pattern), Text(" = "), emit(v.Value))
 	case *ast.ErrorNode:
@@ -3693,7 +3693,7 @@ func emitIs(v *ast.Is) Doc {
 	if isOrPattern(v.Pattern) {
 		pattern = Concat(Text("("), pattern, Text(")"))
 	}
-	return binaryPart{op: "is", right: pattern, comments: trailingBeforeOperator(v.Value)}.after(value)
+	return binaryPart{op: "is", right: pattern, comments: trailingBeforeOperator(v.Value), chain: v}.after(value)
 }
 
 // isOrPattern reports whether n is an `or` pattern, possibly named with
@@ -3723,6 +3723,9 @@ const (
 // follows it (emitOperand).
 func emitBinary(v *ast.Binary, next follower) Doc {
 	head, parts, breakable := binaryChain(v, next)
+	for i := range parts {
+		parts[i].chain = v
+	}
 	inline := head
 	for _, part := range parts {
 		inline = part.after(inline)
@@ -3745,7 +3748,7 @@ func emitBinary(v *ast.Binary, next follower) Doc {
 		if len(part.comments) > 0 {
 			sep = HardLine()
 		}
-		rest = Concat(rest, part.commentsDoc(), sep, Text(part.op), Text(" "), part.right)
+		rest = Concat(rest, part.commentsDoc(), sep, OperatorAt(v), Text(part.op), Text(" "), part.right)
 	}
 	broken := Group(Concat(head, Nest(defaultIndent, rest)))
 	single := !(v.Op == "and" || v.Op == "or")
@@ -3869,6 +3872,8 @@ type binaryPart struct {
 	// comments are the line comments written before op, after the operand
 	// before it.
 	comments []string
+	// chain is the node of the chain op belongs to (OperatorAt).
+	chain ast.Node
 }
 
 // commentsDoc writes p's comments at the end of the line of the operand
@@ -3887,7 +3892,7 @@ func (p binaryPart) commentsDoc() Doc {
 // indent in, whatever the layout.
 func (p binaryPart) after(before Doc) Doc {
 	if len(p.comments) > 0 {
-		return Concat(before, p.commentsDoc(), Nest(defaultIndent, Concat(HardLine(), Text(p.op), Text(" "), p.right)))
+		return Concat(before, p.commentsDoc(), Nest(defaultIndent, Concat(HardLine(), OperatorAt(p.chain), Text(p.op), Text(" "), p.right)))
 	}
 	return Concat(before, Text(" "), Text(p.op), Text(" "), p.right)
 }
@@ -5608,20 +5613,21 @@ func emitPipeChainWithMode(n *ast.Binary, mode pipeStackMode) Doc {
 	} else {
 		head = emitWithTrivia(source)
 	}
-	chain := Concat(head, pipeStages(steps, sep))
+	chain := Concat(head, pipeStages(n, steps, sep))
 	if authoredMultiline {
 		return chain
 	}
 	return Group(chain)
 }
 
-// pipeStages writes a pipeline's stages after its source, and is the one
-// place a stage is written: the comments above a stage each on a line of
-// their own, then `|> ` and the stage with the comment that ends its line,
-// each line after sep. A `?` stage is written against the stage before it;
-// it is the last stage on its line, so the comment that ends the line is
-// its own.
-func pipeStages(steps []ast.Node, sep Doc) Doc {
+// pipeStages writes the stages of pipe, the pipeline's outermost node,
+// after its source, and is the one place a stage is written: the comments
+// above a stage each on a line of their own, then `|> ` and the stage with
+// the comment that ends its line, each line after sep. Each `|>` is marked
+// as pipe's operator (OperatorAt). A `?` stage is written against the
+// stage before it; it is the last stage on its line, so the comment that
+// ends the line is its own.
+func pipeStages(pipe *ast.Binary, steps []ast.Node, sep Doc) Doc {
 	var parts []Doc
 	for i := 0; i < len(steps); i++ {
 		if isQuestionStage(steps[i]) {
@@ -5636,7 +5642,7 @@ func pipeStages(steps []ast.Node, sep Doc) Doc {
 			parts = append(parts, sep, Text(t.Text))
 			before = HardLine()
 		}
-		parts = append(parts, before, Text("|> "), stage)
+		parts = append(parts, before, OperatorAt(pipe), Text("|> "), stage)
 	}
 	return Concat(parts...)
 }
@@ -5735,21 +5741,20 @@ func nodeEndLine(n ast.Node) int {
 
 func emitKeywordPrefixedPipe(keyword string, n *ast.Binary) Doc {
 	source, steps := collectPipeChain(n)
-	return emitKeywordPrefixedPipeParts(keyword, source, steps, false)
-}
-
-func emitKeywordPrefixedPipeParts(keyword string, source ast.Node, steps []ast.Node, forceStacked bool) Doc {
 	prefix := Concat(Text(keyword), Text(" "), emitWithTrivia(source))
-	return emitPrefixedPipeParts(prefix, source, steps, forceStacked)
+	return emitPrefixedPipeParts(prefix, n, steps, false)
 }
 
-func emitPrefixedPipeParts(prefix Doc, source ast.Node, steps []ast.Node, forceStacked bool) Doc {
+// emitPrefixedPipeParts writes prefix, which ends with pipe's source, and
+// then pipe's stages, steps, one indent in.
+func emitPrefixedPipeParts(prefix Doc, pipe *ast.Binary, steps []ast.Node, forceStacked bool) Doc {
+	source, _ := collectPipeChain(pipe)
 	authoredMultiline := forceStacked || pipeChainStacked(source, steps)
 	sep := Line()
 	if authoredMultiline {
 		sep = HardLine()
 	}
-	chain := Concat(prefix, Nest(defaultIndent, pipeStages(steps, sep)))
+	chain := Concat(prefix, Nest(defaultIndent, pipeStages(pipe, steps, sep)))
 	if authoredMultiline {
 		return chain
 	}
