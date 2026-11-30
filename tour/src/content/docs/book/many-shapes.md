@@ -1,7 +1,6 @@
 ---
 title: "3. Many shapes"
 description: "Learn Programming with Nomi, chapter 3: put several shapes in a list, draw them as one picture, and see why their order matters."
-next: false
 ---
 
 In this chapter you draw a house: a wall, a door and a roof. Every program
@@ -348,5 +347,4 @@ Restore
   covers an earlier one. Put what is at the back first.
 - `picture.turn(45)` turns a picture by 45 degrees.
 
-Chapter 4, Words, comes next. In it you put text on a sign. It is not
-written yet.
+Next: [Words](/book/words/), where you put text on a sign.
