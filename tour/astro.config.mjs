@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { unified } from '@astrojs/markdown-remark';
 import rehypeShiki from './src/lib/rehype-shiki.mjs';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -160,16 +161,28 @@ const site = process.env.SITE_URL || 'https://nomi-lang.org';
 // https://astro.build/config
 export default defineConfig({
 	site,
+	// Starlight's component styles are scoped with `:where(.astro-HASH)`,
+	// which adds no specificity, so a rule in tour.css overrides a Starlight
+	// rule of the same selector. Astro's default, attribute selectors, would
+	// make those Starlight rules win.
+	scopedStyleStrategy: 'where',
+	// HTML-aware compression keeps the whitespace between Starlight's
+	// elements, as the pages were built before. Astro's default, JSX rules,
+	// removes it throughout Starlight's header, sidebar and footer.
+	compressHTML: true,
 	markdown: {
 		// Code blocks arrive as plain <pre><code class="language-nomi">; our client
 		// enhancer (/nomi/tour-client.mjs) highlights them (web-tree-sitter +
 		// analyzer, matching Zed) and turns complete programs into run-on-type
 		// editors. All served statically from public/nomi/ — no Vite/wasm bundling.
 		syntaxHighlight: false,
-		// The plugin's own text is part of the config, so an edit to it
-		// clears the content layer's cache of rendered pages, which Astro
-		// otherwise keys by each page's text alone.
-		rehypePlugins: [[rehypeShiki, { source: createHash('sha256').update(readFileSync(new URL('./src/lib/rehype-shiki.mjs', import.meta.url))).digest('hex') }]],
+		// The remark and rehype pipeline, since the site's code fences are
+		// rewritten by a rehype plugin. The plugin's own text is part of the
+		// config, so an edit to it clears the content layer's cache of
+		// rendered pages, which Astro otherwise keys by each page's text alone.
+		processor: unified({
+			rehypePlugins: [[rehypeShiki, { source: createHash('sha256').update(readFileSync(new URL('./src/lib/rehype-shiki.mjs', import.meta.url))).digest('hex') }]],
+		}),
 	},
 	integrations: [
 		starlight({

@@ -995,7 +995,7 @@ harder than it should be. It is never published. The generator checks it
 (known tags, `None.` for no item, no item that says `Fixed:`, since a fix
 deletes the item), and a Choices line may not point at it.
 
-Needs Node 22+. `NODE22_BIN` in the Makefile defaults to Homebrew's path;
+Needs Node 22.23.4 or newer (Astro 7's minimum). `NODE22_BIN` in the Makefile defaults to Homebrew's path;
 override it elsewhere.
 
 ```sh

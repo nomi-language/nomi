@@ -15,9 +15,10 @@ make start-tour
 
 Open <http://localhost:4321/>.
 
-Use Node 22 or newer. The repository `Makefile` prepends Homebrew's Node 22
-path by default on macOS; in other environments, make sure `node` and `npm`
-already point at Node 22+.
+Use Node 22.23.4 or newer, the oldest Node Astro 7 runs on. The repository
+`Makefile` prepends Homebrew's Node 22 path by default on macOS; in other
+environments, make sure `node` and `npm` already point at Node 22.23.4 or
+newer.
 
 ## Production Build
 
