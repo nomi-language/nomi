@@ -101,6 +101,10 @@ name, and the name starts with a capital letter. The colors are `.Red`,
 `.Orange`, `.Yellow`, `.Green`, `.Blue`, `.Purple`, `.Pink`, `.Brown`,
 `.Black`, `.White` and `.Gray`.
 
+You do not have to remember them. When you type a dot and a letter where a
+color goes, such as `.B`, the page lists the colors with that letter. Pick
+one with the arrow keys and press Enter, or keep typing.
+
 `picture.move(150, 100)` moves the picture 150 to the right and 100 up. Every
 shape starts in the middle of the canvas, so the sun ends up near the top
 right corner.
