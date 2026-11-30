@@ -226,6 +226,7 @@ function failAll(reason) {
   for (const p of runs) p.cbs.onFail?.(reason);
   for (const f of formats) f.cb("", reason);
   releaseAsks();
+  redrawStills();
 }
 
 // restartWorker replaces the worker and re-sends every run and format request
@@ -252,6 +253,7 @@ function restartWorker() {
   }
   for (const [id, f] of formats) postFormat(id, f);
   for (const [id, f] of sems) postSem(id, f);
+  redrawStills();
 }
 
 function fail(id, reason = TIMED_OUT) {
@@ -1690,6 +1692,15 @@ const NO_OFFSCREEN_NOTE = "This browser cannot show the picture.";
 // The picture whose program runs, or null.
 let activeStage = null;
 
+// The pictures that show a still frame. A still's canvas goes to the
+// worker, and a worker that is replaced (restartWorker, failAll) may not
+// have drawn it yet, so each is drawn again on the worker that follows
+// (drawingStage's redraw).
+const stillStages = new Set();
+function redrawStills() {
+  for (const stage of [...stillStages]) stage.redraw();
+}
+
 // frameOf answers the first frame a block that draws records (its text), or
 // null for a block that draws nothing.
 function frameOf(pre) {
@@ -1819,6 +1830,8 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
   };
   let runId = null; // the run in flight, or null
   let unwire = null;
+  let stillText = null; // the still frame the picture shows, or null
+  let redraws = 0;
   const show = (running) => {
     button.textContent = running ? "Stop" : "Run";
     button.classList.toggle("is-stop", running);
@@ -1834,12 +1847,22 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
     // still draws text, a frame's text (the recorded first frame unless
     // given), on a fresh canvas, unless the program is running on it.
     still(text = frame) {
-      if (supported && text !== null && runId === null) postStill(text, handOver(fresh(text)));
+      if (!supported || text === null || runId !== null) return;
+      stillText = text;
+      stillStages.add(stage);
+      postStill(text, handOver(fresh(text)));
+    },
+    // redraw draws the still again after its worker was replaced, twice
+    // at most, so a worker that never loads does not have it ask forever.
+    redraw() {
+      if (stillText !== null && redraws++ < 2) stage.still(stillText);
     },
     start() {
       if (runId !== null) return;
       if (activeStage && activeStage !== stage) activeStage.stop();
       activeStage = stage;
+      stillText = null;
+      stillStages.delete(stage);
       button.classList.remove("is-stale");
       show(true);
       if (!supported) {
