@@ -32,8 +32,8 @@ was.
 1. **Pictures.** [A first picture](/book/a-first-picture/),
    [Color and place](/book/color-and-place/),
    [Many shapes](/book/many-shapes/), [Words](/book/words/),
-   [Names](/book/names/). Coming: Your own shapes, Functions that use
-   functions, and a scene of your own.
+   [Names](/book/names/), [Your own shapes](/book/your-own-shapes/).
+   Coming: Functions that use functions, and a scene of your own.
 2. **Decisions and motion.** Coming.
 3. **Data.** Coming.
 4. **When things are missing or wrong.** Coming.

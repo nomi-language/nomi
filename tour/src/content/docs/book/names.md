@@ -1,7 +1,6 @@
 ---
 title: "5. Names"
 description: "Learn Programming with Nomi, chapter 5: give a picture or a number a name, use the name more than once, and let the computer do arithmetic."
-next: false
 ---
 
 In this chapter you give values names. A program with names is easier to
@@ -359,5 +358,5 @@ Restore
 - A name that is never used stops the program, since it is nearly always
   a mistake.
 
-Chapter 6, Your own shapes, comes next. In it you write a function of your
-own. It is not written yet.
+Next: [Your own shapes](/book/your-own-shapes/), where you write a
+function of your own.

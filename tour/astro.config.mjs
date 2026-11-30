@@ -222,6 +222,7 @@ export default defineConfig({
 						{ label: '3. Many shapes', link: '/book/many-shapes/' },
 						{ label: '4. Words', link: '/book/words/' },
 						{ label: '5. Names', link: '/book/names/' },
+						{ label: '6. Your own shapes', link: '/book/your-own-shapes/' },
 					],
 				},
 				// For someone who has never programmed: one idea per lesson,
