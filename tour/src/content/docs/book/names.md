@@ -54,7 +54,7 @@ writing `wall` means that picture. A name together with its value is
 called a **binding**.
 
 You choose the names. The computer does not care what they are, so pick
-ones that say what the thing is. A name is written in small letters, with
+ones that say what the thing is. A name is written in lowercase letters, with
 `_` where you would want a space, as in `front_door`.
 
 ## A name for a number
