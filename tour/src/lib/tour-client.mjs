@@ -3902,7 +3902,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 //
 // A program that did not compile or that stopped has its picture's canvas
 // put away (tour.css's .is-failed), so its message sits under the
-// picture's heading, next to the code the failure is about.
+// picture's heading, next to the code the failure is about. A run that
+// printed nothing and did not fail is silent, and under a picture a silent
+// panel shows no Output heading and no "(no output)" (.is-silent).
 //
 // internal/doctest's Shown is the output and then the error, which a
 // block that fails on purpose holds in its expect block (showRecorded).
@@ -3910,6 +3912,7 @@ function showOutput(panel, output, error, stage, parser, query) {
   const out = panel.out;
   panel.setHeading(error ? stage : "");
   panel.panel.classList.toggle("is-failed", !!error && (stage === "compile" || stage === "run"));
+  panel.panel.classList.toggle("is-silent", !output && !error);
   out.textContent = "";
   if (error && stage === "compile") {
     appendDiagnostics(out, error);

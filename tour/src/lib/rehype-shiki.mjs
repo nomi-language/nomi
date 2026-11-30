@@ -405,7 +405,9 @@ function staticView(pre, code, sections, record, frame, lesson) {
   const cover = predict
     ? [element("div", { className: "nomi-predict", dataPagefindIgnore: "" }, [element("p", {}, [text(PREDICT_PROMPT)]), element("span", { className: "nomi-lesson-button" }, [text(PREDICT_BUTTON)])])]
     : [];
-  const panel = element("div", { className: "nomi-out-panel" + (predict ? " is-predicting" : "") }, [...pictures, head(OUTPUT_LABEL), out, ...cover]);
+  // A record of no output is silent, as the editor's showOutput marks it.
+  const silent = record !== null && record.trim() === "";
+  const panel = element("div", { className: "nomi-out-panel" + (predict ? " is-predicting" : "") + (silent ? " is-silent" : "") }, [...pictures, head(OUTPUT_LABEL), out, ...cover]);
   const frameSpan = frame === null ? [] : [element("span", { hidden: true, dataNomiFrame: "", dataPagefindIgnore: "" }, [text(frame)])];
 
   return element(

@@ -94,6 +94,9 @@ vmhost's `recordedFailure` mirrors. After an edit, the run's answer names
 the stage that failed (`compile`, `run` or `tests`, from `cmd/nomi-wasm`),
 and the panel shows it the same way; `TestTourWasmAnswersTheTourBlocks`
 holds each error block's stage to its record's shape.
+A run that printed nothing and did not fail marks the panel `is-silent`
+(`showOutput`, and the static view for an empty record), and under a
+picture a silent panel shows no Output section (`tour.css`).
 `astro.config.mjs` passes a hash of `rehype-shiki.mjs` as the plugin's
 option, so an edit to it clears Astro's cache of rendered pages.
 

@@ -1273,6 +1273,11 @@ button.nomi-copy > svg + svg {
   border: 0;
 }
 .nomi-out-panel > .nomi-out { padding-top: 0.2em; }
+/* A picture whose program printed nothing has no Output section under it. */
+.nomi-out-panel.is-silent:has(.nomi-stage) > .nomi-out-head,
+.nomi-out-panel.is-silent:has(.nomi-stage) > .nomi-out {
+  display: none;
+}
 /* A block that draws: its picture, above its output, with its own Run
    button, or an animation's time control. The canvas is the stage's shape, as wide as the panel, no taller
    than most of the window, and white until the program paints it. */
