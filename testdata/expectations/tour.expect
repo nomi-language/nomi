@@ -316,24 +316,19 @@ T ok midnight is not day
 T ok the day starts at six
 T test result: ok. 3 passed, 0 failed
 T
-C book/checking-your-work.md:L213
+C book/checking-your-work.md:L214
 E 1
 N 1
-H 9450c06922d2c0eb3f4a6b0d7fbe11d0f91cfa042380dc2e09fc689170fac2f2
+H 4552f789707d7eb72f73ade2e059815896e88cb394a3b99382cc7d126fc1cf1c
 T ok noon is not night
-T FAIL midnight is night
+T FAIL six in the morning is night
 T   line 15: assertion failed
-T     assert is_night(0)
+T     assert is_night(60)
 T     values:
-T       0
-T         = 0
-T FAIL the evening is night
-T   line 19: assertion failed
-T     assert is_night(200)
-T     values:
-T       200
-T         = 200
-T test result: FAILED. 1 passed, 2 failed
+T       60
+T         = 60
+T ok the evening is night
+T test result: FAILED. 2 passed, 1 failed
 T
 C book/checking-your-work.md:L78
 E 0

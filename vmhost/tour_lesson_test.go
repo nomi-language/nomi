@@ -23,9 +23,11 @@ import (
 // whether its starter holds a `test` block:
 //
 //   - A lesson with tests: the starter compiles and fails at least one of
-//     its tests, the solution passes every test, and the file that holds
-//     the tests (lessonTestFile) holds the same tests in both, so the
-//     reader's checks are the ones the solution was proved against. A
+//     its tests, the solution passes every test, and the solution changes
+//     one side of the file that holds the tests (lessonTestFile): the code,
+//     under the starter's tests, so the reader's checks are the ones the
+//     solution was proved against, or the tests, over the starter's code,
+//     in a lesson whose mistake is in a test. A
 //     lesson followed by a ```nomi-bug fence is one where the reader writes
 //     the tests: the fence is the lesson's files with a mistake planted in
 //     their code, and Check runs the reader's tests on the lesson's code and
@@ -83,8 +85,9 @@ func checkTourLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block
 // solution holds the starter's files in the same order and differs from it
 // only in its Nomi files, since the page shows it as tabs like the
 // lesson's own; so does the bug, whose files the page runs the reader's
-// tests in. In a lesson with tests and no bug, the solution's file that
-// holds the tests holds the starter's unchanged.
+// tests in. In a lesson with tests and no bug, the solution holds the
+// starter's tests unchanged, or other tests over the starter's code
+// unchanged: the mistake the reader fixes is in the code or in a test.
 func lessonRefusal(b doctest.Block, solution, bug *doctest.Block) string {
 	if solution == nil {
 		return "a lesson block is followed by a ```nomi-solution fence, its starter solved"
@@ -98,8 +101,8 @@ func lessonRefusal(b doctest.Block, solution, bug *doctest.Block) string {
 		}
 	}
 	if tests := lessonTests(b.Code); tests != "" && bug == nil {
-		if got := lessonTests(solution.Code); got != tests {
-			return "a lesson's solution holds the starter's tests unchanged; the starter's tests:\n" + tests + "\n\nthe solution's:\n" + got
+		if got := lessonTests(solution.Code); got != tests && lessonCode(solution.Code) != lessonCode(b.Code) {
+			return "a lesson's solution changes the starter's code or its tests, not both; the starter's tests:\n" + tests + "\n\nthe solution's:\n" + got
 		}
 	}
 	return ""
@@ -683,9 +686,21 @@ func TestTourDoctest_ALessonsHints(t *testing.T) {
 	}
 }
 
+// A lesson whose mistake is in a test is admitted: its solution keeps the
+// starter's code and holds other tests, which pass.
+func TestTourDoctest_ALessonMayFixATest(t *testing.T) {
+	wrong := "test \"double doubles\"\n    assert double(2) == 5\nend"
+	page := "```nomi-run lesson\n" + doubleProject("n * 2", wrong) + "\n```\n\n```nomi-solution\n" + doubleProject("n * 2", doubleTest) + "\n```\n"
+	b, solution, bug := onlyLesson(t, page)
+	if refusal := lessonRefusal(b, solution, bug); refusal != "" {
+		t.Fatalf("the lesson is refused: %s", refusal)
+	}
+	checkTourLesson(t, b, solution, bug)
+}
+
 // A lesson is refused when its solution or its bug holds other files than
 // the lesson, or the same in another order, or differs in a file that is
-// not Nomi, and when the solution's file of tests holds other tests.
+// not Nomi, and when the solution changes both the code and the tests.
 func TestTourDoctest_AMultiFileLessonIsRefused(t *testing.T) {
 	lesson := doubleProject("n", doubleTest)
 	solved := doubleProject("n * 2", doubleTest)
@@ -702,7 +717,7 @@ func TestTourDoctest_AMultiFileLessonIsRefused(t *testing.T) {
 		{"its bug has a file the lesson lacks", "```nomi-run lesson\n" + doubleProject("n * 2", doubleTest) + "\n```\n\n```nomi-solution\n" + solved + "\n```\n\n```nomi-bug\n" + doubleProject("n + 2", "") + "\n\n// FILE: notes.txt\nhi\n```\n",
 			"a lesson's ```nomi-bug fence holds the lesson's files in the same order; the lesson holds main.nomi, nomi.toml, the fence main.nomi, nomi.toml, notes.txt"},
 		{"its solution's tests are others", "```nomi-run lesson\n" + lesson + "\n```\n\n```nomi-solution\n" + doubleProject("n * 2", "test \"double\"\n    assert double(1) == 2\nend") + "\n```\n",
-			"a lesson's solution holds the starter's tests unchanged"},
+			"a lesson's solution changes the starter's code or its tests, not both"},
 	} {
 		b, solution, bug := onlyLesson(t, c.page)
 		refusal := lessonRefusal(b, solution, bug)
