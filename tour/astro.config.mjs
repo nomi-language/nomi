@@ -219,6 +219,7 @@ export default defineConfig({
 						{ label: 'About this book', link: '/book/' },
 						{ label: '1. A first picture', link: '/book/a-first-picture/' },
 						{ label: '2. Color and place', link: '/book/color-and-place/' },
+						{ label: '3. Many shapes', link: '/book/many-shapes/' },
 					],
 				},
 				// For someone who has never programmed: one idea per lesson,

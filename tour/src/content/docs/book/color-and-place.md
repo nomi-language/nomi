@@ -1,7 +1,6 @@
 ---
 title: "2. Color and place"
 description: "Learn Programming with Nomi, chapter 2: read what each part of a program does, color a circle, move it to a corner of the canvas, and see when the order of steps matters."
-next: false
 ---
 
 In this chapter you find out what each part of chapter 1's program does.
@@ -303,5 +302,5 @@ Restore
 - The order of two steps matters when the later one changes what the
   earlier one did, as `size` changes a `move` before it.
 
-Chapter 3, Many shapes, comes next. In it you build a house from several
-shapes. It is not written yet.
+Next: [Many shapes](/book/many-shapes/), where you build a house from
+several shapes.
