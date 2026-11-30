@@ -1,6 +1,6 @@
 ---
-title: "8. Time is a number"
-description: "Learn Programming with Nomi, chapter 8: make a picture move by drawing it again and again from a number that grows."
+title: "9. Time is a number"
+description: "Learn Programming with Nomi, chapter 9: make a picture move by drawing it again and again from a number that grows."
 next: false
 ---
 
@@ -199,5 +199,5 @@ its result type is `Int`. A function can hand back any type of value.
   which can be handed to another function.
 - `dbg` prints a value, with the line it is on.
 
-Chapter 9, Round and round, comes next. In it the sun comes back after it
+Chapter 10, Round and round, comes next. In it the sun comes back after it
 leaves. It is not written yet.

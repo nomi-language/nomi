@@ -38,25 +38,23 @@ was.
 5. [Names](/book/names/)
 6. [Your own shapes](/book/your-own-shapes/)
 7. [Functions that use functions](/book/functions-that-use-functions/)
-
-The part ends with a project, [A scene of your own](/book/a-scene-of-your-own/).
+8. [Project: A scene of your own](/book/a-scene-of-your-own/)
 
 ### Part 2: Decisions and motion
 
 Only the first of these chapters is written.
 
-8. [Time is a number](/book/time-is-a-number/): the sun crossing your
+9. [Time is a number](/book/time-is-a-number/): the sun crossing your
    scene
-9. Round and round: a sun that comes back
-10. Decisions: day turns to night
-11. And, or, not: a window lit only at night
-12. Checking your work: checks for the sun and the night
-13. A thing with parts: a ship with a place and a size
-14. Remembering: a ship that drifts and bounces
-15. A small game: the ship catches a star
-
-The part ends with a project: change the game, with a second star, a score
-or a different ship.
+10. Round and round: a sun that comes back
+11. Decisions: day turns to night
+12. And, or, not: a window lit only at night
+13. Checking your work: checks for the sun and the night
+14. A thing with parts: a ship with a place and a size
+15. Remembering: a ship that drifts and bounces
+16. A small game: the ship catches a star
+17. Project: change the game, with a second star, a score or a different
+    ship
 
 ### Parts still to come
 

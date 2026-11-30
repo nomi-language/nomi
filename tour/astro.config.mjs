@@ -227,13 +227,13 @@ export default defineConfig({
 								{ label: '5. Names', link: '/book/names/' },
 								{ label: '6. Your own shapes', link: '/book/your-own-shapes/' },
 								{ label: '7. Functions that use functions', link: '/book/functions-that-use-functions/' },
-								{ label: 'Project: A scene of your own', link: '/book/a-scene-of-your-own/' },
+								{ label: '8. Project: A scene of your own', link: '/book/a-scene-of-your-own/' },
 							],
 						},
 						{
 							label: 'Part 2: Decisions and motion',
 							items: [
-								{ label: '8. Time is a number', link: '/book/time-is-a-number/' },
+								{ label: '9. Time is a number', link: '/book/time-is-a-number/' },
 							],
 						},
 					],

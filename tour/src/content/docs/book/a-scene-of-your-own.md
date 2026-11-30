@@ -1,6 +1,6 @@
 ---
-title: "Project: A scene of your own"
-description: "Learn Programming with Nomi, the project that ends Part 1: plan a scene as a list of pieces, then build it one function at a time."
+title: "8. Project: A scene of your own"
+description: "Learn Programming with Nomi, chapter 8, the project that ends Part 1: plan a scene as a list of pieces, then build it one function at a time."
 ---
 
 You now know enough to draw a picture that nobody handed you. In this
