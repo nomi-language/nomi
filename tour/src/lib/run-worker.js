@@ -325,7 +325,7 @@ function handleOne(msg) {
     : callGo(() =>
         msg.op === "stdlibTest"
           ? self.nomiRunStdlibTest(msg.module, msg.source, msg.context || "")
-          : self.nomiRun(source, msg.mode || "", msg.goal || ""),
+          : self.nomiRun(source, msg.mode || "", msg.goal || "", msg.later || ""),
       );
   // A program that stops the Go runtime (the memory cap, the engine's
   // stack) stopped while it ran; analysis that does is no stage of it.
@@ -356,7 +356,7 @@ function semOf(msg, source) {
   return { failure: r.failure, semtokens, frame };
 }
 
-// comparedOf is how a run's first frame compares with a goal lesson's goal,
+// comparedOf is how what a run shows compares with a goal lesson's goal,
 // from the answer of a "frame" run or a drawing run's compared call
 // (cmd/nomi-wasm's comparison).
 function comparedOf(c) {
@@ -367,8 +367,9 @@ function comparedOf(c) {
 // returns while the program waits for its next tick. The run's end comes
 // later, through done, as the "run" answer a plain run posts, its tests'
 // report included. done can come before nomiDraw returns, for a program
-// that does not compile or ends at once. A goal lesson's run (msg.goal)
-// also posts how its first frame compares with the goal, once.
+// that does not compile or ends at once. A goal lesson's run (msg.goal,
+// and msg.later for a goal that moves) also posts how what it shows
+// compares with the goal, once.
 function startDrawing(msg, source, printed, written) {
   const run = { events: null, ended: false };
   let reported = 0;
@@ -392,7 +393,7 @@ function startDrawing(msg, source, printed, written) {
         const output = res.stage === "compile" ? "" : printed + res.output;
         postMessage({ id: msg.id, kind: "run", output, error: res.error, stage: res.stage || "", written });
       },
-    }, msg.goal),
+    }, msg.goal, msg.later || ""),
   );
   if (r.failure) {
     postMessage({ id: msg.id, kind: "run", output: "", error: r.failure, stage: "run", written });

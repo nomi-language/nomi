@@ -145,10 +145,10 @@ func TestTourDoctests(t *testing.T) {
 						t.Fatalf("a lesson with tests compares no pictures, so its ```nomi-solution fence has no <!-- expect ... --> block:\n%s", solution.Code)
 					}
 					if goal != "" && solution.Expected == nil {
-						t.Fatalf("a goal lesson's ```nomi-solution fence needs a hidden <!-- expect ... --> block holding its first frame, the goal:\n%s\n\nit holds:\n%s", solution.Code, goal)
+						t.Fatalf("a goal lesson's ```nomi-solution fence needs a hidden <!-- expect ... --> block holding its goal, its first frame and, when it moves, its later one:\n%s\n\nit holds:\n%s", solution.Code, goal)
 					}
 					if err := doctest.CheckOutput(solution.Expected, goal); err != nil {
-						t.Fatalf("a goal lesson's solution draws another first frame than its <!-- expect --> block holds:\n%s\n\n%s", solution.Code, err)
+						t.Fatalf("a goal lesson's solution draws another goal than its <!-- expect --> block holds:\n%s\n\n%s", solution.Code, err)
 					}
 					if record == "" && b.Expected != nil {
 						t.Fatalf("a lesson block shows nothing until the reader presses Check, so it has no <!-- expect ... --> block:\n%s", b.Code)
@@ -429,15 +429,18 @@ func tourBlockShown(t *testing.T, b doctest.Block, code, printed string) (shown,
 }
 
 // The page's build finds a block that draws by the line that opens its
-// frame section, which rehype-shiki.mjs spells as doctest does.
+// frame section, and a goal that moves by the line that opens its later
+// frame, which rehype-shiki.mjs spells as doctest does.
 func TestTourFrameHeadingIsThePagesOwn(t *testing.T) {
 	data, err := os.ReadFile("../tour/src/lib/rehype-shiki.mjs")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "const FRAME_HEADING = " + strconv.Quote(doctest.FrameHeading) + ";"
-	if !strings.Contains(string(data), want) {
-		t.Errorf("rehype-shiki.mjs declares no `%s`, so the page would not find the blocks that draw", want)
+	for name, heading := range map[string]string{"FRAME_HEADING": doctest.FrameHeading, "LATER_FRAME_HEADING": doctest.LaterFrameHeading} {
+		want := "const " + name + " = " + strconv.Quote(heading) + ";"
+		if !strings.Contains(string(data), want) {
+			t.Errorf("rehype-shiki.mjs declares no `%s`, so the page would not read the frame sections the doctest writes", want)
+		}
 	}
 }
 
@@ -465,7 +468,7 @@ func withTourFrame(t *testing.T, b doctest.Block, p *vmhost.Program, screen *vmh
 	if frames := screen.Frames(); len(frames) > 0 {
 		frame = frames[0].Text()
 	}
-	return doctest.WithFrame(shown, frame)
+	return doctest.WithFrame(shown, frame, "")
 }
 
 // checkTourToolBlock holds a ```nomi-run tool:<package>/<name> block to its

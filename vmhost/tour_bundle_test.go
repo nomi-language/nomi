@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/doctest"
 	"github.com/nomi-language/nomi/internal/nodeenv"
+	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/tourpackages"
 	"github.com/nomi-language/nomi/internal/wasmmem"
 	"github.com/nomi-language/nomi/vmhost"
@@ -585,10 +586,11 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 		RetryOverMs float64 `json:"retryOverMs,omitempty"`
 		// Mode is nomiRun's mode. A block that draws runs as a page that
 		// cannot draw runs one: "tests", its tests alone, since Node has
-		// no screen, or for a goal lesson "frame", its first frame
-		// compared with Goal.
-		Mode string `json:"mode,omitempty"`
-		Goal string `json:"goal,omitempty"`
+		// no screen, or for a goal lesson "frame", what it shows
+		// compared with Goal and Later.
+		Mode  string `json:"mode,omitempty"`
+		Goal  string `json:"goal,omitempty"`
+		Later string `json:"later,omitempty"`
 	}
 	runLimit, manualLimit := tourRunLimits(t)
 	limitOf := func(b tourBlock) float64 {
@@ -599,7 +601,7 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 	}
 	probes := make([]probe, 0, len(blocks))
 	for _, b := range blocks {
-		_, _, draws := doctest.SplitFrame(b.block.Expected)
+		_, _, _, draws := doctest.SplitFrame(b.block.Expected)
 		mode := ""
 		switch {
 		case b.goal != "":
@@ -607,7 +609,7 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 		case draws:
 			mode = "tests"
 		}
-		probes = append(probes, probe{Name: b.name, Source: b.block.Code, Tools: b.block.Tools(), RetryOverMs: limitOf(b), Mode: mode, Goal: b.goal})
+		probes = append(probes, probe{Name: b.name, Source: b.block.Code, Tools: b.block.Tools(), RetryOverMs: limitOf(b), Mode: mode, Goal: b.goal, Later: b.later})
 	}
 	answers := runUnderNode(t, node, probes)
 	if len(answers) != len(probes) {
@@ -638,7 +640,7 @@ can be a manual block (an example's NOTES.md says so with a "Run: manual"
 line under its subject).`,
 					b.name, got.Ms, limit, 2*limit)
 			}
-			if shown, _, draws := doctest.SplitFrame(b.block.Expected); draws && !b.block.HasInfo(doctest.InfoLesson) {
+			if shown, _, _, draws := doctest.SplitFrame(b.block.Expected); draws && !b.block.HasInfo(doctest.InfoLesson) {
 				// A block that draws runs on its picture on the page
 				// (TestTourWasmDrawsAndStops). Here its tests run alone, and
 				// their report must end what its record shows.
@@ -653,7 +655,7 @@ line under its subject).`,
 				// frame, which must be the one its record holds, and
 				// compares it with the goal, which it must not match;
 				// TestTourDoctests holds the lesson to that.
-				_, frame, _ := doctest.SplitFrame(b.block.Expected)
+				_, frame, _, _ := doctest.SplitFrame(b.block.Expected)
 				if got.Error != "" || strings.TrimSuffix(got.Frame, "\n") != strings.Join(frame, "\n") || got.Matches {
 					t.Errorf("goal lesson %s: the staged wasm answers frame\n%s\nmatching the goal %v, error %q; want the recorded frame\n%s\nnot matching, no error. Fix: %s", b.name, got.Frame, got.Matches, got.Error, strings.Join(frame, "\n"), rebuildInstruction)
 				}
@@ -817,8 +819,11 @@ func TestTourWasmDrawsAndStops(t *testing.T) {
 	type draw struct {
 		StopAfter int `json:"stopAfter"`
 		// Goal is a goal lesson's goal, which the run compares its first
-		// frame with, as the page's Run does in a goal lesson.
-		Goal *string `json:"goal,omitempty"`
+		// frame with, as the page's Run does in a goal lesson, and Later the
+		// goal's later frame, which the run's frame at the later tick must
+		// match too.
+		Goal  *string `json:"goal,omitempty"`
+		Later string  `json:"later,omitempty"`
 	}
 	type probe struct {
 		Name   string  `json:"name"`
@@ -859,15 +864,24 @@ entry_points = ["main"]
 ` + tourpackages.Entry("play") + "\n"
 	frame := "Stage{width: 400, height: 300}\nSave\nMove{x: 0, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n"
 	other := "Stage{width: 400, height: 300}\nCircle{radius: 20, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
+	// A circle that moves right two units a tick, and its frame at the tick
+	// a goal lesson compares second (tourpackages.ScreenTicks).
+	moving := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(tick * 2, 0))\nend\n"
+	at := func(x int) string {
+		return fmt.Sprintf("Stage{width: 400, height: 300}\nSave\nMove{x: %d, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n", x)
+	}
+	start := at(0)
 	answers := runUnderNode(t, node, []probe{
 		{Name: "game", Source: game, Draw: &draw{StopAfter: 5}},
 		{Name: "picture", Still: &frame},
 		{Name: "no frame", Still: new("Stage{width: 4, height: 3}\nSquare{size: 3}")},
 		{Name: "game drawing its goal", Source: game, Draw: &draw{StopAfter: 5, Goal: &frame}},
 		{Name: "game drawing another goal", Source: game, Draw: &draw{StopAfter: 5, Goal: &other}},
+		{Name: "animation drawing its moving goal", Source: moving, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: at(2 * tourpackages.ScreenTicks)}},
+		{Name: "animation drawing a faster goal", Source: moving, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: at(4 * tourpackages.ScreenTicks)}},
 	})
-	if len(answers) != 5 {
-		t.Fatalf("staged wasm answered %d of 5 probes", len(answers))
+	if len(answers) != 7 {
+		t.Fatalf("staged wasm answered %d of 7 probes", len(answers))
 	}
 	for _, got := range []nodeAnswer{answers[0], answers[3], answers[4]} {
 		if got.Error != "" || got.Frames < 5 || !got.Drawn || !strings.Contains(got.Output, "test result: ok. 1 passed, 0 failed") {
@@ -887,6 +901,17 @@ entry_points = ["main"]
 	if got := answers[4]; got.Compares != 1 || got.Matches || got.Difference == "" {
 		t.Errorf("the game drawing another goal compared %d times, matching %v (%q); want one comparison, not matching, naming the difference. Fix: %s",
 			got.Compares, got.Matches, got.Difference, rebuildInstruction)
+	}
+	// A goal that moves is compared at its later tick too: once, matching
+	// when the run's frame there is the goal's, and otherwise saying the
+	// picture starts right.
+	if got := answers[5]; got.Compares != 1 || !got.Matches || got.Difference != "" {
+		t.Errorf("the animation drawing its moving goal compared %d times, matching %v (%q); want one comparison, matching. Fix: %s",
+			got.Compares, got.Matches, got.Difference, rebuildInstruction)
+	}
+	if got := answers[6]; got.Compares != 1 || got.Matches || !strings.HasPrefix(got.Difference, stdcanvas.StartsRight) {
+		t.Errorf("the animation drawing a faster goal compared %d times, matching %v (%q); want one comparison, not matching, starting %q. Fix: %s",
+			got.Compares, got.Matches, got.Difference, stdcanvas.StartsRight, rebuildInstruction)
 	}
 	if got := answers[1]; got.Error != "" || !strings.Contains(got.Output, "arc") || !strings.Contains(got.Output, "fill") {
 		t.Errorf("nomiStill drew the calls\n%s\nerror %q; want an arc filled. Fix: %s", got.Output, got.Error, rebuildInstruction)
@@ -1183,8 +1208,9 @@ type tourBlock struct {
 	block    doctest.Block
 	hasTests bool
 	// goal is a goal lesson's goal, the first frame its solution's expect
-	// block records, as text; "" for any other block.
-	goal string
+	// block records, as text; "" for any other block. later is the goal's
+	// later frame, "" for a goal that stands still.
+	goal, later string
 }
 
 // tourRunBlocks enumerates the same population TestTourDoctests does, with the
@@ -1231,10 +1257,10 @@ func tourRunBlocks(t *testing.T) []tourBlock {
 			if err != nil {
 				t.Fatalf("SourceContainsTests failed for %s:L%d: %v", chapter, b.Line, err)
 			}
-			goal := ""
+			goal, later := "", ""
 			if solution := lessonSolution(string(data), b); b.HasInfo(doctest.InfoLesson) && !hasTests && solution != nil {
-				if _, frame, ok := doctest.SplitFrame(solution.Expected); ok {
-					goal = strings.Join(frame, "\n")
+				if _, first, moved, ok := doctest.SplitFrame(solution.Expected); ok {
+					goal, later = strings.Join(first, "\n"), strings.Join(moved, "\n")
 				}
 			}
 			out = append(out, tourBlock{
@@ -1242,6 +1268,7 @@ func tourRunBlocks(t *testing.T) []tourBlock {
 				block:    b,
 				hasTests: hasTests,
 				goal:     goal,
+				later:    later,
 			})
 		}
 	}
@@ -1365,10 +1392,10 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
   // own time is no more than either.
   let lastRunMs = 0;
   const run = globalThis.nomiRun;
-  globalThis.nomiRun = (source, mode, goal) => {
+  globalThis.nomiRun = (source, mode, goal, later) => {
     const wall = performance.now();
     const cpu = process.cpuUsage();
-    const r = run(source, mode, goal);
+    const r = run(source, mode, goal, later);
     const used = process.cpuUsage(cpu);
     lastRunMs = Math.min(performance.now() - wall, (used.user + used.system) / 1000);
     return r;
@@ -1414,7 +1441,7 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
             compares, frame: compared.frame || "", matches: !!compared.matches, difference: compared.difference || "",
           });
         },
-      }, p.draw.goal);
+      }, p.draw.goal, p.draw.later || "");
       if (frames >= p.draw.stopAfter) events.stop();
     });
   }
@@ -1458,10 +1485,10 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
       // worker answers the semantic tokens, after any tools have run. A run
       // over retryOverMs runs again and the faster time counts, so one
       // stall does not fail the block.
-      const r = globalThis.nomiRun(source, p.mode || "", p.goal || "");
+      const r = globalThis.nomiRun(source, p.mode || "", p.goal || "", p.later || "");
       let ms = lastRunMs;
       if (p.retryOverMs && ms > p.retryOverMs) {
-        globalThis.nomiRun(source, p.mode || "", p.goal || "");
+        globalThis.nomiRun(source, p.mode || "", p.goal || "", p.later || "");
         ms = Math.min(ms, lastRunMs);
       }
       return {

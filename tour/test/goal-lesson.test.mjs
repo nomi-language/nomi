@@ -1,17 +1,22 @@
 // A goal lesson, a ```nomi-run lesson block with no tests, shows two
 // pictures, the goal and the reader's, and has one button: the Run on the
 // reader's picture, which runs the program there and compares its first
-// frame with the goal. A lesson with tests keeps its Check. A lesson of
-// several files (`// FILE:` sections) is wired as one of one file, and its
+// frame with the goal. A goal that moves also has a later frame, which the
+// Run sends with the goal, and a Run on the goal's picture, which plays the
+// solution there. A lesson with tests keeps its Check. A lesson of several
+// files (`// FILE:` sections) is wired as one of one file, and its
 // solution shows as tabs. The test loads tour-client.mjs into headless
 // Chrome over the DevTools protocol, on a page holding a goal lesson of one
-// file, a lesson with tests and a goal lesson of two files, as
-// rehype-shiki.mjs writes them (the last written by it), with a run worker faked to record each
-// message: a drawing run with a goal answers a comparison that matches
-// when the source draws a circle of 100, and otherwise names a different
-// size. It needs the staged assets in public/nomi/
-// (scripts/build-tour-wasm.sh) and Chrome (NOMI_CHROME names its binary),
-// and skips without them.
+// file, a lesson with tests, a goal lesson of two files and a goal lesson
+// whose goal moves, as rehype-shiki.mjs writes them (the last two written
+// by it), with a run worker faked to record each message: a drawing run
+// with a goal answers a comparison. With no later frame it matches when
+// the source draws a circle of 100, and otherwise names a different size.
+// With one it matches when the source moves two units a tick, says the
+// picture starts right and then differs when it moves another way, and
+// that it stops when it draws once. It needs the staged assets in
+// public/nomi/ (scripts/build-tour-wasm.sh) and Chrome (NOMI_CHROME names
+// its binary), and skips without them.
 //
 //   npm --prefix tour test
 import { test } from "node:test";
@@ -26,6 +31,12 @@ const program = (r) => `import play\n\nfn main()\n    play.circle(${r}) |> play.
 const project = (r) =>
   `// FILE: main.nomi\n${program(r)}\n\n// FILE: nomi.toml\n[package]\nname = "picture"\nentry_points = ["main"]\n\n[dependencies]\nplay = { dir = "tour_packages/play" }`;
 const tested = `fn double(n: Int) -> Int\n    n\nend\n\ntest "double"\n    assert double(2) == 4\nend`;
+// A circle that moves speed units a tick from x -100, one shown once at
+// -100, and the frame of the circle at x.
+const slide = (speed) =>
+  `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(tick * ${speed} - 100, 0))\nend`;
+const once = `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    picture.circle(10) |> picture.move(-100, 0) |> canvas.show()\nend`;
+const at = (x) => `Save\nMove{x: ${x}, y: 0}\n${circle(10)}\nRestore`;
 
 const goalLesson = (code, solution, goal, frame) => `<pre class="nomi-tour" data-nomi-manual="1" data-nomi-lesson="1" data-nomi-draws="1"><code class="language-nomi-run">${code}
 </code><span hidden data-nomi-recorded></span><span hidden data-nomi-frame>${frame}</span></pre>
@@ -51,7 +62,13 @@ window.Worker = class {
         send({ id: m.id, kind: "sem", semtokens: m.files ? {} : [] });
         if (m.op === "draw") {
           send({ id: m.id, kind: "frame" });
-          if (m.goal !== undefined) {
+          if (m.goal !== undefined && m.later !== undefined) {
+            const matches = m.source.includes("tick * 2 ");
+            const difference = matches ? ""
+              : m.source.includes("show()") ? "It starts right, but your picture should keep moving, and it stops."
+              : "It starts right, but a moment later a shape is in a different place.";
+            send({ id: m.id, kind: "compared", compared: { frame: m.goal, matches, difference } });
+          } else if (m.goal !== undefined) {
             const matches = m.source.includes("circle(100)");
             send({ id: m.id, kind: "compared", compared: { frame: matches ? m.goal : "${circle(30)}", matches, difference: matches ? "" : "A shape is a different size." } });
           }
@@ -76,6 +93,10 @@ ${await built([
   ...fence("nomi-hint", "", "Change only the number."),
   ...fence("nomi-solution", "", project(100), `first frame:\n${circle(100)}`),
 ])}
+${await built([
+  ...fence("nomi-run", "lesson", slide(0), `first frame:\n${at(-100)}`),
+  ...fence("nomi-solution", "", slide(2), `first frame:\n${at(-100)}\nlater frame:\n${at(-40)}`),
+])}
 </body></html>`;
 
 const IN_PAGE = `
@@ -92,6 +113,7 @@ const status = (i) => bar(i).querySelector(".nomi-lesson-status");
 const stills = () => window.posted.filter((m) => m.op === "still").map((m) => m.frame);
 const runs = () => window.posted.filter((m) => !m.op || m.op === "draw").map((m) => ({ ...m, canvas: undefined }));
 const yours = (i) => widgets()[i].querySelector(".nomi-goal-pair .nomi-stage:last-child .nomi-run-button");
+const goalRun = (i) => widgets()[i].querySelector(".nomi-goal-pair .nomi-stage:first-child .nomi-run-button");
 const run = async (i, code) => {
   const ta = widgets()[i].querySelector("textarea");
   if (code !== undefined) {
@@ -119,7 +141,7 @@ test("a goal lesson's one button is Run, which shows the reader's picture and co
   try {
     page = await openPage(chrome, `http://127.0.0.1:${server.address().port}/`, profile);
     const loaded = await page.evaluate(`(async () => {${IN_PAGE}
-      await waitFor("the lessons", () => widgets().length === 3 && stills().length === 4);
+      await waitFor("the lessons", () => widgets().length === 4 && stills().length === 6);
       const lesson = (w) => {
         const pair = w.querySelector(".nomi-goal-pair");
         return {
@@ -134,6 +156,7 @@ test("a goal lesson's one button is Run, which shows the reader's picture and co
       return {
         one: lesson(widgets()[0]),
         two: { ...lesson(widgets()[2]), tabs: [...widgets()[2].querySelectorAll(".nomi-tab")].map((b) => b.textContent) },
+        moving: lesson(widgets()[3]),
         stills: stills(),
         format: {
           tag: formatter.tagName,
@@ -157,11 +180,12 @@ test("a goal lesson's one button is Run, which shows the reader's picture and co
     assert.deepEqual(loaded, {
       one: goalLessonShown,
       two: { ...goalLessonShown, tabs: ["main.nomi", "nomi.toml"] },
-      stills: [circle(100), circle(30), circle(100), circle(30)],
+      moving: { ...goalLessonShown, runButtons: ["Run", "Run"], buttons: ["Run", "Run"] },
+      stills: [circle(100), circle(30), circle(100), circle(30), at(-100), at(-100)],
       format: { tag: "BUTTON", type: "button", name: "Format the code (Shift+Alt+F)", title: "Format the code (Shift+Alt+F)", text: "", icon: 1 },
       testLessonButtons: ["Check"],
       runs: 0,
-    }, "each goal lesson's pictures draw their frames and its reader's Run is its one button, Format is an icon button, and a lesson with tests keeps Check");
+    }, "each goal lesson's pictures draw their frames and its reader's Run is its one button, but for a goal that moves, whose picture has a Run too; Format is an icon button, and a lesson with tests keeps Check");
 
     for (const [i, starterCode, solvedCode] of [[0, program(30), program(100)], [2, project(30), program(100)]]) {
       const starter = await page.evaluate(`(async () => {${IN_PAGE} return run(${i}); })()`);
@@ -170,6 +194,7 @@ test("a goal lesson's one button is Run, which shows the reader's picture and co
       assert.equal(starter.run.op, "draw", "Run runs the program on the reader's picture");
       assert.equal(starter.run.source, starterCode);
       assert.equal(starter.run.goal, circle(100), "Run sends the goal with the reader's code");
+      assert.equal(starter.run.later, undefined, "a goal that stands still has no later frame");
 
       const solved = await page.evaluate(`(async () => {${IN_PAGE} return run(${i}, ${JSON.stringify(solvedCode)}); })()`);
       assert.equal(solved.passed, true, `lesson ${i}: the solution`);
@@ -177,10 +202,48 @@ test("a goal lesson's one button is Run, which shows the reader's picture and co
       assert.equal(solved.run.op, "draw");
     }
 
+    // A goal that moves: Run sends both of its frames, and the lesson bar
+    // passes a picture that moves as the goal does, and says when one
+    // starts right and then differs, or stops.
+    for (const [code, passed, text] of [
+      [undefined, false, "Not yet: your picture is not the same as the goal. It starts right, but a moment later a shape is in a different place."],
+      [once, false, "Not yet: your picture is not the same as the goal. It starts right, but your picture should keep moving, and it stops."],
+      [slide(2), true, "Your picture is the same as the goal."],
+    ]) {
+      const got = await page.evaluate(`(async () => {${IN_PAGE} return run(3${code === undefined ? "" : ", " + JSON.stringify(code)}); })()`);
+      assert.equal(got.text, text, `the moving goal's lesson, ${code ?? "its starter"}`);
+      assert.equal(got.passed, passed);
+      assert.equal(got.run.op, "draw");
+      assert.equal(got.run.goal, at(-100), "Run sends the goal's first frame");
+      assert.equal(got.run.later, at(-40), "and its later frame");
+    }
+
+    // The goal's Run plays the solution on the goal's picture, compares
+    // nothing, and leaves the solution's code hidden.
+    const played = await page.evaluate(`(async () => {${IN_PAGE}
+      const said = status(3).textContent;
+      const before = runs().length;
+      goalRun(3).click();
+      const running = goalRun(3).textContent;
+      await waitFor("the goal's run", () => runs().length > before && goalRun(3).textContent === "Run");
+      return {
+        running,
+        run: runs().at(-1),
+        said: status(3).textContent === said,
+        hidden: document.querySelectorAll(".nomi-lesson-solution")[3].hidden,
+      };
+    })()`);
+    assert.equal(played.running, "Stop", "the goal's Run reads Stop while the solution plays");
+    assert.equal(played.run.op, "draw", "the goal's Run draws");
+    assert.equal(played.run.source, slide(2), "on the solution's code");
+    assert.equal(played.run.goal, undefined, "with nothing to compare");
+    assert.equal(played.said, true, "the lesson bar says what it said");
+    assert.equal(played.hidden, true, "the solution stays hidden");
+
     // The two-file lesson ran its tabs stitched, and its solution shows as
     // tabs like the lesson's own.
     const solution = await page.evaluate(`(async () => {${IN_PAGE}
-      const files = runs().at(-1).files;
+      const files = runs().filter((m) => m.files).at(-1).files;
       const buttons = [...bar(2).querySelectorAll(".nomi-lesson-button")];
       buttons.find((b) => b.textContent === "Show a hint").click();
       buttons.find((b) => b.textContent === "Show the solution").click();

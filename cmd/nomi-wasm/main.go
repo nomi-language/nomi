@@ -3,8 +3,8 @@
 // Command nomi-wasm exposes Nomi to the browser. Built with GOOS=js
 // GOARCH=wasm, it registers these global functions:
 //
-//	nomiRun(source, mode?, goal?) -> { output, error, stage }        // run a program on the VM
-//	nomiDraw(source, context, page, goal?) -> { key, pointer, button, ... } // start a program that draws (draw.go)
+//	nomiRun(source, mode?, goal?, later?) -> { output, error, stage } // run a program on the VM
+//	nomiDraw(source, context, page, goal?, later?) -> { key, pointer, button, ... } // start a program that draws (draw.go)
 //	nomiStill(context, frame)   -> string (error)                    // draw a recorded frame
 //	nomiRunStdlibTest(module, body, context) -> { output, error, stage }
 //	nomiTool(source, module, name) -> { output, error, stage, source, files } // `nomi tool` in a block's project
@@ -71,70 +71,76 @@ const (
 // mode. With none it runs main and then the tests. With "tests" it runs
 // the tests alone, as a Check of a lesson that draws and has tests runs
 // it: its main would wait for a screen the run has none of. With "frame"
-// it runs main on a screen that closes at once (runForFrame), and the
-// answer also holds `frame`, `matches` and `difference`, measured against
-// args[2], the goal's first frame as text.
+// it runs main on the recording screen of every tour run (runForFrame),
+// and the answer also holds `frame`, `matches` and `difference`, measured
+// against the goal: args[2], the goal's first frame as text, and args[3],
+// its later frame or "" for a goal that stands still.
 func run(this js.Value, args []js.Value) any {
 	if len(args) < 1 {
 		return result("", "no source provided")
 	}
-	mode := ""
-	if len(args) > 1 && args[1].Type() == js.TypeString {
-		mode = args[1].String()
+	str := func(i int) string {
+		if len(args) > i && args[i].Type() == js.TypeString {
+			return args[i].String()
+		}
+		return ""
 	}
-	switch mode {
+	switch str(1) {
 	case "tests":
 		return runSource(args[0].String(), nil, false, func() {})
 	case "frame":
-		goal := ""
-		if len(args) > 2 && args[2].Type() == js.TypeString {
-			goal = args[2].String()
-		}
-		return runForFrame(args[0].String(), goal)
+		return runForFrame(args[0].String(), str(2), str(3))
 	}
 	return runSource(args[0].String(), nil, true, func() {})
 }
 
-// runForFrame runs src, its main and then its tests, on a recording screen
-// with no input, so `show` presents its one frame and `run` and `animate`
-// their first before the screen closes, and adds to runSource's answer how
-// the first frame src presented (an empty frame for none) compares with
-// goal, a frame's text (comparison). The page runs a goal lesson so only
-// in a browser that cannot draw; one that can compares the first frame of
-// the drawing run (draw.go).
-func runForFrame(src, goal string) any {
-	want, err := parseGoal(goal)
+// runForFrame runs src, its main and then its tests, on the screen every
+// recorded run of a tour block draws on (tourpackages.Screen), watched to
+// its tick of ScreenTicks, and adds to runSource's answer how what src
+// showed (its first frame, an empty frame for none, and its frame at that
+// tick) compares with the goal, given as its first and later frames' text
+// (comparison). The page runs a goal lesson so only in a browser that
+// cannot draw; one that can compares the drawing run (draw.go).
+func runForFrame(src, first, later string) any {
+	goal, err := parseGoal(first, later)
 	if err != nil {
 		return result("", err.Error())
 	}
-	screen := stdcanvas.NewRecording()
+	screen := stdcanvas.NewWatch(tourpackages.Screen(), tourpackages.ScreenTicks)
 	res := runSource(src, screen, true, func() {}).(map[string]any)
-	var yours stdcanvas.Frame
-	if frames := screen.Frames(); len(frames) > 0 {
-		yours = frames[0]
-	}
-	for k, v := range comparison(want, yours) {
+	yours, _ := screen.Seen()
+	for k, v := range comparison(goal, yours) {
 		res[k] = v
 	}
 	return res
 }
 
-// parseGoal reads a goal lesson's goal, its solution's first frame as text.
-func parseGoal(goal string) (stdcanvas.Frame, error) {
-	want, err := stdcanvas.ParseFrame(goal)
-	if err != nil {
-		return stdcanvas.Frame{}, fmt.Errorf("the goal is no frame: %w", err)
+// parseGoal reads a goal lesson's goal: first, its solution's first frame
+// as text, and later, its frame at the later tick or "" for none.
+func parseGoal(first, later string) (stdcanvas.Seen, error) {
+	var goal stdcanvas.Seen
+	var err error
+	if goal.First, err = stdcanvas.ParseFrame(first); err != nil {
+		return goal, fmt.Errorf("the goal is no frame: %w", err)
 	}
-	return want, nil
+	if later == "" {
+		return goal, nil
+	}
+	frame, err := stdcanvas.ParseFrame(later)
+	if err != nil {
+		return goal, fmt.Errorf("the goal's later frame is no frame: %w", err)
+	}
+	goal.Later = &frame
+	return goal, nil
 }
 
-// comparison answers how yours, a run's first frame, compares with want, a
+// comparison answers how yours, what a run showed, compares with goal, a
 // goal lesson's goal, as the page reads it: `{ frame, matches, difference }`,
-// yours as text (stdcanvas.Frame.Text), whether the two match and, if not,
-// how they differ (stdcanvas.Compare).
-func comparison(want, yours stdcanvas.Frame) map[string]any {
-	matches, difference := stdcanvas.Compare(want, yours)
-	return map[string]any{"frame": yours.Text(), "matches": matches, "difference": difference}
+// yours's first frame as text (stdcanvas.Frame.Text), whether the run
+// matches and, if not, how it differs (stdcanvas.CompareSeen).
+func comparison(goal, yours stdcanvas.Seen) map[string]any {
+	matches, difference := stdcanvas.CompareSeen(goal, yours)
+	return map[string]any{"frame": yours.First.Text(), "matches": matches, "difference": difference}
 }
 
 // runSource loads src, a block, runs its main when runMain is set and then

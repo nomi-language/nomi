@@ -275,14 +275,24 @@ function recordedOutput(parent, index) {
 // A block that draws records its first frame after its output, under a
 // line that reads FRAME_HEADING (internal/doctest's FrameHeading, which
 // TestTourDoctests holds this to): the section is the last such line and
-// the lines after it. splitFrame answers the output before it and the
-// frame's text, or null for a block that draws nothing.
+// the lines after it. A goal lesson's goal that moves ends the section
+// with its later frame, under a line that reads LATER_FRAME_HEADING
+// (doctest's LaterFrameHeading). splitFrame answers the output before the
+// section, the first frame's text, or null for a block that draws nothing,
+// and the later frame's text, or null for none.
 const FRAME_HEADING = "first frame:";
+const LATER_FRAME_HEADING = "later frame:";
 function splitFrame(text) {
   const lines = text.split("\n");
   const at = lines.lastIndexOf(FRAME_HEADING);
-  if (at < 0) return { output: text, frame: null };
-  return { output: lines.slice(0, at).join("\n"), frame: lines.slice(at + 1).join("\n") };
+  if (at < 0) return { output: text, frame: null, later: null };
+  const section = lines.slice(at + 1);
+  const cut = section.indexOf(LATER_FRAME_HEADING);
+  return {
+    output: lines.slice(0, at).join("\n"),
+    frame: (cut < 0 ? section : section.slice(0, cut)).join("\n"),
+    later: cut < 0 ? null : section.slice(cut + 1).join("\n"),
+  };
 }
 
 const element = (tagName, properties, children = []) => ({ type: "element", tagName, properties, children });
@@ -478,13 +488,15 @@ export default function rehypeShiki() {
             // the block itself to highlight it; tour.css labels its chip
             // "Solution" by the wrapper. A goal lesson's solution records
             // its first frame, the goal, in a frame section after it, which
-            // the wrapper carries as data-nomi-goal.
+            // the wrapper carries as data-nomi-goal, and a goal that moves
+            // its later frame, carried as data-nomi-goal-later.
             code.properties = { ...(code.properties || {}), className: ["language-nomi"] };
             setCodeLabel(child, "Nomi");
             if (framedLesson) child.properties = { ...(child.properties || {}), dataNomiFramed: "1" };
             const props = { className: ["nomi-lesson-solution"], hidden: true, dataNomiSolution: "" };
-            const { frame: goal } = splitFrame(recordedOutput(node, i) ?? "");
+            const { frame: goal, later } = splitFrame(recordedOutput(node, i) ?? "");
             if (goal !== null) props.dataNomiGoal = goal;
+            if (later !== null) props.dataNomiGoalLater = later;
             node.children[i] = { type: "element", tagName: "div", properties: props, children: [child] };
             visit(child, node.children[i]);
             continue;

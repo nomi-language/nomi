@@ -99,21 +99,35 @@
 // # Comparing frames
 //
 // Compare decides whether a frame matches a goal: when the two are the
-// same stage and steps, which is when their text is the same. The tour's
-// goal lessons check a reader's picture with it (cmd/nomi-wasm's nomiRun,
-// mode "frame"), and their doctest refuses a lesson whose starter already
-// matches its goal. Two frames on different stages are different pictures,
-// with no sentence. When the frames differ on one stage, Compare names the
-// first difference a reader can see, in one of the sentences it declares:
-// a different number of shapes, the same shapes in another order, or, at
-// the first shape that differs, a different kind, size, color or place. A shape is a Circle, Rectangle,
-// Line, Text or Polygon step, placed by the Move, Turn and Size steps
-// before it in its Save, so a shape grown after a move is in another place
-// than one moved after it grows. Its place is where its center lands, and
-// for a polygon where its first point lands. Its size is its own measures
-// (a polygon's are the width and height of the box around its points)
-// grown by those Size steps, and its color is its fill, its outline's color
-// and its opacity. A difference none of these names (a turn, other words,
-// other corners in the same box, the same size drawn by other steps)
-// answers no sentence.
+// same stage and steps, which is when their text is the same. Two frames
+// on different stages are different pictures, with no sentence. When the
+// frames differ on one stage, Compare names the first difference a reader
+// can see, in one of the sentences it declares: a different number of
+// shapes, the same shapes in another order, or, at the first shape that
+// differs, a different kind, size, color or place. A shape is a Circle,
+// Rectangle, Line, Text or Polygon step, placed by the Move, Turn and Size
+// steps before it in its Save, so a shape grown after a move is in another
+// place than one moved after it grows. Its place is where its center
+// lands, and for a polygon where its first point lands. Its size is its
+// own measures (a polygon's are the width and height of the box around its
+// points) grown by those Size steps, and its color is its fill, its
+// outline's color and its opacity. A difference none of these names (a
+// turn, other words, other corners in the same box, the same size drawn by
+// other steps) answers no sentence.
+//
+// The tour's goal lessons check a reader's picture against a goal whose
+// picture may move, so what they compare of a run is two frames, which a
+// Watch over the run's display keeps (Seen): the first frame the program
+// presents, and the frame on the screen when it asks for the input after
+// a later tick, the last tick of the tour's recording screen
+// (tourpackages.ScreenTicks). A program that asks fewer times, one that
+// shows a picture once or whose screen closes sooner, shows no later
+// frame, and a goal that stands still records none. CompareSeen compares
+// the first frames, and when the goal has a later frame the later ones,
+// each with Compare. Its sentence is Compare's for the first frames, or
+// for the later ones StartsRight and then Compare's sentence, or
+// StopsMoving for a run with no later frame. The tour's drawing run
+// (cmd/nomi-wasm's draw.go), its run where the page cannot draw (nomiRun,
+// mode "frame") and the doctest, which refuses a lesson whose starter
+// already matches its goal, all watch a run this way.
 package stdcanvas
