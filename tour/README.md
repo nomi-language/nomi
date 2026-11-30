@@ -168,6 +168,16 @@ goal lesson runs main on the recording screen (`nomiRun`'s mode
 `frame`), which answers the same comparison. A block of several files gets the same picture (`drawOnStage` runs
 either kind), so a block that draws can show its `nomi.toml`.
 
+**Hints and solutions.** A lesson's ` ```nomi-hint ` fences, none, one
+or several in a row right after its block, and its ` ```nomi-solution `
+fence reach the page hidden (`rehype-shiki.mjs`). The lesson bar
+(`lessonOf` in `tour-client.mjs`) has "Show a hint", which shows the
+first hint. While a hint is left the button reads "Show another hint" and
+shows the next one under those already shown; after the last it reads
+"Show the solution". The row of buttons moves to just under the last hint
+shown, and each hint stays shown. `test/lesson-hints.test.mjs` holds the
+client to this.
+
 **Packages.** A block that imports a package the tour links (`play`,
 `sqlite`) names it in its `nomi.toml` tab with a `dir` entry,
 `play = { dir = "tour_packages/play" }`, and the wasm puts the package's

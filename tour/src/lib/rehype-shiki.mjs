@@ -456,8 +456,9 @@ export default function rehypeShiki() {
             node.children[i] = textBlock(textContent(code).replace(/\n+$/, ""));
             continue;
           } else if (hasClass(code, "language-nomi-hint")) {
-            // ```nomi-hint after a ```nomi-run lesson block: the lesson's
-            // hint, plain text the client reveals on request.
+            // ```nomi-hint after a ```nomi-run lesson block: one of the
+            // lesson's hints, plain text the client reveals on request,
+            // each in its own div, in order.
             node.children[i] = {
               type: "element",
               tagName: "div",
@@ -483,7 +484,7 @@ export default function rehypeShiki() {
           } else if (hasClass(code, "language-nomi-solution")) {
             // ```nomi-solution after a ```nomi-run lesson block: the
             // lesson's starter solved, a highlighted block the client
-            // reveals once the hint has been shown.
+            // reveals once the hints have been shown.
             // The block sits in a hidden wrapper, since the client rebuilds
             // the block itself to highlight it; tour.css labels its chip
             // "Solution" by the wrapper. A goal lesson's solution records
