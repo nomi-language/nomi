@@ -220,10 +220,11 @@ remember it.
 - **Hold the pointer over a name** in a program, and a box says what it is
   and what it needs. Over `rectangle` it shows two inputs, `width` and
   `height`.
-- **Start typing, and the page suggests.** Where a color goes, type a dot
-  and a letter, such as `.B`, and a list shows the colors with that
-  letter. Move through the list with the arrow keys, press Enter to take
-  the one you want, or keep typing to ignore it.
+- **Start typing, and the page suggests.** Type a dot where a color goes,
+  and a list shows every color. Type `picture.` and it shows everything
+  `picture` can make. A letter or two narrows the list. Move through it
+  with the arrow keys, press Enter to take the one you want, or keep
+  typing to ignore it.
 
 ## When it does not run
 

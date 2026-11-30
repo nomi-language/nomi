@@ -29,16 +29,23 @@ was.
 
 ## The parts
 
-1. **Pictures.** [A first picture](/book/a-first-picture/),
-   [Color and place](/book/color-and-place/),
-   [Many shapes](/book/many-shapes/), [Words](/book/words/),
-   [Names](/book/names/), [Your own shapes](/book/your-own-shapes/),
-   [Functions that use functions](/book/functions-that-use-functions/).
-   The part ends with a project,
-   [A scene of your own](/book/a-scene-of-your-own/).
-2. **Decisions and motion.** Coming.
-3. **Data.** Coming.
-4. **When things are missing or wrong.** Coming.
-5. **A real program.** Coming.
+### Part 1: Pictures
+
+1. [A first picture](/book/a-first-picture/)
+2. [Color and place](/book/color-and-place/)
+3. [Many shapes](/book/many-shapes/)
+4. [Words](/book/words/)
+5. [Names](/book/names/)
+6. [Your own shapes](/book/your-own-shapes/)
+7. [Functions that use functions](/book/functions-that-use-functions/)
+
+The part ends with a project, [A scene of your own](/book/a-scene-of-your-own/).
+
+### Parts still to come
+
+- Part 2: Decisions and motion
+- Part 3: Data
+- Part 4: When things are missing or wrong
+- Part 5: A real program
 
 Start with [A first picture](/book/a-first-picture/).

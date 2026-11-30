@@ -109,9 +109,9 @@ name, and the name starts with a capital letter. The colors are `.Red`,
 `.Orange`, `.Yellow`, `.Green`, `.Blue`, `.Purple`, `.Pink`, `.Brown`,
 `.Black`, `.White` and `.Gray`.
 
-You do not have to remember them. When you type a dot and a letter where a
-color goes, such as `.B`, the page lists the colors with that letter. Pick
-one with the arrow keys and press Enter, or keep typing.
+You do not have to remember them. Type a dot where a color goes, and the
+page lists every color. A letter or two narrows the list. Pick one with
+the arrow keys and press Enter, or keep typing.
 
 ### Places on the canvas
 
