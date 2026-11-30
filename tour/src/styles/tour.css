@@ -363,7 +363,9 @@ pre.nomi-tour {
   grid-template-columns: minmax(0, 1fr); /* code on top, output stacked below */
   grid-template-areas: "main" "out";
   gap: 1px;
-  margin: 1em 0;
+  /* More room below than above: the text after a block is about what the
+     block just did, and its panel of output is a heavy edge to sit under. */
+  margin: 1em 0 1.75em;
   border: 1px solid var(--sl-color-hairline);
   border-radius: 8px;
   overflow: hidden;
@@ -787,6 +789,9 @@ pre.nomi-tour {
    view keeps the bar's room in its bottom margin: the editor's margin, the
    bar's row of buttons (.nomi-lesson-button: 0.9em text and its padding
    and border) and the margin the next block keeps from it. */
+.nomi-interactive:has(+ .nomi-lesson-bar) {
+  margin-bottom: 1em;
+}
 .nomi-interactive.is-static.is-lesson {
   margin-bottom: calc(2em + 0.9lh + 0.54em + 2px);
 }
