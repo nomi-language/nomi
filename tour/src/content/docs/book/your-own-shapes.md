@@ -77,22 +77,24 @@ that the tree stands near the bottom of the canvas.
 Using a function is **calling** it. `tree(120)` calls `tree` with 120 for
 `x`.
 
-`main` is a function too, and its name is special. The computer starts
-every program by calling the function named `main`, so a program needs
-one, and it cannot have another name. It takes no input, so its
-parentheses are empty, and it hands nothing back, so it has no `->`.
-
-That leaves the `import` lines at the top. They name the libraries the
-program uses: `std::canvas` and `std::picture`. `std` is the standard
-library, the set of libraries that comes with Nomi. A program can use only
-the libraries it imports.
-
-You can now read every line of the program, so from this chapter on the
-page no longer grays any of them.
-
 Hold the pointer over `circle` in the program. The box shows
 `fn circle(radius: Int) -> Picture`: one input, a whole number, and a
 picture for a result. It is written the same way as your `tree`.
+
+## The rest of the program
+
+Two parts of every program were gray until now. You can read both.
+
+- **`main`** is a function too, and its name is special. The computer
+  starts every program by calling the function named `main`, so a program
+  needs one, and it cannot have another name. It takes no input, so its
+  parentheses are empty, and it hands nothing back, so it has no `->`.
+- **The `import` lines** name the libraries the program uses:
+  `std::canvas` and `std::picture`. `std` is the standard library, the set
+  of libraries that comes with Nomi. A program can use only the libraries
+  it imports.
+
+From this chapter on, the page no longer grays any line.
 
 ## Change it
 
