@@ -293,30 +293,23 @@ pre.nomi-tour {
   color: inherit;
   padding: 0;
 }
-/* Inline code in prose that prehighlight.mjs drew in a block's colors.
-   Its pill is half as far from the page as a plain one's, so a paragraph
-   of several is not busy. */
-.sl-markdown-content code.nomi-inline {
-  color: var(--tok-plain);
-  background-color: color-mix(in srgb, var(--sl-color-bg-inline-code) 50%, var(--sl-color-bg));
-}
-:is(.nomi-tour, .nomi-inline) .tok-kw      { color: var(--tok-kw); }
-:is(.nomi-tour, .nomi-inline) .tok-str     { color: var(--tok-str); }
-:is(.nomi-tour, .nomi-inline) .tok-num     { color: var(--tok-num); }
-:is(.nomi-tour, .nomi-inline) .tok-comment { color: var(--tok-comment); }
-:is(.nomi-tour, .nomi-inline) .tok-type    { color: var(--tok-type); }
-:is(.nomi-tour, .nomi-inline) .tok-fn      { color: var(--tok-fn); }
-:is(.nomi-tour, .nomi-inline) .tok-variant { color: var(--tok-variant); }
-:is(.nomi-tour, .nomi-inline) .tok-prop    { color: var(--tok-prop); }
-:is(.nomi-tour, .nomi-inline) .tok-special { color: var(--tok-prop); }
-:is(.nomi-tour, .nomi-inline) .tok-ns      { color: var(--tok-type); }
-:is(.nomi-tour, .nomi-inline) .tok-param   { color: var(--tok-prop); }
-:is(.nomi-tour, .nomi-inline) .tok-var     { color: var(--tok-plain); }
+.nomi-tour .tok-kw      { color: var(--tok-kw); }
+.nomi-tour .tok-str     { color: var(--tok-str); }
+.nomi-tour .tok-num     { color: var(--tok-num); }
+.nomi-tour .tok-comment { color: var(--tok-comment); }
+.nomi-tour .tok-type    { color: var(--tok-type); }
+.nomi-tour .tok-fn      { color: var(--tok-fn); }
+.nomi-tour .tok-variant { color: var(--tok-variant); }
+.nomi-tour .tok-prop    { color: var(--tok-prop); }
+.nomi-tour .tok-special { color: var(--tok-prop); }
+.nomi-tour .tok-ns      { color: var(--tok-type); }
+.nomi-tour .tok-param   { color: var(--tok-prop); }
+.nomi-tour .tok-var     { color: var(--tok-plain); }
 /* Code that has effects (files, the network, output), as its hover says:
    the language server's `effect` modifier. Bold in the token's own
    color, from the JetBrains Mono 700 face loaded above, so a marked
    token keeps the width of every other. */
-:is(.nomi-tour, .nomi-inline) .tok-effect {
+.nomi-tour .tok-effect {
   font-weight: 700;
   text-decoration: none;
 }

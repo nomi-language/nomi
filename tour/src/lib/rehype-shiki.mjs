@@ -424,19 +424,10 @@ export default function rehypeShiki() {
     // ```nomi-solution mutes its frame too.
     let framedLesson = false;
 
-    // prose is whether node is outside every pre and heading. Inline code
-    // there, a backtick span holding only text, is marked
-    // data-nomi-inline, and prehighlight.mjs (or, on the dev server,
-    // tour-client.mjs) draws it in the colors the page's Nomi blocks give
-    // its text.
-    function visit(node, parent, prose = true) {
+    function visit(node, parent) {
       if (!node || !node.children) return;
       for (let i = 0; i < node.children.length; i++) {
         const child = node.children[i];
-        if (prose && child?.type === "element" && child.tagName === "code" && child.children?.every((c) => c.type === "text")) {
-          child.properties = { ...(child.properties || {}), dataNomiInline: "" };
-          continue;
-        }
         if (child?.type === "element" && child.tagName === "pre") {
           const code = child.children?.find((c) => c.type === "element" && c.tagName === "code");
           const fence = Object.keys(SHIKI_LANGS).find((name) => hasClass(code, `language-${name}`));
@@ -495,7 +486,7 @@ export default function rehypeShiki() {
             const { frame: goal } = splitFrame(recordedOutput(node, i) ?? "");
             if (goal !== null) props.dataNomiGoal = goal;
             node.children[i] = { type: "element", tagName: "div", properties: props, children: [child] };
-            visit(child, node.children[i], false);
+            visit(child, node.children[i]);
             continue;
           } else if (
             hasClass(code, "language-nomi-run") &&
@@ -575,7 +566,7 @@ export default function rehypeShiki() {
             }
           }
         }
-        visit(child, node, prose && !(child?.type === "element" && /^(pre|h[1-6])$/.test(child.tagName)));
+        visit(child, node);
       }
     }
 

@@ -176,12 +176,6 @@ function applyRegexLiteralOverlay(code, cls) {
 // muted. The layer is runs of characters, not lines, so the class is on
 // each run of the line.
 export function render(captures, semTokens, code, options = {}) {
-  return emit(code, tokenClasses(captures, semTokens, code, options), options);
-}
-
-// tokenClasses is render's layering without the HTML: the class of each
-// character of code, "" for the default foreground.
-export function tokenClasses(captures, semTokens, code, options = {}) {
   const n = code.length;
   const cls = new Array(n).fill("");
   const size = new Array(n).fill(Infinity);
@@ -224,73 +218,14 @@ export function tokenClasses(captures, semTokens, code, options = {}) {
       for (let i = s; i < n && code[i] !== "\n"; i++) cls[i] = cls[i] ? cls[i] + " nomi-frame" : "nomi-frame";
     }
   }
-  return cls;
-}
-
-// tokenBounds marks where a parsed text's tokens start and end: index i is
-// true when a leaf of the tree under root starts or ends at i. A comment or
-// a string's text is one leaf, so no index inside it is marked, and neither
-// is one inside an identifier or a number.
-export function tokenBounds(root, n) {
-  const at = new Array(n + 1).fill(false);
-  const walk = (node) => {
-    if (node.childCount === 0) {
-      at[node.startIndex] = true;
-      at[node.endIndex] = true;
-      return;
-    }
-    for (let i = 0; i < node.childCount; i++) walk(node.child(i));
-  };
-  walk(root);
-  return at;
-}
-
-// A page's inline code (a backtick span in its prose) is drawn in the
-// colors its text has in the page's Nomi blocks. Each source is one Nomi
-// file of a block, in page order, as { text, cls, bounds }: its text, the
-// class of each character (tokenClasses) and its token bounds
-// (tokenBounds). inlineClasses answers the snippet's classes from the first
-// source holding it, at the first place there where it starts and ends on
-// token bounds, or null when none does. A space in the snippet also matches
-// a line break and the indentation after it, so a pipeline written across
-// lines matches the same pipeline written on one. A frame line's muting
-// belongs to its block, and is not taken. A snippet that is one number
-// reads the same wherever it stands, so on a page with a source it is a
-// number whether or not a block holds it: `120` beside a block's `60`.
-export function inlineClasses(snippet, sources) {
-  if (!snippet.trim() || snippet.includes("\n")) return null;
-  for (const source of sources) {
-    const { flat, at } = (source.flat ??= flatten(source.text));
-    for (let k = flat.indexOf(snippet); k >= 0; k = flat.indexOf(snippet, k + 1)) {
-      if (!source.bounds[at[k]] || !source.bounds[at[k + snippet.length - 1] + 1]) continue;
-      return Array.from(snippet, (_, j) =>
-        source.cls[at[k + j]].split(" ").filter((c) => c !== "nomi-frame").join(" "),
-      );
-    }
-  }
-  if (sources.length > 0 && /^-?\d[\d_]*(\.\d+)?$/.test(snippet)) return Array.from(snippet, () => "tok-num");
-  return null;
-}
-
-// flatten reads each line break of text and the indentation after it as one
-// space: flat is that text, and at[k] the index in text of flat's
-// character k.
-function flatten(text) {
-  let flat = "";
-  const at = [];
-  for (let i = 0; i < text.length; i++) {
-    flat += text[i] === "\n" ? " " : text[i];
-    at.push(i);
-    if (text[i] === "\n") while (text[i + 1] === " " || text[i + 1] === "\t") i++;
-  }
-  return { flat, at };
+  return emit(code, cls, options);
 }
 
 // emit writes code as HTML with each run of characters of one class in a
 // <span> of that class, and with trailing whitespace marked when
 // options.showTrailingWhitespace is set. It writes every character of code
 // once, so an editor's highlight layer keeps the textarea's lines.
-export function emit(code, cls, options = {}) {
+function emit(code, cls, options) {
   const n = code.length;
   const trailing = options.showTrailingWhitespace ? trailingWhitespaceChars(code) : null;
   let out = "";
@@ -344,18 +279,6 @@ export function fileText(file) {
 export function splitFiles(source) {
   const sections = fileSections(source);
   return sections && sections.files.map((f) => ({ name: f.name, base64: f.base64, body: fileText(f) }));
-}
-
-// nomiFiles is each Nomi file of a block, [{ name, text }], as its tab
-// holds it: a block of one file is one, named null, whose text is the
-// block. A file's semantic tokens come from the analysis of the whole
-// block, asked for by these names.
-export function nomiFiles(source) {
-  const sections = fileSections(source);
-  if (!sections) return [{ name: null, text: source }];
-  return sections.files
-    .filter((f) => fileLanguage(f.name) === "nomi" && !f.base64)
-    .map((f) => ({ name: f.name, text: fileText(f) }));
 }
 
 // fileLanguage names the language a multi-file example's tab holds, by its
