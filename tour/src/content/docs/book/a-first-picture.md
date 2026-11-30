@@ -47,7 +47,7 @@ two things: it makes a circle, and then it shows it.
   to use. This one draws.
 - `circle` is one of the things `play` can do. Each thing a library can do
   is called a **function**. The dot says where to find it: `play.circle`
-  is the `circle` inside `play`.
+  is the `circle` function inside `play`.
 - `(60)` tells `circle` how big to make it. Whatever a function needs to
   know goes in parentheses after its name. This circle reaches 60 from its
   center to its edge.
