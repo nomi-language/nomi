@@ -130,10 +130,16 @@ program (`{ op: "display" }`), and the keys that scroll the page do not
 scroll it unless Ctrl, Cmd or Alt is held; Escape and leaving it give the
 keys back, and leaving it lets go of every key and the button. A click
 focuses it, and the pointer and its main button are the program's. Stop, an edit, or another picture's Run stops it,
-leaving its last frame. The worker reports a frame a few times a second;
+leaving its last frame. While the canvas is out of the window or the page
+is hidden, the page pauses the program (`pause()` and `resume()` among the
+`display` calls): the display holds it at its next input, with every key
+and the button let go, and the program goes on from where it was when the
+canvas is in sight again. The button reads Stop throughout, and Stop ends
+a paused program. The worker reports a frame a few times a second;
 the page gives the first frame and the tests the run budget, and between
 frames `FRAME_BUDGET_MS`, past which it replaces the worker and says the
-program stopped responding. A lesson that draws and has tests checks its
+program stopped responding. No budget runs while the program is paused,
+and the one it was in starts again whole when it goes on. A lesson that draws and has tests checks its
 tests alone (`nomiRun`'s mode `tests`). A goal lesson, one with no tests,
 gets a second picture, "Goal", beside its own, "Yours" (`.nomi-goal-pair`
 in `tour.css`): `rehype-shiki.mjs` carries the frame section after its

@@ -419,6 +419,99 @@ func TestBrowser_StopCloses(t *testing.T) {
 	b.Stop()
 }
 
+// A paused display holds the program in NextInput, whether the pause
+// began before the call or while it waited: a tick during the pause
+// answers nothing. Keys and the button held when it began are let go, and
+// those that change during it are ignored. After Resume the held call
+// answers at the first tick after it, once for the whole pause, with
+// nothing held but the press it had not yet reported.
+func TestBrowser_APauseHoldsTheProgram(t *testing.T) {
+	b, ticks := browserWithTicks()
+	// nextIn starts a NextInput and answers what it gives.
+	nextIn := func() chan Input {
+		done := make(chan Input, 1)
+		go func() {
+			in, ok := b.NextInput()
+			if !ok {
+				t.Error("a paused NextInput reported closed")
+			}
+			done <- in
+		}()
+		return done
+	}
+	held := func(done chan Input) {
+		t.Helper()
+		time.Sleep(time.Millisecond)
+		select {
+		case in := <-done:
+			t.Fatalf("a paused display answered an input: %+v", in)
+		default:
+		}
+	}
+
+	// Paused before the call: the tick from the pause stays unread.
+	b.Key("KeyW", true)
+	b.Button(true)
+	b.Pause()
+	b.Key("KeyA", true)
+	b.Button(true)
+	done := nextIn()
+	ticks <- time.Now()
+	held(done)
+	b.Resume()
+	// The tick from the pause is dropped (the send waits until NextInput
+	// has taken it), and the next one answers.
+	ticks <- fresh()
+	in := <-done
+	if len(in.Keys) != 0 || in.PointerDown || !in.PointerPressed {
+		t.Errorf("after the pause: %+v, want nothing held and the press from before it", in)
+	}
+	if len(ticks) != 0 {
+		t.Error("NextInput answered the tick from the pause and left the fresh one")
+	}
+	b.Key("KeyA", true)
+	if in := next(t, b, ticks); !reflect.DeepEqual(in.Keys, []string{"KeyA"}) || in.PointerPressed {
+		t.Errorf("the tick after: %+v, want KeyA held and no press", in)
+	}
+
+	// Paused while the call waits: the tick it takes during the pause
+	// answers nothing.
+	done = nextIn()
+	time.Sleep(time.Millisecond)
+	b.Pause()
+	ticks <- fresh()
+	// The send waits until NextInput has taken the first tick.
+	ticks <- time.Now()
+	held(done)
+	b.Resume()
+	ticks <- fresh()
+	if in := <-done; len(in.Keys) != 0 {
+		t.Errorf("after a pause that began in the call: %+v, want nothing held", in)
+	}
+}
+
+// A paused display ends when it is stopped: the call held by the pause
+// answers closed.
+func TestBrowser_StopEndsAPause(t *testing.T) {
+	b, ticks := browserWithTicks()
+	b.Pause()
+	done := make(chan bool)
+	go func() {
+		_, ok := b.NextInput()
+		done <- ok
+	}()
+	time.Sleep(time.Millisecond)
+	b.Stop()
+	if <-done {
+		t.Error("a NextInput held by a pause answered an input after Stop")
+	}
+	b.Resume()
+	ticks <- fresh()
+	if _, ok := b.NextInput(); ok {
+		t.Error("NextInput after Stop and Resume answered an input")
+	}
+}
+
 // The functions a page calls reach the display.
 func TestBrowser_EventsReachTheInput(t *testing.T) {
 	b, ticks := browserWithTicks()
@@ -435,6 +528,13 @@ func TestBrowser_EventsReachTheInput(t *testing.T) {
 	page.Call("letGo")
 	if in := next(t, b, ticks); len(in.Keys) != 0 || in.PointerDown {
 		t.Errorf("after letGo: %+v", in)
+	}
+	page.Call("key", "KeyQ", true)
+	page.Call("pause")
+	page.Call("key", "KeyZ", true)
+	page.Call("resume")
+	if in := next(t, b, ticks); len(in.Keys) != 0 {
+		t.Errorf("after a pause: %+v", in)
 	}
 	page.Call("resize", 400, 300)
 	if w, h := b.size(); w != 400 || h != 300 {

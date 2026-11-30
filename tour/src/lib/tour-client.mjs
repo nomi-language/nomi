@@ -112,7 +112,7 @@ function syntax() {
 
 // --- execution worker (shared per page), created lazily, killed on timeout ---
 let worker = null;
-const pending = new Map(); // reqId -> { msg, cbs, budget, loadTimer, runTimer }
+const pending = new Map(); // reqId -> { msg, cbs, budget, loadTimer, runTimer, phase, paused } (budget)
 const formatCbs = new Map(); // reqId -> { cb, msg }
 const semCbs = new Map(); // reqId -> { cb, msg }
 let reqSeq = 0;
@@ -169,17 +169,18 @@ function ensureWorker() {
     }
     if (m.kind === "sem") {
       clearTimeout(p.loadTimer);
-      p.runTimer = setTimeout(() => fail(m.id), p.budget);
+      p.phase = "run";
+      budget(p);
       p.cbs.onSem?.(m.semtokens, m.frame);
     } else if (m.kind === "frame") {
       // A block that draws presented a frame: its frame budget starts again.
-      clearTimeout(p.runTimer);
-      p.runTimer = setTimeout(() => fail(m.id, STALLED), FRAME_BUDGET_MS);
+      p.phase = "frame";
+      budget(p);
       p.cbs.onFrame?.();
     } else if (m.kind === "drawn") {
       // Its main returned, and its tests run within the run budget.
-      clearTimeout(p.runTimer);
-      p.runTimer = setTimeout(() => fail(m.id), RUN_BUDGET_MS);
+      p.phase = "tests";
+      budget(p);
     } else if (m.kind === "compared") {
       // A goal lesson's drawing run compared what it showed with the goal.
       p.cbs.onCompared?.(m.compared);
@@ -268,8 +269,33 @@ function fail(id, reason = TIMED_OUT) {
 function post(msg, cbs, budget = RUN_BUDGET_MS, transfer = []) {
   ensureWorker();
   const loadTimer = setTimeout(() => fail(msg.id), LOAD_BUDGET_MS);
-  pending.set(msg.id, { msg, cbs, budget, loadTimer, runTimer: null });
+  pending.set(msg.id, { msg, cbs, budget, loadTimer, runTimer: null, phase: null, paused: false });
   worker.postMessage(msg, transfer);
+}
+
+// budget starts p's run timer again for the phase its run is in: "run"
+// from its start, within p.budget, until it ends or, for a block that
+// draws, presents its first frame; "frame" from each frame on, within
+// FRAME_BUDGET_MS; "tests" once a drawing run's main has returned, within
+// RUN_BUDGET_MS. Before its start (phase null) only the load budget runs.
+// A paused drawing run (pauseBudget) presents nothing, so no timer runs
+// while it is paused, until its tests.
+function budget(p) {
+  clearTimeout(p.runTimer);
+  p.runTimer = null;
+  if (p.phase === null || (p.paused && p.phase !== "tests")) return;
+  const id = p.msg.id;
+  if (p.phase === "frame") p.runTimer = setTimeout(() => fail(id, STALLED), FRAME_BUDGET_MS);
+  else p.runTimer = setTimeout(() => fail(id), p.phase === "tests" ? RUN_BUDGET_MS : p.budget);
+}
+
+// pauseBudget holds the run id's timer while its program is paused
+// (paused), and starts its budget again whole when it goes on.
+function pauseBudget(id, paused) {
+  const p = pending.get(id);
+  if (!p || p.paused === paused) return;
+  p.paused = paused;
+  budget(p);
 }
 
 // files names a multi-file source's Nomi tabs, whose semantic tokens the
@@ -307,9 +333,10 @@ function dispatchDraw(id, source, canvas, cbs, files, goal = null, later = null)
 }
 
 // postDisplay hands the drawing run what the reader does: key(code, down),
-// pointer(x, y), button(down), letGo() or stop(), or resize(width, height)
-// for its canvas (stdcanvas.Browser.Events). With no drawing run the
-// worker drops it.
+// pointer(x, y), button(down), letGo() or stop(), resize(width, height)
+// for its canvas, or pause() and resume() as its picture goes out of
+// sight and comes back (stdcanvas.Browser.Events). With no drawing run
+// the worker drops it.
 function postDisplay(call, ...args) {
   if (!worker) return;
   worker.postMessage({ op: "display", call, args });
@@ -1683,8 +1710,10 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // drawn by the worker (nomiStill). Run hands a fresh canvas to the worker
 // as an OffscreenCanvas (a canvas transfers once), where the program draws
 // on it from Go; the button reads Stop until the program ends, and Stop
-// leaves its last frame showing. One picture's program runs at a time on a
-// page. While the canvas has focus (a click gives it focus) every key but
+// leaves its last frame showing. While the canvas is out of the window or
+// the page is hidden the program is paused, and it goes on when the
+// canvas is in sight again (drawingStage's pause). One picture's program
+// runs at a time on a page. While the canvas has focus (a click gives it focus) every key but
 // Escape goes to the program, and the keys that scroll the page do not,
 // unless Ctrl, Cmd or Alt is held; Escape and leaving it give the keys
 // back, and leaving it lets go of every key and the button. A goal
@@ -1838,10 +1867,35 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
       observer.observe(c);
       undo.push(() => observer.disconnect());
     }
+    // The program pauses while the canvas is out of the window or the
+    // page is hidden, and goes on when both are back (pause).
+    let inView = true;
+    const look = () => pause(!inView || document.visibilityState === "hidden");
+    if (typeof IntersectionObserver === "function") {
+      const watcher = new IntersectionObserver((entries) => {
+        inView = entries.at(-1).isIntersecting;
+        look();
+      });
+      watcher.observe(c);
+      undo.push(() => watcher.disconnect());
+    }
+    document.addEventListener("visibilitychange", look);
+    undo.push(() => document.removeEventListener("visibilitychange", look));
     return () => undo.forEach((f) => f());
   };
   let runId = null; // the run in flight, or null
   let unwire = null;
+  let paused = false; // whether the run's program is paused
+  // pause pauses the running program while the reader cannot see its
+  // picture, or lets it go on, through its display, which holds it at its
+  // next input and lets go of the keys and the button; its budget waits
+  // with it (pauseBudget). The button still reads Stop.
+  const pause = (on) => {
+    if (runId === null || paused === on) return;
+    paused = on;
+    postDisplay(on ? "pause" : "resume");
+    pauseBudget(runId, on);
+  };
   const key = ++stageSeq; // the worker's name for this picture's still
   let stillText = null; // the still frame the picture shows, or null
   let redraws = 0;
@@ -1892,14 +1946,24 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
       c.focus({ preventScroll: true });
       runId = launch(offscreen);
     },
-    // stop closes the screen: the program's next_input answers None and
-    // its main returns, then its tests run and the run reports its end.
+    // stop closes the screen, a paused one too: the program's next_input
+    // answers None and its main returns, then its tests run and the run
+    // reports its end. The page tells the run nothing more, so a picture
+    // stopped as another starts never reaches the other's run.
     stop() {
-      if (runId !== null) postDisplay("stop");
+      if (runId === null) return;
+      postDisplay("stop");
+      unwire?.();
+      unwire = null;
+      if (paused) {
+        paused = false;
+        pauseBudget(runId, false);
+      }
     },
     ended(id) {
       if (id !== runId) return;
       runId = null;
+      paused = false;
       unwire?.();
       unwire = null;
       show(false);

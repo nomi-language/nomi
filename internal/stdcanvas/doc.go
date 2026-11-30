@@ -84,11 +84,24 @@
 // the page keeps), Pointer (in the canvas's pixels, kept in the units of
 // the stage presented last), Button (the main button or a touch, down or
 // up), LetGo (the canvas lost the keys, so nothing held is held any more)
-// and Stop; Events wraps them and Resize as JavaScript functions. NextInput
-// waits for a tick of a Go ticker, 60 a second, and answers the state then:
-// the keys held, sorted, and a press since the last tick. A tick due before
-// the call, missed while the program drew, is dropped, so a slow frame
-// waits for the next tick. After Stop it answers closed.
+// and Stop; Events wraps them, Resize, Pause and Resume as JavaScript
+// functions. NextInput waits for a tick of a Go ticker, 60 a second, and
+// answers the state then: the keys held, sorted, and a press since the last
+// tick. A tick due before the call, missed while the program drew, is
+// dropped, so a slow frame waits for the next tick. After Stop it answers
+// closed.
+//
+// The tour pauses a program while the reader cannot see its picture: the
+// canvas is out of the window or the page is hidden. Pause holds the
+// program in its next NextInput, or the one it waits in, stops the ticker,
+// and lets go of every key and the button, as LetGo does; a key or the
+// button that changes during the pause is ignored. Resume starts the
+// ticker again, and the held call answers at the first tick after it, so
+// the program sees one tick for the whole pause and goes on from where it
+// was: animate's count of ticks carries on, and run's state is kept. Stop
+// during a pause ends the held call with closed. A Watch counts the held
+// call once, so a goal lesson's later frame comes a pause later, and is
+// the same frame.
 //
 // # Recording
 //

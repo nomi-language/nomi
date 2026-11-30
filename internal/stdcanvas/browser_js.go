@@ -20,12 +20,14 @@ const textFont = `24px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto C
 
 // Browser is a display over a JavaScript 2D drawing context (package doc,
 // "In a browser"). Its input comes from Key, Pointer, Button, LetGo and
-// Stop, which the page calls with what its reader does (Events).
+// Stop, which the page calls with what its reader does, and Pause and
+// Resume, which it calls when its reader cannot see the canvas and can
+// again (Events).
 type Browser struct {
 	ctx   js.Value
 	ticks <-chan time.Time
-	// stopTicks stops the ticker ticks comes from.
-	stopTicks func()
+	// ticker is what ticks comes from, or nil for ticks a test sends.
+	ticker *time.Ticker
 	// closed is closed by Stop.
 	closed chan struct{}
 	// onStage hears each new stage a frame names (OnStage), or is nil.
@@ -38,6 +40,9 @@ type Browser struct {
 	pointerX, pointerY int64
 	down, pressed      bool
 	stopped            bool
+	// resumed is closed when a pause ends, and nil while the display is
+	// not paused.
+	resumed chan struct{}
 	// stage is the stage of the frame presented last, which Pointer
 	// measures in.
 	stage Stage
@@ -48,13 +53,13 @@ type Browser struct {
 func NewBrowser(ctx js.Value) *Browser {
 	ticker := time.NewTicker(tickEvery)
 	b := newBrowser(ctx, ticker.C)
-	b.stopTicks = ticker.Stop
+	b.ticker = ticker
 	return b
 }
 
 // newBrowser is a display drawing on ctx whose ticks come from ticks.
 func newBrowser(ctx js.Value, ticks <-chan time.Time) *Browser {
-	return &Browser{ctx: ctx, ticks: ticks, stopTicks: func() {}, closed: make(chan struct{}), held: map[string]bool{}}
+	return &Browser{ctx: ctx, ticks: ticks, closed: make(chan struct{}), held: map[string]bool{}}
 }
 
 // OnStage has f hear the stage of each frame presented whose stage is not
@@ -64,13 +69,16 @@ func newBrowser(ctx js.Value, ticks <-chan time.Time) *Browser {
 func (b *Browser) OnStage(f func(Stage)) { b.onStage = f }
 
 // Key reports the key code (a KeyboardEvent.code) going down or up. A key
-// with no code is ignored.
+// with no code is ignored, and so is every key while the display is paused.
 func (b *Browser) Key(code string, down bool) {
 	if code == "" {
 		return
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	if b.resumed != nil {
+		return
+	}
 	if down {
 		b.held[code] = true
 	} else {
@@ -94,10 +102,14 @@ func (b *Browser) Pointer(x, y float64) {
 }
 
 // Button reports the pointer's main button, or a touch, going down or up.
-// Going down is a press the next input reports.
+// Going down is a press the next input reports. While the display is
+// paused it is ignored.
 func (b *Browser) Button(down bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	if b.resumed != nil {
+		return
+	}
 	b.down = down
 	if down {
 		b.pressed = true
@@ -109,12 +121,49 @@ func (b *Browser) Button(down bool) {
 func (b *Browser) LetGo() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	b.letGo()
+}
+
+// letGo is LetGo with b.mu held.
+func (b *Browser) letGo() {
 	clear(b.held)
 	b.down = false
 }
 
+// Pause holds the program at its next NextInput, or the one it is waiting
+// in, until Resume or Stop, as while the page cannot see the canvas. It
+// lets go of every key and the button, as LetGo does, and the ticks stop
+// until Resume.
+func (b *Browser) Pause() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.stopped || b.resumed != nil {
+		return
+	}
+	b.resumed = make(chan struct{})
+	b.letGo()
+	if b.ticker != nil {
+		b.ticker.Stop()
+	}
+}
+
+// Resume lets a paused program go on: its NextInput answers at the first
+// tick after this call, and the program carries on from where it was.
+func (b *Browser) Resume() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.resumed == nil {
+		return
+	}
+	close(b.resumed)
+	b.resumed = nil
+	if b.ticker != nil && !b.stopped {
+		b.ticker.Reset(tickEvery)
+	}
+}
+
 // Stop closes the display: NextInput answers false from now on, and a
-// call waiting for a tick returns.
+// call waiting for a tick or held by a pause returns.
 func (b *Browser) Stop() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -122,7 +171,9 @@ func (b *Browser) Stop() {
 		return
 	}
 	b.stopped = true
-	b.stopTicks()
+	if b.ticker != nil {
+		b.ticker.Stop()
+	}
 	close(b.closed)
 }
 
@@ -142,7 +193,8 @@ func (b *Browser) Resize(w, h int) {
 
 // Events is the functions a page calls with what its reader does, by
 // name, as js.ValueOf takes them: key(code, down), pointer(x, y),
-// button(down), letGo(), resize(width, height) and stop().
+// button(down), letGo(), resize(width, height), pause(), resume() and
+// stop().
 func (b *Browser) Events() map[string]any {
 	arg := func(args []js.Value, i int) js.Value {
 		if i < len(args) {
@@ -179,6 +231,14 @@ func (b *Browser) Events() map[string]any {
 			b.Resize(int(number(arg(args, 0))), int(number(arg(args, 1))))
 			return nil
 		}),
+		"pause": js.FuncOf(func(js.Value, []js.Value) any {
+			b.Pause()
+			return nil
+		}),
+		"resume": js.FuncOf(func(js.Value, []js.Value) any {
+			b.Resume()
+			return nil
+		}),
 		"stop": js.FuncOf(func(js.Value, []js.Value) any {
 			b.Stop()
 			return nil
@@ -189,30 +249,50 @@ func (b *Browser) Events() map[string]any {
 // NextInput waits for the next tick and answers the input then. A tick
 // due before the call, which came while the program was busy, is
 // dropped, so a slow frame waits for the one after it rather than running
-// behind.
+// behind. While the display is paused it waits for Resume, and then for a
+// tick after it, so the program sees one tick for the whole pause.
 func (b *Browser) NextInput() (Input, bool) {
 	called := time.Now()
-	for waiting := true; waiting; {
+	for {
+		b.mu.Lock()
+		resumed := b.resumed
+		b.mu.Unlock()
+		if resumed != nil {
+			select {
+			case <-resumed:
+				called = time.Now()
+			case <-b.closed:
+				return Input{}, false
+			}
+		}
 		select {
 		case at := <-b.ticks:
-			waiting = at.Before(called)
+			if at.Before(called) {
+				continue
+			}
 		case <-b.closed:
 			return Input{}, false
 		}
+		b.mu.Lock()
+		if b.stopped {
+			b.mu.Unlock()
+			return Input{}, false
+		}
+		// A pause that began while the call waited holds it from here.
+		if b.resumed != nil {
+			b.mu.Unlock()
+			continue
+		}
+		keys := make([]string, 0, len(b.held))
+		for code := range b.held {
+			keys = append(keys, code)
+		}
+		slices.Sort(keys)
+		in := Input{Keys: keys, PointerX: b.pointerX, PointerY: b.pointerY, PointerDown: b.down, PointerPressed: b.pressed}
+		b.pressed = false
+		b.mu.Unlock()
+		return in, true
 	}
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if b.stopped {
-		return Input{}, false
-	}
-	keys := make([]string, 0, len(b.held))
-	for code := range b.held {
-		keys = append(keys, code)
-	}
-	slices.Sort(keys)
-	in := Input{Keys: keys, PointerX: b.pointerX, PointerY: b.pointerY, PointerDown: b.down, PointerPressed: b.pressed}
-	b.pressed = false
-	return in, true
 }
 
 // size is the canvas's size in pixels.
