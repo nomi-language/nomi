@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -50,9 +51,12 @@ const (
 	// solution to pass them all, and the two to hold the same tests. A goal
 	// lesson, with no `test` block, draws: its Run compares the first frame
 	// the reader's program draws with the solution's, the goal, which the
-	// expect block after the solution's fence holds as a frame section. A
-	// doctest requires the starter and the solution to draw different first
-	// frames. A lesson has no `<!-- expect ... -->` block of its own unless
+	// expect block after the solution's fence holds as a frame section, and
+	// when the goal moves, the reader's frame at a later tick with the
+	// solution's, which the section holds after FrameHeading's frame. A
+	// doctest requires the starter and the solution to draw different
+	// first frames or different later ones. A lesson has no
+	// `<!-- expect ... -->` block of its own unless
 	// its starter draws: the page shows nothing until a run.
 	InfoLesson = "lesson"
 	// InfoPredict marks a block whose output the reader predicts: the page
@@ -281,30 +285,53 @@ func Shown(output, failure string) string {
 // FrameHeading opens the frame section of a block that draws: its expect
 // block holds what the page shows in the output panel, then this line, then
 // the first frame the program presented: its stage, then one step per line
-// (stdcanvas.Frame.Text). The page shapes the block's picture to that stage. The page draws that frame as the block's picture
-// before any run, and its build knows a block that draws by the section
-// (rehype-shiki.mjs's FRAME_HEADING, the same line). The section is the
-// last line that reads FrameHeading and the lines after it.
-const FrameHeading = "first frame:"
+// (stdcanvas.Frame.Text). The page shapes the block's picture to that
+// stage and draws that frame as the picture before any run, and its build
+// knows a block that draws by the section (rehype-shiki.mjs's
+// FRAME_HEADING, the same line). The section is the last line that reads
+// FrameHeading and the lines after it.
+//
+// A goal lesson's goal whose picture moves holds a second frame at the end
+// of the section, after a line that reads LaterFrameHeading
+// (rehype-shiki.mjs's LATER_FRAME_HEADING): the frame the solution showed
+// at a later tick (stdcanvas.Watch), which the reader's frame at that tick
+// must match too.
+const (
+	FrameHeading      = "first frame:"
+	LaterFrameHeading = "later frame:"
+)
 
 // WithFrame is shown, what the output panel shows, followed by the frame
-// section holding frame, a frame's text.
-func WithFrame(shown, frame string) string {
+// section holding first, a frame's text, and later, the later frame's
+// text, or "" for none.
+func WithFrame(shown, first, later string) string {
 	if shown != "" && !strings.HasSuffix(shown, "\n") {
 		shown += "\n"
 	}
-	return shown + FrameHeading + "\n" + frame
+	section := shown + FrameHeading + "\n" + first
+	if later == "" {
+		return section
+	}
+	if !strings.HasSuffix(section, "\n") {
+		section += "\n"
+	}
+	return section + LaterFrameHeading + "\n" + later
 }
 
-// SplitFrame answers an expect block's lines before its frame section and
-// the section's steps, and whether it has one (WithFrame).
-func SplitFrame(expected []string) (shown, frame []string, draws bool) {
+// SplitFrame answers an expect block's lines before its frame section, the
+// section's first frame and its later frame (nil for none), and whether it
+// has a section (WithFrame).
+func SplitFrame(expected []string) (shown, first, later []string, draws bool) {
 	for i := len(expected) - 1; i >= 0; i-- {
 		if expected[i] == FrameHeading {
-			return expected[:i], expected[i+1:], true
+			first = expected[i+1:]
+			if j := slices.Index(first, LaterFrameHeading); j >= 0 {
+				first, later = first[:j], first[j+1:]
+			}
+			return expected[:i], first, later, true
 		}
 	}
-	return expected, nil, false
+	return expected, nil, nil, false
 }
 
 // CheckOutput compares captured program output against expected lines. It is a

@@ -3,6 +3,7 @@ package vmhost_test
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"slices"
 	"strings"
@@ -31,11 +32,13 @@ import (
 //     then on the bug in its place (tour-client.mjs, lessonOf). It is held
 //     by checkTestWritingLesson.
 //   - A goal lesson, with none: the starter and the solution each compile
-//     and draw, and their first frames differ. The solution's first frame
-//     is the goal, which the page shows beside the reader's picture, and
-//     the picture's Run compares the reader's first frame with it
-//     (stdcanvas.Compare). It has no ```nomi-bug fence. It is held by
-//     goalLesson.
+//     and draw, and the starter does not already draw the goal. The
+//     solution's first frame is the goal, which the page shows beside the
+//     reader's picture, and when the solution's picture moves, its frame at
+//     a later tick is part of the goal too (stdcanvas.Watch). The picture's
+//     Run compares the reader's frames with them (stdcanvas.CompareSeen),
+//     so the starter differs from the solution in its first frame or in
+//     its later one. It has no ```nomi-bug fence. It is held by goalLesson.
 //
 // It answers what the lesson's <!-- expect --> block holds (lessonRecord):
 // the page shows no output until the reader runs it, so a lesson has
@@ -130,43 +133,50 @@ func goalLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block) (go
 	if lessonTests(solution.Code) != "" {
 		return "", "a goal lesson's solution is its starter solved, with no test block either"
 	}
-	starter, msg := lessonFrame(t, b.Code)
+	starter, msg := lessonSeen(t, b.Code)
 	if msg != "" {
 		return "", "a goal lesson's starter compiles and draws, and this one " + msg
 	}
-	want, msg := lessonFrame(t, solution.Code)
+	want, msg := lessonSeen(t, solution.Code)
 	if msg != "" {
 		return "", "a goal lesson's solution compiles and draws its goal, and this one " + msg
 	}
-	if same, _ := stdcanvas.Compare(want, starter); same {
+	// The goal holds a later frame only when the solution's picture moves.
+	later := ""
+	if want.Later != nil && want.Later.Text() != want.First.Text() {
+		later = want.Later.Text()
+	} else {
+		want.Later = nil
+	}
+	if same, _ := stdcanvas.CompareSeen(want, starter); same {
 		return "", "a goal lesson's starter already draws the goal, so the lesson is done before the reader starts"
 	}
-	return doctest.WithFrame("", want.Text()), ""
+	return doctest.WithFrame("", want.First.Text(), later), ""
 }
 
-// lessonFrame runs a goal lesson's files as cmd/nomi-wasm's nomiRun runs
-// them in mode "frame", its main on a screen that closes at once, and
-// answers the first frame it drew, which the page's Run compares, or what
-// keeps it from drawing one.
-func lessonFrame(t *testing.T, code string) (frame stdcanvas.Frame, msg string) {
+// lessonSeen runs a goal lesson's files as cmd/nomi-wasm's nomiRun runs
+// them in mode "frame", its main on the screen of every recorded tour run
+// (tourpackages.Screen) watched to its last tick, and answers what it
+// showed, which the page's Run compares, or what keeps it from drawing.
+func lessonSeen(t *testing.T, code string) (seen stdcanvas.Seen, msg string) {
 	t.Helper()
-	screen := vmhost.NewRecordingDisplay()
+	screen := stdcanvas.NewWatch(tourpackages.Screen(), tourpackages.ScreenTicks)
 	src, err := tourpackages.Source(code)
 	if err != nil {
-		return stdcanvas.Frame{}, "is not loaded by the tour:\n" + err.Error()
+		return seen, "is not loaded by the tour:\n" + err.Error()
 	}
 	p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(io.Discard), vmhost.WithDisplay(screen))
 	if err != nil {
-		return stdcanvas.Frame{}, "does not compile:\n" + err.Error()
+		return seen, "does not compile:\n" + err.Error()
 	}
 	if err := p.Run(context.Background(), io.Discard, nil, false); err != nil {
-		return stdcanvas.Frame{}, "stops: " + vmhost.FormatFailure(err)
+		return seen, "stops: " + vmhost.FormatFailure(err)
 	}
-	frames := screen.Frames()
-	if len(frames) == 0 {
-		return stdcanvas.Frame{}, "draws nothing"
+	seen, drew := screen.Seen()
+	if !drew {
+		return seen, "draws nothing"
 	}
-	return frames[0], ""
+	return seen, ""
 }
 
 // lessonRecord is what a lesson's <!-- expect --> block holds: nothing, or
@@ -448,7 +458,7 @@ Save
 Move{x: 0, y: -100}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
-`)
+`, "")
 	if got != want || goal != "" {
 		t.Errorf("the lesson records\n%s\nand its solution\n%s\nwant\n%s\nand nothing", got, goal, want)
 	}
@@ -474,10 +484,10 @@ func TestTourDoctest_AGoalLessonRecordsItsGoal(t *testing.T) {
 	circle := func(r string) string {
 		return "Stage{width: 400, height: 300}\nCircle{radius: " + r + ", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
 	}
-	if want := doctest.WithFrame("", circle("30")); record != want {
+	if want := doctest.WithFrame("", circle("30"), ""); record != want {
 		t.Errorf("the lesson records\n%s\nwant\n%s", record, want)
 	}
-	if want := doctest.WithFrame("", circle("100")); goal != want {
+	if want := doctest.WithFrame("", circle("100"), ""); goal != want {
 		t.Errorf("the lesson's goal is\n%s\nwant\n%s", goal, want)
 	}
 }
@@ -505,6 +515,55 @@ func TestTourDoctest_AGoalLessonIsRefused(t *testing.T) {
 			t.Errorf("%s: the lesson is admitted", c.name)
 		} else if !strings.HasPrefix(refusal, c.want) {
 			t.Errorf("%s: refused with %q, want %q", c.name, refusal, c.want)
+		}
+	}
+}
+
+// sliding is a goal lesson whose starter's circle moves right speed units
+// a tick from x -100, and whose solution's moves solved units a tick.
+func sliding(speed, solved string) string {
+	program := func(speed string) string {
+		return "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(tick * " + speed + " - 100, 0))\nend"
+	}
+	return "```nomi-run lesson\n" + program(speed) + "\n```\n\n```nomi-solution\n" + program(solved) + "\n```\n"
+}
+
+// slidAt is the frame of sliding's circle at x.
+func slidAt(x int) string {
+	return fmt.Sprintf("Stage{width: 400, height: 300}\nSave\nMove{x: %d, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n", x)
+}
+
+// A goal lesson whose solution's picture moves records the solution's frame
+// at the last tick of the recording screen as well as its first, and a
+// starter that stands still where the solution starts is admitted: it
+// differs from the goal a moment later.
+func TestTourDoctest_AGoalThatMovesRecordsItsLaterFrame(t *testing.T) {
+	b, solution, bug := onlyLesson(t, sliding("0", "2"))
+	record, goal := checkTourLesson(t, b, solution, bug)
+	if want := doctest.WithFrame("", slidAt(-100), ""); record != want {
+		t.Errorf("the lesson records\n%s\nwant\n%s", record, want)
+	}
+	if want := doctest.WithFrame("", slidAt(-100), slidAt(2*tourpackages.ScreenTicks-100)); goal != want {
+		t.Errorf("the lesson's goal is\n%s\nwant\n%s", goal, want)
+	}
+	_, first, later, draws := doctest.SplitFrame(strings.Split(strings.TrimRight(goal, "\n"), "\n"))
+	if !draws || strings.Join(first, "\n")+"\n" != slidAt(-100) || strings.Join(later, "\n")+"\n" != slidAt(2*tourpackages.ScreenTicks-100) {
+		t.Errorf("the goal reads back as %q and %q", first, later)
+	}
+}
+
+// A goal lesson is refused when its starter moves as the solution does, and
+// a goal that stands still is compared by its first frame alone, so a
+// starter that starts there and then moves is refused too.
+func TestTourDoctest_AMovingGoalLessonIsRefused(t *testing.T) {
+	const want = "a goal lesson's starter already draws the goal, so the lesson is done before the reader starts"
+	for _, c := range []struct{ name, page string }{
+		{"its starter moves as the solution does", sliding("2", "2")},
+		{"its goal stands still where its starter starts", sliding("3", "0")},
+	} {
+		b, solution, bug := onlyLesson(t, c.page)
+		if _, refusal := goalLesson(t, b, solution, bug); refusal != want {
+			t.Errorf("%s: refused with %q, want %q", c.name, refusal, want)
 		}
 	}
 }

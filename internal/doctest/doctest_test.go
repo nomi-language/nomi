@@ -3,6 +3,7 @@ package doctest
 import (
 	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -81,6 +82,28 @@ func TestShownPutsTheFailureOnTheLineAfterTheOutput(t *testing.T) {
 		if got := Shown(tc.output, tc.failure); got != tc.want {
 			t.Errorf("Shown(%q, %q) = %q, want %q", tc.output, tc.failure, got, tc.want)
 		}
+	}
+}
+
+// SplitFrame reads back what WithFrame writes: the output, the first
+// frame, and a later frame when there is one.
+func TestSplitFrameReadsWhatWithFrameWrites(t *testing.T) {
+	const first, later = "Stage{width: 4, height: 3}\nSave\n", "Stage{width: 4, height: 3}\nRestore\n"
+	for _, c := range []struct {
+		name, shown, first, later string
+		wantLater                 []string
+	}{
+		{"a still picture", "hi", first, "", nil},
+		{"a moving picture", "", first, later, []string{"Stage{width: 4, height: 3}", "Restore"}},
+	} {
+		text := strings.TrimRight(WithFrame(c.shown, c.first, c.later), "\n")
+		shown, gotFirst, gotLater, draws := SplitFrame(strings.Split(text, "\n"))
+		if !draws || strings.Join(shown, "\n") != c.shown || strings.Join(gotFirst, "\n")+"\n" != c.first || !reflect.DeepEqual(gotLater, c.wantLater) {
+			t.Errorf("%s: SplitFrame of\n%s\nanswers %q, %q, %q, %v", c.name, text, shown, gotFirst, gotLater, draws)
+		}
+	}
+	if shown, first, later, draws := SplitFrame([]string{"hi"}); draws || first != nil || later != nil || len(shown) != 1 {
+		t.Errorf("a block that draws nothing: %q, %q, %q, %v", shown, first, later, draws)
 	}
 }
 

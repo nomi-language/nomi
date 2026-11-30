@@ -872,9 +872,16 @@ the doctest:
   the goal's (`stdcanvas.Compare`), else the lesson bar names the first
   difference. The goal is the solution's first frame,
   recorded in an expect block after the ` ```nomi-solution ` fence as a
-  `first frame:` section, written by the same regeneration. The doctest
-  requires the starter and the solution to compile and draw different first
-  frames, and refuses a goal lesson with a ` ```nomi-bug ` fence. A
+  `first frame:` section, written by the same regeneration. When the
+  solution's picture moves, the section ends with a `later frame:` line
+  and the frame it showed at the recording screen's last tick, and the
+  reader's frame at that tick must match it too (`stdcanvas.CompareSeen`):
+  a picture that starts right and then differs gets "It starts right, but
+  a moment later" and the difference, and one that stops moving says so.
+  "Goal" then has a Run of its own, which plays the solution there, its
+  code still hidden. The doctest requires the starter and the solution to
+  compile and draw different first frames or different later ones, and
+  refuses a goal lesson with a ` ```nomi-bug ` fence. A
   ` ```nomi-bug ` fence after a lesson
   (the lesson's files with a mistake planted in their code and no tests,
   never shown) makes the reader write the tests: Check runs them on the
@@ -902,7 +909,7 @@ program runs only then, on its own goroutine in the worker, drawing on an
 OffscreenCanvas; Stop or an edit ends it and leaves its last frame, and one
 picture runs at a time. Instead of the run budget, a running program that
 draws no frame for 2 seconds is stopped. A lesson may draw: Check runs its
-tests alone, a goal lesson's Run compares its first frame, and its expect
+tests alone, a goal lesson's Run compares its frames, and its expect
 block holds only the frame section. A block
 that draws has no `manual` or `tool:` word.
 `tour/src/content/docs/play-demo.md`, a page no sidebar lists, holds one of

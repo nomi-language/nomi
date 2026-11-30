@@ -84,6 +84,80 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 	}
 }
 
+// CompareSeen compares a run's first frame with the goal's, and then, when
+// the goal moves, the run's later frame with the goal's: a picture that
+// starts right and then differs, or never moves, is named so.
+func TestCompareSeen_ComparesTheLaterFrameWhenTheGoalMoves(t *testing.T) {
+	frame := func(x string) *Frame {
+		f, err := ParseFrame("Stage{width: 400, height: 300}\nSave\nMove{x: " + x + ", y: 0}\nText{words: \"🌞\", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return &f
+	}
+	turned, err := ParseFrame("Stage{width: 400, height: 300}\nSave\nMove{x: -140, y: 0}\nTurn{degrees: 90}\nText{words: \"🌞\", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	moves := Seen{First: *frame("-200"), Later: frame("-140")}
+	stands := Seen{First: *frame("-200")}
+	for _, c := range []struct {
+		name        string
+		goal, yours Seen
+		same        bool
+		want        string
+	}{
+		{"the same moves", moves, moves, true, ""},
+		{"starts elsewhere", moves, Seen{First: *frame("0"), Later: frame("-140")}, false, DifferentPlace},
+		{"starts right, then elsewhere", moves, Seen{First: *frame("-200"), Later: frame("-170")}, false, "It starts right, but a moment later a shape is in a different place."},
+		{"starts right, then turned", moves, Seen{First: *frame("-200"), Later: &turned}, false, "It starts right, but a moment later your picture is not the same."},
+		{"starts right, and stays there", moves, Seen{First: *frame("-200"), Later: frame("-200")}, false, "It starts right, but a moment later a shape is in a different place."},
+		{"starts right, and draws once", moves, stands, false, StopsMoving},
+		// A goal that stands still is compared by its first frame alone.
+		{"a still goal, a moving picture", stands, moves, true, ""},
+	} {
+		same, got := CompareSeen(c.goal, c.yours)
+		if same != c.same || got != c.want {
+			t.Errorf("%s: CompareSeen answers %v, %q; want %v, %q", c.name, same, got, c.same, c.want)
+		}
+	}
+}
+
+// A Watch keeps a run's first frame and the one on the screen when the
+// program asks for the input after its tick, and none for a run that asks
+// fewer times.
+func TestWatch_KeepsTheFirstAndTheLaterFrame(t *testing.T) {
+	frame := func(n int64) Frame { return Frame{Stage: Stage{Width: 400, Height: 300 + n}} }
+	run := func(ticks, presents int) (Seen, bool) {
+		w := NewWatch(NewRecording(make([]Input, ticks)...), 3)
+		if presents > 0 {
+			w.Present(frame(0))
+		}
+		for i := 1; i < presents; i++ {
+			if _, open := w.NextInput(); !open {
+				break
+			}
+			w.Present(frame(int64(i)))
+		}
+		if presents > 0 {
+			w.NextInput()
+		}
+		return w.Seen()
+	}
+	if seen, drew := run(3, 10); !drew || seen.First.Text() != frame(0).Text() || seen.Later == nil || seen.Later.Text() != frame(3).Text() {
+		t.Errorf("an animation watched to tick 3: %v %+v; want the first frame and the frame of tick 3", drew, seen)
+	}
+	if seen, drew := run(1, 10); !drew || seen.Later != nil {
+		t.Errorf("a screen that closes at tick 1: %v %+v; want no later frame", drew, seen)
+	}
+	if seen, drew := run(3, 1); !drew || seen.Later != nil {
+		t.Errorf("a picture shown once: %v %+v; want no later frame", drew, seen)
+	}
+	if seen, drew := run(3, 0); drew || seen.Later != nil || len(seen.First.Steps) != 0 {
+		t.Errorf("nothing shown: %v %+v; want nothing", drew, seen)
+	}
+}
+
 // Compare places and measures a step of every kind, so a kind added to
 // Op that it does not know panics here.
 func TestCompare_KnowsEveryStep(t *testing.T) {

@@ -6,6 +6,7 @@ import (
 	"syscall/js"
 
 	"github.com/nomi-language/nomi/internal/stdcanvas"
+	"github.com/nomi-language/nomi/internal/tourpackages"
 )
 
 // A block that draws runs on its own goroutine, since its main waits for
@@ -27,28 +28,48 @@ type liveRun struct {
 var live *liveRun
 
 // pageScreen is the screen a drawing run draws on: a Browser over the
-// page's canvas that tells the page of each frame it presents, which the
-// page's frame budget counts. For a goal lesson it holds the goal, and
-// tells the page once how the first frame compares with it.
+// page's canvas, watched to the tick a goal lesson compares
+// (tourpackages.ScreenTicks), that tells the page of each frame it
+// presents, which the page's frame budget counts. For a goal lesson it
+// holds the goal, and tells the page once how the run compares with it.
 type pageScreen struct {
-	*stdcanvas.Browser
+	*stdcanvas.Watch
 	page js.Value
-	goal *stdcanvas.Frame // nil when the run has no goal
+	goal *stdcanvas.Seen // nil when the run has no goal
 	// compared is set once the page has heard the comparison.
 	compared bool
 }
 
 func (s *pageScreen) Present(frame stdcanvas.Frame) {
-	s.Browser.Present(frame)
-	s.compare(frame)
+	s.Watch.Present(frame)
+	s.compare(false)
 	s.page.Call("presented")
 }
 
-// compare tells the page how yours, the run's first frame, compares with
-// the goal, the first time it is called in a run with a goal.
-func (s *pageScreen) compare(yours stdcanvas.Frame) {
+func (s *pageScreen) NextInput() (stdcanvas.Input, bool) {
+	in, open := s.Watch.NextInput()
+	s.compare(false)
+	return in, open
+}
+
+// compare tells the page how the run compares with the goal, once, in a
+// run with a goal, as soon as that is known: at the first frame when it
+// differs from the goal's or the goal stands still, else once the run has
+// shown its later frame, and at the latest when the run ends (ended), an
+// ending with no frame compared as an empty frame and one with no later
+// frame as a picture that stops moving.
+func (s *pageScreen) compare(ended bool) {
 	if s.goal == nil || s.compared {
 		return
+	}
+	yours, drew := s.Seen()
+	if !ended {
+		if !drew {
+			return
+		}
+		if same, _ := stdcanvas.Compare(s.goal.First, yours.First); same && s.goal.Later != nil && yours.Later == nil {
+			return
+		}
 	}
 	s.compared = true
 	s.page.Call("compared", comparison(*s.goal, yours))
@@ -68,19 +89,24 @@ func (s *pageScreen) compare(yours stdcanvas.Frame) {
 // screen, so the program's next_input answers None and its main returns.
 //
 // args[3], when given, is a goal lesson's goal, its solution's first frame
-// as text. The run then compares its first frame with it, as runForFrame
-// does, and calls compared with the answer as soon as that frame is
-// presented, so a game that runs on is judged by its first frame. A run
-// that ends with no error and no frame is compared as an empty frame,
-// before done.
+// as text, and args[4] its later frame, or "" for a goal that stands
+// still. The run then compares what it shows with them, as runForFrame
+// does, and calls compared with the answer as soon as it is known
+// (pageScreen.compare), so a game that runs on is judged by its first
+// frames. A run that ends with no error before that is compared as it
+// ended, before done.
 func draw(this js.Value, args []js.Value) any {
 	if len(args) < 3 {
 		return nil
 	}
 	src, page := args[0].String(), args[2]
-	var goal *stdcanvas.Frame
+	var goal *stdcanvas.Seen
 	if len(args) > 3 && args[3].Type() == js.TypeString {
-		want, err := parseGoal(args[3].String())
+		later := ""
+		if len(args) > 4 && args[4].Type() == js.TypeString {
+			later = args[4].String()
+		}
+		want, err := parseGoal(args[3].String(), later)
 		if err != nil {
 			page.Call("done", result("", err.Error()))
 			return nil
@@ -98,13 +124,13 @@ func draw(this js.Value, args []js.Value) any {
 			before.screen.Stop()
 			<-before.done
 		}
-		ps := &pageScreen{Browser: screen, page: page, goal: goal}
+		ps := &pageScreen{Watch: stdcanvas.NewWatch(screen, tourpackages.ScreenTicks), page: page, goal: goal}
 		res := runSource(src, ps, true, func() {
 			screen.Stop()
 			page.Call("drawn")
 		})
 		if res.(map[string]any)["error"] == "" {
-			ps.compare(stdcanvas.Frame{})
+			ps.compare(true)
 		}
 		page.Call("done", res)
 		if live == run {

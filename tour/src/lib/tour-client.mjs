@@ -181,7 +181,7 @@ function ensureWorker() {
       clearTimeout(p.runTimer);
       p.runTimer = setTimeout(() => fail(m.id), RUN_BUDGET_MS);
     } else if (m.kind === "compared") {
-      // A goal lesson's drawing run compared its first frame with the goal.
+      // A goal lesson's drawing run compared what it showed with the goal.
       p.cbs.onCompared?.(m.compared);
     } else {
       clearTimeout(p.loadTimer);
@@ -278,15 +278,17 @@ function post(msg, cbs, budget = RUN_BUDGET_MS, transfer = []) {
 // the run's answer carries the files they wrote. A manual block's run gets
 // the longer budget. mode "tests" runs the program's tests alone, as a
 // lesson that draws and has tests checks them; mode "frame" runs its main
-// on a screen that closes at once, as a goal lesson runs where the page
-// cannot draw, and the answer compares its first frame with goal, the
-// goal's frame text (cmd/nomi-wasm's nomiRun), which cbs.onRun hears as
-// its fifth argument.
-function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "", goal = "") {
+// on the recording screen of every tour run, as a goal lesson runs where
+// the page cannot draw, and the answer compares what it shows with goal,
+// the goal's first frame as text, and later, its later frame or null for
+// a goal that stands still (cmd/nomi-wasm's nomiRun), which cbs.onRun
+// hears as its fifth argument.
+function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "", goal = "", later = null) {
   const msg = files ? { id, source, files } : { id, source };
   if (tools.length) msg.tools = tools;
   if (mode) msg.mode = mode;
   if (mode === "frame") msg.goal = goal;
+  if (mode === "frame" && later !== null) msg.later = later;
   post(msg, cbs, manual ? MANUAL_RUN_BUDGET_MS : RUN_BUDGET_MS);
 }
 
@@ -294,11 +296,13 @@ function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "",
 // worker takes, until the program ends or the reader stops it (postDisplay).
 // cbs.onFrame hears of its frames, and cbs.onRun of its end. files names a
 // multi-file source's Nomi tabs, as for a run. A goal lesson's run takes
-// goal, the goal's frame text, and cbs.onCompared hears once how the run's
-// first frame compares with it.
-function dispatchDraw(id, source, canvas, cbs, files, goal = null) {
+// goal, the goal's first frame as text, and later, its later frame or null
+// for a goal that stands still, and cbs.onCompared hears once how what the
+// run shows compares with them.
+function dispatchDraw(id, source, canvas, cbs, files, goal = null, later = null) {
   const msg = files ? { id, op: "draw", source, canvas, files } : { id, op: "draw", source, canvas };
   if (goal !== null) msg.goal = goal;
+  if (goal !== null && later !== null) msg.later = later;
   post(msg, cbs, RUN_BUDGET_MS, [canvas]);
 }
 
@@ -1684,8 +1688,9 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // Escape goes to the program, and the keys that scroll the page do not,
 // unless Ctrl, Cmd or Alt is held; Escape and leaving it give the keys
 // back, and leaving it lets go of every key and the button. A goal
-// lesson's panel has a second picture before it, the goal, which only
-// shows its frame.
+// lesson's panel has a second picture before it, the goal, which shows
+// its frame, and when the goal moves has a Run that runs the solution on
+// it, so the reader can watch the goal move.
 
 // The keys, by KeyboardEvent.code, that scroll a page or move its focus,
 // which do nothing else while the picture has the keys.
@@ -1719,7 +1724,7 @@ function frameOf(pre) {
 // OffscreenCanvas in this browser (null) runs its tests, and answers the
 // run's id; the block calls ended(id) when that run reports its end. With
 // no launch the picture only shows frames, and has no Run button: a goal
-// lesson's goal.
+// lesson's goal that stands still.
 function drawingStage(frame, launch, label = PICTURE_LABEL) {
   const el = document.createElement("div");
   el.className = "nomi-stage";
@@ -1915,12 +1920,23 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
 // or null for a block that draws nothing) its picture at the top of its
 // output panel, out, whose Run calls launch (drawingStage), and answers
 // { stage, goal }: that picture, and for a goal lesson (lesson, lessonOf's)
-// the goal's, which only shows its frame, before it, side by side where
-// there is room (tour.css's .nomi-goal-pair). The block draws their frames
-// (still) once it is in the page.
-function blockPicture(out, frame, launch, lesson) {
+// the goal's before it, side by side where there is room (tour.css's
+// .nomi-goal-pair). The goal's picture shows its frame, and a goal that
+// moves (lesson.later) has a Run too, which runs the lesson's solution on
+// it as any drawing block runs (drawOnStage), its output in out (parser
+// and query highlight it). The block draws their frames (still) once it is
+// in the page.
+function blockPicture(out, frame, launch, lesson, parser, query) {
   if (frame === null) return { stage: null, goal: null };
-  const goal = lesson?.goal != null ? drawingStage(lesson.goal, null, GOAL_LABEL) : null;
+  let goal = null;
+  if (lesson?.goal != null) {
+    const solved = { req: 0 }; // the goal's runs, apart from the block's own
+    const play =
+      lesson.later !== null
+        ? (canvas) => drawOnStage(solved, goal, out, lesson.solution, nomiFilesOf(lesson.solution), canvas, parser, query, () => {})
+        : null;
+    goal = drawingStage(lesson.goal, play, GOAL_LABEL);
+  }
   const stage = drawingStage(frame, launch, goal ? YOURS_LABEL : PICTURE_LABEL);
   if (goal) {
     const pair = document.createElement("div");
@@ -1954,11 +1970,12 @@ function blockRuns(draws, manual, lesson) {
 // the program printed and its tests' report when it ends.
 //
 // A goal lesson's run (lesson, with its goal) is also its check: the
-// drawing run compares its first frame with the goal and the lesson bar
-// reports that as soon as the frame is drawn, and an error the run ends
-// with afterwards replaces it. With no canvas it runs main on a screen
-// that closes at once (mode "frame"), which answers the comparison with
-// the run's end.
+// drawing run compares its first frame with the goal's, and for a goal
+// that moves its frame at the later tick with the goal's later frame, and
+// the lesson bar reports that as soon as it is known, and an error the run
+// ends with afterwards replaces it. With no canvas it runs main on the
+// recording screen of every tour run (mode "frame"), which answers the
+// same comparison with the run's end.
 //
 // good() is called once, when the run shows the text good: at its first
 // frame, or at an end with no error. The block formats the text then if
@@ -1969,6 +1986,7 @@ function drawOnStage(block, stage, out, code, files, canvas, parser, query, pain
   out.setNote("");
   const status = out.beginRun(0);
   const goal = lesson?.goal ?? null;
+  const later = lesson?.later ?? null;
   let compared = null;
   const judge = (output, error) => {
     if (goal !== null && block.req === id) lesson.result(output, error, code, compared);
@@ -2012,8 +2030,8 @@ function drawOnStage(block, stage, out, code, files, canvas, parser, query, pain
       judge("", reason);
     },
   };
-  if (canvas) dispatchDraw(id, code, canvas, cbs, files, goal);
-  else if (goal !== null) dispatch(id, code, cbs, files, [], false, "frame", goal);
+  if (canvas) dispatchDraw(id, code, canvas, cbs, files, goal, later);
+  else if (goal !== null) dispatch(id, code, cbs, files, [], false, "frame", goal, later);
   else dispatch(id, code, cbs, files, [], false, "tests");
   return id;
 }
@@ -2216,7 +2234,10 @@ function tabKeys(ta, hint) {
 // failed. A goal lesson has no tests and no Check: its solution records
 // the goal picture (data-nomi-goal), which its panel shows beside the
 // reader's, and the reader's picture's Run runs the program and compares
-// its first frame with the goal (drawOnStage). The ```nomi-hint
+// its first frame with the goal (drawOnStage). A goal that moves records a
+// later frame too (data-nomi-goal-later), which the reader's frame at that
+// tick must match, and its picture's Run plays the solution there
+// (blockPicture), its code still hidden. The ```nomi-hint
 // and ```nomi-solution fences that follow the block arrive as hidden
 // siblings (rehype-shiki.mjs), and the bar under the widget reveals them:
 // the hint first, then the solution. A lesson is one file or several
@@ -2379,13 +2400,19 @@ function lessonOf(pre) {
     else if (el.matches("[data-nomi-bug]")) bug = el.textContent;
     else if (el.querySelector?.("[data-nomi-lesson]") || el.matches("pre, .nomi-interactive")) break;
   }
-  // A goal lesson's goal picture, its solution's first frame, or null.
+  // A goal lesson's goal picture, its solution's first frame, or null,
+  // and for a goal that moves its later frame, or null.
   const goal = solution?.dataset.nomiGoal ?? null;
+  const later = goal !== null ? solution.dataset.nomiGoalLater ?? null : null;
   let status;
   let note = null;
   let runs = 0;
   return {
     goal,
+    later,
+    // The solution's code, read before the reader asks to see it replaces
+    // its block (solutionTabs), which the goal's picture runs.
+    solution: solution?.querySelector("pre")?.textContent.replace(/\n+$/, "") ?? "",
     mode: draws ? "tests" : "",
     attach(widget, out) {
       // A lesson with tests has the output's own button, which reads
@@ -2453,8 +2480,8 @@ function lessonOf(pre) {
     // code) the reader writes the tests: they pass on the lesson's code,
     // and then they run once more after the bug's code in the file that
     // holds them (withTests), where at least one must fail. In a goal lesson,
-    // compared is how the run's first frame compares with the goal
-    // (stdcanvas.Compare): its difference names how it differs, or is ""
+    // compared is how what the run showed compares with the goal
+    // (stdcanvas.CompareSeen): its difference names how it differs, or is ""
     // for a difference no sentence names.
     result(output, error, code, compared) {
       if (!status) return;
@@ -2624,7 +2651,7 @@ async function enhance(pre) {
   // A block that draws: the first frame it records, which its picture
   // shows until the reader runs it (drawingStage), or null. Its program
   // runs only on the picture's Run, which in a goal lesson also compares
-  // its first frame with the goal; a lesson that draws and has tests
+  // what it shows with the goal; a lesson that draws and has tests
   // checks its tests alone.
   const frame = isStdlibTest ? null : frameOf(pre);
   const draws = frame !== null;
@@ -2662,7 +2689,7 @@ async function enhance(pre) {
     "</div>";
   const out = outputPanel(OUTPUT_LABEL);
   widget.append(out.panel);
-  const { stage, goal } = blockPicture(out, frame, (canvas) => drawRun(canvas), lesson);
+  const { stage, goal } = blockPicture(out, frame, (canvas) => drawRun(canvas), lesson, parser, query);
   pre.replaceWith(widget);
   goal?.still();
   if (!predict) stage?.still();
@@ -3292,7 +3319,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const hint = tabHint(main);
   const out = outputPanel(OUTPUT_LABEL);
   widget.append(main, out.panel);
-  const { stage, goal } = blockPicture(out, frame, (canvas) => drawRun(canvas), lesson);
+  const { stage, goal } = blockPicture(out, frame, (canvas) => drawRun(canvas), lesson, parser, query);
 
   // The block opens on the file its static view shows (firstFile).
   const first = firstFile(files);

@@ -1,6 +1,9 @@
 package stdcanvas
 
-import "math"
+import (
+	"math"
+	"strings"
+)
 
 // The sentences Compare answers, each naming one way a picture differs
 // from the one it should match.
@@ -49,6 +52,39 @@ func Compare(goal, yours Frame) (same bool, difference string) {
 		}
 	}
 	return false, ""
+}
+
+// The sentences CompareSeen answers for a picture that starts as its goal
+// does and then differs from the goal's later frame. StartsRight comes
+// before Compare's sentence for the later frame, its first letter lowered,
+// or before LaterNotSame when Compare has none.
+const (
+	StartsRight  = "It starts right, but a moment later "
+	LaterNotSame = "your picture is not the same."
+	StopsMoving  = "It starts right, but your picture should keep moving, and it stops."
+)
+
+// CompareSeen answers whether yours, what a run showed (Watch), matches
+// goal: its first frame matches goal's (Compare), and when goal has a
+// later frame, yours has one that matches it too. When the first frames
+// differ, the sentence is Compare's for them. When only the later ones do,
+// it is StartsRight followed by Compare's sentence for them, or StopsMoving
+// when yours has no later frame (package doc, "Comparing frames").
+func CompareSeen(goal, yours Seen) (same bool, difference string) {
+	if same, difference := Compare(goal.First, yours.First); !same || goal.Later == nil {
+		return same, difference
+	}
+	if yours.Later == nil {
+		return false, StopsMoving
+	}
+	same, difference = Compare(*goal.Later, *yours.Later)
+	if same {
+		return true, ""
+	}
+	if difference == "" {
+		return false, StartsRight + LaterNotSame
+	}
+	return false, StartsRight + strings.ToLower(difference[:1]) + difference[1:]
 }
 
 // same reports whether two shapes draw the same thing in the same place.
