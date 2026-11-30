@@ -117,7 +117,10 @@ press **Run** after each.
    the list, after `draw(ship)`. One `draw` function draws both.
 4. Take `, size: 50` out of the second ship. The message says
    `missing field 'size' of Ship`: every ship needs all three fields.
-   Put it back.
+5. Leave it out, and in the struct change `size: Int` to
+   `size: Int = 100`. The program runs again, and the second ship is
+   size 100. The value after `=` is a **default**: a ship that gives no
+   size gets that one.
 
 ```nomi-run
 import
@@ -640,6 +643,8 @@ Restore
   **fields**. `struct Ship` says what every ship has.
 - `Ship{x: 0, y: 50, size: 100}` makes a value of that type, with a value
   for every field.
+- A field can have a default, as in `size: Int = 100`. A ship made with
+  no size gets that one.
 - `ship.x` reads one field.
 - `{..ship, x: 150}` makes a copy with one field changed. The ship it was
   copied from stays as it was.

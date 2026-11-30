@@ -254,7 +254,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L122
+C book/a-thing-with-parts.md:L125
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -264,7 +264,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L192
+C book/a-thing-with-parts.md:L195
 E 0
 N 0
 H 9d59aab903310533a816851de4d344b4bc81b48111ab38f9ce02dbe39d1bd57e
@@ -273,17 +273,17 @@ T dbg line 12: moved.size = 100
 T dbg line 13: ship.x = 0
 T dbg line 14: moved = Ship{x: 150, y: 50, size: 100}
 T
-C book/a-thing-with-parts.md:L227
+C book/a-thing-with-parts.md:L230
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L303
+C book/a-thing-with-parts.md:L306
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L429
+C book/a-thing-with-parts.md:L432
 E 1
 N 1
 H c4476bf26f549b3770f60cf0180a5b96969187bbefbd658dbc621fa5aab903a7
@@ -298,7 +298,7 @@ T         = 50
 T ok grown keeps the place
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-thing-with-parts.md:L491
+C book/a-thing-with-parts.md:L494
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
