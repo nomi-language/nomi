@@ -93,8 +93,8 @@ These are the signs that compare two numbers:
 English. When the answer is `True` the line stands for the value after
 `then`, and when it is `False`, for the value after `else`.
 
-An `if` always has both parts. It stands for a value either way, so here
-`sky_color` always hands back a color.
+An `if` that stands for a value needs both parts. Whichever way the answer
+goes, `sky_color` then has a color to hand back.
 
 ## Change it
 
