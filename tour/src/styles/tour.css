@@ -2118,6 +2118,11 @@ dialog.nomi-modal::backdrop {
 .nomi-lesson-hint p {
   margin: 0;
 }
+/* A shown solution ends its lesson, and keeps the room below it that a
+   runnable block keeps (.nomi-interactive). */
+.nomi-lesson-solution {
+  margin-bottom: 1.75em;
+}
 .nomi-lesson-hint p + p {
   margin-top: 0.5rem;
 }
