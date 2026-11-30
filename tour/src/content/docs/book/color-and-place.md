@@ -1,11 +1,11 @@
 ---
 title: "2. Color and place"
-description: "Learn Programming with Nomi, chapter 2: color a circle, move it to a corner of the stage, and see when the order of steps matters."
+description: "Learn Programming with Nomi, chapter 2: color a circle, move it to a corner of the canvas, and see when the order of steps matters."
 next: false
 ---
 
 In this chapter you color the circle yellow and move it into a corner of
-the stage. The result is a sun.
+the canvas. The result is a sun.
 
 ## A sun
 
@@ -36,12 +36,12 @@ Restore
 This program has four steps, one on each line. Here is what the picture
 looks like after each one:
 
-1. `picture.circle(40)` makes a black circle in the middle of the stage, as in
+1. `picture.circle(40)` makes a black circle in the middle of the canvas, as in
    chapter 1.
 2. `|> picture.fill(.Yellow)` takes that circle and hands back a yellow one.
 3. `|> picture.move(150, 100)` takes the yellow circle and hands back one in a
    new place.
-4. `|> canvas.show()` takes the finished picture and puts it on the stage.
+4. `|> canvas.show()` takes the finished picture and puts it on the canvas.
 
 Each line after the first starts with a pipe, `|>`. The pipe gives the
 line the picture that the line above it made. Several pipes in a row are a
@@ -55,10 +55,10 @@ name, and the name starts with a capital letter. The colors are `.Red`,
 `.Black`, `.White` and `.Gray`.
 
 `picture.move(150, 100)` moves the picture 150 to the right and 100 up. Every
-shape starts in the middle of the stage, so the sun ends up near the top
+shape starts in the middle of the canvas, so the sun ends up near the top
 right corner.
 
-The stage is 400 wide and 300 tall, and its middle is the point 0, 0. The
+The canvas is 400 wide and 300 tall, and its middle is the point 0, 0. The
 two numbers of a point are its **coordinates**: the first, called x, counts
 to the right of the middle, and the second, called y, counts up. A minus
 sign counts the other way, to the left or down. These are the corners:
@@ -86,11 +86,11 @@ leaving out the a, and press **Run**. The program does not run, and the
 output shows this:
 
 ```console
-main.nomi:5:18: no variant 'Ornge' on enum Color
-main.nomi:5:18: help: did you mean 'Orange'?
+main.nomi:8:21: no variant 'Ornge' on enum Color
+main.nomi:8:21: help: did you mean 'Orange'?
 ```
 
-It means that on line 5, 18 characters along, there is no color called
+It means that on line 8, 21 characters along, there is no color called
 `Ornge`, and Nomi suggests `Orange`. Put the a back and press **Run**.
 
 ## Predict it
@@ -132,7 +132,7 @@ Restore
 -->
 
 The circle is as big as the first one, but twice as far from the middle.
-`size` grows the whole picture around the middle of the stage, so it
+`size` grows the whole picture around the middle of the canvas, so it
 doubles the picture's distance from the middle too. Moving first puts the circle at 50, 40, and
 growing then doubles that to 100, 80.
 
@@ -146,7 +146,7 @@ Each of these programs has a goal picture. Change the program until your
 picture matches it. Press **Run**, and the page shows your picture and tells
 you whether it matches the goal.
 
-This program draws a strip of grass as wide as the stage: a rectangle 400
+This program draws a strip of grass as wide as the canvas: a rectangle 400
 wide and 60 tall. Make it green.
 
 ```nomi-run lesson frame
@@ -186,8 +186,8 @@ Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 -->
 
-The grass is green now, but it is in the middle of the stage. Move it down
-until its bottom edge lies along the bottom of the stage.
+The grass is green now, but it is in the middle of the canvas. Move it down
+until its bottom edge lies along the bottom of the canvas.
 
 ```nomi-run lesson frame
 import
@@ -206,9 +206,9 @@ Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outl
 -->
 
 ```nomi-hint
-Add a move step after the fill. The bottom of the stage is 150 below the
+Add a move step after the fill. The bottom of the canvas is 150 below the
 middle. The grass is 60 tall, so its own middle must be 30 above its
-bottom edge: 120 below the middle of the stage. Down is a minus number.
+bottom edge: 120 below the middle of the canvas. Down is a minus number.
 ```
 
 ```nomi-solution
@@ -240,7 +240,7 @@ Restore
 - `picture.fill(.Yellow)` colors a picture. A color is a dot, then its name
   with a capital letter.
 - **Coordinates** say where a point is: x to the right of the middle of the
-  stage, and y up from it. The stage runs from -200 to 200 across, and from
+  canvas, and y up from it. The canvas runs from -200 to 200 across, and from
   -150 to 150 up.
 - The order of two steps matters when the later one changes what the
   earlier one did, as `size` changes a `move` before it.

@@ -428,7 +428,7 @@ func TestRunWeb_AProgramThatDrawsRunsInTheBrowser(t *testing.T) {
 	if state := s.next(); state != (webState{Build: 1}) {
 		t.Fatalf("first state %+v, want build 1", state)
 	}
-	if index, _ := s.get(""); !bytes.Contains(index, []byte(`<canvas width="400" height="300"></canvas>`)) {
+	if index, _ := s.get(""); !bytes.Contains(index, []byte(`<canvas></canvas>`)) {
 		t.Fatalf("the page has no canvas:\n%s", index)
 	}
 	if module, kind := s.get("app.wasm"); kind != "application/wasm" || !vmrunner.IsWasm(module) {

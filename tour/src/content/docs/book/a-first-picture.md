@@ -8,7 +8,7 @@ to draw a bigger circle, a smaller one, and a rectangle.
 
 ## A program that draws
 
-Below is a program. Under it is the **stage**, the box where the program's
+Below is a program. Under it is the **canvas**, the box where the program's
 pictures appear. The page already shows the picture this program draws.
 
 ```nomi-run frame
@@ -29,7 +29,7 @@ Circle{radius: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 
 A **program** is text that tells the computer what to do. The computer
 follows it one line at a time, from the top down. Press **Run**, just above
-the stage, and the computer follows this program and draws the circle
+the canvas, and the computer follows this program and draws the circle
 again.
 
 The line that does the work is `picture.circle(60) |> canvas.show()`. It does
@@ -37,19 +37,20 @@ two things: it makes a circle, and then it shows it.
 
 **Making the circle: `picture.circle(60)`**
 
-- `play` is a library: code that someone else already wrote, ready for you
-  to use. This one draws.
-- `circle` is one of the things `play` can do. Each thing a library can do
-  is called a **function**. The dot says where to find it: `picture.circle`
-  is the `circle` function inside `play`.
+- `picture` is a library: code that someone else already wrote, ready for
+  you to use. This one makes pictures.
+- `circle` is one of the things `picture` can do. Each thing a library can
+  do is called a **function**. The dot says where to find it:
+  `picture.circle` is the `circle` function inside `picture`.
 - `(60)` tells `circle` how big to make it. Whatever a function needs to
   know goes in parentheses after its name. This circle reaches 60 from its
   center to its edge.
 
 **Showing it: `|> canvas.show()`**
 
-Making a circle does not put it anywhere you can see. `show` is the
-function that puts a picture on the stage.
+Making a circle does not put it anywhere you can see. `canvas` is a second
+library, for the box under the program. Its `show` function puts a picture
+there.
 
 - `|>` hands the circle to `show`. It takes what is on its left, the
   circle, and gives it to the function on its right. It is called a
@@ -66,8 +67,8 @@ value and the program does something different.
 
 :::note[The muted lines]
 Every program in this book has them, and you don't need to understand them
-yet. Chapter 6 explains `fn` and `end`. The book comes back to `import`
-and to the tab named `nomi.toml`, which says where `play` comes from.
+yet. The `import` lines name the two libraries the program uses, and
+chapter 6 explains `fn` and `end`.
 :::
 
 ## Change it
@@ -77,7 +78,7 @@ Make these changes in the program above.
 1. Change `60` to `120` and press **Run**, then change it to `20` and press
    **Run** again. The circle grows to twice its size, then shrinks.
 2. Replace `picture.circle(20)` with `picture.rectangle(160, 100)` and press
-   **Run**. The stage now shows a rectangle instead of a circle.
+   **Run**. The canvas now shows a rectangle instead of a circle.
 
 `picture.rectangle` takes two values, with a comma between them. The first is
 how wide the rectangle is, and the second is how tall.
@@ -196,13 +197,13 @@ Rectangle{width: 80, height: 160, fill: Paint{red: 0, green: 0, blue: 0}, outlin
 - A **value** is a piece of information, such as the number 60. Change a
   value and the program's result changes.
 - A library is code someone else wrote, and a **function** is one thing it
-  can do. `picture.circle` is the `circle` function of the `play` library,
+  can do. `picture.circle` is the `circle` function of the `picture` library,
   and what it needs to know goes in its parentheses.
 - `picture.circle(60)` asks for a circle 60 from center to edge, and
   `picture.rectangle(160, 100)` for a rectangle 160 wide and 100 tall.
 - `|>` is a **pipe**. It takes what is on its left and gives it to the
   function on its right. `canvas.show()` puts the picture it is given on the
-  stage.
+  canvas.
 
 Next: [Color and place](/book/color-and-place/), where the circle becomes
-a yellow sun in a corner of the stage.
+a yellow sun in a corner of the canvas.
