@@ -994,8 +994,10 @@
 // A call into a std module from outside it fills an omitted parameter
 // through that module, since the default may name what the caller's file
 // does not import. A call of a function the shared lowering retains that
-// leaves parameters out, trailing or skipped by name, calls the module's
-// accessor for each omitted slot and then the full body (stdslotfill.go,
+// leaves parameters out, trailing or skipped by name, qualified
+// (`base64.encode(b)`) or by a name an import binds (`encode(b)`), calls
+// the module's accessor for each omitted slot and then the full body, by
+// one route (`stdShortCallRoute`; stdslotfill.go,
 // which also records what this costs against a wrapper of the shorter
 // arity). The
 // shared lowering retains no generic function, so for one (`Iter.sort_by(xs,
