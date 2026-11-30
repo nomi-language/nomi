@@ -170,6 +170,7 @@ var sharedModuleHolds = map[string]string{
 	"path":              "none",
 	"path/host":         "host fn",
 	"phrase/format":     "host fn",
+	"picture":           "process-wide type",
 	"plural":            "host fn",
 	"prelude":           "prelude",
 	"process/host":      "host fn",

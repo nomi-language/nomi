@@ -1,34 +1,35 @@
-//# A drawing surface for a library that draws. A program hands it a frame,
-//# a `Stage` and a list of `Draw` steps, with `present`, and asks for the
-//# input of the next tick with `next_input`. Ticks come 60 times a second.
+//# The screen a program draws on. `show` puts a picture from
+//# `std::picture` on the screen, in place of the one before, and
+//# `next_input` waits for the next tick and answers what the reader holds
+//# then. Ticks come 60 times a second.
 //#
-//# The stage is the program's choice, as many units wide and high as it
-//# says, and the screen fits it into its picture with its shape kept. The
-//# point 0, 0 is the stage's center, `x` grows to the right and `y` grows
-//# upward. A `Turn` is in degrees, counterclockwise, and `Size` and
-//# `Opacity` are in percent.
+//# A picture is shown on a `Stage`, as many units wide and high as the
+//# program says, 400 by 300 unless it says otherwise. The screen fits the
+//# stage into its window with its shape kept. The point 0, 0 is the stage's
+//# center, `x` grows to the right and `y` grows upward.
 //#
 //# This program grows a circle while the space bar is held:
 //#
 //# ```nomi
-//# import std::canvas.{self, Draw, Paint, Stage}
+//# import
+//#     std::canvas.{self, Stage}
+//#     std::picture.{self, Picture}
+//# end
 //#
 //# once stage = Stage{width: 640, height: 360}
 //#
-//# fn frame(radius: Int) -> List<Draw>
-//#     [
-//#         Draw.Circle{radius:, fill: Paint{red: 255, green: 200, blue: 0}, outline: None},
-//#     ]
+//# fn frame(radius: Int) -> Picture
+//#     picture.circle(radius) |> picture.fill(.Yellow)
 //# end
 //#
 //# fn main()
-//#     canvas.present(stage, frame(20))
+//#     canvas.show(frame(20), stage)
 //#
 //#     _ = Iter.loop(20, fn radius ->
 //#         case canvas.next_input()
 //#             Some(input) ->
 //#                 grown = if Set.contains(input.keys, "Space") then radius + 1 else radius
-//#                 canvas.present(stage, frame(grown))
+//#                 canvas.show(frame(grown), stage)
 //#                 grown
 //#
 //#             None ->
@@ -38,8 +39,8 @@
 //# end
 //# ```
 //#
-//# `present` and `next_input` need a screen to draw on, which only a
-//# program running in a browser has. Anywhere else they stop the program.
+//# `show` and `next_input` need a screen to draw on, which only a program
+//# running in a browser has. Anywhere else they stop the program.
 
 import
     bool.Bool.{self, False}
@@ -50,6 +51,7 @@ import
     iter.Iter
     lists.List
     option.Option.{self, None, Some}
+    picture.{Paint, Picture, Step, Stroke, steps}
     sets.Set
     strings.String
 end
@@ -67,61 +69,6 @@ end
 
 derive Equatable for Stage
 derive Debug for Stage
-
-/// A color as the screen gets it: red, green and blue, each 0 to 255.
-pub struct Paint
-    red:   Int
-    green: Int
-    blue:  Int
-end
-
-derive Equatable for Paint
-derive Debug for Paint
-
-/// An edge around a shape: its color and how thick it is.
-pub struct Stroke
-    color:     Paint
-    thickness: Int
-end
-
-derive Equatable for Stroke
-derive Debug for Stroke
-
-/// One step of painting a frame, for a screen that follows the steps in
-/// order. `Move`, `Turn`, `Size` and `Opacity` change every step after
-/// them, up to the `Restore` that ends their `Save`. `Turn` is counterclockwise
-/// and `y` grows upward. `Opacity` runs from 0 to 100 and replaces the one
-/// before. A `Polygon` is the closed shape through its points in order, and
-/// one of fewer than three points draws nothing.
-//! black = Paint{red: 0, green: 0, blue: 0}
-//!
-//! moved: List<Draw> = [
-//!     .Save,
-//!     .Move{x: 10, y: 0},
-//!     .Circle{radius: 5, fill: black, outline: None},
-//!     .Polygon{points: [(0, 0), (20, 0), (0, 20)], fill: black, outline: None},
-//!     .Restore,
-//! ]
-//!
-//! assert [.Save, .Move{x:}, ..] = moved
-//! assert x == 10
-//
-pub enum Draw
-    Save
-    Restore
-    Move {x: Int, y: Int}
-    Turn {degrees: Int}
-    Size {percent: Int}
-    Opacity {percent: Int}
-    Circle {radius: Int, fill: Paint, outline: Option<Stroke>}
-    Rectangle {width: Int, height: Int, fill: Paint, outline: Option<Stroke>}
-    Line {x: Int, y: Int, color: Paint, thickness: Int}
-    Text {words: String, fill: Paint, outline: Option<Stroke>}
-    Polygon {points: List<(Int, Int)>, fill: Paint, outline: Option<Stroke>}
-end
-
-derive Equatable for Draw
-derive Debug for Draw
 
 /// What the reader holds and where the pointer is, at one tick.
 ///
@@ -161,10 +108,12 @@ pub once idle: Input = Input{
     pointer_pressed: False,
 }
 
-/// Shows `steps` on `stage` as the next frame, in place of the one before.
-pub fn present(stage: Stage, steps: List<Draw>)
-    codes = steps |> Iter.flat_map(step_codes) |> Iter.to_list()
-    words = steps |> Iter.flat_map(step_words) |> Iter.to_list()
+/// Shows `picture` on `stage` as the next frame, in place of the one
+/// before.
+pub fn show(picture: Picture, stage: Stage = Stage{width: 400, height: 300})
+    painted = steps(picture)
+    codes = painted |> Iter.flat_map(step_codes) |> Iter.to_list()
+    words = painted |> Iter.flat_map(step_words) |> Iter.to_list()
     host.present(stage.width, stage.height, codes, words)
 end
 
@@ -190,7 +139,7 @@ end
 
 // A step as host.present takes it: its code, then its numbers. The codes
 // are internal/stdcanvas's, which reads them back.
-fn step_codes(step: Draw) -> List<Int>
+fn step_codes(step: Step) -> List<Int>
     case step
         .Save ->
             [1]
@@ -229,7 +178,7 @@ fn step_codes(step: Draw) -> List<Int>
     end
 end
 
-fn step_words(step: Draw) -> List<String>
+fn step_words(step: Step) -> List<String>
     case step
         .Text{words:} -> [words]
         _             -> []

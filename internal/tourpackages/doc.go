@@ -13,8 +13,9 @@
 // # Packages the tour links
 //
 // Packages lists them: the sqlite and postgres drivers, migrate and
-// sqlkit, and play, the book's companion library for pictures and small
-// games over std::canvas, each from its directory under lib/. Each is Nomi
+// sqlkit, and play, the book's companion library for animations and
+// small games over std::picture and std::canvas, each from its directory
+// under lib/. Each is Nomi
 // alone, so every runner, the browser's and a test binary's alike, runs it
 // as it runs the block.
 //

@@ -76,6 +76,7 @@ var stdNames = []string{
 	"std::passwords",
 	"std::path",
 	"std::phrase",
+	"std::picture",
 	"std::plural",
 	"std::presence",
 	"std::process",

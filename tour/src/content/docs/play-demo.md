@@ -15,24 +15,18 @@ a `dir` entry, where the page keeps its copy. In a project of your own,
 A still picture:
 
 ```nomi-run
-// FILE: main.nomi
-import play
-
-fn main()
-    play.group([
-        play.circle(60) |> play.fill(.Yellow),
-        play.text("🚀") |> play.size(300) |> play.move(0, 80),
-    ])
-    |> play.show()
+import
+    std::canvas
+    std::picture
 end
 
-// FILE: nomi.toml
-[package]
-name = "rocket"
-entry_points = ["main"]
-
-[dependencies]
-play = { dir = "tour_packages/play" }
+fn main()
+    picture.group([
+        picture.circle(60) |> picture.fill(.Yellow),
+        picture.text("🚀") |> picture.size(300) |> picture.move(0, 80),
+    ])
+    |> canvas.show()
+end
 ```
 <!-- expect
 first frame:
@@ -51,10 +45,13 @@ An animation, a picture for each tick:
 
 ```nomi-run
 // FILE: main.nomi
-import play
+import
+    std::picture
+    play
+end
 
 fn main()
-    play.animate(fn tick -> play.text("🚀") |> play.move(tick * 2 - 200, 0))
+    play.animate(fn tick -> picture.text("🚀") |> picture.move(tick * 2 - 200, 0))
 end
 
 // FILE: nomi.toml
@@ -79,7 +76,10 @@ give the keys back to the page.
 
 ```nomi-run
 // FILE: main.nomi
-import play.{self, Input, Picture}
+import
+    std::picture.{self, Picture}
+    play.{self, Input}
+end
 
 struct Ship
     x: Int
@@ -96,7 +96,7 @@ fn update(ship: Ship, input: Input) -> Ship
 end
 
 fn view(ship: Ship) -> Picture
-    play.text("🚀") |> play.move(ship.x, -100)
+    picture.text("🚀") |> picture.move(ship.x, -100)
 end
 
 fn main()

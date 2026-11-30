@@ -80,6 +80,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "option"},
 	{module: "phrase"},
 	{module: "phrase/format"},
+	{module: "picture"},
 	{module: "presence"},
 	{module: "money"},
 	{module: "money/format"},

@@ -829,14 +829,17 @@ func TestTourWasmDrawsAndStops(t *testing.T) {
 	// A game of two files, its program and the nomi.toml that names play,
 	// as a tour block names it.
 	game := `// FILE: main.nomi
-import play.{self, Input, Picture}
+import
+    std::picture.{self, Picture}
+    play.{self, Input}
+end
 
 fn update(x: Int, input: Input) -> Int
     if input.right then x + 4 else x
 end
 
 fn view(x: Int) -> Picture
-    play.circle(10) |> play.move(x, 0)
+    picture.circle(10) |> picture.move(x, 0)
 end
 
 fn main()
@@ -1010,7 +1013,7 @@ func TestTourWasmCompletesInATab(t *testing.T) {
 	}
 	const toml = "// FILE: nomi.toml\n[package]\nname = \"picture\"\nentry_points = [\"main\"]\n\n[dependencies]\nplay = { dir = \"tour_packages/play\" }\n"
 	typing := func(line string) string {
-		return "// FILE: main.nomi\nimport play\n\nfn main()\n    radius = 40\n" + line + "\nend\n\n" + toml
+		return "// FILE: main.nomi\nimport\n    std::picture\n    play\nend\n\nfn main()\n    radius = 40\n" + line + "\nend\n\n" + toml
 	}
 	type complete struct {
 		File string `json:"file"`
@@ -1022,13 +1025,13 @@ func TestTourWasmCompletesInATab(t *testing.T) {
 		Source   string   `json:"source"`
 		Complete complete `json:"complete"`
 	}
-	// The cursor ends line 5 of main.nomi in each.
-	lineOf := func(s string) complete { return complete{"main.nomi", 5, len(s) + 1} }
+	// The cursor ends line 8 of main.nomi in each.
+	lineOf := func(s string) complete { return complete{"main.nomi", 8, len(s) + 1} }
 	probes := []probe{
 		{"cold play.", typing("    play."), lineOf("    play.")},
-		{"play.ci", typing("    play.ci"), lineOf("    play.ci")},
-		{"a fill's color", typing("    play.circle(radius) |> play.fill(."), lineOf("    play.circle(radius) |> play.fill(.")},
-		{"a local", typing("    play.circle(rad"), lineOf("    play.circle(rad")},
+		{"play.an", typing("    play.an"), lineOf("    play.an")},
+		{"a fill's color", typing("    picture.circle(radius) |> picture.fill(."), lineOf("    picture.circle(radius) |> picture.fill(.")},
+		{"a local", typing("    picture.circle(rad"), lineOf("    picture.circle(rad")},
 		{"single file", "// FILE: main.nomi\nfn main()\n    total = 3\n    to\nend\n", complete{"main.nomi", 3, 7}},
 	}
 	answers := runUnderNode(t, node, probes)
@@ -1055,10 +1058,10 @@ func TestTourWasmCompletesInATab(t *testing.T) {
 		kind       string
 		notOffered string
 	}{
-		{"circle", 9, 9, "function", "Add"},
-		{"circle", 9, 11, "function", "fill"},
-		{"Yellow", len("    play.circle(radius) |> play.fill(."), len("    play.circle(radius) |> play.fill(."), "variant", "circle"},
-		{"radius", len("    play.circle("), len("    play.circle(rad"), "local", "main"},
+		{"animate", 9, 9, "function", "Add"},
+		{"animate", 9, 11, "function", "game"},
+		{"Yellow", len("    picture.circle(radius) |> picture.fill(."), len("    picture.circle(radius) |> picture.fill(."), "variant", "circle"},
+		{"radius", len("    picture.circle("), len("    picture.circle(rad"), "local", "main"},
 		{"total", 4, 6, "local", "main"},
 	}
 	for i, w := range want {

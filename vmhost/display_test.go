@@ -43,31 +43,72 @@ func bookSource(t *testing.T, src string) string {
 	return attached
 }
 
-// Each kind of step std::canvas declares reaches the display as the step
-// the program wrote, which holds std/canvas.nomi's codes to
-// internal/stdcanvas's reading of them.
-func TestDisplay_EveryStepReachesTheDisplayAsWritten(t *testing.T) {
-	src := `import std::canvas.{self, Draw, Paint, Stage, Stroke}
+// show presents one frame, the steps picture.steps answers for its
+// picture, on the stage 400 by 300 when the program names none.
+func TestDisplay_ShowPresentsOneFrame(t *testing.T) {
+	src := `import
+    std::canvas
+    std::picture
+end
 
 fn main()
-    red = Paint{red: 255, green: 0, blue: 0}
-    edge = Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})
-
-    canvas.present(Stage{width: 640, height: 360}, [
-        Draw.Save,
-        .Move{x: -3, y: 4},
-        .Turn{degrees: 90},
-        .Size{percent: 50},
-        .Opacity{percent: 25},
-        .Circle{radius: 9, fill: red, outline: None},
-        .Rectangle{width: 2, height: 3, fill: red, outline: edge},
-        .Line{x: 1, y: 2, color: red, thickness: 5},
-        .Text{words: "🚀", fill: red, outline: edge},
-        .Text{words: "two", fill: red, outline: None},
-        .Polygon{points: [(0, 0), (-10, 5), (3, -4)], fill: red, outline: edge},
-        .Polygon{points: [], fill: red, outline: None},
-        .Restore,
+    picture.group([
+        picture.circle(60) |> picture.fill(.Yellow),
+        picture.text("🚀") |> picture.size(300) |> picture.move(0, 80),
     ])
+    |> canvas.show()
+end
+`
+	rec := vmhost.NewRecordingDisplay()
+	if _, err := runDrawing(t, src, vmhost.WithDisplay(rec)); err != nil {
+		t.Fatal(err)
+	}
+	frames := rec.Frames()
+	if len(frames) != 1 {
+		t.Fatalf("show presented %d frames, want 1", len(frames))
+	}
+	want := `Stage{width: 400, height: 300}
+Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Save
+Move{x: 0, y: 80}
+Save
+Size{percent: 300}
+Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+`
+	if got := frames[0].Text(); got != want {
+		t.Errorf("the frame reads\n%s\nwant\n%s", got, want)
+	}
+}
+
+// Each kind of step std::picture declares reaches the display as the step
+// the picture paints, which holds std/canvas.nomi's codes to
+// internal/stdcanvas's reading of them.
+func TestDisplay_EveryStepReachesTheDisplayAsWritten(t *testing.T) {
+	src := `import
+    std::canvas.{self, Stage}
+    std::picture.{self, Picture}
+end
+
+fn edged(shape: Picture) -> Picture
+    shape |> picture.fill(.Red) |> picture.outline(.Rgb(1, 2, 3), thickness: 4)
+end
+
+fn main()
+    picture.group([
+        picture.circle(9) |> picture.fill(.Red),
+        picture.rectangle(2, 3) |> edged(),
+        picture.line(1, 2) |> picture.outline(.Red, thickness: 5),
+        picture.text("🚀") |> edged(),
+        picture.text("two") |> picture.fill(.Red),
+        picture.polygon([(0, 0), (-10, 5), (3, -4)]) |> edged(),
+    ])
+    |> picture.fade(75)
+    |> picture.size(50)
+    |> picture.turn(90)
+    |> picture.move(-3, 4)
+    |> canvas.show(Stage{width: 640, height: 360})
 end
 `
 	rec := vmhost.NewRecordingDisplay()
@@ -81,8 +122,11 @@ end
 	want := `Stage{width: 640, height: 360}
 Save
 Move{x: -3, y: 4}
+Save
 Turn{degrees: 90}
+Save
 Size{percent: 50}
+Save
 Opacity{percent: 25}
 Circle{radius: 9, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Rectangle{width: 2, height: 3, fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
@@ -90,7 +134,9 @@ Line{x: 1, y: 2, color: Paint{red: 255, green: 0, blue: 0}, thickness: 5}
 Text{words: "🚀", fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
 Text{words: "two", fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Polygon{points: [(0, 0), (-10, 5), (3, -4)], fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
-Polygon{points: [], fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+Restore
 Restore
 `
 	if got := frames[0].Text(); got != want {
@@ -134,10 +180,13 @@ end
 
 // A program run with no display stops at its first drawing with one line.
 func TestDisplay_WithNoDisplayAProgramThatDrawsStops(t *testing.T) {
-	src := `import std::canvas.{self, Stage}
+	src := `import
+    std::canvas
+    std::picture
+end
 
 fn main()
-    canvas.present(Stage{width: 1, height: 1}, [])
+    picture.empty |> canvas.show()
 end
 `
 	_, err := runDrawing(t, src)
@@ -152,10 +201,13 @@ end
 // drawTargets are the targets a program that draws is checked against.
 var drawTargets = [][2]string{{"linux", "amd64"}, {"darwin", "arm64"}, {"windows", "amd64"}, {"wasip1", "wasm"}, {"js", "wasm"}}
 
-const presentsOnce = `import std::canvas.{self, Draw, Stage}
+const presentsOnce = `import
+    std::canvas.{self, Stage}
+    std::picture
+end
 
 fn main()
-    canvas.present(Stage{width: 4, height: 3}, [Draw.Save, .Restore])
+    picture.circle(1) |> canvas.show(Stage{width: 4, height: 3})
 end
 `
 
@@ -171,13 +223,12 @@ func TestCheckTarget_OnlyTheBrowserDraws(t *testing.T) {
 	}
 	draws := load(presentsOnce)
 	steps := load(`import
-    std::canvas.Draw
     std::io
+    std::picture
 end
 
 fn main()
-    steps: List<Draw> = [.Save, .Restore]
-    io.print(Debug.inspect(steps))
+    io.print(Debug.inspect(picture.steps(picture.circle(1))))
 end
 `)
 	for _, target := range drawTargets {

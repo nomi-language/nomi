@@ -15,7 +15,7 @@ import (
 // comes from as the block writes it, and the first paragraph of its
 // play.nomi's `//#` comment; a use of the name answers the same.
 func TestHover_ATourBlocksPackageImport(t *testing.T) {
-	src := "// FILE: main.nomi\nimport play\n\nfn main()\n    play.circle(60) |> play.show()\nend\n" +
+	src := "// FILE: main.nomi\nimport play\n\nfn main()\n    _ = play.near(0, 0, 3, 4, 5)\nend\n" +
 		"// FILE: nomi.toml\n[package]\nname = \"tour\"\n\n[dependencies]\n" + tourpackages.Entry("play") + "\n"
 	attached, err := tourpackages.Source(src)
 	if err != nil {

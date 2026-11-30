@@ -60,9 +60,9 @@ func TestCompleteIn_ATextBeingTyped(t *testing.T) {
 		typed         int
 	}{
 		{"a package and a dot at the end of a line", "import play\n\nfn main()\n    play." + cursor + "\nend\n",
-			[]string{"circle", "rectangle", "fill", "show", "Color", "width"}, []string{"Add", "Ok", "main", "present", "Red", "canvas"}, 0},
-		{"a package member's first letters", "import play\n\nfn main()\n    play.ci" + cursor + "\nend\n",
-			[]string{"circle"}, []string{"fill", "show"}, 2},
+			[]string{"animate", "game", "idle", "Input", "width"}, []string{"Add", "Ok", "main", "stage", "input_of", "canvas"}, 0},
+		{"a package member's first letters", "import play\n\nfn main()\n    play.ga" + cursor + "\nend\n",
+			[]string{"game"}, []string{"animate", "idle"}, 2},
 		{"a std module member's first letters", "import std::io\n\nfn main()\n    io.pr" + cursor + "\nend\n",
 			[]string{"print"}, []string{"stdout", "main"}, 2},
 		{"a local's first letters", "import play\n\nfn main()\n    radius = 3\n    rad" + cursor + "\nend\n",
@@ -71,7 +71,7 @@ func TestCompleteIn_ATextBeingTyped(t *testing.T) {
 			[]string{"helper"}, []string{"main", "radius"}, 3},
 		{"a struct value and a dot", "import play\n\nstruct Point\n    x: Int\n    y: Int\nend\n\nfn main()\n    p = Point{x: 1, y: 2}\n    p." + cursor + "\nend\n",
 			[]string{"x", "y"}, []string{"circle", "main", "Point"}, 0},
-		{"a dot where a color is expected, the call unclosed", "import play\n\nfn main()\n    play.circle(40) |> play.fill(." + cursor + "\nend\n",
+		{"a dot where a color is expected, the call unclosed", "import std::picture\n\nfn main()\n    picture.circle(40) |> picture.fill(." + cursor + "\nend\n",
 			[]string{"Yellow", "Red", "Gray"}, []string{"circle", "main"}, 0},
 	}
 	c := highlight.NewCompleter(filepath.Join(t.TempDir(), "block"))
@@ -106,14 +106,14 @@ func TestCompleteIn_ATextBeingTyped(t *testing.T) {
 // its name, since the page writes no snippets.
 func TestCompleteIn_AnItemsFields(t *testing.T) {
 	c := highlight.NewCompleter(filepath.Join(t.TempDir(), "block"))
-	res, _ := completeAt(t, c, "// FILE: main.nomi\nimport play\n\nfn main()\n    play.circ"+cursor+"\nend\n\n"+playToml)
-	i := slices.IndexFunc(res.Items, func(it highlight.Completion) bool { return it.Label == "circle" })
+	res, _ := completeAt(t, c, "// FILE: main.nomi\nimport play\n\nfn main()\n    play.anim"+cursor+"\nend\n\n"+playToml)
+	i := slices.IndexFunc(res.Items, func(it highlight.Completion) bool { return it.Label == "animate" })
 	if i < 0 {
-		t.Fatalf("no circle among %v", labels(res))
+		t.Fatalf("no animate among %v", labels(res))
 	}
 	it := res.Items[i]
-	if it.Kind != "function" || !strings.HasPrefix(it.Detail, "fn circle(") || it.Insert != "circle" || it.Doc == "" || strings.Contains(it.Doc, "\n\n") {
-		t.Errorf("circle = %+v; want a function, its signature, its name and one paragraph", it)
+	if it.Kind != "function" || !strings.HasPrefix(it.Detail, "fn animate(") || it.Insert != "animate" || it.Doc == "" || strings.Contains(it.Doc, "\n\n") {
+		t.Errorf("animate = %+v; want a function, its signature, its name and one paragraph", it)
 	}
 }
 
@@ -144,9 +144,9 @@ func TestCompleteIn_TheListIsCut(t *testing.T) {
 	if len(res.Items) != highlight.MaxCompletions || !res.Cut {
 		t.Errorf("a binding's value answers %d items, cut %v; want %d, cut", len(res.Items), res.Cut, highlight.MaxCompletions)
 	}
-	res, _ = completeAt(t, c, "// FILE: main.nomi\nimport play\n\nfn main()\n    play.ci"+cursor+"\nend\n\n"+playToml)
+	res, _ = completeAt(t, c, "// FILE: main.nomi\nimport play\n\nfn main()\n    play.ga"+cursor+"\nend\n\n"+playToml)
 	if res.Cut {
-		t.Errorf("play.ci answers %d items and says it was cut", len(res.Items))
+		t.Errorf("play.ga answers %d items and says it was cut", len(res.Items))
 	}
 }
 

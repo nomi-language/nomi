@@ -1662,7 +1662,7 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 
 // --- the picture of a block that draws ---
 //
-// A block whose program draws (std::canvas, the play package) carries a
+// A block whose program draws (std::canvas, or the play package) carries a
 // frame section in its expect block, which TestTourDoctests writes and
 // rehype-shiki.mjs turns into data-nomi-draws and the first frame's text.
 // The block gets a picture above its output: a canvas shaped like the

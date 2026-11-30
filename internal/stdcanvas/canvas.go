@@ -50,7 +50,7 @@ func Present(fr *rt.Frame, width, height rt.Int, codes *rt.List[rt.Int], words *
 	d := displayOf(fr)
 	steps, err := readSteps(codes, words)
 	if err != nil {
-		rt.Trap("canvas.present: " + err.Error())
+		rt.Trap("canvas.show: " + err.Error())
 	}
 	d.Present(Frame{Stage: Stage{Width: width.Saturated(), Height: height.Saturated()}, Steps: steps})
 	return rt.Unit{}
@@ -89,19 +89,19 @@ func (s Stage) Text() string {
 	return fmt.Sprintf("Stage{width: %d, height: %d}", s.Width, s.Height)
 }
 
-// Point is one corner of a Polygon step: std::canvas's `(Int, Int)`.
+// Point is one corner of a Polygon step: std::picture's `(Int, Int)`.
 type Point struct{ X, Y int64 }
 
-// Paint is std::canvas's `Paint`: red, green and blue, each 0 to 255.
+// Paint is std::picture's `Paint`: red, green and blue, each 0 to 255.
 type Paint struct{ Red, Green, Blue int64 }
 
-// Stroke is std::canvas's `Stroke`: an edge's color and thickness.
+// Stroke is std::picture's `Stroke`: an edge's color and thickness.
 type Stroke struct {
 	Color     Paint
 	Thickness int64
 }
 
-// Op is which of std::canvas's `Draw` variants a Step is. Its value is the
+// Op is which of std::picture's `Step` variants a Step is. Its value is the
 // variant's code as a frame crosses (std/canvas.nomi's `step_codes`).
 type Op uint8
 
@@ -133,7 +133,7 @@ func (o Op) String() string {
 	return opNames[o]
 }
 
-// Step is one step of a frame: std::canvas's `Draw`. Only the fields its
+// Step is one step of a frame: std::picture's `Step`. Only the fields its
 // Op's variant declares are set.
 type Step struct {
 	Op Op
@@ -305,7 +305,7 @@ var fields = [...][]field{
 // known reports whether o is a step's code.
 func (o Op) known() bool { return o != 0 && int(o) < len(opNames) }
 
-// Text is the step as std::canvas writes the `Draw` value:
+// Text is the step as Nomi writes std::picture's `Step` value:
 // `Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}`.
 // ParseFrame reads it back.
 func (s Step) Text() string {

@@ -11,45 +11,13 @@ import (
 // The `play` package's entry points, run as a block of the beginners' book
 // runs them, with lib/play attached (bookSource), over a recording display.
 
-// show presents one frame, the steps play.draw answers for its picture.
-func TestPlay_ShowPresentsOneFrame(t *testing.T) {
-	src := `import play
-
-fn main()
-    play.group([
-        play.circle(60) |> play.fill(.Yellow),
-        play.text("🚀") |> play.size(300) |> play.move(0, 80),
-    ])
-    |> play.show()
+const animateRocket = `import
+    std::picture
+    play
 end
-`
-	rec := vmhost.NewRecordingDisplay()
-	if _, err := runDrawing(t, src, vmhost.WithDisplay(rec)); err != nil {
-		t.Fatal(err)
-	}
-	frames := rec.Frames()
-	if len(frames) != 1 {
-		t.Fatalf("show presented %d frames, want 1", len(frames))
-	}
-	want := `Stage{width: 400, height: 300}
-Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Save
-Move{x: 0, y: 80}
-Save
-Size{percent: 300}
-Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
-Restore
-Restore
-`
-	if got := frames[0].Text(); got != want {
-		t.Errorf("the frame reads\n%s\nwant\n%s", got, want)
-	}
-}
-
-const animateRocket = `import play
 
 fn main()
-    play.animate(fn tick -> play.text("🚀") |> play.move(tick, 0))
+    play.animate(fn tick -> picture.text("🚀") |> picture.move(tick, 0))
 end
 `
 
@@ -83,7 +51,10 @@ func TestPlay_ALongAnimationReturns(t *testing.T) {
 	}
 }
 
-const shipGame = `import play.{self, Input, Picture}
+const shipGame = `import
+    std::picture.{self, Picture}
+    play.{self, Input}
+end
 
 struct Ship
     x: Int
@@ -100,7 +71,7 @@ fn update(ship: Ship, input: Input) -> Ship
 end
 
 fn view(ship: Ship) -> Picture
-    play.text("🚀") |> play.move(ship.x, -100)
+    picture.text("🚀") |> picture.move(ship.x, -100)
 end
 
 fn main()
@@ -132,7 +103,10 @@ func TestPlay_GameMovesTheShip(t *testing.T) {
 // A game's input carries the pointer as the mouse, a press as a click, and
 // a random number from 0 to 99 that is not the same every tick.
 func TestPlay_GameInputHasTheMouseAndARandomNumber(t *testing.T) {
-	src := `import play.{self, Input, Picture}
+	src := `import
+    std::picture.{self, Picture}
+    play.{self, Input}
+end
 
 fn update((Int, Int, Bool, Int), input: Input) -> (Int, Int, Bool, Int)
     (input.mouse_x, input.mouse_y, input.clicked, input.random)
@@ -140,7 +114,10 @@ end
 
 fn view(seen: (Int, Int, Bool, Int)) -> Picture
     (x, y, clicked, random) = seen
-    play.group([play.circle(random + 1) |> play.move(x, y), play.text(if clicked then "c" else "-")])
+    picture.group([
+        picture.circle(random + 1) |> picture.move(x, y),
+        picture.text(if clicked then "c" else "-"),
+    ])
 end
 
 fn main()
@@ -197,12 +174,12 @@ func TestCheckTarget_AGameBuildsOnlyForTheBrowser(t *testing.T) {
 	}
 	game := load(shipGame)
 	pictures := load(`import
-    play
     std::io
+    std::picture
 end
 
 fn main()
-    io.print(Debug.inspect(play.draw(play.circle(1))))
+    io.print(Debug.inspect(picture.steps(picture.circle(1))))
 end
 `)
 	for _, target := range drawTargets {
