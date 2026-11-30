@@ -144,6 +144,30 @@ focuses it, and the pointer and its main button are the program's. An
 edit, or another block's pictures starting, ends the run, leaving its
 last frame.
 
+Every picture has a coordinate grid over its canvas (`stageGrid`): a
+faint line at each multiple of 100 inside the stage, the two through the
+origin a little stronger, numbered along the bottom edge for x and the
+left edge for y, with the origin at the center and y growing up
+(`gridLines` and `stagePoint` in `src/lib/highlight.mjs`). The page draws
+it, not the program, so the canvas, the worker, recorded frames and a
+goal lesson's comparison never see it. It is HTML laid in the canvas's
+grid cell at the canvas's size, so it scales with the canvas, the large
+view included, and follows the stage the frame names. Its lines and
+numbers are white at low opacity, blended by difference
+(`mix-blend-mode`), which keeps them faint but visible on a black, a
+white or a saturated picture; on a mid-gray one they all but vanish. It
+takes no pointer events. While the grid shows, the picture's heading
+reads the point under the pointer, `x 120, y -80`, and nothing while the
+pointer is elsewhere (`pointerPlace`); it listens on the picture, so the
+program's own listeners keep every event, and it takes only the title's
+spare room. A Grid button in the heading of each picture but a goal
+lesson's goal turns the grid and the readout off and on for every picture
+on the page (the root's `nomi-grid-off` class and each button's
+`aria-pressed`). The grid is on until the reader turns it off, and the
+page keeps that choice in `localStorage` (`nomi-grid`); a page whose
+storage throws keeps it for the page. `test/picture-grid.test.mjs` holds
+the client to this.
+
 A still picture's button is Run, which reads Stop while the program runs,
 and Stop ends it. An animation has a time control under its canvas
 instead (`timeControl`), there from the start and in the static view of a
@@ -271,8 +295,9 @@ several files is in the page as the editor's first view, built by
 build alike: the editor's box and classes, its tab strip or file tree with
 the open file marked, the file the editor opens on (`firstFile` in
 `highlight.mjs`, which the editor calls too), and the output panel with
-the block's picture and recorded output, or a predict block's question in
-their place. Its `<code>` holds the block's whole text with every other
+the block's picture, with its grid and its Grid button shown pressed, and
+recorded output, or a predict block's question in their place. A reader
+who turned the grid off sees it go when the script loads. Its `<code>` holds the block's whole text with every other
 line in hidden spans, and the editor reads its source from there. So the
 editor takes the room its view took, and nothing below the block moves; a
 lesson's view keeps the room of the bar that goes under the editor in its

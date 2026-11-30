@@ -377,11 +377,47 @@ export function stageOf(frame) {
   return m && Number(m[1]) > 0 && Number(m[2]) > 0 ? [Number(m[1]), Number(m[2])] : null;
 }
 
+// The stage a picture has when its frame names none: std::picture's
+// default.
+export const DEFAULT_STAGE = [400, 300];
+
+// The picture's coordinate grid (tour-client.mjs's drawingStage and
+// rehype-shiki.mjs's staticView draw it over the canvas) has a line at each
+// multiple of GRID_STEP strictly inside the stage.
+export const GRID_STEP = 100;
+
+// gridLines answers the grid's lines over a stage of shape, [width,
+// height]: { axis, value, at } for each, axis "x" for a line across the
+// stage at x = value and "y" for one up it at y = value, and at its place
+// as a percent of the stage's width from the left edge, or of its height
+// from the top. The origin is the stage's center, x grows to the right and
+// y grows up.
+export function gridLines([width, height]) {
+  const lines = [];
+  const along = (axis, half, place) => {
+    for (let v = -Math.floor(half / GRID_STEP) * GRID_STEP; v < half; v += GRID_STEP) {
+      if (v > -half) lines.push({ axis, value: v, at: Number(place(v).toFixed(3)) });
+    }
+  };
+  along("x", width / 2, (x) => ((x + width / 2) / width) * 100);
+  along("y", height / 2, (y) => ((height / 2 - y) / height) * 100);
+  return lines;
+}
+
+// stagePoint answers the point of a stage of shape, [width, height], that a
+// pointer at (left, top) shows, each a fraction of the picture's width or
+// height from its left or top edge, as [x, y] rounded to whole units.
+export function stagePoint([width, height], left, top) {
+  const round = (v) => Math.round(v) + 0;
+  return [round(left * width - width / 2), round(height / 2 - top * height)];
+}
+
 // The words a block's editor and its static rendering share: the output
 // panel's heading, a picture's title (a goal lesson's two are the goal's
-// and the reader's), and a ```nomi-run predict block's question and its
-// button.
+// and the reader's), the button that shows and hides a picture's grid,
+// and a ```nomi-run predict block's question and its button.
 export const OUTPUT_LABEL = "Output";
+export const GRID_LABEL = "Grid";
 export const PICTURE_LABEL = "Picture";
 export const GOAL_LABEL = "Goal";
 export const YOURS_LABEL = "Yours";

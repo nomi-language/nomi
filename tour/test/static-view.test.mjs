@@ -1,7 +1,8 @@
 // A ```nomi-run block of several files arrives in the page as its editor's
 // first view (rehype-shiki.mjs's staticView): the files' tabs with the open
 // one marked, that file alone, and the output panel with the block's
-// picture, an animation's time control and the recorded output, while its
+// picture (with its grid and its Grid button, pressed), an animation's
+// time control and the recorded output, while its
 // <code> still holds the block's
 // whole text for the editor. The first test holds the build's HTML to that.
 // The second loads the page into headless Chrome with the site's
@@ -62,7 +63,7 @@ test("a block of several files is built as its editor's first view", async () =>
 
   const draws = await build(fence("nomi-run", "", source, frame(60)));
   assert.match(draws, /data-nomi-draws="1"/);
-  assert.match(draws, /<div class="nomi-stage"><div class="nomi-out-head" data-pagefind-ignore=""><span class="nomi-out-title">Picture<\/span><\/div><div class="nomi-stage-canvas" style="--stage-width:400;--stage-height:300"><\/div><\/div>/);
+  assert.match(draws, /<div class="nomi-stage"><div class="nomi-out-head" data-pagefind-ignore=""><span class="nomi-out-title">Picture<\/span><span class="nomi-stage-where"><\/span><span class="nomi-grid-button">Grid<\/span><\/div><div class="nomi-stage-canvas" style="--stage-width:400;--stage-height:300"><\/div><div class="nomi-stage-grid" [^>]*>(<span class="nomi-grid-[xy][^"]*" style="[^"]*">-?\d+<\/span>){6}<\/div><\/div>/);
   assert.match(draws, /<span hidden data-nomi-frame="" data-pagefind-ignore="">Stage/);
   assert.doesNotMatch(draws, /nomi-stage-control|data-nomi-animates/, "a still has no time control");
 
@@ -70,7 +71,7 @@ test("a block of several files is built as its editor's first view", async () =>
   // under its canvas, as the editor first shows it.
   const animates = await build(fence("nomi-run", "", source, `${frame(60)}\nlater frame:\nStage{width: 400, height: 300}\n${circle(70)}`));
   assert.match(animates, /data-nomi-animates="1"/);
-  assert.match(animates, /<div class="nomi-stage-canvas" style="--stage-width:400;--stage-height:300"><\/div><div class="nomi-stage-control" style="--stage-width:400;--stage-height:300" data-pagefind-ignore=""><span class="nomi-hold-button is-held">Play<\/span><input type="range" class="nomi-stage-time" min="0" max="1000" value="0" disabled aria-hidden="true" tabindex="-1"><span class="nomi-stage-tick">tick 0<\/span><\/div><\/div>/);
+  assert.match(animates, /<div class="nomi-stage-canvas" style="--stage-width:400;--stage-height:300"><\/div><div class="nomi-stage-grid" [\s\S]*?<\/div><div class="nomi-stage-control" style="--stage-width:400;--stage-height:300" data-pagefind-ignore=""><span class="nomi-hold-button is-held">Play<\/span><input type="range" class="nomi-stage-time" min="0" max="1000" value="0" disabled aria-hidden="true" tabindex="-1"><span class="nomi-stage-tick">tick 0<\/span><\/div><\/div>/);
 
   const predict = await build(fence("nomi-run", "predict", source, "printed"));
   assert.match(predict, /<div class="nomi-out-panel is-predicting">/);
@@ -82,7 +83,7 @@ test("a block of several files is built as its editor's first view", async () =>
     ...fence("nomi-solution", "", twoFiles("play.circle(100)"), frame(100)),
   ]);
   assert.match(lesson, /data-nomi-lesson="1"/);
-  assert.match(lesson, /<div class="nomi-goal-pair"><div class="nomi-stage"><div class="nomi-out-head" data-pagefind-ignore=""><span class="nomi-out-title">Goal<\/span>[\s\S]*?<span class="nomi-out-title">Yours<\/span>/);
+  assert.match(lesson, /<div class="nomi-goal-pair"><div class="nomi-stage"><div class="nomi-out-head" data-pagefind-ignore=""><span class="nomi-out-title">Goal<\/span><span class="nomi-stage-where"><\/span><\/div>[\s\S]*?<span class="nomi-out-title">Yours<\/span><span class="nomi-stage-where"><\/span><span class="nomi-grid-button">Grid<\/span><\/div>/);
 
   // A block with a file under a directory lists its files in a tree.
   const tree = await build(fence("nomi-run", "", `// FILE: main.nomi\n${program("x")}\n\n// FILE: lib/shapes.nomi\npub fn x() -> Int\n    1\nend\n\n// FILE: nomi.toml\n${toml}`, ""));
@@ -172,8 +173,12 @@ test("a block of several files takes the same room before its editor opens as af
     const measure = `(() => [...document.querySelectorAll("p.after")].map((p) => {
       let block = p.previousElementSibling;
       while (block && !block.matches(".nomi-interactive, pre, .nomi-lesson-bar")) block = block.previousElementSibling;
-      const box = (block.matches(".nomi-lesson-bar") ? block.previousElementSibling : block).getBoundingClientRect();
-      return { name: p.textContent, height: Math.round(box.height), below: Math.round(p.getBoundingClientRect().top - box.top) };
+      const widget = block.matches(".nomi-lesson-bar") ? block.previousElementSibling : block;
+      const box = widget.getBoundingClientRect();
+      // Where the picture's Grid button is, from the block's top left.
+      const grid = widget.querySelector(".nomi-grid-button")?.getBoundingClientRect();
+      const at = grid && grid.width > 0 ? [Math.round(grid.left - box.left), Math.round(grid.top - box.top)] : null;
+      return { name: p.textContent, height: Math.round(box.height), below: Math.round(p.getBoundingClientRect().top - box.top), grid: at };
     }))()`;
     // At a desktop's width and at a phone's, where a file tree is a menu.
     for (const width of [1200, 390]) {
@@ -196,7 +201,7 @@ test("a block of several files takes the same room before its editor opens as af
       await new Promise((r) => setTimeout(r, 300));
     })()`);
     const after = await browser.evaluate(measure);
-    const rows = before.map((b, i) => ({ ...b, after: after[i].height, belowAfter: after[i].below }));
+    const rows = before.map((b, i) => ({ ...b, after: after[i].height, belowAfter: after[i].below, gridAfter: after[i].grid }));
     t.diagnostic(`${width}px: ${JSON.stringify(rows)}`);
     for (const r of rows) {
       // A block of one file is a plain code block until its editor opens.
@@ -205,6 +210,9 @@ test("a block of several files takes the same room before its editor opens as af
       // and by a line where its label makes it wrap.
       if (r.name === "one file" || r.name === "stops") continue;
       assert.ok(Math.abs(r.belowAfter - r.below) <= 4, `${width}px, ${r.name}: the text after the block moves from ${r.below}px below its top to ${r.belowAfter}px`);
+      if (r.grid || r.gridAfter) {
+        assert.ok(r.grid && r.gridAfter && Math.abs(r.grid[0] - r.gridAfter[0]) <= 1 && Math.abs(r.grid[1] - r.gridAfter[1]) <= 1, `${width}px, ${r.name}: the Grid button moves from ${r.grid} to ${r.gridAfter}`);
+      }
     }
     }
   } finally {

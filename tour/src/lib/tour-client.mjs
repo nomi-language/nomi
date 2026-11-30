@@ -21,7 +21,9 @@
 // Served statically from /nomi/ (no bundling); web-tree-sitter + the wasm load
 // lazily when the first example scrolls into view.
 import {
+  DEFAULT_STAGE,
   GOAL_LABEL,
+  GRID_LABEL,
   OUTPUT_LABEL,
   PICTURE_LABEL,
   PREDICT_BUTTON,
@@ -30,11 +32,13 @@ import {
   fileLanguage,
   fileTree,
   firstFile,
+  gridLines,
   isSetupFile,
   render,
   renderData,
   splitFiles,
   stageOf,
+  stagePoint,
   usesTree,
 } from "./highlight.mjs";
 
@@ -1834,13 +1838,97 @@ function timeControl() {
   };
 }
 
+// A picture's coordinate grid: a line at each multiple of GRID_STEP inside
+// the stage, numbered along its bottom and left edges (gridLines), drawn by
+// the page over the canvas and not by the program, so the canvas, its
+// frames and a goal lesson's comparison never hold it. Beside it the
+// picture's heading reads the point under the pointer ("x 120, y -80").
+// The grid is shown on every picture of the page or on none: a Grid button
+// on each picture but a goal lesson's goal turns it on and off everywhere
+// (the root's nomi-grid-off class, which tour.css reads, and each button's
+// aria-pressed). It is on until the reader turns it off, and that choice is
+// kept in localStorage. rehype-shiki.mjs's static view draws the same grid
+// and button.
+const GRID_STORE = "nomi-grid";
+let gridShown = true;
+try {
+  gridShown = localStorage.getItem(GRID_STORE) !== "off";
+} catch {
+  // No storage: the grid is on.
+}
+
+// showGrid shows the grid on every picture (shown) or hides it, and keeps
+// the choice.
+function showGrid(shown) {
+  gridShown = shown;
+  try {
+    if (shown) localStorage.removeItem(GRID_STORE);
+    else localStorage.setItem(GRID_STORE, "off");
+  } catch {
+    // The choice holds for this page.
+  }
+  markGrid();
+}
+
+// markGrid marks the page and every Grid button with whether the grid shows.
+function markGrid() {
+  document.documentElement.classList.toggle("nomi-grid-off", !gridShown);
+  for (const b of document.querySelectorAll("button.nomi-grid-button")) b.setAttribute("aria-pressed", String(gridShown));
+}
+markGrid();
+
+// gridButton builds a picture's Grid button.
+function gridButton() {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "nomi-grid-button";
+  b.textContent = GRID_LABEL;
+  b.title = "Show the stage's coordinates";
+  b.setAttribute("aria-pressed", String(gridShown));
+  b.addEventListener("click", () => showGrid(!gridShown));
+  return b;
+}
+
+// stageGrid builds the grid over a canvas whose stage is shape, [width,
+// height]: a line for each of gridLines, which carries its number.
+function stageGrid(shape) {
+  const g = document.createElement("div");
+  g.className = "nomi-stage-grid";
+  g.setAttribute("aria-hidden", "true");
+  g.style.setProperty("--stage-width", String(shape[0]));
+  g.style.setProperty("--stage-height", String(shape[1]));
+  for (const line of gridLines(shape)) {
+    const s = document.createElement("span");
+    s.className = "nomi-grid-" + line.axis + (line.value === 0 ? " is-origin" : "");
+    s.style[line.axis === "x" ? "left" : "top"] = line.at + "%";
+    s.textContent = String(line.value);
+    g.append(s);
+  }
+  return g;
+}
+
+// pointerPlace answers the point of the stage of shape that pointer event e
+// is over on canvas c ("x 120, y -80"), or "" off the canvas's drawing.
+function pointerPlace(c, shape, e) {
+  if (!(c.clientWidth > 0 && c.clientHeight > 0)) return "";
+  const box = c.getBoundingClientRect();
+  const left = (e.clientX - box.left - c.clientLeft) / c.clientWidth;
+  const top = (e.clientY - box.top - c.clientTop) / c.clientHeight;
+  if (left < 0 || left > 1 || top < 0 || top > 1) return "";
+  const [x, y] = stagePoint(shape, left, top);
+  return `x ${x}, y ${y}`;
+}
+
 // drawingStage builds a block's picture, titled label. launch(canvases)
 // starts the program on canvases[0], an OffscreenCanvas, and a partner's
 // on canvases[1], or with no OffscreenCanvas in this browser (null) runs
 // its tests, and answers the runs' ids, this picture's first; the block
 // calls ended(id) when a run reports its end, and shown(id, tick) for each
-// frame it draws. With no launch the picture only shows frames, and has no
-// button: a goal lesson's goal. With animates the picture's program runs
+// frame it draws. Every picture has the grid and the pointer's readout, and
+// one with a launch a Grid button (the section above). With no launch the
+// picture only shows frames, and has no button: a goal lesson's goal, whose
+// grid the reader's picture's Grid button reaches. With animates the
+// picture's program runs
 // on, and the picture has a time control (timeControl, stage.control) in
 // place of a Run button; without it, a Run button that reads Stop while
 // the program runs. partner, a picture with no launch, is a goal that
@@ -1858,7 +1946,9 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   const note = document.createElement("span");
   note.className = "nomi-out-note";
   note.hidden = true;
-  head.append(title, note);
+  const where = document.createElement("span");
+  where.className = "nomi-stage-where";
+  head.append(title, note, where);
   el.append(head);
   const supported =
     typeof OffscreenCanvas === "function" &&
@@ -1871,19 +1961,22 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   button.type = "button";
   button.className = "nomi-run-button";
   if (launch && !control) head.append(button);
+  if (launch) head.append(gridButton());
   let canvas = null;
+  let grid = null; // the grid over the canvas
+  let shape = DEFAULT_STAGE; // the stage the canvas shows
   // fresh puts a new canvas in the old one's place, since a canvas is
   // handed to the worker once, shaped like the stage of text, a frame's
-  // text.
+  // text, and draws the grid over it for that stage.
   const fresh = (text = frame) => {
     const c = document.createElement("canvas");
     c.className = "nomi-stage-canvas";
-    const shape = stageOf(text);
-    if (shape) {
-      [c.width, c.height] = shape;
+    const named = stageOf(text);
+    if (named) {
+      [c.width, c.height] = named;
       for (const e of [c, control?.el]) {
-        e?.style.setProperty("--stage-width", String(shape[0]));
-        e?.style.setProperty("--stage-height", String(shape[1]));
+        e?.style.setProperty("--stage-width", String(named[0]));
+        e?.style.setProperty("--stage-height", String(named[1]));
       }
     }
     if (launch) {
@@ -1895,10 +1988,25 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     if (canvas) canvas.replaceWith(c);
     else el.append(c);
     canvas = c;
+    const now = named ?? DEFAULT_STAGE;
+    if (!grid || now[0] !== shape[0] || now[1] !== shape[1]) {
+      shape = now;
+      const g = stageGrid(shape);
+      if (grid) grid.replaceWith(g);
+      else c.after(g);
+      grid = g;
+    }
     return c;
   };
   fresh();
   if (control) el.append(control.el);
+  // The readout names the point of the stage under the pointer, and
+  // nothing while the pointer is elsewhere. It listens on the picture, not
+  // the canvas, and takes nothing from the program's own listeners.
+  el.addEventListener("pointermove", (e) => {
+    where.textContent = e.target === canvas ? pointerPlace(canvas, shape, e) : "";
+  });
+  el.addEventListener("pointerleave", () => (where.textContent = ""));
   // size is the canvas's box in device pixels, or its own size before it
   // has a box.
   const size = (c) => {
