@@ -98,8 +98,8 @@ It means that on line 8, 21 characters along, there is no color called
 One more step changes the size of a picture. `picture.size(200)` makes it
 twice as big, and `picture.size(50)` makes it half as big.
 
-`picture.circle(40) |> picture.size(200) |> picture.move(50, 40)` grows a circle to
-twice its size, then moves it. It draws a circle that reaches 80 from its
+A pipeline of `picture.circle(40)`, then `picture.size(200)`, then
+`picture.move(50, 40)` grows a circle to twice its size, then moves it. It draws a circle that reaches 80 from its
 center, with its center at 50, 40.
 
 The program below has the same two steps the other way around: it moves
@@ -156,7 +156,8 @@ import
 end
 
 fn main()
-    picture.rectangle(400, 60) |> canvas.show()
+    picture.rectangle(400, 60)
+    |> canvas.show()
 end
 ```
 <!-- expect
@@ -177,7 +178,9 @@ import
 end
 
 fn main()
-    picture.rectangle(400, 60) |> picture.fill(.Green) |> canvas.show()
+    picture.rectangle(400, 60)
+    |> picture.fill(.Green)
+    |> canvas.show()
 end
 ```
 <!-- expect
@@ -196,7 +199,9 @@ import
 end
 
 fn main()
-    picture.rectangle(400, 60) |> picture.fill(.Green) |> canvas.show()
+    picture.rectangle(400, 60)
+    |> picture.fill(.Green)
+    |> canvas.show()
 end
 ```
 <!-- expect

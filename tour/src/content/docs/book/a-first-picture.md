@@ -18,7 +18,8 @@ import
 end
 
 fn main()
-    picture.circle(60) |> canvas.show()
+    picture.circle(60)
+    |> canvas.show()
 end
 ```
 <!-- expect
@@ -32,8 +33,8 @@ follows it one line at a time, from the top down. Press **Run**, just above
 the canvas, and the computer follows this program and draws the circle
 again.
 
-The line that does the work is `picture.circle(60) |> canvas.show()`. It does
-two things: it makes a circle, and then it shows it.
+Two lines do the work. `picture.circle(60)` makes a circle, and the line
+under it, `|> canvas.show()`, shows it.
 
 **Making the circle: `picture.circle(60)`**
 
@@ -52,8 +53,8 @@ Making a circle does not put it anywhere you can see. `canvas` is a second
 library, for the box under the program. Its `show` function puts a picture
 there.
 
-- `|>` hands the circle to `show`. It takes what is on its left, the
-  circle, and gives it to the function on its right. It is called a
+- `|>` hands the circle to `show`. It takes what the line above it made,
+  the circle, and gives it to the function that follows. It is called a
   **pipe**, because the circle travels through it from one function to the
   next.
 - `show` has nothing in its parentheses. The picture is all it needs to
@@ -95,7 +96,8 @@ import
 end
 
 fn main()
-    picture.rectangle(20, 200) |> canvas.show()
+    picture.rectangle(20, 200)
+    |> canvas.show()
 end
 ```
 <!-- expect
@@ -122,7 +124,8 @@ import
 end
 
 fn main()
-    picture.circle(30) |> canvas.show()
+    picture.circle(30)
+    |> canvas.show()
 end
 ```
 <!-- expect
@@ -142,7 +145,8 @@ import
 end
 
 fn main()
-    picture.circle(100) |> canvas.show()
+    picture.circle(100)
+    |> canvas.show()
 end
 ```
 <!-- expect
@@ -161,7 +165,8 @@ import
 end
 
 fn main()
-    picture.rectangle(160, 80) |> canvas.show()
+    picture.rectangle(160, 80)
+    |> canvas.show()
 end
 ```
 <!-- expect
@@ -181,7 +186,8 @@ import
 end
 
 fn main()
-    picture.rectangle(80, 160) |> canvas.show()
+    picture.rectangle(80, 160)
+    |> canvas.show()
 end
 ```
 <!-- expect
@@ -201,8 +207,8 @@ Rectangle{width: 80, height: 160, fill: Paint{red: 0, green: 0, blue: 0}, outlin
   and what it needs to know goes in its parentheses.
 - `picture.circle(60)` asks for a circle 60 from center to edge, and
   `picture.rectangle(160, 100)` for a rectangle 160 wide and 100 tall.
-- `|>` is a **pipe**. It takes what is on its left and gives it to the
-  function on its right. `canvas.show()` puts the picture it is given on the
+- `|>` is a **pipe**. It takes what the line above it made and gives it to
+  the function that follows. `canvas.show()` puts the picture it is given on the
   canvas.
 
 Next: [Color and place](/book/color-and-place/), where the circle becomes
