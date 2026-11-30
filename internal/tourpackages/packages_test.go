@@ -131,7 +131,7 @@ func TestSource_AnImportWithNoEntryIsRefused(t *testing.T) {
 		t.Errorf("a block that names sqlite and imports sqlkit: %v\nwant:\n%s", err, want)
 	}
 
-	picture := "import play\n\nfn main()\n    play.animate(view)\nend\n"
+	picture := "import play\n\nfn main()\n    play.game(start, update, view)\nend\n"
 	_, err = tourpackages.Source(picture)
 	want = "main.nomi:1:8: no nomi.toml of this example names the package play in its [dependencies]\n" +
 		"main.nomi:1:8: help: add a nomi.toml that names it, a section `// FILE: nomi.toml` holding:\n" +

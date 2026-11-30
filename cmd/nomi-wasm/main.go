@@ -96,7 +96,7 @@ func run(this js.Value, args []js.Value) any {
 }
 
 // runForFrame runs src, its main and then its tests, on a recording screen
-// with no input, so `show` presents its one frame and `animate` and `game`
+// with no input, so `show` presents its one frame and `run` and `animate`
 // their first before the screen closes, and adds to runSource's answer how
 // the first frame src presented (an empty frame for none) compares with
 // goal, a frame's text (comparison). The page runs a goal lesson so only

@@ -1,6 +1,6 @@
 ---
 title: Play demo
-description: Three programs that draw with the play package, one still picture, one animation and one game.
+description: Three programs that draw, one still picture, one animation and one game.
 pagefind: false
 ---
 
@@ -8,8 +8,9 @@ Each block below draws on a stage above its output. The picture is the
 program's first frame until you press Run. While a block runs, its Run
 button reads Stop.
 
-The blocks use the `play` package. Each one's `nomi.toml` tab names it with
-a `dir` entry, where the page keeps its copy. In a project of your own,
+The still picture and the animation use std::canvas alone. The game uses
+the `play` package, and its `nomi.toml` tab names it with a `dir` entry,
+where the page keeps its copy. In a project of your own,
 `nomi add github.com/nomi-language/nomi/lib/play` adds it.
 
 A still picture:
@@ -44,23 +45,14 @@ Restore
 An animation, a picture for each tick:
 
 ```nomi-run
-// FILE: main.nomi
 import
+    std::canvas
     std::picture
-    play
 end
 
 fn main()
-    play.animate(fn tick -> picture.text("🚀") |> picture.move(tick * 2 - 200, 0))
+    canvas.animate(fn tick -> picture.text("🚀") |> picture.move(tick * 2 - 200, 0))
 end
-
-// FILE: nomi.toml
-[package]
-name = "flight"
-entry_points = ["main"]
-
-[dependencies]
-play = { dir = "tour_packages/play" }
 ```
 <!-- expect
 first frame:

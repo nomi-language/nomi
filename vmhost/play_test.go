@@ -8,48 +8,8 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// The `play` package's entry points, run as a block of the beginners' book
-// runs them, with lib/play attached (bookSource), over a recording display.
-
-const animateRocket = `import
-    std::picture
-    play
-end
-
-fn main()
-    play.animate(fn tick -> picture.text("🚀") |> picture.move(tick, 0))
-end
-`
-
-// animate presents its first frame at tick 0 and one more for each input,
-// and returns when the display closes.
-func TestPlay_AnimatePresentsAFramePerTick(t *testing.T) {
-	rec := vmhost.NewRecordingDisplay(make([]vmhost.DisplayInput, 3)...)
-	if _, err := runDrawing(t, animateRocket, vmhost.WithDisplay(rec)); err != nil {
-		t.Fatal(err)
-	}
-	frames := rec.Frames()
-	if len(frames) != 4 {
-		t.Fatalf("animate presented %d frames over 3 inputs, want 4", len(frames))
-	}
-	for tick, f := range frames {
-		if len(f.Steps) < 2 || f.Steps[1].Op != stdcanvas.OpMove || f.Steps[1].X != int64(tick) {
-			t.Errorf("frame %d is not the rocket at tick %d:\n%s", tick, tick, f.Text())
-		}
-	}
-}
-
-// A long animation runs in constant stack: 10,000 ticks return.
-func TestPlay_ALongAnimationReturns(t *testing.T) {
-	const ticks = 10_000
-	rec := vmhost.NewRecordingDisplay(make([]vmhost.DisplayInput, ticks)...)
-	if _, err := runDrawing(t, animateRocket, vmhost.WithDisplay(rec)); err != nil {
-		t.Fatal(err)
-	}
-	if n := len(rec.Frames()); n != ticks+1 {
-		t.Fatalf("animate presented %d frames over %d inputs, want %d", n, ticks, ticks+1)
-	}
-}
+// The `play` package's game, run as a block of the beginners' book runs
+// it, with lib/play attached (bookSource), over a recording display.
 
 const shipGame = `import
     std::picture.{self, Picture}

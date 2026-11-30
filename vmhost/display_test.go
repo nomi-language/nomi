@@ -178,6 +178,81 @@ end
 	}
 }
 
+// run shows view of the start, then view of each state update answers,
+// one per input, on the stage it is given, and returns when the display
+// closes.
+func TestDisplay_RunShowsTheStartThenEachUpdate(t *testing.T) {
+	src := `import
+    std::canvas.{self, Input, Stage}
+    std::picture
+end
+
+fn grow(radius: Int, input: Input) -> Int
+    if Set.contains(input.keys, "Space") then radius + 10 else radius + 1
+end
+
+fn main()
+    canvas.run(5, grow, Stage{width: 640, height: 360}, fn radius -> picture.circle(radius))
+end
+`
+	space := vmhost.DisplayInput{Keys: []string{"Space"}}
+	rec := vmhost.NewRecordingDisplay(vmhost.DisplayInput{}, space, vmhost.DisplayInput{})
+	if _, err := runDrawing(t, src, vmhost.WithDisplay(rec)); err != nil {
+		t.Fatal(err)
+	}
+	frames := rec.Frames()
+	want := []int64{5, 6, 16, 17}
+	if len(frames) != len(want) {
+		t.Fatalf("run presented %d frames over 3 inputs, want %d", len(frames), len(want))
+	}
+	for i, f := range frames {
+		if f.Stage != (stdcanvas.Stage{Width: 640, Height: 360}) || len(f.Steps) != 1 || f.Steps[0].Op != stdcanvas.OpCircle || f.Steps[0].Radius != want[i] {
+			t.Errorf("frame %d is not a circle of radius %d on the stage 640 by 360:\n%s", i, want[i], f.Text())
+		}
+	}
+}
+
+const animateRocket = `import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(fn tick -> picture.text("🚀") |> picture.move(tick, 0))
+end
+`
+
+// animate presents view(0) first and view of the next tick for each input,
+// on the stage 400 by 300 when the program names none, and returns when the
+// display closes.
+func TestDisplay_AnimatePresentsAFramePerTick(t *testing.T) {
+	rec := vmhost.NewRecordingDisplay(make([]vmhost.DisplayInput, 3)...)
+	if _, err := runDrawing(t, animateRocket, vmhost.WithDisplay(rec)); err != nil {
+		t.Fatal(err)
+	}
+	frames := rec.Frames()
+	if len(frames) != 4 {
+		t.Fatalf("animate presented %d frames over 3 inputs, want 4", len(frames))
+	}
+	for tick, f := range frames {
+		if f.Stage != (stdcanvas.Stage{Width: 400, Height: 300}) || len(f.Steps) < 2 || f.Steps[1].Op != stdcanvas.OpMove || f.Steps[1].X != int64(tick) {
+			t.Errorf("frame %d is not the rocket at tick %d:\n%s", tick, tick, f.Text())
+		}
+	}
+}
+
+// A long animation runs in constant stack: 10,000 ticks return.
+func TestDisplay_ALongAnimationReturns(t *testing.T) {
+	const ticks = 10_000
+	rec := vmhost.NewRecordingDisplay(make([]vmhost.DisplayInput, ticks)...)
+	if _, err := runDrawing(t, animateRocket, vmhost.WithDisplay(rec)); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(rec.Frames()); n != ticks+1 {
+		t.Fatalf("animate presented %d frames over %d inputs, want %d", n, ticks, ticks+1)
+	}
+}
+
 // A program run with no display stops at its first drawing with one line.
 func TestDisplay_WithNoDisplayAProgramThatDrawsStops(t *testing.T) {
 	src := `import
