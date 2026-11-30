@@ -411,6 +411,35 @@ func lessonBug(page string, b doctest.Block) *doctest.Block {
 	return bug
 }
 
+// lessonHintRefusal answers why the ```nomi-hint fences of a lesson block
+// b in its page, those after it and before the next lesson block, are
+// refused, or "". A lesson has none, one or several, and the page shows
+// them one at a time, in order (tour-client.mjs, lessonOf), so they are
+// the fences right after the block, with no other fence among them and
+// its ```nomi-solution after them, and none is empty.
+func lessonHintRefusal(page string, b doctest.Block) string {
+	leading := true
+	for _, f := range doctest.Fences(page) {
+		if f.Line <= b.Line {
+			continue
+		}
+		if f.Lang == "nomi-run" && f.HasInfo(doctest.InfoLesson) {
+			break
+		}
+		if f.Lang != "nomi-hint" {
+			leading = false
+			continue
+		}
+		if !leading {
+			return fmt.Sprintf("a lesson's ```nomi-hint fences come together right after the lesson block, before its ```nomi-solution, and the one at line %d comes after another fence", f.Line)
+		}
+		if strings.TrimSpace(f.Code) == "" {
+			return fmt.Sprintf("a lesson's ```nomi-hint fence holds a hint, and the one at line %d is empty", f.Line)
+		}
+	}
+	return ""
+}
+
 func lessonFence(page string, b doctest.Block, lang string) *doctest.Block {
 	for _, s := range doctest.ExtractBlocks(page, lang) {
 		if s.Line > b.Line {
@@ -613,6 +642,44 @@ func TestTourDoctest_AMultiFileLessonOfEachKind(t *testing.T) {
 	}
 	if got, want := withLessonTests(bug.Code, 0, doubleTest), doubleProject("n + 2", doubleTest); got != want {
 		t.Errorf("the reader's tests go after the bug's code in main.nomi:\n%s\nwant\n%s", got, want)
+	}
+}
+
+// A lesson may have no hint, one or several, together right after its
+// block; it is refused when a hint comes after another fence, its
+// solution or a plain block, and when a hint is empty.
+func TestTourDoctest_ALessonsHints(t *testing.T) {
+	lesson := "```nomi-run lesson\n" + doubleProject("n", doubleTest) + "\n```\n\n"
+	solution := "```nomi-solution\n" + doubleProject("n * 2", doubleTest) + "\n```\n\n"
+	hint := func(text string) string { return "```nomi-hint\n" + text + "\n```\n\n" }
+	next := "```nomi-run lesson\n" + doubleProject("n", doubleTest) + "\n```\n\n" + hint("After the next lesson.") + solution
+	for _, c := range []struct {
+		name, page, want string
+	}{
+		{"no hint", lesson + solution, ""},
+		{"one hint", lesson + hint("Multiply.") + solution, ""},
+		{"three hints", lesson + hint("Look at the test.") + hint("It wants twice n.") + hint("Multiply n by 2.") + solution, ""},
+		{"three hints, the next lesson's after them", lesson + hint("One.") + hint("Two.") + hint("Three.") + solution + next, ""},
+		{"a hint after the solution", lesson + hint("One.") + solution + hint("Two."),
+			"a lesson's ```nomi-hint fences come together right after the lesson block, before its ```nomi-solution, and the one at line "},
+		{"a plain block between two hints", lesson + hint("One.") + "```nomi\nfn f() -> Int\n    1\nend\n```\n\n" + hint("Two.") + solution,
+			"a lesson's ```nomi-hint fences come together right after the lesson block, before its ```nomi-solution, and the one at line "},
+		{"an empty hint", lesson + hint("One.") + hint("  ") + solution,
+			"a lesson's ```nomi-hint fence holds a hint, and the one at line "},
+	} {
+		b := doctest.ExtractBlocks(c.page, "nomi-run")[0]
+		got := lessonHintRefusal(c.page, b)
+		if c.want == "" {
+			if got != "" {
+				t.Errorf("%s: refused with %q", c.name, got)
+			}
+			continue
+		}
+		if got == "" {
+			t.Errorf("%s: the lesson is admitted", c.name)
+		} else if !strings.HasPrefix(got, c.want) {
+			t.Errorf("%s: refused with\n%s\nwant\n%s", c.name, got, c.want)
+		}
 	}
 }
 

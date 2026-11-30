@@ -2301,10 +2301,10 @@ function tabKeys(ta, hint) {
 // its first frame with the goal (drawOnStage). A goal that moves records a
 // later frame too (data-nomi-goal-later), which the reader's frame at that
 // tick must match, and its picture's Run plays the solution there
-// (blockPicture), its code still hidden. The ```nomi-hint
-// and ```nomi-solution fences that follow the block arrive as hidden
-// siblings (rehype-shiki.mjs), and the bar under the widget reveals them:
-// the hint first, then the solution. A lesson is one file or several
+// (blockPicture), its code still hidden. The ```nomi-hint fences (none,
+// one or several) and the ```nomi-solution fence that follow the block
+// arrive as hidden siblings (rehype-shiki.mjs), and the bar under the
+// widget reveals them: the hints one at a time, then the solution. A lesson is one file or several
 // (`// FILE:` sections), and a block of either kind wires it the same way:
 // lessonOf, blockPicture, blockRuns and drawOnStage serve both. Nothing is
 // kept between visits: a lesson starts from its starter each time.
@@ -2447,7 +2447,7 @@ async function solutionTabs(solution, framed) {
   });
 }
 
-// lessonOf collects the lesson's hint, solution and goal before the block
+// lessonOf collects the lesson's hints, solution and goal before the block
 // is replaced by its widget, and answers what attaches the lesson's bar,
 // its goal (a goal lesson's, or null) and how Check runs the reader's code
 // in a lesson with tests (mode: dispatch's), for a block of one file or of
@@ -2455,11 +2455,11 @@ async function solutionTabs(solution, framed) {
 // since its main waits for a screen (its picture's Run runs that).
 function lessonOf(pre) {
   const draws = pre.dataset.nomiDraws === "1";
-  let hint = null;
+  const hints = [];
   let solution = null;
   let bug = null;
   for (let el = pre.nextElementSibling; el; el = el.nextElementSibling) {
-    if (el.matches("[data-nomi-hint]")) hint = el;
+    if (el.matches("[data-nomi-hint]")) hints.push(el);
     else if (el.matches("[data-nomi-solution]")) solution = el;
     else if (el.matches("[data-nomi-bug]")) bug = el.textContent;
     else if (el.querySelector?.("[data-nomi-lesson]") || el.matches("pre, .nomi-interactive")) break;
@@ -2500,16 +2500,26 @@ function lessonOf(pre) {
       bar.append(note);
       const buttons = document.createElement("div");
       buttons.className = "nomi-lesson-buttons";
-      if (hint) {
+      if (hints.length > 0) {
+        // The hints open one at a time, in order, each under the ones
+        // shown, and stay open. The next hint and the solution open under
+        // the last hint shown, so the row of buttons moves from the bar to
+        // just after it.
+        let shown = 0;
         const showHint = document.createElement("button");
         showHint.type = "button";
         showHint.className = "nomi-lesson-button";
         showHint.textContent = "Show a hint";
         showHint.addEventListener("click", () => {
+          const hint = hints[shown++];
           hint.hidden = false;
+          if (shown < hints.length) {
+            showHint.textContent = "Show another hint";
+            hint.after(buttons);
+            showHint.focus();
+            return;
+          }
           showHint.hidden = true;
-          // The solution opens under the hint, so its button goes there
-          // too: the row moves from the bar to just after the hint.
           if (showSolution) {
             showSolution.hidden = false;
             hint.after(buttons);
@@ -2523,7 +2533,7 @@ function lessonOf(pre) {
         showSolution.type = "button";
         showSolution.className = "nomi-lesson-button";
         showSolution.textContent = "Show the solution";
-        showSolution.hidden = !!hint;
+        showSolution.hidden = hints.length > 0;
         showSolution.addEventListener("click", async () => {
           buttons.remove();
           await solutionTabs(solution, pre.dataset.nomiFramed === "1");

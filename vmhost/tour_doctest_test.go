@@ -45,6 +45,7 @@ import (
 // with the lines to add (tourpackages.Source). A block that draws runs on a
 // recording screen, and its expect block ends with the first frame it drew
 // (withTourFrame). A ```nomi-run lesson block is held by checkTourLesson,
+// its hints by lessonHintRefusal,
 // and a goal lesson's ```nomi-solution fence is followed by an expect
 // block holding its goal, written by the same regeneration.
 func TestTourDoctests(t *testing.T) {
@@ -132,7 +133,11 @@ func TestTourDoctests(t *testing.T) {
 			if b.HasInfo(doctest.InfoLesson) {
 				solution := lessonSolution(string(data), b)
 				bug := lessonBug(string(data), b)
+				hints := lessonHintRefusal(string(data), b)
 				t.Run(name, func(t *testing.T) {
+					if hints != "" {
+						t.Fatalf("%s:\n%s", hints, b.Code)
+					}
 					record, goal := checkTourLesson(t, b, solution, bug)
 					if regenerate {
 						shownAt[chapter] = append(shownAt[chapter], tourShown{Line: b.Line, Text: record}, tourShown{Line: solution.Line, Text: goal})

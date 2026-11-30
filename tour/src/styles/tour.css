@@ -2120,7 +2120,7 @@ dialog.nomi-modal::backdrop {
 }
 /* The text after a lesson starts the next thing, often the next lesson,
    so it keeps more room above it than a paragraph does: after the lesson's
-   bar, its hint, the row of buttons under the hint or its solution,
+   bar, its hints, the row of buttons under the hints or its solution,
    whichever is the last one showing. The static view's bottom margin
    (.is-static.is-lesson) counts the same room. */
 :is(.nomi-lesson-bar, .nomi-lesson-hint, .nomi-lesson-buttons, .nomi-lesson-solution) {
