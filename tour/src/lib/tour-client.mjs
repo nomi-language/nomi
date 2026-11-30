@@ -2301,7 +2301,10 @@ function drawOnStage(block, stage, out, code, files, canvases, parser, query, pa
     onCompared: (c) => {
       compared = c;
       judge("", "");
-      if (!c.matches && block.req === id) stage.seek(c.tick);
+      // A run that starts right and differs later is held at that tick,
+      // the two frames side by side. One whose first frame differs plays
+      // on: held at tick 0, Play would seem to have done nothing.
+      if (!c.matches && c.tick > 0 && block.req === id) stage.seek(c.tick);
     },
     onRun: (output, error, _written, stage_, answered) => {
       stage.ended(id);
