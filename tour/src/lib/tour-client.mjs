@@ -2732,11 +2732,12 @@ async function enhance(pre) {
       rerun();
     }, isStdlibTest ? "formatTestBody" : "format");
   };
-  // After an edit the code runs again, except a block its picture's Run
-  // runs (blockRuns): the edit stops it.
+  // After a format the code runs again, so that its output names the new
+  // lines, except a block its picture's Run runs (blockRuns): formatting
+  // keeps a program's meaning, so the picture is still this text's, and a
+  // program running on it keeps running.
   const rerun = () => {
-    if (runs.onStage) stage.edited();
-    else run();
+    if (!runs.onStage) run();
   };
   // Leaving the editor formats text a run found good, as saving does.
   const formatIfLeft = () => {
@@ -3434,11 +3435,12 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       if (p.code === code) p.layer.draw(captures, sem?.[p.file.name] || [], code, frame?.[p.file.name] ?? null);
     }
   };
-  // After an edit the code runs again, except a block its picture's Run
-  // runs (blockRuns): the edit stops it.
+  // After a format the code runs again, so that its output names the new
+  // lines, except a block its picture's Run runs (blockRuns): formatting
+  // keeps a program's meaning, so the picture is still this text's, and a
+  // program running on it keeps running.
   const rerun = () => {
-    if (runs.onStage) stage.edited();
-    else run();
+    if (!runs.onStage) run();
   };
   const drawRun = (canvas) => {
     const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
