@@ -312,10 +312,16 @@ function postDisplay(call, ...args) {
 }
 
 // postStill draws frame, a recorded frame's text, on canvas, an
-// OffscreenCanvas the worker takes.
-function postStill(frame, canvas) {
+// OffscreenCanvas the worker takes and keeps under key, the picture's,
+// until the picture's next still or forgetStill.
+function postStill(key, frame, canvas) {
   ensureWorker();
-  worker.postMessage({ op: "still", frame, canvas }, [canvas]);
+  worker.postMessage({ op: "still", key, frame, canvas }, [canvas]);
+}
+
+// forgetStill tells the worker a picture no longer shows its still.
+function forgetStill(key) {
+  worker?.postMessage({ op: "forget", key });
 }
 
 function dispatchStdlibTest(id, moduleName, context, source, cbs) {
@@ -1697,6 +1703,7 @@ let activeStage = null;
 // have drawn it yet, so each is drawn again on the worker that follows
 // (drawingStage's redraw).
 const stillStages = new Set();
+let stageSeq = 0;
 function redrawStills() {
   for (const stage of [...stillStages]) stage.redraw();
 }
@@ -1830,6 +1837,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
   };
   let runId = null; // the run in flight, or null
   let unwire = null;
+  const key = ++stageSeq; // the worker's name for this picture's still
   let stillText = null; // the still frame the picture shows, or null
   let redraws = 0;
   const show = (running) => {
@@ -1850,7 +1858,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
       if (!supported || text === null || runId !== null) return;
       stillText = text;
       stillStages.add(stage);
-      postStill(text, handOver(fresh(text)));
+      postStill(key, text, handOver(fresh(text)));
     },
     // redraw draws the still again after its worker was replaced, twice
     // at most, so a worker that never loads does not have it ask forever.
@@ -1863,6 +1871,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL) {
       activeStage = stage;
       stillText = null;
       stillStages.delete(stage);
+      forgetStill(key);
       button.classList.remove("is-stale");
       show(true);
       if (!supported) {

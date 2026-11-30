@@ -28,7 +28,8 @@
 //                                            // key(code, down), pointer(x, y), button(down),
 //                                            // letGo(), resize(width, height) of its canvas
 //                                            // in device pixels, stop()
-//        { op: "still", frame, canvas }      // draw a recorded frame's text on canvas
+//        { op: "still", key, frame, canvas } // draw a recorded frame's text on canvas, and keep it
+//        { op: "forget", key }               // that picture shows another canvas now
 //   out: { id, kind: "start" }               // the run starts: the wasm and any module
 //                                            // it imports are loaded
 //        { id, kind: "sem", semtokens, frame } // analyzer tokens and frame lines (semOf)
@@ -190,6 +191,9 @@ let drawing = null;
 // enough for the page's frame budget and costs nothing per frame.
 const FRAME_REPORT_MS = 250;
 
+// The canvases showing a still frame, by the page's key for each picture.
+const stills = new Map();
+
 function handleOne(msg) {
   if (msg.op === "display") {
     const call = drawing?.events?.[msg.call];
@@ -198,9 +202,27 @@ function handleOne(msg) {
   }
   if (msg.op === "still") {
     // A block that draws shows its recorded first frame until the reader
-    // runs it, drawn as the program draws it (nomiStill).
-    const r = callGo(() => self.nomiStill(msg.canvas.getContext("2d"), msg.frame));
-    if (!r.failure && r.value) console.warn("nomi: a recorded frame does not draw: " + r.value);
+    // runs it, drawn as the program draws it (nomiStill). The worker keeps
+    // the canvas, by the page's key for its picture, so that it is not
+    // collected while the page shows it, and draws the frame again when
+    // the browser gives the canvas back a drawing context it had taken
+    // away (a GPU reset, a tab long in the background), after which the
+    // canvas is blank.
+    const still = { canvas: msg.canvas, frame: msg.frame };
+    const draw = () => {
+      const r = callGo(() => self.nomiStill(still.canvas.getContext("2d"), still.frame));
+      if (!r.failure && r.value) console.warn("nomi: a recorded frame does not draw: " + r.value);
+    };
+    stills.set(msg.key, still);
+    still.canvas.addEventListener?.("contextrestored", () => {
+      if (stills.get(msg.key) === still && !dead) draw();
+    });
+    draw();
+    return;
+  }
+  if (msg.op === "forget") {
+    // The page put another canvas in that picture's place.
+    stills.delete(msg.key);
     return;
   }
 
