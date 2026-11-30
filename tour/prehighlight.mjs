@@ -52,27 +52,40 @@ function decode(s) {
     .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
     .replace(/&amp;/g, "&"); // last, so &amp;lt; -> &lt; not <
 }
-// highlight renders a block. A multi-file one is rendered a file at a time,
-// each in its own language as its editor tab shows it (renderFiles): a Nomi
-// file with the semantic tokens the editor gets for its tab, from the
+// highlight renders a block, and answers its HTML and the frame lines the
+// wasm answered with its tokens. A multi-file one is rendered a file at a
+// time, each in its own language as its editor tab shows it (renderFiles): a
+// Nomi file with the semantic tokens the editor gets for its tab, from the
 // analysis of the whole block; a nomi.toml or JSON file in its colors. A
 // runnable block of several files shows only the file its editor opens on
 // (firstFile), as rehype-shiki.mjs's staticView laid it out; a static
-// block shows every file.
-function highlight(code, runnable) {
+// block shows every file. A ```nomi-run frame block (framed) has its frame
+// lines muted, as its editor mutes them.
+function highlight(code, runnable, framed) {
   const sections = fileSections(code);
   if (!sections) {
     const captures = query.captures(parser.parse(code).rootNode);
-    const sem = JSON.parse(globalThis.nomiSemTokens(code) || "[]");
-    return render(captures, sem, code);
+    const sem = JSON.parse(globalThis.nomiSemTokens(code) || "{}");
+    const frame = sem.frame ?? null;
+    return { html: render(captures, sem.tokens ?? [], code, framed ? { frameLines: frame ?? [] } : {}), frame };
   }
   const nomiFiles = sections.files.filter((f) => fileLanguage(f.name) === "nomi").map((f) => f.name);
   const sem = JSON.parse(globalThis.nomiSemTokensIn(code, ...nomiFiles) || "{}");
+  const frame = sem.frame ?? {};
   const shown = runnable && sections.files.length > 1 ? firstFile(sections.files) : -1;
-  return renderFiles(sections, (name, lang, text) => {
-    if (lang === "nomi") return render(query.captures(parser.parse(text).rootNode), sem[name] ?? [], text);
-    return renderData(lang, text);
+  const html = renderFiles(sections, (name, lang, text) => {
+    if (lang !== "nomi") return renderData(lang, text);
+    const options = framed ? { frameLines: frame[name] ?? [] } : {};
+    return render(query.captures(parser.parse(text).rootNode), sem.tokens?.[name] ?? [], text, options);
   }, shown);
+  return { html, frame };
+}
+
+// A block's HTML attribute that holds a ```nomi-run frame block's frame
+// lines, which its editor mutes from its first paint (tour-client.mjs's
+// frameSeed).
+function frameAttr(frame) {
+  return ` data-nomi-frame-lines="${JSON.stringify(frame).replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`;
 }
 
 // A block's recorded output follows its <code> as a hidden span, which is
@@ -82,10 +95,11 @@ function highlight(code, runnable) {
 const BLOCK = /<pre([^>]*)><code class="language-(nomi(?:-run|-test)?)"([^>]*)>([\s\S]*?)<\/code>((?:<span hidden[\s\S]*?)?)<\/pre>/g;
 function processHtml(html) {
   const highlighted = html.replace(BLOCK, (_m, preAttrs, lang, codeAttrs, body, hidden) => {
-    const hl = highlight(decode(body.replace(/<[^>]*>/g, "")).replace(/\n$/, ""), lang !== "nomi");
+    const framed = /\bdata-nomi-framed="1"/.test(preAttrs);
+    const { html: hl, frame } = highlight(decode(body.replace(/<[^>]*>/g, "")).replace(/\n$/, ""), lang !== "nomi", framed);
     return lang === "nomi"
       ? `<div class="nomi-chip nomi-chip-nomi"><pre class="nomi-tour nomi-code-nomi">${hl}</pre></div>`
-      : `<pre${preAttrs}><code class="language-${lang}"${codeAttrs}>${hl}</code>${hidden}</pre>`;
+      : `<pre${preAttrs}${framed ? frameAttr(frame) : ""}><code class="language-${lang}"${codeAttrs}>${hl}</code>${hidden}</pre>`;
   });
   return highlighted.replace(
     /<pre class="nomi-tour"([^>]*)><span class="line">/g,

@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/nomi-language/nomi/internal/doctest"
+	"github.com/nomi-language/nomi/internal/highlight"
 	"github.com/nomi-language/nomi/internal/tourpackages"
 	"github.com/nomi-language/nomi/internal/virtualproject"
 	"github.com/nomi-language/nomi/vmhost"
@@ -31,7 +32,8 @@ import (
 // block must compile and is not run. A `read-only:<glob>` word marks data
 // files the run must not read, and the run must read every data file not
 // marked (checkTourReads). A ```nomi-run predict block runs as any other
-// and needs the expect block its page reveals (predictErrors). Any other
+// and needs the expect block its page reveals (predictErrors). A
+// ```nomi-run frame block declares a `fn main` (frameErrors). Any other
 // info word fails. Plain
 // ```nomi blocks are highlighted-only snippets.
 // Content lives in the Astro Starlight site at tour/src/content/docs/.
@@ -106,6 +108,10 @@ func TestTourDoctests(t *testing.T) {
 				continue
 			}
 			if msg := predictErrors(b); msg != "" {
+				t.Errorf("%s: %s:\n%s", name, msg, b.Code)
+				continue
+			}
+			if msg := frameErrors(b); msg != "" {
 				t.Errorf("%s: %s:\n%s", name, msg, b.Code)
 				continue
 			}
@@ -242,6 +248,48 @@ func TestTourDoctest_APredictBlockRevealsItsRecord(t *testing.T) {
 	for i, b := range blocks {
 		if got := predictErrors(b); got != want[i] {
 			t.Errorf("block %d (%v): %q, want %q", i, b.Info, got, want[i])
+		}
+	}
+}
+
+// frameErrors answers what keeps a ```nomi-run frame block from being one,
+// or "": the page mutes the block's frame, its imports and the first and
+// last lines of its `fn main` (highlight.FrameLines), so the block's entry
+// declares a `fn main`.
+func frameErrors(b doctest.Block) string {
+	if !b.HasInfo(doctest.InfoFrame) {
+		return ""
+	}
+	project, err := virtualproject.FromMarkedSource(b.Code)
+	if err != nil {
+		return "" // the run reports a block it cannot read
+	}
+	if _, main := highlight.FrameLines(project.EntrySource); !main {
+		return "a frame block mutes the first and last lines of its fn main, so it needs a fn main"
+	}
+	return ""
+}
+
+// A frame block needs a fn main, in its one file or among its files, and
+// combines with the other words.
+func TestTourDoctest_AFrameBlockHasAMain(t *testing.T) {
+	page := "```nomi-run frame\nimport std::io\n\nfn main()\n    io.println(\"hi\")\nend\n```\n\n" +
+		"```nomi-run frame predict\n// FILE: shapes.nomi\npub fn two() -> Int\n    2\nend\n\n// FILE: main.nomi\nimport shapes\n\nfn main()\n    dbg shapes.two()\nend\n```\n\n" +
+		"```nomi-run frame\nfn two() -> Int\n    2\nend\n\ntest \"two\"\n    assert two() == 2\nend\n```\n\n" +
+		"```nomi-run frame\n// FILE: shapes.nomi\npub fn two() -> Int\n    2\nend\n```\n"
+	want := []string{
+		"",
+		"",
+		"a frame block mutes the first and last lines of its fn main, so it needs a fn main",
+		"a frame block mutes the first and last lines of its fn main, so it needs a fn main",
+	}
+	blocks := doctest.ExtractBlocks(page, "nomi-run")
+	if len(blocks) != len(want) {
+		t.Fatalf("%d blocks, want %d", len(blocks), len(want))
+	}
+	for i, b := range blocks {
+		if got := frameErrors(b); got != want[i] {
+			t.Errorf("block %d (%v): %q, want %q\n%s", i, b.Info, got, want[i], b.Code)
 		}
 	}
 }

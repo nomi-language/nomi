@@ -10,10 +10,10 @@
 //	nomiTool(source, module, name) -> { output, error, stage, source, files } // `nomi tool` in a block's project
 //	nomiFormat(source)          -> { output: string, error: string } // format source
 //	nomiFormatTestBody(source)  -> { output: string, error: string }
-//	nomiSemTokens(source)       -> string (JSON)                     // semantic tokens
+//	nomiSemTokens(source)       -> string (JSON {tokens, frame})     // semantic tokens and frame lines
 //	nomiHover(source, line, col) -> string (markdown)               // LSP hover
 //	nomiHoverIn(source, file, line, col) -> string (markdown)       // hover in one tab of a multi-file source
-//	nomiSemTokensIn(source, ...files) -> string (JSON {file: tokens}) // semantic tokens per tab
+//	nomiSemTokensIn(source, ...files) -> string (JSON {tokens, frame}, each {file: ...}) // per tab
 //	nomiCompleteIn(source, file, line, col) -> string (JSON {items, cut}) // completions in one tab
 //
 // both running entirely client-side — the engine behind an interactive language
@@ -339,24 +339,37 @@ func semTokensOf(toks []semtokens.Token) []semToken {
 	return out
 }
 
-// semTokensSrc returns the analyzer's semantic tokens for args[0] as a JSON
-// array, for the browser to overlay on tree-sitter's syntactic highlighting,
-// with the tokens that have effects marked from what a hover
-// there reads (reachedOf).
+// semAnswer is what nomiSemTokens answers for a source, and
+// nomiSemTokensIn for its tabs, each by its file name: the tokens the
+// browser overlays on tree-sitter's syntactic highlighting, and the frame
+// lines a ```nomi-run frame block draws muted (highlight.FrameLines), null
+// for a file that does not parse.
+type semAnswer[T, F any] struct {
+	Tokens T `json:"tokens"`
+	Frame  F `json:"frame"`
+}
+
+// noSem is semTokensSrc's answer when it has none.
+const noSem = `{"tokens":[],"frame":null}`
+
+// semTokensSrc returns the analyzer's semantic tokens for args[0] and its
+// frame lines as JSON (semAnswer), with the tokens that have effects
+// marked from what a hover there reads (reachedOf).
 func semTokensSrc(this js.Value, args []js.Value) (res any) {
 	defer func() {
 		if recover() != nil {
-			res = "[]"
+			res = noSem
 		}
 	}()
 	if len(args) < 1 {
-		return "[]"
+		return noSem
 	}
 	src := args[0].String()
 	toks := highlight.SemanticTokens(src, std.Shared(), reachedOf(src), highlight.InFile(highlight.SingleFile))
-	data, err := json.Marshal(semTokensOf(toks))
+	frame, _ := highlight.FrameLines(src)
+	data, err := json.Marshal(semAnswer[[]semToken, []int]{Tokens: semTokensOf(toks), Frame: frame})
 	if err != nil {
-		return "[]"
+		return noSem
 	}
 	return string(data)
 }
@@ -494,28 +507,31 @@ func completeInSrc(this js.Value, args []js.Value) (res any) {
 	return string(data)
 }
 
-// semTokensInSrc answers the semantic tokens of every Nomi tab of a
-// multi-file source (args[0]) as a JSON object from the tab's file name
-// (args[1..], `cart.nomi`) to its tokens, positions in the tab's own text,
-// marked as semTokensSrc marks them.
+// semTokensInSrc answers the semantic tokens and frame lines of every Nomi
+// tab of a multi-file source (args[0]) as JSON (semAnswer), each an object
+// from the tab's file name (args[1..], `cart.nomi`) to its tokens or its
+// lines, positions in the tab's own text, the tokens marked as
+// semTokensSrc marks them.
 func semTokensInSrc(this js.Value, args []js.Value) (res any) {
+	const none = `{"tokens":{},"frame":{}}`
 	defer func() {
 		if recover() != nil {
-			res = "{}"
+			res = none
 		}
 	}()
 	if len(args) < 1 {
-		return "{}"
+		return none
 	}
 	prog := programOf(args[0].String())
 	reached := reachedOf(args[0].String())
-	out := map[string][]semToken{}
+	out := semAnswer[map[string][]semToken, map[string][]int]{Tokens: map[string][]semToken{}, Frame: map[string][]int{}}
 	for _, name := range args[1:] {
-		out[name.String()] = semTokensOf(prog.SemanticTokensIn(name.String(), reached))
+		out.Tokens[name.String()] = semTokensOf(prog.SemanticTokensIn(name.String(), reached))
+		out.Frame[name.String()] = prog.FrameLinesIn(name.String())
 	}
 	data, err := json.Marshal(out)
 	if err != nil {
-		return "{}"
+		return none
 	}
 	return string(data)
 }

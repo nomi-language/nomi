@@ -11,7 +11,7 @@ to draw a bigger circle, a smaller one, and a rectangle.
 Below is a program. Under it is the **stage**, the box where the program's
 pictures appear. The page already shows the picture this program draws.
 
-```nomi-run
+```nomi-run frame
 // FILE: main.nomi
 import play
 
@@ -48,11 +48,9 @@ value and the program does something different.
 `|> play.show()` puts the circle on the stage. Read `|>` as "then": make a
 circle of 60, then show it.
 
-The other lines are in every program in this book. `import play` lets the
-program use the drawing words that start with `play.`. The tab named
-`nomi.toml` says where `play` comes from. `fn main()` marks where the
-program starts, and `end` marks where it stops. Later chapters explain
-them.
+The muted lines are the frame, and every program in this book has one. The
+line inside the frame is the one you change. The tab named `nomi.toml` says
+where `play` comes from, and later chapters explain the frame.
 
 ## Change it
 
@@ -71,7 +69,7 @@ how wide the rectangle is, and the second is how tall.
 Read this program and decide what it will draw: which shape, and which way
 it is longer. Then press **Show me**.
 
-```nomi-run predict
+```nomi-run predict frame
 // FILE: main.nomi
 import play
 
@@ -104,7 +102,7 @@ your picture and tells you whether it matches the goal.
 
 This program draws a circle of 30. Make it draw a circle of 100.
 
-```nomi-run lesson
+```nomi-run lesson frame
 // FILE: main.nomi
 import play
 
@@ -155,7 +153,7 @@ Circle{radius: 100, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 A door is taller than it is wide. This door is 80 wide and 160 tall, but
 it lies on its side. Stand it up.
 
-```nomi-run lesson
+```nomi-run lesson frame
 // FILE: main.nomi
 import play
 

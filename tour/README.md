@@ -94,6 +94,26 @@ holds each error block's stage to its record's shape.
 `astro.config.mjs` passes a hash of `rehype-shiki.mjs` as the plugin's
 option, so an edit to it clears Astro's cache of rendered pages.
 
+**Frame lines.** A `frame` block (`data-nomi-framed`) mutes the lines
+every program has: its imports, the line that opens `fn main` and the line
+of main's `end`. The wasm finds them in the parsed file
+(`highlight.FrameLines`) and answers them with the tokens, `{ tokens,
+frame }` from `nomiSemTokens`, and per tab from `nomiSemTokensIn`, which the
+worker posts with its `sem` message. `editorLayer` in
+`src/lib/tour-client.mjs` gives each character of those lines the class
+`nomi-frame` (`render`'s `frameLines`), which `tour.css` draws at
+`--tour-frame`'s opacity, the least that keeps the line's keywords, names
+and types at 3:1 against the editor's background. Between answers, and
+while the code does not parse (a frame of null), it keeps the last answer's
+lines, carried onto the edited text by the lines before and after the edit
+(`carryLines`), and the line the cursor is on is never muted.
+`prehighlight.mjs` mutes them in the built page and bakes the answer into
+the block's `<pre>` (`data-nomi-frame-lines`; a static view's `<pre>` keeps
+`data-nomi-framed` for it), so the editor mutes them from its
+first paint; under `astro dev` a block shows them unmuted until the worker
+answers. A frame lesson's solution mutes its frame too, asking the worker
+when the page has not baked it.
+
 **Blocks that draw.** A block whose expect block has a `first frame:`
 section draws: `rehype-shiki.mjs` marks it `data-nomi-draws` and carries
 the frame's text beside the record. `drawingStage` in `tour-client.mjs`

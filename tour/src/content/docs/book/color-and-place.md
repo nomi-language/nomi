@@ -11,7 +11,7 @@ the stage. The result is a sun.
 
 This program draws the sun.
 
-```nomi-run
+```nomi-run frame
 // FILE: main.nomi
 import play
 
@@ -100,7 +100,7 @@ The program below has the same two steps the other way around: it moves
 first, then grows. Decide where its circle will be and how big, then press
 **Show me**.
 
-```nomi-run predict
+```nomi-run predict frame
 // FILE: main.nomi
 import play
 
@@ -149,7 +149,7 @@ you whether it matches the goal.
 This program draws a strip of grass as wide as the stage: a rectangle 400
 wide and 60 tall. Make it green.
 
-```nomi-run lesson
+```nomi-run lesson frame
 // FILE: main.nomi
 import play
 
@@ -201,7 +201,7 @@ Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outl
 The grass is green now, but it is in the middle of the stage. Move it down
 until its bottom edge lies along the bottom of the stage.
 
-```nomi-run lesson
+```nomi-run lesson frame
 // FILE: main.nomi
 import play
 
