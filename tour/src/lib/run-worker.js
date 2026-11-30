@@ -31,8 +31,9 @@
 //        { op: "still", frame, canvas }      // draw a recorded frame's text on canvas
 //   out: { id, kind: "start" }               // the run starts: the wasm and any module
 //                                            // it imports are loaded
-//        { id, kind: "sem", semtokens }      // analyzer tokens — computed first,
-//                                            // ({ file: tokens } for a multi-file run)
+//        { id, kind: "sem", semtokens, frame } // analyzer tokens and frame lines (semOf)
+//                                            // — computed first, ({ file: ... } for a
+//                                            // multi-file run)
 //        { id, kind: "run", output, error, stage, written } // so a hanging run still highlights;
 //                                            // written: the files the tools wrote, by path;
 //                                            // stage: where it failed ("compile", "run",
@@ -47,7 +48,7 @@
 //        { id, op: "hover", markdown }        // hover reply
 //        { id, op: "complete", items, cut }   // completion reply: the items nomiCompleteIn
 //                                            // answers, cut when it capped the list
-//        { id, op: "sem", semtokens }         // semantic tokens reply
+//        { id, op: "sem", semtokens, frame }  // semantic tokens and frame lines reply
 //   out: { type: "ready" }                   // wasm loaded, queued work flushed
 //        { type: "exited" }                  // the Go runtime stopped; replace this worker
 //
@@ -242,16 +243,8 @@ function handleOne(msg) {
   // A block asks for its tokens when the page loads: its output panel shows
   // its recorded output until the reader edits it (or presses Run).
   if (msg.op === "sem") {
-    const r = callGo(() =>
-      msg.files ? self.nomiSemTokensIn(msg.source, ...msg.files) : self.nomiSemTokens(msg.source),
-    );
-    let semtokens = msg.files ? {} : [];
-    if (!r.failure) {
-      try {
-        semtokens = JSON.parse(r.value || (msg.files ? "{}" : "[]"));
-      } catch (_) {}
-    }
-    postMessage({ id: msg.id, op: "sem", semtokens });
+    const { semtokens, frame } = semOf(msg, msg.source);
+    postMessage({ id: msg.id, op: "sem", semtokens, frame });
     return;
   }
 
@@ -298,16 +291,8 @@ function handleOne(msg) {
   // that then hangs in nomiRun gets full (analyzer-refined) highlighting.
   // A multi-file source's tokens are each tab's, from one analysis of the
   // whole program, which the hovers that follow reuse.
-  let semtokens = msg.files ? {} : [];
-  const sem = callGo(() =>
-    msg.files ? self.nomiSemTokensIn(source, ...msg.files) : self.nomiSemTokens(source),
-  );
-  if (!sem.failure) {
-    try {
-      semtokens = JSON.parse(sem.value || (msg.files ? "{}" : "[]"));
-    } catch (_) {}
-  }
-  postMessage({ id: msg.id, kind: "sem", semtokens });
+  const sem = semOf(msg, source);
+  postMessage({ id: msg.id, kind: "sem", semtokens: sem.semtokens, frame: sem.frame });
 
   if (msg.op === "draw" && !sem.failure) {
     startDrawing(msg, source, printed, written);
@@ -327,6 +312,26 @@ function handleOne(msg) {
   const answer = { id: msg.id, kind: "run", output, error: res.error, stage: res.stage || "", written };
   if (msg.mode === "frame") answer.compared = comparedOf(res);
   postMessage(answer);
+}
+
+// semOf asks the wasm for source's tokens and frame lines (nomiSemTokens,
+// or nomiSemTokensIn for msg's tabs), as a "sem" message carries them:
+// semtokens, and frame, the lines a ```nomi-run frame block draws muted
+// (null for a file that does not parse), each by its tab's file name for
+// a multi-file source. failure is the call's, which leaves no tokens and
+// no frame.
+function semOf(msg, source) {
+  const r = callGo(() => (msg.files ? self.nomiSemTokensIn(source, ...msg.files) : self.nomiSemTokens(source)));
+  let semtokens = msg.files ? {} : [];
+  let frame = msg.files ? {} : null;
+  if (!r.failure) {
+    try {
+      const answer = JSON.parse(r.value);
+      semtokens = answer.tokens ?? semtokens;
+      frame = answer.frame ?? frame;
+    } catch (_) {}
+  }
+  return { failure: r.failure, semtokens, frame };
 }
 
 // comparedOf is how a run's first frame compares with a goal lesson's goal,

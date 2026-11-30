@@ -7,6 +7,8 @@
 // tokens onto the tree-sitter grammar's syntactic captures to render HTML, the
 // same two-layer model Zed uses. Both the static tour and the live playground
 // go through that one renderer, so there is no separate highlight definition.
+// The same answer carries each file's frame lines (FrameLines), which a
+// ```nomi-run frame block draws muted.
 //
 // A tour editor's completion is the language server's (internal/completion),
 // answered by a Completer: the block's tabs open as documents in a

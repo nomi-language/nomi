@@ -137,7 +137,7 @@ function ensureWorker() {
       const f = semCbs.get(m.id);
       if (f) {
         semCbs.delete(m.id);
-        f.cb(m.semtokens);
+        f.cb(m.semtokens, m.frame);
       }
       return;
     }
@@ -152,7 +152,7 @@ function ensureWorker() {
     if (m.kind === "sem") {
       clearTimeout(p.loadTimer);
       p.runTimer = setTimeout(() => fail(m.id), p.budget);
-      p.cbs.onSem?.(m.semtokens);
+      p.cbs.onSem?.(m.semtokens, m.frame);
     } else if (m.kind === "frame") {
       // A block that draws presented a frame: its frame budget starts again.
       clearTimeout(p.runTimer);
@@ -313,9 +313,9 @@ function requestFormat(source, cb, op = "format") {
   postFormat(id, { cb, msg: { id, op, source } });
 }
 
-// requestSem asks for a source's semantic tokens without running it (a
-// block before its first run); files names a multi-file source's Nomi tabs,
-// as for a run.
+// requestSem asks for a source's semantic tokens and frame lines without
+// running it (a block before its first run), which cb hears as (tokens,
+// frame); files names a multi-file source's Nomi tabs, as for a run.
 let semSeq = 0;
 function postSem(id, f) {
   ensureWorker();
@@ -2301,11 +2301,14 @@ function lessonNoteElement(note, groups) {
 // sections) as the lesson's own editor shows its files: a tab per file
 // (tabsNav), opening on the first that is no setup file, each file
 // highlighted in its language and read-only. A solution of one file stays
-// the highlighted block it is.
-async function solutionTabs(solution) {
+// the highlighted block it is. The solution of a ```nomi-run frame lesson
+// (framed) mutes each Nomi file's frame, as the lesson's editor does, once
+// the worker answers its tokens.
+async function solutionTabs(solution, framed) {
   if (solution.dataset.tabs) return;
   solution.dataset.tabs = "1";
-  const files = splitFiles(solution.querySelector("pre")?.textContent.replace(/\n+$/, "") ?? "");
+  const source = solution.querySelector("pre")?.textContent.replace(/\n+$/, "") ?? "";
+  const files = splitFiles(source);
   if (!files || files.length < 2) return;
   const { parser, query } = await syntax();
   const view = document.createElement("div");
@@ -2330,13 +2333,21 @@ async function solutionTabs(solution) {
     pane.hidden = i !== first;
     const code = document.createElement("pre");
     code.className = "nomi-tour nomi-hl";
-    code.innerHTML = lang === "nomi" ? render(query.captures(parser.parse(file.body).rootNode), [], file.body) : renderData(lang, file.body);
+    const captures = lang === "nomi" ? query.captures(parser.parse(file.body).rootNode) : null;
+    code.innerHTML = captures ? render(captures, [], file.body) : renderData(lang, file.body);
     pane.append(code);
     editors.append(pane);
-    return { file, pane };
+    return { file, pane, code, captures };
   });
   tabsNav(view, bar, panes, first, (i) => panes.forEach((p, j) => (p.pane.hidden = i !== j)));
   solution.replaceChildren(view);
+  if (!framed) return;
+  const nomi = panes.filter((p) => p.captures);
+  requestSem(source, nomi.map((p) => p.file.name), (sem, frame) => {
+    for (const p of nomi) {
+      p.code.innerHTML = render(p.captures, sem?.[p.file.name] || [], p.file.body, { frameLines: frame?.[p.file.name] ?? [] });
+    }
+  });
 }
 
 // lessonOf collects the lesson's hint, solution and goal before the block
@@ -2407,7 +2418,7 @@ function lessonOf(pre) {
         showSolution.hidden = !!hint;
         showSolution.addEventListener("click", async () => {
           showSolution.hidden = true;
-          await solutionTabs(solution);
+          await solutionTabs(solution, pre.dataset.nomiFramed === "1");
           solution.hidden = false;
         });
         buttons.append(showSolution);
@@ -2501,6 +2512,84 @@ function lessonOf(pre) {
   };
 }
 
+// editorLayer draws the highlight layer hl of the editor whose textarea is
+// ta: draw(captures, sem, code, frame) renders code with the grammar's
+// captures and the analyzer's tokens, as each paint of an editor does. In
+// a ```nomi-run frame block (framed) it also mutes the block's frame, the
+// lines cmd/nomi-wasm answers with the tokens (frame, null for code that
+// does not parse): the last answer's lines, carried onto the code as it is
+// now (carryLines), so a paint between answers, or of code that does not
+// parse, mutes the lines it knew. seed is an answer the build baked into
+// the page ({ code, lines }), or null. The line the cursor is on is never
+// muted, and the layer is drawn again when the cursor changes line. An
+// answer for code the textarea no longer holds, which arrives after the
+// reader typed on, is not drawn.
+function editorLayer(hl, ta, framed, seed = null) {
+  let drawn = null;
+  let known = framed ? seed : null;
+  let cursor = 0;
+  const cursorLine = () => (document.activeElement === ta ? lineAt(ta.value, ta.selectionStart) : 0);
+  const paint = () => {
+    const options = known
+      ? { ...EDITOR_RENDER, frameLines: carryLines(known.code, drawn.code, known.lines).filter((l) => l !== cursor) }
+      : EDITOR_RENDER;
+    hl.innerHTML = render(drawn.captures, drawn.sem, drawn.code, options);
+  };
+  if (framed) {
+    const follow = () => {
+      const line = cursorLine();
+      if (line === cursor) return;
+      cursor = line;
+      if (drawn) paint();
+    };
+    for (const type of ["focus", "blur", "keyup", "mouseup", "select"]) ta.addEventListener(type, follow);
+    document.addEventListener("selectionchange", follow);
+  }
+  return {
+    draw(captures, sem, code, frame = null) {
+      if (code !== ta.value) return;
+      if (framed && frame) known = { code, lines: frame };
+      drawn = { captures, sem: sem || [], code };
+      if (framed) cursor = cursorLine();
+      paint();
+    },
+  };
+}
+
+// lineAt is the 1-based line of text that offset falls on.
+function lineAt(text, offset) {
+  let line = 1;
+  for (let i = 0; i < offset && i < text.length; i++) if (text[i] === "\n") line++;
+  return line;
+}
+
+// carryLines answers lines, 1-based lines of the text from, as lines of the
+// text to: a line in the lines the two texts start with alike keeps its
+// number, one in the lines they end with alike moves as they do, and one
+// between them, a line an edit changed, is dropped.
+function carryLines(from, to, lines) {
+  if (from === to) return lines;
+  const a = from.split("\n");
+  const b = to.split("\n");
+  let head = 0;
+  while (head < a.length && head < b.length && a[head] === b[head]) head++;
+  let tail = 0;
+  while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  return lines.flatMap((l) => (l <= head ? [l] : l > a.length - tail ? [l + b.length - a.length] : []));
+}
+
+// frameSeed is the frame lines the build baked into a ```nomi-run frame
+// block's page for its code (prehighlight.mjs, data-nomi-frame-lines): an
+// array for a block of one file, an object by file name for one of
+// several, or null when the page has none.
+function frameSeed(pre) {
+  try {
+    return pre.dataset.nomiFrameLines ? JSON.parse(pre.dataset.nomiFrameLines) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function enhance(pre) {
   if (pre.dataset.enhanced) return;
   pre.dataset.enhanced = "1";
@@ -2527,6 +2616,9 @@ async function enhance(pre) {
   // checks its tests alone.
   const frame = isStdlibTest ? null : frameOf(pre);
   const draws = frame !== null;
+  // ```nomi-run frame: the lines every program has (its imports, main's
+  // first line and its end) are drawn muted (editorLayer).
+  const framed = pre.dataset.nomiFramed === "1";
 
   const files = isStdlibTest ? null : splitFiles(source);
   if (files && files.length > 1) {
@@ -2538,7 +2630,7 @@ async function enhance(pre) {
       .split(" ")
       .filter(Boolean)
       .map((w) => ({ module: w.slice(0, w.indexOf("/")), name: w.slice(w.indexOf("/") + 1) }));
-    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools, predict, frame, lesson);
+    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools, predict, frame, lesson, framed);
   }
   const runs = blockRuns(draws, manual, lesson);
 
@@ -2575,11 +2667,13 @@ async function enhance(pre) {
   ta.value = source;
 
   const block = { hl, ta, out, captures: null, code: "", req: 0 };
+  const seed = frameSeed(pre);
+  const layer = editorLayer(hl, ta, framed, Array.isArray(seed) ? { code: source, lines: seed } : null);
 
   const paint = () => {
     block.code = ta.value;
     block.captures = query.captures(parser.parse(block.code).rootNode);
-    hl.innerHTML = render(block.captures, [], block.code, EDITOR_RENDER); // syntactic now; semantic arrives async
+    layer.draw(block.captures, [], block.code); // syntactic now; semantic arrives async
   };
   let formatToken = 0;
   let cleanFormatSource = null;
@@ -2624,8 +2718,8 @@ async function enhance(pre) {
     runner({
       onLoading: status.loading,
       onStart: status.started,
-      onSem: (sem) => {
-        if (block.req === id) hl.innerHTML = render(captures, sem, code, EDITOR_RENDER);
+      onSem: (sem, frame) => {
+        if (block.req === id) layer.draw(captures, sem, code, frame);
       },
       onRun: (output, error, _written, stage_) => {
         if (block.req !== id) return;
@@ -2651,8 +2745,8 @@ async function enhance(pre) {
   };
   const drawRun = (canvas) => {
     const { code, captures } = block;
-    return drawOnStage(block, stage, out, code, undefined, canvas, parser, query, (sem) => {
-      hl.innerHTML = render(captures, sem, code, EDITOR_RENDER);
+    return drawOnStage(block, stage, out, code, undefined, canvas, parser, query, (sem, frame) => {
+      layer.draw(captures, sem, code, frame);
     }, lesson);
   };
 
@@ -2712,8 +2806,8 @@ async function enhance(pre) {
   const id = ++reqSeq;
   block.req = id;
   const { code, captures } = block;
-  requestSem(code, null, (sem) => {
-    if (block.req === id && sem) hl.innerHTML = render(captures, sem, code, EDITOR_RENDER);
+  requestSem(code, null, (sem, frame) => {
+    if (block.req === id && sem) layer.draw(captures, sem, code, frame);
   });
 }
 
@@ -3163,8 +3257,10 @@ function attachCompletion(ta, marked, DOMPurify, capturesOf, ask) {
 // that file and needs no offset. TOML tabs get neither. A block that draws
 // (frame, its recorded first frame, or null) gets the picture a
 // single-file one gets (blockPicture), whose Run runs it, and a lesson
-// (lesson, lessonOf's, or null) is wired as a single-file one is.
-async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools = [], predict = false, frame = null, lesson = null) {
+// (lesson, lessonOf's, or null) is wired as a single-file one is. In a
+// ```nomi-run frame block (framed) each Nomi tab mutes its frame
+// (editorLayer).
+async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools = [], predict = false, frame = null, lesson = null, framed = false) {
   const draws = frame !== null;
   const runs = blockRuns(draws, manual, lesson);
   const tree = usesTree(files);
@@ -3189,6 +3285,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const dir = projectDir(files);
   let first = files.findIndex((f) => !isSetupFile(f.name) && f.name.startsWith(dir));
   if (first < 0) first = 0;
+  const seed = frameSeed(pre);
 
   const panes = files.map((file, i) => {
     const lang = fileLanguage(file.name);
@@ -3215,7 +3312,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       pane.classList.add("is-readonly");
     }
 
-    return { file, lang, readOnly, pane, hl, ta, captures: null, code: ta.value };
+    const lines = seed?.[file.name];
+    const layer = lang === "nomi" ? editorLayer(hl, ta, framed, Array.isArray(lines) ? { code: ta.value, lines } : null) : null;
+    return { file, lang, readOnly, pane, hl, ta, layer, captures: null, code: ta.value };
   });
 
   const split = splitPanes(widget, main, bar, editors, panes, first);
@@ -3252,7 +3351,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       return;
     }
     p.captures = query.captures(parser.parse(p.code).rootNode);
-    p.hl.innerHTML = render(p.captures, [], p.code, EDITOR_RENDER);
+    p.layer.draw(p.captures, [], p.code);
   };
 
   // Formats each tab whose text is still what was read, then runs once if
@@ -3290,10 +3389,11 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const stitchSource = () =>
     stitchFiles(panes.map((p) => ({ name: p.file.name, base64: p.file.base64, body: p.file.base64 ? p.file.body : p.ta.value })));
   // paintTabs paints each Nomi tab still holding the code it had when the
-  // tokens were asked for (painted) with its tokens in sem.
-  const paintTabs = (painted, sem) => {
+  // tokens were asked for (painted) with its tokens in sem and its frame
+  // lines in frame.
+  const paintTabs = (painted, sem, frame) => {
     for (const { p, code, captures } of painted) {
-      if (p.code === code) p.hl.innerHTML = render(captures, sem?.[p.file.name] || [], code, EDITOR_RENDER);
+      if (p.code === code) p.layer.draw(captures, sem?.[p.file.name] || [], code, frame?.[p.file.name] ?? null);
     }
   };
   // After an edit the code runs again, except a block its picture's Run
@@ -3304,8 +3404,8 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   };
   const drawRun = (canvas) => {
     const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
-    return drawOnStage(block, stage, out, stitchSource(), nomiPanes.map((p) => p.file.name), canvas, parser, query, (sem) =>
-      paintTabs(painted, sem),
+    return drawOnStage(block, stage, out, stitchSource(), nomiPanes.map((p) => p.file.name), canvas, parser, query, (sem, frame) =>
+      paintTabs(painted, sem, frame),
     lesson);
   };
 
@@ -3322,8 +3422,8 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     dispatch(id, stitched, {
       onLoading: status.loading,
       onStart: status.started,
-      onSem: (sem) => {
-        if (block.req === id) paintTabs(painted, sem);
+      onSem: (sem, frame) => {
+        if (block.req === id) paintTabs(painted, sem, frame);
       },
       onRun: (output, error, written, stage) => {
         if (block.req !== id) return;
@@ -3422,8 +3522,8 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const id = ++reqSeq;
   block.req = id;
   const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
-  requestSem(stitchSource(), nomiPanes.map((p) => p.file.name), (sem) => {
-    if (block.req === id && sem) paintTabs(painted, sem);
+  requestSem(stitchSource(), nomiPanes.map((p) => p.file.name), (sem, frame) => {
+    if (block.req === id && sem) paintTabs(painted, sem, frame);
   });
 }
 
@@ -3701,7 +3801,11 @@ function renderHoverMarkdown(md, marked, DOMPurify) {
 }
 
 // highlightStatic renders a plain ```nomi block as a highlighted,
-// non-interactive code block — syntactic layer only (no worker/semtokens).
+// non-interactive code block — syntactic layer only (no worker/semtokens),
+// except a ```nomi-run frame lesson's solution of one file
+// (data-nomi-framed), which asks for its tokens and mutes its frame, as the
+// lesson's editor does. A built page arrives with both baked in
+// (prehighlight.mjs) and never reaches here.
 async function highlightStatic(pre) {
   if (pre.dataset.enhanced) return;
   pre.dataset.enhanced = "1";
@@ -3709,8 +3813,14 @@ async function highlightStatic(pre) {
   const code = pre.querySelector("code").textContent.replace(/\n+$/, "");
   const out = document.createElement("pre");
   out.className = "nomi-tour nomi-code-nomi";
-  out.innerHTML = render(query.captures(parser.parse(code).rootNode), [], code);
+  const captures = query.captures(parser.parse(code).rootNode);
+  out.innerHTML = render(captures, [], code);
   pre.replaceWith(chipped(out, "nomi"));
+  if (pre.dataset.nomiFramed === "1") {
+    requestSem(code, null, (sem, frame) => {
+      out.innerHTML = render(captures, sem || [], code, { frameLines: frame ?? [] });
+    });
+  }
 }
 
 // --- copy buttons ---

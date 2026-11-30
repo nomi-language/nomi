@@ -274,6 +274,9 @@ export default function rehypeShiki() {
   return async function transform(tree) {
     const edits = [];
     const recorded = [];
+    // Whether the last ```nomi-run block was a frame lesson, whose
+    // ```nomi-solution mutes its frame too.
+    let framedLesson = false;
 
     function visit(node, parent) {
       if (!node || !node.children) return;
@@ -332,6 +335,7 @@ export default function rehypeShiki() {
             // the wrapper carries as data-nomi-goal.
             code.properties = { ...(code.properties || {}), className: ["language-nomi"] };
             setCodeLabel(child, "Nomi");
+            if (framedLesson) child.properties = { ...(child.properties || {}), dataNomiFramed: "1" };
             const props = { className: ["nomi-lesson-solution"], hidden: true, dataNomiSolution: "" };
             const { frame: goal } = splitFrame(recordedOutput(node, i) ?? "");
             if (goal !== null) props.dataNomiGoal = goal;
@@ -370,6 +374,10 @@ export default function rehypeShiki() {
               // ```nomi-run predict: the output panel asks the reader what
               // the block will do, and shows its record on Show me.
               if (words.includes("predict")) props.dataNomiPredict = "1";
+              // ```nomi-run frame: the editor mutes the lines every program
+              // has, and so does a lesson's solution.
+              if (words.includes("frame")) props.dataNomiFramed = "1";
+              framedLesson = words.includes("frame") && words.includes("lesson");
               // ```nomi-run lesson: a task the reader finishes. It runs only
               // on its Check button, or a goal lesson's picture's Run, as a
               // manual block runs on Run, and the client adds the hint and

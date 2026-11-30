@@ -163,6 +163,12 @@ function applyRegexLiteralOverlay(code, cls) {
 // A token marked `effect`, where the code has effects as its hover says,
 // also gets the class tok-effect, which the page draws bold, as the
 // language server's `effect` modifier is in an editor.
+//
+// options.frameLines, when given, lists 1-based lines of a ```nomi-run frame
+// block's frame (cmd/nomi-wasm's frame lines): every character on them but
+// the line break also gets the class nomi-frame, which the page draws
+// muted. The layer is runs of characters, not lines, so the class is on
+// each run of the line.
 export function render(captures, semTokens, code, options = {}) {
   const n = code.length;
   const cls = new Array(n).fill("");
@@ -196,6 +202,14 @@ export function render(captures, semTokens, code, options = {}) {
       const s = base + t.col - 1;
       const k = t.effect ? c + " tok-effect" : c;
       for (let i = s; i < s + t.len && i < n; i++) cls[i] = k;
+    }
+  }
+  if (options.frameLines?.length) {
+    const starts = lineStarts(code);
+    for (const line of new Set(options.frameLines)) {
+      const s = starts[line];
+      if (s === undefined) continue;
+      for (let i = s; i < n && code[i] !== "\n"; i++) cls[i] = cls[i] ? cls[i] + " nomi-frame" : "nomi-frame";
     }
   }
   return emit(code, cls, options);
