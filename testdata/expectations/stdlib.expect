@@ -293,10 +293,10 @@ T
 C canvas
 E 0
 N 5
-H cf24162b7e6c99844df9a7660b418746bf3c335e678e868bb4937b2da9b1262b
-T ok <root>/std/canvas.nomi :: Stage //! test lines 62-63
-T ok <root>/std/canvas.nomi :: Input //! test lines 84-86
-T ok <root>/std/canvas.nomi :: idle //! test line 101
+H 0ae592c604475bc1cd74bb5ecccf46c675eefef0ec3b87ead5a2f7560aef3a7a
+T ok <root>/std/canvas.nomi :: Stage //! test lines 59-60
+T ok <root>/std/canvas.nomi :: Input //! test lines 81-83
+T ok <root>/std/canvas.nomi :: idle //! test line 98
 T ok <root>/std/canvas.nomi :: idle is the input with nothing held
 T ok <root>/std/canvas.nomi :: each step crosses as its code and its numbers
 T test result: ok. 5 passed, 0 failed
