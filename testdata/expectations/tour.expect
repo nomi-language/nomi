@@ -254,17 +254,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L137
+C book/and-or-not.md:L134
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L16
+C book/and-or-not.md:L17
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L216
+C book/and-or-not.md:L213
 E 0
 N 0
 H cd266e0e5c3e99fa1522fa2950264c2adaefc332a32a01bf612110197fd6ee57
@@ -275,12 +275,12 @@ T dbg line 13: hour(100) = 10
 T dbg line 14: is_day(100) = True
 T dbg line 15: is_day(200) = False
 T
-C book/and-or-not.md:L260
+C book/and-or-not.md:L257
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L353
+C book/and-or-not.md:L352
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -310,7 +310,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L111
+C book/decisions.md:L129
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -320,22 +320,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L166
+C book/decisions.md:L201
 E 0
 N 0
-H 09ab994f8c7aa436a8de99e23f17c43b0118514e8828f3589beabcd1b35b360e
-T dbg line 6: 3 < 5 = True
-T dbg line 7: 4 == 5 = False
-T dbg line 8: is_day(100) = True
-T dbg line 9: is_day(300) = False
-T dbg line 10: is_day(500) = True
+H f8984145740a57b74993b777ed09cf652fcc1fde74525ad2b9bbf968dc70754f
+T dbg line 10: 3 < 5 = True
+T dbg line 11: 4 == 5 = False
+T dbg line 12: hour(50) = 5
+T dbg line 13: is_morning(50) = True
+T dbg line 14: is_morning(150) = False
 T
-C book/decisions.md:L204
+C book/decisions.md:L244
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L287
+C book/decisions.md:L327
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -425,21 +425,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L151
+C book/round-and-round.md:L167
 E 0
 N 0
-H e77b6c2cc81cbaa4122f32724ccdc486c71ca3f0625ea7733832769406248bde
-T dbg line 6: lap(30) = 30
-T dbg line 7: lap(99) = 99
-T dbg line 8: lap(100) = 0
-T dbg line 9: lap(250) = 50
+H 65399964579ab5fc8da8c78b4d572280baacd8d2abd227dc2f62e1fca8fcb944
+T dbg line 6: hour(0) = 0
+T dbg line 7: hour(10) = 1
+T dbg line 8: hour(95) = 9
+T dbg line 9: hour(239) = 23
+T dbg line 10: hour(240) = 0
 T
-C book/round-and-round.md:L183
+C book/round-and-round.md:L202
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L295
+C book/round-and-round.md:L314
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

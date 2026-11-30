@@ -4,13 +4,13 @@ description: "Learn Programming with Nomi, chapter 11: make a program choose bet
 ---
 
 So far a program has done the same thing at every tick, with bigger
-numbers. In this chapter it chooses. The sky is blue while the sun is up
-and black after it has set.
+numbers. In this chapter it chooses. The sky over a house is blue for half
+the day and black for the other half.
 
 ## Day and night
 
-Press **Run** on the program below and watch one whole crossing of the
-sun, about four seconds, and what happens after it.
+Press **Run** on the program below. A day lasts four seconds. Watch the
+sky.
 
 ```nomi-run
 import
@@ -18,8 +18,12 @@ import
     std::picture
 end
 
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
+end
+
 fn sky_color(tick: Int) -> picture.Color
-    if tick % 460 < 230 then .Blue else .Black
+    if hour(tick) < 12 then .Blue else .Black
 end
 
 fn sky(tick: Int) -> picture.Picture
@@ -28,19 +32,28 @@ fn sky(tick: Int) -> picture.Picture
 end
 
 fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
+    picture.rectangle(400, 60)
     |> picture.fill(.Green)
-    |> picture.move(0, -100)
+    |> picture.move(0, -120)
 end
 
-fn sun(tick: Int) -> picture.Picture
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(tick * 2 % 460 - 230, 100)
+fn house() -> picture.Picture
+    roof =
+        picture.rectangle(113, 113)
+        |> picture.turn(45)
+        |> picture.fill(.Red)
+
+    wall =
+        picture.rectangle(160, 120)
+        |> picture.fill(.Orange)
+        |> picture.move(0, -60)
+
+    [roof, wall]
+    |> picture.group()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(tick), sun(tick), ground()]
+    [sky(tick), ground(), house()]
     |> picture.group()
 end
 
@@ -53,30 +66,34 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -230, y: 100}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0, y: -120}
+Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Turn{degrees: 45}
+Rectangle{width: 113, height: 113, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -60}
+Rectangle{width: 160, height: 120, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
 Restore
 -->
 
-The sky turns black for as long as one crossing takes, and then blue
-again. One line decides which: the line inside `sky_color`.
+The program has the clock from chapter 10, `hour`, which counts the hours
+of a day from 0 to 23. One line uses it to decide the sky's color: the
+line inside `sky_color`.
 
 ### A question with two answers
 
-`tick % 460 < 230` is a question: is this number less than 230? The answer
-is one of two values, `True` or `False`.
+`hour(tick) < 12` is a question: is the hour less than 12? The answer is
+one of two values, `True` or `False`.
 
 A value that can only be `True` or `False` is called a **Boolean**. Its
 type is written `Bool`, as a whole number's is written `Int`.
 
-`tick` itself only goes up. What starts again is `tick % 460`, the part
-left over: it runs from 0 to 459 and back to 0, as in chapter 10. For the
-first half of each run it is less than 230, and for the second half it is
-not. So the answer is `True` for 230 ticks, then `False` for 230.
+For hours 0 to 11 the answer is `True`, and for hours 12 to 23 it is
+`False`. So it is `True` for the first half of each day and `False` for
+the second.
 
 These are the signs that compare two numbers:
 
@@ -88,24 +105,25 @@ These are the signs that compare two numbers:
 
 ### Choosing by the answer
 
-`if tick % 460 < 230 then .Blue else .Black` reads almost as it would in
+`if hour(tick) < 12 then .Blue else .Black` reads almost as it would in
 English. When the answer is `True` the line stands for the value after
 `then`, and when it is `False`, for the value after `else`.
 
 An `if` that stands for a value needs both parts. Whichever way the answer
 goes, `sky_color` then has a color to hand back.
 
+This day is a simple one: light from midnight until noon, and dark after.
+Chapter 12 gives it a morning and an evening.
+
 ## Change it
 
 The program below is the same one. Make these changes in `sky_color`, and
 press **Run** after each.
 
-1. Change the question so that the line reads
-   `if tick % 230 > 115 then .Blue else .Black`. The count now starts
-   again with every crossing of the sun. The sky is black until the sun
-   reaches the middle, and blue for the rest of each crossing.
-2. Change `>` to `<`. Now each crossing starts blue, and night falls as
-   the sun passes the middle.
+1. Change `12` to `18`. The sky now stays blue until hour 18, six in the
+   evening, and the night is short.
+2. Change `<` to `>=`. Day and night change places: the sky is black
+   until hour 18 and blue after it.
 3. Change `.Black` to `.Purple`, or to any color you like.
 
 ```nomi-run
@@ -114,8 +132,12 @@ import
     std::picture
 end
 
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
+end
+
 fn sky_color(tick: Int) -> picture.Color
-    if tick % 460 < 230 then .Blue else .Black
+    if hour(tick) < 12 then .Blue else .Black
 end
 
 fn sky(tick: Int) -> picture.Picture
@@ -124,19 +146,28 @@ fn sky(tick: Int) -> picture.Picture
 end
 
 fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
+    picture.rectangle(400, 60)
     |> picture.fill(.Green)
-    |> picture.move(0, -100)
+    |> picture.move(0, -120)
 end
 
-fn sun(tick: Int) -> picture.Picture
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(tick * 2 % 460 - 230, 100)
+fn house() -> picture.Picture
+    roof =
+        picture.rectangle(113, 113)
+        |> picture.turn(45)
+        |> picture.fill(.Red)
+
+    wall =
+        picture.rectangle(160, 120)
+        |> picture.fill(.Orange)
+        |> picture.move(0, -60)
+
+    [roof, wall]
+    |> picture.group()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(tick), sun(tick), ground()]
+    [sky(tick), ground(), house()]
     |> picture.group()
 end
 
@@ -149,46 +180,55 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
-Move{x: -230, y: 100}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0, y: -120}
+Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: -100}
-Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Turn{degrees: 45}
+Rectangle{width: 113, height: 113, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -60}
+Rectangle{width: 160, height: 120, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
 Restore
 -->
 
 ## Predict it
 
-This program draws nothing. It prints the answers to five questions.
-Decide each one, `True` or `False`, then press **Show me**.
+This program draws nothing. It prints five values. Decide each one, then
+press **Show me**.
 
 ```nomi-run predict
-fn is_day(tick: Int) -> Bool
-    tick % 460 < 230
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
+end
+
+fn is_morning(tick: Int) -> Bool
+    hour(tick) < 12
 end
 
 fn main()
     dbg 3 < 5
     dbg 4 == 5
-    dbg is_day(100)
-    dbg is_day(300)
-    dbg is_day(500)
+    dbg hour(50)
+    dbg is_morning(50)
+    dbg is_morning(150)
 end
 ```
 <!-- expect
-dbg line 6: 3 < 5 = True
-dbg line 7: 4 == 5 = False
-dbg line 8: is_day(100) = True
-dbg line 9: is_day(300) = False
-dbg line 10: is_day(500) = True
+dbg line 10: 3 < 5 = True
+dbg line 11: 4 == 5 = False
+dbg line 12: hour(50) = 5
+dbg line 13: is_morning(50) = True
+dbg line 14: is_morning(150) = False
 -->
 
-The answers are `True`, `False`, `True`, `False` and `True`. Tick 500 is
-day again: 500 is one 460 with 40 left over, and 40 is less than 230.
+The answers are `True`, `False`, 5, `True` and `False`. Tick 50 is hour 5,
+which is less than 12. Tick 150 is hour 15, which is not.
 
-`is_day` is a function that hands back a `Bool`. A question with a name is
-easier to read than the comparison itself, and chapter 12 uses that.
+`is_morning` is a function that hands back a `Bool`. A question with a
+name is easier to read than the comparison itself, and chapter 12 uses
+that.
 
 ## Your turn
 
@@ -198,8 +238,8 @@ and press **Run** on yours to compare.
 
 ### A lamp the right way around
 
-This lamp should blink: lit yellow for 20 ticks, then gray for 20, and so
-on, starting lit. It starts gray. Fix `lamp_color`.
+This lamp should blink, starting lit: yellow when `blinking` says `True`,
+and gray when it says `False`. It starts gray. Fix the `lamp` function.
 
 ```nomi-run lesson
 import
@@ -207,13 +247,13 @@ import
     std::picture
 end
 
-fn lamp_color(tick: Int) -> picture.Color
-    if tick % 40 < 20 then .Gray else .Yellow
+fn blinking(tick: Int) -> Bool
+    tick % 40 < 20
 end
 
 fn lamp(tick: Int) -> picture.Picture
     picture.circle(40)
-    |> picture.fill(lamp_color(tick))
+    |> picture.fill(if blinking(tick) then .Gray else .Yellow)
 end
 
 fn scene(tick: Int) -> picture.Picture
@@ -246,13 +286,13 @@ import
     std::picture
 end
 
-fn lamp_color(tick: Int) -> picture.Color
-    if tick % 40 < 20 then .Yellow else .Gray
+fn blinking(tick: Int) -> Bool
+    tick % 40 < 20
 end
 
 fn lamp(tick: Int) -> picture.Picture
     picture.circle(40)
-    |> picture.fill(lamp_color(tick))
+    |> picture.fill(if blinking(tick) then .Yellow else .Gray)
 end
 
 fn scene(tick: Int) -> picture.Picture
@@ -375,8 +415,8 @@ Restore
 
 ## What you learned
 
-- A comparison such as `tick < 230` is a question whose answer is `True`
-  or `False`. Such a value is a **Boolean**, and its type is `Bool`.
+- A comparison such as `hour(tick) < 12` is a question whose answer is
+  `True` or `False`. Such a value is a **Boolean**, and its type is `Bool`.
 - The comparing signs are `<`, `>`, `<=`, `>=`, `==` and `!=`.
 - `if question then one else other` stands for the first value when the
   answer is `True` and the second when it is `False`.
