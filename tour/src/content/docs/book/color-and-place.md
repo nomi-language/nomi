@@ -30,6 +30,8 @@ Stage{width: 400, height: 300}
 Circle{radius: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
+### Making the circle
+
 Two lines draw the picture. The first, `picture.circle(60)`, makes a
 circle.
 
@@ -40,6 +42,8 @@ circle.
   `picture`.
 - The parentheses hold what the function needs to know. A circle needs one
   value, its radius: how far it reaches from its center to its edge.
+
+### Showing it
 
 The second line, `|> canvas.show()`, puts the circle on the canvas. Until
 then the circle is made but not on the screen.
@@ -81,6 +85,8 @@ Circle{radius: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 -->
 
+### Four steps
+
 This program has four steps, one on each line. Here is what the picture
 looks like after each one:
 
@@ -95,11 +101,19 @@ line the picture that the line above it made. Several pipes in a row are a
 **pipeline**: the picture starts at the top and is handed down, one line
 to the next, and each line changes it.
 
+### Colors
+
 `picture.fill` colors the inside of a picture, and the value in its
 parentheses says which color. A color is written with a dot before its
 name, and the name starts with a capital letter. The colors are `.Red`,
 `.Orange`, `.Yellow`, `.Green`, `.Blue`, `.Purple`, `.Pink`, `.Brown`,
 `.Black`, `.White` and `.Gray`.
+
+You do not have to remember them. When you type a dot and a letter where a
+color goes, such as `.B`, the page lists the colors with that letter. Pick
+one with the arrow keys and press Enter, or keep typing.
+
+### Places on the canvas
 
 `picture.move(150, 100)` moves the picture 150 to the right and 100 up. Every
 shape starts in the middle of the canvas, so the sun ends up near the top

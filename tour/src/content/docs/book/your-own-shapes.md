@@ -57,6 +57,8 @@ With 0 the tree stood in the middle of the canvas. With 120 it stands 120
 to the right. The number you changed is the function's **input**, and the
 function uses it to decide where the tree goes.
 
+### The first line
+
 The first line of the function says what it is:
 
 - `fn` starts a function, and the `end` at the bottom closes it.
@@ -69,10 +71,14 @@ The first line of the function says what it is:
 - `-> picture.Picture` is the type of its **result**, the value the
   function hands back. This one hands back a picture.
 
+### The body and the result
+
 The lines between are what the function does. It makes a trunk and a
 crown, as chapter 5 did, and groups them. The last thing in a function is
 its result. Here that is the group, moved across by `x` and down by 60 so
 that the tree stands near the bottom of the canvas.
+
+### Calling it
 
 Using a function is **calling** it. `tree(120)` calls `tree` with 120 for
 `x`.

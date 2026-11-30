@@ -75,6 +75,8 @@ Restore
 Restore
 -->
 
+### Following a call
+
 All three trees moved up together. You changed one number in `main`, and
 it reached every tree. This is how:
 
@@ -86,12 +88,14 @@ it reached every tree. This is how:
 4. `row` groups the three pictures and hands the group back to `main`,
    which shows it.
 
+The functions can be in any order in the program. The computer always
+starts at `main`, wherever it is.
+
+### Two inputs
+
 A function with two inputs is written with a comma between them, as in
 `tree(x: Int, y: Int)`. A call gives the values in the same order:
 `tree(-120, 20)` is -120 for `x` and 20 for `y`.
-
-The functions can be in any order in the program. The computer always
-starts at `main`, wherever it is.
 
 ## Change it
 
