@@ -629,6 +629,7 @@ fn base() -> Message
     Message{
         from: Address.new("sender@example.com", name: "Sender")
         |> Result.with_default(address("sender@example.com")),
+
         to:      [address("to@example.com")],
         subject: "Conformance",
         text:    Some("Hello."),
@@ -765,6 +766,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                 expect(
                     not String.contains(String.replace(r.data, "\r\n", ""), "\n")
                         and not String.contains(String.replace(r.data, "\r\n", ""), "\r"),
+
                     "a line ends in something other than CRLF",
                 )?
 
@@ -789,6 +791,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                     Iter.contains(lines, ".hidden")
                         and Iter.contains(lines, "..two")
                         and Iter.contains(lines, "."),
+
                     "the lines starting with a dot changed: ${lines}",
                 )
             end,
@@ -803,6 +806,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                     String.contains(r.data, "multipart/alternative")
                         and String.contains(r.data, "text/plain")
                         and String.contains(r.data, "text/html"),
+
                     "the message is not multipart/alternative with both parts",
                 )
             end,
@@ -839,6 +843,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
                     String.contains(r.data, "multipart/mixed")
                         and String.contains(r.data, "filename=\"rows.csv\"")
                         and String.contains(r.data, base64.encode(data)),
+
                     "the attachment is missing or not base64",
                 )
             end,

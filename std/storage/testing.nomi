@@ -461,6 +461,7 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
                         refuses(
                             key,
                             "get",
+
                             Store.get(store, key)
                             |> Result.map(fn _ -> Unit),
                         )?
@@ -468,6 +469,7 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
                         refuses(
                             key,
                             "info",
+
                             Store.info(store, key)
                             |> Result.map(fn _ -> Unit),
                         )?
@@ -475,6 +477,7 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
                         refuses(
                             key,
                             "exists",
+
                             Store.exists(store, key)
                             |> Result.map(fn _ -> Unit),
                         )?
@@ -484,6 +487,7 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
                         refuses(
                             key,
                             "url",
+
                             Store.url(store, key)
                             |> Result.map(fn _ -> Unit),
                         )
@@ -619,6 +623,7 @@ fn checks() -> List<(String, (Store) -> Result<Unit, String>)>
                 expect(
                     list_keys(folded) == ["${base}a.txt", "${base}e f.txt"]
                         and folded.prefixes == ["${base}b/"],
+
                     "list with the delimiter / returned ${list_keys(folded)} and the prefixes ${folded.prefixes}",
                 )?
 

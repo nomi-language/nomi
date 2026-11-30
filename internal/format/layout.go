@@ -71,6 +71,8 @@ type renderOut struct {
 	// content written, so a mark sits with the text after it: never in a
 	// line's indentation or among the spaces trim drops.
 	marks []string
+	// chainLines holds each chain whose operator starts a line (OperatorAt).
+	chainLines map[any]bool
 }
 
 // flushMarks writes the waiting alignment marks.
@@ -384,6 +386,14 @@ func render(sb *renderOut, d Doc, col, indent, localBase int, tail Doc, width in
 	case docBodyBelow:
 		sb.bodyBelow, sb.bodyIndent = true, indent
 		return col
+	case docOperatorAt:
+		if sb.atLineStart() {
+			if sb.chainLines == nil {
+				sb.chainLines = map[any]bool{}
+			}
+			sb.chainLines[v.chain] = true
+		}
+		return col
 	case docInString:
 		sb.inString++
 		col = render(sb, v.d, col, indent, localBase, tail, width, broken)
@@ -582,7 +592,7 @@ func fitsWalk(d Doc, rem *int, inTail bool) bool {
 	case docHidden:
 		// Hide from ancestor fits: claim to fit, contribute 0 width.
 		return true
-	case docLineSuffix, docMark, docBodyBelow:
+	case docLineSuffix, docMark, docBodyBelow, docOperatorAt:
 		// A comment, like a Hidden trailing one, does not count, and a
 		// mark takes no column.
 		return true
@@ -719,7 +729,7 @@ func endsAtLineBreak(d Doc) bool {
 		w := unboundedWidth
 		_, hit := fitsFirstLine(v.d, &w)
 		return hit
-	case docHidden, docLineSuffix, docBodyBelow:
+	case docHidden, docLineSuffix, docBodyBelow, docOperatorAt:
 		return false
 	case docInString:
 		return endsAtLineBreak(v.d)

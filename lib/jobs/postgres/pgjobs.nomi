@@ -608,6 +608,7 @@ fn in_table(table: String, statement: Statement) -> Statement
         parts: statement.parts
         |> Iter.map(&String.replace(&1, "nomi_jobs", table))
         |> Iter.to_list(),
+
         params: statement.params,
     }
 end

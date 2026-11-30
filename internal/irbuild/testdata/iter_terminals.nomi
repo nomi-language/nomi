@@ -57,30 +57,35 @@ fn main()
     // --- first / find --------------------------------------------------------
     show(
         "first",
+
         [1, 2, 3]
         |> Iter.first(),
     )
 
     show(
         "first",
+
         none
         |> Iter.first(),
     )
 
     show(
         "find",
+
         [1, 2, 3, 4]
         |> Iter.find(&(&1 > 2)),
     )
 
     show(
         "find",
+
         [1, 2, 3, 4]
         |> Iter.find(&(&1 > 99)),
     )
 
     show(
         "find",
+
         none
         |> Iter.find(&(&1 > 0)),
     )
@@ -125,6 +130,7 @@ fn main()
 
     show(
         "find",
+
         [note(4), note(5)]
         |> Iter.map(fn x -> note(x * 10))
         |> Iter.find(&(&1 >= 40)),
@@ -143,12 +149,14 @@ fn main()
 
     show(
         "first",
+
         Iter.from(5)
         |> Iter.first(),
     )
 
     show(
         "find",
+
         Iter.from(1)
         |> Iter.find(&(&1 == 4)),
     )

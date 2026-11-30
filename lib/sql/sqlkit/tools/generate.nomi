@@ -135,6 +135,7 @@ fn distinct(files: List<Generated>) -> Result<Unit, String>
             Iter.contains(
                 paths
                 |> Iter.take(i),
+
                 p,
             )
         end)
@@ -271,9 +272,11 @@ fn generate(db: Database) -> Result<List<Generated>, String>
                 postgres_found(
                     db,
                     migrations,
+
                     queries
                     |> Iter.map(fn q -> q.name)
                     |> Iter.to_list(),
+
                     tokens,
                 )?
         end
@@ -633,8 +636,10 @@ fn table(t: describe.Table, migrations: List<Input>) -> Table
             TableColumn{
                 name:      c.name,
                 type_name: c.declared,
+
                 nullable: not c.not_null
                     and not (c.primary_key and String.uppercase(c.declared) == "INTEGER"),
+
                 primary_key: c.primary_key,
                 has_default: c.has_default,
                 values:      Map.get(values, c.name) |> Option.with_default([]),

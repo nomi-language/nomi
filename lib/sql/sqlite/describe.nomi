@@ -115,6 +115,7 @@ fn described(
                             else
                                 Map.put(made, t.name, m.path)
                             end,
+
                             t.columns
                             |> Iter.reduce(columns, fn acc, c ->
                                 k = key(t.name, c)
@@ -142,6 +143,7 @@ fn described(
                     {
                         ..t,
                         migration: Map.get(created, t.name) |> Option.with_default(""),
+
                         columns: t.columns
                         |> Iter.map(fn c -> {
                             ..c,
