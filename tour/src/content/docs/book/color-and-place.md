@@ -276,9 +276,11 @@ Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outl
 -->
 
 ```nomi-hint
-Add a move step after the fill. The bottom of the canvas is 150 below the
-middle. The grass is 60 tall, so its own middle must be 30 above its
-bottom edge: 120 below the middle of the canvas. Down is a minus number.
+Add a move step after the fill. The grass goes straight down, so the first number of the move is 0, and down is a minus number.
+```
+
+```nomi-hint
+To find how far: the bottom of the canvas is 150 below the middle. The grass is 60 tall, so its own middle is 30 above its bottom edge. That puts its middle 120 below the middle of the canvas.
 ```
 
 ```nomi-solution

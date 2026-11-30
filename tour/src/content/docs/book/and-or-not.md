@@ -1,17 +1,17 @@
 ---
 title: "12. And, or, not"
 description: "Learn Programming with Nomi, chapter 12: join two questions with and and or, turn one around with not, and light a window only at night."
-next: false
 ---
 
-One question was enough to tell day from night in chapter 11. In this
-chapter a day has hours, and "is it day?" takes two questions at once. A
-window in a house is lit only at night.
+Chapter 11's day ran from midnight to noon, which one question could
+tell. A real day runs from morning to evening, and "is it day?" then takes
+two questions at once. In this chapter a window in the house is lit only
+at night.
 
-## A day with hours
+## A day from 6 to 18
 
-Press **Run** on the program below. A whole day passes every four seconds.
-Watch the sky and the window.
+Press **Run** on the program below. Watch the sky and the window as the
+days pass.
 
 ```nomi-run
 import
@@ -86,10 +86,6 @@ Move{x: 0, y: -50}
 Rectangle{width: 40, height: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 -->
-
-`hour` turns the tick into an hour of the day. `tick / 10` goes up by one
-every 10 ticks, and `% 24` makes it start again after 23, so the hours run
-from 0 to 23 as a clock's do.
 
 ### Two questions at once
 
@@ -347,8 +343,10 @@ Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 
 ### A light that blinks at night
 
-This lamp is lit all night. Make it blink at night instead: lit for 10
-ticks, dark for 10. It should stay dark all day, as it does now.
+This lamp is lit all night. Make it blink at night instead. The program
+has a function `blinking` for that, which nothing calls yet: it says
+`True` for 10 ticks and `False` for the next 10. The lamp should stay dark
+all day, as it does now.
 
 ```nomi-run lesson
 import
@@ -362,6 +360,10 @@ end
 
 fn is_day(tick: Int) -> Bool
     hour(tick) >= 6 and hour(tick) < 18
+end
+
+fn blinking(tick: Int) -> Bool
+    tick % 20 < 10
 end
 
 fn lamp(tick: Int) -> picture.Picture
@@ -391,7 +393,7 @@ Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 -->
 
 ```nomi-hint
-The lamp is lit when two things are both true: it is not day, and the blink is in its lit half. The second question is tick % 20 < 10. Join it to the first with and.
+The lamp is lit when two things are both true: it is not day, and blinking(tick) says True. Join the second question to the first with and.
 ```
 
 ```nomi-solution
@@ -408,9 +410,13 @@ fn is_day(tick: Int) -> Bool
     hour(tick) >= 6 and hour(tick) < 18
 end
 
+fn blinking(tick: Int) -> Bool
+    tick % 20 < 10
+end
+
 fn lamp(tick: Int) -> picture.Picture
     picture.circle(30)
-    |> picture.fill(if not is_day(tick) and tick % 20 < 10 then .Yellow else .Gray)
+    |> picture.fill(if not is_day(tick) and blinking(tick) then .Yellow else .Gray)
 end
 
 fn sky(tick: Int) -> picture.Picture
@@ -446,5 +452,5 @@ Circle{radius: 30, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 - A question with a name, such as `is_day`, can be used inside other
   questions.
 
-Chapter 13, Checking your work, comes next. In it you write checks that a
-function does what you meant. It is not written yet.
+Next: [Checking your work](/book/checking-your-work/), where you write
+checks that a function does what you meant.

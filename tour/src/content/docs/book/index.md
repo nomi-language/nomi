@@ -47,14 +47,15 @@ was.
 
 ### Part 2: Decisions and motion
 
-Only the first four of these chapters are written.
+Only the first five of these chapters are written.
 
 9. [Time is a number](/book/time-is-a-number/): the sun crossing your
    scene
 10. [Round and round](/book/round-and-round/): a sun that comes back
 11. [Decisions](/book/decisions/): day turns to night
 12. [And, or, not](/book/and-or-not/): a window lit only at night
-13. Checking your work: checks for the sun and the night
+13. [Checking your work](/book/checking-your-work/): checks for the clock
+    and the night
 14. A thing with parts: a ship with a place and a size
 15. Remembering: a ship that drifts and bounces
 16. A small game: the ship catches a star

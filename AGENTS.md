@@ -856,10 +856,13 @@ the doctest:
   (`// FILE:` sections, as in any block): its Nomi files hold the code,
   and in a lesson with tests one of them holds the `test` blocks that check
   it, with a comment saying the tests need no change. A lesson with tests
-  runs only on its Check button and has no expect block. A ` ```nomi-hint `
-  fence (plain text) and a ` ```nomi-solution ` fence (the lesson's files,
+  runs only on its Check button and has no expect block. Its
+  ` ```nomi-hint ` fences, if any (plain text, none empty, all in a row
+  right after the block), and a ` ```nomi-solution ` fence (the lesson's files,
   solved, in the same `// FILE:` form) follow it, and the page reveals them
-  on request, a solution of several files as tabs like the lesson's own.
+  on request: the hints one at a time, each under the last ("Show a
+  hint", then "Show another hint" while one is left), then the solution,
+  a solution of several files as tabs like the lesson's own.
   The doctest requires the solution (and a ` ```nomi-bug ` fence) to hold
   the lesson's files in the same order and to differ from them only in
   Nomi files, the starter to compile and fail a test, the solution to pass

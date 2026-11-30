@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 498
-declared-cases 205
-failing 16
+records 503
+declared-cases 209
+failing 17
 C app-fields.md:L105
 E 0
 N 1
@@ -254,7 +254,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L137
+C book/and-or-not.md:L133
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -264,7 +264,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L216
+C book/and-or-not.md:L212
 E 0
 N 0
 H cd266e0e5c3e99fa1522fa2950264c2adaefc332a32a01bf612110197fd6ee57
@@ -275,15 +275,62 @@ T dbg line 13: hour(100) = 10
 T dbg line 14: is_day(100) = True
 T dbg line 15: is_day(200) = False
 T
-C book/and-or-not.md:L260
+C book/and-or-not.md:L256
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L353
+C book/and-or-not.md:L351
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/checking-your-work.md:L117
+E 0
+N 0
+H a875bf538b2dfe4c6a8533378abd36e67751ec117a33adb981d89747f25a25d7
+T dbg line 10: is_day(60) = True
+T dbg line 11: is_day(180) = False
+T dbg line 12: hour(239) == 23 = True
+T
+C book/checking-your-work.md:L153
+E 1
+N 1
+H e3fd4b13c6b05cf5e9b341e3446363fa9fc20457c2cc4cebb683ba84bef19071
+T ok hour 19 is evening
+T ok the afternoon is not evening
+T FAIL hour 23 is night, not evening
+T   line 19: assertion failed
+T     assert not is_evening(230)
+T     values:
+T       230
+T         = 230
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/checking-your-work.md:L17
+E 0
+N 1
+H 53eebafd0b60b4fd4f8ae75174cd314aa2aa326bef4fd1f790c52330618b1ef1
+T ok noon is day
+T ok midnight is not day
+T ok the day starts at six
+T test result: ok. 3 passed, 0 failed
+T
+C book/checking-your-work.md:L215
+E 0
+N 1
+H 84fe57c24b5670db4b3ba4ef67f807e7de884460ac6aac16c2e63ae1707d89f5
+T ok noon is not night
+T test result: ok. 1 passed, 0 failed
+T
+C book/checking-your-work.md:L78
+E 0
+N 1
+H 53eebafd0b60b4fd4f8ae75174cd314aa2aa326bef4fd1f790c52330618b1ef1
+T ok noon is day
+T ok midnight is not day
+T ok the day starts at six
+T test result: ok. 3 passed, 0 failed
 T
 C book/color-and-place.md:L16
 E 0
@@ -310,7 +357,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L111
+C book/decisions.md:L129
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -320,22 +367,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L166
+C book/decisions.md:L201
 E 0
 N 0
-H 09ab994f8c7aa436a8de99e23f17c43b0118514e8828f3589beabcd1b35b360e
-T dbg line 6: 3 < 5 = True
-T dbg line 7: 4 == 5 = False
-T dbg line 8: is_day(100) = True
-T dbg line 9: is_day(300) = False
-T dbg line 10: is_day(500) = True
+H f8984145740a57b74993b777ed09cf652fcc1fde74525ad2b9bbf968dc70754f
+T dbg line 10: 3 < 5 = True
+T dbg line 11: 4 == 5 = False
+T dbg line 12: hour(50) = 5
+T dbg line 13: is_morning(50) = True
+T dbg line 14: is_morning(150) = False
 T
-C book/decisions.md:L204
+C book/decisions.md:L244
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L287
+C book/decisions.md:L327
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -425,21 +472,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L151
+C book/round-and-round.md:L167
 E 0
 N 0
-H e77b6c2cc81cbaa4122f32724ccdc486c71ca3f0625ea7733832769406248bde
-T dbg line 6: lap(30) = 30
-T dbg line 7: lap(99) = 99
-T dbg line 8: lap(100) = 0
-T dbg line 9: lap(250) = 50
+H 65399964579ab5fc8da8c78b4d572280baacd8d2abd227dc2f62e1fca8fcb944
+T dbg line 6: hour(0) = 0
+T dbg line 7: hour(10) = 1
+T dbg line 8: hour(95) = 9
+T dbg line 9: hour(239) = 23
+T dbg line 10: hour(240) = 0
 T
-C book/round-and-round.md:L183
+C book/round-and-round.md:L202
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L295
+C book/round-and-round.md:L318
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

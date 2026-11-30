@@ -143,32 +143,51 @@ Multiplying the tick makes time pass faster for the sun, and dividing it
 makes time pass slower. The multiplying or dividing comes first, and `%`
 works on its result.
 
+## A clock
+
+The remainder also turns the tick into a clock:
+
+```nomi
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
+end
+```
+
+- `tick / 10` goes up by one every 10 ticks, so an hour lasts 10 ticks.
+- `% 24` makes the count start again after 23, as the hours of a day do.
+
+A whole day is 240 ticks, which is four seconds. The next three chapters
+use this function, so that their programs can talk about hours.
+
 ## Predict it
 
-This program draws nothing. It asks what `lap` hands back at four ticks.
-Decide the four numbers, then press **Show me**.
+This program draws nothing. It asks what hour it is at five ticks. Decide
+the five numbers, then press **Show me**.
 
 ```nomi-run predict
-fn lap(tick: Int) -> Int
-    tick % 100
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
 end
 
 fn main()
-    dbg lap(30)
-    dbg lap(99)
-    dbg lap(100)
-    dbg lap(250)
+    dbg hour(0)
+    dbg hour(10)
+    dbg hour(95)
+    dbg hour(239)
+    dbg hour(240)
 end
 ```
 <!-- expect
-dbg line 6: lap(30) = 30
-dbg line 7: lap(99) = 99
-dbg line 8: lap(100) = 0
-dbg line 9: lap(250) = 50
+dbg line 6: hour(0) = 0
+dbg line 7: hour(10) = 1
+dbg line 8: hour(95) = 9
+dbg line 9: hour(239) = 23
+dbg line 10: hour(240) = 0
 -->
 
-The answers are 30, 99, 0 and 50. Up to 99 nothing is taken away. At 100
-the count starts again, and 250 is two 100s with 50 left over.
+The answers are 0, 1, 9, 23 and 0. Tick 95 is hour 9: 95 divided by 10 is
+9, with the 5 left over dropped. Tick 240 is the first tick of the next
+day.
 
 ## Your turn
 
@@ -225,6 +244,10 @@ Move{x: 0, y: -100}
 Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 -->
+
+```nomi-hint
+For the sun to cross twice as fast, time has to pass twice as fast for it. The chapter's Change it did that to the tick.
+```
 
 ```nomi-hint
 Multiply the tick by 2 before the remainder is taken: tick * 2 % 460.
@@ -318,7 +341,11 @@ Restore
 -->
 
 ```nomi-hint
-The ball should use a count that starts again every 20 ticks in place of the tick itself. That count is tick % 20.
+The ball's place comes from the tick, and the tick only goes up. The ball needs a count that starts again every 20 ticks.
+```
+
+```nomi-hint
+That count is tick % 20. Put it where tick is now, so the move begins tick % 20 * 5.
 ```
 
 ```nomi-solution
@@ -360,6 +387,7 @@ Restore
   from it repeats.
 - Multiplying the tick makes a thing move faster, and dividing it makes it
   move slower.
+- `tick / 10 % 24` is a clock: an hour every 10 ticks, from 0 to 23.
 - When a line has several signs, `*`, `/` and `%` are worked out before `+`
   and `-`.
 

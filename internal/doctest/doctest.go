@@ -44,9 +44,10 @@ const (
 	InfoManual = "manual"
 	// InfoLesson marks a First Steps task: one file the reader finishes.
 	// The tour runs it only on its Check button (a goal lesson's on its
-	// picture's Run, which compares), and shows the ```nomi-hint
-	// and ```nomi-solution fences that follow it on request; the solution
-	// is the same file, solved. A lesson whose file holds `test` blocks is
+	// picture's Run, which compares), and shows the ```nomi-hint fences
+	// that follow it (none, one or several, one at a time) and then its
+	// ```nomi-solution fence on request; the solution is the same file,
+	// solved. A lesson whose file holds `test` blocks is
 	// checked by them: a doctest requires the starter to fail a test, the
 	// solution to pass them all, and the two to hold the same tests. A goal
 	// lesson, with no `test` block, draws: its Run compares the first frame
