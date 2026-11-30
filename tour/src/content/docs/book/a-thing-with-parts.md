@@ -456,14 +456,16 @@ end
 
 // The checks below run when you press Check. You don't need to change them.
 test "grown doubles the size"
-    assert grown(Ship{x: 10, y: 20, size: 50}).size == 100
+    ship = Ship{x: 10, y: 20, size: 50}
+
+    assert grown(ship).size == 100
 end
 
 test "grown keeps the place"
-    big = grown(Ship{x: 10, y: 20, size: 50})
+    ship = Ship{x: 10, y: 20, size: 50}
 
-    assert big.x == 10
-    assert big.y == 20
+    assert grown(ship).x == 10
+    assert grown(ship).y == 20
 end
 ```
 
@@ -488,14 +490,16 @@ end
 
 // The checks below run when you press Check. You don't need to change them.
 test "grown doubles the size"
-    assert grown(Ship{x: 10, y: 20, size: 50}).size == 100
+    ship = Ship{x: 10, y: 20, size: 50}
+
+    assert grown(ship).size == 100
 end
 
 test "grown keeps the place"
-    big = grown(Ship{x: 10, y: 20, size: 50})
+    ship = Ship{x: 10, y: 20, size: 50}
 
-    assert big.x == 10
-    assert big.y == 20
+    assert grown(ship).x == 10
+    assert grown(ship).y == 20
 end
 ```
 

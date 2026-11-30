@@ -286,19 +286,19 @@ T
 C book/a-thing-with-parts.md:L446
 E 1
 N 1
-H c4476bf26f549b3770f60cf0180a5b96969187bbefbd658dbc621fa5aab903a7
+H 992a26f6a42ab3fb545ab0cd9d69962aeb1e02fc87b05465681ada0e26b2fc3d
 T FAIL grown doubles the size
-T   line 13: assertion failed
-T     assert grown(Ship{x: 10, y: 20, size: 50}).size == 100
+T   line 15: assertion failed
+T     assert grown(ship).size == 100
 T     values:
-T       Ship{x: 10, y: 20, size: 50}
+T       ship
 T         = Ship{size: 50, x: 10, y: 20}
-T       grown(Ship{x: 10, y: 20, size: 50}).size
+T       grown(ship).size
 T         = 50
 T ok grown keeps the place
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-thing-with-parts.md:L508
+C book/a-thing-with-parts.md:L512
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
