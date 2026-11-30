@@ -40,9 +40,9 @@ A number like `60` or `120` is called a **value**: a piece of information
 the program works with. This one says how far the circle reaches from its
 center to its edge.
 
-The number is the only part of the program this chapter changes. The muted
-lines are in every program in this book, and chapter 2 explains the two
-lines between them.
+In this chapter you only change numbers. Chapter 2 explains the rest of
+the program. The gray lines are in every program in this book, and you can
+ignore them for now.
 
 ## Change it
 
