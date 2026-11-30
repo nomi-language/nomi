@@ -255,7 +255,7 @@ and press **Run** on yours to compare.
 ### A porch light
 
 This light should be on at night: before hour 6, or from hour 18 on. It
-never comes on. Fix `is_night`.
+never comes on, and the sky never goes dark. Fix `is_night`.
 
 ```nomi-run lesson
 import
@@ -271,18 +271,29 @@ fn is_night(tick: Int) -> Bool
     hour(tick) < 6 and hour(tick) >= 18
 end
 
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(if is_night(tick) then .Black else .Blue)
+end
+
 fn light(tick: Int) -> picture.Picture
     picture.circle(30)
     |> picture.fill(if is_night(tick) then .Yellow else .Gray)
 end
 
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), light(tick)]
+    |> picture.group()
+end
+
 fn main()
-    canvas.animate(light)
+    canvas.animate(scene)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Circle{radius: 30, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 -->
 
@@ -304,18 +315,33 @@ fn is_night(tick: Int) -> Bool
     hour(tick) < 6 or hour(tick) >= 18
 end
 
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(if is_night(tick) then .Black else .Blue)
+end
+
 fn light(tick: Int) -> picture.Picture
     picture.circle(30)
     |> picture.fill(if is_night(tick) then .Yellow else .Gray)
 end
 
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), light(tick)]
+    |> picture.group()
+end
+
 fn main()
-    canvas.animate(light)
+    canvas.animate(scene)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 -->
 
@@ -343,13 +369,24 @@ fn lamp(tick: Int) -> picture.Picture
     |> picture.fill(if not is_day(tick) then .Yellow else .Gray)
 end
 
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(if is_day(tick) then .Blue else .Black)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), lamp(tick)]
+    |> picture.group()
+end
+
 fn main()
-    canvas.animate(lamp)
+    canvas.animate(scene)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 -->
 
@@ -376,16 +413,28 @@ fn lamp(tick: Int) -> picture.Picture
     |> picture.fill(if not is_day(tick) and tick % 20 < 10 then .Yellow else .Gray)
 end
 
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(if is_day(tick) then .Blue else .Black)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), lamp(tick)]
+    |> picture.group()
+end
+
 fn main()
-    canvas.animate(lamp)
+    canvas.animate(scene)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 later frame:
 Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Circle{radius: 30, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 -->
 

@@ -216,13 +216,23 @@ fn lamp(tick: Int) -> picture.Picture
     |> picture.fill(lamp_color(tick))
 end
 
+fn scene(tick: Int) -> picture.Picture
+    night =
+        picture.rectangle(400, 300)
+        |> picture.fill(.Black)
+
+    [night, lamp(tick)]
+    |> picture.group()
+end
+
 fn main()
-    canvas.animate(lamp)
+    canvas.animate(scene)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Circle{radius: 40, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 -->
 
@@ -245,16 +255,27 @@ fn lamp(tick: Int) -> picture.Picture
     |> picture.fill(lamp_color(tick))
 end
 
+fn scene(tick: Int) -> picture.Picture
+    night =
+        picture.rectangle(400, 300)
+        |> picture.fill(.Black)
+
+    [night, lamp(tick)]
+    |> picture.group()
+end
+
 fn main()
-    canvas.animate(lamp)
+    canvas.animate(scene)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Circle{radius: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 later frame:
 Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Circle{radius: 40, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 -->
 
@@ -279,13 +300,23 @@ fn sun(tick: Int) -> picture.Picture
     |> picture.move(0, 60 - tick)
 end
 
+fn scene(tick: Int) -> picture.Picture
+    sky =
+        picture.rectangle(400, 300)
+        |> picture.fill(.Blue)
+
+    [sky, sun(tick)]
+    |> picture.group()
+end
+
 fn main()
-    canvas.animate(sun)
+    canvas.animate(scene)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
 Move{x: 0, y: 60}
 Circle{radius: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
@@ -312,19 +343,30 @@ fn sun(tick: Int) -> picture.Picture
     |> picture.move(0, 60 - tick)
 end
 
+fn scene(tick: Int) -> picture.Picture
+    sky =
+        picture.rectangle(400, 300)
+        |> picture.fill(.Blue)
+
+    [sky, sun(tick)]
+    |> picture.group()
+end
+
 fn main()
-    canvas.animate(sun)
+    canvas.animate(scene)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
 Move{x: 0, y: 60}
 Circle{radius: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
 Save
 Move{x: 0, y: 30}
 Circle{radius: 40, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
