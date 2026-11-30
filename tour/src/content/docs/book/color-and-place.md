@@ -122,7 +122,14 @@ right corner.
 The canvas is 400 wide and 300 tall, and its middle is the point 0, 0. The
 two numbers of a point are its **coordinates**: the first, called x, counts
 to the right of the middle, and the second, called y, counts up. A minus
-sign counts the other way, to the left or down. These are the corners:
+sign counts the other way, to the left or down.
+
+The faint lines on every picture mark these numbers. There is a line every
+100 from the middle, with its number at the edge, and when you hold the
+pointer over a picture, the top of the picture shows the coordinates of
+that spot. The **Grid** button turns the lines off.
+
+These are the corners:
 
 ```text
 (-200, 150)                  (200, 150)
