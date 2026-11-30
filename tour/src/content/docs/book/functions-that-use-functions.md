@@ -561,7 +561,7 @@ Restore
 ### A sun over the trees
 
 This picture has a `sun` function, but its sun is black and sits in the
-middle of the canvas. In `sun`, fill the circle with `.Yellow`, then move
+middle of the canvas, just above the trees. In `sun`, fill the circle with `.Yellow`, then move
 it to 140, 100.
 
 ```nomi-run lesson frame
@@ -591,11 +591,11 @@ fn row(y: Int) -> picture.Picture
 end
 
 fn sun() -> picture.Picture
-    picture.circle(30)
+    picture.circle(25)
 end
 
 fn main()
-    [sun(), row(-60)]
+    [sun(), row(-115)]
     |> picture.group()
     |> canvas.show()
 end
@@ -603,9 +603,9 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 30, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 25, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -120, y: -60}
+Move{x: -120, y: -115}
 Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
 Move{x: 0, y: 55}
@@ -613,7 +613,7 @@ Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 Restore
 Save
-Move{x: 0, y: -60}
+Move{x: 0, y: -115}
 Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
 Move{x: 0, y: 55}
@@ -621,7 +621,7 @@ Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 Restore
 Save
-Move{x: 120, y: -60}
+Move{x: 120, y: -115}
 Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
 Move{x: 0, y: 55}
@@ -631,7 +631,7 @@ Restore
 -->
 
 ```nomi-hint
-Add two lines under picture.circle(30) in the sun function, each starting with a pipe: one that fills, then one that moves.
+Add two lines under picture.circle(25) in the sun function, each starting with a pipe: one that fills, then one that moves.
 ```
 
 ```nomi-solution
@@ -661,13 +661,13 @@ fn row(y: Int) -> picture.Picture
 end
 
 fn sun() -> picture.Picture
-    picture.circle(30)
+    picture.circle(25)
     |> picture.fill(.Yellow)
     |> picture.move(140, 100)
 end
 
 fn main()
-    [sun(), row(-60)]
+    [sun(), row(-115)]
     |> picture.group()
     |> canvas.show()
 end
@@ -677,10 +677,10 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: 140, y: 100}
-Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Circle{radius: 25, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: -120, y: -60}
+Move{x: -120, y: -115}
 Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
 Move{x: 0, y: 55}
@@ -688,7 +688,7 @@ Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 Restore
 Save
-Move{x: 0, y: -60}
+Move{x: 0, y: -115}
 Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
 Move{x: 0, y: 55}
@@ -696,7 +696,7 @@ Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 Restore
 Save
-Move{x: 120, y: -60}
+Move{x: 120, y: -115}
 Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Save
 Move{x: 0, y: 55}
