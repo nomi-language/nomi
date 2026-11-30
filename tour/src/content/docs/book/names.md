@@ -100,6 +100,8 @@ Restore
 Both grew, and the roof is still a little wider than the wall. You changed
 one number, and every place that uses `width` followed.
 
+### Arithmetic
+
 `width + 40` is arithmetic. The computer works it out before it makes the
 rectangle: 170 + 40 is 210, so the roof is 210 wide. These are the signs:
 

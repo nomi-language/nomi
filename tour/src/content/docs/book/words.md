@@ -124,6 +124,8 @@ Stage{width: 400, height: 300}
 Circle{radius: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
+### What the message says
+
 With the quotes, the program does not run, and the page shows this:
 
 ```console
@@ -135,6 +137,8 @@ Int.
 
 - `Int` is Nomi's word for a whole number. It is short for integer.
 - `String` is its word for text.
+
+### Types
 
 The kind of a value is called its **type**. `60` is an Int and `"60"` is a
 String, though they look alike. The circle function was written to take an
