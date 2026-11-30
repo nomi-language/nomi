@@ -168,10 +168,12 @@ fn described(
             {
                 ..t,
                 migration: Map.get(made.tables, t.name) |> Option.with_default(""),
+
                 columns: t.columns
                 |> Iter.map(fn c ->
                     {
                         ..c,
+
                         migration: Map.get(made.columns, column_key(t.name, c))
                         |> Option.with_default(""),
                     }

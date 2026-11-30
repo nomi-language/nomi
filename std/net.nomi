@@ -137,6 +137,7 @@ impl Connection
     pub fn set_linger(conn: Connection, wait: Option<Duration>) -> Unit
         http_host.conn_linger(
             conn.handle,
+
             wait
             |> Option.map(Duration.as_seconds)
             |> Option.with_default(-1),

@@ -950,6 +950,7 @@ fn shadowing(r: Resolver, row: Option<String>) -> String
         Some(name) ->
             case (
                 Map.get(r.imported, name),
+
                 Map.keys(r.rows)
                 |> Iter.sort()
                 |> Iter.find(fn t -> Map.get(r.rows, t) == Some(name)),
@@ -1831,6 +1832,7 @@ pub fn raw_value(literal: String) -> Option<String>
             lines = String.split(
                 String.strip_prefix(b, "\n")
                 |> Option.with_default(b),
+
                 "\n",
             )
 

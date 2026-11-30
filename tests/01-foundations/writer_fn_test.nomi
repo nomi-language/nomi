@@ -108,6 +108,7 @@ test "write_all writes a sequence of chunks"
     (copied, data) = Writer.collect(fn w ->
         Writer.write_all(
             w,
+
             ["abc", "defg"]
             |> Iter.map(String.to_bytes),
         )

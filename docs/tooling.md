@@ -1479,6 +1479,29 @@ text of a string.
 - A blank line at the top or bottom of a block is removed, and a block's
   imports are followed by one.
 
+The elements of a list, a tuple, a map, a struct literal or a call's
+arguments written one per line follow the same idea. An element that is a
+pipeline or an operator chain broken at its own operator, so that a line
+starts with `|>`, `and` or another of its operators, has no closing
+bracket or `end` to mark where it ends. It gets a blank line before it and
+after it, except after the opening bracket and before the closing one. A
+chain that spans lines only because a bracket inside it breaks does not
+count. Between any other two elements a blank line is removed.
+
+```nomi
+fn split(d: Decimal, n: PositiveInt, scale: NonNegativeInt) -> NonEmptyList<Decimal>
+    allocated(
+        d,
+
+        Iter.repeat(1)
+        |> Iter.take(n)
+        |> Iter.to_list(),
+
+        scale,
+    )
+end
+```
+
 ### Strings and templates
 
 A string is never split. A triple-quoted one written on one line stays on

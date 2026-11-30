@@ -3070,6 +3070,10 @@ func (p *Parser) parseArgList() (args []ast.Node, end []ast.Trivia, err error) {
 		}
 		p.advance() // consume COMMA
 		p.listAfter(&lc)
+		// A blank line between arguments means nothing, as in any list. The
+		// lexer emits none after a comma, but a bare `//!` line in an
+		// attached test is one.
+		p.skipListBreaks()
 		// Allow trailing comma: COMMA followed by RPAREN closes the list.
 		if !p.atEnd() && p.peek().Type == token.RPAREN {
 			lc.close()

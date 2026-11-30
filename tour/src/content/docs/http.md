@@ -547,11 +547,13 @@ fn main()
     routes = [
         Route.to(
             "POST /sign-in",
+
             sign_in
             |> sessions.with_session(store),
         ),
         Route.to(
             "POST /sign-out",
+
             sign_out
             |> sessions.with_session(store),
         ),

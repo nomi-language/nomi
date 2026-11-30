@@ -134,6 +134,7 @@ pub fn statement<T>(
             Cell.update(at.tx.cell, fn state ->
                 (
                     state,
+
                     usable(db, state, at)
                     |> Result.flat_map(fn link -> innermost(state, at, link))
                     |> Result.flat_map(work),
@@ -396,6 +397,7 @@ fn leave(
                         kept =
                             Iter.take(
                                 state.tokens,
+
                                 NonNegativeInt.try_from(at.depth - 1)
                                 |> Option.with_default(0),
                             )
