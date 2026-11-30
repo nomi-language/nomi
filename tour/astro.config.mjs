@@ -223,6 +223,7 @@ export default defineConfig({
 						{ label: '4. Words', link: '/book/words/' },
 						{ label: '5. Names', link: '/book/names/' },
 						{ label: '6. Your own shapes', link: '/book/your-own-shapes/' },
+						{ label: '7. Functions that use functions', link: '/book/functions-that-use-functions/' },
 					],
 				},
 				// For someone who has never programmed: one idea per lesson,

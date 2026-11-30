@@ -1,7 +1,6 @@
 ---
 title: "6. Your own shapes"
 description: "Learn Programming with Nomi, chapter 6: write a function of your own that draws a tree, give it an input, and call it five times."
-next: false
 ---
 
 So far you have used functions that someone else wrote, such as `circle`
@@ -437,5 +436,5 @@ Restore
   in one place.
 - `main` is the function the computer calls to start the program.
 
-Chapter 7, Functions that use functions, comes next. In it you build a
-forest from your tree. It is not written yet.
+Next: [Functions that use functions](/book/functions-that-use-functions/),
+where you build a forest from your tree.
