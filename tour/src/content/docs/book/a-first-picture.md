@@ -38,33 +38,27 @@ follows it one line at a time, from the top down. Press **Run**, just above
 the stage, and the computer follows this program and draws the circle
 again.
 
-The line that does the work is `play.circle(60) |> play.show()`. Take it
-one piece at a time.
+The line that does the work is `play.circle(60) |> play.show()`. It has
+five pieces:
 
-`play` is a library: a set of ready-made tools that someone else wrote.
-This one holds tools for drawing. `play.circle` means "the `circle` tool
-from `play`". The dot joins the two names.
+- `play` is a library, a set of ready-made tools for drawing.
+- `.circle` picks the `circle` tool from it.
+- `(60)` hands the tool what it needs. A circle needs a size: this one
+  reaches 60 from its center to its edge.
+- `|>` passes the circle on to the next tool. Read it as "then".
+- `play.show()` puts the circle on the stage. Its parentheses are empty
+  because the circle is all it needs.
 
-The parentheses hand a tool what it needs to do its job. A circle needs a
-size, so `play.circle(60)` asks for a circle that reaches 60 from its
-center to its edge.
+Read aloud, the line says: make a circle of 60, then show it.
 
 60 is a **value**: a piece of information the program works with. Change a
 value and the program does something different.
 
-So far the program has made a circle, and nothing has put it on the stage.
-`|>` passes the circle on to the next tool. Read it as "then".
-
-`play.show` is the tool that puts a picture on the stage. Its parentheses
-are empty because the circle that `|>` passes to it is all it needs.
-
-Now read the whole line aloud: make a circle of 60, then show it.
-
-The muted lines are the frame, and every program in this book has one. The
-line inside the frame is the one you change. You don't need to understand
-the frame yet. Chapter 6 explains `fn` and `end`, when you write functions
-of your own, and the book comes back to `import` and to the tab named
-`nomi.toml`, which says where `play` comes from.
+:::note[The muted lines]
+Every program in this book has them, and you don't need to understand them
+yet. Chapter 6 explains `fn` and `end`. The book comes back to `import`
+and to the tab named `nomi.toml`, which says where `play` comes from.
+:::
 
 ## Change it
 
