@@ -206,11 +206,17 @@ end
 
 ### A test that catches a mistake
 
-This time the function is right, and the tests are yours to write.
-**Check** runs them twice: on this `is_night`, where they must all pass,
-and on another `is_night` with a mistake in it, where at least one must
-fail. The one test here passes on both, so it does not catch the mistake.
-Add a test that does.
+The `is_night` in the program below is right. The page also holds a second
+copy of it, which you cannot see, with a mistake in it. Your job is to
+write a test that tells the two apart.
+
+**Check** runs your tests on both copies:
+
+- On the one below, every test must pass.
+- On the hidden one, at least one test must fail.
+
+The test that is already there passes on both, so it would not notice the
+mistake. Add one that does.
 
 ```nomi-run lesson
 fn hour(tick: Int) -> Int
