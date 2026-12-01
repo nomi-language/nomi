@@ -1763,6 +1763,21 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // program, the two in step on one clock; the control holds and seeks both,
 // and the goal's program gets no keys.
 
+// A picture shows a focus ring only when the Tab key moved the focus to it.
+// The browser's own :focus-visible turns on at the first key pressed on a
+// focused element, which for a picture is every key of a game.
+if (typeof document !== "undefined" && document.addEventListener) {
+  let tabbed = false;
+  document.addEventListener("keydown", (e) => (tabbed = e.key === "Tab"), true);
+  document.addEventListener("pointerdown", () => (tabbed = false), true);
+  document.addEventListener("focusin", (e) => {
+    if (e.target?.classList?.contains("nomi-stage-canvas")) e.target.classList.toggle("is-tabbed", tabbed);
+  });
+  document.addEventListener("focusout", (e) => {
+    if (e.target?.classList?.contains("nomi-stage-canvas")) e.target.classList.remove("is-tabbed");
+  });
+}
+
 // The keys, by KeyboardEvent.code, that scroll a page or move its focus,
 // which do nothing else while the picture has the keys.
 const SCROLL_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "PageUp", "PageDown", "Home", "End"];

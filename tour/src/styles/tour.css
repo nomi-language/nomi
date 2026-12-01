@@ -1417,12 +1417,15 @@ button.nomi-grid-button {
   min-width: 0;
 }
 /* The picture has the keys while it has focus. A reader who got there with
-   the keyboard sees a ring; a click or the Run button draws none, since the
-   block's own border already shows where the focus is. */
-.nomi-stage-canvas:focus {
+   the Tab key sees a ring (is-tabbed, set in tour-client.mjs); a click or
+   the picture's button draws none, since the block's own border already
+   shows where the focus is, and neither does a key pressed in a game,
+   which :focus-visible would count. */
+.nomi-stage-canvas:focus,
+.nomi-stage-canvas:focus-visible {
   outline: none;
 }
-.nomi-stage-canvas:focus-visible {
+.nomi-stage-canvas.is-tabbed {
   outline: 2px solid var(--sl-color-accent);
   outline-offset: 2px;
 }
