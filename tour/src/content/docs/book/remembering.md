@@ -87,8 +87,20 @@ Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, o
 Restore
 -->
 
-This program has no `tick`. Read `main`: it makes a ship called `start`
-and hands three things to `canvas.run`.
+The clock still ticks 60 times a second, as it has since chapter 9. What
+is different is what the program gets at each tick.
+
+- With `canvas.animate(scene)`, `scene` gets the count of ticks so far, and
+  has to work the whole picture out from that one number.
+- With `canvas.run`, the program gets back the ship it made at the tick
+  before, and makes the next one from it. Nothing here needs the count, so
+  no input in this program is called `tick`.
+
+Use `canvas.animate` when the picture depends only on how much time has
+passed, and `canvas.run` when it depends on what has happened so far.
+
+Read `main`: it makes a ship called `start` and hands three things to
+`canvas.run`.
 
 ### Three pieces
 
@@ -757,6 +769,8 @@ Restore
 ## What you learned
 
 - A **state** is a value the program keeps from one tick to the next.
+- `canvas.animate` hands your function the count of ticks. `canvas.run`
+  hands it the state from the tick before.
 - `canvas.run(start, step, scene)` starts with `start`, makes each new
   state by calling `step` with the old one, and shows `scene` of it.
 - `step` never changes the state. It hands back a new one.
