@@ -449,6 +449,12 @@ help.
 - Do not split too early. A program of 20 lines is easier to read in one
   file.
 
+Naming things is known as one of the hardest parts of programming. A
+first name is rarely the last one: as a program changes, a name that fit
+stops fitting, and the code is refactored again. Often there is no right
+answer, for a name or for where a piece of code goes, only one that
+reads more clearly than another.
+
 ## Your turn
 
 ### A star in the sky
