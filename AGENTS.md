@@ -934,9 +934,12 @@ it. The slider shows the frame of the tick chosen and holds the program
 there, and before the program has started it starts it held there. For
 an earlier tick the program runs again from its start and passes the
 ticks up to it at once, with the input it saw at each (internal/stdcanvas
-package doc, "Seeking"). An animation has no Stop: an edit ends its run,
-and so does another block's pictures starting, and the next Play starts
-it from tick 0. While its picture is out of the window or the page
+package doc, "Seeking"). An animation's output panel shows what the
+program wrote at the tick on screen, a sought tick's alone, and once the
+run has printed the panel stays in place, empty at a tick with no output
+(`tour/README.md`, "Blocks that draw"). An animation has no Stop: an
+edit ends its run, and so does another block's pictures starting, and
+the next Play starts it from tick 0. While its picture is out of the window or the page
 is hidden, the program is paused at its next input, with the keys let go,
 and it goes on from there when the picture is in sight again, unless the
 reader paused it. Instead of the run budget, a running program that draws

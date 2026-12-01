@@ -178,9 +178,11 @@ function ensureWorker() {
       p.cbs.onSem?.(m.semtokens, m.frame);
     } else if (m.kind === "frame") {
       // A block that draws drew a frame: its frame budget starts again.
+      // output, when the worker sends it, is what the program wrote at
+      // that tick; without it, the output of the frame before.
       p.phase = "frame";
       budget(p);
-      p.cbs.onFrame?.(m.tick ?? 0);
+      p.cbs.onFrame?.(m.tick ?? 0, m.output);
     } else if (m.kind === "drawn") {
       // Its main returned, and its tests run within the run budget.
       p.phase = "tests";
@@ -329,7 +331,9 @@ function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "",
 // dispatchDraw runs a block's pictures, runs, together on one clock, each
 // { id, source, canvas, cbs, files, goal, later }: a program on canvas, an
 // OffscreenCanvas the worker takes, until it ends or the reader stops it
-// (postDisplay). cbs.onFrame hears the tick of each frame it draws, and
+// (postDisplay). cbs.onFrame hears the tick of each frame it draws, with
+// what the program wrote at that tick when that is not what the worker
+// sent last (undefined otherwise), and
 // cbs.onRun of its end. files names a multi-file source's Nomi tabs, as
 // for a run. A goal lesson's run takes goal, the goal's first frame as
 // text, and later, its later frame or null for a goal whose program has
@@ -2271,22 +2275,24 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       unwire = wire(canvas, keys);
     },
     // shown hears that run id drew the frame of tick: the time control
-    // shows it, but while a seek waits for the frame of its own tick.
+    // shows it, but while a seek waits for the frame of its own tick. It
+    // answers whether the picture now shows that tick.
     shown(id, at) {
-      if (id !== runId || !live()) return;
+      if (id !== runId || !live()) return false;
       if (sought !== null) {
-        if (at !== sought) return;
+        if (at !== sought) return false;
         sought = null;
         const then = next;
         next = null;
         if (then !== null && then !== at) {
           stage.seek(then);
-          return;
+          return false;
         }
       }
       tick = at;
       furthest = Math.max(furthest, at);
       showTime();
+      return true;
     },
     // seek sets the running programs' time to tick and holds them there
     // (stdcanvas.Browser.Seek): the slider's, and a moving goal lesson's
@@ -2422,6 +2428,14 @@ function blockRuns(draws, manual, lesson) {
 // block.req is the run. The output panel shows the run's status until its
 // first frame, and what the program printed and its tests' report when it
 // ends. Each frame drawn moves the picture's time control (stage.shown).
+// A picture whose program runs on (stage.control) shows in the panel, from
+// its first frame, what the program wrote at the tick the picture shows,
+// replaced as that tick's frame is drawn, and only when it differs from
+// what the panel shows. Once the run has printed anything the panel stays
+// in place (showOutput's kept), empty at a tick with no output, through
+// the run's end, whose output is its last tick's and what came after
+// (cmd/nomi-wasm's pageScreen.NextInput). A still picture's panel shows
+// the run's output when it ends.
 //
 // A goal lesson's run (lesson, with its goal) is also its check, which
 // the lesson bar reports as soon as it is known, and an error the run ends
@@ -2459,13 +2473,24 @@ function drawOnStage(block, stage, out, code, files, canvases, parser, query, pa
     toldGood = true;
     good();
   };
+  // latest is the output of the last frame the run drew, which the worker
+  // sends only when it changes, and showing the tick's output the panel
+  // shows, each null before the first. printed is whether the run has
+  // written anything.
+  let latest = null;
+  let showing = null;
+  let printed = false;
   const cbs = {
     onLoading: status.loading,
     onStart: status.started,
-    onFrame: (tick) => {
+    onFrame: (tick, output) => {
       status.end();
       isGood();
-      stage.shown(id, tick);
+      if (output !== undefined) latest = output;
+      if (!stage.shown(id, tick) || !stage.control || latest === null || latest === showing) return;
+      showing = latest;
+      printed ||= latest !== "";
+      if (block.req === id) showOutput(out, latest, "", "", parser, query, printed);
     },
     onSem: (sem) => {
       if (block.req === id) paintSem(sem);
@@ -2479,7 +2504,7 @@ function drawOnStage(block, stage, out, code, files, canvases, parser, query, pa
       stage.ended(id);
       status.end();
       if (block.req !== id) return;
-      showOutput(out, output, error, stage_, parser, query);
+      showOutput(out, output, error, stage_, parser, query, printed);
       if (!error) isGood();
       if (error || !compared) {
         compared ??= answered ?? null;
@@ -4083,15 +4108,17 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 // put away (tour.css's .is-failed), so its message sits under the
 // picture's heading, next to the code the failure is about. A run that
 // printed nothing and did not fail is silent, and under a picture a silent
-// panel shows no Output heading and no "(no output)" (.is-silent).
+// panel shows no Output heading and no "(no output)" (.is-silent). With
+// kept, the panel stays in place, its heading over nothing, as a picture
+// whose program runs on keeps it once the program has printed (drawOnStage).
 //
 // internal/doctest's Shown is the output and then the error, which a
 // block that fails on purpose holds in its expect block (showRecorded).
-function showOutput(panel, output, error, stage, parser, query) {
+function showOutput(panel, output, error, stage, parser, query, kept = false) {
   const out = panel.out;
   panel.setHeading(error ? stage : "");
   panel.panel.classList.toggle("is-failed", !!error && (stage === "compile" || stage === "run"));
-  panel.panel.classList.toggle("is-silent", !output && !error);
+  panel.panel.classList.toggle("is-silent", !output && !error && !kept);
   out.textContent = "";
   if (error && stage === "compile") {
     appendDiagnostics(out, error);
@@ -4106,7 +4133,7 @@ function showOutput(panel, output, error, stage, parser, query) {
     if (output && !output.endsWith("\n")) out.appendChild(document.createTextNode("\n"));
     appendRunText(out, error, "nomi-err", parser, query);
   }
-  if (!output && !error) out.textContent = "(no output)";
+  if (!output && !error && !kept) out.textContent = "(no output)";
 }
 
 // A diagnostic's help or note line, after its file, line and column.

@@ -91,11 +91,11 @@ func run(this js.Value, args []js.Value) any {
 	}
 	switch str(1) {
 	case "tests":
-		return runSource(args[0].String(), nil, false, func() {}, nil)
+		return runSource(args[0].String(), new(bytes.Buffer), nil, false, func() {}, nil)
 	case "frame":
 		return runForFrame(args[0].String(), str(2), str(3))
 	}
-	return runSource(args[0].String(), nil, true, func() {}, nil)
+	return runSource(args[0].String(), new(bytes.Buffer), nil, true, func() {}, nil)
 }
 
 // runForFrame runs src, its main and then its tests, on the screen every
@@ -111,7 +111,7 @@ func runForFrame(src, first, later string) any {
 		return result("", err.Error())
 	}
 	screen := stdcanvas.NewWatch(tourpackages.Screen(), tourpackages.ScreenTicks)
-	res := runSource(src, screen, true, func() {}, nil).(map[string]any)
+	res := runSource(src, new(bytes.Buffer), screen, true, func() {}, nil).(map[string]any)
 	yours, _ := screen.Seen()
 	for k, v := range comparison(goal, yours) {
 		res[k] = v
@@ -158,14 +158,16 @@ func verdict(v stdcanvas.Verdict, first stdcanvas.Frame) map[string]any {
 }
 
 // runSource loads src, a block, runs its main when runMain is set and then
-// its tests, and answers `{ output, error, stage }`. With screen the
-// program draws on it (vmhost.WithDisplay), and drawn is called once main
-// has returned, before the tests run. again, when not nil, is asked each
-// time main returns whether to run it again from its start, as a seek
-// back on a drawing run's screen asks (stdcanvas.Browser.Ended). What a
-// main that runs again printed is dropped, and so is how it ended.
-func runSource(src string, screen vmhost.Display, runMain bool, drawn func(), again func() bool) (res any) {
-	var buf bytes.Buffer
+// its tests, and answers `{ output, error, stage }`. What the program
+// writes, to standard output and standard error, and its tests' report go
+// to buf, an empty buffer, and output is what buf holds at the end. With
+// screen the program draws on it (vmhost.WithDisplay), and drawn is called
+// once main has returned, before the tests run. A drawing run's screen
+// keeps buf a tick at a time (pageScreen.NextInput). again, when not nil,
+// is asked each time main returns whether to run it again from its start,
+// as a seek back on a drawing run's screen asks (stdcanvas.Browser.Ended).
+// What a main that runs again printed is dropped, and so is how it ended.
+func runSource(src string, buf *bytes.Buffer, screen vmhost.Display, runMain bool, drawn func(), again func() bool) (res any) {
 	defer func() {
 		if r := recover(); r != nil {
 			res = result(buf.String(), fmt.Sprintf("%v", r))
@@ -190,7 +192,7 @@ func runSource(src string, screen vmhost.Display, runMain bool, drawn func(), ag
 	// (`// FILE: notes.txt`) seed an in-memory file system of its own, which
 	// its std/fs calls reach, so every run starts from the files the block
 	// shows.
-	opts := []vmhost.Option{vmhost.WithErrorOutput(&buf)}
+	opts := []vmhost.Option{vmhost.WithErrorOutput(buf)}
 	if screen != nil {
 		opts = append(opts, vmhost.WithDisplay(screen))
 	}
@@ -204,11 +206,13 @@ func runSource(src string, screen vmhost.Display, runMain bool, drawn func(), ag
 	}
 	stopped := ""
 	if runMain {
-		before := buf.Len()
 		for {
-			err := p.Run(context.Background(), &buf, nil, false)
+			err := p.Run(context.Background(), buf, nil, false)
+			// Main runs again for a seek back, so it has passed a tick,
+			// and its screen dropped what was written before that tick's
+			// input (pageScreen.NextInput): all buf holds is this main's.
 			if again != nil && again() {
-				buf.Truncate(before)
+				buf.Reset()
 				continue
 			}
 			if err != nil {
@@ -220,10 +224,10 @@ func runSource(src string, screen vmhost.Display, runMain bool, drawn func(), ag
 	drawn()
 	report := ""
 	if hasTests {
-		report = vmhost.CaseReport(p.Cases(&buf, vmhost.TestOptions{}))
+		report = vmhost.CaseReport(p.Cases(buf, vmhost.TestOptions{}))
 		if !strings.Contains(report, "test result: FAILED") && !strings.Contains(report, "test result: BLOCKED") {
 			if report != "" {
-				fmt.Fprintln(&buf, report)
+				fmt.Fprintln(buf, report)
 			}
 			report = ""
 		}
@@ -233,7 +237,7 @@ func runSource(src string, screen vmhost.Display, runMain bool, drawn func(), ag
 		// The stop closes what the page shows: a failed tests' report
 		// comes before it, with the output.
 		if report != "" {
-			fmt.Fprintln(&buf, report)
+			fmt.Fprintln(buf, report)
 		}
 		return failed(buf.String(), stopped, stageRun)
 	case report != "":

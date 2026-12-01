@@ -19,7 +19,8 @@
 // that matched and then differs does, whose lesson bar says it matched at
 // first and names the tick. A still picture, one whose program draws and
 // returns, keeps a Run button, which reads Stop while it runs, and has no
-// time control.
+// time control. An animation's Output panel shows what its program wrote
+// at the tick on screen, and stays in place once the run has printed.
 //
 // The test loads tour-client.mjs into headless Chrome over the DevTools
 // protocol, on a page holding an animation and room below it to scroll the
@@ -101,9 +102,14 @@ window.Worker = class {
     window.terminated++;
   }
 };
-// frame has every drawing run draw the frame of tick.
-window.frame = (tick) => {
-  for (const id of window.worker.drawing) window.worker.onmessage({ data: { id, kind: "frame", tick } });
+// frame has every drawing run draw the frame of tick, with output, what
+// the program wrote at that tick, when it is given.
+window.frame = (tick, output) => {
+  for (const id of window.worker.drawing) {
+    const data = { id, kind: "frame", tick };
+    if (output !== undefined) data.output = output;
+    window.worker.onmessage({ data });
+  }
 };
 // compare has the goal lesson's drawing run tell the page how it compares.
 window.compare = (compared) => window.worker.onmessage({ data: { id: window.worker.judged, kind: "compared", compared } });
@@ -452,6 +458,51 @@ test("an animation's picture has one Play control and pauses while the reader ca
       running: { run: "Stop", control: null },
       stopped: ["stop"],
     }, "a still picture keeps Run, reads Stop only once its program has run a moment, and has no time control");
+
+    // An animation's Output panel shows what its program wrote at the tick
+    // on screen, from its first frame. A frame whose output is the one
+    // before carries none. Once the run has printed, a tick with no output
+    // empties the panel and leaves it in place, through the run's end; a
+    // run that never prints keeps it silent.
+    const printed = await page.evaluate(`(async () => {${IN_PAGE}
+      window.scrollTo(0, 0);
+      await frames();
+      const panel = () => block(0).querySelector(".nomi-out-panel");
+      const look = () => ({
+        silent: panel().classList.contains("is-silent"),
+        heading: panel().querySelector(":scope > .nomi-out-head .nomi-out-title").textContent,
+        text: panel().querySelector(":scope > .nomi-out").textContent,
+      });
+      await play();
+      window.frame(1, "");
+      await frames();
+      const said = { nothing: look() };
+      window.frame(2, "x is 2\\n");
+      await frames();
+      said.printed = look();
+      window.frame(3);
+      await frames();
+      said.same = look();
+      window.frame(4, "");
+      await frames();
+      said.none = look();
+      await edit();
+      said.ended = look();
+      await play();
+      window.frame(1, "");
+      await frames();
+      await edit();
+      said.quiet = look();
+      return said;
+    })()`);
+    assert.deepEqual(printed, {
+      nothing: { silent: true, heading: "Output", text: "(no output)" },
+      printed: { silent: false, heading: "Output", text: "x is 2\n" },
+      same: { silent: false, heading: "Output", text: "x is 2\n" },
+      none: { silent: false, heading: "Output", text: "" },
+      ended: { silent: false, heading: "Output", text: "" },
+      quiet: { silent: true, heading: "Output", text: "(no output)" },
+    }, "an animation's panel shows the output of the tick on screen, stays in place once the run has printed, and stays silent for a run that never prints");
   } finally {
     await page?.close();
     server.close();

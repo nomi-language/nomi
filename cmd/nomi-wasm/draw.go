@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"sync"
 	"syscall/js"
 
@@ -42,6 +43,9 @@ var live *liveRun
 type pageScreen struct {
 	*stdcanvas.Watch
 	page js.Value
+	// out is the run's output, runSource's buffer, which the screen keeps a
+	// tick at a time (NextInput).
+	out  *bytes.Buffer
 	goal *stdcanvas.Seen // nil when the run has no goal
 	// beside compares the run's frames with those of the goal's program
 	// beside it, for a goal that moves, or is nil.
@@ -54,6 +58,27 @@ type pageScreen struct {
 func (s *pageScreen) Present(frame stdcanvas.Frame) {
 	s.Watch.Present(frame)
 	s.compare(false)
+}
+
+// NextInput answers the program's input for its next tick, and drops the
+// output written before it, so the run's output holds what the program
+// writes at that tick: the output of tick n is what it writes from the
+// answer of its input for tick n, and what it writes before the first
+// answer is tick 0's. The page gets it with the tick's frame
+// (drawing.shown). A seek's replay answers each tick before the one sought
+// at once and draws none of their frames, so each of those ticks' output
+// is dropped at the next answer, and the frame of the tick sought goes to
+// the page with that tick's output alone. The output done reports is what
+// the run's output holds at the end: all of it for a program that passes
+// no tick, a still picture, and for one that does its last tick's and
+// what it wrote after, so a program that plays for an hour keeps one
+// tick's output, not an hour's.
+func (s *pageScreen) NextInput() (stdcanvas.Input, bool) {
+	in, open := s.Watch.NextInput()
+	if open {
+		s.out.Reset()
+	}
+	return in, open
 }
 
 // compare tells the page how the run compares with its goal, in a run with
@@ -128,16 +153,18 @@ type drawing struct {
 // (stdcanvas.Browser.Events), or null for a picture that does not start.
 // page is the page's side of a picture's run:
 //
-//	{ presented(tick), drawn(), done({ output, error, stage }), compared({ frame, matches, difference, tick }) }
+//	{ presented(tick, output), drawn(), done({ output, error, stage }), compared({ frame, matches, difference, tick }) }
 //
 // presented is called after each frame the program's screen draws, with
-// its tick (stdcanvas.Browser.OnShow), drawn once its main has returned
-// (its tests run after), and done with what nomiRun answers for the block,
-// its tests' report included. pause holds the program at its next
-// next_input until resume, seek sets its time and holds it there, which
-// runs main again for an earlier tick (stdcanvas.Browser.Seek, Ended), and
-// stop closes the screen, so the program's next_input answers None and its
-// main returns.
+// its tick (stdcanvas.Browser.OnShow) and the output the program wrote at
+// that tick, "" for none (pageScreen.NextInput), drawn once its main has
+// returned (its tests run after), and done with what nomiRun answers for
+// the block, its tests' report included, but for a program that passed
+// ticks, whose output is its last tick's and what it wrote after. pause
+// holds the program at its next next_input until resume, seek sets its
+// time and holds it there, which runs main again for an earlier tick
+// (stdcanvas.Browser.Seek, Ended), and stop closes the screen, so the
+// program's next_input answers None and its main returns.
 //
 // goal, when given, is a goal lesson's goal, its solution's first frame as
 // text, and later its later frame, or "" for a goal that stands still. A
@@ -176,13 +203,8 @@ func draw(this js.Value, args []js.Value) any {
 		}
 		d.screen = clock.Browser(pic.Get("context"))
 		d.screen.Record()
-		d.screen.OnShow(func(frame stdcanvas.Frame, tick int) {
-			d.page.Call("presented", tick)
-			if d.judge != nil {
-				d.judge.shown(d.solution, tick, frame)
-			}
-		})
-		d.ps = &pageScreen{Watch: stdcanvas.NewWatch(d.screen, tourpackages.ScreenTicks), page: d.page, goal: d.goal}
+		d.screen.OnShow(d.shown)
+		d.ps = &pageScreen{Watch: stdcanvas.NewWatch(d.screen, tourpackages.ScreenTicks), page: d.page, out: new(bytes.Buffer), goal: d.goal}
 		d.events = d.screen.Events()
 		drawings = append(drawings, d)
 		answers[i] = d.events
@@ -216,6 +238,16 @@ func draw(this js.Value, args []js.Value) any {
 		}
 	}()
 	return answers
+}
+
+// shown hears that the picture's screen drew frame, the frame of tick: it
+// tells the page, with the output the program wrote at that tick
+// (pageScreen.NextInput), and beside a goal that moves the comparison.
+func (d *drawing) shown(frame stdcanvas.Frame, tick int) {
+	d.page.Call("presented", tick, d.ps.out.String())
+	if d.judge != nil {
+		d.judge.shown(d.solution, tick, frame)
+	}
 }
 
 // follow gives a goal lesson's pictures one input and one comparison: in a
@@ -261,7 +293,7 @@ func follow(drawings []*drawing) {
 // so it leaves the clock and the block's other pictures go on without it,
 // and beside a goal that moves nothing more is compared.
 func (d *drawing) run() {
-	res := runSource(d.src, d.ps, true, func() {
+	res := runSource(d.src, d.ps.out, d.ps, true, func() {
 		d.screen.Stop()
 		d.page.Call("drawn")
 	}, func() bool {
