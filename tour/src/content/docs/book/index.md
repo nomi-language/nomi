@@ -4,7 +4,7 @@ description: An interactive book for someone who has never written a program. Ea
 ---
 
 This book teaches programming from the beginning. It is for anyone who
-has never written a program, a child of nine or ten as much as an adult.
+has never written a program, a child as much as an adult.
 You need nothing but this page: every program runs here.
 
 The programs are written in Nomi, a programming language. The first two
