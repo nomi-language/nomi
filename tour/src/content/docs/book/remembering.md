@@ -5,10 +5,12 @@ next: false
 ---
 
 Every moving picture so far was worked out from the tick alone: give
-`scene` a tick, and it can say where everything is. That stops working
-for a ship that bounces off a wall. Where it is now depends on what
-happened before, and the tick does not say. In this chapter the program
-keeps a value from one tick to the next.
+`scene` a tick, and it says where everything is. That gets hard for a
+ship that bounces between two walls. A formula for where it is at any
+tick exists, but it is not easy to find. A rule for what happens next is
+easy: move a little, and turn around at a wall. In this chapter the
+program keeps a value from one tick to the next, so it can follow a rule
+like that.
 
 ## A ship that drifts
 
@@ -96,8 +98,9 @@ is different is what the program gets at each tick.
   before, and makes the next one from it. Nothing here needs the count, so
   no input in this program is called `tick`.
 
-Use `canvas.animate` when the picture depends only on how much time has
-passed, and `canvas.run` when it depends on what has happened so far.
+Use `canvas.animate` when the picture is easy to work out from how much
+time has passed, and `canvas.run` when it is easier to say what happens
+next.
 
 Read `main`: it makes a ship called `start` and hands three things to
 `canvas.run`.
@@ -355,7 +358,12 @@ along. Then it asks a question about it and hands back one of two ships.
 
 After a turn the speed stays flipped, because it is part of the state.
 The next step starts from that ship, so it moves the other way. The ship
-remembers which way it is going. A tick could not tell you that.
+remembers which way it is going.
+
+Nothing in `step` works out where the ship is from the time. It only says
+what happens next. In chapter 16 the keys steer the ship, and then no
+formula of the tick could say where it is, because the program cannot
+know ahead of time what the reader will press.
 
 ## Your turn
 
