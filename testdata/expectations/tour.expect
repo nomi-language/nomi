@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 525
-declared-cases 213
-failing 22
+records 529
+declared-cases 214
+failing 23
 C app-fields.md:L105
 E 0
 N 1
@@ -254,7 +254,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L157
+C book/a-small-game.md:L168
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -264,7 +264,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L249
+C book/a-small-game.md:L271
 E 0
 N 0
 H 03e3512790b0a388b1be0e6be1d2fcda4cb267efbd684b16633bab871f360dec
@@ -272,12 +272,12 @@ T dbg line 24: step(ship, nothing).x = 0
 T dbg line 25: step(ship, right).x = 4
 T dbg line 26: step(ship, both).x = 0
 T
-C book/a-small-game.md:L327
+C book/a-small-game.md:L360
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L517
+C book/a-small-game.md:L556
 E 1
 N 1
 H b63fddcd64c62e899c2e0c808ec4c34b3901089abc5626f2764a4f1805c7797a
@@ -295,21 +295,21 @@ T       step(ship, left).x
 T         = 0
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L671
+C book/a-small-game.md:L732
 E 1
 N 1
-H a5f70875a6bff0160258835e8fb6464637441181bb32b5d8c308703b485f6ac1
+H 1a78e1051e87dd2cba91a9218ea301a46246949c925616d45b33e59507aa5424
 T ok the star is on the ship
 T ok the star is far to the right
 T FAIL the star is far above
-T   line 34: assertion failed
+T   line 29: assertion failed
 T     assert not caught(game)
 T     values:
 T       game
 T         = Game{score: 0, ship: Ship{speed: 4, x: 0, y: 0}, star: Star{x: 0, y: 100}}
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L823
+C book/a-small-game.md:L896
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -338,17 +338,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L322
+C book/a-thing-with-parts.md:L319
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L442
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-thing-with-parts.md:L568
+C book/a-thing-with-parts.md:L445
 E 1
 N 1
 H 992a26f6a42ab3fb545ab0cd9d69962aeb1e02fc87b05465681ada0e26b2fc3d
@@ -363,7 +358,7 @@ T         = 50
 T ok grown keeps the place
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-thing-with-parts.md:L634
+C book/a-thing-with-parts.md:L511
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -557,6 +552,48 @@ C book/many-shapes.md:L63
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/more-than-one-file.md:L120
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/more-than-one-file.md:L18
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/more-than-one-file.md:L233
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/more-than-one-file.md:L350
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/more-than-one-file.md:L562
+E 1
+N 1
+H fc60e982839eaad757fbed8d126c36f66ec1b63e6c1656b3079ecddc9d408df0
+T FAIL a ship of 50 grows to 100
+T   line 8: assertion failed
+T     assert space.grown(ship).size == 100
+T     values:
+T       ship
+T         = Ship{size: 50, x: 10, y: 20}
+T       space.grown(ship).size
+T         = 52
+T FAIL a ship of 100 grows to 200
+T   line 14: assertion failed
+T     assert space.grown(ship).size == 200
+T     values:
+T       ship
+T         = Ship{size: 100, x: 10, y: 20}
+T       space.grown(ship).size
+T         = 102
+T test result: FAILED. 0 passed, 2 failed
 T
 C book/names.md:L133
 E 0

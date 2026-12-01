@@ -1,6 +1,6 @@
 ---
-title: "15. Remembering"
-description: "Learn Programming with Nomi, chapter 15: keep a value from one tick to the next, a state, and make each new state from the old one."
+title: "16. Remembering"
+description: "Learn Programming with Nomi, chapter 16: keep a value from one tick to the next, a state, and make each new state from the old one."
 ---
 
 Every moving picture so far was worked out from the tick alone: give
@@ -16,34 +16,34 @@ like that.
 Press **Play** on the program below. The ship drifts to the right and
 leaves the canvas.
 
-The ship is in `space.nomi`, the second tab, as at the end of chapter 14.
-Its struct has a new field, `speed`, in place of `size`.
+The ship is in `space.nomi`, the second tab, as in chapter 15. Its struct
+has a new field, `speed`, in place of `size`.
 
 ```nomi-run
 // FILE: main.nomi
 import
     std::canvas
-    std::picture
-    space
+    std::picture.{self, Picture}
+    space.{self, Ship}
 end
 
-fn step(ship: space.Ship, _input: canvas.Input) -> space.Ship
+fn step(ship: Ship, _input: canvas.Input) -> Ship
     {..ship, x: ship.x + ship.speed}
 end
 
-fn scene(ship: space.Ship) -> picture.Picture
-    [space.sky(), space.draw(ship)]
+fn scene(ship: Ship) -> Picture
+    [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
 end
 
 fn main()
-    start = space.Ship{x: -150, y: 0, speed: 2}
+    start = Ship{x: -150, y: 0, speed: 2}
 
     canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi
-import std::picture
+import std::picture.{self, Picture}
 
 struct Ship
     x:     Int
@@ -51,12 +51,12 @@ struct Ship
     speed: Int
 end
 
-fn sky() -> picture.Picture
+fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
 
-fn draw(ship: Ship) -> picture.Picture
+fn draw_ship(ship: Ship) -> Picture
     dome =
         picture.circle(20)
         |> picture.fill(.White)
@@ -123,7 +123,7 @@ Read `main`: it makes a ship called `start` and hands three things to
 `scene` was to `canvas.animate` in chapter 9.
 
 `step` has a second input, `_input`, which this program does not use. The
-underscore at the start of its name says so. Chapter 16 uses it.
+underscore at the start of its name says so. Chapter 17 uses it.
 
 ### What happens each tick
 
@@ -155,27 +155,27 @@ The program below is the same one. Make these changes, and press
 // FILE: main.nomi
 import
     std::canvas
-    std::picture
-    space
+    std::picture.{self, Picture}
+    space.{self, Ship}
 end
 
-fn step(ship: space.Ship, _input: canvas.Input) -> space.Ship
+fn step(ship: Ship, _input: canvas.Input) -> Ship
     {..ship, x: ship.x + ship.speed}
 end
 
-fn scene(ship: space.Ship) -> picture.Picture
-    [space.sky(), space.draw(ship)]
+fn scene(ship: Ship) -> Picture
+    [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
 end
 
 fn main()
-    start = space.Ship{x: -150, y: 0, speed: 2}
+    start = Ship{x: -150, y: 0, speed: 2}
 
     canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi
-import std::picture
+import std::picture.{self, Picture}
 
 struct Ship
     x:     Int
@@ -183,12 +183,12 @@ struct Ship
     speed: Int
 end
 
-fn sky() -> picture.Picture
+fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
 
-fn draw(ship: Ship) -> picture.Picture
+fn draw_ship(ship: Ship) -> Picture
     dome =
         picture.circle(20)
         |> picture.fill(.White)
@@ -237,14 +237,14 @@ steps it twice. Decide what the three lines print, then press
 
 ```nomi-run predict
 // FILE: main.nomi
-import space
+import space.Ship
 
-fn drift(ship: space.Ship) -> space.Ship
+fn drift(ship: Ship) -> Ship
     {..ship, x: ship.x + ship.speed}
 end
 
 fn main()
-    first = space.Ship{x: 0, y: 0, speed: 3}
+    first = Ship{x: 0, y: 0, speed: 3}
     second = drift(first)
     third = drift(second)
 
@@ -254,7 +254,7 @@ fn main()
 end
 
 // FILE: space.nomi
-import std::picture
+import std::picture.{self, Picture}
 
 struct Ship
     x:     Int
@@ -262,12 +262,12 @@ struct Ship
     speed: Int
 end
 
-fn sky() -> picture.Picture
+fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
 
-fn draw(ship: Ship) -> picture.Picture
+fn draw_ship(ship: Ship) -> Picture
     dome =
         picture.circle(20)
         |> picture.fill(.White)
@@ -300,37 +300,37 @@ The ship below turns around at the walls. Press **Play**.
 // FILE: main.nomi
 import
     std::canvas
-    std::picture
-    space
+    std::picture.{self, Picture}
+    space.{self, Ship}
 end
 
-fn at_wall(ship: space.Ship) -> Bool
+fn at_wall(ship: Ship) -> Bool
     ship.x > 150 or ship.x < -150
 end
 
-fn turned(ship: space.Ship) -> space.Ship
+fn turned(ship: Ship) -> Ship
     {..ship, speed: -ship.speed}
 end
 
-fn step(ship: space.Ship, _input: canvas.Input) -> space.Ship
+fn step(ship: Ship, _input: canvas.Input) -> Ship
     moved = {..ship, x: ship.x + ship.speed}
 
     if at_wall(moved) then turned(moved) else moved
 end
 
-fn scene(ship: space.Ship) -> picture.Picture
-    [space.sky(), space.draw(ship)]
+fn scene(ship: Ship) -> Picture
+    [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
 end
 
 fn main()
-    start = space.Ship{x: -150, y: 0, speed: 2}
+    start = Ship{x: -150, y: 0, speed: 2}
 
     canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi
-import std::picture
+import std::picture.{self, Picture}
 
 struct Ship
     x:     Int
@@ -338,12 +338,12 @@ struct Ship
     speed: Int
 end
 
-fn sky() -> picture.Picture
+fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
 
-fn draw(ship: Ship) -> picture.Picture
+fn draw_ship(ship: Ship) -> Picture
     dome =
         picture.circle(20)
         |> picture.fill(.White)
@@ -398,7 +398,7 @@ The next step starts from that ship, so it moves the other way. The ship
 remembers which way it is going.
 
 Nothing in `step` works out where the ship is from the time. It only says
-what happens next. In chapter 16 the keys steer the ship, and then no
+what happens next. In chapter 17 the keys steer the ship, and then no
 formula of the tick could say where it is, because the program cannot
 know ahead of time what the reader will press.
 
@@ -413,27 +413,27 @@ goal's does. It drifts to the right. Fix `step`.
 // FILE: main.nomi
 import
     std::canvas
-    std::picture
-    space
+    std::picture.{self, Picture}
+    space.{self, Ship}
 end
 
-fn step(ship: space.Ship, _input: canvas.Input) -> space.Ship
+fn step(ship: Ship, _input: canvas.Input) -> Ship
     {..ship, x: ship.x + ship.speed}
 end
 
-fn scene(ship: space.Ship) -> picture.Picture
-    [space.sky(), space.draw(ship)]
+fn scene(ship: Ship) -> Picture
+    [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
 end
 
 fn main()
-    start = space.Ship{x: 0, y: 120, speed: 2}
+    start = Ship{x: 0, y: 120, speed: 2}
 
     canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi
-import std::picture
+import std::picture.{self, Picture}
 
 struct Ship
     x:     Int
@@ -441,12 +441,12 @@ struct Ship
     speed: Int
 end
 
-fn sky() -> picture.Picture
+fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
 
-fn draw(ship: Ship) -> picture.Picture
+fn draw_ship(ship: Ship) -> Picture
     dome =
         picture.circle(20)
         |> picture.fill(.White)
@@ -498,27 +498,27 @@ Going down makes y smaller, so take the speed away: ship.y - ship.speed.
 // FILE: main.nomi
 import
     std::canvas
-    std::picture
-    space
+    std::picture.{self, Picture}
+    space.{self, Ship}
 end
 
-fn step(ship: space.Ship, _input: canvas.Input) -> space.Ship
+fn step(ship: Ship, _input: canvas.Input) -> Ship
     {..ship, y: ship.y - ship.speed}
 end
 
-fn scene(ship: space.Ship) -> picture.Picture
-    [space.sky(), space.draw(ship)]
+fn scene(ship: Ship) -> Picture
+    [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
 end
 
 fn main()
-    start = space.Ship{x: 0, y: 120, speed: 2}
+    start = Ship{x: 0, y: 120, speed: 2}
 
     canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi
-import std::picture
+import std::picture.{self, Picture}
 
 struct Ship
     x:     Int
@@ -526,12 +526,12 @@ struct Ship
     speed: Int
 end
 
-fn sky() -> picture.Picture
+fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
 
-fn draw(ship: Ship) -> picture.Picture
+fn draw_ship(ship: Ship) -> Picture
     dome =
         picture.circle(20)
         |> picture.fill(.White)
@@ -579,33 +579,33 @@ three tests pass.
 
 ```nomi-run lesson
 // FILE: main.nomi
-import space
+import space.Ship
 
-fn at_wall(ship: space.Ship) -> Bool
+fn at_wall(ship: Ship) -> Bool
     ship.x > 150
 end
 
 // The checks below run when you press Check. You don't need to change them.
 test "past the right wall"
-    ship = space.Ship{x: 151, y: 0, speed: 2}
+    ship = Ship{x: 151, y: 0, speed: 2}
 
     assert at_wall(ship)
 end
 
 test "past the left wall"
-    ship = space.Ship{x: -151, y: 0, speed: -2}
+    ship = Ship{x: -151, y: 0, speed: -2}
 
     assert at_wall(ship)
 end
 
 test "in the middle"
-    ship = space.Ship{x: 0, y: 0, speed: 2}
+    ship = Ship{x: 0, y: 0, speed: 2}
 
     assert not at_wall(ship)
 end
 
 // FILE: space.nomi
-import std::picture
+import std::picture.{self, Picture}
 
 struct Ship
     x:     Int
@@ -613,12 +613,12 @@ struct Ship
     speed: Int
 end
 
-fn sky() -> picture.Picture
+fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
 
-fn draw(ship: Ship) -> picture.Picture
+fn draw_ship(ship: Ship) -> Picture
     dome =
         picture.circle(20)
         |> picture.fill(.White)
@@ -640,33 +640,33 @@ Join two questions with or, as in chapter 12. The second asks whether x is less 
 
 ```nomi-solution
 // FILE: main.nomi
-import space
+import space.Ship
 
-fn at_wall(ship: space.Ship) -> Bool
+fn at_wall(ship: Ship) -> Bool
     ship.x > 150 or ship.x < -150
 end
 
 // The checks below run when you press Check. You don't need to change them.
 test "past the right wall"
-    ship = space.Ship{x: 151, y: 0, speed: 2}
+    ship = Ship{x: 151, y: 0, speed: 2}
 
     assert at_wall(ship)
 end
 
 test "past the left wall"
-    ship = space.Ship{x: -151, y: 0, speed: -2}
+    ship = Ship{x: -151, y: 0, speed: -2}
 
     assert at_wall(ship)
 end
 
 test "in the middle"
-    ship = space.Ship{x: 0, y: 0, speed: 2}
+    ship = Ship{x: 0, y: 0, speed: 2}
 
     assert not at_wall(ship)
 end
 
 // FILE: space.nomi
-import std::picture
+import std::picture.{self, Picture}
 
 struct Ship
     x:     Int
@@ -674,12 +674,12 @@ struct Ship
     speed: Int
 end
 
-fn sky() -> picture.Picture
+fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
 
-fn draw(ship: Ship) -> picture.Picture
+fn draw_ship(ship: Ship) -> Picture
     dome =
         picture.circle(20)
         |> picture.fill(.White)
@@ -705,37 +705,37 @@ and never comes back. Fix `at_wall`.
 // FILE: main.nomi
 import
     std::canvas
-    std::picture
-    space
+    std::picture.{self, Picture}
+    space.{self, Ship}
 end
 
-fn at_wall(ship: space.Ship) -> Bool
+fn at_wall(ship: Ship) -> Bool
     ship.x > 150 or ship.x < -150
 end
 
-fn turned(ship: space.Ship) -> space.Ship
+fn turned(ship: Ship) -> Ship
     {..ship, speed: -ship.speed}
 end
 
-fn step(ship: space.Ship, _input: canvas.Input) -> space.Ship
+fn step(ship: Ship, _input: canvas.Input) -> Ship
     moved = {..ship, y: ship.y + ship.speed}
 
     if at_wall(moved) then turned(moved) else moved
 end
 
-fn scene(ship: space.Ship) -> picture.Picture
-    [space.sky(), space.draw(ship)]
+fn scene(ship: Ship) -> Picture
+    [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
 end
 
 fn main()
-    start = space.Ship{x: 0, y: 100, speed: 4}
+    start = Ship{x: 0, y: 100, speed: 4}
 
     canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi
-import std::picture
+import std::picture.{self, Picture}
 
 struct Ship
     x:     Int
@@ -743,12 +743,12 @@ struct Ship
     speed: Int
 end
 
-fn sky() -> picture.Picture
+fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
 
-fn draw(ship: Ship) -> picture.Picture
+fn draw_ship(ship: Ship) -> Picture
     dome =
         picture.circle(20)
         |> picture.fill(.White)
@@ -800,37 +800,37 @@ Ask about y, with the numbers from the task: ship.y > 120 or ship.y < -120.
 // FILE: main.nomi
 import
     std::canvas
-    std::picture
-    space
+    std::picture.{self, Picture}
+    space.{self, Ship}
 end
 
-fn at_wall(ship: space.Ship) -> Bool
+fn at_wall(ship: Ship) -> Bool
     ship.y > 120 or ship.y < -120
 end
 
-fn turned(ship: space.Ship) -> space.Ship
+fn turned(ship: Ship) -> Ship
     {..ship, speed: -ship.speed}
 end
 
-fn step(ship: space.Ship, _input: canvas.Input) -> space.Ship
+fn step(ship: Ship, _input: canvas.Input) -> Ship
     moved = {..ship, y: ship.y + ship.speed}
 
     if at_wall(moved) then turned(moved) else moved
 end
 
-fn scene(ship: space.Ship) -> picture.Picture
-    [space.sky(), space.draw(ship)]
+fn scene(ship: Ship) -> Picture
+    [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
 end
 
 fn main()
-    start = space.Ship{x: 0, y: 100, speed: 4}
+    start = Ship{x: 0, y: 100, speed: 4}
 
     canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi
-import std::picture
+import std::picture.{self, Picture}
 
 struct Ship
     x:     Int
@@ -838,12 +838,12 @@ struct Ship
     speed: Int
 end
 
-fn sky() -> picture.Picture
+fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
 
-fn draw(ship: Ship) -> picture.Picture
+fn draw_ship(ship: Ship) -> Picture
     dome =
         picture.circle(20)
         |> picture.fill(.White)
