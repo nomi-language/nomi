@@ -460,7 +460,7 @@ sky by `draw_sky`, and you could argue that the two do not match. Some
 programmers would give the sky a type of its own so that both read the
 same way, and others would leave it as it is. That is a matter of taste.
 
-Do not let questions like these stop you. Build the thing first, with
+Do not let questions like these paralyze you. Build the thing first, with
 the names and the files that come to mind. A program that works can
 always be refactored later.
 
