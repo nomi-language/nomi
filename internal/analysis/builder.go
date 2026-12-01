@@ -1742,25 +1742,20 @@ func (b *builder) walkTypeExpr(te ast.TypeExpr, scope *Scope) {
 			}
 		} else if enumSym := scope.Lookup(t.Module); enumSym != nil && enumSym.Kind == SymbolEnum {
 			// Enum-qualified variant: Shape.Circle in patterns,
-			// Expr.Let in struct-literal type position.
+			// Expr.Let in struct-literal type position. The variant is
+			// the named enum's member, as for `Shape.Circle` in an
+			// expression (the FieldAccess case of walkExpr): a lookup
+			// of the bare name in scope would find whichever enum of
+			// the file declared that name last. A selectively imported
+			// enum reaches its members through Resolved.
 			b.file.References[Pos{Line: t.ModuleLine, Col: t.ModuleCol}] = enumSym
 			if m, ok := t.Member.(*ast.SimpleType); ok {
-				var variantSym *Symbol
-				if vs := scope.Lookup(m.Name); vs != nil && vs.Kind == SymbolEnumVariant {
-					variantSym = vs
-				} else {
-					// Selectively-imported enum: variants reachable only through
-					// the enum's Members map (or its Resolved alias's).
-					real := enumSym
-					if real.Resolved != nil {
-						real = real.Resolved
-					}
-					if vs, ok := real.Members[m.Name]; ok && vs.Kind == SymbolEnumVariant {
-						variantSym = vs
-					}
+				real := enumSym
+				if real.Resolved != nil {
+					real = real.Resolved
 				}
-				if variantSym != nil {
-					b.file.References[Pos{Line: m.Line, Col: m.Col}] = variantSym
+				if vs, ok := real.Members[m.Name]; ok && vs.Kind == SymbolEnumVariant {
+					b.file.References[Pos{Line: m.Line, Col: m.Col}] = vs
 				}
 			}
 		}
