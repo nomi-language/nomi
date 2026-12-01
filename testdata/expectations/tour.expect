@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 530
+records 531
 declared-cases 214
 failing 23
 C app-fields.md:L105
@@ -725,12 +725,17 @@ T dbg line 2: sun_x(0) = -200
 T dbg line 3: sun_x(60) = -140
 T dbg line 4: sun_x(400) = 200
 T
-C book/time-is-a-number.md:L228
+C book/time-is-a-number.md:L231
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L351
+C book/time-is-a-number.md:L303
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/time-is-a-number.md:L426
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

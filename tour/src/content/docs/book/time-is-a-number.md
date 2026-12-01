@@ -214,6 +214,81 @@ the sun has moved 60 to the right of where it started.
 `sun_x` is a function that hands back a number instead of a picture, so
 its result type is `Int`. A function can hand back any type of value.
 
+## Look inside a moving picture
+
+`dbg` works in a picture that moves, too. There it shows the value at the
+tick on the screen. The program below is the sun from the start of this
+chapter. Follow these steps.
+
+1. In `sun`, add a line above `picture.circle(30)`: `dbg tick - 200`.
+2. Press **Play**, and then **Pause**. Under the picture, **Output** shows
+   what `dbg` printed at the tick you stopped on.
+3. Drag the slider to tick 60. The output reads -140, the number you
+   worked out above.
+4. Drag the slider until the sun's middle is on the line marked 100. Read
+   the tick, and read what `dbg` shows.
+
+```nomi-run
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(tick - 200, 100)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -200, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -170, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+-->
+
+When a moving picture does something you did not expect, this is the way
+to find out why. Put `dbg` in front of the value you are not sure of, and
+drag the slider to the moment it goes wrong.
+
 ## Your turn
 
 Each of these programs has a goal picture that moves. **Play** runs the goal
@@ -480,7 +555,8 @@ Restore
   count so far, and shows the picture it hands back.
 - A function's name with no parentheses stands for the function itself,
   which can be handed to another function.
-- `dbg` prints a value, with the line it is on.
+- `dbg` prints a value, with the line it is on. In a picture that moves, it
+  shows the value at the tick on the screen.
 
 Next: [Round and round](/book/round-and-round/), where the sun comes back
 after it leaves.
