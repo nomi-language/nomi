@@ -417,8 +417,9 @@ Restore
 
 ### impl
 
-`impl Ship` is where the functions that belong to `Ship` go, between
-`impl Ship` and its `end`. A function in there is called with the type's
+`impl` is short for **implementation**: the code that makes a type do
+something. `impl Ship` is where the functions that belong to `Ship` go,
+between `impl Ship` and its `end`. A function in there is called with the type's
 name and a dot in front: `Ship.draw(ship)`. That reads as "the ship's own
 `draw`", so the name no longer needs `_ship` on its end.
 
@@ -752,8 +753,8 @@ end
 
 - **Refactoring** is changing how a program is written without changing
   what it does.
-- `impl Ship` holds the functions that belong to `Ship`. One of them is
-  called through the type: `Ship.draw(ship)`.
+- `impl`, short for implementation, holds the functions that belong to a
+  type. One in `impl Ship` is called through the type: `Ship.draw(ship)`.
 - A **module** is a file of code. `import space` brings in `space.nomi`,
   and `space.draw_sky()` calls the `draw_sky` in it.
 - `import space.{self, Ship}` also brings the type `Ship` in by name.
