@@ -146,9 +146,30 @@
 // that is slow holds the others, and one paused pauses them all, so their
 // programs always pass the same count of ticks. A display leaves its clock
 // at Stop, and when its program ends (Ended), so the others go on without
-// it. The tour runs a goal lesson whose goal moves as two pictures on one
+// it.
+//
+// A display may follow another on its clock (Follow): at each tick it
+// answers the input its lead answers at that tick, and never its own keys
+// or pointer, so the two programs see the same input. One record holds it,
+// the lead's record of the input at each tick, the one a seek replays: the
+// follower reads it live and in a replay. Both get a tick at once, and
+// either may read it first, so the first to read a live tick decides the
+// lead's input for it, under the lead's lock, into that record, and the
+// other reads it from there. A live tick after a seek decides its input
+// again, since the record from the tick sought on was another course of
+// the run. A lead that has left the clock leaves its follower with nothing
+// held. A display may also be quiet for its first ticks (Quiet): through
+// them it answers nothing held, the pointer at 0, 0 with its button up,
+// whatever the reader does, and records that; a key still held after them
+// is answered from then on.
+//
+// The tour runs a goal lesson whose goal moves as two pictures on one
 // clock, the solution on the goal's and the reader's program on theirs,
-// and pauses, seeks and stops both together.
+// and pauses, seeks and stops both together. The solution's display
+// follows the reader's, which is quiet through the last tick the lesson
+// compares (tourpackages.ScreenTicks): the goal's frames were recorded
+// with no input, so the reader's input reaches neither program before the
+// comparison, and after it a game's goal follows the reader's steering.
 //
 // # Recording
 //

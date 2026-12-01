@@ -14,8 +14,8 @@
 // starts again whole after it. A goal lesson whose goal moves has one such
 // control under both pictures, and its Play runs the solution on the
 // goal's picture beside the reader's program: holding and seeking reach
-// both, an edit ends both, and a run that differs from the goal is held at
-// the tick where it differs. A still picture, one whose program draws and
+// both, an edit ends both, a click on the goal's picture gives the keys to
+// the reader's, and a run that differs from the goal plays on. A still picture, one whose program draws and
 // returns, keeps a Run button, which reads Stop while it runs, and has no
 // time control.
 //
@@ -353,7 +353,19 @@ test("an animation's picture has one Play control and pauses while the reader ca
       said.draw = draw.pictures.map((p) => ({ name: name(p.id), goal: p.goal !== undefined, later: p.later !== undefined, solution: p.source.includes("tick * 2 ") }));
       await waitFor("the answer that it differs", () => /Not yet/.test(lesson.parentElement.textContent + lesson.textContent));
       said.differs = { ...control(1), displays: since(at) };
+      // A click on the goal's canvas gives the keys to the reader's, and
+      // sends the runs nothing.
+      const canvasOf = (s) => s.querySelector("canvas.nomi-stage-canvas");
+      document.activeElement?.blur();
+      await frames();
       let n = displays().length;
+      canvasOf(stages[0]).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
+      said.keys = {
+        yours: document.activeElement === canvasOf(stages[1]),
+        label: canvasOf(stages[0]).getAttribute("aria-label"),
+        displays: since(n),
+      };
+      n = displays().length;
       hold(1).click();
       await frames();
       said.held = since(n);
@@ -376,10 +388,15 @@ test("an animation's picture has one Play control and pauses while the reader ca
         { name: "goal", goal: false, later: false, solution: true },
       ],
       differs: { readout: "tick 0", hold: "Pause", slider: ["0", "1000"], displays: [] },
+      keys: {
+        yours: true,
+        label: "The picture the program should draw. Its program gets the keys your picture gets, and clicking it gives the keys to your picture.",
+        displays: [],
+      },
       held: [["yours", "pause"], ["goal", "pause"]],
       sought: { readout: "tick 12", displays: [["yours", "seek", 12], ["goal", "seek", 12]] },
       edited: { displays: [["yours", "stop"], ["goal", "stop"]], hold: "Play" },
-    }, "a moving goal's lesson has one Play under both pictures, which runs both programs, lets a run that differs play on, and holds and seeks both; an edit ends both");
+    }, "a moving goal's lesson has one Play under both pictures, which runs both programs, lets a run that differs play on, gives the keys to yours on a click on the goal, and holds and seeks both; an edit ends both");
 
     // A still picture keeps its Run button, which reads Stop while its
     // program runs, and has no time control.

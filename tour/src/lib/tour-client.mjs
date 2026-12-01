@@ -1760,8 +1760,13 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // frame. A goal that stands still leaves the reader's picture a Run button.
 // When the goal moves, the pair has one time control, under both pictures,
 // and its Play runs the solution on the goal's picture beside the reader's
-// program, the two in step on one clock; the control holds and seeks both,
-// and the goal's program gets no keys.
+// program, the two in step on one clock; the control holds and seeks both.
+// The keys and the pointer go only to the reader's picture, and a click on
+// the goal's gives the keys to the reader's. The reader's program gets
+// nothing held through the ticks the lesson compares, and after them the
+// goal's program gets what the reader's gets, tick for tick
+// (stdcanvas.Browser.Quiet and Follow), so a game's goal follows the
+// reader's steering.
 
 // A picture shows a focus ring only when the Tab key moved the focus to it.
 // The browser's own :focus-visible turns on at the first key pressed on a
@@ -1787,6 +1792,9 @@ const STAGE_PAUSE_LABEL = "Pause the program";
 const STAGE_START_LABEL = "Play the program on its picture";
 const STAGE_PLAY_LABEL = "Let the program go on from this tick";
 const STAGE_TIME_LABEL = "The program's time, in ticks";
+// A moving goal's canvas while the solution runs on it.
+const GOAL_FOLLOWS_LABEL =
+  "The picture the program should draw. Its program gets the keys your picture gets, and clicking it gives the keys to your picture.";
 // The ticks a time slider spans: a little under 17 seconds. A run that has
 // shown a later tick has a slider that ends at its furthest one.
 const TIME_SPAN_TICKS = 1000;
@@ -2051,10 +2059,12 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   // runs is the runs this picture's controls reach: its own, and its
   // partner's while that runs.
   const runs = () => [runId, partner?.running() ?? null].filter((id) => id !== null);
-  // wire sends what the reader does on c to the run: its size, and with
-  // inputs the keys, the pointer and whether the reader can see it. It
-  // answers what undoes it.
-  const wire = (c, inputs) => {
+  // wire sends what the reader does on c to the run: its size, and when
+  // keys is c the keys, the pointer and whether the reader can see it. A
+  // partner's canvas sends no input: keys is the canvas whose run reads
+  // the keys, and a click on c gives them to it. It answers what undoes
+  // it.
+  const wire = (c, keys) => {
     let [width, height] = [c.width, c.height];
     const undo = [];
     const on = (type, listener) => {
@@ -2071,7 +2081,10 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       observer.observe(c);
       undo.push(() => observer.disconnect());
     }
-    if (!inputs) return () => undo.forEach((f) => f());
+    if (keys !== c) {
+      on("pointerdown", () => keys.focus({ preventScroll: true }));
+      return () => undo.forEach((f) => f());
+    }
     // Where a pointer event is, in the canvas's pixels.
     const at = (e) => {
       const box = c.getBoundingClientRect();
@@ -2221,8 +2234,8 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       const beside = partner?.lend() ?? null;
       const ids = launch(beside ? [offscreen, beside] : [offscreen]);
       runId = ids[0];
-      partner?.follow(ids[1] ?? null);
-      unwire = wire(c, true);
+      partner?.follow(ids[1] ?? null, c);
+      unwire = wire(c, c);
       showTime();
       c.focus({ preventScroll: true });
     },
@@ -2234,12 +2247,14 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       return handOver(fresh());
     },
     // follow marks id as the run on the lent canvas, whose size changes
-    // reach it.
-    follow(id) {
+    // reach it, and whose program gets the input of keys, the canvas of
+    // the picture it is beside, which a click on the lent one focuses.
+    follow(id, keys) {
       if (id === null) return;
       unwire?.();
       runId = id;
-      unwire = wire(canvas, false);
+      canvas.setAttribute("aria-label", GOAL_FOLLOWS_LABEL);
+      unwire = wire(canvas, keys);
     },
     // shown hears that run id drew the frame of tick: the time control
     // shows it, but while a seek waits for the frame of its own tick.

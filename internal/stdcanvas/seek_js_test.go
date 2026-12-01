@@ -229,3 +229,80 @@ func TestClock_DisplaysOnOneClockGoInStep(t *testing.T) {
 	a.Stop()
 	<-aDone
 }
+
+// A display that follows another on its clock answers, at each tick, the
+// input the lead answers then, and never its own keys: live, in a seek's
+// replay, and after a live tick replaced the record from a seek back. A
+// quiet display answers nothing held through its quiet ticks, live and
+// after a seek back into them, and the key still held after them. A lead
+// that has left the clock leaves its follower with nothing held.
+func TestClock_AFollowerAnswersItsLeadsInput(t *testing.T) {
+	ticks := make(chan time.Time, 1)
+	clock := newClock(ticks)
+	lead, g := clock.Browser(newFakeContext(800, 600).value), clock.Browser(newFakeContext(800, 600).value)
+	g.Follow(lead)
+	lead.Quiet(2)
+	aShows, aDone := countOn(lead)
+	gShows, gDone := countOn(g)
+	both := func(what string, want drawn) {
+		t.Helper()
+		if da, dg := see(t, aShows), see(t, gShows); da != want || dg != want {
+			t.Fatalf("%s: drew %+v and %+v, want both %+v", what, da, dg, want)
+		}
+	}
+	tick := func(what string, want drawn) {
+		t.Helper()
+		armed(t, clock)
+		ticks <- fresh()
+		both(what, want)
+	}
+	both("the first frames", drawn{0, 0, 0})
+	// W held on the lead from the start, and on the follower, whose own
+	// keys count for nothing.
+	lead.Key("KeyW", true)
+	g.Key("KeyW", true)
+	tick("quiet tick 1", drawn{1, 1, 0})
+	tick("quiet tick 2", drawn{2, 2, 0})
+	tick("tick 3, W still held", drawn{3, 3, 1})
+	lead.Key("KeyW", false)
+	tick("tick 4, W let go", drawn{4, 4, 1})
+	lead.Key("KeyW", true)
+	tick("tick 5, W held", drawn{5, 5, 2})
+
+	// Back to tick 4: both replay the lead's record.
+	lead.Seek(4)
+	g.Seek(4)
+	both("a seek back to 4", drawn{4, 4, 1})
+	// Live from there with W let go, which replaces the record's tick 5.
+	lead.Key("KeyW", false)
+	lead.Resume()
+	g.Resume()
+	tick("tick 5 after the seek", drawn{5, 5, 1})
+	lead.Seek(1)
+	g.Seek(1)
+	both("a seek back to 1", drawn{1, 1, 0})
+	lead.Seek(5)
+	g.Seek(5)
+	both("a seek forward to 5 over the new record", drawn{5, 5, 1})
+
+	// Back into the quiet ticks: tick 2 is quiet live too.
+	lead.Seek(1)
+	g.Seek(1)
+	both("a seek back to 1 again", drawn{1, 1, 0})
+	lead.Resume()
+	g.Resume()
+	lead.Key("KeyW", true)
+	tick("quiet tick 2 after the seek", drawn{2, 2, 0})
+	tick("tick 3 after the seek", drawn{3, 3, 1})
+
+	// The lead stops: the follower, alone, answers nothing held.
+	lead.Stop()
+	<-aDone
+	armed(t, clock)
+	ticks <- fresh()
+	if d := see(t, gShows); d != (drawn{4, 4, 1}) {
+		t.Fatalf("the follower alone: %+v, want tick 4 with W still seen at 1 tick", d)
+	}
+	g.Stop()
+	<-gDone
+}
