@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 529
+records 530
 declared-cases 214
 failing 23
 C app-fields.md:L105
@@ -254,7 +254,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L168
+C book/a-small-game.md:L172
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -264,7 +264,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L271
+C book/a-small-game.md:L279
 E 0
 N 0
 H e84b1aff2766d9ac645ee109e2192c7c2510caa0b9687bc75d8eaffa02f02910
@@ -272,12 +272,12 @@ T dbg line 12: step(ship, nothing).x = 0
 T dbg line 13: step(ship, right).x = 4
 T dbg line 14: step(ship, both).x = 0
 T
-C book/a-small-game.md:L360
+C book/a-small-game.md:L372
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L556
+C book/a-small-game.md:L572
 E 1
 N 1
 H b63fddcd64c62e899c2e0c808ec4c34b3901089abc5626f2764a4f1805c7797a
@@ -295,7 +295,7 @@ T       step(ship, left).x
 T         = 0
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L732
+C book/a-small-game.md:L756
 E 1
 N 1
 H 1a78e1051e87dd2cba91a9218ea301a46246949c925616d45b33e59507aa5424
@@ -309,7 +309,7 @@ T       game
 T         = Game{score: 0, ship: Ship{speed: 4, x: 0, y: 0}, star: Star{x: 0, y: 100}}
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L896
+C book/a-small-game.md:L928
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -568,30 +568,35 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L352
+C book/more-than-one-file.md:L335
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L564
+C book/more-than-one-file.md:L459
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/more-than-one-file.md:L679
 E 1
 N 1
-H fc60e982839eaad757fbed8d126c36f66ec1b63e6c1656b3079ecddc9d408df0
+H 50c6c2c270b58f2bb42b81100b806e2495c45cbcb3e902fbd29083a4af32faa9
 T FAIL a ship of 50 grows to 100
 T   line 8: assertion failed
-T     assert space.grown(ship).size == 100
+T     assert Ship.grown(ship).size == 100
 T     values:
 T       ship
 T         = Ship{size: 50, x: 10, y: 20}
-T       space.grown(ship).size
+T       Ship.grown(ship).size
 T         = 52
 T FAIL a ship of 100 grows to 200
 T   line 14: assertion failed
-T     assert space.grown(ship).size == 200
+T     assert Ship.grown(ship).size == 200
 T     values:
 T       ship
 T         = Ship{size: 100, x: 10, y: 20}
-T       space.grown(ship).size
+T       Ship.grown(ship).size
 T         = 102
 T test result: FAILED. 0 passed, 2 failed
 T
@@ -625,7 +630,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L154
+C book/remembering.md:L156
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -635,7 +640,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L238
+C book/remembering.md:L242
 E 0
 N 0
 H 7412827ce718c32b3164c9a59127dc343184635f399884ac04a9add48f72ee61
@@ -643,17 +648,17 @@ T dbg line 8: second.x = 3
 T dbg line 9: third.x = 6
 T dbg line 10: first.x = 0
 T
-C book/remembering.md:L299
+C book/remembering.md:L305
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L412
+C book/remembering.md:L420
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L580
+C book/remembering.md:L592
 E 1
 N 1
 H 06bf09e931fd6b14ee191e77118b25278575ade47d728a43cd73481da6aff14a
@@ -667,7 +672,7 @@ T         = Ship{speed: -2, x: -151, y: 0}
 T ok in the middle
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/remembering.md:L704
+C book/remembering.md:L720
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

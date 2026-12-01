@@ -1,12 +1,12 @@
 ---
 title: "15. More than one file"
-description: "Learn Programming with Nomi, chapter 15: change how a program is written without changing what it does, move the ship into a file of its own, and import it."
+description: "Learn Programming with Nomi, chapter 15: change how a program is written without changing what it does, give a type its own functions, move the ship into a file of its own, and import it."
 ---
 
 The last program of chapter 14 is about 40 lines, and only eight of them
 are about flying. The rest say what a ship is and how to draw it. As a
 program grows, it gets harder to find the part you are working on. In
-this chapter you tidy that program, three times, and it keeps doing what
+this chapter you tidy that program, four times, and it keeps doing what
 it did.
 
 ## Better names
@@ -322,22 +322,129 @@ Restore
 
 The functions keep their module in front: `space.draw_ship(ship)`,
 `picture.group()`. That is on purpose. A reader of `main.nomi` can see
-where each function comes from without looking it up. The rest of this
-book writes its imports this way: types by name, functions with their
-module.
+where each function comes from without looking it up.
+
+## A function that belongs to a type
+
+One more refactoring. `draw_ship` only makes sense for a ship: it takes a
+`Ship` and draws it. A function like that can belong to the type. In the
+program below, `space.nomi` has a new block, `impl Ship`, and `draw_ship`
+has moved inside it under a shorter name, `draw`. Read both tabs, then
+press **Play**.
+
+```nomi-run
+// FILE: main.nomi
+import
+    std::canvas
+    std::picture.{self, Picture}
+    space.{self, Ship}
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> Picture
+    home = Ship{x: 0, y: 50, size: 100}
+    ship = {..home, x: tick % 500 - 250}
+
+    [space.draw_sky(), Ship.draw(ship)]
+    |> picture.group()
+end
+
+// FILE: space.nomi
+import std::picture.{self, Picture}
+
+struct Ship
+    x:    Int
+    y:    Int
+    size: Int
+end
+
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.size(ship.size)
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
+fn draw_sky() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: -250, y: 50}
+Save
+Size{percent: 100}
+Save
+Move{x: 0, y: 10}
+Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: -220, y: 50}
+Save
+Size{percent: 100}
+Save
+Move{x: 0, y: 10}
+Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Restore
+-->
+
+### impl
+
+`impl Ship` is where the functions that belong to `Ship` go, between
+`impl Ship` and its `end`. A function in there is called with the type's
+name and a dot in front: `Ship.draw(ship)`. That reads as "the ship's own
+`draw`", so the name no longer needs `_ship` on its end.
+
+When the program gets a second thing to draw, a star, it can have a
+`draw` too, and `Star.draw(star)` and `Ship.draw(ship)` will not be mixed
+up.
+
+`draw_sky` takes no ship, so it stays outside, a function of the module.
+
+Every call still says where its function comes from: its type, as in
+`Ship.draw(ship)`, or its module, as in `space.draw_sky()` and
+`picture.group()`. The rest of this book writes programs this way: types
+imported by name, and each call with its type or its module in front.
 
 ## What goes where
 
 There is no one right way to sort a program into files. These habits
 help.
 
+- A function that works on one type goes in that type's `impl`.
 - Put together what belongs together. `space.nomi` is about the things
   in the scene and how they look.
 - `main.nomi` holds `main` and what this one program does.
 - In a file, put `main` first and each function below the one that calls
   it. A reader meets what the program does before how it does it.
 - Name a file for what is in it, and a function for what it does.
-  `space.draw_ship(ship)` can be read without opening the file.
 - Do not split too early. A program of 20 lines is easier to read in one
   file.
 
@@ -346,8 +453,8 @@ help.
 ### A star in the sky
 
 The goal has a star at 120, 90, behind the ship. `space.nomi` already has
-a struct `Star` and a function `draw_star`, and `main.nomi` uses neither.
-Fix `main.nomi` so that your picture has the star too.
+a struct `Star` with a `draw` of its own, and `main.nomi` does not use
+it. Fix `main.nomi` so that your picture has the star too.
 
 ```nomi-run lesson
 // FILE: main.nomi
@@ -365,7 +472,7 @@ fn scene(tick: Int) -> Picture
     home = Ship{x: 0, y: 50, size: 100}
     ship = {..home, x: tick % 500 - 250}
 
-    [space.draw_sky(), space.draw_ship(ship)]
+    [space.draw_sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -378,36 +485,40 @@ struct Ship
     size: Int
 end
 
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.size(ship.size)
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
 struct Star
     x: Int
     y: Int
 end
 
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
 fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
-end
-
-fn draw_ship(ship: Ship) -> Picture
-    dome =
-        picture.circle(20)
-        |> picture.fill(.White)
-        |> picture.move(0, 10)
-
-    body =
-        picture.rectangle(90, 20)
-        |> picture.fill(.Gray)
-
-    [dome, body]
-    |> picture.group()
-    |> picture.size(ship.size)
-    |> picture.move(ship.x, ship.y)
-end
-
-fn draw_star(star: Star) -> Picture
-    picture.circle(8)
-    |> picture.fill(.Yellow)
-    |> picture.move(star.x, star.y)
 end
 ```
 <!-- expect
@@ -450,7 +561,7 @@ In scene, make a star with Star{x: 120, y: 90}.
 ```
 
 ```nomi-hint
-Add space.draw_star(star) to the list, after the sky and before the ship.
+Add Star.draw(star) to the list, after the sky and before the ship.
 ```
 
 ```nomi-solution
@@ -471,7 +582,7 @@ fn scene(tick: Int) -> Picture
 
     star = Star{x: 120, y: 90}
 
-    [space.draw_sky(), space.draw_star(star), space.draw_ship(ship)]
+    [space.draw_sky(), Star.draw(star), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -484,36 +595,40 @@ struct Ship
     size: Int
 end
 
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.size(ship.size)
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
 struct Star
     x: Int
     y: Int
 end
 
+impl Star
+    fn draw(star: Star) -> Picture
+        picture.circle(8)
+        |> picture.fill(.Yellow)
+        |> picture.move(star.x, star.y)
+    end
+end
+
 fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
-end
-
-fn draw_ship(ship: Ship) -> Picture
-    dome =
-        picture.circle(20)
-        |> picture.fill(.White)
-        |> picture.move(0, 10)
-
-    body =
-        picture.rectangle(90, 20)
-        |> picture.fill(.Gray)
-
-    [dome, body]
-    |> picture.group()
-    |> picture.size(ship.size)
-    |> picture.move(ship.x, ship.y)
-end
-
-fn draw_star(star: Star) -> Picture
-    picture.circle(8)
-    |> picture.fill(.Yellow)
-    |> picture.move(star.x, star.y)
 end
 ```
 <!-- expect
@@ -557,26 +672,26 @@ Restore
 
 ### The other tab
 
-`grown` should hand back a ship twice the size. The tests in `main.nomi`
-say it does not. The tests are right, and `grown` is in `space.nomi`. Fix
-it there until both tests pass.
+`Ship.grown` should hand back a ship twice the size. The tests in
+`main.nomi` say it does not. The tests are right, and `grown` is in
+`space.nomi`, in `impl Ship`. Fix it there until both tests pass.
 
 ```nomi-run lesson
 // FILE: main.nomi
-import space.{self, Ship}
+import space.Ship
 
 // The checks below run when you press Check. You don't need to change them.
 // The mistake is in space.nomi.
 test "a ship of 50 grows to 100"
     ship = Ship{x: 10, y: 20, size: 50}
 
-    assert space.grown(ship).size == 100
+    assert Ship.grown(ship).size == 100
 end
 
 test "a ship of 100 grows to 200"
     ship = Ship{x: 10, y: 20, size: 100}
 
-    assert space.grown(ship).size == 200
+    assert Ship.grown(ship).size == 200
 end
 
 // FILE: space.nomi
@@ -586,8 +701,10 @@ struct Ship
     size: Int
 end
 
-fn grown(ship: Ship) -> Ship
-    {..ship, size: ship.size + 2}
+impl Ship
+    fn grown(ship: Ship) -> Ship
+        {..ship, size: ship.size + 2}
+    end
 end
 ```
 
@@ -601,20 +718,20 @@ Twice the size is ship.size * 2.
 
 ```nomi-solution
 // FILE: main.nomi
-import space.{self, Ship}
+import space.Ship
 
 // The checks below run when you press Check. You don't need to change them.
 // The mistake is in space.nomi.
 test "a ship of 50 grows to 100"
     ship = Ship{x: 10, y: 20, size: 50}
 
-    assert space.grown(ship).size == 100
+    assert Ship.grown(ship).size == 100
 end
 
 test "a ship of 100 grows to 200"
     ship = Ship{x: 10, y: 20, size: 100}
 
-    assert space.grown(ship).size == 200
+    assert Ship.grown(ship).size == 200
 end
 
 // FILE: space.nomi
@@ -624,22 +741,23 @@ struct Ship
     size: Int
 end
 
-fn grown(ship: Ship) -> Ship
-    {..ship, size: ship.size * 2}
+impl Ship
+    fn grown(ship: Ship) -> Ship
+        {..ship, size: ship.size * 2}
+    end
 end
 ```
 
 ## What you learned
 
 - **Refactoring** is changing how a program is written without changing
-  what it does. A better name is a refactoring, and so is moving code to
-  another file.
-- A **module** is a file of code. `import space` brings in `space.nomi`.
-- `space.draw_ship(ship)` calls the `draw_ship` in `space.nomi`, as
-  `picture.circle(60)` calls the `circle` in `picture`.
+  what it does.
+- `impl Ship` holds the functions that belong to `Ship`. One of them is
+  called through the type: `Ship.draw(ship)`.
+- A **module** is a file of code. `import space` brings in `space.nomi`,
+  and `space.draw_sky()` calls the `draw_sky` in it.
 - `import space.{self, Ship}` also brings the type `Ship` in by name.
-- Types come in by name, and functions keep their module in front, so a
-  reader can see where each one comes from.
+- Every call says where its function comes from: its type or its module.
 
 Next: [Remembering](/book/remembering/), where the ship keeps going from
 where it was a moment ago.

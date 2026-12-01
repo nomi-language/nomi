@@ -38,7 +38,7 @@ fn step(ship: Ship, _input: canvas.Input) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), space.draw_ship(ship)]
+    [space.draw_sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -51,24 +51,26 @@ struct Ship
     speed: Int
 end
 
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
 fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
-end
-
-fn draw_ship(ship: Ship) -> Picture
-    dome =
-        picture.circle(20)
-        |> picture.fill(.White)
-        |> picture.move(0, 10)
-
-    body =
-        picture.rectangle(90, 20)
-        |> picture.fill(.Gray)
-
-    [dome, body]
-    |> picture.group()
-    |> picture.move(ship.x, ship.y)
 end
 ```
 <!-- expect
@@ -170,7 +172,7 @@ fn step(ship: Ship, _input: canvas.Input) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), space.draw_ship(ship)]
+    [space.draw_sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -183,24 +185,26 @@ struct Ship
     speed: Int
 end
 
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
 fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
-end
-
-fn draw_ship(ship: Ship) -> Picture
-    dome =
-        picture.circle(20)
-        |> picture.fill(.White)
-        |> picture.move(0, 10)
-
-    body =
-        picture.rectangle(90, 20)
-        |> picture.fill(.Gray)
-
-    [dome, body]
-    |> picture.group()
-    |> picture.move(ship.x, ship.y)
 end
 ```
 <!-- expect
@@ -262,24 +266,26 @@ struct Ship
     speed: Int
 end
 
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
 fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
-end
-
-fn draw_ship(ship: Ship) -> Picture
-    dome =
-        picture.circle(20)
-        |> picture.fill(.White)
-        |> picture.move(0, 10)
-
-    body =
-        picture.rectangle(90, 20)
-        |> picture.fill(.Gray)
-
-    [dome, body]
-    |> picture.group()
-    |> picture.move(ship.x, ship.y)
 end
 ```
 <!-- expect
@@ -325,7 +331,7 @@ fn turned(ship: Ship) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), space.draw_ship(ship)]
+    [space.draw_sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -338,24 +344,26 @@ struct Ship
     speed: Int
 end
 
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
 fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
-end
-
-fn draw_ship(ship: Ship) -> Picture
-    dome =
-        picture.circle(20)
-        |> picture.fill(.White)
-        |> picture.move(0, 10)
-
-    body =
-        picture.rectangle(90, 20)
-        |> picture.fill(.Gray)
-
-    [dome, body]
-    |> picture.group()
-    |> picture.move(ship.x, ship.y)
 end
 ```
 <!-- expect
@@ -428,7 +436,7 @@ fn step(ship: Ship, _input: canvas.Input) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), space.draw_ship(ship)]
+    [space.draw_sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -441,24 +449,26 @@ struct Ship
     speed: Int
 end
 
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
 fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
-end
-
-fn draw_ship(ship: Ship) -> Picture
-    dome =
-        picture.circle(20)
-        |> picture.fill(.White)
-        |> picture.move(0, 10)
-
-    body =
-        picture.rectangle(90, 20)
-        |> picture.fill(.Gray)
-
-    [dome, body]
-    |> picture.group()
-    |> picture.move(ship.x, ship.y)
 end
 ```
 <!-- expect
@@ -513,7 +523,7 @@ fn step(ship: Ship, _input: canvas.Input) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), space.draw_ship(ship)]
+    [space.draw_sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -526,24 +536,26 @@ struct Ship
     speed: Int
 end
 
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
 fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
-end
-
-fn draw_ship(ship: Ship) -> Picture
-    dome =
-        picture.circle(20)
-        |> picture.fill(.White)
-        |> picture.move(0, 10)
-
-    body =
-        picture.rectangle(90, 20)
-        |> picture.fill(.Gray)
-
-    [dome, body]
-    |> picture.group()
-    |> picture.move(ship.x, ship.y)
 end
 ```
 <!-- expect
@@ -613,24 +625,26 @@ struct Ship
     speed: Int
 end
 
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
 fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
-end
-
-fn draw_ship(ship: Ship) -> Picture
-    dome =
-        picture.circle(20)
-        |> picture.fill(.White)
-        |> picture.move(0, 10)
-
-    body =
-        picture.rectangle(90, 20)
-        |> picture.fill(.Gray)
-
-    [dome, body]
-    |> picture.group()
-    |> picture.move(ship.x, ship.y)
 end
 ```
 
@@ -674,24 +688,26 @@ struct Ship
     speed: Int
 end
 
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
 fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
-end
-
-fn draw_ship(ship: Ship) -> Picture
-    dome =
-        picture.circle(20)
-        |> picture.fill(.White)
-        |> picture.move(0, 10)
-
-    body =
-        picture.rectangle(90, 20)
-        |> picture.fill(.Gray)
-
-    [dome, body]
-    |> picture.group()
-    |> picture.move(ship.x, ship.y)
 end
 ```
 
@@ -730,7 +746,7 @@ fn turned(ship: Ship) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), space.draw_ship(ship)]
+    [space.draw_sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -743,24 +759,26 @@ struct Ship
     speed: Int
 end
 
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
 fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
-end
-
-fn draw_ship(ship: Ship) -> Picture
-    dome =
-        picture.circle(20)
-        |> picture.fill(.White)
-        |> picture.move(0, 10)
-
-    body =
-        picture.rectangle(90, 20)
-        |> picture.fill(.Gray)
-
-    [dome, body]
-    |> picture.group()
-    |> picture.move(ship.x, ship.y)
 end
 ```
 <!-- expect
@@ -825,7 +843,7 @@ fn turned(ship: Ship) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), space.draw_ship(ship)]
+    [space.draw_sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -838,24 +856,26 @@ struct Ship
     speed: Int
 end
 
+impl Ship
+    fn draw(ship: Ship) -> Picture
+        dome =
+            picture.circle(20)
+            |> picture.fill(.White)
+            |> picture.move(0, 10)
+
+        body =
+            picture.rectangle(90, 20)
+            |> picture.fill(.Gray)
+
+        [dome, body]
+        |> picture.group()
+        |> picture.move(ship.x, ship.y)
+    end
+end
+
 fn draw_sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
-end
-
-fn draw_ship(ship: Ship) -> Picture
-    dome =
-        picture.circle(20)
-        |> picture.fill(.White)
-        |> picture.move(0, 10)
-
-    body =
-        picture.rectangle(90, 20)
-        |> picture.fill(.Gray)
-
-    [dome, body]
-    |> picture.group()
-    |> picture.move(ship.x, ship.y)
 end
 ```
 <!-- expect
