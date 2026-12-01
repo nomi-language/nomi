@@ -254,7 +254,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L172
+C book/a-small-game.md:L173
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -264,7 +264,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L279
+C book/a-small-game.md:L280
 E 0
 N 0
 H e84b1aff2766d9ac645ee109e2192c7c2510caa0b9687bc75d8eaffa02f02910
@@ -272,15 +272,15 @@ T dbg line 12: step(ship, nothing).x = 0
 T dbg line 13: step(ship, right).x = 4
 T dbg line 14: step(ship, both).x = 0
 T
-C book/a-small-game.md:L372
+C book/a-small-game.md:L373
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L572
+C book/a-small-game.md:L573
 E 1
 N 1
-H b63fddcd64c62e899c2e0c808ec4c34b3901089abc5626f2764a4f1805c7797a
+H 48603d659f844775dc593dba3a6fcaa8a955687ce3d5f6981920d8f5828cc37e
 T ok nothing held
 T ok the right arrow
 T FAIL the left arrow
@@ -290,12 +290,12 @@ T     values:
 T       ship
 T         = Ship{speed: 4, x: 0, y: 0}
 T       left
-T         = Input{keys: Set["ArrowLeft"], pointer_down: False, pointer_pressed: False, pointer_x: 0, pointer_y: 0}
+T         = Input{keys: Set[ArrowLeft], pointer_down: False, pointer_pressed: False, pointer_x: 0, pointer_y: 0}
 T       step(ship, left).x
 T         = 0
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L756
+C book/a-small-game.md:L757
 E 1
 N 1
 H 30ac2664c0b45230829a769ebe6a32de1a26556c9d8f0efd13cf4b8611339a98
@@ -309,7 +309,7 @@ T       game
 T         = Game{score: 0, ship: Ship{speed: 4, x: 0, y: 0}, star: Star{x: 0, y: 100}}
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L928
+C book/a-small-game.md:L929
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
