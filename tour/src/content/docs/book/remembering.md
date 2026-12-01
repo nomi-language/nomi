@@ -47,7 +47,7 @@ fn draw(ship: Ship) -> picture.Picture
     |> picture.move(ship.x, ship.y)
 end
 
-fn step(ship: Ship, _: canvas.Input) -> Ship
+fn step(ship: Ship, _input: canvas.Input) -> Ship
     {..ship, x: ship.x + ship.speed}
 end
 
@@ -116,12 +116,12 @@ one from the old one, as a changed copy did in chapter 14.
 
 ### The underscore
 
-`step` has a second input, written `_: canvas.Input`. It holds what the
-reader is doing with the keys and the pointer at that tick, and
-`canvas.run` always hands it over. This program does not use it. A name
-that is never used is a mistake in Nomi, so in place of a name it has an
-underscore, which says "something comes in here, and I leave it alone".
-Chapter 16 gives it a name and uses it.
+`step` has a second input, `_input`. It holds what the reader is doing
+with the keys and the pointer at that tick, and `canvas.run` always hands
+it over. This program does not use it. A name that is never used is a
+mistake in Nomi, unless it starts with an underscore. The underscore says
+"this comes in, and I leave it alone on purpose".
+Chapter 16 takes the underscore off and uses it.
 
 ## Change it
 
@@ -167,7 +167,7 @@ fn draw(ship: Ship) -> picture.Picture
     |> picture.move(ship.x, ship.y)
 end
 
-fn step(ship: Ship, _: canvas.Input) -> Ship
+fn step(ship: Ship, _input: canvas.Input) -> Ship
     {..ship, x: ship.x + ship.speed}
 end
 
@@ -289,7 +289,7 @@ fn turned(ship: Ship) -> Ship
     {..ship, speed: -ship.speed}
 end
 
-fn step(ship: Ship, _: canvas.Input) -> Ship
+fn step(ship: Ship, _input: canvas.Input) -> Ship
     moved = {..ship, x: ship.x + ship.speed}
 
     if at_wall(moved) then turned(moved) else moved
@@ -384,7 +384,7 @@ fn draw(ship: Ship) -> picture.Picture
     |> picture.move(ship.x, ship.y)
 end
 
-fn step(ship: Ship, _: canvas.Input) -> Ship
+fn step(ship: Ship, _input: canvas.Input) -> Ship
     {..ship, x: ship.x + ship.speed}
 end
 
@@ -464,7 +464,7 @@ fn draw(ship: Ship) -> picture.Picture
     |> picture.move(ship.x, ship.y)
 end
 
-fn step(ship: Ship, _: canvas.Input) -> Ship
+fn step(ship: Ship, _input: canvas.Input) -> Ship
     {..ship, y: ship.y - ship.speed}
 end
 
@@ -622,7 +622,7 @@ fn turned(ship: Ship) -> Ship
     {..ship, speed: -ship.speed}
 end
 
-fn step(ship: Ship, _: canvas.Input) -> Ship
+fn step(ship: Ship, _input: canvas.Input) -> Ship
     moved = {..ship, y: ship.y + ship.speed}
 
     if at_wall(moved) then turned(moved) else moved
@@ -712,7 +712,7 @@ fn turned(ship: Ship) -> Ship
     {..ship, speed: -ship.speed}
 end
 
-fn step(ship: Ship, _: canvas.Input) -> Ship
+fn step(ship: Ship, _input: canvas.Input) -> Ship
     moved = {..ship, y: ship.y + ship.speed}
 
     if at_wall(moved) then turned(moved) else moved
@@ -762,8 +762,8 @@ Restore
 - `step` never changes the state. It hands back a new one.
 - What the program must remember goes in the state: here, which way the
   ship is going.
-- An underscore in place of an input's name says the function does not
-  use that input.
+- An underscore at the start of an input's name says the function does
+  not use that input.
 
 Chapter 16, A small game, comes next. In it the keys steer the ship. It
 is not written yet.
