@@ -885,9 +885,8 @@ the doctest:
   Such a lesson has no Run: its one button is the Play of the time control
   under both pictures, which plays the solution on "Goal" too, its code
   still hidden, the two programs in step, and the control holds and seeks
-  both. A run that starts right and differs at the later tick is held
-  there, so the reader sees the two frames side by side; one whose first
-  frame differs plays on beside the goal.
+  both. A run that differs plays on beside the goal, and the reader
+  holds or seeks the two with the control to compare them.
   The doctest requires the starter and the solution to
   compile and draw different first frames or different later ones, and
   refuses a goal lesson with a ` ```nomi-bug ` fence. A

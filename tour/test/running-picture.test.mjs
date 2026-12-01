@@ -326,8 +326,8 @@ test("an animation's picture has one Play control and pauses while the reader ca
 
     // A goal lesson whose goal moves: one control under both pictures and
     // no Run, whose Play runs the reader's program and the solution
-    // together, holding and seeking both; a run that differs is held at
-    // the tick where it differs, and an edit ends both.
+    // together, holding and seeking both; a run that differs plays on,
+    // and an edit ends both.
     const pair = await page.evaluate(`(async () => {${IN_PAGE}
       window.scrollTo(0, document.body.scrollHeight);
       await waitFor("the lesson", () => hold(1));
@@ -351,12 +351,12 @@ test("an animation's picture has one Play control and pauses while the reader ca
       const name = (id) => (id === yours ? "yours" : id === goal ? "goal" : id);
       const since = (n) => displays().slice(n).map((m) => [name(m.id), m.call, ...m.args]);
       said.draw = draw.pictures.map((p) => ({ name: name(p.id), goal: p.goal !== undefined, later: p.later !== undefined, solution: p.source.includes("tick * 2 ") }));
-      await waitFor("the hold at the tick that differs", () => readout(1).textContent === "tick 30");
+      await waitFor("the answer that it differs", () => /Not yet/.test(lesson.parentElement.textContent + lesson.textContent));
       said.differs = { ...control(1), displays: since(at) };
       let n = displays().length;
       hold(1).click();
       await frames();
-      said.played = since(n);
+      said.held = since(n);
       n = displays().length;
       await seek(1, 12);
       said.sought = { readout: readout(1).textContent, displays: since(n) };
@@ -375,16 +375,11 @@ test("an animation's picture has one Play control and pauses while the reader ca
         { name: "yours", goal: true, later: true, solution: false },
         { name: "goal", goal: false, later: false, solution: true },
       ],
-      differs: {
-        readout: "tick 30",
-        hold: "Play",
-        slider: ["30", "1000"],
-        displays: [["yours", "pause"], ["goal", "pause"], ["yours", "seek", 30], ["goal", "seek", 30]],
-      },
-      played: [["yours", "resume"], ["goal", "resume"]],
-      sought: { readout: "tick 12", displays: [["yours", "pause"], ["goal", "pause"], ["yours", "seek", 12], ["goal", "seek", 12]] },
+      differs: { readout: "tick 0", hold: "Pause", slider: ["0", "1000"], displays: [] },
+      held: [["yours", "pause"], ["goal", "pause"]],
+      sought: { readout: "tick 12", displays: [["yours", "seek", 12], ["goal", "seek", 12]] },
       edited: { displays: [["yours", "stop"], ["goal", "stop"]], hold: "Play" },
-    }, "a moving goal's lesson has one Play under both pictures, which runs both programs, holds both at the tick where they differ, and seeks both; an edit ends both");
+    }, "a moving goal's lesson has one Play under both pictures, which runs both programs, lets a run that differs play on, and holds and seeks both; an edit ends both");
 
     // A still picture keeps its Run button, which reads Stop while its
     // program runs, and has no time control.

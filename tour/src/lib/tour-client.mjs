@@ -2384,8 +2384,8 @@ function blockRuns(draws, manual, lesson) {
 // that moves its frame at the later tick with the goal's later frame, and
 // the lesson bar reports that as soon as it is known, and an error the run
 // ends with afterwards replaces it. A run that differs from a goal that
-// moves is then held at the tick whose frames differ (stage.seek), so the
-// reader sees the two frames side by side. A goal that moves runs the
+// moves plays on beside it, and the reader holds or seeks the two with
+// the time control to compare them. A goal that moves runs the
 // lesson's solution on canvases[1], the goal's picture's (stage.partner),
 // beside the reader's program and on its clock; it prints nothing to the
 // panel. With no
@@ -2426,10 +2426,6 @@ function drawOnStage(block, stage, out, code, files, canvases, parser, query, pa
     onCompared: (c) => {
       compared = c;
       judge("", "");
-      // A run that starts right and differs later is held at that tick,
-      // the two frames side by side. One whose first frame differs plays
-      // on: held at tick 0, Play would seem to have done nothing.
-      if (!c.matches && c.tick > 0 && block.req === id) stage.seek(c.tick);
     },
     onRun: (output, error, _written, stage_, answered) => {
       stage.ended(id);

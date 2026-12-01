@@ -222,10 +222,9 @@ or the run's end, so a game that runs on is judged by those frames.
 `drawOnStage` hands it to the lesson bar: done, or "Not yet: your picture
 is not the same as the goal." and a sentence naming the first difference,
 which for a picture that starts right begins "It starts right, but a
-moment later"; an error the run ends with replaces it. A run that starts
-right and differs from a goal that moves later is held at that tick, which
-the answer names (`tick`), so the reader sees the two frames side by side;
-one whose first frame differs plays on beside the goal. Without `OffscreenCanvas` the picture says so and has
+moment later"; an error the run ends with replaces it. A run that differs
+from a goal that moves plays on beside it, and the reader holds or seeks
+the two with the time control to compare them. Without `OffscreenCanvas` the picture says so and has
 a Run button, which runs the tests, or for a
 goal lesson runs main on the recording screen (`nomiRun`'s mode
 `frame`), which answers the same comparison. A block of several files gets the same picture (`drawOnStage` runs
