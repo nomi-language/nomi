@@ -158,6 +158,9 @@ const referenceItems = [
 //
 //   SITE_URL=https://example.org make deploy-tour
 const site = process.env.SITE_URL || 'https://nomi-lang.org';
+// Whether the sidebar lists Learn Programming: on `astro dev`, where the
+// book is being written, and not in a build of the site.
+const bookInNav = process.argv.includes('dev');
 
 // https://astro.build/config
 export default defineConfig({
@@ -226,8 +229,10 @@ export default defineConfig({
 			sidebar: [
 				// The book for someone who has never programmed: a chapter a
 				// page, each with programs to run, change and predict, and
-				// tasks checked in the page.
-				{
+				// tasks checked in the page. It is in the sidebar only on the
+				// dev server (bookInNav): its pages are built and reachable
+				// at /book/, and the built site does not list them yet.
+				...(bookInNav ? [{
 					label: 'Learn Programming',
 					items: [
 						{ label: 'About this book', link: '/book/' },
@@ -260,7 +265,7 @@ export default defineConfig({
 							],
 						},
 					],
-				},
+				}] : []),
 				// For someone who has never programmed: one idea per lesson,
 				// each ending in a task checked in the page (```nomi-run lesson).
 				{
