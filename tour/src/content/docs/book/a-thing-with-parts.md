@@ -308,6 +308,129 @@ comes from the tick. `tick % 500 - 250` runs from -250 to 249 and starts
 again, as in chapter 10, so the ship crosses the canvas and comes back in
 on the left.
 
+## A file for the ship
+
+The program above is about 40 lines, and only eight of them are about
+flying. The rest say what a ship is and how to draw it, and they will be
+the same in every program that has this ship. Code that many programs
+use can go in a file of its own.
+
+The program below is the same one in two files. It has two tabs above
+its code, `main.nomi` and `space.nomi`. Click each tab and read it, then
+press **Play**. It does what it did before.
+
+```nomi-run
+// FILE: main.nomi
+import
+    std::canvas
+    std::picture
+    space
+end
+
+fn scene(tick: Int) -> picture.Picture
+    home = space.Ship{x: 0, y: 50, size: 100}
+    ship = {..home, x: tick % 500 - 250}
+
+    [space.sky(), space.draw(ship)]
+    |> picture.group()
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+// FILE: space.nomi
+import std::picture
+
+struct Ship
+    x:    Int
+    y:    Int
+    size: Int
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Black)
+end
+
+fn draw(ship: Ship) -> picture.Picture
+    dome =
+        picture.circle(20)
+        |> picture.fill(.White)
+        |> picture.move(0, 10)
+
+    body =
+        picture.rectangle(90, 20)
+        |> picture.fill(.Gray)
+
+    [dome, body]
+    |> picture.group()
+    |> picture.size(ship.size)
+    |> picture.move(ship.x, ship.y)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: -250, y: 50}
+Save
+Size{percent: 100}
+Save
+Move{x: 0, y: 10}
+Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: -220, y: 50}
+Save
+Size{percent: 100}
+Save
+Move{x: 0, y: 10}
+Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+Restore
+-->
+
+### Two files
+
+`space.nomi` holds what a ship is: the struct `Ship`, the function `draw`
+that makes its picture, and `sky`. `main.nomi` holds what this program
+does with one: `scene` and `main`. A file of code is called a
+**module**.
+
+### Using a module
+
+`main.nomi` begins with `import`, as every program in this book has. The
+new line there is `space`. It brings in the file `space.nomi`, named
+without its ending, the same way `std::picture` brings in a module that
+comes with Nomi.
+
+After that, `main.nomi` uses what `space` holds by its name and a dot:
+`space.Ship`, `space.sky()` and `space.draw(ship)`. You have written
+`picture.circle(60)` since chapter 1. `picture` is a module too, one that
+somebody else wrote.
+
+### Try it
+
+1. Open `space.nomi` and change the dome's `.White` to `.Yellow`. Press
+   **Play**. Nothing in `main.nomi` changed, and its ship did.
+2. Open `main.nomi` and add a second ship to the list in `scene`:
+   `space.draw({..ship, y: -50})`. Both ships come from the one `draw`.
+
+Sorting code into files is part of writing a program: what belongs
+together goes together, and a reader of `main.nomi` sees only what this
+program is about. The chapters after this one keep the ship in
+`space.nomi`.
+
 ## Your turn
 
 ### Where the ship is
@@ -679,6 +802,8 @@ Restore
 - `ship.x` reads one field.
 - `{..ship, x: 150}` makes a copy with one field changed. The ship it was
   copied from stays as it was.
+- A **module** is a file of code. `import space` brings in `space.nomi`,
+  and `space.draw` is the `draw` in it.
 
 Next: [Remembering](/book/remembering/), where the ship keeps going from
 where it was a moment ago.
