@@ -172,7 +172,7 @@ end
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `Some(Input{keys: Set["ArrowRight", "KeyW", "Space"], pointer_x: -7, pointer_y: 9, pointer_down: True, pointer_pressed: True})` + "\nNone\n"
+	want := `Some(Input{keys: Set[ArrowRight, W, Space], pointer_x: -7, pointer_y: 9, pointer_down: True, pointer_pressed: True})` + "\nNone\n"
 	if out != want {
 		t.Errorf("the program printed\n%s\nwant\n%s", out, want)
 	}
@@ -188,7 +188,7 @@ func TestDisplay_RunShowsTheStartThenEachUpdate(t *testing.T) {
 end
 
 fn grow(radius: Int, input: Input) -> Int
-    if Set.contains(input.keys, "Space") then radius + 10 else radius + 1
+    if Set.contains(input.keys, .Space) then radius + 10 else radius + 1
 end
 
 fn main()
