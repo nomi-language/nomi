@@ -30,13 +30,13 @@ fn main()
 end
 
 fn step(ship: Ship, input: canvas.Input) -> Ship
-    right = if has_key(input, "ArrowRight") then ship.speed else 0
-    left = if has_key(input, "ArrowLeft") then ship.speed else 0
+    right = if is_key_down(input, "ArrowRight") then ship.speed else 0
+    left = if is_key_down(input, "ArrowLeft") then ship.speed else 0
 
     {..ship, x: ship.x + right - left}
 end
 
-fn has_key(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: canvas.Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end
@@ -132,7 +132,7 @@ the A key.
 
 ### One question about the keys
 
-`has_key` asks one question: is this key held? It hands `input.keys` to
+`is_key_down` asks one question: is this key held down? It hands `input.keys` to
 `Set.contains`, which answers `True` when the name is among them. `keys`
 is a **set**: a collection like a list, where the order does not matter
 and nothing is in it twice.
@@ -184,13 +184,13 @@ fn main()
 end
 
 fn step(ship: Ship, input: canvas.Input) -> Ship
-    right = if has_key(input, "ArrowRight") then ship.speed else 0
-    left = if has_key(input, "ArrowLeft") then ship.speed else 0
+    right = if is_key_down(input, "ArrowRight") then ship.speed else 0
+    left = if is_key_down(input, "ArrowLeft") then ship.speed else 0
 
     {..ship, x: ship.x + right - left}
 end
 
-fn has_key(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: canvas.Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end
@@ -295,13 +295,13 @@ fn main()
 end
 
 fn step(ship: Ship, input: canvas.Input) -> Ship
-    right = if has_key(input, "ArrowRight") then ship.speed else 0
-    left = if has_key(input, "ArrowLeft") then ship.speed else 0
+    right = if is_key_down(input, "ArrowRight") then ship.speed else 0
+    left = if is_key_down(input, "ArrowLeft") then ship.speed else 0
 
     {..ship, x: ship.x + right - left}
 end
 
-fn has_key(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: canvas.Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end
@@ -396,15 +396,15 @@ fn step(game: Game, input: canvas.Input) -> Game
 end
 
 fn steered(ship: Ship, input: canvas.Input) -> Ship
-    right = if has_key(input, "ArrowRight") then ship.speed else 0
-    left = if has_key(input, "ArrowLeft") then ship.speed else 0
-    up = if has_key(input, "ArrowUp") then ship.speed else 0
-    down = if has_key(input, "ArrowDown") then ship.speed else 0
+    right = if is_key_down(input, "ArrowRight") then ship.speed else 0
+    left = if is_key_down(input, "ArrowLeft") then ship.speed else 0
+    up = if is_key_down(input, "ArrowUp") then ship.speed else 0
+    down = if is_key_down(input, "ArrowDown") then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn has_key(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: canvas.Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end
@@ -577,12 +577,12 @@ import
 end
 
 fn step(ship: Ship, input: canvas.Input) -> Ship
-    right = if has_key(input, "ArrowRight") then ship.speed else 0
+    right = if is_key_down(input, "ArrowRight") then ship.speed else 0
 
     {..ship, x: ship.x + right}
 end
 
-fn has_key(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: canvas.Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end
@@ -669,13 +669,13 @@ import
 end
 
 fn step(ship: Ship, input: canvas.Input) -> Ship
-    right = if has_key(input, "ArrowRight") then ship.speed else 0
-    left = if has_key(input, "ArrowLeft") then ship.speed else 0
+    right = if is_key_down(input, "ArrowRight") then ship.speed else 0
+    left = if is_key_down(input, "ArrowLeft") then ship.speed else 0
 
     {..ship, x: ship.x + right - left}
 end
 
-fn has_key(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: canvas.Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end
@@ -952,15 +952,15 @@ fn step(game: Game, input: canvas.Input) -> Game
 end
 
 fn steered(ship: Ship, input: canvas.Input) -> Ship
-    right = if has_key(input, "ArrowRight") then ship.speed else 0
-    left = if has_key(input, "ArrowLeft") then ship.speed else 0
-    up = if has_key(input, "ArrowUp") then ship.speed else 0
-    down = if has_key(input, "ArrowDown") then ship.speed else 0
+    right = if is_key_down(input, "ArrowRight") then ship.speed else 0
+    left = if is_key_down(input, "ArrowLeft") then ship.speed else 0
+    up = if is_key_down(input, "ArrowUp") then ship.speed else 0
+    down = if is_key_down(input, "ArrowDown") then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn has_key(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: canvas.Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end
@@ -1103,15 +1103,15 @@ fn step(game: Game, input: canvas.Input) -> Game
 end
 
 fn steered(ship: Ship, input: canvas.Input) -> Ship
-    right = if has_key(input, "ArrowRight") then ship.speed else 0
-    left = if has_key(input, "ArrowLeft") then ship.speed else 0
-    up = if has_key(input, "ArrowUp") then ship.speed else 0
-    down = if has_key(input, "ArrowDown") then ship.speed else 0
+    right = if is_key_down(input, "ArrowRight") then ship.speed else 0
+    left = if is_key_down(input, "ArrowLeft") then ship.speed else 0
+    up = if is_key_down(input, "ArrowUp") then ship.speed else 0
+    down = if is_key_down(input, "ArrowDown") then ship.speed else 0
 
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn has_key(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: canvas.Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end
