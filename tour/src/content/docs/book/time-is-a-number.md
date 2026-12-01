@@ -74,14 +74,19 @@ Nothing in this program moves a picture. It draws a new picture many times
 a second, and each one has the sun a little further along. Seen one after
 another, the pictures look like one sun moving. A film works the same way.
 
+Each of those pictures is called a **frame**. A game that shows 60 of them
+a second runs at 60 frames per second, or 60 FPS.
+
 ### A number that counts
 
 `scene` has an input, `tick`, and hands it on to `sun`. A **tick** is one
-turn of the clock that drives the animation. There are 60 ticks in a
-second, and they are counted from 0.
+turn of the clock that drives the animation. The clock on these pages
+ticks 60 times a second, and the ticks are counted from 0. Other systems
+pick other speeds: 60 is this one's choice.
 
 For every tick, the page calls `scene` with the count so far: `scene(0)`,
-then `scene(1)`, then `scene(2)`, and so on. Each call makes one picture.
+then `scene(1)`, then `scene(2)`, and so on. Each call makes one frame, so
+these programs run at 60 FPS.
 
 `sun` uses the count to place itself: `picture.move(tick - 200, 100)`.
 
@@ -469,8 +474,8 @@ Restore
 
 - A picture moves when the program draws it again and again, each time a
   little different.
-- A **tick** is one step of the animation's clock. There are 60 in a
-  second, counted from 0.
+- A **tick** is one step of the animation's clock. On these pages there
+  are 60 in a second, counted from 0, and each one shows one **frame**.
 - `canvas.animate(scene)` calls `scene` once for every tick, with the
   count so far, and shows the picture it hands back.
 - A function's name with no parentheses stands for the function itself,

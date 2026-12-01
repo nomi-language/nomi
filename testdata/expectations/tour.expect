@@ -600,7 +600,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L120
+C book/time-is-a-number.md:L125
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -610,7 +610,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L189
+C book/time-is-a-number.md:L194
 E 0
 N 0
 H be7017f17391e90acb4898053e815134c3fff7e4fb8a48c516b698bdcba4f247
@@ -618,12 +618,12 @@ T dbg line 6: sun_x(0) = -200
 T dbg line 7: sun_x(60) = -140
 T dbg line 8: sun_x(400) = 200
 T
-C book/time-is-a-number.md:L223
+C book/time-is-a-number.md:L228
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L346
+C book/time-is-a-number.md:L351
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
