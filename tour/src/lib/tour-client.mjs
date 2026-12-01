@@ -2011,7 +2011,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     }
     if (launch) {
       c.tabIndex = 0;
-      c.setAttribute("aria-label", "The program's picture. While it runs, click it to give it the keys, and press Escape to give them back.");
+      c.setAttribute("aria-label", "The program's picture. While it runs, Play or a click gives it the keys, and Escape gives them back.");
     } else {
       c.setAttribute("aria-label", "The picture the program should draw.");
     }
@@ -2362,6 +2362,9 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       if (!held) sought = next = null;
       settle();
       showTime();
+      // Play gives the picture the keys again, as starting it does: the
+      // button took the focus when it was pressed.
+      if (!held) canvas?.focus({ preventScroll: true });
     });
     // The slider seeks as it moves, by the pointer or a key, one tick to
     // an arrow key.

@@ -282,9 +282,11 @@ test("an animation's picture has one Play control and pauses while the reader ca
       await away();
       await back();
       said.awayAndBack = { ...control(), calls: calls().slice(at) };
+      hold().focus();
       hold().click();
       await frames();
       said.played = { ...control(), calls: calls().slice(at) };
+      said.keys = document.activeElement?.className ?? null;
       return said;
     })()`);
     assert.deepEqual(paused, {
@@ -292,8 +294,11 @@ test("an animation's picture has one Play control and pauses while the reader ca
       drawn: { readout: "tick 137", hold: "Pause", slider: ["137", "1000"] },
       paused: { readout: "tick 137", hold: "Play", slider: ["137", "1000"], calls: ["pause"] },
       awayAndBack: { readout: "tick 137", hold: "Play", slider: ["137", "1000"], calls: ["pause"] },
-      played: { readout: "tick 137", hold: "Pause", slider: ["137", "1000"], calls: ["pause", "resume"] },
-    }, "the readout shows the tick drawn, and a pause the reader made outlasts the picture leaving sight");
+      // The focus going to the button lets go of the keys (letGo), as a
+      // reader's click on it does.
+      played: { readout: "tick 137", hold: "Pause", slider: ["137", "1000"], calls: ["pause", "letGo", "resume"] },
+      keys: "nomi-stage-canvas",
+    }, "the readout shows the tick drawn, a pause the reader made outlasts the picture leaving sight, and Play gives the picture the keys again");
 
     // The slider holds the program and seeks. An edit ends the run and
     // leaves the control at the tick shown, and the next Play starts the
