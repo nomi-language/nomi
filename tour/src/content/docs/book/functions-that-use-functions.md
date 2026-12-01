@@ -21,6 +21,16 @@ import
     std::picture
 end
 
+fn main()
+    row(-60)
+    |> canvas.show()
+end
+
+fn row(y: Int) -> picture.Picture
+    [tree(-120, y), tree(0, y), tree(120, y)]
+    |> picture.group()
+end
+
 fn tree(x: Int, y: Int) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
@@ -34,16 +44,6 @@ fn tree(x: Int, y: Int) -> picture.Picture
     [trunk, crown]
     |> picture.group()
     |> picture.move(x, y)
-end
-
-fn row(y: Int) -> picture.Picture
-    [tree(-120, y), tree(0, y), tree(120, y)]
-    |> picture.group()
-end
-
-fn main()
-    row(-60)
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -89,7 +89,9 @@ it reached every tree. This is how:
    which shows it.
 
 The functions can be in any order in the program. The computer always
-starts at `main`, wherever it is.
+starts at `main`, wherever it is. This book puts `main` first and each
+function below the one that calls it, so a program reads from the top
+down.
 
 ### Two inputs
 
@@ -117,6 +119,21 @@ import
     std::picture
 end
 
+fn main()
+    forest()
+    |> canvas.show()
+end
+
+fn forest() -> picture.Picture
+    [row(30), row(-40)]
+    |> picture.group()
+end
+
+fn row(y: Int) -> picture.Picture
+    [tree(-120, y), tree(0, y), tree(120, y)]
+    |> picture.group()
+end
+
 fn tree(x: Int, y: Int) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
@@ -130,21 +147,6 @@ fn tree(x: Int, y: Int) -> picture.Picture
     [trunk, crown]
     |> picture.group()
     |> picture.move(x, y)
-end
-
-fn row(y: Int) -> picture.Picture
-    [tree(-120, y), tree(0, y), tree(120, y)]
-    |> picture.group()
-end
-
-fn forest() -> picture.Picture
-    [row(30), row(-40)]
-    |> picture.group()
-end
-
-fn main()
-    forest()
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -214,6 +216,17 @@ import
     std::picture
 end
 
+fn main()
+    [row(70), row(0), row(-70)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn row(y: Int) -> picture.Picture
+    [tree(-150, y), tree(-50, y), tree(50, y), tree(150, y)]
+    |> picture.group()
+end
+
 fn tree(x: Int, y: Int) -> picture.Picture
     trunk =
         picture.rectangle(10, 30)
@@ -227,17 +240,6 @@ fn tree(x: Int, y: Int) -> picture.Picture
     [trunk, crown]
     |> picture.group()
     |> picture.move(x, y)
-end
-
-fn row(y: Int) -> picture.Picture
-    [tree(-150, y), tree(-50, y), tree(50, y), tree(150, y)]
-    |> picture.group()
-end
-
-fn main()
-    [row(70), row(0), row(-70)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -361,6 +363,17 @@ import
     std::picture
 end
 
+fn main()
+    [row(30), row(-60)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn row(y: Int) -> picture.Picture
+    [tree(-80, y), tree(0, y), tree(80, y)]
+    |> picture.group()
+end
+
 fn tree(x: Int, y: Int) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
@@ -374,17 +387,6 @@ fn tree(x: Int, y: Int) -> picture.Picture
     [trunk, crown]
     |> picture.group()
     |> picture.move(x, y)
-end
-
-fn row(y: Int) -> picture.Picture
-    [tree(-80, y), tree(0, y), tree(80, y)]
-    |> picture.group()
-end
-
-fn main()
-    [row(30), row(-60)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -450,6 +452,17 @@ import
     std::picture
 end
 
+fn main()
+    [row(30), row(-60)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn row(y: Int) -> picture.Picture
+    [tree(-160, y), tree(-80, y), tree(0, y), tree(80, y), tree(160, y)]
+    |> picture.group()
+end
+
 fn tree(x: Int, y: Int) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
@@ -463,17 +476,6 @@ fn tree(x: Int, y: Int) -> picture.Picture
     [trunk, crown]
     |> picture.group()
     |> picture.move(x, y)
-end
-
-fn row(y: Int) -> picture.Picture
-    [tree(-160, y), tree(-80, y), tree(0, y), tree(80, y), tree(160, y)]
-    |> picture.group()
-end
-
-fn main()
-    [row(30), row(-60)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -573,6 +575,21 @@ import
     std::picture
 end
 
+fn main()
+    [sun(), row(-115)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn sun() -> picture.Picture
+    picture.circle(25)
+end
+
+fn row(y: Int) -> picture.Picture
+    [tree(-120, y), tree(0, y), tree(120, y)]
+    |> picture.group()
+end
+
 fn tree(x: Int, y: Int) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
@@ -586,21 +603,6 @@ fn tree(x: Int, y: Int) -> picture.Picture
     [trunk, crown]
     |> picture.group()
     |> picture.move(x, y)
-end
-
-fn row(y: Int) -> picture.Picture
-    [tree(-120, y), tree(0, y), tree(120, y)]
-    |> picture.group()
-end
-
-fn sun() -> picture.Picture
-    picture.circle(25)
-end
-
-fn main()
-    [sun(), row(-115)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -643,6 +645,23 @@ import
     std::picture
 end
 
+fn main()
+    [sun(), row(-115)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn sun() -> picture.Picture
+    picture.circle(25)
+    |> picture.fill(.Yellow)
+    |> picture.move(140, 100)
+end
+
+fn row(y: Int) -> picture.Picture
+    [tree(-120, y), tree(0, y), tree(120, y)]
+    |> picture.group()
+end
+
 fn tree(x: Int, y: Int) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
@@ -656,23 +675,6 @@ fn tree(x: Int, y: Int) -> picture.Picture
     [trunk, crown]
     |> picture.group()
     |> picture.move(x, y)
-end
-
-fn row(y: Int) -> picture.Picture
-    [tree(-120, y), tree(0, y), tree(120, y)]
-    |> picture.group()
-end
-
-fn sun() -> picture.Picture
-    picture.circle(25)
-    |> picture.fill(.Yellow)
-    |> picture.move(140, 100)
-end
-
-fn main()
-    [sun(), row(-115)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -717,7 +719,8 @@ Restore
   uses it.
 - To read a program, start at `main` and follow the calls.
 - A function can take two inputs, with a comma between them, or none.
-- The functions of a program can be written in any order.
+- The functions of a program can be written in any order. `main` first,
+  and each function below the one that calls it, reads from the top down.
 
 Next: [A scene of your own](/book/a-scene-of-your-own/), the project that
 ends Part 1.

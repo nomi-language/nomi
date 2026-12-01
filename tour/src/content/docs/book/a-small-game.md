@@ -23,9 +23,10 @@ import
     space.{self, Ship}
 end
 
-fn holds(input: canvas.Input, key: String) -> Bool
-    input.keys
-    |> Set.contains(key)
+fn main()
+    start = Ship{x: 0, y: -60, speed: 4}
+
+    canvas.run(start, step, scene)
 end
 
 fn step(ship: Ship, input: canvas.Input) -> Ship
@@ -35,15 +36,14 @@ fn step(ship: Ship, input: canvas.Input) -> Ship
     {..ship, x: ship.x + right - left}
 end
 
+fn holds(input: canvas.Input, key: String) -> Bool
+    input.keys
+    |> Set.contains(key)
+end
+
 fn scene(ship: Ship) -> Picture
     [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
-end
-
-fn main()
-    start = Ship{x: 0, y: -60, speed: 4}
-
-    canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi
@@ -173,9 +173,10 @@ import
     space.{self, Ship}
 end
 
-fn holds(input: canvas.Input, key: String) -> Bool
-    input.keys
-    |> Set.contains(key)
+fn main()
+    start = Ship{x: 0, y: -60, speed: 4}
+
+    canvas.run(start, step, scene)
 end
 
 fn step(ship: Ship, input: canvas.Input) -> Ship
@@ -185,15 +186,14 @@ fn step(ship: Ship, input: canvas.Input) -> Ship
     {..ship, x: ship.x + right - left}
 end
 
+fn holds(input: canvas.Input, key: String) -> Bool
+    input.keys
+    |> Set.contains(key)
+end
+
 fn scene(ship: Ship) -> Picture
     [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
-end
-
-fn main()
-    start = Ship{x: 0, y: -60, speed: 4}
-
-    canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi
@@ -275,18 +275,6 @@ import
     space.Ship
 end
 
-fn holds(input: canvas.Input, key: String) -> Bool
-    input.keys
-    |> Set.contains(key)
-end
-
-fn step(ship: Ship, input: canvas.Input) -> Ship
-    right = if holds(input, "ArrowRight") then ship.speed else 0
-    left = if holds(input, "ArrowLeft") then ship.speed else 0
-
-    {..ship, x: ship.x + right - left}
-end
-
 fn main()
     ship = Ship{x: 0, y: 0, speed: 4}
     nothing = canvas.idle
@@ -296,6 +284,18 @@ fn main()
     dbg step(ship, nothing).x
     dbg step(ship, right).x
     dbg step(ship, both).x
+end
+
+fn step(ship: Ship, input: canvas.Input) -> Ship
+    right = if holds(input, "ArrowRight") then ship.speed else 0
+    left = if holds(input, "ArrowLeft") then ship.speed else 0
+
+    {..ship, x: ship.x + right - left}
+end
+
+fn holds(input: canvas.Input, key: String) -> Bool
+    input.keys
+    |> Set.contains(key)
 end
 
 // FILE: space.nomi
@@ -339,9 +339,9 @@ fn draw_star(star: Star) -> Picture
 end
 ```
 <!-- expect
-dbg line 24: step(ship, nothing).x = 0
-dbg line 25: step(ship, right).x = 4
-dbg line 26: step(ship, both).x = 0
+dbg line 12: step(ship, nothing).x = 0
+dbg line 13: step(ship, right).x = 4
+dbg line 14: step(ship, both).x = 0
 -->
 
 With nothing held the ship stays at 0. With the right arrow it moves to
@@ -371,15 +371,16 @@ struct Game
     score: Int
 end
 
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
+fn main()
+    start = Game{ship: Ship{x: -120, y: -60, speed: 4}, star: Star{x: 100, y: 60}, score: 0}
+
+    canvas.run(start, step, scene)
 end
 
-fn holds(input: canvas.Input, key: String) -> Bool
-    input.keys
-    |> Set.contains(key)
+fn step(game: Game, input: canvas.Input) -> Game
+    moved = {..game, ship: steered(game.ship, input)}
+
+    if caught(moved) then scored(moved) else moved
 end
 
 fn steered(ship: Ship, input: canvas.Input) -> Ship
@@ -391,6 +392,11 @@ fn steered(ship: Ship, input: canvas.Input) -> Ship
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
+fn holds(input: canvas.Input, key: String) -> Bool
+    input.keys
+    |> Set.contains(key)
+end
+
 fn caught(game: Game) -> Bool
     near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
     near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
@@ -398,18 +404,12 @@ fn caught(game: Game) -> Bool
     near_x and near_y
 end
 
-fn next_star(star: Star) -> Star
-    Star{x: (star.x + 280) % 300 - 150, y: (star.y + 190) % 200 - 100}
-end
-
 fn scored(game: Game) -> Game
     {..game, star: next_star(game.star), score: game.score + 1}
 end
 
-fn step(game: Game, input: canvas.Input) -> Game
-    moved = {..game, ship: steered(game.ship, input)}
-
-    if caught(moved) then scored(moved) else moved
+fn next_star(star: Star) -> Star
+    Star{x: (star.x + 280) % 300 - 150, y: (star.y + 190) % 200 - 100}
 end
 
 fn scene(game: Game) -> Picture
@@ -422,10 +422,10 @@ fn scene(game: Game) -> Picture
     |> picture.group()
 end
 
-fn main()
-    start = Game{ship: Ship{x: -120, y: -60, speed: 4}, star: Star{x: 100, y: 60}, score: 0}
-
-    canvas.run(start, step, scene)
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(0, 125)
 end
 
 // FILE: space.nomi
@@ -560,15 +560,15 @@ import
     space.Ship
 end
 
-fn holds(input: canvas.Input, key: String) -> Bool
-    input.keys
-    |> Set.contains(key)
-end
-
 fn step(ship: Ship, input: canvas.Input) -> Ship
     right = if holds(input, "ArrowRight") then ship.speed else 0
 
     {..ship, x: ship.x + right}
+end
+
+fn holds(input: canvas.Input, key: String) -> Bool
+    input.keys
+    |> Set.contains(key)
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -648,16 +648,16 @@ import
     space.Ship
 end
 
-fn holds(input: canvas.Input, key: String) -> Bool
-    input.keys
-    |> Set.contains(key)
-end
-
 fn step(ship: Ship, input: canvas.Input) -> Ship
     right = if holds(input, "ArrowRight") then ship.speed else 0
     left = if holds(input, "ArrowLeft") then ship.speed else 0
 
     {..ship, x: ship.x + right - left}
+end
+
+fn holds(input: canvas.Input, key: String) -> Bool
+    input.keys
+    |> Set.contains(key)
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -907,15 +907,16 @@ struct Game
     score: Int
 end
 
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
+fn main()
+    start = Game{ship: Ship{x: -120, y: -60, speed: 4}, star: Star{x: 100, y: 60}, score: 0}
+
+    canvas.run(start, step, scene)
 end
 
-fn holds(input: canvas.Input, key: String) -> Bool
-    input.keys
-    |> Set.contains(key)
+fn step(game: Game, input: canvas.Input) -> Game
+    moved = {..game, ship: steered(game.ship, input)}
+
+    if caught(moved) then scored(moved) else moved
 end
 
 fn steered(ship: Ship, input: canvas.Input) -> Ship
@@ -927,6 +928,11 @@ fn steered(ship: Ship, input: canvas.Input) -> Ship
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
+fn holds(input: canvas.Input, key: String) -> Bool
+    input.keys
+    |> Set.contains(key)
+end
+
 fn caught(game: Game) -> Bool
     near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
     near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
@@ -934,18 +940,12 @@ fn caught(game: Game) -> Bool
     near_x and near_y
 end
 
-fn next_star(star: Star) -> Star
-    Star{x: (star.x + 280) % 300 - 150, y: (star.y + 190) % 200 - 100}
-end
-
 fn scored(game: Game) -> Game
     {..game, star: next_star(game.star), score: game.score + 1}
 end
 
-fn step(game: Game, input: canvas.Input) -> Game
-    moved = {..game, ship: steered(game.ship, input)}
-
-    if caught(moved) then scored(moved) else moved
+fn next_star(star: Star) -> Star
+    Star{x: (star.x + 280) % 300 - 150, y: (star.y + 190) % 200 - 100}
 end
 
 fn scene(game: Game) -> Picture
@@ -953,10 +953,10 @@ fn scene(game: Game) -> Picture
     |> picture.group()
 end
 
-fn main()
-    start = Game{ship: Ship{x: -120, y: -60, speed: 4}, star: Star{x: 100, y: 60}, score: 0}
-
-    canvas.run(start, step, scene)
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(0, 125)
 end
 
 // FILE: space.nomi
@@ -1054,15 +1054,16 @@ struct Game
     score: Int
 end
 
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
+fn main()
+    start = Game{ship: Ship{x: -120, y: -60, speed: 4}, star: Star{x: 100, y: 60}, score: 0}
+
+    canvas.run(start, step, scene)
 end
 
-fn holds(input: canvas.Input, key: String) -> Bool
-    input.keys
-    |> Set.contains(key)
+fn step(game: Game, input: canvas.Input) -> Game
+    moved = {..game, ship: steered(game.ship, input)}
+
+    if caught(moved) then scored(moved) else moved
 end
 
 fn steered(ship: Ship, input: canvas.Input) -> Ship
@@ -1074,6 +1075,11 @@ fn steered(ship: Ship, input: canvas.Input) -> Ship
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
+fn holds(input: canvas.Input, key: String) -> Bool
+    input.keys
+    |> Set.contains(key)
+end
+
 fn caught(game: Game) -> Bool
     near_x = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
     near_y = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
@@ -1081,18 +1087,12 @@ fn caught(game: Game) -> Bool
     near_x and near_y
 end
 
-fn next_star(star: Star) -> Star
-    Star{x: (star.x + 280) % 300 - 150, y: (star.y + 190) % 200 - 100}
-end
-
 fn scored(game: Game) -> Game
     {..game, star: next_star(game.star), score: game.score + 1}
 end
 
-fn step(game: Game, input: canvas.Input) -> Game
-    moved = {..game, ship: steered(game.ship, input)}
-
-    if caught(moved) then scored(moved) else moved
+fn next_star(star: Star) -> Star
+    Star{x: (star.x + 280) % 300 - 150, y: (star.y + 190) % 200 - 100}
 end
 
 fn scene(game: Game) -> Picture
@@ -1105,10 +1105,10 @@ fn scene(game: Game) -> Picture
     |> picture.group()
 end
 
-fn main()
-    start = Game{ship: Ship{x: -120, y: -60, speed: 4}, star: Star{x: 100, y: 60}, score: 0}
-
-    canvas.run(start, step, scene)
+fn draw_score(score: Int) -> Picture
+    picture.text("Score: ${score}")
+    |> picture.fill(.White)
+    |> picture.move(0, 125)
 end
 
 // FILE: space.nomi

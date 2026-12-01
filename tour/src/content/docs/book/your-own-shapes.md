@@ -9,15 +9,20 @@ and you use it to draw a row of trees.
 
 ## A function of your own
 
-The program below has a new part above `main`: a function called `tree`.
-The last lines of the program use it.
+The program below has a new part below `main`: a function called `tree`.
+The first lines of the program use it.
 
-Find `tree(0)` near the end, change it to `tree(120)`, and press **Run**.
+Find `tree(0)` near the top, change it to `tree(120)`, and press **Run**.
 
 ```nomi-run
 import
     std::canvas
     std::picture
+end
+
+fn main()
+    tree(0)
+    |> canvas.show()
 end
 
 fn tree(x: Int) -> picture.Picture
@@ -33,11 +38,6 @@ fn tree(x: Int) -> picture.Picture
     [trunk, crown]
     |> picture.group()
     |> picture.move(x, -60)
-end
-
-fn main()
-    tree(0)
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -122,6 +122,12 @@ import
     std::picture
 end
 
+fn main()
+    [tree(-80), tree(0), tree(80)]
+    |> picture.group()
+    |> canvas.show()
+end
+
 fn tree(x: Int) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
@@ -135,12 +141,6 @@ fn tree(x: Int) -> picture.Picture
     [trunk, crown]
     |> picture.group()
     |> picture.move(x, -60)
-end
-
-fn main()
-    [tree(-80), tree(0), tree(80)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -183,13 +183,13 @@ import
     std::picture
 end
 
-fn box(size: Int) -> picture.Picture
-    picture.rectangle(size, size * 2)
-end
-
 fn main()
     box(50)
     |> canvas.show()
+end
+
+fn box(size: Int) -> picture.Picture
+    picture.rectangle(size, size * 2)
 end
 ```
 <!-- expect
@@ -217,6 +217,12 @@ import
     std::picture
 end
 
+fn main()
+    [tree(-100), tree(100)]
+    |> picture.group()
+    |> canvas.show()
+end
+
 fn tree(x: Int) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
@@ -230,12 +236,6 @@ fn tree(x: Int) -> picture.Picture
     [trunk, crown]
     |> picture.group()
     |> picture.move(x, -60)
-end
-
-fn main()
-    [tree(-100), tree(100)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -269,6 +269,12 @@ import
     std::picture
 end
 
+fn main()
+    [tree(-100), tree(0), tree(100)]
+    |> picture.group()
+    |> canvas.show()
+end
+
 fn tree(x: Int) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
@@ -282,12 +288,6 @@ fn tree(x: Int) -> picture.Picture
     [trunk, crown]
     |> picture.group()
     |> picture.move(x, -60)
-end
-
-fn main()
-    [tree(-100), tree(0), tree(100)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -331,6 +331,12 @@ import
     std::picture
 end
 
+fn main()
+    [tree(-100), tree(0), tree(100)]
+    |> picture.group()
+    |> canvas.show()
+end
+
 fn tree(x: Int) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
@@ -344,12 +350,6 @@ fn tree(x: Int) -> picture.Picture
     [trunk, crown]
     |> picture.group()
     |> picture.move(-60, x)
-end
-
-fn main()
-    [tree(-100), tree(0), tree(100)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -391,6 +391,12 @@ import
     std::picture
 end
 
+fn main()
+    [tree(-100), tree(0), tree(100)]
+    |> picture.group()
+    |> canvas.show()
+end
+
 fn tree(x: Int) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
@@ -404,12 +410,6 @@ fn tree(x: Int) -> picture.Picture
     [trunk, crown]
     |> picture.group()
     |> picture.move(x, -60)
-end
-
-fn main()
-    [tree(-100), tree(0), tree(100)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect

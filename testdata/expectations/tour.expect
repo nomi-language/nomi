@@ -267,10 +267,10 @@ T
 C book/a-small-game.md:L271
 E 0
 N 0
-H 03e3512790b0a388b1be0e6be1d2fcda4cb267efbd684b16633bab871f360dec
-T dbg line 24: step(ship, nothing).x = 0
-T dbg line 25: step(ship, right).x = 4
-T dbg line 26: step(ship, both).x = 0
+H e84b1aff2766d9ac645ee109e2192c7c2510caa0b9687bc75d8eaffa02f02910
+T dbg line 12: step(ship, nothing).x = 0
+T dbg line 13: step(ship, right).x = 4
+T dbg line 14: step(ship, both).x = 0
 T
 C book/a-small-game.md:L360
 E 0
@@ -376,13 +376,13 @@ T
 C book/and-or-not.md:L250
 E 0
 N 0
-H cd266e0e5c3e99fa1522fa2950264c2adaefc332a32a01bf612110197fd6ee57
-T dbg line 10: 3 < 5 and 5 < 4 = False
-T dbg line 11: 3 < 5 or 5 < 4 = True
-T dbg line 12: not (3 < 5) = False
-T dbg line 13: hour(100) = 10
-T dbg line 14: is_day(100) = True
-T dbg line 15: is_day(200) = False
+H 8e57cad2f335726d14c01af4fd2f8f3fd9f6aa96b4bf8c4743ed96151f3d60e9
+T dbg line 2: 3 < 5 and 5 < 4 = False
+T dbg line 3: 3 < 5 or 5 < 4 = True
+T dbg line 4: not (3 < 5) = False
+T dbg line 5: hour(100) = 10
+T dbg line 6: is_day(100) = True
+T dbg line 7: is_day(200) = False
 T
 C book/and-or-not.md:L294
 E 0
@@ -397,10 +397,10 @@ T
 C book/checking-your-work.md:L116
 E 0
 N 0
-H a875bf538b2dfe4c6a8533378abd36e67751ec117a33adb981d89747f25a25d7
-T dbg line 10: is_day(60) = True
-T dbg line 11: is_day(180) = False
-T dbg line 12: hour(239) == 23 = True
+H 444879bc922bd787e4eea5f4a0dae16508fafe71edd848315d69860a11794e7b
+T dbg line 2: is_day(60) = True
+T dbg line 3: is_day(180) = False
+T dbg line 4: hour(239) == 23 = True
 T
 C book/checking-your-work.md:L152
 E 1
@@ -486,12 +486,12 @@ T
 C book/decisions.md:L231
 E 0
 N 0
-H f8984145740a57b74993b777ed09cf652fcc1fde74525ad2b9bbf968dc70754f
-T dbg line 10: 3 < 5 = True
-T dbg line 11: 4 == 5 = False
-T dbg line 12: hour(50) = 5
-T dbg line 13: is_morning(50) = True
-T dbg line 14: is_morning(150) = False
+H bd32839b6246933b3b5b2dda2011e3dd972b6268b9135ca4b957b60a5b5a82d1
+T dbg line 2: 3 < 5 = True
+T dbg line 3: 4 == 5 = False
+T dbg line 4: hour(50) = 5
+T dbg line 5: is_morning(50) = True
+T dbg line 6: is_morning(150) = False
 T
 C book/decisions.md:L274
 E 0
@@ -503,7 +503,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L114
+C book/functions-that-use-functions.md:L116
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -513,17 +513,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L211
+C book/functions-that-use-functions.md:L213
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L358
+C book/functions-that-use-functions.md:L360
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L570
+C book/functions-that-use-functions.md:L572
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -568,12 +568,12 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L350
+C book/more-than-one-file.md:L352
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L562
+C book/more-than-one-file.md:L564
 E 1
 N 1
 H fc60e982839eaad757fbed8d126c36f66ec1b63e6c1656b3079ecddc9d408df0
@@ -638,10 +638,10 @@ T
 C book/remembering.md:L238
 E 0
 N 0
-H 185755b5ae90886e83800da771fb319afaf63584c176b6b866dc447ac939da9c
-T dbg line 12: second.x = 3
-T dbg line 13: third.x = 6
-T dbg line 14: first.x = 0
+H 7412827ce718c32b3164c9a59127dc343184635f399884ac04a9add48f72ee61
+T dbg line 8: second.x = 3
+T dbg line 9: third.x = 6
+T dbg line 10: first.x = 0
 T
 C book/remembering.md:L299
 E 0
@@ -685,12 +685,12 @@ T
 C book/round-and-round.md:L189
 E 0
 N 0
-H 65399964579ab5fc8da8c78b4d572280baacd8d2abd227dc2f62e1fca8fcb944
-T dbg line 6: hour(0) = 0
-T dbg line 7: hour(10) = 1
-T dbg line 8: hour(95) = 9
-T dbg line 9: hour(239) = 23
-T dbg line 10: hour(240) = 0
+H b17b8cd2f53607c331230e63c684cff7c97bde35d068ba9fb0fc5aa5fb2b7ca4
+T dbg line 2: hour(0) = 0
+T dbg line 3: hour(10) = 1
+T dbg line 4: hour(95) = 9
+T dbg line 5: hour(239) = 23
+T dbg line 6: hour(240) = 0
 T
 C book/round-and-round.md:L224
 E 0
@@ -715,10 +715,10 @@ T
 C book/time-is-a-number.md:L194
 E 0
 N 0
-H be7017f17391e90acb4898053e815134c3fff7e4fb8a48c516b698bdcba4f247
-T dbg line 6: sun_x(0) = -200
-T dbg line 7: sun_x(60) = -140
-T dbg line 8: sun_x(400) = 200
+H 4250a2162f4ee6cac8041d6bd569ea2c74bf4aa7b59ced15d7a133f554334995
+T dbg line 2: sun_x(0) = -200
+T dbg line 3: sun_x(60) = -140
+T dbg line 4: sun_x(400) = 200
 T
 C book/time-is-a-number.md:L228
 E 0

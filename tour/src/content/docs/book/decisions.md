@@ -18,17 +18,26 @@ import
     std::picture
 end
 
-fn hour(tick: Int) -> Int
-    tick / 10 % 24
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), ground(), house()]
+    |> picture.group()
+end
+
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(sky_color(tick))
 end
 
 fn sky_color(tick: Int) -> picture.Color
     if hour(tick) < 12 then .Blue else .Black
 end
 
-fn sky(tick: Int) -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(sky_color(tick))
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
 end
 
 fn ground() -> picture.Picture
@@ -50,15 +59,6 @@ fn house() -> picture.Picture
 
     [roof, wall]
     |> picture.group()
-end
-
-fn scene(tick: Int) -> picture.Picture
-    [sky(tick), ground(), house()]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
 end
 ```
 <!-- expect
@@ -147,17 +147,26 @@ import
     std::picture
 end
 
-fn hour(tick: Int) -> Int
-    tick / 10 % 24
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(tick), ground(), house()]
+    |> picture.group()
+end
+
+fn sky(tick: Int) -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(sky_color(tick))
 end
 
 fn sky_color(tick: Int) -> picture.Color
     if hour(tick) < 12 then .Blue else .Black
 end
 
-fn sky(tick: Int) -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(sky_color(tick))
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
 end
 
 fn ground() -> picture.Picture
@@ -179,15 +188,6 @@ fn house() -> picture.Picture
 
     [roof, wall]
     |> picture.group()
-end
-
-fn scene(tick: Int) -> picture.Picture
-    [sky(tick), ground(), house()]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
 end
 ```
 <!-- expect
@@ -229,14 +229,6 @@ This program draws nothing. It prints five values. Decide each one, then
 press **Show me**.
 
 ```nomi-run predict
-fn hour(tick: Int) -> Int
-    tick / 10 % 24
-end
-
-fn is_morning(tick: Int) -> Bool
-    hour(tick) < 12
-end
-
 fn main()
     dbg 3 < 5
     dbg 4 == 5
@@ -244,13 +236,21 @@ fn main()
     dbg is_morning(50)
     dbg is_morning(150)
 end
+
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
+end
+
+fn is_morning(tick: Int) -> Bool
+    hour(tick) < 12
+end
 ```
 <!-- expect
-dbg line 10: 3 < 5 = True
-dbg line 11: 4 == 5 = False
-dbg line 12: hour(50) = 5
-dbg line 13: is_morning(50) = True
-dbg line 14: is_morning(150) = False
+dbg line 2: 3 < 5 = True
+dbg line 3: 4 == 5 = False
+dbg line 4: hour(50) = 5
+dbg line 5: is_morning(50) = True
+dbg line 6: is_morning(150) = False
 -->
 
 The answers are `True`, `False`, 5, `True` and `False`. Tick 50 is hour 5,
@@ -277,13 +277,8 @@ import
     std::picture
 end
 
-fn blinking(tick: Int) -> Bool
-    tick % 40 < 20
-end
-
-fn lamp(tick: Int) -> picture.Picture
-    picture.circle(40)
-    |> picture.fill(if blinking(tick) then .Gray else .Yellow)
+fn main()
+    canvas.animate(scene)
 end
 
 fn scene(tick: Int) -> picture.Picture
@@ -295,8 +290,13 @@ fn scene(tick: Int) -> picture.Picture
     |> picture.group()
 end
 
-fn main()
-    canvas.animate(scene)
+fn lamp(tick: Int) -> picture.Picture
+    picture.circle(40)
+    |> picture.fill(if blinking(tick) then .Gray else .Yellow)
+end
+
+fn blinking(tick: Int) -> Bool
+    tick % 40 < 20
 end
 ```
 <!-- expect
@@ -320,13 +320,8 @@ import
     std::picture
 end
 
-fn blinking(tick: Int) -> Bool
-    tick % 40 < 20
-end
-
-fn lamp(tick: Int) -> picture.Picture
-    picture.circle(40)
-    |> picture.fill(if blinking(tick) then .Yellow else .Gray)
+fn main()
+    canvas.animate(scene)
 end
 
 fn scene(tick: Int) -> picture.Picture
@@ -338,8 +333,13 @@ fn scene(tick: Int) -> picture.Picture
     |> picture.group()
 end
 
-fn main()
-    canvas.animate(scene)
+fn lamp(tick: Int) -> picture.Picture
+    picture.circle(40)
+    |> picture.fill(if blinking(tick) then .Yellow else .Gray)
+end
+
+fn blinking(tick: Int) -> Bool
+    tick % 40 < 20
 end
 ```
 <!-- expect
@@ -364,14 +364,8 @@ import
     std::picture
 end
 
-fn sun_color(tick: Int) -> picture.Color
-    if tick == 20 then .Orange else .Yellow
-end
-
-fn sun(tick: Int) -> picture.Picture
-    picture.circle(40)
-    |> picture.fill(sun_color(tick))
-    |> picture.move(0, 60 - tick)
+fn main()
+    canvas.animate(scene)
 end
 
 fn scene(tick: Int) -> picture.Picture
@@ -383,8 +377,14 @@ fn scene(tick: Int) -> picture.Picture
     |> picture.group()
 end
 
-fn main()
-    canvas.animate(scene)
+fn sun(tick: Int) -> picture.Picture
+    picture.circle(40)
+    |> picture.fill(sun_color(tick))
+    |> picture.move(0, 60 - tick)
+end
+
+fn sun_color(tick: Int) -> picture.Color
+    if tick == 20 then .Orange else .Yellow
 end
 ```
 <!-- expect
@@ -418,14 +418,8 @@ import
     std::picture
 end
 
-fn sun_color(tick: Int) -> picture.Color
-    if tick >= 20 then .Orange else .Yellow
-end
-
-fn sun(tick: Int) -> picture.Picture
-    picture.circle(40)
-    |> picture.fill(sun_color(tick))
-    |> picture.move(0, 60 - tick)
+fn main()
+    canvas.animate(scene)
 end
 
 fn scene(tick: Int) -> picture.Picture
@@ -437,8 +431,14 @@ fn scene(tick: Int) -> picture.Picture
     |> picture.group()
 end
 
-fn main()
-    canvas.animate(scene)
+fn sun(tick: Int) -> picture.Picture
+    picture.circle(40)
+    |> picture.fill(sun_color(tick))
+    |> picture.move(0, 60 - tick)
+end
+
+fn sun_color(tick: Int) -> picture.Color
+    if tick >= 20 then .Orange else .Yellow
 end
 ```
 <!-- expect

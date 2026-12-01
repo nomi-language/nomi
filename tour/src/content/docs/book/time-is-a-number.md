@@ -19,15 +19,18 @@ import
     std::picture
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Blue)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
 end
 
 fn sun(tick: Int) -> picture.Picture
@@ -36,13 +39,10 @@ fn sun(tick: Int) -> picture.Picture
     |> picture.move(tick - 200, 100)
 end
 
-fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
 end
 ```
 <!-- expect
@@ -128,15 +128,18 @@ import
     std::picture
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Blue)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
 end
 
 fn sun(tick: Int) -> picture.Picture
@@ -145,13 +148,10 @@ fn sun(tick: Int) -> picture.Picture
     |> picture.move(tick - 200, 100)
 end
 
-fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
 end
 ```
 <!-- expect
@@ -192,20 +192,20 @@ This program draws nothing. It asks where the sun is at three ticks.
 Decide the three numbers, then press **Show me**.
 
 ```nomi-run predict
-fn sun_x(tick: Int) -> Int
-    tick - 200
-end
-
 fn main()
     dbg sun_x(0)
     dbg sun_x(60)
     dbg sun_x(400)
 end
+
+fn sun_x(tick: Int) -> Int
+    tick - 200
+end
 ```
 <!-- expect
-dbg line 6: sun_x(0) = -200
-dbg line 7: sun_x(60) = -140
-dbg line 8: sun_x(400) = 200
+dbg line 2: sun_x(0) = -200
+dbg line 3: sun_x(60) = -140
+dbg line 4: sun_x(400) = 200
 -->
 
 The answers are -200, -140 and 200. Tick 60 is one second in, and by then
@@ -231,15 +231,18 @@ import
     std::picture
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Blue)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
 end
 
 fn sun(tick: Int) -> picture.Picture
@@ -248,13 +251,10 @@ fn sun(tick: Int) -> picture.Picture
     |> picture.move(-200 - tick, 100)
 end
 
-fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
 end
 ```
 <!-- expect
@@ -292,15 +292,18 @@ import
     std::picture
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Blue)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
 end
 
 fn sun(tick: Int) -> picture.Picture
@@ -309,13 +312,10 @@ fn sun(tick: Int) -> picture.Picture
     |> picture.move(tick - 200, 100)
 end
 
-fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
 end
 ```
 <!-- expect
@@ -354,15 +354,18 @@ import
     std::picture
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Blue)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
 end
 
 fn sun(tick: Int) -> picture.Picture
@@ -371,13 +374,10 @@ fn sun(tick: Int) -> picture.Picture
     |> picture.move(tick - 200, 0)
 end
 
-fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
 end
 ```
 <!-- expect
@@ -419,15 +419,18 @@ import
     std::picture
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Blue)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
 end
 
 fn sun(tick: Int) -> picture.Picture
@@ -436,13 +439,10 @@ fn sun(tick: Int) -> picture.Picture
     |> picture.move(tick - 200, tick / 4)
 end
 
-fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
 end
 ```
 <!-- expect

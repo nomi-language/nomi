@@ -27,6 +27,12 @@ import
     space.{self, Ship}
 end
 
+fn main()
+    start = Ship{x: -150, y: 0, speed: 2}
+
+    canvas.run(start, step, scene)
+end
+
 fn step(ship: Ship, _input: canvas.Input) -> Ship
     {..ship, x: ship.x + ship.speed}
 end
@@ -34,12 +40,6 @@ end
 fn scene(ship: Ship) -> Picture
     [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
-end
-
-fn main()
-    start = Ship{x: -150, y: 0, speed: 2}
-
-    canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi
@@ -159,6 +159,12 @@ import
     space.{self, Ship}
 end
 
+fn main()
+    start = Ship{x: -150, y: 0, speed: 2}
+
+    canvas.run(start, step, scene)
+end
+
 fn step(ship: Ship, _input: canvas.Input) -> Ship
     {..ship, x: ship.x + ship.speed}
 end
@@ -166,12 +172,6 @@ end
 fn scene(ship: Ship) -> Picture
     [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
-end
-
-fn main()
-    start = Ship{x: -150, y: 0, speed: 2}
-
-    canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi
@@ -239,10 +239,6 @@ steps it twice. Decide what the three lines print, then press
 // FILE: main.nomi
 import space.Ship
 
-fn drift(ship: Ship) -> Ship
-    {..ship, x: ship.x + ship.speed}
-end
-
 fn main()
     first = Ship{x: 0, y: 0, speed: 3}
     second = drift(first)
@@ -251,6 +247,10 @@ fn main()
     dbg second.x
     dbg third.x
     dbg first.x
+end
+
+fn drift(ship: Ship) -> Ship
+    {..ship, x: ship.x + ship.speed}
 end
 
 // FILE: space.nomi
@@ -283,9 +283,9 @@ fn draw_ship(ship: Ship) -> Picture
 end
 ```
 <!-- expect
-dbg line 12: second.x = 3
-dbg line 13: third.x = 6
-dbg line 14: first.x = 0
+dbg line 8: second.x = 3
+dbg line 9: third.x = 6
+dbg line 10: first.x = 0
 -->
 
 `second.x` is 3 and `third.x` is 6: each step starts from the ship before
@@ -304,12 +304,10 @@ import
     space.{self, Ship}
 end
 
-fn at_wall(ship: Ship) -> Bool
-    ship.x > 150 or ship.x < -150
-end
+fn main()
+    start = Ship{x: -150, y: 0, speed: 2}
 
-fn turned(ship: Ship) -> Ship
-    {..ship, speed: -ship.speed}
+    canvas.run(start, step, scene)
 end
 
 fn step(ship: Ship, _input: canvas.Input) -> Ship
@@ -318,15 +316,17 @@ fn step(ship: Ship, _input: canvas.Input) -> Ship
     if at_wall(moved) then turned(moved) else moved
 end
 
+fn at_wall(ship: Ship) -> Bool
+    ship.x > 150 or ship.x < -150
+end
+
+fn turned(ship: Ship) -> Ship
+    {..ship, speed: -ship.speed}
+end
+
 fn scene(ship: Ship) -> Picture
     [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
-end
-
-fn main()
-    start = Ship{x: -150, y: 0, speed: 2}
-
-    canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi
@@ -417,6 +417,12 @@ import
     space.{self, Ship}
 end
 
+fn main()
+    start = Ship{x: 0, y: 120, speed: 2}
+
+    canvas.run(start, step, scene)
+end
+
 fn step(ship: Ship, _input: canvas.Input) -> Ship
     {..ship, x: ship.x + ship.speed}
 end
@@ -424,12 +430,6 @@ end
 fn scene(ship: Ship) -> Picture
     [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
-end
-
-fn main()
-    start = Ship{x: 0, y: 120, speed: 2}
-
-    canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi
@@ -502,6 +502,12 @@ import
     space.{self, Ship}
 end
 
+fn main()
+    start = Ship{x: 0, y: 120, speed: 2}
+
+    canvas.run(start, step, scene)
+end
+
 fn step(ship: Ship, _input: canvas.Input) -> Ship
     {..ship, y: ship.y - ship.speed}
 end
@@ -509,12 +515,6 @@ end
 fn scene(ship: Ship) -> Picture
     [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
-end
-
-fn main()
-    start = Ship{x: 0, y: 120, speed: 2}
-
-    canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi
@@ -709,12 +709,10 @@ import
     space.{self, Ship}
 end
 
-fn at_wall(ship: Ship) -> Bool
-    ship.x > 150 or ship.x < -150
-end
+fn main()
+    start = Ship{x: 0, y: 100, speed: 4}
 
-fn turned(ship: Ship) -> Ship
-    {..ship, speed: -ship.speed}
+    canvas.run(start, step, scene)
 end
 
 fn step(ship: Ship, _input: canvas.Input) -> Ship
@@ -723,15 +721,17 @@ fn step(ship: Ship, _input: canvas.Input) -> Ship
     if at_wall(moved) then turned(moved) else moved
 end
 
+fn at_wall(ship: Ship) -> Bool
+    ship.x > 150 or ship.x < -150
+end
+
+fn turned(ship: Ship) -> Ship
+    {..ship, speed: -ship.speed}
+end
+
 fn scene(ship: Ship) -> Picture
     [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
-end
-
-fn main()
-    start = Ship{x: 0, y: 100, speed: 4}
-
-    canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi
@@ -804,12 +804,10 @@ import
     space.{self, Ship}
 end
 
-fn at_wall(ship: Ship) -> Bool
-    ship.y > 120 or ship.y < -120
-end
+fn main()
+    start = Ship{x: 0, y: 100, speed: 4}
 
-fn turned(ship: Ship) -> Ship
-    {..ship, speed: -ship.speed}
+    canvas.run(start, step, scene)
 end
 
 fn step(ship: Ship, _input: canvas.Input) -> Ship
@@ -818,15 +816,17 @@ fn step(ship: Ship, _input: canvas.Input) -> Ship
     if at_wall(moved) then turned(moved) else moved
 end
 
+fn at_wall(ship: Ship) -> Bool
+    ship.y > 120 or ship.y < -120
+end
+
+fn turned(ship: Ship) -> Ship
+    {..ship, speed: -ship.speed}
+end
+
 fn scene(ship: Ship) -> Picture
     [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
-end
-
-fn main()
-    start = Ship{x: 0, y: 100, speed: 4}
-
-    canvas.run(start, step, scene)
 end
 
 // FILE: space.nomi

@@ -44,6 +44,12 @@ import
     std::picture
 end
 
+fn main()
+    [sky(), sun(), ground(), house(), tree(-140), tree(140)]
+    |> picture.group()
+    |> canvas.show()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Blue)
@@ -95,12 +101,6 @@ fn tree(x: Int) -> picture.Picture
     [trunk, crown]
     |> picture.group()
     |> picture.move(x, -30)
-end
-
-fn main()
-    [sky(), sun(), ground(), house(), tree(-140), tree(140)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -164,6 +164,12 @@ import
     std::picture
 end
 
+fn main()
+    [sky(), cloud(0, 0)]
+    |> picture.group()
+    |> canvas.show()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Blue)
@@ -182,12 +188,6 @@ fn cloud(x: Int, y: Int) -> picture.Picture
     |> picture.group()
     |> picture.fill(.White)
     |> picture.move(x, y)
-end
-
-fn main()
-    [sky(), cloud(0, 0)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect

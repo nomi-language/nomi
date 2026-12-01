@@ -17,15 +17,18 @@ import
     std::picture
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Blue)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
 end
 
 fn sun(tick: Int) -> picture.Picture
@@ -34,13 +37,10 @@ fn sun(tick: Int) -> picture.Picture
     |> picture.move(tick % 400 - 200, 100)
 end
 
-fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
 end
 ```
 <!-- expect
@@ -110,15 +110,18 @@ import
     std::picture
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Blue)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
 end
 
 fn sun(tick: Int) -> picture.Picture
@@ -127,13 +130,10 @@ fn sun(tick: Int) -> picture.Picture
     |> picture.move(tick % 400 - 200, 100)
 end
 
-fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
 end
 ```
 <!-- expect
@@ -187,10 +187,6 @@ This program draws nothing. It asks what hour it is at five ticks. Decide
 the five numbers, then press **Show me**.
 
 ```nomi-run predict
-fn hour(tick: Int) -> Int
-    tick / 10 % 24
-end
-
 fn main()
     dbg hour(0)
     dbg hour(10)
@@ -198,13 +194,17 @@ fn main()
     dbg hour(239)
     dbg hour(240)
 end
+
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
+end
 ```
 <!-- expect
-dbg line 6: hour(0) = 0
-dbg line 7: hour(10) = 1
-dbg line 8: hour(95) = 9
-dbg line 9: hour(239) = 23
-dbg line 10: hour(240) = 0
+dbg line 2: hour(0) = 0
+dbg line 3: hour(10) = 1
+dbg line 4: hour(95) = 9
+dbg line 5: hour(239) = 23
+dbg line 6: hour(240) = 0
 -->
 
 The answers are 0, 1, 9, 23 and 0. Tick 95 is hour 9: 95 divided by 10 is
@@ -227,15 +227,18 @@ import
     std::picture
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Blue)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
 end
 
 fn sun(tick: Int) -> picture.Picture
@@ -244,13 +247,10 @@ fn sun(tick: Int) -> picture.Picture
     |> picture.move(tick % 460 - 230, 100)
 end
 
-fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
 end
 ```
 <!-- expect
@@ -292,15 +292,18 @@ import
     std::picture
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Blue)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
 end
 
 fn sun(tick: Int) -> picture.Picture
@@ -309,13 +312,10 @@ fn sun(tick: Int) -> picture.Picture
     |> picture.move(tick * 2 % 460 - 230, 100)
 end
 
-fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
 end
 ```
 <!-- expect
@@ -354,14 +354,14 @@ import
     std::picture
 end
 
+fn main()
+    canvas.animate(ball)
+end
+
 fn ball(tick: Int) -> picture.Picture
     picture.circle(20)
     |> picture.fill(.Red)
     |> picture.move(tick * 5 - 50, 0)
-end
-
-fn main()
-    canvas.animate(ball)
 end
 ```
 <!-- expect
@@ -393,14 +393,14 @@ import
     std::picture
 end
 
+fn main()
+    canvas.animate(ball)
+end
+
 fn ball(tick: Int) -> picture.Picture
     picture.circle(20)
     |> picture.fill(.Red)
     |> picture.move(tick % 20 * 5 - 50, 0)
-end
-
-fn main()
-    canvas.animate(ball)
 end
 ```
 <!-- expect

@@ -14,12 +14,12 @@ The program below has the clock and `is_day` from chapter 12, and under
 them three tests. It draws nothing. Read the report under it.
 
 ```nomi-run
-fn hour(tick: Int) -> Int
-    tick / 10 % 24
-end
-
 fn is_day(tick: Int) -> Bool
     hour(tick) >= 6 and hour(tick) < 18
+end
+
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
 end
 
 test "noon is day"
@@ -75,12 +75,12 @@ goes wrong, so break `is_day` and watch.
 3. Change `> 6` back to `>= 6`. All three pass again.
 
 ```nomi-run
-fn hour(tick: Int) -> Int
-    tick / 10 % 24
-end
-
 fn is_day(tick: Int) -> Bool
     hour(tick) >= 6 and hour(tick) < 18
+end
+
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
 end
 
 test "noon is day"
@@ -114,24 +114,24 @@ prints the answers to three questions. Decide which of them would pass as
 an `assert`, then press **Show me**.
 
 ```nomi-run predict
-fn hour(tick: Int) -> Int
-    tick / 10 % 24
+fn main()
+    dbg is_day(60)
+    dbg is_day(180)
+    dbg hour(239) == 23
 end
 
 fn is_day(tick: Int) -> Bool
     hour(tick) >= 6 and hour(tick) < 18
 end
 
-fn main()
-    dbg is_day(60)
-    dbg is_day(180)
-    dbg hour(239) == 23
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
 end
 ```
 <!-- expect
-dbg line 10: is_day(60) = True
-dbg line 11: is_day(180) = False
-dbg line 12: hour(239) == 23 = True
+dbg line 2: is_day(60) = True
+dbg line 3: is_day(180) = False
+dbg line 4: hour(239) == 23 = True
 -->
 
 The answers are `True`, `False` and `True`. So `assert is_day(60)` and
@@ -150,12 +150,12 @@ every other hour. It is wrong for part of the night. Fix it until all
 three tests pass.
 
 ```nomi-run lesson
-fn hour(tick: Int) -> Int
-    tick / 10 % 24
-end
-
 fn is_evening(tick: Int) -> Bool
     hour(tick) >= 18
+end
+
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -181,12 +181,12 @@ Add the second question with and: the hour must also be less than 22.
 ```
 
 ```nomi-solution
-fn hour(tick: Int) -> Int
-    tick / 10 % 24
-end
-
 fn is_evening(tick: Int) -> Bool
     hour(tick) >= 18 and hour(tick) < 22
+end
+
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -211,12 +211,12 @@ tests says something else. Press **Check**, read which test fails, and fix
 that test.
 
 ```nomi-run lesson
-fn hour(tick: Int) -> Int
-    tick / 10 % 24
-end
-
 fn is_night(tick: Int) -> Bool
     hour(tick) < 6 or hour(tick) >= 18
+end
+
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
 end
 
 // One of the tests below is wrong. Fix the test, not the function.
@@ -242,12 +242,12 @@ Tick 60 is hour 6, and night ends when hour 6 starts. Change the assert to say s
 ```
 
 ```nomi-solution
-fn hour(tick: Int) -> Int
-    tick / 10 % 24
-end
-
 fn is_night(tick: Int) -> Bool
     hour(tick) < 6 or hour(tick) >= 18
+end
+
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
 end
 
 // One of the tests below is wrong. Fix the test, not the function.

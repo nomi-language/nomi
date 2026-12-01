@@ -27,6 +27,18 @@ struct Ship
     size: Int
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    home = Ship{x: 0, y: 50, size: 100}
+    ship = {..home, x: tick % 500 - 250}
+
+    [draw_sky(), draw_ship(ship)]
+    |> picture.group()
+end
+
 fn draw_sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
@@ -46,18 +58,6 @@ fn draw_ship(ship: Ship) -> picture.Picture
     |> picture.group()
     |> picture.size(ship.size)
     |> picture.move(ship.x, ship.y)
-end
-
-fn scene(tick: Int) -> picture.Picture
-    home = Ship{x: 0, y: 50, size: 100}
-    ship = {..home, x: tick % 500 - 250}
-
-    [draw_sky(), draw_ship(ship)]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
 end
 ```
 <!-- expect
@@ -125,16 +125,16 @@ import
     space
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
 fn scene(tick: Int) -> picture.Picture
     home = space.Ship{x: 0, y: 50, size: 100}
     ship = {..home, x: tick % 500 - 250}
 
     [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
 end
 
 // FILE: space.nomi
@@ -238,16 +238,16 @@ import
     space.{self, Ship}
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
 fn scene(tick: Int) -> Picture
     home = Ship{x: 0, y: 50, size: 100}
     ship = {..home, x: tick % 500 - 250}
 
     [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
 end
 
 // FILE: space.nomi
@@ -334,6 +334,8 @@ help.
 - Put together what belongs together. `space.nomi` is about the things
   in the scene and how they look.
 - `main.nomi` holds `main` and what this one program does.
+- In a file, put `main` first and each function below the one that calls
+  it. A reader meets what the program does before how it does it.
 - Name a file for what is in it, and a function for what it does.
   `space.draw_ship(ship)` can be read without opening the file.
 - Do not split too early. A program of 20 lines is easier to read in one
@@ -355,16 +357,16 @@ import
     space.{self, Ship}
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
 fn scene(tick: Int) -> Picture
     home = Ship{x: 0, y: 50, size: 100}
     ship = {..home, x: tick % 500 - 250}
 
     [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
 end
 
 // FILE: space.nomi
@@ -459,6 +461,10 @@ import
     space.{self, Ship, Star}
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
 fn scene(tick: Int) -> Picture
     home = Ship{x: 0, y: 50, size: 100}
     ship = {..home, x: tick % 500 - 250}
@@ -467,10 +473,6 @@ fn scene(tick: Int) -> Picture
 
     [space.draw_sky(), space.draw_star(star), space.draw_ship(ship)]
     |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
 end
 
 // FILE: space.nomi

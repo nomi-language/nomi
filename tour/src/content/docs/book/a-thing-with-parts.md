@@ -24,6 +24,14 @@ struct Ship
     size: Int
 end
 
+fn main()
+    ship = Ship{x: -100, y: 50, size: 100}
+
+    [sky(), draw(ship)]
+    |> picture.group()
+    |> canvas.show()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
@@ -43,14 +51,6 @@ fn draw(ship: Ship) -> picture.Picture
     |> picture.group()
     |> picture.size(ship.size)
     |> picture.move(ship.x, ship.y)
-end
-
-fn main()
-    ship = Ship{x: -100, y: 50, size: 100}
-
-    [sky(), draw(ship)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -133,6 +133,14 @@ struct Ship
     size: Int
 end
 
+fn main()
+    ship = Ship{x: -100, y: 50, size: 100}
+
+    [sky(), draw(ship)]
+    |> picture.group()
+    |> canvas.show()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
@@ -152,14 +160,6 @@ fn draw(ship: Ship) -> picture.Picture
     |> picture.group()
     |> picture.size(ship.size)
     |> picture.move(ship.x, ship.y)
-end
-
-fn main()
-    ship = Ship{x: -100, y: 50, size: 100}
-
-    [sky(), draw(ship)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -238,6 +238,18 @@ struct Ship
     size: Int
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    home = Ship{x: 0, y: 50, size: 100}
+    ship = {..home, x: tick % 500 - 250}
+
+    [sky(), draw(ship)]
+    |> picture.group()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
@@ -257,18 +269,6 @@ fn draw(ship: Ship) -> picture.Picture
     |> picture.group()
     |> picture.size(ship.size)
     |> picture.move(ship.x, ship.y)
-end
-
-fn scene(tick: Int) -> picture.Picture
-    home = Ship{x: 0, y: 50, size: 100}
-    ship = {..home, x: tick % 500 - 250}
-
-    [sky(), draw(ship)]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
 end
 ```
 <!-- expect
@@ -328,6 +328,14 @@ struct Ship
     size: Int
 end
 
+fn main()
+    ship = Ship{x: 120, y: -80, size: 50}
+
+    [sky(), draw(ship)]
+    |> picture.group()
+    |> canvas.show()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
@@ -347,14 +355,6 @@ fn draw(ship: Ship) -> picture.Picture
     |> picture.group()
     |> picture.size(ship.size)
     |> picture.move(0, 0)
-end
-
-fn main()
-    ship = Ship{x: 120, y: -80, size: 50}
-
-    [sky(), draw(ship)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -390,6 +390,14 @@ struct Ship
     size: Int
 end
 
+fn main()
+    ship = Ship{x: 120, y: -80, size: 50}
+
+    [sky(), draw(ship)]
+    |> picture.group()
+    |> canvas.show()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
@@ -409,14 +417,6 @@ fn draw(ship: Ship) -> picture.Picture
     |> picture.group()
     |> picture.size(ship.size)
     |> picture.move(ship.x, ship.y)
-end
-
-fn main()
-    ship = Ship{x: 120, y: -80, size: 50}
-
-    [sky(), draw(ship)]
-    |> picture.group()
-    |> canvas.show()
 end
 ```
 <!-- expect
@@ -520,6 +520,18 @@ struct Ship
     size: Int
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    home = Ship{x: 0, y: 0, size: 100}
+    ship = {..home, x: tick % 500 - 250}
+
+    [sky(), draw(ship)]
+    |> picture.group()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
@@ -539,18 +551,6 @@ fn draw(ship: Ship) -> picture.Picture
     |> picture.group()
     |> picture.size(ship.size)
     |> picture.move(ship.x, ship.y)
-end
-
-fn scene(tick: Int) -> picture.Picture
-    home = Ship{x: 0, y: 0, size: 100}
-    ship = {..home, x: tick % 500 - 250}
-
-    [sky(), draw(ship)]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
 end
 ```
 <!-- expect
@@ -604,6 +604,18 @@ struct Ship
     size: Int
 end
 
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    home = Ship{x: 0, y: 0, size: 100}
+    ship = {..home, y: tick % 300 - 150}
+
+    [sky(), draw(ship)]
+    |> picture.group()
+end
+
 fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
@@ -623,18 +635,6 @@ fn draw(ship: Ship) -> picture.Picture
     |> picture.group()
     |> picture.size(ship.size)
     |> picture.move(ship.x, ship.y)
-end
-
-fn scene(tick: Int) -> picture.Picture
-    home = Ship{x: 0, y: 0, size: 100}
-    ship = {..home, y: tick % 300 - 150}
-
-    [sky(), draw(ship)]
-    |> picture.group()
-end
-
-fn main()
-    canvas.animate(scene)
 end
 ```
 <!-- expect
