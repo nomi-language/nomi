@@ -1788,6 +1788,8 @@ if (typeof document !== "undefined" && document.addEventListener) {
 const SCROLL_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "PageUp", "PageDown", "Home", "End"];
 const STAGE_RUN_LABEL = "Run the program on its picture";
 const STAGE_STOP_LABEL = "Stop the program";
+// How long a still picture's program runs before its Run button reads Stop.
+const STOP_AFTER_MS = 400;
 const STAGE_PAUSE_LABEL = "Pause the program";
 const STAGE_START_LABEL = "Play the program on its picture";
 const STAGE_PLAY_LABEL = "Let the program go on from this tick";
@@ -2169,10 +2171,21 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     stillStages.delete(stage);
     forgetStill(key);
   };
+  // show sets the Run button. It reads Stop only once the program has run
+  // for STOP_AFTER_MS: a still picture's program ends well before that, and
+  // its button would flash Stop for a moment. The button stops a run in
+  // flight whatever it reads.
+  let stopLabel = null;
   const show = (running) => {
-    button.textContent = running ? "Stop" : "Run";
-    button.classList.toggle("is-stop", running);
-    button.setAttribute("aria-label", running ? STAGE_STOP_LABEL : STAGE_RUN_LABEL);
+    clearTimeout(stopLabel);
+    stopLabel = null;
+    const paint = (stop) => {
+      button.textContent = stop ? "Stop" : "Run";
+      button.classList.toggle("is-stop", stop);
+      button.setAttribute("aria-label", stop ? STAGE_STOP_LABEL : STAGE_RUN_LABEL);
+    };
+    if (running) stopLabel = setTimeout(() => paint(true), STOP_AFTER_MS);
+    else paint(false);
   };
   show(false);
   showTime();

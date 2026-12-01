@@ -168,8 +168,9 @@ page keeps that choice in `localStorage` (`nomi-grid`); a page whose
 storage throws keeps it for the page. `test/picture-grid.test.mjs` holds
 the client to this.
 
-A still picture's button is Run, which reads Stop while the program runs,
-and Stop ends it. An animation has a time control under its canvas
+A still picture's button is Run. It reads Stop once the program has run
+for 400 ms (`STOP_AFTER_MS`), so a picture that is drawn and done never
+shows it, and a click ends a run in flight whatever the button reads. An animation has a time control under its canvas
 instead (`timeControl`), there from the start and in the static view of a
 block of several files: one button, a slider, and the tick of the frame
 shown ("tick 0"). The worker reports each frame drawn with its tick

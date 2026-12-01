@@ -432,12 +432,13 @@ test("an animation's picture has one Play control and pauses while the reader ca
       differs: { status: "Not yet. It matched the goal at first, but at tick 41: A shape is in a different place.", hold: "Pause", displays: [] },
     }, "a difference after a match replaces the match in the lesson bar, names its tick, and lets the run play on");
 
-    // A still picture keeps its Run button, which reads Stop while its
-    // program runs, and has no time control.
+    // A still picture keeps its Run button, which reads Stop once its
+    // program has run a moment, and has no time control.
     const shown = await page.evaluate(`(async () => {${IN_PAGE}
       const said = { before: { run: button(2).textContent, control: controlOf(2), note: note(2) } };
       const at = calls().length;
       button(2).click();
+      said.atOnce = button(2).textContent;
       await waitFor("the drawing run", () => button(2).textContent === "Stop");
       said.running = { run: button(2).textContent, control: controlOf(2) };
       button(2).click();
@@ -447,9 +448,10 @@ test("an animation's picture has one Play control and pauses while the reader ca
     })()`);
     assert.deepEqual(shown, {
       before: { run: "Run", control: null, note: "Recorded output. Press Run to run it." },
+      atOnce: "Run",
       running: { run: "Stop", control: null },
       stopped: ["stop"],
-    }, "a still picture keeps Run and Stop and has no time control");
+    }, "a still picture keeps Run, reads Stop only once its program has run a moment, and has no time control");
   } finally {
     await page?.close();
     server.close();

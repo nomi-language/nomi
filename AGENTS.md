@@ -923,8 +923,9 @@ point under the pointer in its heading, until the reader turns both off
 with the picture's Grid button (`tour/README.md`, "Blocks that draw").
 The program runs only on the picture's button, on its own goroutine in
 the worker, drawing on an OffscreenCanvas, and one block's pictures run
-at a time. A still picture's button is Run, which reads Stop while the
-program runs; Stop or an edit ends it and leaves its last frame. An
+at a time. A still picture's button is Run, which reads Stop once the
+program has run for 400 ms, so a picture drawn and done never shows it;
+the button or an edit ends a run and leaves its last frame. An
 animation has a time control under its canvas instead, from the start:
 one button, the tick of the frame shown ("tick 0"), and a slider that
 sets the program's time. The button reads Play, and Pause while the
