@@ -61,7 +61,7 @@
 //# screen, which a program running in a browser has.
 
 import
-    std::canvas.{self, Stage}
+    std::canvas.{self, Key, Stage}
     std::picture.Picture
     std::random.{Generator, Seed}
 end
@@ -151,14 +151,14 @@ once stage = Stage{width:, height:}
 // A game's input from the screen's: the arrows and WASD hold the four
 // directions, and the pointer is the mouse.
 fn input_of(held: canvas.Input, random: Int) -> Input
-    holds = fn code: String -> Set.contains(held.keys, code)
+    holds = fn key: Key -> Set.contains(held.keys, key)
 
     Input{
-        left:    holds("ArrowLeft") or holds("KeyA"),
-        right:   holds("ArrowRight") or holds("KeyD"),
-        up:      holds("ArrowUp") or holds("KeyW"),
-        down:    holds("ArrowDown") or holds("KeyS"),
-        space:   holds("Space"),
+        left:    holds(.ArrowLeft) or holds(.A),
+        right:   holds(.ArrowRight) or holds(.D),
+        up:      holds(.ArrowUp) or holds(.W),
+        down:    holds(.ArrowDown) or holds(.S),
+        space:   holds(.Space),
         mouse_x: held.pointer_x,
         mouse_y: held.pointer_y,
         clicked: held.pointer_pressed,
@@ -167,15 +167,15 @@ fn input_of(held: canvas.Input, random: Int) -> Input
 end
 
 test "a game's input holds a direction for its arrow or its letter"
-    held = fn keys: Set<String> -> input_of({..canvas.idle, keys:}, 7)
+    held = fn keys: Set<Key> -> input_of({..canvas.idle, keys:}, 7)
 
     assert input_of(canvas.idle, 0) == idle
-    assert held(["ArrowLeft"]).left and held(["KeyA"]).left
-    assert held(["ArrowRight"]).right and held(["KeyD"]).right
-    assert held(["ArrowUp"]).up and held(["KeyW"]).up
-    assert held(["ArrowDown"]).down and held(["KeyS"]).down
-    assert held(["Space"]).space
-    assert held(["KeyQ", "Enter"]) == {..idle, random: 7}
+    assert held([.ArrowLeft]).left and held([.A]).left
+    assert held([.ArrowRight]).right and held([.D]).right
+    assert held([.ArrowUp]).up and held([.W]).up
+    assert held([.ArrowDown]).down and held([.S]).down
+    assert held([.Space]).space
+    assert held([.Q, .Enter, .Other("F1")]) == {..idle, random: 7}
 
     pointer = {
         ..canvas.idle,

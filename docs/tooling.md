@@ -1908,7 +1908,8 @@ const { exitCode, fatal } = await run("./app.wasm", {
   transfers to the program's worker and sizes in device pixels. The
   canvas takes the shape of the stage the program's frames name, and the
   stage fits it with its shape kept, centered. While the canvas has focus,
-  every key but Escape reaches the program by its `KeyboardEvent.code`,
+  every key but Escape reaches the program as the std::canvas `Key` for
+  its `KeyboardEvent.code`,
   and the keys that scroll the page (the arrows, the space bar, Page Up,
   Page Down, Home and End) do nothing else unless Ctrl, Cmd or Alt is
   held. Escape and leaving the canvas give the keys back to the page. A

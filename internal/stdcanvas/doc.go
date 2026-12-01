@@ -21,7 +21,8 @@
 // std::canvas fixes no size and no keys. A frame names its stage, how
 // many units wide and high it is, and the display fits that stage into its
 // screen. An input holds every key held, by the browser's
-// KeyboardEvent.code, and the pointer in stage units. A library over
+// KeyboardEvent.code, which std::canvas reads as its Key enum
+// (Key.from_code), and the pointer in stage units. A library over
 // std::canvas, such as lib/play, decides its stage and what its keys mean.
 //
 // # How a frame crosses
