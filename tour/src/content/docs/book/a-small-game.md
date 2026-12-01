@@ -30,6 +30,8 @@ fn main()
 end
 
 fn step(ship: Ship, input: Input) -> Ship
+    dbg input.keys
+
     right = if is_key_down(input, .ArrowRight) then ship.speed else 0
     left = if is_key_down(input, .ArrowLeft) then ship.speed else 0
 
@@ -130,6 +132,11 @@ Each key has a name, written with a dot in front, as a color is:
 `.ArrowLeft`, `.ArrowRight`, `.ArrowUp`, `.ArrowDown`, `.Space`, and `.A`
 for the A key. Their type is `Key`. Type a dot where a key goes and the
 page lists them all.
+
+The first line of `step` prints `input.keys` with `dbg`. Press **Play**,
+click the picture and hold the right arrow: **Output** reads
+`Set[ArrowRight]`. Let go, and it reads `Set[]`, a set with nothing in
+it.
 
 ### One question about the keys
 

@@ -35,6 +35,7 @@ end
 
 fn step(ship: Ship, _input: Input) -> Ship
     {..ship, x: ship.x + ship.speed}
+    |> dbg
 end
 
 fn scene(ship: Ship) -> Picture
@@ -136,6 +137,11 @@ it.
 - At the start it has `start`, with `x` at -150.
 - After one tick it has `step(start)`, with `x` at -148.
 - After two ticks it has the step of that one, with `x` at -146.
+
+You can watch this happen. `step` ends with `|> dbg`, which prints the
+ship it is handed and passes it on, so **Output** under the picture shows
+the ship that `step` made at each tick. Drag the slider to tick 1, then
+tick 2, and read `x`.
 
 The value that is kept from tick to tick is called the **state**. Here
 the state is one `Ship`. No ship is ever changed: each tick makes a new
@@ -319,6 +325,8 @@ end
 fn step(ship: Ship, _input: Input) -> Ship
     moved = {..ship, x: ship.x + ship.speed}
 
+    dbg moved.speed
+
     if is_at_wall(moved) then turned(moved) else moved
 end
 
@@ -400,6 +408,10 @@ along. Then it asks a question about it and hands back one of two ships.
   front of `ship.speed` makes 2 into -2 and -2 into 2.
 - `if is_at_wall(moved) then turned(moved) else moved` picks the turned ship
   at a wall and the moved one everywhere else.
+
+`step` prints the speed with `dbg`. Drag the slider to where the ship
+meets the right wall, near tick 150, and move it slowly across: the
+speed goes from 2 to -2.
 
 After a turn the speed stays flipped, because it is part of the state.
 The next step starts from that ship, so it moves the other way. The ship

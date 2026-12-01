@@ -254,17 +254,47 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L173
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
 C book/a-small-game.md:L18
 E 0
 N 0
+H b06efe5041872cd8f7532830da513c9f8ccdb8bfb9411996bcc0f5137759dd15
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T
+C book/a-small-game.md:L180
+E 0
+N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L280
+C book/a-small-game.md:L287
 E 0
 N 0
 H e84b1aff2766d9ac645ee109e2192c7c2510caa0b9687bc75d8eaffa02f02910
@@ -272,12 +302,12 @@ T dbg line 12: step(ship, nothing).x = 0
 T dbg line 13: step(ship, right).x = 4
 T dbg line 14: step(ship, both).x = 0
 T
-C book/a-small-game.md:L373
+C book/a-small-game.md:L380
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L573
+C book/a-small-game.md:L580
 E 1
 N 1
 H 48603d659f844775dc593dba3a6fcaa8a955687ce3d5f6981920d8f5828cc37e
@@ -295,7 +325,7 @@ T       step(ship, left).x
 T         = 0
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L757
+C book/a-small-game.md:L764
 E 1
 N 1
 H 30ac2664c0b45230829a769ebe6a32de1a26556c9d8f0efd13cf4b8611339a98
@@ -309,7 +339,7 @@ T       game
 T         = Game{score: 0, ship: Ship{speed: 4, x: 0, y: 0}, star: Star{x: 0, y: 100}}
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L929
+C book/a-small-game.md:L936
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -473,17 +503,48 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L144
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
 C book/decisions.md:L15
 E 0
 N 0
+H bc2a3737388ffb314e1648c524b3a5ed8b6bb5231bad9d935ee9d44ff32870e8
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 3
+T
+C book/decisions.md:L151
+E 0
+N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L231
+C book/decisions.md:L238
 E 0
 N 0
 H bd32839b6246933b3b5b2dda2011e3dd972b6268b9135ca4b957b60a5b5a82d1
@@ -493,12 +554,12 @@ T dbg line 4: hour(50) = 5
 T dbg line 5: is_morning(50) = True
 T dbg line 6: is_morning(150) = False
 T
-C book/decisions.md:L278
+C book/decisions.md:L285
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L365
+C book/decisions.md:L372
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -600,7 +661,7 @@ T       Ship.grown(ship).size
 T         = 102
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/names.md:L129
+C book/names.md:L136
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -610,22 +671,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L189
+C book/names.md:L201
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L225
+C book/names.md:L237
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L256
+C book/names.md:L268
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/names.md:L331
+C book/names.md:L343
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -635,7 +696,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L156
+C book/remembering.md:L162
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -643,9 +704,39 @@ T
 C book/remembering.md:L22
 E 0
 N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H c6cd72982d1afb3a4b573a8b420d88b26ff2ead9bcdfc35b382fd0a682ea5c18
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -148, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -146, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -144, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -142, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -140, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -138, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -136, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -134, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -132, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -130, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -128, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -126, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -124, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -122, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -120, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -118, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -116, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -114, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -112, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -110, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -108, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -106, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -104, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -102, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -100, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -98, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -96, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -94, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -92, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -90, y: 0, speed: 2}
 T
-C book/remembering.md:L242
+C book/remembering.md:L248
 E 0
 N 0
 H 7412827ce718c32b3164c9a59127dc343184635f399884ac04a9add48f72ee61
@@ -653,17 +744,47 @@ T dbg line 8: second.x = 3
 T dbg line 9: third.x = 6
 T dbg line 10: first.x = 0
 T
-C book/remembering.md:L305
+C book/remembering.md:L311
+E 0
+N 0
+H 9a0b9274f2867fdc3b2873f722997215c03b4ebd43533393e8c2dc73ed5db00e
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T
+C book/remembering.md:L432
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L420
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/remembering.md:L592
+C book/remembering.md:L604
 E 1
 N 1
 H 771c16dfd2ede20d708bf50171f2162dc057923ff85e8fdf002920b223eb4b8a
@@ -677,12 +798,12 @@ T         = Ship{speed: -2, x: -151, y: 0}
 T ok in the middle
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/remembering.md:L720
+C book/remembering.md:L732
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L107
+C book/round-and-round.md:L115
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -690,9 +811,40 @@ T
 C book/round-and-round.md:L14
 E 0
 N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H ce291d09e21aff58c1dfe4a24c230a7ebe0e838f50ad58a04023a7e5b4dcb77b
+T dbg line 21: tick % 400 = 0
+T dbg line 21: tick % 400 = 1
+T dbg line 21: tick % 400 = 2
+T dbg line 21: tick % 400 = 3
+T dbg line 21: tick % 400 = 4
+T dbg line 21: tick % 400 = 5
+T dbg line 21: tick % 400 = 6
+T dbg line 21: tick % 400 = 7
+T dbg line 21: tick % 400 = 8
+T dbg line 21: tick % 400 = 9
+T dbg line 21: tick % 400 = 10
+T dbg line 21: tick % 400 = 11
+T dbg line 21: tick % 400 = 12
+T dbg line 21: tick % 400 = 13
+T dbg line 21: tick % 400 = 14
+T dbg line 21: tick % 400 = 15
+T dbg line 21: tick % 400 = 16
+T dbg line 21: tick % 400 = 17
+T dbg line 21: tick % 400 = 18
+T dbg line 21: tick % 400 = 19
+T dbg line 21: tick % 400 = 20
+T dbg line 21: tick % 400 = 21
+T dbg line 21: tick % 400 = 22
+T dbg line 21: tick % 400 = 23
+T dbg line 21: tick % 400 = 24
+T dbg line 21: tick % 400 = 25
+T dbg line 21: tick % 400 = 26
+T dbg line 21: tick % 400 = 27
+T dbg line 21: tick % 400 = 28
+T dbg line 21: tick % 400 = 29
+T dbg line 21: tick % 400 = 30
 T
-C book/round-and-round.md:L189
+C book/round-and-round.md:L197
 E 0
 N 0
 H b17b8cd2f53607c331230e63c684cff7c97bde35d068ba9fb0fc5aa5fb2b7ca4
@@ -702,12 +854,12 @@ T dbg line 4: hour(95) = 9
 T dbg line 5: hour(239) = 23
 T dbg line 6: hour(240) = 0
 T
-C book/round-and-round.md:L224
+C book/round-and-round.md:L232
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L351
+C book/round-and-round.md:L359
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

@@ -915,7 +915,10 @@ and tests' report,
 then a `first frame:` line and the first frame it presented: its stage, as
 a `Stage` value, then one step per line, as std::picture's `Step` values.
 A program still running at the screen's last tick, an animation, ends the
-section with a `later frame:` line and the frame it showed then. The build finds
+section with a `later frame:` line and the frame it showed then. An
+animation's output in the block is what it wrote at tick 0, before it
+first asked for input, since its page shows each tick's output with that
+tick's frame. The build finds
 the block by that section (`rehype-shiki.mjs`): the page gives it a
 picture above its output, shaped like that stage and showing that frame.
 The page draws a faint coordinate grid over every picture and reads the

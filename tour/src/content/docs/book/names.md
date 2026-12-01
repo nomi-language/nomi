@@ -125,6 +125,13 @@ house with the flat roof. Follow these steps.
    output is 210: the roof's width, worked out.
 3. Add `dbg width / 2` and `dbg 7 / 2`, and check them against what the
    list of signs above says.
+4. `dbg` can go in a pipeline as well. Under the wall's
+   `picture.rectangle(width, 110)`, add a line: `|> dbg`. Press **Run**.
+   The output is the picture so far: `Rectangle{width: 170, height: 110}`.
+5. Move that line down one, under the wall's `picture.fill(.Orange)`,
+   and press **Run**. Now it is
+   `Fill{picture: Rectangle{width: 170, height: 110}, color: Orange}`:
+   the fill, with the rectangle inside it.
 
 ```nomi-run frame
 import
@@ -163,6 +170,11 @@ Restore
 meant. When a picture is not what you expected, print the values it was
 made from and read them. The line number tells you which `dbg` printed
 which line when there are several.
+
+In a pipeline, `dbg` prints what reaches it and hands the same value on
+to the next step, so it can sit after any step without changing the
+result. Steps 4 and 5 show what a pipeline does: each step takes the
+picture from the step above and wraps it in one more.
 
 A `dbg` changes nothing in the picture. Take it out when you have your
 answer.

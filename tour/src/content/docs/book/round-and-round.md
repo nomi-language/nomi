@@ -32,6 +32,8 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
+    dbg tick % 400
+
     picture.circle(30)
     |> picture.fill(.Yellow)
     |> picture.move(tick % 400 - 200, 100)
@@ -44,6 +46,7 @@ fn ground() -> picture.Picture
 end
 ```
 <!-- expect
+dbg line 21: tick % 400 = 0
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
@@ -70,6 +73,11 @@ Restore
 
 The only change from chapter 9 is in `sun`: `tick - 200` has become
 `tick % 400 - 200`.
+
+The first line of `sun` prints `tick % 400` with `dbg`. While the program
+plays, **Output** under the picture shows that number at each tick. Drag
+the slider across tick 400 and watch it go from 399 back to 0, at the
+moment the sun jumps back.
 
 ### What is left over
 

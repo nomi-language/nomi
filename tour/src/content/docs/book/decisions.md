@@ -33,6 +33,8 @@ fn sky(tick: Int) -> picture.Picture
 end
 
 fn sky_color(tick: Int) -> picture.Color
+    dbg hour(tick)
+
     if hour(tick) < 12 then .Blue else .Black
 end
 
@@ -62,6 +64,7 @@ fn house() -> picture.Picture
 end
 ```
 <!-- expect
+dbg line 21: hour(tick) = 0
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
@@ -96,7 +99,11 @@ Restore
 
 The program has the clock from chapter 10, `hour`, which counts the hours
 of a day from 0 to 23. One line uses it to decide the sky's color: the
-line inside `sky_color`.
+last line of `sky_color`.
+
+The line above it prints the hour with `dbg`. Drag the slider and watch
+**Output**: the sky turns black at the tick where the hour goes from 11
+to 12.
 
 ### A question with two answers
 

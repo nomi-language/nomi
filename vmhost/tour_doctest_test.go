@@ -45,7 +45,8 @@ import (
 // page runs it, and a block that imports one with no such entry fails,
 // with the lines to add (tourpackages.Source). A block that draws runs on a
 // recording screen, and its expect block ends with the first frame it drew,
-// and for an animation its frame at the screen's last tick (withTourFrame). A ```nomi-run lesson block is held by checkTourLesson,
+// and for an animation its frame at the screen's last tick (withTourFrame),
+// its output being what it wrote at tick 0 (firstTick). A ```nomi-run lesson block is held by checkTourLesson,
 // its hints by lessonHintRefusal,
 // and a goal lesson's ```nomi-solution fence is followed by an expect
 // block holding its goal, written by the same regeneration.
@@ -395,7 +396,8 @@ func tourBlockShown(t *testing.T, b doctest.Block, code, printed string) (shown,
 	// ticks of nothing held, then closed (tourpackages.Screen), watched to
 	// its last tick.
 	screen := stdcanvas.NewWatch(tourpackages.Screen(), tourpackages.ScreenTicks)
-	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(out), vmhost.WithFileSystem(files), vmhost.WithDisplay(screen))
+	first := &firstTick{Watch: screen, out: out}
+	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(out), vmhost.WithFileSystem(files), vmhost.WithDisplay(first))
 	if err != nil {
 		t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", b.Code, err)
 	}
@@ -432,7 +434,31 @@ func tourBlockShown(t *testing.T, b doctest.Block, code, printed string) (shown,
 		}
 	}
 	checkTourReads(t, b, files, data, p.EmbeddedFiles())
-	return withTourFrame(t, b, p, screen, doctest.Shown(out.String()+report, failure)), failure
+	// An animation's page shows, at each tick, what the program wrote at
+	// that tick (cmd/nomi-wasm's pageScreen), so its record holds what it
+	// wrote at tick 0, the frame the page starts on, and not every tick's.
+	wrote := out.String()
+	if seen, _ := screen.Seen(); seen.Later != nil && first.asked {
+		wrote = wrote[:first.at]
+	}
+	return withTourFrame(t, b, p, screen, doctest.Shown(wrote+report, failure)), failure
+}
+
+// firstTick is the recording screen of a tour block's run, noting how much
+// the program had written when it first asked for input: what it wrote at
+// tick 0.
+type firstTick struct {
+	*stdcanvas.Watch
+	out   *bytes.Buffer
+	asked bool
+	at    int
+}
+
+func (f *firstTick) NextInput() (stdcanvas.Input, bool) {
+	if !f.asked {
+		f.asked, f.at = true, f.out.Len()
+	}
+	return f.Watch.NextInput()
 }
 
 // The page's build finds a block that draws by the line that opens its
