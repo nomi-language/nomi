@@ -114,6 +114,9 @@ Read `main`: it makes a ship called `start` and hands three things to
 `step` and `scene` are handed over by name, with no parentheses, as
 `scene` was to `canvas.animate` in chapter 9.
 
+`step` has a second input, `_input`, which this program does not use. The
+underscore at the start of its name says so. Chapter 16 uses it.
+
 ### What happens each tick
 
 `canvas.run` keeps one ship. Each tick it calls `step` with the ship it
@@ -127,15 +130,6 @@ it.
 The value that is kept from tick to tick is called the **state**. Here
 the state is one `Ship`. No ship is ever changed: each tick makes a new
 one from the old one, as a changed copy did in chapter 14.
-
-### The underscore
-
-`step` has a second input, `_input`. It holds what the reader is doing
-with the keys and the pointer at that tick, and `canvas.run` always hands
-it over. This program does not use it. A name that is never used is a
-mistake in Nomi, unless it starts with an underscore. The underscore says
-"this comes in, and I leave it alone on purpose".
-Chapter 16 takes the underscore off and uses it.
 
 ## Change it
 

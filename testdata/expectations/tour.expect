@@ -583,7 +583,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L152
+C book/remembering.md:L146
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -593,7 +593,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L231
+C book/remembering.md:L225
 E 0
 N 0
 H e8621902b90d986ea202f78b902f2f55530c8d3ed8d777cfe0dc1703099d9a4d
@@ -601,17 +601,17 @@ T dbg line 16: second.x = 3
 T dbg line 17: third.x = 6
 T dbg line 18: first.x = 0
 T
-C book/remembering.md:L266
+C book/remembering.md:L260
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L374
+C book/remembering.md:L368
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L532
+C book/remembering.md:L526
 E 1
 N 1
 H c2103177998c911ac93b93a96b235518df51268ab606fd83f7f56b18915debd0
@@ -625,7 +625,7 @@ T         = Ship{speed: -2, x: -151, y: 0}
 T ok in the middle
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/remembering.md:L604
+C book/remembering.md:L598
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
