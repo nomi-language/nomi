@@ -18,7 +18,7 @@ back to the page.
 ```nomi-run
 // FILE: main.nomi
 import
-    std::canvas
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
     space.{self, Ship}
 end
@@ -29,14 +29,14 @@ fn main()
     canvas.run(start, step, scene)
 end
 
-fn step(ship: Ship, input: canvas.Input) -> Ship
+fn step(ship: Ship, input: Input) -> Ship
     right = if is_key_down(input, "ArrowRight") then ship.speed else 0
     left = if is_key_down(input, "ArrowLeft") then ship.speed else 0
 
     {..ship, x: ship.x + right - left}
 end
 
-fn is_key_down(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end
@@ -172,7 +172,7 @@ after each.
 ```nomi-run
 // FILE: main.nomi
 import
-    std::canvas
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
     space.{self, Ship}
 end
@@ -183,14 +183,14 @@ fn main()
     canvas.run(start, step, scene)
 end
 
-fn step(ship: Ship, input: canvas.Input) -> Ship
+fn step(ship: Ship, input: Input) -> Ship
     right = if is_key_down(input, "ArrowRight") then ship.speed else 0
     left = if is_key_down(input, "ArrowLeft") then ship.speed else 0
 
     {..ship, x: ship.x + right - left}
 end
 
-fn is_key_down(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end
@@ -279,7 +279,7 @@ it made. Decide what the three lines print, then press **Show me**.
 ```nomi-run predict
 // FILE: main.nomi
 import
-    std::canvas
+    std::canvas.{self, Input}
     space.Ship
 end
 
@@ -294,14 +294,14 @@ fn main()
     dbg step(ship, both).x
 end
 
-fn step(ship: Ship, input: canvas.Input) -> Ship
+fn step(ship: Ship, input: Input) -> Ship
     right = if is_key_down(input, "ArrowRight") then ship.speed else 0
     left = if is_key_down(input, "ArrowLeft") then ship.speed else 0
 
     {..ship, x: ship.x + right - left}
 end
 
-fn is_key_down(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end
@@ -372,7 +372,7 @@ score, and a new star shows up somewhere else.
 ```nomi-run
 // FILE: main.nomi
 import
-    std::canvas
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
     space.{self, Ship, Star}
 end
@@ -389,13 +389,13 @@ fn main()
     canvas.run(start, step, scene)
 end
 
-fn step(game: Game, input: canvas.Input) -> Game
+fn step(game: Game, input: Input) -> Game
     moved = {..game, ship: steered(game.ship, input)}
 
     if has_caught(moved) then scored(moved) else moved
 end
 
-fn steered(ship: Ship, input: canvas.Input) -> Ship
+fn steered(ship: Ship, input: Input) -> Ship
     right = if is_key_down(input, "ArrowRight") then ship.speed else 0
     left = if is_key_down(input, "ArrowLeft") then ship.speed else 0
     up = if is_key_down(input, "ArrowUp") then ship.speed else 0
@@ -404,7 +404,7 @@ fn steered(ship: Ship, input: canvas.Input) -> Ship
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end
@@ -572,17 +572,17 @@ arrow. Fix it until all three tests pass.
 ```nomi-run lesson
 // FILE: main.nomi
 import
-    std::canvas
+    std::canvas.{self, Input}
     space.Ship
 end
 
-fn step(ship: Ship, input: canvas.Input) -> Ship
+fn step(ship: Ship, input: Input) -> Ship
     right = if is_key_down(input, "ArrowRight") then ship.speed else 0
 
     {..ship, x: ship.x + right}
 end
 
-fn is_key_down(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end
@@ -664,18 +664,18 @@ Take left away from the new x: ship.x + right - left.
 ```nomi-solution
 // FILE: main.nomi
 import
-    std::canvas
+    std::canvas.{self, Input}
     space.Ship
 end
 
-fn step(ship: Ship, input: canvas.Input) -> Ship
+fn step(ship: Ship, input: Input) -> Ship
     right = if is_key_down(input, "ArrowRight") then ship.speed else 0
     left = if is_key_down(input, "ArrowLeft") then ship.speed else 0
 
     {..ship, x: ship.x + right - left}
 end
 
-fn is_key_down(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end
@@ -928,7 +928,7 @@ follows your keys and shows the score at the top. Fix `scene`.
 ```nomi-run lesson
 // FILE: main.nomi
 import
-    std::canvas
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
     space.{self, Ship, Star}
 end
@@ -945,13 +945,13 @@ fn main()
     canvas.run(start, step, scene)
 end
 
-fn step(game: Game, input: canvas.Input) -> Game
+fn step(game: Game, input: Input) -> Game
     moved = {..game, ship: steered(game.ship, input)}
 
     if has_caught(moved) then scored(moved) else moved
 end
 
-fn steered(ship: Ship, input: canvas.Input) -> Ship
+fn steered(ship: Ship, input: Input) -> Ship
     right = if is_key_down(input, "ArrowRight") then ship.speed else 0
     left = if is_key_down(input, "ArrowLeft") then ship.speed else 0
     up = if is_key_down(input, "ArrowUp") then ship.speed else 0
@@ -960,7 +960,7 @@ fn steered(ship: Ship, input: canvas.Input) -> Ship
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end
@@ -1079,7 +1079,7 @@ Add draw_score(game.score) to the end of the list in scene.
 ```nomi-solution
 // FILE: main.nomi
 import
-    std::canvas
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
     space.{self, Ship, Star}
 end
@@ -1096,13 +1096,13 @@ fn main()
     canvas.run(start, step, scene)
 end
 
-fn step(game: Game, input: canvas.Input) -> Game
+fn step(game: Game, input: Input) -> Game
     moved = {..game, ship: steered(game.ship, input)}
 
     if has_caught(moved) then scored(moved) else moved
 end
 
-fn steered(ship: Ship, input: canvas.Input) -> Ship
+fn steered(ship: Ship, input: Input) -> Ship
     right = if is_key_down(input, "ArrowRight") then ship.speed else 0
     left = if is_key_down(input, "ArrowLeft") then ship.speed else 0
     up = if is_key_down(input, "ArrowUp") then ship.speed else 0
@@ -1111,7 +1111,7 @@ fn steered(ship: Ship, input: canvas.Input) -> Ship
     {..ship, x: ship.x + right - left, y: ship.y + up - down}
 end
 
-fn is_key_down(input: canvas.Input, key: String) -> Bool
+fn is_key_down(input: Input, key: String) -> Bool
     input.keys
     |> Set.contains(key)
 end

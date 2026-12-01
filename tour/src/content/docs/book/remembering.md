@@ -22,7 +22,7 @@ has a new field, `speed`, in place of `size`.
 ```nomi-run
 // FILE: main.nomi
 import
-    std::canvas
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
     space.{self, Ship}
 end
@@ -33,7 +33,7 @@ fn main()
     canvas.run(start, step, scene)
 end
 
-fn step(ship: Ship, _input: canvas.Input) -> Ship
+fn step(ship: Ship, _input: Input) -> Ship
     {..ship, x: ship.x + ship.speed}
 end
 
@@ -156,7 +156,7 @@ The program below is the same one. Make these changes, and press
 ```nomi-run
 // FILE: main.nomi
 import
-    std::canvas
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
     space.{self, Ship}
 end
@@ -167,7 +167,7 @@ fn main()
     canvas.run(start, step, scene)
 end
 
-fn step(ship: Ship, _input: canvas.Input) -> Ship
+fn step(ship: Ship, _input: Input) -> Ship
     {..ship, x: ship.x + ship.speed}
 end
 
@@ -305,7 +305,7 @@ The ship below turns around at the walls. Press **Play**.
 ```nomi-run
 // FILE: main.nomi
 import
-    std::canvas
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
     space.{self, Ship}
 end
@@ -316,7 +316,7 @@ fn main()
     canvas.run(start, step, scene)
 end
 
-fn step(ship: Ship, _input: canvas.Input) -> Ship
+fn step(ship: Ship, _input: Input) -> Ship
     moved = {..ship, x: ship.x + ship.speed}
 
     if is_at_wall(moved) then turned(moved) else moved
@@ -420,7 +420,7 @@ goal's does. It drifts to the right. Fix `step`.
 ```nomi-run lesson
 // FILE: main.nomi
 import
-    std::canvas
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
     space.{self, Ship}
 end
@@ -431,7 +431,7 @@ fn main()
     canvas.run(start, step, scene)
 end
 
-fn step(ship: Ship, _input: canvas.Input) -> Ship
+fn step(ship: Ship, _input: Input) -> Ship
     {..ship, x: ship.x + ship.speed}
 end
 
@@ -507,7 +507,7 @@ Going down makes y smaller, so take the speed away: ship.y - ship.speed.
 ```nomi-solution
 // FILE: main.nomi
 import
-    std::canvas
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
     space.{self, Ship}
 end
@@ -518,7 +518,7 @@ fn main()
     canvas.run(start, step, scene)
 end
 
-fn step(ship: Ship, _input: canvas.Input) -> Ship
+fn step(ship: Ship, _input: Input) -> Ship
     {..ship, y: ship.y - ship.speed}
 end
 
@@ -720,7 +720,7 @@ and never comes back. Fix `is_at_wall`.
 ```nomi-run lesson
 // FILE: main.nomi
 import
-    std::canvas
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
     space.{self, Ship}
 end
@@ -731,7 +731,7 @@ fn main()
     canvas.run(start, step, scene)
 end
 
-fn step(ship: Ship, _input: canvas.Input) -> Ship
+fn step(ship: Ship, _input: Input) -> Ship
     moved = {..ship, y: ship.y + ship.speed}
 
     if is_at_wall(moved) then turned(moved) else moved
@@ -817,7 +817,7 @@ Ask about y, with the numbers from the task: ship.y > 120 or ship.y < -120.
 ```nomi-solution
 // FILE: main.nomi
 import
-    std::canvas
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
     space.{self, Ship}
 end
@@ -828,7 +828,7 @@ fn main()
     canvas.run(start, step, scene)
 end
 
-fn step(ship: Ship, _input: canvas.Input) -> Ship
+fn step(ship: Ship, _input: Input) -> Ship
     moved = {..ship, y: ship.y + ship.speed}
 
     if is_at_wall(moved) then turned(moved) else moved
