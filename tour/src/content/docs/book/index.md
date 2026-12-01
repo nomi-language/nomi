@@ -3,9 +3,9 @@ title: Learn Programming with Nomi
 description: An interactive book for someone who has never written a program. Each chapter has programs you run and change on the page.
 ---
 
-This book teaches programming from the beginning. It is for adults who have
-never written a program. A child of nine or ten can follow it with an adult
-beside them. You need nothing but this page: every program runs here.
+This book teaches programming from the beginning. It is for anyone who
+has never written a program, a child of nine or ten as much as an adult.
+You need nothing but this page: every program runs here.
 
 The programs are written in Nomi, a programming language. The first two
 parts of the book draw pictures, still ones and then moving ones, so you
