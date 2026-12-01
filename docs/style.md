@@ -751,13 +751,13 @@ struct Grid
     seen:  Set<Int>
 end
 
-fn empty_grid() -> Grid
-    {cells: [0, 0, 0], seen: []}
-end
-
 fn main()
     pending = Set[1, 2]
     dbg Set.size(pending)
+end
+
+fn empty_grid() -> Grid
+    {cells: [0, 0, 0], seen: []}
 end
 ```
 

@@ -285,10 +285,6 @@ Spec: [Field Accessors](/spec/functions-and-closures/#field-accessors).
 type Id Int
 type Email String
 
-fn raw(Id(n)) -> Int
-    n
-end
-
 fn main()
     id = Id(42)
     dbg id
@@ -299,11 +295,15 @@ fn main()
 
     dbg raw(id)
 end
+
+fn raw(Id(n)) -> Int
+    n
+end
 ```
 <!-- expect
-dbg line 10: id = Id(42)
-dbg line 14: n = 42
-dbg line 16: raw(id) = 42
+dbg line 6: id = Id(42)
+dbg line 10: n = 42
+dbg line 12: raw(id) = 42
 -->
 
 `type Id Int` declares a new type, `Id`, that holds an `Int`. At run time an
@@ -478,6 +478,12 @@ enum Direction
     West
 end
 
+fn main()
+    // `describe` expects a Direction, so `.North` means `Direction.North`.
+    dbg describe(.North)
+    dbg describe(.West)
+end
+
 fn describe(d: Direction) -> String
     // `d` is a Direction, so each arm's dot-leading pattern
     // unambiguously matches one of Direction's variants.
@@ -488,16 +494,10 @@ fn describe(d: Direction) -> String
         .West  -> "left"
     end
 end
-
-fn main()
-    // `describe` expects a Direction, so `.North` means `Direction.North`.
-    dbg describe(.North)
-    dbg describe(.West)
-end
 ```
 <!-- expect
-dbg line 21: describe(.North) = "up"
-dbg line 22: describe(.West) = "left"
+dbg line 10: describe(.North) = "up"
+dbg line 11: describe(.West) = "left"
 -->
 
 `Direction.North` always works. When the compiler already knows the code needs
@@ -646,11 +646,12 @@ this one, with one `embeds` per kind of event.
 ```nomi-run
 typealias Rule (String) -> Option<String>
 
-fn problems(name: String, rules: List<Rule>) -> List<String>
-    rules
-    |> Iter.map(fn rule -> rule(name))
-    |> Option.values()
-    |> Iter.to_list()
+fn main()
+    rules: List<Rule> = [too_short, has_space]
+
+    dbg problems("al", rules)
+    dbg problems("ada lovelace", rules)
+    dbg problems("ada", rules)
 end
 
 fn too_short(name: String) -> Option<String>
@@ -661,18 +662,17 @@ fn has_space(name: String) -> Option<String>
     if " " in name then Some("has a space") else None
 end
 
-fn main()
-    rules: List<Rule> = [too_short, has_space]
-
-    dbg problems("al", rules)
-    dbg problems("ada lovelace", rules)
-    dbg problems("ada", rules)
+fn problems(name: String, rules: List<Rule>) -> List<String>
+    rules
+    |> Iter.map(fn rule -> rule(name))
+    |> Option.values()
+    |> Iter.to_list()
 end
 ```
 <!-- expect
-dbg line 21: problems("al", rules) = ["too short"]
-dbg line 22: problems("ada lovelace", rules) = ["has a space"]
-dbg line 23: problems("ada", rules) = []
+dbg line 6: problems("al", rules) = ["too short"]
+dbg line 7: problems("ada lovelace", rules) = ["has a space"]
+dbg line 8: problems("ada", rules) = []
 -->
 
 A `typealias` is another name for an existing type. `Rule` and

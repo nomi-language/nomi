@@ -68,6 +68,11 @@ the `return` below, `n` is a `Percent`. See
 ```nomi-run
 subtype Percent Int when fn p -> p >= 0 and p <= 100
 
+fn main()
+    dbg bar(70)
+    dbg show(30)
+end
+
 fn bar(p: Percent) -> String
     String.repeat("#", p / 10)
 end
@@ -76,15 +81,10 @@ fn show(n: Int) -> String
     if n < 0 or n > 100 then return "out of range"
     bar(n)
 end
-
-fn main()
-    dbg bar(70)
-    dbg show(30)
-end
 ```
 <!-- expect
-dbg line 13: bar(70) = "#######"
-dbg line 14: show(30) = "###"
+dbg line 4: bar(70) = "#######"
+dbg line 5: show(30) = "###"
 -->
 
 ## The same program

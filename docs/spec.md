@@ -112,10 +112,6 @@ bracket or after the last item, or at the end of a line after an item's
 comma.
 
 ```nomi
-fn add(a: Int, b: Int) -> Int
-    a + b
-end
-
 fn main()
     total = add(
         // the base
@@ -124,6 +120,10 @@ fn main()
     )
 
     dbg total // 3
+end
+
+fn add(a: Int, b: Int) -> Int
+    a + b
 end
 ```
 
@@ -270,15 +270,15 @@ a bitwise operator other than `~~~`, `and`, `or`, `is`, `in` and `where`. So
 a long condition breaks before its operator:
 
 ```nomi
+fn main()
+    dbg in_grid(5, 5, 0, 0, 3, 3) // True
+end
+
 fn in_grid(rows: Int, columns: Int, top: Int, left: Int, bottom: Int, right: Int) -> Bool
     bottom > top
         and right > left
         and Int.max(bottom, right) < Int.min(rows, columns)
         and Int.min(top, left) >= 0
-end
-
-fn main()
-    dbg in_grid(5, 5, 0, 0, 3, 3) // True
 end
 ```
 
@@ -319,12 +319,12 @@ struct Point
     y: Int
 end
 
-fn norm(p: Point) -> Int
-    if p.x > p.y then p.x else p.y
-end
-
 fn main()
     dbg norm(Point{x: 3, y: 4}) // 4
+end
+
+fn norm(p: Point) -> Int
+    if p.x > p.y then p.x else p.y
 end
 ```
 
@@ -399,18 +399,18 @@ is checked left to right, so in `Iter.map(bytes, fn b -> b &&& 0x7F)` the
 literal follows the `Byte` that `bytes` gives `b`.
 
 ```nomi
+fn main()
+    bytes: List<Byte> = [0x81, 0x00, 0b0111_1111]
+    dbg tag(0x7F) // "del"
+    dbg bytes     // [129, 0, 127]
+end
+
 fn tag(b: Byte) -> String
     case b
         0x00 -> "nul"
         0x7F -> "del"
         _    -> "other"
     end
-end
-
-fn main()
-    bytes: List<Byte> = [0x81, 0x00, 0b0111_1111]
-    dbg tag(0x7F) // "del"
-    dbg bytes     // [129, 0, 127]
 end
 ```
 
@@ -989,13 +989,13 @@ struct Civil end
 
 type Civil.Days Int
 
+fn main()
+    dbg days_value(Civil.Days(3)) // 3
+end
+
 fn days_value(days: Civil.Days) -> Int
     Civil.Days(n) = days
     n
-end
-
-fn main()
-    dbg days_value(Civil.Days(3)) // 3
 end
 ```
 
@@ -1155,14 +1155,14 @@ one as captures do: `t.first`, `t.second`, `t.third`, ... up to
 have the same type.
 
 ```nomi
-fn divide(x: Int, y: NonZeroInt) -> (Int, Int)
-    (x / y, x % y)
-end
-
 fn main()
     (q, r) = divide(10, 3)
     dbg (q, r)              // (3, 1)
     dbg divide(7, 2).second // 1
+end
+
+fn divide(x: Int, y: NonZeroInt) -> (Int, Int)
+    (x / y, x % y)
 end
 ```
 
@@ -1416,14 +1416,14 @@ struct Person
     address: Address
 end
 
-fn home() -> Address
-    {street: "1 Main", city: "Bath"}
-end
-
 fn main()
     ada = Person{name: "Ada", address: {street: "3 Main", city: "York"}}
     dbg home().zip       // "00000"
     dbg ada.address.city // "York"
+end
+
+fn home() -> Address
+    {street: "1 Main", city: "Bath"}
 end
 ```
 
@@ -1869,8 +1869,10 @@ enum Shape
     Point
 end
 
-fn area(c: Circle) -> Float
-    3.0 * c.radius * c.radius
+fn main()
+    c = Circle{radius: 1.0}
+    shapes: List<Shape> = [c, Shape.Point]
+    dbg Iter.map(shapes, total) |> Iter.to_list() // [3.0, 0.0]
 end
 
 fn total(s: Shape) -> Float
@@ -1880,10 +1882,8 @@ fn total(s: Shape) -> Float
     end
 end
 
-fn main()
-    c = Circle{radius: 1.0}
-    shapes: List<Shape> = [c, Shape.Point]
-    dbg Iter.map(shapes, total) |> Iter.to_list() // [3.0, 0.0]
+fn area(c: Circle) -> Float
+    3.0 * c.radius * c.radius
 end
 ```
 
@@ -2028,15 +2028,15 @@ types*).
 ```nomi
 type Id Int
 
-fn raw(Id(n)) -> Int
-    n
-end
-
 fn main()
     id = Id(42)
     dbg raw(id)   // 42
     dbg 7 |> Id() // Id(7)
     dbg Iter.map([1, 2], Id) |> Iter.to_list() // [Id(1), Id(2)]
+end
+
+fn raw(Id(n)) -> Int
+    n
 end
 ```
 
@@ -2224,8 +2224,13 @@ subtype Positive NonNegative when fn x -> x > 0.0
 
 subtype Port Int when fn port -> port >= 1 and port <= 65535
 
-fn is_tag(s: String) -> Bool
-    String.length(s) > 0 and not String.contains(s, " ")
+fn main()
+    p: Positive = 2.5
+    dbg half(p)                          // 1.25
+    dbg Positive.try_from(-1.0)          // None
+    dbg Port(8080) + 1                   // 8081
+    dbg Tag.try_from("two words")        // None
+    dbg Span.try_from({low: 3, high: 1}) // None
 end
 
 subtype Tag String when is_tag
@@ -2240,13 +2245,8 @@ fn half(x: Float) -> Float
     x / 2.0
 end
 
-fn main()
-    p: Positive = 2.5
-    dbg half(p)                          // 1.25
-    dbg Positive.try_from(-1.0)          // None
-    dbg Port(8080) + 1                   // 8081
-    dbg Tag.try_from("two words")        // None
-    dbg Span.try_from({low: 3, high: 1}) // None
+fn is_tag(s: String) -> Bool
+    String.length(s) > 0 and not String.contains(s, " ")
 end
 ```
 
@@ -2460,19 +2460,19 @@ import std::parse.Parse
 
 subtype Port Int when fn port -> port >= 1 and port <= 65535
 
-fn read_port(text: String) -> Option<Port>
-    case Parse.parse<Int>(text)
-        Ok(n)  -> Port.try_from(n)
-        Err(_) -> None
-    end
-end
-
 fn main()
     ports: List<Port> = [80, 443]
     dbg Iter.sum(ports)   // 523, an Int
     dbg Iter.max(ports)   // Some(443), an Option<Port>
     dbg read_port("0")    // None
     dbg read_port("8080") // Some(8080)
+end
+
+fn read_port(text: String) -> Option<Port>
+    case Parse.parse<Int>(text)
+        Ok(n)  -> Port.try_from(n)
+        Err(_) -> None
+    end
 end
 ```
 
@@ -2518,14 +2518,14 @@ An intersection has no `try_from` of its own, and a member's answers a
 value that is no longer the others.
 
 ```nomi
-fn half(n: NonNegativeInt and NonZeroInt) -> Int
-    n / 2
-end
-
 fn main()
     p: PositiveInt = 8
     dbg half(p) // 4
     dbg half(6) // 3
+end
+
+fn half(n: NonNegativeInt and NonZeroInt) -> Int
+    n / 2
 end
 ```
 
@@ -2559,16 +2559,16 @@ end
 
 subtype Run<T> NonEmpty<T> and Ascending<T> where T: Comparable when fn _ -> True
 
-fn longest(xs: NonEmpty<String>) -> String
-    Iter.max_by(xs, String.length)!
-end
-
 fn main()
     r: Run<Int> = [1, 4, 9]
     dbg Ascending.try_from([3, 1]) // None
     dbg longest(["ab", "abc"])     // "abc"
     a: Ascending<Int> = r
     dbg a // [1, 4, 9]
+end
+
+fn longest(xs: NonEmpty<String>) -> String
+    Iter.max_by(xs, String.length)!
 end
 ```
 
@@ -2798,14 +2798,6 @@ once words = ["nomi", "pipeline"]
 
 once title = "Nomi"
 
-fn first_word(xs: NonEmptyList<String>) -> String
-    NonEmptyList.first(xs)
-end
-
-fn initial(s: NonEmptyString) -> String
-    String.take(s, 1)
-end
-
 fn main()
     local = ["map", "filter"]
     both = [..local, ..words]
@@ -2816,6 +2808,14 @@ fn main()
     dbg first_word(both)  // "map"
     dbg initial(title)    // "N"
     dbg initial(label)    // "n"
+end
+
+fn first_word(xs: NonEmptyList<String>) -> String
+    NonEmptyList.first(xs)
+end
+
+fn initial(s: NonEmptyString) -> String
+    String.take(s, 1)
 end
 ```
 
@@ -2974,12 +2974,13 @@ subtype Even Int when fn n -> n % 2 == 0
 
 subtype Port Int when fn port -> port >= 1 and port <= 65535
 
-fn half(n: Even) -> Int
-    n / 2
-end
-
-fn open(port: Even and Port) -> String
-    "open ${port}"
+fn main()
+    dbg halve(10)             // 5
+    dbg halve(7)              // 7
+    dbg first_even(Some(6))   // 3
+    dbg serve(8080)           // "open 8080"
+    dbg serve(0)              // "closed"
+    dbg longest(["a", "bcd"]) // "bcd"
 end
 
 fn halve(n: Int) -> Int
@@ -2987,6 +2988,10 @@ fn halve(n: Int) -> Int
         Even(e) -> half(e)
         _       -> n
     end
+end
+
+fn half(n: Even) -> Int
+    n / 2
 end
 
 fn first_even(found: Option<Int>) -> Int
@@ -3001,17 +3006,12 @@ fn serve(n: Int) -> String
     end
 end
 
-fn longest(words: List<String>) -> String
-    if NonEmptyList(some) = words then NonEmptyList.max_by(some, String.length) else ""
+fn open(port: Even and Port) -> String
+    "open ${port}"
 end
 
-fn main()
-    dbg halve(10)             // 5
-    dbg halve(7)              // 7
-    dbg first_even(Some(6))   // 3
-    dbg serve(8080)           // "open 8080"
-    dbg serve(0)              // "closed"
-    dbg longest(["a", "bcd"]) // "bcd"
+fn longest(words: List<String>) -> String
+    if NonEmptyList(some) = words then NonEmptyList.max_by(some, String.length) else ""
 end
 ```
 
@@ -3196,17 +3196,17 @@ A source of any other form, a binding among them, gives its elements no
 range, and `Iter.iterate` gives none.
 
 ```nomi
+fn main()
+    dbg divisors(12) // [1, 2, 3, 4, 6, 12]
+    dbg bits(5)      // [0, 0, 0, 0, 0, 1, 0, 1]
+end
+
 fn divisors(n: PositiveInt) -> List<Int>
     1..=n |> Iter.filter(fn d -> n % d == 0) |> Iter.to_list()
 end
 
 fn bits(byte: Int) -> List<Int>
     Iter.map(0..8, &(byte >>> (7 - &1) &&& 1)) |> Iter.to_list()
-end
-
-fn main()
-    dbg divisors(12) // [1, 2, 3, 4, 6, 12]
-    dbg bits(5)      // [0, 0, 0, 0, 0, 1, 0, 1]
 end
 ```
 
@@ -3217,6 +3217,16 @@ the check guards, so a value computed while the program runs needs no
 `try_from` there:
 
 ```nomi
+fn main()
+    dbg divide(7, 2)           // Some(3)
+    dbg first_or([], 0)        // 0
+    dbg last_index(4)          // 3
+    dbg longest(["a", "bcd"])  // "bcd"
+    dbg shortest(["a", "bcd"]) // "a"
+    n = 3
+    dbg if n >= 0 then Int.pow(2, n) else 0 // 8
+end
+
 fn divide(n: Int, d: Int) -> Option<Int>
     if d == 0 then return None
     Some(Int.divide(n, d)) // d is a NonZeroInt here
@@ -3245,16 +3255,6 @@ end
 fn shortest(words: List<String>) -> String
     [_, ..] = words else return ""
     NonEmptyList.min_by(words, String.length) // words is a NonEmptyList here
-end
-
-fn main()
-    dbg divide(7, 2)           // Some(3)
-    dbg first_or([], 0)        // 0
-    dbg last_index(4)          // 3
-    dbg longest(["a", "bcd"])  // "bcd"
-    dbg shortest(["a", "bcd"]) // "a"
-    n = 3
-    dbg if n >= 0 then Int.pow(2, n) else 0 // 8
 end
 ```
 
@@ -3287,15 +3287,12 @@ function's name, a call of that function on `x` that is true proves `x`
 is that subtype:
 
 ```nomi
-fn is_email(s: String) -> Bool
-    String.contains(s, "@")
+fn main()
+    dbg deliver("ada@example.com") // "sent to ada@example.com"
+    dbg deliver("ada")             // "no address"
 end
 
 subtype Email String when is_email
-
-fn send(to: Email) -> String
-    "sent to ${to}"
-end
 
 fn deliver(text: String) -> String
     if is_email(text) then
@@ -3305,9 +3302,12 @@ fn deliver(text: String) -> String
     end
 end
 
-fn main()
-    dbg deliver("ada@example.com") // "sent to ada@example.com"
-    dbg deliver("ada")             // "no address"
+fn is_email(s: String) -> Bool
+    String.contains(s, "@")
+end
+
+fn send(to: Email) -> String
+    "sent to ${to}"
 end
 ```
 
@@ -3445,8 +3445,11 @@ intersection of subtypes, is built the same checked way, against the
 inner type's rules.
 
 ```nomi
-fn is_email(s: String) -> Bool
-    String.contains(s, "@")
+fn main()
+    dbg user(Email("a@b.c"))   // "a@b.c"
+    dbg Email.try_from("nope") // None
+    dbg UserId(5)              // UserId(5)
+    dbg UserId.try_from(0)     // None
 end
 
 type Email String when is_email
@@ -3458,11 +3461,8 @@ fn user(e: Email) -> String
     s
 end
 
-fn main()
-    dbg user(Email("a@b.c"))   // "a@b.c"
-    dbg Email.try_from("nope") // None
-    dbg UserId(5)              // UserId(5)
-    dbg UserId.try_from(0)     // None
+fn is_email(s: String) -> Bool
+    String.contains(s, "@")
 end
 ```
 
@@ -3618,12 +3618,12 @@ NonZeroInt` the intersection of subtypes.
 ```nomi
 typealias Point {x: Int, y: Int}
 
-fn shift(p: Point) -> Point
-    {x: p.x + 1, y: p.y}
-end
-
 fn main()
     dbg shift({x: 1, y: 2}) // {x: 2, y: 2}
+end
+
+fn shift(p: Point) -> Point
+    {x: p.x + 1, y: p.y}
 end
 ```
 
@@ -3678,12 +3678,12 @@ struct Tagged<T, Tag = String>
     tag:   Tag
 end
 
-fn label(t: Tagged<Int>) -> String
-    "${t.tag}: ${t.value}"
-end
-
 fn main()
     dbg label(Tagged{value: 1, tag: "n"}) // "n: 1"
+end
+
+fn label(t: Tagged<Int>) -> String
+    "${t.tag}: ${t.value}"
 end
 ```
 
@@ -3810,12 +3810,12 @@ expected, as a function lets a caller pass a type rather than a value of it:
 ```nomi
 type TraceId String
 
-fn first_of<T>(xs: List<T>, _type: Type<T>) -> Option<T>
-    Iter.first(xs)
-end
-
 fn main()
     dbg first_of([TraceId("a")], TraceId) // Some(TraceId("a"))
+end
+
+fn first_of<T>(xs: List<T>, _type: Type<T>) -> Option<T>
+    Iter.first(xs)
 end
 ```
 
@@ -3895,19 +3895,19 @@ a tuple's element and a record's field among them: `("a", f)` is a
 `(String, (Int) -> Display)` when `f` is an `(Int) -> Int`.
 
 ```nomi
+fn main()
+    f: (Int) -> String = shown   // Int fits Display
+    h: (Int) -> Iter<Int> = pair // List<Int> fits Iter<Int>
+    dbg f(1)                     // "1"
+    dbg Iter.to_list(h(2))       // [2, 2]
+end
+
 fn shown(x: Display) -> String
     Display.to_string(x)
 end
 
 fn pair(n: Int) -> List<Int>
     [n, n]
-end
-
-fn main()
-    f: (Int) -> String = shown   // Int fits Display
-    h: (Int) -> Iter<Int> = pair // List<Int> fits Iter<Int>
-    dbg f(1)                     // "1"
-    dbg Iter.to_list(h(2))       // [2, 2]
 end
 ```
 
@@ -3988,17 +3988,6 @@ impl Store for Memory
     end
 end
 
-fn shown(d: Display) -> String
-    "<${d}>"
-end
-
-fn opened(open: () -> Result<Store, String>) -> Int
-    case open()
-        Ok(s)  -> Store.size(s)
-        Err(_) -> 0
-    end
-end
-
 fn main()
     m = Some([1, 2])
     wide: Option<Display> = m // each List<Int> boxed as a Display
@@ -4010,6 +3999,17 @@ fn main()
     dbg shown(b.item)                  // "<[1]>"
     dbg ints.take(5)                   // "<5>"
     dbg opened(fn -> Ok(Memory{n: 3})) // 3
+end
+
+fn shown(d: Display) -> String
+    "<${d}>"
+end
+
+fn opened(open: () -> Result<Store, String>) -> Int
+    case open()
+        Ok(s)  -> Store.size(s)
+        Err(_) -> 0
+    end
 end
 ```
 
@@ -4445,15 +4445,15 @@ struct Point
     y: Int
 end
 
-fn same<T>(a: T, b: T) -> Bool where T: Equatable
-    a == b
-end
-
 fn main()
     p = Point{x: 1, y: 2}
     dbg same(p, Point{x: 1, y: 2})    // True
     dbg p in [p]                      // True
     dbg List.starts_with([p, p], [p]) // True
+end
+
+fn same<T>(a: T, b: T) -> Bool where T: Equatable
+    a == b
 end
 ```
 
@@ -4628,14 +4628,14 @@ is the one later code reads, and it may have another type. A closure made
 before the shadow keeps the value it captured (§7 *Closures*).
 
 ```nomi
+fn main()
+    dbg normalize("  Ada ") // "ada"
+end
+
 fn normalize(name: String) -> String
     name = String.trim(name)
     name = String.lowercase(name)
     name
-end
-
-fn main()
-    dbg normalize("  Ada ") // "ada"
 end
 ```
 
@@ -4759,12 +4759,12 @@ parameters after the name, and a `where` clause after the result:
 the next line, which the `where` continues.
 
 ```nomi
-fn add(x: Int, y: Int) -> Int
-    x + y
-end
-
 fn main()
     dbg add(1, 2) // 3
+end
+
+fn add(x: Int, y: Int) -> Int
+    x + y
 end
 ```
 
@@ -4815,14 +4815,14 @@ type: `width: Int = "wide"` is
 default is Nomi code like a `fn`'s, evaluated before the call leaves Nomi.
 
 ```nomi
-fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
-    "${host}:${port}/${timeout}"
-end
-
 fn main()
     dbg connect("x")             // "x:8080/30"
     dbg connect("x", 80)         // "x:80/30"
     dbg connect("x", timeout: 5) // "x:8080/5"
+end
+
+fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
+    "${host}:${port}/${timeout}"
 end
 ```
 
@@ -4852,14 +4852,14 @@ does. A local copy is not the function's name, so after `g = parse`,
 whose help suggests the capture `&g(&1)`.
 
 ```nomi
-fn parse(s: String, strict: Bool = False) -> Option<Int>
-    if strict then None else String.to_int(s)
-end
-
 fn main()
     f: (String) -> Option<Int> = parse
     dbg f("12") // Some(12)
     dbg Iter.map(["1", "x"], parse) |> Iter.to_list() // [Some(1), None]
+end
+
+fn parse(s: String, strict: Bool = False) -> Option<Int>
+    if strict then None else String.to_int(s)
 end
 ```
 
@@ -4891,13 +4891,13 @@ earlier parameter takes its type from it (`fn window(page: Page, offset =
 page.size * 2)`).
 
 ```nomi
-fn search(query: String, limit = 10, offset = 0) -> String
-    "${query} ${limit} ${offset}"
-end
-
 fn main()
     dbg search("nomi")             // "nomi 10 0"
     dbg search("nomi", offset: 20) // "nomi 10 20"
+end
+
+fn search(query: String, limit = 10, offset = 0) -> String
+    "${query} ${limit} ${offset}"
 end
 ```
 
@@ -4922,17 +4922,17 @@ struct Point
     y: Int
 end
 
+fn main()
+    dbg sum(Point{x: 1, y: 2}) // 3
+    dbg add_pair((3, 4))       // 7
+end
+
 fn sum(Point{x:, y:}) -> Int
     x + y
 end
 
 fn add_pair((a, b): (Int, Int)) -> Int
     a + b
-end
-
-fn main()
-    dbg sum(Point{x: 1, y: 2}) // 3
-    dbg add_pair((3, 4))       // 7
 end
 ```
 
@@ -4978,12 +4978,12 @@ struct Request
     path: String
 end
 
-fn stats(Request) -> String
-    "ok"
-end
-
 fn main()
     dbg stats(Request{path: "/"}) // "ok"
+end
+
+fn stats(Request) -> String
+    "ok"
 end
 ```
 
@@ -5046,13 +5046,13 @@ parameters between it and the earlier positional arguments. So a trailing
 callback stays unnamed when a middle default is skipped.
 
 ```nomi
-fn apply(x: Int, scale: Int = 1, f: (Int) -> Int) -> Int
-    f(x * scale)
-end
-
 fn main()
     dbg apply(5, fn x -> x + 1)           // 6
     dbg apply(5, scale: 2, fn x -> x + 1) // 11
+end
+
+fn apply(x: Int, scale: Int = 1, f: (Int) -> Int) -> Int
+    f(x * scale)
 end
 ```
 
@@ -5158,12 +5158,12 @@ type with no values, since the body made no value of it. Passed as a
 anywhere.
 
 ```nomi
-fn show(f: (Int) -> Display) -> String
-    "${f(1)}"
-end
-
 fn main()
     dbg show(fn x -> Ok(x + 1)) // "Ok(2)"
+end
+
+fn show(f: (Int) -> Display) -> String
+    "${f(1)}"
 end
 ```
 
@@ -5253,14 +5253,14 @@ parameters gives the extra ones, which it ignores. A call whose `&N`s repeat,
 come out of order or stand deeper than its own arguments is not a partial.
 
 ```nomi
-fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
-    "${host}:${port}/${timeout}"
-end
-
 fn main()
     c = &connect(&1, port: &2)
     dbg c(port: 80, host: "x") // "x:80/30"
     dbg c("y")                 // "y:8080/30"
+end
+
+fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
+    "${host}:${port}/${timeout}"
 end
 ```
 
@@ -5300,10 +5300,6 @@ then on. A later binding of the same name, a same-scope shadow included, is
 a new binding that does not reach it.
 
 ```nomi
-fn make_greeter(greeting: String) -> (String) -> String
-    fn name -> "${greeting}, ${name}!"
-end
-
 fn main()
     x = 1
     f = fn -> x
@@ -5311,6 +5307,10 @@ fn main()
     dbg f()                          // 1
     dbg x                            // 2
     dbg make_greeter("Hello")("Ada") // "Hello, Ada!"
+end
+
+fn make_greeter(greeting: String) -> (String) -> String
+    fn name -> "${greeting}, ${name}!"
 end
 ```
 
@@ -5514,8 +5514,8 @@ A call in tail position while a `defer` registered in a block around it is
 pending is an ordinary call, since the deferred call runs after it returns:
 
 ```nomi
-fn leave(n: Int)
-    dbg n
+fn main()
+    dbg down(1) // 0
 end
 
 fn down(n: Int) -> Int
@@ -5523,8 +5523,8 @@ fn down(n: Int) -> Int
     if n == 0 then 0 else down(n - 1)
 end
 
-fn main()
-    dbg down(1) // 0
+fn leave(n: Int)
+    dbg n
 end
 ```
 
@@ -5679,13 +5679,13 @@ and `or` evaluate their right operand only when the left does not decide the
 return (*Logical operators*).
 
 ```nomi
-fn add(a: Int, b: Int) -> Int
-    a + b
-end
-
 fn main()
     _ = add(b: dbg 1, a: dbg 2) // prints 1, then 2
     _ = (dbg 3) |> add(dbg 4)   // prints 3, then 4
+end
+
+fn add(a: Int, b: Int) -> Int
+    a + b
 end
 ```
 
@@ -5838,6 +5838,13 @@ sign of the dividend, so `(a / b) * b + (a % b) == a`: `-7 / 3 == -2` and `-7
   `` division by zero: `zero` is 0 here ``.
 
 ```nomi
+fn main()
+    dbg per_hour(120, 4) // 30
+    dbg average(10, 4)   // 2
+    dbg 7 % 3            // 1
+    dbg Int.divide(9, NonZeroInt.try_from(3 - 1)!) // 4
+end
+
 fn per_hour(count: Int, hours: Int) -> Int
     if hours == 0 then return 0
     count / hours // hours is a NonZeroInt here
@@ -5845,13 +5852,6 @@ end
 
 fn average(total: Int, n: PositiveInt) -> Int
     total / n
-end
-
-fn main()
-    dbg per_hour(120, 4) // 30
-    dbg average(10, 4)   // 2
-    dbg 7 % 3            // 1
-    dbg Int.divide(9, NonZeroInt.try_from(3 - 1)!) // 4
 end
 ```
 
@@ -6124,6 +6124,11 @@ passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`).
   on the other its value is the left operand's.
 
 ```nomi
+fn main()
+    dbg ready(False) // Err("not ready")
+    dbg ready(True)  // Ok(True)
+end
+
 fn ready(flag: Bool) -> Result<Bool, String>
     ok = flag
         or begin
@@ -6131,11 +6136,6 @@ fn ready(flag: Bool) -> Result<Bool, String>
         end
 
     Ok(ok)
-end
-
-fn main()
-    dbg ready(False) // Err("not ready")
-    dbg ready(True)  // Ok(True)
 end
 ```
 
@@ -6270,13 +6270,13 @@ end
   *Equality*): a `NaN` element is found by `NaN`.
 
 ```nomi
-fn all_present<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T>
-    Iter.all_match(wanted, &(&1 in c))
-end
-
 fn main()
     dbg all_present("a word", ["a", "word"]) // True: String's impl at String
     dbg all_present("a-b", ['-'])            // True: its impl at Codepoint
+end
+
+fn all_present<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T>
+    Iter.all_match(wanted, &(&1 in c))
 end
 ```
 
@@ -6401,20 +6401,20 @@ body)(x)` would. `x |> then &f(a, &1)` applies the capture, as `(&f(a,
 &1))(x)` would, and `x` is checked as `f`'s argument at the `&1`.
 
 ```nomi
-fn divide(a: Int, b: NonZeroInt) -> Int
-    a / b
-end
-
-fn add(a: Int, b: Int) -> Int
-    a + b
-end
-
 fn main()
     dbg 10 |> then &divide(100, &1) // 10
     dbg 3 |> then &add(&1, b: &1)   // 6
 
     dbg (1, 2)
     |> then fn (a, b) -> a + b // 3
+end
+
+fn divide(a: Int, b: NonZeroInt) -> Int
+    a / b
+end
+
+fn add(a: Int, b: Int) -> Int
+    a + b
 end
 ```
 
@@ -6580,6 +6580,10 @@ An inline `if` is single-line only: an `else` on the next line is an error,
 and `nomi fmt` writes an inline `if` too wide for its line in block form.
 
 ```nomi
+fn main()
+    dbg sign(-3) // "negative"
+end
+
 fn sign(x: Int) -> String
     if x > 0 then
         "positive"
@@ -6588,10 +6592,6 @@ fn sign(x: Int) -> String
     else
         "negative"
     end
-end
-
-fn main()
-    dbg sign(-3) // "negative"
 end
 ```
 
@@ -6620,6 +6620,11 @@ end
   the `_ = `.
 
 ```nomi
+fn main()
+    dbg sign(3) // Some("positive")
+    dbg sign(0) // None
+end
+
 fn sign(n: Int) -> Option<String>
     if n > 0 then
         Some("positive")
@@ -6628,11 +6633,6 @@ fn sign(n: Int) -> Option<String>
     else
         None
     end
-end
-
-fn main()
-    dbg sign(3) // Some("positive")
-    dbg sign(0) // None
 end
 ```
 
@@ -6722,16 +6722,16 @@ bindings they check (§4 *Narrowing*): after `n < 0` and `n == 0`, the `_`
 arm's `n` is a `PositiveInt`.
 
 ```nomi
+fn main()
+    dbg size(4) // "positive"
+end
+
 fn size(x: Int) -> String
     case
         x > 10 -> "big"
         x > 0  -> "positive"
         _      -> "not positive"
     end
-end
-
-fn main()
-    dbg size(4) // "positive"
 end
 ```
 
@@ -6745,6 +6745,10 @@ end
   a call's parentheses. Indentation decides nothing.
 
 ```nomi
+fn main()
+    dbg describe(Some(42)) // "big: 42"
+end
+
 fn describe(n: Option<Int>) -> String
     case n
         Some(x) when x > 9 ->
@@ -6757,10 +6761,6 @@ fn describe(n: Option<Int>) -> String
         None ->
             "none"
     end
-end
-
-fn main()
-    dbg describe(Some(42)) // "big: 42"
 end
 ```
 
@@ -6904,8 +6904,9 @@ among them, most recent first.
 ```nomi
 import std::io
 
-fn note(label: String)
-    io.print(label)
+fn main()
+    _ = half(4) // done
+    _ = half(3) // failed 3, done
 end
 
 fn half(n: Int) -> Result<Int, String>
@@ -6915,20 +6916,12 @@ fn half(n: Int) -> Result<Int, String>
     Ok(n / 2)
 end
 
-fn main()
-    _ = half(4) // done
-    _ = half(3) // failed 3, done
+fn note(label: String)
+    io.print(label)
 end
 ```
 ```nomi
 import std::io
-
-fn work(n: Int) -> Int
-    defer io.print("a ${n}")
-    defer io.print("b ${n}")
-    io.print("work ${n}")
-    n + 1
-end
 
 fn main()
     _ = work(1) // work 1, b 1, a 1
@@ -6937,6 +6930,13 @@ fn main()
         defer io.print("end ${i}")
         io.print("body ${i}")
     end) // body 1, end 1, body 2, end 2
+end
+
+fn work(n: Int) -> Int
+    defer io.print("a ${n}")
+    defer io.print("b ${n}")
+    io.print("work ${n}")
+    n + 1
 end
 ```
 
@@ -7207,14 +7207,14 @@ the function when it fails (§17). The function must return a
 ```nomi
 import std::assertions.AssertionFailure
 
-fn checked(n: Int) -> Result<Int, AssertionFailure>
-    assert n > 2
-    Ok(n)
-end
-
 fn main()
     dbg Result.is_ok(checked(3)) // True
     dbg Result.is_ok(checked(1)) // False
+end
+
+fn checked(n: Int) -> Result<Int, AssertionFailure>
+    assert n > 2
+    Ok(n)
 end
 ```
 
@@ -7292,16 +7292,16 @@ enum Shape
     Point
 end
 
+fn main()
+    dbg area(Shape.Rect{w: 2.0, h: 3.0}) // 6.0
+end
+
 fn area(shape: Shape) -> Float
     case shape
         .Circle{r:}   -> 3.14 * r * r
         .Rect{w:, h:} -> w * h
         .Point        -> 0.0
     end
-end
-
-fn main()
-    dbg area(Shape.Rect{w: 2.0, h: 3.0}) // 6.0
 end
 ```
 
@@ -7333,16 +7333,16 @@ struct User
     age:  Int
 end
 
+fn main()
+    dbg describe(User{name: "Bo", age: 9}) // "minor of 9"
+end
+
 fn describe(user: User) -> String
     case user
         User{name: "Alice"}             -> "found Alice"
         User{name:, age:} when age > 18 -> "adult: ${name}"
         {age: years}                    -> "minor of ${years}"
     end
-end
-
-fn main()
-    dbg describe(User{name: "Bo", age: 9}) // "minor of 9"
 end
 ```
 
@@ -7373,6 +7373,11 @@ or the call form (`Pair((a, b))`, `Kvs({...})`).
 ```nomi
 type Pair (Int, String)
 
+fn main()
+    dbg show(Pair(1, "hello"))  // "1, hello"
+    dbg first(Pair(1, "hello")) // 1
+end
+
 fn show(p: Pair) -> String
     case p
         Pair(a, b) -> "${a}, ${b}"
@@ -7382,11 +7387,6 @@ end
 fn first(p: Pair) -> Int
     Pair((a, _)) = p
     a
-end
-
-fn main()
-    dbg show(Pair(1, "hello"))  // "1, hello"
-    dbg first(Pair(1, "hello")) // 1
 end
 ```
 
@@ -7424,18 +7424,18 @@ subtype of that type.
 ```nomi
 subtype Even Int when fn n -> n % 2 == 0
 
+fn main()
+    dbg describe(0) // "zero"
+    dbg describe(8) // "twice 4"
+    dbg describe(3) // "odd"
+end
+
 fn describe(n: Int) -> String
     case n
         Even(0) -> "zero"
         Even(e) -> "twice ${e / 2}"
         _       -> "odd"
     end
-end
-
-fn main()
-    dbg describe(0) // "zero"
-    dbg describe(8) // "twice 4"
-    dbg describe(3) // "odd"
 end
 ```
 
@@ -7453,6 +7453,10 @@ elements matches any number of elements between those before it and those
 after it.
 
 ```nomi
+fn main()
+    dbg describe(["graph {", "a", "b", "}"]) // "a graph of 2 lines"
+end
+
 fn describe(lines: List<String>) -> String
     case lines
         []                       -> "empty"
@@ -7460,10 +7464,6 @@ fn describe(lines: List<String>) -> String
         ["graph {", ..body, "}"] -> "a graph of ${Iter.count(body)} lines"
         [first, ..rest]          -> "${first} and ${Iter.count(rest)} more"
     end
-end
-
-fn main()
-    dbg describe(["graph {", "a", "b", "}"]) // "a graph of 2 lines"
 end
 ```
 
@@ -7496,16 +7496,16 @@ end
 Over a vector, `[...]` matches as it matches a list, from either end.
 
 ```nomi
+fn main()
+    dbg ends([1, 2, 3]) // 4
+end
+
 fn ends(v: Vector<Int>) -> Int
     case v
         []                -> 0
         [only]            -> only
         [first, .., last] -> first + last
     end
-end
-
-fn main()
-    dbg ends([1, 2, 3]) // 4
 end
 ```
 
@@ -7532,16 +7532,16 @@ matching its pattern. Other keys are ignored. `{}` holds no key and matches
 every map.
 
 ```nomi
+fn main()
+    dbg port({"port" => 8080}) // "port 8080"
+end
+
 fn port(config: Map<String, Int>) -> String
     case config
         {"debug" => 1, "port" => p} -> "debug on ${p}"
         {"port" => p}               -> "port ${p}"
         _                           -> "no port"
     end
-end
-
-fn main()
-    dbg port({"port" => 8080}) // "port 8080"
 end
 ```
 
@@ -7578,6 +7578,10 @@ elements. With a `..` at the end, the set may hold others too, and a name
 after the `..` binds them.
 
 ```nomi
+fn main()
+    dbg role(["admin", "dev"]) // "admin and 1 more"
+end
+
 fn role(s: Set<String>) -> String
     case s
         ["admin", ..rest] -> "admin and ${Set.size(rest)} more"
@@ -7585,10 +7589,6 @@ fn role(s: Set<String>) -> String
         []                -> "nobody"
         _                 -> "other"
     end
-end
-
-fn main()
-    dbg role(["admin", "dev"]) // "admin and 1 more"
 end
 ```
 
@@ -7618,16 +7618,16 @@ end
 binds `rest` to the remainder, so the string is `"prefix" + rest`.
 
 ```nomi
+fn main()
+    dbg route("/users/7") // "user 7"
+end
+
 fn route(path: String) -> String
     case path
         "/users/" + id -> "user ${id}"
         "/health"      -> "ok"
         _              -> "not found"
     end
-end
-
-fn main()
-    dbg route("/users/7") // "user 7"
 end
 ```
 
@@ -7667,16 +7667,16 @@ enum Shape
     Point
 end
 
+fn main()
+    dbg describe(Shape.Square{side: 2.0}) // "2.0 across"
+end
+
 fn describe(shape: Shape) -> String
     case shape
         .Circle{r:} or .Square{side: r} when r > 10.0 -> "big, ${r} across"
         .Circle{r:} or .Square{side: r}               -> "${r} across"
         .Point                                        -> "a point"
     end
-end
-
-fn main()
-    dbg describe(Shape.Square{side: 2.0}) // "2.0 across"
 end
 ```
 
@@ -7716,16 +7716,16 @@ Taught in [Pattern Matching](/pattern-matching/#naming-the-whole-match-with-as).
 `P as name` matches `P` and binds the whole value `P` matched to `name`.
 
 ```nomi
+fn main()
+    dbg describe(Ok(12)) // "big: Ok(12)"
+end
+
 fn describe(result: Result<Int, String>) -> String
     case result
         Ok(n) as r when n > 9 -> "big: ${r}"
         Ok(_)                 -> "small"
         Err(msg)              -> msg
     end
-end
-
-fn main()
-    dbg describe(Ok(12)) // "big: Ok(12)"
 end
 ```
 
@@ -7816,8 +7816,8 @@ enum Shape
     Point
 end
 
-fn area(c: Circle) -> Float
-    3.14 * c.radius * c.radius
+fn main()
+    dbg describe(Circle{radius: 1.0}) // 3.14
 end
 
 fn describe(value: Shape) -> Float
@@ -7827,8 +7827,8 @@ fn describe(value: Shape) -> Float
     end
 end
 
-fn main()
-    dbg describe(Circle{radius: 1.0}) // 3.14
+fn area(c: Circle) -> Float
+    3.14 * c.radius * c.radius
 end
 ```
 
@@ -7870,6 +7870,12 @@ The `else` stands on the binding's line, or for a pattern that can fail it
 may start the line after a value written over several lines.
 
 ```nomi
+fn main()
+    dbg first_word([]) // "(none)"
+    dbg email(None)    // "none"
+    dbg port("80")     // Ok(80)
+end
+
 fn first_word(words: List<String>) -> String
     [first, .._rest] = words else return "(none)"
     first
@@ -7886,12 +7892,6 @@ fn port(text: String) -> Result<Int, String>
     end
 
     Ok(n)
-end
-
-fn main()
-    dbg first_word([]) // "(none)"
-    dbg email(None)    // "none"
-    dbg port("80")     // Ok(80)
 end
 ```
 
@@ -7982,15 +7982,15 @@ x?  ≡  case x { Some(v) -> v, None -> return None }
 ```
 
 ```nomi
+fn main()
+    dbg total("2", "3") // Some(5)
+    dbg total("2", "x") // None
+end
+
 fn total(a: String, b: String) -> Option<Int>
     x = String.to_int(a)?
     y = String.to_int(b)?
     Some(x + y)
-end
-
-fn main()
-    dbg total("2", "3") // Some(5)
-    dbg total("2", "x") // None
 end
 ```
 
@@ -8059,8 +8059,9 @@ impl From<DbError> for ApiError
     end
 end
 
-fn count(open: Bool) -> Result<Int, DbError>
-    if open then Ok(3) else Err(.Closed)
+fn main()
+    dbg total(True)  // Ok(4)
+    dbg total(False) // Err(Database(Closed))
 end
 
 fn total(open: Bool) -> Result<Int, ApiError>
@@ -8068,9 +8069,8 @@ fn total(open: Bool) -> Result<Int, ApiError>
     Ok(n + 1)
 end
 
-fn main()
-    dbg total(True)  // Ok(4)
-    dbg total(False) // Err(Database(Closed))
+fn count(open: Bool) -> Result<Int, DbError>
+    if open then Ok(3) else Err(.Closed)
 end
 ```
 
@@ -8090,8 +8090,8 @@ end
 function's own:
 
 ```nomi
-fn status(text: String) -> Result<Int, Int>
-    String.to_int(text) |> Option.to_result(400)
+fn main()
+    dbg port("x") // Err("error 400")
 end
 
 fn port(text: String) -> Result<Int, String>
@@ -8099,8 +8099,8 @@ fn port(text: String) -> Result<Int, String>
     Ok(n)
 end
 
-fn main()
-    dbg port("x") // Err("error 400")
+fn status(text: String) -> Result<Int, Int>
+    String.to_int(text) |> Option.to_result(400)
 end
 ```
 
@@ -8134,19 +8134,19 @@ or `Some`. An `Err` or a `None` traps at the `!`'s line. It states that the
 value is there, so a failure is a bug in the program.
 
 ```nomi
+fn main()
+    ages = {"Ada" => 36}
+    dbg Map.get(ages, "Ada")!    // 36
+    dbg half(10)!                // 5
+    dbg "42" |> String.to_int()! // 42
+end
+
 fn half(n: Int) -> Result<Int, String>
     if n % 2 == 0 then
         Ok(n / 2)
     else
         Err("${n} is odd")
     end
-end
-
-fn main()
-    ages = {"Ada" => 36}
-    dbg Map.get(ages, "Ada")!    // 36
-    dbg half(10)!                // 5
-    dbg "42" |> String.to_int()! // 42
 end
 ```
 
@@ -8302,16 +8302,16 @@ Taught in [Functions and Lambdas](/functions-and-lambdas/#code-that-cannot-be-re
 Reaching it traps.
 
 ```nomi
+fn main()
+    dbg encode_run(["a", "a"]) // "2a"
+end
+
 fn encode_run(run: List<String>) -> String
     case run
         [letter]     -> letter
         [letter, ..] -> "${Iter.count(run)}${letter}"
         []           -> unreachable "chunk_by never yields an empty run"
     end
-end
-
-fn main()
-    dbg encode_run(["a", "a"]) // "2a"
 end
 ```
 
@@ -8631,12 +8631,12 @@ impl Tagged for Event
     end
 end
 
-fn tag_of(x: Tagged) -> Int
-    Tagged.tag(x)
-end
-
 fn main()
     dbg tag_of(Event{tag: 7, name: "start"}) // 7
+end
+
+fn tag_of(x: Tagged) -> Int
+    Tagged.tag(x)
 end
 ```
 
@@ -9058,15 +9058,15 @@ impl Holds<String> for Box
     end
 end
 
-fn held_by<C, T>(c: C, x: T) -> Bool where C: Holds<T>
-    C.holds(c, x)
-end
-
 fn main()
     b = Box{n: 1, s: "a"}
     dbg Box.holds(b, 1)     // True: Holds<Int>
     dbg Holds.holds(b, "b") // False: Holds<String>
     dbg held_by(b, "a")     // True: the bound at String
+end
+
+fn held_by<C, T>(c: C, x: T) -> Bool where C: Holds<T>
+    C.holds(c, x)
 end
 ```
 
@@ -9305,16 +9305,16 @@ impl Costed for Coffee
     end
 end
 
-fn margin(item: Priced and Costed) -> Int
-    Priced.price(item) - Costed.cost(item)
-end
-
 fn main()
     items: List<Priced and Costed> = [Coffee{beans: 2}, Coffee{beans: 5}]
     dbg items |> Iter.map(margin) |> Iter.to_list() // [4, 10]
     both: Priced and Costed = Coffee{beans: 2}
     one: Priced = both
     dbg Priced.price(one) // 6
+end
+
+fn margin(item: Priced and Costed) -> Int
+    Priced.price(item) - Costed.cost(item)
 end
 ```
 
@@ -9392,15 +9392,15 @@ impl TryFrom<Int> for Weekday
     end
 end
 
-fn load<T>(n: Int) -> Option<T> where T: TryFrom<Int>
-    T.try_from(n)
-end
-
 fn main()
     dbg Kelvin.try_from(Celsius(20.0)) // Some(Kelvin(293.15))
     dbg Kelvin.try_from(-1.0)          // None
     day: Option<Weekday> = load(2)
     dbg day // Some(Tuesday)
+end
+
+fn load<T>(n: Int) -> Option<T> where T: TryFrom<Int>
+    T.try_from(n)
 end
 ```
 
@@ -10031,14 +10031,14 @@ A named function passes as a callback wherever a function type fits:
 in its body; its result type stays the plain value type.
 
 ```nomi
+fn main()
+    dbg Iter.reduce([1, -2, 3], 0, sum_valid) // 4
+end
+
 fn sum_valid(total: Int, value: Int) -> Int
     if value < 0 then continue
     if total > 1000 then break total
     total + value
-end
-
-fn main()
-    dbg Iter.reduce([1, -2, 3], 0, sum_valid) // 4
 end
 ```
 
@@ -10530,8 +10530,9 @@ fn boot() -> Result<App, String>
     Ok(App{greeting: "hello"})
 end
 
-fn greet() -> String
-    "${App.greeting}, world"
+fn main()
+    later = quiet_greeter()
+    io.print(later()) // psst, world: the closure keeps the field it was made under
 end
 
 fn quiet_greeter() -> () -> String
@@ -10540,9 +10541,8 @@ fn quiet_greeter() -> () -> String
     fn -> greet()
 end
 
-fn main()
-    later = quiet_greeter()
-    io.print(later()) // psst, world: the closure keeps the field it was made under
+fn greet() -> String
+    "${App.greeting}, world"
 end
 ```
 
@@ -10664,10 +10664,6 @@ import
     std::tasks.Task
 end
 
-fn square(n: Int) -> Int
-    n * n
-end
-
 fn main()
     total =
         concurrent
@@ -10677,6 +10673,10 @@ fn main()
         end
 
     io.print("${total}") // 25
+end
+
+fn square(n: Int) -> Int
+    n * n
 end
 ```
 
@@ -10801,22 +10801,6 @@ import
     std::tasks.Task
 end
 
-fn produce(out: Sender<Int>, n: Int) -> Unit
-    case Sender.send(out, n)
-        Ok(u)  -> u
-        Err(_) -> io.print("send failed")
-    end
-end
-
-fn consume(inbox: Receiver<Int>) -> Int
-    Iter.loop(0, fn sum: Int ->
-        case Receiver.receive(inbox)
-            Some(v) -> sum + v
-            None    -> break sum
-        end
-    end)
-end
-
 fn main() -> Unit
     ch: Channel<Int> = Channel.buffered(4)
 
@@ -10832,6 +10816,22 @@ fn main() -> Unit
         end
 
     io.print("total=${total}") // total=30
+end
+
+fn produce(out: Sender<Int>, n: Int) -> Unit
+    case Sender.send(out, n)
+        Ok(u)  -> u
+        Err(_) -> io.print("send failed")
+    end
+end
+
+fn consume(inbox: Receiver<Int>) -> Int
+    Iter.loop(0, fn sum: Int ->
+        case Receiver.receive(inbox)
+            Some(v) -> sum + v
+            None    -> break sum
+        end
+    end)
 end
 ```
 
@@ -11439,10 +11439,6 @@ struct Link
     to:    Url
 end
 
-fn home() -> Url
-    "https://example.com/"
-end
-
 fn main()
     name = "ann b"
     profile: Url = "https://example.com/users/${name}"
@@ -11453,6 +11449,10 @@ fn main()
         |> Iter.map(fn l -> "${l.label}: ${l.to}")
         |> Iter.to_list()
     )
+end
+
+fn home() -> Url
+    "https://example.com/"
 end
 ```
 
@@ -11478,8 +11478,8 @@ import
     std::io
 end
 
-fn badge(count: Int) -> Html
-    Html"<span class='badge'>${count}</span>"
+fn main()
+    io.print(Html.to_string(comment("Bo & Co", "<b>hi</b>", 2)))
 end
 
 fn comment(author: String, body: String, likes: Int) -> Html
@@ -11491,8 +11491,8 @@ fn comment(author: String, body: String, likes: Int) -> Html
     """
 end
 
-fn main()
-    io.print(Html.to_string(comment("Bo & Co", "<b>hi</b>", 2)))
+fn badge(count: Int) -> Html
+    Html"<span class='badge'>${count}</span>"
 end
 ```
 
@@ -11538,6 +11538,13 @@ import
     std::io
 end
 
+fn main()
+    io.print(Html.to_string(inbox(2, True)))
+    io.print(Html.to_string(inbox(0, False)))
+    io.print(Html.to_string(badge("new", True, Some(3))))
+    io.print(Html.to_string(badge("old", False, None)))
+end
+
 fn inbox(unread: Int, active: Bool) -> Html
     count = if unread > 0 then Some(Html" <b>${unread}</b>") else None
 
@@ -11546,13 +11553,6 @@ end
 
 fn badge(label: String, urgent: Bool, count: Option<Int>) -> Html
     Html"<span class='badge ${if urgent then Some("urgent") else None}' data-count='${count}'>${label}</span>"
-end
-
-fn main()
-    io.print(Html.to_string(inbox(2, True)))
-    io.print(Html.to_string(inbox(0, False)))
-    io.print(Html.to_string(badge("new", True, Some(3))))
-    io.print(Html.to_string(badge("old", False, None)))
 end
 ```
 ```text

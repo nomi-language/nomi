@@ -7,18 +7,18 @@ A **function** is a named piece of code you can use again. You give it
 values, its **parameters**, and it gives back a value. Here is one:
 
 ```nomi-run
-fn double(n: Int) -> Int
-    n * 2
-end
-
 fn main()
     dbg double(5)
     dbg double(21)
 end
+
+fn double(n: Int) -> Int
+    n * 2
+end
 ```
 <!-- expect
-dbg line 6: double(5) = 10
-dbg line 7: double(21) = 42
+dbg line 2: double(5) = 10
+dbg line 3: double(21) = 42
 -->
 
 Read the first line as: a function named `double` takes one Int, `n`,
@@ -33,18 +33,18 @@ on the way as `main` did in the lesson on names. Only the last line is
 given back:
 
 ```nomi-run
+fn main()
+    dbg order_cost(3, 4)
+end
+
 fn order_cost(price: Int, count: Int) -> Int
     items = price * count
     delivery = 5
     items + delivery
 end
-
-fn main()
-    dbg order_cost(3, 4)
-end
 ```
 <!-- expect
-dbg line 8: order_cost(3, 4) = 17
+dbg line 2: order_cost(3, 4) = 17
 -->
 
 ## Your turn

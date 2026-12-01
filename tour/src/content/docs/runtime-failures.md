@@ -24,6 +24,11 @@ A program stops where it asks to:
   a value instead ([When a task fails](/concurrency/#when-a-task-fails)).
 
 ```nomi-run error
+fn main()
+    dbg half(10)!
+    dbg half(3)!
+end
+
 fn half(n: Int) -> Result<Int, String>
     if n % 2 == 0 then
         Ok(n / 2)
@@ -31,15 +36,10 @@ fn half(n: Int) -> Result<Int, String>
         Err("${n} is odd")
     end
 end
-
-fn main()
-    dbg half(10)!
-    dbg half(3)!
-end
 ```
 <!-- expect
-dbg line 10: half(10)! = 5
-line 11: `half(3)` failed: 3 is odd
+dbg line 2: half(10)! = 5
+line 3: `half(3)` failed: 3 is odd
 -->
 
 A stop is never caught inside the program. It ends the task it happens in.
@@ -79,13 +79,13 @@ Beyond those, a run stops when it:
   ([Embedded files](/spec/typed-literals-and-keyword-declarations/#embedded-files)).
 
 ```nomi
-fn depth(n: Int) -> Int
-    if n == 0 then 0 else 1 + depth(n - 1)
-end
-
 fn main()
     dbg depth(1_000)
     dbg depth(200_000)
+end
+
+fn depth(n: Int) -> Int
+    if n == 0 then 0 else 1 + depth(n - 1)
 end
 ```
 
@@ -133,6 +133,12 @@ A check narrows a binding. After `if d == 0 then return ...`, `d` is a
 too, and `Int.modulo(n, 26)` and `Int.clamp(n, 0..=9)` are `NonNegativeInt`s.
 
 ```nomi-run
+fn main()
+    dbg average(17, 4)
+    dbg average(17, 0)
+    dbg divisors(12)
+end
+
 fn average(total: Int, count: Int) -> Option<Int>
     if count == 0 then return None
     Some(total / count)
@@ -143,33 +149,27 @@ fn divisors(n: Int) -> List<Int>
     |> Iter.filter(fn d -> n % d == 0)
     |> Iter.to_list()
 end
-
-fn main()
-    dbg average(17, 4)
-    dbg average(17, 0)
-    dbg divisors(12)
-end
 ```
 <!-- expect
-dbg line 13: average(17, 4) = Some(4)
-dbg line 14: average(17, 0) = None
-dbg line 15: divisors(12) = [1, 2, 3, 4, 6, 12]
+dbg line 2: average(17, 4) = Some(4)
+dbg line 3: average(17, 0) = None
+dbg line 4: divisors(12) = [1, 2, 3, 4, 6, 12]
 -->
 
 Without the check, `average` does not compile:
 
 ```nomi-run error
-fn average(total: Int, count: Int) -> Int
-    total / count
-end
-
 fn main()
     dbg average(17, 4)
 end
+
+fn average(total: Int, count: Int) -> Int
+    total / count
+end
 ```
 <!-- expect
-main.nomi:2:13: `/` divides by a NonZeroInt; `count` is an Int
-main.nomi:2:13: help: check it first (`if count == 0 then ...`) or take a NonZeroInt
+main.nomi:6:13: `/` divides by a NonZeroInt; `count` is an Int
+main.nomi:6:13: help: check it first (`if count == 0 then ...`) or take a NonZeroInt
 -->
 
 The compiler proves a divisor is not zero from the checks and ranges already

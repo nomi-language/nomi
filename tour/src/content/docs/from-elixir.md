@@ -62,8 +62,9 @@ which takes one. A `subtype` names a rule of your own, as
 [Validated Types & Subtypes](/validated-types-and-subtypes/).
 
 ```nomi-run
-fn stars(n: PositiveInt) -> String
-    String.repeat("*", n)
+fn main()
+    dbg rating(3)
+    dbg rating(-1)
 end
 
 fn rating(n: Int) -> String
@@ -73,14 +74,13 @@ fn rating(n: Int) -> String
     end
 end
 
-fn main()
-    dbg rating(3)
-    dbg rating(-1)
+fn stars(n: PositiveInt) -> String
+    String.repeat("*", n)
 end
 ```
 <!-- expect
-dbg line 13: rating(3) = "***"
-dbg line 14: rating(-1) = "unrated"
+dbg line 2: rating(3) = "***"
+dbg line 3: rating(-1) = "unrated"
 -->
 
 ## The same program

@@ -281,14 +281,6 @@ the character, its code point and its UTF-8 byte the same thing. `'é'` is an
 error; write `"é"` as a string.
 
 ```nomi-run
-fn kind(cp: Codepoint) -> String
-    case cp
-        ',' -> "comma"
-        ' ' -> "space"
-        _   -> Codepoint.to_string(cp)
-    end
-end
-
 fn main()
     "a, b"
     |> String.to_codepoints()
@@ -296,9 +288,17 @@ fn main()
     |> Iter.to_list()
     |> dbg
 end
+
+fn kind(cp: Codepoint) -> String
+    case cp
+        ',' -> "comma"
+        ' ' -> "space"
+        _   -> Codepoint.to_string(cp)
+    end
+end
 ```
 <!-- expect
-dbg line 14:
+dbg line 6:
   "a, b"
   |> String.to_codepoints()
   |> Iter.map(kind)

@@ -146,24 +146,6 @@ fn boot() -> Result<Config, String>
     })
 end
 
-fn record_audit(id: Int) -> Unit
-    // Stands in for the slow part: a write or an API call.
-    timer.sleep(Duration.milliseconds(50))
-    _ = Sender.send(Config.written.sender, id)
-end
-
-fn handle_order(id: Int) -> String
-    _ = Supervisor.spawn(Config.audit, fn -> record_audit(id))
-    "order ${id} accepted"
-end
-
-// The two ids arrive in either order, so this sums them.
-fn audited_total() -> Int
-    first = Receiver.receive(Config.written.receiver)!
-    second = Receiver.receive(Config.written.receiver)!
-    first + second
-end
-
 fn main()
     dbg handle_order(1)
     dbg handle_order(2)
@@ -172,11 +154,29 @@ fn main()
     _ = Supervisor.flush(Config.audit)
     dbg audited_total()
 end
+
+fn handle_order(id: Int) -> String
+    _ = Supervisor.spawn(Config.audit, fn -> record_audit(id))
+    "order ${id} accepted"
+end
+
+fn record_audit(id: Int) -> Unit
+    // Stands in for the slow part: a write or an API call.
+    timer.sleep(Duration.milliseconds(50))
+    _ = Sender.send(Config.written.sender, id)
+end
+
+// The two ids arrive in either order, so this sums them.
+fn audited_total() -> Int
+    first = Receiver.receive(Config.written.receiver)!
+    second = Receiver.receive(Config.written.receiver)!
+    first + second
+end
 ```
 <!-- expect
-dbg line 43: handle_order(1) = "order 1 accepted"
-dbg line 44: handle_order(2) = "order 2 accepted"
-dbg line 48: audited_total() = 3
+dbg line 25: handle_order(1) = "order 1 accepted"
+dbg line 26: handle_order(2) = "order 2 accepted"
+dbg line 30: audited_total() = 3
 -->
 
 Both responses come back before either audit is written. Either audit may
@@ -458,13 +458,13 @@ fn boot() -> Result<Config, String>
     Ok(Config{context: Context.root(), hits: Agent.start(workers, 0)})
 end
 
-fn hits() -> Result<Int, CallError>
-    Agent.get(Config.hits, fn n -> n)
-end
-
 fn main()
     _ = Agent.update(Config.hits, &(&1 + 2))
     io.print("hits: ${hits()}")
+end
+
+fn hits() -> Result<Int, CallError>
+    Agent.get(Config.hits, fn n -> n)
 end
 
 group "a hit counter"

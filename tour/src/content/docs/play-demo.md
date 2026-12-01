@@ -83,6 +83,10 @@ struct Ship
     x: Int
 end
 
+fn main()
+    play.game(Ship{x: 0}, update, view)
+end
+
 fn update(ship: Ship, input: Input) -> Ship
     if input.left then
         {..ship, x: ship.x - 4}
@@ -95,10 +99,6 @@ end
 
 fn view(ship: Ship) -> Picture
     picture.text("🚀") |> picture.move(ship.x, -100)
-end
-
-fn main()
-    play.game(Ship{x: 0}, update, view)
 end
 
 test "holding the right arrow moves the ship right"

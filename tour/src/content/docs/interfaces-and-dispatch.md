@@ -448,16 +448,16 @@ impl StepBy<Int> for Counter
     end
 end
 
-fn advance<T, S>(value: T, step: S) -> T where T: StepBy<S>
-    T.step_by(value, step)
-end
-
 fn main()
     dbg advance(Counter(10), 5)
 end
+
+fn advance<T, S>(value: T, step: S) -> T where T: StepBy<S>
+    T.step_by(value, step)
+end
 ```
 <!-- expect
-dbg line 19: advance(Counter(10), 5) = Counter(15)
+dbg line 15: advance(Counter(10), 5) = Counter(15)
 -->
 
 `advance<T, S>` has two type parameters. The bound `where T: StepBy<S>` says
@@ -524,20 +524,20 @@ impl Add<Days, Day> for Day
     end
 end
 
-fn plus<L, R, Out>(lhs: L, rhs: R) -> Out where L: Add<R, Out>
-    lhs + rhs
-end
-
 fn main()
     dbg Score(2) + Score(3)
     dbg Day(10) + Days(4)
     dbg plus(Day(10), Days(4))
 end
+
+fn plus<L, R, Out>(lhs: L, rhs: R) -> Out where L: Add<R, Out>
+    lhs + rhs
+end
 ```
 <!-- expect
-dbg line 26: Score(2) + Score(3) = Score(5)
-dbg line 27: Day(10) + Days(4) = Day(14)
-dbg line 28: plus(Day(10), Days(4)) = Day(14)
+dbg line 22: Score(2) + Score(3) = Score(5)
+dbg line 23: Day(10) + Days(4) = Day(14)
+dbg line 24: plus(Day(10), Days(4)) = Day(14)
 -->
 
 A generic function can use an operator through its interface, as `plus` does.

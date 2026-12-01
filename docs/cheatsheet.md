@@ -546,12 +546,12 @@ fn boot(startup: Startup) -> Result<App, String>
     Ok(App{greeting: Map.get(startup.env, "GREETING") |> Option.with_default("hello")})
 end
 
-fn greet(name: String) -> String
-    "${App.greeting}, ${name}"
-end
-
 fn main()
     io.print(greet("Ada"))
+end
+
+fn greet(name: String) -> String
+    "${App.greeting}, ${name}"
 end
 
 group "greetings"

@@ -65,6 +65,11 @@ makes counts too: inside `if n >= 1 and n <= 65535`, `n` is a `Port`. See
 ```nomi-run
 subtype Port Int when fn p -> p >= 1 and p <= 65535
 
+fn main()
+    dbg listen(8080)
+    dbg open(70000)
+end
+
 fn listen(port: Port) -> String
     "listening on ${port}"
 end
@@ -75,15 +80,10 @@ fn open(n: Int) -> String
         None       -> "${n} is not a port"
     end
 end
-
-fn main()
-    dbg listen(8080)
-    dbg open(70000)
-end
 ```
 <!-- expect
-dbg line 15: listen(8080) = "listening on 8080"
-dbg line 16: open(70000) = "70000 is not a port"
+dbg line 4: listen(8080) = "listening on 8080"
+dbg line 5: open(70000) = "70000 is not a port"
 -->
 
 ## The same program

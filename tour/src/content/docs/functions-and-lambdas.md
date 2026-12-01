@@ -10,6 +10,11 @@ one can go into a pipe or be passed to another function.
 ## Defining a function
 
 ```nomi-run
+fn main()
+    dbg add(3, 4)
+    dbg abs(-9)
+end
+
 fn add(x: Int, y: Int) -> Int
     x + y
 end
@@ -18,15 +23,10 @@ fn abs(x: Int) -> Int
     if x < 0 then return -x
     x
 end
-
-fn main()
-    dbg add(3, 4)
-    dbg abs(-9)
-end
 ```
 <!-- expect
-dbg line 11: add(3, 4) = 7
-dbg line 12: abs(-9) = 9
+dbg line 2: add(3, 4) = 7
+dbg line 3: abs(-9) = 9
 -->
 
 The last expression is the return value. Use `return` only to leave early,
@@ -128,14 +128,14 @@ the body takes more than one step or needs names.
   `&add(1, &1)`.
 
 ```nomi
-fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
-    "${host}:${port}/${timeout}"
-end
-
 fn main()
     c = &connect(&1, port: &2)
     dbg c(port: 80, host: "x") // "x:80/30"
     dbg c("y")                 // "y:8080/30"
+end
+
+fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
+    "${host}:${port}/${timeout}"
 end
 ```
 
@@ -186,10 +186,6 @@ runs.
 ## Default parameter values
 
 ```nomi-run
-fn greet(name: String, greeting = "Hello") -> String
-    "${greeting}, ${name}!"
-end
-
 fn main()
     dbg greet("World")
     dbg greet("World", "Hi")
@@ -199,12 +195,16 @@ fn main()
     dbg add(5)
     dbg add(5, 2)
 end
+
+fn greet(name: String, greeting = "Hello") -> String
+    "${greeting}, ${name}!"
+end
 ```
 <!-- expect
-dbg line 6: greet("World") = "Hello, World!"
-dbg line 7: greet("World", "Hi") = "Hi, World!"
-dbg line 11: add(5) = 15
-dbg line 12: add(5, 2) = 7
+dbg line 2: greet("World") = "Hello, World!"
+dbg line 3: greet("World", "Hi") = "Hi, World!"
+dbg line 7: add(5) = 15
+dbg line 8: add(5, 2) = 7
 -->
 
 A parameter can have a default value. A caller can leave that argument out,
@@ -242,20 +242,20 @@ Spec: [Default Arguments](/spec/functions-and-closures/#default-arguments).
 ## Named arguments
 
 ```nomi-run
-fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
-    "${host}:${port}:${timeout}"
-end
-
 fn main()
     dbg connect("localhost")
     dbg connect("localhost", timeout: 10)
     dbg connect(host: "api", port: 443, timeout: 5)
 end
+
+fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
+    "${host}:${port}:${timeout}"
+end
 ```
 <!-- expect
-dbg line 6: connect("localhost") = "localhost:8080:30"
-dbg line 7: connect("localhost", timeout: 10) = "localhost:8080:10"
-dbg line 8: connect(host: "api", port: 443, timeout: 5) = "api:443:5"
+dbg line 2: connect("localhost") = "localhost:8080:30"
+dbg line 3: connect("localhost", timeout: 10) = "localhost:8080:10"
+dbg line 4: connect(host: "api", port: 443, timeout: 5) = "api:443:5"
 -->
 
 You can pass any argument by name, as `timeout: 10`. Named arguments can come
@@ -288,6 +288,13 @@ struct Point
     y: Int
 end
 
+fn main()
+    Dur(diff) = subtract(Dur(10), Dur(3))
+    dbg diff
+    dbg sum_point(Point{x: 4, y: 5})
+    dbg add_pair((20, 22))
+end
+
 fn subtract(Dur(a), Dur(b)) -> Dur
     Dur(a - b)
 end
@@ -299,18 +306,11 @@ end
 fn add_pair((a, b): (Int, Int)) -> Int
     a + b
 end
-
-fn main()
-    Dur(diff) = subtract(Dur(10), Dur(3))
-    dbg diff
-    dbg sum_point(Point{x: 4, y: 5})
-    dbg add_pair((20, 22))
-end
 ```
 <!-- expect
-dbg line 22: diff = 7
-dbg line 23: sum_point(Point{x: 4, y: 5}) = 9
-dbg line 24: add_pair((20, 22)) = 42
+dbg line 10: diff = 7
+dbg line 11: sum_point(Point{x: 4, y: 5}) = 9
+dbg line 12: add_pair((20, 22)) = 42
 -->
 
 A parameter can be a pattern instead of a plain name. The pattern unpacks the
@@ -347,6 +347,12 @@ Spec: [Parameter Destructuring](/spec/functions-and-closures/#parameter-destruct
 ## Trailing callbacks
 
 ```nomi-run
+fn main()
+    dbg transform(5, fn x -> x + 1)
+    dbg transform(5, factor: 3, fn x -> x + 1)
+    dbg transform(5, factor: 3, double)
+end
+
 fn transform(x: Int, factor: Int = 1, f: (Int) -> Int) -> Int
     f(x * factor)
 end
@@ -354,17 +360,11 @@ end
 fn double(n: Int) -> Int
     n * 2
 end
-
-fn main()
-    dbg transform(5, fn x -> x + 1)
-    dbg transform(5, factor: 3, fn x -> x + 1)
-    dbg transform(5, factor: 3, double)
-end
 ```
 <!-- expect
-dbg line 10: transform(5, fn x -> x + 1) = 6
-dbg line 11: transform(5, factor: 3, fn x -> x + 1) = 16
-dbg line 12: transform(5, factor: 3, double) = 30
+dbg line 2: transform(5, fn x -> x + 1) = 6
+dbg line 3: transform(5, factor: 3, fn x -> x + 1) = 16
+dbg line 4: transform(5, factor: 3, double) = 30
 -->
 
 A callback is a function you pass to another function. When a function's
@@ -388,16 +388,16 @@ struct Header
     title: String
 end
 
-fn parse(text: String) -> Header
-    todo "parse the header"
-end
-
 fn main()
     dbg parse("# Notes")
 end
+
+fn parse(text: String) -> Header
+    todo "parse the header"
+end
 ```
 <!-- expect
-todo reached at main.nomi:6: parse the header
+todo reached at main.nomi:10: parse the header
 -->
 
 `todo` marks a body or a value you haven't written yet. It fits any type, so
@@ -413,21 +413,21 @@ a bare `todo` reads the parameter. Write the placeholder with a reason there.
 ## Code that cannot be reached
 
 ```nomi-run
+fn main()
+    dbg letter(0)
+    dbg letter(27)
+end
+
 fn letter(n: Int) -> String
     case Int.to_codepoint(Int.modulo(n, 26) + 97)
         Some(c) -> Codepoint.to_string(c)
         None    -> unreachable "97 to 122 are the code points of a to z"
     end
 end
-
-fn main()
-    dbg letter(0)
-    dbg letter(27)
-end
 ```
 <!-- expect
-dbg line 9: letter(0) = "a"
-dbg line 10: letter(27) = "b"
+dbg line 2: letter(0) = "a"
+dbg line 3: letter(27) = "b"
 -->
 
 `unreachable` marks a place your own code guarantees it never gets to, and
@@ -435,7 +435,7 @@ its reason says why. Like `todo`, it fits any type. Unlike `todo`, it is
 finished code: `nomi build` accepts it.
 
 If the program does reach it, the guarantee was wrong, so the program stops
-with `line 4: unreachable: 97 to 122 are the code points of a to z`. Use it
+with `line 9: unreachable: 97 to 122 are the code points of a to z`. Use it
 only for what the program itself makes true, as here: `Int.modulo(n, 26)`
 is 0 to 25. Input a user typed makes no such promise, so a missing value
 there needs real handling. A guarantee a type can carry needs neither:

@@ -62,16 +62,16 @@ save; the examples here format themselves after each edit
 ## Tiny functions
 
 ```nomi-run
-fn double(n: Int) -> Int
-    n * 2
-end
-
 fn main()
     dbg double(4)
 end
+
+fn double(n: Int) -> Int
+    n * 2
+end
 ```
 <!-- expect
-dbg line 6: double(4) = 8
+dbg line 2: double(4) = 8
 -->
 
 A function is written `fn name(params) -> ReturnType`, its body on the
@@ -90,18 +90,18 @@ Nomi keeps comments, documentation and tests next to the code they describe.
 ```nomi-run
 //# Geometry helpers.
 
+fn main()
+    dbg area(6, 7)
+end
+
 /// Returns the area of a rectangle.
 fn area(width: Int, height: Int) -> Int
     // Rectangles multiply their sides.
     width * height
 end
-
-fn main()
-    dbg area(6, 7)
-end
 ```
 <!-- expect
-dbg line 10: area(6, 7) = 42
+dbg line 4: area(6, 7) = 42
 -->
 
 There are three kinds of comment:
@@ -198,35 +198,35 @@ does. If it returns a value, use the value, look at it with `dbg`, or
 discard it with `_ =`:
 
 ```nomi-run
-fn compute() -> Int
-    42
-end
-
 fn main()
     _ = compute()
     dbg compute()
     Unit
 end
+
+fn compute() -> Int
+    42
+end
 ```
 <!-- expect
-dbg line 7: compute() = 42
+dbg line 3: compute() = 42
 -->
 
 This version is an error, because nothing uses the `Int` that `compute()`
 returns:
 
 ```nomi-run error
-fn compute() -> Int
-    42
-end
-
 fn main()
     compute()
     Unit
 end
+
+fn compute() -> Int
+    42
+end
 ```
 <!-- expect
-main.nomi:6:5: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+main.nomi:2:5: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
 -->
 
 Moving `compute()` to the last line doesn't help here. It would become

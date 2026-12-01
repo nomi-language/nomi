@@ -156,6 +156,13 @@ enum Sort
     Largest
 end
 
+fn main()
+    dbg "${orders_query([], None, .Newest)}"
+    dbg "${orders_query(["paid", "shipped"], Some(20d), .Largest)}"
+    dbg orders_query(["paid", "shipped"], Some(20d), .Largest).params
+    Unit
+end
+
 /// Orders, filtered by only what the caller asked for.
 fn orders_query(statuses: List<String>, min_total: Option<Decimal>, sort: Sort) -> Statement
     by_status =
@@ -176,18 +183,11 @@ fn orders_query(statuses: List<String>, min_total: Option<Decimal>, sort: Sort) 
     filters = Option.values([by_status, by_total])
     Sql"SELECT id FROM orders" + Statement.where_all(filters) + order
 end
-
-fn main()
-    dbg "${orders_query([], None, .Newest)}"
-    dbg "${orders_query(["paid", "shipped"], Some(20d), .Largest)}"
-    dbg orders_query(["paid", "shipped"], Some(20d), .Largest).params
-    Unit
-end
 ```
 <!-- expect
-dbg line 31: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
-dbg line 32: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
-dbg line 33: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
+dbg line 10: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
+dbg line 11: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
+dbg line 12: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
 -->
 
 A column name can't be a parameter, so the sort order is an enum, and each
@@ -209,18 +209,6 @@ import
     std::io
     std::sql.{self, Conn, Error, Row, Sql}
     sqlite
-end
-
-/// Move `amount` from one account to another: both changes or neither.
-fn transfer(db: Conn, from: String, to: String, amount: Int) -> Result<Unit, Error>
-    credit = Sql"UPDATE accounts SET balance = balance + ${amount} WHERE name = ${to}"
-    debit = Sql"UPDATE accounts SET balance = balance - ${amount} WHERE name = ${from}"
-
-    sql.transaction(db, fn tx ->
-        _ = Conn.exec(tx, credit)?
-        _ = Conn.exec(tx, debit)?
-        Ok(Unit)
-    end)
 end
 
 fn main() -> Result<Unit, Error>
@@ -248,6 +236,18 @@ fn main() -> Result<Unit, Error>
     Ok(Unit)
 end
 
+/// Move `amount` from one account to another: both changes or neither.
+fn transfer(db: Conn, from: String, to: String, amount: Int) -> Result<Unit, Error>
+    credit = Sql"UPDATE accounts SET balance = balance + ${amount} WHERE name = ${to}"
+    debit = Sql"UPDATE accounts SET balance = balance - ${amount} WHERE name = ${from}"
+
+    sql.transaction(db, fn tx ->
+        _ = Conn.exec(tx, credit)?
+        _ = Conn.exec(tx, debit)?
+        Ok(Unit)
+    end)
+end
+
 // One account and its balance as a line of text.
 fn balance_line(row: Row) -> Result<String, Error>
     name = Row.get<String>(row, "name")?
@@ -264,8 +264,8 @@ entry_points = ["main"]
 sqlite = { dir = "tour_packages/sqlite" }
 ```
 <!-- expect
-dbg line 35: transfer(db, "ada", "bob", 30) = Ok(Unit)
-dbg line 36: transfer(db, "ada", "bob", 30) = Err(Constraint{kind: Check, name: "accounts_balance_check", table: Some("accounts"), column: Some("balance")})
+dbg line 23: transfer(db, "ada", "bob", 30) = Ok(Unit)
+dbg line 24: transfer(db, "ada", "bob", 30) = Err(Constraint{kind: Check, name: "accounts_balance_check", table: Some("accounts"), column: Some("balance")})
 ada: 20
 bob: 30
 -->

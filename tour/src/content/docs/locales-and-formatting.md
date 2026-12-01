@@ -391,22 +391,22 @@ that suits the reader best, or a default when none comes close:
 ```nomi-run
 once shop = [Locale"en", Locale"de", Locale"pl", Locale"pt"]
 
-fn page_locale(wanted: List<Locale>) -> Locale
-    Locale.negotiate(wanted, shop, Locale"en")
-end
-
 fn main()
     dbg page_locale([Locale"pt-BR", Locale"en-US"])
     dbg page_locale([Locale"de-AT"])
     dbg page_locale([Locale"ja", Locale"pl"])
     dbg page_locale([Locale"ja"])
 end
+
+fn page_locale(wanted: List<Locale>) -> Locale
+    Locale.negotiate(wanted, shop, Locale"en")
+end
 ```
 <!-- expect
-dbg line 8: page_locale([Locale"pt-BR", Locale"en-US"]) = Locale"pt"
-dbg line 9: page_locale([Locale"de-AT"]) = Locale"de"
-dbg line 10: page_locale([Locale"ja", Locale"pl"]) = Locale"pl"
-dbg line 11: page_locale([Locale"ja"]) = Locale"en"
+dbg line 4: page_locale([Locale"pt-BR", Locale"en-US"]) = Locale"pt"
+dbg line 5: page_locale([Locale"de-AT"]) = Locale"de"
+dbg line 6: page_locale([Locale"ja", Locale"pl"]) = Locale"pl"
+dbg line 7: page_locale([Locale"ja"]) = Locale"en"
 -->
 
 A reader from Brazil gets Portuguese, and a reader from Austria gets German.

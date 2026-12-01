@@ -37,10 +37,6 @@ Start with a block:
 ```nomi-run
 import std::tasks.Task
 
-fn double(n: Int) -> Int
-    n * 2
-end
-
 fn main()
     total =
         concurrent
@@ -52,9 +48,13 @@ fn main()
 
     dbg total
 end
+
+fn double(n: Int) -> Int
+    n * 2
+end
 ```
 <!-- expect
-dbg line 16: total = 120
+dbg line 12: total = 120
 -->
 
 - `concurrent` ... `end` owns every task started inside it. Its value is its
@@ -127,15 +127,6 @@ import
     std::tasks.Task
 end
 
-// How many words a file holds.
-fn words(path: String) -> Result<Int, io.Error>
-    path
-    |> fs.read_text()?
-    |> String.words()
-    |> Iter.count()
-    |> Ok()
-end
-
 fn main()
     paths = ["b.txt", "a.txt", "missing.txt"]
 
@@ -158,6 +149,15 @@ fn main()
     dbg all_or_nothing
 end
 
+// How many words a file holds.
+fn words(path: String) -> Result<Int, io.Error>
+    path
+    |> fs.read_text()?
+    |> String.words()
+    |> Iter.count()
+    |> Ok()
+end
+
 // FILE: a.txt
 the cat sat
 on the mat
@@ -166,8 +166,8 @@ on the mat
 a dog
 ```
 <!-- expect
-dbg line 26: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
-dbg line 35: all_or_nothing = Err(NotFound{path: "missing.txt"})
+dbg line 17: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
+dbg line 26: all_or_nothing = Err(NotFound{path: "missing.txt"})
 -->
 
 At most eight run at a time, however many inputs you pass. With ten
@@ -226,16 +226,6 @@ import
     std::timer
 end
 
-fn short_fail() -> Result<Int, String>
-    timer.sleep(Duration.milliseconds(10))
-    Err("boom")
-end
-
-fn long_sleep() -> Result<Int, String>
-    timer.sleep(Duration.seconds(5))
-    Ok(0)
-end
-
 fn main()
     outcome =
         concurrent
@@ -248,9 +238,19 @@ fn main()
 
     dbg outcome
 end
+
+fn short_fail() -> Result<Int, String>
+    timer.sleep(Duration.milliseconds(10))
+    Err("boom")
+end
+
+fn long_sleep() -> Result<Int, String>
+    timer.sleep(Duration.seconds(5))
+    Ok(0)
+end
 ```
 <!-- expect
-dbg line 27: outcome = Err("boom")
+dbg line 17: outcome = Err("boom")
 -->
 
 The block returns after about 10 ms. The five-second sleep is canceled; it
@@ -307,12 +307,6 @@ import
     std::timer
 end
 
-fn serve_conn() -> Int
-    // Would take half a minute if left alone.
-    timer.sleep(Duration.seconds(30))
-    1
-end
-
 fn main()
     outcome =
         concurrent
@@ -325,9 +319,15 @@ fn main()
 
     dbg outcome
 end
+
+fn serve_conn() -> Int
+    // Would take half a minute if left alone.
+    timer.sleep(Duration.seconds(30))
+    1
+end
 ```
 <!-- expect
-dbg line 23: outcome = Canceled
+dbg line 17: outcome = Canceled
 -->
 
 This returns immediately, even though the task was in a 30-second sleep.
@@ -564,13 +564,6 @@ import
     std::tasks.Task
 end
 
-fn produce(out: Sender<Int>, n: Int) -> Unit
-    case Sender.send(out, n)
-        Ok(_)  -> Unit
-        Err(_) -> io.print("send failed")
-    end
-end
-
 fn main()
     ch = Channel.buffered<Int>(4)
 
@@ -591,9 +584,16 @@ fn main()
 
     dbg total
 end
+
+fn produce(out: Sender<Int>, n: Int) -> Unit
+    case Sender.send(out, n)
+        Ok(_)  -> Unit
+        Err(_) -> io.print("send failed")
+    end
+end
 ```
 <!-- expect
-dbg line 32: total = 60
+dbg line 25: total = 60
 -->
 
 [`Receiver.iter`](/reference/channels/#receiveriter) reads the values as an

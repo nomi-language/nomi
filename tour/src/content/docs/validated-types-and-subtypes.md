@@ -23,23 +23,23 @@ doesn't.
 ```nomi-run
 type Email String when fn s -> String.contains(s, "@")
 
+fn main()
+    dbg Email("ada@example.com")
+    dbg sign_up("bo@example.com")
+    dbg sign_up("bo")
+end
+
 fn sign_up(typed: String) -> String
     case Email.try_from(typed)
         Some(_) -> "welcome, ${typed}"
         None    -> "${typed} is not an email address"
     end
 end
-
-fn main()
-    dbg Email("ada@example.com")
-    dbg sign_up("bo@example.com")
-    dbg sign_up("bo")
-end
 ```
 <!-- expect
-dbg line 11: Email("ada@example.com") = Email("ada@example.com")
-dbg line 12: sign_up("bo@example.com") = "welcome, bo@example.com"
-dbg line 13: sign_up("bo") = "bo is not an email address"
+dbg line 4: Email("ada@example.com") = Email("ada@example.com")
+dbg line 5: sign_up("bo@example.com") = "welcome, bo@example.com"
+dbg line 6: sign_up("bo") = "bo is not an email address"
 -->
 
 Inside `sign_up`, `typed` is whatever `String` a caller passes, so the
@@ -48,17 +48,17 @@ compiler can't check it, and the literal form is an error there:
 ```nomi-run error
 type Email String when fn s -> String.contains(s, "@")
 
-fn sign_up(typed: String) -> Email
-    Email(typed)
-end
-
 fn main()
     dbg sign_up("bo@example.com")
 end
+
+fn sign_up(typed: String) -> Email
+    Email(typed)
+end
 ```
 <!-- expect
-main.nomi:4:11: Email(...) takes a literal: Email is a validated type, and a String computed when the program runs may not satisfy its rule `fn s -> String.contains(s, "@")`
-main.nomi:4:11: help: check the value with `Email.try_from(typed)`, an `Option<Email>`
+main.nomi:8:11: Email(...) takes a literal: Email is a validated type, and a String computed when the program runs may not satisfy its rule `fn s -> String.contains(s, "@")`
+main.nomi:8:11: help: check the value with `Email.try_from(typed)`, an `Option<Email>`
 -->
 
 A function that needs an `Email` takes one. With
@@ -82,14 +82,6 @@ another type that a `when` rule allows, and its values remain that type.
 ```nomi-run
 subtype Port Int when fn p -> p >= 1 and p <= 65535
 
-fn serve(port: Port) -> String
-    "listening on ${port}"
-end
-
-fn scale(x: Float, by: NonNegativeFloat) -> Float
-    x * by
-end
-
 fn main()
     dbg serve(8080)
 
@@ -103,13 +95,21 @@ fn main()
     dbg scale(10.0, half)
     dbg Float.floor(half)
 end
+
+fn serve(port: Port) -> String
+    "listening on ${port}"
+end
+
+fn scale(x: Float, by: NonNegativeFloat) -> Float
+    x * by
+end
 ```
 <!-- expect
-dbg line 12: serve(8080) = "listening on 8080"
-dbg line 16: Port.try_from(base + 80) = Some(8080)
-dbg line 17: Port.try_from(base * 10) = None
-dbg line 21: scale(10.0, half) = 5.0
-dbg line 22: Float.floor(half) = 0.0
+dbg line 4: serve(8080) = "listening on 8080"
+dbg line 8: Port.try_from(base + 80) = Some(8080)
+dbg line 9: Port.try_from(base * 10) = None
+dbg line 13: scale(10.0, half) = 5.0
+dbg line 14: Float.floor(half) = 0.0
 -->
 
 A `Port` is stored and used as an `Int`, so `serve` can interpolate it, and
@@ -124,17 +124,17 @@ the program compiles, so a bad one never runs:
 ```nomi-run error
 subtype Port Int when fn p -> p >= 1 and p <= 65535
 
-fn serve(port: Port) -> String
-    "listening on ${port}"
-end
-
 fn main()
     dbg serve(0)
 end
+
+fn serve(port: Port) -> String
+    "listening on ${port}"
+end
 ```
 <!-- expect
-main.nomi:8:15: 0 is not a Port: `fn p -> p >= 1 and p <= 65535` is false
-main.nomi:8:15: help: a literal is checked when the program is compiled; a value known only when it runs goes through `Port.try_from(...)`, an `Option<Port>`
+main.nomi:4:15: 0 is not a Port: `fn p -> p >= 1 and p <= 65535` is false
+main.nomi:4:15: help: a literal is checked when the program is compiled; a value known only when it runs goes through `Port.try_from(...)`, an `Option<Port>`
 -->
 
 Any other `Int` becomes a `Port` through `Port.try_from`, as a validated
@@ -175,31 +175,31 @@ branch of `if n > 0`, `n` is a `PositiveInt`. Past
 takes as its divisor, so `total / count` compiles and never divides by zero:
 
 ```nomi-run
-fn stars(n: PositiveInt) -> String
-    String.repeat("*", n)
-end
-
-fn rating(n: Int) -> String
-    if n > 0 then stars(n) else "unrated"
-end
-
-fn mean(total: Int, count: Int) -> Int
-    if count == 0 then return 0
-    total / count // count is a NonZeroInt here
-end
-
 fn main()
     dbg rating(3)
     dbg rating(0)
     dbg mean(10, 4)
     dbg mean(10, 0)
 end
+
+fn rating(n: Int) -> String
+    if n > 0 then stars(n) else "unrated"
+end
+
+fn stars(n: PositiveInt) -> String
+    String.repeat("*", n)
+end
+
+fn mean(total: Int, count: Int) -> Int
+    if count == 0 then return 0
+    total / count // count is a NonZeroInt here
+end
 ```
 <!-- expect
-dbg line 15: rating(3) = "***"
-dbg line 16: rating(0) = "unrated"
-dbg line 17: mean(10, 4) = 2
-dbg line 18: mean(10, 0) = 0
+dbg line 2: rating(3) = "***"
+dbg line 3: rating(0) = "unrated"
+dbg line 4: mean(10, 4) = 2
+dbg line 5: mean(10, 0) = 0
 -->
 
 ### A pattern
@@ -211,6 +211,12 @@ prelude's `NonEmptyList<T>` is a List with at least one element
 `[first, ..] = names else return ...`, `names` is one too:
 
 ```nomi-run
+fn main()
+    dbg longest(["a", "bcd", "ef"])
+    dbg span(["Ada", "Bo", "Cy"])
+    dbg span([])
+end
+
 fn longest(words: List<String>) -> String
     case words
         []      -> ""
@@ -222,17 +228,11 @@ fn span(names: List<String>) -> String
     [first, ..] = names else return "nobody"
     "${first} to ${NonEmptyList.last(names)}"
 end
-
-fn main()
-    dbg longest(["a", "bcd", "ef"])
-    dbg span(["Ada", "Bo", "Cy"])
-    dbg span([])
-end
 ```
 <!-- expect
-dbg line 14: longest(["a", "bcd", "ef"]) = "bcd"
-dbg line 15: span(["Ada", "Bo", "Cy"]) = "Ada to Cy"
-dbg line 16: span([]) = "nobody"
+dbg line 2: longest(["a", "bcd", "ef"]) = "bcd"
+dbg line 3: span(["Ada", "Bo", "Cy"]) = "Ada to Cy"
+dbg line 4: span([]) = "nobody"
 -->
 
 ### A subtype's name as a pattern
@@ -245,8 +245,10 @@ of the `if`:
 ```nomi-run
 subtype Port Int when fn p -> p >= 1 and p <= 65535
 
-fn serve(port: Port) -> String
-    "listening on ${port}"
+fn main()
+    dbg start(8080)
+    dbg start(0)
+    dbg restart(443)
 end
 
 fn start(n: Int) -> String
@@ -256,20 +258,18 @@ fn start(n: Int) -> String
     end
 end
 
+fn serve(port: Port) -> String
+    "listening on ${port}"
+end
+
 fn restart(n: Int) -> String
     if n is Port(_) then serve(n) else "no restart"
 end
-
-fn main()
-    dbg start(8080)
-    dbg start(0)
-    dbg restart(443)
-end
 ```
 <!-- expect
-dbg line 19: start(8080) = "listening on 8080"
-dbg line 20: start(0) = "0 is not a port"
-dbg line 21: restart(443) = "listening on 443"
+dbg line 4: start(8080) = "listening on 8080"
+dbg line 5: start(0) = "0 is not a port"
+dbg line 6: restart(443) = "listening on 443"
 -->
 
 ### A call of the rule
@@ -278,28 +278,28 @@ When a subtype's rule is a function's name, a call of that function that is
 true proves the subtype. Inside `if is_even(n) then ...`, `n` is an `Even`:
 
 ```nomi-run
-fn is_even(n: Int) -> Bool
-    n % 2 == 0
+fn main()
+    dbg halve(10)
+    dbg halve(7)
 end
 
 subtype Even Int when is_even
-
-fn half(n: Even) -> Int
-    n / 2
-end
 
 fn halve(n: Int) -> Int
     if is_even(n) then half(n) else n
 end
 
-fn main()
-    dbg halve(10)
-    dbg halve(7)
+fn is_even(n: Int) -> Bool
+    n % 2 == 0
+end
+
+fn half(n: Even) -> Int
+    n / 2
 end
 ```
 <!-- expect
-dbg line 16: halve(10) = 5
-dbg line 17: halve(7) = 7
+dbg line 2: halve(10) = 5
+dbg line 3: halve(7) = 7
 -->
 
 Only a call of the rule's own function counts: a function that calls
@@ -312,18 +312,18 @@ The compiler follows each number's range through comparisons with constants
 and through arithmetic. After `if size > 1`, `size - 1` is a `PositiveInt`:
 
 ```nomi-run
-fn last_index(size: Int) -> PositiveInt
-    if size > 1 then size - 1 else 1
-end
-
 fn main()
     dbg last_index(5)
     dbg last_index(0)
 end
+
+fn last_index(size: Int) -> PositiveInt
+    if size > 1 then size - 1 else 1
+end
 ```
 <!-- expect
-dbg line 6: last_index(5) = 4
-dbg line 7: last_index(0) = 1
+dbg line 2: last_index(5) = 4
+dbg line 3: last_index(0) = 1
 -->
 
 ## Check once, pass it along
@@ -331,17 +331,10 @@ dbg line 7: last_index(0) = 1
 ```nomi-run
 subtype Port Int when fn p -> p >= 1 and p <= 65535
 
-fn address(host: String, port: Port) -> String
-    "${host}:${port}"
-end
-
-fn is_system(port: Port) -> Bool
-    port < 1024
-end
-
-fn describe(host: String, port: Port) -> String
-    kind = if is_system(port) then "system" else "user"
-    "${address(host, port)}, a ${kind} port"
+fn main()
+    dbg connect("localhost", "8080")
+    dbg connect("example.com", "443")
+    dbg connect("localhost", "99999")
 end
 
 fn connect(host: String, text: String) -> String
@@ -351,16 +344,23 @@ fn connect(host: String, text: String) -> String
     end
 end
 
-fn main()
-    dbg connect("localhost", "8080")
-    dbg connect("example.com", "443")
-    dbg connect("localhost", "99999")
+fn describe(host: String, port: Port) -> String
+    kind = if is_system(port) then "system" else "user"
+    "${address(host, port)}, a ${kind} port"
+end
+
+fn is_system(port: Port) -> Bool
+    port < 1024
+end
+
+fn address(host: String, port: Port) -> String
+    "${host}:${port}"
 end
 ```
 <!-- expect
-dbg line 24: connect("localhost", "8080") = "localhost:8080, a user port"
-dbg line 25: connect("example.com", "443") = "example.com:443, a system port"
-dbg line 26: connect("localhost", "99999") = "bad port: 99999"
+dbg line 4: connect("localhost", "8080") = "localhost:8080, a user port"
+dbg line 5: connect("example.com", "443") = "example.com:443, a system port"
+dbg line 6: connect("localhost", "99999") = "bad port: 99999"
 -->
 
 `connect` checks the text once, where it enters the program, with the
@@ -375,17 +375,6 @@ List with at least one element, so its first element is a `T`, not an
 `Option<T>`:
 
 ```nomi-run
-fn greet(names: NonEmptyList<String>) -> String
-    "Hello, ${NonEmptyList.first(names)}"
-end
-
-fn welcome(names: List<String>) -> String
-    case names
-        []      -> "Nobody here"
-        [_, ..] -> greet(names) // names is a NonEmptyList in this arm
-    end
-end
-
 fn main()
     dbg greet(["Ada", "Bo"])
 
@@ -397,12 +386,23 @@ fn main()
     if typed == [] then return
     dbg greet(typed)
 end
+
+fn greet(names: NonEmptyList<String>) -> String
+    "Hello, ${NonEmptyList.first(names)}"
+end
+
+fn welcome(names: List<String>) -> String
+    case names
+        []      -> "Nobody here"
+        [_, ..] -> greet(names) // names is a NonEmptyList in this arm
+    end
+end
 ```
 <!-- expect
-dbg line 13: greet(["Ada", "Bo"]) = "Hello, Ada"
-dbg line 16: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
-dbg line 17: welcome(typed) = "Hello, Cy"
-dbg line 21: greet(typed) = "Hello, Cy"
+dbg line 2: greet(["Ada", "Bo"]) = "Hello, Ada"
+dbg line 5: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
+dbg line 6: welcome(typed) = "Hello, Cy"
+dbg line 10: greet(typed) = "Hello, Cy"
 -->
 
 A list literal with an element is a `NonEmptyList` whatever its elements
@@ -426,6 +426,12 @@ subtype Wide Span when fn s -> s.high - s.low >= 10
 
 subtype Pair List<Int> when fn xs -> List.length(xs) == 2
 
+fn main()
+    dbg width(Wide{low: 1, high: 20})
+    dbg sum(Pair[3, 4])
+    dbg sum([1, 2, 3])
+end
+
 fn width(span: Wide) -> Int
     span.high - span.low
 end
@@ -436,17 +442,11 @@ fn sum(xs: List<Int>) -> Int
         _          -> 0
     end
 end
-
-fn main()
-    dbg width(Wide{low: 1, high: 20})
-    dbg sum(Pair[3, 4])
-    dbg sum([1, 2, 3])
-end
 ```
 <!-- expect
-dbg line 22: width(Wide{low: 1, high: 20}) = 19
-dbg line 23: sum(Pair[3, 4]) = 7
-dbg line 24: sum([1, 2, 3]) = 0
+dbg line 11: width(Wide{low: 1, high: 20}) = 19
+dbg line 12: sum(Pair[3, 4]) = 7
+dbg line 13: sum([1, 2, 3]) = 0
 -->
 
 <div class="tour-details">

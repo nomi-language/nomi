@@ -15,15 +15,6 @@ struct Student
     score: Int
 end
 
-fn grade(score: Int) -> String
-    case
-        score >= 90 -> "A"
-        score >= 70 -> "B"
-        score >= 50 -> "C"
-        _           -> "F"
-    end
-end
-
 fn main()
     students = [
         Student{name: "Ada", score: 95},
@@ -34,6 +25,15 @@ fn main()
     students
     |> Iter.map(fn s -> "${s.name}: ${s.score} (${grade(s.score)})")
     |> Iter.each(io.print)
+end
+
+fn grade(score: Int) -> String
+    case
+        score >= 90 -> "A"
+        score >= 70 -> "B"
+        score >= 50 -> "C"
+        _           -> "F"
+    end
 end
 ```
 <!-- expect

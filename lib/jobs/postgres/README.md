@@ -43,17 +43,17 @@ derive FromJson for NotifyArgs
 
 once notify_job = Job.new("notify", notify)
 
-fn notify(args: NotifyArgs) -> Result<Unit, Failure>
-    io.print("post ${args.post_id} published")
-    Ok(Unit)
-end
-
 pub fn boot() -> Result<App, String>
     url = "postgres://localhost/app"
     db = postgres.pool(url)
     pgjobs.install(db) |> Result.map_err(fn e -> "${e}")?
     queue = pgjobs.queue(db, url) |> Result.map_err(fn e -> "${e}")?
     Ok(App{context: Context.root(), db:, queue:, worker: Worker.new(queue, max_running: 4)})
+end
+
+fn main()
+    Worker.start(App.worker, [notify_job])!
+    // ... serve requests that call publish
 end
 
 fn publish(post_id: Int) -> Result<Unit, sql.Error>
@@ -64,9 +64,9 @@ fn publish(post_id: Int) -> Result<Unit, sql.Error>
     end)
 end
 
-fn main()
-    Worker.start(App.worker, [notify_job])!
-    // ... serve requests that call publish
+fn notify(args: NotifyArgs) -> Result<Unit, Failure>
+    io.print("post ${args.post_id} published")
+    Ok(Unit)
 end
 ```
 
