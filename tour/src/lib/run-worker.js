@@ -24,7 +24,9 @@
 //                                            // { id, source, canvas, files?, goal?, later? }, a
 //                                            // program on canvas, an OffscreenCanvas, until it
 //                                            // ends or stops, all on one clock; with goal (and
-//                                            // later) its frames are compared with the goal's
+//                                            // later) its frames are compared with the goal's,
+//                                            // beside a goal that moves with those of the
+//                                            // picture that runs the solution
 //        { op: "display", id, call, args }   // the page's call to picture id's run: key(code,
 //                                            // down), pointer(x, y), button(down), letGo(),
 //                                            // resize(width, height) of its canvas in device
@@ -47,7 +49,9 @@
 //                                            // page's tick readout and frame budget)
 //        { id, kind: "drawn" }               // a drawing run's main returned; its tests run
 //        { id, kind: "compared", compared }  // a drawing run with a goal: how its frames
-//                                            // compare, { frame, matches, difference, tick }
+//                                            // compare, { frame, matches, difference, tick };
+//                                            // beside a goal that moves, a match and then
+//                                            // perhaps a difference
 //        { id, op: "format", output, error }  // formatter reply
 //        { id, op: "hover", markdown }        // hover reply
 //        { id, op: "complete", items, cut }   // completion reply: the items nomiCompleteIn
@@ -375,7 +379,8 @@ function comparedOf(c) {
 // posts, its tests' report included. done can come before nomiDraw
 // returns, for a goal that is no frame. A goal lesson's run (goal, and
 // later for a goal that moves) also posts how what it shows compares with
-// the goal, once.
+// the goal: once, or beside a goal that moves a match and then perhaps a
+// difference.
 function drawPictures(pictures) {
   const starting = [];
   for (const p of pictures) {

@@ -333,8 +333,9 @@ function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "",
 // cbs.onRun of its end. files names a multi-file source's Nomi tabs, as
 // for a run. A goal lesson's run takes goal, the goal's first frame as
 // text, and later, its later frame or null for a goal whose program has
-// ended by then, and cbs.onCompared hears once how what the run shows
-// compares with them.
+// ended by then, and cbs.onCompared hears how what the run shows compares
+// with the goal: once, or beside a goal that moves a match and then
+// perhaps a difference (cmd/nomi-wasm's draw.go).
 function dispatchDraw(runs) {
   ensureWorker();
   const pictures = runs.map(({ id, source, canvas, files, goal, later }) => {
@@ -1762,11 +1763,10 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // and its Play runs the solution on the goal's picture beside the reader's
 // program, the two in step on one clock; the control holds and seeks both.
 // The keys and the pointer go only to the reader's picture, and a click on
-// the goal's gives the keys to the reader's. The reader's program gets
-// nothing held through the ticks the lesson compares, and after them the
-// goal's program gets what the reader's gets, tick for tick
-// (stdcanvas.Browser.Quiet and Follow), so a game's goal follows the
-// reader's steering.
+// the goal's gives the keys to the reader's. The goal's program gets what
+// the reader's gets, tick for tick (stdcanvas.Browser.Follow), so a game's
+// goal follows the reader's steering, and the two programs' frames are
+// compared tick by tick.
 
 // A picture shows a focus ring only when the Tab key moved the focus to it.
 // The browser's own :focus-visible turns on at the first key pressed on a
@@ -2409,18 +2409,21 @@ function blockRuns(draws, manual, lesson) {
 // first frame, and what the program printed and its tests' report when it
 // ends. Each frame drawn moves the picture's time control (stage.shown).
 //
-// A goal lesson's run (lesson, with its goal) is also its check: the
-// drawing run compares its first frame with the goal's, and for a goal
-// that moves its frame at the later tick with the goal's later frame, and
-// the lesson bar reports that as soon as it is known, and an error the run
-// ends with afterwards replaces it. A run that differs from a goal that
-// moves plays on beside it, and the reader holds or seeks the two with
-// the time control to compare them. A goal that moves runs the
-// lesson's solution on canvases[1], the goal's picture's (stage.partner),
-// beside the reader's program and on its clock; it prints nothing to the
-// panel. With no
-// canvases it runs main on the recording screen of every tour run (mode
-// "frame"), which answers the same comparison with the run's end.
+// A goal lesson's run (lesson, with its goal) is also its check, which
+// the lesson bar reports as soon as it is known, and an error the run ends
+// with afterwards replaces it. A goal that stands still is compared by its
+// first frame. A goal that moves runs the lesson's solution on
+// canvases[1], the goal's picture's (stage.partner), beside the reader's
+// program, on its clock and its input; it prints nothing to the panel.
+// The drawing run compares the two programs' frames tick by tick and tells
+// a difference, or a match once they have been the same through the
+// recording's last tick, and after a match it goes on and tells the first
+// difference too, a second onCompared for the run. A run that differs
+// plays on beside the goal, and the reader holds or seeks the two with the
+// time control to compare them. With no canvases it runs main on the
+// recording screen of every tour run (mode "frame"), which compares its
+// first frame and its frame at the last tick with the goal's recorded
+// ones and answers with the run's end.
 //
 // good() is called once, when the run shows the text good: at its first
 // frame, or at an end with no error. The block formats the text then if
@@ -2454,7 +2457,8 @@ function drawOnStage(block, stage, out, code, files, canvases, parser, query, pa
       if (block.req === id) paintSem(sem);
     },
     onCompared: (c) => {
-      compared = c;
+      // A difference after a match says that the picture matched at first.
+      compared = compared?.matches && !c.matches ? { ...c, matchedFirst: true } : c;
       judge("", "");
     },
     onRun: (output, error, _written, stage_, answered) => {
@@ -2691,9 +2695,9 @@ function tabKeys(ta, hint) {
 // the goal picture (data-nomi-goal), which its panel shows beside the
 // reader's, and the reader's picture's Run runs the program and compares
 // its first frame with the goal (drawOnStage). A goal that moves records a
-// later frame too (data-nomi-goal-later), which the reader's frame at that
-// tick must match, and its picture's Run plays the solution there
-// (blockPicture), its code still hidden. The ```nomi-hint fences (none,
+// later frame too (data-nomi-goal-later), and its picture's Play runs the
+// solution there (blockPicture), its code still hidden, beside the
+// reader's program, which must show its frame at every tick. The ```nomi-hint fences (none,
 // one or several) and the ```nomi-solution fence that follow the block
 // arrive as hidden siblings (rehype-shiki.mjs), and the bar under the
 // widget reveals them: the hints one at a time, then the solution. A lesson is one file or several
@@ -2953,8 +2957,10 @@ function lessonOf(pre) {
     // and then they run once more after the bug's code in the file that
     // holds them (withTests), where at least one must fail. In a goal lesson,
     // compared is how what the run showed compares with the goal
-    // (stdcanvas.CompareSeen): its difference names how it differs, or is ""
-    // for a difference no sentence names.
+    // (stdcanvas.CompareSeen, or beside a goal that moves stdcanvas.InStep):
+    // its difference names how it differs, or is "" for a difference no
+    // sentence names, and matchedFirst is set for a difference at tick,
+    // after a match.
     result(output, error, code, compared) {
       if (!status) return;
       const run = ++runs;
@@ -2965,6 +2971,11 @@ function lessonOf(pre) {
           return;
         }
         status.className = "nomi-lesson-status is-failed";
+        if (compared?.matchedFirst) {
+          const at = "Not yet. It matched the goal at first, but at tick " + compared.tick;
+          status.textContent = compared.difference ? at + ": " + compared.difference : at + " your picture is not the same.";
+          return;
+        }
         status.textContent = "Not yet: your picture is not the same as the goal." + (compared?.difference ? " " + compared.difference : "");
         return;
       }

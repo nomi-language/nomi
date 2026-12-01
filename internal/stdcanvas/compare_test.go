@@ -198,3 +198,99 @@ func TestCompare_KnowsEveryStep(t *testing.T) {
 		t.Errorf("a frame of every step does not match itself")
 	}
 }
+
+// InStep compares a run's frames with its goal's program's, tick by tick,
+// in either order: a match is told once at the last tick compared, a
+// difference after it once, a difference before it at its tick, named as
+// a start that was right when an earlier tick's frames were the same, and
+// nothing is told twice, after a restart drops a frame of another course,
+// or after End.
+func TestInStep_TellsEachVerdictOnceAtItsTick(t *testing.T) {
+	at := func(x int64) Frame {
+		return Frame{Stage: Stage{Width: 400, Height: 300}, Steps: []Step{{Op: OpMove, X: x}, {Op: OpCircle, Radius: 10}}}
+	}
+	type told struct {
+		tick int
+		v    Verdict
+	}
+	// run shows the goal's frame and the run's at each tick from..to, the
+	// goal's first at even ticks, and answers what was told.
+	run := func(s *InStep, from, to int, goal, yours func(int) Frame) []told {
+		var got []told
+		for tick := from; tick <= to; tick++ {
+			for i, isGoal := range []bool{tick%2 == 0, tick%2 != 0} {
+				f := yours(tick)
+				if isGoal {
+					f = goal(tick)
+				}
+				s.Shown(isGoal, tick, f)
+				if v, ok := s.Verdict(); ok {
+					if i == 0 {
+						t.Errorf("a verdict was told at tick %d before the second frame of the tick was shown", tick)
+					}
+					got = append(got, told{tick, v})
+				}
+			}
+		}
+		return got
+	}
+	moving := func(tick int) Frame { return at(int64(tick)) }
+	check := func(what string, got []told, want ...told) {
+		t.Helper()
+		if len(got) != len(want) {
+			t.Fatalf("%s: told %+v, want %+v", what, got, want)
+		}
+		for i := range want {
+			if got[i] != want[i] {
+				t.Fatalf("%s: told %+v, want %+v", what, got, want)
+			}
+		}
+	}
+
+	s := NewInStep(30)
+	check("the same through tick 40", run(s, 0, 40, moving, moving), told{30, Verdict{Matches: true, Tick: 30}})
+	stops := func(tick int) Frame { return at(int64(min(tick, 40))) }
+	check("a difference after the match", run(s, 41, 50, moving, stops),
+		told{41, Verdict{Difference: DifferentPlace, Tick: 41}})
+	check("frames after the difference", run(s, 51, 60, moving, moving))
+	if !s.End() {
+		t.Error("End answers that nothing was told")
+	}
+
+	s = NewInStep(30)
+	late := func(tick int) Frame { return at(int64(min(tick, 4))) }
+	check("a difference at tick 5", run(s, 0, 40, moving, late),
+		told{5, Verdict{Difference: StartsRight + "a shape is in a different place.", Tick: 5}})
+
+	s = NewInStep(30)
+	check("a difference at the first frames", run(s, 0, 3, moving, func(int) Frame { return at(99) }),
+		told{0, Verdict{Difference: DifferentPlace, Tick: 0}})
+
+	// A replay after a seek back shows the ticks compared already: the
+	// match is not told again.
+	s = NewInStep(30)
+	check("the first run", run(s, 0, 35, moving, moving), told{30, Verdict{Matches: true, Tick: 30}})
+	s.Restart()
+	check("a replay from the start", run(s, 0, 35, moving, moving))
+
+	// A frame of tick 36 the run drew before a seek back waits; the run
+	// starts again and draws tick 36 later, in another course, as the goal
+	// does: the frame from before is dropped, never compared.
+	s = NewInStep(30)
+	run(s, 0, 35, moving, moving)
+	s.Shown(false, 36, at(-500))
+	s.Restart()
+	s.Shown(true, 36, at(36))
+	s.Shown(false, 36, at(36))
+	if v, ok := s.Verdict(); ok {
+		t.Errorf("a frame from before a restart was compared: told %+v", v)
+	}
+
+	// After End nothing is compared, and End answers that nothing was told.
+	s = NewInStep(30)
+	run(s, 0, 10, moving, moving)
+	if s.End() {
+		t.Error("End answers that a verdict was told")
+	}
+	check("frames after End", run(s, 11, 40, moving, late))
+}

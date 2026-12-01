@@ -139,10 +139,8 @@ func parseGoal(first, later string) (stdcanvas.Seen, error) {
 }
 
 // comparison answers how yours, what a run showed, compares with goal, a
-// goal lesson's goal, as the page reads it: `{ frame, matches, difference,
-// tick }`, yours's first frame as text (stdcanvas.Frame.Text), whether the
-// run matches and, if not, how it differs (stdcanvas.CompareSeen) and the
-// tick whose frames differ: 0, or the later tick (tourpackages.ScreenTicks)
+// goal lesson's recorded goal (stdcanvas.CompareSeen), as the page reads
+// it (verdict), its tick 0, or the later tick (tourpackages.ScreenTicks)
 // for a run that starts right.
 func comparison(goal, yours stdcanvas.Seen) map[string]any {
 	matches, difference, later := stdcanvas.CompareSeen(goal, yours)
@@ -150,7 +148,13 @@ func comparison(goal, yours stdcanvas.Seen) map[string]any {
 	if later {
 		tick = tourpackages.ScreenTicks
 	}
-	return map[string]any{"frame": yours.First.Text(), "matches": matches, "difference": difference, "tick": tick}
+	return verdict(stdcanvas.Verdict{Matches: matches, Difference: difference, Tick: tick}, yours.First)
+}
+
+// verdict is v as the page reads it: `{ frame, matches, difference, tick
+// }`, frame the run's first frame, first, as text (stdcanvas.Frame.Text).
+func verdict(v stdcanvas.Verdict, first stdcanvas.Frame) map[string]any {
+	return map[string]any{"frame": first.Text(), "matches": v.Matches, "difference": v.Difference, "tick": v.Tick}
 }
 
 // runSource loads src, a block, runs its main when runMain is set and then

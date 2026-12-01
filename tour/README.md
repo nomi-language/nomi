@@ -211,28 +211,33 @@ runs the reader's program and also plays the solution on "Goal", its
 code still hidden, as a second picture of the same `draw` message. The
 two programs pass their ticks together, and the control holds and seeks
 both. Input goes only to the reader's picture, and a click on "Goal"
-gives the keys to "Yours". The reader's program gets nothing held
-through the recording screen's last tick, the ticks the lesson compares,
-and after them the solution gets the reader's input at each tick too
-(`stdcanvas.Browser.Quiet` and `Follow`), so a game's goal follows the
+gives the keys to "Yours". The solution gets the reader's input at each
+tick too (`stdcanvas.Browser.Follow`), so a game's goal follows the
 reader's steering.
-The reader's drawing run carries the goal
-(`{ goal, later }` in its picture), and `nomiDraw` watches what the program
-shows (`stdcanvas.Watch`): its first frame, and its frame when it asks
-for the input after that last tick. It compares them with the goal
-(`stdcanvas.CompareSeen`, an empty frame when the run ends with none) and
-posts the answer once it is known (`{ kind: "compared" }`): at the first
-frame when that differs or the goal has no later frame, else at the later tick
-or the run's end, so a game that runs on is judged by those frames.
-`drawOnStage` hands it to the lesson bar: done, or "Not yet: your picture
-is not the same as the goal." and a sentence naming the first difference,
-which for a picture that starts right begins "It starts right, but a
-moment later"; an error the run ends with replaces it. A run that differs
-from a goal that moves plays on beside it, and the reader holds or seeks
-the two with the time control to compare them. Without `OffscreenCanvas` the picture says so and has
+The reader's drawing run carries the goal (`{ goal, later }` in its
+picture), and `nomiDraw` posts how the run compares with it
+(`{ kind: "compared" }`) as soon as that is known. Beside a goal that
+stands still it compares the run's first frame with the goal's
+(`stdcanvas.CompareSeen`), at that frame. Beside a goal that moves it
+compares the frame each program draws at a tick with the other's at that
+tick (`stdcanvas.InStep`): it posts a difference at the first tick whose
+frames differ, or a match once they have been the same through the
+recording screen's last tick, and after a match it goes on and posts the
+first difference too. A run that ends with nothing posted is compared as
+it ended with the goal's recorded frames (`stdcanvas.Watch`, an empty
+frame when it showed none). `drawOnStage` hands each answer to the lesson
+bar: done, or "Not yet: your picture is not the same as the goal." and a
+sentence naming the first difference, which for a picture that starts
+right begins "It starts right, but a moment later", or after a match
+"Not yet. It matched the goal at first, but at tick 41:" and that
+sentence; an error the run ends with replaces it. A run that differs from
+a goal that moves plays on beside it, and the reader holds or seeks the
+two with the time control to compare them. Without `OffscreenCanvas` the picture says so and has
 a Run button, which runs the tests, or for a
 goal lesson runs main on the recording screen (`nomiRun`'s mode
-`frame`), which answers the same comparison. A block of several files gets the same picture (`drawOnStage` runs
+`frame`), which compares the run's first frame, and its frame at the
+last tick when the goal moves, with the goal's recorded ones
+(`stdcanvas.CompareSeen`) and answers with the run's end. A block of several files gets the same picture (`drawOnStage` runs
 either kind), so a block that draws can show its `nomi.toml`.
 
 **Hints and solutions.** A lesson's ` ```nomi-hint ` fences, none, one

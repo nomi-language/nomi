@@ -15,7 +15,9 @@
 // control under both pictures, and its Play runs the solution on the
 // goal's picture beside the reader's program: holding and seeking reach
 // both, an edit ends both, a click on the goal's picture gives the keys to
-// the reader's, and a run that differs from the goal plays on. A still picture, one whose program draws and
+// the reader's, and a run that differs from the goal plays on, as one
+// that matched and then differs does, whose lesson bar says it matched at
+// first and names the tick. A still picture, one whose program draws and
 // returns, keeps a Run button, which reads Stop while it runs, and has no
 // time control.
 //
@@ -25,7 +27,8 @@
 // still picture, with a run worker faked to record each message: a drawing
 // run draws the frame of tick 0 and then the ticks the test sends (frame),
 // answers a seek with the frame of its tick, answers a goal lesson that its
-// picture starts right and differs at tick 30, and ends when the page
+// picture starts right and differs at tick 30, or, once the test sets
+// judgeLater, only what the test sends (compare), and ends when the page
 // stops it. A hidden page is faked by document.visibilityState and its
 // event. It needs the staged assets in public/nomi/
 // (scripts/build-tour-wasm.sh) and Chrome (NOMI_CHROME names its binary),
@@ -83,7 +86,8 @@ window.Worker = class {
           send({ id: p.id, kind: "sem", semtokens: [] });
           send({ id: p.id, kind: "frame", tick: 0 });
           if (p.goal !== undefined && p.later !== undefined) {
-            send({ id: p.id, kind: "compared", compared: { frame: p.goal, matches: false, difference: "It starts right, but a moment later a shape is in a different place.", tick: 30 } });
+            this.judged = p.id;
+            if (!window.judgeLater) send({ id: p.id, kind: "compared", compared: { frame: p.goal, matches: false, difference: "It starts right, but a moment later a shape is in a different place.", tick: 30 } });
           }
         }
       } else {
@@ -101,6 +105,8 @@ window.Worker = class {
 window.frame = (tick) => {
   for (const id of window.worker.drawing) window.worker.onmessage({ data: { id, kind: "frame", tick } });
 };
+// compare has the goal lesson's drawing run tell the page how it compares.
+window.compare = (compared) => window.worker.onmessage({ data: { id: window.worker.judged, kind: "compared", compared } });
 // hide fakes the page going out of sight (hidden) and coming back.
 window.hide = (hidden) => {
   Object.defineProperty(document, "visibilityState", { value: hidden ? "hidden" : "visible", configurable: true });
@@ -397,6 +403,34 @@ test("an animation's picture has one Play control and pauses while the reader ca
       sought: { readout: "tick 12", displays: [["yours", "seek", 12], ["goal", "seek", 12]] },
       edited: { displays: [["yours", "stop"], ["goal", "stop"]], hold: "Play" },
     }, "a moving goal's lesson has one Play under both pictures, which runs both programs, lets a run that differs play on, gives the keys to yours on a click on the goal, and holds and seeks both; an edit ends both");
+
+    // A run that matches and later differs hears two answers: the lesson
+    // bar says it matches, then that it matched at first and at which tick
+    // it differs, and the run plays on.
+    const twice = await page.evaluate(`(async () => {${IN_PAGE}
+      const lesson = block(1);
+      lesson.scrollIntoView();
+      await frames();
+      window.judgeLater = true;
+      const before = draws().length;
+      hold(1).click();
+      await waitFor("the drawing run", () => draws().length > before);
+      await frames();
+      const status = () => document.querySelector(".nomi-lesson-status").textContent;
+      const at = displays().length;
+      window.compare({ frame: "", matches: true, difference: "", tick: 30 });
+      await frames();
+      const said = { matched: { status: status(), hold: hold(1).textContent } };
+      window.compare({ frame: "", matches: false, difference: "A shape is in a different place.", tick: 41 });
+      await frames();
+      said.differs = { status: status(), hold: hold(1).textContent, displays: displays().slice(at).map((m) => m.call) };
+      await edit(1);
+      return said;
+    })()`);
+    assert.deepEqual(twice, {
+      matched: { status: "Your picture is the same as the goal.", hold: "Pause" },
+      differs: { status: "Not yet. It matched the goal at first, but at tick 41: A shape is in a different place.", hold: "Pause", displays: [] },
+    }, "a difference after a match replaces the match in the lesson bar, names its tick, and lets the run play on");
 
     // A still picture keeps its Run button, which reads Stop while its
     // program runs, and has no time control.

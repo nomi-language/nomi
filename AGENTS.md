@@ -878,17 +878,19 @@ the doctest:
   recorded in an expect block after the ` ```nomi-solution ` fence as a
   `first frame:` section, written by the same regeneration. When the
   solution is still running then, the section ends with a `later frame:` line
-  and the frame it showed at the recording screen's last tick, and the
-  reader's frame at that tick must match it too (`stdcanvas.CompareSeen`):
-  a picture that starts right and then differs gets "It starts right, but
-  a moment later" and the difference, and one that stops moving says so.
-  Such a lesson has no Run: its one button is the Play of the time control
-  under both pictures, which plays the solution on "Goal" too, its code
-  still hidden, the two programs in step, and the control holds and seeks
-  both. Neither program gets the reader's input through the compared
-  ticks; after them the solution gets the same input as the reader's
-  program, tick for tick. A run that differs plays on beside the goal, and the reader
-  holds or seeks the two with the control to compare them.
+  and the frame it showed at the recording screen's last tick. The doctest,
+  and a browser that cannot draw, judge a run by those two frames
+  (`stdcanvas.CompareSeen`). Such a lesson has no Run: its one button is
+  the Play of the time control under both pictures, which plays the
+  solution on "Goal" too, its code still hidden, the two programs in step
+  on the same input, the reader's, and the control holds and seeks both.
+  The page judges the reader's frame at each tick by the solution's at
+  that tick (`stdcanvas.InStep`): a picture that starts right and then
+  differs gets "It starts right, but a moment later" and the difference,
+  one the same through the recording's last tick passes, and one that
+  passes and differs later gets "It matched the goal at first, but at tick
+  N" and the difference. A run that differs plays on beside the goal, and
+  the reader holds or seeks the two with the control to compare them.
   The doctest requires the starter and the solution to
   compile and draw different first frames or different later ones, and
   refuses a goal lesson with a ` ```nomi-bug ` fence. A
