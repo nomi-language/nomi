@@ -657,7 +657,7 @@ end
 ### Show the score
 
 This game counts the stars you catch and never shows the count. The goal
-shows the score at the top. Fix `scene`.
+follows your keys and shows the score at the top. Fix `scene`.
 
 ```nomi-run lesson
 import
