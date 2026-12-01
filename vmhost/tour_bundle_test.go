@@ -887,14 +887,12 @@ entry_points = ["main"]
 		{Name: "no frame", Still: new("Stage{width: 4, height: 3}\nSquare{size: 3}")},
 		{Name: "game drawing its goal", Source: game, Draw: &draw{StopAfter: 5, Goal: &frame}},
 		{Name: "game drawing another goal", Source: game, Draw: &draw{StopAfter: 5, Goal: &other}},
-		{Name: "animation drawing its moving goal", Source: moving, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: at(2 * tourpackages.ScreenTicks)}},
-		{Name: "animation drawing a faster goal", Source: moving, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: at(4 * tourpackages.ScreenTicks)}},
 		{Name: "animation beside its moving goal", Source: moving, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: goalLater, Beside: moving}},
 		{Name: "animation moving the wrong way beside its goal", Source: backward, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: goalLater, Beside: moving}},
 		{Name: "one frame beside a moving goal", Source: once, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: goalLater, Beside: moving}},
 	})
-	if len(answers) != 10 {
-		t.Fatalf("staged wasm answered %d of 10 probes", len(answers))
+	if len(answers) != 8 {
+		t.Fatalf("staged wasm answered %d of 8 probes", len(answers))
 	}
 	for _, got := range []nodeAnswer{answers[0], answers[3], answers[4]} {
 		if got.Error != "" || got.Frames < 5 || !got.Drawn || !strings.Contains(got.Output, "test result: ok. 1 passed, 0 failed") {
@@ -915,32 +913,21 @@ entry_points = ["main"]
 		t.Errorf("the game drawing another goal compared %d times, matching %v (%q); want one comparison, not matching, naming the difference. Fix: %s",
 			got.Compares, got.Matches, got.Difference, rebuildInstruction)
 	}
-	// A goal that moves is compared at its later tick too: once, matching
-	// when the run's frame there is the goal's, and otherwise saying the
-	// picture starts right.
-	if got := answers[5]; got.Compares != 1 || !got.Matches || got.Difference != "" {
-		t.Errorf("the animation drawing its moving goal compared %d times, matching %v (%q); want one comparison, matching. Fix: %s",
-			got.Compares, got.Matches, got.Difference, rebuildInstruction)
-	}
-	if got := answers[6]; got.Compares != 1 || got.Matches || !strings.HasPrefix(got.Difference, stdcanvas.StartsRight) {
-		t.Errorf("the animation drawing a faster goal compared %d times, matching %v (%q); want one comparison, not matching, starting %q. Fix: %s",
-			got.Compares, got.Matches, got.Difference, stdcanvas.StartsRight, rebuildInstruction)
-	}
-	// Beside its goal's program, on one clock, a run is compared once, as
-	// the same run alone is: at its later tick, or when it ends. A run
-	// that differs at the later tick is held there, both pictures, after
-	// the seek the page makes.
-	if got := answers[7]; got.Error != "" || got.Compares != 1 || !got.Matches || got.Difference != "" {
+	// A goal that moves always runs beside the reader's program, on one
+	// clock, and the run is judged against it tick by tick
+	// (stdcanvas.InStep): a match is told once the compared ticks have
+	// agreed, and a difference at the tick it shows, the run playing on.
+	if got := answers[5]; got.Error != "" || got.Compares != 1 || !got.Matches || got.Difference != "" {
 		t.Errorf("the animation beside its moving goal compared %d times, matching %v (%q), error %q; want one comparison, matching. Fix: %s",
 			got.Compares, got.Matches, got.Difference, got.Error, rebuildInstruction)
 	}
 	wrongWay := stdcanvas.StartsRight + "a shape is in a different place."
-	if got := answers[8]; got.Error != "" || got.Compares != 1 || got.Matches || got.Difference != wrongWay ||
-		got.Tick != tourpackages.ScreenTicks || !slices.Equal(got.Held, []int{tourpackages.ScreenTicks, tourpackages.ScreenTicks}) {
-		t.Errorf("the animation moving the wrong way beside its goal compared %d times, matching %v (%q) at tick %d, held at %v, error %q; want one comparison, not matching, %q at tick %d, both pictures held there. Fix: %s",
-			got.Compares, got.Matches, got.Difference, got.Tick, got.Held, got.Error, wrongWay, tourpackages.ScreenTicks, rebuildInstruction)
+	if got := answers[6]; got.Error != "" || got.Compares != 1 || got.Matches || got.Difference != wrongWay ||
+		got.Tick != 1 || len(got.Held) != 0 {
+		t.Errorf("the animation moving the wrong way beside its goal compared %d times, matching %v (%q) at tick %d, held at %v, error %q; want one comparison, not matching, %q at tick 1, the first tick that differs, and neither picture held. Fix: %s",
+			got.Compares, got.Matches, got.Difference, got.Tick, got.Held, got.Error, wrongWay, rebuildInstruction)
 	}
-	if got := answers[9]; got.Error != "" || got.Compares != 1 || got.Matches || got.Difference != stdcanvas.StopsMoving || got.Tick != tourpackages.ScreenTicks {
+	if got := answers[7]; got.Error != "" || got.Compares != 1 || got.Matches || got.Difference != stdcanvas.StopsMoving || got.Tick != tourpackages.ScreenTicks {
 		t.Errorf("one frame beside a moving goal compared %d times, matching %v (%q) at tick %d, error %q; want one comparison, not matching, %q at tick %d. Fix: %s",
 			got.Compares, got.Matches, got.Difference, got.Tick, got.Error, stdcanvas.StopsMoving, tourpackages.ScreenTicks, rebuildInstruction)
 	}
