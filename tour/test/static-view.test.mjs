@@ -63,7 +63,7 @@ test("a block of several files is built as its editor's first view", async () =>
 
   const draws = await build(fence("nomi-run", "", source, frame(60)));
   assert.match(draws, /data-nomi-draws="1"/);
-  assert.match(draws, /<div class="nomi-stage"><div class="nomi-out-head" data-pagefind-ignore=""><span class="nomi-out-title">Picture<\/span><span class="nomi-stage-where"><\/span><span class="nomi-grid-button">Grid<\/span><\/div><div class="nomi-stage-canvas" style="--stage-width:400;--stage-height:300"><\/div><div class="nomi-stage-grid" [^>]*>(<span class="nomi-grid-[xy][^"]*" style="[^"]*">-?\d+<\/span>){6}<\/div><\/div>/);
+  assert.match(draws, /<div class="nomi-stage"><div class="nomi-out-head" data-pagefind-ignore=""><span class="nomi-out-title">Picture<\/span><span class="nomi-grid-button">Grid<\/span><span class="nomi-stage-where"><\/span><\/div><div class="nomi-stage-canvas" style="--stage-width:400;--stage-height:300"><\/div><div class="nomi-stage-grid" [^>]*>(<span class="nomi-grid-[xy][^"]*" style="[^"]*">-?\d+<\/span>){6}<\/div><\/div>/);
   assert.match(draws, /<span hidden data-nomi-frame="" data-pagefind-ignore="">Stage/);
   assert.doesNotMatch(draws, /nomi-stage-control|data-nomi-animates/, "a still has no time control");
 
@@ -83,7 +83,7 @@ test("a block of several files is built as its editor's first view", async () =>
     ...fence("nomi-solution", "", twoFiles("play.circle(100)"), frame(100)),
   ]);
   assert.match(lesson, /data-nomi-lesson="1"/);
-  assert.match(lesson, /<div class="nomi-goal-pair"><div class="nomi-stage"><div class="nomi-out-head" data-pagefind-ignore=""><span class="nomi-out-title">Goal<\/span><span class="nomi-stage-where"><\/span><\/div>[\s\S]*?<span class="nomi-out-title">Yours<\/span><span class="nomi-stage-where"><\/span><span class="nomi-grid-button">Grid<\/span><\/div>/);
+  assert.match(lesson, /<div class="nomi-goal-pair"><div class="nomi-stage"><div class="nomi-out-head" data-pagefind-ignore=""><span class="nomi-out-title">Goal<\/span><span class="nomi-stage-where"><\/span><\/div>[\s\S]*?<span class="nomi-out-title">Yours<\/span><span class="nomi-grid-button">Grid<\/span><span class="nomi-stage-where"><\/span><\/div>/);
 
   // A block with a file under a directory lists its files in a tree.
   const tree = await build(fence("nomi-run", "", `// FILE: main.nomi\n${program("x")}\n\n// FILE: lib/shapes.nomi\npub fn x() -> Int\n    1\nend\n\n// FILE: nomi.toml\n${toml}`, ""));

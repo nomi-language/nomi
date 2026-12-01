@@ -160,7 +160,7 @@ takes no pointer events. While the grid shows, the picture's heading
 reads the point under the pointer, `x 120, y -80`, and nothing while the
 pointer is elsewhere (`pointerPlace`); it listens on the picture, so the
 program's own listeners keep every event, and it takes only the title's
-spare room. A Grid button in the heading of each picture but a goal
+spare room. A Grid button, an icon, in the heading of each picture but a goal
 lesson's goal turns the grid and the readout off and on for every picture
 on the page (the root's `nomi-grid-off` class and each button's
 `aria-pressed`). The grid is on until the reader turns it off, and the

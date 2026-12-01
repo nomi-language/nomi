@@ -1908,7 +1908,7 @@ function gridButton() {
   b.type = "button";
   b.className = "nomi-grid-button";
   b.textContent = GRID_LABEL;
-  b.title = "Show the stage's coordinates";
+  b.title = "Show or hide the grid";
   b.setAttribute("aria-pressed", String(gridShown));
   b.addEventListener("click", () => showGrid(!gridShown));
   return b;
@@ -1973,7 +1973,9 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   note.hidden = true;
   const where = document.createElement("span");
   where.className = "nomi-stage-where";
-  head.append(title, note, where);
+  // The Grid button sits beside the title, before the pointer's place it
+  // turns on and off, and away from the Run button at the heading's end.
+  head.append(title, ...(launch ? [gridButton()] : []), where, note);
   el.append(head);
   const supported =
     typeof OffscreenCanvas === "function" &&
@@ -1986,7 +1988,6 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   button.type = "button";
   button.className = "nomi-run-button";
   if (launch && !control) head.append(button);
-  if (launch) head.append(gridButton());
   let canvas = null;
   let grid = null; // the grid over the canvas
   let shape = DEFAULT_STAGE; // the stage the canvas shows

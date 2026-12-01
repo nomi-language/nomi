@@ -1359,8 +1359,11 @@ button.nomi-copy > svg + svg {
 /* The point under the pointer, in the stage's coordinates, in the
    picture's heading. It takes the title's spare room, so it moves nothing
    as it fills and empties, and is hidden with the grid. */
+.nomi-stage > .nomi-out-head > .nomi-out-title {
+  flex: none;
+}
 .nomi-stage-where {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   font-family: var(--sl-font-mono, ui-monospace), monospace;
@@ -1372,34 +1375,46 @@ button.nomi-copy > svg + svg {
 :root.nomi-grid-off .nomi-stage-where {
   visibility: hidden;
 }
-/* The Grid button, in the heading of each picture but a goal lesson's
-   goal: a pill like the Run button, without its triangle, tinted while
-   the grid shows and plain while it is off. The static view's copy is a
-   span. */
+/* A picture's Grid button, beside its title and before the pointer's
+   place, which it turns on and off with the lines: an icon
+   button like the editor's Format and Expand, so it is not taken for Run.
+   It is tinted while the grid shows and muted while it is off. Its word,
+   "Grid", stays in the markup as its name and is not drawn. The static
+   view's copy is a span. */
 .nomi-grid-button {
   display: inline-flex;
   flex: none;
   align-items: center;
-  height: 18px;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 20px;
   margin: 0;
-  padding: 0 0.6em;
-  border: 1px solid color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--tour-bg) 88%, var(--sl-color-accent) 12%);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
   color: var(--sl-color-accent);
-  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
-  font-size: 0.66em;
-  font-weight: 700;
+  font-size: 0;
   line-height: 1;
-  white-space: nowrap;
+}
+.nomi-grid-button::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: var(--nomi-grid-icon) center / contain no-repeat;
+  mask: var(--nomi-grid-icon) center / contain no-repeat;
+  --nomi-grid-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='1.75' y='1.75' width='12.5' height='12.5' rx='1.5'/%3E%3Cpath d='M6 2v12M10 2v12M2 6h12M2 10h12'/%3E%3C/svg%3E");
 }
 button.nomi-grid-button {
   cursor: pointer;
 }
+button.nomi-grid-button:hover {
+  border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
+}
 :root.nomi-grid-off .nomi-grid-button {
-  border-color: var(--sl-color-hairline);
-  background: transparent;
-  color: color-mix(in srgb, var(--tour-fg) 70%, var(--tour-out-bg));
+  color: color-mix(in srgb, var(--tour-fg) 55%, transparent);
 }
 .nomi-grid-button:focus-visible {
   outline: 2px solid var(--sl-color-accent);

@@ -56,7 +56,7 @@ test("the static view draws the grid and a pressed Grid button", async () => {
   const draws = await built(fence("nomi-run", "", twoFiles("play.circle(60)"), frame(60)));
   assert.match(
     draws,
-    /<div class="nomi-out-head" data-pagefind-ignore=""><span class="nomi-out-title">Picture<\/span><span class="nomi-stage-where"><\/span><span class="nomi-grid-button">Grid<\/span><\/div>/,
+    /<div class="nomi-out-head" data-pagefind-ignore=""><span class="nomi-out-title">Picture<\/span><span class="nomi-grid-button">Grid<\/span><span class="nomi-stage-where"><\/span><\/div>/,
   );
   assert.match(
     draws,
@@ -71,7 +71,7 @@ test("the static view draws the grid and a pressed Grid button", async () => {
   assert.equal(lesson.match(/class="nomi-grid-button"/g).length, 1);
   assert.equal(lesson.match(/class="nomi-stage-grid"/g).length, 2);
   assert.match(lesson, /Goal<\/span><span class="nomi-stage-where"><\/span><\/div>/);
-  assert.match(lesson, /Yours<\/span><span class="nomi-stage-where"><\/span><span class="nomi-grid-button">Grid<\/span>/);
+  assert.match(lesson, /Yours<\/span><span class="nomi-grid-button">Grid<\/span><span class="nomi-stage-where"><\/span>/);
 });
 
 // The page: a still picture, a goal lesson whose goal stands still, then a

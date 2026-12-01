@@ -127,7 +127,7 @@ sign counts the other way, to the left or down.
 The faint lines on every picture mark these numbers. There is a line every
 100 from the middle, with its number at the edge, and when you hold the
 pointer over a picture, the top of the picture shows the coordinates of
-that spot. The **Grid** button turns the lines off.
+that spot. The small grid button above the picture turns the lines off.
 
 These are the corners:
 

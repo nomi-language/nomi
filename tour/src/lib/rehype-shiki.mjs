@@ -353,8 +353,8 @@ function staticView(pre, code, sections, record, frame, lesson) {
     element("div", { className: "nomi-stage" }, [
       element("div", { className: "nomi-out-head", dataPagefindIgnore: "" }, [
         element("span", { className: "nomi-out-title" }, [text(title)]),
-        element("span", { className: "nomi-stage-where" }),
         ...(toggle ? [element("span", { className: "nomi-grid-button" }, [text(GRID_LABEL)])] : []),
+        element("span", { className: "nomi-stage-where" }),
       ]),
       element("div", { className: "nomi-stage-canvas", style: shapeOf(shown) }),
       element(
