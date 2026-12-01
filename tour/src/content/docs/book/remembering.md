@@ -1,7 +1,6 @@
 ---
 title: "15. Remembering"
 description: "Learn Programming with Nomi, chapter 15: keep a value from one tick to the next, a state, and make each new state from the old one."
-next: false
 ---
 
 Every moving picture so far was worked out from the tick alone: give
@@ -787,5 +786,4 @@ Restore
 - An underscore at the start of an input's name says the function does
   not use that input.
 
-Chapter 16, A small game, comes next. In it the keys steer the ship. It
-is not written yet.
+Next: [A small game](/book/a-small-game/), where the keys steer the ship.

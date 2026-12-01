@@ -253,6 +253,7 @@ export default defineConfig({
 								{ label: '13. Checking your work', link: '/book/checking-your-work/' },
 								{ label: '14. A thing with parts', link: '/book/a-thing-with-parts/' },
 								{ label: '15. Remembering', link: '/book/remembering/' },
+								{ label: '16. A small game', link: '/book/a-small-game/' },
 							],
 						},
 					],
