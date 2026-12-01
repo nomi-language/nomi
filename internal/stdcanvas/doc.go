@@ -90,7 +90,7 @@
 // press since the last tick. A tick due before the call, missed while the
 // program drew, is dropped, so a slow frame waits for the next tick. After
 // Stop it answers closed. The display counts the ticks it answers, and
-// tells a page that asks (OnShow) the tick of each frame it draws, which
+// tells a page that asks (OnShow) each frame it draws and its tick, which
 // the tour shows as the picture's "tick 137".
 //
 // The tour pauses a program while the reader cannot see its picture (the
@@ -134,8 +134,9 @@
 // A Watch over a program that runs again watches the run that starts
 // again (Restart), which, given the recorded input, shows the same frames
 // at the same ticks, so a goal lesson's comparison is the one an
-// uninterrupted run would answer, and the tour's runner tells the page of
-// it once.
+// uninterrupted run would answer. An InStep over two programs drops the
+// frame waiting for its pair when either runs again (Restart), so it
+// compares no frame from before a seek with one from after.
 //
 // # Pictures in step
 //
@@ -158,18 +159,14 @@
 // other reads it from there. A live tick after a seek decides its input
 // again, since the record from the tick sought on was another course of
 // the run. A lead that has left the clock leaves its follower with nothing
-// held. A display may also be quiet for its first ticks (Quiet): through
-// them it answers nothing held, the pointer at 0, 0 with its button up,
-// whatever the reader does, and records that; a key still held after them
-// is answered from then on.
+// held.
 //
 // The tour runs a goal lesson whose goal moves as two pictures on one
 // clock, the solution on the goal's and the reader's program on theirs,
 // and pauses, seeks and stops both together. The solution's display
-// follows the reader's, which is quiet through the last tick the lesson
-// compares (tourpackages.ScreenTicks): the goal's frames were recorded
-// with no input, so the reader's input reaches neither program before the
-// comparison, and after it a game's goal follows the reader's steering.
+// follows the reader's from the first tick, so a game's goal follows the
+// reader's steering, and the two programs' frames are compared tick by
+// tick (InStep, "Comparing frames").
 //
 // # Recording
 //
@@ -197,19 +194,31 @@
 // other steps) answers no sentence.
 //
 // The tour's goal lessons check a reader's picture against a goal whose
-// picture may move, so what they compare of a run is two frames, which a
-// Watch over the run's display keeps (Seen): the first frame the program
-// presents, and the frame on the screen when it asks for the input after
-// a later tick, the last tick of the tour's recording screen
-// (tourpackages.ScreenTicks). A program that asks fewer times, one that
-// shows a picture once or whose screen closes sooner, shows no later
-// frame, and a goal whose program has ended by then records none. CompareSeen compares
-// the first frames, and when the goal has a later frame the later ones,
-// each with Compare. Its sentence is Compare's for the first frames, or
-// for the later ones StartsRight and then Compare's sentence, or
-// StopsMoving for a run with no later frame, and it says which frames
-// differ, so the tour can hold both pictures at that tick. The tour's drawing run
-// (cmd/nomi-wasm's draw.go), its run where the page cannot draw (nomiRun,
-// mode "frame") and the doctest, which refuses a lesson whose starter
-// already matches its goal, all watch a run this way.
+// picture may move. A goal's record is two frames, which a Watch over the
+// run's display keeps (Seen): the first frame the program presents, and
+// the frame on the screen when it asks for the input after a later tick,
+// the last tick of the tour's recording screen (tourpackages.ScreenTicks).
+// A program that asks fewer times, one that shows a picture once or whose
+// screen closes sooner, shows no later frame, and a goal whose program has
+// ended by then records none. CompareSeen compares the first frames, and
+// when the goal has a later frame the later ones, each with Compare. Its
+// sentence is Compare's for the first frames, or for the later ones
+// StartsRight and then Compare's sentence, or StopsMoving for a run with
+// no later frame, and it says which frames differ. The doctest, which
+// refuses a lesson whose starter already matches its goal, the tour's run
+// where the page cannot draw (nomiRun, mode "frame"), and its drawing run
+// beside a goal that stands still judge a run this way.
+//
+// Beside a goal that moves, the tour's drawing run (cmd/nomi-wasm's
+// draw.go) runs the solution on the goal's picture, on the reader's input,
+// and judges the reader's run by it instead (InStep): the frame each
+// program draws at a tick (Browser.OnShow) with the other's at that tick,
+// with Compare, for every tick both draw. InStep keeps only the frame
+// waiting for its pair. It settles a difference at the first tick whose
+// frames differ, and a match once the frames have been the same at every
+// tick through ScreenTicks, and goes on comparing after a match to settle
+// the first difference after it. Each is told once, and nothing after a
+// difference, and nothing once either run has ended (End). A run that
+// ends with nothing told is judged by the goal's record, as the doctest
+// judges it.
 package stdcanvas

@@ -17,8 +17,8 @@ import (
 // and returns at once; each run reports to the page through the object it
 // was given. The pictures share one clock (stdcanvas.Clock), so their
 // programs pass their ticks together: a goal lesson whose goal moves runs
-// the goal's program beside the reader's, on the reader's input once the
-// ticks the lesson compares have passed (follow). One block's pictures are
+// the goal's program beside the reader's, on the reader's input, and
+// compares their frames tick by tick (follow). One block's pictures are
 // live at a time: starting them stops the ones before (their screens'
 // Stop) and waits for them to return before loading the next.
 
@@ -34,16 +34,20 @@ type liveRun struct {
 var live *liveRun
 
 // pageScreen is the screen a drawing run draws on: a Browser over the
-// page's canvas, watched to the tick a goal lesson compares
+// page's canvas, watched to the tick a goal lesson's recording ends
 // (tourpackages.ScreenTicks). For a goal lesson it holds the goal, and
-// tells the page once how the run compares with it. Beside a goal that
-// moves, its Browser answers nothing held up to that tick (follow), as the
-// goal's recording did.
+// tells the page how the run compares with it (compare). Beside a goal
+// that moves it holds the comparison of the two programs' frames, which
+// both pictures' frames reach (drawing.judge).
 type pageScreen struct {
 	*stdcanvas.Watch
 	page js.Value
 	goal *stdcanvas.Seen // nil when the run has no goal
-	// compared is set once the page has heard the comparison.
+	// beside compares the run's frames with those of the goal's program
+	// beside it, for a goal that moves, or is nil.
+	beside *stdcanvas.InStep
+	// compared is set once the page has heard how the run compares with a
+	// goal that stands still, or how it ended.
 	compared bool
 }
 
@@ -52,48 +56,64 @@ func (s *pageScreen) Present(frame stdcanvas.Frame) {
 	s.compare(false)
 }
 
-func (s *pageScreen) NextInput() (stdcanvas.Input, bool) {
-	in, open := s.Watch.NextInput()
-	s.compare(false)
-	return in, open
-}
-
-// compare tells the page how the run compares with the goal, once, in a
-// run with a goal, as soon as that is known: at the first frame when it
-// differs from the goal's or the goal has no later frame, else once the run has
-// shown its later frame, and at the latest when the run ends (ended), an
-// ending with no frame compared as an empty frame and one with no later
-// frame as a picture that stops moving. A seek that runs the program again
-// tells the page nothing more: the watch then watches the run that starts
-// again, which shows the same frames at the same ticks.
+// compare tells the page how the run compares with its goal, in a run with
+// a goal, as soon as that is known. It is the one place the page hears it
+// from.
+//
+// A goal that stands still is judged by its recorded first frame, once:
+// at the run's first frame, or when the run ends (ended), an ending with
+// no frame compared as an empty frame.
+//
+// A goal that moves is judged by its program running beside the run,
+// frame by frame (stdcanvas.InStep, which the frames both pictures draw
+// reach through shown): a difference when the frames of a tick first
+// differ, a match once they have been the same through the recording's
+// last tick, and after a match the first difference. A run that ends with
+// none of these told is judged as the doctest judges it, by the goal's
+// recorded frames (comparison), an ending with no later frame as a
+// picture that stops moving.
 func (s *pageScreen) compare(ended bool) {
-	if s.goal == nil || s.compared {
+	if s.goal == nil {
 		return
 	}
 	yours, drew := s.Seen()
-	if !ended {
-		if !drew {
+	if s.beside != nil {
+		if v, tell := s.beside.Verdict(); tell {
+			s.page.Call("compared", verdict(v, yours.First))
 			return
 		}
-		// A first frame that is the goal's waits for the later frame, when
-		// the goal has one. CompareSeen cannot say this: it answers a run
-		// with no later frame as one that stopped moving.
-		if same, _ := stdcanvas.Compare(s.goal.First, yours.First); same && s.goal.Later != nil && yours.Later == nil {
+		if !ended || s.beside.End() {
 			return
 		}
+	} else if s.compared || !ended && !drew {
+		return
 	}
 	s.compared = true
 	s.page.Call("compared", comparison(*s.goal, yours))
 }
 
+// shown takes a frame one of the two pictures beside a goal that moves
+// drew at tick, the goal's when goal is set, and tells the page what it
+// settles (compare).
+func (s *pageScreen) shown(goal bool, tick int, frame stdcanvas.Frame) {
+	s.beside.Shown(goal, tick, frame)
+	s.compare(false)
+}
+
 // drawing is one picture of a block that draws: its program's source, the
-// page's side of its run, its goal, and the screen it draws on.
+// page's side of its run, its goal, the screen it draws on and the screen
+// its program draws on through it. judge is the reader's screen when the
+// picture is one of the two beside a goal that moves, whose frames it
+// compares, and solution is set for the goal's picture of the two.
 type drawing struct {
-	src    string
-	page   js.Value
-	goal   *stdcanvas.Seen
-	screen *stdcanvas.Browser
-	events map[string]any
+	src      string
+	page     js.Value
+	goal     *stdcanvas.Seen
+	screen   *stdcanvas.Browser
+	ps       *pageScreen
+	events   map[string]any
+	judge    *pageScreen
+	solution bool
 }
 
 // draw starts the pictures of a block that draws, args[0], an array of
@@ -120,11 +140,12 @@ type drawing struct {
 // main returns.
 //
 // goal, when given, is a goal lesson's goal, its solution's first frame as
-// text, and later its later frame, or "" for a goal that stands still.
-// The run then compares what it shows with them, as runForFrame does, and
-// calls compared with the answer as soon as it is known
-// (pageScreen.compare), so a game that runs on is judged by its first
-// frames. A run that ends with no error before that is compared as it
+// text, and later its later frame, or "" for a goal that stands still. A
+// goal that moves comes with the solution as a second picture, which has
+// no goal. The run calls compared as soon as it knows how it compares
+// with the goal (pageScreen.compare): once for a goal that stands still,
+// and beside a goal that moves a match and then perhaps a difference. A
+// run that ends with no error before anything was told is compared as it
 // ended, before done.
 func draw(this js.Value, args []js.Value) any {
 	if len(args) < 1 || args[0].Type() != js.TypeObject {
@@ -155,7 +176,13 @@ func draw(this js.Value, args []js.Value) any {
 		}
 		d.screen = clock.Browser(pic.Get("context"))
 		d.screen.Record()
-		d.screen.OnShow(func(tick int) { d.page.Call("presented", tick) })
+		d.screen.OnShow(func(frame stdcanvas.Frame, tick int) {
+			d.page.Call("presented", tick)
+			if d.judge != nil {
+				d.judge.shown(d.solution, tick, frame)
+			}
+		})
+		d.ps = &pageScreen{Watch: stdcanvas.NewWatch(d.screen, tourpackages.ScreenTicks), page: d.page, goal: d.goal}
 		d.events = d.screen.Events()
 		drawings = append(drawings, d)
 		answers[i] = d.events
@@ -191,13 +218,23 @@ func draw(this js.Value, args []js.Value) any {
 	return answers
 }
 
-// follow gives a goal lesson's pictures one input: in a run with a goal
-// and a partner picture, the goal's program follows the reader's, whose
-// screen the page sends its keys and pointer to (stdcanvas.Browser.Follow).
-// The reader's screen answers nothing held through the ticks the lesson
-// compares (Quiet), since the goal's frames were recorded with no input,
-// so the reader's steering reaches the two programs only after them. A run
+// follow gives a goal lesson's pictures one input and one comparison: in a
+// run with a goal and a partner picture, the goal's program follows the
+// reader's, whose screen the page sends its keys and pointer to
+// (stdcanvas.Browser.Follow), from the first tick, and each frame either
+// draws goes to the reader's screen's comparison (pageScreen.shown). A run
 // with no goal is left as it is.
+//
+// The frames compared at a tick are of one course of the two runs. Both
+// programs answer the same input at each tick, the reader's record of it.
+// A seek changes the input only of the ticks after the one it seeks, and
+// a program that had drawn a frame past that tick runs again from its
+// start: that drops the frame waiting for its pair (InStep.Restart), and
+// the replay draws no frame but the tick sought's, whose input is the
+// record's. No live tick comes until both programs have been sought and
+// resumed, so a frame drawn before a seek, of a tick past it, never meets
+// one drawn after. A verdict told is not told again (InStep), so a replay
+// of ticks compared before tells nothing.
 func follow(drawings []*drawing) {
 	var reader *drawing
 	for _, d := range drawings {
@@ -208,9 +245,11 @@ func follow(drawings []*drawing) {
 	if reader == nil || len(drawings) < 2 {
 		return
 	}
-	reader.screen.Quiet(tourpackages.ScreenTicks)
+	reader.ps.beside = stdcanvas.NewInStep(tourpackages.ScreenTicks)
 	for _, d := range drawings {
+		d.judge = reader.ps
 		if d != reader {
+			d.solution = true
 			d.screen.Follow(reader.screen)
 		}
 	}
@@ -219,22 +258,28 @@ func follow(drawings []*drawing) {
 // run runs the picture's program on its screen, and its tests after, and
 // tells the page how it ended. A seek to an earlier tick runs main again
 // (stdcanvas.Browser.Ended). Its screen is stopped however the run ends,
-// so it leaves the clock and the block's other pictures go on without it.
+// so it leaves the clock and the block's other pictures go on without it,
+// and beside a goal that moves nothing more is compared.
 func (d *drawing) run() {
-	ps := &pageScreen{Watch: stdcanvas.NewWatch(d.screen, tourpackages.ScreenTicks), page: d.page, goal: d.goal}
-	res := runSource(d.src, ps, true, func() {
+	res := runSource(d.src, d.ps, true, func() {
 		d.screen.Stop()
 		d.page.Call("drawn")
 	}, func() bool {
 		if !d.screen.Ended() {
 			return false
 		}
-		ps.Restart()
+		d.ps.Restart()
+		if d.judge != nil {
+			d.judge.beside.Restart()
+		}
 		return true
 	})
 	d.screen.Stop()
 	if res.(map[string]any)["error"] == "" {
-		ps.compare(true)
+		d.ps.compare(true)
+	}
+	if d.judge != nil {
+		d.judge.beside.End()
 	}
 	d.page.Call("done", res)
 	// The page drops these with the run, and a later call of one would

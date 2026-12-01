@@ -28,8 +28,8 @@ type Browser struct {
 	clock *Clock
 	// onStage hears each new stage a frame names (OnStage), or is nil.
 	onStage func(Stage)
-	// onShow hears the tick of each frame drawn (OnShow), or is nil.
-	onShow func(tick int)
+	// onShow hears each frame drawn and its tick (OnShow), or is nil.
+	onShow func(frame Frame, tick int)
 	// last is the frame drawn last, which Resize draws again.
 	last Frame
 
@@ -65,8 +65,6 @@ type Browser struct {
 	settled   int
 	// lead is the display whose input this one answers (Follow), or nil.
 	lead *Browser
-	// quiet is how many ticks from the start answer nothing held (Quiet).
-	quiet int
 	// from is the first tick whose frame is drawn: 0, or the tick a seek
 	// asked for. Before it NextInput answers at once from seen, and
 	// Present draws nothing (package doc, "Seeking").
@@ -94,10 +92,10 @@ func newBrowser(ctx js.Value, ticks <-chan time.Time) *Browser { return newClock
 // width, so the frame fills it as the page's canvas will show it.
 func (b *Browser) OnStage(f func(Stage)) { b.onStage = f }
 
-// OnShow has f hear the tick of each frame the display draws, for a page
-// that shows the program's time. A frame a seek's replay passes is not
-// drawn, so f hears only the ticks the reader sees.
-func (b *Browser) OnShow(f func(tick int)) { b.onShow = f }
+// OnShow has f hear each frame the display draws and its tick, for a page
+// that shows the program's time or compares its frames. A frame a seek's
+// replay passes is not drawn, so f hears only the frames the reader sees.
+func (b *Browser) OnShow(f func(frame Frame, tick int)) { b.onShow = f }
 
 // Record has the display keep the input it answers at each tick, which a
 // seek replays (Seek). A page that seeks asks for it. One that does not
@@ -121,17 +119,6 @@ func (b *Browser) Follow(lead *Browser) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.lead = lead
-}
-
-// Quiet has the display answer every tick up to and including ticks with
-// nothing held, the pointer at 0, 0 and its button up, whatever the
-// reader does, and record that. What the reader holds meanwhile is kept,
-// so a key still held at the tick after is answered from then on. A press
-// during those ticks is dropped.
-func (b *Browser) Quiet(ticks int) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	b.quiet = ticks
 }
 
 // Key reports the key code (a KeyboardEvent.code) going down or up. A key
@@ -456,10 +443,9 @@ func (b *Browser) answer(live bool) Input {
 // decided. A tick a seek passes is the record's, or nothing held past it,
 // which then extends the record. A live tick this course of the run has
 // decided already, for whichever of the display and its follower read it
-// first, is the record's. Any other live tick is decided now: nothing held
-// through the quiet ticks (Quiet), else what the reader holds, and it
-// replaces the record from there, which was another course's. b.mu is
-// held.
+// first, is the record's. Any other live tick is decided now, as what the
+// reader holds, and it replaces the record from there, which was another
+// course's. b.mu is held.
 func (b *Browser) inputAt(n int, live bool) Input {
 	nothing := Input{Keys: []string{}}
 	if !live {
@@ -474,15 +460,12 @@ func (b *Browser) inputAt(n int, live bool) Input {
 	if b.recording && n < b.settled {
 		return b.seen[n]
 	}
-	in := nothing
-	if n >= b.quiet {
-		keys := make([]string, 0, len(b.held))
-		for code := range b.held {
-			keys = append(keys, code)
-		}
-		slices.Sort(keys)
-		in = Input{Keys: keys, PointerX: b.pointerX, PointerY: b.pointerY, PointerDown: b.down, PointerPressed: b.pressed}
+	keys := make([]string, 0, len(b.held))
+	for code := range b.held {
+		keys = append(keys, code)
 	}
+	slices.Sort(keys)
+	in := Input{Keys: keys, PointerX: b.pointerX, PointerY: b.pointerY, PointerDown: b.down, PointerPressed: b.pressed}
 	b.pressed = false
 	if b.recording && n <= len(b.seen) {
 		b.seen = append(b.seen[:n], in)
@@ -544,7 +527,7 @@ func (b *Browser) show(frame Frame, tick int) {
 	b.last = frame
 	b.draw(frame)
 	if b.onShow != nil {
-		b.onShow(tick)
+		b.onShow(frame, tick)
 	}
 }
 
