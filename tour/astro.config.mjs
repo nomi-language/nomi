@@ -98,6 +98,7 @@ const referenceItems = [
 		'passwords',
 		'path',
 		'phrase',
+		'picture',
 		'plural',
 		'presence',
 		'process',
