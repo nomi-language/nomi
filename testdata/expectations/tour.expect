@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 532
-declared-cases 214
+records 535
+declared-cases 215
 failing 23
 C app-fields.md:L105
 E 0
@@ -254,7 +254,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L18
+C book/a-small-game.md:L17
 E 0
 N 0
 H b06efe5041872cd8f7532830da513c9f8ccdb8bfb9411996bcc0f5137759dd15
@@ -289,12 +289,12 @@ T dbg line 14: input.keys = Set[]
 T dbg line 14: input.keys = Set[]
 T dbg line 14: input.keys = Set[]
 T
-C book/a-small-game.md:L180
+C book/a-small-game.md:L179
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L287
+C book/a-small-game.md:L286
 E 0
 N 0
 H e84b1aff2766d9ac645ee109e2192c7c2510caa0b9687bc75d8eaffa02f02910
@@ -302,12 +302,12 @@ T dbg line 12: step(ship, nothing).x = 0
 T dbg line 13: step(ship, right).x = 4
 T dbg line 14: step(ship, both).x = 0
 T
-C book/a-small-game.md:L380
+C book/a-small-game.md:L379
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L580
+C book/a-small-game.md:L579
 E 1
 N 1
 H 48603d659f844775dc593dba3a6fcaa8a955687ce3d5f6981920d8f5828cc37e
@@ -325,7 +325,7 @@ T       step(ship, left).x
 T         = 0
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L764
+C book/a-small-game.md:L763
 E 1
 N 1
 H 30ac2664c0b45230829a769ebe6a32de1a26556c9d8f0efd13cf4b8611339a98
@@ -339,7 +339,7 @@ T       game
 T         = Game{score: 0, ship: Ship{speed: 4, x: 0, y: 0}, star: Star{x: 0, y: 100}}
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L936
+C book/a-small-game.md:L935
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -420,6 +420,25 @@ N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/and-or-not.md:L393
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/change-the-game.md:L199
+E 0
+N 1
+H 1668682f7011bf3700169e1c497972f8d91b602edc6019a5ffd80025977e92a0
+T ok a ship past the right wall is put back on it
+T ok a ship below the floor is put back on it
+T ok a ship in the middle stays where it is
+T test result: ok. 3 passed, 0 failed
+T
+C book/change-the-game.md:L261
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/change-the-game.md:L34
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

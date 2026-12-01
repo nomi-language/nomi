@@ -256,6 +256,7 @@ export default defineConfig({
 								{ label: '15. More than one file', link: '/book/more-than-one-file/' },
 								{ label: '16. Remembering', link: '/book/remembering/' },
 								{ label: '17. A small game', link: '/book/a-small-game/' },
+								{ label: '18. Project: Change the game', link: '/book/change-the-game/' },
 							],
 						},
 					],

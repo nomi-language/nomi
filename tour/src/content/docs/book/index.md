@@ -62,8 +62,8 @@ Only the first five of these chapters are written.
     of its own
 16. [Remembering](/book/remembering/): a ship that drifts and bounces
 17. [A small game](/book/a-small-game/): the ship catches a star
-18. Project: change the game, with a second star, walls or a different
-    ship
+18. [Project: Change the game](/book/change-the-game/): walls, a second
+    star, or a different ship
 
 ### Parts still to come
 

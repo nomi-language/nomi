@@ -1,7 +1,6 @@
 ---
 title: "17. A small game"
 description: "Learn Programming with Nomi, chapter 17: read the keys the reader holds, steer a ship with them, and keep a ship, a star and a score in one state."
-next: false
 ---
 
 Every program so far did the same thing each time you ran it. A game does
@@ -1254,4 +1253,5 @@ Restore
   a test check what a key does.
 - `${name}` inside a string stands for the value of that name.
 
-Chapter 18, Project: change the game, comes next. It is not written yet.
+Next: [Change the game](/book/change-the-game/), the project that ends
+Part 2.
