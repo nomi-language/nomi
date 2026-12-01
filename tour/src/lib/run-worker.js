@@ -45,8 +45,12 @@
 //                                            // stage: where it failed ("compile", "run",
 //                                            // "tests"; cmd/nomi-wasm's stages), or ""; after a
 //                                            // "frame" run, compared: { frame, matches, difference }
-//        { id, kind: "frame", tick }         // a drawing run drew the frame of tick (the
-//                                            // page's tick readout and frame budget)
+//        { id, kind: "frame", tick, output? } // a drawing run drew the frame of tick (the
+//                                            // page's tick readout and frame budget);
+//                                            // output: what the program wrote at that
+//                                            // tick, "" for nothing, present on the run's
+//                                            // first frame and when it differs from the
+//                                            // last one posted
 //        { id, kind: "drawn" }               // a drawing run's main returned; its tests run
 //        { id, kind: "compared", compared }  // a drawing run with a goal: how its frames
 //                                            // compare, { frame, matches, difference, tick };
@@ -377,10 +381,13 @@ function comparedOf(c) {
 // first, as a run's do; one whose analysis stopped the runtime ends there.
 // A run's end comes later, through done, as the "run" answer a plain run
 // posts, its tests' report included. done can come before nomiDraw
-// returns, for a goal that is no frame. A goal lesson's run (goal, and
-// later for a goal that moves) also posts how what it shows compares with
-// the goal: once, or beside a goal that moves a match and then perhaps a
-// difference.
+// returns, for a goal that is no frame. Each frame drawn posts its tick,
+// and the output the program wrote at that tick when it is not the output
+// the run posted last, so a program that prints nothing, or the same at
+// every tick, posts no text after its first frame. A goal lesson's run
+// (goal, and later for a goal that moves) also posts how what it shows
+// compares with the goal: once, or beside a goal that moves a match and
+// then perhaps a difference.
 function drawPictures(pictures) {
   const starting = [];
   for (const p of pictures) {
@@ -391,7 +398,7 @@ function drawPictures(pictures) {
     else starting.push(p);
   }
   if (!starting.length) return;
-  const runs = starting.map((p) => ({ id: p.id, events: null, ended: false }));
+  const runs = starting.map((p) => ({ id: p.id, events: null, ended: false, output: null }));
   const r = callGo(() =>
     self.nomiDraw(
       starting.map((p, i) => ({
@@ -400,8 +407,13 @@ function drawPictures(pictures) {
         goal: p.goal,
         later: p.later || "",
         page: {
-          presented(tick) {
-            postMessage({ id: p.id, kind: "frame", tick });
+          presented(tick, output) {
+            if (output === runs[i].output) {
+              postMessage({ id: p.id, kind: "frame", tick });
+              return;
+            }
+            runs[i].output = output;
+            postMessage({ id: p.id, kind: "frame", tick, output });
           },
           drawn() {
             postMessage({ id: p.id, kind: "drawn" });

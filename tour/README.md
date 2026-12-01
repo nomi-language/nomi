@@ -197,6 +197,20 @@ worker and says the program stopped responding. No budget runs while the
 program is paused or held by a seek, and the one it was in starts again
 whole when it goes on.
 
+An animation's output panel shows what its program wrote at the tick on
+screen: from the answer of that tick's input up to its frame, and for tick
+0 everything before the first frame. The Go side keeps the run's output a
+tick at a time (`pageScreen.NextInput` in `cmd/nomi-wasm/draw.go`) and hands
+each frame drawn its tick's output, so the frame of a tick a seek asked for
+comes with that tick's output alone, not the replayed ticks'. The worker
+adds it to the frame's message only when it is not the output it sent last
+(`{ kind: "frame", tick, output }`), and the page renders it only when it
+is not what the panel shows. Once the run has printed anything the panel
+stays in place, empty at a tick with no output, through the run's end,
+whose output is its last tick's and what came after; a run that never
+prints leaves it silent. A still picture's panel shows the run's output
+when it ends, and a goal lesson's shows only the reader's program's.
+
 A lesson that draws and has tests checks its
 tests alone (`nomiRun`'s mode `tests`). A goal lesson, one with no tests,
 gets a second picture, "Goal", beside its own, "Yours" (`.nomi-goal-pair`
