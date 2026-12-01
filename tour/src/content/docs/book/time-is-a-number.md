@@ -184,9 +184,9 @@ Whatever depends on it changes as time passes.
 
 ## Predict it
 
-When a picture moves, it helps to ask where it will be at one moment. The
-word `dbg` shows a value: put it in front of anything, and the page prints
-what that thing is, with the line it is on.
+When a picture moves, it helps to ask where it will be at one moment.
+`dbg`, from chapter 5, answers that: it prints a value, with the line it
+is on.
 
 This program draws nothing. It asks where the sun is at three ticks.
 Decide the three numbers, then press **Show me**.

@@ -112,9 +112,15 @@ in it.
    **Run**.
 2. In the `tree` function, change `.Green` to `.Orange` and press **Run**.
    All five trees turn orange.
+3. In the `tree` function, add a line above `trunk =`: `dbg x`. Press
+   **Run** and read **Output**, under the picture. There is one line for
+   each call, with the `x` that call handed over.
 
 The tree is written once. Every call draws it again, so one change in the
 function changes every tree.
+
+A `dbg` inside a function shows what the function was given. That is the
+first thing to look at when a shape lands in the wrong place.
 
 ```nomi-run
 import

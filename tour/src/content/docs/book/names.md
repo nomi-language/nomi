@@ -111,6 +111,62 @@ rectangle: 170 + 40 is 210, so the roof is 210 wide. These are the signs:
 - `/` divides, and drops anything left over. `width / 2` is half the
   width, and `7 / 2` is 3.
 
+## Looking at a value
+
+A picture shows what a program drew. It does not show the numbers the
+program worked with. The word `dbg` does: put it in front of a value, and
+the page prints that value under the picture. The program below is the
+house with the flat roof. Follow these steps.
+
+1. Under the line `width = 170`, add a line: `dbg width`. Press **Run**
+   and read **Output**, under the picture. It says `width = 170`, and the
+   line of the program the `dbg` is on.
+2. Under that, add `dbg width + 40`. Press **Run**. The second line of
+   output is 210: the roof's width, worked out.
+3. Add `dbg width / 2` and `dbg 7 / 2`, and check them against what the
+   list of signs above says.
+
+```nomi-run frame
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    width = 170
+
+    wall =
+        picture.rectangle(width, 110)
+        |> picture.fill(.Orange)
+
+    roof =
+        picture.rectangle(width + 40, 20)
+        |> picture.fill(.Red)
+        |> picture.move(0, 65)
+
+    [wall, roof]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 170, height: 110, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Save
+Move{x: 0, y: 65}
+Rectangle{width: 210, height: 20, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+-->
+
+`dbg` is short for debug: finding out why a program does not do what you
+meant. When a picture is not what you expected, print the values it was
+made from and read them. The line number tells you which `dbg` printed
+which line when there are several.
+
+A `dbg` changes nothing in the picture. Take it out when you have your
+answer.
+
 ## Change it
 
 The program below is the first one again. Make this change in it.
@@ -363,6 +419,8 @@ Restore
   out before it uses the result.
 - A name that is never used stops the program, since it is nearly always
   a mistake.
+- `dbg` in front of a value prints it under the picture, with the line
+  it is on.
 
 Next: [Your own shapes](/book/your-own-shapes/), where you write a
 function of your own.
