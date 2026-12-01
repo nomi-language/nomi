@@ -298,12 +298,12 @@ T
 C book/a-small-game.md:L756
 E 1
 N 1
-H 1a78e1051e87dd2cba91a9218ea301a46246949c925616d45b33e59507aa5424
+H 30ac2664c0b45230829a769ebe6a32de1a26556c9d8f0efd13cf4b8611339a98
 T ok the star is on the ship
 T ok the star is far to the right
 T FAIL the star is far above
 T   line 29: assertion failed
-T     assert not caught(game)
+T     assert not has_caught(game)
 T     values:
 T       game
 T         = Game{score: 0, ship: Ship{speed: 4, x: 0, y: 0}, star: Star{x: 0, y: 100}}
@@ -493,12 +493,12 @@ T dbg line 4: hour(50) = 5
 T dbg line 5: is_morning(50) = True
 T dbg line 6: is_morning(150) = False
 T
-C book/decisions.md:L274
+C book/decisions.md:L278
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L361
+C book/decisions.md:L365
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -661,11 +661,11 @@ T
 C book/remembering.md:L592
 E 1
 N 1
-H 06bf09e931fd6b14ee191e77118b25278575ade47d728a43cd73481da6aff14a
+H 771c16dfd2ede20d708bf50171f2162dc057923ff85e8fdf002920b223eb4b8a
 T ok past the right wall
 T FAIL past the left wall
 T   line 17: assertion failed
-T     assert at_wall(ship)
+T     assert is_at_wall(ship)
 T     values:
 T       ship
 T         = Ship{speed: -2, x: -151, y: 0}

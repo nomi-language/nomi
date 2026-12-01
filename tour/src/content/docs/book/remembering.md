@@ -319,10 +319,10 @@ end
 fn step(ship: Ship, _input: canvas.Input) -> Ship
     moved = {..ship, x: ship.x + ship.speed}
 
-    if at_wall(moved) then turned(moved) else moved
+    if is_at_wall(moved) then turned(moved) else moved
 end
 
-fn at_wall(ship: Ship) -> Bool
+fn is_at_wall(ship: Ship) -> Bool
     ship.x > 150 or ship.x < -150
 end
 
@@ -394,11 +394,11 @@ Restore
 `step` now does two things. It makes `moved`, the ship one step further
 along. Then it asks a question about it and hands back one of two ships.
 
-- `at_wall` answers `True` when the ship has gone past 150 on the right
+- `is_at_wall` answers `True` when the ship has gone past 150 on the right
   or -150 on the left.
 - `turned` hands back a copy with the speed flipped. The minus sign in
   front of `ship.speed` makes 2 into -2 and -2 into 2.
-- `if at_wall(moved) then turned(moved) else moved` picks the turned ship
+- `if is_at_wall(moved) then turned(moved) else moved` picks the turned ship
   at a wall and the moved one everywhere else.
 
 After a turn the speed stays flipped, because it is part of the state.
@@ -585,7 +585,7 @@ Restore
 
 ### A wall on both sides
 
-`at_wall` should be `True` when a ship is past 150 on the right or past
+`is_at_wall` should be `True` when a ship is past 150 on the right or past
 -150 on the left. It only knows about the right wall. Fix it until all
 three tests pass.
 
@@ -593,7 +593,7 @@ three tests pass.
 // FILE: main.nomi
 import space.Ship
 
-fn at_wall(ship: Ship) -> Bool
+fn is_at_wall(ship: Ship) -> Bool
     ship.x > 150
 end
 
@@ -601,19 +601,19 @@ end
 test "past the right wall"
     ship = Ship{x: 151, y: 0, speed: 2}
 
-    assert at_wall(ship)
+    assert is_at_wall(ship)
 end
 
 test "past the left wall"
     ship = Ship{x: -151, y: 0, speed: -2}
 
-    assert at_wall(ship)
+    assert is_at_wall(ship)
 end
 
 test "in the middle"
     ship = Ship{x: 0, y: 0, speed: 2}
 
-    assert not at_wall(ship)
+    assert not is_at_wall(ship)
 end
 
 // FILE: space.nomi
@@ -656,7 +656,7 @@ Join two questions with or, as in chapter 12. The second asks whether x is less 
 // FILE: main.nomi
 import space.Ship
 
-fn at_wall(ship: Ship) -> Bool
+fn is_at_wall(ship: Ship) -> Bool
     ship.x > 150 or ship.x < -150
 end
 
@@ -664,19 +664,19 @@ end
 test "past the right wall"
     ship = Ship{x: 151, y: 0, speed: 2}
 
-    assert at_wall(ship)
+    assert is_at_wall(ship)
 end
 
 test "past the left wall"
     ship = Ship{x: -151, y: 0, speed: -2}
 
-    assert at_wall(ship)
+    assert is_at_wall(ship)
 end
 
 test "in the middle"
     ship = Ship{x: 0, y: 0, speed: 2}
 
-    assert not at_wall(ship)
+    assert not is_at_wall(ship)
 end
 
 // FILE: space.nomi
@@ -715,7 +715,7 @@ end
 
 This ship should bounce between the top and the bottom, as the goal's
 does, turning around when its `y` goes above 120 or below -120. It rises
-and never comes back. Fix `at_wall`.
+and never comes back. Fix `is_at_wall`.
 
 ```nomi-run lesson
 // FILE: main.nomi
@@ -734,10 +734,10 @@ end
 fn step(ship: Ship, _input: canvas.Input) -> Ship
     moved = {..ship, y: ship.y + ship.speed}
 
-    if at_wall(moved) then turned(moved) else moved
+    if is_at_wall(moved) then turned(moved) else moved
 end
 
-fn at_wall(ship: Ship) -> Bool
+fn is_at_wall(ship: Ship) -> Bool
     ship.x > 150 or ship.x < -150
 end
 
@@ -807,7 +807,7 @@ Restore
 -->
 
 ```nomi-hint
-This ship moves along y, and at_wall asks about x, so its answer is never True.
+This ship moves along y, and is_at_wall asks about x, so its answer is never True.
 ```
 
 ```nomi-hint
@@ -831,10 +831,10 @@ end
 fn step(ship: Ship, _input: canvas.Input) -> Ship
     moved = {..ship, y: ship.y + ship.speed}
 
-    if at_wall(moved) then turned(moved) else moved
+    if is_at_wall(moved) then turned(moved) else moved
 end
 
-fn at_wall(ship: Ship) -> Bool
+fn is_at_wall(ship: Ship) -> Bool
     ship.y > 120 or ship.y < -120
 end
 

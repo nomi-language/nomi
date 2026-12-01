@@ -386,7 +386,7 @@ Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 ### A light that blinks at night
 
 This lamp is lit all night. Make it blink at night instead. The program
-has a function `blinking` for that, which nothing calls yet: it says
+has a function `is_blinking` for that, which nothing calls yet: it says
 `True` for 10 ticks and `False` for the next 10. The lamp should stay dark
 all day, as it does now.
 
@@ -423,7 +423,7 @@ fn lamp(tick: Int) -> picture.Picture
     |> picture.fill(if not is_day(tick) then .Yellow else .Gray)
 end
 
-fn blinking(tick: Int) -> Bool
+fn is_blinking(tick: Int) -> Bool
     tick % 20 < 10
 end
 ```
@@ -439,7 +439,7 @@ Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 -->
 
 ```nomi-hint
-The lamp is lit when two things are both true: it is not day, and blinking(tick) says True. Join the second question to the first with and.
+The lamp is lit when two things are both true: it is not day, and is_blinking(tick) says True. Join the second question to the first with and.
 ```
 
 ```nomi-solution
@@ -472,10 +472,10 @@ end
 
 fn lamp(tick: Int) -> picture.Picture
     picture.circle(30)
-    |> picture.fill(if not is_day(tick) and blinking(tick) then .Yellow else .Gray)
+    |> picture.fill(if not is_day(tick) and is_blinking(tick) then .Yellow else .Gray)
 end
 
-fn blinking(tick: Int) -> Bool
+fn is_blinking(tick: Int) -> Bool
     tick % 20 < 10
 end
 ```

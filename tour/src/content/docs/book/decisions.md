@@ -260,6 +260,10 @@ which is less than 12. Tick 150 is hour 15, which is not.
 name is easier to read than the comparison itself, and chapter 12 uses
 that.
 
+A function that answers yes or no gets a name that reads as a question.
+In Nomi such a name starts with `is_` or `has_`, as in `is_morning`, so
+that `if is_morning(tick)` reads the way you would say it.
+
 ## Your turn
 
 Each of these programs has a goal picture that changes. **Play** runs the
@@ -268,7 +272,7 @@ compare them at any tick. Change the program until yours does the same.
 
 ### A lamp the right way around
 
-This lamp should blink, starting lit: yellow when `blinking` says `True`,
+This lamp should blink, starting lit: yellow when `is_blinking` says `True`,
 and gray when it says `False`. It starts gray. Fix the `lamp` function.
 
 ```nomi-run lesson
@@ -292,10 +296,10 @@ end
 
 fn lamp(tick: Int) -> picture.Picture
     picture.circle(40)
-    |> picture.fill(if blinking(tick) then .Gray else .Yellow)
+    |> picture.fill(if is_blinking(tick) then .Gray else .Yellow)
 end
 
-fn blinking(tick: Int) -> Bool
+fn is_blinking(tick: Int) -> Bool
     tick % 40 < 20
 end
 ```
@@ -335,10 +339,10 @@ end
 
 fn lamp(tick: Int) -> picture.Picture
     picture.circle(40)
-    |> picture.fill(if blinking(tick) then .Yellow else .Gray)
+    |> picture.fill(if is_blinking(tick) then .Yellow else .Gray)
 end
 
-fn blinking(tick: Int) -> Bool
+fn is_blinking(tick: Int) -> Bool
     tick % 40 < 20
 end
 ```
@@ -465,7 +469,8 @@ Restore
 - The comparing signs are `<`, `>`, `<=`, `>=`, `==` and `!=`.
 - `if question then one else other` stands for the first value when the
   answer is `True` and the second when it is `False`.
-- A function can hand back a `Bool`, which gives a question a name.
+- A function can hand back a `Bool`, which gives a question a name. Its
+  name starts with `is_` or `has_`.
 
 Next: [And, or, not](/book/and-or-not/), where a window lights up only at
 night.
