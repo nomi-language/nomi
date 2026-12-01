@@ -455,6 +455,15 @@ stops fitting, and the code is refactored again. Often there is no right
 answer, for a name or for where a piece of code goes, only one that
 reads more clearly than another.
 
+This chapter's program shows it. The ship is drawn by `Ship.draw` and the
+sky by `draw_sky`, and you could argue that the two do not match. Some
+programmers would give the sky a type of its own so that both read the
+same way, and others would leave it as it is. That is a matter of taste.
+
+Do not let questions like these stop you. Build the thing first, with
+the names and the files that come to mind. A program that works can
+always be refactored later.
+
 ## Your turn
 
 ### A star in the sky
