@@ -20,8 +20,9 @@ const textFont = `24px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto C
 // Stop, which the page calls with what its reader does, Pause and Resume,
 // which it calls when its reader cannot see the canvas or pauses the
 // program and when the program may go on, and Seek, which sets the
-// program's time (Events). Its ticks come from its Clock, which other
-// displays may share.
+// program's time (Events), or from another display on its clock that it
+// follows (Follow). Its ticks come from its Clock, which other displays may
+// share.
 type Browser struct {
 	ctx   js.Value
 	clock *Clock
@@ -53,10 +54,19 @@ type Browser struct {
 	// many inputs NextInput has answered. The frame presented while it is
 	// n is the frame of tick n.
 	tick int
-	// recording is set by Record. seen is then the input answered at each
-	// tick, seen[n] at tick n+1, which a seek replays.
+	// recording is set by Record, and by a follower's Follow. seen is then
+	// the input answered at each tick, seen[n] at tick n+1, which a seek
+	// replays and a follower answers. A live tick before settled has been
+	// decided in this course of the run, by the display or its follower,
+	// whichever read it first, and is the record's; a live tick from
+	// settled on is decided anew (inputAt).
 	recording bool
 	seen      []Input
+	settled   int
+	// lead is the display whose input this one answers (Follow), or nil.
+	lead *Browser
+	// quiet is how many ticks from the start answer nothing held (Quiet).
+	quiet int
 	// from is the first tick whose frame is drawn: 0, or the tick a seek
 	// asked for. Before it NextInput answers at once from seen, and
 	// Present draws nothing (package doc, "Seeking").
@@ -96,6 +106,32 @@ func (b *Browser) Record() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.recording = true
+}
+
+// Follow has the display answer, at each tick, the input lead answers at
+// that tick, live and in a seek's replay, and never its own keys or
+// pointer (package doc, "Pictures in step"). lead is another display on
+// the same clock, which keeps its record (Record) for this display to
+// read. Once lead has left the clock the display answers nothing held.
+func (b *Browser) Follow(lead *Browser) {
+	if lead == b || lead.clock != b.clock {
+		panic("stdcanvas: a display follows another display on its clock")
+	}
+	lead.Record()
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.lead = lead
+}
+
+// Quiet has the display answer every tick up to and including ticks with
+// nothing held, the pointer at 0, 0 and its button up, whatever the
+// reader does, and record that. What the reader holds meanwhile is kept,
+// so a key still held at the tick after is answered from then on. A press
+// during those ticks is dropped.
+func (b *Browser) Quiet(ticks int) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.quiet = ticks
 }
 
 // Key reports the key code (a KeyboardEvent.code) going down or up. A key
@@ -242,6 +278,8 @@ func (b *Browser) Seek(tick int) {
 		return
 	}
 	b.from = max(tick, 0)
+	// The ticks from the one sought on are another course of the run.
+	b.settled = min(b.settled, b.from)
 	if b.from < b.tick {
 		b.again = true
 	}
@@ -349,7 +387,8 @@ func (b *Browser) Events() map[string]any {
 // NextInput waits for its clock's next tick and answers the input then
 // (Clock). While the display is paused it waits for Resume, and then for a
 // tick after it, so the program sees one tick for the whole pause. Before
-// the tick a seek asked for it answers at once (Seek).
+// the tick a seek asked for it answers at once (Seek). A display that
+// follows another answers that one's input at the tick (Follow).
 func (b *Browser) NextInput() (Input, bool) {
 	for {
 		b.mu.Lock()
@@ -358,7 +397,7 @@ func (b *Browser) NextInput() (Input, bool) {
 			return Input{}, false
 		}
 		if b.tick < b.from {
-			in := b.replay()
+			in := b.answer(false)
 			b.mu.Unlock()
 			return in, true
 		}
@@ -384,33 +423,71 @@ func (b *Browser) NextInput() (Input, bool) {
 			b.mu.Unlock()
 			return Input{}, false
 		}
-		keys := make([]string, 0, len(b.held))
-		for code := range b.held {
-			keys = append(keys, code)
-		}
-		slices.Sort(keys)
-		in := Input{Keys: keys, PointerX: b.pointerX, PointerY: b.pointerY, PointerDown: b.down, PointerPressed: b.pressed}
-		b.pressed = false
-		if b.recording {
-			// The record past this tick was another course of the run's.
-			b.seen = append(b.seen[:b.tick], in)
-		}
-		b.tick++
+		in := b.answer(true)
 		b.mu.Unlock()
 		return in, true
 	}
 }
 
-// replay answers the input of the next tick a seek passes: the record's,
-// or nothing held past it, which then extends the record. b.mu is held.
-func (b *Browser) replay() Input {
-	in := Input{Keys: []string{}}
-	if b.tick < len(b.seen) {
-		in = b.seen[b.tick]
-	} else if b.recording {
-		b.seen = append(b.seen, in)
+// answer is the input of the display's next tick, live or one a seek
+// passes, and counts the tick: its lead's input at that tick, for a
+// display that follows one (Follow), else its own. A lead that has left
+// the clock answers nothing held, and so does a lead whose program is to
+// run again, for the live tick it will not see, which then stays out of
+// its record. b.mu is held.
+func (b *Browser) answer(live bool) Input {
+	var in Input
+	if lead := b.lead; lead != nil {
+		lead.mu.Lock()
+		if lead.left || live && lead.again {
+			in = Input{Keys: []string{}}
+		} else {
+			in = lead.inputAt(b.tick, live)
+		}
+		lead.mu.Unlock()
+	} else {
+		in = b.inputAt(b.tick, live)
 	}
 	b.tick++
+	return in
+}
+
+// inputAt is the display's input at tick n+1, the one place it is
+// decided. A tick a seek passes is the record's, or nothing held past it,
+// which then extends the record. A live tick this course of the run has
+// decided already, for whichever of the display and its follower read it
+// first, is the record's. Any other live tick is decided now: nothing held
+// through the quiet ticks (Quiet), else what the reader holds, and it
+// replaces the record from there, which was another course's. b.mu is
+// held.
+func (b *Browser) inputAt(n int, live bool) Input {
+	nothing := Input{Keys: []string{}}
+	if !live {
+		if n < len(b.seen) {
+			return b.seen[n]
+		}
+		if b.recording && n == len(b.seen) {
+			b.seen = append(b.seen, nothing)
+		}
+		return nothing
+	}
+	if b.recording && n < b.settled {
+		return b.seen[n]
+	}
+	in := nothing
+	if n >= b.quiet {
+		keys := make([]string, 0, len(b.held))
+		for code := range b.held {
+			keys = append(keys, code)
+		}
+		slices.Sort(keys)
+		in = Input{Keys: keys, PointerX: b.pointerX, PointerY: b.pointerY, PointerDown: b.down, PointerPressed: b.pressed}
+	}
+	b.pressed = false
+	if b.recording && n <= len(b.seen) {
+		b.seen = append(b.seen[:n], in)
+		b.settled = n + 1
+	}
 	return in
 }
 

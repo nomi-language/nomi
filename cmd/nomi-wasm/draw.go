@@ -17,9 +17,10 @@ import (
 // and returns at once; each run reports to the page through the object it
 // was given. The pictures share one clock (stdcanvas.Clock), so their
 // programs pass their ticks together: a goal lesson whose goal moves runs
-// the goal's program beside the reader's. One block's pictures are live at
-// a time: starting them stops the ones before (their screens' Stop) and
-// waits for them to return before loading the next.
+// the goal's program beside the reader's, on the reader's input once the
+// ticks the lesson compares have passed (follow). One block's pictures are
+// live at a time: starting them stops the ones before (their screens'
+// Stop) and waits for them to return before loading the next.
 
 // liveRun is a block's drawing runs that have started and not all
 // returned.
@@ -35,7 +36,9 @@ var live *liveRun
 // pageScreen is the screen a drawing run draws on: a Browser over the
 // page's canvas, watched to the tick a goal lesson compares
 // (tourpackages.ScreenTicks). For a goal lesson it holds the goal, and
-// tells the page once how the run compares with it.
+// tells the page once how the run compares with it. Beside a goal that
+// moves, its Browser answers nothing held up to that tick (follow), as the
+// goal's recording did.
 type pageScreen struct {
 	*stdcanvas.Watch
 	page js.Value
@@ -157,6 +160,7 @@ func draw(this js.Value, args []js.Value) any {
 		drawings = append(drawings, d)
 		answers[i] = d.events
 	}
+	follow(drawings)
 	run := &liveRun{done: make(chan struct{})}
 	for _, d := range drawings {
 		run.screens = append(run.screens, d.screen)
@@ -185,6 +189,31 @@ func draw(this js.Value, args []js.Value) any {
 		}
 	}()
 	return answers
+}
+
+// follow gives a goal lesson's pictures one input: in a run with a goal
+// and a partner picture, the goal's program follows the reader's, whose
+// screen the page sends its keys and pointer to (stdcanvas.Browser.Follow).
+// The reader's screen answers nothing held through the ticks the lesson
+// compares (Quiet), since the goal's frames were recorded with no input,
+// so the reader's steering reaches the two programs only after them. A run
+// with no goal is left as it is.
+func follow(drawings []*drawing) {
+	var reader *drawing
+	for _, d := range drawings {
+		if d.goal != nil {
+			reader = d
+		}
+	}
+	if reader == nil || len(drawings) < 2 {
+		return
+	}
+	reader.screen.Quiet(tourpackages.ScreenTicks)
+	for _, d := range drawings {
+		if d != reader {
+			d.screen.Follow(reader.screen)
+		}
+	}
 }
 
 // run runs the picture's program on its screen, and its tests after, and

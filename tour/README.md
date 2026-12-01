@@ -209,8 +209,13 @@ still leaves the Run on "Yours" its one button. A goal that moves gives
 the pair one time control, under both pictures, and no Run: its Play
 runs the reader's program and also plays the solution on "Goal", its
 code still hidden, as a second picture of the same `draw` message. The
-two programs pass their ticks together, the goal's gets no keys, and the
-control holds and seeks both.
+two programs pass their ticks together, and the control holds and seeks
+both. Input goes only to the reader's picture, and a click on "Goal"
+gives the keys to "Yours". The reader's program gets nothing held
+through the recording screen's last tick, the ticks the lesson compares,
+and after them the solution gets the reader's input at each tick too
+(`stdcanvas.Browser.Quiet` and `Follow`), so a game's goal follows the
+reader's steering.
 The reader's drawing run carries the goal
 (`{ goal, later }` in its picture), and `nomiDraw` watches what the program
 shows (`stdcanvas.Watch`): its first frame, and its frame when it asks
