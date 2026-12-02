@@ -44,6 +44,7 @@ import
     canvas::host
     debug.Debug
     equatable.Equatable
+    float.Float
     hashable.Hashable
     int.{Int, PositiveInt}
     iter.Iter
@@ -393,8 +394,10 @@ pub fn animate(stage: Stage = Stage{width: 400, height: 300}, view: (Int) -> Pic
     run(0, fn tick, _ -> tick + 1, stage, view)
 end
 
-// A step as host.present takes it: its code, then its numbers. The codes
-// are internal/stdcanvas's, which reads them back.
+// A step as host.present takes it: its code, then its numbers. An Int
+// crosses as itself and a Float as its IEEE 754 bits (Float.to_bits), so
+// both arrive exact. The codes are internal/stdcanvas's, which reads them
+// back.
 fn step_codes(step: Step) -> List<Int>
     case step
         .Save ->
@@ -409,11 +412,11 @@ fn step_codes(step: Step) -> List<Int>
         .Turn{degrees:} ->
             [4, degrees]
 
-        .Size{percent:} ->
-            [5, percent]
+        .Scale{factor:} ->
+            [5, Float.to_bits(factor)]
 
-        .Opacity{percent:} ->
-            [6, percent]
+        .Opacity{amount:} ->
+            [6, Float.to_bits(amount)]
 
         .Circle{radius:, fill:, outline:} ->
             [7, radius, ..paint_codes(fill), ..stroke_codes(outline)]
@@ -483,8 +486,8 @@ test "each step crosses as its code and its numbers"
     assert step_codes(.Restore) == [2]
     assert step_codes(.Move{x: -3, y: 4}) == [3, -3, 4]
     assert step_codes(.Turn{degrees: 90}) == [4, 90]
-    assert step_codes(.Size{percent: 50}) == [5, 50]
-    assert step_codes(.Opacity{percent: 25}) == [6, 25]
+    assert step_codes(.Scale{factor: 0.5}) == [5, 0x3FE0_0000_0000_0000]
+    assert step_codes(.Opacity{amount: 0.25}) == [6, 0x3FD0_0000_0000_0000]
 
     assert step_codes(.Circle{radius: 9, fill: red, outline: None}) == [
         7, 9, 255, 0, 0, 0, 0, 0, 0, 0,

@@ -24,7 +24,7 @@ end
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 fn main()
@@ -32,7 +32,7 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    home = Ship{x: 0, y: 50, size: 100}
+    home = Ship{x: 0, y: 50, size: 100%}
     ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     [draw_sky(), draw_ship(ship)]
@@ -56,7 +56,7 @@ fn draw_ship(ship: Ship) -> picture.Picture
 
     [dome, body]
     |> picture.group()
-    |> picture.size(ship.size)
+    |> picture.scale(ship.size)
     |> picture.move(ship.x, ship.y)
 end
 ```
@@ -130,7 +130,7 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    home = space.Ship{x: 0, y: 50, size: 100}
+    home = space.Ship{x: 0, y: 50, size: 100%}
     ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     [space.draw_sky(), space.draw_ship(ship)]
@@ -143,7 +143,7 @@ import std::picture
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 fn draw_sky() -> picture.Picture
@@ -163,7 +163,7 @@ fn draw_ship(ship: Ship) -> picture.Picture
 
     [dome, body]
     |> picture.group()
-    |> picture.size(ship.size)
+    |> picture.scale(ship.size)
     |> picture.move(ship.x, ship.y)
 end
 ```
@@ -243,7 +243,7 @@ fn main()
 end
 
 fn scene(tick: Int) -> Picture
-    home = Ship{x: 0, y: 50, size: 100}
+    home = Ship{x: 0, y: 50, size: 100%}
     ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     [space.draw_sky(), space.draw_ship(ship)]
@@ -256,7 +256,7 @@ import std::picture.{self, Picture}
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 fn draw_sky() -> Picture
@@ -276,7 +276,7 @@ fn draw_ship(ship: Ship) -> Picture
 
     [dome, body]
     |> picture.group()
-    |> picture.size(ship.size)
+    |> picture.scale(ship.size)
     |> picture.move(ship.x, ship.y)
 end
 ```
@@ -345,7 +345,7 @@ fn main()
 end
 
 fn scene(tick: Int) -> Picture
-    home = Ship{x: 0, y: 50, size: 100}
+    home = Ship{x: 0, y: 50, size: 100%}
     ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     [space.draw_sky(), Ship.draw(ship)]
@@ -358,7 +358,7 @@ import std::picture.{self, Picture}
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 impl Ship
@@ -374,7 +374,7 @@ impl Ship
 
         [dome, body]
         |> picture.group()
-        |> picture.size(ship.size)
+        |> picture.scale(ship.size)
         |> picture.move(ship.x, ship.y)
     end
 end
@@ -485,7 +485,7 @@ fn main()
 end
 
 fn scene(tick: Int) -> Picture
-    home = Ship{x: 0, y: 50, size: 100}
+    home = Ship{x: 0, y: 50, size: 100%}
     ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     [space.draw_sky(), Ship.draw(ship)]
@@ -498,7 +498,7 @@ import std::picture.{self, Picture}
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 impl Ship
@@ -514,7 +514,7 @@ impl Ship
 
         [dome, body]
         |> picture.group()
-        |> picture.size(ship.size)
+        |> picture.scale(ship.size)
         |> picture.move(ship.x, ship.y)
     end
 end
@@ -593,7 +593,7 @@ fn main()
 end
 
 fn scene(tick: Int) -> Picture
-    home = Ship{x: 0, y: 50, size: 100}
+    home = Ship{x: 0, y: 50, size: 100%}
     ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     star = Star{x: 120, y: 90}
@@ -608,7 +608,7 @@ import std::picture.{self, Picture}
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 impl Ship
@@ -624,7 +624,7 @@ impl Ship
 
         [dome, body]
         |> picture.group()
-        |> picture.size(ship.size)
+        |> picture.scale(ship.size)
         |> picture.move(ship.x, ship.y)
     end
 end
@@ -698,34 +698,34 @@ import space.Ship
 
 // The checks below run when you press Check. You don't need to change them.
 // The mistake is in space.nomi.
-test "a ship of 50 grows to 100"
-    ship = Ship{x: 10, y: 20, size: 50}
+test "a ship of 50% grows to 100%"
+    ship = Ship{x: 10, y: 20, size: 50%}
 
-    assert Ship.grown(ship).size == 100
+    assert Ship.grown(ship).size == 100%
 end
 
-test "a ship of 100 grows to 200"
-    ship = Ship{x: 10, y: 20, size: 100}
+test "a ship of 100% grows to 200%"
+    ship = Ship{x: 10, y: 20, size: 100%}
 
-    assert Ship.grown(ship).size == 200
+    assert Ship.grown(ship).size == 200%
 end
 
 // FILE: space.nomi
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 impl Ship
     fn grown(ship: Ship) -> Ship
-        {..ship, size: ship.size + 2}
+        {..ship, size: ship.size + 10%}
     end
 end
 ```
 
 ```nomi-hint
-Open the space.nomi tab. grown adds 2 to the size.
+Open the space.nomi tab. grown adds 10% to the size.
 ```
 
 ```nomi-hint
@@ -738,23 +738,23 @@ import space.Ship
 
 // The checks below run when you press Check. You don't need to change them.
 // The mistake is in space.nomi.
-test "a ship of 50 grows to 100"
-    ship = Ship{x: 10, y: 20, size: 50}
+test "a ship of 50% grows to 100%"
+    ship = Ship{x: 10, y: 20, size: 50%}
 
-    assert Ship.grown(ship).size == 100
+    assert Ship.grown(ship).size == 100%
 end
 
-test "a ship of 100 grows to 200"
-    ship = Ship{x: 10, y: 20, size: 100}
+test "a ship of 100% grows to 200%"
+    ship = Ship{x: 10, y: 20, size: 100%}
 
-    assert Ship.grown(ship).size == 200
+    assert Ship.grown(ship).size == 200%
 end
 
 // FILE: space.nomi
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 impl Ship

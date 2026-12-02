@@ -193,10 +193,11 @@ the page cannot read past, such as a missing `)`. Fix that first.
 
 ## Predict it
 
-One more step changes the size of a picture. `picture.size(200)` makes it
-twice as big, and `picture.size(50)` makes it half as big.
+One more step changes the size of a picture. `picture.scale(200%)` makes
+it 200 percent of its size, twice as big, and `picture.scale(50%)` makes it
+half as big. A `%` after a number means percent.
 
-A pipeline of `picture.circle(40)`, then `picture.size(200)`, then
+A pipeline of `picture.circle(40)`, then `picture.scale(200%)`, then
 `picture.move(50, 40)` grows a circle to twice its size, then moves it. It draws a circle that reaches 80 from its
 center, with its center at 50, 40.
 
@@ -213,7 +214,7 @@ end
 fn main()
     picture.circle(40)
     |> picture.move(50, 40)
-    |> picture.size(200)
+    |> picture.scale(200%)
     |> canvas.show()
 end
 ```
@@ -230,7 +231,7 @@ Restore
 -->
 
 The circle is as big as the first one, but twice as far from the middle.
-`size` grows the whole picture around the middle of the canvas, so it
+`scale` grows the whole picture around the middle of the canvas, so it
 doubles the picture's distance from the middle too. Moving first puts the circle at 50, 40, and
 growing then doubles that to 100, 80.
 
@@ -360,7 +361,7 @@ Restore
   **indentation** put right. The page does it when a program runs, and
   the button with four lines does it at any time.
 - The order of two steps matters when the later one changes what the
-  earlier one did, as `size` changes a `move` before it.
+  earlier one did, as `scale` changes a `move` before it.
 
 Next: [Many shapes](/book/many-shapes/), where you build a house from
 several shapes.
