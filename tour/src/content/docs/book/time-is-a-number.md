@@ -84,9 +84,9 @@ turn of the clock that drives the animation. The clock on these pages
 ticks 60 times a second, and the ticks are counted from 0. Other systems
 pick other speeds: 60 is this one's choice.
 
-For every tick, the page calls `scene` with the count so far: `scene(0)`,
-then `scene(1)`, then `scene(2)`, and so on. Each call makes one frame, so
-these programs run at 60 FPS.
+For every tick, `canvas.animate` calls `scene` with the count so far:
+`scene(0)`, then `scene(1)`, then `scene(2)`, and so on. Each call makes
+one frame, so these programs run at 60 FPS.
 
 `sun` uses the count to place itself: `picture.move(tick - 200, 100)`.
 
@@ -99,6 +99,13 @@ So time, in this program, is a number that goes up by one, and where the
 sun is depends on it.
 
 ### Handing over a function
+
+Until now every program ended with `canvas.show`, which takes one picture
+and puts it on the canvas. A picture that moves needs a new picture for
+every tick, so one picture is not enough. `canvas.animate` takes a function
+instead: one that makes a picture from a tick. It calls that function at
+tick 0 and shows the picture, then at tick 1, and keeps going for as long
+as the animation plays.
 
 `main` has one line: `canvas.animate(scene)`. Look at how `scene` is
 written there. It has no parentheses after it.
