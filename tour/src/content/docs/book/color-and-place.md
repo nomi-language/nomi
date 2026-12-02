@@ -139,12 +139,13 @@ marked:
     <circle cx="60" cy="36" r="4" /><circle cx="460" cy="36" r="4" />
     <circle cx="60" cy="336" r="4" /><circle cx="460" cy="336" r="4" />
     <circle cx="260" cy="186" r="4" /><circle cx="410" cy="86" r="4" />
-    <text x="72" y="58">-200, 150</text>
-    <text x="448" y="58" text-anchor="end">200, 150</text>
-    <text x="72" y="324">-200, -150</text>
-    <text x="448" y="324" text-anchor="end">200, -150</text>
-    <text x="270" y="206">0, 0</text>
-    <text x="448" y="112" text-anchor="end">the sun: 150, 100</text>
+    <text x="72" y="58">x -200, y 150</text>
+    <text x="448" y="58" text-anchor="end">x 200, y 150</text>
+    <text x="72" y="324">x -200, y -150</text>
+    <text x="448" y="324" text-anchor="end">x 200, y -150</text>
+    <text x="270" y="206">x 0, y 0</text>
+    <text x="448" y="110" text-anchor="end">the sun</text>
+    <text x="448" y="128" text-anchor="end">x 150, y 100</text>
     <text x="260" y="24" text-anchor="middle">y goes up</text>
     <text x="260" y="362" text-anchor="middle">x goes right</text>
   </g>
