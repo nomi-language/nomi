@@ -88,7 +88,7 @@ end
 
 fn scene(game: Game) -> Picture
     [
-        space.draw_sky(),
+        space.sky(),
         Star.draw(game.star),
         Ship.draw(game.ship),
         draw_score(game.score),
@@ -141,7 +141,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -325,7 +325,7 @@ end
 
 fn scene(game: Game) -> Picture
     [
-        space.draw_sky(),
+        space.sky(),
         Star.draw(game.star),
         Ship.draw(game.ship),
         draw_score(game.score),
@@ -378,7 +378,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end

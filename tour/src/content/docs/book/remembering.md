@@ -39,7 +39,7 @@ fn step(ship: Ship, _input: Input) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -69,7 +69,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -178,7 +178,7 @@ fn step(ship: Ship, _input: Input) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -208,7 +208,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -289,7 +289,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -339,7 +339,7 @@ fn turned(ship: Ship) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -369,7 +369,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -448,7 +448,7 @@ fn step(ship: Ship, _input: Input) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -478,7 +478,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -535,7 +535,7 @@ fn step(ship: Ship, _input: Input) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -565,7 +565,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -654,7 +654,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -717,7 +717,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -758,7 +758,7 @@ fn turned(ship: Ship) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -788,7 +788,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -855,7 +855,7 @@ fn turned(ship: Ship) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -885,7 +885,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end

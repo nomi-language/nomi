@@ -9,11 +9,10 @@ program grows, it gets harder to find the part you are working on. In
 this chapter you tidy that program, four times, and it keeps doing what
 it did.
 
-## Better names
+## A better name
 
 Press **Play** on the program below. It is the flying ship of chapter 14
-with two names changed: `sky` is now `draw_sky`, and `draw` is now
-`draw_ship`.
+with one name changed: `draw` is now `draw_ship`.
 
 ```nomi-run
 import
@@ -35,11 +34,11 @@ fn scene(tick: Int) -> picture.Picture
     home = Ship{x: 0, y: 50, size: 100%}
     ship = {..home, x: Int.remainder(tick, 500) - 250}
 
-    [draw_sky(), draw_ship(ship)]
+    [sky(), draw_ship(ship)]
     |> picture.group()
 end
 
-fn draw_sky() -> picture.Picture
+fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -91,8 +90,9 @@ Restore
 Restore
 -->
 
-The picture is the same. The names say more: `draw_ship` says what it
-draws, and `draw_sky` says that it draws.
+The picture is the same. The name says more. A program with a sky and a
+ship has two things to draw, and `draw` did not say which. `sky` already
+says what it hands back, so it keeps its name.
 
 Changing how a program is written without changing what it does is
 called **refactoring**. It is an important part of programming. Code is
@@ -133,7 +133,7 @@ fn scene(tick: Int) -> picture.Picture
     home = space.Ship{x: 0, y: 50, size: 100%}
     ship = {..home, x: Int.remainder(tick, 500) - 250}
 
-    [space.draw_sky(), space.draw_ship(ship)]
+    [space.sky(), space.draw_ship(ship)]
     |> picture.group()
 end
 
@@ -146,7 +146,7 @@ struct Ship
     size: Float
 end
 
-fn draw_sky() -> picture.Picture
+fn sky() -> picture.Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -211,7 +211,7 @@ without its ending, the same way `std::picture` brings in a module that
 comes with Nomi.
 
 After that, `main.nomi` uses what `space` holds by its name and a dot:
-`space.Ship`, `space.draw_sky()` and `space.draw_ship(ship)`. You have
+`space.Ship`, `space.sky()` and `space.draw_ship(ship)`. You have
 written `picture.circle(60)` since chapter 1. `picture` is a module too,
 one that somebody else wrote.
 
@@ -246,7 +246,7 @@ fn scene(tick: Int) -> Picture
     home = Ship{x: 0, y: 50, size: 100%}
     ship = {..home, x: Int.remainder(tick, 500) - 250}
 
-    [space.draw_sky(), space.draw_ship(ship)]
+    [space.sky(), space.draw_ship(ship)]
     |> picture.group()
 end
 
@@ -259,7 +259,7 @@ struct Ship
     size: Float
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -348,7 +348,7 @@ fn scene(tick: Int) -> Picture
     home = Ship{x: 0, y: 50, size: 100%}
     ship = {..home, x: Int.remainder(tick, 500) - 250}
 
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -379,7 +379,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -427,10 +427,10 @@ When the program gets a second thing to draw, a star, it can have a
 `draw` too, and `Star.draw(star)` and `Ship.draw(ship)` will not be mixed
 up.
 
-`draw_sky` takes no ship, so it stays outside, a function of the module.
+`sky` takes no ship, so it stays outside, a function of the module.
 
 Every call still says where its function comes from: its type, as in
-`Ship.draw(ship)`, or its module, as in `space.draw_sky()` and
+`Ship.draw(ship)`, or its module, as in `space.sky()` and
 `picture.group()`. The rest of this book writes programs this way: types
 imported by name, and each call with its type or its module in front.
 
@@ -445,7 +445,8 @@ help.
 - `main.nomi` holds `main` and what this one program does.
 - In a file, put `main` first and each function below the one that calls
   it. A reader meets what the program does before how it does it.
-- Name a file for what is in it, and a function for what it does.
+- Name a file for what is in it, and a function for what it does or what
+  it hands back.
 - Do not split too early. A program of 20 lines is easier to read in one
   file.
 
@@ -455,10 +456,10 @@ stops fitting, and the code is refactored again. Often there is no right
 answer, for a name or for where a piece of code goes, only one that
 reads more clearly than another.
 
-This chapter's program shows it. The ship is drawn by `Ship.draw` and the
-sky by `draw_sky`, and you could argue that the two do not match. Some
-programmers would give the sky a type of its own so that both read the
-same way, and others would leave it as it is. That is a matter of taste.
+This chapter's program shows it. `Ship.draw` is named for what it does
+and `sky` for what it hands back, and you could argue that the two do not
+match. Some programmers would name both the same way, and others would
+leave them as they are. That is a matter of taste.
 
 Do not let questions like these paralyze you. Build the thing first, with
 the names and the files that come to mind. A program that works can
@@ -488,7 +489,7 @@ fn scene(tick: Int) -> Picture
     home = Ship{x: 0, y: 50, size: 100%}
     ship = {..home, x: Int.remainder(tick, 500) - 250}
 
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -532,7 +533,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -598,7 +599,7 @@ fn scene(tick: Int) -> Picture
 
     star = Star{x: 120, y: 90}
 
-    [space.draw_sky(), Star.draw(star), Ship.draw(ship)]
+    [space.sky(), Star.draw(star), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -642,7 +643,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -771,7 +772,7 @@ end
 - `impl`, short for implementation, holds the functions that belong to a
   type. One in `impl Ship` is called through the type: `Ship.draw(ship)`.
 - A **module** is a file of code. `import space` brings in `space.nomi`,
-  and `space.draw_sky()` calls the `draw_sky` in it.
+  and `space.sky()` calls the `sky` in it.
 - `import space.{self, Ship}` also brings the type `Ship` in by name.
 - Every call says where its function comes from: its type or its module.
 

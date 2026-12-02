@@ -43,7 +43,7 @@ fn is_key_down(input: Input, key: Key) -> Bool
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -86,7 +86,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -203,7 +203,7 @@ fn is_key_down(input: Input, key: Key) -> Bool
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -246,7 +246,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -352,7 +352,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -433,7 +433,7 @@ end
 
 fn scene(game: Game) -> Picture
     [
-        space.draw_sky(),
+        space.sky(),
         Star.draw(game.star),
         Ship.draw(game.ship),
         draw_score(game.score),
@@ -486,7 +486,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -654,7 +654,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -747,7 +747,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -832,7 +832,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -921,7 +921,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -988,7 +988,7 @@ fn next_star(star: Star) -> Star
 end
 
 fn scene(game: Game) -> Picture
-    [space.draw_sky(), Star.draw(game.star), Ship.draw(game.ship)]
+    [space.sky(), Star.draw(game.star), Ship.draw(game.ship)]
     |> picture.group()
 end
 
@@ -1037,7 +1037,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -1140,7 +1140,7 @@ end
 
 fn scene(game: Game) -> Picture
     [
-        space.draw_sky(),
+        space.sky(),
         Star.draw(game.star),
         Ship.draw(game.ship),
         draw_score(game.score),
@@ -1193,7 +1193,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
