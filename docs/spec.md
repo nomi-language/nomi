@@ -5938,7 +5938,8 @@ Where a value must fit a machine integer, the boundary says so:
 that division and takes the sign of the dividend, so
 `(a / b) * b + Int.remainder(a, b) == a`: `-7 / 3 == -2` and
 `Int.remainder(-7, 3) == -1`. `Int.modulo(a, b)` takes the divisor's sign
-instead. Nomi has no `%` operator: `a % b` is an error that names these
+instead, and `Int.floor_div(a, b)` is the division it goes with; `Float`
+and `Decimal` have the same four functions. Nomi has no `%` operator: `a % b` is an error that names these
 two functions.
 
 - The divisor is a `NonZeroInt`: std's impls are `Divide<NonZeroInt, Int>`

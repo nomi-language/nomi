@@ -83,7 +83,8 @@ the operation.
   for NaN and the infinities. A literal adapts: `1 + 2.5` is `3.5`.
 - `Float.remainder` and `Decimal.remainder` work the same way, with the
   dividend's sign: `Float.remainder(-7.5, 2.0)` is `-1.5`, and
-  `Float.remainder(1.0, 0.0)` is NaN.
+  `Float.remainder(1.0, 0.0)` is NaN. Both types have `modulo` too:
+  `Float.modulo(-7.5, 2.0)` is `0.5`.
 
 Spec: [Integer division and remainder](/spec/expressions/#integer-division-and-remainder),
 [Integer arithmetic is exact](/spec/expressions/#integer-arithmetic-is-exact),
