@@ -1,6 +1,6 @@
 ---
-title: "17. A small game"
-description: "Learn Programming with Nomi, chapter 17: read the keys the reader holds, steer a ship with them, and keep a ship, a star and a score in one state."
+title: "16. A small game"
+description: "Learn Programming with Nomi, chapter 16: read the keys the reader holds, steer a ship with them, and keep a ship, a star and a score in one state."
 ---
 
 Every program so far did the same thing each time you ran it. A game does
@@ -117,7 +117,7 @@ Restore
 -->
 
 The ship and its picture are in `space.nomi`, the second tab, as since
-chapter 15. `step` is the function from chapter 16, with one change: its
+chapter 14. `step` is the function from chapter 15, with one change: its
 second input is called `input`, with no underscore, because now the
 program uses it.
 
@@ -544,7 +544,7 @@ the top right, and a score of 0.
 
 ### What happens each tick
 
-`step` follows the same plan as the bouncing ship in chapter 16: make the
+`step` follows the same plan as the bouncing ship in chapter 15: make the
 moved state, ask a question about it, and hand back one of two states.
 
 - `moved` is the game with its ship steered by the keys. `steered` is the
@@ -558,7 +558,7 @@ When the star is not caught, `step` hands back `moved` as it is.
 ### The next star
 
 `next_star` makes the new star's place from the old one. It adds a number
-and takes the remainder, as in chapter 10, so the star jumps around the
+and takes the remainder, as in chapter 9, so the star jumps around the
 canvas and never leaves it. The places are not random: the stars show up
 in the same order in every game.
 
@@ -1253,5 +1253,5 @@ Restore
   a test check what a key does.
 - `${name}` inside a string stands for the value of that name.
 
-Next: [Change the game](/book/change-the-game/), the project that ends
+Next: [Change the game](/book/change-the-game/), the chapter that ends
 Part 2.

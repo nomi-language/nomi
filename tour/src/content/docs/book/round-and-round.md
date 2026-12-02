@@ -1,9 +1,9 @@
 ---
-title: "10. Round and round"
-description: "Learn Programming with Nomi, chapter 10: make the sun come back after it leaves, with the remainder of a division, and change its speed."
+title: "9. Round and round"
+description: "Learn Programming with Nomi, chapter 9: make the sun come back after it leaves, with the remainder of a division, and change its speed."
 ---
 
-In chapter 9 the sun crossed the sky once and was gone. In this chapter it
+In chapter 8 the sun crossed the sky once and was gone. In this chapter it
 comes back, again and again. That takes one new function, `Int.remainder`.
 
 ## A sun that comes back
@@ -71,7 +71,7 @@ Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, out
 Restore
 -->
 
-The only change from chapter 9 is in `sun`: `tick - 200` has become
+The only change from chapter 8 is in `sun`: `tick - 200` has become
 `Int.remainder(tick, 400) - 200`.
 
 The first line of `sun` prints `Int.remainder(tick, 400)` with `dbg`. While the program

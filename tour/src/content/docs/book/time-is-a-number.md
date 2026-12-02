@@ -1,11 +1,11 @@
 ---
-title: "9. Time is a number"
-description: "Learn Programming with Nomi, chapter 9: make a picture move by drawing it again and again from a number that grows."
+title: "8. Time is a number"
+description: "Learn Programming with Nomi, chapter 8: make a picture move by drawing it again and again from a number that grows."
 ---
 
 Part 1 drew pictures that stand still. In this part they move. In this
-chapter the sun crosses the sky of a scene like the one you built in the
-project.
+chapter the sun crosses the sky of a scene like the one at the end of
+chapter 7.
 
 ## A sun that moves
 

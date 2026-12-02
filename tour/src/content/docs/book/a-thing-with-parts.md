@@ -1,6 +1,6 @@
 ---
-title: "14. A thing with parts"
-description: "Learn Programming with Nomi, chapter 14: put a place and a size together in one value, a struct with named fields, and make a changed copy of it."
+title: "13. A thing with parts"
+description: "Learn Programming with Nomi, chapter 13: put a place and a size together in one value, a struct with named fields, and make a changed copy of it."
 ---
 
 A ship in a picture has a place and a size. So far those would be three
@@ -303,10 +303,10 @@ Restore
 Restore
 -->
 
-`scene` runs once for every tick, as in chapter 9. Each time, it makes
+`scene` runs once for every tick, as in chapter 8. Each time, it makes
 `home`, a ship in the middle, and then `ship`, a copy of `home` whose `x`
 comes from the tick. `Int.remainder(tick, 500) - 250` runs from -250 to 249 and starts
-again, as in chapter 10, so the ship crosses the canvas and comes back in
+again, as in chapter 9, so the ship crosses the canvas and comes back in
 on the left.
 
 ## Your turn

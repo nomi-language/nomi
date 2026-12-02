@@ -1,9 +1,9 @@
 ---
-title: "12. And, or, not"
-description: "Learn Programming with Nomi, chapter 12: join two questions with and and or, turn one around with not, and light a window only at night."
+title: "11. And, or, not"
+description: "Learn Programming with Nomi, chapter 11: join two questions with and and or, turn one around with not, and light a window only at night."
 ---
 
-Chapter 11's day ran from midnight to noon, which one question could
+Chapter 10's day ran from midnight to noon, which one question could
 tell. A real day runs from morning to evening, and "is it day?" then takes
 two questions at once. In this chapter a window in the house is lit only
 at night.

@@ -1,9 +1,9 @@
 ---
-title: "15. More than one file"
-description: "Learn Programming with Nomi, chapter 15: change how a program is written without changing what it does, give a type its own functions, move the ship into a file of its own, and import it."
+title: "14. More than one file"
+description: "Learn Programming with Nomi, chapter 14: change how a program is written without changing what it does, give a type its own functions, move the ship into a file of its own, and import it."
 ---
 
-The last program of chapter 14 is about 40 lines, and only eight of them
+The last program of chapter 13 is about 40 lines, and only eight of them
 are about flying. The rest say what a ship is and how to draw it. As a
 program grows, it gets harder to find the part you are working on. In
 this chapter you tidy that program, four times, and it keeps doing what
@@ -11,7 +11,7 @@ it did.
 
 ## A better name
 
-Press **Play** on the program below. It is the flying ship of chapter 14
+Press **Play** on the program below. It is the flying ship of chapter 13
 with one name changed: `draw` is now `draw_ship`.
 
 ```nomi-run
@@ -107,7 +107,7 @@ both, then press **Play**. The ship flies as before. That was a
 refactoring.
 
 A refactoring has gone wrong when the program does something else
-afterward. Pressing **Play** is one way to check. The tests of chapter 13
+afterward. Pressing **Play** is one way to check. The tests of chapter 12
 are a better one: they pass before, and they must still pass after.
 
 ## A file for the ship
