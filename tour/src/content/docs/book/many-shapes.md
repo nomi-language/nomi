@@ -349,6 +349,8 @@ Restore
 - `picture.group` makes one picture from a list of pictures.
 - A group draws its pictures in the order of the list, so a later picture
   covers an earlier one. Put what is at the back first.
-- `picture.turn(45)` turns a picture by 45 degrees.
+- `picture.turn(45)` turns a picture by 45 degrees, counterclockwise: the
+  opposite way to the hands of a clock. `picture.turn(45, .Clockwise)` turns
+  it the other way.
 
 Next: [Words](/book/words/), where you put text on a sign.

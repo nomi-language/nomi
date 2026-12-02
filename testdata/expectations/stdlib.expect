@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 101
-declared-cases 1611
+declared-cases 1612
 failing 0
 C actors
 E 0
@@ -1524,8 +1524,8 @@ T test result: ok. 1 passed, 0 failed
 T
 C picture
 E 0
-N 32
-H 3862a1bb26f860137308b69a28c3f7bc16dc4d8939df91e3c7a2f38b69ab7424
+N 33
+H b33984291eda93eedda0f58b1feae9eeed0aac12539dab2f16be675dfd9e596d
 T ok <root>/std/picture.nomi :: Color //! test line 52
 T ok <root>/std/picture.nomi :: Picture //! test lines 80-82
 T ok <root>/std/picture.nomi :: Paint //! test lines 109-114
@@ -1541,10 +1541,11 @@ T ok <root>/std/picture.nomi :: empty //! test lines 234-235
 T ok <root>/std/picture.nomi :: fill //! test lines 241-242
 T ok <root>/std/picture.nomi :: outline //! test lines 250-252
 T ok <root>/std/picture.nomi :: move //! test lines 259-260
-T ok <root>/std/picture.nomi :: turn //! test lines 267-268
-T ok <root>/std/picture.nomi :: size //! test lines 276-277
-T ok <root>/std/picture.nomi :: fade //! test lines 285-287
-T ok <root>/std/picture.nomi :: steps //! test lines 296-300
+T ok <root>/std/picture.nomi :: Direction //! test line 267
+T ok <root>/std/picture.nomi :: turn //! test lines 276-278
+T ok <root>/std/picture.nomi :: size //! test lines 289-290
+T ok <root>/std/picture.nomi :: fade //! test lines 298-300
+T ok <root>/std/picture.nomi :: steps //! test lines 309-313
 T ok <root>/std/picture.nomi :: each shape draws one step in black
 T ok <root>/std/picture.nomi :: a later picture in a group draws on top
 T ok <root>/std/picture.nomi :: move then turn differs from turn then move
@@ -1558,7 +1559,7 @@ T ok <root>/std/picture.nomi :: fades inside fades multiply
 T ok <root>/std/picture.nomi :: pictures that draw the same steps are equal
 T ok <root>/std/picture.nomi :: pictures that draw other steps differ
 T ok <root>/std/picture.nomi :: two pictures built alike are equal
-T test result: ok. 32 passed, 0 failed
+T test result: ok. 33 passed, 0 failed
 T
 C plural
 E 0

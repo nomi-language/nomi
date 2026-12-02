@@ -21,8 +21,8 @@
 //#
 //# Every number is a whole `Int`, in the units of the stage the picture is
 //# drawn on. The point 0, 0 is the center, `x` grows to the right and `y`
-//# grows upward, as in school math. `turn` is in degrees, counterclockwise,
-//# and `size` and `fade` are in percent.
+//# grows upward, as in school math. `turn` is in degrees, counterclockwise
+//# unless it is told `.Clockwise`, and `size` and `fade` are in percent.
 //#
 //# A size of zero or less draws nothing: a circle's radius, a rectangle's
 //# width or height, and the percent `size` takes. So does a polygon of
@@ -263,12 +263,25 @@ pub fn move(picture: Picture, x: Int, y: Int) -> Picture
     Picture.Move{picture:, x:, y:}
 end
 
-/// Turns a picture counterclockwise by `degrees` around 0, 0.
+/// The way `turn` turns a picture.
+//! assert rectangle(40, 10) |> turn(45, .Clockwise) == rectangle(40, 10) |> turn(-45)
+//
+pub enum Direction
+    Clockwise
+    Counterclockwise
+end
+
+/// Turns a picture by `degrees` around 0, 0, counterclockwise unless
+/// `direction` says `.Clockwise`.
 //! tilted = rectangle(40, 10) |> turn(45)
 //! assert [Step.Save, Step.Turn{degrees: 45}, ..] = steps(tilted)
+//! assert tilted == rectangle(40, 10) |> turn(45, .Counterclockwise)
 //
-pub fn turn(picture: Picture, degrees: Int) -> Picture
-    Picture.Turn{picture:, degrees:}
+pub fn turn(picture: Picture, degrees: Int, direction: Direction = .Counterclockwise) -> Picture
+    case direction
+        .Clockwise        -> Picture.Turn{picture:, degrees: -degrees}
+        .Counterclockwise -> Picture.Turn{picture:, degrees:}
+    end
 end
 
 /// Makes a picture bigger or smaller around 0, 0. 100 keeps its size, 200
