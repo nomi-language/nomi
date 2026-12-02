@@ -62,9 +62,15 @@ was.
 17. [Change the game](/book/change-the-game/): walls, then changes of
     your own
 
+### Part 3: Data
+
+Only the first of these chapters is written.
+
+18. [A list of stars](/book/a-list-of-stars/): five stars in the sky,
+    from one field
+
 ### Parts still to come
 
-- Part 3: Data
 - Part 4: When things are missing or wrong
 - Part 5: A real program
 

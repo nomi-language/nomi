@@ -263,6 +263,12 @@ export default defineConfig({
 								{ label: '17. Change the game', link: '/book/change-the-game/' },
 							],
 						},
+						{
+							label: 'Part 3: Data',
+							items: [
+								{ label: '18. A list of stars', link: '/book/a-list-of-stars/' },
+							],
+						},
 					],
 				}] : []),
 				// For someone who has never programmed: one idea per lesson,

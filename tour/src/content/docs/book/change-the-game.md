@@ -1,7 +1,6 @@
 ---
 title: "17. Change the game"
 description: "Learn Programming with Nomi, chapter 17: plan a change to the game, write its rule with tests, and put it in."
-next: false
 ---
 
 The game of chapter 16 works, and it is small: one ship, one star, a
@@ -489,5 +488,5 @@ have.
 - A program can read its **input**, and then it does something different
   each time it runs ([chapter 16](/book/a-small-game/)).
 
-That is the end of Part 2. Part 3, Data, is not written yet. It keeps
-this game and gives it a sky full of stars.
+Next: [A list of stars](/book/a-list-of-stars/), the first chapter of
+Part 3, where the game gets a sky full of stars.

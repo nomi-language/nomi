@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 536
-declared-cases 215
-failing 23
+records 544
+declared-cases 216
+failing 24
 C app-fields.md:L105
 E 0
 N 1
@@ -244,6 +244,64 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
+C book/a-list-of-stars.md:L1102
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-stars.md:L239
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-stars.md:L24
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-stars.md:L412
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-stars.md:L483
+E 0
+N 0
+H ee0fd860b3e42bb1cabd33735fb891a0b7c1a38c64af1df97e19b55ec441cdfb
+T dbg line 9: doubles = [2, 4, 6]
+T dbg line 10: numbers = [1, 2, 3]
+T
+C book/a-list-of-stars.md:L515
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-list-of-stars.md:L714
+E 1
+N 1
+H ba84c9d440800b21a0c2a9a4650d62e91b8bcbc6e62c372fd84ae2e1932c9c6e
+T FAIL two stars both move 10 to the right
+T   line 15: assertion failed
+T     assert all_nudged(stars) == [Star{x: 10, y: 0}, Star{x: 60, y: 20}]
+T     values:
+T       stars
+T         = [Star{x: 0, y: 0}, Star{x: 50, y: 20}]
+T       all_nudged(stars)
+T         = [Star{x: 0, y: 0}, Star{x: 50, y: 20}]
+T FAIL one star moves
+T   line 19: assertion failed
+T     assert all_nudged([Star{x: -5, y: 7}]) == [Star{x: 5, y: 7}]
+T     values:
+T       all_nudged([Star{x: -5, y: 7}])
+T         = [Star{x: -5, y: 7}]
+T ok no stars stay no stars
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/a-list-of-stars.md:L798
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
 C book/a-small-game.md:L17
 E 0
 N 0
@@ -414,7 +472,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/change-the-game.md:L199
+C book/change-the-game.md:L198
 E 0
 N 1
 H 1668682f7011bf3700169e1c497972f8d91b602edc6019a5ffd80025977e92a0
@@ -423,12 +481,12 @@ T ok a ship below the floor is put back on it
 T ok a ship in the middle stays where it is
 T test result: ok. 3 passed, 0 failed
 T
-C book/change-the-game.md:L261
+C book/change-the-game.md:L260
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/change-the-game.md:L34
+C book/change-the-game.md:L33
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
