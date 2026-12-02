@@ -132,9 +132,10 @@ that spot. The small grid button above the picture turns the lines off.
 This is the canvas, with its corners, its middle and the sun's place
 marked:
 
-<svg class="book-diagram" viewBox="0 0 520 372" role="img" aria-label="The canvas: a rectangle 400 wide and 300 tall. Its middle is the point 0, 0. Its corners are -200, 150 at the top left, 200, 150 at the top right, -200, -150 at the bottom left and 200, -150 at the bottom right. The sun is at 150, 100, near the top right." fill="none" stroke="currentColor" font-family="ui-monospace, monospace" font-size="14">
+<svg class="book-diagram" viewBox="0 0 520 352" role="img" aria-label="The canvas: a rectangle 400 wide and 300 tall. Its middle is the point 0, 0. Its corners are -200, 150 at the top left, 200, 150 at the top right, -200, -150 at the bottom left and 200, -150 at the bottom right. The sun is at 150, 100, near the top right." fill="none" stroke="currentColor" font-family="ui-monospace, monospace" font-size="14">
   <rect x="60" y="36" width="400" height="300" stroke-width="1.5" />
-  <path d="M60 186 H460 M260 36 V336" stroke-dasharray="4 5" opacity="0.5" />
+  <path d="M60 186 H482 M260 336 V14" stroke-dasharray="4 5" opacity="0.5" />
+  <path d="M476 181 L484 186 L476 191 M255 20 L260 12 L265 20" opacity="0.5" />
   <g fill="currentColor" stroke="none">
     <circle cx="60" cy="36" r="4" /><circle cx="460" cy="36" r="4" />
     <circle cx="60" cy="336" r="4" /><circle cx="460" cy="336" r="4" />
@@ -146,8 +147,8 @@ marked:
     <text x="270" y="206">x 0, y 0</text>
     <text x="448" y="110" text-anchor="end">the sun</text>
     <text x="448" y="128" text-anchor="end">x 150, y 100</text>
-    <text x="260" y="24" text-anchor="middle">y goes up</text>
-    <text x="260" y="362" text-anchor="middle">x goes right</text>
+    <text x="272" y="22">y</text>
+    <text x="492" y="191">x</text>
   </g>
 </svg>
 
