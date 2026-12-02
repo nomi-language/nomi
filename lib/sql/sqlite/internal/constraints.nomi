@@ -372,6 +372,7 @@ fn definitions(
     if (punct(t, ",") and depth == 0) or i == stop then
         found = definition(
             text,
+
             tokens
             |> Iter.drop(
                 NonNegativeInt.try_from(start)
@@ -433,9 +434,11 @@ fn clauses(
             tokens,
             i + 2,
             column,
+
             token(tokens, i + 1)
             |> Option.map(.text)
             |> Option.with_default(""),
+
             out,
         )
     else if keyword(t, "PRIMARY") then

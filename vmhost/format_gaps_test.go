@@ -22,7 +22,22 @@ type formatGap struct {
 	src    string
 }
 
-var knownFormatGaps = []formatGap{}
+var knownFormatGaps = []formatGap{
+	{
+		// The parser takes an `else` that starts the next line for a
+		// binding of any pattern but a name, since a name always matches
+		// and that `else` is an enclosing `if`'s (atBindingElse). A name in
+		// parentheses reads as a pattern there. The formatter drops the
+		// parentheses, as it does around every parenthesized name in a
+		// pattern, and where the value's layout keeps the `else` on a line
+		// of its own, that `else` is then no part of the binding. The
+		// checker rejects the source: the pattern always matches.
+		name:   "a parenthesized name bound with an else on the next line",
+		kind:   "meaning",
+		reason: "the formatted text does not parse: .*unexpected `else`",
+		src:    "fn f(o: Option<Int>) -> Int\n    (n) =\n        o\n        |> Option.map(fn x -> x)\n    else\n        return 1\n    end\n\n    n\nend\n",
+	},
+}
 
 func (gap *formatGap) matches(f formatFailure) bool {
 	return gap.kind == f.kind && regexp.MustCompile(gap.reason).MatchString(f.msg)

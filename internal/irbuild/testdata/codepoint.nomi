@@ -157,7 +157,7 @@ fn main()
     // The UTF-16 surrogate block D800..DFFF holds no Unicode scalar value, and
     // Go's `string(rune(0xD800))` is "\uFFFD" — so admitting one would make
     // `Codepoint.to_string` answer the replacement character for a value the type
-    // claims to hold. Both edges of the block and both neighbours outside it.
+    // claims to hold. Both edges of the block and both neighbors outside it.
     io.print(show_int(to_int_of(55_295)))
     io.print(show_int(to_int_of(55_296)))
     io.print(show_int(to_int_of(57_343)))
@@ -188,7 +188,7 @@ fn main()
     io.print(show_int(steps_of(55_295, 57_344)))
     io.print(show_int(steps_of(100, 97)))
 
-    // --- step_by, forwards and backwards across the block --------------------
+    // --- step_by, forward and backward across the block --------------------
     io.print(show_cp(step_by_of(65, 2)))
     io.print(show_cp(step_by_of(55_295, 1)))
     io.print(show_cp(step_by_of(57_344, -1)))

@@ -77,7 +77,7 @@ func TestHoverMarkerIsStrictlyOne(t *testing.T) {
 	// One marker: the position is 1-based and counted in BYTES from the start of
 	// its line, which is what analysis.Pos means everywhere else. A multibyte
 	// rune before the marker on the same line is the case that separates a byte
-	// column from a rune column, and getting it wrong resolves to a neighbouring
+	// column from a rune column, and getting it wrong resolves to a neighboring
 	// token rather than to an error.
 	clean, pos, err := stdcompiler.StripSingleHoverMarker("fn main()\n  x = \"é\" + bˇar\nend\n")
 	if err != nil {

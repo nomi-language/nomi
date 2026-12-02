@@ -6,6 +6,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/textpos"
 	"github.com/nomi-language/nomi/internal/token"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -55,12 +56,12 @@ func buildDefaultTypeActions(content string, nodes []ast.Node, fa *analysis.File
 		return nil
 	}
 	cursorLine := int(rng.Start.Line) + 1
-	cursor := posToOffset(lines.starts, cursorLine, lines.byteCol(rng.Start.Line, rng.Start.Character))
+	cursor := textpos.Offset(lines.starts, cursorLine, lines.byteCol(rng.Start.Line, rng.Start.Character))
 	var site defaultTypeSite
 	var nameEnd, eqStart int
 	found := false
 	for _, cand := range defaultTypeSitesOn(nodes, cursorLine) {
-		start := posToOffset(lines.starts, cand.line, cand.col)
+		start := textpos.Offset(lines.starts, cand.line, cand.col)
 		end := start + len(cand.name)
 		if end > len(content) || content[start:end] != cand.name {
 			continue

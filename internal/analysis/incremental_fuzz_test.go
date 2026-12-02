@@ -74,7 +74,7 @@ var fuzzRecheck = sync.OnceValue(func() recheckFunc { return newManager().Rechec
 
 // fuzzPaths counts the ways the fuzzer's rechecks went, by path, in this
 // process. NOMI_RECHECK_LOG names a file each input appends its counts to,
-// so a fuzzing run's workers can be added up afterwards.
+// so a fuzzing run's workers can be added up afterward.
 var fuzzPaths sync.Map
 
 // notePaths counts outcomes in fuzzPaths and appends them to the file

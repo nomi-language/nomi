@@ -1,8 +1,8 @@
 package irbuild
 
-// `testing.check(e)`: the assertion judgement delivered as a value.
+// `testing.check(e)`: the assertion judgment delivered as a value.
 //
-// `assert`, `refute` and `testing.check` are one judgement with three
+// `assert`, `refute` and `testing.check` are one judgment with three
 // deliveries (`internal/ir/assert.go`), and `check`'s is a
 // `Result<T, AssertionFailure>` VALUE. So the lowering is the assertion's:
 // the subject lowers with recording on, so its operand rows are built exactly

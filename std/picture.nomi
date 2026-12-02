@@ -1,0 +1,597 @@
+//# Pictures as values. A picture is built from shapes, `circle`,
+//# `rectangle`, `line`, `polygon` and `text`, changed with pipes through
+//# `fill`, `outline`, `move`, `turn`, `size` and `fade`, and put together
+//# with `group`. Making a picture draws nothing, so a test compares
+//# pictures with `==`. `std::canvas` puts one on a screen:
+//#
+//# ```nomi
+//# import
+//#     std::canvas
+//#     std::picture
+//# end
+//#
+//# fn main()
+//#     picture.group([
+//#         picture.circle(60) |> picture.fill(.Yellow),
+//#         picture.text("🚀") |> picture.size(300) |> picture.move(0, 80),
+//#     ])
+//#     |> canvas.show()
+//# end
+//# ```
+//#
+//# Every number is a whole `Int`, in the units of the stage the picture is
+//# drawn on. The point 0, 0 is the center, `x` grows to the right and `y`
+//# grows upward, as in school math. `turn` is in degrees, counterclockwise,
+//# and `size` and `fade` are in percent.
+//#
+//# A size of zero or less draws nothing: a circle's radius, a rectangle's
+//# width or height, and the percent `size` takes. So does a polygon of
+//# fewer than three points. An outline of zero or less thickness draws no
+//# outline. `fade` and colors are clamped into their range.
+//#
+//# A picture is made of shapes only. Reading or writing an image file, such
+//# as a PNG, is not this module's job.
+//#
+//# `steps` flattens a picture into the steps that paint it, first to last.
+//# That is the form a screen follows, and the form two pictures are compared
+//# in.
+
+import
+    bool.Bool
+    debug.Debug
+    equatable.Equatable
+    int.Int
+    iter.Iter
+    lists.List
+    option.Option.{self, None, Some}
+    strings.String
+end
+
+/// A color for `fill` and `outline`. `Rgb(red, green, blue)` mixes one:
+/// each part runs from 0 to 255, and a number outside that is clamped.
+//! assert circle(5) |> fill(.Rgb(300, 165, -4)) == circle(5) |> fill(.Orange)
+//
+pub enum Color
+    Red
+    Orange
+    Yellow
+    Green
+    Blue
+    Purple
+    Pink
+    Brown
+    Black
+    White
+    Gray
+    Rgb (Int, Int, Int)
+end
+
+derive Equatable for Color
+derive Debug for Color
+
+/// A picture to draw. Make one with `circle`, `rectangle`, `line`,
+/// `polygon`, `text` or `group`, and change it with `fill`, `outline`,
+/// `move`, `turn`, `size` and `fade`. Two pictures are equal when they draw
+/// the same steps, so filling and then moving equals moving and then
+/// filling. Moving and then turning draws other steps than turning and then
+/// moving, so those two differ. The steps are compared as they are, so
+/// `move(10, 0)` then `move(5, 0)` differs from `move(15, 0)`, though both
+/// end in the same place.
+//! sun = circle(40) |> fill(.Yellow) |> move(150, 100)
+//! assert sun == circle(40) |> move(150, 100) |> fill(.Yellow)
+//! assert circle(40) |> move(150, 100) |> turn(90) != circle(40) |> turn(90) |> move(150, 100)
+//
+pub opaque enum Picture
+    Empty
+    Circle Int
+    Rectangle {width: Int, height: Int}
+    Line {x: Int, y: Int}
+    Polygon List<(Int, Int)>
+    Text String
+    Group List<Picture>
+    Fill {picture: Picture, color: Color}
+    Outline {picture: Picture, color: Color, thickness: Int}
+    Move {picture: Picture, x: Int, y: Int}
+    Turn {picture: Picture, degrees: Int}
+    Size {picture: Picture, percent: Int}
+    Fade {picture: Picture, percent: Int}
+end
+
+derive Debug for Picture
+
+impl Equatable for Picture
+    fn equal(a: Picture, b: Picture) -> Bool
+        steps(a) == steps(b)
+    end
+end
+
+/// A color as a screen gets it: red, green and blue, each 0 to 255.
+//! assert [Step.Circle{fill:}] = steps(
+//!     circle(5)
+//!     |> fill(.Yellow)
+//! )
+//!
+//! assert fill == Paint{red: 255, green: 255, blue: 0}
+//
+pub struct Paint
+    red:   Int
+    green: Int
+    blue:  Int
+end
+
+derive Equatable for Paint
+derive Debug for Paint
+
+/// An edge around a shape: its color and how thick it is.
+//! assert [Step.Circle{outline: Some(edge)}] = steps(
+//!     circle(5)
+//!     |> outline(.Red)
+//! )
+//!
+//! assert edge.thickness == 2
+//
+pub struct Stroke
+    color:     Paint
+    thickness: Int
+end
+
+derive Equatable for Stroke
+derive Debug for Stroke
+
+/// One step of painting a picture, for a screen that follows the steps in
+/// order. `steps` answers them for a picture, and a screen such as
+/// `std::canvas` reads nothing else. `Move`, `Turn`, `Size` and `Opacity`
+/// change every step after them, up to the `Restore` that ends their
+/// `Save`. `Turn` is counterclockwise and `y` grows upward. `Opacity` runs
+/// from 0 to 100 and replaces the one before. A `Polygon` is the closed
+/// shape through its points in order, and one of fewer than three points
+/// draws nothing.
+//! black = Paint{red: 0, green: 0, blue: 0}
+//!
+//! moved: List<Step> = [
+//!     .Save,
+//!     .Move{x: 10, y: 0},
+//!     .Circle{radius: 5, fill: black, outline: None},
+//!     .Polygon{points: [(0, 0), (20, 0), (0, 20)], fill: black, outline: None},
+//!     .Restore,
+//! ]
+//!
+//! assert [.Save, .Move{x:}, ..] = moved
+//! assert x == 10
+//
+pub enum Step
+    Save
+    Restore
+    Move {x: Int, y: Int}
+    Turn {degrees: Int}
+    Size {percent: Int}
+    Opacity {percent: Int}
+    Circle {radius: Int, fill: Paint, outline: Option<Stroke>}
+    Rectangle {width: Int, height: Int, fill: Paint, outline: Option<Stroke>}
+    Line {x: Int, y: Int, color: Paint, thickness: Int}
+    Text {words: String, fill: Paint, outline: Option<Stroke>}
+    Polygon {points: List<(Int, Int)>, fill: Paint, outline: Option<Stroke>}
+end
+
+derive Equatable for Step
+derive Debug for Step
+
+/// A circle with its center at 0, 0. It is black until it is filled.
+//! assert [Step.Circle{radius: 20}] = steps(circle(20))
+//! assert circle(20) == circle(20) |> fill(.Black)
+//
+pub fn circle(radius: Int) -> Picture
+    Picture.Circle(radius)
+end
+
+/// A rectangle with its center at 0, 0.
+//! door = rectangle(40, 80)
+//! assert [Step.Rectangle{width: 40, height: 80}] = steps(door)
+//
+pub fn rectangle(width: Int, height: Int) -> Picture
+    Picture.Rectangle{width:, height:}
+end
+
+/// A straight line from 0, 0 to `x`, `y`, 2 thick.
+//! slope = line(30, -10)
+//! assert [Step.Line{x: 30, y: -10, thickness: 2}] = steps(slope)
+//
+pub fn line(x: Int, y: Int) -> Picture
+    Picture.Line{x:, y:}
+end
+
+/// A closed shape through `points` in order, back to the first. It is black
+/// until it is filled, and fewer than three points draw nothing.
+//! roof = polygon([(-50, 0), (50, 0), (0, 40)])
+//!
+//! assert [
+//!     Step.Polygon{points: [(-50, 0), (50, 0), (0, 40)]},
+//! ] = steps(roof)
+//!
+//! assert polygon([(0, 0), (50, 0)]) == empty
+//
+pub fn polygon(points: List<(Int, Int)>) -> Picture
+    Picture.Polygon(points)
+end
+
+/// Words, or an emoji, with their center at 0, 0. `text("🚀")` is a
+/// rocket.
+//! assert [Step.Text{words: "🚀"}] = steps(text("🚀"))
+//
+pub fn text(words: String) -> Picture
+    Picture.Text(words)
+end
+
+/// Several pictures in one. Each one is drawn on top of the ones before it.
+//! face = group([circle(50) |> fill(.Yellow), text("🙂")])
+//! assert [Step.Circle{radius: 50}, Step.Text{words: "🙂"}] = steps(face)
+//
+pub fn group(pictures: List<Picture>) -> Picture
+    Picture.Group(pictures)
+end
+
+/// A picture that draws nothing.
+//! assert steps(empty) == []
+//! assert group([empty, circle(0)]) == empty
+//
+pub once empty: Picture = Picture.Empty
+
+/// Colors the inside of a picture. In a group, a shape that has a fill
+/// of its own keeps it, and the others take this one.
+//! sky = group([circle(10), circle(20) |> fill(.White)]) |> fill(.Blue)
+//! assert sky == group([circle(10) |> fill(.Blue), circle(20) |> fill(.White)])
+//
+pub fn fill(picture: Picture, color: Color) -> Picture
+    Picture.Fill{picture:, color:}
+end
+
+/// Draws an edge around a picture, `thickness` wide. A line takes the
+/// outline's color and thickness.
+//! ring = circle(30) |> fill(.White) |> outline(.Red, thickness: 4)
+//! assert [Step.Circle{outline: Some(edge)}] = steps(ring)
+//! assert edge.thickness == 4
+//
+pub fn outline(picture: Picture, color: Color, thickness: Int = 2) -> Picture
+    Picture.Outline{picture:, color:, thickness:}
+end
+
+/// Moves a picture `x` to the right and `y` up.
+//! rocket = text("🚀") |> move(0, 80)
+//! assert [Step.Save, Step.Move{x: 0, y: 80}, ..] = steps(rocket)
+//
+pub fn move(picture: Picture, x: Int, y: Int) -> Picture
+    Picture.Move{picture:, x:, y:}
+end
+
+/// Turns a picture counterclockwise by `degrees` around 0, 0.
+//! tilted = rectangle(40, 10) |> turn(45)
+//! assert [Step.Save, Step.Turn{degrees: 45}, ..] = steps(tilted)
+//
+pub fn turn(picture: Picture, degrees: Int) -> Picture
+    Picture.Turn{picture:, degrees:}
+end
+
+/// Makes a picture bigger or smaller around 0, 0. 100 keeps its size, 200
+/// doubles it and 50 halves it.
+//! big = text("🚀") |> size(300)
+//! assert [Step.Save, Step.Size{percent: 300}, ..] = steps(big)
+//
+pub fn size(picture: Picture, percent: Int) -> Picture
+    Picture.Size{picture:, percent:}
+end
+
+/// Makes a picture see-through. 0 leaves it solid, 50 is half faded and
+/// 100 hides it.
+//! ghost = text("👻") |> fade(25)
+//! assert [Step.Save, Step.Opacity{percent: 75}, ..] = steps(ghost)
+//! assert fade(ghost, 100) == empty
+//
+pub fn fade(picture: Picture, percent: Int) -> Picture
+    Picture.Fade{picture:, percent:}
+end
+
+/// The steps that paint `picture`, first to last. A screen follows them
+/// in order, so this is the form a screen reads; `std::canvas` draws a
+/// picture with it.
+//! sun = circle(60) |> fill(.Yellow)
+//!
+//! assert steps(sun) == [
+//!     Step.Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None},
+//! ]
+//
+pub fn steps(picture: Picture) -> List<Step>
+    styled_steps(picture, Style{fill: black, outline: None, opacity: 100})
+end
+
+// What the pictures around a shape have set for it.
+struct Style
+    fill:    Paint
+    outline: Option<Stroke>
+    opacity: Int
+end
+
+once black = Paint{red: 0, green: 0, blue: 0}
+
+fn styled_steps(picture: Picture, style: Style) -> List<Step>
+    case picture
+        .Empty ->
+            []
+
+        .Circle(radius) ->
+            if radius > 0 then [.Circle{radius:, fill: style.fill, outline: style.outline}] else []
+
+        .Rectangle{width: w, height: h} ->
+            if w > 0 and h > 0 then
+                [.Rectangle{width: w, height: h, fill: style.fill, outline: style.outline}]
+            else
+                []
+            end
+
+        .Line{x:, y:} ->
+            case style.outline
+                Some(edge) -> [.Line{x:, y:, color: edge.color, thickness: edge.thickness}]
+                None       -> [.Line{x:, y:, color: style.fill, thickness: 2}]
+            end
+
+        .Polygon(points) ->
+            if List.length(points) >= 3 then
+                [.Polygon{points:, fill: style.fill, outline: style.outline}]
+            else
+                []
+            end
+
+        .Text(words) ->
+            [.Text{words:, fill: style.fill, outline: style.outline}]
+
+        .Group(pictures) ->
+            pictures |> Iter.flat_map(fn p -> styled_steps(p, style)) |> Iter.to_list()
+
+        .Fill{picture: inner, color:} ->
+            styled_steps(inner, {..style, fill: paint(color)})
+
+        .Outline{picture: inner, color:, thickness:} ->
+            edge = if thickness > 0 then Some(Stroke{color: paint(color), thickness:}) else None
+            styled_steps(inner, {..style, outline: edge})
+
+        .Move{picture: inner, x:, y:} ->
+            wrap(Step.Move{x:, y:}, styled_steps(inner, style))
+
+        .Turn{picture: inner, degrees:} ->
+            wrap(Step.Turn{degrees:}, styled_steps(inner, style))
+
+        .Size{picture: inner, percent:} ->
+            if percent > 0 then wrap(Step.Size{percent:}, styled_steps(inner, style)) else []
+
+        .Fade{picture: inner, percent:} ->
+            opacity = style.opacity * (100 - clamp(percent, 100)) / 100
+
+            if opacity > 0 then
+                wrap(Step.Opacity{percent: opacity}, styled_steps(inner, {..style, opacity:}))
+            else
+                []
+            end
+    end
+end
+
+// `inner` between a Save with `change` and a Restore, or nothing when
+// `inner` draws nothing.
+fn wrap(change: Step, inner: List<Step>) -> List<Step>
+    case inner
+        [] -> []
+        _  -> [.Save, change, ..inner, .Restore]
+    end
+end
+
+// `n` brought into 0 to `top`.
+fn clamp(n: Int, top: Int) -> Int
+    if n < 0 then
+        0
+    else if n > top then
+        top
+    else
+        n
+    end
+end
+
+fn paint(color: Color) -> Paint
+    case color
+        .Red          -> rgb(255, 0, 0)
+        .Orange       -> rgb(255, 165, 0)
+        .Yellow       -> rgb(255, 255, 0)
+        .Green        -> rgb(0, 128, 0)
+        .Blue         -> rgb(0, 0, 255)
+        .Purple       -> rgb(128, 0, 128)
+        .Pink         -> rgb(255, 192, 203)
+        .Brown        -> rgb(165, 42, 42)
+        .Black        -> rgb(0, 0, 0)
+        .White        -> rgb(255, 255, 255)
+        .Gray         -> rgb(128, 128, 128)
+        .Rgb(r, g, b) -> rgb(r, g, b)
+    end
+end
+
+fn rgb(red: Int, green: Int, blue: Int) -> Paint
+    Paint{red: clamp(red, 255), green: clamp(green, 255), blue: clamp(blue, 255)}
+end
+
+test "each shape draws one step in black"
+    assert steps(circle(1)) == [.Circle{radius: 1, fill: black, outline: None}]
+    assert steps(rectangle(3, 4)) == [.Rectangle{width: 3, height: 4, fill: black, outline: None}]
+    assert steps(line(5, 6)) == [.Line{x: 5, y: 6, color: black, thickness: 2}]
+    assert steps(text("hi")) == [.Text{words: "hi", fill: black, outline: None}]
+
+    assert steps(polygon([(0, 0), (4, 0), (0, 3)])) == [
+        .Polygon{points: [(0, 0), (4, 0), (0, 3)], fill: black, outline: None},
+    ]
+
+    assert steps(group([])) == []
+    assert steps(empty) == []
+end
+
+test "a later picture in a group draws on top"
+    assert steps(group([circle(1), text("a")])) == [
+        .Circle{radius: 1, fill: black, outline: None},
+        .Text{words: "a", fill: black, outline: None},
+    ]
+end
+
+test "move then turn differs from turn then move"
+    moved_first = circle(1) |> move(10, 0) |> turn(90)
+    turned_first = circle(1) |> turn(90) |> move(10, 0)
+    dot = Step.Circle{radius: 1, fill: black, outline: None}
+
+    assert steps(moved_first) == [
+        .Save,
+        .Turn{degrees: 90},
+        .Save,
+        .Move{x: 10, y: 0},
+        dot,
+        .Restore,
+        .Restore,
+    ]
+
+    assert steps(turned_first) == [
+        .Save,
+        .Move{x: 10, y: 0},
+        .Save,
+        .Turn{degrees: 90},
+        dot,
+        .Restore,
+        .Restore,
+    ]
+end
+
+test "a group's fill reaches the shapes with none nearer"
+    red = paint(.Red)
+    blue = paint(.Blue)
+    picture = group([circle(1), circle(2) |> fill(.Blue), line(3, 3)]) |> fill(.Red)
+
+    assert steps(picture) == [
+        .Circle{radius: 1, fill: red, outline: None},
+        .Circle{radius: 2, fill: blue, outline: None},
+        .Line{x: 3, y: 3, color: red, thickness: 2},
+    ]
+end
+
+test "an outline reaches shapes, and a line takes its color"
+    edge = Stroke{color: paint(.Green), thickness: 5}
+    picture = group([rectangle(2, 2), line(1, 0)]) |> outline(.Green, thickness: 5)
+
+    assert steps(picture) == [
+        .Rectangle{width: 2, height: 2, fill: black, outline: Some(edge)},
+        .Line{x: 1, y: 0, color: edge.color, thickness: 5},
+    ]
+
+    thin = circle(1) |> outline(.Green, thickness: 0)
+    assert steps(thin) == [.Circle{radius: 1, fill: black, outline: None}]
+end
+
+test "a size of zero or less draws nothing"
+    assert steps(circle(0)) == []
+    assert steps(circle(-5)) == []
+    assert steps(rectangle(0, 5)) == []
+    assert steps(rectangle(5, -1)) == []
+    assert steps(size(circle(5), 0)) == []
+    assert steps(size(circle(5), -50)) == []
+    assert steps(polygon([])) == []
+    assert steps(polygon([(0, 0), (5, 5)])) == []
+end
+
+test "a polygon takes the fill, the outline and the moves of its pictures"
+    triangle = [(0, 0), (10, 0), (0, 10)]
+    edge = Stroke{color: paint(.Red), thickness: 2}
+
+    shape =
+        polygon(triangle)
+        |> fill(.Blue)
+        |> outline(.Red)
+        |> move(5, 5)
+        |> turn(90)
+        |> size(50)
+        |> fade(50)
+
+    assert steps(shape) == [
+        .Save,
+        .Opacity{percent: 50},
+        .Save,
+        .Size{percent: 50},
+        .Save,
+        .Turn{degrees: 90},
+        .Save,
+        .Move{x: 5, y: 5},
+        .Polygon{points: triangle, fill: paint(.Blue), outline: Some(edge)},
+        .Restore,
+        .Restore,
+        .Restore,
+        .Restore,
+    ]
+
+    assert polygon(triangle) |> fill(.Blue) |> move(1, 1) == polygon(triangle)
+    |> move(1, 1)
+    |> fill(.Blue)
+
+    refute polygon(triangle) == polygon([(0, 0), (0, 10), (10, 0)])
+end
+
+test "wrappers around nothing draw nothing"
+    wrapped =
+        empty
+        |> move(1, 1)
+        |> turn(5)
+        |> size(50)
+        |> fade(10)
+        |> fill(.Red)
+
+    assert steps(wrapped) == []
+    assert steps(move(group([empty, circle(0)]), 3, 3)) == []
+end
+
+test "fade and colors are clamped"
+    dot = Step.Circle{radius: 1, fill: black, outline: None}
+
+    assert steps(fade(circle(1), 100)) == []
+    assert steps(fade(circle(1), 150)) == []
+    assert steps(fade(circle(1), -20)) == [.Save, .Opacity{percent: 100}, dot, .Restore]
+    assert paint(.Rgb(-1, 128, 999)) == Paint{red: 0, green: 128, blue: 255}
+end
+
+test "fades inside fades multiply"
+    dot = Step.Circle{radius: 1, fill: black, outline: None}
+    twice = circle(1) |> fade(50) |> fade(50)
+
+    assert steps(twice) == [
+        .Save,
+        .Opacity{percent: 50},
+        .Save,
+        .Opacity{percent: 25},
+        dot,
+        .Restore,
+        .Restore,
+    ]
+end
+
+test "pictures that draw the same steps are equal"
+    sun = circle(40) |> fill(.Yellow) |> move(150, 100)
+
+    assert sun == sun
+    assert sun == circle(40) |> move(150, 100) |> fill(.Yellow)
+
+    filled_group = group([circle(1), rectangle(2, 3)]) |> fill(.Red)
+    filled_shapes = group([circle(1) |> fill(.Red), rectangle(2, 3) |> fill(.Red)])
+    assert filled_group == filled_shapes
+
+    assert empty == empty |> move(1, 1)
+end
+
+test "pictures that draw other steps differ"
+    refute circle(1) |> move(10, 0) |> turn(90) == circle(1) |> turn(90) |> move(10, 0)
+    refute circle(1) |> fill(.Red) == circle(1) |> fill(.Blue)
+end
+
+test "two pictures built alike are equal"
+    a = group([circle(60) |> fill(.Yellow), text("🚀") |> size(300) |> move(0, 80)])
+    b = group([circle(60) |> fill(.Yellow), text("🚀") |> size(300) |> move(0, 80)])
+
+    assert a == b
+    assert a != move(b, 1, 0)
+end

@@ -1,4 +1,4 @@
-// A struct field's default initialiser is type-checked against the field's
+// A struct field's default initializer is type-checked against the field's
 // declared type. It was not, and the gap was a soundness hole rather than a
 // missing convenience: the default expression was walked for scoping and
 // recorded as "this field has a default", and its type was never compared to

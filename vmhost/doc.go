@@ -51,10 +51,10 @@
 // name them though only the host calls it. The frame's Go context
 // (rt.Frame.Context) carries the deadline of the Context in force (`with
 // App.context = Context.with_timeout(...)`) and ends when the task is
-// cancelled, by Task.cancel or by the context passed to Call. A Func that
+// canceled, by Task.cancel or by the context passed to Call. A Func that
 // waits selects on it. When it ends, the Func either answers a value, and
 // the task goes on with it, or calls rt.CancelIfDone(fr), which stops the
-// task as a cancelled std wait does. A Call's own activation is stopped as
+// task as a canceled std wait does. A Call's own activation is stopped as
 // a task is (rt.NewHostFrame): when the context passed to Call ends, the
 // call unwinds and answers that context's error, context.Canceled or
 // context.DeadlineExceeded. hosttable_test.go holds each of these.
@@ -75,6 +75,14 @@
 // A program's files are a [FileSystem] (WithFileSystem), adapted to
 // internal/stdio's Backend. [DiskFiles] and [NewMemoryFiles] are the two
 // Nomi builds in.
+//
+// A program that draws through std::canvas draws on the [Display] the host
+// hands it (WithDisplay): each `canvas.show` is a [DisplayFrame], and
+// each `canvas.next_input` waits on the display's next tick. With none, a
+// program stops at its first drawing, and CheckRun refuses such a program
+// before it starts; `nomi run` serves it to a browser instead, whose page
+// is the display. [RecordingDisplay]
+// answers a script of inputs and keeps the frames, for tests.
 //
 // # Holding a program to a list
 //
@@ -368,7 +376,10 @@
 // is checked here too (subtypes.go): irbuild lists each one as a
 // SubtypeSite with the `try_from` of every subtype on its chain, and
 // checkSubtypes calls each on the literal, a validated struct's on the
-// record its literal fields build. A `None` is the error `-1.0 is not a
+// record its literal fields build. A struct literal that leaves a field
+// out builds it from the field's default, any expression, so a literal
+// whose build has effects, reads an app field or reads a seeded hash is
+// refused (defaultNotConstant). A `None` is the error `-1.0 is not a
 // NonNegativeFloat: <rule> is false` at the literal, and a trap in a rule
 // is an error carrying its message. No literal passes unchecked: one whose
 // check irbuild could not make (SubtypeSite.Unchecked) or whose

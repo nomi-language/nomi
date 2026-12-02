@@ -27,7 +27,7 @@
 // # A hand-written `impl Debug` is the other distinguishing input
 //
 // `Custom` has one. It WINS for `Debug.inspect` — precedence is explicit impl >
-// `derive Debug` > auto-synthesized — and the `values:` row HONOURS it too,
+// `derive Debug` > auto-synthesized — and the `values:` row HONORS it too,
 // saying `CUSTOM-DEBUG` where a struct with no hand-written impl reads
 // structurally with sorted fields. A user controls how a type reads in a
 // failure report, as Rust's `assert_eq!` prints through `Debug`. It is pinned
@@ -179,7 +179,7 @@ test "values row for a struct with an impl Display"
     assert no_rev(r)
 end
 
-test "values row honours a hand-written impl Debug"
+test "values row honors a hand-written impl Debug"
     c = Custom{zeta: 1, alpha: 2}
     assert no_custom(c)
 end

@@ -143,7 +143,7 @@ func typeParamBoundsOf(tps []ast.TypeParam, where []ast.WhereConstraint) []typeP
 // USED at, and it exists because a `Debug` bound rejects nothing so nobody ever
 // had to write one. See analysis.FileAnalysis.InferredTypeParamBounds for the
 // soundness argument, which is specific to a UNIVERSAL interface and does not
-// generalise.
+// generalize.
 //
 // A module with no analysis — the single-module fixture path — gets the written
 // bounds unchanged, so every existing caller behaves as before.

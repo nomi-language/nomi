@@ -373,7 +373,7 @@ func calls(n int) string {
 	return fmt.Sprintf("%d calls", n)
 }
 
-// writeChanges prints each change on its own line, an addition labelled
+// writeChanges prints each change on its own line, an addition labeled
 // add and a removal remove.
 func (rep effectsReport) writeChanges(w io.Writer, add, remove string) {
 	width := 0

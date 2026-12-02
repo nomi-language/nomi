@@ -66,7 +66,7 @@ func TestIRFunc_TheShapeAdmitsAndDeclines(t *testing.T) {
 		{"a tree with a hoisted left operand", "fn f(a: Int) -> Int\n  a + (a % 7) + 1\nend\n", true, ""},
 		{"float division", "fn f(x: Float) -> Float\n  x / 2.0\nend\n", true, ""},
 		{"unary minus", "fn f(x: Int) -> Int\n  -x\nend\n", true, ""},
-		{"parenthesised", "fn f(a: Int, b: Int) -> Int\n  (a + b) * 2\nend\n", true, ""},
+		{"parenthesized", "fn f(a: Int, b: Int) -> Int\n  (a + b) * 2\nend\n", true, ""},
 		{"a binding and then the expression", "fn f(x: Int) -> Int\n  y = x * 2\n  y + 1\nend\n", true, ""},
 		{"two bindings", "fn f(a: Int, b: Int) -> Int\n  p = a + 1\n  q = b * 2\n  p + q\nend\n", true, ""},
 		{"a binding read twice", "fn f(a: Int) -> Int\n  h = a % 3\n  h * h\nend\n", true, ""},

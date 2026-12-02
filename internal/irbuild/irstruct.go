@@ -705,16 +705,18 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 	if t.EmptyMap {
 		return bl.emptyNamedMap(t)
 	}
-	if t.TypeName == nil {
-		if st := bl.g.targetStruct(t); st != nil {
-			// A target-typed brace literal (`a: Address = {...}`) builds the
-			// nominal struct the checker chose, exactly as `Address{...}`.
-			k := bl.g.project(st)
-			if k.tag != tagNamed || k.def == nil {
-				return ir.NoTemp, kindInvalid, false, false
-			}
-			return bl.structMakeOf(t, k.def)
+	if st := bl.g.targetStruct(t); st != nil {
+		// A target-typed brace literal (`a: Address = {...}`) builds the
+		// nominal struct the checker chose, exactly as `Address{...}`, and
+		// so does a literal the checker typed as a subtype of a struct,
+		// whatever heads it (`Right{x: 1, y: 2}`).
+		k := bl.g.project(st)
+		if k.tag != tagNamed || k.def == nil {
+			return ir.NoTemp, kindInvalid, false, false
 		}
+		return bl.structMakeOf(t, k.def)
+	}
+	if t.TypeName == nil {
 		return bl.recordMake(t)
 	}
 	if t.Spread != nil {
@@ -733,7 +735,7 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 		if _, isSimple := tn.Member.(*ast.SimpleType); isSimple {
 			// `span.Span{...}`: another file's generic struct, named through
 			// its module, or this file's dotted one (`Tree.Node{v: 1}`).
-			if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t)); isTemplate && tpl.structDecl() != nil {
+			if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.builtType(t)); isTemplate && tpl.structDecl() != nil {
 				return bl.genericStructMake(t, t, tpl, instantiate)
 			}
 		}
@@ -741,7 +743,7 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 			// `Json.ShapeError{...}` builds like a simple struct name.
 			return bl.structMakeOf(t, d)
 		}
-		if k := bl.g.project(bl.g.checkedExprType(t)); k.tag == tagNamed && k.def != nil && !k.def.isEnum {
+		if k := bl.g.project(bl.g.builtType(t)); k.tag == tagNamed && k.def != nil && !k.def.isEnum {
 			// `dynamic.Error{...}`: a std struct named through its module's
 			// qualifier, which the program's registry does not hold: the
 			// struct the checker typed the literal as.
@@ -776,10 +778,10 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 	}
 	// A user generic struct, declared here or in another file, as the
 	// checker typed the literal.
-	if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t)); isTemplate && tpl.structDecl() != nil {
+	if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.builtType(t)); isTemplate && tpl.structDecl() != nil {
 		return bl.genericStructMake(t, t, tpl, instantiate)
 	}
-	d := bl.g.nominalDef(bl.g.checkedExprType(t))
+	d := bl.g.nominalDef(bl.g.builtType(t))
 	if d == nil {
 		// Another file's source lowered here under its names
 		// (namesFrom) names a struct this file does not: the type the
@@ -927,7 +929,7 @@ func (bl *irScalarBuilder) fieldDefault(at ast.Node, d *typeDef, f *fieldDef) (i
 	if bl.defaultElsewhere(d) {
 		return bl.foreignFieldDefault(at, d, "", f.nomi, f.k)
 	}
-	return bl.declDefault(f.deflt, f.k)
+	return bl.declDefault(d, f.deflt, f.k)
 }
 
 // defaultElsewhere reports whether d's field defaults are another file's
@@ -938,9 +940,19 @@ func (bl *irScalarBuilder) defaultElsewhere(d *typeDef) bool {
 	return d.foreign != "" || (d.stdOrigin != "" && bl.g.srcFA().Origin != d.stdOrigin)
 }
 
-// declDefault lowers a declared default expression with the local scopes
-// hidden, forced when impure, and coerced to the field's kind.
-func (bl *irScalarBuilder) declDefault(deflt ast.Node, want kind) (ir.Temp, bool) {
+// declDefault lowers deflt, the declared default of a field of d, with the
+// local scopes hidden, forced when impure, and coerced to the field's kind.
+// A default of a generic type is lowered for the instance d inside that
+// instance's frame, as its fields resolve inside it (genericInstance): the
+// checker recorded the default once, in terms of the declaration's type
+// parameters, and the frame is what makes each record the instance's, an
+// empty literal's kind and a generic call's type arguments among them
+// (`items: Option<Short<T>> = Short.try_from([])`).
+func (bl *irScalarBuilder) declDefault(d *typeDef, deflt ast.Node, want kind) (ir.Temp, bool) {
+	if d.genericOf != nil {
+		bl.g.pushGenericSubst(substType, d.genericOf, d.genericArgs, d.genericTypes)
+		defer bl.g.popGenericSubst()
+	}
 	parent, locals, declared := bl.parent, bl.locals, bl.sh.declared
 	bl.parent, bl.locals, bl.sh.declared = nil, nil, nil
 	// Typed by the field, so `Option.None` or `None` is the field's Option.
@@ -975,7 +987,7 @@ func (bl *irScalarBuilder) declDefault(deflt ast.Node, want kind) (ir.Temp, bool
 // typed it as, or nil.
 func (bl *irScalarBuilder) stdGenStructLitAnchor(t *ast.StructLit) *stdGenStructAnchor {
 	g := bl.g
-	st, isStruct := analysis.ResolveClosed(g.checkedExprType(t)).(*analysis.StructType)
+	st, isStruct := analysis.ResolveClosed(g.builtType(t)).(*analysis.StructType)
 	if !isStruct {
 		return nil
 	}
@@ -1014,12 +1026,17 @@ func (bl *irScalarBuilder) stdGenStructMake(t *ast.StructLit, a *stdGenStructAnc
 // type name because its position expected one (analysis.FileAnalysis
 // .TargetStructs), or nil for an anonymous struct literal.
 // emptyNamedMap builds `Name{}` where Name is a type over a map
-// (ast.StructLit.EmptyMap): a distinct type over the empty map, or a
-// variant whose payload is the empty map.
+// (ast.StructLit.EmptyMap), as the checker typed it: a distinct type over
+// the empty map, the empty map itself for a subtype of a map, whose value
+// is its base's, or a variant whose payload is the empty map.
 func (bl *irScalarBuilder) emptyNamedMap(t *ast.StructLit) (ir.Temp, kind, bool, bool) {
 	empty := &ast.MapLit{Line: t.Line, Col: t.Col}
 	if d := bl.g.literalDistinct(t); d != nil {
 		return bl.compositeDistinctMake(t, []ast.Node{empty}, d)
+	}
+	if bl.g.checkedKind(t).tag == tagMap {
+		// kindInvalid: sentinel — no position's kind; the literal's record gives its kind.
+		return bl.emptyLiteral(t, mapSpreadJoin, kindInvalid)
 	}
 	return bl.attachedVariant(t, t.TypeName, empty)
 }

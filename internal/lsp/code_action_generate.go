@@ -6,7 +6,9 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/completion"
 	"github.com/nomi-language/nomi/internal/format"
+	"github.com/nomi-language/nomi/internal/textpos"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
@@ -163,7 +165,7 @@ func (r *refactorRequest) signature(name string, call *ast.Call) (string, bool) 
 		case *ast.Ident:
 			pname = strings.TrimLeft(v.Name, "_")
 		}
-		if pname == "" || used[pname] || !isPlainIdent(pname) {
+		if pname == "" || used[pname] || !completion.IsPlainIdent(pname) {
 			pname = fmt.Sprintf("arg%d", i+1)
 		}
 		used[pname] = true
@@ -240,7 +242,7 @@ func (r *refactorRequest) declEnd() (int, bool) {
 	if line <= 0 {
 		return 0, false
 	}
-	off := posToOffset(r.offs, line, col)
+	off := textpos.Offset(r.offs, line, col)
 	if !strings.HasPrefix(r.content[off:], "end") {
 		return 0, false
 	}
@@ -273,10 +275,10 @@ func (r *refactorRequest) addToInherentImpl(typeName, sig string) (string, bool)
 	fn := indent + sig + "\n" + indent + indent + r.placeholderAt(0, 0, sig) + "\n" + indent + "end"
 	for _, n := range r.nodes {
 		impl, ok := n.(*ast.ImplBlock)
-		if !ok || impl.Interface != nil || receiverBaseName(impl.Receiver) != typeName || impl.EndLine <= 0 {
+		if !ok || impl.Interface != nil || completion.ReceiverBaseName(impl.Receiver) != typeName || impl.EndLine <= 0 {
 			continue
 		}
-		closeOff := posToOffset(r.offs, impl.EndLine, impl.EndCol)
+		closeOff := textpos.Offset(r.offs, impl.EndLine, impl.EndCol)
 		if !strings.HasPrefix(r.content[closeOff:], "end") {
 			return "", false
 		}

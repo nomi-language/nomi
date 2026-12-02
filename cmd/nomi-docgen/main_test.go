@@ -553,7 +553,7 @@ func checkOrRecordReference(t *testing.T, got *expectation.Set, bad int) {
 //
 // The population is read from the AST: every `impl Add<…>`/`impl
 // Subtract<…>` block for Instant and Date. Each must render under its own
-// heading, labelled by its impl header, carrying its own doc and editors.
+// heading, labeled by its impl header, carrying its own doc and editors.
 func TestEveryImplOfOneMethodReachesItsPage(t *testing.T) {
 	lib := std.Load()
 	for _, tc := range []struct {
@@ -588,7 +588,7 @@ func TestEveryImplOfOneMethodReachesItsPage(t *testing.T) {
 				}
 			}
 			if section == "" {
-				t.Errorf("std/%s: no section is labelled %q\n%s", tc.module, header, page)
+				t.Errorf("std/%s: no section is labeled %q\n%s", tc.module, header, page)
 				continue
 			}
 			fn := block.Items[0].(*ast.FuncDef)

@@ -176,16 +176,14 @@ impl Bits
     //! assert Bits.field(Bits"1aaa_0000", 0b1101_0000) == Some(5)
     //
     pub fn field(pattern: FieldBits, n: Int) -> Option<Int>
-        FieldBits(bits) = pattern
-
-        if not Bits.matches(bits, n) then return None
+        if not Bits.matches(pattern, n) then return None
 
         // The lowest field bit's position. A FieldBits has a field bit, so
         // its mask is not 0 and the position is not below 0.
-        at = Int.bit_length(bits.field_mask &&& -bits.field_mask) - 1
+        at = Int.bit_length(pattern.field_mask &&& -pattern.field_mask) - 1
         if at < 0 then return None
 
-        Some((n &&& bits.field_mask) >>> at)
+        Some((n &&& pattern.field_mask) >>> at)
     end
 
     /// The number of bits the pattern spells, not counting `_`.

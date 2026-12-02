@@ -112,10 +112,6 @@ bracket or after the last item, or at the end of a line after an item's
 comma.
 
 ```nomi
-fn add(a: Int, b: Int) -> Int
-    a + b
-end
-
 fn main()
     total = add(
         // the base
@@ -124,6 +120,10 @@ fn main()
     )
 
     dbg total // 3
+end
+
+fn add(a: Int, b: Int) -> Int
+    a + b
 end
 ```
 
@@ -270,15 +270,28 @@ a bitwise operator other than `~~~`, `and`, `or`, `is`, `in` and `where`. So
 a long condition breaks before its operator:
 
 ```nomi
+fn main()
+    dbg in_grid(5, 5, 0, 0, 3, 3) // True
+end
+
 fn in_grid(rows: Int, columns: Int, top: Int, left: Int, bottom: Int, right: Int) -> Bool
     bottom > top
         and right > left
         and Int.max(bottom, right) < Int.min(rows, columns)
         and Int.min(top, left) >= 0
 end
+```
 
-fn main()
-    dbg in_grid(5, 5, 0, 0, 3, 3) // True
+A comment that ends the line above does not change this, and comment lines
+between an expression and the `|>` line that continues it do not end the
+statement:
+
+```nomi
+fn doubled(numbers: List<Int>) -> List<Int>
+    numbers // as given
+    // every number, twice itself
+    |> Iter.map(fn n -> n * 2)
+    |> Iter.to_list()
 end
 ```
 
@@ -306,12 +319,12 @@ struct Point
     y: Int
 end
 
-fn norm(p: Point) -> Int
-    if p.x > p.y then p.x else p.y
-end
-
 fn main()
     dbg norm(Point{x: 3, y: 4}) // 4
+end
+
+fn norm(p: Point) -> Int
+    if p.x > p.y then p.x else p.y
 end
 ```
 
@@ -386,18 +399,18 @@ is checked left to right, so in `Iter.map(bytes, fn b -> b &&& 0x7F)` the
 literal follows the `Byte` that `bytes` gives `b`.
 
 ```nomi
+fn main()
+    bytes: List<Byte> = [0x81, 0x00, 0b0111_1111]
+    dbg tag(0x7F) // "del"
+    dbg bytes     // [129, 0, 127]
+end
+
 fn tag(b: Byte) -> String
     case b
         0x00 -> "nul"
         0x7F -> "del"
         _    -> "other"
     end
-end
-
-fn main()
-    bytes: List<Byte> = [0x81, 0x00, 0b0111_1111]
-    dbg tag(0x7F) // "del"
-    dbg bytes     // [129, 0, 127]
 end
 ```
 
@@ -589,8 +602,9 @@ with a comma inside, `(1, "x")` (§4 *Tuples*). A `{` always begins data
 
 Collection literals have no symbol. Brackets, `[...]`, are a list, a vector
 or a set; braces, `{...}`, are a map or a struct. A type built on a
-collection writes its name in front of the bracket or brace, and so may the
-std collections themselves: `Vector[1, 2]`, `Set["a"]`.
+collection writes its name in front of the bracket or brace, and so may a
+subtype of one and the std collections themselves: `Vector[1, 2]`,
+`Set["a"]`.
 
 | Shape | Unnamed | Named | Pattern |
 |---|---|---|---|
@@ -606,9 +620,11 @@ the struct a brace literal with no name builds does:
 
 - Where the expected type is a `Vector<T>` or a `Set<T>`, `[...]` is that
   collection, its elements checked against `T`. Where it is a distinct type
-  over a list, vector or set (`type Path Vector<Int>`), `[...]` builds that
-  type, its elements checked against the collection it wraps; an opaque
-  distinct type is built so only in its own file. Anywhere else, a `List<T>`
+  over a list, vector or set (`type Path Vector<Int>`), or over a subtype
+  of one (`type Ids NonEmptyList<Int>`), `[...]` builds that type, its
+  elements checked against the collection it wraps, and the literal
+  against the type's rules where it has any (§4 *Validated types*); an
+  opaque distinct type is built so only in its own file. Anywhere else, a `List<T>`
   or an `Iter<T>` expected or no type at all, it is a list.
 - With no collection expected, a literal with spreads is the collection its
   first spread with a type of its own is, when that is a vector or a set:
@@ -647,6 +663,33 @@ defaults, `Kvs{}` the empty map of a type over one.
   it is a type mismatch. A name that names no type is an error, and so is a
   name of a type over no list, vector or set before a bracket:
   `` Point is not a type over a list, vector or set; `Point[...]` requires `type Point List<T>`, `Vector<T>` or `Set<T>` ``.
+- A subtype of a list, vector, set or map takes the named literal in
+  every form a `type` over that collection does, the empty forms
+  included: with `subtype Short<T> List<T> when ...` and `subtype Scores
+  Map<String, Int> when ...`, `Short[1, 2]`, `Short[]`, `Scores{"a" =>
+  1}` and `Scores{}`, and std's own, `NonEmptyList[1, 2]`. A subtype adds
+  no type to build, since its values are its base's (§4 *Subtypes*), so
+  the named literal is the unnamed one where the subtype is expected: it
+  is checked against the subtype's rules when the program is compiled
+  (§4 *Literals, `try_from` and `unchecked`*), a generic subtype's at the
+  type arguments its position expects or its elements give, and it
+  passes where the base is expected, `xs: List<Int> = Short[1, 2]`. A
+  subtype of a tuple writes no name before a bracket or a brace: its
+  elements in parentheses after its name are its call form, so with
+  `subtype Asc (Int, Int) when ...`, `Asc(1, 2)` is `Asc((1, 2))`. A
+  subtype of a `type` is written as that type is: with `type Ids
+  List<Int>` and `subtype FewIds Ids when ...`, `FewIds[1, 2]` builds an
+  `Ids`, and with `type Pair (Int, String)` and `subtype Good Pair when
+  ...`, `Good(1, "x")` builds a `Pair`.
+- A subtype of a struct takes the struct's literal the same way: with
+  `subtype Right Point when ...`, `Right{x: 1, y: 2}` is `{x: 1, y: 2}`
+  where a `Right` is expected. It builds a `Point`, takes the struct's
+  field defaults, and is checked against Right's rules when the program
+  is compiled. A subtype of an enum has no named literal: a variant names
+  its enum (`Shape.Circle(1.0)`) or takes it from its position
+  (`.Circle(1.0)`), and neither is a bracket or a brace after a type's
+  name, so the subtype's name stands only in its call form,
+  `Round(.Circle(1.0))`.
 - A capitalized name is always a type or a variant (§2 *Naming
   Conventions*), so `Name[` always opens a literal; Nomi has no indexing
   syntax.
@@ -876,7 +919,7 @@ Range.start(r))`: `a..b` with `a < b`, `a..=b` with `a <= b`, or an
 unbounded range. `ClosedRange<T>` is a NonEmptyRange that holds its end or
 has none, `a..=b` or `Range.from(n)`, and `BoundedRange<T>` is a
 NonEmptyRange with an end. A function whose two bounds must agree takes one
-of them, so a literal written backwards is an error when the program is
+of them, so a literal written backward is an error when the program is
 compiled, with the rule that is false:
 ``this ClosedRange<Int> literal breaks the rule of NonEmptyRange<Int>, a supertype of it: `fn r -> Range.contains(r, Range.start(r))` is false``.
 `Comparable.clamp(value, 0..=11)` takes a ClosedRange (§5),
@@ -946,13 +989,13 @@ struct Civil end
 
 type Civil.Days Int
 
+fn main()
+    dbg days_value(Civil.Days(3)) // 3
+end
+
 fn days_value(days: Civil.Days) -> Int
     Civil.Days(n) = days
     n
-end
-
-fn main()
-    dbg days_value(Civil.Days(3)) // 3
 end
 ```
 
@@ -1112,14 +1155,14 @@ one as captures do: `t.first`, `t.second`, `t.third`, ... up to
 have the same type.
 
 ```nomi
-fn divide(x: Int, y: NonZeroInt) -> (Int, Int)
-    (x / y, x % y)
-end
-
 fn main()
     (q, r) = divide(10, 3)
     dbg (q, r)              // (3, 1)
     dbg divide(7, 2).second // 1
+end
+
+fn divide(x: Int, y: NonZeroInt) -> (Int, Int)
+    (x / y, x % y)
 end
 ```
 
@@ -1311,7 +1354,10 @@ is `User{name: name, age: age}`, and punned and named fields mix. A struct
 has no positional construction. The name must be a struct's (or a
 struct-shaped variant's, `Shape.Rect{...}`): `Context{}` is `` `Context` is
 a host type, not a struct, so a struct literal cannot build it ``, and an
-enum, a distinct type or an interface is the same error.
+enum, a distinct type or an interface is the same error. A subtype of a
+struct is named in front of the braces as the struct is (§3 *Literal
+forms*); a subtype of any other type is
+`` `Port` is a subtype of Int, not a struct, so a struct literal cannot build it ``.
 
 A struct literal names each field at most once:
 `User{name: "Al", name: "Bo"}` is
@@ -1370,14 +1416,14 @@ struct Person
     address: Address
 end
 
-fn home() -> Address
-    {street: "1 Main", city: "Bath"}
-end
-
 fn main()
     ada = Person{name: "Ada", address: {street: "3 Main", city: "York"}}
     dbg home().zip       // "00000"
     dbg ada.address.city // "York"
+end
+
+fn home() -> Address
+    {street: "1 Main", city: "Bath"}
 end
 ```
 
@@ -1823,8 +1869,10 @@ enum Shape
     Point
 end
 
-fn area(c: Circle) -> Float
-    3.0 * c.radius * c.radius
+fn main()
+    c = Circle{radius: 1.0}
+    shapes: List<Shape> = [c, Shape.Point]
+    dbg Iter.map(shapes, total) |> Iter.to_list() // [3.0, 0.0]
 end
 
 fn total(s: Shape) -> Float
@@ -1834,10 +1882,8 @@ fn total(s: Shape) -> Float
     end
 end
 
-fn main()
-    c = Circle{radius: 1.0}
-    shapes: List<Shape> = [c, Shape.Point]
-    dbg Iter.map(shapes, total) |> Iter.to_list() // [3.0, 0.0]
+fn area(c: Circle) -> Float
+    3.0 * c.radius * c.radius
 end
 ```
 
@@ -1870,7 +1916,9 @@ takes the forms `V`'s own shape takes and widens the result into the enum:
   `Shape.Circle({radius: 2.0})`, prefix or piped, with defaults filling
   omitted fields.
 - An embedded distinct that wraps a value: the distinct's call form,
-  `Session.UserId("alice")`, from the wrapped value.
+  `Session.UserId("alice")`, from the wrapped value. One over a tuple
+  takes the tuple or its elements, as its own call form does:
+  `Shape.Pair((1, 2))` and `Shape.Pair(1, 2)`.
 - An embedded zero-sized type: the value alone, `Session.Expired`.
   `Session.Expired()` is
   `Session.Expired is a zero-sized variant and takes no arguments; write Session.Expired`.
@@ -1950,7 +1998,15 @@ inner type: `type Id = Int` is ``a type has no `=`: write `type X T` ``.
 A distinct type may take type parameters after its name, which its inner
 type names: `type Tagged<T> (String, T)`, `type Ids<T> List<T>`. Its call
 form solves them from the value it wraps, as a generic struct's literal
-does: `Tagged(("n", 1))` is a `Tagged<Int>`. A zero-sized type takes none:
+does: `Tagged(("n", 1))` is a `Tagged<Int>`. Where the call is expected
+to be an instance of the type, it builds that instance, and the value is
+checked against what that instance wraps: `t: Tagged<PositiveInt> =
+Tagged(("n", 1))` checks `1` as a `PositiveInt`. The named literal builds
+the expected instance the same way: `ids: Ids<PositiveInt> = Ids[1, 2]`.
+An instance at a type parameter of the declaration around it is one too:
+in `fn none<T>`, `ids: Ids<Option<T>> = Ids[None, None]` builds an
+`Ids<Option<T>>`. A
+zero-sized type takes none:
 `type Marker<T>` is
 ``zero-sized `type Marker` takes no type parameters: it has no value for them to describe``.
 
@@ -1963,22 +2019,24 @@ Every distinct type that wraps a value satisfies the prelude interface
 `Distinct<T>` for exactly the type it wraps: `type Twice Meters` is a
 `Distinct<Meters>`, not a `Distinct<Int>`. A zero-sized type is none.
 `Distinct<T>` declares no functions; it is a bound, and on an interface
-default it lets the body take `self` apart and build one (§12).
+default it lets the body take `self` apart and build one (§12). A type
+with a rule gets no default that builds it (§12 *Defaults over distinct
+types*).
 `impl Distinct<Int> for X` is
 `` `Distinct` is a built-in marker and cannot be implemented; every distinct type satisfies `Distinct<T>` for the type it wraps — remove this `impl Distinct for X` ``.
 
 ```nomi
 type Id Int
 
-fn raw(Id(n)) -> Int
-    n
-end
-
 fn main()
     id = Id(42)
     dbg raw(id)   // 42
     dbg 7 |> Id() // Id(7)
     dbg Iter.map([1, 2], Id) |> Iter.to_list() // [Id(1), Id(2)]
+end
+
+fn raw(Id(n)) -> Int
+    n
 end
 ```
 
@@ -2045,6 +2103,10 @@ none.
 Where a distinct type over a list, vector, set or map is expected, the
 unnamed literal builds it as the named one does: `p: Path = [1, 2]` and
 `k: Kvs = {"a" => 1}` (§3 *Literal forms*). `Kvs{}` is the empty `Kvs`.
+The unnamed literal may hold spreads, wherever they stand: `p: Path =
+[..base, 9]` (§3 *Spreads*).
+A `type` with a rule, or over a subtype, keeps both forms, and each is a
+literal checked against its rules (*Validated types*).
 
 The named literal checks each element: `Pair("x", 1)` is
 `element 1 of Pair: expected Int, got String`, and `Pair(1)` is
@@ -2067,20 +2129,46 @@ functions. These are rejected:
 
 | Outside the defining file | |
 |---|---|
-| `PositiveInt(5)`, `Date{...}`, `Status.Active` (construction) | rejected |
+| `PositiveInt(5)`, `Date{...}`, `Ids[1, 2]`, `Kvs{"a" => 1}`, `Status.Active` (construction) | rejected |
 | `Percent.try_from(n)`, `Percent.unchecked(n)` (construction through a provided function) | rejected |
-| `PositiveInt(n) = p`, a `case` on its variants (destructuring) | rejected |
+| `PositiveInt(n) = p`, a `case` on its variants, `.Meters(n)` over an enum that embeds it (destructuring) | rejected |
 | `d.year`, a named tuple's `p.first` (field and item access) | rejected |
 | `Struct.update(d, {year: 1})`, `{..d, year: 1}` (a patch naming a field) | rejected |
 
 Inside the defining file every form works. An opaque enum's variants are
-unreachable outside it for construction, matching and payload access alike.
+unreachable outside it for construction, matching and payload access alike,
+in every spelling: `Status.Active`, `.Active` where a `Status` is expected,
+a call, a pipe, the variant as a function value, and a variant's name in
+front of a literal. Each is
+``constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function``
+for a `Status` declared in `status.nomi`. An enum that embeds an opaque
+type (*Embedded Types*) builds none outside the type's file either: with
+`enum Len` embedding an opaque `Meters`, `Len.Meters(5)`, `5 |>
+Len.Meters()`, `.Meters(5)` where a `Len` is expected and `Len.Meters` as a
+function value are each that error for `Meters`, and so are an embedded
+opaque struct's `Len.Box{...}` and `Len.Box({...})`. A value the type's
+file built widens into the enum anywhere. A pattern over that enum reads
+none of the type's inside outside its file, in any spelling: `.Meters(n)`,
+`Len.Meters(n)`, `.Meters(5)`, `if Len.Meters(n) = len`, a tuple's
+`.Pair(a, b)`, a collection's `.Ids[x, ..]` and `.Ids(xs)`, and a struct's
+`.Box{w:}` and `.Box({w:})` are each
+``cannot destructure opaque type 'Meters' outside `units.nomi` ``, naming
+the type. A pattern that reads nothing of the inside tests the variant
+alone, `.Meters(_)` and `.Box{}`, `.Box(b)` binds the `Box` itself, and
+the subject still narrows to the embedded type (§10 *Type Narrowing*).
 The `try_from` and `unchecked` the compiler provides for a type with a rule
 in its chain (*Validated types*) build a value of it, so for an opaque type
 they are construction too: outside its file a call of either, or either
 named as a value, is ``` `Percent.try_from` constructs the opaque type 'Percent', whose construction is private to `percent.nomi` — use an exported constructor function ``` for a `Percent` declared in `percent.nomi`.
 A `try_from` the file writes in an `impl TryFrom<E>` of its own is a
 public function like any other.
+A refused construction is the one error for its form. The form builds
+nothing, so nothing more is said of it: with `Meters` over an Int,
+`Meters()`, `Meters(1, 2)` and `Meters("x")` outside its file are each that
+error alone, with nothing about the arguments, as `Span{low: 1}` over an
+opaque struct is with nothing about the field it leaves out, and `n: Int =
+Meters(1)` adds no mismatch. An argument with an error of its own still
+reports it.
 
 ```nomi
 // positive.nomi
@@ -2120,7 +2208,7 @@ caller outside can reach it (§14).
 
 ### Subtypes
 
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#subtypes).
+Taught in [Validated Types & Subtypes](/validated-types-and-subtypes/#subtypes).
 
 A `subtype` declaration names a narrower set of another type's values:
 its name, the types it narrows, its *parents*, joined by `and`, and a
@@ -2136,8 +2224,13 @@ subtype Positive NonNegative when fn x -> x > 0.0
 
 subtype Port Int when fn port -> port >= 1 and port <= 65535
 
-fn is_tag(s: String) -> Bool
-    String.length(s) > 0 and not String.contains(s, " ")
+fn main()
+    p: Positive = 2.5
+    dbg half(p)                          // 1.25
+    dbg Positive.try_from(-1.0)          // None
+    dbg Port(8080) + 1                   // 8081
+    dbg Tag.try_from("two words")        // None
+    dbg Span.try_from({low: 3, high: 1}) // None
 end
 
 subtype Tag String when is_tag
@@ -2152,13 +2245,8 @@ fn half(x: Float) -> Float
     x / 2.0
 end
 
-fn main()
-    p: Positive = 2.5
-    dbg half(p)                          // 1.25
-    dbg Positive.try_from(-1.0)          // None
-    dbg Port(8080) + 1                   // 8081
-    dbg Tag.try_from("two words")        // None
-    dbg Span.try_from({low: 3, high: 1}) // None
+fn is_tag(s: String) -> Bool
+    String.length(s) > 0 and not String.contains(s, " ")
 end
 ```
 
@@ -2290,7 +2378,20 @@ collection literal beside one is built as the base (`names + ["Dorothy"]`
 with `names` a `NonEmptyVector<String>` adds two Vectors), and a
 literal pattern matches a narrowed value as it matches the base's, one
 value of it, so a `case` over a `Port` whose arms are literals needs a
-`_` or `Port(n)` arm. The std numeric subtypes are
+`_` or `Port(n)` arm. A read and a pattern take the value as its base's
+too. With `subtype Right Point when ...` over a struct, `r.x` reads the
+field, `Iter.map(rights, .x)` reads it from each, `Point{x:, y:} = r` and
+`{x:} = r` take the struct apart, and `{..r, x: 1}` is a `Point`, since
+nothing has checked the update against Right's rule. A subtype of an enum
+is matched by the enum's variants, a subtype of a tuple by a tuple
+pattern, a subtype of a String by a string prefix, and a subtype of a
+distinct type by that type's own pattern: with `subtype SmallId Id when
+...` over `type Id Int`, `Id(n) = small` binds the Int. A `case` over a
+subtype of an enum covers every variant of the enum, since no rule tells
+the compiler which variants a value of the subtype can be:
+``non-exhaustive case on Round: missing Rect{..}``. What such a read or
+pattern cannot do is the base's error, `struct 'Point' has no field 'z'`.
+The std numeric subtypes are
 the one exception: an operation on them is the subtype its value's range proves (*Value ranges*). An enum cannot embed a
 subtype. A validated struct is a struct: it converts to nothing, and
 its rule only constrains how values are built.
@@ -2318,7 +2419,9 @@ value, `port: expected Port, got 0`. So `Json.decode_as<Port>(text)`,
 and a `derive FromJson` for a struct with a `Map<String, Port>` field
 each read Ints and check them, an intersection against each member's
 rules and a subtype of a subtype against every rule its `try_from`
-checks. A record read from texts, std::parse's `ParseFields`, reads a
+checks. A derived `FromJson` for a validated struct checks the struct's
+rule the same way, through `Span.try_from` of the fields it read, and a
+breach is `expected Span, got object` (§12 *Derive*). A record read from texts, std::parse's `ParseFields`, reads a
 field of a subtype with its base's `Parse` and checks it the same way, a
 breach the record's `None`: `parse.read_fields<{v: Port}>({"v" => "0"})`
 is `None`, and a route's `{id: Port}` parameter that breaks the rule
@@ -2357,19 +2460,19 @@ import std::parse.Parse
 
 subtype Port Int when fn port -> port >= 1 and port <= 65535
 
-fn read_port(text: String) -> Option<Port>
-    case Parse.parse<Int>(text)
-        Ok(n)  -> Port.try_from(n)
-        Err(_) -> None
-    end
-end
-
 fn main()
     ports: List<Port> = [80, 443]
     dbg Iter.sum(ports)   // 523, an Int
     dbg Iter.max(ports)   // Some(443), an Option<Port>
     dbg read_port("0")    // None
     dbg read_port("8080") // Some(8080)
+end
+
+fn read_port(text: String) -> Option<Port>
+    case Parse.parse<Int>(text)
+        Ok(n)  -> Port.try_from(n)
+        Err(_) -> None
+    end
 end
 ```
 
@@ -2399,19 +2502,30 @@ a parameter, a field, a result, a collection's element, a `type`'s inner
 type, a `typealias`'s target. It is the subtype whose parents are its
 members and which adds no rule, so a value converts into it when it
 converts to every member, and it converts to each member and to the base.
-A literal there is checked against every member's rule, and the error
+Each member takes the value as it would alone, so the value's type may
+give one member and its range another (*Value ranges*, *Narrowing*): with
+`subtype Even Int when fn n -> n % 2 == 0` and a `Port` of 1 to 65535, an
+`Even` checked `even >= 1 and even <= 65535` passes where `Even and Port`
+is expected, as it does where a declared `subtype EvenPort Even and Port`
+is. A literal there is checked against every member's rule, and the error
 names the member whose rule fails: `half(0)` below is
 ``0 is not a NonZeroInt, as NonNegativeInt and NonZeroInt requires: `fn n -> n != 0` is false``.
+A value that is not every member is refused, and the help names the test
+that makes it one (*Subtype patterns*): an `Even` where `Even and Port` is
+expected is `expected Even and Port, got Even`, with the help
+``a value is Even and Port when it is each of them, and an Even need not be a Port: test it with a pattern for each it is not yet, as in `if value is Port(_)`, which narrows it, or pass a subtype below all of them``.
+An intersection has no `try_from` of its own, and a member's answers a
+value that is no longer the others.
 
 ```nomi
-fn half(n: NonNegativeInt and NonZeroInt) -> Int
-    n / 2
-end
-
 fn main()
     p: PositiveInt = 8
     dbg half(p) // 4
     dbg half(6) // 3
+end
+
+fn half(n: NonNegativeInt and NonZeroInt) -> Int
+    n / 2
 end
 ```
 
@@ -2445,16 +2559,16 @@ end
 
 subtype Run<T> NonEmpty<T> and Ascending<T> where T: Comparable when fn _ -> True
 
-fn longest(xs: NonEmpty<String>) -> String
-    Iter.max_by(xs, String.length)!
-end
-
 fn main()
     r: Run<Int> = [1, 4, 9]
     dbg Ascending.try_from([3, 1]) // None
     dbg longest(["ab", "abc"])     // "abc"
     a: Ascending<Int> = r
     dbg a // [1, 4, 9]
+end
+
+fn longest(xs: NonEmpty<String>) -> String
+    Iter.max_by(xs, String.length)!
 end
 ```
 
@@ -2463,6 +2577,11 @@ the program is compiled with `T` as `Int`, and `T.try_from(x)` is generic,
 its argument solving the type parameters: `Ascending.try_from(circles)`,
 with `Circle` no `Comparable`, is the error
 ``Circle does not implement Comparable (required by `where T: Comparable`)``.
+The call form of a generic subtype solves its type arguments from its
+literal, `NonEmpty([1, 2])` is a `NonEmpty<Int>`, and where a
+`NonEmpty<PositiveInt>` is expected it is one, its elements checked as
+`PositiveInt`s, as those of the unnamed literal `[1, 2]` and of the named
+one, `NonEmpty[1, 2]`, are there.
 A literal of a generic subtype is checked through the `try_from` of the
 subtype's declaration at the literal's type arguments, whatever the
 literal's file names: `first([1, 2])` checks its argument against a
@@ -2471,6 +2590,14 @@ import, and an import of `NonEmpty` used by nothing else is unused. A type
 argument that breaks a bound is the error at the literal:
 `u: Ascending<Circle> = []` is
 ``Circle does not implement Comparable (required by `where T: Comparable`)``.
+A literal is checked once, where it is written, so its type arguments are
+known there. One whose type names a type parameter of the declaration it
+is written in, `Ascending[]` as an `Ascending<T>` in the body of `fn
+none<T>`, in the rule of a generic type or as the default of a generic
+struct's field, is the error
+``this Ascending<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments``,
+whose help names `Ascending.try_from(...)`. A generic rule takes its value
+apart or compares it with an unnamed literal instead: `fn s -> s != []`.
 
 A generic rule is checked for effects at its declaration, whatever its
 type arguments will be: its own body, and through its bounds every impl
@@ -2509,6 +2636,54 @@ A value enters a subtype three ways:
   `subtype Pair List<Int> when fn xs -> List.length(xs) == 2`,
   `p: Pair = [1, 2]` and `Pair([1, 2])` are checked, and `[1, 2, 3]` there is
   ``this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false``.
+  What a literal is has one rule, the same for a whole literal and for
+  each part of one, at any depth: one of the literals above, a list,
+  vector, set, map, tuple, range or struct literal whose every part is a
+  literal, a variant of an enum whose payload, when it has one, is
+  written from literals (`.Red`, `Shape.Circle(1.0)`, `.Square{side:
+  1.0}`, `Some(1)`), or the call form or named literal of a `type` or a
+  subtype whose every part is a literal. So with `type UserId Int` and
+  `subtype Team List<UserId> when fn xs -> List.length(xs) < 3`, `t: Team
+  = [UserId(1), UserId(2)]` is checked, as `{UserId(1) => "ada"}` and
+  `(UserId(1), [UserId(2)])` are where a subtype of that map or tuple is
+  expected, and a field of a validated struct's literal may be written
+  the same way. `[UserId(n)]` there is the error naming `n` and
+  `Team.try_from`. With `subtype Line List<Point> when ...`, `[Point{x:
+  1, y: 2}, {x: 3, y: 4}]` is a `Line`, and a struct literal is a literal
+  as a map's value, a tuple's item and a struct's field the same way. A
+  struct update, `{..p, x: 1}`, spreads a value and is no literal, and a
+  punned field, `{x:}`, reads a binding.
+  A struct literal whose every field is a literal is one where a subtype
+  of that struct is expected and in the subtype's call form, written with
+  the struct's name, with no name, or with the subtype's own name (§3
+  *Literal forms*): with `subtype Right Point when fn p -> p.x >= 0`, `r:
+  Right = Point{x: 1, y: 2}`, `r: Right = {x: 1, y: 2}`,
+  `Right(Point{x: 1, y: 2})` and `Right{x: 1, y: 2}` each build a `Point`
+  checked against Right's rule, and `Right{x: -1, y: 2}` is
+  ``this Right literal breaks its rule: `fn p -> p.x >= 0` is false``.
+  A field the literal leaves out takes the struct's default, which is
+  part of the literal when the compiler can evaluate it to the value the
+  program builds; a default with effects is
+  ``this Late literal cannot be checked when the program is compiled: it leaves out a field whose default has effects (noisy calls io.print)``.
+  A field that is no literal is
+  ``Right is a subtype: a literal of it is checked when the program is compiled, so each of its fields is a literal, and `x` is not``,
+  whose help names `Right.try_from(...)` and the pattern `Right(name)`. A
+  subtype of a validated struct is checked against the struct's rule and
+  then its own: with `subtype Tight Span when ...`, `Tight{low: 3, high:
+  1}` is
+  ``this Tight literal breaks the rule of Span, a supertype of it: `fn span -> span.low <= span.high` is false``.
+  A subtype of a generic struct takes its type arguments from the fields
+  or from its position, `Full{item: "a", n: 1}` and `f: Full<Int> =
+  Box{item: 1, n: 1}`. A literal that would build an opaque struct
+  outside its file is refused as the struct's own literal is.
+  A variant of an enum whose payload is written from literals is a
+  literal of a subtype of that enum, where the subtype is expected and in
+  its call form: with `subtype Round Shape when ...`, `r: Round =
+  .Circle(1.0)`, `r: Round = Shape.Dot` and `Round(.Circle(1.0))` are
+  checked. A variant called on a computed value is a value of the enum,
+  as a `type`'s call form on one is: `r: Round = .Circle(x)` is `type
+  mismatch: expected Round, got Shape`, whose help names
+  `Round.try_from`.
   A list, vector, set or map literal where `NonEmptyList`,
   `NonEmptyVector`, `NonEmptySet` or `NonEmptyMap` is expected needs no
   literal elements when its shape proves it holds something: it writes
@@ -2526,11 +2701,50 @@ A value enters a subtype three ways:
   `"n=${n}"` is one. One made only of `${...}` parts, `"${name}"`, may
   be empty. A literal headed by a collection's name, `Vector[...]` or `Set[...]`,
   builds a subtype of that collection where one is expected, as the
-  unnamed literal does.
+  unnamed literal does. So does one headed by the subtype's own name
+  (§3 *Literal forms*): `Pair[1, 2]` is `[1, 2]` where a `Pair` is
+  expected, `Pair[1, 2, 3]` and `Pair[]` break the rule, `Pair[1, n]` is
+  the error naming `n` and `Pair.try_from`, and `NonEmptyList[a, b]`
+  holds something by its shape.
   A range literal whose endpoints are both literals is one where a subtype
   of `Range` is expected: with `subtype Wide Range<Int> when fn r ->
-  Range.contains(r, 0) and Range.contains(r, 5)`, `w: Wide = 0..10` is
-  checked, and `0..n` there is an error naming `n` and `Wide.try_from`.
+  Range.contains(r, 0) and Range.contains(r, 5)`, `w: Wide = 0..10` and
+  `Wide(0..10)` are checked, and `0..n` there is an error naming `n` and
+  `Wide.try_from`.
+  A tuple literal whose every element is a literal is one where a subtype
+  of a tuple is expected: with `subtype Asc (Int, Int) when fn p ->
+  p.first <= p.second`, `a: Asc = (1, 2)` and `Asc((1, 2))` are checked,
+  `(2, 1)` there is
+  ``this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false``,
+  and `(1, n)` there is an error naming `n` and `Asc.try_from`. The call
+  form of a subtype of a tuple takes the tuple or its elements, as a
+  distinct type over a tuple's does (*Distinct Types*): `Asc(1, 2)` is
+  `Asc((1, 2))`, the same literal checked the same way.
+  A subtype of a `type` narrows that type, so its literal is the type's:
+  the type's named literal, the type's call form on a literal and, for a
+  type over a list, vector, set or map, the unnamed literal, each where
+  the subtype is expected or as the argument of the subtype's call form.
+  With `type UserId Int` and `subtype Admin UserId when fn UserId(n) -> n
+  < 10`, `a: Admin = UserId(5)` and `Admin(UserId(5))` are checked;
+  `Admin(5)` is `type mismatch: expected Admin, got Int`, since an Int is
+  no UserId, with a help that names `UserId(...)`. With `type Ids
+  List<Int>` and `subtype FewIds Ids when fn Ids(xs) -> List.length(xs) <
+  3`, `f: FewIds = [1, 2]`, `f: FewIds = Ids[1, 2]`, `f: FewIds = Ids([1,
+  2])`, `FewIds([1, 2])` and `FewIds(Ids[1, 2])` each build an `Ids`
+  checked against FewIds' rule, and so does the subtype's own name in
+  front of the brackets, `FewIds[1, 2]`. With `type Pair (Int, String)`
+  and `subtype Good Pair when ...`, the forms are `Good(1, "x")`, `g: Good
+  = Pair(1, "x")` and `Good(Pair(1, "x"))`; `Good((1, "x"))` is a type
+  mismatch, since a tuple is no Pair. A type with rules of its own, a
+  validated type or a `type` over a subtype (*Validated types*), has them
+  checked first: with `type Few List<Int> when fn xs -> List.length(xs) <
+  3` and `subtype One Few when fn Few(xs) -> List.length(xs) == 1`,
+  `One[1, 2, 3]` is
+  ``this One literal breaks the rule of Few, a supertype of it: `fn xs -> List.length(xs) < 3` is false``.
+  The type called on a computed value is no literal: `a: Admin =
+  UserId(n)` is the mismatch that names `Admin.try_from`. A literal that
+  would build an opaque type outside its file is refused as the type's own
+  forms are (*Opaque distinct types*).
   The compiler evaluates the rule of each ancestor that has one
   on the literal before the program runs, each once, a parent's ancestors
   before the parent and the parents in the order they are written, then
@@ -2566,7 +2780,8 @@ read of a binding that holds something, a block whose last expression
 holds something, or an `if` with an `else` or a `case` whose every
 branch that finishes holds something. With `names = ["a", "b"]`, `names`
 and `[..names]` pass where a `NonEmptyList<String>` is expected, with
-nothing run when the program does; `names` is still a `List<String>`
+nothing run when the program does, and so does a binding of a user's
+subtype of a List that a check proved holds something (*Narrowing*); `names` is still a `List<String>`
 wherever else it is read, as `x = 3` is an Int. With `label = "n=${n}"`,
 `label` passes where a `NonEmptyString` is expected the same way. An
 unannotated `once` whose value holds something is the non-empty subtype:
@@ -2583,14 +2798,6 @@ once words = ["nomi", "pipeline"]
 
 once title = "Nomi"
 
-fn first_word(xs: NonEmptyList<String>) -> String
-    NonEmptyList.first(xs)
-end
-
-fn initial(s: NonEmptyString) -> String
-    String.take(s, 1)
-end
-
 fn main()
     local = ["map", "filter"]
     both = [..local, ..words]
@@ -2602,6 +2809,14 @@ fn main()
     dbg initial(title)    // "N"
     dbg initial(label)    // "n"
 end
+
+fn first_word(xs: NonEmptyList<String>) -> String
+    NonEmptyList.first(xs)
+end
+
+fn initial(s: NonEmptyString) -> String
+    String.take(s, 1)
+end
 ```
 
 Any other value of the base where a subtype is expected, unless a check
@@ -2610,13 +2825,44 @@ it holds something (above), is an error that names `try_from`: with `n: Int`, `p
 `type mismatch: expected Port, got Int` with the help
 ``Port is a subtype of Int; check the value with `Port.try_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
 and `Port(n)` is
-`Port(...) takes a literal: Port is a subtype, and an Int computed when the program runs may not satisfy its rule`.
+`Port(...) takes a literal: Port is a subtype, and an Int computed when the program runs may not satisfy its rule`,
+whose help names `Port.try_from(...)` and the pattern that tests the rule
+(*Subtype patterns*),
+``or test it with the pattern `Port(name)`: in a `case` arm, as `if Port(name) = value`, or as `value is Port(_)` ``.
+A subtype is no new type, so its call form takes what a position that
+expects the subtype takes: a value that is a `Port` already, by its type,
+a check or its range, passes, and `Port(p)` with `p` a `Port` is `p`.
+A literal of another type given to a call form is refused as a literal,
+with the type whose literal the call form takes: with `subtype Smallest
+Small when ...` over a subtype of Int, `Smallest(Small(5))` is
+``Smallest(...) takes a literal of Int, and `Small(5)` is a literal of Small``,
+and with `type Other Int`, `Admin(Other(5))` is
+``Admin(...) takes a literal of UserId, and `Other(5)` is a literal of Other``.
+A generic call form's error names the instance the argument gives it:
+with `subtype Short<T> List<T> when ...` and `subtype Tiny<T> Short<T>
+when ...`, `Tiny(Short(["a"]))` is
+``Tiny(...) takes a literal of List<String>, and `Short(["a"])` is a literal of Short<String>``.
+A type argument the argument does not decide is written as its parameter:
+`Tiny(5)` is `type mismatch: expected Tiny<T>, got Int`.
+A call form refused this way is the one error for it. It builds nothing,
+so the position that holds it reports no mismatch, and a literal it is a
+part of does not name the same part again: with `subtype One Few when ...`
+over the validated `Few` and `xs` a `List<Int>`, `o: One = Few(xs)` and
+`One(Few(xs))` are each the one error `Few(...) takes a literal: ...`.
+The call form spelled through an enum that embeds the type is the same
+call form: with `enum Held` embedding `Few` and `subtype Low Held when
+...`, `l: Low = Held.Few(xs)` and `l: Low = xs |> Held.Few()` are each
+that one error. A field with no default that a validated struct's literal
+leaves out is the struct's one error, `missing field 'high' of Span`, in
+the struct's literal and in a literal of a subtype of it.
 A validated struct's literal with a field that is no literal, its call
 form over a record value, a patch of one (`{..span, low: 0}`,
-`Struct.update`), and a collection subtype's literal with an element
-that is no literal or a spread (`[1, n]` as a `Pair`), except one of the
-std non-empty collections above, are errors naming
-`try_from` the same way. An operand of a comparison is the exception: a
+`Struct.update`), a struct subtype's literal with a field that is no
+literal (`Right{x: n, y: 2}`), and a collection or tuple subtype's
+literal with an element that is no literal or a spread (`[1, n]` as a
+`Pair`, `(1, n)` and `Asc(1, n)` as an `Asc`), except one of the std
+non-empty collections above, are errors naming `try_from` the same way,
+and for a subtype the pattern that tests its rule. An operand of a comparison is the exception: a
 literal compared with a value whose type holds a subtype is checked
 against that type with its subtypes erased, the type the two are
 compared at, so with `p` a `Pair`, `p == [1, n]` and `p == [1, 2, 3]`
@@ -2636,7 +2882,8 @@ the collections too: `NonEmptyList<T>`, `NonEmptyVector<T>`,
 `NonEmptyList.reduce` with no starting value, `NonEmptyMap.first_entry`,
 `NonEmptyVector.pop`), functions whose result keeps the guarantee
 (`NonEmptyList.map`, `NonEmptyList.sort_by`, `NonEmptyList.prepend` onto
-any List, `NonEmptySet.union` with any Set), a constructor that cannot fail
+any List, `NonEmptySet.union` with any Set, `NonEmptyList.take_last` of a
+`PositiveInt` count), a constructor that cannot fail
 (`NonEmptyList.of(first, rest)`), and a length or size that is a
 `PositiveInt`. A std function returns the most precise of these types its
 result always has: `Vector.push`, `Set.insert`, `Map.put` and
@@ -2681,9 +2928,125 @@ needs no `try_from`. A group or a run is a `NonEmptyList`:
 Float, since the absolute value of NaN is NaN, which is no
 `NonNegativeFloat`.
 
-Destructuring reads a subtype's parent, its first when it has
-several, as it reads a distinct type's inner value: `Positive(x) = p`
-binds a `NonNegative`.
+#### Subtype patterns
+
+A subtype's name is a pattern, `S(p)`, wherever a pattern stands (§10).
+It matches `p` against the same value, as an `S` with what the value's
+type already said: the value's type and `S` together. Whether it can
+fail depends on the value it is matched against:
+
+- **A value that is an `S` already,** of type `S` or of a subtype below
+  it. The pattern always matches, and the value keeps its type:
+  `Even(e) = even` with `even` an `Even` binds an `Even`, and
+  `NonZeroInt(n) = count` with `count` a `PositiveInt` binds a
+  `PositiveInt`.
+- **Any other value of S's base,** the base itself or another subtype of
+  it. The pattern tests the rule: it matches a value that satisfies the
+  rule of every ancestor of `S` and S's own, as `S.try_from` checks them.
+  Over an `Int`, `Even(e)` binds an `Even`; over a `Port` it binds an
+  `Even and Port`.
+
+`p` is a pattern over a value of the subtype, so it is what a pattern
+over its base's value may be (*Subtypes*): a name, a literal
+(`Port(80)`), a collection, struct, variant or tuple pattern, or another
+subtype's pattern. A subtype of a tuple is taken apart by a tuple pattern
+under its name, `Asc((low, high))`, or by the flat form, `Asc(low,
+high)`, one pattern per element (§10 *Distinct Type Destructuring*). A
+subtype of a list, vector, set or map writes its name in front of a
+bracket or brace pattern, as in front of its literal (§3 *Literal
+forms*): `Short[a, b]` is `Short([a, b])`, `Short[first, ..]` is
+`Short([first, ..])` and `Scores{"a" => v}` is `Scores({"a" => v})`.
+Over a `List<Int>` each tests Short's rule and then the list's shape, and
+over a `Short` only the shape. A subtype of a `type` over one of them
+does the same over a value of that type: with `subtype FewIds Ids when
+...` over `type Ids List<Int>`, `FewIds[a, b]` is `FewIds(Ids[a, b])`.
+A subtype of a struct writes its name in front of a brace pattern the
+same way: with `subtype Right Point when ...`, `Right{x:, y:}` is
+`Right({x:, y:})`, which over a `Point` tests Right's rule and then takes
+the struct apart, and over a `Right` only takes it apart.
+A name the pattern binds for the whole
+value keeps the subtype: the pattern does not convert the value to its
+base. An annotation does: `json: Json = object` with `object` a
+`JsonObject`.
+
+```nomi
+subtype Even Int when fn n -> n % 2 == 0
+
+subtype Port Int when fn port -> port >= 1 and port <= 65535
+
+fn main()
+    dbg halve(10)             // 5
+    dbg halve(7)              // 7
+    dbg first_even(Some(6))   // 3
+    dbg serve(8080)           // "open 8080"
+    dbg serve(0)              // "closed"
+    dbg longest(["a", "bcd"]) // "bcd"
+end
+
+fn halve(n: Int) -> Int
+    case n
+        Even(e) -> half(e)
+        _       -> n
+    end
+end
+
+fn half(n: Even) -> Int
+    n / 2
+end
+
+fn first_even(found: Option<Int>) -> Int
+    Some(Even(e)) = found else return 0
+    half(e)
+end
+
+fn serve(n: Int) -> String
+    case n
+        Even(Port(_) as port) -> open(port)
+        _                     -> "closed"
+    end
+end
+
+fn open(port: Even and Port) -> String
+    "open ${port}"
+end
+
+fn longest(words: List<String>) -> String
+    if NonEmptyList(some) = words then NonEmptyList.max_by(some, String.length) else ""
+end
+```
+
+A pattern that tests is refutable, and covers only the values that pass:
+
+- It stands where a pattern can fail: a `case` arm, a pattern `if`, a
+  binding with `else`, an `assert`, an `is` test, and inside any pattern
+  there, with `as`, `or` and a `when` guard as any pattern takes them. A
+  `case` whose only arm is `Even(e)` over an `Int` is
+  ``non-exhaustive case: add a `_` arm``, a binding with no `else` is
+  ``this pattern can fail to match a value of type Int``, and a
+  parameter's is ``refutable pattern in parameter``. No fallback can
+  stand in for a value that failed a rule, so every path of a binding's
+  `else` leaves.
+- The rule runs each time the pattern is tested, through the subtype's
+  `try_from`, so a rule that traps on the value counts as not matching.
+- A generic subtype is named with no type arguments and tested at the
+  value's: `NonEmptyList(some)` over a `List<String>` binds a
+  `NonEmptyList<String>`, and a `subtype Short<T> List<T> when ...` is
+  matched as `Short(xs)`.
+- The name must be a subtype of the value's base. A subtype of another
+  type is ``pattern names Even, but the value is a String``. A validated
+  type is a new type, so its pattern takes apart only a value of that
+  type: `Email(s)` over a `String` is that error too, and
+  `Email.try_from` is the check.
+- Over an enum, a name that is one of the enum's variants is the variant.
+- An intersection has no pattern of its own. A value is `A and B` when it
+  passes each test: the patterns nest, `Even(Port(_) as port)`, or follow
+  one another, `n is Even(_) and n is Port(_)`, and what they prove of
+  one value meets (*Narrowing*).
+- A subtype cannot be opaque, so its pattern is as public as its name.
+
+A pattern that tests narrows the value it is matched against
+(*Narrowing*): in the arm `Even(_)` of `case n`, and where `n is Even(_)`
+is true, `n` is an `Even`.
 
 #### Value ranges
 
@@ -2785,6 +3148,15 @@ n -> n >= 0 and n <= 9`, neither does `digit(n)` after `if n >= 0 and n
 <= 9`. A subtype whose rule is of any other form, or whose parent is
 another subtype, is checked through `try_from` as before.
 
+An argument of a generic call converts the same way where the call's
+expected type gives its parameter the subtype, as a literal there is
+checked against it (*Literals, `try_from` and `unchecked`*): with `n`
+checked to be 1 to 65535, `Some(n)` is an `Option<Port>` where one is
+expected, `Ok(n)` a `Result<Port, E>`, and `wrap(n)` a `List<Port>` for a
+`fn wrap<T>(value: T) -> List<T>`. The expected type reaches one call: in
+`Some(Some(n))` the inner call's argument has the type its range gives it
+alone.
+
 A user-declared subtype gets no arithmetic of its own; its value is a
 value of its ancestors, so with `s` a `subtype Small NonNegativeInt when
 fn n -> n < 10`, `s + s` is a `NonNegativeInt` (0 to 18), not a `Small`.
@@ -2824,17 +3196,17 @@ A source of any other form, a binding among them, gives its elements no
 range, and `Iter.iterate` gives none.
 
 ```nomi
+fn main()
+    dbg divisors(12) // [1, 2, 3, 4, 6, 12]
+    dbg bits(5)      // [0, 0, 0, 0, 0, 1, 0, 1]
+end
+
 fn divisors(n: PositiveInt) -> List<Int>
     1..=n |> Iter.filter(fn d -> n % d == 0) |> Iter.to_list()
 end
 
 fn bits(byte: Int) -> List<Int>
     Iter.map(0..8, &(byte >>> (7 - &1) &&& 1)) |> Iter.to_list()
-end
-
-fn main()
-    dbg divisors(12) // [1, 2, 3, 4, 6, 12]
-    dbg bits(5)      // [0, 0, 0, 0, 0, 1, 0, 1]
 end
 ```
 
@@ -2845,6 +3217,16 @@ the check guards, so a value computed while the program runs needs no
 `try_from` there:
 
 ```nomi
+fn main()
+    dbg divide(7, 2)           // Some(3)
+    dbg first_or([], 0)        // 0
+    dbg last_index(4)          // 3
+    dbg longest(["a", "bcd"])  // "bcd"
+    dbg shortest(["a", "bcd"]) // "a"
+    n = 3
+    dbg if n >= 0 then Int.pow(2, n) else 0 // 8
+end
+
 fn divide(n: Int, d: Int) -> Option<Int>
     if d == 0 then return None
     Some(Int.divide(n, d)) // d is a NonZeroInt here
@@ -2863,12 +3245,16 @@ fn last_index(size: Int) -> PositiveInt
     size - 1 // size is 2 and up here
 end
 
-fn main()
-    dbg divide(7, 2)    // Some(3)
-    dbg first_or([], 0) // 0
-    dbg last_index(4)   // 3
-    n = 3
-    dbg if n >= 0 then Int.pow(2, n) else 0 // 8
+fn longest(words: List<String>) -> String
+    case words
+        []      -> ""
+        [_, ..] -> NonEmptyList.max_by(words, String.length)
+    end
+end
+
+fn shortest(words: List<String>) -> String
+    [_, ..] = words else return ""
+    NonEmptyList.min_by(words, String.length) // words is a NonEmptyList here
 end
 ```
 
@@ -2890,42 +3276,167 @@ nothing of a Float that may be NaN, since `NonZeroFloat` holds no NaN.
 `Iter.is_empty(x)` false, `x != e` true and `x == e` false, with `e` an
 empty literal, `[]`, `{}` or `""`, narrow a List, Vector, Map, Set or
 String to `NonEmptyList`, `NonEmptyVector`, `NonEmptyMap`, `NonEmptySet`
-or `NonEmptyString` at its type arguments; `xs |> Iter.is_empty()` is
-`Iter.is_empty(xs)`.
+or `NonEmptyString` at its type arguments, and prove that a binding of a
+user's subtype of one holds something (below); `xs |> Iter.is_empty()` is
+`Iter.is_empty(xs)`. So do `x == e` true and `x != e` false with `e` a
+literal that holds something (*Literals, `try_from` and `unchecked`*):
+after `if s == "yes"`, `s` is a `NonEmptyString`.
 
-`not c` proves what `c` proves when it has the other value; `a and b` that
+A call of a subtype's rule is a check of it. When a subtype's rule is a
+function's name, a call of that function on `x` that is true proves `x`
+is that subtype:
+
+```nomi
+fn main()
+    dbg deliver("ada@example.com") // "sent to ada@example.com"
+    dbg deliver("ada")             // "no address"
+end
+
+subtype Email String when is_email
+
+fn deliver(text: String) -> String
+    if is_email(text) then
+        send(text)
+    else
+        "no address"
+    end
+end
+
+fn is_email(s: String) -> Bool
+    String.contains(s, "@")
+end
+
+fn send(to: Email) -> String
+    "sent to ${to}"
+end
+```
+
+- The call proves every subtype of `x`'s base whose rule is that function,
+  among those the file declares or imports by name and those the file
+  that declares the function declares. Two of them make `x` both.
+- A subtype whose parent is itself a subtype is proved only of an `x`
+  whose type is that parent already, by its declaration or by a check
+  that guards the call: with `subtype EvenPositive PositiveInt when
+  is_even`, `is_even(n)` proves it of a `PositiveInt`, and of an `Int`
+  inside `if n > 0`. A check in the same condition, `n > 0 and
+  is_even(n)`, does not count.
+- The call is the function's own, whatever it is written as:
+  `is_email(x)`, `x |> is_email()`, `mail.is_email(x)`, or a name the file
+  imports the function under. A function that calls the rule, the rule
+  bound to a local name, a lambda rule's body written out and an
+  expression equal to the rule prove nothing.
+- Where the call is false it proves nothing.
+- A validated type is a new type, so a call of its rule proves nothing of
+  the value: `Email.try_from` builds one.
+
+A pattern is a check of the value it is matched against, and narrows a
+value that is a parameter or local binding as that check does, wherever
+it can fail: in a `case` arm, `if Pattern = value`, a binding with `else`
+and the arms of that `else`, `assert Pattern = value`, and an `is` test,
+`x is Pattern`, which is a condition wherever one stands. With `x` the
+value:
+
+- a number or string literal `k` is `x == k`, so the pattern `3` proves
+  `x` is 3 and `"yes"` that `x` is a `NonEmptyString`;
+- `[]`, over a List, Vector or Set, is `x == []`;
+- a pattern only a value that holds something matches proves, where it
+  matched, what `x != []` does: a bracket pattern with an element (`[a]`,
+  `[first, ..rest]`, `[_, ..]`, `[.., last]`, a Set's `["admin", ..]`), a
+  map pattern with a key (`{"port" => p}`) and a string prefix with text
+  (`"/users/" + id`). Where it did not match it proves nothing, since
+  the value may hold something the pattern does not take;
+- a subtype's pattern that tests its rule (*Subtype patterns*), `S(p)`,
+  proves where it matched that `x` is an `S`: `x` has the type `S`, or
+  `S` with what its type already said, so an `Even` matched by `Port(_)`
+  is an `Even and Port`. `S[a, ..]` and `S{k => v}` prove it too, with
+  what the bracket or brace pattern proves, and nothing where they did
+  not match. Where `S(p)` did not match it proves something only
+  when S's rules are a range (*Value ranges*) whose other values are one
+  range: a value that is no `NonNegativeInt` is below zero, and one that
+  is no `NonZeroInt` is zero, while a value that is no `Port` may lie on
+  either side, and one that is no `Even` is only an `Int`;
+- `A or B` is the `or` of its alternatives' checks, so it proves
+  something only where it did not match, and `P as name` is `P`.
+
+Any other pattern narrows nothing: a name, `_`, `[..rest]`, `{}`, which
+matches every map, a tuple, struct or variant pattern, a pattern that
+names a distinct type (`Path[a, ..]`), and a subtype's pattern over a
+value that is one already. A name the pattern binds has the type of
+its position, so `rest` in `[first, ..rest]` is a List.
+
+A name bound with `as` (§10 *Naming the Whole Match: `as`*) is a binding
+of the value its pattern matched, so in `P as name` the pattern narrows
+`name` as it would the value, wherever a pattern stands and at any
+depth: in `Some([_, ..] as words)` over an `Option<List<String>>`,
+`words` is a `NonEmptyList<String>`, and in `Some(0 as n)`, `n` is 0. A
+name for an arm's whole pattern is the subject's value, so it also has
+what the earlier arms prove of a subject that is a binding. A name
+inside an alternative of an `or` pattern is one binding whichever
+alternative matched, and is not narrowed.
+
+`x is P` that is true proves what `P` proves where it matched, and one
+that is false what `P` proves where it did not: in `if n is Even(_) then
+half(n) else 0`, `n` is an `Even` in the first branch, and after `if xs is
+[] then return 0`, `xs` is a `NonEmptyList`. `not c` proves what `c`
+proves when it has the other value; `a and b` that
 is true proves what each proves true, and `a or b` that is false what each
-proves false. Two facts about one binding meet. A binding that is a std
+proves false. So `n is Even(_) and n is Port(_)` proves `n` is an `Even
+and Port`. Two facts about one binding meet: two ranges as the values
+in both, and two subtypes as their intersection. A binding that is a std
 subtype already narrows further the same way, so a `NonNegativeInt`
-checked `!= 0` is a `PositiveInt`. A check narrows:
+checked `!= 0` is a `PositiveInt`. A check, a condition or a pattern,
+narrows:
 
-- the `then` branch of an `if` where its condition is true, and the
-  `else` branch, with each `else if` after it, where it is false;
+- the `then` branch of an `if` where its condition is true or its pattern
+  matched, and the `else` branch, with each `else if` after it, where the
+  condition is false or the pattern did not match;
 - the right operand of `and` where the left one is true, and of `or`
   where it is false: `d != 0 and n % d == 0` is no error;
-- a `case` arm's body after its `when` guard, and in a `case` with no
-  subject, an arm's body where its condition is true and every earlier
-  unguarded condition false;
+- a `case` arm's guard and body where its pattern matched, or in a
+  `case` with no subject its condition is true, and where no earlier arm
+  without a guard did: after an arm `[]` the subject is not empty in every
+  later arm, after `0` it is not zero, and after `""` it is a
+  `NonEmptyString`. An earlier arm with a `when` guard proves nothing
+  there, since its guard may have failed. The arm's body is also where
+  its own guard is true;
+- the `else` of a binding where its pattern did not match: in
+  `[] = xs else return NonEmptyList.first(xs)`, `xs` is a `NonEmptyList`
+  in the `else`. An arm of that `else` is narrowed as a `case` arm is,
+  with the binding's pattern an earlier arm that did not match;
 - the rest of the block after an `if` whose first branch leaves (`return`,
   `break`, `continue`, a trap or another expression of type `Infallible`)
-  where the condition is false, after an `if` whose `else` leaves where it
-  is true, after an `else if` chain with no final `else` whose branches all
-  leave where every condition is false, and after `assert c` where `c` is
-  true and `refute c` where it is false.
+  where the condition is false or the pattern did not match, after an `if`
+  whose `else` leaves where it is true or matched, after an `else if`
+  chain with no final `else` whose branches all leave where no test
+  passed, after `assert c` where `c` is true and `refute c` where it is
+  false, and after a binding with `else` and `assert Pattern = value`
+  where the pattern matched: past `[first, ..] = words else return ""`,
+  `words` is a `NonEmptyList`.
 
 Bindings are immutable, so a narrowed binding holds its value everywhere
 in that code, a lambda's body included, and a name rebound there is a new
 binding with its own type. Nothing else narrows: a value that is no
-binding (`if n + 1 > 0` says nothing of `n + 1`), a field read, an `is`
-test, and a comparison of two bindings neither of which is a constant
-(`a > b`). A binding of a user's subtype keeps its type, though its range
-narrows: after `s > 0` with `s` a `Small`, `s` is a `Small` that passes
-where a `PositiveInt` is expected. A narrowed value is its base at run
-time, as every subtype's is.
+binding (`if n + 1 > 0` says nothing of `n + 1`, and `case user.tags`
+nothing of the field), a field read, a piped `case`, and a
+comparison of two bindings neither of which is a constant (`a > b`). A
+pattern inside another narrows the names its `as` binds and not the
+value the outer pattern is matched against: `Some([_, ..] as words)`
+leaves the case's subject an `Option<List<String>>`. A pattern that
+always matches (a parameter's, a lambda's, a binding's with no `else`)
+checks nothing. A binding of a user's subtype keeps
+its type, though its range narrows: after `s > 0` with `s` a `Small`,
+`s` is a `Small` that passes where a `PositiveInt` is expected. A
+binding of a user's subtype of a List, Vector, Set, Map or String keeps
+its type the same way and gains that it holds something: with `subtype
+Short List<Int> when ...` and `s` a `Short`, after `if s == [] then
+return 0`, and in a `case` arm `[_, ..]`, `s` is a `Short` that passes
+where a `NonEmptyList<Int>` is expected, and where a `NonEmptyList<Int>
+and Short` is. A
+narrowed value is its base at run time, as every subtype's is.
 
 ### Validated types
 
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#validated-types).
+Taught in [Validated Types & Subtypes](/validated-types-and-subtypes/#validated-types).
 
 A `type` with a `when` rule is a *validated type*: a new type, which
 converts to nothing and which nothing converts to, whose values all
@@ -2934,8 +3445,11 @@ intersection of subtypes, is built the same checked way, against the
 inner type's rules.
 
 ```nomi
-fn is_email(s: String) -> Bool
-    String.contains(s, "@")
+fn main()
+    dbg user(Email("a@b.c"))   // "a@b.c"
+    dbg Email.try_from("nope") // None
+    dbg UserId(5)              // UserId(5)
+    dbg UserId.try_from(0)     // None
 end
 
 type Email String when is_email
@@ -2947,11 +3461,8 @@ fn user(e: Email) -> String
     s
 end
 
-fn main()
-    dbg user(Email("a@b.c"))   // "a@b.c"
-    dbg Email.try_from("nope") // None
-    dbg UserId(5)              // UserId(5)
-    dbg UserId.try_from(0)     // None
+fn is_email(s: String) -> Bool
+    String.contains(s, "@")
 end
 ```
 
@@ -2969,10 +3480,44 @@ argument of the call form is an error that names `try_from` on it:
 `UserId(n)` with `n` an `Int` is
 `UserId(...) takes a literal or a PositiveInt: UserId wraps the subtype PositiveInt, and an Int computed when the program runs may not be one`,
 with the help ``check the value with `UserId.try_from(n)`, an `Option<UserId>` ``.
+A value that is of the type already has nothing to be built from, and
+`try_from` takes what the type wraps, so the error says to use the value:
+with `e` an `Email`, `Email(e)` is
+``Email(...) is not needed: `e` is already an Email``, with the help
+``remove `Email(...)` and use `e` as it is``, and `e |> Email()` is
+``Email() is not needed: `e` is already an Email``. A literal of the type
+is such a value: `Email(Email("a@b.c"))`. A validated struct's call form
+on a value of the struct is that error too, `Span(s)` with `s` a `Span`.
 `e: Email = s` with `s` a String is `type mismatch: expected Email, got
-String`, whose help names `Email.try_from`. The call form named as a
-function value is an error as a subtype's is. Destructuring,
-`Email(s) = e`, reads the inner value as any distinct type's does. A plain
+String`, whose help names `Email.try_from`. A validated type over a tuple
+takes the tuple or its elements, as any type over a tuple does, and each
+is a literal checked the same way: with `type Ordered (Int, Int) when fn p
+-> p.first <= p.second`, `Ordered((2, 1))` and `Ordered(2, 1)` are
+``this Ordered literal breaks its rule: `fn p -> p.first <= p.second` is false``,
+and `Ordered(1, n)` is an error naming `n` and `Ordered.try_from`. The
+call form is checked the same way piped and through an enum that embeds
+the type (*Embedded Types*): with `enum Amount` embedding `type Percent
+Int when fn n -> n <= 100`, `Amount.Percent(150)` and `150 |>
+Amount.Percent()` are ``150 is not a Percent: `fn n -> n <= 100` is false``,
+and `Amount.Percent(n)` is the error naming `Percent.try_from(n)`. A
+validated struct an enum embeds is checked the same way in each spelling:
+with `enum Held` embedding the `Span` of *Subtypes*, `Held.Span{low: 3,
+high: 1}`, `Held.Span({low: 3, high: 1})` and `.Span{low: 3, high: 1}`
+where a `Held` is expected break Span's rule, a field that is no literal
+is Span's error for it, and `Held.Span(r)` and `r |> Held.Span()` with `r`
+a record are
+`Held.Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule`.
+The call form named as a
+function value is an error as a subtype's is, and so is the embedded
+spelling made a function, `Iter.map(ns, Amount.Percent)` or
+`&Amount.Percent(&1)`:
+`` `Amount.Percent` builds a Percent, a validated type, and has no constructor function: its call form `Amount.Percent(...)` takes only a literal ``,
+with the help that names `Percent.try_from`. Destructuring,
+`Email(s) = e`, reads the inner value as any distinct type's does, and a
+`type` over a subtype of a list, vector, set or map is taken apart by its
+name before a bracket or brace pattern, as a `type` over the collection
+is: with `type Ids NonEmptyList<Int>`, `Ids[first, ..]` and, over an
+`Ids`, `[first, ..]`. A plain
 `type UserId Int`, with no rule anywhere, keeps its plain call form and
 has no `try_from`. So does a `type` whose inner type holds a subtype
 without being one, `type Ids List<PositiveInt>`: its call form takes a
@@ -2980,6 +3525,63 @@ without being one, `type Ids List<PositiveInt>`: its call form takes a
 Email` takes an `Email`. Which `type`s wrap a subtype is decided by what
 their inner type's name resolves to, so a subtype another file declares,
 or names through a `typealias`, counts as one this file declares does.
+
+A validated type over a list, vector, set, map or tuple, and a `type` over
+a subtype of one, has the literals a `type` over that shape has
+(*Distinct Types Over Tuples and Maps*): the named literal, and the
+unnamed literal where the type is expected. With `type Ids
+NonEmptyList<Int>` and `type Few List<Int> when fn xs -> List.length(xs) <
+3`, `Ids[1, 2]`, `ids: Ids = [1, 2]`, `Few[1, 2]` and `Few[]` each build
+one. Each is a literal checked as the call form's is, against the rules of
+what the type wraps and then its own: `Few[1, 2, 3]` and `few: Few = [1,
+2, 3]` are
+``this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false``,
+`Ids[]` is
+``this Ids literal breaks the rule of NonEmptyList<Int>: Ids wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.is_empty(list)` is false``,
+and `Few[1, n]` is an error naming `n` and `Few.try_from`. A `type` over
+one of the std non-empty collections that adds no rule needs no literal
+elements where the literal's shape proves it holds something, as a literal
+of that collection needs none (*Literals, `try_from` and `unchecked`*):
+`Ids[a, b]` and `ids: Ids = [a]`.
+
+A `type` with a rule, or over a subtype, may wrap another `type`,
+validated or not, or a subtype of one. Its call form takes a literal of
+that type, as the call form of a subtype of that type does (*Literals,
+`try_from` and `unchecked`*): the type's named literal, the type's call
+form on a literal and, for a type over a list, vector, set or map, the
+unnamed literal. The literal is checked against every rule on the way,
+the innermost first, and then the type's own. With `type B Few when fn f -> f != Few[]`,
+`B([1, 2])`, `B(Few[1])` and `B(Few([1]))` each build one, `B([1, 2, 3])` is
+``this B literal breaks the rule of Few: B wraps Few, and its rule `fn xs -> List.length(xs) < 3` is false``,
+and `B([])` is ``this B literal breaks its rule: `fn f -> f != Few[]` is false``.
+A literal headed by the name of a subtype says it is that subtype, and
+satisfies that subtype's rules wherever it is written: with the `One` of
+*Literals, `try_from` and `unchecked`*, a subtype of `Few`, `B(One[1])`
+builds a `B`, and `B(One[1, 2])` is
+``this One literal breaks its rule: `fn Few(xs) -> List.length(xs) == 1` is false``.
+The subtype's call form on a literal is that literal in its other
+spelling, so `B(One([1]))` builds the same `B` and `B(One([1, 2]))` is the
+same error, as `Percent(Small(5))` is checked as a `Small` and then as a
+`Percent` for `subtype Small Int when ...` and `type Percent Int when ...`.
+Its `try_from` takes a `Few`. With `type Inner Int` and `type Outer Inner
+when fn Inner(n) -> n < 10`, `Outer(Inner(5))` builds one, and with `type
+Tight Ordered when ...` over the `Ordered` above, `Tight(Ordered(1, 2))`
+does. A literal of what the wrapped type wraps is no literal of it:
+`Outer(5)` is `type mismatch: expected Outer, got Int`, since an Int is no
+Inner, with the help
+``Outer is built from an Inner, so its call form takes Inner's literal: write `Outer(Inner(...))`, or check an Inner with `Outer.try_from(...)` ``.
+The wrapped type called on a computed value is no literal: `Outer(Inner(n))`
+is the error that names `Outer.try_from(Inner(n))`. A literal that would
+build an opaque type outside its file is refused as that type's own forms
+are (*Opaque distinct types*), and a help names only forms the file can
+write: with `Secret` opaque in `lib.nomi` and `type Mine Secret when ...`
+in another file, the help for `Mine(5)` is
+``Mine is built from a Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Mine.try_from(...)` ``,
+and a subtype of `Secret` is helped the same way. Every help that says how
+to build a value follows this: for `Secret{value: 1}` and for `self(...)`
+in an impl for `Secret` there, the help is
+``Secret is opaque outside `lib.nomi`: build one with a function that file exports``,
+as it is for an opaque struct or enum named as a value.
 
 A validated type, and a `type` over a subtype, is declared at the top of
 a file, as a subtype is, since its `try_from` comes with an impl and an
@@ -2994,7 +3596,10 @@ base (§12 *TryFrom*) because of its rule and its base: `try_from` is
 base's rules, then the type's own, and answers `Some` or `None`. A
 generic one implements it at its parameters: `type Short<T> List<T> when
 fn xs -> List.length(xs) < 3` implements `TryFrom<List<T>>` for
-`Short<T>`. `impl TryFrom<Int> for Percent`, with `type Percent Int when ...`, is
+`Short<T>`. An interface default that builds its implementor with
+`self(x)` checks no rule, so a validated type and a `type` over a subtype
+write that function in their impl (§12 *Defaults over distinct types*).
+`impl TryFrom<Int> for Percent`, with `type Percent Int when ...`, is
 `` `TryFrom<Int>` for Percent is supplied by its rule and cannot be implemented; every `type` with a rule over Int satisfies `TryFrom<Int>` automatically — remove this `impl TryFrom<Int> for Percent` ``.
 `unchecked` stays the type's own function.
 
@@ -3013,12 +3618,12 @@ NonZeroInt` the intersection of subtypes.
 ```nomi
 typealias Point {x: Int, y: Int}
 
-fn shift(p: Point) -> Point
-    {x: p.x + 1, y: p.y}
-end
-
 fn main()
     dbg shift({x: 1, y: 2}) // {x: 2, y: 2}
+end
+
+fn shift(p: Point) -> Point
+    {x: p.x + 1, y: p.y}
 end
 ```
 
@@ -3073,12 +3678,12 @@ struct Tagged<T, Tag = String>
     tag:   Tag
 end
 
-fn label(t: Tagged<Int>) -> String
-    "${t.tag}: ${t.value}"
-end
-
 fn main()
     dbg label(Tagged{value: 1, tag: "n"}) // "n: 1"
+end
+
+fn label(t: Tagged<Int>) -> String
+    "${t.tag}: ${t.value}"
 end
 ```
 
@@ -3205,12 +3810,12 @@ expected, as a function lets a caller pass a type rather than a value of it:
 ```nomi
 type TraceId String
 
-fn first_of<T>(xs: List<T>, _type: Type<T>) -> Option<T>
-    Iter.first(xs)
-end
-
 fn main()
     dbg first_of([TraceId("a")], TraceId) // Some(TraceId("a"))
+end
+
+fn first_of<T>(xs: List<T>, _type: Type<T>) -> Option<T>
+    Iter.first(xs)
 end
 ```
 
@@ -3290,19 +3895,19 @@ a tuple's element and a record's field among them: `("a", f)` is a
 `(String, (Int) -> Display)` when `f` is an `(Int) -> Int`.
 
 ```nomi
+fn main()
+    f: (Int) -> String = shown   // Int fits Display
+    h: (Int) -> Iter<Int> = pair // List<Int> fits Iter<Int>
+    dbg f(1)                     // "1"
+    dbg Iter.to_list(h(2))       // [2, 2]
+end
+
 fn shown(x: Display) -> String
     Display.to_string(x)
 end
 
 fn pair(n: Int) -> List<Int>
     [n, n]
-end
-
-fn main()
-    f: (Int) -> String = shown   // Int fits Display
-    h: (Int) -> Iter<Int> = pair // List<Int> fits Iter<Int>
-    dbg f(1)                     // "1"
-    dbg Iter.to_list(h(2))       // [2, 2]
 end
 ```
 
@@ -3383,17 +3988,6 @@ impl Store for Memory
     end
 end
 
-fn shown(d: Display) -> String
-    "<${d}>"
-end
-
-fn opened(open: () -> Result<Store, String>) -> Int
-    case open()
-        Ok(s)  -> Store.size(s)
-        Err(_) -> 0
-    end
-end
-
 fn main()
     m = Some([1, 2])
     wide: Option<Display> = m // each List<Int> boxed as a Display
@@ -3405,6 +3999,17 @@ fn main()
     dbg shown(b.item)                  // "<[1]>"
     dbg ints.take(5)                   // "<5>"
     dbg opened(fn -> Ok(Memory{n: 3})) // 3
+end
+
+fn shown(d: Display) -> String
+    "<${d}>"
+end
+
+fn opened(open: () -> Result<Store, String>) -> Int
+    case open()
+        Ok(s)  -> Store.size(s)
+        Err(_) -> 0
+    end
 end
 ```
 
@@ -3840,15 +4445,15 @@ struct Point
     y: Int
 end
 
-fn same<T>(a: T, b: T) -> Bool where T: Equatable
-    a == b
-end
-
 fn main()
     p = Point{x: 1, y: 2}
     dbg same(p, Point{x: 1, y: 2})    // True
     dbg p in [p]                      // True
     dbg List.starts_with([p, p], [p]) // True
+end
+
+fn same<T>(a: T, b: T) -> Bool where T: Equatable
+    a == b
 end
 ```
 
@@ -3944,7 +4549,7 @@ first..=last)`, `Version.max(a, b)` on a derived impl, or `Comparable.min(a,
 b)` in a function generic over `T: Comparable`. A tie returns the first
 argument. `clamp(value, range)` holds `value` to a `ClosedRange<T>` (§3
 *Range literals*): the range's start when `value` is below it, its end when above,
-and an unbounded `Range.from(n)` clamps only below. A backwards range
+and an unbounded `Range.from(n)` clamps only below. A backward range
 (`10..=1`) or an exclusive one (`0..10`) is an error when the program is
 compiled, and a range computed when it runs goes through
 `ClosedRange.try_from`. `Float` overrides all three: `min` and `max` are IEEE
@@ -3960,11 +4565,11 @@ type. An anonymous struct is never `Comparable`, since nothing declares it:
 ``no impl of `Comparable` for `{x: Int}` (required via ordering operator `<`); anonymous struct types cannot implement `Comparable` ``.
 Its equality is unaffected.
 
-#### NaN and the three comparison behaviours
+#### NaN and the three comparison behaviors
 
 `Float` compares in three ways:
 
-| | Behaviour | On NaN |
+| | Behavior | On NaN |
 |---|---|---|
 | `==`, `!=`, `Equatable.equal` | reflexive | `nan == nan` is `True` |
 | `Comparable.compare` | a total order, NaN highest | `Float.compare(nan, nan)` is `Equal` |
@@ -4023,14 +4628,14 @@ is the one later code reads, and it may have another type. A closure made
 before the shadow keeps the value it captured (§7 *Closures*).
 
 ```nomi
+fn main()
+    dbg normalize("  Ada ") // "ada"
+end
+
 fn normalize(name: String) -> String
     name = String.trim(name)
     name = String.lowercase(name)
     name
-end
-
-fn main()
-    dbg normalize("  Ada ") // "ada"
 end
 ```
 
@@ -4154,12 +4759,12 @@ parameters after the name, and a `where` clause after the result:
 the next line, which the `where` continues.
 
 ```nomi
-fn add(x: Int, y: Int) -> Int
-    x + y
-end
-
 fn main()
     dbg add(1, 2) // 3
+end
+
+fn add(x: Int, y: Int) -> Int
+    x + y
 end
 ```
 
@@ -4210,14 +4815,14 @@ type: `width: Int = "wide"` is
 default is Nomi code like a `fn`'s, evaluated before the call leaves Nomi.
 
 ```nomi
-fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
-    "${host}:${port}/${timeout}"
-end
-
 fn main()
     dbg connect("x")             // "x:8080/30"
     dbg connect("x", 80)         // "x:80/30"
     dbg connect("x", timeout: 5) // "x:8080/5"
+end
+
+fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
+    "${host}:${port}/${timeout}"
 end
 ```
 
@@ -4247,14 +4852,14 @@ does. A local copy is not the function's name, so after `g = parse`,
 whose help suggests the capture `&g(&1)`.
 
 ```nomi
-fn parse(s: String, strict: Bool = False) -> Option<Int>
-    if strict then None else String.to_int(s)
-end
-
 fn main()
     f: (String) -> Option<Int> = parse
     dbg f("12") // Some(12)
     dbg Iter.map(["1", "x"], parse) |> Iter.to_list() // [Some(1), None]
+end
+
+fn parse(s: String, strict: Bool = False) -> Option<Int>
+    if strict then None else String.to_int(s)
 end
 ```
 
@@ -4286,13 +4891,13 @@ earlier parameter takes its type from it (`fn window(page: Page, offset =
 page.size * 2)`).
 
 ```nomi
-fn search(query: String, limit = 10, offset = 0) -> String
-    "${query} ${limit} ${offset}"
-end
-
 fn main()
     dbg search("nomi")             // "nomi 10 0"
     dbg search("nomi", offset: 20) // "nomi 10 20"
+end
+
+fn search(query: String, limit = 10, offset = 0) -> String
+    "${query} ${limit} ${offset}"
 end
 ```
 
@@ -4317,17 +4922,17 @@ struct Point
     y: Int
 end
 
+fn main()
+    dbg sum(Point{x: 1, y: 2}) // 3
+    dbg add_pair((3, 4))       // 7
+end
+
 fn sum(Point{x:, y:}) -> Int
     x + y
 end
 
 fn add_pair((a, b): (Int, Int)) -> Int
     a + b
-end
-
-fn main()
-    dbg sum(Point{x: 1, y: 2}) // 3
-    dbg add_pair((3, 4))       // 7
 end
 ```
 
@@ -4373,12 +4978,12 @@ struct Request
     path: String
 end
 
-fn stats(Request) -> String
-    "ok"
-end
-
 fn main()
     dbg stats(Request{path: "/"}) // "ok"
+end
+
+fn stats(Request) -> String
+    "ok"
 end
 ```
 
@@ -4441,13 +5046,13 @@ parameters between it and the earlier positional arguments. So a trailing
 callback stays unnamed when a middle default is skipped.
 
 ```nomi
-fn apply(x: Int, scale: Int = 1, f: (Int) -> Int) -> Int
-    f(x * scale)
-end
-
 fn main()
     dbg apply(5, fn x -> x + 1)           // 6
     dbg apply(5, scale: 2, fn x -> x + 1) // 11
+end
+
+fn apply(x: Int, scale: Int = 1, f: (Int) -> Int) -> Int
+    f(x * scale)
 end
 ```
 
@@ -4553,12 +5158,12 @@ type with no values, since the body made no value of it. Passed as a
 anywhere.
 
 ```nomi
-fn show(f: (Int) -> Display) -> String
-    "${f(1)}"
-end
-
 fn main()
     dbg show(fn x -> Ok(x + 1)) // "Ok(2)"
+end
+
+fn show(f: (Int) -> Display) -> String
+    "${f(1)}"
 end
 ```
 
@@ -4612,7 +5217,12 @@ not nesting.
 An `&N` outside every capture is
 `` `&1` is a capture's parameter: write the function as `&(...)` or `&f(...)` ``,
 whose help writes the capture it most likely belongs to
-(`Iter.map(xs, Int.max(&1, 0))` suggests `&Int.max(&1, 0)`). A capture with
+(`Iter.map(xs, Int.max(&1, 0))` suggests `&Int.max(&1, 0)`). In the call
+form of a subtype or a validated type, which takes no value the program
+computes, the help writes the type's `try_from`: `Port(&1)` suggests
+`&Port.try_from(&1)`. The expression the `&N` stands in has no type, so
+it is that expression's one error: `ys = Iter.map(xs, Int.max(&1, 0))`
+reports nothing about the call's argument or about `ys`. A capture with
 no `&N` is ``a capture uses at least `&1` ``, whose help writes `fn -> f()`.
 `_` is not a parameter: as an argument, `add(1, _)` is
 `` `_` is a discard name, not a value ``, whose help writes `&add(1, &1)`;
@@ -4643,14 +5253,14 @@ parameters gives the extra ones, which it ignores. A call whose `&N`s repeat,
 come out of order or stand deeper than its own arguments is not a partial.
 
 ```nomi
-fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
-    "${host}:${port}/${timeout}"
-end
-
 fn main()
     c = &connect(&1, port: &2)
     dbg c(port: 80, host: "x") // "x:80/30"
     dbg c("y")                 // "y:8080/30"
+end
+
+fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
+    "${host}:${port}/${timeout}"
 end
 ```
 
@@ -4690,10 +5300,6 @@ then on. A later binding of the same name, a same-scope shadow included, is
 a new binding that does not reach it.
 
 ```nomi
-fn make_greeter(greeting: String) -> (String) -> String
-    fn name -> "${greeting}, ${name}!"
-end
-
 fn main()
     x = 1
     f = fn -> x
@@ -4701,6 +5307,10 @@ fn main()
     dbg f()                          // 1
     dbg x                            // 2
     dbg make_greeter("Hello")("Ada") // "Hello, Ada!"
+end
+
+fn make_greeter(greeting: String) -> (String) -> String
+    fn name -> "${greeting}, ${name}!"
 end
 ```
 
@@ -4756,6 +5366,12 @@ end
   (`&Shape.Segment(&1, 0)` is an `(Int) -> Shape`). A distinct over a tuple
   is the same: `Pair` is a `((Int, String)) -> Pair`, and `Pair(1, "x")`
   builds one from the elements.
+- A distinct type's call form is captured as a variant's is: `&Id(&1)` is
+  the `(Int) -> Id` that `Id` is, `&Ids(&1)` a `(List<Int>) -> Ids`, and
+  `&Pair(&1, "x")` an `(Int) -> Pair`. A subtype and a type with a rule
+  have no constructor function, so `&Port(&1)` is the error `Iter.map(xs,
+  Port)` is (§4 *Literals, `try_from` and `unchecked`*), whose help names
+  `Port.try_from`.
 - A bare variant is a value, not a function: `Shape.Point` is a `Shape`.
 - A struct and a struct-shaped variant are not function values:
   `f = Shape.Rectangle` is
@@ -4898,8 +5514,8 @@ A call in tail position while a `defer` registered in a block around it is
 pending is an ordinary call, since the deferred call runs after it returns:
 
 ```nomi
-fn leave(n: Int)
-    dbg n
+fn main()
+    dbg down(1) // 0
 end
 
 fn down(n: Int) -> Int
@@ -4907,8 +5523,8 @@ fn down(n: Int) -> Int
     if n == 0 then 0 else down(n - 1)
 end
 
-fn main()
-    dbg down(1) // 0
+fn leave(n: Int)
+    dbg n
 end
 ```
 
@@ -5063,13 +5679,13 @@ and `or` evaluate their right operand only when the left does not decide the
 return (*Logical operators*).
 
 ```nomi
-fn add(a: Int, b: Int) -> Int
-    a + b
-end
-
 fn main()
     _ = add(b: dbg 1, a: dbg 2) // prints 1, then 2
     _ = (dbg 3) |> add(dbg 4)   // prints 3, then 4
+end
+
+fn add(a: Int, b: Int) -> Int
+    a + b
 end
 ```
 
@@ -5222,6 +5838,13 @@ sign of the dividend, so `(a / b) * b + (a % b) == a`: `-7 / 3 == -2` and `-7
   `` division by zero: `zero` is 0 here ``.
 
 ```nomi
+fn main()
+    dbg per_hour(120, 4) // 30
+    dbg average(10, 4)   // 2
+    dbg 7 % 3            // 1
+    dbg Int.divide(9, NonZeroInt.try_from(3 - 1)!) // 4
+end
+
 fn per_hour(count: Int, hours: Int) -> Int
     if hours == 0 then return 0
     count / hours // hours is a NonZeroInt here
@@ -5229,13 +5852,6 @@ end
 
 fn average(total: Int, n: PositiveInt) -> Int
     total / n
-end
-
-fn main()
-    dbg per_hour(120, 4) // 30
-    dbg average(10, 4)   // 2
-    dbg 7 % 3            // 1
-    dbg Int.divide(9, NonZeroInt.try_from(3 - 1)!) // 4
 end
 ```
 
@@ -5508,6 +6124,11 @@ passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`).
   on the other its value is the left operand's.
 
 ```nomi
+fn main()
+    dbg ready(False) // Err("not ready")
+    dbg ready(True)  // Ok(True)
+end
+
 fn ready(flag: Bool) -> Result<Bool, String>
     ok = flag
         or begin
@@ -5515,11 +6136,6 @@ fn ready(flag: Bool) -> Result<Bool, String>
         end
 
     Ok(ok)
-end
-
-fn main()
-    dbg ready(False) // Err("not ready")
-    dbg ready(True)  // Ok(True)
 end
 ```
 
@@ -5572,6 +6188,12 @@ end
   `.Variant` resolves against the value's type, and `n is "x"` over an `Int`
   is `pattern "x" is a String, but the value is an Int`. A map pattern's keys
   are evaluated where the test is.
+- **It narrows its value.** A value that is a parameter or local binding
+  has, where the test is true, what the pattern proves where it matched,
+  and where it is false what it proves where it did not (§4 *Narrowing*):
+  in `if n is Even(_) then half(n) else 0`, `n` is an `Even` in the first
+  branch. It narrows the value to no `embeds` variant (§10 *Type
+  Narrowing*).
 - **It binds nothing.** A name in the pattern is the error `` an `is` test
   binds nothing, so its pattern cannot name `n` ``, whose help names the
   binding form, `if Some(n) = m then ...`. When the whole pattern is the name,
@@ -5648,13 +6270,13 @@ end
   *Equality*): a `NaN` element is found by `NaN`.
 
 ```nomi
-fn all_present<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T>
-    Iter.all_match(wanted, &(&1 in c))
-end
-
 fn main()
     dbg all_present("a word", ["a", "word"]) // True: String's impl at String
     dbg all_present("a-b", ['-'])            // True: its impl at Codepoint
+end
+
+fn all_present<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T>
+    Iter.all_match(wanted, &(&1 in c))
 end
 ```
 
@@ -5664,7 +6286,8 @@ Taught in [Structs, Enums and Distinct Types](/structs-enums-distinct/#structs).
 
 `value.field` reads a struct's or an anonymous struct's field, and
 `value.first`, `value.second`, ... a tuple's item (§4 *Tuples*). Access
-chains: `user.address.city`.
+chains: `user.address.city`. A value of a subtype is read as its base's
+(§4 *Subtypes*).
 
 - A value of interface type or of type-parameter type has no fields (§14
   *Member access is fail-loud*).
@@ -5727,7 +6350,12 @@ stage's.
   value fills the first argument, and is checked as that argument is, so a
   pipe accepts what the call accepts: with `fn show(fs: List<(Int) ->
   Display>)`, `[number, word] |> show()` builds that list as
-  `show([number, word])` does. A `.Variant` stage is written through its
+  `show([number, word])` does. The call form of a type is a call the same
+  way: with `subtype Pair List<Int> when fn xs -> List.length(xs) == 2`,
+  `[1, 2] |> Pair()` is `Pair([1, 2])`, a literal checked against Pair's
+  rule when the program is compiled, and a computed list piped into it is
+  the error `Pair(xs)` is (§4 *Literals, `try_from` and `unchecked`*).
+  A `.Variant` stage is written through its
   enum (`x |> Shape.Dot()`), since a bare `.Variant` cannot see its enum.
 - **A name is not a stage.** A name without parentheses is a function
   reference, so `x |> f`, `x |> io.print`, `x |> Ok` and `x |> Shape.area` are
@@ -5773,20 +6401,20 @@ body)(x)` would. `x |> then &f(a, &1)` applies the capture, as `(&f(a,
 &1))(x)` would, and `x` is checked as `f`'s argument at the `&1`.
 
 ```nomi
-fn divide(a: Int, b: NonZeroInt) -> Int
-    a / b
-end
-
-fn add(a: Int, b: Int) -> Int
-    a + b
-end
-
 fn main()
     dbg 10 |> then &divide(100, &1) // 10
     dbg 3 |> then &add(&1, b: &1)   // 6
 
     dbg (1, 2)
     |> then fn (a, b) -> a + b // 3
+end
+
+fn divide(a: Int, b: NonZeroInt) -> Int
+    a / b
+end
+
+fn add(a: Int, b: Int) -> Int
+    a + b
 end
 ```
 
@@ -5952,6 +6580,10 @@ An inline `if` is single-line only: an `else` on the next line is an error,
 and `nomi fmt` writes an inline `if` too wide for its line in block form.
 
 ```nomi
+fn main()
+    dbg sign(-3) // "negative"
+end
+
 fn sign(x: Int) -> String
     if x > 0 then
         "positive"
@@ -5960,10 +6592,6 @@ fn sign(x: Int) -> String
     else
         "negative"
     end
-end
-
-fn main()
-    dbg sign(-3) // "negative"
 end
 ```
 
@@ -5992,6 +6620,11 @@ end
   the `_ = `.
 
 ```nomi
+fn main()
+    dbg sign(3) // Some("positive")
+    dbg sign(0) // None
+end
+
 fn sign(n: Int) -> Option<String>
     if n > 0 then
         Some("positive")
@@ -6000,11 +6633,6 @@ fn sign(n: Int) -> Option<String>
     else
         None
     end
-end
-
-fn main()
-    dbg sign(3) // Some("positive")
-    dbg sign(0) // None
 end
 ```
 
@@ -6061,7 +6689,15 @@ name, `_`, a tuple of names, a struct or distinct destructure, a single-variant
 enum) is the error ``this pattern always matches a value of type Int, so the
 `if` has nothing to test; bind it on its own line with `pattern = value` ``.
 When `if x = 0` names an `x` of the value's type already in scope, the help
-says to write `if x == 0`.
+says to write `if x == 0`. A pattern with an error of its own is that one
+error, in every position that judges whether a pattern can fail: `if
+Other{x:, y:} = p` with `p` a `Point` is
+`struct pattern names Other, but the value is a Point`, with nothing said
+about whether it always matches.
+
+A literal or collection pattern narrows a value that is a parameter or local
+binding as a condition does (§4 *Narrowing*): in `if [] = xs then 0 else
+NonEmptyList.first(xs)`, `xs` is a `NonEmptyList` in the `else`.
 
 ### `case`
 
@@ -6071,6 +6707,10 @@ Taught in [Pattern Matching](/pattern-matching/#binding-patterns-and-guards).
 against each arm's pattern in order and has the value of the first arm that
 matches. An arm is `Pattern -> body` or `Pattern when guard -> body` (§10
 *Guards*). The arms must be exhaustive (§10 *Exhaustiveness checking*).
+When the value is a parameter or local binding, an arm's pattern narrows
+it in the arm, and so does each earlier arm without a guard, which did
+not match (§4 *Narrowing*): after an arm `[]`, a List is a `NonEmptyList`
+in the arms below.
 
 `case` alone on its line, with no value, is a conditional. Each arm is `condition ->
 body`, and the first arm whose condition is `True` runs. A condition is a
@@ -6082,16 +6722,16 @@ bindings they check (§4 *Narrowing*): after `n < 0` and `n == 0`, the `_`
 arm's `n` is a `PositiveInt`.
 
 ```nomi
+fn main()
+    dbg size(4) // "positive"
+end
+
 fn size(x: Int) -> String
     case
         x > 10 -> "big"
         x > 0  -> "positive"
         _      -> "not positive"
     end
-end
-
-fn main()
-    dbg size(4) // "positive"
 end
 ```
 
@@ -6105,6 +6745,10 @@ end
   a call's parentheses. Indentation decides nothing.
 
 ```nomi
+fn main()
+    dbg describe(Some(42)) // "big: 42"
+end
+
 fn describe(n: Option<Int>) -> String
     case n
         Some(x) when x > 9 ->
@@ -6117,10 +6761,6 @@ fn describe(n: Option<Int>) -> String
         None ->
             "none"
     end
-end
-
-fn main()
-    dbg describe(Some(42)) // "big: 42"
 end
 ```
 
@@ -6242,7 +6882,7 @@ is left through an error exit, and is dropped otherwise. It is otherwise a
 the same list as the block's other deferred calls, so it runs in its place
 among them, most recent first.
 
-- **An error exit** is a trap (and a cancelled task's unwinding), or the
+- **An error exit** is a trap (and a canceled task's unwinding), or the
   function, lambda or test body returning `Err(...)` when its result is a
   `Result`, or `None` when it is an `Option`, whichever way it returns it: a
   `?` that propagates, `return Err(e)`, or a last expression that is an
@@ -6264,8 +6904,9 @@ among them, most recent first.
 ```nomi
 import std::io
 
-fn note(label: String)
-    io.print(label)
+fn main()
+    _ = half(4) // done
+    _ = half(3) // failed 3, done
 end
 
 fn half(n: Int) -> Result<Int, String>
@@ -6275,20 +6916,12 @@ fn half(n: Int) -> Result<Int, String>
     Ok(n / 2)
 end
 
-fn main()
-    _ = half(4) // done
-    _ = half(3) // failed 3, done
+fn note(label: String)
+    io.print(label)
 end
 ```
 ```nomi
 import std::io
-
-fn work(n: Int) -> Int
-    defer io.print("a ${n}")
-    defer io.print("b ${n}")
-    io.print("work ${n}")
-    n + 1
-end
 
 fn main()
     _ = work(1) // work 1, b 1, a 1
@@ -6297,6 +6930,13 @@ fn main()
         defer io.print("end ${i}")
         io.print("body ${i}")
     end) // body 1, end 1, body 2, end 2
+end
+
+fn work(n: Int) -> Int
+    defer io.print("a ${n}")
+    defer io.print("b ${n}")
+    io.print("work ${n}")
+    n + 1
 end
 ```
 
@@ -6567,14 +7207,14 @@ the function when it fails (§17). The function must return a
 ```nomi
 import std::assertions.AssertionFailure
 
-fn checked(n: Int) -> Result<Int, AssertionFailure>
-    assert n > 2
-    Ok(n)
-end
-
 fn main()
     dbg Result.is_ok(checked(3)) // True
     dbg Result.is_ok(checked(1)) // False
+end
+
+fn checked(n: Int) -> Result<Int, AssertionFailure>
+    assert n > 2
+    Ok(n)
 end
 ```
 
@@ -6602,7 +7242,8 @@ A pattern is *refutable* when some value of its type does not match it, and
   or `if Pattern = expr` ``, and in a parameter `` refutable pattern in
   parameter; bind the parameter and use a `case` in the body ``.
 - Irrefutable patterns are names, `_`, tuple, struct and distinct patterns
-  whose parts are irrefutable, a single-variant enum's variant, and an `or`
+  whose parts are irrefutable, a subtype's pattern over a value of that
+  subtype (*Subtype patterns*), a single-variant enum's variant, and an `or`
   pattern whose alternatives together cover the type (*Exhaustiveness
   checking*).
 
@@ -6651,16 +7292,16 @@ enum Shape
     Point
 end
 
+fn main()
+    dbg area(Shape.Rect{w: 2.0, h: 3.0}) // 6.0
+end
+
 fn area(shape: Shape) -> Float
     case shape
         .Circle{r:}   -> 3.14 * r * r
         .Rect{w:, h:} -> w * h
         .Point        -> 0.0
     end
-end
-
-fn main()
-    dbg area(Shape.Rect{w: 2.0, h: 3.0}) // 6.0
 end
 ```
 
@@ -6692,16 +7333,16 @@ struct User
     age:  Int
 end
 
+fn main()
+    dbg describe(User{name: "Bo", age: 9}) // "minor of 9"
+end
+
 fn describe(user: User) -> String
     case user
         User{name: "Alice"}             -> "found Alice"
         User{name:, age:} when age > 18 -> "adult: ${name}"
         {age: years}                    -> "minor of ${years}"
     end
-end
-
-fn main()
-    dbg describe(User{name: "Bo", age: 9}) // "minor of 9"
 end
 ```
 
@@ -6732,6 +7373,11 @@ or the call form (`Pair((a, b))`, `Kvs({...})`).
 ```nomi
 type Pair (Int, String)
 
+fn main()
+    dbg show(Pair(1, "hello"))  // "1, hello"
+    dbg first(Pair(1, "hello")) // 1
+end
+
 fn show(p: Pair) -> String
     case p
         Pair(a, b) -> "${a}, ${b}"
@@ -6741,11 +7387,6 @@ end
 fn first(p: Pair) -> Int
     Pair((a, _)) = p
     a
-end
-
-fn main()
-    dbg show(Pair(1, "hello"))  // "1, hello"
-    dbg first(Pair(1, "hello")) // 1
 end
 ```
 
@@ -6761,6 +7402,43 @@ type itself: another module's type of the same name is a different type
 (`pattern names other.Items, but the value is a kinds.Items`), and so is any
 other type (`pattern names kinds.Other, but the value is an Items`).
 
+### Subtype patterns
+
+A subtype's name with a payload, `Even(e)`, is a pattern. It matches its
+payload against the same value as the subtype, so `e` is an `Even`. Over
+a value of the subtype it always matches. Over any other value of the
+subtype's base it tests the subtype's rule and matches a value that
+passes. §4 *Subtype patterns* has the rules. A subtype of a list, vector,
+set or map is also named in front of a bracket or brace pattern, and a
+subtype of a struct in front of a brace pattern, as in front of its
+literal: `Short[a, b]` is `Short([a, b])` and `Right{x:, y:}` is
+`Right({x:, y:})`.
+
+Every other pattern takes a value of a subtype apart as its base's value
+(§4 *Subtypes*): a struct pattern over a subtype of a struct, a variant
+pattern over a subtype of an enum, a tuple pattern over a subtype of a
+tuple, a string prefix over a subtype of a String, a collection pattern
+over a subtype of a collection, and a distinct type's pattern over a
+subtype of that type.
+
+```nomi
+subtype Even Int when fn n -> n % 2 == 0
+
+fn main()
+    dbg describe(0) // "zero"
+    dbg describe(8) // "twice 4"
+    dbg describe(3) // "odd"
+end
+
+fn describe(n: Int) -> String
+    case n
+        Even(0) -> "zero"
+        Even(e) -> "twice ${e / 2}"
+        _       -> "odd"
+    end
+end
+```
+
 ### List Destructuring
 
 Taught in [Pattern Matching](/pattern-matching/#lists-vectors-and-sets).
@@ -6775,6 +7453,10 @@ elements matches any number of elements between those before it and those
 after it.
 
 ```nomi
+fn main()
+    dbg describe(["graph {", "a", "b", "}"]) // "a graph of 2 lines"
+end
+
 fn describe(lines: List<String>) -> String
     case lines
         []                       -> "empty"
@@ -6782,10 +7464,6 @@ fn describe(lines: List<String>) -> String
         ["graph {", ..body, "}"] -> "a graph of ${Iter.count(body)} lines"
         [first, ..rest]          -> "${first} and ${Iter.count(rest)} more"
     end
-end
-
-fn main()
-    dbg describe(["graph {", "a", "b", "}"]) // "a graph of 2 lines"
 end
 ```
 
@@ -6818,16 +7496,16 @@ end
 Over a vector, `[...]` matches as it matches a list, from either end.
 
 ```nomi
+fn main()
+    dbg ends([1, 2, 3]) // 4
+end
+
 fn ends(v: Vector<Int>) -> Int
     case v
         []                -> 0
         [only]            -> only
         [first, .., last] -> first + last
     end
-end
-
-fn main()
-    dbg ends([1, 2, 3]) // 4
 end
 ```
 
@@ -6854,16 +7532,16 @@ matching its pattern. Other keys are ignored. `{}` holds no key and matches
 every map.
 
 ```nomi
+fn main()
+    dbg port({"port" => 8080}) // "port 8080"
+end
+
 fn port(config: Map<String, Int>) -> String
     case config
         {"debug" => 1, "port" => p} -> "debug on ${p}"
         {"port" => p}               -> "port ${p}"
         _                           -> "no port"
     end
-end
-
-fn main()
-    dbg port({"port" => 8080}) // "port 8080"
 end
 ```
 
@@ -6900,6 +7578,10 @@ elements. With a `..` at the end, the set may hold others too, and a name
 after the `..` binds them.
 
 ```nomi
+fn main()
+    dbg role(["admin", "dev"]) // "admin and 1 more"
+end
+
 fn role(s: Set<String>) -> String
     case s
         ["admin", ..rest] -> "admin and ${Set.size(rest)} more"
@@ -6907,10 +7589,6 @@ fn role(s: Set<String>) -> String
         []                -> "nobody"
         _                 -> "other"
     end
-end
-
-fn main()
-    dbg role(["admin", "dev"]) // "admin and 1 more"
 end
 ```
 
@@ -6940,16 +7618,16 @@ end
 binds `rest` to the remainder, so the string is `"prefix" + rest`.
 
 ```nomi
+fn main()
+    dbg route("/users/7") // "user 7"
+end
+
 fn route(path: String) -> String
     case path
         "/users/" + id -> "user ${id}"
         "/health"      -> "ok"
         _              -> "not found"
     end
-end
-
-fn main()
-    dbg route("/users/7") // "user 7"
 end
 ```
 
@@ -6989,16 +7667,16 @@ enum Shape
     Point
 end
 
+fn main()
+    dbg describe(Shape.Square{side: 2.0}) // "2.0 across"
+end
+
 fn describe(shape: Shape) -> String
     case shape
         .Circle{r:} or .Square{side: r} when r > 10.0 -> "big, ${r} across"
         .Circle{r:} or .Square{side: r}               -> "${r} across"
         .Point                                        -> "a point"
     end
-end
-
-fn main()
-    dbg describe(Shape.Square{side: 2.0}) // "2.0 across"
 end
 ```
 
@@ -7038,16 +7716,16 @@ Taught in [Pattern Matching](/pattern-matching/#naming-the-whole-match-with-as).
 `P as name` matches `P` and binds the whole value `P` matched to `name`.
 
 ```nomi
+fn main()
+    dbg describe(Ok(12)) // "big: Ok(12)"
+end
+
 fn describe(result: Result<Int, String>) -> String
     case result
         Ok(n) as r when n > 9 -> "big: ${r}"
         Ok(_)                 -> "small"
         Err(msg)              -> msg
     end
-end
-
-fn main()
-    dbg describe(Ok(12)) // "big: Ok(12)"
 end
 ```
 
@@ -7065,8 +7743,11 @@ end
   error, with `got "_"` and `got "("`.
 - **Its type is the type of the position**: the scrutinee's at the top of an
   arm, the payload's inside a variant, the element's inside a list, the field's
-  inside a struct pattern. `P` does not narrow it: `Ok(_) as r` over a
-  `Result<Int, String>` binds a `Result<Int, String>`.
+  inside a struct pattern. `P` narrows it to no variant: `Ok(_) as r` over
+  a `Result<Int, String>` binds a `Result<Int, String>`. A literal or
+  collection pattern narrows it to a std subtype, as it would a `case`'s
+  subject (§4 *Narrowing*): `[_, ..] as all` over a `List<Int>` binds a
+  `NonEmptyList<Int>`.
 - **It never changes what matches.** `P as name` is refutable exactly when `P`
   is.
 - **It must add a name.** `y as x` is ``` `y as x` binds the same value twice;
@@ -7101,6 +7782,13 @@ component by component:
   type: the compiler does not enumerate `Int`, `Float`, `Decimal`, `String`,
   `Byte`, `Codepoint`, `Map` or `Set`. Where one of those decides the match,
   some arm needs `_` or a name in that position.
+- A subtype's pattern that tests its rule (*Subtype patterns*) covers only
+  the values that pass, whatever the rule: `Even(_)` and `Odd(_)` do not
+  cover an `Int`, and some arm needs `_` or a name in that position.
+- A value of a subtype is covered as its base is. The compiler does not
+  read a rule to learn which values pass it, so a `case` over a subtype
+  of an enum needs every variant of the enum, and a list pattern over a
+  `NonEmptyList` is covered by length as one over a `List` is.
 - An `or` pattern covers what its alternatives cover together.
 - An arm with a `when` guard never counts.
 - A subject-less `case` needs a `_` arm (§8 *`case`*).
@@ -7128,8 +7816,8 @@ enum Shape
     Point
 end
 
-fn area(c: Circle) -> Float
-    3.14 * c.radius * c.radius
+fn main()
+    dbg describe(Circle{radius: 1.0}) // 3.14
 end
 
 fn describe(value: Shape) -> Float
@@ -7139,8 +7827,8 @@ fn describe(value: Shape) -> Float
     end
 end
 
-fn main()
-    dbg describe(Circle{radius: 1.0}) // 3.14
+fn area(c: Circle) -> Float
+    3.14 * c.radius * c.radius
 end
 ```
 
@@ -7149,18 +7837,20 @@ end
   load()`). Every read of the name in the arm's guard and body is the narrowed
   value, lambdas created there included. A name the arm rebinds is a new
   binding.
-- **Where.** A `case` arm, and the first branch of `if Pattern = name`, whose
-  pattern matches one `embeds` variant: `.Circle{radius:}`,
-  `Shape.Circle{radius: r}`, and `.Id(n)` for an embedded distinct `Id`. An
-  `as` around the pattern narrows the name as it would without the `as`; the
-  `as` name keeps the type of its position.
+- **Where.** A `case` arm, an arm of a binding's `else`, and the first
+  branch of `if Pattern = name`, whose pattern matches one `embeds` variant:
+  `.Circle{radius:}`, `Shape.Circle{radius: r}`, and `.Id(n)` for an embedded
+  distinct `Id`. An `as` around the pattern narrows the name as it would
+  without the `as`; the `as` name keeps the type of its position.
 - An `or` pattern, a struct-shaped or positional variant that is not an
-  `embeds`, the `else` branch, a binding with `else` and a piped `case` narrow
-  nothing.
+  `embeds`, the `else` branch of an `if`, a binding with `else` past it and
+  in an `else` that is no arm, and a piped `case` narrow nothing.
 - A narrowed value may still be passed where the enum is expected.
-- A `value is Pattern` test narrows nothing, in an `if` condition or
-  anywhere; `if Pattern = name` is the form that narrows. A condition
-  narrows a binding's range, and so its std subtype, by its own rule (§4 *Narrowing*).
+- A `value is Pattern` test narrows the name to no embedded type, in an
+  `if` condition or anywhere; `if Pattern = name` is the form that does. A
+  condition, an `is` test among them, and a literal, collection or
+  subtype pattern wherever it can fail, narrow a binding to a subtype by a
+  rule of their own (§4 *Narrowing*).
 
 ### Bindings with `else`
 
@@ -7180,6 +7870,12 @@ The `else` stands on the binding's line, or for a pattern that can fail it
 may start the line after a value written over several lines.
 
 ```nomi
+fn main()
+    dbg first_word([]) // "(none)"
+    dbg email(None)    // "none"
+    dbg port("80")     // Ok(80)
+end
+
 fn first_word(words: List<String>) -> String
     [first, .._rest] = words else return "(none)"
     first
@@ -7197,19 +7893,19 @@ fn port(text: String) -> Result<Int, String>
 
     Ok(n)
 end
-
-fn main()
-    dbg first_word([]) // "(none)"
-    dbg email(None)    // "none"
-    dbg port("80")     // Ok(80)
-end
 ```
 
 - The value is evaluated once. The pattern's names are not in scope inside the
   `else`.
+- A literal or collection pattern narrows a value that is a parameter or local
+  binding (§4 *Narrowing*): past `[first, ..] = words else return ""`, `words`
+  is a `NonEmptyList`, and in the `else` of `[] = words`, it is one too.
 - Arms match the value that did not match, of the value's type. The binding's
   pattern and the arms together must be exhaustive by `case`'s rules (*Exhaustiveness
   checking*): ``non-exhaustive `else` on Result: missing Err``.
+- An arm is a `case` arm: its pattern and guard narrow its body as a `case`
+  arm's do (§4 *Narrowing*), and a pattern that matches one `embeds` variant
+  narrows the value's name to the embedded type in it (*Type Narrowing*).
 - Every path through the `else` either leaves (`return`; `break` or
   `continue` in an iteration callback, §9; a trap such as `unreachable
   "reason"` or `todo`; a branch every path of which leaves) or produces a
@@ -7286,15 +7982,15 @@ x?  ≡  case x { Some(v) -> v, None -> return None }
 ```
 
 ```nomi
+fn main()
+    dbg total("2", "3") // Some(5)
+    dbg total("2", "x") // None
+end
+
 fn total(a: String, b: String) -> Option<Int>
     x = String.to_int(a)?
     y = String.to_int(b)?
     Some(x + y)
-end
-
-fn main()
-    dbg total("2", "3") // Some(5)
-    dbg total("2", "x") // None
 end
 ```
 
@@ -7363,8 +8059,9 @@ impl From<DbError> for ApiError
     end
 end
 
-fn count(open: Bool) -> Result<Int, DbError>
-    if open then Ok(3) else Err(.Closed)
+fn main()
+    dbg total(True)  // Ok(4)
+    dbg total(False) // Err(Database(Closed))
 end
 
 fn total(open: Bool) -> Result<Int, ApiError>
@@ -7372,9 +8069,8 @@ fn total(open: Bool) -> Result<Int, ApiError>
     Ok(n + 1)
 end
 
-fn main()
-    dbg total(True)  // Ok(4)
-    dbg total(False) // Err(Database(Closed))
+fn count(open: Bool) -> Result<Int, DbError>
+    if open then Ok(3) else Err(.Closed)
 end
 ```
 
@@ -7394,8 +8090,8 @@ end
 function's own:
 
 ```nomi
-fn status(text: String) -> Result<Int, Int>
-    String.to_int(text) |> Option.to_result(400)
+fn main()
+    dbg port("x") // Err("error 400")
 end
 
 fn port(text: String) -> Result<Int, String>
@@ -7403,8 +8099,8 @@ fn port(text: String) -> Result<Int, String>
     Ok(n)
 end
 
-fn main()
-    dbg port("x") // Err("error 400")
+fn status(text: String) -> Result<Int, Int>
+    String.to_int(text) |> Option.to_result(400)
 end
 ```
 
@@ -7438,19 +8134,19 @@ or `Some`. An `Err` or a `None` traps at the `!`'s line. It states that the
 value is there, so a failure is a bug in the program.
 
 ```nomi
+fn main()
+    ages = {"Ada" => 36}
+    dbg Map.get(ages, "Ada")!    // 36
+    dbg half(10)!                // 5
+    dbg "42" |> String.to_int()! // 42
+end
+
 fn half(n: Int) -> Result<Int, String>
     if n % 2 == 0 then
         Ok(n / 2)
     else
         Err("${n} is odd")
     end
-end
-
-fn main()
-    ages = {"Ada" => 36}
-    dbg Map.get(ages, "Ada")!    // 36
-    dbg half(10)!                // 5
-    dbg "42" |> String.to_int()! // 42
 end
 ```
 
@@ -7504,7 +8200,7 @@ where it asks to:
 - a `!` on an `Err` or a `None` (*Unwrapping with `!`*), such as an index it
   computed and unwrapped (`Vector.get(v, i)!`);
 - an `unreachable` it reaches, or a `todo` it left in;
-- `Task.await` of a task that failed or was cancelled (§16 *Errors and
+- `Task.await` of a task that failed or was canceled (§16 *Errors and
   cancellation*).
 
 Beyond those, a run stops when it:
@@ -7606,16 +8302,16 @@ Taught in [Functions and Lambdas](/functions-and-lambdas/#code-that-cannot-be-re
 Reaching it traps.
 
 ```nomi
+fn main()
+    dbg encode_run(["a", "a"]) // "2a"
+end
+
 fn encode_run(run: List<String>) -> String
     case run
         [letter]     -> letter
         [letter, ..] -> "${Iter.count(run)}${letter}"
         []           -> unreachable "chunk_by never yields an empty run"
     end
-end
-
-fn main()
-    dbg encode_run(["a", "a"]) // "2a"
 end
 ```
 
@@ -7893,6 +8589,21 @@ end
   builds it: `` `Meters` is opaque here, so it can't use `Scaled.scale`'s
   default, which builds and takes apart `self`; write `fn scale` in this impl
   ``. Writing the function is then allowed even when the default is final.
+- A validated type (§4 *Validated types*), a `type` with a rule of its own, gets
+  no default that builds it with `self(x)` or names `self` as a function,
+  in its own file or another, since the default checks no rule: with `type
+  Percent Int when ...`, `impl Scaled for Percent` that leaves `scale` out is
+  `` `Percent` has a rule, so it can't use `Scaled.scale`'s default, which
+  builds one with `self(...)` and checks no rule; write `fn scale` in this
+  impl ``. The impl writes the function, where it says what a result that
+  breaks the rule means, such as `Percent.try_from(n * by)`, and may do so
+  even when the default is final. A default that only takes `self` apart
+  stays the type's, since reading breaks no rule. A `type` with no rule of
+  its own over a subtype or a validated type, `type Count PositiveInt`,
+  keeps the default: it is a `Distinct<PositiveInt>`, so `self(x)` takes a
+  value whose rule is already checked. A subtype implements no
+  interface (§4 *Subtypes*), so no default builds one: a call on a subtype
+  of an implementor answers the implementor's type.
 - `self(...)` in a default without the bound is `` `self(...)` needs `where
   self: Distinct<T>` on this function ``. Outside an interface default it is ``
   `self(...)` only appears in an interface's default function ``. Against a
@@ -7920,12 +8631,12 @@ impl Tagged for Event
     end
 end
 
-fn tag_of(x: Tagged) -> Int
-    Tagged.tag(x)
-end
-
 fn main()
     dbg tag_of(Event{tag: 7, name: "start"}) // 7
+end
+
+fn tag_of(x: Tagged) -> Int
+    Tagged.tag(x)
 end
 ```
 
@@ -8217,10 +8928,24 @@ it in the signature: `fn wrap<T>(v: T) -> String where T: Display` ``.
 struct types cannot implement `Comparable` ``. The help offers what the program
 can write:
 
-- for a type the program declares, `derive` when the interface is derivable,
-  and an impl block spelled with its required functions;
-- where the program declares neither the type nor the interface, a note that
-  the orphan rule forbids the impl;
+- for a type the package declares, `derive` when the interface is derivable,
+  and an impl block spelled with its required functions. A derive stands in
+  the file that declares its type (*Derive*), so for a type another file of
+  the package declares the help names that file: ``add `derive Display` to
+  `Label` in `lib.nomi` or write an `impl Display for Label` block with `fn
+  to_string(value: Label) -> String` ``;
+- where the package declares neither the type nor the interface, a note that
+  the orphan rule forbids the impl, and no derive, since the type's
+  declaration is another package's: for a `Label` a dependency `shapes`
+  declares, ``only package `shapes` can implement `Display` for `Label`;
+  wrap it in a type of your own that implements `Display` ``. The note
+  names each package the orphan rule lets write the impl: the type's, for
+  an interface that is its own or std's; the interface's, for a std or
+  built-in type (``only package `fmtlib` can implement `Pretty` for
+  `Duration` ``); and both when two dependencies each declare one (``only
+  package `shapes` or package `fmtlib` can implement `Pretty` for
+  `Label` ``). An interface the package declares it may implement for any
+  type, so a std type that lacks one is helped with the impl block;
 - for an interface at most four types implement, their names: with `fn
   has<M>(text: String, m: M) -> Bool where M: Matcher`, `has("a1b", 1)` is
   ``Int does not implement Matcher (required by `where M: Matcher`)`` with the
@@ -8333,15 +9058,15 @@ impl Holds<String> for Box
     end
 end
 
-fn held_by<C, T>(c: C, x: T) -> Bool where C: Holds<T>
-    C.holds(c, x)
-end
-
 fn main()
     b = Box{n: 1, s: "a"}
     dbg Box.holds(b, 1)     // True: Holds<Int>
     dbg Holds.holds(b, "b") // False: Holds<String>
     dbg held_by(b, "a")     // True: the bound at String
+end
+
+fn held_by<C, T>(c: C, x: T) -> Bool where C: Holds<T>
+    C.holds(c, x)
 end
 ```
 
@@ -8580,16 +9305,16 @@ impl Costed for Coffee
     end
 end
 
-fn margin(item: Priced and Costed) -> Int
-    Priced.price(item) - Costed.cost(item)
-end
-
 fn main()
     items: List<Priced and Costed> = [Coffee{beans: 2}, Coffee{beans: 5}]
     dbg items |> Iter.map(margin) |> Iter.to_list() // [4, 10]
     both: Priced and Costed = Coffee{beans: 2}
     one: Priced = both
     dbg Priced.price(one) // 6
+end
+
+fn margin(item: Priced and Costed) -> Int
+    Priced.price(item) - Costed.cost(item)
 end
 ```
 
@@ -8667,15 +9392,15 @@ impl TryFrom<Int> for Weekday
     end
 end
 
-fn load<T>(n: Int) -> Option<T> where T: TryFrom<Int>
-    T.try_from(n)
-end
-
 fn main()
     dbg Kelvin.try_from(Celsius(20.0)) // Some(Kelvin(293.15))
     dbg Kelvin.try_from(-1.0)          // None
     day: Option<Weekday> = load(2)
     dbg day // Some(Tuesday)
+end
+
+fn load<T>(n: Int) -> Option<T> where T: TryFrom<Int>
+    T.try_from(n)
 end
 ```
 
@@ -8952,6 +9677,19 @@ Variants ``.
   ([std::json](/reference/json/)). A field of a subtype is read at its
   base and checked against the subtype's rules, a value that breaks one
   the shape error `port: expected Port, got 0` (§4 *Subtypes*).
+- `derive FromJson` for a validated struct (§4 *Subtypes*) reads the
+  fields and builds the struct through its `try_from`, so fields that
+  break the rule are the shape error a subtype's read answers: with
+  `struct Span` whose rule is `fn s -> s.lo <= s.hi`,
+  `Json.decode_as<Span>("{\"lo\": 3, \"hi\": 2}")` is
+  `Err` of `expected Span, got object`, and inside another value the path
+  leads to it, `span: expected Span, got object`.
+- `derive FromJson` for a `type` with a rule (§4 *Validated types*) is an
+  error at the derive, since the value read may break the rule:
+  `` `derive FromJson for Percent`: `Percent` is a validated type, and a
+  value read from JSON may not satisfy its rule `fn n -> n <= 100`; write
+  `impl FromJson for Percent` by hand, and build the value with
+  `Percent.try_from(...)` ``.
 - std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since a
   JSON object's keys are strings, and a tuple implements neither (*Tuples,
   anonymous structs and functions*). A derive over a field that holds either,
@@ -9293,14 +10031,14 @@ A named function passes as a callback wherever a function type fits:
 in its body; its result type stays the plain value type.
 
 ```nomi
+fn main()
+    dbg Iter.reduce([1, -2, 3], 0, sum_valid) // 4
+end
+
 fn sum_valid(total: Int, value: Int) -> Int
     if value < 0 then continue
     if total > 1000 then break total
     total + value
-end
-
-fn main()
-    dbg Iter.reduce([1, -2, 3], 0, sum_valid) // 4
 end
 ```
 
@@ -9792,8 +10530,9 @@ fn boot() -> Result<App, String>
     Ok(App{greeting: "hello"})
 end
 
-fn greet() -> String
-    "${App.greeting}, world"
+fn main()
+    later = quiet_greeter()
+    io.print(later()) // psst, world: the closure keeps the field it was made under
 end
 
 fn quiet_greeter() -> () -> String
@@ -9802,9 +10541,8 @@ fn quiet_greeter() -> () -> String
     fn -> greet()
 end
 
-fn main()
-    later = quiet_greeter()
-    io.print(later()) // psst, world: the closure keeps the field it was made under
+fn greet() -> String
+    "${App.greeting}, world"
 end
 ```
 
@@ -9914,7 +10652,7 @@ Every task has an owner: a `concurrent` block or a supervisor. There is no fire-
 
 Taught in [Concurrency](/concurrency/#concurrent-taskspawn-taskawait).
 
-`concurrent` alone on its line, a body below it and `end`, is a block expression that opens a task scope. Its value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task started in it has finished or been cancelled before the block's value is produced.
+`concurrent` alone on its line, a body below it and `end`, is a block expression that opens a task scope. Its value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task started in it has finished or been canceled before the block's value is produced.
 
 Control flow in the block is scoped to the block, as in a lambda: `return`, `?`, `break` and `continue` leave the block, not the enclosing function. Any exit other than reaching the end cancels every task still running in the block before the exit continues outward.
 
@@ -9924,10 +10662,6 @@ Control flow in the block is scoped to the block, as in a lambda: `return`, `?`,
 import
     std::io
     std::tasks.Task
-end
-
-fn square(n: Int) -> Int
-    n * n
 end
 
 fn main()
@@ -9940,6 +10674,10 @@ fn main()
 
     io.print("${total}") // 25
 end
+
+fn square(n: Int) -> Int
+    n * n
+end
 ```
 
 A failed `assert` or `refute` in the block's own body leaves the block as `Err(AssertionFailure)`, so the block's value must be a `Result<_, AssertionFailure>`. Any other value is the error `` an assertion inside a concurrent block exits the block with Err(AssertionFailure), but the block's value is Int: end the block with a Result<_, AssertionFailure> (`Ok(...)`), or move the assertion out of the block `` at the assertion. In a test, such a block as the body's final value fails the case with the assertion's report.
@@ -9950,15 +10688,15 @@ A task body is a lambda, and an assertion in a lambda is an error (§17 *Asserti
 
 The compiler enforces three rules, which together rule out leaked tasks.
 
-1. **`Task.spawn` runs only inside the dynamic extent of a `concurrent` block.** A function that calls `Task.spawn` may itself be called from inside a block. A spawn that can run outside every block is the error `spawn outside concurrent block`. A task's body runs in its block's extent, so a spawn inside it, directly or through a helper at any depth (`Task.spawn(fn -> helper())` where `helper` spawns), joins that block: the block waits for the task, its failure and cancellation are those of a task spawned in the block's own body, and cancelling the task that spawned it does not cancel it. A `concurrent` block inside a task body is a block of its own.
-2. **Every task is awaited or cancelled.** A handle bound from `Task.spawn`, or a list of handles bound from `Task.spawn_all`, in a `concurrent` block is settled on every path from its binding to the end of the block that declares it. A reference settles it in these positions:
+1. **`Task.spawn` runs only inside the dynamic extent of a `concurrent` block.** A function that calls `Task.spawn` may itself be called from inside a block. A spawn that can run outside every block is the error `spawn outside concurrent block`. A task's body runs in its block's extent, so a spawn inside it, directly or through a helper at any depth (`Task.spawn(fn -> helper())` where `helper` spawns), joins that block: the block waits for the task, its failure and cancellation are those of a task spawned in the block's own body, and canceling the task that spawned it does not cancel it. A `concurrent` block inside a task body is a block of its own.
+2. **Every task is awaited or canceled.** A handle bound from `Task.spawn`, or a list of handles bound from `Task.spawn_all`, in a `concurrent` block is settled on every path from its binding to the end of the block that declares it. A reference settles it in these positions:
     - an argument of a call of `Task.await`, `Task.await_all`, `Task.try_await_all`, `Task.outcome` or `Task.cancel`;
     - an argument of a call where another argument names one of those functions, or is a lambda or capture that calls one on its parameter on every path through its body: `Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
     - the left of a `|>` whose stage is such a call, names such a function, or is such a lambda: `handles |> Task.await_all()`, `handles |> Iter.map(Task.outcome)`.
 
     An `if` settles a handle when both branches do, and an `if` with no `else` settles nothing; a `case` settles it when every arm does. A branch that always leaves the block (`return`, `break`, `continue`, `unreachable`, a loop that never ends) needs no settle, and neither does the path a `?` takes out: every exit from the block other than its end cancels the tasks still running in it (*Errors and cancellation* below). What runs only sometimes or later settles nothing outside it: the right of `and` or `or`, and the body of a lambda or capture, which may run many times or never, whether it is passed to a loop, bound to a name or returned. A settle in a nested `concurrent` block counts, since that block runs once in place.
 
-    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or cancelled`, which names the use the block makes of it, or `Task bound to 't' is not awaited or cancelled on every path`, which names a branch that leaves it unsettled. A task a supervisor owns (*Supervision* below) is not held to this rule.
+    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the block makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. A task a supervisor owns (*Supervision* below) is not held to this rule.
 
 3. **A `Task<T>` does not leave its block.** It cannot be returned from the block, sent on a channel, or stored where it outlives the block: `Task<T> cannot escape its enclosing concurrent block`.
 
@@ -9980,17 +10718,17 @@ end
 
 concurrent
     t = Task.spawn(fn -> fetch(1))
-    Task.inspect(t) // error: Task bound to 't' is never awaited or cancelled
+    Task.inspect(t) // error: Task bound to 't' is never awaited or canceled
 end
 
 concurrent
-    t = Task.spawn(fn -> fetch(1)) // error: not awaited or cancelled on every path
+    t = Task.spawn(fn -> fetch(1)) // error: not awaited or canceled on every path
     // when `cached` is False, nothing awaits or cancels t
     if cached then use(Task.await(t))
 end
 
 concurrent
-    t = Task.spawn(fn -> fetch(1)) // error: never awaited or cancelled
+    t = Task.spawn(fn -> fetch(1)) // error: never awaited or canceled
     _check = fn -> Task.outcome(t) // a lambda that is never called
 end
 ```
@@ -10011,19 +10749,19 @@ concurrent
     o =
         case Task.await(b)
             Ok(order) -> order
-            Err(_)    -> default_order // handled here; nothing is cancelled
+            Err(_)    -> default_order // handled here; nothing is canceled
         end
 
     Ok((u, o))
 end
 ```
 
-A task that fails is a different matter: its body trapped, so there is no value to return. `Task.await` propagates the failure to the code that awaits it, by design, as the trap would have surfaced had the body run inline, and awaiting a task that was cancelled propagates the cancellation. On the main line either ends the program with the task's fault, as any trap does. `Task.await_all` propagates a failure the same way, as soon as a task in the block fails. `Task.outcome(task)` is the total form: it waits as `Task.await` does and returns how the task ended as a value, `Outcome<T>` (*Failures and restarts* below). Code that cancelled a task, or that reports a task's failure instead of inheriting it, reads the task with `Task.outcome`.
+A task that fails is a different matter: its body trapped, so there is no value to return. `Task.await` propagates the failure to the code that awaits it, by design, as the trap would have surfaced had the body run inline, and awaiting a task that was canceled propagates the cancellation. On the main line either ends the program with the task's fault, as any trap does. `Task.await_all` propagates a failure the same way, as soon as a task in the block fails. `Task.outcome(task)` is the total form: it waits as `Task.await` does and returns how the task ended as a value, `Outcome<T>` (*Failures and restarts* below). Code that canceled a task, or that reports a task's failure instead of inheriting it, reads the task with `Task.outcome`.
 
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
-- **The block exits early.** When a `concurrent` block exits by `?`, `return`, `break` or `continue`, it cancels every task still running in it. User code does not see this: the cancelled body stops and unwinds.
-- **A deadline or the embedder.** Each `concurrent` block derives its context from the application context in force (§15 *Context*), and its tasks inherit it. When that context's deadline passes, or the embedder cancels the root, the work under it stops. A task settles `Cancelled`, and the main line ends with the deadline's error: `` deadline exceeded: the context in force when `main` blocked ran out, so the remaining work was not run ``.
+- **The block exits early.** When a `concurrent` block exits by `?`, `return`, `break` or `continue`, it cancels every task still running in it. User code does not see this: the canceled body stops and unwinds.
+- **A deadline or the embedder.** Each `concurrent` block derives its context from the application context in force (§15 *Context*), and its tasks inherit it. When that context's deadline passes, or the embedder cancels the root, the work under it stops. A task settles `Canceled`, and the main line ends with the deadline's error: `` deadline exceeded: the context in force when `main` blocked ran out, so the remaining work was not run ``.
 
 A deadline is set with `with App.context = Context.with_timeout(App.context, d)` before the work, in the block that holds it. There is no handle that cancels a context. Exceeding the deadline is not a value the block returns: the rest of the region the `with` line governs is skipped, so code after the `concurrent` block in that same region cannot report the timeout. To observe it, put the deadline inside a spawned task and read `Task.outcome` from outside that region.
 
@@ -10044,7 +10782,7 @@ end
 
 A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); and every operation that waits (`timer.sleep`, `Sender.send`, `Receiver.receive`, `Task.await`, a read of standard input). Waiting operations also wait on the context, so cancellation and deadlines reach a task blocked in one.
 
-A task that was cancelled, or whose deadline has passed, stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
+A task that was canceled, or whose deadline has passed, stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
 
 ### Channels
 
@@ -10053,7 +10791,7 @@ Taught in [Concurrency](/concurrency/#channels).
 A channel is a typed FIFO queue between tasks, held as two halves. `std::channels` declares `Channel<T>`, a struct of a `Sender<T>` (`ch.sender`) and a `Receiver<T>` (`ch.receiver`). A function that takes one half can use only that direction; nothing at run time keeps the halves apart.
 
 - `Sender.send` returns an `Err` once the channel is closed, including a send waiting for room when it closes, and `Receiver.receive` returns `None` once it is closed and drained. `Receiver.iter` reads a channel's values as an `Iter` until then. Only a `Sender` closes it, and closing a closed channel does nothing. [std::channels](/reference/channels/) has the functions.
-- A `send`, `receive` or `select` blocked when its context is cancelled unwinds like any cancelled wait.
+- A `send`, `receive` or `select` blocked when its context is canceled unwinds like any canceled wait.
 - A channel belongs to no block. It may be made in one block, returned, and used in a later one, and its memory is reclaimed when nothing refers to it.
 
 ```nomi
@@ -10061,22 +10799,6 @@ import
     std::channels.{Channel, Receiver, Sender}
     std::io
     std::tasks.Task
-end
-
-fn produce(out: Sender<Int>, n: Int) -> Unit
-    case Sender.send(out, n)
-        Ok(u)  -> u
-        Err(_) -> io.print("send failed")
-    end
-end
-
-fn consume(inbox: Receiver<Int>) -> Int
-    Iter.loop(0, fn sum: Int ->
-        case Receiver.receive(inbox)
-            Some(v) -> sum + v
-            None    -> break sum
-        end
-    end)
 end
 
 fn main() -> Unit
@@ -10094,6 +10816,22 @@ fn main() -> Unit
         end
 
     io.print("total=${total}") // total=30
+end
+
+fn produce(out: Sender<Int>, n: Int) -> Unit
+    case Sender.send(out, n)
+        Ok(u)  -> u
+        Err(_) -> io.print("send failed")
+    end
+end
+
+fn consume(inbox: Receiver<Int>) -> Int
+    Iter.loop(0, fn sum: Int ->
+        case Receiver.receive(inbox)
+            Some(v) -> sum + v
+            None    -> break sum
+        end
+    end)
 end
 ```
 
@@ -10123,7 +10861,7 @@ end
 - **Closed channels are ready.** A receive arm on a closed and drained channel finishes at once with `None`, and a send arm on a closed channel with `Err(ChannelClosed)`. So a `select` whose channels are all closed runs its first listed channel arm.
 - **Timers count on the clock in force** from the start of the `select`: under `clock Clock.Virtual` a timer fires as soon as every task is waiting, with no real wait. A timer of zero or less is ready at once, so `Arm.after` of zero listed last makes a `select` that never waits.
 - **The arms are a `NonEmptyList<Arm<R>>`**, which a list literal of arms is, whatever its arms are (§4 *Subtypes*); a list built while the program runs goes through `NonEmptyList.try_from`.
-- **A waiting `select` is cancellable**: when its context is cancelled it unwinds like any cancelled wait, and no handler runs.
+- **A waiting `select` is cancellable**: when its context is canceled it unwinds like any canceled wait, and no handler runs.
 
 `Receiver.receive_within(receiver, wait)` is the one-channel case: `Ok(Some(value))`, `Ok(None)` when the channel is closed and drained, or `Err(TimedOut)` when `wait` runs out first. A value already waiting is received even when `wait` is zero.
 
@@ -10177,7 +10915,7 @@ end
 
 #### Spawning under a supervisor
 
-`Supervisor.spawn(supervisor, body)` starts a task under the supervisor and returns a `Task<Unit>` at once. The body must return `Unit`, since nobody is required to await it: `argument 2: expected () -> Unit, got () -> Int`. The handle is the one task handle that may be discarded with `_ =`; it may also be cancelled, inspected with `Task.outcome` or awaited.
+`Supervisor.spawn(supervisor, body)` starts a task under the supervisor and returns a `Task<Unit>` at once. The body must return `Unit`, since nobody is required to await it: `argument 2: expected () -> Unit, got () -> Int`. The handle is the one task handle that may be discarded with `_ =`; it may also be canceled, inspected with `Task.outcome` or awaited.
 
 ```nomi
 fn handle_order(id: Int) -> Response
@@ -10191,7 +10929,7 @@ A supervised task may open its own `concurrent` block; the block owns the tasks 
 
 #### Flushing and shutdown
 
-The program drains every supervisor when `main` returns or the process receives `SIGINT` or `SIGTERM`. Supervisors drain at the same time, each within its own `shutdown_timeout`; when a budget runs out, the remaining work is cancelled, and shutdown waits up to one second for it to unwind and run its deferred calls before abandoning it. Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second interrupt exits at once. When the drain starts, a terminal std::terminal holds in raw mode, or with echo off for a password, is put back in the mode it had before, so a program interrupted there leaves the terminal as it found it ([std::terminal](/reference/terminal/)).
+The program drains every supervisor when `main` returns or the process receives `SIGINT` or `SIGTERM`. Supervisors drain at the same time, each within its own `shutdown_timeout`; when a budget runs out, the remaining work is canceled, and shutdown waits up to one second for it to unwind and run its deferred calls before abandoning it. Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second interrupt exits at once. When the drain starts, a terminal std::terminal holds in raw mode, or with echo off for a password, is put back in the mode it had before, so a program interrupted there leaves the terminal as it found it ([std::terminal](/reference/terminal/)).
 
 `SIGINT` and `SIGTERM` belong to the runtime: no program can catch, delay or ignore them, so a program always stops when asked, and one that needs longer to finish gives its supervisors a longer `shutdown_timeout`. `SIGHUP`, `SIGUSR1` and `SIGUSR2`, which ask a running program to do something and keep running, end the program until it subscribes to them; [std::signals](/reference/signals/)'s `signals.receiver` makes each arrival a value on a channel instead. `SIGWINCH`, a change in the terminal's size, is ignored until a program subscribes to it, and is then a value the same way. The drain closes those channels as it closes a listener, and a signal that arrives during it is dropped.
 
@@ -10202,12 +10940,12 @@ The program drains every supervisor when `main` returns or the process receives 
 ```nomi
 enum Outcome<T>
     Completed T
-    Cancelled
+    Canceled
     Failed Failure
 end
 ```
 
-A body that returns `Err(e)` produced a value, so its outcome is `Completed(Err(e))`. `Failed` is a trap (§11 *Traps, `Option` and `Result`*). A supervisor may restart failed work, and never restarts a cancelled task, since cancellation is not a failure. [std::supervisors](/reference/supervisors/) has the restart policies and `Supervisor.flush`.
+A body that returns `Err(e)` produced a value, so its outcome is `Completed(Err(e))`. `Failed` is a trap (§11 *Traps, `Option` and `Result`*). A supervisor may restart failed work, and never restarts a canceled task, since cancellation is not a failure. [std::supervisors](/reference/supervisors/) has the restart policies and `Supervisor.flush`.
 
 ## 17. Tests
 
@@ -10701,10 +11439,6 @@ struct Link
     to:    Url
 end
 
-fn home() -> Url
-    "https://example.com/"
-end
-
 fn main()
     name = "ann b"
     profile: Url = "https://example.com/users/${name}"
@@ -10716,9 +11450,13 @@ fn main()
         |> Iter.to_list()
     )
 end
+
+fn home() -> Url
+    "https://example.com/"
+end
 ```
 
-- The literal is checked as the tagged one is: its slots take the impl's slot type, `check` runs when the program is checked, and a refusal is an error at the place it names, labelled with the type: ``a `Url` literal "https://${host}/a" is invalid: a slot in the scheme, user or host cannot be escaped``.
+- The literal is checked as the tagged one is: its slots take the impl's slot type, `check` runs when the program is checked, and a refusal is an error at the place it names, labeled with the type: ``a `Url` literal "https://${host}/a" is invalid: a slot in the scheme, user or host cannot be escaped``.
 - Only a literal converts. A `String` value where a `Url` is expected is the ordinary mismatch, `` argument 1: expected Url, got String ``.
 - A checked literal, tagged or not, passed to a generic function where its parameter's type holds a type parameter that another argument solves on its own is checked after that argument, against the solved type. An argument solves it on its own when its type does not depend on its slot: a name of a value or function that is not generic, a lambda whose parameters are all annotated, or a call of a named function on such arguments whose result names no type parameter its parameters leave out. With `fn update(r: Request, p: {id: Int}) -> Response`, `Route.to_with("PATCH /todos/{id}", update)` checks the route as a `Route<{id: Int}>`, and so does `Route.to_with("PATCH /todos/{id}", auth(update))` with a middleware `fn auth<P>(handler: (Request, P) -> Response) -> (Request, P) -> Response`, through any number of layers. A lambda that leaves a parameter's type to the call, `fn r, p -> ...`, takes it from the literal, which is checked first, as written. The arguments still run in the order they are written. A literal piped into such a stage, `"PATCH /todos/{id}" |> Route.to_with(update)`, is typed the same way, though there only a name of a value or a call on such names counts, since the head is checked before the stage.
 - With no expected type, or one with no `CheckedLiteral` impl, the literal is a `String`, as always. A `Literal` impl does not make a literal typed by its position, since such a literal is its handler's result, usually a `Result` built when the program runs.
@@ -10740,8 +11478,8 @@ import
     std::io
 end
 
-fn badge(count: Int) -> Html
-    Html"<span class='badge'>${count}</span>"
+fn main()
+    io.print(Html.to_string(comment("Bo & Co", "<b>hi</b>", 2)))
 end
 
 fn comment(author: String, body: String, likes: Int) -> Html
@@ -10753,8 +11491,8 @@ fn comment(author: String, body: String, likes: Int) -> Html
     """
 end
 
-fn main()
-    io.print(Html.to_string(comment("Bo & Co", "<b>hi</b>", 2)))
+fn badge(count: Int) -> Html
+    Html"<span class='badge'>${count}</span>"
 end
 ```
 
@@ -10800,6 +11538,13 @@ import
     std::io
 end
 
+fn main()
+    io.print(Html.to_string(inbox(2, True)))
+    io.print(Html.to_string(inbox(0, False)))
+    io.print(Html.to_string(badge("new", True, Some(3))))
+    io.print(Html.to_string(badge("old", False, None)))
+end
+
 fn inbox(unread: Int, active: Bool) -> Html
     count = if unread > 0 then Some(Html" <b>${unread}</b>") else None
 
@@ -10808,13 +11553,6 @@ end
 
 fn badge(label: String, urgent: Bool, count: Option<Int>) -> Html
     Html"<span class='badge ${if urgent then Some("urgent") else None}' data-count='${count}'>${label}</span>"
-end
-
-fn main()
-    io.print(Html.to_string(inbox(2, True)))
-    io.print(Html.to_string(inbox(0, False)))
-    io.print(Html.to_string(badge("new", True, Some(3))))
-    io.print(Html.to_string(badge("old", False, None)))
 end
 ```
 ```text

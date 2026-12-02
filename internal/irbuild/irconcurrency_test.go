@@ -143,7 +143,7 @@ fn main()
   end
   dbg outcome
 end
-`, "dbg line 21: outcome = Cancelled\n"},
+`, "dbg line 21: outcome = Canceled\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) { verifyLambdaProgram(t, tc.src, tc.want) })
 	}
@@ -361,7 +361,7 @@ fn main()
   end
   _ = case outcome
     .Completed(_) -> "done"
-    .Cancelled -> "timed out"
+    .Canceled -> "timed out"
     .Failed(_) -> "broke"
   end
 end
@@ -400,13 +400,13 @@ end
 	t.Fatal("main was not retained, so the task never ran on the VM")
 }
 
-// A task cancelled while it sleeps unwinds through rt, and the VM runs the
+// A task canceled while it sleeps unwinds through rt, and the VM runs the
 // deferred calls of the activations it leaves. The cancellation can land
 // while `Duration.seconds(30)` is being evaluated as the sleep's argument,
 // which must not surface as a failed task ("timer.sleep: argument must be a
 // Duration").
-func TestIRConcurrency_ACancelledTaskRunsItsDeferredCalls(t *testing.T) {
-	const want = "cleanup\ndbg line 24: outcome = Cancelled\n"
+func TestIRConcurrency_ACanceledTaskRunsItsDeferredCalls(t *testing.T) {
+	const want = "cleanup\ndbg line 24: outcome = Canceled\n"
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	src := `import
   std::channels.{Channel, Receiver, Sender}

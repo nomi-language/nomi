@@ -267,7 +267,7 @@
 // the machine its stack keeps for the view's depth, as the callee's
 // activation would be (Machine.boundAt). opInline and the view's return do what
 // a call's entry and exit do: the call depth counts the view, the fuel a
-// limit watches is burnt and a stopping frame checked at the entry, the
+// limit watches is burned and a stopping frame checked at the entry, the
 // moves an opCallO would make hand the view its owned parameters
 // (frame.viewOwned keeps the caller's mask), and an error leaving the
 // view leaves the loop and is carried to the call's site in the caller

@@ -95,16 +95,17 @@ type spreadPart struct {
 	k  kind
 }
 
-// spreadHeads lowers the heads of the spreads of the literal at from left
-// to right, each made a collection of the literal's (collectSpread).
-func (bl *irScalarBuilder) spreadHeads(at ast.Node, spreads []ast.Spread, join spreadJoin) ([]spreadPart, bool) {
+// spreadHeads lowers the heads of the spreads of the literal at, lowered
+// for a position of kind want, from left to right, each made a collection
+// of the literal's (collectSpread).
+func (bl *irScalarBuilder) spreadHeads(at ast.Node, spreads []ast.Spread, join spreadJoin, want kind) ([]spreadPart, bool) {
 	out := make([]spreadPart, len(spreads))
 	for i, sp := range spreads {
 		v, k, _, ok := bl.lower(sp.Head)
 		if !ok {
 			return nil, false
 		}
-		if out[i], ok = bl.collectSpread(at, spreadPart{at: sp.Head, v: v, k: k}, join); !ok {
+		if out[i], ok = bl.collectSpread(at, spreadPart{at: sp.Head, v: v, k: k}, join, want); !ok {
 			return nil, false
 		}
 	}
@@ -116,12 +117,13 @@ func (bl *irScalarBuilder) spreadHeads(at ast.Node, spreads []ast.Spread, join s
 // other Iter (an Option, a Range, a Set in a list, an Iter chain)
 // materialized with join's `Iter` function, `Iter.to_list(p)`, as the
 // checker allows (spreadElemType). A typed
-// spread enters the kind the checker gave the literal (literalKind) as a
-// value enters any position of that kind: in `ws: List<Display> =
-// [..xs, "a"]` the `List<Int>` is a `List<Display>` before anything is
-// joined to it. Every literal with a spread takes its spreads from here,
-// so none reads its own kind off a spread the checker typed it wider than.
-func (bl *irScalarBuilder) collectSpread(at ast.Node, p spreadPart, join spreadJoin) (spreadPart, bool) {
+// spread enters the literal's kind (literalKind: its record, or want, the
+// kind of the position, where the builder made it) as a value enters any
+// position of that kind: in `ws: List<Display> = [..xs, "a"]` the
+// `List<Int>` is a `List<Display>` before anything is joined to it. Every
+// literal with a spread takes its spreads from here, so none reads its own
+// kind off a spread the checker typed it wider than.
+func (bl *irScalarBuilder) collectSpread(at ast.Node, p spreadPart, join spreadJoin, want kind) (spreadPart, bool) {
 	switch {
 	case join.collect == "" || join.typed(p.k):
 	default:
@@ -138,8 +140,7 @@ func (bl *irScalarBuilder) collectSpread(at ast.Node, p spreadPart, join spreadJ
 		}
 		p = spreadPart{at: p.at, v: v, k: k}
 	}
-	// kindInvalid: sentinel — no position's kind; a spread enters the record alone.
-	if k, recorded := bl.literalKind(at, join, kindInvalid); recorded && join.typed(p.k) && p.k != k {
+	if k, known := bl.literalKind(at, join, want); known && join.typed(p.k) && p.k != k {
 		v, _, ok := bl.convertTo(p.at, p.v, p.k, k)
 		if !ok {
 			bl.g.dc.note("a spread of kind " + p.k.nomi() + " in a literal of kind " + k.nomi())
@@ -247,18 +248,20 @@ func (bl *irScalarBuilder) joinAll(at ast.Node, parts []spreadPart, k kind, join
 	return acc.v, acc.k, false, true
 }
 
-// seqSpreadLit lowers a list, vector or set literal at with spreads:
-// items are its elements, spreads its spreads, and run builds a run of
-// elements as a literal of the literal's kind k.
-func (bl *irScalarBuilder) seqSpreadLit(at ast.Node, items []ast.Node, spreads []ast.Spread, join spreadJoin,
+// seqSpreadLit lowers a list, vector or set literal at with spreads, at
+// its kind (literalKind: its record, or want, the kind of the position,
+// where the builder made it, as the copy an unnamed literal is built from
+// under the distinct type its position expects): items are its elements,
+// spreads its spreads, and run builds a run of elements as a literal of
+// the literal's kind k.
+func (bl *irScalarBuilder) seqSpreadLit(at ast.Node, items []ast.Node, spreads []ast.Spread, join spreadJoin, want kind,
 	run func(items []ast.Node, k kind) (ir.Temp, kind, bool, bool)) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	heads, ok := bl.spreadHeads(at, spreads, join)
+	heads, ok := bl.spreadHeads(at, spreads, join, want)
 	if !ok {
 		return no()
 	}
-	// kindInvalid: sentinel — a literal with spreads is the program's, so its record gives its kind.
-	k, ok := bl.builtLiteralKind(at, join, kindInvalid)
+	k, ok := bl.builtLiteralKind(at, join, want)
 	if !ok {
 		return no()
 	}
@@ -290,16 +293,16 @@ func (bl *irScalarBuilder) seqSpreadLit(at ast.Node, items []ast.Node, spreads [
 
 // listSpreadLit lowers a list literal with spreads other than one written
 // last.
-func (bl *irScalarBuilder) listSpreadLit(t *ast.ListLit) (ir.Temp, kind, bool, bool) {
-	return bl.seqSpreadLit(t, t.Items, t.Spreads, listSpreadJoin, func(items []ast.Node, k kind) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) listSpreadLit(t *ast.ListLit, want kind) (ir.Temp, kind, bool, bool) {
+	return bl.seqSpreadLit(t, t.Items, t.Spreads, listSpreadJoin, want, func(items []ast.Node, k kind) (ir.Temp, kind, bool, bool) {
 		return bl.listMakeOf(t, items, nil, k)
 	})
 }
 
 // vectorSpreadLit lowers a vector literal with spreads other than one at
 // either end.
-func (bl *irScalarBuilder) vectorSpreadLit(t *ast.ListLit) (ir.Temp, kind, bool, bool) {
-	return bl.seqSpreadLit(t, t.Items, t.Spreads, vectorSpreadJoin, func(items []ast.Node, k kind) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) vectorSpreadLit(t *ast.ListLit, want kind) (ir.Temp, kind, bool, bool) {
+	return bl.seqSpreadLit(t, t.Items, t.Spreads, vectorSpreadJoin, want, func(items []ast.Node, k kind) (ir.Temp, kind, bool, bool) {
 		run := *t
 		run.Items, run.Spreads = items, nil
 		return bl.vectorMakeOf(&run, k)
@@ -308,8 +311,8 @@ func (bl *irScalarBuilder) vectorSpreadLit(t *ast.ListLit) (ir.Temp, kind, bool,
 
 // setSpreadLit lowers a set literal with spreads other than one written
 // first.
-func (bl *irScalarBuilder) setSpreadLit(t *ast.ListLit) (ir.Temp, kind, bool, bool) {
-	return bl.seqSpreadLit(t, t.Items, t.Spreads, setSpreadJoin, func(items []ast.Node, k kind) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) setSpreadLit(t *ast.ListLit, want kind) (ir.Temp, kind, bool, bool) {
+	return bl.seqSpreadLit(t, t.Items, t.Spreads, setSpreadJoin, want, func(items []ast.Node, k kind) (ir.Temp, kind, bool, bool) {
 		run := *t
 		run.Items, run.Spreads = items, nil
 		return bl.setMakeOf(&run, k)
@@ -320,14 +323,13 @@ func (bl *irScalarBuilder) setSpreadLit(t *ast.ListLit) (ir.Temp, kind, bool, bo
 // first. The parts are joined from the left, and a run of entries after a
 // spread whose value is an update literal (`"k" => {.., "a" => 1}`) reads
 // the value at its key from the map the parts before it make.
-func (bl *irScalarBuilder) mapSpreadLit(t *ast.MapLit) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) mapSpreadLit(t *ast.MapLit, want kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	heads, ok := bl.spreadHeads(t, t.Spreads, mapSpreadJoin)
+	heads, ok := bl.spreadHeads(t, t.Spreads, mapSpreadJoin, want)
 	if !ok {
 		return no()
 	}
-	// kindInvalid: sentinel — a literal with spreads is the program's, so its record gives its kind.
-	k, ok := bl.builtLiteralKind(t, mapSpreadJoin, kindInvalid)
+	k, ok := bl.builtLiteralKind(t, mapSpreadJoin, want)
 	if !ok {
 		return no()
 	}

@@ -158,6 +158,76 @@ func mustDefinitionLocation(t *testing.T, s *Server, uri string, pos protocol.Po
 	return loc
 }
 
+// Two enums of one file declare `Empty` and `Move`. A qualified variant,
+// in a literal or a pattern, names its own enum's variant, whichever
+// enum declared the name last.
+func TestFindDefinition_QualifiedVariantNamesItsOwnEnum(t *testing.T) {
+	input := `enum Shape
+    Empty
+    Move {x: Int}
+end
+
+enum Step
+    Empty
+    Move {x: Int}
+end
+
+fn shape() -> Shape
+    Shape.Move{x: 1}
+end
+
+fn step() -> Step
+    Step.Move{x: 1}
+end
+
+fn moved(s: Shape) -> Int
+    case s
+        Shape.Move{x:} -> x
+        Shape.Empty -> 0
+    end
+end
+`
+	uri := "file:///qualified_variant_definition.nomi"
+	s := NewServer()
+	s.docs.Open(uri, input)
+
+	cases := []struct {
+		what      string
+		at        protocol.Position
+		line      uint32
+		char      uint32
+		hoverWant string
+	}{
+		{"Shape.Move literal", protocol.Position{Line: 11, Character: 11}, 2, 4, "Shape.Move"},
+		{"x in Shape.Move literal", protocol.Position{Line: 11, Character: 15}, 2, 10, ""},
+		{"Step.Move literal", protocol.Position{Line: 15, Character: 10}, 7, 4, "Step.Move"},
+		{"Shape.Move pattern", protocol.Position{Line: 20, Character: 15}, 2, 4, "Shape.Move"},
+		{"Shape.Empty pattern", protocol.Position{Line: 21, Character: 15}, 1, 4, "Shape.Empty"},
+	}
+	for _, tc := range cases {
+		loc := mustDefinitionLocation(t, s, uri, tc.at)
+		if loc.Range.Start.Line != tc.line || loc.Range.Start.Character != tc.char {
+			t.Errorf("%s: definition at %d:%d, want %d:%d", tc.what, loc.Range.Start.Line, loc.Range.Start.Character, tc.line, tc.char)
+		}
+		if tc.hoverWant == "" {
+			continue
+		}
+		h, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+			TextDocument: protocol.TextDocumentIdentifier{URI: uri}, Position: tc.at,
+		}})
+		if err != nil || h == nil {
+			t.Fatalf("%s: hover returned %v, %v", tc.what, h, err)
+		}
+		mc, ok := h.Contents.(protocol.MarkupContent)
+		if !ok {
+			t.Fatalf("%s: hover contents are %T", tc.what, h.Contents)
+		}
+		if !strings.Contains(mc.Value, tc.hoverWant) {
+			t.Errorf("%s: hover %q does not name %s", tc.what, mc.Value, tc.hoverWant)
+		}
+	}
+}
+
 func definitionMarkerPosition(t *testing.T, input string) (string, protocol.Position) {
 	t.Helper()
 	const marker = "▮"
@@ -319,7 +389,7 @@ func TestFindDefinition_StdlibDrillThroughVariantResolvesToRealDefinition(t *tes
 }
 
 // Go-to-def on a path segment of a stdlib import (`std`/`list` in
-// `import std::lists`) should jump to the materialised stdlib file URI,
+// `import std::lists`) should jump to the materialized stdlib file URI,
 // not return nil. Returning nil makes Zed silently fall back to a
 // references list, which is the wrong UX. Cross-file project imports
 // keep working through the existing project-relative path resolution.

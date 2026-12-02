@@ -3,6 +3,7 @@ package stdlibbindings
 import (
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/stdcalendar"
+	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/stdcipher"
 	"github.com/nomi-language/nomi/internal/stdcompress"
 	"github.com/nomi-language/nomi/internal/stdcsv"
@@ -36,7 +37,7 @@ type Binding struct {
 	// to the VM, instead of the adapter turning it into its error with the
 	// text `<name>: panic: <value>` (hostadapt.Recover). Set on every RtFuncs
 	// row: an rt trap (*rt.Error) is a Nomi fault the VM reports with rt's
-	// text, and a cancellation unwind (rt.TimerSleep in a cancelled task) must
+	// text, and a cancellation unwind (rt.TimerSleep in a canceled task) must
 	// keep unwinding the task. Set too on the Funcs rows that trap: on a
 	// value past a range (std/random's range checks, a TLS cipher suite
 	// past 16 bits), and std/calendar's zoned civil shifts on a broken
@@ -141,6 +142,11 @@ const ClassConnect = "connect"
 // server does: std/net's listen, std/udp's bind, on IP or a Unix
 // socket's path. A js/wasm or wasip1 module lacks it.
 const ClassListen = "listen"
+
+// ClassDisplay is the effect class of a function that draws a frame on a
+// screen or waits for its next tick: std/canvas's `show` and
+// `next_input`. Only a js/wasm module, run in a browser, has it.
+const ClassDisplay = "display"
 
 // Classes is the effect class of every host function that has one, by
 // its key.
@@ -911,6 +917,10 @@ func RtFuncs() []Binding {
 		{Name: "terminal/host.enter_raw", Fn: stdterminal.EnterRaw, World: Outside},
 		{Name: "terminal/host.leave_raw", Fn: stdterminal.LeaveRaw, World: Outside},
 		{Name: "terminal/host.read_byte", Fn: stdterminal.ReadByte, World: Outside},
+		// std/canvas's crossings draw on the display the machine's host
+		// gave it, and wait for its ticks.
+		{Name: "canvas/host.present", Fn: stdcanvas.Present, Class: ClassDisplay, World: Outside},
+		{Name: "canvas/host.next_input", Fn: stdcanvas.NextInput, Class: ClassDisplay, World: Outside},
 		{Name: "process/host.start", Fn: stdprocess.Start, Class: ClassProcesses, World: Outside},
 		{Name: "process/host.child_stdin", Fn: stdprocess.Stdin, World: Inside, Held: true},
 		{Name: "process/host.child_stdout", Fn: stdprocess.Stdout, World: Inside, Held: true},
@@ -918,7 +928,7 @@ func RtFuncs() []Binding {
 		{Name: "process/host.wait", Fn: stdprocess.Wait, World: Inside, Held: true},
 		{Name: "process/host.captured", Fn: stdprocess.Captured, World: Inside, Held: true},
 		{Name: "process/host.kill", Fn: stdprocess.Kill, World: Inside, Held: true},
-		// Signalling and the child's id act through the Child the program
+		// Signaling and the child's id act through the Child the program
 		// holds. This process's own id is read from outside the machine, as
 		// std/system's facts are, and every target answers it: no class.
 		{Name: "process/host.child_id", Fn: stdprocess.ChildID, World: Inside, Held: true},

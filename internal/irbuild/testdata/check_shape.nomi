@@ -1,6 +1,6 @@
 // `testing.check` over a SHAPE subject — an `Option` or a `Result` — end to end.
 //
-// The rule is the runtime's assertSubject and not a generalisation of it: a check over
+// The rule is the runtime's assertSubject and not a generalization of it: a check over
 // a shape holds on the CARRYING variant (`Some`, `Ok`) and its success value is
 // the ORIGINAL SUBJECT, so `testing.check(find_name(1))` answers
 // `Ok(Some("Ada"))` and never `Ok(True)`. That is why the emitted result type is
@@ -10,7 +10,7 @@
 //
 // The failing cases, and they are the load-bearing half. `tests/`
 // contains no program that fails an assertion, so the corpus covers only the
-// passing path. Everything below the first two cases is failure-path behaviour
+// passing path. Everything below the first two cases is failure-path behavior
 // that no corpus file reaches.
 //
 // The `actual:` row is where a shape subject differs from a Bool one, and it is
@@ -118,7 +118,7 @@ end
 // A subject carrying THIS FILE's own type, which the process-wide prelude table
 // cannot hold: an Option of this file's own type is a different instance in
 // every program, so the instance is interned per program instead. The case
-// keeps the two tables' division of labour honest rather than adding a
+// keeps the two tables' division of labor honest rather than adding a
 // payload type.
 //
 // The `actual:` row also exercises the struct rendering: `InspectStruct` sorts
@@ -160,7 +160,7 @@ end
 // The `assert` and the `check` must agree, which is the whole reason
 // shapeSubjectFailed is one function reached by both. A corpus that never fails
 // an assertion cannot notice an inverted tag comparison on the failing side, so
-// both directions of the judgement are stated here.
+// both directions of the judgment are stated here.
 test "check and assert agree about which shapes hold"
     assert Ok(_) = testing.check(find_name(1))
     assert Err(_) = testing.check(find_name(2))

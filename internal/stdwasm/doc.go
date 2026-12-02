@@ -95,7 +95,7 @@
 //
 // Nothing interrupts a call: the module runs until it returns or traps, as
 // a Go call does (the Unbounded rows). A call is one call into the host,
-// so while its task is stopping (cancelled, past its deadline, or its
+// so while its task is stopping (canceled, past its deadline, or its
 // context ended by a test case's limit) an import's Nomi function runs to
 // its end on rt.Unstoppable's frame, as a deferred call runs, and the task
 // stops at its next safe point once the call returns. An import may declare

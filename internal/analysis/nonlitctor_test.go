@@ -112,7 +112,7 @@ end
 		}
 	})
 	t.Run("the LITERAL form says the same thing", func(t *testing.T) {
-		// The identical-behaviour claim, asserted rather than inspected: the
+		// The identical-behavior claim, asserted rather than inspected: the
 		// two argument shapes must produce the same words for the same fault.
 		src := nonLitP + "\nfn f() -> P\n    P({a: 1})\nend\n"
 		got := errorTexts(t, src)

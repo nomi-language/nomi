@@ -18,15 +18,15 @@ import (
 
 // The cases a parker's claim answers besides an entry's index.
 const (
-	wonCancelled = -1
-	wonDeadlock  = -2
+	wonCanceled = -1
+	wonDeadlock = -2
 )
 
 // parker is one goroutine's wait.
 type parker struct {
 	// state is 0 while the wait is open and 1 once claimed.
 	state atomic.Uint32
-	// won is what claimed it: an entry's index, wonCancelled or
+	// won is what claimed it: an entry's index, wonCanceled or
 	// wonDeadlock. Written by the claimer before the token, read after it.
 	won int
 	// wake carries the token a claimer other than the waiter sends. Made
@@ -106,7 +106,7 @@ func (p *parker) block(w wait) {
 }
 
 // sleep waits for p to be claimed: by a waker, by w's context's end
-// (wonCancelled) or by its timer (w.afterWon). The waiter claims its own
+// (wonCanceled) or by its timer (w.afterWon). The waiter claims its own
 // parker for the last two, and records itself running.
 func (p *parker) sleep(w wait) int {
 	var done <-chan struct{}
@@ -124,7 +124,7 @@ func (p *parker) sleep(w wait) int {
 	case <-p.wake:
 		return p.won
 	case <-done:
-		won = wonCancelled
+		won = wonCanceled
 	case <-expired:
 		won = w.afterWon
 	}
@@ -156,19 +156,22 @@ func stopTimer(timer *time.Timer) {
 
 // waitEntry is a parker on one object's waiter list. For a channel it also
 // carries the value: a sender's to send, or the one a receiver was handed,
-// and ok, whether one was (false when the channel closed).
+// and ok, whether one was (false when the channel closed). unsent is a
+// waiting sender's flag that its value still waits, or nil: the receive
+// that takes the value clears it under the channel's lock (channel.send).
 type waitEntry struct {
 	p          *parker
 	index      int
 	v          any
 	ok         bool
+	unsent     *atomic.Bool
 	prev, next *waitEntry
 	q          *waitq
 }
 
 // reset readies e as p's case index.
 func (e *waitEntry) reset(p *parker, index int) {
-	e.p, e.index, e.v, e.ok = p, index, nil, false
+	e.p, e.index, e.v, e.ok, e.unsent = p, index, nil, false, nil
 }
 
 // waitq is an object's waiter list, in arrival order, under the object's

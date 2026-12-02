@@ -9,7 +9,7 @@ import (
 // type. Three parts, all checked at the `?` and all naming both sides:
 //
 //  1. the boundary must be a `Result` or an `Option`;
-//  2. the flavours must agree;
+//  2. the flavors must agree;
 //  3. when both are `Result`s the ERROR TYPES must be the same type.
 //
 // (3) is the soundness rule: `?` propagates the operand's `Err` payload
@@ -263,7 +263,7 @@ end`
 		"`?` cannot propagate a Result out of a lambda whose result is Int")
 }
 
-// The `Option` flavour is the reason the accumulator carries a FLAVOUR and not
+// The `Option` flavor is the reason the accumulator carries a FLAVOR and not
 // only an error type: a `?` on an `Option` contributes no error type, so an
 // error-type-only accumulator is empty here and cannot see the violation.
 func TestTryBoundary_LambdaResultCannotHoldAPropagatedOption(t *testing.T) {
@@ -293,9 +293,9 @@ end`
 	expectNoConcurrentError(t, analyzeConcurrentRaw(src), "cannot propagate")
 }
 
-// A lambda mixing flavours: the `Option` site cannot propagate out of a
+// A lambda mixing flavors: the `Option` site cannot propagate out of a
 // `Result`-tailed lambda.
-func TestTryBoundary_LambdaFlavourDisagreement(t *testing.T) {
+func TestTryBoundary_LambdaFlavorDisagreement(t *testing.T) {
 	src := `fn parse(n: Int) -> Result<Int, String>
   Ok(n)
 end

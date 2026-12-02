@@ -25,7 +25,10 @@ $ nomi add github.com/nomi-language/nomi/lib/sql/sqlite
 
 A `nomi` built from source adds a first-party library from its clone of the
 Nomi repository instead: `nomi add ../nomi/lib/sql/sqlite`. The examples run
-in this page on a real SQLite. Edit them and they run again.
+in this page on a real SQLite. Edit them and they run again. Each one's
+`nomi.toml` tab names the driver with a `dir` entry, the form `nomi add`
+writes for a package in a directory: the page keeps its copy of the
+driver in `tour_packages/sqlite`.
 
 For Postgres, add `github.com/nomi-language/nomi/lib/sql/postgres` instead
 and open a pool of connections with `postgres.pool(url)`, a driver written
@@ -42,6 +45,7 @@ This program makes a table in a new in-memory database, adds two rows and
 reads them back:
 
 ```nomi-run
+// FILE: main.nomi
 import
     std::io
     std::sql.{self, Conn, Error, Row, Sql}
@@ -68,6 +72,14 @@ fn note_line(row: Row) -> Result<String, Error>
     body = Row.get<String>(row, "body")?
     Ok("${id}: ${body}")
 end
+
+// FILE: nomi.toml
+[package]
+name = "notes"
+entry_points = ["main"]
+
+[dependencies]
+sqlite = { dir = "tour_packages/sqlite" }
 ```
 <!-- expect
 1: buy milk
@@ -144,6 +156,13 @@ enum Sort
     Largest
 end
 
+fn main()
+    dbg "${orders_query([], None, .Newest)}"
+    dbg "${orders_query(["paid", "shipped"], Some(20d), .Largest)}"
+    dbg orders_query(["paid", "shipped"], Some(20d), .Largest).params
+    Unit
+end
+
 /// Orders, filtered by only what the caller asked for.
 fn orders_query(statuses: List<String>, min_total: Option<Decimal>, sort: Sort) -> Statement
     by_status =
@@ -164,18 +183,11 @@ fn orders_query(statuses: List<String>, min_total: Option<Decimal>, sort: Sort) 
     filters = Option.values([by_status, by_total])
     Sql"SELECT id FROM orders" + Statement.where_all(filters) + order
 end
-
-fn main()
-    dbg "${orders_query([], None, .Newest)}"
-    dbg "${orders_query(["paid", "shipped"], Some(20d), .Largest)}"
-    dbg orders_query(["paid", "shipped"], Some(20d), .Largest).params
-    Unit
-end
 ```
 <!-- expect
-dbg line 31: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
-dbg line 32: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
-dbg line 33: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
+dbg line 10: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
+dbg line 11: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
+dbg line 12: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
 -->
 
 A column name can't be a parameter, so the sort order is an enum, and each
@@ -192,22 +204,11 @@ credits Bob before it debits Ada, so that a failed debit has a change to
 undo:
 
 ```nomi-run
+// FILE: main.nomi
 import
     std::io
     std::sql.{self, Conn, Error, Row, Sql}
     sqlite
-end
-
-/// Move `amount` from one account to another: both changes or neither.
-fn transfer(db: Conn, from: String, to: String, amount: Int) -> Result<Unit, Error>
-    credit = Sql"UPDATE accounts SET balance = balance + ${amount} WHERE name = ${to}"
-    debit = Sql"UPDATE accounts SET balance = balance - ${amount} WHERE name = ${from}"
-
-    sql.transaction(db, fn tx ->
-        _ = Conn.exec(tx, credit)?
-        _ = Conn.exec(tx, debit)?
-        Ok(Unit)
-    end)
 end
 
 fn main() -> Result<Unit, Error>
@@ -235,16 +236,36 @@ fn main() -> Result<Unit, Error>
     Ok(Unit)
 end
 
+/// Move `amount` from one account to another: both changes or neither.
+fn transfer(db: Conn, from: String, to: String, amount: Int) -> Result<Unit, Error>
+    credit = Sql"UPDATE accounts SET balance = balance + ${amount} WHERE name = ${to}"
+    debit = Sql"UPDATE accounts SET balance = balance - ${amount} WHERE name = ${from}"
+
+    sql.transaction(db, fn tx ->
+        _ = Conn.exec(tx, credit)?
+        _ = Conn.exec(tx, debit)?
+        Ok(Unit)
+    end)
+end
+
 // One account and its balance as a line of text.
 fn balance_line(row: Row) -> Result<String, Error>
     name = Row.get<String>(row, "name")?
     balance = Row.get<Int>(row, "balance")?
     Ok("${name}: ${balance}")
 end
+
+// FILE: nomi.toml
+[package]
+name = "bank"
+entry_points = ["main"]
+
+[dependencies]
+sqlite = { dir = "tour_packages/sqlite" }
 ```
 <!-- expect
-dbg line 35: transfer(db, "ada", "bob", 30) = Ok(Unit)
-dbg line 36: transfer(db, "ada", "bob", 30) = Err(Constraint{kind: Check, name: "accounts_balance_check", table: Some("accounts"), column: Some("balance")})
+dbg line 23: transfer(db, "ada", "bob", 30) = Ok(Unit)
+dbg line 24: transfer(db, "ada", "bob", 30) = Err(Constraint{kind: Check, name: "accounts_balance_check", table: Some("accounts"), column: Some("balance")})
 ada: 20
 bob: 30
 -->
@@ -343,7 +364,7 @@ CREATE TABLE orders (
     id          INTEGER PRIMARY KEY,
     user_id     INTEGER NOT NULL REFERENCES users (id),
     status      TEXT NOT NULL DEFAULT 'pending'
-                CHECK (status IN ('pending', 'paid', 'shipped', 'cancelled')),
+                CHECK (status IN ('pending', 'paid', 'shipped', 'canceled')),
     -- SQLite keeps a DECIMAL as a 64-bit float, exact to 15 digits.
     total       DECIMAL(12, 2) NOT NULL,
     placed_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -567,7 +588,7 @@ CREATE TABLE orders (
     id          INTEGER PRIMARY KEY,
     user_id     INTEGER NOT NULL REFERENCES users (id),
     status      TEXT NOT NULL DEFAULT 'pending'
-                CHECK (status IN ('pending', 'paid', 'shipped', 'cancelled')),
+                CHECK (status IN ('pending', 'paid', 'shipped', 'canceled')),
     -- SQLite keeps a DECIMAL as a 64-bit float, exact to 15 digits.
     total       DECIMAL(12, 2) NOT NULL,
     placed_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -576,7 +597,7 @@ CREATE TABLE orders (
 // FILE: queries.nomi
 // Generated by `nomi tool sqlkit generate` from db/queries/queries.sql and
 // db/migrations. Do not edit: change the SQL and generate again.
-// inputs sha256: f406c9dcb238be35141df859729520ba8866db18769571aad145788a6aefa70d
+// inputs sha256: 9a4b1d5b6e21d4e2abbb91c736c39aa5f8ea1c4fdd8c3ee46f1f1a1517288d69
 // sqlkit release: unreleased
 import
     std::sql
@@ -654,7 +675,7 @@ end
 // FILE: schema.nomi
 // Generated by `nomi tool sqlkit generate` from db/migrations. Do not edit:
 // change the SQL and generate again.
-// inputs sha256: f406c9dcb238be35141df859729520ba8866db18769571aad145788a6aefa70d
+// inputs sha256: 9a4b1d5b6e21d4e2abbb91c736c39aa5f8ea1c4fdd8c3ee46f1f1a1517288d69
 // sqlkit release: unreleased
 import
     std::instant.Instant
@@ -685,7 +706,7 @@ enum OrderStatus
     Pending
     Paid
     Shipped
-    Cancelled
+    Canceled
 end
 
 derive Equatable for OrderStatus
@@ -693,10 +714,10 @@ derive Equatable for OrderStatus
 impl Display for OrderStatus
     fn to_string(value: OrderStatus) -> String
         case value
-            .Pending   -> "pending"
-            .Paid      -> "paid"
-            .Shipped   -> "shipped"
-            .Cancelled -> "cancelled"
+            .Pending  -> "pending"
+            .Paid     -> "paid"
+            .Shipped  -> "shipped"
+            .Canceled -> "canceled"
         end
     end
 end
@@ -710,11 +731,11 @@ end
 impl sql.FromSql for OrderStatus
     fn from_sql(value: sql.Value) -> Result<OrderStatus, String>
         case runtime.text_of(value)
-            Some("pending")   -> Ok(OrderStatus.Pending)
-            Some("paid")      -> Ok(OrderStatus.Paid)
-            Some("shipped")   -> Ok(OrderStatus.Shipped)
-            Some("cancelled") -> Ok(OrderStatus.Cancelled)
-            _                 -> Err("OrderStatus")
+            Some("pending")  -> Ok(OrderStatus.Pending)
+            Some("paid")     -> Ok(OrderStatus.Paid)
+            Some("shipped")  -> Ok(OrderStatus.Shipped)
+            Some("canceled") -> Ok(OrderStatus.Canceled)
+            _                -> Err("OrderStatus")
         end
     end
 end
@@ -737,7 +758,7 @@ once migrations: List<sqlkit.Migration> = [
                 id          INTEGER PRIMARY KEY,
                 user_id     INTEGER NOT NULL REFERENCES users (id),
                 status      TEXT NOT NULL DEFAULT 'pending'
-                            CHECK (status IN ('pending', 'paid', 'shipped', 'cancelled')),
+                            CHECK (status IN ('pending', 'paid', 'shipped', 'canceled')),
                 -- SQLite keeps a DECIMAL as a 64-bit float, exact to 15 digits.
                 total       DECIMAL(12, 2) NOT NULL,
                 placed_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -750,7 +771,7 @@ once migrations: List<sqlkit.Migration> = [
 // FILE: schema_test.nomi
 // Generated by `nomi tool sqlkit generate` from db/migrations and db/queries.
 // Do not edit: change the SQL and generate again.
-// inputs sha256: f406c9dcb238be35141df859729520ba8866db18769571aad145788a6aefa70d
+// inputs sha256: 9a4b1d5b6e21d4e2abbb91c736c39aa5f8ea1c4fdd8c3ee46f1f1a1517288d69
 // sqlkit release: unreleased
 import sqlkit::inputs
 
@@ -759,7 +780,7 @@ import sqlkit::inputs
 // package root, where `nomi test` resolves a test's relative paths.
 test "generated sql is current"
     assert inputs.current("db/migrations", "db/queries")
-        == Ok("f406c9dcb238be35141df859729520ba8866db18769571aad145788a6aefa70d")
+        == Ok("9a4b1d5b6e21d4e2abbb91c736c39aa5f8ea1c4fdd8c3ee46f1f1a1517288d69")
 end
 
 // Fails when a release of sqlkit other than the one that wrote these
@@ -773,6 +794,10 @@ end
 [package]
 name = "shop"
 entry_points = ["main"]
+
+[dependencies]
+sqlite = { dir = "tour_packages/sqlite" }
+sqlkit = { dir = "tour_packages/sqlkit" }
 ```
 <!-- expect
 main: up to date

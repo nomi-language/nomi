@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { unified } from '@astrojs/markdown-remark';
 import rehypeShiki from './src/lib/rehype-shiki.mjs';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -37,6 +38,7 @@ const referenceItems = [
 		'bytes',
 		'bytes/cursor',
 		'calendar',
+		'canvas',
 		'channels',
 		'checksum',
 		'cipher',
@@ -96,6 +98,7 @@ const referenceItems = [
 		'passwords',
 		'path',
 		'phrase',
+		'picture',
 		'plural',
 		'presence',
 		'process',
@@ -155,20 +158,35 @@ const referenceItems = [
 //
 //   SITE_URL=https://example.org make deploy-tour
 const site = process.env.SITE_URL || 'https://nomi-lang.org';
+// Whether the sidebar lists Learn Programming: on `astro dev`, where the
+// book is being written, and not in a build of the site.
+const bookInNav = process.argv.includes('dev');
 
 // https://astro.build/config
 export default defineConfig({
 	site,
+	// Starlight's component styles are scoped with `:where(.astro-HASH)`,
+	// which adds no specificity, so a rule in tour.css overrides a Starlight
+	// rule of the same selector. Astro's default, attribute selectors, would
+	// make those Starlight rules win.
+	scopedStyleStrategy: 'where',
+	// HTML-aware compression keeps the whitespace between Starlight's
+	// elements, as the pages were built before. Astro's default, JSX rules,
+	// removes it throughout Starlight's header, sidebar and footer.
+	compressHTML: true,
 	markdown: {
 		// Code blocks arrive as plain <pre><code class="language-nomi">; our client
 		// enhancer (/nomi/tour-client.mjs) highlights them (web-tree-sitter +
 		// analyzer, matching Zed) and turns complete programs into run-on-type
 		// editors. All served statically from public/nomi/ — no Vite/wasm bundling.
 		syntaxHighlight: false,
-		// The plugin's own text is part of the config, so an edit to it
-		// clears the content layer's cache of rendered pages, which Astro
-		// otherwise keys by each page's text alone.
-		rehypePlugins: [[rehypeShiki, { source: createHash('sha256').update(readFileSync(new URL('./src/lib/rehype-shiki.mjs', import.meta.url))).digest('hex') }]],
+		// The remark and rehype pipeline, since the site's code fences are
+		// rewritten by a rehype plugin. The plugin's own text is part of the
+		// config, so an edit to it clears the content layer's cache of
+		// rendered pages, which Astro otherwise keys by each page's text alone.
+		processor: unified({
+			rehypePlugins: [[rehypeShiki, { source: createHash('sha256').update(readFileSync(new URL('./src/lib/rehype-shiki.mjs', import.meta.url))).digest('hex') }]],
+		}),
 	},
 	integrations: [
 		starlight({
@@ -209,6 +227,45 @@ export default defineConfig({
 				{ tag: 'script', attrs: { type: 'module', src: '/nomi/tour-client.mjs' } },
 			],
 			sidebar: [
+				// The book for someone who has never programmed: a chapter a
+				// page, each with programs to run, change and predict, and
+				// tasks checked in the page. It is in the sidebar only on the
+				// dev server (bookInNav): its pages are built and reachable
+				// at /book/, and the built site does not list them yet.
+				...(bookInNav ? [{
+					label: 'Learn Programming',
+					items: [
+						{ label: 'About this book', link: '/book/' },
+						{
+							label: 'Part 1: Pictures',
+							items: [
+								{ label: '1. A first picture', link: '/book/a-first-picture/' },
+								{ label: '2. Color and place', link: '/book/color-and-place/' },
+								{ label: '3. Many shapes', link: '/book/many-shapes/' },
+								{ label: '4. Words', link: '/book/words/' },
+								{ label: '5. Names', link: '/book/names/' },
+								{ label: '6. Your own shapes', link: '/book/your-own-shapes/' },
+								{ label: '7. Functions that use functions', link: '/book/functions-that-use-functions/' },
+								{ label: '8. Project: A scene of your own', link: '/book/a-scene-of-your-own/' },
+							],
+						},
+						{
+							label: 'Part 2: Decisions and motion',
+							items: [
+								{ label: '9. Time is a number', link: '/book/time-is-a-number/' },
+								{ label: '10. Round and round', link: '/book/round-and-round/' },
+								{ label: '11. Decisions', link: '/book/decisions/' },
+								{ label: '12. And, or, not', link: '/book/and-or-not/' },
+								{ label: '13. Checking your work', link: '/book/checking-your-work/' },
+								{ label: '14. A thing with parts', link: '/book/a-thing-with-parts/' },
+								{ label: '15. More than one file', link: '/book/more-than-one-file/' },
+								{ label: '16. Remembering', link: '/book/remembering/' },
+								{ label: '17. A small game', link: '/book/a-small-game/' },
+								{ label: '18. Project: Change the game', link: '/book/change-the-game/' },
+							],
+						},
+					],
+				}] : []),
 				// For someone who has never programmed: one idea per lesson,
 				// each ending in a task checked in the page (```nomi-run lesson).
 				{
@@ -246,6 +303,7 @@ export default defineConfig({
 						{ label: 'Collections', link: '/collections/' },
 						{ label: 'Iteration & Loops', link: '/iteration-and-loops/' },
 						{ label: 'Structs, Enums, Distinct Types', link: '/structs-enums-distinct/' },
+						{ label: 'Validated Types & Subtypes', link: '/validated-types-and-subtypes/' },
 						{ label: 'Pattern Matching, Option & Result', link: '/pattern-matching/' },
 						{ label: 'What Can Fail at Run Time', link: '/runtime-failures/' },
 						{ label: 'Testing', link: '/testing/' },

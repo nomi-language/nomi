@@ -9,4 +9,4 @@ pub enum Outcome<E = String>
     Failed E
 end
 
-pub type Labelled<L = String> (Int, L)
+pub type Labeled<L = String> (Int, L)

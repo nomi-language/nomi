@@ -223,9 +223,11 @@ impl Decimal
     pub fn split(d: Decimal, n: PositiveInt, scale: NonNegativeInt) -> NonEmptyList<Decimal>
         allocated(
             d,
+
             Iter.repeat(1)
             |> Iter.take(n)
             |> Iter.to_list(),
+
             scale,
         )
     end
@@ -266,7 +268,7 @@ impl Decimal
     /// decimal point as its scale has, held within `fraction`: padded with
     /// zeros to its start and rounded to its end. `fraction` is one
     /// `ClosedRange<NonNegativeInt>`, `2..=2`, so a negative count or a
-    /// backwards range is a compile error. `Range.from(2)`, which has no
+    /// backward range is a compile error. `Range.from(2)`, which has no
     /// end, is at least two digits and every digit of the scale past them.
     /// By default it is `Range.from(0)`, so every digit of the scale is kept
     /// and none rounded: `1234.50d` is `1,234.50` in `en`. A digit past the

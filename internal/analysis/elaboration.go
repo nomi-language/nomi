@@ -92,7 +92,9 @@ func (v ElabViolation) String() string {
 //   - Every pattern has the record of the type it matches (PatternTypes)
 //     and of whether it matches every value of that type
 //     (IrrefutablePatterns), every pattern that names a variant has the
-//     variant's (PatternVariants), and every binding with an `else` has
+//     variant's (PatternVariants), every pattern whose head names a
+//     subtype has the record of it and of whether the pattern tests its
+//     rules (SubtypePatterns), and every binding with an `else` has
 //     the record of what its `else` may fall back to (BindingFallbacks).
 //   - Every enum and distinct type declaration has the type the checker
 //     built for it, an enum's with each of its variants (DeclaredType),
@@ -243,9 +245,13 @@ func (v *elabVerifier) checkTypeRecords(n ast.Node) {
 // checkPattern reports n, when it is a pattern, that has no record of the
 // type it matches (PatternTypes) or of whether it always matches
 // (IrrefutablePatterns), or that names a variant of the enum it matches and has
-// no record of which (PatternVariants). A literal pattern is a value of
-// its own type and is not held here; `Unit` and `self(n)`, which name no
-// variant, need only their type.
+// no record of which (PatternVariants), or whose head names a subtype and
+// has no record of it (SubtypePatterns): a `Name(...)` pattern over an enum,
+// or a subtype of one, names a variant or a subtype of the enum, over a
+// distinct type it names that type or a subtype of it, and over any other
+// type it names a subtype. A
+// literal pattern is a value of its own type and is not held here; `Unit`
+// and `self(n)`, which name no variant, need only their type.
 func (v *elabVerifier) checkPattern(n ast.Node) {
 	var head ast.TypeExpr
 	switch p := n.(type) {
@@ -275,7 +281,21 @@ func (v *elabVerifier) checkPattern(n ast.Node) {
 	if _, recorded := v.fa.PatternIrrefutable(n); !recorded {
 		v.report(n, "implicit", ElabPatternIrrefutableUnrecorded, fmt.Sprintf("%T", n))
 	}
-	if _, isEnum := resolveTypeVar(t).(*EnumType); isEnum && head != nil {
+	if head == nil {
+		return
+	}
+	// What the pattern takes apart: a value of a subtype is its base's.
+	base := resolveTypeVar(SubtypeBase(t))
+	_, subtype := v.fa.SubtypePattern(n)
+	if _, named := n.(*ast.EnumPattern); named && !subtype {
+		switch base.(type) {
+		case *EnumType, *InterfaceType, *DistinctType:
+		default:
+			subtype = true
+			v.report(n, "implicit", ElabPatternSubtypeUnrecorded, fmt.Sprintf("%T %s", n, head.TypeString()))
+		}
+	}
+	if _, isEnum := base.(*EnumType); isEnum && !subtype {
 		if _, named := v.fa.PatternVariants[head]; !named {
 			v.report(n, "implicit", ElabPatternVariantUnrecorded, fmt.Sprintf("%T %s", n, head.TypeString()))
 		}
@@ -354,6 +374,10 @@ const ElabTypeExprUnrecorded = "implicit: type expression's type not recorded"
 const (
 	ElabPatternUnrecorded        = "implicit: pattern's type not recorded"
 	ElabPatternVariantUnrecorded = "implicit: pattern's variant not recorded"
+	// ElabPatternSubtypeUnrecorded is the category of a pattern whose head
+	// can only name a subtype, with no record of the subtype and of
+	// whether the pattern tests its rules (FileAnalysis.SubtypePatterns).
+	ElabPatternSubtypeUnrecorded = "implicit: pattern's subtype not recorded"
 	// ElabPatternIrrefutableUnrecorded is the category of a pattern with a
 	// type and no record of whether it always matches
 	// (FileAnalysis.IrrefutablePatterns), and

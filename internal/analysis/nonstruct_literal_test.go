@@ -19,6 +19,9 @@ func TestNonStructLiteral_IsRejected(t *testing.T) {
 		{"distinct type", "type Meters Int\n\nfn main()\n    m = Meters{}\n    _ = m\nend\n",
 			"`Meters` is a distinct type, not a struct, so a struct literal cannot build it",
 			"build one with `Meters(...)`"},
+		{"subtype of a type that is no struct", "subtype Port Int when fn p -> p >= 1\n\nfn main()\n    _a = Port{n: 1}\nend\n",
+			"`Port` is a subtype of Int, not a struct, so a struct literal cannot build it",
+			"its literal is an Int's: write `Port(...)` on one, or check a value with `Port.try_from(...)`"},
 		{"interface", "interface I\n    fn f(x: self) -> Int\nend\n\nfn main()\n    _a = I{v: 1}\nend\n",
 			"`I` is an interface, not a struct, so a struct literal cannot build it", ""},
 	}

@@ -379,7 +379,7 @@ func SeqRepeat[T any](x T) Seq[T] {
 //
 // The element yielded is the current state and the callback's answer is the
 // next one, so `iterate(1, fn x -> x * 2)` yields 1 before it yields 2. Getting
-// that backwards produces a sequence that is right in every element but the
+// that backward produces a sequence that is right in every element but the
 // first, which is the kind of off-by-one a `take(4)` fixture catches and a
 // `first()` one does not.
 //
@@ -512,7 +512,7 @@ func SeqChunks[T any](src Seq[T], size int64) Seq[*List[T]] {
 	}, Endless: src.Endless}
 }
 
-// WindowsEach is `Iter.windows`: each run of `size` neighbouring elements,
+// WindowsEach is `Iter.windows`: each run of `size` neighboring elements,
 // one starting at each element, as a List. std declares size a
 // PositiveInt, and a source shorter than `size` yields nothing.
 //

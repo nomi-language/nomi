@@ -295,6 +295,26 @@ var mxFeatures = []mxFeature{
 		obs: `"${Iter.sum($v)} ${List.length($v)} ${$v == [3, 4]}"`, want: "7 2 True"},
 	{name: "generic subtype", decls: "subtype Many<A> List<A> when fn xs -> not Iter.is_empty(xs)", typ: "Many<Int>", expr: "Many.try_from([3, 4])!",
 		obs: `"${Iter.sum($v)} ${List.length($v)} ${$v == [3, 4]}"`, want: "7 2 True"},
+	// A subtype of a collection takes the named literal, its empty map
+	// form through the builder's `Name{}` (spec §3 *Literal forms*).
+	{name: "collection subtype named literal", decls: "subtype Two List<Int> when fn xs -> List.length(xs) == 2", typ: "Two", expr: "Two[3, 4]",
+		obs: `"${Iter.sum($v)} ${List.length($v)} ${$v == [3, 4]}"`, want: "7 2 True"},
+	{name: "map subtype empty named literal", decls: "subtype Small Map<String, Int> when fn m -> Map.size(m) < 3", typ: "Small", expr: "Small{}",
+		obs: `"${Map.size($v)} ${$v == {}}"`, want: "0 True"},
+	// A value of a subtype is read and matched as its base's (spec §4
+	// *Subtypes*): a field of a subtype of a struct, and a subtype of a
+	// collection named in front of a bracket pattern, which tests its rule.
+	{name: "struct subtype field read", decls: "struct Pt\n    x: Int\n    y: Int\nend\n\nsubtype Right Pt when fn p -> p.x >= 0", typ: "Right", expr: "Right.try_from(Pt{x: 3, y: 4})!",
+		obs: `"${$v.x + $v.y}"`, want: "7"},
+	{name: "collection subtype named pattern", decls: "subtype Two List<Int> when fn xs -> List.length(xs) == 2", typ: "Int", expr: "(if Two[a, b] = [3, 4] then a + b else 0)", want: "7"},
+	// A subtype of a struct takes the struct's literal under its own name
+	// and names itself in front of a brace pattern, and a subtype of an
+	// enum takes the enum's variants (spec §3 *Literal forms*).
+	{name: "struct subtype named literal", decls: "struct Pt\n    x: Int\n    y: Int\nend\n\nsubtype Right Pt when fn p -> p.x >= 0", typ: "Right", expr: "Right{x: 3, y: 4}",
+		obs: `"${$v.x + $v.y}"`, want: "7"},
+	{name: "struct subtype named pattern", decls: "struct Pt\n    x: Int\n    y: Int\nend\n\nsubtype Right Pt when fn p -> p.x >= 0", typ: "Int", expr: "(if Right{x:, y:} = Pt{x: 3, y: 4} then x + y else 0)", want: "7"},
+	{name: "enum subtype literal", decls: mxShape + "\n\nsubtype Round Shape when fn s -> s is .Circle(_)", typ: "Round", expr: "Round(.Circle(2.0))",
+		obs: `"${$v is .Circle(_)}"`, want: "True"},
 	{name: "bitwise operator impl", decls: mxFlags, typ: "Flags", expr: "~~~(Flags(1) ||| Flags(4))", want: "Flags(-6)"},
 	{name: "unit", typ: "Unit", expr: "Unit", want: "Unit", tags: tagUnit},
 	{name: "phrase", decls: "phrase greet(name: String) `Hello, {$name}!`", typ: "Phrase", expr: `greet("Ann")`,
@@ -1129,7 +1149,7 @@ var (
 	// mxSubtypeDecl is a subtype a feature declares, its name and parent;
 	// mxStdSubtypes are the prelude's subtypes, which JSON reads as their
 	// bases.
-	mxSubtypeDecl   = regexp.MustCompile(`(?m)^subtype (\w+)(?:<([^>]*)>)? (\S+) when`)
+	mxSubtypeDecl   = regexp.MustCompile(`(?m)^subtype (\w+)(?:<([^>]*)>)? (.+?) when`)
 	mxStdSubtypes   = regexp.MustCompile(`\b(NonNegativeInt|NonZeroInt|PositiveInt|NonNegativeFloat|NonZeroFloat|PositiveFloat|NonEmptyString|NonEmptyList|NonEmptyVector|NonEmptySet|NonEmptyMap)\b`)
 	mxDeclName      = regexp.MustCompile(`(?m)^(?:struct|enum|type|subtype|interface|fn|once|typealias|phrase) ([A-Za-z_][A-Za-z0-9_]*)`)
 	mxValidatedType = regexp.MustCompile(`(?m)^(?:pub )?type [A-Za-z0-9_]+ [^\n]* when `)

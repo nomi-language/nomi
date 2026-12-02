@@ -127,14 +127,14 @@ func movesOf(ms []ir.Move) []move {
 type ownTable struct {
 	mu      sync.Mutex
 	results map[*ir.Func]ir.ResultOwnership
-	// stack are the functions being analysed, innermost last; onStack
+	// stack are the functions being analyzed, innermost last; onStack
 	// their positions, and low, per position, the lowest position the
 	// function's analysis reached (Tarjan's lowlink).
 	stack   []*ir.Func
 	onStack map[*ir.Func]int
 	low     []int
 	// assume are the answers of the functions of components not settled
-	// yet. done are the members analysed in the current pass whose
+	// yet. done are the members analyzed in the current pass whose
 	// component's root is still on the stack, each with the function its
 	// lowlink named, and pending lists them in the order they finished.
 	assume  map[*ir.Func]ir.ResultOwnership
@@ -149,7 +149,7 @@ type ownTable struct {
 // ownPasses bounds the passes a component's analysis runs.
 const ownPasses = 16
 
-// ownOptimistic is what a function still being analysed is first assumed
+// ownOptimistic is what a function still being analyzed is first assumed
 // to return.
 var ownOptimistic = ir.ResultOwnership{Fresh: true, Deep: true}
 
@@ -278,7 +278,7 @@ func (t *codeTable) resultOf(m *Machine, f *ir.Func) ir.ResultOwnership {
 		reach(i)
 		return o.assume[f]
 	}
-	if _, analysed := o.done[f]; analysed {
+	if _, analyzed := o.done[f]; analyzed {
 		reach(o.lowOf(f))
 		return o.assume[f]
 	}
@@ -321,7 +321,7 @@ func (t *codeTable) resultOf(m *Machine, f *ir.Func) ir.ResultOwnership {
 			o.pop()
 			return o.results[f]
 		}
-		// Another pass: the members analysed in this one are analysed
+		// Another pass: the members analyzed in this one are analyzed
 		// again on the answers it changed.
 		for _, g := range o.pending[from:] {
 			delete(o.done, g)
@@ -337,7 +337,7 @@ func (o *ownTable) pop() {
 	o.stack, o.low = o.stack[:top], o.low[:top]
 }
 
-// lowOf is the stack position the lowlink of an analysed member f named:
+// lowOf is the stack position the lowlink of an analyzed member f named:
 // the position of the function it named, or, when that one has left the
 // stack, that one's own.
 func (o *ownTable) lowOf(f *ir.Func) int {

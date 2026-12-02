@@ -28,6 +28,10 @@ type Scope struct {
 	// it to render concrete impl receivers with the spelling from the impl
 	// header, e.g. `Option<T>`.
 	ReceiverDisplay string
+	// ModuleDoc is, on a file's module scope (FileAnalysis.ModuleScope),
+	// the file's `//#` module comment (moduleComment), which a hover on a
+	// name that imports the file shows. "" on every other scope.
+	ModuleDoc string
 }
 
 // Contains reports whether the cursor position pos falls within this scope's

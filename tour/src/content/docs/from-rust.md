@@ -56,6 +56,37 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 
 Statements end at a newline, with no semicolons.
 
+## Subtypes
+
+A Rust newtype with a checked constructor, `Percent::new(n) -> Option<Percent>`,
+is a type of its own, so every use unwraps it. A Nomi `subtype` keeps the
+check and stays its base type: a `Percent` is an `Int`. A literal is checked
+when the program compiles, and the compiler follows checks in the code: past
+the `return` below, `n` is a `Percent`. See
+[Validated Types & Subtypes](/validated-types-and-subtypes/).
+
+```nomi-run
+subtype Percent Int when fn p -> p >= 0 and p <= 100
+
+fn main()
+    dbg bar(70)
+    dbg show(30)
+end
+
+fn bar(p: Percent) -> String
+    String.repeat("#", p / 10)
+end
+
+fn show(n: Int) -> String
+    if n < 0 or n > 100 then return "out of range"
+    bar(n)
+end
+```
+<!-- expect
+dbg line 4: bar(70) = "#######"
+dbg line 5: show(30) = "###"
+-->
+
 ## The same program
 
 ```rust

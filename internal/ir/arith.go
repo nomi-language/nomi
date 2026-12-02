@@ -347,7 +347,7 @@ func (a *Arith) Rhs() Temp { return a.rhs }
 
 // Faults is the set of ways this operation can fault AT ITS OWN POSITION.
 //
-// Derived from rt/arith.go's actual behaviour rather than from a general rule
+// Derived from rt/arith.go's actual behavior rather than from a general rule
 // about arithmetic:
 //
 //   - Int `+ - *` and unary `-` never fault: the answer is exact at any size,

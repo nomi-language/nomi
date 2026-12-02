@@ -55,16 +55,16 @@ end
 // its own field. Two receivers of one interface in one file, so a lookup keyed
 // on the METHOD rather than on (receiver declaration, interface) answers one with
 // the other's body and the two rows below disagree.
-pub struct Backwards
+pub struct Backward
     n: Int
 end
 
-pub fn back(n: Int) -> Backwards
-    Backwards{n:}
+pub fn back(n: Int) -> Backward
+    Backward{n:}
 end
 
-impl Comparable for Backwards
-    fn compare(a: Backwards, b: Backwards) -> Ordering
+impl Comparable for Backward
+    fn compare(a: Backward, b: Backward) -> Ordering
         Int.compare(b.n, a.n)
     end
 end

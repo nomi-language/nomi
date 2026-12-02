@@ -258,6 +258,7 @@ fn set(config: Config, key: String, value: String) -> Result<Config, String>
             Ok(
                 {
                     ..config,
+
                     max_conns: n
                     |> Option.to_result("pool_max_conns `${value}` is not a positive number")?,
                 }

@@ -200,7 +200,7 @@ func (bl *irScalarBuilder) intoConjunction(at ast.Node, v ir.Temp, want, have ki
 }
 
 // conjReceiver is the receiver of a call through the interface d, of kind
-// recv, as a value of d's existential: a conjunction holding d relabelled
+// recv, as a value of d's existential: a conjunction holding d relabeled
 // to it. ok is false when recv is no conjunction holding d.
 func (bl *irScalarBuilder) conjReceiver(at ast.Node, v ir.Temp, recv kind, d *ifaceDef) (ir.Temp, kind, bool) {
 	if !irConjKind(recv) {

@@ -14,6 +14,13 @@ enum Weather
     Snowy
 end
 
+fn main()
+    today = Weather.Rainy
+    dbg today
+    dbg advice(today)
+    dbg advice(.Snowy)
+end
+
 fn advice(weather: Weather) -> String
     case weather
         .Sunny -> "wear a hat"
@@ -21,18 +28,11 @@ fn advice(weather: Weather) -> String
         .Snowy -> "wear boots"
     end
 end
-
-fn main()
-    today = Weather.Rainy
-    dbg today
-    dbg advice(today)
-    dbg advice(.Snowy)
-end
 ```
 <!-- expect
-dbg line 17: today = Rainy
-dbg line 18: advice(today) = "take an umbrella"
-dbg line 19: advice(.Snowy) = "wear boots"
+dbg line 9: today = Rainy
+dbg line 10: advice(today) = "take an umbrella"
+dbg line 11: advice(.Snowy) = "wear boots"
 -->
 
 `Weather.Rainy` is one of the kinds. Where Nomi already knows a Weather is
@@ -49,21 +49,21 @@ arm, `Some(n)` matches a Some and names the value inside it `n`. The type
 `Option<String>` is an Option whose value, when there is one, is a String:
 
 ```nomi-run
+fn main()
+    dbg hello(Some("Ada"))
+    dbg hello(None)
+end
+
 fn hello(name: Option<String>) -> String
     case name
         Some(n) -> "Hello, ${n}"
         None    -> "Hello, stranger"
     end
 end
-
-fn main()
-    dbg hello(Some("Ada"))
-    dbg hello(None)
-end
 ```
 <!-- expect
-dbg line 9: hello(Some("Ada")) = "Hello, Ada"
-dbg line 10: hello(None) = "Hello, stranger"
+dbg line 2: hello(Some("Ada")) = "Hello, Ada"
+dbg line 3: hello(None) = "Hello, stranger"
 -->
 
 By now `->` has three jobs: after a function's inputs it points to the type

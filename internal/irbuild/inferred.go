@@ -24,7 +24,7 @@ import (
 // that checks and behaves differently — the exact outcome the refusal
 // machinery exists to prevent.
 //
-// # The projection is where the judgement is, and its rule is subtractive
+// # The projection is where the judgment is, and its rule is subtractive
 //
 // `kind` is this builder's representation lattice: six scalars, a declared
 // named type, and three structural shapes (see native.go). `analysis.Type` is

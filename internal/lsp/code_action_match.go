@@ -5,7 +5,9 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/completion"
 	"github.com/nomi-language/nomi/internal/format"
+	"github.com/nomi-language/nomi/internal/textpos"
 )
 
 // "Pattern match on ..." writes a `case` over a value whose type is an enum
@@ -52,7 +54,7 @@ func (r *refactorRequest) bindingAtName() *ast.Binding {
 		if !ok || b.Value == nil || strings.HasPrefix(b.Name, "_") {
 			continue
 		}
-		at := posToOffset(r.offs, b.Line, b.Col)
+		at := textpos.Offset(r.offs, b.Line, b.Col)
 		if r.start >= at && r.end <= at+len(b.Name) {
 			if stmt, _ := r.statementOf(b); stmt == b {
 				return b
@@ -103,7 +105,7 @@ func (r *refactorRequest) enumArms(et *analysis.EnumType, indent string, at ast.
 		line, col = s.GetSpan().StartLine, s.GetSpan().StartCol
 	}
 	for _, v := range et.Variants {
-		pat, _ := variantPattern(v, 0, false)
+		pat, _ := completion.VariantPattern(v, 0, false)
 		b.WriteString(indent + pat + " -> " + r.placeholderAt(line, col, pat) + "\n")
 	}
 	return b.String()

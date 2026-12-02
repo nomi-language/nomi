@@ -270,11 +270,11 @@ fn until_received(listener: Listener, count: Int, steps: Int = 1000) -> Bool
     end
 end
 
-// A task that was cancelled while it waited in Go either unwinds
-// (`Cancelled`) or returns the `Timeout` its Go call returned.
+// A task that was canceled while it waited in Go either unwinds
+// (`Canceled`) or returns the `Timeout` its Go call returned.
 fn saw_cancel<T>(outcome: Outcome<Result<T, sql.Error>>) -> Bool
     case outcome
-        .Cancelled                         -> True
+        .Canceled                          -> True
         .Completed(Err(sql.Error.Timeout)) -> True
         _                                  -> False
     end
@@ -346,7 +346,7 @@ test "closing a listener ends forward while its channel is full"
     assert ended == Ok((True, Some(Ok(Notification{channel: "orders", payload: "one"})), None))
 end
 
-test "cancelling a task ends its wait on a listener, which still works"
+test "canceling a task ends its wait on a listener, which still works"
     url = postgres.scratch()?
     listener = postgres.listen(url, "orders")?
     defer close_quietly(listener)
@@ -395,7 +395,7 @@ fn until_sleeping(db: Conn, count: Int, steps: Int = 1000) -> Result<Bool, sql.E
     end
 end
 
-test "cancelling a task stops its query on the server, and the connection still works"
+test "canceling a task stops its query on the server, and the connection still works"
     url = postgres.scratch()?
     db = postgres.connect(url)?
     defer sql.close_quietly(db)

@@ -1,0 +1,726 @@
+---
+title: "7. Functions that use functions"
+description: "Learn Programming with Nomi, chapter 7: build a row of trees from the tree function, and a forest from the row, each a small function that calls another."
+---
+
+In chapter 6 you wrote a function that draws a tree. In this chapter you
+write functions that call it: a row of trees, and then a forest of rows.
+Each one is short, because it is built from the one before.
+
+## A row of trees
+
+The program below has two functions of your own. `tree` now takes two
+inputs, how far across and how far up. `row` is new, and it calls `tree`
+three times.
+
+Change `row(-60)` in `main` to `row(20)` and press **Run**.
+
+```nomi-run
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    row(-60)
+    |> canvas.show()
+end
+
+fn row(y: Int) -> picture.Picture
+    [tree(-120, y), tree(0, y), tree(120, y)]
+    |> picture.group()
+end
+
+fn tree(x: Int, y: Int) -> picture.Picture
+    trunk =
+        picture.rectangle(20, 60)
+        |> picture.fill(.Brown)
+
+    crown =
+        picture.circle(35)
+        |> picture.fill(.Green)
+        |> picture.move(0, 55)
+
+    [trunk, crown]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: -120, y: -60}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 0, y: -60}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 120, y: -60}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+-->
+
+### Following a call
+
+All three trees moved up together. You changed one number in `main`, and
+it reached every tree. This is how:
+
+1. The computer starts at `main`, which calls `row(20)`.
+2. `row` has one input, `y`, which is now 20. It calls `tree` three times
+   and hands each call its own `y`: `tree(-120, 20)`, `tree(0, 20)` and
+   `tree(120, 20)`.
+3. Each call of `tree` makes a trunk and a crown and hands back a picture.
+4. `row` groups the three pictures and hands the group back to `main`,
+   which shows it.
+
+The functions can be in any order in the program. The computer always
+starts at `main`, wherever it is. This book puts `main` first and each
+function below the one that calls it, so a program reads from the top
+down.
+
+### Two inputs
+
+A function with two inputs is written with a comma between them, as in
+`tree(x: Int, y: Int)`. A call gives the values in the same order:
+`tree(-120, 20)` is -120 for `x` and 20 for `y`.
+
+## Change it
+
+The program below adds a third function, `forest`, which calls `row`
+twice. Make these changes in it.
+
+1. In `forest`, add a third row, so that its list reads
+   `[row(30), row(-40), row(-110)]`, and press **Run**.
+2. In `tree`, change the crown's `35` to `25` and press **Run**. Every
+   tree in every row gets a smaller crown.
+
+`main` is now two lines long, and each function says one thing: what a
+tree is, what a row is, what a forest is. A change to a tree is made in
+`tree`, and nowhere else.
+
+```nomi-run
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    forest()
+    |> canvas.show()
+end
+
+fn forest() -> picture.Picture
+    [row(30), row(-40)]
+    |> picture.group()
+end
+
+fn row(y: Int) -> picture.Picture
+    [tree(-120, y), tree(0, y), tree(120, y)]
+    |> picture.group()
+end
+
+fn tree(x: Int, y: Int) -> picture.Picture
+    trunk =
+        picture.rectangle(20, 60)
+        |> picture.fill(.Brown)
+
+    crown =
+        picture.circle(35)
+        |> picture.fill(.Green)
+        |> picture.move(0, 55)
+
+    [trunk, crown]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: -120, y: 30}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 0, y: 30}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 120, y: 30}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: -120, y: -40}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 0, y: -40}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 120, y: -40}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+-->
+
+`forest` takes no input, so its parentheses are empty, both where it is
+written and where it is called.
+
+## Predict it
+
+Follow the calls in this program, starting at `main`, and count the trees
+it will draw. Then press **Show me**.
+
+```nomi-run predict
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [row(70), row(0), row(-70)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn row(y: Int) -> picture.Picture
+    [tree(-150, y), tree(-50, y), tree(50, y), tree(150, y)]
+    |> picture.group()
+end
+
+fn tree(x: Int, y: Int) -> picture.Picture
+    trunk =
+        picture.rectangle(10, 30)
+        |> picture.fill(.Brown)
+
+    crown =
+        picture.circle(18)
+        |> picture.fill(.Green)
+        |> picture.move(0, 28)
+
+    [trunk, crown]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: -150, y: 70}
+Rectangle{width: 10, height: 30, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 28}
+Circle{radius: 18, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: -50, y: 70}
+Rectangle{width: 10, height: 30, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 28}
+Circle{radius: 18, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 50, y: 70}
+Rectangle{width: 10, height: 30, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 28}
+Circle{radius: 18, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 150, y: 70}
+Rectangle{width: 10, height: 30, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 28}
+Circle{radius: 18, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: -150, y: 0}
+Rectangle{width: 10, height: 30, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 28}
+Circle{radius: 18, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: -50, y: 0}
+Rectangle{width: 10, height: 30, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 28}
+Circle{radius: 18, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 50, y: 0}
+Rectangle{width: 10, height: 30, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 28}
+Circle{radius: 18, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 150, y: 0}
+Rectangle{width: 10, height: 30, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 28}
+Circle{radius: 18, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: -150, y: -70}
+Rectangle{width: 10, height: 30, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 28}
+Circle{radius: 18, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: -50, y: -70}
+Rectangle{width: 10, height: 30, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 28}
+Circle{radius: 18, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 50, y: -70}
+Rectangle{width: 10, height: 30, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 28}
+Circle{radius: 18, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 150, y: -70}
+Rectangle{width: 10, height: 30, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 28}
+Circle{radius: 18, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+-->
+
+It draws 12 trees. `main` calls `row` three times, and each `row` calls
+`tree` four times: three times four is twelve.
+
+## Your turn
+
+Each of these programs has a goal picture. Change the program until your
+picture matches it, and press **Run** to compare.
+
+### Five trees in a row
+
+Each row of this forest has three trees. Give each row five, by adding a
+tree at -160 at the start of the list in `row` and a tree at 160 at the
+end.
+
+```nomi-run lesson
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [row(30), row(-60)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn row(y: Int) -> picture.Picture
+    [tree(-80, y), tree(0, y), tree(80, y)]
+    |> picture.group()
+end
+
+fn tree(x: Int, y: Int) -> picture.Picture
+    trunk =
+        picture.rectangle(20, 60)
+        |> picture.fill(.Brown)
+
+    crown =
+        picture.circle(35)
+        |> picture.fill(.Green)
+        |> picture.move(0, 55)
+
+    [trunk, crown]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: -80, y: 30}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 0, y: 30}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 80, y: 30}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: -80, y: -60}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 0, y: -60}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 80, y: -60}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+-->
+
+```nomi-hint
+Change only the list in row. Each new tree is a call like the ones there, with y for its second input: tree(-160, y) and tree(160, y).
+```
+
+```nomi-solution
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [row(30), row(-60)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn row(y: Int) -> picture.Picture
+    [tree(-160, y), tree(-80, y), tree(0, y), tree(80, y), tree(160, y)]
+    |> picture.group()
+end
+
+fn tree(x: Int, y: Int) -> picture.Picture
+    trunk =
+        picture.rectangle(20, 60)
+        |> picture.fill(.Brown)
+
+    crown =
+        picture.circle(35)
+        |> picture.fill(.Green)
+        |> picture.move(0, 55)
+
+    [trunk, crown]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: -160, y: 30}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: -80, y: 30}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 0, y: 30}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 80, y: 30}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 160, y: 30}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: -160, y: -60}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: -80, y: -60}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 0, y: -60}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 80, y: -60}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 160, y: -60}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+-->
+
+### A sun over the trees
+
+This picture has a `sun` function, but its sun is black and sits in the
+middle of the canvas, just above the trees. In `sun`, fill the circle with `.Yellow`, then move
+it to 140, 100.
+
+```nomi-run lesson
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [sun(), row(-115)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn sun() -> picture.Picture
+    picture.circle(25)
+end
+
+fn row(y: Int) -> picture.Picture
+    [tree(-120, y), tree(0, y), tree(120, y)]
+    |> picture.group()
+end
+
+fn tree(x: Int, y: Int) -> picture.Picture
+    trunk =
+        picture.rectangle(20, 60)
+        |> picture.fill(.Brown)
+
+    crown =
+        picture.circle(35)
+        |> picture.fill(.Green)
+        |> picture.move(0, 55)
+
+    [trunk, crown]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Circle{radius: 25, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: -120, y: -115}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 0, y: -115}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 120, y: -115}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+-->
+
+```nomi-hint
+Add two lines under picture.circle(25) in the sun function, each starting with a pipe: one that fills, then one that moves.
+```
+
+```nomi-solution
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [sun(), row(-115)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn sun() -> picture.Picture
+    picture.circle(25)
+    |> picture.fill(.Yellow)
+    |> picture.move(140, 100)
+end
+
+fn row(y: Int) -> picture.Picture
+    [tree(-120, y), tree(0, y), tree(120, y)]
+    |> picture.group()
+end
+
+fn tree(x: Int, y: Int) -> picture.Picture
+    trunk =
+        picture.rectangle(20, 60)
+        |> picture.fill(.Brown)
+
+    crown =
+        picture.circle(35)
+        |> picture.fill(.Green)
+        |> picture.move(0, 55)
+
+    [trunk, crown]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 140, y: 100}
+Circle{radius: 25, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -120, y: -115}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 0, y: -115}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 120, y: -115}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+-->
+
+## What you learned
+
+- A function of yours can call another function of yours. `row` calls
+  `tree`, and `forest` calls `row`.
+- A big picture is built from small functions, each of which says one
+  thing. A change is made in one of them and reaches every place that
+  uses it.
+- To read a program, start at `main` and follow the calls.
+- A function can take two inputs, with a comma between them, or none.
+- The functions of a program can be written in any order. `main` first,
+  and each function below the one that calls it, reads from the top down.
+
+Next: [A scene of your own](/book/a-scene-of-your-own/), the project that
+ends Part 1.

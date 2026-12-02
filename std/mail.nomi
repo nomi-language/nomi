@@ -931,9 +931,11 @@ pub fn render(
         optional_addresses("To", message.to),
         optional_addresses("Cc", message.cc),
         [text_header("Subject", message.subject), "Message-ID: ${id}", "MIME-Version: 1.0"],
+
         message.headers
         |> Iter.map(fn (name, value) -> text_header(name, value))
         |> Iter.to_list(),
+
         content_headers,
     ]
 

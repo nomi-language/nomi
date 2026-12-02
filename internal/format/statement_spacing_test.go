@@ -434,11 +434,11 @@ end
 
 // A pipe statement is set apart only when it spans lines: stacked as written,
 // or broken because it does not fit. One that fits on its line sits with its
-// neighbours, as any one-line statement does, and keeps a blank line the
+// neighbors, as any one-line statement does, and keeps a blank line the
 // source wrote.
 func TestFormat_StatementSpacingTreatsAPipeAsAnyStatement(t *testing.T) {
 	cases := map[string]struct{ src, want string }{
-		"an inline pipe sits with its neighbours": {
+		"an inline pipe sits with its neighbors": {
 			src: `fn f(c: Int) -> String
     a = c |> Int.to_string() |> String.pad_start(5)
     b = String.length(a)

@@ -28,7 +28,9 @@ func (c *checker) checkOrPattern(n *ast.OrPattern, expectedTy Type) {
 	bound := make([]map[string]orAlternative, len(n.Alternatives))
 	order := make([][]string, len(n.Alternatives))
 	for i, alt := range n.Alternatives {
+		c.orAlternatives++
 		c.checkPattern(alt, expectedTy)
+		c.orAlternatives--
 		m := map[string]orAlternative{}
 		for _, s := range patternSites(alt) {
 			if ast.IsDiscardName(s.name) {

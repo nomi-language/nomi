@@ -659,7 +659,7 @@ derive Equatable for LockAttempt
 /// holds replaces it, so a shared lock becomes exclusive once no other
 /// handle holds a lock there. Closing the file releases its locks, and so
 /// does the program ending. An exclusive lock on a file opened with
-/// `Access.Read` is `PermissionDenied`. A task cancelled while it waits
+/// `Access.Read` is `PermissionDenied`. A task canceled while it waits
 /// stops waiting.
 ///
 /// On Linux and macOS a lock is an open file description lock
@@ -2523,7 +2523,7 @@ end
 /// "Watching for changes". Nothing at `path` is `NotFound`.
 ///
 /// The watcher ends when `Watcher.stop` is called, when the program starts
-/// shutting down, or when the task is cancelled, and then closes its
+/// shutting down, or when the task is canceled, and then closes its
 /// events. A supervisor that restarts a task that returned
 /// (`Restart.Permanent`) would start a stopped watcher again, so start one
 /// under `Restart.Temporary` or `Restart.Transient`.
@@ -2553,7 +2553,7 @@ end
 /// Watches `path` as `fs.watch` does, and runs `handler` on each event in
 /// the calling task, in the order the watcher found them; the next poll
 /// waits for it. It returns `Ok` when the program starts shutting down,
-/// and ends with the calling task when the task is cancelled. Nothing at
+/// and ends with the calling task when the task is canceled. Nothing at
 /// `path` is `NotFound`, at once.
 ///
 /// ```nomi

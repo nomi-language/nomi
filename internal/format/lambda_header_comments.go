@@ -79,7 +79,7 @@ func gatherHeaderComments(lam *ast.Lambda) {
 	}
 	var moved []ast.Trivia
 	for _, h := range holders {
-		f := danglingBeforeField(h)
+		f := danglingField(h, "DanglingBefore")
 		if !f.IsValid() {
 			continue
 		}
@@ -100,9 +100,9 @@ func gatherHeaderComments(lam *ast.Lambda) {
 	}
 }
 
-// danglingBeforeField is n's settable DanglingBefore, or the zero Value when
-// n is nil or carries none.
-func danglingBeforeField(n ast.Node) reflect.Value {
+// danglingField is n's settable DanglingBefore or DanglingAfter, the one
+// name says, or the zero Value when n is nil or carries none.
+func danglingField(n ast.Node, name string) reflect.Value {
 	if n == nil {
 		return reflect.Value{}
 	}
@@ -110,7 +110,7 @@ func danglingBeforeField(n ast.Node) reflect.Value {
 	if v.Kind() != reflect.Ptr || v.IsNil() {
 		return reflect.Value{}
 	}
-	f := v.Elem().FieldByName("DanglingBefore")
+	f := v.Elem().FieldByName(name)
 	if !f.IsValid() || !f.CanSet() || f.Type() != reflect.TypeOf([]ast.Trivia(nil)) {
 		return reflect.Value{}
 	}

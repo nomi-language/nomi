@@ -600,6 +600,28 @@
 10-generics-and-type-wrappers/bounds_test.nomi:announce	ran
 10-generics-and-type-wrappers/bounds_test.nomi:describe	ran
 10-generics-and-type-wrappers/bounds_test.nomi:describe_alias	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:Small.try_from	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:Small.unchecked	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:ends	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:entries	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:first_error	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:first_of	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:guarded	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:halves	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:head	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:initial	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:inverse	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:longest	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:longest_of	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:longest_or	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:lookup	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:members	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:per	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:power	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:route	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:share	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:spread	ran
+10-generics-and-type-wrappers/case_narrowing_test.nomi:stars	ran
 10-generics-and-type-wrappers/collection_subtypes_test.nomi:OneScore.try_from	ran
 10-generics-and-type-wrappers/collection_subtypes_test.nomi:OneScore.unchecked	ran
 10-generics-and-type-wrappers/collection_subtypes_test.nomi:Pair.try_from	ran
@@ -739,6 +761,74 @@
 10-generics-and-type-wrappers/std_subtypes_test.nomi:literal Duration"1m" at 113:31 failure	ran
 10-generics-and-type-wrappers/std_subtypes_test.nomi:literal Duration"1m30s" at 81:31 failure	ran
 10-generics-and-type-wrappers/std_subtypes_test.nomi:paced	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Asc.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Asc.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Badge.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Crew.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Crew.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:East.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:East.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Few.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Few.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Ids.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Leg.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Leg.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Low.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Low.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Near.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Nearest.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Pair.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Pair.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Right.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Right.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Roster.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Round.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Round.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Row.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Row.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Scores.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Scores.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Short.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Short.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Short.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Slot.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Slot.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:SmallId.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:SmallId.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Span.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Span.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Stocked.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Stocked.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Tags.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Tags.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Tall.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Tiny.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Trail.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Trail.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Trip.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Trip.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:TryFrom.try_from for Badge	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:TryFrom.try_from for Ids	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:TryFrom.try_from for Near	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:TryFrom.try_from for Nearest	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:TryFrom.try_from for Roster	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:TryFrom.try_from for Tall	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Upper.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Upper.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Window.try_from	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:Window.unchecked	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:axis	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:count	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:count	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:depth	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:first	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:ordered	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:right	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:size	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:spread	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:sum_short	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:total	ran
+10-generics-and-type-wrappers/subtype_base_forms_test.nomi:width	ran
 10-generics-and-type-wrappers/subtype_joins_test.nomi:long	ran
 10-generics-and-type-wrappers/subtype_joins_test.nomi:pick	ran
 10-generics-and-type-wrappers/subtype_joins_test.nomi:words	ran
@@ -750,6 +840,57 @@
 10-generics-and-type-wrappers/subtype_modules/units.nomi:Meters.try_from	ran
 10-generics-and-type-wrappers/subtype_modules/units.nomi:Meters.unchecked	ran
 10-generics-and-type-wrappers/subtype_modules/units.nomi:plus	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:Even.try_from	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:Even.unchecked	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:Lower.try_from	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:Lower.unchecked	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:Port.try_from	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:Port.unchecked	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:Round.try_from	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:Round.unchecked	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:Short.try_from	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:Short.try_from	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:big	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:big_even	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:by_assert	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:by_else	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:by_if	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:by_is	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:few	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:few	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:few_again	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:first_error	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:first_few	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:first_or_zero	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:half	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:halve	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:halve_checked	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:halve_even	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:halve_if	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:halve_piped	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:halve_subject	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:initial	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:inverse	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:is_even	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:keep	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:last_few	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:longest	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:magnitude	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:named	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:nested	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:open	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:positive	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:radius	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:round_radius	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:serve	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:serve_even	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:serve_if	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:share	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:shout	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:successor	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:well_known	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:widen	ran
+10-generics-and-type-wrappers/subtype_pattern_test.nomi:zero_or_even	ran
 10-generics-and-type-wrappers/subtype_rules_test.nomi:Celsius.try_from	ran
 10-generics-and-type-wrappers/subtype_rules_test.nomi:Celsius.unchecked	ran
 10-generics-and-type-wrappers/subtype_rules_test.nomi:Celsius.warmer	ran
@@ -1540,8 +1681,8 @@
 15-app-and-defer/with_overrides/app.nomi:main	ran
 15-app-and-defer/with_overrides/with_overrides_test.nomi:debug_level	ran
 15-app-and-defer/with_overrides/with_overrides_test.nomi:label	ran
-15-app-and-defer/with_overrides/with_overrides_test.nomi:labelled	ran
-15-app-and-defer/with_overrides/with_overrides_test.nomi:labeller	ran
+15-app-and-defer/with_overrides/with_overrides_test.nomi:labeled	ran
+15-app-and-defer/with_overrides/with_overrides_test.nomi:labeler	ran
 15-app-and-defer/with_overrides/with_overrides_test.nomi:sequential	ran
 16-concurrency/actor/counter_actor.nomi:boot	ran
 16-concurrency/actor/counter_actor.nomi:boot failure	ran
@@ -2358,7 +2499,7 @@
 20-data-access/http_middleware_test.nomi:answer	ran
 20-data-access/http_middleware_test.nomi:from	ran
 20-data-access/http_middleware_test.nomi:gzip_request	ran
-20-data-access/http_middleware_test.nomi:literal Origin"https://app.example.com" at 32:19 failure	ran
+20-data-access/http_middleware_test.nomi:literal Origin"https://app.example.com" at 33:19 failure	ran
 20-data-access/http_middleware_test.nomi:preflight	ran
 20-data-access/jwt_algorithms_test.nomi:`!` failure JwtError	ran
 20-data-access/jwt_algorithms_test.nomi:tokens	ran
@@ -2382,8 +2523,8 @@
 20-data-access/sessions_test.nomi:app	ran
 20-data-access/sessions_test.nomi:carry	ran
 20-data-access/sessions_test.nomi:check Route literal at 46:13 failure	ran
-20-data-access/sessions_test.nomi:check Route literal at 51:13 failure	ran
-20-data-access/sessions_test.nomi:check Route literal at 56:13 failure	ran
+20-data-access/sessions_test.nomi:check Route literal at 52:13 failure	ran
+20-data-access/sessions_test.nomi:check Route literal at 58:13 failure	ran
 20-data-access/sessions_test.nomi:get	ran
 20-data-access/sessions_test.nomi:home	ran
 20-data-access/sessions_test.nomi:sessions_test.Visit.to_json_field	ran
@@ -2699,7 +2840,7 @@ exercism/forth/forth.nomi:execute	ran
 exercism/forth/forth.nomi:resolve	ran
 exercism/forth/forth.nomi:run	ran
 exercism/game-of-life/game_of_life.nomi:cell_at	ran
-exercism/game-of-life/game_of_life.nomi:live_neighbours	ran
+exercism/game-of-life/game_of_life.nomi:live_neighbors	ran
 exercism/game-of-life/game_of_life.nomi:next_state	ran
 exercism/game-of-life/game_of_life.nomi:tick	ran
 exercism/gigasecond/gigasecond.nomi:add	ran

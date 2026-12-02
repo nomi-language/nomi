@@ -85,9 +85,8 @@ end
 impl Divide<NonZeroRational, Rational> for Rational
     /// The divisor is not zero, as `/` on `Int` takes a `NonZeroInt`.
     fn divide(lhs: Rational, rhs: NonZeroRational) -> Rational
-        NonZeroRational(r) = rhs
         // A NonZeroRational's numerator is not zero.
-        divisor = NonZeroInt.try_from(r.numerator)!
-        Rational.new(lhs.numerator * r.denominator, lhs.denominator * divisor)
+        divisor = NonZeroInt.try_from(rhs.numerator)!
+        Rational.new(lhs.numerator * rhs.denominator, lhs.denominator * divisor)
     end
 end

@@ -17,7 +17,7 @@ end
 /// duration returns at once, so `timer.sleep(deadline - now)` is right
 /// when the deadline has passed. A duration past about 292 years, the
 /// longest wait the clock counts, waits that long: the sleep ends only when
-/// its context is cancelled.
+/// its context is canceled.
 ///
 /// When called inside a `concurrent` block, cancellation of that block's
 /// context ends the sleep early without producing a user-visible error.
@@ -27,7 +27,7 @@ end
 pub host fn sleep(d: Duration) -> Unit
 
 /// Runs `job`, waits `interval` on the clock in force, and repeats, until
-/// the program starts shutting down or the calling task is cancelled.
+/// the program starts shutting down or the calling task is canceled.
 ///
 /// The wait starts when `job` returns, so runs never overlap and none is
 /// skipped. A job that takes longer than `interval` runs again `interval`

@@ -24,10 +24,10 @@ func (g *gen) irVectorValueKind(k kind) bool {
 func (bl *irScalarBuilder) vectorMakeOf(t *ast.ListLit, want kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if len(t.Spreads) == 1 && (t.Spreads[0].At == 0 || t.Spreads[0].At == len(t.Items)) {
-		return bl.vectorUpdate(t)
+		return bl.vectorUpdate(t, want)
 	}
 	if len(t.Spreads) > 0 {
-		return bl.vectorSpreadLit(t)
+		return bl.vectorSpreadLit(t, want)
 	}
 	if len(t.Items) == 0 {
 		return bl.emptyLiteral(t, vectorSpreadJoin, want)

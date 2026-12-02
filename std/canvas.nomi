@@ -1,0 +1,513 @@
+//# The screen a program draws on. `show` puts a picture from
+//# `std::picture` on the screen, in place of the one before, and
+//# `next_input` waits for the next tick and answers what the reader holds
+//# then. Ticks come 60 times a second.
+//#
+//# A picture is shown on a `Stage`, as many units wide and high as the
+//# program says, 400 by 300 unless it says otherwise. The screen fits the
+//# stage into its window with its shape kept. The point 0, 0 is the stage's
+//# center, `x` grows to the right and `y` grows upward.
+//#
+//# `run` is the loop most programs want. It keeps a state, and at each tick
+//# passes the state and the input to `update` and shows `view` of the state
+//# it answers. `animate` is `run` with the count of ticks as the state. Both
+//# run until the screen closes; a loop the program must end itself is
+//# written with `show` and `next_input`.
+//#
+//# This program grows a circle while the space bar is held:
+//#
+//# ```nomi
+//# import
+//#     std::canvas.{self, Input, Stage}
+//#     std::picture.{self, Picture}
+//# end
+//#
+//# fn grow(radius: Int, input: Input) -> Int
+//#     if Set.contains(input.keys, .Space) then radius + 1 else radius
+//# end
+//#
+//# fn view(radius: Int) -> Picture
+//#     picture.circle(radius) |> picture.fill(.Yellow)
+//# end
+//#
+//# fn main()
+//#     canvas.run(20, grow, Stage{width: 640, height: 360}, view)
+//# end
+//# ```
+//#
+//# `show` and `next_input`, and so `run` and `animate`, need a screen to
+//# draw on, which only a program running in a browser has. Anywhere else
+//# they stop the program.
+
+import
+    bool.Bool.{self, False}
+    canvas::host
+    debug.Debug
+    equatable.Equatable
+    hashable.Hashable
+    int.{Int, PositiveInt}
+    iter.Iter
+    lists.List
+    maps.Map
+    option.Option.{self, None, Some}
+    picture.{Paint, Picture, Step, Stroke, steps}
+    sets.Set
+    strings.String
+end
+
+/// The stage a frame is drawn on: how many units wide and high it is. The
+/// screen shows the whole stage, as large as it fits with its shape kept,
+/// centered.
+//! wide = Stage{width: 640, height: 360}
+//! assert wide.width > wide.height
+//
+pub struct Stage
+    width:  PositiveInt
+    height: PositiveInt
+end
+
+derive Equatable for Stage
+derive Debug for Stage
+
+/// A key on the keyboard. Each is named for its place on the keyboard, not
+/// for the letter its layout prints on it, so `W` is the key above `S` on
+/// every layout. `A` to `Z` are the letter keys and `Digit0` to `Digit9`
+/// the digits above them. `Other` holds the browser's `KeyboardEvent.code`
+/// for a key this enum does not name: `.Other("F1")`, `.Other("Numpad5")`.
+//! held: Set<Key> = [.ArrowLeft, .Space]
+//! assert Set.contains(held, .Space)
+//! refute Set.contains(held, .ArrowRight)
+//
+pub enum Key
+    ArrowLeft
+    ArrowRight
+    ArrowUp
+    ArrowDown
+    Space
+    Enter
+    Escape
+    Tab
+    Backspace
+    ShiftLeft
+    ShiftRight
+    ControlLeft
+    ControlRight
+    AltLeft
+    AltRight
+    A
+    B
+    C
+    D
+    E
+    F
+    G
+    H
+    I
+    J
+    K
+    L
+    M
+    N
+    O
+    P
+    Q
+    R
+    S
+    T
+    U
+    V
+    W
+    X
+    Y
+    Z
+    Digit0
+    Digit1
+    Digit2
+    Digit3
+    Digit4
+    Digit5
+    Digit6
+    Digit7
+    Digit8
+    Digit9
+    Other String
+end
+
+derive Equatable for Key
+derive Hashable for Key
+derive Debug for Key
+
+// `Key.code`'s case is the one table of codes: the compiler holds it to
+// name a code for every variant. `from_code` reads it backward over
+// `named_keys`, every variant but `Other` in declaration order.
+impl Key
+    /// The key whose `KeyboardEvent.code` is `code`: `"KeyA"` is `.A`,
+    /// `"Digit1"` is `.Digit1`, `"ArrowLeft"` is `.ArrowLeft`, and a code
+    /// no variant names is `.Other(code)`.
+    //! assert Key.from_code("KeyW") == .W
+    //! assert Key.from_code("Space") == .Space
+    //! assert Key.from_code("F1") == .Other("F1")
+    //
+    pub fn from_code(code: String) -> Key
+        Map.get(keys_by_code, code) |> Option.with_default(.Other(code))
+    end
+
+    /// The `KeyboardEvent.code` of `key`, the inverse of `from_code`:
+    /// `.A` is `"KeyA"`, and `.Other(code)` is `code`.
+    //! assert Key.code(.A) == "KeyA"
+    //! assert Key.code(.Digit1) == "Digit1"
+    //! assert Key.code(.Other("F1")) == "F1"
+    //
+    pub fn code(key: Key) -> String
+        case key
+            .ArrowLeft    -> "ArrowLeft"
+            .ArrowRight   -> "ArrowRight"
+            .ArrowUp      -> "ArrowUp"
+            .ArrowDown    -> "ArrowDown"
+            .Space        -> "Space"
+            .Enter        -> "Enter"
+            .Escape       -> "Escape"
+            .Tab          -> "Tab"
+            .Backspace    -> "Backspace"
+            .ShiftLeft    -> "ShiftLeft"
+            .ShiftRight   -> "ShiftRight"
+            .ControlLeft  -> "ControlLeft"
+            .ControlRight -> "ControlRight"
+            .AltLeft      -> "AltLeft"
+            .AltRight     -> "AltRight"
+            .A            -> "KeyA"
+            .B            -> "KeyB"
+            .C            -> "KeyC"
+            .D            -> "KeyD"
+            .E            -> "KeyE"
+            .F            -> "KeyF"
+            .G            -> "KeyG"
+            .H            -> "KeyH"
+            .I            -> "KeyI"
+            .J            -> "KeyJ"
+            .K            -> "KeyK"
+            .L            -> "KeyL"
+            .M            -> "KeyM"
+            .N            -> "KeyN"
+            .O            -> "KeyO"
+            .P            -> "KeyP"
+            .Q            -> "KeyQ"
+            .R            -> "KeyR"
+            .S            -> "KeyS"
+            .T            -> "KeyT"
+            .U            -> "KeyU"
+            .V            -> "KeyV"
+            .W            -> "KeyW"
+            .X            -> "KeyX"
+            .Y            -> "KeyY"
+            .Z            -> "KeyZ"
+            .Digit0       -> "Digit0"
+            .Digit1       -> "Digit1"
+            .Digit2       -> "Digit2"
+            .Digit3       -> "Digit3"
+            .Digit4       -> "Digit4"
+            .Digit5       -> "Digit5"
+            .Digit6       -> "Digit6"
+            .Digit7       -> "Digit7"
+            .Digit8       -> "Digit8"
+            .Digit9       -> "Digit9"
+            .Other(code)  -> code
+        end
+    end
+end
+
+// Every variant of Key but Other, in declaration order.
+once named_keys: List<Key> = [
+    .ArrowLeft,
+    .ArrowRight,
+    .ArrowUp,
+    .ArrowDown,
+    .Space,
+    .Enter,
+    .Escape,
+    .Tab,
+    .Backspace,
+    .ShiftLeft,
+    .ShiftRight,
+    .ControlLeft,
+    .ControlRight,
+    .AltLeft,
+    .AltRight,
+    .A,
+    .B,
+    .C,
+    .D,
+    .E,
+    .F,
+    .G,
+    .H,
+    .I,
+    .J,
+    .K,
+    .L,
+    .M,
+    .N,
+    .O,
+    .P,
+    .Q,
+    .R,
+    .S,
+    .T,
+    .U,
+    .V,
+    .W,
+    .X,
+    .Y,
+    .Z,
+    .Digit0,
+    .Digit1,
+    .Digit2,
+    .Digit3,
+    .Digit4,
+    .Digit5,
+    .Digit6,
+    .Digit7,
+    .Digit8,
+    .Digit9,
+]
+
+once keys_by_code: Map<String, Key> =
+    named_keys
+    |> Iter.map(fn key -> (Key.code(key), key))
+    |> Iter.to_map()
+
+/// What the reader holds and where the pointer is, at one tick.
+///
+/// `keys` holds each key held down. A key is named for its place on the
+/// keyboard, so `.W` is the key above `.S` on every layout, and `.Other`
+/// holds the browser's code for a key `Key` does not name.
+///
+/// `pointer_x` and `pointer_y` are where the mouse or the touch is, in
+/// stage units. `pointer_down` is whether its main button is held, and
+/// `pointer_pressed` whether it went down since the tick before.
+//! jumping = {..idle, keys: [.Space]}
+//! assert Set.contains(jumping.keys, .Space)
+//! refute Set.contains(jumping.keys, .W)
+//
+pub struct Input
+    keys:            Set<Key>
+    pointer_x:       Int
+    pointer_y:       Int
+    pointer_down:    Bool
+    pointer_pressed: Bool
+end
+
+derive Equatable for Input
+derive Debug for Input
+
+/// The input with nothing held and the pointer at 0, 0. A test changes the
+/// parts it needs: `{..idle, keys: [.Space]}`.
+//! assert Set.size(idle.keys) == 0 and idle.pointer_x == 0
+//
+pub once idle: Input = Input{
+    keys:            [],
+    pointer_x:       0,
+    pointer_y:       0,
+    pointer_down:    False,
+    pointer_pressed: False,
+}
+
+/// Shows `picture` on `stage` as the next frame, in place of the one
+/// before.
+pub fn show(picture: Picture, stage: Stage = Stage{width: 400, height: 300})
+    painted = steps(picture)
+    codes = painted |> Iter.flat_map(step_codes) |> Iter.to_list()
+    words = painted |> Iter.flat_map(step_words) |> Iter.to_list()
+    host.present(stage.width, stage.height, codes, words)
+end
+
+/// Waits for the next tick and answers the input at that moment, or `None`
+/// once the screen has closed: the reader pressed Stop or left the page.
+pub fn next_input() -> Option<Input>
+    (open, keys, pointer_x, pointer_y, pointer_down, pointer_pressed) = host.next_input()
+
+    if open then
+        Some(
+            Input{
+                keys: keys |> Iter.map(Key.from_code) |> Iter.to_set(),
+                pointer_x:,
+                pointer_y:,
+                pointer_down:,
+                pointer_pressed:,
+            }
+        )
+    else
+        None
+    end
+end
+
+/// Runs a program that keeps a state, until the screen closes. It shows
+/// `view(start)`, and then at each tick passes the state and that tick's
+/// input to `update` and shows `view` of the state it answers. A program
+/// has no way yet to end the loop itself: it runs until the reader presses
+/// Stop or leaves the page.
+///
+/// `stage` comes before `view` so that `view`, the last argument, may be
+/// a lambda while the stage is left out.
+///
+/// ```nomi
+/// fn grow(radius: Int, input: Input) -> Int
+///     if Set.contains(input.keys, .Space) then radius + 1 else radius
+/// end
+///
+/// fn main()
+///     canvas.run(20, grow, fn radius -> picture.circle(radius) |> picture.fill(.Yellow))
+/// end
+/// ```
+pub fn run<S>(
+    start:  S,
+    update: (S, Input) -> S,
+    stage:  Stage = Stage{width: 400, height: 300},
+    view:   (S) -> Picture,
+)
+    show(view(start), stage)
+
+    _ = Iter.loop(start, fn state ->
+        case next_input()
+            Some(input) ->
+                next = update(state, input)
+                show(view(next), stage)
+                next
+
+            None ->
+                break
+        end
+    end)
+end
+
+/// Shows a new picture at each tick until the screen closes. `view` gets
+/// the count of ticks so far, from 0, and answers the picture for it. A
+/// stage, when the program names one, comes first:
+/// `canvas.animate(Stage{width: 640, height: 360}, view)`. As with `run`, a
+/// program has no way yet to end the animation itself.
+///
+/// ```nomi
+/// canvas.animate(fn tick -> picture.text("🚀") |> picture.move(tick * 2 - 200, 0))
+/// ```
+pub fn animate(stage: Stage = Stage{width: 400, height: 300}, view: (Int) -> Picture)
+    run(0, fn tick, _ -> tick + 1, stage, view)
+end
+
+// A step as host.present takes it: its code, then its numbers. The codes
+// are internal/stdcanvas's, which reads them back.
+fn step_codes(step: Step) -> List<Int>
+    case step
+        .Save ->
+            [1]
+
+        .Restore ->
+            [2]
+
+        .Move{x:, y:} ->
+            [3, x, y]
+
+        .Turn{degrees:} ->
+            [4, degrees]
+
+        .Size{percent:} ->
+            [5, percent]
+
+        .Opacity{percent:} ->
+            [6, percent]
+
+        .Circle{radius:, fill:, outline:} ->
+            [7, radius, ..paint_codes(fill), ..stroke_codes(outline)]
+
+        .Rectangle{width: w, height: h, fill:, outline:} ->
+            [8, w, h, ..paint_codes(fill), ..stroke_codes(outline)]
+
+        .Line{x:, y:, color:, thickness:} ->
+            [9, x, y, ..paint_codes(color), thickness]
+
+        .Text{fill:, outline:} ->
+            [10, ..paint_codes(fill), ..stroke_codes(outline)]
+
+        // A polygon's points cross as their count and then each x and y.
+        .Polygon{points:, fill:, outline:} ->
+            corners = points |> Iter.flat_map(fn (x, y) -> [x, y]) |> Iter.to_list()
+            [11, List.length(points), ..corners, ..paint_codes(fill), ..stroke_codes(outline)]
+    end
+end
+
+fn step_words(step: Step) -> List<String>
+    case step
+        .Text{words:} -> [words]
+        _             -> []
+    end
+end
+
+fn paint_codes(paint: Paint) -> List<Int>
+    [paint.red, paint.green, paint.blue]
+end
+
+// An outline as 1 and its color and thickness, or five zeros for none.
+fn stroke_codes(outline: Option<Stroke>) -> List<Int>
+    case outline
+        Some(edge) -> [1, ..paint_codes(edge.color), edge.thickness]
+        None       -> [0, 0, 0, 0, 0]
+    end
+end
+
+test "idle is the input with nothing held"
+    input = {..idle, keys: [.ArrowRight]}
+
+    assert Set.contains(input.keys, .ArrowRight)
+    refute idle.pointer_down or idle.pointer_pressed
+    assert input != idle
+    assert {..input, keys: []} == idle
+end
+
+test "a key's code reads back as the key"
+    keys = [..named_keys, .Other("F1"), .Other("Numpad5")]
+
+    lost = keys |> Iter.filter(fn key -> Key.from_code(Key.code(key)) != key) |> Iter.to_list()
+
+    assert lost == []
+    assert Map.size(keys_by_code) == List.length(named_keys)
+    assert Key.from_code("KeyA") == .A and Key.code(.A) == "KeyA"
+    assert Key.from_code("Digit0") == .Digit0
+    assert Key.from_code("ArrowLeft") == .ArrowLeft
+    assert Key.from_code("NumpadEnter") == .Other("NumpadEnter")
+end
+
+test "each step crosses as its code and its numbers"
+    red = Paint{red: 255, green: 0, blue: 0}
+    edge = Some(Stroke{color: red, thickness: 4})
+
+    assert step_codes(.Save) == [1]
+    assert step_codes(.Restore) == [2]
+    assert step_codes(.Move{x: -3, y: 4}) == [3, -3, 4]
+    assert step_codes(.Turn{degrees: 90}) == [4, 90]
+    assert step_codes(.Size{percent: 50}) == [5, 50]
+    assert step_codes(.Opacity{percent: 25}) == [6, 25]
+
+    assert step_codes(.Circle{radius: 9, fill: red, outline: None}) == [
+        7, 9, 255, 0, 0, 0, 0, 0, 0, 0,
+    ]
+
+    assert step_codes(.Rectangle{width: 2, height: 3, fill: red, outline: edge}) == [
+        8, 2, 3, 255, 0, 0, 1, 255, 0, 0, 4,
+    ]
+
+    assert step_codes(.Line{x: 1, y: 2, color: red, thickness: 5}) == [9, 1, 2, 255, 0, 0, 5]
+
+    assert step_codes(.Text{words: "hi", fill: red, outline: None}) == [
+        10, 255, 0, 0, 0, 0, 0, 0, 0,
+    ]
+
+    assert step_codes(.Polygon{points: [(1, 2), (-3, 4), (5, -6)], fill: red, outline: edge}) == [
+        11, 3, 1, 2, -3, 4, 5, -6, 255, 0, 0, 1, 255, 0, 0, 4,
+    ]
+
+    assert step_codes(.Polygon{points: [], fill: red, outline: None}) == [
+        11, 0, 255, 0, 0, 0, 0, 0, 0, 0,
+    ]
+
+    assert step_words(.Text{words: "hi", fill: red, outline: None}) == ["hi"]
+    assert step_words(.Save) == []
+end

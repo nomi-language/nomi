@@ -10,7 +10,7 @@ import (
 
 // What a covariant conversion costs at run time (spec §5 *Covariant
 // conversion*), which nothing in the source shows: `wide: List<Display> =
-// xs` reads the same whether `xs` is relabelled or rebuilt. The hover over
+// xs` reads the same whether `xs` is relabeled or rebuilt. The hover over
 // the converted expression adds one line, read from the checker's record of
 // the conversion (analysis.Conversion.Cost), the fact the IR builder obeys
 // (internal/irbuild, irrelabel.go's relabelsAt), so the line says what the

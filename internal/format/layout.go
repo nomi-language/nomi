@@ -63,10 +63,16 @@ type renderOut struct {
 	ownLineOpener bool
 	// inString counts the InString documents being rendered.
 	inString int
+	// bodyBelow says the line being written is a header's and its body
+	// starts on the line below, at bodyIndent (BodyBelow).
+	bodyBelow  bool
+	bodyIndent int
 	// marks holds the alignment marks (align.go) waiting for the next
 	// content written, so a mark sits with the text after it: never in a
 	// line's indentation or among the spaces trim drops.
 	marks []string
+	// chainLines holds each chain whose operator starts a line (OperatorAt).
+	chainLines map[any]bool
 }
 
 // flushMarks writes the waiting alignment marks.
@@ -84,6 +90,7 @@ func (o *renderOut) WriteByte(c byte) error {
 		o.trim()
 		o.flushMarks()
 		o.lineComment = false
+		o.bodyBelow = false
 	}
 	return o.buf.WriteByte(c)
 }
@@ -101,6 +108,19 @@ func (o *renderOut) text(s string) {
 		o.lineComment = true
 	}
 	o.buf.WriteString(escapeMarks(s))
+}
+
+// commentLine writes comment as a line of its own, where the line being
+// started holds only its indentation, and starts that line again below it.
+// The alignment marks waiting for the line's first text stay waiting for
+// it: written before the comment, an item's start mark would put the
+// comment in the item, as a comment after its code.
+func (o *renderOut) commentLine(comment string, indent int) {
+	marks := o.marks
+	o.marks = nil
+	o.text(comment)
+	o.lineBreak(indent)
+	o.marks = marks
 }
 
 // lineBreak writes a line break and indent spaces, first writing the
@@ -123,6 +143,9 @@ func (o *renderOut) lineBreak(indent int) {
 // line that ends in a case arm's `->` (insertAboveLine). A line that ends
 // in a binding's `=` takes no comment on it or on a line of its own below,
 // so the comments wait for the end of the next line, the value's first.
+// Nor can it end a header's line when the header's body starts below it
+// (BodyBelow): it reads back as the body's first comment, so it waits for a
+// line of its own at the body's indent.
 //
 // A comment that waits for a line of its own keeps the indent of the line
 // it could not end, or the indent its document was written at, whichever is
@@ -142,6 +165,12 @@ func (o *renderOut) flushSuffix() {
 		o.trim()
 		if bytes.HasSuffix(o.buf.Bytes(), []byte("->")) {
 			o.insertAboveLine(c.text)
+			continue
+		}
+		if o.bodyBelow {
+			o.ownLineIndent = o.bodyIndent
+			o.ownLineOpener = false
+			o.ownLine = append(o.ownLine, c.text)
 			continue
 		}
 		if o.lineComment || o.endsInOpener() {
@@ -346,14 +375,24 @@ func render(sb *renderOut, d Doc, col, indent, localBase int, tail Doc, width in
 		return indent
 	case docLineSuffix:
 		if v.before && sb.inString == 0 && sb.atLineStart() {
-			sb.text(v.s)
-			sb.lineBreak(col)
+			sb.commentLine(v.s, col)
 			return col
 		}
 		sb.suffix = append(sb.suffix, pendingComment{text: v.s, indent: indent})
 		return col
 	case docMark:
 		sb.marks = append(sb.marks, v.s)
+		return col
+	case docBodyBelow:
+		sb.bodyBelow, sb.bodyIndent = true, indent
+		return col
+	case docOperatorAt:
+		if sb.atLineStart() {
+			if sb.chainLines == nil {
+				sb.chainLines = map[any]bool{}
+			}
+			sb.chainLines[v.chain] = true
+		}
 		return col
 	case docInString:
 		sb.inString++
@@ -415,7 +454,7 @@ func render(sb *renderOut, d Doc, col, indent, localBase int, tail Doc, width in
 		// only existed for the broken layout that didn't happen). Otherwise
 		// use the current ambient indent (which already reflects whatever
 		// Nest contributions are legitimate from broken ancestors). The
-		// hide-from-ancestor-fits behaviour is enforced in fits.
+		// hide-from-ancestor-fits behavior is enforced in fits.
 		//
 		// Descendants get localBase=noFlatGroup: once we've committed to
 		// broken mode here, any *nested* LocalBroken should use the
@@ -430,7 +469,7 @@ func render(sb *renderOut, d Doc, col, indent, localBase int, tail Doc, width in
 		}
 		return render(sb, v.d, col, base, noFlatGroup, tail, width, true)
 	case docHidden:
-		// Render d normally; the hide-from-ancestor-fits behaviour is
+		// Render d normally; the hide-from-ancestor-fits behavior is
 		// enforced in fits.
 		return render(sb, v.d, col, indent, localBase, tail, width, broken)
 	case docWithIndent:
@@ -553,7 +592,7 @@ func fitsWalk(d Doc, rem *int, inTail bool) bool {
 	case docHidden:
 		// Hide from ancestor fits: claim to fit, contribute 0 width.
 		return true
-	case docLineSuffix, docMark:
+	case docLineSuffix, docMark, docBodyBelow, docOperatorAt:
 		// A comment, like a Hidden trailing one, does not count, and a
 		// mark takes no column.
 		return true
@@ -690,7 +729,7 @@ func endsAtLineBreak(d Doc) bool {
 		w := unboundedWidth
 		_, hit := fitsFirstLine(v.d, &w)
 		return hit
-	case docHidden, docLineSuffix:
+	case docHidden, docLineSuffix, docBodyBelow, docOperatorAt:
 		return false
 	case docInString:
 		return endsAtLineBreak(v.d)

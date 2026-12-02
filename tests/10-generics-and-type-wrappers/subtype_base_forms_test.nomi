@@ -1,0 +1,375 @@
+// A subtype is written and read in its base's forms. A subtype of a list,
+// vector, set or map takes the named literal a `type` over that collection
+// takes, checked against its rule when the program is compiled.
+subtype Short<T> List<T> when fn xs -> List.length(xs) <= 3
+
+subtype Pair List<Int> when fn xs -> List.length(xs) == 2
+
+subtype Row Vector<Int> when fn v -> Vector.length(v) == 3
+
+subtype Tags Set<String> when fn s -> Set.size(s) < 3
+
+subtype Scores Map<String, Int> when fn m -> Map.size(m) < 3
+
+subtype Few<K, V> Map<K, V> when fn m -> Map.size(m) < 3
+
+subtype Tiny<T> Short<T> when fn xs -> List.length(xs) <= 1
+
+fn total(xs: List<Int>) -> Int
+    Iter.sum(xs)
+end
+
+fn count<T>(xs: Short<T>) -> Int
+    List.length(xs)
+end
+
+fn first(xs: NonEmptyList<Int>) -> Int
+    NonEmptyList.first(xs)
+end
+
+test "a subtype of a list, vector, set or map takes the named literal"
+    assert Pair[1, 2] == [1, 2]
+    assert Row[1, 2, 3] == Vector[1, 2, 3]
+    assert Tags["a", "b"] == Set["a", "b"]
+    assert Scores{"a" => 1} == {"a" => 1}
+    assert total(Pair[3, 4]) == 7
+    wide: List<Int> = Pair[5, 6]
+    assert wide == [5, 6]
+end
+
+test "the empty forms build the empty collection"
+    none: Short<Int> = Short[]
+    assert none == []
+    assert Scores{} == {}
+    empty: Few<String, Int> = Few{}
+    assert Map.size(empty) == 0
+    tags: Tags = Tags[]
+    assert Set.size(tags) == 0
+end
+
+test "a generic subtype's named literal takes its arguments from its elements or its position"
+    assert count(Short["a", "b"]) == 2
+    assert count(Tiny[1]) == 1
+    positive: Short<PositiveInt> = Short[1, 2]
+    assert Iter.sum(positive) == 3
+    nested: List<Short<Int>> = [Short[1], [2, 3]]
+    assert Iter.count(nested) == 2
+    assert Few{"a" => 1} == {"a" => 1}
+end
+
+test "std's non-empty collections take the named literal"
+    n = 7
+    assert first(NonEmptyList[n, n + 1]) == 7
+    assert NonEmptyList[1, 2] == [1, 2]
+    assert NonEmptyVector[n] == Vector[7]
+    assert NonEmptySet[n] == Set[7]
+    assert NonEmptyMap{n => "seven"} == {7 => "seven"}
+end
+
+// A value of a subtype is read and matched as its base's value.
+struct Point
+    x: Int
+    y: Int
+end
+
+subtype Right Point when fn p -> p.x >= 0
+
+enum Shape
+    Circle Float
+    Rect {w: Float, h: Float}
+    Dot
+end
+
+subtype Round Shape when fn s -> not (s is .Rect{})
+
+type Id Int
+
+subtype SmallId Id when fn id -> id != Id(0)
+
+type Ids NonEmptyList<Int>
+
+fn right(x: Int, y: Int) -> Right
+    Right.try_from(Point{x:, y:})!
+end
+
+fn size(r: Round) -> Float
+    case r
+        .Circle(radius) -> radius
+        .Rect{w:, h:}   -> w * h
+        .Dot            -> 0.0
+    end
+end
+
+fn spread(Point{x:, y:}: Right) -> Int
+    x - y
+end
+
+fn sum_short(xs: List<Int>) -> Int
+    case xs
+        Short[a, b]      -> a + b
+        Short[first, ..] -> first
+        _                -> -1
+    end
+end
+
+test "a subtype of a struct reads its fields and matches as the struct"
+    r = right(3, 4)
+    assert r.x + r.y == 7
+    Point{x:, y:} = r
+    assert (x, y) == (3, 4)
+    assert spread(r) == -1
+    assert Iter.map([r, right(5, 0)], .x) |> Iter.to_list() == [3, 5]
+    moved: Point = {..r, x: 9}
+    assert moved == Point{x: 9, y: 4}
+end
+
+test "a subtype of an enum matches by the enum's variants"
+    assert size(Round.try_from(Shape.Circle(2.0))!) == 2.0
+    assert size(Round.try_from(Shape.Dot)!) == 0.0
+    dot = Round.try_from(Shape.Dot)!
+    assert dot is .Dot
+end
+
+test "a subtype of a String and of a distinct type matches as its base"
+    name: NonEmptyString = "nomi"
+    assert "no" + rest = name
+    assert rest == "mi"
+    Id(n) = SmallId.try_from(Id(4))!
+    assert n == 4
+end
+
+test "a subtype of a collection names itself in front of a bracket or brace pattern"
+    assert sum_short([1, 2]) == 3
+    assert sum_short([7]) == 7
+    assert sum_short([1, 2, 3, 4]) == -1
+    assert Scores{"a" => v} = {"a" => 9}
+    assert v == 9
+    assert Row[first, .., last] = Vector[1, 2, 3]
+    assert first + last == 4
+    assert Ids[head, ..] = Ids[4, 5]
+    assert head == 4
+end
+
+// A subtype of a tuple is written as its tuple or by its call form, and is
+// taken apart by a tuple pattern.
+subtype Asc (Int, Int) when fn p -> p.first <= p.second
+
+subtype Span ((Int, Int), List<Int>, Point) when fn s -> s.first.first <= s.third.x
+
+fn width((low, high): Asc) -> Int
+    high - low
+end
+
+fn ordered(pair: (Int, Int)) -> Int
+    case pair
+        Asc(low, high) -> high - low
+        _              -> -1
+    end
+end
+
+test "a subtype of a tuple is its tuple literal and its call form"
+    a: Asc = (1, 4)
+    assert a == Asc(1, 4)
+    assert Asc((1, 4)) == (1, 4)
+    assert a != Asc(1, 5)
+    assert a < Asc(2, 2)
+    assert width(a) == 3
+    assert a.first + a.second == 5
+    assert Asc.try_from((4, 1)) == None
+    assert Asc.try_from((1, 4)) == Some(a)
+end
+
+test "a subtype of a tuple is taken apart by a tuple pattern"
+    a = Asc(2, 9)
+    (low, high) = a
+    assert high - low == 7
+    assert ordered((3, 5)) == 2
+    assert ordered((5, 3)) == -1
+    assert Asc((first, _)) = (6, 8)
+    assert first == 6
+end
+
+test "a subtype of a tuple of tuples, a list and a struct checks its rule"
+    span = Span.try_from(((1, 2), [3], Point{x: 4, y: 5}))!
+    assert span.first.second == 2
+    ((low, _), items, Point{x:, y: _}) = span
+    assert low + Iter.sum(items) + x == 8
+    assert Span.try_from(((9, 2), [], Point{x: 4, y: 5})) == None
+end
+
+// A subtype of a `type` is written as the type's literal, and its own name
+// stands where the type's does.
+type Stack List<Int>
+
+subtype Low Stack when fn Stack(xs) -> List.length(xs) < 3
+
+type Coord (Int, Int)
+
+subtype Upper Coord when fn Coord(x, y) -> x >= 0 and y >= 0
+
+fn depth(stack: Stack) -> Int
+    case stack
+        Low[]     -> 0
+        Low[_]    -> 1
+        Low[_, _] -> 2
+        _         -> -1
+    end
+end
+
+test "a subtype of a type is written as the type's literal"
+    id: SmallId = Id(4)
+    assert id == SmallId(Id(4))
+    low: Low = [1, 2]
+    assert low == Low[1, 2]
+    held: Low = Stack[1, 2]
+    assert held == low
+    assert Low(Stack([1, 2])) == Stack[1, 2]
+    assert Low[] == Stack[]
+    up: Upper = Coord((1, 2))
+    assert up == Upper(1, 2)
+    assert Upper(Coord(1, 2)) == Coord(1, 2)
+    assert Low.try_from(Stack[1, 2, 3]) == None
+end
+
+test "a subtype of a type names itself in front of the type's patterns"
+    assert depth(Stack[]) == 0
+    assert depth(Stack[7, 8]) == 2
+    assert depth(Stack[7, 8, 9]) == -1
+    Stack(xs) = Low[4, 5]
+    assert xs == [4, 5]
+end
+
+// A `type` with a rule in its chain over a `type` takes that type's
+// literal in its call form.
+type Tall Stack when fn Stack(xs) -> List.length(xs) > 1
+
+type Near Coord when fn Coord(x, y) -> x + y < 10
+
+type Badge SmallId
+
+type Nearest Near when fn Near(Coord(x, y)) -> x + y < 2
+
+test "a type with a rule over a type takes that type's literal"
+    tall = Tall(Stack([1, 2]))
+    assert tall == Tall(Stack[1, 2])
+    assert tall == Tall([1, 2])
+    Tall(Stack(xs)) = tall
+    assert xs == [1, 2]
+    assert Near(Coord(1, 2)) == Near(Coord((1, 2)))
+    assert Nearest(Near(Coord(0, 1))) == Nearest.try_from(Near(Coord(0, 1)))!
+    assert Badge.try_from(Id(4)) == Some(Badge(Id(4)))
+    assert Badge.try_from(Id(0)) == None
+    assert Tall.try_from(Stack[1]) == None
+end
+
+// A `type`'s call form on literals is a literal as a part of a literal.
+subtype Crew List<Id> when fn ids -> List.length(ids) < 3
+
+type Roster Map<Id, Coord> when fn m -> Map.size(m) < 3
+
+subtype Leg (Id, Stack) when fn leg -> leg.first != Id(0)
+
+struct Trip
+    from: Id
+    to:   Id
+    via:  List<Id>
+    when fn trip -> trip.from != trip.to
+end
+
+test "a type's call form is a literal as an element, a key, a value and a field"
+    crew: Crew = [Id(1), Id(2)]
+    assert crew == Crew[Id(1), Id(2)]
+    assert Crew([Id(3)]) == [Id(3)]
+    roster = Roster{Id(1) => Coord(1, 2)}
+    Roster(seats) = roster
+    assert Map.get(seats, Id(1)) == Some(Coord(1, 2))
+    leg: Leg = (Id(1), Stack[2, 3])
+    assert leg == Leg(Id(1), Stack([2, 3]))
+    trip = Trip{from: Id(1), to: Id(2), via: [Id(3)]}
+    assert trip.via == [Id(3)]
+    assert Crew.try_from([Id(1), Id(2), Id(3)]) == None
+end
+
+// A subtype of a struct takes the struct's literal, named, unnamed or
+// under its own name, and a subtype of an enum the enum's variants. A
+// struct literal and a variant are literals as a part of a literal.
+subtype East Right when fn p -> p.x > 100
+
+struct Window
+    low:  Int
+    high: Int
+    when fn w -> w.low <= w.high
+end
+
+subtype Slot Window when fn w -> w.high - w.low < 10
+
+struct Crate<T>
+    item:  T
+    count: Int = 1
+end
+
+subtype Stocked<T> Crate<T> when fn c -> c.count > 0
+
+subtype Trail List<Point> when fn ps -> List.length(ps) < 3
+
+fn axis(p: Point) -> String
+    case p
+        East{x:, y: _}  -> "east ${x}"
+        Right{x: 0, y:} -> "axis ${y}"
+        Right{x:, y: _} -> "right ${x}"
+        {x:, y: _}      -> "left ${x}"
+    end
+end
+
+test "a subtype of a struct takes the struct's literal"
+    r = Right{x: 1, y: 2}
+    assert r == Point{x: 1, y: 2}
+    named: Right = Point{x: 3, y: 4}
+    assert named.x == 3
+    bare: Right = {x: 5, y: 6}
+    assert bare.y == 6
+    assert Right(Point{x: 7, y: 8}) == Point{x: 7, y: 8}
+    assert spread({x: 9, y: 4}) == 5
+    assert East{x: 101, y: 0}.x == 101
+    assert Right.try_from(Point{x: -1, y: 0}) == None
+end
+
+test "a subtype of a validated struct and of a generic struct takes the literal"
+    slot = Slot{low: 1, high: 5}
+    assert slot.high - slot.low == 4
+    window: Slot = Window{low: 2, high: 3}
+    assert window == Slot(Window{low: 2, high: 3})
+    assert Slot.try_from(Window{low: 0, high: 50}) == None
+    crate = Stocked{item: "tea"}
+    assert crate.count == 1
+    full: Stocked<Int> = Crate{item: 7, count: 2}
+    assert full.item + full.count == 9
+end
+
+test "a subtype of an enum takes the enum's variants"
+    round: Round = .Circle(2.0)
+    assert size(round) == 2.0
+    assert size(Round(.Dot)) == 0.0
+    assert size(Round(Shape.Circle(3.0))) == 3.0
+    dots: List<Round> = [.Dot, Shape.Dot]
+    assert Iter.count(dots) == 2
+end
+
+test "a struct literal and a variant are literals as a part of a literal"
+    trail: Trail = [Point{x: 1, y: 2}, {x: 3, y: 4}]
+    assert Iter.count(trail) == 2
+    assert Trail[Point{x: 1, y: 2}] == [Point{x: 1, y: 2}]
+    shapes: Short<Shape> = [.Dot, .Circle(1.0), Shape.Rect{w: 1.0, h: 2.0}]
+    assert Iter.count(shapes) == 3
+end
+
+test "a subtype of a struct names itself in front of a brace pattern"
+    assert axis(Point{x: 500, y: 0}) == "east 500"
+    assert axis(Point{x: 0, y: 3}) == "axis 3"
+    assert axis(Point{x: 4, y: 5}) == "right 4"
+    assert axis(Point{x: -4, y: 5}) == "left -4"
+    Right{x:, y:} = right(1, 2)
+    assert x + y == 3
+    assert Right{x: east, y: _} = Point{x: 8, y: 0}
+    assert east == 8
+end

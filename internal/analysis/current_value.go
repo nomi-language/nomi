@@ -277,7 +277,7 @@ func (c *checker) checkPatchLit(lit *ast.StructLit, target Type) (Type, bool) {
 		return nil, true
 	}
 	errs := len(c.errors)
-	c.checkStructLitAgainstStruct(lit, st, true)
+	c.checkStructLitAgainstStruct(lit, st, true, nil)
 	if len(c.errors) > errs {
 		return nil, true
 	}

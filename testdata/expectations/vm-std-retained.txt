@@ -297,6 +297,11 @@ calendar.nomi:calendar.TimeUnit.format_relative default 4	ran
 calendar.nomi:component	ran
 calendar.nomi:day_nanos	ran
 calendar.nomi:offset_in_range	ran
+canvas.nomi:Key.code	ran
+canvas.nomi:Key.from_code	ran
+canvas.nomi:paint_codes	ran
+canvas.nomi:step_words	ran
+canvas.nomi:stroke_codes	ran
 checksum.nomi:adler32	ran
 checksum.nomi:crc32	ran
 checksum.nomi:crc32c	ran
@@ -629,6 +634,23 @@ path.nomi:set_items	ran
 phrase/format.nomi:format	ran
 phrase/format.nomi:load	ran
 phrase/format.nomi:noun_text	ran
+picture.nomi:circle	ran
+picture.nomi:clamp	ran
+picture.nomi:fade	ran
+picture.nomi:fill	ran
+picture.nomi:group	ran
+picture.nomi:line	ran
+picture.nomi:move	ran
+picture.nomi:outline	ran
+picture.nomi:paint	ran
+picture.nomi:picture.outline default 3	ran
+picture.nomi:polygon	ran
+picture.nomi:rectangle	ran
+picture.nomi:rgb	ran
+picture.nomi:size	ran
+picture.nomi:text	ran
+picture.nomi:turn	ran
+picture.nomi:wrap	ran
 plural.nomi:Decimal.plural_operand	ran
 plural.nomi:Int.plural_operand	ran
 plural.nomi:PluralCategory.cardinal	LINKING: a declaration this module did not retain
@@ -687,6 +709,8 @@ strings.nomi:NonEmptyString.lowercase	ran
 strings.nomi:NonEmptyString.normalize	ran
 strings.nomi:NonEmptyString.repeat	ran
 strings.nomi:NonEmptyString.reverse	ran
+strings.nomi:NonEmptyString.take	ran
+strings.nomi:NonEmptyString.take_last	ran
 strings.nomi:NonEmptyString.try_from	ran
 strings.nomi:NonEmptyString.unchecked	ran
 strings.nomi:NonEmptyString.uppercase	ran

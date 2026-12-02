@@ -147,12 +147,12 @@ func TestCyclicOnceTextIsTheOneSpelling(t *testing.T) {
 }
 
 // A `once` RHS runs under the forcer's cancellation and deadline. A task
-// cancelled while it forces a cell settles Cancelled, not Failed with
+// canceled while it forces a cell settles Canceled, not Failed with
 // `cancellation reached a frame with no task to unwind`, which is what an RHS
 // frame built without `inTask` would report. The cell stays unforced, as it
 // does after a faulting RHS, so the next access runs the RHS again and caches
 // its value.
-func TestOnceCellACancelledForceUnwindsTheTaskAndLeavesTheCellUnforced(t *testing.T) {
+func TestOnceCellACanceledForceUnwindsTheTaskAndLeavesTheCellUnforced(t *testing.T) {
 	var runs atomic.Int64
 	started := make(chan struct{}, 2)
 	cell := NewOnceCell[int64]("slow")
@@ -173,8 +173,8 @@ func TestOnceCellACancelledForceUnwindsTheTaskAndLeavesTheCellUnforced(t *testin
 		TaskCancel(h)
 		got = TaskOutcomeOf(block, Site{}, h)
 	}()
-	if got.Tag != TagCancelled {
-		t.Fatalf("a task cancelled mid-force settled %v (%q), want Cancelled", got.Tag, got.Failed.Msg)
+	if got.Tag != TagCanceled {
+		t.Fatalf("a task canceled mid-force settled %v (%q), want Canceled", got.Tag, got.Failed.Msg)
 	}
 
 	v := cell.Get(NewFrame(context.Background()), Site{}, func(fr *Frame) int64 {
@@ -182,7 +182,7 @@ func TestOnceCellACancelledForceUnwindsTheTaskAndLeavesTheCellUnforced(t *testin
 		return 7
 	})
 	if v != 7 || runs.Load() != 2 {
-		t.Fatalf("after a cancelled force the next access returned %d with %d RHS runs; want 7 from a second run", v, runs.Load())
+		t.Fatalf("after a canceled force the next access returned %d with %d RHS runs; want 7 from a second run", v, runs.Load())
 	}
 }
 

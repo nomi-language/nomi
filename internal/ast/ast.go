@@ -60,7 +60,8 @@ type TriviaCarrier struct {
 	DanglingAfter  []Trivia
 	// ItemComments holds the comments around this node as an item of a
 	// comma-separated list (an argument, element, pattern or type
-	// argument). Nil when it has none.
+	// argument), and the comments of the parentheses that group it as a
+	// pattern. Nil when it has none.
 	ItemComments *ItemComments
 }
 
@@ -76,9 +77,21 @@ type ItemComments struct {
 	Before   []Trivia
 	Trailing []Trivia
 	After    []Trivia
+	// Parens are the comments written inside parentheses that only group
+	// the item, a pattern, in source order: `(` then `// why` then
+	// `Some(n))`, around a `case` arm's pattern as around a tuple's
+	// element or a parameter's name. The tree has no node for those
+	// parentheses, which mean nothing, and records them nowhere else. The
+	// formatter drops them and writes these comments above the line the
+	// pattern's construct starts on. A pattern that is no list's item
+	// holds them here too. The comments of parentheses whose pattern left
+	// no node (an `or` pattern read into the one around it) are on the
+	// node that took its place.
+	Parens []Trivia
 }
 
-// Empty reports whether c holds no comment.
+// Empty reports whether c holds no comment as its list's item: none above
+// it, ending its line or below it. Parens are not the list's.
 func (c *ItemComments) Empty() bool {
 	return c == nil || len(c.Before) == 0 && len(c.Trailing) == 0 && len(c.After) == 0
 }
@@ -444,8 +457,8 @@ type IntLit struct {
 	Big   *big.Int
 	// Lexeme is the original source text of the literal (e.g. "1_000_000",
 	// "0xFF"), preserved so the formatter can emit it back verbatim instead
-	// of normalising every literal to plain base-10. Empty for literals
-	// synthesised outside the parser.
+	// of normalizing every literal to plain base-10. Empty for literals
+	// synthesized outside the parser.
 	Lexeme string
 	Line   int
 	Col    int
@@ -490,7 +503,7 @@ type FloatLit struct {
 	Value float64
 	// Lexeme is the original source text of the literal (e.g. "1_000.123_456",
 	// "1.0e10"), preserved so the formatter can round-trip it. Empty for
-	// literals synthesised outside the parser.
+	// literals synthesized outside the parser.
 	Lexeme string
 	Line   int
 	Col    int
@@ -742,8 +755,11 @@ type ListLit struct {
 	// Kind is analyzer-filled: the collection the literal builds.
 	Kind SeqKind
 	// ShapeHead is analyzer-filled: TypeName names the std collection
-	// itself (`Vector[1, 2]`), so the literal builds that collection and
-	// no type over it.
+	// itself (`Vector[1, 2]`) or a subtype of a collection (`Short[1,
+	// 2]`), whose value is its base's, so the literal builds that
+	// collection and no type over it: it is the unnamed literal where the
+	// name's type is expected. It is set too for `List`, which the checker
+	// reports as no head and then checks as the unnamed literal.
 	ShapeHead bool
 	// EmbedsEnum is analyzer-filled: the enum the list's elements have when
 	// some of them are values of a type that enum `embeds` (`[c, Shape.Dot]`
@@ -825,9 +841,11 @@ type MapLit struct {
 	// apply left to right, a later key replacing an earlier one's value, as
 	// Map's `+` does. Only ever set on the anonymous form.
 	Spreads []Spread
-	// ShapeHead is analyzer-filled: TypeName names std's `Map` itself
-	// (`Map{"a" => 1}`), which the checker reports and then checks as the
-	// unnamed literal.
+	// ShapeHead is analyzer-filled: TypeName names a subtype of a map
+	// (`Scores{"a" => 1}`), whose value is its base's, so the literal is
+	// the unnamed one where that subtype is expected, or std's `Map`
+	// itself (`Map{"a" => 1}`), which the checker reports and then checks
+	// as the unnamed literal.
 	ShapeHead bool
 	// EndTrivia holds trailing comments / blank lines between the last
 	// entry and the closing `}`. Mirrors StructLit.EndTrivia — captured
@@ -1047,7 +1065,7 @@ type TestDecl struct {
 	// real clock. nil means the real clock.
 	//
 	// An expression rather than a keyword so the declaration is the same
-	// shape as its neighbours `boot` and `setup` — and so a typo is an
+	// shape as its neighbors `boot` and `setup` — and so a typo is an
 	// ordinary "unknown variant" diagnostic, and editors highlight it
 	// like any other enum access.
 	//
@@ -1560,7 +1578,8 @@ type StructLit struct {
 	TypeName TypeExpr
 	Fields   []StructFieldVal
 	// EmptyMap is analyzer-filled: the literal is `Name{}` and Name is a
-	// type over a map, so it builds that type's empty map.
+	// type over a map or a subtype of one, so it builds that type's empty
+	// map.
 	EmptyMap bool
 	// Positional holds the elements of a named literal written without a
 	// field name, `Student{&1.first, &1.second}`, each with an empty Name,
@@ -2283,7 +2302,7 @@ type AttachedTestAfter struct {
 // than partial.
 //
 // It lives here, and not beside either caller, because there are two callers
-// and this rule decides observable behaviour: `internal/frontend` and
+// and this rule decides observable behavior: `internal/frontend` and
 // `internal/irbuild` both read a group's clock from it. Two copies could
 // disagree about which clock a group runs under, which is a wrong ANSWER and
 // not a refusal. rt links no front end, so the rule cannot live there.

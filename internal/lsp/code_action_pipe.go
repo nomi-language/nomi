@@ -2,6 +2,7 @@ package lsp
 
 import (
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/completion"
 )
 
 // "Convert to pipe" rewrites a call whose first argument is a call, down
@@ -103,7 +104,7 @@ func (r *refactorRequest) convertToPipe(top *ast.Call) (string, string, bool) {
 	if !ok {
 		return "", "", false
 	}
-	line, _ := nodePos(subject)
+	line, _ := completion.NodePos(subject)
 	// Two or more stages are stacked, unless the pipeline is grouped where
 	// it stands: an operand reads better on one line.
 	grouped := !r.standsFree(top) || r.inBareThenBody(top)

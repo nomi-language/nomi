@@ -184,8 +184,8 @@ test result: ok. 1 passed, 0 failed
 - `type UserId Int` is a distinct type: `UserId(5)` builds one, and the pattern
   `UserId(n)` opens it.
 - `subtype Port Int when fn p -> p >= 1` is an Int. A literal Port is
-  checked when compiling; another Int needs `Port.try_from(n)`, an Option.
-  `type Email String when ...` converts to nothing, built alike.
+  checked when compiling; another Int needs `Port.try_from(n)` or the
+  pattern `Port(p)`. `type Email String when ...` converts to nothing.
   `PositiveInt` is `NonNegativeInt and NonZeroInt`. `Int.clamp(n, 0..=10)`
   takes a range subtype.
 - With `n` a `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n - 1` an
@@ -546,12 +546,12 @@ fn boot(startup: Startup) -> Result<App, String>
     Ok(App{greeting: Map.get(startup.env, "GREETING") |> Option.with_default("hello")})
 end
 
-fn greet(name: String) -> String
-    "${App.greeting}, ${name}"
-end
-
 fn main()
     io.print(greet("Ada"))
+end
+
+fn greet(name: String) -> String
+    "${App.greeting}, ${name}"
 end
 
 group "greetings"

@@ -37,7 +37,7 @@ func JSONDiagnostics() bool {
 
 // Render writes the diagnostics to w as the command line shows them: each
 // with its source line and the span underlined, then its hints and related
-// locations, in colour when w is a terminal (rt.ColorEnabledFor). With
+// locations, in color when w is a terminal (rt.ColorEnabledFor). With
 // NOMI_DIAGNOSTICS=short it writes the short form, one line each.
 //
 //	error: type mismatch: expected Int, got String

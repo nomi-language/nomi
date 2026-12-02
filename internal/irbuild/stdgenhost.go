@@ -102,7 +102,7 @@ type stdGenHostSpec struct {
 // stdGenHostSpecs is the whole set, and both rows are one type.
 //
 // `Sender<T>` and `Receiver<T>` are the two halves of `Channel<T>`, and they
-// are TWO ROWS rather than one parameterised entry for the reason opaque.go
+// are TWO ROWS rather than one parameterized entry for the reason opaque.go
 // gives for its ten civil units: each is a distinct Nomi type with a distinct
 // Go type in rt, and the whole point of the split is that a `Receiver` may not
 // be passed where a `Sender` is wanted. One row serving both would make that
@@ -372,12 +372,12 @@ func genHostOf(k kind) (*stdGenHostSpec, []kind, bool) {
 // A per-gen instance has no fields to build — a generic host def is a LEAF,
 // `isDistinct` with `inner: kindInvalid` plus `rtOpaque` — so unlike a generic
 // std STRUCT there is nothing here that can fail after the arguments are
-// admitted. That is why this function has no field guard and its neighbour does.
+// admitted. That is why this function has no field guard and its neighbor does.
 func (g *gen) genHostInstance(spec *stdGenHostSpec, args ...kind) (kind, bool) {
 	defer changingTypes()()
 	if spec == nil {
 		// A caller resolved by (origin, name) and the row is absent. Unreachable
-		// while the table has both channel rows, and honoured rather than
+		// while the table has both channel rows, and honored rather than
 		// asserted for setKindOf's stated reason: a missing row must refuse
 		// everything, not panic the compiler.
 		return kindInvalid, false
@@ -435,8 +435,8 @@ func (g *gen) genHostInstance(spec *stdGenHostSpec, args ...kind) (kind, bool) {
 // Written once rather than twice inline because the two channel halves differ in
 // nothing but the spec, and because the nil-gen case is the load-bearing half:
 // at the stdlib signature boundary only a process-wide instance exists, so a
-// non-neutral argument yields no kind and the field has none. Honoured rather
-// than asserted, exactly as the `Option<T>` field beside it honours its own.
+// non-neutral argument yields no kind and the field has none. Honored rather
+// than asserted, exactly as the `Option<T>` field beside it honors its own.
 func genHostFieldKind(g *gen, spec *stdGenHostSpec, arg kind) kind {
 	k, ok := g.genHostInstance(spec, arg)
 	if !ok {
@@ -547,7 +547,7 @@ var stdMarkerValidated = perStd(func() []bool {
 // channel and for a position with no spelling at all.
 //
 // Resolved against the VALIDATED spec table rather than through a module's
-// anchor, and here that is not an optimisation but the only workable rule:
+// anchor, and here that is not an optimization but the only workable rule:
 // `ChannelClosed` is the `E` of `Sender.send`'s result, so
 // `Sender.send(ch.sender, 7)` mentions it nowhere and `turbofish_test.nomi`
 // does not import it. Requiring the caller's anchor would refuse every send in
@@ -694,7 +694,7 @@ func (g *gen) projectStdMarker(ty *analysis.DistinctType) (kind, bool) {
 // with the name unchanged would not be detected. That is the one limit of this
 // check.
 //
-// The final clause honours rather than asserts a spec naming a bound for a
+// The final clause honors rather than asserts a spec naming a bound for a
 // parameter the declaration does not have: each caller's param-count check
 // already refuses that.
 func boundsMatch(want [][]string, params []ast.TypeParam, wheres []ast.WhereConstraint) bool {

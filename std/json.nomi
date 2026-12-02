@@ -80,9 +80,7 @@ end
 impl JsonObject
     /// The object's keys and values.
     pub fn fields(object: JsonObject) -> Map<String, Json>
-        JsonObject(json) = object
-
-        case json
+        case object
             .Obj(fields) -> fields
             _            -> unreachable "a JsonObject is a Json.Obj"
         end

@@ -109,7 +109,7 @@ func TestCheckProjectDiagnosticsArePinned(t *testing.T) {
 
 	// `Some("")` is NOT None, and ProjectSpec carries the manifest as a
 	// POINTER for exactly this value: a `string` field would make the two
-	// indistinguishable and silently give `Some("")` None's behaviour.
+	// indistinguishable and silently give `Some("")` None's behavior.
 	//
 	// An empty manifest is not a manifest with no sections, it is INVALID —
 	// `[package] name is required (non-empty, non-whitespace)` — so Some

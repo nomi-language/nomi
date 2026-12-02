@@ -1,7 +1,7 @@
 import std::io
 
 // A USER type as an `Iter` source: `impl Iter for Tree`, lowered through
-// rt.UserSeq. Every line prints, so the recorded output pins behaviour
+// rt.UserSeq. Every line prints, so the recorded output pins behavior
 // rather than silence.
 //
 // WHAT EACH GROUP'S OBSERVATION IS A FUNCTION OF, because a fixture can only

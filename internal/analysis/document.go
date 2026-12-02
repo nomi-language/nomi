@@ -41,7 +41,7 @@ type Document struct {
 	// Damaged holds one span per top-level declaration the resilient parse
 	// had to repair (empty for a file that parses cleanly). Nodes inside
 	// these spans are PARTIAL: some of the declaration was never read, so
-	// they carry scopes and symbols but support no judgement about the
+	// they carry scopes and symbols but support no judgment about the
 	// declaration as a whole. analyze() drops type diagnostics inside them
 	// for exactly that reason; see suppressInDamagedSpans.
 	Damaged []parser.Span
@@ -385,8 +385,8 @@ func (dm *DocumentManager) IsOpen(uri string) bool {
 // AnalyzeLatest analyzes uri's latest text unless that text is already
 // analyzed. It returns the version it analyzed and true, or false when
 // there was nothing to do: the document is untracked, already current, or
-// ctx was cancelled before the build started. A build that started runs to
-// completion and is installed even if ctx is cancelled meanwhile, because
+// ctx was canceled before the build started. A build that started runs to
+// completion and is installed even if ctx is canceled meanwhile, because
 // it is newer than the analysis it replaces.
 func (dm *DocumentManager) AnalyzeLatest(ctx context.Context, uri string) (int, bool) {
 	dm.mu.RLock()
@@ -428,7 +428,7 @@ func (dm *DocumentManager) Close(uri string) bool {
 
 // Get returns the open document for the given URI, or nil.
 //
-// Get synchronises only the map lookup. Read the document's fields through
+// Get synchronizes only the map lookup. Read the document's fields through
 // Snapshot from any goroutine that may run alongside analysis.
 func (dm *DocumentManager) Get(uri string) *Document {
 	dm.mu.RLock()
@@ -1312,7 +1312,7 @@ func (dm *DocumentManager) makeRecordingLoaderWithOverride(openURI string, openN
 // signature line, an "unused binding" on a line that reads fine.
 //
 // The rule is per top-level declaration rather than per statement,
-// because the judgements that go wrong are whole-declaration ones. The
+// because the judgments that go wrong are whole-declaration ones. The
 // syntax error itself is unaffected: it comes from Document.Errors, which
 // is byte-identical to what a strict recovery parse reports. Declarations
 // elsewhere in the file are checked and reported as usual.

@@ -74,7 +74,7 @@ func TestIRSiblingLink_ACrossUnitCalleeAndItsDeclarationShareOneSymbol(t *testin
 	t.Setenv("NOMI_RUNNER_CACHE_ROOT", t.TempDir())
 	prog, err := Analyze(irSiblingLinkFixture(t))
 	if err != nil {
-		t.Fatalf("analysing the two-file program: %v", err)
+		t.Fatalf("analyzing the two-file program: %v", err)
 	}
 	res, _, err := GenerateIR(prog)
 	if err != nil {

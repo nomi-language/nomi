@@ -15,7 +15,7 @@ import (
 // TestMain pins what every comparison in this package reads from the process
 // environment, and reads the checks that are only final after m.Run().
 //
-// Test reports are colourized for a terminal, and the two sides of a
+// Test reports are colorized for a terminal, and the two sides of a
 // comparison decide that independently, so NOMI_COLOR is pinned to never.
 //
 // It also reads the corpus-sharing counter, because after m.Run() is the

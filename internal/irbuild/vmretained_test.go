@@ -1534,7 +1534,7 @@ func vmBlockedError(fn *ir.Func, bubbleErr error) error {
 // one bubble's supervisors is unusable from the next bubble.
 //
 // A probe the root gives up on is stopped: its context, which the probe's
-// machine runs over (vm.Machine.StopOn), is cancelled, so a wait wakes and
+// machine runs over (vm.Machine.StopOn), is canceled, so a wait wakes and
 // unwinds through its deferred calls and a computing body stops at its next
 // step. The root waits for it to end, for vmProbeBound again, so it leaves
 // nothing running; a probe that still does not end is left to synctest's

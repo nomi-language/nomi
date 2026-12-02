@@ -5,7 +5,7 @@ end
 
 // `std/tasks.Outcome<T>` in expression and pattern position — a GENERIC std
 // enum whose three variants use all three payload shapes at once: parametric
-// (`Completed T`), absent (`Cancelled`), and CONCRETE-BUT-NAMED
+// (`Completed T`), absent (`Canceled`), and CONCRETE-BUT-NAMED
 // (`Failed Failure`). See internal/irbuild/taskoutcome.go.
 //
 // OBSERVABLE rather than a signature witness, for testdata/dotted_values.nomi's
@@ -16,22 +16,22 @@ end
 //     permuted spec renumbers construction and `case` consistently, so only a
 //     printed value disagrees);
 //   - select the right variant and drop its PAYLOAD;
-//   - discharge the bare `Cancelled` sentinel into the WRONG SPEC. That last one
+//   - discharge the bare `Canceled` sentinel into the WRONG SPEC. That last one
 //     is the reason this file exists at all: before the sentinel became
-//     per-spec, `Outcome.Cancelled` would have been emitted as `rt.None`, which
+//     per-spec, `Outcome.Canceled` would have been emitted as `rt.None`, which
 //     is an `Option` for a type that is not one.
 //
 // # EVERY SPELLING, and why each is a separate row
 //
 // One absent representation was reported under TWO tally keys, selected by
-// nothing but whether the variant carried data — `Outcome.Cancelled` as
+// nothing but whether the variant carried data — `Outcome.Canceled` as
 // `type-qualified reference` and `Outcome.Completed` as `qualified call`. So a
 // fixture with one spelling could not see a fix that composed for that spelling
 // and not the other, and both are here in every position:
 //
-//	Outcome.Cancelled       nullary, qualified      was `type-qualified reference`
+//	Outcome.Canceled        nullary, qualified      was `type-qualified reference`
 //	Outcome.Completed(42)   positional, qualified   was `qualified call`
-//	.Cancelled / .Completed dot shorthand           already lowered
+//	.Canceled / .Completed  dot shorthand           already lowered
 //	Outcome.Failed(...)     NAMED payload           the fourth payload shape
 //
 // The dot-shorthand rows and the pattern rows already lowered before this file
@@ -47,7 +47,7 @@ end
 fn value_of(o: Outcome<Int>) -> Int
     case o
         Outcome.Completed(v) -> v
-        Outcome.Cancelled    -> -1
+        Outcome.Canceled     -> -1
         Outcome.Failed(_)    -> -2
     end
 end
@@ -57,7 +57,7 @@ end
 fn tag_of(o: Outcome<Int>) -> String
     case o
         .Completed(_) -> "completed"
-        .Cancelled    -> "cancelled"
+        .Canceled     -> "canceled"
         .Failed(_)    -> "failed"
     end
 end
@@ -70,7 +70,7 @@ fn why(o: Outcome<Int>) -> String
         Outcome.Failed(.Panicked(m)) -> "panicked:${m}"
         Outcome.Failed(.Errored(m))  -> "errored:${m}"
         Outcome.Completed(_)         -> "none"
-        Outcome.Cancelled            -> "none"
+        Outcome.Canceled             -> "none"
     end
 end
 
@@ -80,18 +80,18 @@ end
 fn label(o: Outcome<String>) -> String
     case o
         Outcome.Completed(s) -> s
-        Outcome.Cancelled    -> "(cancelled)"
+        Outcome.Canceled     -> "(canceled)"
         Outcome.Failed(_)    -> "(failed)"
     end
 end
 
 // The bare variant NESTED inside a prelude variant, so the descent reaches it
 // rather than stopping at the `Option` — and so the two sentinels (`None` and
-// `Outcome.Cancelled`) are both live in one expression.
+// `Outcome.Canceled`) are both live in one expression.
 fn nested(m: Option<Outcome<Int>>) -> Int
     case m
         Some(Outcome.Completed(v)) -> v
-        Some(Outcome.Cancelled)    -> -1
+        Some(Outcome.Canceled)     -> -1
         Some(Outcome.Failed(_))    -> -2
         None                       -> -3
     end
@@ -126,7 +126,7 @@ end
 
 fn main()
     done: Outcome<Int> = Outcome.Completed(42)
-    stopped: Outcome<Int> = Outcome.Cancelled
+    stopped: Outcome<Int> = Outcome.Canceled
     broke = broke_with("boom")
 
     io.print("done = ${value_of(done)}")
@@ -156,11 +156,11 @@ fn main()
 
     // A second type argument.
     io.print("label = ${label(Outcome.Completed("hello"))}")
-    io.print("label cancelled = ${label(Outcome.Cancelled)}")
+    io.print("label canceled = ${label(Outcome.Canceled)}")
 
     // Nested inside a prelude variant, with both sentinels live.
     io.print("nested done = ${nested(Some(Outcome.Completed(5)))}")
-    io.print("nested stopped = ${nested(Some(Outcome.Cancelled))}")
+    io.print("nested stopped = ${nested(Some(Outcome.Canceled))}")
     io.print("nested none = ${nested(None)}")
 
     // EQUALITY over values built through each spelling, so the reference arm and
@@ -169,8 +169,8 @@ fn main()
     // were discharged into the wrong spec.
     io.print("same = ${Outcome.Completed(42) == done}")
     io.print("differ = ${Outcome.Completed(43) == done}")
-    io.print("bare same = ${Outcome.Cancelled == stopped}")
-    io.print("cross = ${Outcome.Cancelled == done}")
+    io.print("bare same = ${Outcome.Canceled == stopped}")
+    io.print("cross = ${Outcome.Canceled == done}")
     io.print("qualified agrees = ${qualified_done == Outcome.Completed(7)}")
     io.print("failed same = ${broke_with("boom") == broke}")
     io.print("failed differ = ${panicked_with("boom") == broke}")

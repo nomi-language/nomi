@@ -26,7 +26,7 @@ package irbuild
 // reach. So the sibling trees need marking of their own.
 //
 // THE CHECK IS A COUNT WITH A POSITIVE CONTROL, not an inspection of the call
-// graph. The same source is analysed twice, once AS the entry and once as a
+// graph. The same source is analyzed twice, once AS the entry and once as a
 // SIBLING of a trivial entry, and the two mark counts are compared. A zero
 // beside a non-zero settles it in one reading, and neither number is predicted
 // from the code.
@@ -66,7 +66,7 @@ func tailMarkCount(nodes []ast.Node) int {
 }
 
 // siblingTailLib is the module under measurement. `down` is tail-recursive, so
-// a correctly analysed tree has at least one mark in it.
+// a correctly analyzed tree has at least one mark in it.
 const siblingTailLib = `pub fn down(n: Int, acc: Int) -> Int
   if n <= 0 then
     acc
@@ -109,13 +109,13 @@ func twoModuleFixture(t *testing.T) (entry, lib string) {
 func TestSiblingTail_ASiblingModuleGetsItsTailCallsMarked(t *testing.T) {
 	entry, lib := twoModuleFixture(t)
 
-	// POSITIVE CONTROL: the identical source analysed AS an entry. If this is
+	// POSITIVE CONTROL: the identical source analyzed AS an entry. If this is
 	// zero the fixture is wrong — `down`'s recursive call is not tail-marked
 	// for some reason having nothing to do with sibling plumbing — and the
 	// comparison below would read a broken fixture as a fixed defect.
 	asEntry, err := Analyze(lib)
 	if err != nil {
-		t.Fatalf("analysing lib.nomi as an entry: %v", err)
+		t.Fatalf("analyzing lib.nomi as an entry: %v", err)
 	}
 	control := tailMarkCount(asEntry.Entry().Nodes)
 	if control == 0 {
@@ -126,7 +126,7 @@ func TestSiblingTail_ASiblingModuleGetsItsTailCallsMarked(t *testing.T) {
 
 	prog, err := Analyze(entry)
 	if err != nil {
-		t.Fatalf("analysing main.nomi: %v", err)
+		t.Fatalf("analyzing main.nomi: %v", err)
 	}
 	var sibling *Module
 	for i := range prog.Modules {

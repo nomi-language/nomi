@@ -119,7 +119,7 @@ type Hooks struct {
 // durations are the read, read-header, write, idle and shutdown timeouts
 // in nanoseconds, 0 for Go's default (none); limits are the most header
 // bytes and the most values one header may hold, 0 for Go's defaults.
-// flags are keep-alives, answering `OPTIONS *` itself, and honouring
+// flags are keep-alives, answering `OPTIONS *` itself, and honoring
 // client priority. protocols is HTTP/1, HTTP/2 and unencrypted HTTP/2,
 // used when hasProtocols; http2 and http2Flags are an Http2Options' parts
 // (http2Config). An Err is an http.Error variant's name and fields.

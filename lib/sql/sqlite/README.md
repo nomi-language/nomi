@@ -63,7 +63,7 @@ end
   `begin` from another task meanwhile waits for the transaction to end,
   then runs outside it; it never fails for it, and never joins it. The wait
   lasts as long as the waiting task's context allows: past a
-  `Context.with_timeout` deadline, or once the task is cancelled, it is
+  `Context.with_timeout` deadline, or once the task is canceled, it is
   `Err(.Timeout)`. So keep transactions short, and inside one use only the
   `Conn` its `begin` returned: a statement the transaction's own task sends
   through the shared `Conn` waits for that same transaction, until the

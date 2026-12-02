@@ -16,6 +16,12 @@ program runs.
 ## Binding patterns and guards
 
 ```nomi-run
+fn main()
+    dbg label("")
+    dbg label("hello")
+    dbg label("hello there, world")
+end
+
 fn label(text: String) -> String
     case String.length(text)
         0             -> "empty"
@@ -23,17 +29,11 @@ fn label(text: String) -> String
         n             -> "${n} characters"
     end
 end
-
-fn main()
-    dbg label("")
-    dbg label("hello")
-    dbg label("hello there, world")
-end
 ```
 <!-- expect
-dbg line 10: label("") = "empty"
-dbg line 11: label("hello") = "5 characters"
-dbg line 12: label("hello there, world") = "long, 18 characters"
+dbg line 2: label("") = "empty"
+dbg line 3: label("hello") = "5 characters"
+dbg line 4: label("hello there, world") = "long, 18 characters"
 -->
 
 Each arm starts its own line. An arm whose `->` ends its line takes the lines
@@ -72,21 +72,21 @@ enum Shape
     Rectangle {width: Float, height: Float}
 end
 
+fn main()
+    dbg area(.Circle(3.0))
+    dbg area(.Rectangle{width: 4.0, height: 5.0})
+end
+
 fn area(s: Shape) -> Float
     case s
         .Circle(r)                  -> r * r * 3.14159
         .Rectangle{width:, height:} -> width * height
     end
 end
-
-fn main()
-    dbg area(.Circle(3.0))
-    dbg area(.Rectangle{width: 4.0, height: 5.0})
-end
 ```
 <!-- expect
-dbg line 14: area(.Circle(3.0)) = 28.27431
-dbg line 15: area(.Rectangle{width: 4.0, height: 5.0}) = 20.0
+dbg line 7: area(.Circle(3.0)) = 28.27431
+dbg line 8: area(.Rectangle{width: 4.0, height: 5.0}) = 20.0
 -->
 
 `.Circle(r)` matches a circle and names its radius `r`.
@@ -103,6 +103,13 @@ and items after the `..` are named from the end. Over a set it checks which
 values the set holds:
 
 ```nomi-run
+fn main()
+    dbg first_two(["hello", "big", "world"])
+    dbg last([1, 2, 3])
+    dbg access(["viewer", "editor"])
+    dbg access(["viewer"])
+end
+
 fn first_two(words: List<String>) -> String
     case words
         []         -> "no words"
@@ -125,19 +132,12 @@ fn access(roles: Set<String>) -> String
         _                        -> "read only"
     end
 end
-
-fn main()
-    dbg first_two(["hello", "big", "world"])
-    dbg last([1, 2, 3])
-    dbg access(["viewer", "editor"])
-    dbg access(["viewer"])
-end
 ```
 <!-- expect
-dbg line 25: first_two(["hello", "big", "world"]) = "hello big"
-dbg line 26: last([1, 2, 3]) = Some(3)
-dbg line 27: access(["viewer", "editor"]) = "write and read"
-dbg line 28: access(["viewer"]) = "read only"
+dbg line 2: first_two(["hello", "big", "world"]) = "hello big"
+dbg line 3: last([1, 2, 3]) = Some(3)
+dbg line 4: access(["viewer", "editor"]) = "write and read"
+dbg line 5: access(["viewer"]) = "read only"
 -->
 
 `[a, b, ..]` matches a list of two or more items and ignores the rest;
@@ -199,11 +199,9 @@ enum Shape
     Rectangle {width: Float, height: Float}
 end
 
-fn area(s: Shape) -> Float
-    case s
-        .Circle(r)                  -> r * r * 3.0
-        .Rectangle{width:, height:} -> width * height
-    end
+fn main()
+    dbg describe(.Rectangle{width: 2.0, height: 2.0})
+    dbg describe(.Circle(1.0))
 end
 
 fn describe(s: Shape) -> String
@@ -213,14 +211,16 @@ fn describe(s: Shape) -> String
     end
 end
 
-fn main()
-    dbg describe(.Rectangle{width: 2.0, height: 2.0})
-    dbg describe(.Circle(1.0))
+fn area(s: Shape) -> Float
+    case s
+        .Circle(r)                  -> r * r * 3.0
+        .Rectangle{width:, height:} -> width * height
+    end
 end
 ```
 <!-- expect
-dbg line 21: describe(.Rectangle{width: 2.0, height: 2.0}) = "a square of area 4.0"
-dbg line 22: describe(.Circle(1.0)) = "a shape of area 3.0"
+dbg line 7: describe(.Rectangle{width: 2.0, height: 2.0}) = "a square of area 4.0"
+dbg line 8: describe(.Circle(1.0)) = "a shape of area 3.0"
 -->
 
 The first arm reads `width` and `height`, and passes the whole rectangle to
@@ -240,8 +240,10 @@ instead ([Type annotations](/bindings-and-expressions/#type-annotations)).
 - `as` binds looser than `or`: `A or B as x` names the value whichever
   alternative matched. To name one alternative, use parentheses:
   `(A as a) or B`.
-- The pattern doesn't narrow the name: `Ok(_) as r` over a
-  `Result<Int, String>` binds a `Result<Int, String>`.
+- The pattern narrows the name to no variant: `Ok(_) as r` over a
+  `Result<Int, String>` binds a `Result<Int, String>`. A pattern that
+  proves a [subtype](/validated-types-and-subtypes/#narrowing) does narrow it:
+  `[_, ..] as all` over a list binds a `NonEmptyList`.
 - It must add a name: `_ as x` is an error that asks for `x`.
 - A guard's names come from the pattern, and the guard applies to the
   whole arm.
@@ -263,6 +265,11 @@ enum Shape
     Rectangle {width: Float, height: Float}
 end
 
+fn main()
+    dbg size(.Square(12.0))
+    dbg size(.Circle(2.0))
+end
+
 fn size(s: Shape) -> String
     case s
         .Circle(r) or .Square(r) when r > 10.0 -> "big, ${r} across"
@@ -270,15 +277,10 @@ fn size(s: Shape) -> String
         .Rectangle{width:, height:}            -> "${width} by ${height}"
     end
 end
-
-fn main()
-    dbg size(.Square(12.0))
-    dbg size(.Circle(2.0))
-end
 ```
 <!-- expect
-dbg line 16: size(.Square(12.0)) = "big, 12.0 across"
-dbg line 17: size(.Circle(2.0)) = "2.0 across"
+dbg line 8: size(.Square(12.0)) = "big, 12.0 across"
+dbg line 9: size(.Circle(2.0)) = "2.0 across"
 -->
 
 Every alternative must bind the same names, with the same types. Here both
@@ -303,21 +305,21 @@ enum Block
     Text String
 end
 
-fn closes(c: Codepoint) -> Bool
-    c is (')' or ']' or '}')
-end
-
 fn main()
     blocks = [Block.Item("milk"), .Text("note"), .Item("eggs")]
     dbg blocks |> Iter.count_by(&(&1 is .Item(_)))
     dbg closes(']')
     dbg not Some(3) is None
 end
+
+fn closes(c: Codepoint) -> Bool
+    c is (')' or ']' or '}')
+end
 ```
 <!-- expect
-dbg line 12: blocks |> Iter.count_by(&(&1 is .Item(_))) = 2
-dbg line 13: closes(']') = True
-dbg line 14: not Some(3) is None = True
+dbg line 8: blocks |> Iter.count_by(&(&1 is .Item(_))) = 2
+dbg line 9: closes(']') = True
+dbg line 10: not Some(3) is None = True
 -->
 
 An `or` pattern after `is` goes in parentheses, since a bare `or` there joins
@@ -337,12 +339,9 @@ Nomi uses two enums for operations that might not have a result:
 Both types and their variants are always available. You do not import them.
 
 ```nomi-run
-fn lookup(id: Int) -> Option<String>
-    case id
-        1 -> Some("Alice")
-        2 -> Some("Bob")
-        _ -> None
-    end
+fn main()
+    dbg name_for(1)
+    dbg name_for(99)
 end
 
 fn name_for(id: Int) -> String
@@ -352,25 +351,26 @@ fn name_for(id: Int) -> String
     end
 end
 
-fn main()
-    dbg name_for(1)
-    dbg name_for(99)
+fn lookup(id: Int) -> Option<String>
+    case id
+        1 -> Some("Alice")
+        2 -> Some("Bob")
+        _ -> None
+    end
 end
 ```
 <!-- expect
-dbg line 17: name_for(1) = "Alice"
-dbg line 18: name_for(99) = "unknown"
+dbg line 2: name_for(1) = "Alice"
+dbg line 3: name_for(99) = "unknown"
 -->
 
 For a quick check of a single pattern, `if` can match it directly. The names
 the pattern binds exist only in the first branch:
 
 ```nomi-run
-fn lookup(id: Int) -> Option<String>
-    case id
-        1 -> Some("Alice")
-        _ -> None
-    end
+fn main()
+    dbg label_for(1)
+    dbg label_for(9)
 end
 
 fn label_for(id: Int) -> String
@@ -381,21 +381,24 @@ fn label_for(id: Int) -> String
     end
 end
 
-fn main()
-    dbg label_for(1)
-    dbg label_for(9)
+fn lookup(id: Int) -> Option<String>
+    case id
+        1 -> Some("Alice")
+        _ -> None
+    end
 end
 ```
 <!-- expect
-dbg line 17: label_for(1) = "Alice"
-dbg line 18: label_for(9) = "unknown"
+dbg line 2: label_for(1) = "Alice"
+dbg line 3: label_for(9) = "unknown"
 -->
 
 ## Passing failures up
 
 ```nomi-run
-fn safe_div(a: Int, b: Int) -> Result<Int, String>
-    if b == 0 then Err("div by zero") else Ok(a / b)
+fn main()
+    dbg calculate(100, 5)
+    dbg calculate(100, 0)
 end
 
 fn calculate(x: Int, y: Int) -> Result<Int, String>
@@ -404,14 +407,13 @@ fn calculate(x: Int, y: Int) -> Result<Int, String>
     Ok(ratio + 1)
 end
 
-fn main()
-    dbg calculate(100, 5)
-    dbg calculate(100, 0)
+fn safe_div(a: Int, b: Int) -> Result<Int, String>
+    if b == 0 then Err("div by zero") else Ok(a / b)
 end
 ```
 <!-- expect
-dbg line 12: calculate(100, 5) = Ok(11)
-dbg line 13: calculate(100, 0) = Err("div by zero")
+dbg line 2: calculate(100, 5) = Ok(11)
+dbg line 3: calculate(100, 0) = Err("div by zero")
 -->
 
 A `?` after an `Option` or `Result` value gives you the value inside, or returns
@@ -427,8 +429,10 @@ In `calculate(100, 0)`, the second `safe_div` fails, so `calculate` returns
 `main` can return `Result<Unit, E>`, and then you can use `?` in it:
 
 ```nomi-run error
-fn safe_div(a: Int, b: Int) -> Result<Int, String>
-    if b == 0 then Err("div by zero") else Ok(a / b)
+fn main() -> Result<Unit, String>
+    ratio = calculate(100, 0)?
+    dbg ratio
+    Ok(Unit)
 end
 
 fn calculate(x: Int, y: Int) -> Result<Int, String>
@@ -437,10 +441,8 @@ fn calculate(x: Int, y: Int) -> Result<Int, String>
     Ok(ratio + 1)
 end
 
-fn main() -> Result<Unit, String>
-    ratio = calculate(100, 0)?
-    dbg ratio
-    Ok(Unit)
+fn safe_div(a: Int, b: Int) -> Result<Int, String>
+    if b == 0 then Err("div by zero") else Ok(a / b)
 end
 ```
 <!-- expect
@@ -467,16 +469,6 @@ To parse a list of inputs, map each one to a `Result` and end the pipe with
 `Result.collect()?`:
 
 ```nomi-run
-fn parse(text: String) -> Result<Int, String>
-    Option.to_result(String.to_int(text), "not a number: ${text}")
-end
-
-fn total(inputs: List<String>) -> Result<Int, String>
-    numbers = inputs |> Iter.map(parse) |> Result.collect()?
-
-    Ok(Iter.sum(numbers))
-end
-
 fn main()
     dbg total(["1", "2", "3"])
     dbg total(["1", "x", "y"])
@@ -489,12 +481,22 @@ fn main()
     dbg numbers
     dbg errors
 end
+
+fn total(inputs: List<String>) -> Result<Int, String>
+    numbers = inputs |> Iter.map(parse) |> Result.collect()?
+
+    Ok(Iter.sum(numbers))
+end
+
+fn parse(text: String) -> Result<Int, String>
+    Option.to_result(String.to_int(text), "not a number: ${text}")
+end
 ```
 <!-- expect
-dbg line 12: total(["1", "2", "3"]) = Ok(6)
-dbg line 13: total(["1", "x", "y"]) = Err("not a number: x")
-dbg line 20: numbers = [1]
-dbg line 21: errors = ["not a number: x", "not a number: y"]
+dbg line 2: total(["1", "2", "3"]) = Ok(6)
+dbg line 3: total(["1", "x", "y"]) = Err("not a number: x")
+dbg line 10: numbers = [1]
+dbg line 11: errors = ["not a number: x", "not a number: y"]
 -->
 
 `Result.collect` gives the list of values when every input parsed. Otherwise it
@@ -538,12 +540,10 @@ enum PortError
     Invalid String
 end
 
-fn parse_port(text: Option<String>) -> Result<Int, PortError>
-    Some(raw) = text else return Err(.Missing)
-
-    Some(n) = String.to_int(raw) else return Err(.Invalid(raw))
-
-    Ok(n)
+fn main()
+    dbg port(Some("3000"))
+    dbg port(Some("eighty"))
+    dbg port(None)
 end
 
 fn port(text: Option<String>) -> Result<Int, String>
@@ -555,16 +555,18 @@ fn port(text: Option<String>) -> Result<Int, String>
     Ok(n)
 end
 
-fn main()
-    dbg port(Some("3000"))
-    dbg port(Some("eighty"))
-    dbg port(None)
+fn parse_port(text: Option<String>) -> Result<Int, PortError>
+    Some(raw) = text else return Err(.Missing)
+
+    Some(n) = String.to_int(raw) else return Err(.Invalid(raw))
+
+    Ok(n)
 end
 ```
 <!-- expect
-dbg line 24: port(Some("3000")) = Ok(3000)
-dbg line 25: port(Some("eighty")) = Err("bad port: eighty")
-dbg line 26: port(None) = Ok(8080)
+dbg line 7: port(Some("3000")) = Ok(3000)
+dbg line 8: port(Some("eighty")) = Err("bad port: eighty")
+dbg line 9: port(None) = Ok(8080)
 -->
 
 When the value matches, the names in the pattern can be used for the rest of
@@ -603,14 +605,6 @@ Spec: [Bindings with `else`](/spec/patterns/#bindings-with-else).
 A `!` written right after an expression unwraps its `Option` or `Result`:
 
 ```nomi-run error
-fn half(n: Int) -> Result<Int, String>
-    if n % 2 == 0 then
-        Ok(n / 2)
-    else
-        Err("${n} is odd")
-    end
-end
-
 fn main()
     ages = {"Ada" => 36, "Grace" => 45}
     dbg Map.get(ages, "Ada")!
@@ -618,18 +612,26 @@ fn main()
     dbg "8" |> String.to_int()!
     dbg Map.get(ages, "Alan")!
 end
+
+fn half(n: Int) -> Result<Int, String>
+    if n % 2 == 0 then
+        Ok(n / 2)
+    else
+        Err("${n} is odd")
+    end
+end
 ```
 <!-- expect
-dbg line 11: Map.get(ages, "Ada")! = 36
-dbg line 12: half(10)! = 5
-dbg line 13: "8" |> String.to_int()! = 8
-line 14: `Map.get(ages, "Alan")` found nothing
+dbg line 3: Map.get(ages, "Ada")! = 36
+dbg line 4: half(10)! = 5
+dbg line 5: "8" |> String.to_int()! = 8
+line 6: `Map.get(ages, "Alan")` found nothing
 -->
 
 `Map.get(ages, "Ada")!` is `36`, not `Some(36)`. When the value is `None` or
 `Err`, the program stops at that line and quotes the expression. A `None`
 says it found nothing, as above, and an `Err` shows the error: `half(3)!`
-stops with ``line 12: `half(3)` failed: 3 is odd``.
+stops with ``line 4: `half(3)` failed: 3 is odd``.
 
 Use `!` when a failure would be a bug in your own code: the arguments are
 constants, the key came from the map itself, or the input was checked

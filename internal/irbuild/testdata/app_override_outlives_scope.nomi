@@ -49,7 +49,7 @@ fn supervisor_spawn() -> Unit
     Unit
 end
 
-// PRODUCER 2: `Supervisor.spawn_all`, which is the same enrolment per item.
+// PRODUCER 2: `Supervisor.spawn_all`, which is the same enrollment per item.
 fn supervised_each(_n: Int) -> Unit
     timer.sleep(Duration.milliseconds(60))
     _ = Sender.send(Cfg.done.sender, Cfg.tag)

@@ -15,7 +15,9 @@ package main
 //	            for each of the program's exported functions
 //	            (vmhost.Program.WebDeclarations)
 //	index.html  a page that mounts a terminal on its data-nomi-program
-//	            element, with no inline script
+//	            element, with no inline script, and for a program that
+//	            draws (vmhost.ClassDisplay) a canvas of the stage's shape
+//	            in that element, which the terminal hands the program
 //	locales/    for a program that lists its locales, one <tag>.nomil per
 //	            listed locale `[i18n].web_embedded` leaves out: its CLDR
 //	            numbers and lists and its translations, which the
@@ -279,14 +281,17 @@ func checkWebOut(out, static string) error {
 }
 
 // webLargeModule is the size over which `--web` says how to serve app.wasm.
-const webLargeModule = 20 << 20
+// The runner alone is about 20 MiB, so the note is for a program whose
+// image or embedded files add several more.
+const webLargeModule = 24 << 20
 
 var webIndexTemplate = template.Must(template.New("index.html").Parse(webIndexHTML))
 
 // writeWebFolder writes the folder b.out for the js/wasm runner at runner,
 // image, the TypeScript declarations decls and the locale files, and copies
-// the static files in.
-func writeWebFolder(b buildArgs, runner string, image []byte, sources []vmhost.EmbedSource, decls string, locales map[string][]byte, static webStatic, stderr io.Writer) error {
+// the static files in. The page of a program that draws has a canvas of the
+// stage's shape.
+func writeWebFolder(b buildArgs, runner string, image []byte, sources []vmhost.EmbedSource, decls string, locales map[string][]byte, draws bool, static webStatic, stderr io.Writer) error {
 	imageSize, err := imageLen(image)
 	if err != nil {
 		return fmt.Errorf("nomi build: %w", err)
@@ -315,7 +320,11 @@ func writeWebFolder(b buildArgs, runner string, image []byte, sources []vmhost.E
 	module = append(module, image...)
 	var index bytes.Buffer
 	title := strings.TrimSuffix(filepath.Base(b.entry), ".nomi")
-	if err := webIndexTemplate.Execute(&index, struct{ Title string }{title}); err != nil {
+	page := struct {
+		Title string
+		Draws bool
+	}{title, draws}
+	if err := webIndexTemplate.Execute(&index, page); err != nil {
 		return err
 	}
 	contents := map[string][]byte{

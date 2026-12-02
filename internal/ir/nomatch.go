@@ -17,7 +17,7 @@ package ir
 // so with no instruction there the reader would either FABRICATE the trap
 // (putting a Nomi-observable fault below the instruction set) or read the
 // `case`'s line off an EMPTY block that exists only so a line can be read off
-// it, which is a node modelling one consumer.
+// it, which is a node modeling one consumer.
 //
 // THE FAULT IS THE NOMI SEMANTIC AND THE TEXT IS IN rt, which is what makes
 // this an instruction rather than a consumer's device: no arm matching is a

@@ -15,16 +15,16 @@ parameters. You don't usually write the types at the call. Nomi works them out
 from the arguments:
 
 ```nomi-run
-fn pair<T, U>(first: T, second: U) -> (T, U)
-    (first, second)
-end
-
 fn main()
     dbg pair("age", 30)
 end
+
+fn pair<T, U>(first: T, second: U) -> (T, U)
+    (first, second)
+end
 ```
 <!-- expect
-dbg line 6: pair("age", 30) = ("age", 30)
+dbg line 2: pair("age", 30) = ("age", 30)
 -->
 
 In this call, `T` is `String` and `U` is `Int`. Another call can use
@@ -67,13 +67,6 @@ compared." `Comparable` is an interface. The
 [next chapter](/interfaces-and-dispatch/) explains interfaces.
 
 ```nomi-run
-fn first_two_sorted<T>(xs: List<T>) -> List<T> where T: Comparable
-    xs
-    |> Iter.sort()
-    |> Iter.take(2)
-    |> Iter.to_list()
-end
-
 fn main()
     first_two_sorted([3, 1, 4, 1, 5, 9, 2, 6])
     |> dbg
@@ -81,10 +74,17 @@ fn main()
     first_two_sorted(["banana", "apple", "cherry"])
     |> dbg
 end
+
+fn first_two_sorted<T>(xs: List<T>) -> List<T> where T: Comparable
+    xs
+    |> Iter.sort()
+    |> Iter.take(2)
+    |> Iter.to_list()
+end
 ```
 <!-- expect
-dbg line 10: first_two_sorted([3, 1, 4, 1, 5, 9, 2, 6]) = [1, 1]
-dbg line 13: first_two_sorted(["banana", "apple", "cherry"]) = ["apple", "banana"]
+dbg line 3: first_two_sorted([3, 1, 4, 1, 5, 9, 2, 6]) = [1, 1]
+dbg line 6: first_two_sorted(["banana", "apple", "cherry"]) = ["apple", "banana"]
 -->
 
 [`Int`](/reference/int/) and [`String`](/reference/strings/#type-string) both

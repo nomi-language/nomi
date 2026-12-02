@@ -91,7 +91,7 @@ type hostFn struct {
 	params []kind
 	result kind
 	// takesFrame is set when the rt function's first Go parameter is the frame.
-	// A host fn needs one exactly when its behaviour depends on the activation
+	// A host fn needs one exactly when its behavior depends on the activation
 	// rather than only on its arguments — `timer.sleep` waits on the frame's
 	// cancellation context — and it is read off the SIGNATURE rather than
 	// declared, so the table cannot claim a frame the implementation does not
@@ -275,6 +275,7 @@ var hostPackages = [...]struct{ path, local string }{
 	{systemHostPath, "stdsystem"},
 	{compressHostPath, "stdcompress"},
 	{terminalHostPath, "stdterminal"},
+	{canvasHostPath, "stdcanvas"},
 	{wasmHostPath, "stdwasm"},
 }
 
@@ -317,6 +318,11 @@ const compressHostPath = "github.com/nomi-language/nomi/internal/stdcompress"
 // modes, over golang.org/x/term and golang.org/x/sys. Its boundary is
 // Bool, Int, Int64, String and io.Error.
 const terminalHostPath = "github.com/nomi-language/nomi/internal/stdterminal"
+
+// canvasHostPath is std/canvas/host's implementation: the display a
+// machine's host gives it. Its boundary is List<Int>, List<String> and
+// Unit.
+const canvasHostPath = "github.com/nomi-language/nomi/internal/stdcanvas"
 
 // csvHostPath is std/csv/host's implementation: a CSV reader over a
 // Reader, over Go's encoding/csv, and one record written as CSV. Its
@@ -411,7 +417,7 @@ const httpHostPath = "github.com/nomi-language/nomi/internal/stdhttp"
 // `github.com/rivo/uniseg`, which WAS allowed in rt for `String.length`.
 const stringsHostPath = "github.com/nomi-language/nomi/internal/stdstrings"
 
-// regexHostPath is std/regex's host implementation: the marshalling surface
+// regexHostPath is std/regex's host implementation: the marshaling surface
 // between a CO-LOCATED ADAPTER and rt's shapes.
 //
 // The SIXTH host package, and its reason is a FOURTH one. The first five are
@@ -426,7 +432,7 @@ const stringsHostPath = "github.com/nomi-language/nomi/internal/stdstrings"
 // one file. A REIMPLEMENTATION in rt is also declined, although `regexp` is the
 // Go standard library and would cost rt no require: it would be a second regex
 // implementation to keep in agreement with the first. One implementation, two
-// marshalling surfaces, which is nomi/stdstrings' arrangement.
+// marshaling surfaces, which is nomi/stdstrings' arrangement.
 //
 // The handle TYPE nevertheless lives in rt (`rt.Regex`), and rt/regexhandle.go
 // says why.
@@ -639,7 +645,7 @@ func listKindOfGoType(t reflect.Type) kind {
 		return kindInvalid
 	}
 	// A non-neutral element cannot occur here (every kind kindOfGoType answers
-	// is neutral), and the decline is honoured rather than assumed away: a
+	// is neutral), and the decline is honored rather than assumed away: a
 	// *compKind interned in no gen would be a kind no call site could match.
 	k, shared := sharedListKind(elem)
 	if !shared {
@@ -706,7 +712,7 @@ type stdFunc struct {
 	// Reading through the pointer is not a relaxation of the pessimism, it is
 	// the pessimism applied at the right TIME. A body lowered before the
 	// accessor exists still refuses; lowerStdlibModule's fixed point re-lowers
-	// it afterwards.
+	// it afterward.
 	canon *stdFunc
 
 	// rtCall is set for a `host fn` the host tables bind: the name
@@ -807,7 +813,7 @@ type stdlibIndex struct {
 	// scope and AST this module's own lowering used.
 	//
 	// RETAINED RATHER THAN RE-DERIVED, and that is a correctness requirement
-	// rather than an optimisation. Calling stdModuleContext again would call
+	// rather than an optimization. Calling stdModuleContext again would call
 	// std.Load() again and resolve an instance against a second analysis, whose
 	// candidate set must then match the one behind the cached module in the
 	// SAME program or an instance body references a function the program does
@@ -1787,7 +1793,7 @@ func (x *stdlibIndex) underlay(earlier *stdlibIndex) {
 	x.byID = byID
 	// The earlier slice is ALIASED rather than copied, and that is sound
 	// because underlay runs after every local add and nothing appends to a
-	// local set afterwards. An append on the earlier index for a later module
+	// local set afterward. An append on the earlier index for a later module
 	// writes past this alias's length, so it cannot be seen here.
 	// The earlier map cloned whole and this module's own sets laid over it,
 	// which is the map the per-key fill would build: a key keeps its own set

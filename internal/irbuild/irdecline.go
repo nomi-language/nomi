@@ -238,7 +238,7 @@ func (dc *declineCensus) suspend() (resume func()) {
 
 // aside runs build, a lowering nested in the open attempt that is no part
 // of it, with the attempt's census set aside: what build notes reaches no
-// hook, and the attempt's own record is as it was afterwards.
+// hook, and the attempt's own record is as it was afterward.
 func (dc *declineCensus) aside(build func()) {
 	defer dc.suspend()()
 	build()

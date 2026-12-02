@@ -4,10 +4,10 @@ import "github.com/nomi-language/nomi/internal/analysis"
 
 // The two questions `Debug.inspect` at a statically known receiver asks.
 //
-// `Debug.inspect` is a real interface method: it dispatches and honours a
+// `Debug.inspect` is a real interface method: it dispatches and honors a
 // hand-written `impl Debug`. It is not the rendering of an assertion's
 // `values:` row, which is `rt.RowText` (rt/render.go), a structural rendering
-// that honours only a hand-written `impl Debug`. The two disagree for shapes
+// that honors only a hand-written `impl Debug`. The two disagree for shapes
 // the corpus contains: a struct's row sorts its fields by name and its Debug
 // keeps declaration order. So a Debug rendering is not built out of the
 // row's renderer.

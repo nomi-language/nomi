@@ -97,7 +97,7 @@ func TestCall_RefusesArgumentsTheParameterCannotHold(t *testing.T) {
 		{"check", []any{"one"}, "want an Int"},
 		{"check", []any{uint64(1) << 63}, "does not fit an Int"},
 		{"cost", []any{vmhost.Fields{"weight": 1.0}, 1.0}, "missing field distance"},
-		{"cost", []any{vmhost.Fields{"weight": 1.0, "distance": 1, "colour": "red"}, 1.0}, "colour"},
+		{"cost", []any{vmhost.Fields{"weight": 1.0, "distance": 1, "color": "red"}, 1.0}, "color"},
 		{"check", []any{1, 2}, "takes 1 argument"},
 		{"nowhere", nil, "declares no function nowhere"},
 	} {

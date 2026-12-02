@@ -1,0 +1,381 @@
+---
+title: "4. Words"
+description: "Learn Programming with Nomi, chapter 4: put words on the canvas, build a sign, and see what happens when a function gets the wrong kind of value."
+---
+
+In this chapter you put words on the canvas and build a sign. You also
+meet a mistake the computer catches for you: giving a function the wrong
+kind of value.
+
+## Words on the canvas
+
+`picture.text` makes a picture out of words. In the program below, change
+`Hello` to your name and press **Run**. Keep the two `"` marks around it.
+
+```nomi-run frame
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    picture.text("Hello")
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Text{words: "Hello", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+-->
+
+The words sit between two double quotes, `"`. The quotes tell the computer
+where the text starts and where it ends. Text written this way is called a
+**string**.
+
+A string is a value, as the number 60 is. Change it and the program's
+result changes. It can hold letters, spaces, digits, and small pictures
+such as 🚀.
+
+The words are a picture like any other, so the steps you know work on
+them:
+
+- `picture.fill(.Red)` colors them.
+- `picture.size(200)` makes them twice as big.
+- `picture.move(0, 100)` moves them up.
+
+## Change it
+
+The program below draws a sign from a list of three pictures: a post, a
+board, and the words. The words come last, so they are drawn on top of the
+board. Make these changes in it.
+
+1. Change `Rocket rides 🚀` to words of your own and press **Run**.
+2. Color the words. Click at the end of the line `picture.text(...)`, press
+   Enter, type this line, and press **Run**:
+
+   ```nomi
+   |> picture.fill(.Red)
+   ```
+
+```nomi-run frame
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [
+        picture.rectangle(20, 140)
+        |> picture.fill(.Brown)
+        |> picture.move(0, -80),
+
+        picture.rectangle(240, 100)
+        |> picture.fill(.Yellow)
+        |> picture.move(0, 40),
+
+        picture.text("Rocket rides 🚀")
+        |> picture.move(0, 40),
+    ]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 0, y: -80}
+Rectangle{width: 20, height: 140, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0, y: 40}
+Rectangle{width: 240, height: 100, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: 40}
+Text{words: "Rocket rides 🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+-->
+
+## Kinds of value
+
+A number and a string are different kinds of value, and a function takes
+only the kind it was written for. `picture.circle` needs a number.
+
+In the program below, put double quotes around the `60`, so that it reads
+`"60"`, and press **Run**. Read the message that appears under the
+program. Then take the quotes away and press **Run** again.
+
+```nomi-run frame
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    picture.circle(60)
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Circle{radius: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+-->
+
+### What the message says
+
+With the quotes, the program does not run, and the page shows this:
+
+```console
+main.nomi:7:20: argument 1: expected Int, got String
+```
+
+It means that on line 7, `circle` was given a String where it needs an
+Int.
+
+- `Int` is Nomi's word for a whole number. It is short for integer.
+- `String` is its word for text.
+
+### Types
+
+The kind of a value is called its **type**. `60` is an Int and `"60"` is a
+String, though they look alike. The circle function was written to take an
+Int, and the computer checks that before it runs anything.
+
+To find out which type a function needs, hold the pointer over its name.
+Over `circle` the box shows `radius: Int`, and over `text` it shows
+`words: String`.
+
+You have now used four types: Int for numbers, String for text, a color
+such as `.Red`, and the pictures themselves.
+
+## Predict it
+
+Read this program and decide what it will draw. Then press **Show me**.
+
+```nomi-run predict frame
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    picture.text("picture.circle(60)")
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Text{words: "picture.circle(60)", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+-->
+
+It draws the words `picture.circle(60)`, not a circle. Everything between
+two quotes is text. The computer shows it and never follows it as part of
+the program.
+
+## Your turn
+
+Each of these programs has a goal picture. Change the program until your
+picture matches it, and press **Run** to compare.
+
+### A closed sign
+
+The shop is shut. Change the sign from `Open` to `Closed`.
+
+```nomi-run lesson frame
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [
+        picture.rectangle(20, 140)
+        |> picture.fill(.Brown)
+        |> picture.move(0, -80),
+
+        picture.rectangle(240, 100)
+        |> picture.fill(.Yellow)
+        |> picture.move(0, 40),
+
+        picture.text("Open")
+        |> picture.move(0, 40),
+    ]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 0, y: -80}
+Rectangle{width: 20, height: 140, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0, y: 40}
+Rectangle{width: 240, height: 100, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: 40}
+Text{words: "Open", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+-->
+
+```nomi-hint
+Change only the letters between the two quotes. The goal starts with a capital C.
+```
+
+```nomi-solution
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [
+        picture.rectangle(20, 140)
+        |> picture.fill(.Brown)
+        |> picture.move(0, -80),
+
+        picture.rectangle(240, 100)
+        |> picture.fill(.Yellow)
+        |> picture.move(0, 40),
+
+        picture.text("Closed")
+        |> picture.move(0, 40),
+    ]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 0, y: -80}
+Rectangle{width: 20, height: 140, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0, y: 40}
+Rectangle{width: 240, height: 100, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: 40}
+Text{words: "Closed", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+-->
+
+### A bigger rocket
+
+The rocket on this sign is too small to see from the road. Make it three
+times as big, which is a size of 300. Size works around the middle of the
+canvas, so the size step goes before the move, as in chapter 2.
+
+```nomi-run lesson frame
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [
+        picture.rectangle(20, 140)
+        |> picture.fill(.Brown)
+        |> picture.move(0, -80),
+
+        picture.rectangle(240, 100)
+        |> picture.fill(.Yellow)
+        |> picture.move(0, 40),
+
+        picture.text("🚀")
+        |> picture.move(0, 40),
+    ]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 0, y: -80}
+Rectangle{width: 20, height: 140, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0, y: 40}
+Rectangle{width: 240, height: 100, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: 40}
+Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+-->
+
+```nomi-hint
+Add one line between picture.text("🚀") and its move: a pipe, then picture.size(300).
+```
+
+```nomi-solution
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [
+        picture.rectangle(20, 140)
+        |> picture.fill(.Brown)
+        |> picture.move(0, -80),
+
+        picture.rectangle(240, 100)
+        |> picture.fill(.Yellow)
+        |> picture.move(0, 40),
+
+        picture.text("🚀")
+        |> picture.size(300)
+        |> picture.move(0, 40),
+    ]
+    |> picture.group()
+    |> canvas.show()
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 0, y: -80}
+Rectangle{width: 20, height: 140, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: 0, y: 40}
+Rectangle{width: 240, height: 100, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: 40}
+Save
+Size{percent: 300}
+Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+-->
+
+## What you learned
+
+- A **string** is text between two double quotes, such as `"Hello"`. It is
+  a value, as a number is.
+- `picture.text("Hello")` makes a picture of the words, which you can
+  color, size and move like any other picture.
+- Every value has a **type**, its kind. `60` is an Int, and `"60"` is a
+  String.
+- A function takes only the type it was written for. Given another, the
+  program does not run, and the message says which type was expected and
+  which it got.
+- Everything between two quotes is text. The computer never follows it as
+  part of the program.
+
+Next: [Names](/book/names/), where you give a value a name and use it
+twice.

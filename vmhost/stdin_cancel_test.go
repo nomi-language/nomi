@@ -42,9 +42,9 @@ func runOnPipe(t *testing.T, src string, write func(w *os.File)) string {
 	return out.String()
 }
 
-// A task blocked reading standard input is cancelled as one blocked on a
+// A task blocked reading standard input is canceled as one blocked on a
 // channel is: Task.cancel stops it at once, though no input comes.
-func TestStdinCancel_ACancelledTaskStopsWaitingForInput(t *testing.T) {
+func TestStdinCancel_ACanceledTaskStopsWaitingForInput(t *testing.T) {
 	for name, read := range map[string]string{
 		"read_line":        "io.read_line()",
 		"Reader.read_line": "io.Reader.read_line(io.stdin)",
@@ -68,7 +68,7 @@ fn main()
     io.inspect(outcome)
 end
 `
-			if got := runOnPipe(t, src, nil); got != "Cancelled\n" {
+			if got := runOnPipe(t, src, nil); got != "Canceled\n" {
 				t.Fatalf("output %q, want the task's cancellation", got)
 			}
 		})
@@ -76,9 +76,9 @@ end
 }
 
 // What arrives after a read gave up is not lost: the next read answers it.
-// The first task waits for a line, is cancelled, and then the line is
+// The first task waits for a line, is canceled, and then the line is
 // written; main reads it.
-func TestStdinCancel_InputThatArrivesAfterACancelledReadIsReadNext(t *testing.T) {
+func TestStdinCancel_InputThatArrivesAfterACanceledReadIsReadNext(t *testing.T) {
 	src := `import
     std::duration.Duration
     std::io
@@ -104,7 +104,7 @@ end
 		_, _ = w.WriteString("late line\n")
 		w.Close()
 	})
-	if want := "Cancelled\nready\nOk(Some(late line))\nOk(None)\n"; got != want {
+	if want := "Canceled\nready\nOk(Some(late line))\nOk(None)\n"; got != want {
 		t.Fatalf("output:\n%s\nwant:\n%s", got, want)
 	}
 }

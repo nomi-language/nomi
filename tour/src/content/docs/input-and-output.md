@@ -56,15 +56,15 @@ stopped:
 ```nomi-run
 import std::io.{self, Error, Writer}
 
-/// Write a report to whichever stream the caller picks.
-fn report(to: Writer, count: Int) -> Result<Unit, Error>
-    to |> Writer.print("${count} items")
-end
-
 fn main() -> Result<Unit, Error>
     report(io.stdout, 3)?
     report(io.stderr, 0)?
     Ok(Unit)
+end
+
+/// Write a report to whichever stream the caller picks.
+fn report(to: Writer, count: Int) -> Result<Unit, Error>
+    to |> Writer.print("${count} items")
 end
 ```
 <!-- expect
@@ -88,6 +88,11 @@ when reading fails. A loop over the input stops at `None`:
 ```nomi-run
 import std::io
 
+fn main()
+    run = io.capture("milk\n\neggs\nbread\n", fn -> count_lines(0))
+    dbg run.value
+end
+
 // The lines of standard input that are not blank, until it ends.
 fn count_lines(count: Int) -> Result<Int, io.Error>
     case io.read_line()?
@@ -96,14 +101,9 @@ fn count_lines(count: Int) -> Result<Int, io.Error>
         None     -> Ok(count)
     end
 end
-
-fn main()
-    run = io.capture("milk\n\neggs\nbread\n", fn -> count_lines(0))
-    dbg run.value
-end
 ```
 <!-- expect
-dbg line 14: run.value = Ok(3)
+dbg line 5: run.value = Ok(3)
 -->
 
 A page has no keyboard, so `main` hands `count_lines` its input with
@@ -201,6 +201,18 @@ import
     std::process::testing.{self, Answer}
 end
 
+fn main()
+    in_repo = testing.run([Answer{program: "git", stdout: "main\n"}], current_branch)
+    dbg in_repo.value
+
+    outside = testing.run(
+        [Answer{program: "git", code: 128, stderr: "fatal: not a git repository\n"}],
+        current_branch,
+    )
+
+    dbg outside.value
+end
+
 /// The current git branch, or `None` when git fails, as it does outside a
 /// repository.
 fn current_branch() -> Result<Option<String>, io.Error>
@@ -213,22 +225,10 @@ fn current_branch() -> Result<Option<String>, io.Error>
         Ok(None)
     end
 end
-
-fn main()
-    in_repo = testing.run([Answer{program: "git", stdout: "main\n"}], current_branch)
-    dbg in_repo.value
-
-    outside = testing.run(
-        [Answer{program: "git", code: 128, stderr: "fatal: not a git repository\n"}],
-        current_branch,
-    )
-
-    dbg outside.value
-end
 ```
 <!-- expect
-dbg line 22: in_repo.value = Ok(Some("main"))
-dbg line 29: outside.value = Ok(None)
+dbg line 9: in_repo.value = Ok(Some("main"))
+dbg line 16: outside.value = Ok(None)
 -->
 
 The page cannot start programs, so `main` runs `current_branch` under

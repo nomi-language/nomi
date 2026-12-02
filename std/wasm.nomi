@@ -273,7 +273,7 @@ end
 /// would wait for itself.
 ///
 /// A call into an instance is one call into the host, which a stop does
-/// not interrupt: while the task is stopping (cancelled, past its
+/// not interrupt: while the task is stopping (canceled, past its
 /// context's deadline, or past a test case's time) the function still
 /// runs to its end, as a deferred call does, and the task stops once the
 /// instance's call returns. An import that declares `stopping` returns
@@ -375,22 +375,29 @@ pub fn instantiate(
 
     host.instantiate(
         module.compiled,
+
         imports
         |> Iter.map(.module)
         |> Iter.to_list(),
+
         imports
         |> Iter.map(.name)
         |> Iter.to_list(),
+
         imports
         |> Iter.map(fn i -> kinds(i.params))
         |> Iter.to_list(),
+
         imports
         |> Iter.map(fn i -> kinds(i.results))
         |> Iter.to_list(),
+
         stops,
+
         imports
         |> Iter.map(serve)
         |> Iter.to_list(),
+
         memory_limit,
     )
     |> Result.map(fn live -> Instance{live:})

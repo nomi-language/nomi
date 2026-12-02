@@ -124,7 +124,7 @@ back at the end, finish with [`Iter.to_list()`](/reference/iter/#iterto_list).
 this.
 
 A function that needs at least one element takes a
-[`NonEmptyList`](/structs-enums-distinct/#subtypes), whose
+[`NonEmptyList`](/validated-types-and-subtypes/#generic-subtypes), whose
 `NonEmptyList.first` and `NonEmptyList.max` return the element rather than an
 `Option`; `NonEmptyVector`, `NonEmptyMap` and `NonEmptySet` do the same for
 the other collections. `Vector.push`, `Set.insert` and `Map.put` return

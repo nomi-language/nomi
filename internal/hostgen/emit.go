@@ -650,7 +650,7 @@ func (g *Generator) results(w *bytes.Buffer, key, shown string, want *Shape, val
 // store writes a value into slot off of record rec. When boxed is set, expr
 // is already an rt.Value of shape s; otherwise it is a Go value of type t,
 // converted here. wrap, when set, is the Go expression a conversion failure
-// held in `err` is returned as, so the text matches the marshaller's at the
+// held in `err` is returned as, so the text matches the marshaler's at the
 // same position; empty returns err itself.
 func (g *Generator) store(w *bytes.Buffer, rec string, off int, s *Shape, t reflect.Type, expr string, boxed bool, wrap string) error {
 	if wrap == "" {
@@ -1364,7 +1364,7 @@ func goFields(t reflect.Type) (map[string]goField, error) {
 }
 
 // sameFields requires the Go struct to carry exactly the declared fields. The
-// marshaller builds a record from whatever the Go struct has; a generated
+// marshaler builds a record from whatever the Go struct has; a generated
 // adapter writes the declared layout, so a drift between the two is refused
 // here, at generation, rather than producing a record the declaration does not
 // describe.

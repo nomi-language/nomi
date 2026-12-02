@@ -2,7 +2,7 @@ package irbuild
 
 // The two assertion subjects that are not a Bool.
 //
-// The judgement is read off the value: an `Option`/`Result`
+// The judgment is read off the value: an `Option`/`Result`
 // is a SHAPE subject (`assert` needs Some/Ok, `refute` the other variant, and
 // the assertion's value is the subject either way), and any other non-Bool is
 // an `Assertable` whose own `failure` impl answers the verdict. The VM reads
@@ -58,7 +58,7 @@ func (bl *irScalarBuilder) assertionExpr(t *ast.Assertion) (ir.Temp, kind, bool,
 		return ir.NoTemp, kindInvalid, false, false
 	}
 	v, k, ok := bl.assertionValue(t)
-	// The subject is held in a temporary before the judgement
+	// The subject is held in a temporary before the judgment
 	// (assertionValue), so reading it again evaluates nothing.
 	return v, k, true, ok
 }

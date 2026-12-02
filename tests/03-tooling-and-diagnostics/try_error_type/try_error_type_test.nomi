@@ -2,7 +2,7 @@
 // parts and all three are checked at the `?`, naming both sides:
 //
 //   1. the boundary must be a `Result` or an `Option` at all;
-//   2. the flavours must agree — `Result` for a `Result`, `Option` for an `Option`;
+//   2. the flavors must agree — `Result` for a `Result`, `Option` for an `Option`;
 //   3. when both are `Result`s, the error type must inhabit the boundary's,
 //      or the boundary's must have a `From` impl at it, which converts.
 //

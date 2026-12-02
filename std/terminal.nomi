@@ -1,4 +1,4 @@
-//# The terminal a program runs in: its size, whether colour suits it, a
+//# The terminal a program runs in: its size, whether color suits it, a
 //# password read without echo, raw mode, and the keys read in raw mode.
 //# Whether a standard stream is a terminal at all is std::io's
 //# `io.is_terminal`.
@@ -130,14 +130,14 @@ pub fn size_of(stream: Stream) -> Option<Size>
     Some(Size{columns: PositiveInt.try_from(columns)?, rows: PositiveInt.try_from(rows)?})
 end
 
-/// Whether to write colour to `stream`. The environment decides first, by
+/// Whether to write color to `stream`. The environment decides first, by
 /// the rule the runtime's own output follows: `NOMI_COLOR` (`always` or
-/// `never`), then `NO_COLOR` set or `TERM=dumb` (no colour), then
-/// `CLICOLOR_FORCE` set (colour). Otherwise colour suits a terminal and
+/// `never`), then `NO_COLOR` set or `TERM=dumb` (no color), then
+/// `CLICOLOR_FORCE` set (color). Otherwise color suits a terminal and
 /// nothing else. A stream inside `io.capture` or a test, or in a browser,
-/// never gets colour. The variables are read from the process's
+/// never gets color. The variables are read from the process's
 /// environment, not from `Startup.env`, so the answer agrees with `dbg`'s
-/// and the test report's colour.
+/// and the test report's color.
 ///
 /// ```nomi
 /// label =

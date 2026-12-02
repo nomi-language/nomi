@@ -50,7 +50,7 @@ import (
 // read: a `*json.SyntaxError`'s offset, and `io.EOF` vs `io.ErrUnexpectedEOF`.
 // Go 1.27 backs `encoding/json` with v2 and its release notes warn that "the
 // exact text of error messages may differ", so forwarding it would make a Go
-// implementation detail part of Nomi's observable behaviour.
+// implementation detail part of Nomi's observable behavior.
 // TestJsonNeverForwardsHostErrorText checks the invariant: nothing in this
 // file calls `.Error()` on a host error.
 
@@ -235,7 +235,7 @@ func JsonWalkFailure(err error) JsonDecodeError {
 }
 
 // JsonNumberOutOfRange is the typed range failure, so a caller's own walk can raise
-// the one JsonWalkFailure recognises instead of declaring a second error type
+// the one JsonWalkFailure recognizes instead of declaring a second error type
 // that would have to agree with this one.
 func JsonNumberOutOfRange(lexeme string) error { return &jsonNumberRangeError{lexeme: lexeme} }
 
@@ -275,7 +275,7 @@ func jsonUnexpectedByte(rest string) string {
 // JsonLineCol translates a 0-based byte offset into a 1-based (line, col) pair.
 //
 // O(offset) walk; only called on the error path, so the cost is irrelevant in
-// the common case. Tab stops are not honoured — each character including a tab
+// the common case. Tab stops are not honored — each character including a tab
 // advances col by 1 — which matches the JSON spec's character-stream view of
 // position.
 func JsonLineCol(source string, offset int) (int, int) {

@@ -118,7 +118,7 @@ func TestPackageIsUnreferencedByProduction(t *testing.T) {
 //
 // A walk that reports nothing is indistinguishable from a walk that found
 // nothing, and this one reports nothing on the real tree by design — so it
-// must be shown to report something on a tree where the offence exists. Three
+// must be shown to report something on a tree where the offense exists. Three
 // plants: a production import, a test import from another package, and the
 // permitted case that must NOT be reported.
 func TestUnreferencedCheckCanFail(t *testing.T) {

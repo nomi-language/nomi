@@ -29,8 +29,23 @@ func runFileVM(path string, args ...string) {
 		os.Exit(1)
 	}
 	stopProfile := cpuprofile.Start()
+	p := vmcmd.Load(absPath, os.Stderr, os.Stdin)
+	if p == nil {
+		os.Exit(1)
+	}
+	// A program that draws has no screen here, so it runs in a browser, as
+	// `nomi run --web --open` runs it. One given arguments is refused, since
+	// a page takes none.
+	if len(args) == 0 && p.RequireMain("run") == nil && p.CheckRun("nomi run") != nil {
+		stopProfile()
+		if err := serveWeb(runWebArgs{entry: absPath, port: -1, open: true, draws: true}); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	// The CLI owns the process, so it installs the signal handler.
-	code := vmcmd.Run(context.Background(), absPath, os.Stdout, os.Stderr, os.Stdin, args, true)
+	code := vmcmd.RunLoaded(context.Background(), p, absPath, os.Stdout, os.Stderr, args, true)
 	stopProfile()
 	if code != 0 {
 		os.Exit(code)

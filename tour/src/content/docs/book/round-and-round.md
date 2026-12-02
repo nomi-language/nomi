@@ -1,0 +1,441 @@
+---
+title: "10. Round and round"
+description: "Learn Programming with Nomi, chapter 10: make the sun come back after it leaves, with the remainder of a division, and change its speed."
+---
+
+In chapter 9 the sun crossed the sky once and was gone. In this chapter it
+comes back, again and again. That takes one new sign, `%`.
+
+## A sun that comes back
+
+Press **Play** on the program below. Watch the sun reach the right edge,
+which takes a little under seven seconds, and see what it does next.
+
+```nomi-run
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    dbg tick % 400
+
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(tick % 400 - 200, 100)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+```
+<!-- expect
+dbg line 21: tick % 400 = 0
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -200, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -170, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+-->
+
+The only change from chapter 9 is in `sun`: `tick - 200` has become
+`tick % 400 - 200`.
+
+The first line of `sun` prints `tick % 400` with `dbg`. While the program
+plays, **Output** under the picture shows that number at each tick. Drag
+the slider across tick 400 and watch it go from 399 back to 0, at the
+moment the sun jumps back.
+
+### What is left over
+
+Chapter 5 said that `/` divides and drops anything left over, so `7 / 3`
+is 2. The sign `%` gives the part that `/` drops. Seven is two threes with
+1 left over, so `7 % 3` is 1. The number `%` gives is called the
+**remainder**.
+
+Here is `tick % 400` as the ticks go by:
+
+- At tick 0 it is 0, and at tick 399 it is 399. No whole 400 fits yet, so
+  everything is left over.
+- At tick 400 it is 0. One 400 fits exactly, with nothing left over.
+- At tick 401 it is 1, and at tick 850 it is 50: two 400s, and 50 left.
+
+So `tick % 400` counts from 0 up to 399 and then starts again at 0, however
+big `tick` gets. Take 200 away, and the sun's place runs from the left edge
+to the right edge and starts again.
+
+A clock does the same. After 12 comes 1, not 13.
+
+## Change it
+
+The program below is the same one. Make these changes in the `sun`
+function, and press **Play** after each.
+
+1. Watch the edges first: the sun appears and vanishes half on the canvas.
+   Change `400` to `460` and `200` to `230`. The lap is now 60 longer, the
+   width of the sun, and it starts and ends fully off the canvas, so the
+   sun glides in and out.
+2. Change `tick % 460` to `tick * 2 % 460`. The sun crosses twice as fast.
+3. Change `tick * 2` to `tick / 2`. The sun crosses at half the first
+   speed.
+
+```nomi-run
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(tick % 400 - 200, 100)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -200, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -170, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+-->
+
+Multiplying the tick makes time pass faster for the sun, and dividing it
+makes time pass slower. The multiplying or dividing comes first, and `%`
+works on its result.
+
+## A clock
+
+The remainder also turns the tick into a clock:
+
+```nomi
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
+end
+```
+
+- `tick / 10` goes up by one every 10 ticks, so an hour lasts 10 ticks.
+- `% 24` makes the count start again after 23, as the hours of a day do.
+
+A whole day is 240 ticks, which is four seconds. The next three chapters
+use this function, so that their programs can talk about hours.
+
+## Predict it
+
+This program draws nothing. It asks what hour it is at five ticks. Decide
+the five numbers, then press **Show me**.
+
+```nomi-run predict
+fn main()
+    dbg hour(0)
+    dbg hour(10)
+    dbg hour(95)
+    dbg hour(239)
+    dbg hour(240)
+end
+
+fn hour(tick: Int) -> Int
+    tick / 10 % 24
+end
+```
+<!-- expect
+dbg line 2: hour(0) = 0
+dbg line 3: hour(10) = 1
+dbg line 4: hour(95) = 9
+dbg line 5: hour(239) = 23
+dbg line 6: hour(240) = 0
+-->
+
+The answers are 0, 1, 9, 23 and 0. Tick 95 is hour 9: 95 divided by 10 is
+9, with the 5 left over dropped. Tick 240 is the first tick of the next
+day.
+
+## Your turn
+
+Each of these programs has a goal picture that moves. **Play** runs the goal
+and yours side by side, tick by tick; pause, or drag the slider, to compare
+them at any tick. Change the program until yours moves the same way.
+
+### A faster sun
+
+This sun takes too long to cross. Make it cross twice as fast.
+
+```nomi-run lesson
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(tick % 460 - 230, 100)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -230, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -200, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+-->
+
+```nomi-hint
+For the sun to cross twice as fast, time has to pass twice as fast for it. The chapter's Change it did that to the tick.
+```
+
+```nomi-hint
+Multiply the tick by 2 before the remainder is taken: tick * 2 % 460.
+```
+
+```nomi-solution
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [sky(), sun(tick), ground()]
+    |> picture.group()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn sun(tick: Int) -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(tick * 2 % 460 - 230, 100)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -230, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: -170, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+-->
+
+### A ball that starts again
+
+This ball rolls to the right and is never seen again. Make it start again
+every 20 ticks.
+
+```nomi-run lesson
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(ball)
+end
+
+fn ball(tick: Int) -> picture.Picture
+    picture.circle(20)
+    |> picture.fill(.Red)
+    |> picture.move(tick * 5 - 50, 0)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: -50, y: 0}
+Circle{radius: 20, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 100, y: 0}
+Circle{radius: 20, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+-->
+
+```nomi-hint
+The ball's place comes from the tick, and the tick only goes up. The ball needs a count that starts again every 20 ticks.
+```
+
+```nomi-hint
+That count is tick % 20. Put it where tick is now, so the move begins tick % 20 * 5.
+```
+
+```nomi-solution
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(ball)
+end
+
+fn ball(tick: Int) -> picture.Picture
+    picture.circle(20)
+    |> picture.fill(.Red)
+    |> picture.move(tick % 20 * 5 - 50, 0)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: -50, y: 0}
+Circle{radius: 20, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 0, y: 0}
+Circle{radius: 20, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+-->
+
+## What you learned
+
+- `%` gives the **remainder**, what is left over after a division. `7 % 3`
+  is 1.
+- `tick % 400` counts from 0 to 399 and starts again, so anything built
+  from it repeats.
+- Multiplying the tick makes a thing move faster, and dividing it makes it
+  move slower.
+- `tick / 10 % 24` is a clock: an hour every 10 ticks, from 0 to 23.
+- When a line has several signs, `*`, `/` and `%` are worked out before `+`
+  and `-`.
+
+Next: [Decisions](/book/decisions/), where day turns to night.

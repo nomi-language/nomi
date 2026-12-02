@@ -120,13 +120,13 @@ fn main()
     greet("World")
 end
 
+fn greet(name: String)
+    log.info(App.logger, "hello", [log.string("name", name)])
+end
+
 fn audit_greet(name: String)
     with App.logger = Logger.with_fields(App.logger, [log.bool("audit", True)])
     greet(name)
-end
-
-fn greet(name: String)
-    log.info(App.logger, "hello", [log.string("name", name)])
 end
 
 group "greetings"
@@ -183,8 +183,9 @@ fn boot() -> Result<App, String>
     Ok(App{greeting: "hello"})
 end
 
-fn greet() -> String
-    "${App.greeting}, world"
+fn main()
+    later = quiet_greeter()
+    io.print(later())
 end
 
 fn quiet_greeter() -> () -> String
@@ -193,9 +194,8 @@ fn quiet_greeter() -> () -> String
     fn -> greet()
 end
 
-fn main()
-    later = quiet_greeter()
-    io.print(later())
+fn greet() -> String
+    "${App.greeting}, world"
 end
 ```
 <!-- expect
@@ -233,7 +233,7 @@ Spec: [`with`](/spec/program-execution/#with),
 like an assignment to one. Neither is the case:
 
 - **Nothing assigns to an app field.** `boot` builds the struct once, and
-  no statement changes it afterwards.
+  no statement changes it afterward.
 - **`with` is scoped.** It gives the rest of its block, and the functions
   that block calls, a value of its own. When the block ends, the earlier
   value is in force again, and code outside the block never saw the new
@@ -257,20 +257,20 @@ fn boot() -> Result<Shop, String>
     Ok(Shop{tax_percent: 8})
 end
 
+fn main()
+    dbg tax_free_total(200)
+    dbg Shop.tax_percent
+end
+
 fn tax_free_total(price: Int) -> Int
     with Shop.tax_percent = 0
 
     price + price * Shop.tax_percent / 100
 end
-
-fn main()
-    dbg tax_free_total(200)
-    dbg Shop.tax_percent
-end
 ```
 <!-- expect
-dbg line 16: tax_free_total(200) = 200
-dbg line 17: Shop.tax_percent = 8
+dbg line 10: tax_free_total(200) = 200
+dbg line 11: Shop.tax_percent = 8
 -->
 
 `tax_free_total` works with a tax of 0, and `main` still reads 8 after the
@@ -387,13 +387,6 @@ struct App
     database: String
 end
 
-fn setting(startup: Startup, key: String) -> Result<String, String>
-    case Map.get(startup.env, key)
-        Some(value) -> Ok(value)
-        None        -> Err("${key} is not set")
-    end
-end
-
 fn boot(startup: Startup) -> Result<App, String>
     io.print("opening the log")
     defer io.print("closing the log")
@@ -403,6 +396,13 @@ end
 
 fn main()
     io.print("using ${App.database}")
+end
+
+fn setting(startup: Startup, key: String) -> Result<String, String>
+    case Map.get(startup.env, key)
+        Some(value) -> Ok(value)
+        None        -> Err("${key} is not set")
+    end
 end
 ```
 <!-- expect
@@ -430,16 +430,6 @@ struct Config
     max_connections: Int = 5
 end
 
-fn configure(deployment: String) -> Config
-    base = Config{deployment:}
-
-    case deployment
-        "prod" -> {..base, max_connections: 20}
-        "test" -> {..base, database_url: "postgres://localhost/myapp_test", max_connections: 2}
-        _      -> base
-    end
-end
-
 fn boot(startup: Startup) -> Result<Config, String>
     deployment = Map.get(startup.env, "NOMI_ENV") |> Option.with_default("dev")
     configured = configure(deployment)
@@ -452,6 +442,16 @@ end
 
 fn main()
     io.print("${Config.deployment}: ${Config.database_url}, ${Config.max_connections} connections")
+end
+
+fn configure(deployment: String) -> Config
+    base = Config{deployment:}
+
+    case deployment
+        "prod" -> {..base, max_connections: 20}
+        "test" -> {..base, database_url: "postgres://localhost/myapp_test", max_connections: 2}
+        _      -> base
+    end
 end
 ```
 <!-- expect

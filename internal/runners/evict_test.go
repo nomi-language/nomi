@@ -172,7 +172,7 @@ func TestEvict_BoundKeepsNewestDropsOldest(t *testing.T) {
 	}
 }
 
-// TestEvict_RecentEntryIsNotEvicted is the concurrent-build defence
+// TestEvict_RecentEntryIsNotEvicted is the concurrent-build defense
 // as a unit: a bound of 1 against three live-rooted entries, two of
 // them stamped seconds ago. The grace window has to hold both recent
 // entries even though the bound says one, and the 40-day entry's

@@ -7,6 +7,8 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/completion"
+	"github.com/nomi-language/nomi/internal/textpos"
 )
 
 // "Use a capture" rewrites a lambda as the capture it says (spec §7,
@@ -188,9 +190,9 @@ func (r *refactorRequest) placeholderText(l *ast.Lambda, uses []placeholderUse) 
 	if l.Line <= 0 || l.EndLine <= 0 || analysis.IsSynthesizedLine(l.Line) {
 		return none, "it has no source position"
 	}
-	start := posToOffset(r.offs, l.Line, l.Col)
-	end := posToOffset(r.offs, l.EndLine, l.EndCol)
-	arrow := posToOffset(r.offs, l.ArrowLine, l.ArrowCol)
+	start := textpos.Offset(r.offs, l.Line, l.Col)
+	end := textpos.Offset(r.offs, l.EndLine, l.EndCol)
+	arrow := textpos.Offset(r.offs, l.ArrowLine, l.ArrowCol)
 	if !(start < arrow && arrow+2 <= end && end <= len(r.content)) || r.content[start:start+2] != "fn" || r.content[arrow:arrow+2] != "->" {
 		return none, "its text is not where its positions say"
 	}
@@ -222,7 +224,7 @@ func (r *refactorRequest) placeholderText(l *ast.Lambda, uses []placeholderUse) 
 	}
 	at := bodyStart
 	for _, u := range uses {
-		off := posToOffset(r.offs, u.id.Line, u.id.Col)
+		off := textpos.Offset(r.offs, u.id.Line, u.id.Col)
 		if off < at || off+len(u.id.Name) > end || r.content[off:off+len(u.id.Name)] != u.id.Name {
 			return none, "its text is not where its positions say"
 		}
@@ -422,8 +424,8 @@ func (r *refactorRequest) useCapture() (string, string, bool) {
 		if !ok || l.Line <= 0 || l.EndLine <= 0 {
 			continue
 		}
-		start := posToOffset(r.offs, l.Line, l.Col)
-		end := posToOffset(r.offs, l.EndLine, l.EndCol)
+		start := textpos.Offset(r.offs, l.Line, l.Col)
+		end := textpos.Offset(r.offs, l.EndLine, l.EndCol)
 		if start <= r.start && r.end <= end {
 			found = l
 		}
@@ -470,7 +472,7 @@ func (r *refactorRequest) writeAsLambda() (string, string, bool) {
 	var holes []hole
 	for _, h := range target.Holes() {
 		n := ast.HoleNumber(h)
-		line, col := nodePos(h)
+		line, col := completion.NodePos(h)
 		holes = append(holes, hole{n: n, line: line, col: col, width: len(fmt.Sprintf("&%d", n))})
 	}
 	if len(holes) == 0 {
@@ -493,7 +495,7 @@ func (r *refactorRequest) writeAsLambda() (string, string, bool) {
 	if !ok {
 		return "", "", false
 	}
-	tl, tc := nodePos(target)
+	tl, tc := completion.NodePos(target)
 	pos := analysis.Pos{Line: tl, Col: tc}
 	used := map[string]bool{}
 	params := make([]string, len(ft.Params))
@@ -518,7 +520,7 @@ func (r *refactorRequest) writeAsLambda() (string, string, bool) {
 	var b strings.Builder
 	at := start
 	for _, h := range holes {
-		off := posToOffset(r.offs, h.line, h.col)
+		off := textpos.Offset(r.offs, h.line, h.col)
 		if off < at || off+h.width > end {
 			return "", "", false
 		}

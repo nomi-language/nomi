@@ -477,7 +477,7 @@ func unloweredReason(d *typeDef) (string, string, bool) {
 // It exists because that channel could carry an EMPTY reason. Two sites
 // propagated `d.why` from a mirror straight into importWhy, and a mirror
 // built from a declaration that records a refusal LIST has no `why` at all, so
-// the empty string travelled and surfaced as a refusal with no name on it.
+// the empty string traveled and surfaced as a refusal with no name on it.
 // Routing through declRefusal makes the channel total: every answer is a
 // construct somebody could act on, and `unlowered type` is what remains when
 // genuinely nothing was recorded.

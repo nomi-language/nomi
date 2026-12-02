@@ -45,7 +45,7 @@ const fsWatchImports = `    std::channels.{Receiver, TimedOut}
 // ends its task, so the supervisor flushes; a consumer that falls more than
 // the channel's 1,024 events behind finds one Rescan queued and nothing
 // else; and `fs.watch_each` runs its handler in the calling task until the
-// task is cancelled.
+// task is canceled.
 func TestFsWatch_VirtualClock(t *testing.T) {
 	t.Setenv("NOMI_COLOR", "never")
 	src := "import\n" + fsWatchImports + `    std::channels.{Channel, Sender}
@@ -120,7 +120,7 @@ group "watching under the virtual clock"
         assert ran.value == ([Event.Rescan], Ok(Some(Event.Created{path: "d/late.txt"})))
     end
 
-    test "watch_each runs its handler in the calling task until it is cancelled"
+    test "watch_each runs its handler in the calling task until it is canceled"
         ran = testing.run(Sandbox{dirs: ["d"]}, fn ->
             seen: Channel<Event> = Channel.buffered(8)
 
@@ -135,7 +135,7 @@ group "watching under the virtual clock"
                 _ = fs.write_text("d/a.txt", "a")
                 got = Receiver.receive_within(seen.receiver, Duration.seconds(5))
                 Task.cancel(task)
-                (got, Task.outcome(task) is Outcome.Cancelled)
+                (got, Task.outcome(task) is Outcome.Canceled)
             end
         end)
 

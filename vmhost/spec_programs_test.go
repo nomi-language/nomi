@@ -27,7 +27,7 @@ var specMainRe = regexp.MustCompile(`(?m)^fn main\(`)
 // of stdlib declarations, and examples the compiler is meant to reject. None
 // of those can be type-checked on their own. A block is a complete program
 // exactly when it declares `fn main` at column 0 and elides nothing, and that
-// rule needs no judgement: every such block must load (parse, analyze, and
+// rule needs no judgment: every such block must load (parse, analyze, and
 // lower with nothing BLOCKED) and run to completion. The spec states expected
 // output in comments, which this test does not read.
 func TestSpecPrograms(t *testing.T) {

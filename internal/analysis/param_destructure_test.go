@@ -215,7 +215,7 @@ end`
 	expectNoErrors(t, errs)
 }
 
-// The struct-embeds analogue: `enum S { embeds Circle }` (Circle a struct) with
+// The struct-embeds analog: `enum S { embeds Circle }` (Circle a struct) with
 // `fn area(S.Circle{r})`. Exercises the QualifiedType struct-pattern head
 // derivation (resolve the qualifier S, not the unknown type `S.Circle`).
 func TestParamDestructure_EmbeddedStructVariant_Accepted(t *testing.T) {

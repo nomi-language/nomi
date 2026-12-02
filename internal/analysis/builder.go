@@ -479,6 +479,18 @@ type Recording struct {
 	// the impl block to write (`impl Scale<N> for Other`) from the stored
 	// demand alone.
 	IfaceTypeParams string
+	// TypeFile and TypePackage say where the demanded type is declared
+	// when that is not the demanding file (declaredElsewhere): the name of
+	// another file of the demanding file's package (`lib.nomi`), where a
+	// derive would be written, or the key name of another package (`std`,
+	// a dependency's), whose type the demanding package can derive nothing
+	// for. IfacePackage is the same for the demanded interface: the key
+	// name of the package that declares it when that is not the demanding
+	// file's. RecordManifest fills them, so the missing-impl help says
+	// where the fix goes from the stored demand alone.
+	TypeFile     string
+	TypePackage  string
+	IfacePackage string
 	// Callee, Param and Arg name what an argument's demand is made by
 	// (RecordingKindArgument): the function as the call writes it
 	// (`shown`, `log.any`), the parameter the argument fills by its
@@ -635,6 +647,8 @@ func (fa *FileAnalysis) RecordManifest(typeName, ifaceName string, rec Recording
 		return
 	}
 	rec.IfaceTypeParams = fa.interfaceTypeParams(rec.IfaceOrigin, ifaceName)
+	rec.TypeFile, rec.TypePackage = fa.declaredElsewhere(rec.TypeOrigin)
+	_, rec.IfacePackage = fa.declaredElsewhere(rec.IfaceOrigin)
 	if fa.ImplManifest == nil {
 		fa.ImplManifest = make(map[string]map[string][]Recording)
 	}
@@ -1446,6 +1460,7 @@ func (b *builder) buildModule(nodes []ast.Node, scope *Scope) {
 	// where to stop walking up the parent chain (prelude/builtins are
 	// above the file scope and may always be shadowed).
 	b.fileScope = scope
+	scope.ModuleDoc = moduleComment(nodes)
 	// Lowering desugars source derive declarations into top-level impl
 	// blocks, before symbol registration, so defineSymbolStub and
 	// defineImplBlockStub see them like hand-written impls, and before
@@ -1727,25 +1742,20 @@ func (b *builder) walkTypeExpr(te ast.TypeExpr, scope *Scope) {
 			}
 		} else if enumSym := scope.Lookup(t.Module); enumSym != nil && enumSym.Kind == SymbolEnum {
 			// Enum-qualified variant: Shape.Circle in patterns,
-			// Expr.Let in struct-literal type position.
+			// Expr.Let in struct-literal type position. The variant is
+			// the named enum's member, as for `Shape.Circle` in an
+			// expression (the FieldAccess case of walkExpr): a lookup
+			// of the bare name in scope would find whichever enum of
+			// the file declared that name last. A selectively imported
+			// enum reaches its members through Resolved.
 			b.file.References[Pos{Line: t.ModuleLine, Col: t.ModuleCol}] = enumSym
 			if m, ok := t.Member.(*ast.SimpleType); ok {
-				var variantSym *Symbol
-				if vs := scope.Lookup(m.Name); vs != nil && vs.Kind == SymbolEnumVariant {
-					variantSym = vs
-				} else {
-					// Selectively-imported enum: variants reachable only through
-					// the enum's Members map (or its Resolved alias's).
-					real := enumSym
-					if real.Resolved != nil {
-						real = real.Resolved
-					}
-					if vs, ok := real.Members[m.Name]; ok && vs.Kind == SymbolEnumVariant {
-						variantSym = vs
-					}
+				real := enumSym
+				if real.Resolved != nil {
+					real = real.Resolved
 				}
-				if variantSym != nil {
-					b.file.References[Pos{Line: m.Line, Col: m.Col}] = variantSym
+				if vs, ok := real.Members[m.Name]; ok && vs.Kind == SymbolEnumVariant {
+					b.file.References[Pos{Line: m.Line, Col: m.Col}] = vs
 				}
 			}
 		}
@@ -3092,7 +3102,7 @@ func implBlockFuncDefs(n *ast.ImplBlock) []*ast.FuncDef {
 	return out
 }
 
-// implBlockExternFuncs is the `host fn` analogue of implBlockFuncDefs — the
+// implBlockExternFuncs is the `host fn` analog of implBlockFuncDefs — the
 // items implBlockFuncDefs filters out. Used to carry an interface block's
 // extern impl methods through the dispatch-target index for go-to-def / hover.
 func implBlockExternFuncs(n *ast.ImplBlock) []*ast.ExternFunc {
@@ -3733,7 +3743,7 @@ func (fa *FileAnalysis) setPunnedFieldLabel(pos Pos, field *Symbol) {
 // field name in a literal show the field's declared type.
 //
 // Skips fields whose Line is zero (parser didn't track the position —
-// e.g. for synthesised literals from anonymous-struct inference).
+// e.g. for synthesized literals from anonymous-struct inference).
 func (b *builder) registerStructLitFieldRefs(n *ast.StructLit, scope *Scope) {
 	if n.TypeName == nil {
 		return // anonymous struct literal — no declaration to point at
@@ -3883,20 +3893,6 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			bindName = ast.ImportNodeName(n.ModuleAlias)
 			bindNode = n.ModuleAlias
 		}
-		// Register every path segment as a clickable Reference so hover
-		// works on `std`, `list`, etc. in `import std.list[ as col]`.
-		// Previously only the aliased branch did this; bare imports left
-		// the path segments without symbols.
-		for _, seg := range n.ModulePath {
-			segName := ast.ImportNodeName(seg)
-			pathSym := &Symbol{
-				Name: segName,
-				Kind: SymbolModule,
-				Pos:  Pos{Line: seg.LineNum(), Col: b.nodeCol(seg)},
-				Node: n,
-			}
-			b.file.References[pathSym.Pos] = pathSym
-		}
 		sym := &Symbol{
 			Name: bindName,
 			Kind: SymbolModule,
@@ -3928,6 +3924,7 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			b.reportMissingModule(n, n.ModulePath, miss)
 		}
 		sym.ModuleScope = modScope
+		b.recordImportPath(n, modPathStrings, sym)
 		shortBound := b.bindShortName(scope, sym, n)
 		b.define(sym.Pos, sym)
 
@@ -3963,19 +3960,6 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 		// walked inside that module.
 		modulePath := modPathStrings
 		var ownerSegments []string
-
-		// Register module path segments as references so they are clickable.
-		// Owner segments are overwritten with their resolved owner symbols below.
-		for _, seg := range n.ModulePath {
-			name := ast.ImportNodeName(seg)
-			pathSym := &Symbol{
-				Name: name,
-				Kind: SymbolModule,
-				Pos:  Pos{Line: seg.LineNum(), Col: b.nodeCol(seg)},
-				Node: n,
-			}
-			b.file.References[pathSym.Pos] = pathSym
-		}
 
 		var modScope *Scope
 		// The `/`-joined segments name the file, so the module is never a
@@ -4021,6 +4005,16 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			modScope, _, miss = b.resolveImportOrMiss(modulePath)
 			b.reportMissingModule(n, filePart, miss)
 		}
+		// The file part's segments, for hover and go-to-definition; the
+		// owner segments after it are their owners, below.
+		fileSeg := n.ModulePath[len(modulePath)-1]
+		b.recordImportPath(n, modulePath, &Symbol{
+			Name:        ast.ImportNodeName(fileSeg),
+			Kind:        SymbolModule,
+			Pos:         Pos{Line: fileSeg.LineNum(), Col: b.nodeCol(fileSeg)},
+			Node:        n,
+			ModuleScope: modScope,
+		})
 
 		// For drill-through, look up the owner path within modScope and
 		// register references so hover/go-to-def works on every owner segment.

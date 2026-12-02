@@ -1,6 +1,7 @@
 package format
 
 import (
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/token"
@@ -34,10 +35,21 @@ func Format(src string) (string, error) {
 		return src, err
 	}
 	nodes = normalizeImportLayout(nodes)
+	rewriteForLayout(nodes)
+	return withShebang(src, tokens, emitFile(nodes, fileEndTrivia)), nil
+}
+
+// rewriteForLayout makes the formatter's rewrites of a parsed tree, in
+// place, before any of it is laid out: the two that change the tree
+// (normalizeBodies, stripSelfTypingAnnotations), then the two that move a
+// comment to a place a layout can write it: one the parser recorded as
+// written in parentheses around a pattern, and one written between a
+// lambda's parameters, which the tree keeps on the nearest node.
+func rewriteForLayout(nodes []ast.Node) {
 	normalizeBodies(nodes)
 	stripSelfTypingAnnotations(nodes)
+	hoistPatternComments(nodes)
 	gatherLambdaHeaderComments(nodes)
-	return withShebang(src, tokens, emitFile(nodes, fileEndTrivia)), nil
 }
 
 // withShebang puts src's `#!` line, which the lexer skips, back in front of

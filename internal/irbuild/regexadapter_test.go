@@ -14,7 +14,7 @@ import (
 // an host-shaped adapter (`HostCompile`, `HostFind`, ...) whose signatures use
 // `(T, error)`, `*T`, `[]T` and a `*stdregex.Regex` handle, and an rt-shaped
 // shim that delegates to it, so there is one implementation with two
-// marshalling surfaces. The builder's host registry binds only rt-shaped
+// marshaling surfaces. The builder's host registry binds only rt-shaped
 // signatures, which is why the shim is not optional. The tests below hold
 // both halves: the host-shaped signatures and Go types are refused, the
 // rt-shaped spellings of the same Nomi types project, and every std/regex

@@ -13,7 +13,7 @@ import (
 // language says it must not. A suite with only the firing half would pass just
 // as well for `checkNodeExpecting(entry.Key, mt.Key)` — the stricter spelling
 // that is WRONG — so the negatives are what pin the design rather than merely
-// the behaviour.
+// the behavior.
 //
 // They run through checkSourceWithStdlib rather than checkSource, and that was
 // not a preference. checkSource is deliberately prelude-free, so `Int` and
@@ -83,7 +83,7 @@ end
 // something no other test here does: that the two positions AGREE.
 //
 // Without it, the two tests above could both be satisfied by a check invented
-// for pattern keys alone, and the fact that this behaviour already existed one
+// for pattern keys alone, and the fact that this behavior already existed one
 // construct over — which is the entire evidence that the pattern position was
 // wrong rather than undesigned — would be untested. If this test ever fails
 // while the two above pass, the divergence has been re-introduced from the

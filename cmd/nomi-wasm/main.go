@@ -3,15 +3,18 @@
 // Command nomi-wasm exposes Nomi to the browser. Built with GOOS=js
 // GOARCH=wasm, it registers these global functions:
 //
-//	nomiRun(source)             -> { output, error, stage }          // run a program on the VM
+//	nomiRun(source, mode?, goal?, later?) -> { output, error, stage } // run a program on the VM
+//	nomiDraw(pictures) -> [{ key, pointer, button, ... }, ...] // start a block's programs that draw (draw.go)
+//	nomiStill(context, frame)   -> string (error)                    // draw a recorded frame
 //	nomiRunStdlibTest(module, body, context) -> { output, error, stage }
 //	nomiTool(source, module, name) -> { output, error, stage, source, files } // `nomi tool` in a block's project
 //	nomiFormat(source)          -> { output: string, error: string } // format source
 //	nomiFormatTestBody(source)  -> { output: string, error: string }
-//	nomiSemTokens(source)       -> string (JSON)                     // semantic tokens
+//	nomiSemTokens(source)       -> string (JSON {tokens, frame})     // semantic tokens and frame lines
 //	nomiHover(source, line, col) -> string (markdown)               // LSP hover
 //	nomiHoverIn(source, file, line, col) -> string (markdown)       // hover in one tab of a multi-file source
-//	nomiSemTokensIn(source, ...files) -> string (JSON {file: tokens}) // semantic tokens per tab
+//	nomiSemTokensIn(source, ...files) -> string (JSON {tokens, frame}, each {file: ...}) // per tab
+//	nomiCompleteIn(source, file, line, col) -> string (JSON {items, cut}) // completions in one tab
 //
 // both running entirely client-side — the engine behind an interactive language
 // tour (no server). The stdlib is //go:embed'd into the binary, so
@@ -38,6 +41,7 @@ import (
 	"github.com/nomi-language/nomi/internal/highlight"
 	"github.com/nomi-language/nomi/internal/hoverdoc"
 	"github.com/nomi-language/nomi/internal/semtokens"
+	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/tourpackages"
 	"github.com/nomi-language/nomi/std"
 	"github.com/nomi-language/nomi/vmhost"
@@ -47,6 +51,10 @@ import (
 // for the front end to read (vmhost.LoadMarked): a directory of the
 // in-memory file system the tour's worker gives Go (go-memfs.js).
 const projectDir = "/tour"
+
+// loading is held while a run loads its block, so two runs never write
+// under projectDir at once.
+var loading sync.Mutex
 
 // A run's stage names where it failed, so the page can tell a program that
 // did not compile from one that stopped while it ran: stageCompile when
@@ -63,22 +71,115 @@ const (
 )
 
 // run executes args[0] as a Nomi program and returns a JS object
-// `{ output, error, stage }`. error is "" on success.
-func run(this js.Value, args []js.Value) (res any) {
-	var buf bytes.Buffer
+// `{ output, error, stage }`. error is "" on success. args[1] is the run's
+// mode. With none it runs main and then the tests. With "tests" it runs
+// the tests alone, as a Check of a lesson that draws and has tests runs
+// it: its main would wait for a screen the run has none of. With "frame"
+// it runs main on the recording screen of every tour run (runForFrame),
+// and the answer also holds `frame`, `matches` and `difference`, measured
+// against the goal: args[2], the goal's first frame as text, and args[3],
+// its later frame or "" for a goal whose program has ended by then.
+func run(this js.Value, args []js.Value) any {
+	if len(args) < 1 {
+		return result("", "no source provided")
+	}
+	str := func(i int) string {
+		if len(args) > i && args[i].Type() == js.TypeString {
+			return args[i].String()
+		}
+		return ""
+	}
+	switch str(1) {
+	case "tests":
+		return runSource(args[0].String(), new(bytes.Buffer), nil, false, func() {}, nil)
+	case "frame":
+		return runForFrame(args[0].String(), str(2), str(3))
+	}
+	return runSource(args[0].String(), new(bytes.Buffer), nil, true, func() {}, nil)
+}
+
+// runForFrame runs src, its main and then its tests, on the screen every
+// recorded run of a tour block draws on (tourpackages.Screen), watched to
+// its tick of ScreenTicks, and adds to runSource's answer how what src
+// showed (its first frame, an empty frame for none, and its frame at that
+// tick) compares with the goal, given as its first and later frames' text
+// (comparison). The page runs a goal lesson so only in a browser that
+// cannot draw; one that can compares the drawing run (draw.go).
+func runForFrame(src, first, later string) any {
+	goal, err := parseGoal(first, later)
+	if err != nil {
+		return result("", err.Error())
+	}
+	screen := stdcanvas.NewWatch(tourpackages.Screen(), tourpackages.ScreenTicks)
+	res := runSource(src, new(bytes.Buffer), screen, true, func() {}, nil).(map[string]any)
+	yours, _ := screen.Seen()
+	for k, v := range comparison(goal, yours) {
+		res[k] = v
+	}
+	return res
+}
+
+// parseGoal reads a goal lesson's goal: first, its solution's first frame
+// as text, and later, its frame at the later tick or "" for none.
+func parseGoal(first, later string) (stdcanvas.Seen, error) {
+	var goal stdcanvas.Seen
+	var err error
+	if goal.First, err = stdcanvas.ParseFrame(first); err != nil {
+		return goal, fmt.Errorf("the goal is no frame: %w", err)
+	}
+	if later == "" {
+		return goal, nil
+	}
+	frame, err := stdcanvas.ParseFrame(later)
+	if err != nil {
+		return goal, fmt.Errorf("the goal's later frame is no frame: %w", err)
+	}
+	goal.Later = &frame
+	return goal, nil
+}
+
+// comparison answers how yours, what a run showed, compares with goal, a
+// goal lesson's recorded goal (stdcanvas.CompareSeen), as the page reads
+// it (verdict), its tick 0, or the later tick (tourpackages.ScreenTicks)
+// for a run that starts right.
+func comparison(goal, yours stdcanvas.Seen) map[string]any {
+	matches, difference, later := stdcanvas.CompareSeen(goal, yours)
+	tick := 0
+	if later {
+		tick = tourpackages.ScreenTicks
+	}
+	return verdict(stdcanvas.Verdict{Matches: matches, Difference: difference, Tick: tick}, yours.First)
+}
+
+// verdict is v as the page reads it: `{ frame, matches, difference, tick
+// }`, frame the run's first frame, first, as text (stdcanvas.Frame.Text).
+func verdict(v stdcanvas.Verdict, first stdcanvas.Frame) map[string]any {
+	return map[string]any{"frame": first.Text(), "matches": v.Matches, "difference": v.Difference, "tick": v.Tick}
+}
+
+// runSource loads src, a block, runs its main when runMain is set and then
+// its tests, and answers `{ output, error, stage }`. What the program
+// writes, to standard output and standard error, and its tests' report go
+// to buf, an empty buffer, and output is what buf holds at the end. With
+// screen the program draws on it (vmhost.WithDisplay), and drawn is called
+// once main has returned, before the tests run. A drawing run's screen
+// keeps buf a tick at a time (pageScreen.NextInput). again, when not nil,
+// is asked each time main returns whether to run it again from its start,
+// as a seek back on a drawing run's screen asks (stdcanvas.Browser.Ended).
+// What a main that runs again printed is dropped, and so is how it ended.
+func runSource(src string, buf *bytes.Buffer, screen vmhost.Display, runMain bool, drawn func(), again func() bool) (res any) {
 	defer func() {
 		if r := recover(); r != nil {
 			res = result(buf.String(), fmt.Sprintf("%v", r))
 		}
 	}()
-
-	if len(args) < 1 {
-		return result("", "no source provided")
-	}
-	// A block that imports a module the tour links (`import sqlite`) gets
-	// the module's files attached, as a project that names modules
+	// A block whose nomi.toml names a package the tour links (`sqlite = {
+	// dir = "tour_packages/sqlite" }`) gets the package's files there
 	// (tourpackages.Source).
-	src := tourpackages.Source(args[0].String())
+	src, err := tourpackages.Source(src)
+	if err != nil {
+		return failed("", err.Error(), stageCompile)
+	}
 
 	// Multi-file convention: `// FILE: <name>` markers split the source
 	// into files (an optional `// FILE: nomi.toml` manifest, catalogs,
@@ -91,20 +192,42 @@ func run(this js.Value, args []js.Value) (res any) {
 	// (`// FILE: notes.txt`) seed an in-memory file system of its own, which
 	// its std/fs calls reach, so every run starts from the files the block
 	// shows.
-	p, hasTests, err := vmhost.LoadMarked(src, projectDir, vmhost.WithErrorOutput(&buf))
+	opts := []vmhost.Option{vmhost.WithErrorOutput(buf)}
+	if screen != nil {
+		opts = append(opts, vmhost.WithDisplay(screen))
+	}
+	// A goal lesson's two pictures load at once (draw.go), and a load
+	// writes its files under projectDir.
+	loading.Lock()
+	p, hasTests, err := vmhost.LoadMarked(src, projectDir, opts...)
+	loading.Unlock()
 	if err != nil {
 		return failed("", err.Error(), stageCompile)
 	}
 	stopped := ""
-	if err := p.Run(context.Background(), &buf, nil, false); err != nil {
-		stopped = formatRunError(err)
+	if runMain {
+		for {
+			err := p.Run(context.Background(), buf, nil, false)
+			// Main runs again for a seek back, so it has passed a tick,
+			// and its screen dropped what was written before that tick's
+			// input (pageScreen.NextInput): all buf holds is this main's.
+			if again != nil && again() {
+				buf.Reset()
+				continue
+			}
+			if err != nil {
+				stopped = formatRunError(err)
+			}
+			break
+		}
 	}
+	drawn()
 	report := ""
 	if hasTests {
-		report = vmhost.CaseReport(p.Cases(&buf, vmhost.TestOptions{}))
+		report = vmhost.CaseReport(p.Cases(buf, vmhost.TestOptions{}))
 		if !strings.Contains(report, "test result: FAILED") && !strings.Contains(report, "test result: BLOCKED") {
 			if report != "" {
-				fmt.Fprintln(&buf, report)
+				fmt.Fprintln(buf, report)
 			}
 			report = ""
 		}
@@ -114,7 +237,7 @@ func run(this js.Value, args []js.Value) (res any) {
 		// The stop closes what the page shows: a failed tests' report
 		// comes before it, with the output.
 		if report != "" {
-			fmt.Fprintln(&buf, report)
+			fmt.Fprintln(buf, report)
 		}
 		return failed(buf.String(), stopped, stageRun)
 	case report != "":
@@ -141,7 +264,10 @@ func tool(this js.Value, args []js.Value) (res any) {
 		return result("", "source, module and tool name required")
 	}
 	src := args[0].String()
-	attached := tourpackages.Source(src)
+	attached, err := tourpackages.Source(src)
+	if err != nil {
+		return failed("", err.Error(), stageCompile)
+	}
 	written, err := vmhost.ToolMarked(attached, projectDir, args[1].String(), args[2].String(), &buf, vmhost.WithErrorOutput(&buf))
 	if err != nil {
 		if vmhost.LoadFailed(err) {
@@ -253,31 +379,37 @@ func semTokensOf(toks []semtokens.Token) []semToken {
 	return out
 }
 
-// semTokensSrc returns the analyzer's semantic tokens for args[0] as a JSON
-// array, for the browser to overlay on tree-sitter's syntactic highlighting,
-// with the tokens that have effects marked from what a hover
-// there reads (reachedOf).
+// semAnswer is what nomiSemTokens answers for a source, and
+// nomiSemTokensIn for its tabs, each by its file name: the tokens the
+// browser overlays on tree-sitter's syntactic highlighting, and the frame
+// lines a ```nomi-run frame block draws muted (highlight.FrameLines), null
+// for a file that does not parse.
+type semAnswer[T, F any] struct {
+	Tokens T `json:"tokens"`
+	Frame  F `json:"frame"`
+}
+
+// noSem is semTokensSrc's answer when it has none.
+const noSem = `{"tokens":[],"frame":null}`
+
+// semTokensSrc returns the analyzer's semantic tokens for args[0] and its
+// frame lines as JSON (semAnswer), with the tokens that have effects
+// marked from what a hover there reads (reachedOf).
 func semTokensSrc(this js.Value, args []js.Value) (res any) {
 	defer func() {
 		if recover() != nil {
-			res = "[]"
+			res = noSem
 		}
 	}()
 	if len(args) < 1 {
-		return "[]"
+		return noSem
 	}
 	src := args[0].String()
-	var toks []semtokens.Token
-	if tourpackages.Source(src) != src {
-		// A block that imports a module the tour links is analyzed as the
-		// project nomiRun loads, so the module's names resolve.
-		toks = programOf(src).SemanticTokensIn(attachedEntry, reachedOf(src))
-	} else {
-		toks = highlight.SemanticTokens(src, std.Shared(), reachedOf(src), highlight.InFile(attachedEntry))
-	}
-	data, err := json.Marshal(semTokensOf(toks))
+	toks := highlight.SemanticTokens(src, std.Shared(), reachedOf(src), highlight.InFile(highlight.SingleFile))
+	frame, _ := highlight.FrameLines(src)
+	data, err := json.Marshal(semAnswer[[]semToken, []int]{Tokens: semTokensOf(toks), Frame: frame})
 	if err != nil {
-		return "[]"
+		return noSem
 	}
 	return string(data)
 }
@@ -302,15 +434,12 @@ func hoverSrc(this js.Value, args []js.Value) (res any) {
 		return ""
 	}
 	src := args[0].String()
-	if tourpackages.Source(src) != src {
-		return programOf(src).HoverIn(attachedEntry, args[1].Int(), args[2].Int(), reachedOf(src))
-	}
 	fa, nodes := highlight.AnalyzeNodes(src, std.Shared())
 	if fa == nil {
 		return ""
 	}
 	line := args[1].Int()
-	return hoverdoc.AtReaching(fa, nodes, src, analysis.Pos{Line: line, Col: highlight.ByteCol(src, line, args[2].Int())}, reachedOf(src), highlight.InFile(attachedEntry))
+	return hoverdoc.AtReaching(fa, nodes, src, analysis.Pos{Line: line, Col: highlight.ByteCol(src, line, args[2].Int())}, reachedOf(src), highlight.InFile(highlight.SingleFile))
 }
 
 // reaches is the effects the programs of the sources the page last asked
@@ -357,14 +486,13 @@ var lastProgram struct {
 func programOf(src string) *highlight.Program {
 	if lastProgram.prog == nil || lastProgram.source != src {
 		lastProgram.source = src
-		lastProgram.prog = highlight.AnalyzeProgram(tourpackages.Source(src), projectDir, std.Shared())
+		// A source Source refuses is analyzed as it is, so its tabs still
+		// highlight; the run reports the refusal.
+		attached, _ := tourpackages.Source(src)
+		lastProgram.prog = highlight.AnalyzeProgram(attached, projectDir, std.Shared())
 	}
 	return lastProgram.prog
 }
-
-// attachedEntry is a single-file block's file once tourpackages.Source has
-// attached the modules it imports.
-const attachedEntry = "main.nomi"
 
 // hoverInSrc is hoverSrc for one tab of a multi-file source (args[0], the
 // tabs stitched with `// FILE:` markers): the hover markdown at (args[2],
@@ -383,28 +511,67 @@ func hoverInSrc(this js.Value, args []js.Value) (res any) {
 	return programOf(args[0].String()).HoverIn(args[1].String(), args[2].Int(), args[3].Int(), reachedOf(args[0].String()))
 }
 
-// semTokensInSrc answers the semantic tokens of every Nomi tab of a
-// multi-file source (args[0]) as a JSON object from the tab's file name
-// (args[1..], `cart.nomi`) to its tokens, positions in the tab's own text,
-// marked as semTokensSrc marks them.
-func semTokensInSrc(this js.Value, args []js.Value) (res any) {
+// completer answers nomiCompleteIn from a document manager it keeps, with
+// the blocks it is asked about written under completeDir, a directory of
+// its own, so a run or a hover writing projectDir never changes the files
+// its analyses read.
+var completer = highlight.NewCompleter(completeDir)
+
+// completeDir is where completer writes a block's files.
+const completeDir = "/tour-complete"
+
+// completeInSrc answers the completions at (args[2], args[3]) in the tab
+// args[1] names of a multi-file source (args[0]), positions counted as
+// hoverInSrc counts them, as JSON (highlight.Completions): `{ items: [{
+// label, kind, detail, doc, insert, from, to }], cut }`, the items in the
+// language server's order, at most highlight.MaxCompletions, cut when
+// there were more; from and to are 0-based UTF-16 offsets into the
+// cursor's line, the text insert replaces. The text is usually mid-edit,
+// and is analyzed as the language server analyzes a document's, so a
+// source that does not parse still answers (highlight.Completer).
+func completeInSrc(this js.Value, args []js.Value) (res any) {
+	const none = `{"items":[],"cut":false}`
 	defer func() {
 		if recover() != nil {
-			res = "{}"
+			res = none
+		}
+	}()
+	if len(args) < 4 {
+		return none
+	}
+	attached, _ := tourpackages.Source(args[0].String())
+	data, err := json.Marshal(completer.CompleteIn(attached, args[1].String(), args[2].Int(), args[3].Int()))
+	if err != nil {
+		return none
+	}
+	return string(data)
+}
+
+// semTokensInSrc answers the semantic tokens and frame lines of every Nomi
+// tab of a multi-file source (args[0]) as JSON (semAnswer), each an object
+// from the tab's file name (args[1..], `cart.nomi`) to its tokens or its
+// lines, positions in the tab's own text, the tokens marked as
+// semTokensSrc marks them.
+func semTokensInSrc(this js.Value, args []js.Value) (res any) {
+	const none = `{"tokens":{},"frame":{}}`
+	defer func() {
+		if recover() != nil {
+			res = none
 		}
 	}()
 	if len(args) < 1 {
-		return "{}"
+		return none
 	}
 	prog := programOf(args[0].String())
 	reached := reachedOf(args[0].String())
-	out := map[string][]semToken{}
+	out := semAnswer[map[string][]semToken, map[string][]int]{Tokens: map[string][]semToken{}, Frame: map[string][]int{}}
 	for _, name := range args[1:] {
-		out[name.String()] = semTokensOf(prog.SemanticTokensIn(name.String(), reached))
+		out.Tokens[name.String()] = semTokensOf(prog.SemanticTokensIn(name.String(), reached))
+		out.Frame[name.String()] = prog.FrameLinesIn(name.String())
 	}
 	data, err := json.Marshal(out)
 	if err != nil {
-		return "{}"
+		return none
 	}
 	return string(data)
 }
@@ -456,7 +623,10 @@ func main() {
 	js.Global().Set("nomiHover", js.FuncOf(hoverSrc))
 	js.Global().Set("nomiHoverIn", js.FuncOf(hoverInSrc))
 	js.Global().Set("nomiSemTokensIn", js.FuncOf(semTokensInSrc))
+	js.Global().Set("nomiCompleteIn", js.FuncOf(completeInSrc))
 	js.Global().Set("nomiWarm", js.FuncOf(warm))
+	js.Global().Set("nomiDraw", js.FuncOf(draw))
+	js.Global().Set("nomiStill", js.FuncOf(still))
 	// Keep the Go runtime alive so the exported functions stay callable.
 	select {}
 }

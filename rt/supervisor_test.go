@@ -185,7 +185,7 @@ func TestSupervisorNewTakesANegativeBudgetAsNone(t *testing.T) {
 // peak of 2 against `max_running: 2` with eight tasks queued is the positive
 // that says the semaphore was entered, and the same measurement with the bound
 // raised is the control that says the meter can read higher — without it,
-// "peak <= 2" is also what a serialised runtime reports.
+// "peak <= 2" is also what a serialized runtime reports.
 func TestSupervisorMaxRunningIsAConcurrencyCeiling(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
@@ -259,11 +259,11 @@ func measurePeak(t *testing.T, fr *Frame, maxRunning int64, n int) int64 {
 
 // TestSupervisorFlushBoundReportsRatherThanUnwinds pins the asymmetry std draws
 // between a flush bound and an ambient deadline: the bound returns a value
-// either way, and nothing is cancelled.
+// either way, and nothing is canceled.
 //
 // The second half is the one a "did it time out?" assertion would miss. A flush
-// that timed out by cancelling would report TimedOut too, and the work would
-// then be gone — so the test waits for the abandoned task to finish afterwards
+// that timed out by canceling would report TimedOut too, and the work would
+// then be gone — so the test waits for the abandoned task to finish afterward
 // and asserts it did its work.
 func TestSupervisorFlushBoundReportsRatherThanUnwinds(t *testing.T) {
 	fr, done := supervisorFixture(t)
@@ -287,10 +287,10 @@ func TestSupervisorFlushBoundReportsRatherThanUnwinds(t *testing.T) {
 	select {
 	case <-finished:
 	case <-time.After(5 * time.Second):
-		t.Fatal("the task never finished, so the bound cancelled it — a flush bound must not cancel")
+		t.Fatal("the task never finished, so the bound canceled it — a flush bound must not cancel")
 	}
 	if !didWork.Load() {
-		t.Error("the task did not complete its work; the flush bound cancelled rather than reported")
+		t.Error("the task did not complete its work; the flush bound canceled rather than reported")
 	}
 
 	// The paired positive: an unbounded flush on the same supervisor reports
@@ -302,7 +302,7 @@ func TestSupervisorFlushBoundReportsRatherThanUnwinds(t *testing.T) {
 
 // TestSupervisorFlushOfAnIdleSupervisorIsFlushed: with nothing enrolled a
 // bounded flush is Flushed, even with a bound of 0, every time. A flush that
-// learnt the supervisor was idle from a goroutine it started answered
+// learned the supervisor was idle from a goroutine it started answered
 // TimedOut whenever its timer fired first, which a bound of 0 or 1 ms on a
 // busy machine (or on Windows) did.
 func TestSupervisorFlushOfAnIdleSupervisorIsFlushed(t *testing.T) {
@@ -350,7 +350,7 @@ func TestSupervisorDrainIsAGracePeriodNotAnUnwindWindow(t *testing.T) {
 		})
 		DrainSupervisors()
 		if !completed.Load() {
-			t.Error("a 40ms task under a 3s drain budget did not finish: the drain cancelled first, " +
+			t.Error("a 40ms task under a 3s drain budget did not finish: the drain canceled first, " +
 				"which makes every budget decorative")
 		}
 	}()
@@ -478,13 +478,13 @@ func TestSupervisorPermanentReturnIsReportedAsAFailure(t *testing.T) {
 	}
 }
 
-// TestSupervisorCancelledTaskIsNotAFailure pins the corpus's own shape:
-// `Task.cancel` on a supervised task, then `Task.outcome` reporting Cancelled.
+// TestSupervisorCanceledTaskIsNotAFailure pins the corpus's own shape:
+// `Task.cancel` on a supervised task, then `Task.outcome` reporting Canceled.
 //
-// Being cancelled is never a restart trigger under any disposition — a policy
+// Being canceled is never a restart trigger under any disposition — a policy
 // that fought its own shutdown would never let the program exit — so this runs
 // under Permanent, where a wrong classification would restart forever.
-func TestSupervisorCancelledTaskIsNotAFailure(t *testing.T) {
+func TestSupervisorCanceledTaskIsNotAFailure(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
 
@@ -507,11 +507,11 @@ func TestSupervisorCancelledTaskIsNotAFailure(t *testing.T) {
 	if out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever}); out.Tag != TagFlushed {
 		t.Fatalf("flush did not complete after the cancel: tag %d", out.Tag)
 	}
-	if got := TaskOutcomeOf(fr, Site{}, h); got.Tag != TagCancelled {
-		t.Errorf("outcome is tag %d, want Cancelled(%d)", got.Tag, TagCancelled)
+	if got := TaskOutcomeOf(fr, Site{}, h); got.Tag != TagCanceled {
+		t.Errorf("outcome is tag %d, want Canceled(%d)", got.Tag, TagCanceled)
 	}
 	if got := runs.Load(); got != 1 {
-		t.Errorf("the body ran %d times; a cancelled task was restarted, which would fight the thing that stopped it", got)
+		t.Errorf("the body ran %d times; a canceled task was restarted, which would fight the thing that stopped it", got)
 	}
 }
 
@@ -697,7 +697,7 @@ func TestSupervisorClassifiesLikeTaskSpawn(t *testing.T) {
 //
 // A worker sleeping rather than parked is the other case: a timer has a
 // scheduled wake, so work is genuinely still coming and the budget must be
-// honoured in full. This test covers only the parked case.
+// honored in full. This test covers only the parked case.
 func TestSupervisorDrainSettlesAPermanentWorkerEarly(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
@@ -718,7 +718,7 @@ func TestSupervisorDrainSettlesAPermanentWorkerEarly(t *testing.T) {
 	})
 	<-parked
 	// The park is recorded once the receive has actually blocked, which is
-	// after `parked` closes. A short wait rather than a synchronisation point,
+	// after `parked` closes. A short wait rather than a synchronization point,
 	// because the registry is deliberately not observable from outside rt.
 	time.Sleep(20 * time.Millisecond)
 

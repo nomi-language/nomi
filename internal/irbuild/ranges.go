@@ -64,7 +64,7 @@ import (
 // admit and this builder cannot serve — a user type implementing Discrete, whose
 // impl is a Nomi body in the user's own module rather than in the std index.
 //
-// `derive Comparable for Codepoint` synthesises `compare(a: Codepoint, b:
+// `derive Comparable for Codepoint` synthesizes `compare(a: Codepoint, b:
 // Codepoint): Ordering` into a file that never imports `Ordering`, so its
 // `Ordering` is the type the checker recorded for the result, which
 // projectStdEnum reads by (origin, name), never a name in that file's scope.
@@ -111,7 +111,7 @@ var rangeSpec = func() *stdGenStructSpec {
 // identity rule applied rather than restated.
 func (g *gen) rangeKindOf(elem kind) kind {
 	if rangeSpec == nil {
-		// Unreachable while the spec table has its `Range` row, and honoured
+		// Unreachable while the spec table has its `Range` row, and honored
 		// rather than asserted: a missing row must refuse everything, not panic
 		// the builder. setKindOf's clause.
 		return kindInvalid
@@ -194,7 +194,7 @@ func (g *gen) sharedOption(of kind) (kind, bool) {
 // Deliberately NOT stdlibImplOf, and the difference is one line: stdlibImplOf
 // returns nil for a receiver whose `def` is nil, i.e. every SCALAR — and `Int` is
 // the element type the corpus reaches most. stdCompareAt makes the identical
-// choice for the identical reason and this is its generalisation; the two could
+// choice for the identical reason and this is its generalization; the two could
 // be one function and are not only because stdCompareAt's caller already holds
 // the Ordering def it wants to compare against.
 func (g *gen) stdIfaceFnAt(fn analysis.StdFunc, recv kind, params []kind, result kind) *stdFunc {

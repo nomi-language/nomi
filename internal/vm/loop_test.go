@@ -270,9 +270,9 @@ end
 	}
 }
 
-// A task spinning in a loop stops at the jump when it is cancelled, and its
+// A task spinning in a loop stops at the jump when it is canceled, and its
 // deferred call runs: the jump is a safe point, as the tail call is.
-func TestLoop_ACancelledTaskStopsInItsLoop(t *testing.T) {
+func TestLoop_ACanceledTaskStopsInItsLoop(t *testing.T) {
 	got := loopBothWays(t, `import
     std::channels.Channel
     std::channels.Receiver
@@ -302,8 +302,8 @@ fn main()
     dbg outcome
 end
 `, []string{"spin"})
-	if strings.Contains(got, "finished") || !strings.Contains(got, "cleanup ran") || !strings.Contains(got, "outcome = Cancelled") {
-		t.Fatalf("the cancelled loop did not stop at its jump: %q", got)
+	if strings.Contains(got, "finished") || !strings.Contains(got, "cleanup ran") || !strings.Contains(got, "outcome = Canceled") {
+		t.Fatalf("the canceled loop did not stop at its jump: %q", got)
 	}
 }
 

@@ -175,7 +175,7 @@ func (bl *irScalarBuilder) stdFileFuncRef(ref ast.Node, module, name string) (ir
 }
 
 // stdNamedFuncRef is f, a std Nomi body, as a function value of params to
-// result referenced at ref: its own declaration, in the signalling form an
+// result referenced at ref: its own declaration, in the signaling form an
 // iter-sensitive one is lowered under (namedCtlForm) when ref is an
 // iteration callback.
 func (bl *irScalarBuilder) stdNamedFuncRef(ref ast.Node, f *stdFunc, params []kind, result kind) (ir.Temp, kind, bool, bool) {

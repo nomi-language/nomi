@@ -480,17 +480,21 @@ func ownNodes(p *CheckedProgram, key string) []ast.Node {
 // the program's entry, whose first entryOwn nodes are its own, or another
 // file.
 func ownNodesOf(fa *FileAnalysis, nodes []ast.Node, entry bool, entryOwn int) []ast.Node {
+	start, end := ownNodeBounds(fa, nodes, entry, entryOwn)
+	return nodes[start:end]
+}
+
+// ownNodeBounds are where ownNodesOf's nodes start and end in nodes.
+func ownNodeBounds(fa *FileAnalysis, nodes []ast.Node, entry bool, entryOwn int) (start, end int) {
 	if entry {
-		return nodes[:min(entryOwn, len(nodes))]
+		return 0, min(entryOwn, len(nodes))
 	}
-	start := 0
 	// The hidden imports of a message expansion or a derive are the file's
 	// own, as a build of the file alone has them.
 	for start < len(nodes) && isPreludeInjectLine(nodes[start].LineNum()) && nodes[start].LineNum() != hiddenImportLine {
 		start++
 	}
-	end := min(start+fa.ownNodes, len(nodes))
-	return nodes[start:end]
+	return start, min(start+fa.ownNodes, len(nodes))
 }
 
 // documentBuild is the build of the document with module key key from p,

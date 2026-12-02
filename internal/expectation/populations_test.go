@@ -371,10 +371,15 @@ func runTourBlock(b doctest.Block) (observed, bool) {
 		return observed{stderr: err.Error() + "\n", exit: 1}, false
 	}
 	defer os.RemoveAll(dir)
-	// The modules the tour links that it imports are attached as the
+	// The packages the tour links that it names are attached as the
 	// tour's runner attaches them (tourpackages.Source).
-	src := tourpackages.Source(b.Code)
-	p, hasTests, err := vmhost.LoadMarked(src, dir)
+	src, err := tourpackages.Source(b.Code)
+	if err != nil {
+		return observed{stderr: err.Error() + "\n", exit: 1}, false
+	}
+	// A block that draws runs on the screen every recorded run of a block
+	// draws on (tourpackages.Screen).
+	p, hasTests, err := vmhost.LoadMarked(src, dir, vmhost.WithDisplay(tourpackages.Screen()))
 	if err != nil {
 		return observed{stdout: out.String(), stderr: err.Error() + "\n", exit: 1}, hasTests
 	}

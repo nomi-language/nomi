@@ -292,6 +292,37 @@ func (l *layout) comment(src string, p float64) string {
 	return apply(src, edits)
 }
 
+// commentVariants is src, one file's text, with one comment added, once
+// for each place between two of its tokens and each way a comment can stand
+// there: ending the line of the token before it, and on a line of its own
+// before the token after it. Where the two tokens share a line, the token
+// after the comment starts the next line one indent in. The random comment
+// pass puts a comment inside an expression once per file at most; these put
+// one at every token, so each construct meets a comment at each of its
+// joints, and each comment src already holds meets one beside it. Many of
+// the variants inside an expression do not parse.
+func commentVariants(src string) []string {
+	var out []string
+	for _, g := range gaps(src, sourceTokens(src)) {
+		if g.next.interp || g.prev.interp || g.prev.typ == token.COMMENT || g.prev.typ == token.DOC_COMMENT {
+			continue
+		}
+		line := src[strings.LastIndexByte(src[:g.start], '\n')+1:]
+		indent := line[:len(line)-len(strings.TrimLeft(line, " \t"))]
+		if nl := strings.IndexByte(g.text(src), '\n'); nl >= 0 {
+			at := g.start + nl
+			out = append(out,
+				apply(src, []edit{{at, at, " // p"}}),
+				apply(src, []edit{{at, at, "\n" + indent + "// p"}}))
+			continue
+		}
+		out = append(out,
+			apply(src, []edit{{g.start, g.end, " // p\n" + indent + "    "}}),
+			apply(src, []edit{{g.start, g.end, "\n" + indent + "    // p\n" + indent + "    "}}))
+	}
+	return out
+}
+
 // listGap reports whether g follows a list's opening bracket or a comma:
 // a call's arguments, a collection literal's elements, a parameter or
 // pattern list.

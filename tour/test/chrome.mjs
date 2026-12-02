@@ -1,14 +1,39 @@
 // Headless Chrome for the tests that load tour-client.mjs into a page:
 // findChrome finds its binary (NOMI_CHROME names it), serve answers the
 // test's page at / and the client's files under /nomi/, and openPage drives
-// a page over the DevTools protocol.
+// a page over the DevTools protocol. serve answers /tour.css with the
+// site's stylesheet, for a test that measures where the page puts things.
+// fence and built write a page's blocks as the build does.
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { toHtml } from "hast-util-to-html";
+import rehypeShiki from "../src/lib/rehype-shiki.mjs";
 
 export const TOUR = fileURLToPath(new URL("..", import.meta.url));
+
+// fence is a fence as the Markdown reaches rehype: its <pre><code>, the
+// words after its language as the code's meta, and its expect block, if
+// any, after it.
+export const fence = (lang, meta, source, expect) => [
+  {
+    type: "element",
+    tagName: "pre",
+    properties: {},
+    children: [{ type: "element", tagName: "code", properties: { className: [`language-${lang}`] }, data: { meta }, children: [{ type: "text", value: source + "\n" }] }],
+  },
+  ...(expect === undefined ? [] : [{ type: "text", value: "\n" }, { type: "comment", value: ` expect\n${expect}\n` }]),
+];
+
+// built is the HTML rehype-shiki.mjs writes for nodes, a page's fences
+// (fence) and whatever else it holds.
+export async function built(nodes) {
+  const tree = { type: "root", children: nodes };
+  await rehypeShiki()(tree);
+  return toHtml(tree);
+}
 
 export function findChrome() {
   const candidates = [
@@ -22,7 +47,7 @@ export function findChrome() {
   return candidates.find((p) => p && existsSync(p)) || null;
 }
 
-const TYPES = { ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".scm": "text/plain" };
+const TYPES = { ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".scm": "text/plain", ".css": "text/css" };
 
 // serve answers page at / and the client's files under /nomi/.
 export function serve(page) {
@@ -36,7 +61,8 @@ export function serve(page) {
     const name = path.replace(/^\/nomi\//, "");
     // The client as the source tree holds it, the rest as staged.
     let file = null;
-    if (name === "tour-client.mjs" || name === "highlight.mjs") file = join(TOUR, "src/lib", name);
+    if (path === "/tour.css") file = join(TOUR, "src/styles/tour.css");
+    else if (name === "tour-client.mjs" || name === "highlight.mjs") file = join(TOUR, "src/lib", name);
     else if (path.startsWith("/nomi/") && !name.includes("..")) file = join(TOUR, "public/nomi", name);
     if (!file || !existsSync(file)) {
       res.writeHead(404);
@@ -51,7 +77,9 @@ export function serve(page) {
 }
 
 // openPage starts headless Chrome on url and answers evaluate(expression),
-// which awaits the expression's promise over the DevTools protocol.
+// which awaits the expression's promise over the DevTools protocol, and
+// send(method, params), which sends any of the protocol's commands (a key
+// press through Input.dispatchKeyEvent).
 export async function openPage(chrome, url, profile) {
   const proc = spawn(chrome, [
     "--headless=new",
@@ -105,17 +133,18 @@ export async function openPage(chrome, url, profile) {
         done(m);
       }
     };
-    const evaluate = (expression) =>
+    const send = (method, params) =>
       new Promise((resolve, reject) => {
         const id = ++seq;
-        waiting.set(id, (m) => {
-          const thrown = m.result?.exceptionDetails;
-          if (m.error) reject(new Error(m.error.message));
-          else if (thrown) reject(new Error(thrown.exception?.description || thrown.text));
-          else resolve(m.result.result.value);
-        });
-        ws.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression, awaitPromise: true, returnByValue: true } }));
+        waiting.set(id, (m) => (m.error ? reject(new Error(m.error.message)) : resolve(m.result)));
+        ws.send(JSON.stringify({ id, method, params }));
       });
+    const evaluate = async (expression) => {
+      const result = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+      const thrown = result?.exceptionDetails;
+      if (thrown) throw new Error(thrown.exception?.description || thrown.text);
+      return result.result.value;
+    };
     // Wait out the navigation to url, which replaces the page's first
     // execution context.
     for (let i = 0; ; i++) {
@@ -126,6 +155,7 @@ export async function openPage(chrome, url, profile) {
     }
     return {
       evaluate,
+      send,
       close() {
         ws.close();
         return close();

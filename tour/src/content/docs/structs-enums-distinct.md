@@ -285,10 +285,6 @@ Spec: [Field Accessors](/spec/functions-and-closures/#field-accessors).
 type Id Int
 type Email String
 
-fn raw(Id(n)) -> Int
-    n
-end
-
 fn main()
     id = Id(42)
     dbg id
@@ -299,11 +295,15 @@ fn main()
 
     dbg raw(id)
 end
+
+fn raw(Id(n)) -> Int
+    n
+end
 ```
 <!-- expect
-dbg line 10: id = Id(42)
-dbg line 14: n = 42
-dbg line 16: raw(id) = 42
+dbg line 6: id = Id(42)
+dbg line 10: n = 42
+dbg line 12: raw(id) = 42
 -->
 
 `type Id Int` declares a new type, `Id`, that holds an `Int`. At run time an
@@ -390,186 +390,12 @@ Spec: [Distinct Types](/spec/types/#distinct-types),
 
 </div>
 
-## Validated types
+## Validated types and subtypes
 
-The `type Email String` declared in [Distinct types](#distinct-types)
-accepts any `String`, even one with no `@`. A `when` rule after the wrapped
-type says which values the type accepts, and every value is checked before it
-exists.
-
-There are two ways to make one. A literal, as in `Email("ada@example.com")`,
-is checked when the program compiles, so a bad one never runs. A value known
-only when the program runs goes through `Email.try_from`, which runs the rule
-and returns an `Option<Email>`: `Some` when the value passes, `None` when it
-doesn't.
-
-```nomi-run
-type Email String when fn s -> String.contains(s, "@")
-
-fn main()
-    dbg Email("ada@example.com")
-    dbg Email.try_from("ada")
-end
-```
-<!-- expect
-dbg line 4: Email("ada@example.com") = Email("ada@example.com")
-dbg line 5: Email.try_from("ada") = None
--->
-
-`try_from` is a function of the prelude's `TryFrom` interface, which the rule
-implements for the type.
-[Interfaces & Dispatch](/interfaces-and-dispatch/) covers interfaces.
-
-Spec: [Validated types](/spec/types/#validated-types).
-
-## Subtypes
-
-An `Email` with a rule is still its own type, so it doesn't pass where a
-`String` is expected. Sometimes you want the check without a new type. A port
-number is an `Int` from 1 to 65535, and code that takes one should still be
-able to print it or compare it as an `Int`. A `subtype` is the values of
-another type that a `when` rule allows, and its values remain that type.
-
-```nomi-run
-subtype Port Int when fn p -> p >= 1 and p <= 65535
-
-fn serve(port: Port) -> String
-    "listening on ${port}"
-end
-
-fn scale(x: Float, by: NonNegativeFloat) -> Float
-    x * by
-end
-
-fn main()
-    dbg serve(8080)
-
-    // A computed Int is checked when the program runs.
-    base = 8000
-    dbg Port.try_from(base + 80)
-    dbg Port.try_from(base * 10)
-
-    // A PositiveFloat is a NonNegativeFloat and a NonZeroFloat.
-    half: PositiveFloat = 0.5
-    dbg scale(10.0, half)
-    dbg Float.floor(half)
-end
-```
-<!-- expect
-dbg line 12: serve(8080) = "listening on 8080"
-dbg line 16: Port.try_from(base + 80) = Some(8080)
-dbg line 17: Port.try_from(base * 10) = None
-dbg line 21: scale(10.0, half) = 5.0
-dbg line 22: Float.floor(half) = 0.0
--->
-
-A `Port` is stored and used as an `Int`, so `serve` can interpolate it, and
-a `Port` passes wherever an `Int` is expected. A subtype may narrow other
-subtypes, several joined by `and`: the prelude's `PositiveFloat` is
-`NonNegativeFloat and NonZeroFloat` over `Float`, so `half` goes to `scale`
-and to `Float.floor` as it is. Nothing converts down or sideways.
-
-A literal where a `Port` is expected, as in `serve(8080)`, is checked while
-the program compiles, so a bad one never runs:
-
-```nomi-run error
-subtype Port Int when fn p -> p >= 1 and p <= 65535
-
-fn serve(port: Port) -> String
-    "listening on ${port}"
-end
-
-fn main()
-    dbg serve(0)
-end
-```
-<!-- expect
-main.nomi:8:15: 0 is not a Port: `fn p -> p >= 1 and p <= 65535` is false
-main.nomi:8:15: help: a literal is checked when the program is compiled; a value known only when it runs goes through `Port.try_from(...)`, an `Option<Port>`
--->
-
-Any other `Int` becomes a `Port` through `Port.try_from`, as a validated
-type's value does. The prelude also has `NonZeroInt`,
-`NonNegativeInt` and `PositiveInt`, their Float and Decimal counterparts, and
-`NonEmptyString`. Std functions take them where a value would trap or be
-ignored, and return them where a result always satisfies one: `Int.pow`'s
-exponent and the counts of `String.repeat` and `Iter.take` are
-`NonNegativeInt`s, and so is `List.length`, so `Int.pow(2, List.length(xs))` needs no `try_from`.
-`Iter.chunks` takes a `PositiveInt`, so `Iter.chunks(xs, 0)` does not
-compile.
-
-A subtype can take type parameters. The prelude's `NonEmptyList<T>` is a
-List with at least one element, so its first element is a `T`, not an
-`Option<T>`:
-
-```nomi-run
-fn greet(names: NonEmptyList<String>) -> String
-    "Hello, ${NonEmptyList.first(names)}"
-end
-
-fn main()
-    dbg greet(["Ada", "Bo"])
-
-    typed = String.words("Cy Di")
-    dbg NonEmptyList.try_from(typed) |> Option.map(greet)
-
-    // Below this check, typed is a NonEmptyList.
-    if typed == [] then return
-    dbg greet(typed)
-end
-```
-<!-- expect
-dbg line 6: greet(["Ada", "Bo"]) = "Hello, Ada"
-dbg line 9: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
-dbg line 13: greet(typed) = "Hello, Cy"
--->
-
-A list literal with an element is a `NonEmptyList` whatever its elements
-are, so `greet([name])` needs no check, and the same holds for vector, set and map literals and their non-empty subtypes.
-A binding with no type written keeps that: after `names = [name]`, and for `once names = ["Ada"]`, `greet(names)` needs no check either.
-
-A check narrows a binding to the std subtype it proves, where it holds:
-past `if typed == [] then return`, `typed` is a `NonEmptyList`, and in
-`if n > 0 then ...`, `n` is a `PositiveInt`. So a value the code checks
-already needs no `try_from`. The compiler follows each number's range
-through comparisons with constants and arithmetic, so after `if size > 1`,
-`size - 1` is a `PositiveInt` too. Division leans on this: `/` and `%`
-divide by a `NonZeroInt`, so `total / count` compiles once `count` is
-checked (`if count == 0 then return 0`) or typed, and never divides by zero.
-
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
-
-- The rule is a lambda or the name of a function returning `Bool`. It must
-  be pure: a rule that prints or reads a file is an error.
-- `Port.unchecked(n)` skips the rule. Only the file declaring `Port` may call
-  it, where the rule is known to hold.
-- A `struct` takes a rule as the last line of its body, after every field:
-  `when fn s -> s.low <= s.high`.
-- A subtype can't be `opaque`. It may take type parameters, which its
-  parents name, bounded with `where` before `when`:
-  `subtype Sorted<T> List<T> where T: Comparable when ...`.
-- A subtype must narrow: one with no rule of its own needs two parents,
-  as `subtype Strict NonNegativeInt and NonZeroInt`, and a value of every
-  parent converts into it.
-- A `type` over a subtype is a validated type: `type UserId PositiveInt`
-  has `UserId.try_from`, and converts to nothing.
-- `NonNegativeInt and NonZeroInt` is a type wherever one is written, the
-  values that are both.
-- Where a `Port` meets an `Int` with no type written, as the two branches
-  of an `if` or two elements of a list, the value is an `Int`. A literal
-  beside a std numeric subtype that satisfies its rule is that subtype:
-  with `n` a `NonNegativeInt`, `if c then n else 0` is one.
-- Arithmetic gives the std numeric subtype its result's range proves:
-  with `n` a `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n * n` a
-  `NonNegativeInt`, and `n - 1` an `Int`. A value whose range proves a
-  subtype passes where one is expected, std::int's `Int64` and a rule of
-  literal bounds over `Int` included. No range relates two bindings:
-  `i < n` says nothing of `i`.
-
-Spec: [Subtypes](/spec/types/#subtypes).
-
-</div>
+A `type` and a `struct` can take a `when` rule that every value must pass,
+and a `subtype` is the values of another type that a rule allows, still
+usable as that type. [Validated Types & Subtypes](/validated-types-and-subtypes/)
+covers them, and how a check in the code narrows a value to a subtype.
 
 ## Bare types
 
@@ -652,6 +478,12 @@ enum Direction
     West
 end
 
+fn main()
+    // `describe` expects a Direction, so `.North` means `Direction.North`.
+    dbg describe(.North)
+    dbg describe(.West)
+end
+
 fn describe(d: Direction) -> String
     // `d` is a Direction, so each arm's dot-leading pattern
     // unambiguously matches one of Direction's variants.
@@ -662,16 +494,10 @@ fn describe(d: Direction) -> String
         .West  -> "left"
     end
 end
-
-fn main()
-    // `describe` expects a Direction, so `.North` means `Direction.North`.
-    dbg describe(.North)
-    dbg describe(.West)
-end
 ```
 <!-- expect
-dbg line 21: describe(.North) = "up"
-dbg line 22: describe(.West) = "left"
+dbg line 10: describe(.North) = "up"
+dbg line 11: describe(.West) = "left"
 -->
 
 `Direction.North` always works. When the compiler already knows the code needs
@@ -802,8 +628,8 @@ passes `e` to a function that takes a `Click`.
 - Where the two meet with no direction, such as the branches of an `if`,
   the result is the enum.
 - Narrowing needs a plain name: `case e` narrows `e`, `case load()` and
-  `case w.event` narrow nothing. An `or` pattern and a binding with
-  `else` narrow nothing.
+  `case w.event` narrow nothing. An `or` pattern narrows nothing, and a
+  binding with `else` narrows only in the arms of its `else`.
 - Only a struct or a distinct type can be embedded. An enum is carried in
   a payload variant instead: `Shape Shape`.
 
@@ -820,11 +646,12 @@ this one, with one `embeds` per kind of event.
 ```nomi-run
 typealias Rule (String) -> Option<String>
 
-fn problems(name: String, rules: List<Rule>) -> List<String>
-    rules
-    |> Iter.map(fn rule -> rule(name))
-    |> Option.values()
-    |> Iter.to_list()
+fn main()
+    rules: List<Rule> = [too_short, has_space]
+
+    dbg problems("al", rules)
+    dbg problems("ada lovelace", rules)
+    dbg problems("ada", rules)
 end
 
 fn too_short(name: String) -> Option<String>
@@ -835,18 +662,17 @@ fn has_space(name: String) -> Option<String>
     if " " in name then Some("has a space") else None
 end
 
-fn main()
-    rules: List<Rule> = [too_short, has_space]
-
-    dbg problems("al", rules)
-    dbg problems("ada lovelace", rules)
-    dbg problems("ada", rules)
+fn problems(name: String, rules: List<Rule>) -> List<String>
+    rules
+    |> Iter.map(fn rule -> rule(name))
+    |> Option.values()
+    |> Iter.to_list()
 end
 ```
 <!-- expect
-dbg line 21: problems("al", rules) = ["too short"]
-dbg line 22: problems("ada lovelace", rules) = ["has a space"]
-dbg line 23: problems("ada", rules) = []
+dbg line 6: problems("al", rules) = ["too short"]
+dbg line 7: problems("ada lovelace", rules) = ["has a space"]
+dbg line 8: problems("ada", rules) = []
 -->
 
 A `typealias` is another name for an existing type. `Rule` and
@@ -881,5 +707,5 @@ a `type` rather than an alias.
 
 <a class="tour-examples-all" href="/examples/?chapter=structs-enums-distinct">Every example that uses Structs, Enums, Distinct Types</a>
 
-Next: [Pattern Matching, Option & Result](/pattern-matching/), which shows how
-`case` takes apart every value you can now build.
+Next: [Validated Types & Subtypes](/validated-types-and-subtypes/), which
+puts a rule on a type.

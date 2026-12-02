@@ -6,7 +6,7 @@ import "sync/atomic"
 // started is every task ever spawned, by `Task.spawn`, `Task.spawn_all`
 // or a supervisor, and live those not yet settled, a task waiting for a
 // `max_running` slot included. Both task paths (spawnScopeTask and
-// supervisorEnrol) count through taskBegan and taskEnded, so an atomic add
+// supervisorEnroll) count through taskBegan and taskEnded, so an atomic add
 // is all a spawn pays.
 var taskCounts struct {
 	started, live atomic.Int64

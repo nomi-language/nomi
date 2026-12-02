@@ -7,7 +7,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// TestProjectionChecksNominalIdentity is the judgement half of inferred.go,
+// TestProjectionChecksNominalIdentity is the judgment half of inferred.go,
 // tested directly because every path that would exercise it through a whole
 // program is refused for an independent reason: a foreign type is refused at
 // the callee's own signature (`non-scalar parameter type`), so a program cannot

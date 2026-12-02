@@ -699,7 +699,7 @@ end
 // `admin`).
 var fieldDefaultDenominator = map[string]int{
 	"std":             332,
-	"tests":           75,
+	"tests":           76,
 	"tour (nomi-run)": 26,
 	"tour (nomi)":     0,
 }
@@ -867,7 +867,7 @@ func fieldDefaultsInAST(nodes []ast.Node) []string {
 //     scope. `types.go` refuses `sibling file field default` for that shape.
 //     Whether the ANALYZER draws the same distinction where this rule runs was
 //     the open question.
-//   - `Context` is canonicalised PER BUILD and compared by pointer. A
+//   - `Context` is canonicalized PER BUILD and compared by pointer. A
 //     regression of exactly that shape has shipped before: a `*StructType`
 //     carried between builds brought the wrong `Context` instance and produced
 //     `expected Context, got Context` — identical names, unequal pointers.

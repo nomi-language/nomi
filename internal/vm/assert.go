@@ -2,7 +2,7 @@ package vm
 
 // JUDGING AN ASSERTION, AND RECORDING THE ROWS ITS FAILURE REPORT PRINTS.
 //
-// THE JUDGEMENT AND THE TEXT ARE `rt`'s AND ARE CALLED, NOT TRANSCRIBED. That
+// THE JUDGMENT AND THE TEXT ARE `rt`'s AND ARE CALLED, NOT TRANSCRIBED. That
 // is this package's standing rule for anything whose output is a contract —
 // `rt/arith.go`'s overflow predicates, `rt.NoCaseMatchError`, `rt.DbgText` —
 // and it is sharpest here, because `rt/assertion.go`'s own header says a
@@ -22,13 +22,13 @@ package vm
 //     `InspectBool` — so the quoting of a String and the shaping of a Float
 //     have one home.
 //   - THE DESTINATION IS AN UNWIND. `assert`, `refute` and `testing.check`
-//     are ONE judgement with THREE deliveries, and where the failure goes is
+//     are ONE judgment with THREE deliveries, and where the failure goes is
 //     the consumer's (the fault/delivery division of `internal/ir`'s package
 //     header): this
 //     returns an error that `Machine.RunTests` converts back into the case's
 //     failure. That is not in the node.
 //
-// # Why the trace is per ACTIVATION and consumed by the judgement
+// # Why the trace is per ACTIVATION and consumed by the judgment
 //
 // A machine has no build-time count of the rows an assertion's subject will
 // produce, so the frame carries one slice and the `Assert` that reads it
@@ -50,7 +50,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// assertFailure is a failed `assert`/`refute` travelling out of an activation.
+// assertFailure is a failed `assert`/`refute` traveling out of an activation.
 //
 // AN ERROR BECAUSE THAT IS THE ONLY EXIT `call` HAS, and a TYPED one because
 // the runner has to tell three outcomes apart: a case that failed an
@@ -173,7 +173,7 @@ func (m *Machine) assertInstr(fr *frame, n *ir.Assert) error {
 	}
 	if site.Check {
 		// `check` answers a `Result` rather than leaving the body: the one
-		// delivery with a destination (`Assert.Dst()`). checkResult turns the judgement into the value.
+		// delivery with a destination (`Assert.Dst()`). checkResult turns the judgment into the value.
 		fr.write(n.Dst(), checkResult(subj, f))
 		return nil
 	}
@@ -199,7 +199,7 @@ func assertExit(fr *frame, f *rt.AssertionFailure) error {
 
 // judge decides one assertion over its subject: nil means it held.
 //
-// WHICH JUDGEMENT IS READ OFF THE VALUE: an
+// WHICH JUDGMENT IS READ OFF THE VALUE: an
 // `Option`/`Result` record is a shape subject, a subject carrying an answer is
 // an `Assertable`, and a Bool is a Bool. The rules and the words are
 // `rt.AssertionSite`'s (`JudgeBool`, `ShapeFailure`, `JudgeAssertable`), and
@@ -229,7 +229,7 @@ func (m *Machine) judge(fr *frame, n *ir.Assert, site rt.AssertionSite, subj any
 	}
 	held, isBool := asBool(subj)
 	if !isBool {
-		// The producer builds one of the three judgements above for every
+		// The producer builds one of the three judgments above for every
 		// subject it retains. Reported rather than guessed, because a
 		// hand-built module can reach it.
 		return nil, fmt.Errorf("vm: %s: this machine judges a Bool, Option, Result or Assertable subject and %s is %T",
@@ -756,7 +756,7 @@ func compareOperandError(fr *frame, n *ir.Compare, lhs, rhs any) error {
 
 // asFault reports the Nomi fault an error carries, if it is one.
 //
-// Exported behaviour through `errors.As`, which is how the runner asks; the
+// Exported behavior through `errors.As`, which is how the runner asks; the
 // helper exists so the question is spelled once.
 func asFault(err error) (*Fault, bool) {
 	var f *Fault

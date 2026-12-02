@@ -10,7 +10,7 @@
 // So this file is not in the corpus, is never run by `nomi test tests`,
 // and its non-zero exit is part of the recorded golden.
 //
-// # The two behaviours this fixture pins
+// # The two behaviors this fixture pins
 //
 // (1) `Debug.inspect(ctx)` prints `<context>`, the same text a `values:` row
 // shows. `pub host type Context` gets a name-only `impl Debug` from the front
@@ -29,7 +29,7 @@
 //
 // `Instant.from_seconds(0)` is 1970, so the deadline is spent before the
 // `timer.sleep` is entered and the fault is immediate. A future deadline plus
-// a long sleep reaches the same two behaviours and makes the fixture's
+// a long sleep reaches the same two behaviors and makes the fixture's
 // runtime a race against a wall clock; this way there is nothing to wait for.
 // It also exercises `EnterDeadline`'s already-spent path, where the fault must
 // still report the deadline rather than a bare `context.Canceled`.

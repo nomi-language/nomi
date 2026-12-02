@@ -74,7 +74,7 @@ end
 // body and do not inside `fn main`. That is a pre-existing inference limit with
 // nothing to do with impl coherence, recorded because a reader who writes the
 // `fn main` form would otherwise read this test as promising it works, and
-// because `add_test.nomi` — the corpus file that pins this behaviour — happens to
+// because `add_test.nomi` — the corpus file that pins this behavior — happens to
 // use the `test` form for all six of its call sites, so the limit is invisible
 // from there.
 func TestBuildProject_OutInBoundPositionStillSolves(t *testing.T) {

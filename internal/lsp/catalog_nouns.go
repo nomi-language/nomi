@@ -9,6 +9,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/catalog"
+	"github.com/nomi-language/nomi/internal/completion"
 	"github.com/nomi-language/nomi/internal/mf2"
 )
 
@@ -103,7 +104,7 @@ func (d *catalogDoc) nounCompletion(n catalogNoun, cur catalogCursor, off int, i
 // form's text, or nil when the cursor is not there.
 func (d *catalogDoc) caseCompletion(off int, cur catalogCursor, item completionItem) []protocol.CompletionItem {
 	start := off
-	for start > cur.body && isWordByte(d.text[start-1]) {
+	for start > cur.body && completion.IsWordByte(d.text[start-1]) {
 		start--
 	}
 	if !strings.HasSuffix(d.text[cur.body:start], "case=") {

@@ -39,14 +39,14 @@ import std::io
 //     path to one decision.
 //   - SIGNED ZERO against SCALE. `0d`, `-0.0d` and `0.00d` are one value at
 //     three scales with a sign on one of them; they are ONE element, retrieved
-//     at a fourth scale. Signed zero is where a normalisation that drops the
+//     at a fourth scale. Signed zero is where a normalization that drops the
 //     sign and one that drops the scale give the same wrong answer.
 //   - A SIGNATURE BOUNDARY, both directions. `total_for` takes a
 //     `Map<Decimal, Int>` and `prices` returns one, so a representation correct
 //     only at a construction site fails here.
 //
 // WHAT THIS FIXTURE CANNOT PIN, stated rather than implied: a hash that is too
-// COARSE. `1.5d`, `15d` and `0.15d` normalise to one mantissa and three scales,
+// COARSE. `1.5d`, `15d` and `0.15d` normalize to one mantissa and three scales,
 // so a hash that ignored the scale entirely would bucket all three together —
 // and still answer correctly, because equality disambiguates a collision. That
 // is a performance bug with no observable output, so no output row can
@@ -73,7 +73,7 @@ fn main()
     positioned = {3d => "x", 1.50d => "a", 4d => "y", short => "b"}
     io.print("positioned = ${positioned}")
 
-    // Three scales, one normalised mantissa: equality keeps them apart.
+    // Three scales, one normalized mantissa: equality keeps them apart.
     io.print("three scales one mantissa = ${Map.size({1.5d => 1, 15d => 2, 0.15d => 3})}")
 
     // SIGNED ZERO against SCALE. One element at three spellings, read at a fourth.

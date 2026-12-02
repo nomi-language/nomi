@@ -4,7 +4,7 @@ package irbuild
 // `ir.Iter` node. The node records which operation it is, which
 // representation family the source operand is in, the operands as
 // temporaries, whether the callback answers a control signal
-// (`ir.Iter.Signalling()`), and the position.
+// (`ir.Iter.Signaling()`), and the position.
 //
 // The push protocol (`each_while`, `run`, `yield`) is below the instruction
 // set: a pull protocol would produce the same instructions, so the protocol

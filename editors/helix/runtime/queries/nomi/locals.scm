@@ -75,7 +75,7 @@
 ;
 ; Helix gives a reference the highlight of the definition it resolves to,
 ; over the highlights query, so a type, import or binding named in a `//!`
-; attached test would keep its colour inside the dimmed test. The test is
+; attached test would keep its color inside the dimmed test. The test is
 ; a scope that does not see outer definitions, and every name in it is a
 ; definition highlighted @comment, so a reference inside resolves to one of
 ; those. These patterns come after the other definitions so they win on a

@@ -100,16 +100,6 @@ import
     std::json.Json
 end
 
-fn describe(jv: Json) -> String
-    case jv
-        .String(s)   -> "the text ${s}"
-        .Int(n)      -> "the whole number ${n}"
-        .Arr(items)  -> "a list of ${Iter.count(items)}"
-        .Obj(fields) -> "an object with the keys ${Map.keys(fields) |> String.join(", ")}"
-        _            -> Json.kind(jv)
-    end
-end
-
 fn main()
     ["\"hi\"", "42", "[1, 2, 3]", "{\"name\": \"Ada\", \"age\": 36}", "null", "{"]
     |> Iter.each(fn text ->
@@ -118,6 +108,16 @@ fn main()
             Err(e) -> io.print("not JSON: ${e}")
         end
     end)
+end
+
+fn describe(jv: Json) -> String
+    case jv
+        .String(s)   -> "the text ${s}"
+        .Int(n)      -> "the whole number ${n}"
+        .Arr(items)  -> "a list of ${Iter.count(items)}"
+        .Obj(fields) -> "an object with the keys ${Map.keys(fields) |> String.join(", ")}"
+        _            -> Json.kind(jv)
+    end
 end
 ```
 <!-- expect
@@ -162,11 +162,13 @@ struct User
     age:  Int
 end
 
-// One user, from a value read as Dynamic.
-fn user(d: Dynamic) -> Result<User, dynamic.Error>
-    name = Dynamic.at_field(d, "name", Dynamic.as_string)?
-    age = Dynamic.at_field(d, "age", Dynamic.as_int)?
-    Ok(User{name:, age:})
+fn main() -> Result<Unit, String>
+    text = fs.read_text("users.json") |> Result.map_err(&"${&1}")?
+    users = Json.decode(text) |> Result.map_err(&"${&1}")? |> Json.to_dynamic()
+
+    count = Dynamic.as_list(users) |> Result.map_err(&"${&1}")? |> Iter.count()
+    print_users(users, count)
+    Ok(Unit)
 end
 
 // Print each user, or why it could not be read.
@@ -180,13 +182,11 @@ fn print_users(users: Dynamic, count: Int)
     end)
 end
 
-fn main() -> Result<Unit, String>
-    text = fs.read_text("users.json") |> Result.map_err(&"${&1}")?
-    users = Json.decode(text) |> Result.map_err(&"${&1}")? |> Json.to_dynamic()
-
-    count = Dynamic.as_list(users) |> Result.map_err(&"${&1}")? |> Iter.count()
-    print_users(users, count)
-    Ok(Unit)
+// One user, from a value read as Dynamic.
+fn user(d: Dynamic) -> Result<User, dynamic.Error>
+    name = Dynamic.at_field(d, "name", Dynamic.as_string)?
+    age = Dynamic.at_field(d, "age", Dynamic.as_int)?
+    Ok(User{name:, age:})
 end
 
 // FILE: users.json

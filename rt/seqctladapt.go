@@ -33,7 +33,7 @@ package rt
 // # What "use the value" means is per family, and it is not uniform
 //
 // This is the one place a shared encoding could quietly produce a wrong answer,
-// so it is spelled out per family rather than generalised:
+// so it is spelled out per family rather than generalized:
 //
 //   - in `map` the value is the output element. `break v` emits `v` and then
 //     ends.
@@ -53,7 +53,7 @@ package rt
 // `ended` is set from the downstream yield's own answer in the emitting
 // cases (`ended = yield(...)`), so a `break v` whose element the consumer
 // refuses answers false and a `take(3)` upstream of everything still shuts the
-// whole chain down. Getting that backwards is invisible in a one-stage pipeline
+// whole chain down. Getting that backward is invisible in a one-stage pipeline
 // and wrong in `concat(map(a, f), b)`.
 
 // Ctl is a callback's control outcome in an adapter position.

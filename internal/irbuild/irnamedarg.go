@@ -6,17 +6,21 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// A qualified call with named arguments, `Time.new(minute: m, hour: h)`.
+// A call with named arguments, qualified (`Time.new(minute: m, hour: h)`)
+// or a std function by a name an import binds (`encode(b, padded: False)`
+// after `import std::base64.{encode}`).
 //
 // The operands are evaluated in Nomi's order, as written (callPlan), and
 // then the call is planned as the same call
 // written positionally in parameter order, each operand a synthetic node
 // that answers the temporary it was already evaluated into (irScalarBuilder.
-// placed). So every qualified-call planner serves the named form unchanged.
+// placed). So every planner of a positional call serves the named form
+// unchanged.
 //
 // The parameter names come from the callee's declaration, which the checker
-// resolved the field reference to. A slot the named arguments leave out
-// before a supplied one takes its default before the call is planned.
+// resolved the callee's reference to (calleeDecl). A slot the named
+// arguments leave out before a supplied one takes its default before the
+// call is planned.
 
 // irPlacedArg is one operand a named-argument call already evaluated.
 // written is the operand as written, which the stand-in stands for: the
@@ -41,26 +45,12 @@ func writtenAtSlot(t *ast.Call, plan argPlan, slot int) ast.Node {
 	return nil
 }
 
+// namedQualCall lowers t, a call with named arguments. fa is its qualified
+// callee, nil for a bare one.
 func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	if fa.Field == nil || bl.g.fa == nil {
-		panic("irbuild: namedQualCall: defensive: fa is set and the parser sets Field for a qualified call")
-	}
-	sym := bl.g.srcFA().References[analysis.Pos{Line: fa.Field.Line, Col: fa.Field.Col}]
-	if sym == nil {
-		return no()
-	}
-	if _, isType := fa.Object.(*ast.TypeIdent); isType {
-		if route, _ := bl.g.recordedQualRoute(t, fa.Field.Name); route == routeStructUpdate {
-			// `Struct.update(updates: {x: 1}, original: p)`, by the route its
-			// record names: the patch must stay a literal the merge reads,
-			// which a stand-in for an evaluated temporary is not, so the
-			// update places its own arguments.
-			if bl.recording > 0 {
-				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) { return bl.structUpdateCall(t) })
-			}
-			return bl.structUpdateCall(t)
-		}
+	if bl.g.fa == nil || fa != nil && fa.Field == nil {
+		panic("irbuild: namedQualCall: defensive: a body is lowered with its file's analysis, and the parser sets Field for a qualified call")
 	}
 	// An interface-qualified call (`Display.to_string(value: x)`) names the
 	// interface method's parameters; the planned positional call dispatches
@@ -69,7 +59,7 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 	// names its parameters as a Nomi-bodied one does, and its defaults are
 	// written the same way, so it takes the same path.
 	var params []ast.Param
-	switch def := sym.Node.(type) {
+	switch def := bl.g.calleeDecl(t.Func).(type) {
 	case *ast.FuncDef:
 		params = def.Params
 	case *ast.ExternFunc:
@@ -89,7 +79,7 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 	if !planned {
 		return no()
 	}
-	if len(t.Args) == 1 && len(names) == 1 && bl.recording == 0 {
+	if fa != nil && len(t.Args) == 1 && len(names) == 1 && bl.recording == 0 {
 		// `io.print(value: x)` is `io.print(x)`: one operand has one order.
 		// The output primitives render their operand from its own node, so
 		// the call keeps the written expression rather than a stand-in.
@@ -114,13 +104,14 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 		temps[i] = ir.NoTemp
 	}
 	// An iteration operation's callback given by name (`Iter.find(xs, f:
-	// is_big)`) is widened to its signalling form as typeQualCall widens a
-	// positional one, before it is lowered here.
-	_, typeOwner := fa.Object.(*ast.TypeIdent)
+	// is_big)`, or `find(xs, f: is_big)` after `import
+	// std::iter.Iter.{find}`) is widened to its signaling form as
+	// typeQualCall widens a positional one, before it is lowered here. The
+	// operation is the std type's function the call's record names.
 	signalOwner := false
-	if typeOwner && len(names) == 2 {
-		_, key := bl.g.recordedQualRoute(t, fa.Field.Name)
-		signalOwner = irSignallingCallback(key) && !irSeededIterMethod(key.Method)
+	if std := bl.g.calleeOf(t).Std; std.Owner != "" && len(names) == 2 {
+		_, key := bl.g.recordedQualRoute(t, std.Name)
+		signalOwner = irSignalingCallback(key) && !irSeededIterMethod(key.Method)
 	}
 	for _, i := range plan.order {
 		a := argExpr(t.Args[i])
@@ -217,7 +208,8 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 
 // namedPlacedCall plans the named-argument call t as the call written
 // positionally over its slots up to last, each operand a stand-in for the
-// temporary it was evaluated or filled into.
+// temporary it was evaluated or filled into. fa is t's qualified callee,
+// nil for a bare one.
 func (bl *irScalarBuilder) namedPlacedCall(t *ast.Call, fa *ast.FieldAccess, plan argPlan, names []string, temps []ir.Temp, kinds []kind, last int) (ir.Temp, kind, bool, bool) {
 	args := make([]ast.Node, last+1)
 	placed := make(map[ast.Node]irPlacedArg, len(args))
@@ -246,6 +238,11 @@ func (bl *irScalarBuilder) namedPlacedCall(t *ast.Call, fa *ast.FieldAccess, pla
 	positional := &ast.Call{Func: t.Func, Args: args, IsTailCall: t.IsTailCall, Line: t.Line, Col: t.Col}
 	defer bl.g.carryCall(positional, bl.g.rewrittenCallOf(t, len(args), len(names)))()
 	if bl.recording == 0 {
+		if fa == nil {
+			// A bare call goes through the whole dispatch, as the same call
+			// written positionally does.
+			return bl.call(positional)
+		}
 		return bl.qualCall(positional, fa)
 	}
 	// Inside an assertion subject the rows name the written arguments, by

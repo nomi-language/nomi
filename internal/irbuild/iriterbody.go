@@ -223,14 +223,14 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 			return no()
 		}
 	}
-	// A callback lowered under a signalling form makes its operation the
-	// signalling one.
-	signalling := (method == "map" || method == "filter" || irSeededIterMethod(method) || method == "find" || method == "any_match" || method == "all_match") &&
-		len(args.temps) > 1 && bl.iterSignalling(args, 1)
+	// A callback lowered under a signaling form makes its operation the
+	// signaling one.
+	signaling := (method == "map" || method == "filter" || irSeededIterMethod(method) || method == "find" || method == "any_match" || method == "all_match") &&
+		len(args.temps) > 1 && bl.iterSignaling(args, 1)
 	appendOp := func(at ast.Node, op ir.IterOp, over ir.IterDomain, k kind, operands ...ir.Temp) ir.Temp {
 		n := ir.NewIter(bl.g.irNodePos(at), bl.f.NewTemp(), op, over, operands...)
-		if signalling && op.HasSignallingForm() {
-			n = ir.NewIterSignalling(bl.g.irNodePos(at), n.Dst(), op, over, operands...)
+		if signaling && op.HasSignalingForm() {
+			n = ir.NewIterSignaling(bl.g.irNodePos(at), n.Dst(), op, over, operands...)
 		}
 		bl.b.Append(n)
 		bl.side(n.Dst(), irScalarSide{k: k})
@@ -490,7 +490,7 @@ func irSeededArgs(t *ast.Call, withSource bool) (src, cb, from ast.Node, ok bool
 // iterReduceCall lowers a seeded `Iter.` call, method `reduce`, `scan` or
 // `map_reduce`. Its starting value is its `from` argument, and its callback
 // is any function value: a lambda, a capture, a named function. A reduce's
-// signalling lambda is lowered in the reduce form `(acc, bool)`; a scan's or
+// signaling lambda is lowered in the reduce form `(acc, bool)`; a scan's or
 // a map_reduce's in the adapter form, since each emits per element and its
 // `continue` emits nothing. An iter-sensitive named function, and a capture
 // whose own body signals, signal in the adapter form, whose skip and stop a
@@ -916,7 +916,7 @@ func (bl *irScalarBuilder) localCompareItem(elem kind) *implItem {
 	return nil
 }
 
-// markCtl widens one callback to a signalling form while its enclosing call's
+// markCtl widens one callback to a signaling form while its enclosing call's
 // arguments lower, and answers the undo.
 func (bl *irScalarBuilder) markCtl(lam *ast.Lambda, form irCtlForm) func() {
 	if bl.ctlCallbacks == nil {
@@ -927,7 +927,7 @@ func (bl *irScalarBuilder) markCtl(lam *ast.Lambda, form irCtlForm) func() {
 }
 
 // markCtlCapture widens the lambda a capture callback lowers as
-// (captureFunc, partialApplication) to the adapter's signalling form while
+// (captureFunc, partialApplication) to the adapter's signaling form while
 // its enclosing call's arguments lower, and answers the undo.
 func (bl *irScalarBuilder) markCtlCapture(c *ast.Capture) func() {
 	if bl.ctlCaptures == nil {
@@ -938,7 +938,7 @@ func (bl *irScalarBuilder) markCtlCapture(c *ast.Capture) func() {
 }
 
 // lambdaOfCapture lowers lam, the lambda capture c stands for, widened to
-// the signalling form when c is a signalling callback (markCtlCapture).
+// the signaling form when c is a signaling callback (markCtlCapture).
 // lam carries c's type (carryType), so its result is the one the checker
 // gave c.
 func (bl *irScalarBuilder) lambdaOfCapture(c *ast.Capture, lam *ast.Lambda) (ir.Temp, kind, bool, bool) {

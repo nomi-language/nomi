@@ -18,7 +18,7 @@ const TaskNotSettledCode = "task-not-settled"
 //
 //	Rule 2: a handle bound from `Task.spawn`, or a list of handles bound
 //	from `Task.spawn_all`, inside a `concurrent` block is settled in that
-//	block: awaited or cancelled on every path that reaches the block's
+//	block: awaited or canceled on every path that reaches the block's
 //	end. A reference settles it only in a settling position (settleWalk);
 //	any other use, `Task.inspect(t)`, `u = [t]`, `_ = t`, a call of a
 //	function the program declares, does not, and neither does a settle
@@ -129,13 +129,13 @@ func (tb taskBinding) notSettled(gap settleGap, use handleUse) string {
 	fix := fmt.Sprintf("; pass %s to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`", it)
 	switch {
 	case gap.path != "":
-		return fmt.Sprintf("%s bound to '%s' %s not awaited or cancelled on every path: %s leaves %s neither awaited nor cancelled%s on that path too",
+		return fmt.Sprintf("%s bound to '%s' %s not awaited or canceled on every path: %s leaves %s neither awaited nor canceled%s on that path too",
 			noun, tb.name, verb, gap.path, it, fix)
 	case gap.line > 0:
-		return fmt.Sprintf("%s bound to '%s' %s never awaited or cancelled: line %d awaits or cancels %s only %s%s",
+		return fmt.Sprintf("%s bound to '%s' %s never awaited or canceled: line %d awaits or cancels %s only %s%s",
 			noun, tb.name, verb, gap.line, it, gap.inside, fix)
 	}
-	msg := fmt.Sprintf("%s bound to '%s' %s never awaited or cancelled", noun, tb.name, verb)
+	msg := fmt.Sprintf("%s bound to '%s' %s never awaited or canceled", noun, tb.name, verb)
 	if use.line > 0 {
 		var did string
 		switch {

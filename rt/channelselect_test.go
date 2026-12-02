@@ -96,7 +96,7 @@ func TestReceiverReceiveWithin(t *testing.T) {
 	})
 }
 
-// A task parked in a select unwinds when its block is cancelled, as one parked
+// A task parked in a select unwinds when its block is canceled, as one parked
 // in a receive does, and the statement after the select never runs.
 func TestSelect_AParkedSelectObservesCancellation(t *testing.T) {
 	fr := EnterScope(NewFrame(context.Background()))
@@ -112,8 +112,8 @@ func TestSelect_AParkedSelectObservesCancellation(t *testing.T) {
 	})
 	ScopeExit(fr, Site{})
 
-	if h.t.tag != TagCancelled {
-		t.Errorf("a task parked in a select settled as tag %d, want TagCancelled (%d)", h.t.tag, TagCancelled)
+	if h.t.tag != TagCanceled {
+		t.Errorf("a task parked in a select settled as tag %d, want TagCanceled (%d)", h.t.tag, TagCanceled)
 	}
 	mu.Lock()
 	defer mu.Unlock()

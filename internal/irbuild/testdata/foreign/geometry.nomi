@@ -19,7 +19,7 @@ end
 pub enum Reading
     Empty
     Whole Int
-    Labelled {name: String, at: Point}
+    Labeled {name: String, at: Point}
 end
 
 // A distinct type crosses as itself.
@@ -35,9 +35,9 @@ end
 
 pub fn describe(r: Reading) -> String
     case r
-        Reading.Empty                -> "empty"
-        Reading.Whole(n)             -> "whole ${n}"
-        Reading.Labelled{name:, at:} -> "labelled ${name} at ${at.x}"
+        Reading.Empty               -> "empty"
+        Reading.Whole(n)            -> "whole ${n}"
+        Reading.Labeled{name:, at:} -> "labeled ${name} at ${at.x}"
     end
 end
 

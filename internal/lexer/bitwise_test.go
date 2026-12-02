@@ -36,7 +36,7 @@ func TestBitwiseOperators(t *testing.T) {
 // `|||` does not take `|>`'s bar, `^^^` leaves a lone `^` its own token, a
 // capture's `&` and a placeholder are unchanged beside `&&&`, and the C
 // spellings `<<`, `~` and `&&` are errors that name Nomi's.
-func TestBitwiseOperatorsBesideTheirNeighbours(t *testing.T) {
+func TestBitwiseOperatorsBesideTheirNeighbors(t *testing.T) {
 	assertTokens(t, "a ||| b |> f()", []token.Token{
 		{Type: token.IDENT}, {Type: token.BIT_OR}, {Type: token.IDENT}, {Type: token.PIPE},
 		{Type: token.IDENT}, {Type: token.LPAREN}, {Type: token.RPAREN}, {Type: token.EOF},

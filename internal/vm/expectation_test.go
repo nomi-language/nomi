@@ -287,10 +287,19 @@ func vmOpenProgram(path string, out, errOut io.Writer) (*vm.Machine, *ir.Module,
 		return nil, nil, "the link hook refused it: " + err.Error()
 	}
 	machine := vm.NewProgram(mod, mods, out).WithLocaleData(programLocales(prog)).WithErrorOutput(errOut)
-	if files := tourFiles(path); files != nil {
-		machine = machine.WithFiles(files)
+	return asTourBlock(machine, path), mod, ""
+}
+
+// asTourBlock is m as a staged tour block at path runs, as the tour's
+// recorded runs run it: over its data files (tourFiles), drawing on the
+// screen of every recorded run (tourpackages.Screen). A program that is no
+// staged block is m.
+func asTourBlock(m *vm.Machine, path string) *vm.Machine {
+	files := tourFiles(path)
+	if files == nil {
+		return m
 	}
-	return machine, mod, ""
+	return m.WithFiles(files).WithDisplay(tourpackages.Screen())
 }
 
 // programLocales is the CLDR data prog runs with, as vmhost gives it: the
@@ -449,9 +458,12 @@ func tourBlocksByID(t *testing.T) map[string]string {
 // (tourTestFiles).
 func stageTourBlock(t *testing.T, dir, code string) string {
 	t.Helper()
-	// A block that imports a module the tour links gets its files, as the
+	// A block that names a package the tour links gets its files, as the
 	// tour's runner attaches them (tourpackages.Source).
-	code = tourpackages.Source(code)
+	code, err := tourpackages.Source(code)
+	if err != nil {
+		t.Fatalf("staging a tour block: %v", err)
+	}
 	project, projectErr := virtualproject.FromMarkedSource(code)
 	// A block that names modules is its files already, as the tour's
 	// runner writes them (vmhost.LoadMarked).

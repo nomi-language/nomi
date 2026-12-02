@@ -16,8 +16,10 @@
 //
 // TestFormatKeepsMeaning and FuzzFormatKeepsMeaning (vmhost,
 // format_meaning_test.go) hold every format to the program's meaning and
-// to a second format changing nothing. TestKnownFormatGaps pins each known
-// break in knownFormatGaps (vmhost/format_gaps_test.go).
+// to a second format changing nothing, and
+// TestFormatKeepsACommentAtEveryToken holds the same for a few files with a
+// comment added at each place between two tokens. TestKnownFormatGaps pins
+// each known break in knownFormatGaps (vmhost/format_gaps_test.go).
 // TestTrackedNomiFilesAreFormatted fails for every tracked .nomi file
 // `nomi fmt` would change, outside its unformattedAllowed list, and
 // TestDocExamplesAreFormatted (vmhost) does the same for the examples in
@@ -145,7 +147,7 @@
 // the lines below an `->` up to the `end` as that arm's body. A binding
 // `else` with arms uses the same layout. This is intentional: the arms of
 // one `case` always read as one table, so a reader never meets a short arm
-// laid out differently from its neighbours. Do not make arms break one at a
+// laid out differently from its neighbors. Do not make arms break one at a
 // time.
 //
 // # Alignment
@@ -158,7 +160,9 @@
 // may hold those bytes, so the renderer escapes them in any text it writes
 // (escapeMarks) and the pass writes them back. The renderer holds a
 // mark until the next text it writes, so a mark never sits in indentation
-// or among the spaces trimmed at a line's end. The renderer marks each
+// or among the spaces trimmed at a line's end. A comment that takes the
+// line above an item (CommentBefore) is not that text: the item's start
+// mark stays with the item's line (commentLine). The renderer marks each
 // comment it writes after code on a line (commentMark). Render then
 // (alignLines) finds each block's items whose start, end and columns share
 // one line, splits them into runs of consecutive lines at one indent, and
@@ -244,6 +248,35 @@
 // levels breaks for it; its elements are laid out on their own merits, so a
 // nested literal one level down can stay on one line inside it.
 //
+// # Bracketed sequences
+//
+// One function, listDoc, writes every bracketed, comma-separated sequence
+// that can be laid out one element per line: a literal's elements, a call's
+// arguments, a parameter list, a pattern's items. Its caller picks one of
+// three layouts: a Group that is one line
+// when it fits and one element per line when it does not (byWidth), one
+// element per line as a Group that breaks (onePerLine, a list kept broken
+// from the source), and one element per line as LocalBroken (a list
+// holding a comment). A call whose last argument is a lambda written after
+// the others on their line is not such a sequence.
+//
+// Laid out one per line, an open element stands apart from its neighbors
+// by one blank line, as a statement over several lines does in a block: an
+// element that ends with a pipeline or another binary operator chain
+// (elementChain; for a named argument, a field or a map entry, its value)
+// that breaks at its own operator. Nothing closes it, so the blank line
+// marks where it ends. A chain that spans lines only because a bracket
+// inside it broke is closed by that bracket. The emitters mark each place a
+// chain's operator follows a line break it may make (OperatorAt, in
+// pipeStages and emitBinary), and a render records the chains whose mark
+// starts a line. Whether a chain breaks depends on the column the elements
+// start at, so openGaps asks at render time (chainBreaksAt), as
+// emitStatementSequence asks whether a statement spans lines. No blank line
+// goes after the opening bracket or before the closing one, two open
+// neighbors share one, and the line goes outside the element's comments. A
+// blank line the source writes between two elements is not kept, so the
+// next format finds the same layout.
+//
 // # Comments
 //
 // The parser attaches a comment inside a bracketed, comma-separated list to
@@ -259,15 +292,60 @@
 // Most other comments are trivia on their construct: a statement's leading
 // and trailing comments, the comments before a closing `}` or `end`, a struct
 // field's leading comments. A comment with no slot of its own (after a
-// `with` statement's `=`, after a spread's `..`, inside a pattern's
-// parentheses) goes to the nearest node: inside the innermost node
-// containing it, after the last node ending before it, else before the
-// first node starting after it ([ast.TriviaCarrier]'s DanglingBefore and
-// DanglingAfter). A comment before a node is written on the line above when
-// the node starts a line, else at the end of the line (CommentBefore). A
-// comment that cannot end its line, because the line already ends in a
-// comment, an opening bracket or `|`, goes on its own line above the next
-// line of code, where it reads back as the next item's comment.
+// `with` statement's `=`, after a spread's `..`) goes to the nearest node:
+// inside the innermost node containing it, after the last node ending
+// before it, else before the first node starting after it
+// ([ast.TriviaCarrier]'s DanglingBefore and DanglingAfter). A comment
+// before a node is written on the line above when the node starts a line,
+// else at the end of the line (CommentBefore). A comment that cannot end
+// its line, because the line already ends in a comment, an opening bracket
+// or `|`, goes on its own line above the next line of code, where it reads
+// back as the next item's comment. Nor can it
+// end a header's line when the header's body starts below it (`if ... then`,
+// a binding's `else`, a `case` and its subject, a `test` line): the parser
+// reads a comment there as the body's first, so it is written as that, on a
+// line of its own above the body's first line. Every emitter that opens a
+// body below a header marks where (BodyBelow).
+//
+// A comment after an operand, before an operator that starts the next
+// line, is the operand's trailing comment. The parser puts one there before
+// every operator a line may start with (a comparison, `and`, `or`, `in`,
+// `is`, a bitwise operator) and before nothing else, so the formatter keeps
+// no list of those operators: each operator's emitter writes what its left
+// operand's right edge holds (trailingBeforeOperator), the comment at the
+// end of the operand's line and the operator at the start of the next, one
+// indent in (binaryPart.after). Before the `<` of a call's type arguments,
+// which is no operator, the comment has no slot and goes to the nearest
+// node.
+//
+// One function writes a pipeline's stages (pipeStages): the comments above
+// a stage each on a line of their own, then `|>` and the stage with the
+// comment that ends its line. The parser reads any number of comment lines
+// above a `|>`, under a line that ends in a comment or not, so a comment
+// the formatter moves there (one hoisted out of a piped `subtests` pattern,
+// one that cannot end its line) reads back as that stage's. The comment
+// after a pipeline that is an operand is the pipeline's, not its last
+// stage's, and the comment after a `then` or `tap` lambda's body, before
+// the next `|>`, is the stage's.
+//
+// A pattern never keeps parentheses for a comment. Parentheses that only
+// group a pattern have no node, and the parser records the comments
+// written inside them on what they group ([ast.ItemComments]'s Parens): a
+// pattern at any depth, a parameter's name, a destructured name. Before
+// anything is laid out, hoistPatternComments moves each one, in source
+// order, to the comments above the line the pattern's construct starts
+// on: the leading comments of the statement or `case` arm it is written in
+// (an `is` test's and a lambda parameter's statement too), of the `fn`,
+// `test` or group `subtests` whose header holds it, the comments above a
+// piped `|> subtests` stage, and for an `else if` the comments that end
+// the branch above it. There it is an ordinary comment, which the next
+// format reads and leaves. Every pattern goes through that one pass, and
+// it moves those comments and no others, so no emitter places one.
+// Parentheses the grammar needs stay, without the comment: around an `or`
+// pattern after `is` and around an `as` pattern that is an alternative. A
+// comment inside such parentheses with a slot of its own stays in it: an
+// item's in the brackets of a pattern inside them, and one after an `or`,
+// which is the next alternative's.
 package format
 
 // Doc is an element of the formatter's intermediate representation.
@@ -314,6 +392,10 @@ type docLineSuffix struct { // see LineSuffix and CommentBefore
 }
 type docInString struct{ d Doc } // see InString
 type docMark struct{ s string }  // an alignment mark (align.go)
+type docBodyBelow struct{}       // see BodyBelow
+type docOperatorAt struct {      // see OperatorAt
+	chain any
+}
 
 // docBrokenTail is the part of a broken Group that follows a nested
 // document on its line, as render passes it to that document's fits checks:
@@ -338,6 +420,8 @@ func (docAtLineIndent) doc() {}
 func (docLineSuffix) doc()   {}
 func (docInString) doc()     {}
 func (docMark) doc()         {}
+func (docBodyBelow) doc()    {}
+func (docOperatorAt) doc()   {}
 func (docBrokenTail) doc()   {}
 
 // Nil is the empty document.
@@ -477,6 +561,20 @@ func LineSuffix(comment string) Doc { return docLineSuffix{s: comment} }
 // Where that document starts a line, the comment takes the line above it;
 // elsewhere it is a LineSuffix.
 func CommentBefore(comment string) Doc { return docLineSuffix{s: comment, before: true} }
+
+// BodyBelow marks the end of a header whose body starts on the lines below
+// it, at the indent BodyBelow renders at. A LineSuffix comment waiting for
+// the end of the header's line cannot end it, since the parser reads a
+// comment there as the body's first: it goes on a line of its own at the
+// body's indent, above the body's first line. It takes no column.
+func BodyBelow() Doc { return docBodyBelow{} }
+
+// OperatorAt marks where an operator of chain, the node of a pipeline or an
+// operator chain, is written after a line break the chain may make. It
+// takes no column. A render records each chain one of whose marks starts a
+// line, after its indentation (renderOut.chainLines): the chain broke at
+// its own operator. chainBreaksAt asks that of a document.
+func OperatorAt(chain any) Doc { return docOperatorAt{chain: chain} }
 
 // InString marks d as a multi-line string's body and closing delimiter. Its
 // line breaks are the string's own, so a pending LineSuffix waits until the

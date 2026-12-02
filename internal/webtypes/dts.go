@@ -16,7 +16,7 @@ func Declarations(entry string, exports []irbuild.Export, mods []Module) string 
 	w := NewWriter(IntsExact)
 	// The loader's own types, and the DOM's that its API names.
 	w.Reserve("NomiProgram", "NomiExport", "NomiLoadOptions", "NomiRunOptions", "NomiRunResult",
-		"Promise", "URL", "Element", "AbortSignal", "Uint8Array")
+		"Promise", "URL", "Element", "HTMLCanvasElement", "AbortSignal", "Uint8Array")
 	p := w.AddProgram(mods)
 	for _, e := range exports {
 		for _, prm := range e.Params {
@@ -98,6 +98,10 @@ export interface NomiRunOptions extends NomiLoadOptions {
   worker?: boolean;
   /** The files the program's in-memory file system starts with, by path from its working directory. */
   files?: Record<string, string | Uint8Array>;
+  /** A canvas the program's std::canvas draws on, transferred to its worker. A canvas is handed over once, so each run takes a new one. */
+  canvas?: HTMLCanvasElement;
+  /** Closes the canvas: the program's next canvas.next_input answers None. */
+  stop?: AbortSignal;
 }
 
 export interface NomiRunResult {
@@ -113,7 +117,7 @@ export function load(url: string | URL, options?: NomiLoadOptions): Promise<Nomi
 /** Runs the program at url to its end. */
 export function run(url: string | URL, options?: NomiRunOptions): Promise<NomiRunResult>;
 
-/** Mounts a terminal on el and runs the program its data-nomi-program names. */
+/** Mounts a terminal on el and runs the program its data-nomi-program names, drawing on a <canvas> inside el when it holds one. */
 export function mount(el: Element, url?: string): void;
 `
 

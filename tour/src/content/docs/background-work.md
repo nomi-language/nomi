@@ -5,7 +5,7 @@ description: "Keep work running after the call that started it, under supervisor
 
 [Concurrency](/concurrency/) showed tasks in a `concurrent` block, which
 the caller waits for. Some work shouldn't make the caller wait. A signup
-responds right away and sends the welcome email afterwards. A request
+responds right away and sends the welcome email afterward. A request
 returns before its audit record is written. A worker processes a queue for
 as long as the program runs.
 
@@ -146,24 +146,6 @@ fn boot() -> Result<Config, String>
     })
 end
 
-fn record_audit(id: Int) -> Unit
-    // Stands in for the slow part: a write or an API call.
-    timer.sleep(Duration.milliseconds(50))
-    _ = Sender.send(Config.written.sender, id)
-end
-
-fn handle_order(id: Int) -> String
-    _ = Supervisor.spawn(Config.audit, fn -> record_audit(id))
-    "order ${id} accepted"
-end
-
-// The two ids arrive in either order, so this sums them.
-fn audited_total() -> Int
-    first = Receiver.receive(Config.written.receiver)!
-    second = Receiver.receive(Config.written.receiver)!
-    first + second
-end
-
 fn main()
     dbg handle_order(1)
     dbg handle_order(2)
@@ -172,11 +154,29 @@ fn main()
     _ = Supervisor.flush(Config.audit)
     dbg audited_total()
 end
+
+fn handle_order(id: Int) -> String
+    _ = Supervisor.spawn(Config.audit, fn -> record_audit(id))
+    "order ${id} accepted"
+end
+
+fn record_audit(id: Int) -> Unit
+    // Stands in for the slow part: a write or an API call.
+    timer.sleep(Duration.milliseconds(50))
+    _ = Sender.send(Config.written.sender, id)
+end
+
+// The two ids arrive in either order, so this sums them.
+fn audited_total() -> Int
+    first = Receiver.receive(Config.written.receiver)!
+    second = Receiver.receive(Config.written.receiver)!
+    first + second
+end
 ```
 <!-- expect
-dbg line 43: handle_order(1) = "order 1 accepted"
-dbg line 44: handle_order(2) = "order 2 accepted"
-dbg line 48: audited_total() = 3
+dbg line 25: handle_order(1) = "order 1 accepted"
+dbg line 26: handle_order(2) = "order 2 accepted"
+dbg line 30: audited_total() = 3
 -->
 
 Both responses come back before either audit is written. Either audit may
@@ -185,12 +185,12 @@ finish first. `max_running` limits how many run at once, not their order.
 Each function lives on the type it needs. Creating a supervisor, starting a
 task under it, and waiting for all its work need the supervisor:
 `Supervisor.new`, `Supervisor.spawn`, `Supervisor.flush`. Awaiting,
-inspecting and cancelling one task need only its handle: `Task.await`,
+inspecting and canceling one task need only its handle: `Task.await`,
 `Task.outcome`, `Task.cancel`. Those work the same whichever kind of owner
 the task has.
 
 The difference is whether you must use the handle. A task owned by a
-`concurrent` block must be awaited or cancelled before the block can end. A
+`concurrent` block must be awaited or canceled before the block can end. A
 task owned by a supervisor need not be, because the supervisor waits for it.
 
 For batches, `Supervisor.spawn_all` works like
@@ -237,9 +237,9 @@ and a 200 ms timeout don't add up. Shutdown takes as long as the
 slowest supervisor that still has work.
 
 Work that finishes within the timeout finishes normally. When the timeout
-runs out, the remaining work is cancelled, and the program waits up to a
+runs out, the remaining work is canceled, and the program waits up to a
 second for it to run its deferred calls before it stops waiting. Boot's
-deferred calls run after that. Anything a cancelled task already did stays
+deferred calls run after that. Anything a canceled task already did stays
 done, so a write with several steps can be left half finished.
 
 A second Ctrl-C skips the wait and exits immediately.
@@ -293,7 +293,7 @@ can still take a long time waiting on the mail server.
 ## Stopping a task and giving it a deadline
 
 `Task.cancel` stops a supervised task as it stops one in a `concurrent`
-block ([Cancelling one task](/concurrency/#cancelling-one-task)). You can
+block ([Canceling one task](/concurrency/#canceling-one-task)). You can
 drop a supervised task's handle. The supervisor still owns the task and
 still waits for it at shutdown; the handle only gives you a way to stop
 the task early.
@@ -333,7 +333,7 @@ workers = Supervisor.new(
 ```
 
 `Restart.Transient` restarts a task that failed. A task that completed, or
-that you cancelled, is not restarted.
+that you canceled, is not restarted.
 
 ### Work that shouldn't finish
 
@@ -347,8 +347,8 @@ end on its own. If a task returns, that counts as a failure, so it is
 reported and restarted. Without it, a worker that returned would stay
 stopped and nothing would report it.
 
-Being cancelled isn't returning on its own, so shutdown still works. When
-shutdown or `Task.cancel` stops a permanent task, it is cancelled, not
+Being canceled isn't returning on its own, so shutdown still works. When
+shutdown or `Task.cancel` stops a permanent task, it is canceled, not
 failed.
 
 ### When restarts stop
@@ -458,13 +458,13 @@ fn boot() -> Result<Config, String>
     Ok(Config{context: Context.root(), hits: Agent.start(workers, 0)})
 end
 
-fn hits() -> Result<Int, CallError>
-    Agent.get(Config.hits, fn n -> n)
-end
-
 fn main()
     _ = Agent.update(Config.hits, &(&1 + 2))
     io.print("hits: ${hits()}")
+end
+
+fn hits() -> Result<Int, CallError>
+    Agent.get(Config.hits, fn n -> n)
 end
 
 group "a hit counter"

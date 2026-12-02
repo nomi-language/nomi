@@ -27,6 +27,12 @@
 // of these requests waits up to analysisWait for its first analysis,
 // completion and signature help included.
 //
+// Completion in a Nomi document is internal/completion's answer, which the
+// tour's editors read too; textDocumentCompletion turns its items into the
+// protocol's (UTF-16 ranges, a sort text keeping its ranking, the edit
+// that adds an item's import) and keeps them for completionItem/resolve,
+// which renders an item's documentation.
+//
 // Checking a std module's bodies (std.StdLib.Bodies, which a process's
 // first lowering, an instance of a generic std function and hover's
 // examples ask for) writes into the shared stdlib's nodes, analyses and
@@ -326,7 +332,7 @@
 // as Nomi code, one to three sentences from the spec, and the page that
 // teaches it. KeywordAt lexes only when the word under the cursor is in
 // lexer.ReservedWords or lexer.ContextualWords, then reads the context from
-// neighbouring tokens and enclosing nodes: `as` in an import or
+// neighboring tokens and enclosing nodes: `as` in an import or
 // pattern; `case`, `if` and `dbg` after `|>`; a binding's `else`
 // (ast.BindingElse); `or` in an ast.OrPattern; `for` and `with` on a
 // `derive` line; `type` after `host`; `where

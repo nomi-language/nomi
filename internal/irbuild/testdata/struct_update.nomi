@@ -82,7 +82,7 @@ fn main()
 
     // An EMPTY patch has no row here, and the reason is a front-end fact worth
     // recording rather than a gap: `Struct.update(original, {})` does not
-    // analyse — "argument 2: expected Partial<Person>, got Unit", because `{}`
+    // analyze — "argument 2: expected Partial<Person>, got Unit", because `{}`
     // is the unit value and not an empty record. So structMerge's zero-field
     // arm is unreachable from Nomi source; it is kept because it is the base
     // case of the recursion, not because a program can write it.

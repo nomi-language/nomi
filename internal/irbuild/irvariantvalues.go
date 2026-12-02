@@ -820,7 +820,7 @@ func (bl *irScalarBuilder) genericVariant(field *ast.FieldAccess, call *ast.Call
 	if call != nil {
 		if ft := bl.g.checkedCallSignature(call); ft != nil {
 			k = bl.g.templateInstanceOf(instantiate, ft.Return)
-		} else if ty := bl.g.checkedExprType(bl.checkedCallNode(call)); ty != nil {
+		} else if ty := bl.g.builtType(bl.checkedCallNode(call)); ty != nil {
 			// A struct-shaped or embedded variant's construction
 			// (`Shape.UserId(3)`, `Shape.Circle({r: 1})`) is checked as
 			// the embedded type's own construction and records no
@@ -930,7 +930,7 @@ func (bl *irScalarBuilder) genericLitWant(t *ast.StructLit, want kind) (ir.Temp,
 	}
 	switch tn := t.TypeName.(type) {
 	case *ast.SimpleType:
-		tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t))
+		tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.builtType(t))
 		if !isTemplate || tpl.structDecl() == nil || want.def.genericOf != tpl {
 			return no()
 		}
@@ -944,7 +944,7 @@ func (bl *irScalarBuilder) genericLitWant(t *ast.StructLit, want kind) (ir.Temp,
 		if tn.Member == nil {
 			return no()
 		}
-		tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t))
+		tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.builtType(t))
 		if !isTemplate || tpl.enumDecl() == nil || want.def.genericOf != tpl {
 			return no()
 		}
@@ -964,19 +964,17 @@ func (bl *irScalarBuilder) variantCallOf(call *ast.Call, d *typeDef, v *variantD
 	if irStructShapedVariant(v) {
 		return bl.variantCallForm(call, d, v)
 	}
-	if irEmbedsValueDistinct(v) && len(call.Args) == 1 && namedArgNode(call.Args) == nil {
-		// `Identifier.UserId("bob")`, `Shape.Wrapped(Circle{r: 1})`: the
-		// embedded distinct built from its inner value, widened into its
-		// variant.
-		src, k, mobile, vok := bl.lowerWant(call.Args[0], v.embeds.inner)
-		if !vok || k != v.embeds.inner {
+	if irEmbedsValueDistinct(v) && namedArgNode(call.Args) == nil {
+		// `Identifier.UserId("bob")`, `Shape.Wrapped(Circle{r: 1})`,
+		// `Shape.Pair(1, 2)`: the embedded distinct built from its inner
+		// value, or from the elements of the tuple it wraps, as its own
+		// call form builds it (compositeDistinctMake), and widened into
+		// its variant.
+		made, _, _, ok := bl.compositeDistinctMake(call, call.Args, v.embeds)
+		if !ok {
 			return ir.NoTemp, kindInvalid, false, false
 		}
-		m := ir.NewMakeDistinct(bl.g.irNodePos(call), bl.f.NewTemp(), bl.g.irTypeSym(v.embeds), src)
-		bl.b.Append(m)
-		inner := named(v.embeds)
-		bl.side(m.Dst(), irScalarSide{k: inner, pureMake: mobile})
-		dst, wk, wok := bl.embedWiden(call, m.Dst(), d, v)
+		dst, wk, wok := bl.embedWiden(call, made, d, v)
 		return dst, wk, true, wok
 	}
 	if v.kind != "positional" || len(call.Args) == 0 {
@@ -1043,7 +1041,7 @@ func (bl *irScalarBuilder) variantFromLit(at ast.Node, lit *ast.StructLit, d *ty
 func (bl *irScalarBuilder) variantStructLit(t *ast.StructLit, variant string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	var d *typeDef
-	if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t)); isTemplate && tpl.enumDecl() != nil {
+	if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.builtType(t)); isTemplate && tpl.enumDecl() != nil {
 		// A generic enum's struct variant: the instance its field values
 		// solve (`shapes.Holder.Of{value: 5}` is a `Holder<Int>`).
 		args, types, ok := bl.g.literalTypeArgs(t, len(tpl.params))
@@ -1059,7 +1057,7 @@ func (bl *irScalarBuilder) variantStructLit(t *ast.StructLit, variant string) (i
 		// The enum the checker typed the literal as, however it is
 		// spelled: `Shape.Ring{...}`, `shapes.Shape.Ring{...}`,
 		// `random.Error.OsEntropy{...}`, `.Ring{...}`.
-		d = bl.g.nominalDef(bl.g.checkedExprType(t))
+		d = bl.g.nominalDef(bl.g.builtType(t))
 	}
 	if d == nil {
 		return no()
@@ -1177,7 +1175,7 @@ func (bl *irScalarBuilder) variantFinish(at ast.Node, t *ast.StructLit, d *typeD
 		if p.deflt == nil || d.foreign != "" {
 			return no()
 		}
-		val, ok := bl.declDefault(p.deflt, p.k)
+		val, ok := bl.declDefault(d, p.deflt, p.k)
 		if !ok {
 			return no()
 		}

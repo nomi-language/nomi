@@ -21,7 +21,7 @@ const duplicateTypeOwnedFn = "duplicate type-owned function"
 // cover the key, this covers the SEQUENCING. PopulateInherentReceiverOrigins
 // has to run after Sweep C-types and before the coherence checks; a unit test
 // cannot see that, and getting it wrong yields a silently unpopulated field
-// that falls back to exactly the buggy behaviour.
+// that falls back to exactly the buggy behavior.
 func buildInherentFixture(t *testing.T, files map[string]string) *analysis.FileAnalysis {
 	t.Helper()
 	tmp := t.TempDir()

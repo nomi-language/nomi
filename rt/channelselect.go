@@ -90,7 +90,7 @@ type Selected struct {
 // holds at least one: `Channel.select` takes a NonEmptyList.
 //
 // It takes the frame for SenderSend's reason: the wait is a cancellation
-// point, and a cancelled wait unwinds rather than answering.
+// point, and a canceled wait unwinds rather than answering.
 func Select(fr *Frame, site Site, cases []SelectCase) Selected {
 	chans := make([]*channel, 0, len(cases))
 	for _, c := range cases {
@@ -157,7 +157,7 @@ func Select(fr *Frame, site Site, cases []SelectCase) Selected {
 	}
 	unlock()
 	switch won {
-	case wonCancelled:
+	case wonCanceled:
 		raiseCanceled(fr)
 	case wonDeadlock:
 		p.deadlocked()

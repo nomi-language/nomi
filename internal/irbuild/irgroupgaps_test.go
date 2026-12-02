@@ -127,18 +127,18 @@ group "tasks"
 
   boot boot()
 
-  test "a cancelled task reports Cancelled"
+  test "a canceled task reports Canceled"
     doomed = Supervisor.spawn(App.work, fn -> slow())
     Task.cancel(doomed)
-    cancelled: Outcome<Unit> = .Cancelled
-    assert Task.outcome(doomed) == cancelled
+    canceled: Outcome<Unit> = .Canceled
+    assert Task.outcome(doomed) == canceled
   end
 
   test "a failing outcome comparison shows its rows"
     done = Supervisor.spawn(App.work, fn -> report("quick"))
     _ = Supervisor.flush(App.work)
-    cancelled: Outcome<Unit> = .Cancelled
-    assert Task.outcome(done) == cancelled
+    canceled: Outcome<Unit> = .Canceled
+    assert Task.outcome(done) == canceled
   end
 
   test "any and all over a drained list"
@@ -170,7 +170,7 @@ func TestIRGroupGaps_OutcomeAnyAllAndAnEmptySeededLoop(t *testing.T) {
 	if !drain {
 		t.Error("drain's empty-seeded loop was not retained")
 	}
-	for _, want := range []string{"Completed(Unit)", "Cancelled", "2 passed"} {
+	for _, want := range []string{"Completed(Unit)", "Canceled", "2 passed"} {
 		if !strings.Contains(run.vm.stdout, want) {
 			t.Errorf("the report lacks %q:\n%s", want, run.vm.stdout)
 		}

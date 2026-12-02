@@ -1,6 +1,6 @@
 //# The `sql.Error` an error the server reports is, by its SQLSTATE: a
 //# constraint's violation names the constraint, its table and its columns,
-//# a serialization failure or a deadlock is `Serialization`, a cancelled
+//# a serialization failure or a deadlock is `Serialization`, a canceled
 //# statement `Timeout`, a broken connection `Connection`, and every other
 //# error `Database` with its code.
 

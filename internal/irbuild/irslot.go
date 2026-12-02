@@ -108,7 +108,7 @@ func (g *gen) irFuncShellAt(node ast.Node, declared []ast.Param, sig irFuncSig, 
 		// The SHAPE of the value this parameter receives, read off the kind
 		// the caller holds. A parameter's temporary is written by nothing, so
 		// this is the only place the graph can learn it. An under-sized
-		// `params` declines to state a shape rather than read a neighbour's.
+		// `params` declines to state a shape rather than read a neighbor's.
 		shape := ir.ValUnknown
 		if i < len(params) {
 			shape = irParamShape(params[i])

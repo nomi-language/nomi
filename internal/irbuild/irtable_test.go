@@ -144,7 +144,7 @@ func irRuleNamesIn(f *ast.File) []string {
 // AST-keyed side table with a new key, and it is what would let a consumer
 // recover the realization from the IR entity instead of from the record.
 //
-// Checked over the source rather than over behaviour, because the defect is a
+// Checked over the source rather than over behavior, because the defect is a
 // FIELD nobody has to read for it to be wrong: the moment one exists, the
 // pairing stops being local and the representation stops carrying the answer.
 //

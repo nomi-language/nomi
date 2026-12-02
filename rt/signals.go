@@ -41,10 +41,18 @@ import (
 // value per signal number to a receiver that is busy, as Go's
 // signal.Notify does into a channel of capacity 1.
 //
+// A port is pending from the arrival that woke its sender until a receive
+// takes the value, and the receive clears it: the flag is the one the send
+// waits under (channel.send), cleared with the channel's lock held as the
+// value is handed over. So a receive that has returned a signal's value has
+// left its port not pending, and every arrival after it wakes the sender
+// again and is a value. The only arrivals dropped are those that reach the
+// port before the receive takes the value they would repeat.
+//
 // # Who closes a feed
 //
 // A feed belongs to the frame that made it: it closes when that frame's
-// context ends (the task that subscribed returns or is cancelled, the
+// context ends (the task that subscribed returns or is canceled, the
 // `concurrent` block it was made in ends), and when the program starts
 // draining its supervisors (OnDrain), as a listener does. Closing the
 // channel ends a receive waiting on it with None. A feed the drain closes
@@ -69,8 +77,9 @@ type signalWatch struct {
 	ports map[*signalPort]struct{}
 }
 
-// signalPort is one feed's interest in one signal: pending is set while a
-// value for it waits on the feed's channel, and wake starts its sender.
+// signalPort is one feed's interest in one signal: pending is set from an
+// arrival until a receive takes the value it caused (the file header,
+// "Coalescing"), and wake starts its sender.
 type signalPort struct {
 	pending atomic.Bool
 	wake    chan struct{}
@@ -127,14 +136,15 @@ func stopLocked(sig os.Signal) {
 }
 
 // detachedFrame is the frame a port's sender sends on: in no task and
-// never cancelled, since the feed's channel closing is what ends a send.
+// never canceled, since the feed's channel closing is what ends a send.
 var detachedFrame = &Frame{ctx: context.Background()}
 
 // SubscribeSignals feeds s from the process's signals: from this call on,
 // each arrival of a signal wanted names sends the value its function
 // answers then, and the signal no longer has its default action. A value
-// waits on s until it is received, and an arrival of a signal whose value
-// is still waiting is dropped (the file header, "Coalescing"). The feed
+// waits on s until it is received, an arrival of a signal whose value is
+// still waiting is dropped, and an arrival after a receive returned the
+// value is a value (the file header, "Coalescing"). The feed
 // closes s when fr's context ends or the program starts draining, and the
 // signals no other feed wants get their default action back. A feed that
 // wants no signal, or is made once the drain has begun, closes s at once
@@ -207,10 +217,9 @@ func SubscribeSignals[T any](fr *Frame, s Sender[T], wanted map[os.Signal]func()
 				case <-stopped:
 					return
 				}
-				if SenderSend(detachedFrame, Site{}, s, value()).Tag != TagOk {
+				if !c.send(detachedFrame, Site{}, value(), &p.pending) {
 					return
 				}
-				p.pending.Store(false)
 			}
 		}()
 	}

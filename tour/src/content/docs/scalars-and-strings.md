@@ -48,7 +48,7 @@ are `and`, `or` and `not`. `not` binds looser than a comparison, so
 `not a == b` is `not (a == b)`. An [`Int`](/reference/int/) is a whole number
 of any size, so arithmetic never overflows. `/` on `Int` drops the remainder,
 rounding toward zero, and `%` gives the remainder. Their divisor is a
-[`NonZeroInt`](/structs-enums-distinct/#subtypes), so a division by zero
+[`NonZeroInt`](/validated-types-and-subtypes/#subtypes), so a division by zero
 does not compile.
 
 The bitwise operators are `&&&`, `|||`, `^^^`, prefix `~~~`, `<<<` and
@@ -133,7 +133,7 @@ dbg line 9: 19.99d + 5.00d + 2.50d + 0.99d = 28.48d
 binary, so `0.1 + 0.2` is not quite `0.3`. To compare a computed Float, give
 the difference you accept: `Float.equal_within(0.1 + 0.2, 0.3, 1e-9)` is
 `True`. The tolerance is a
-[`NonNegativeFloat`](/structs-enums-distinct/#subtypes), so a negative
+[`NonNegativeFloat`](/validated-types-and-subtypes/#subtypes), so a negative
 literal there fails to compile.
 
 A `Float` follows IEEE 754, so dividing by zero doesn't stop the program:
@@ -165,7 +165,7 @@ NaN compares three ways, chosen so maps, sorting and patterns behave:
 scale shows in display but not in equality: `1.50d == 1.5d`.
 
 Spec: [Float Special Values](/spec/types/#float-special-values),
-[NaN and the three comparison behaviours](/spec/type-relations/#nan-and-the-three-comparison-behaviours),
+[NaN and the three comparison behaviors](/spec/type-relations/#nan-and-the-three-comparison-behaviors),
 [Decimal arithmetic](/spec/expressions/#decimal-arithmetic).
 
 </div>
@@ -281,14 +281,6 @@ the character, its code point and its UTF-8 byte the same thing. `'é'` is an
 error; write `"é"` as a string.
 
 ```nomi-run
-fn kind(cp: Codepoint) -> String
-    case cp
-        ',' -> "comma"
-        ' ' -> "space"
-        _   -> Codepoint.to_string(cp)
-    end
-end
-
 fn main()
     "a, b"
     |> String.to_codepoints()
@@ -296,9 +288,17 @@ fn main()
     |> Iter.to_list()
     |> dbg
 end
+
+fn kind(cp: Codepoint) -> String
+    case cp
+        ',' -> "comma"
+        ' ' -> "space"
+        _   -> Codepoint.to_string(cp)
+    end
+end
 ```
 <!-- expect
-dbg line 14:
+dbg line 6:
   "a, b"
   |> String.to_codepoints()
   |> Iter.map(kind)

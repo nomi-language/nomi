@@ -12,7 +12,7 @@
 //# ```
 //#
 //# Every request runs under the context in force: its deadline bounds the
-//# request, and cancelling the task cancels it. `std::http::testing.run` serves
+//# request, and canceling the task cancels it. `std::http::testing.run` serves
 //# requests with a function instead of the network, in tests and in the
 //# tour. A `Client` made with `Client.new` holds its own options and
 //# connection pool.
@@ -1449,9 +1449,11 @@ impl Response
                 "${request.url}",
                 flat(request.headers),
                 name,
+
                 modified
                 |> Option.map(Instant.as_nanos)
                 |> Option.with_default(-1),
+
                 flat(headers),
                 data,
             )
@@ -5406,9 +5408,11 @@ impl Cookie
             "${cookie.quoted}",
             text(cookie.path),
             text(cookie.domain),
+
             cookie.expires
             |> Option.map(fn at -> "${Instant.as_nanos(at)}")
             |> Option.with_default(""),
+
             text(cookie.raw_expires),
             max_age,
             "${cookie.secure}",
@@ -5510,6 +5514,7 @@ impl CookieJar
         http_host.jar_set(
             jar.handle,
             "${url}",
+
             cookies
             |> Iter.map(Cookie.parts)
             |> Iter.to_list(),

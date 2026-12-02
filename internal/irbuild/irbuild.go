@@ -64,7 +64,7 @@ type Program struct {
 	Modules []Module
 	// HasTests records that the entry declares tests, which decides both what
 	// the program IS — a test suite rather than a program — and what its
-	// reference behaviour is: `nomi test`, not `nomi run`. The two questions
+	// reference behavior is: `nomi test`, not `nomi run`. The two questions
 	// must have one answer.
 	HasTests bool
 	// Root is the project root the front end resolved this program's imports
@@ -720,8 +720,8 @@ func definesMain(m *Module) bool {
 func unitPackage(i int) string { return fmt.Sprintf("nomimod%d", i) }
 
 // rtModulePath is the import path of the runtime library. The builder compares a Go type's reflect PkgPath against
-// it to recognise an rt type, and a host function's package against it to
-// recognise an rt crossing.
+// it to recognize an rt type, and a host function's package against it to
+// recognize an rt crossing.
 const (
 	rtModulePath = "github.com/nomi-language/nomi/rt"
 )

@@ -171,9 +171,13 @@
 //     the PEM files its roots name. `http/host.ws_connect` dials.
 //   - `io.read_line` reads standard input: Outside. Output is the VM's
 //     intrinsics (`io.print` and its kin, `dbg`): Outside. Asking whether a
-//     standard stream is a terminal, its size or its colour, and changing
+//     standard stream is a terminal, its size or its color, and changing
 //     its mode (`io.stream_is_terminal`, `terminal/host`) are Outside with
 //     no class: a target with no terminal answers that there is none.
+//   - Drawing a frame and waiting for a screen's next tick
+//     (`canvas/host.present`, `next_input`) are Outside, with the class
+//     `display`, which only a js/wasm module has: the screen is the one
+//     the machine's host gave it (internal/stdcanvas).
 //   - Embedded files (`embed/host`) are part of the program: Inside.
 //   - `locale.locale_load_raw` fetches a locale's file over the network in
 //     a browser: Outside. It has no Class: a native or wasip1 runner loads

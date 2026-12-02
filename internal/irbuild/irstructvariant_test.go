@@ -50,7 +50,7 @@ end
 }
 
 // Written fields evaluate in source order and are forced; omitted fields take
-// their defaults afterwards; patterns bind in their own order, may rename and
+// their defaults afterward; patterns bind in their own order, may rename and
 // may omit fields, and an unmatched variant falls through to a wildcard.
 func TestIRStructVariant_OrderDefaultsAndBindings(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io

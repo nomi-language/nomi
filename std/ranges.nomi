@@ -48,7 +48,7 @@ end
 
 /// A range that holds at least one value: `a..b` with `a < b`, `a..=b` with
 /// `a <= b`, or an unbounded `Range.from(n)`. It is the parent of
-/// `ClosedRange` and `BoundedRange`, so an error for a backwards literal
+/// `ClosedRange` and `BoundedRange`, so an error for a backward literal
 /// names this rule. A Float range with a NaN end holds nothing, since no
 /// value is `<=` NaN, so it is no NonEmptyRange. It is in the prelude.
 //! import std::float.Float

@@ -51,7 +51,7 @@
 //     the value of a jittered RNG, there is no correct answer for two readings
 //     to agree on, and comparing it tests the RNG.
 //
-// Every mask is a claim that some output is not observable behaviour, and a
+// Every mask is a claim that some output is not observable behavior, and a
 // wrong mask hides a real change forever, so the list is short and each entry
 // says why.
 package expectation

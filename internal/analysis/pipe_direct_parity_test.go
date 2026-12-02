@@ -96,7 +96,7 @@ func TestPipeStage_RecordsWhatTheDirectCallRecords(t *testing.T) {
 		{name: "Iter.each_while with a lambda", header: "fn f(xs: List<Int>) -> Bool",
 			direct: "Iter.each_while(xs, fn x -> x < 3)",
 			piped:  "xs |> Iter.each_while(fn x -> x < 3)"},
-		{name: "an interface function specialised from its first argument", header: "fn f(xs: List<String>) -> List<Int>",
+		{name: "an interface function specialized from its first argument", header: "fn f(xs: List<String>) -> List<Int>",
 			direct: "Iter.to_list(Iter.map(xs, String.length))",
 			piped:  "xs |> Iter.map(String.length) |> Iter.to_list()"},
 		{name: "a trailing lambda routed to the last parameter", header: "fn f() -> Int",

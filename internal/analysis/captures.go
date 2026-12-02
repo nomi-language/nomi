@@ -250,8 +250,83 @@ func (c *checker) checkPlaceholderParam(n *ast.PlaceholderParam) Type {
 			other.reported = true
 		}
 	}
-	c.report(errAt(n, fmt.Sprintf("`&%d` is a capture's parameter: write the function as `&(...)` or `&f(...)`", n.N)).WithHint(stray.hint))
+	if c.strayExprs == nil {
+		c.strayExprs = map[ast.Node]bool{}
+	}
+	c.strayExprs[stray.at] = true
+	hint := stray.hint
+	if call, isCall := stray.at.(*ast.Call); isCall {
+		if checked, ok := c.checkedCtorStrayHint(call); ok {
+			hint = checked
+		}
+	}
+	c.report(errAt(n, fmt.Sprintf("`&%d` is a capture's parameter: write the function as `&(...)` or `&f(...)`", n.N)).WithHint(hint))
 	return nil
+}
+
+// strayTyped is ty, the type the checker gave node, or nil when node is an
+// expression an `&N` outside a capture was reported in
+// (checkPlaceholderParam). That expression is the body of the function the
+// help writes and no value of ty, so it has no type, and its use draws no
+// second error: one mistake, one error.
+func (c *checker) strayTyped(node ast.Node, ty Type) Type {
+	if c.strayExprs[node] {
+		return nil
+	}
+	return ty
+}
+
+// holdsStray reports whether value holds an expression an `&N` outside a
+// capture was reported in. That expression has no type (strayTyped), so a
+// type parameter only it could solve is left open by its error.
+func (c *checker) holdsStray(value ast.Node) bool {
+	if len(c.strayExprs) == 0 || value == nil {
+		return false
+	}
+	found := false
+	ast.Inspect(value, func(n ast.Node) bool {
+		found = found || c.strayExprs[n]
+		return !found
+	})
+	return found
+}
+
+// checkedCtorStrayHint is the help for an `&N` outside a capture whose call
+// is the call form of a type with a rule in its chain, a subtype's or a
+// checked `type`'s. That call form takes a literal or a value already
+// checked, so the capture strayHelp writes from the syntax, `&Port(&1)`,
+// is refused in turn. The
+// function of a value the program computes is the type's `try_from`, which
+// the help writes instead: `&Port.try_from(&1)`, and for a tuple's elements
+// `&Asc.try_from((&1, &2))`. An opaque type outside its file has no
+// `try_from` to name either, and no help. ok is false for any other call.
+func (c *checker) checkedCtorStrayHint(call *ast.Call) (hint string, ok bool) {
+	ref, named := typeNameRefOf(call.Func)
+	if !named || c.fa == nil {
+		return "", false
+	}
+	sym := c.fa.References[ref.pos]
+	for sym != nil && sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	if sym == nil || sym.Kind != SymbolType {
+		return "", false
+	}
+	dt, isDistinct := sym.Type.(*DistinctType)
+	if !isDistinct || dt.Inner == nil || !dt.Subtype && checkedDistinctOf(dt) == nil {
+		return "", false
+	}
+	if name, _ := c.opaqueOutside(dt); name != "" {
+		return "", true
+	}
+	line, col := startOf(call)
+	args := call.Args
+	if len(args) > 1 {
+		args = []ast.Node{&ast.TupleLit{Items: args, Line: line, Col: col}}
+	}
+	checked := &ast.Call{Func: fieldAccess(call.Func, "try_from", line, col), Args: args, Line: line, Col: col}
+	return fmt.Sprintf("`%s(...)` builds no %s from a value the program computes; for a function that checks each value, write `&%s`, which answers an `Option<%s>`",
+		ref.text, dt.Name, format.RenderNode(checked), dt.Name), true
 }
 
 // strayPlaceholder is an `&N` outside every capture, with the help that

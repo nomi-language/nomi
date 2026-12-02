@@ -1,5 +1,5 @@
 //# The Go-backed half of std::terminal: the size of the terminal a
-//# standard stream is, the colour rule, a password read with echo off, raw
+//# standard stream is, the color rule, a password read with echo off, raw
 //# mode, and standard input a byte at a time (internal/stdterminal). A
 //# stream is its descriptor: 0 for standard input, 1 for output and 2 for
 //# error. std::terminal answers NotATerminal before it crosses where
@@ -20,7 +20,7 @@ end
 /// none or its size cannot be read.
 host fn size(stream: Int64) -> (Int, Int)
 
-/// Whether colour suits `stream`: never for a stream that is no file, else
+/// Whether color suits `stream`: never for a stream that is no file, else
 /// as the environment chooses (`NOMI_COLOR`, `NO_COLOR`, `TERM=dumb`,
 /// `CLICOLOR_FORCE`), else whether it is a terminal.
 host fn supports_color(stream: Int64) -> Bool

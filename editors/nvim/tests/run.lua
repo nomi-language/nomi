@@ -354,7 +354,7 @@ local function record(fields)
   return '{"type":"test",' .. vim.json.encode(fields):sub(2)
 end
 
-test('neotest runs nomi with colour forced', function()
+test('neotest runs nomi with color forced', function()
   stub_neotest_lib()
   local path = write('spec_test.nomi', source)
   local tree = stub_tree(path)
@@ -363,7 +363,7 @@ test('neotest runs nomi with colour forced', function()
   eq(spec.command, { 'nomi', 'test', path, '--format', 'json' }, 'command')
 end)
 
-test('neotest output shows the coloured report, diagnostics the plain message', function()
+test('neotest output shows the colored report, diagnostics the plain message', function()
   stub_neotest_lib()
   local path = write('report_test.nomi', source)
   local red_fail = esc .. '[1m' .. esc .. '[31mFAIL' .. esc .. '[0m a :: bad\n  ' .. esc .. '[2mline 7: assertion failed' .. esc .. '[0m\n'

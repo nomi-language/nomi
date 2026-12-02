@@ -34,11 +34,32 @@ type PackageIndex struct {
 	// (FileAnalysis.unseen). A package loaded from a directory, the
 	// program's own and std are not in it.
 	Fetched map[string]bool
+	// Entries is, by the key name of the package whose nomi.toml writes
+	// them ("" for the program's own), each [dependencies] entry as it is
+	// written, by the name it gives the package: what a hover on an
+	// import of the package says it comes from (ImportedPackage).
+	Entries map[string]map[string]PackageEntry
+}
+
+// PackageEntry is a [dependencies] entry as its nomi.toml writes it: the
+// directory a `dir` names, relative to that nomi.toml, or the repository,
+// its subdirectory and the version.
+type PackageEntry struct {
+	Dir, Repo, Subdir, Version string
 }
 
 // newPackageIndex is an index of no dependencies.
 func newPackageIndex() PackageIndex {
-	return PackageIndex{Roots: map[string]string{}, Names: map[string]map[string]string{}, Fetched: map[string]bool{}}
+	return PackageIndex{Roots: map[string]string{}, Names: map[string]map[string]string{}, Fetched: map[string]bool{}, Entries: map[string]map[string]PackageEntry{}}
+}
+
+// entriesOf is requires, a nomi.toml's [dependencies], by entry name.
+func entriesOf(requires []pkgcache.Requirement) map[string]PackageEntry {
+	out := make(map[string]PackageEntry, len(requires))
+	for _, r := range requires {
+		out[r.Name] = PackageEntry{Dir: r.Dir, Repo: r.Repo, Subdir: r.Subdir, Version: r.Version}
+	}
+	return out
 }
 
 // HasPackage reports whether name is a key name of the index: "std", or a
@@ -204,10 +225,11 @@ func BuildPackageIndex(projectRoot string) (PackageIndex, error) {
 	// A dependency's tool reads the main package's graph
 	// (pkgcache.MainPackage), which holds the tool's own package: that one
 	// is the program's own package here.
-	own := ""
+	own, ownRequires := "", g.Manifest.Requires
 	if d, ok := g.At(projectRoot); ok {
-		own = d.Name
+		own, ownRequires = d.Name, d.Requires
 	}
+	index.Entries[""] = entriesOf(ownRequires)
 	indexed := map[string]bool{}
 	for _, d := range g.Deps {
 		if d.Nomi && d.Dir != "" && d.Name != own {
@@ -234,6 +256,7 @@ func BuildPackageIndex(projectRoot string) (PackageIndex, error) {
 	for _, d := range g.Deps {
 		if indexed[d.Name] {
 			index.Names[d.Name] = names(d.Names)
+			index.Entries[d.Name] = entriesOf(d.Requires)
 		}
 	}
 	return index, nil

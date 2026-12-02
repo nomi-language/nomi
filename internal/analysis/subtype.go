@@ -292,11 +292,14 @@ func subtypeParentsText(dt *DistinctType) string {
 	return strings.Join(parts, " and ")
 }
 
-// subtypeBaseOf answers what a `try_from` builds a value of t from:
-// the base at the end of a subtype's chain, the base of a distinct type's
-// inner type (`String` for `type Email String when ...`, `Int` for `type
-// UserId PositiveInt`), or the record of a struct's fields when the struct
-// has a rule. Nil for any other type.
+// subtypeBaseOf answers what a `try_from` builds a value of t from, which
+// is also what a literal of t is written as, except for a subtype of a
+// `type` (literalShapeOf): the base at the end of a
+// subtype's chain, the base of a distinct type's inner type (`String` for
+// `type Email String when ...`, `Int` for `type UserId PositiveInt`,
+// `List<Int>` for `type Ids NonEmptyList<Int>` and for `type Ids
+// List<Int>`), or the record of a struct's fields when the struct has a
+// rule. Nil for any other type.
 func subtypeBaseOf(t Type) Type {
 	switch tt := t.(type) {
 	case *DistinctType:
@@ -325,6 +328,81 @@ func subtypeBaseOf(t Type) Type {
 		}
 	}
 	return nil
+}
+
+// distinctBaseOf answers the `type` the subtype t narrows, the distinct
+// type at the end of its chain of parents, and nil for a subtype of any
+// other type and for a type that is no subtype. A value of t is a value
+// of that type, so a literal of t is a literal of it (literalShapeOf).
+func distinctBaseOf(t Type) *DistinctType {
+	if subtypeOf(t) == nil {
+		return nil
+	}
+	return literalTypeOf(t)
+}
+
+// literalTypeOf answers the `type` whose literal the call form of t takes:
+// the type a subtype t narrows (distinctBaseOf), and the type a `type` t
+// wraps, which is its inner type or the type its inner subtype narrows.
+// For `type Outer Inner when ...` over `type Inner Int` it is Inner, whose
+// literal is `Inner(5)`. Nil where what t is built from (subtypeBaseOf) is
+// no `type`.
+func literalTypeOf(t Type) *DistinctType {
+	base, ok := resolveTypeVar(subtypeBaseOf(resolveTypeVar(t))).(*DistinctType)
+	if !ok || base.Subtype || base.Inner == nil {
+		return nil
+	}
+	return base
+}
+
+// literalShapeOf answers what the elements of a literal of t build: the
+// list, vector, set, map or tuple its brackets, braces or call form are
+// written over. That is what t's `try_from` reads (subtypeBaseOf), except
+// for a subtype of a `type`, whose literal is that type's: for `subtype
+// FewIds Ids when ...` over `type Ids List<Int>` it is the `List<Int>`
+// an `Ids` is written as, where FewIds' `try_from` reads an `Ids`.
+func literalShapeOf(t Type) Type {
+	if base := distinctBaseOf(t); base != nil {
+		return subtypeBaseOf(base)
+	}
+	return subtypeBaseOf(t)
+}
+
+// literalChecks answers the types whose rules a literal of t written from
+// its parts is checked against, each once, in the order they are checked:
+// SubtypeChecks(t), with the checks of each type the literal builds on the
+// way to t. Those are the checks of the `type` or the validated struct a
+// subtype narrows (SubtypeBase), before the subtype's own, and the checks
+// of a `type`'s inner type, before its own rule. With `type Few List<Int>
+// when ...` and `subtype One Few when ...`, `One[1]` is checked as a Few
+// and then as a One, and with `type B One when ...`, `B(Few[1])` as a Few,
+// a One and a B. With `struct Span ... when ...` and `subtype Tight Span
+// when ...`, `Tight{low: 1, high: 2}` is checked as a Span and then as a
+// Tight. A value that is the type's already, a `Few` given to `One.try_from`
+// or a literal the compiler builds as one, has only SubtypeChecks(t) left
+// to pass.
+func literalChecks(t Type) []Type {
+	return literalChecksFrom(t, 0)
+}
+
+func literalChecksFrom(t Type, depth int) []Type {
+	if depth > maxSubtypeChain {
+		return nil
+	}
+	if checked := checkedDistinctOf(t); checked != nil {
+		out := literalChecksFrom(DistinctInner(checked), depth+1)
+		if checked.Rule != "" {
+			out = append(out, checked)
+		}
+		return out
+	}
+	checks := SubtypeChecks(t)
+	if subtypeOf(t) != nil {
+		if base := SubtypeBase(t); subtypeOf(base) == nil {
+			checks = append(literalChecksFrom(base, depth+1), checks...)
+		}
+	}
+	return checks
 }
 
 // eraseSubtypes is t with each distinct subtype in it replaced by its

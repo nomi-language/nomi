@@ -198,7 +198,7 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		synthetic = true
 		// `Iter.loop(0, step)`: the loop calls step with its state each
 		// round, as a lambda `fn state -> step(state)` would be inlined; an
-		// iter-sensitive step's signals are the loop's (signallingCall). A
+		// iter-sensitive step's signals are the loop's (signalingCall). A
 		// callback written in place (a capture, a field accessor) is made
 		// once, before the loop, and called through its value.
 		if from == nil {
@@ -651,7 +651,7 @@ func (bl *irScalarBuilder) loopBreakValue(b *ast.Break, lp *irLoopBuild) bool {
 
 // loopValue lowers the value of `break` or `return` exit, of the state type,
 // and writes it into dst. The value may branch (`a and b`); the write is at
-// its join, the current block afterwards, and the caller jumps from there.
+// its join, the current block afterward, and the caller jumps from there.
 // A bare `return` is Unit, which the checker admits only where the state is
 // Unit ("return type mismatch: boundary returns Int, got Unit").
 func (bl *irScalarBuilder) loopValue(exit, value ast.Node, dst ir.Temp, k kind) bool {

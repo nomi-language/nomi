@@ -23,6 +23,14 @@ import (
 //   - Every other type (Int, String, Codepoint, Map, Set, ...) has no finite
 //     constructor set, so a literal, a string prefix, a map pattern or a set
 //     pattern never covers it: only rows with a catch-all there go on.
+//   - A value of a subtype is its base's, so a column of a subtype splits
+//     as its base does: a Round over `enum Shape` into every variant of
+//     Shape, since no rule says which of them a Round can be.
+//   - A pattern that tests a subtype's rules, `Even(e)` over an Int, covers
+//     only the values that pass, at any type: it names no constructor and is
+//     no catch-all (patternTestsSubtype). One that tests nothing, `Even(e)`
+//     over an Even, is the pattern it holds, in the same column
+//     (firstColumn).
 //
 // When the column's patterns name every constructor, each constructor is
 // checked on the rows that match it. Otherwise only the catch-all rows can
@@ -51,10 +59,12 @@ func (c *checker) uncoveredValue(tys []Type, rows [][]ast.Node) ([]string, bool)
 	if len(tys) == 0 {
 		return []string{}, len(rows) == 0
 	}
-	t := resolveTypeVar(tys[0])
-	// An `as` name never changes what its pattern matches, and a row whose
-	// first pattern is an `or` is one row per alternative.
-	rows = withoutAsColumn(expandOrColumn(rows))
+	// A pattern is asked whether it tests a subtype's rules against the
+	// column's own type, value. Its constructors are its base's: a value of
+	// a subtype is taken apart as its base's is.
+	value := resolveTypeVar(tys[0])
+	rows = c.firstColumn(value, rows)
+	t := resolveTypeVar(SubtypeBase(value))
 	column := make([]ast.Node, len(rows))
 	for i, r := range rows {
 		column[i] = r[0]
@@ -99,7 +109,7 @@ func (c *checker) uncoveredValue(tys []Type, rows [][]ast.Node) ([]string, bool)
 		}
 		var def [][]ast.Node
 		for _, r := range rows {
-			if c.coversColumn(t, ctors, r[0]) {
+			if c.coversColumn(value, t, ctors, r[0]) {
 				def = append(def, r[1:])
 			}
 		}
@@ -124,7 +134,7 @@ func (c *checker) uncoveredValue(tys []Type, rows [][]ast.Node) ([]string, bool)
 	}
 	var def [][]ast.Node
 	for _, r := range rows {
-		if !isUnenumerableConstraint(t, r[0]) {
+		if !isUnenumerableConstraint(t, r[0]) && !c.patternTestsSubtype(r[0], value) {
 			def = append(def, r[1:])
 		}
 	}
@@ -133,6 +143,48 @@ func (c *checker) uncoveredValue(tys []Type, rows [][]ast.Node) ([]string, bool)
 		return nil, false
 	}
 	return append([]string{"_"}, w...), true
+}
+
+// firstColumn returns rows with each first pattern, over a column of type
+// t, as the matrix reads it. An `as` name never changes what its pattern
+// matches, a row whose first pattern is an `or` is one row per alternative,
+// and a subtype's pattern that tests nothing is the pattern it holds
+// (withoutSubtypeNameColumn), which may be any of the three again.
+func (c *checker) firstColumn(t Type, rows [][]ast.Node) [][]ast.Node {
+	for {
+		rows = withoutAsColumn(expandOrColumn(rows))
+		seen, changed := c.withoutSubtypeNameColumn(t, rows)
+		if !changed {
+			return rows
+		}
+		rows = seen
+	}
+}
+
+// withoutSubtypeNameColumn returns rows with each first pattern that names
+// a subtype and tests nothing, `Port(p)` over a column of type Port or of a
+// subtype below it, replaced by `p`, and `Short[a, ..]` over a Short by
+// `[a, ..]` (subtypePatternPayload): the pattern always matches, and
+// matches `p` against the same value at the same type (checkSubtypePattern),
+// so it covers what `p` covers in this column. changed reports whether a
+// row was replaced.
+func (c *checker) withoutSubtypeNameColumn(t Type, rows [][]ast.Node) (out [][]ast.Node, changed bool) {
+	if subtypeOf(t) == nil {
+		// Only a value of a subtype is one already.
+		return rows, false
+	}
+	out = rows
+	for i, r := range rows {
+		if sp, named := c.columnSubtypePattern(r[0], t); !named || sp.Tests {
+			continue
+		}
+		if !changed {
+			out = append([][]ast.Node{}, rows...)
+			changed = true
+		}
+		out[i] = append([]ast.Node{subtypePatternPayload(r[0])}, r[1:]...)
+	}
+	return out, changed
 }
 
 // expandOrColumn returns rows with each row whose first pattern is an `or`
@@ -185,16 +237,16 @@ func withoutAsColumn(rows [][]ast.Node) [][]ast.Node {
 	return out
 }
 
-// coversColumn reports whether p, in a column whose type has the constructors
-// ctors, matches every value: a catch-all, or a pattern that fits none of the
-// constructors (a type error checkPattern reports). A literal or a string
-// prefix over a subtype fits: its value is its base's (spec §4
-// *Subtypes*), so `80` over a Port tests the value as it would an Int.
-func (c *checker) coversColumn(t Type, ctors []patCtor, p ast.Node) bool {
+// coversColumn reports whether p, in a column of type value whose base t has
+// the constructors ctors, matches every value: a catch-all, or a pattern
+// that fits none of the constructors (a type error checkPattern reports). A
+// pattern that tests a subtype's rules (patternTestsSubtype) covers only the
+// values that pass.
+func (c *checker) coversColumn(value, t Type, ctors []patCtor, p ast.Node) bool {
 	if isCatchAllPattern(p) {
 		return true
 	}
-	if dt, isDistinct := t.(*DistinctType); isDistinct && dt.Subtype && isUnenumerableConstraint(dt.Inner, p) {
+	if c.patternTestsSubtype(p, value) {
 		return false
 	}
 	if constrainedRest(p) {
@@ -536,6 +588,11 @@ func (c *checker) specializePattern(t Type, ctor patCtor, p ast.Node) ([]ast.Nod
 	if isCatchAllPattern(p) {
 		return make([]ast.Node, len(ctor.subTypes)), true
 	}
+	if c.patternTestsSubtype(p, t) {
+		// A subtype's pattern that tests its rules is no constructor, and
+		// one that tests nothing is its payload by now (firstColumn).
+		return nil, false
+	}
 	if isVectorType(t) {
 		return specializeSeq(ctor, p)
 	}
@@ -562,6 +619,7 @@ func (c *checker) specializePattern(t Type, ctor patCtor, p ast.Node) ([]ast.Nod
 		var inner ast.Node
 		switch v := p.(type) {
 		case *ast.EnumPattern:
+			// `JobId(n)` over a JobId takes the value apart.
 			if !c.patternMayNameDistinct(v.Variant, tt) {
 				return nil, false
 			}

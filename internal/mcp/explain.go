@@ -12,6 +12,13 @@ var explanations = map[string]string{
 		"so the program is refused rather than run with a value no rule vouched for. A message that starts `internal:` is a bug in Nomi: " +
 		"the compiler lost the function that checks the rule; report it. Otherwise the rule reaches something the compiler does not " +
 		"support yet; until it does, build the value with the type's `try_from`, which answers an `Option`.",
+	"literal-of-open-type": "A literal of a generic subtype or validated type is checked against the rule when the program is compiled, at the " +
+		"literal's type arguments. Here a type argument is a type parameter of the declaration the literal is written in: `Short[]` as a " +
+		"`Short<T>` in the body of `fn empty<T>`, in the rule of a generic type, or as the default of a generic struct's field. The parameter " +
+		"stands for another type at each use, so the literal has no instance to be checked at. Build the value with the type's `try_from`, " +
+		"which checks the rule when the program runs and answers an `Option`: `Short.try_from([])`. In a rule, take the value apart or compare " +
+		"with an unnamed literal instead of writing one of the type: `fn Short(xs) -> not Iter.is_empty(xs)`, or for a subtype `fn s -> s != []`. " +
+		"A literal whose type arguments are fixed, `Short<Int>` in a generic function, is checked as anywhere.",
 	"seeded-hash": "A subtype's rule, a typed literal's handler or a checked literal's `check` can reach a hash: `Hashable.hash`, " +
 		"`String.hash` or `Bytes.hash`, or a derived `Hashable` of a String, a collection or a struct. The compiler runs these once, when it " +
 		"checks the program, and a hash is keyed by a seed each run draws, so the same value can hash to another Int when the program runs " +
@@ -177,7 +184,7 @@ var explanations = map[string]string{
 	"recursive-protocol": "An `Equatable` `equal`, `Comparable` `compare` or `Hashable` `hash` impl compares or hashes " +
 		"its own arguments through the function it is defining, which never ends. Compare or hash the fields, or `derive` the impl.",
 	"task-not-settled": "A handle bound from `Task.spawn`, or a list of handles from `Task.spawn_all`, in a `concurrent` block " +
-		"is not awaited or cancelled on every path to the block's end. Pass it to `Task.await`, `Task.await_all`, " +
+		"is not awaited or canceled on every path to the block's end. Pass it to `Task.await`, `Task.await_all`, " +
 		"`Task.try_await_all`, `Task.outcome` or `Task.cancel`, directly, through a function argument " +
 		"(`Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`) or a pipe " +
 		"(`handles |> Task.await_all()`), in both branches of an `if` and in every arm of a `case`, or after them. " +

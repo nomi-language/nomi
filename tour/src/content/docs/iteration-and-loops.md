@@ -205,16 +205,6 @@ A named function passed to a fold comes after the starting value, as with
 `Iter.loop`:
 
 ```nomi-run
-fn keep_small(x: Int) -> Int
-    if x > 100 then continue
-    x
-end
-
-fn add_until_zero(total: Int, x: Int) -> Int
-    if x == 0 then break
-    total + x
-end
-
 fn main()
     small =
         [5, 500, 7]
@@ -229,10 +219,20 @@ fn main()
 
     dbg total
 end
+
+fn keep_small(x: Int) -> Int
+    if x > 100 then continue
+    x
+end
+
+fn add_until_zero(total: Int, x: Int) -> Int
+    if x == 0 then break
+    total + x
+end
 ```
 <!-- expect
-dbg line 17: small = [5, 7]
-dbg line 23: total = 3
+dbg line 7: small = [5, 7]
+dbg line 13: total = 3
 -->
 
 `keep_small`'s `continue` leaves 500 out of the list. `add_until_zero`'s
@@ -245,11 +245,6 @@ a signal leaves only one function. This holds even when the call is the whole
 body of a lambda, so this is a compile error:
 
 ```nomi-run error
-fn add_until_zero(total: Int, x: Int) -> Int
-    if x == 0 then break
-    total + x
-end
-
 fn main()
     total =
         [1, 2, 0, 4]
@@ -257,20 +252,21 @@ fn main()
 
     dbg total
 end
+
+fn add_until_zero(total: Int, x: Int) -> Int
+    if x == 0 then break
+    total + x
+end
 ```
 <!-- expect
-main.nomi:9:42: `add_until_zero` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, <start>, add_until_zero)`
-main.nomi:9:42: help: to decide in this callback instead, return an `Option` or an enum from `add_until_zero` and write `break` here
+main.nomi:4:42: `add_until_zero` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, <start>, add_until_zero)`
+main.nomi:4:42: help: to decide in this callback instead, return an `Option` or an enum from `add_until_zero` and write `break` here
 -->
 
 When you want a helper to decide and the callback to act, have the helper
 return an `Option` (or an enum), and write the `continue` in the callback:
 
 ```nomi-run
-fn small(x: Int) -> Option<Int>
-    if x > 100 then None else Some(x)
-end
-
 fn main()
     doubled =
         [5, 500, 7]
@@ -282,9 +278,13 @@ fn main()
 
     dbg doubled
 end
+
+fn small(x: Int) -> Option<Int>
+    if x > 100 then None else Some(x)
+end
 ```
 <!-- expect
-dbg line 14: doubled = [10, 14]
+dbg line 10: doubled = [10, 14]
 -->
 
 `small` gives `None` for 500. The callback skips that element with its own
@@ -321,7 +321,7 @@ the lambda.
 
 A lambda can't return from the function it is written in. To stop a whole
 iteration because of something a callback saw, `break` from the callback and
-check the result afterwards.
+check the result afterward.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -344,6 +344,11 @@ A function may call itself. Recursion fits a problem that breaks into a
 smaller copy of itself, such as counting the digits of a number:
 
 ```nomi-run
+fn main()
+    dbg digits(2026)
+    dbg sum_to(200_000, 0)
+end
+
 fn digits(n: Int) -> Int
     if n < 10 then 1 else 1 + digits(n / 10)
 end
@@ -351,15 +356,10 @@ end
 fn sum_to(n: Int, total: Int) -> Int
     if n == 0 then total else sum_to(n - 1, total + n)
 end
-
-fn main()
-    dbg digits(2026)
-    dbg sum_to(200_000, 0)
-end
 ```
 <!-- expect
-dbg line 10: digits(2026) = 4
-dbg line 11: sum_to(200_000, 0) = 20000100000
+dbg line 2: digits(2026) = 4
+dbg line 3: sum_to(200_000, 0) = 20000100000
 -->
 
 A call is a tail call when its result is the function's result, with

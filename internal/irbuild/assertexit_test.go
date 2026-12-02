@@ -78,7 +78,7 @@ func TestAssertExit_TheCheckerHasTwoSpellingsForOneTestBoundary(t *testing.T) {
 // when Static", a wrong answer held off only by a front-end check the builder
 // never re-evaluates.
 //
-// Held BEHAVIOURALLY rather than against an exported list, which is the stronger
+// Held BEHAVIORALLY rather than against an exported list, which is the stronger
 // of the two available guards here: it asks the front end whether `assert e`
 // type-checks for a value of each spec's own type, so two lists that were both
 // wrong could not agree their way past it. The failure text distinguishes the two

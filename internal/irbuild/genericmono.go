@@ -267,7 +267,7 @@ func (g *gen) checkedArgSignature(t *ast.Call) *analysis.FuncType {
 // recorded at the IDENTIFIER that names the thing, so `f(x)` records at `f`
 // and `Map.get(...)` records at `get` — not at `Map`, which names the
 // qualifier. Everything else answers with its own position, which for a
-// parenthesised or computed callee is the position no reference is recorded
+// parenthesized or computed callee is the position no reference is recorded
 // at, so the lookup misses and the caller's "nothing to say" answer stands.
 func calleeRefPos(callee ast.Node) (int, int) {
 	if fa, isField := callee.(*ast.FieldAccess); isField && fa.Field != nil {
@@ -462,6 +462,14 @@ func (g *gen) checkedExprType(n ast.Node) analysis.Type {
 		return nil
 	}
 	return g.srcFA().ExprTypes[n]
+}
+
+// builtType is the type the literal or construction n builds: the type the
+// checker gave it, and for one it typed as a subtype (`r: Round = .Dot`,
+// `f: Full<Int> = Box{item: 1}`), the subtype's base, whose value it is. A
+// subtype declares no type to build (subtype.go).
+func (g *gen) builtType(n ast.Node) analysis.Type {
+	return analysis.SubtypeBase(irResolvedType(g.checkedExprType(n)))
 }
 
 // checkedKind is the kind of the type the checker gave n, or kindInvalid.

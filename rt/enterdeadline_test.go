@@ -76,7 +76,7 @@ func TestEnterDeadline_APastDeadlineIsAlreadyDone(t *testing.T) {
 		t.Fatal("a past deadline produced a live context; the first blocking operation would start a wait")
 	}
 	if parent.Context().Err() != nil {
-		t.Fatal("cancelling the child cancelled the parent")
+		t.Fatal("canceling the child canceled the parent")
 	}
 }
 
@@ -190,7 +190,7 @@ func TestEnterScope_InheritsDeadline(t *testing.T) {
 // a task `Task.cancel` stopped raises with the block's ctx still running. The
 // flag alone would name a deadline that has not run out, so the cause is
 // checked too and the stray-cancellation diagnostic stays.
-func TestEnterScope_ACancelledTaskUnderALiveDeadlineIsNotTheDeadline(t *testing.T) {
+func TestEnterScope_ACanceledTaskUnderALiveDeadlineIsNotTheDeadline(t *testing.T) {
 	live := ContextWithDeadline(ContextRoot(), Instant(time.Now().Add(time.Hour).UnixNano()))
 	fr, release := EnterDeadline(NewFrame(context.Background()), live)
 	defer release()
@@ -207,9 +207,9 @@ func TestEnterScope_ACancelledTaskUnderALiveDeadlineIsNotTheDeadline(t *testing.
 		TaskAwait(block, Site{}, h)
 	})
 	if err == nil {
-		t.Fatal("awaiting a cancelled task on the main line returned normally")
+		t.Fatal("awaiting a canceled task on the main line returned normally")
 	}
-	if err.Msg != AwaitedCancelledTaskText() {
-		t.Errorf("awaiting a cancelled task under a live deadline reported %q", err.Msg)
+	if err.Msg != AwaitedCanceledTaskText() {
+		t.Errorf("awaiting a canceled task under a live deadline reported %q", err.Msg)
 	}
 }

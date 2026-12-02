@@ -24,7 +24,7 @@ package rt
 // rt could have imported `regexp` directly — it is the Go standard library, so
 // it costs rt no require at all — and that is deliberately not what this is.
 // It would make rt a second implementation of std/regex beside the adapter, and
-// the two could drift. One implementation with two marshalling surfaces is nomi/stdstrings' arrangement
+// the two could drift. One implementation with two marshaling surfaces is nomi/stdstrings' arrangement
 // and it is the one that cannot drift.
 //
 // # Why a named one-field struct rather than a bare `any`

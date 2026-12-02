@@ -293,7 +293,7 @@ type frame struct {
 	trace []rt.AssertionValueContext
 	// stages is the `pipeline values:` rows a piped `testing.check` in this
 	// activation has recorded (`ir.RecordStage`), spent by the check's
-	// judgement. See assert.go.
+	// judgment. See assert.go.
 	stages []rt.AssertionPipelineStage
 	// deferred is this activation's registered, not-yet-run deferred calls,
 	// in registration order. See defer.go.
@@ -880,7 +880,7 @@ func (m *Machine) runBody(fr *frame) error {
 var errNeedsGuard = errors.New("vm: re-enter with exit hooks")
 
 // execGuarded runs an activation with its exit hooks: the Context deadlines
-// its rebinds entered end, and a panic unwinding through it (a cancelled
+// its rebinds entered end, and a panic unwinding through it (a canceled
 // task) runs its deferred calls first.
 func (m *Machine) execGuarded(fr *frame) error {
 	defer func() {

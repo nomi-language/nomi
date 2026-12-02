@@ -1,7 +1,8 @@
 // Package vmcmd is `nomi run <file>` and `nomi test <file>` on the VM, with
 // their streams supplied by the caller.
 //
-// The CLI (vm_cmd.go) calls it with the process's own streams, and the golden
+// The CLI (vm_cmd.go) calls it with the process's own streams, loading the
+// program first to send one that draws to the browser, and the golden
 // recorders (internal/expectation's population tests, internal/irbuild's irbuild
 // population) call it with buffers, so a golden record is what the command
 // prints by construction rather than by a second copy of its routing.
@@ -25,25 +26,40 @@ import (
 // that owns the process may do. The run ends when ctx does
 // (vmhost.Program.Run).
 func Run(ctx context.Context, absPath string, stdout, stderr io.Writer, stdin io.Reader, args []string, handleSignals bool) int {
+	p := Load(absPath, stderr, stdin)
+	if p == nil {
+		return 1
+	}
+	return RunLoaded(ctx, p, absPath, stdout, stderr, args, handleSignals)
+}
+
+// Load is the program `nomi run <absPath>` runs, reading stdin, or nil
+// when it does not load, which it reports on stderr.
+func Load(absPath string, stderr io.Writer, stdin io.Reader) *vmhost.Program {
 	opts := []vmhost.Option{vmhost.WithErrorOutput(stderr), vmhost.WithInput(stdin), vmhost.WithWarnings(stderr)}
 	// A program kept in the artifact cache runs without its files being
 	// checked or lowered again.
 	cache := vmhost.OpenCache(absPath)
 	if p, ok := cache.Program(opts...); ok {
-		return runLoaded(ctx, p, absPath, stdout, stderr, args, handleSignals)
+		return p
 	}
 	p, err := vmhost.Load(absPath, append(opts, vmhost.WithCache(cache))...)
 	if err != nil {
 		vmhost.WriteFailure(stderr, err)
-		return 1
+		return nil
 	}
-	return runLoaded(ctx, p, absPath, stdout, stderr, args, handleSignals)
+	return p
 }
 
-// runLoaded runs a loaded program's main as `nomi run` does.
-func runLoaded(ctx context.Context, p *vmhost.Program, absPath string, stdout, stderr io.Writer, args []string, handleSignals bool) int {
+// RunLoaded runs a loaded program's main as `nomi run` does, and answers
+// the exit status. A program that draws is refused (vmhost.Program.CheckRun).
+func RunLoaded(ctx context.Context, p *vmhost.Program, absPath string, stdout, stderr io.Writer, args []string, handleSignals bool) int {
 	if err := p.RequireMain("run"); err != nil {
 		fmt.Fprintf(stderr, "nomi run: %v\n", err)
+		return 1
+	}
+	if refused := p.CheckRun("nomi run"); refused != nil {
+		refused.Write(stderr)
 		return 1
 	}
 	if err := p.Run(ctx, stdout, args, handleSignals); err != nil {

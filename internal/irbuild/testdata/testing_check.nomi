@@ -1,4 +1,4 @@
-// `testing.check` end to end: the judgement, the Nomi-shaped failure value,
+// `testing.check` end to end: the judgment, the Nomi-shaped failure value,
 // and every field of it a program can read.
 //
 // A TEST file rather than a program, because that is the only place `assert`

@@ -7,6 +7,13 @@
 // tokens onto the tree-sitter grammar's syntactic captures to render HTML, the
 // same two-layer model Zed uses. Both the static tour and the live playground
 // go through that one renderer, so there is no separate highlight definition.
+// The same answer carries each file's frame lines (FrameLines), which a
+// ```nomi-run frame block draws muted.
+//
+// A tour editor's completion is the language server's (internal/completion),
+// answered by a Completer: the block's tabs open as documents in a
+// document manager of its own, as an editor holds a project's files, so a
+// text being typed is analyzed as the server analyzes it.
 package highlight
 
 import (
@@ -94,6 +101,12 @@ func SemanticTokens(code string, lib *std.StdLib, reached []analyzedlowering.Rea
 	toks = hoverdoc.MarkReaching(semtokens.Collect(fa), reached, inFile)
 	return semtokens.UTF16(code, toks)
 }
+
+// SingleFile is the file a single-file block is, as the loader names it. A
+// single-file block names no packages, since it has no nomi.toml, so its
+// hovers and tokens analyze it on its own; a block that imports one the
+// tour links has a nomi.toml tab and is analyzed whole (AnalyzeProgram).
+const SingleFile = "main.nomi"
 
 // InFile reports whether a path a lowering of a block names a file by
 // (vmhost.ReachedMarked) is the file its tab names name (`cart.nomi`; a

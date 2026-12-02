@@ -19,7 +19,10 @@ import (
 // its own, since its impl reads each element through the element's call,
 // which is checked here in its own instance (subtypeinst.go). A record
 // read from texts checks each field the same way where it reads it
-// (irparsefields.go), its breach the record's None.
+// (irparsefields.go), its breach the record's None, and a pattern that
+// tests a subtype (`Even(e)` over an Int, spec §4 *Subtype patterns*)
+// checks the value it is matched against the same way (subtypeTest), a
+// breach the pattern's not matching.
 
 // subtypeReadOf is the read of a subtype t's record makes, or nil
 // (analysis.FileAnalysis.SubtypeReadAt).
@@ -110,15 +113,46 @@ func (bl *irScalarBuilder) narrowRead(t *ast.Call, v ir.Temp, rk kind, read *ana
 	return slot, true
 }
 
+// subtypeTest tests whether value, of kind k, is an s, the subtype a
+// pattern p names and the checker says it tests (subtypePattern): each of
+// s's checks, at this instance's types where it has them, holds
+// (analysis.FileAnalysis.SubtypeCheckCalls, subtypeHolds). A value that
+// fails one goes to next. The checker records a test only of a subtype
+// whose checks it can name.
+func (bl *irScalarBuilder) subtypeTest(p ast.Node, s analysis.Type, value ir.Temp, k kind, next *ir.Block) bool {
+	if at := bl.g.checkerTypeArg(s); at != nil {
+		s = at
+	}
+	checks := bl.g.instanceFA().SubtypeCheckCalls(s)
+	if checks == nil {
+		panic("irbuild: a pattern tests the subtype " + analysis.Elaborate(s).String() + ", which has no check to call")
+	}
+	for i, c := range checks {
+		holds, ok := bl.subtypeHolds(p, i, value, k, c)
+		if !ok {
+			return false
+		}
+		bl.passOrFail(p, holds, next)
+	}
+	return true
+}
+
 // subtypeHolds is whether value, of the subtype's base kind k, satisfies
 // c's rules: c's call `S.try_from(value)`, which the record names, is Some.
-// i numbers c among its read's checks.
-func (bl *irScalarBuilder) subtypeHolds(t *ast.Call, i int, value ir.Temp, k kind, c analysis.SubtypeCheck) (ir.Temp, bool) {
-	name := "%subtype" + strconv.Itoa(t.Line) + "." + strconv.Itoa(t.Col) + "." + strconv.Itoa(i)
+// t is the node the check is made for, and i numbers c among its checks.
+func (bl *irScalarBuilder) subtypeHolds(t ast.Node, i int, value ir.Temp, k kind, c analysis.SubtypeCheck) (ir.Temp, bool) {
+	line, col := nodePos(t)
+	name := "%subtype" + strconv.Itoa(line) + "." + strconv.Itoa(col) + "." + strconv.Itoa(i)
+	// The name is the builder's, read by the call below, so it is declared
+	// here even inside an alternative of an `or` pattern, whose own names
+	// are declared where the alternatives join.
+	join := bl.orJoin
+	bl.orJoin = nil
 	key := bl.patternBinding(t, name, value, k)
+	bl.orJoin = join
 	rc := analysis.PositionalCall(1, 1)
 	rc.Callee = c.Call
-	call := bl.g.synthIfaceCall(t.Line, analysis.Elaborate(c.Type).String(), "try_from", bl.g.madeRead(name, key, t.Line, 0), rc)
+	call := bl.g.synthIfaceCall(line, analysis.Elaborate(c.Type).String(), "try_from", bl.g.madeRead(name, key, line, 0), rc)
 	m, mk, _, ok := bl.lower(call)
 	if !ok {
 		return ir.NoTemp, false

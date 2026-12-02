@@ -271,7 +271,6 @@ func TestTypeName_PipedIntoAStructIsTheCallForm(t *testing.T) {
 		want    string
 	}{
 		{"", `00 |> Range()`, "constructor of opaque type 'Range' is private to `ranges.nomi`"},
-		{"", `00 |> Range()`, "Range expects an anonymous struct literal {...} matching its fields, got Int"},
 		{"", `1 |> Point()`, "Point expects an anonymous struct literal {...} matching its fields, got Int"},
 		{"", `{x: 1} |> Point(2)`, "Point takes the piped record as its only argument, got 1 more"},
 		{"", `{y: 1} |> Point()`, "Point has no field 'y'"},

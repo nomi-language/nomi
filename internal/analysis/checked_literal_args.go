@@ -41,14 +41,15 @@ func (c *checker) freshHandlerSignature(ft *FuncType) *FuncType {
 }
 
 // checkedLiteralTypeArgs solves the type arguments of ret, a checked
-// literal's type, that its handler left open: from the expected type when it
-// is the same type, and for a Route from its wildcards.
-func (c *checker) checkedLiteralTypeArgs(n *ast.TaggedString, ret Type) Type {
+// literal's type, that its handler left open: from expected, the type the
+// literal's own position expects (nil for none), when it is the same type,
+// and for a Route from its wildcards.
+func (c *checker) checkedLiteralTypeArgs(n *ast.TaggedString, ret, expected Type) Type {
 	dt, isDistinct := resolveTypeVar(ret).(*DistinctType)
 	if !isDistinct || len(dt.TypeArgs) == 0 {
 		return ret
 	}
-	if exp, ok := resolveTypeVar(c.expectedAt).(*DistinctType); ok && !ContainsTypeParam(exp) && exp.Name == dt.Name && exp.Origin == dt.Origin && len(exp.TypeArgs) == len(dt.TypeArgs) {
+	if exp, ok := resolveTypeVar(expected).(*DistinctType); ok && !ContainsTypeParam(exp) && exp.Name == dt.Name && exp.Origin == dt.Origin && len(exp.TypeArgs) == len(dt.TypeArgs) {
 		_ = c.unify(exp, dt, nil)
 	}
 	if dt.Origin == "std/http" && dt.Name == "Route" && len(dt.TypeArgs) == 1 {

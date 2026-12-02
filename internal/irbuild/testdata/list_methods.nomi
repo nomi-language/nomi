@@ -29,7 +29,7 @@ fn main()
     io.print("differing ${List.equal(xs, [1, 2, 4])} ${xs == [1, 2, 4]}")
     io.print("shorter   ${List.equal(xs, [1, 2])} ${xs == [1, 2]}")
     // The operator spelling sits beside the method here. The operator widens
-    // the untyped `[]` towards the other operand's type, just as the method
+    // the untyped `[]` toward the other operand's type, just as the method
     // widens it at an argument position, so the pairing covers the untyped
     // case too.
     io.print("empty     ${List.equal(xs, [])} ${xs == []}")

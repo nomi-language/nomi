@@ -3,7 +3,7 @@ import std::io
 // A list literal printed, an empty list, a nested list, the spread form, and
 // `==`. Prints from inside the element expressions so a reordering cannot pass:
 // a cons chain nests the LAST element innermost, and if that decided evaluation
-// order these lines would come out backwards.
+// order these lines would come out backward.
 fn main()
     io.print("${[1, 2, 3]}")
     io.print("${["hello", "world"]}")

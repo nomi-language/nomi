@@ -44,6 +44,9 @@ type Dep struct {
 	// Names is each name the package's own files import a package by, its
 	// own [package].name among them, and that package's Name.
 	Names map[string]string
+	// Requires is the package's own [dependencies], as its nomi.toml
+	// writes them.
+	Requires []Requirement
 }
 
 // Graph is what Load answers for a project.
@@ -723,6 +726,7 @@ func explore(root string, mf *Manifest, ws *Workspace, selected map[string]strin
 		it.owner[r.Name] = name
 		dep.Nomi = file != nil
 		if file != nil {
+			dep.Requires = file.Requires
 			if file.Name != "" {
 				dep.Names[file.Name] = name
 			}

@@ -692,6 +692,7 @@ calls](#bold-calls)).
 |---|---|
 | `std::actors` | `Actor.call`, `Actor.start`, `Agent.get`, `Agent.get_and_update`, `Agent.start`, `Agent.update` |
 | `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
+| `std::canvas` | `canvas.animate`, `canvas.next_input`, `canvas.run`, `canvas.show` |
 | `std::channels` | `Arm.after`, `Channel.buffered`, `Channel.unbuffered`, `Receiver.receive_within` |
 | `std::cipher` | `Key.generate`, `cipher.seal` |
 | `std::compiler` | `compiler.check`, `compiler.check_project`, `compiler.hover`, `compiler.run`, `compiler.run_file` |
@@ -1478,6 +1479,29 @@ text of a string.
 - A blank line at the top or bottom of a block is removed, and a block's
   imports are followed by one.
 
+The elements of a list, a tuple, a map, a struct literal or a call's
+arguments written one per line follow the same idea. An element that is a
+pipeline or an operator chain broken at its own operator, so that a line
+starts with `|>`, `and` or another of its operators, has no closing
+bracket or `end` to mark where it ends. It gets a blank line before it and
+after it, except after the opening bracket and before the closing one. A
+chain that spans lines only because a bracket inside it breaks does not
+count. Between any other two elements a blank line is removed.
+
+```nomi
+fn split(d: Decimal, n: PositiveInt, scale: NonNegativeInt) -> NonEmptyList<Decimal>
+    allocated(
+        d,
+
+        Iter.repeat(1)
+        |> Iter.take(n)
+        |> Iter.to_list(),
+
+        scale,
+    )
+end
+```
+
 ### Strings and templates
 
 A string is never split. A triple-quoted one written on one line stays on
@@ -1743,11 +1767,12 @@ cannot has an effect class:
 | `network` | std::http's requests |
 | `connect` | std::net's, std::tls's and std::udp's dials (a Unix socket's included) and std::net's name lookups |
 | `listen` | a server, a listener or a bound datagram socket |
+| `display` | std::canvas's `show` and `next_input`, which draw on a screen, and `run` and `animate`, which call them |
 
 | Target | Has |
 |---|---|
-| your platform's executables | every class |
-| `js/wasm` | `files` (in memory) and `network` (through the browser's `fetch`) |
+| your platform's executables | every class but `display` |
+| `js/wasm` | `files` (in memory), `network` (through the browser's `fetch`) and `display` (the page's canvas) |
 | `wasip1/wasm` | `files` |
 
 `nomi build` refuses a program whose `main`, boot or exported functions
@@ -1755,6 +1780,10 @@ can reach a call of a class its target lacks, and lists each such call.
 The walk counts a call in a branch the program never takes, so
 `--allow-unsupported <class>` (repeatable) builds anyway, and such a call
 returns `Err(io.Error.Unsupported{operation:, target:})` when it runs.
+`display` takes no `--allow-unsupported`: a program that draws runs in a
+browser. A plain `nomi run` of one serves it there, as `nomi run --web
+--open` does ([Working on it](#working-on-it-nomi-run---web)), and `nomi
+run --watch` refuses it before it starts.
 
 std::signals has no class: where no signal arrives (Windows, a browser,
 WASI), `signals.receiver` answers `Err(Unsupported)`. A class is about
@@ -1818,7 +1847,7 @@ browser. The default folder is `<name>-web`:
 | `app.wasm` | The `js/wasm` module, with its memory capped at 1 GiB. |
 | `nomi.js` | An ES module: the loader, with its `run` and `load` functions. |
 | `nomi.d.ts` | TypeScript declarations for `nomi.js` ([From a page](#from-a-page)). |
-| `index.html` | A page that runs `main`, with an output pane and an input line. |
+| `index.html` | A page that runs `main`, with an output pane and an input line. A program that draws (std::canvas) also gets a canvas above the output and a Stop button. |
 | `locales/<tag>.nomil` | For a program that lists its locales, one file per listed locale that `[i18n].web_embedded` leaves out ([Locales in the browser](#locales-in-the-browser)). |
 
 The page needs a server: `python3 -m http.server -d hello-web` serves one
@@ -1832,7 +1861,10 @@ project's `nomi.toml` (or beside the file, outside a project) is copied to
 the same path in the output, except names that start with a dot.
 `--static <dir>` names another folder. A static file wins over a
 generated one, so `web/index.html` replaces the generated page; such a
-page loads `nomi.js` and calls `run` itself.
+page loads `nomi.js` and calls `run` itself, or holds an element with
+`data-nomi-program="app.wasm"`, on which `nomi.js` mounts the generated
+page's terminal. To show a program that draws, the page passes a
+`<canvas>` as `run`'s `canvas` option, or puts one inside that element.
 
 #### Running it from a page
 
@@ -1854,6 +1886,9 @@ const { exitCode, fatal } = await run("./app.wasm", {
   locales: "./locales/",
   // the program's files, string or Uint8Array; default none
   files: { "data/prices.csv": csvText },
+  // a <canvas> the program draws on, and a signal that closes it
+  canvas: document.querySelector("canvas"),
+  stop: stopper.signal,
 });
 // files: every file in the program's file system when it ended, by
 // path, as Uint8Array
@@ -1869,6 +1904,21 @@ const { exitCode, fatal } = await run("./app.wasm", {
 - The exit code is `nomi run`'s. When the runtime itself stops, as on an
   allocation past 1 GiB, the run resolves with exit code 2 and the
   runtime's message as `fatal`.
+- A program that draws (std::canvas) draws on `canvas`, which `run`
+  transfers to the program's worker and sizes in device pixels. The
+  canvas takes the shape of the stage the program's frames name, and the
+  stage fits it with its shape kept, centered. While the canvas has focus,
+  every key but Escape reaches the program as the std::canvas `Key` for
+  its `KeyboardEvent.code`,
+  and the keys that scroll the page (the arrows, the space bar, Page Up,
+  Page Down, Home and End) do nothing else unless Ctrl, Cmd or Alt is
+  held. Escape and leaving the canvas give the keys back to the page. A
+  pointer over it is the program's pointer, and its main button the
+  pointer's button. Aborting `stop` closes the
+  canvas: the program's next `canvas.next_input` answers `None`. A canvas
+  is handed over once, so each run takes a new one. In a browser without
+  `OffscreenCanvas` the run says so on stderr, and the program stops at
+  its first frame.
 
 The clock, `std::random`, tasks, channels and `sleep` work. Tasks share
 the worker's one thread, so a task that never yields starves the others.
@@ -1882,6 +1932,15 @@ rebuild, and a change to a static file reloads it without one. A failed
 build is shown over the page, which keeps running the last build that
 succeeded. `--open` opens the page in the default browser, and Ctrl-C
 stops the server.
+
+A program that draws has no screen outside a browser, so a plain `nomi
+run` of one, with no arguments, runs it this way, `--open` included, and
+says so first:
+
+```console
+$ nomi run game.nomi
+this program draws, so it runs in your browser at http://localhost:8000/
+```
 
 ### Frontend builds
 
@@ -2183,6 +2242,7 @@ behave.
 | `NOMI_RUNNER_CACHE_ROOT` | The runner cache's directory. |
 | `NOMI_RUNNER_CACHE_MAX_ENTRIES` | How many runner directories that cache keeps, 256 unless set; zero or less keeps every one. |
 | `NOMI_STD_CACHE_ROOT` | The directory, in place of `~/.cache/nomi`, under whose `std` the language server writes the standard library's source. |
+| `NOMI_BROWSER` | The command `nomi run --web --open` opens the page with, given its URL, in place of the system's; `none` opens nothing. |
 | `NOMI_GO` | For a `nomi` built from source, the `go` command or Go root to build `nomi-vm` with ([Installing Nomi](install.md)). |
 | `NOMI_COMPILER_SOURCE` | For a `nomi` built from source, a checkout of the compiler to build `nomi-vm` from ([Installing Nomi](install.md)). |
 
@@ -2243,7 +2303,7 @@ $ nomi upgrade
 `nomi upgrade` downloads the latest release for this platform, checks it
 against the release's checksums, and renames it over the running `nomi`.
 The new `nomi` then rewrites the support of each editor that `nomi editor
-install` set up from another version; restart the editor afterwards.
+install` set up from another version; restart the editor afterward.
 `nomi upgrade v0.0.1` installs that release, an older one too. `--check`
 prints this version, the latest release and the editors it would rewrite,
 and changes nothing.
@@ -2313,6 +2373,14 @@ On a keyword, hover shows the construct it starts, what it does there and
 a link to the page that teaches it. It also states rules the text leaves
 implicit, such as when an `if` without `else` runs, which collection a
 `[` builds, and what a conversion to a wider type does at run time.
+
+On a name an import binds, at the import or at a use, hover says what it
+is and where it comes from. A package names its `nomi.toml` entry, as in
+``package `play`, from `../play` (nomi.toml)``, then the first paragraph of
+the `//#` comment of the file its name imports. A file shows its path and
+that paragraph, with a link to the reference page for a std module. A
+directory lists the files in it. An `as` alias is named beside what it
+stands for.
 
 A call or a function with effects ends with them and whether the lists
 allow them, through the functions on the way:

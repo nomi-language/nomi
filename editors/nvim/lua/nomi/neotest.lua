@@ -181,8 +181,8 @@ function adapter.build_spec(args)
   local spec = {
     command = cmd,
     cwd = project_root(pos.path),
-    -- Each record's `report` is the text report for that test, coloured
-    -- only when colour is on; the output panel renders ANSI, so force it.
+    -- Each record's `report` is the text report for that test, colored
+    -- only when color is on; the output panel renders ANSI, so force it.
     -- neotest merges a run's own `env` over this one.
     env = { NOMI_COLOR = 'always' },
     context = { position_id = pos.id },
@@ -257,7 +257,7 @@ local function write_output(text)
 end
 
 -- What the output panel shows for a record: its `report`, the text report's
--- lines for it in colour, else (a `nomi` that predates `report`) `fallback`.
+-- lines for it in color, else (a `nomi` that predates `report`) `fallback`.
 local function report_output(rec, fallback)
   if type(rec.report) == 'string' and rec.report ~= '' then
     return write_output(rec.report)
@@ -346,7 +346,7 @@ function adapter.results(spec, result, tree)
   if not has_summary then
     -- A `nomi` that predates `--format json` prints its usage instead, and a
     -- crash prints whatever it printed. Either way there are no records.
-    -- The run forces colour, so a crash's text may carry escapes; the
+    -- The run forces color, so a crash's text may carry escapes; the
     -- message is a diagnostic and stays plain.
     local first = vim.trim((output:gsub('\r', ''):gsub('\27%[[%d;]*m', '')))
     first = first ~= '' and vim.split(first, '\n', { plain = true })[1] or '(no output)'

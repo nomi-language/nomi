@@ -80,7 +80,7 @@ end
 /// A datagram socket. Close it with `Socket.close`. A bound socket stays
 /// open until it is closed or the program shuts down, which closes it as
 /// it closes a listener; a dialed one stops sending and receiving when the
-/// task that dialed it is cancelled, as a dialed `Connection` does.
+/// task that dialed it is canceled, as a dialed `Connection` does.
 pub struct Socket
     conn: Connection
 end

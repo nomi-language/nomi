@@ -201,7 +201,7 @@ func resolveSpec(spec *hostadapt.DescSpec) (*rt.TypeDesc, error) {
 // callAdapter calls a bound adapter on runtime. An rt trap the Go function
 // raises becomes this machine's fault, which is what an rt trap anywhere else
 // in an activation is, and a hostadapt.Unwind its failure; any other panic
-// keeps unwinding, which is what a cancelled task's unwind must do. An rt
+// keeps unwinding, which is what a canceled task's unwind must do. An rt
 // trap the adapter returns is a fault too: a value the Go side cannot hold
 // (hostadapt.Param, hostadapt.Returned) is the program's, not the machine's.
 //
@@ -257,7 +257,7 @@ func adapterFailure(v any, err error) (any, error) {
 // adapterPanic is the failure a panic in an adapter becomes: an rt trap is
 // this machine's fault, a hostadapt.Unwind its failure, and a sequence's
 // failed callback that failure. Any other panic keeps unwinding, which is
-// what a cancelled task's unwind must do.
+// what a canceled task's unwind must do.
 func adapterPanic(p any) error {
 	if fault, ok := p.(*rt.Error); ok {
 		return &Fault{err: fault}

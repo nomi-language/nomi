@@ -1125,7 +1125,7 @@ type implBlockAt struct {
 
 // programImplBlocks answers every interface impl block files' analyses
 // record (FileAnalysis.ImplBlocks), each once: a std module reached under
-// two keys, or analysed twice, holds its blocks at one place, so a block is
+// two keys, or analyzed twice, holds its blocks at one place, so a block is
 // identified by its file's origin and its source (implBlockKey). A block
 // written for a declaration refused for its name (synthesizedForRefusedDecl)
 // is no impl.

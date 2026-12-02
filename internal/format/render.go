@@ -114,9 +114,7 @@ func FormatAttachedTestBody(body string) (string, error) {
 	if err != nil {
 		return body, err
 	}
-	normalizeBodies(nodes)
-	stripSelfTypingAnnotations(nodes)
-	gatherLambdaHeaderComments(nodes)
+	rewriteForLayout(nodes)
 	var parts []string
 	for _, n := range nodes {
 		for _, test := range ast.AttachedTestsOf(n) {

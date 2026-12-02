@@ -100,7 +100,7 @@ func TestEffects_Tree(t *testing.T) {
 }
 
 // --tree --format mermaid writes the same graph as a flowchart: each
-// function once, an edge labelled when it is not a plain call, the outside
+// function once, an edge labeled when it is not a plain call, the outside
 // calls grouped by what a list names them with a refused one marked, the
 // functions that reach nothing outside as one node under main, and the
 // test file as one node with an edge to what its tests reach.

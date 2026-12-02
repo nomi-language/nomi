@@ -162,6 +162,9 @@ func dumpFile(fa *FileAnalysis, errs []TypeError, root string, unused func(*Impl
 	for n, always := range fa.IrrefutablePatterns {
 		lines = append(lines, fmt.Sprintf("irrefutable %s = %v", at(n), always))
 	}
+	for n, sp := range fa.SubtypePatterns {
+		lines = append(lines, fmt.Sprintf("subtype pattern %s = %s tests %v", at(n), typ(sp.Subtype), sp.Tests))
+	}
 	for n, t := range fa.BindingFallbacks {
 		lines = append(lines, fmt.Sprintf("binding fallback %s = %s", at(n), typ(t)))
 	}

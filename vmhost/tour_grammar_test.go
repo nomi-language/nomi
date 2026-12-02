@@ -1299,7 +1299,7 @@ func (s *queryScanner) children(refs *[]queryRef, closer byte, openedAt int) err
 	}
 }
 
-// skipToClose consumes a predicate form, honouring nesting and strings so a
+// skipToClose consumes a predicate form, honoring nesting and strings so a
 // `)` inside `(#matches @x ")")` does not end it early.
 func (s *queryScanner) skipToClose(open, close byte, openedAt int) error {
 	depth := 1

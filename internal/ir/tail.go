@@ -13,7 +13,7 @@ package ir
 // the call may depend on that activation. A producer lowers some tail-marked
 // calls into shapes where that does not hold: an `Iter.loop` body is inlined,
 // so a call in the loop lambda's tail feeds the loop state rather than a
-// Return; a signalling callback returns its value with a control outcome; an
+// Return; a signaling callback returns its value with a control outcome; an
 // `embeds` widening wraps the result. None of those is a tail call of the
 // function the graph belongs to, whatever the source position says.
 //

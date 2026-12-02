@@ -25,7 +25,7 @@ import (
 // may then hold a scalar in a scalar slot where its new type says a
 // reference: the VM reads a field through the record's own descriptor
 // (vm.frame.writeField), and equality and hashing read each slot by its own
-// layout (rt.Keys.hashSlot), so the relabelled value reads, compares and
+// layout (rt.Keys.hashSlot), so the relabeled value reads, compares and
 // hashes as one built at the wider type.
 
 // relabels reports whether a value of kind have, of checker type ht or
@@ -107,7 +107,7 @@ func (bl *irScalarBuilder) relabels(have, want kind, ht analysis.Type) (relabel 
 
 // relabelsAt is relabels for the value of the expression at, as the
 // checker's record of its conversion decides (analysis.Conversion.Cost):
-// relabelled where the record says it converts with no work, rebuilt where
+// relabeled where the record says it converts with no work, rebuilt where
 // it says it is rebuilt, and by its kinds where the record leaves it to
 // each instance of a generic body, or there is none. The record is what
 // the hover reads (internal/hoverdoc/conversions.go), so what the builder
@@ -130,9 +130,9 @@ func (bl *irScalarBuilder) relabelsAt(at ast.Node, have, want kind) (relabel, ok
 	return true, true
 }
 
-// passesRelabelled reports whether the argument at, of kind have, passes
+// passesRelabeled reports whether the argument at, of kind have, passes
 // to a parameter of kind want as it is (relabelsAt).
-func (bl *irScalarBuilder) passesRelabelled(at ast.Node, have, want kind) bool {
+func (bl *irScalarBuilder) passesRelabeled(at ast.Node, have, want kind) bool {
 	relabel, agrees := bl.relabelsAt(at, have, want)
 	return relabel && agrees
 }

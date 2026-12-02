@@ -49,7 +49,7 @@ func TestPreludeShapeMatchesStdSource(t *testing.T) {
 		// `Failed`'s payload is the NAMED `Failure`, not a scalar and not `T`.
 		// It is the shape that needed a fourth payload encoding; see
 		// taskoutcome.go.
-		"Outcome": {params: []string{"T"}, variants: []string{"Completed", "Cancelled", "Failed"},
+		"Outcome": {params: []string{"T"}, variants: []string{"Completed", "Canceled", "Failed"},
 			payloads: []string{"T", "-", "Failure"}},
 	}
 	if len(want) != len(preludeSpecs) {

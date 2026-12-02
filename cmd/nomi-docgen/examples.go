@@ -496,7 +496,7 @@ func chaptersOf(files []exerciseFile) []chapter {
 }
 
 // significantTokens drops comments and layout tokens, so a token's
-// neighbours are the code around it.
+// neighbors are the code around it.
 func significantTokens(toks []token.Token) []token.Token {
 	out := toks[:0:0]
 	for _, t := range toks {
@@ -582,7 +582,7 @@ chapters each solution uses, and the sidebar groups the examples by subject.
 
 The exercises come from
 [exercism/problem-specifications](https://github.com/exercism/problem-specifications),
-MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
+MIT license, Copyright (c) 2014, 2019, 2021 Exercism.
 
 `)
 	// The filter, a select per kind, is hidden until the tour client

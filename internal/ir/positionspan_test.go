@@ -243,7 +243,7 @@ func TestLint_PositionSpanCatchesItsPlants(t *testing.T) {
 
 	t.Run("an end before its start", func(t *testing.T) {
 		f := wellFormed()
-		// PLANT: a block whose extent runs backwards. Written as an absolute
+		// PLANT: a block whose extent runs backward. Written as an absolute
 		// pair rather than `line - 1`, because `wellFormed`'s entry block is
 		// on line 1 and `0` would be the ABSENT-end plant above wearing this
 		// one's name.

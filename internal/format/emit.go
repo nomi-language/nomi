@@ -310,22 +310,15 @@ func parenthesizedGroupWord(n ast.Node) (Doc, bool) {
 	return nil, false
 }
 
-func emitWithTrailingTrivia(n ast.Node, more bool) Doc {
+// withTrailingTrivia writes d, the document for n, and after it the
+// comments that end n's line. The comments above n are its caller's to
+// write.
+func withTrailingTrivia(n ast.Node, d Doc) Doc {
 	ht, ok := n.(ast.HasTrivia)
-	if !ok || keepsEndTriviaAsTrailing(n) {
-		return emitStage(n, more)
+	if !ok {
+		return d
 	}
-	trailing := ht.GetTrailing()
-	if len(trailing) == 0 {
-		return emitStage(n, more)
-	}
-	parts := []Doc{emitStage(n, more)}
-	for _, t := range trailing {
-		if t.Kind == ast.TriviaComment {
-			parts = append(parts, Hidden(Concat(Text(" "), Text(t.Text))))
-		}
-	}
-	return Concat(parts...)
+	return emitWithTriviaParts(d, nil, outerTrailing(n, ht))
 }
 
 // keepsEndTriviaAsTrailing reports whether n's Trailing trivia are the
@@ -348,11 +341,6 @@ func outerTrailing(n ast.Node, ht ast.HasTrivia) []ast.Trivia {
 		return nil
 	}
 	return ht.GetTrailing()
-}
-
-// emitStageWithTrivia is emitWithTrivia for a pipe stage.
-func emitStageWithTrivia(n ast.Node, more bool) Doc {
-	return emitWithTriviaDoc(n, emitStage(n, more))
 }
 
 // endsInOpenLambda reports whether n's text ends in a lambda's bare body,
@@ -829,11 +817,11 @@ func emitNode(n ast.Node) Doc {
 		if authored {
 			return forceBrokenItems(open, "]", elems, v.Items, v.EndTrivia)
 		}
-		return emitBracedList(open, "]", elems)
+		return bracedList(open, "]", elems, true, v.Items)
 	case *ast.MapLit:
 		open := shapeOpen("", v.TypeName, "{")
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
-		items, elems := mapLitParts(v, emit, newAlignBlock(alignMap))
+		items, ends, elems := mapLitParts(v, emit, newAlignBlock(alignMap))
 		lastComma := !endsInSpread(len(v.Entries), v.Spreads)
 		first := 0
 		if len(v.Spreads) > 0 && v.Spreads[0].At == 0 {
@@ -845,9 +833,9 @@ func emitNode(n ast.Node) Doc {
 		// break after the `{` (brokenAfterOpen).
 		if hasEndTrivia || nodesHaveComments(items) || tooDeep(v, len(v.Entries)) || brokenAfterOpen(v.Line, first) {
 			cs, _ := nodesComments(items)
-			return commentedList(open, "}", elems, cs, v.EndTrivia, lastComma)
+			return commentedList(open, "}", elems, cs, v.EndTrivia, lastComma, ends)
 		}
-		return bracedList(open, "}", elems, lastComma)
+		return bracedList(open, "}", elems, lastComma, ends)
 	case *ast.TupleLit:
 		elems := make([]Doc, 0, len(v.Items))
 		for _, it := range v.Items {
@@ -940,7 +928,7 @@ func emitNode(n ast.Node) Doc {
 		if pipe, ok := v.Value.(*ast.Binary); ok && pipe.Op == "|>" {
 			source, steps := collectPipeChain(pipe)
 			prefix := Concat(Text("assert "), emitPattern(v.Pattern), Text(" = "), emitWithTrivia(source))
-			return withPipeDangling(pipe, emitPrefixedPipeParts(prefix, source, steps, false))
+			return withPipeDangling(pipe, emitPrefixedPipeParts(prefix, pipe, steps, false))
 		}
 		return Concat(Text("assert "), emitPattern(v.Pattern), Text(" = "), emit(v.Value))
 	case *ast.ErrorNode:
@@ -1612,7 +1600,7 @@ func emitSubtestsPattern(n ast.Node) Doc {
 	if hasComments {
 		return emitPattern(n)
 	}
-	return withDangling(n, bracedList("(", ")", elems, false))
+	return withDangling(n, bracedList("(", ")", elems, false, nil))
 }
 
 // emitDefer renders `defer call(...)`.
@@ -2192,12 +2180,12 @@ func newStatementItem(s ast.Node, doc Doc) statementItem {
 // emitStatementSequence lays out a block's statements, one per line, with one
 // blank line between two of them when:
 //   - either one spans more than one line, so a multi-line statement stands
-//     apart from its neighbours (no blank line is added at the top or bottom
+//     apart from its neighbors (no blank line is added at the top or bottom
 //     of the block). A pipe statement is no exception either way: a stacked
 //     one, or one that breaks to fit the width, is set apart, and one that
-//     fits on its line sits with its neighbours. A binding with an else
+//     fits on its line sits with its neighbors. A binding with an else
 //     block counts by its head alone: a guard whose `Pattern = value else {`
-//     is one line sits with its neighbours however its block breaks (an else
+//     is one line sits with its neighbors however its block breaks (an else
 //     with arms is laid out as a case, and counts whole);
 //   - the first is an import and the second is not;
 //   - the source wrote one there.
@@ -2316,16 +2304,13 @@ func emitDocsBlockForceBroken(parts []Doc, endTrivia []ast.Trivia) Doc {
 // arm's body, which the next branch, arm or `end` closes.
 func emitBodyLinesDocs(parts []Doc, endTrivia []ast.Trivia) Doc {
 	if len(parts) == 0 {
-		if len(endTrivia) == 0 {
-			return Nil()
-		}
-		// Only comments: emitEndTrivia starts its own line.
-		return Nest(defaultIndent, emitEndTrivia(endTrivia))
+		// Only comments, or nothing: emitEndTrivia starts its own line.
+		return Nest(defaultIndent, Concat(BodyBelow(), emitEndTrivia(endTrivia)))
 	}
 	if len(endTrivia) > 0 {
 		parts = append(parts, emitEndTrivia(endTrivia))
 	}
-	return Nest(defaultIndent, Concat(HardLine(), Concat(parts...)))
+	return Nest(defaultIndent, Concat(BodyBelow(), HardLine(), Concat(parts...)))
 }
 
 // emitBodyLines is emitBodyLinesDocs for a block.
@@ -2346,7 +2331,7 @@ func emitDeclBody(elems []Doc, endTrivia []ast.Trivia) Doc {
 	if len(elems) == 0 && !trailingHasComment(endTrivia) {
 		return Text(" end")
 	}
-	return Concat(Nest(defaultIndent, Concat(body...)), HardLine(), Text("end"))
+	return Concat(Nest(defaultIndent, Concat(BodyBelow(), Concat(body...))), HardLine(), Text("end"))
 }
 
 // maxCompoundDepth is the depth at which a Map/List/struct-shaped
@@ -2532,34 +2517,14 @@ func compoundDepth(n ast.Node) int {
 // Empty input renders as "<open><close>" with no space or Group — no layout
 // decision is needed.
 func emitBracedList(open, close string, elems []Doc) Doc {
-	return bracedList(open, close, elems, true)
+	return bracedList(open, close, elems, true, nil)
 }
 
 // bracedList is emitBracedList, with the broken form's trailing comma only
-// when lastComma is set.
-func bracedList(open, close string, elems []Doc, lastComma bool) Doc {
-	if len(elems) == 0 {
-		return Text(open + close)
-	}
-	parts := make([]Doc, 0, len(elems)*2-1)
-	for i, e := range elems {
-		if i > 0 {
-			parts = append(parts, Text(","), Line())
-		}
-		parts = append(parts, e)
-	}
-	inner := Concat(parts...)
-	comma := Nil()
-	if lastComma {
-		comma = IfBroken(Nil(), Text(","))
-	}
-	return Group(Concat(
-		Text(open),
-		Nest(defaultIndent, Concat(LineOrEmpty(), inner)),
-		comma,
-		LineOrEmpty(),
-		Text(close),
-	))
+// when lastComma is set, and ends, the node each element ends with
+// (listDoc).
+func bracedList(open, close string, elems []Doc, lastComma bool, ends []ast.Node) Doc {
+	return listDoc(byWidth, open, close, elems, nil, ends, nil, lastComma)
 }
 
 // emitStructLit renders a struct literal, nominal (`User{...}`) or with no
@@ -2573,21 +2538,25 @@ func emitStructLit(v *ast.StructLit) Doc {
 	hasEndTrivia := trailingHasComment(v.EndTrivia)
 	hasInterFieldTrivia := structFieldValsHaveLeading(v.Fields) || structFieldValsHaveLeading(v.Positional) || v.Spread != nil && itemComments(v.Spread) != nil
 	elems := make([]Doc, 0, len(v.Fields)+len(v.Positional)+1)
+	ends := make([]ast.Node, 0, cap(elems))
 	// `..head` leads, always. The position rule is the parser's and the
 	// formatter has no freedom here: moving it would be a different
 	// program (a spread after a field does not parse).
 	if v.Spread != nil {
 		elems = append(elems, Concat(Text(".."), emit(v.Spread)))
+		ends = append(ends, v.Spread)
 	}
 	values := newAlignBlock(alignValues)
 	for _, f := range v.Fields {
-		elems = append(elems, emitStructFieldValWithLeading(f, values.item()))
+		elems = append(elems, emitStructFieldVal(f, values.item()))
+		ends = append(ends, f.Value)
 	}
 	// A value written with no field name is an error the checker reports;
 	// the formatter, which runs without it, keeps the value after the
 	// named fields.
 	for _, f := range v.Positional {
-		elems = append(elems, Concat(append(emitLeadingComments(withoutBlankTrivia(f.LeadingComments)), emitPositionalValue(f.Value))...))
+		elems = append(elems, emitPositionalValue(f.Value))
+		ends = append(ends, f.Value)
 	}
 	// EndTrivia (trailing in-body comment) or any inter-field leading
 	// comment forces the broken form — a `// comment` can't share a
@@ -2595,9 +2564,9 @@ func emitStructLit(v *ast.StructLit) Doc {
 	// three compound levels deep (tooDeep) and a line break after the `{`
 	// (brokenAfterOpen).
 	if brokenAfterOpen(v.Line, structLitFirstLine(v)) || hasEndTrivia || hasInterFieldTrivia || tooDeep(v, len(v.Fields)) {
-		return emitCommentedList(open, "}", elems, structLitComments(v), v.EndTrivia)
+		return commentedList(open, "}", elems, structLitComments(v), v.EndTrivia, true, ends)
 	}
-	return emitBracedList(open, "}", elems)
+	return bracedList(open, "}", elems, true, ends)
 }
 
 // emitPositionalValue writes a struct literal's value with no field name. A
@@ -2653,20 +2622,19 @@ func structFieldValsHaveLeading(fields []ast.StructFieldVal) bool {
 	return false
 }
 
-// structLitComments is the comments emitCommentedList writes beside each
-// of emitStructLit's elements: the spread's first, when there is one, then
-// each field's same-line comment. A field's leading comments are part of
-// its element's document.
+// structLitComments is the comments commentedList writes beside each of
+// emitStructLit's elements: the spread's first, when there is one, then
+// each field's comments on the lines above it and its same-line comment.
 func structLitComments(v *ast.StructLit) []*ast.ItemComments {
 	var out []*ast.ItemComments
 	if v.Spread != nil {
 		out = append(out, itemComments(v.Spread))
 	}
 	for _, f := range v.Fields {
-		out = append(out, &ast.ItemComments{Trailing: f.Trailing})
+		out = append(out, &ast.ItemComments{Before: commentTrivia(f.LeadingComments), Trailing: f.Trailing})
 	}
 	for _, f := range v.Positional {
-		out = append(out, &ast.ItemComments{Trailing: f.Trailing})
+		out = append(out, &ast.ItemComments{Before: commentTrivia(f.LeadingComments), Trailing: f.Trailing})
 	}
 	return out
 }
@@ -2709,19 +2677,15 @@ func nodeHasDangling(n ast.Node) bool {
 	return ok && (len(h.GetDanglingBefore()) > 0 || len(h.GetDanglingAfter()) > 0)
 }
 
-// emitStructFieldValWithLeading renders one struct-literal field with
-// its leading-comment block above. A value that is the field's own name is
-// written punned, `name:`. Any other value aligns with its neighbours' as
-// item it.
-func emitStructFieldValWithLeading(f ast.StructFieldVal, it alignItem) Doc {
-	parts := []Doc{}
-	parts = append(parts, emitLeadingComments(withoutBlankTrivia(f.LeadingComments))...)
+// emitStructFieldVal renders one struct-literal field, without the
+// comments above it (structLitComments). A value that is the field's own
+// name is written punned, `name:`. Any other value aligns with its
+// neighbors' as item it.
+func emitStructFieldVal(f ast.StructFieldVal, it alignItem) Doc {
 	if fieldValueIsPun(f) {
-		parts = append(parts, Text(f.Name+":"))
-		return Concat(parts...)
+		return Text(f.Name + ":")
 	}
-	parts = append(parts, it.wrap(emitValueAfter(Text(f.Name+":"), it.col(0), f.Value)))
-	return Concat(parts...)
+	return it.wrap(emitValueAfter(Text(f.Name+":"), it.col(0), f.Value))
 }
 
 // emitCase renders a case expression. It always breaks, one arm per line,
@@ -2792,7 +2756,8 @@ func emitCaseArms(branches []ast.CaseBranch, endTrivia []ast.Trivia) Doc {
 				break
 			}
 		}
-		body := make([]Doc, 0, len(branches)*3)
+		body := make([]Doc, 0, len(branches)*3+1)
+		body = append(body, BodyBelow())
 		// Arms on consecutive lines align their `->`.
 		var arms alignBlock
 		if flat {
@@ -2841,7 +2806,7 @@ func caseArmKeepsBroken(b *ast.CaseBranch, line Doc) bool {
 // An arm on one line is the item it of its case's alignment block, aligned
 // at its `->`.
 func caseArmLine(b *ast.CaseBranch, broken bool, it alignItem) Doc {
-	prefix := emitGroupedPattern(b.Pattern)
+	prefix := emitPattern(b.Pattern)
 	if b.Guard != nil {
 		prefix = Concat(prefix, Text(" when "), emit(b.Guard))
 	}
@@ -2928,7 +2893,7 @@ func emitCall(v *ast.Call) Doc {
 		return Concat(callee, emitEmptyArgList(v))
 	}
 	if cs, ok := nodesComments(v.Args); ok {
-		return Concat(callee, emitCommentedArgs(callArgDocs(v.Args), cs))
+		return Concat(callee, emitCommentedArgs(callArgDocs(v.Args), cs, v.Args))
 	}
 	if lam, tailIsLambda := v.Args[n-1].(*ast.Lambda); tailIsLambda {
 		leading := v.Args[:n-1]
@@ -2989,14 +2954,16 @@ func emitCall(v *ast.Call) Doc {
 
 // emitArgDocs is v's argument list from elems, its arguments' documents,
 // when no argument is a lambda after the others and none holds a comment.
+// A call with one argument writes no comma after it when it breaks, so a
+// wrapper around a triple-quoted string stays quiet.
 func emitArgDocs(v *ast.Call, elems []Doc) Doc {
 	if keepsBrokenList(nodeEndLine(v.Func), v.Args, elems) {
-		return brokenList("(", ")", elems, len(elems) > 1)
+		return brokenList("(", ")", elems, len(elems) > 1, v.Args)
 	}
-	return emitArgList(elems)
+	return bracedList("(", ")", elems, len(elems) > 1, v.Args)
 }
 
-// callArgDocs is each of args as emitArgList writes it. Named arguments
+// callArgDocs is each of args as emitArgDocs writes it. Named arguments
 // align their values, and arguments that are rows (rowsBlock) their
 // columns.
 func callArgDocs(args []ast.Node) []Doc {
@@ -3086,41 +3053,6 @@ func emitTypeArgs(args []ast.TypeExpr) Doc {
 	}
 	parts = append(parts, Text(">"))
 	return Concat(parts...)
-}
-
-// emitArgList produces the paren-delimited argument list portion of a call.
-// Empty arg list renders as "()".
-//
-// Flat form:    "(a, b, c)"
-// Broken form, multiple args: "(\n  a,\n  b,\n  c,\n)"
-// Broken form, one arg:       "(\n  a\n)"
-//
-// For multiple args, the trailing comma on break is produced via IfBroken so
-// it only appears when the Group actually breaks. A single visible arg omits
-// that comma so wrappers around triple-quoted strings stay quiet.
-func emitArgList(args []Doc) Doc {
-	if len(args) == 0 {
-		return Text("()")
-	}
-	parts := make([]Doc, 0, len(args)*2-1)
-	for i, a := range args {
-		if i > 0 {
-			parts = append(parts, Text(","), Line())
-		}
-		parts = append(parts, a)
-	}
-	inner := Concat(parts...)
-	trailingComma := Nil()
-	if len(args) > 1 {
-		trailingComma = IfBroken(Nil(), Text(","))
-	}
-	return Group(Concat(
-		Text("("),
-		Nest(defaultIndent, Concat(LineOrEmpty(), inner)),
-		trailingComma,
-		LineOrEmpty(),
-		Text(")"),
-	))
 }
 
 // emitCallArg renders one argument inside a call's argument list. A pipe
@@ -3497,10 +3429,13 @@ func emitLambdaParam(p ast.Param) Doc {
 // (tuple/struct/map destructures) and for case-expression arm patterns
 // (which also include enum variants, list cons, wildcards, and literals).
 // Literal patterns fall through to the general expression emit.
+//
+// The comments of the parentheses around a pattern are never written here:
+// a file's left their patterns before layout (hoistPatternComments).
+// withDangling writes a comment the parser could place nowhere and left on
+// the pattern.
 func emitPattern(n ast.Node) Doc {
-	switch n.(type) {
-	case *ast.IdentPattern, *ast.WildcardPattern, *ast.TuplePattern, *ast.StructPattern,
-		*ast.EnumPattern, *ast.ListPattern, *ast.MapPattern, *ast.AsPattern, *ast.OrPattern:
+	if patternTakesDangling(n) {
 		return withDangling(n, emitPatternNode(n))
 	}
 	return emitPatternNode(n)
@@ -3575,7 +3510,7 @@ func emitPatternNode(n ast.Node) Doc {
 		// pattern position is delimited, so the inner pattern never needs
 		// parentheses. When the inner pattern breaks, the name follows its
 		// closing bracket.
-		return Concat(emitGroupedPattern(v.Pattern), Text(" as "+v.Name))
+		return Concat(emitPattern(v.Pattern), Text(" as "+v.Name))
 	case *ast.OrPattern:
 		return emitOrPattern(v)
 	case *ast.TuplePattern:
@@ -3606,7 +3541,7 @@ func emitPatternNode(n ast.Node) Doc {
 				elems = append(elems, Text(f.Name+":"))
 			case f.Pattern != nil:
 				// Value match: `name: <pattern>`.
-				elems = append(elems, Concat(Text(f.Name), Text(": "), emitGroupedPattern(f.Pattern)))
+				elems = append(elems, Concat(Text(f.Name), Text(": "), emitPattern(f.Pattern)))
 			case f.Binding != "" && f.Binding != f.Name:
 				// Rename: `name: binding`.
 				elems = append(elems, Concat(Text(f.Name), Text(": "), Text(f.Binding)))
@@ -3670,7 +3605,7 @@ func emitPatternNode(n ast.Node) Doc {
 		}
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
 		// Spread patterns (`[a, b, ..rest]`) skip the
-		// emitBracedList/forceBrokenBracedWithEndTrivia path: the trailing `..rest`
+		// emitBracedList/emitCommentedList path: the trailing `..rest`
 		// piece is not a comma-separated entry, and the existing
 		// formatter convention (mirroring ListSpreadLit) is to emit
 		// spread patterns flat regardless.
@@ -3717,13 +3652,14 @@ func emitPatternNode(n ast.Node) Doc {
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
 		elems := make([]Doc, 0, len(v.Entries))
 		for _, e := range v.Entries {
-			elems = append(elems, Concat(emit(e.Key), Text(" => "), emitGroupedPattern(e.Pattern)))
+			elems = append(elems, Concat(emit(e.Key), Text(" => "), emitPattern(e.Pattern)))
 		}
 		// A comment forces the broken form, and so do depth and a line
 		// break after the `{` (brokenAfterOpen).
 		keys := mapPatternKeys(v.Entries)
 		if hasEndTrivia || nodesHaveComments(keys) || tooDeep(v, len(v.Entries)) || itemsBrokenAfterOpen(v.Line, keys) {
-			return forceBrokenItems(open, "}", elems, keys, v.EndTrivia)
+			cs, _ := nodesComments(keys)
+			return emitCommentedList(open, "}", elems, cs, v.EndTrivia)
 		}
 		return emitBracedList(open, "}", elems)
 	}
@@ -3746,16 +3682,18 @@ func emitAscription(v *ast.Ascription) Doc {
 	return Concat(emitOperand(v.Value, "as", token.LeftOperand, followsOther), Text(" as "), emitTypeExpr(v.Type))
 }
 
-// emitIs writes `value is Pattern` with one space on each side of `is`. A
-// pattern that is an `or` (or names one with `as`) keeps its parentheses,
-// since a bare `or` after the pattern is the Boolean `or`.
+// emitIs writes `value is Pattern` with one space on each side of `is`, or
+// `is` at the start of the next line when a comment ends the value's line
+// (binaryPart.after). A pattern that is an `or` (or names one with `as`)
+// keeps its parentheses, since a bare `or` after the pattern is the Boolean
+// `or`.
 func emitIs(v *ast.Is) Doc {
 	value := emitOperand(v.Value, "is", token.LeftOperand, followsOther)
 	pattern := emitPattern(v.Pattern)
 	if isOrPattern(v.Pattern) {
 		pattern = Concat(Text("("), pattern, Text(")"))
 	}
-	return Concat(value, Text(" is "), pattern)
+	return binaryPart{op: "is", right: pattern, comments: trailingBeforeOperator(v.Value), chain: v}.after(value)
 }
 
 // isOrPattern reports whether n is an `or` pattern, possibly named with
@@ -3785,23 +3723,12 @@ const (
 // follows it (emitOperand).
 func emitBinary(v *ast.Binary, next follower) Doc {
 	head, parts, breakable := binaryChain(v, next)
-	// A comment after an operand, before the operator on the next line,
-	// stays there: the operator then starts the next line whatever the
-	// layout.
-	comments := func(part binaryPart) Doc {
-		var ds []Doc
-		for _, c := range part.comments {
-			ds = append(ds, Hidden(Concat(Text(" "), Text(c))))
-		}
-		return Concat(ds...)
+	for i := range parts {
+		parts[i].chain = v
 	}
 	inline := head
 	for _, part := range parts {
-		if len(part.comments) > 0 {
-			inline = Concat(inline, comments(part), Nest(defaultIndent, Concat(HardLine(), Text(part.op), Text(" "), part.right)))
-			continue
-		}
-		inline = Concat(inline, Text(" "), Text(part.op), Text(" "), part.right)
+		inline = part.after(inline)
 	}
 	if !breakable {
 		return inline
@@ -3821,7 +3748,7 @@ func emitBinary(v *ast.Binary, next follower) Doc {
 		if len(part.comments) > 0 {
 			sep = HardLine()
 		}
-		rest = Concat(rest, comments(part), sep, Text(part.op), Text(" "), part.right)
+		rest = Concat(rest, part.commentsDoc(), sep, OperatorAt(v), Text(part.op), Text(" "), part.right)
 	}
 	broken := Group(Concat(head, Nest(defaultIndent, rest)))
 	single := !(v.Op == "and" || v.Op == "or")
@@ -3905,9 +3832,13 @@ func anyPartComments(parts []binaryPart) bool {
 
 // trailingBeforeOperator is the text of each line comment written after
 // operand n, before the operator that follows it on the next line: the
-// trailing trivia of n and of the operands along its right edge. A block or
-// a case writes its trailing trivia inside its braces itself
-// (keepsEndTriviaAsTrailing).
+// trailing trivia of n and of the operands along its right edge. The parser
+// puts a comment there only before an operator a line may start with
+// (lexer.startsContinuationOperator), so every operator's emitter writes
+// what it finds. A block or a case writes its trailing trivia before its
+// `end` itself (keepsEndTriviaAsTrailing), and a pipeline writes each
+// stage's after the stage, so the walk does not enter one: the comment
+// after a pipeline that is an operand is the pipeline's own.
 func trailingBeforeOperator(n ast.Node) []string {
 	var out []string
 	for n != nil {
@@ -3921,6 +3852,9 @@ func trailingBeforeOperator(n ast.Node) []string {
 		switch v := n.(type) {
 		case *ast.Binary:
 			n = v.Right
+			if v.Op == "|>" {
+				n = nil
+			}
 		case *ast.Unary:
 			n = v.Right
 		default:
@@ -3938,13 +3872,36 @@ type binaryPart struct {
 	// comments are the line comments written before op, after the operand
 	// before it.
 	comments []string
+	// chain is the node of the chain op belongs to (OperatorAt).
+	chain ast.Node
+}
+
+// commentsDoc writes p's comments at the end of the line of the operand
+// before it.
+func (p binaryPart) commentsDoc() Doc {
+	var ds []Doc
+	for _, c := range p.comments {
+		ds = append(ds, Hidden(Concat(Text(" "), Text(c))))
+	}
+	return Concat(ds...)
+}
+
+// after writes p after before, the operand or operation before it, on
+// before's last line. A comment after that operand, before the operator on
+// the next line, stays there: the operator then starts the next line, one
+// indent in, whatever the layout.
+func (p binaryPart) after(before Doc) Doc {
+	if len(p.comments) > 0 {
+		return Concat(before, p.commentsDoc(), Nest(defaultIndent, Concat(HardLine(), OperatorAt(p.chain), Text(p.op), Text(" "), p.right)))
+	}
+	return Concat(before, Text(" "), Text(p.op), Text(" "), p.right)
 }
 
 // binaryChain writes v as its first operand and the operators and right
 // operands after it: a left operand that is the same `and` or `or` (`a and b
 // and c`, nested to the left) joins the chain. breakable reports whether the
 // chain may break before its operators: each is a comparison, `and` or `or`
-// (continuesLine), no right operand is a bracketed literal, which breaks
+// (breaksBefore), no right operand is a bracketed literal, which breaks
 // inside its brackets instead (`== [`), the first operand is no pipeline,
 // whose last stage the operator follows, and a comparison has no right
 // operand that spans lines.
@@ -3966,7 +3923,7 @@ func binaryChain(v *ast.Binary, next follower) (Doc, []binaryPart, bool) {
 		// Iter.to_set()`, `(a < b) in flags`.
 		head = emitOperand(v.Left, v.Op, token.LeftOperand, leftNext)
 		right := emitOperand(v.Right, v.Op, token.RightOperand, next)
-		return head, []binaryPart{{op: v.Op, right: right}}, false
+		return head, []binaryPart{{op: v.Op, right: right, comments: trailingBeforeOperator(v.Left)}}, false
 	}
 	if lb, ok := v.Left.(*ast.Binary); ok && boolean && lb.Op == v.Op && !hasDangling(lb) {
 		head, parts, breakable = binaryChain(lb, leftNext)
@@ -3975,13 +3932,8 @@ func binaryChain(v *ast.Binary, next follower) (Doc, []binaryPart, bool) {
 		breakable = !isPipeExpr(v.Left)
 	}
 	right := emitOperand(v.Right, v.Op, token.RightOperand, next)
-	breakable = breakable && continuesLine(v.Op) && !opensBracket(v.Right)
-	var comments []string
-	if continuesLine(v.Op) {
-		// Only these operators can follow a line break, and so a comment.
-		comments = trailingBeforeOperator(v.Left)
-	}
-	return head, append(parts, binaryPart{op: v.Op, right: right, comments: comments}), breakable
+	breakable = breakable && breaksBefore(v.Op) && !opensBracket(v.Right)
+	return head, append(parts, binaryPart{op: v.Op, right: right, comments: trailingBeforeOperator(v.Left)}), breakable
 }
 
 // hasDangling reports whether n carries comments of its own, which
@@ -4002,9 +3954,11 @@ func opensBracket(n ast.Node) bool {
 	return false
 }
 
-// continuesLine reports whether op may start a continuation line: a
-// comparison or boolean operator, which no expression starts with.
-func continuesLine(op string) bool {
+// breaksBefore reports whether an operation too long for its line breaks
+// before op: a comparison or boolean operator. A line may start with others
+// too (`in`, `is`, a bitwise operator), and those stay on the line of the
+// operand before them unless a comment ends it.
+func breaksBefore(op string) bool {
 	switch op {
 	case "==", "!=", "<", "<=", ">", ">=", "and", "or":
 		return true
@@ -4401,7 +4355,7 @@ func emitTypeExprNode(t ast.TypeExpr) Doc {
 		}
 		if len(n.Params) == 0 && trailingHasComment(n.EndTrivia) {
 			// `( // why` then `) -> R`: the list's own comments, inside it.
-			list := commentedList("(", ")", nil, nil, n.EndTrivia, false)
+			list := commentedList("(", ")", nil, nil, n.EndTrivia, false, nil)
 			return Concat(list, Text(" -> "), emitTypeExpr(n.Return))
 		}
 		if cs, ok := typesComments(n.Params); ok {
@@ -4502,30 +4456,20 @@ func emitBracedStructFieldsWithEndTrivia(open string, fields []ast.StructField, 
 		if len(endTrivia) == 0 {
 			return Text(open + "}")
 		}
-		return forceBrokenBracedWithEndTrivia(open, "}", nil, endTrivia)
+		return emitCommentedList(open, "}", nil, nil, endTrivia)
 	}
 	elems := make([]Doc, 0, len(fields))
 	for _, f := range fields {
 		elems = append(elems, emitStructField(f))
 	}
 	if structFieldsUserMultiLine(fields) || len(endTrivia) > 0 || structFieldsHaveComments(fields) {
-		trailing := make([][]ast.Trivia, len(fields))
+		trailing := make([]*ast.ItemComments, len(fields))
 		for i, f := range fields {
-			trailing[i] = f.Trailing
+			trailing[i] = &ast.ItemComments{Trailing: f.Trailing}
 		}
-		return forceBrokenBracedWithTrailing(open, "}", elems, trailing, endTrivia)
+		return emitCommentedList(open, "}", elems, trailing, endTrivia)
 	}
-	body := []Doc{LineOrEmpty(), elems[0]}
-	for _, e := range elems[1:] {
-		body = append(body, Text(","), Line(), e)
-	}
-	return Group(Concat(
-		Text(open),
-		Nest(defaultIndent, Concat(body...)),
-		IfBroken(Nil(), Text(",")),
-		LineOrEmpty(),
-		Text("}"),
-	))
+	return emitBracedList(open, "}", elems)
 }
 
 // structFieldsUserMultiLine reports whether the source had this field
@@ -4550,52 +4494,6 @@ func structFieldsHaveComments(fields []ast.StructField) bool {
 		}
 	}
 	return false
-}
-
-// forceBrokenBracedWithEndTrivia renders `{e1, e2, ...}` always-broken: each
-// elem on its own indented line, trailing comma on the last, then an
-// optional trailing EndTrivia block between the last element and the closing
-// delimiter. Used by the preserve-user-multi-line paths, so the layout does
-// not depend on width, and by struct / anon struct emit paths to preserve
-// trailing in-body comments.
-//
-// Wrapped in LocalBroken so the inner HardLines don't propagate up to
-// ancestor Groups (the param-list Group, the call-arg-list Group, etc.).
-// Without LocalBroken, a multi-line struct literal inside a single param
-// would force the param list to break too — see LocalBroken doc for the
-// underlying Wadler limitation.
-//
-// When elems is empty and endTrivia is set, the trivia renders by itself
-// inside the braces.
-func forceBrokenBracedWithEndTrivia(open, close string, elems []Doc, endTrivia []ast.Trivia) Doc {
-	return forceBrokenBracedWithTrailing(open, close, elems, nil, endTrivia)
-}
-
-// forceBrokenBracedWithTrailing is forceBrokenBracedWithEndTrivia plus
-// each element's same-line comments, rendered after its comma
-// (`x: Int, // note`). trailing is indexed like elems and may be nil.
-//
-// The end trivia's blank lines are dropped: every element is written with
-// a comma, and the lexer emits no blank-line token after a comma or after a
-// comment that follows one, so a blank line kept here would be gone on the
-// next format.
-func forceBrokenBracedWithTrailing(open, close string, elems []Doc, trailing [][]ast.Trivia, endTrivia []ast.Trivia) Doc {
-	body := make([]Doc, 0, len(elems)*4+1)
-	for i, e := range elems {
-		body = append(body, HardLine(), e, Text(","))
-		if i < len(trailing) {
-			body = append(body, emitSameLineComments(trailing[i])...)
-		}
-	}
-	if endTrivia = withoutBlankTrivia(endTrivia); len(endTrivia) > 0 {
-		body = append(body, emitEndTrivia(endTrivia))
-	}
-	return LocalBroken(Concat(
-		Text(open),
-		Nest(defaultIndent, Concat(body...)),
-		HardLine(),
-		Text(close),
-	))
 }
 
 // emitDocComment renders doc comment lines as `/// ` prefixed HardLines.
@@ -5707,70 +5605,74 @@ func emitPipeChainWithMode(n *ast.Binary, mode pipeStackMode) Doc {
 	if authoredMultiline {
 		sep = HardLine()
 	}
-	parts := make([]Doc, 0, len(steps)+1)
+	var head Doc
 	if ifn, ok := source.(*ast.If); ok {
 		// An inline `if` at a pipe's head goes in parentheses: its `else`
 		// branch would take the pipe in.
-		parts = append(parts, emitWithTriviaDoc(source, emitIfParens(ifn, true)))
+		head = emitWithTriviaDoc(source, emitIfParens(ifn, true))
 	} else {
-		parts = append(parts, emitWithTrivia(source))
+		head = emitWithTrivia(source)
 	}
-	for i := 0; i < len(steps); i++ {
-		step := steps[i]
-		if ifn, ok := step.(*ast.If); ok && i+1 < len(steps) && !isQuestionStage(steps[i+1]) {
-			// An `if` stage that a stage follows is written in block form:
-			// inline, its `else` branch would take the next stage in.
-			parts = append(parts, Concat(sep, Text("|> "), emitWithTriviaDoc(ifn, emitIfForceBroken(ifn))))
-			continue
-		}
-		if isQuestionStage(step) {
-			// A `?` stage is written against the stage before it.
-			parts = append(parts, Text("?"))
-			continue
-		}
-		if then, ok := step.(*ast.Then); ok && i+1 < len(steps) && isQuestionStage(steps[i+1]) {
-			// `|> then? fn v -> ...`.
-			parts = append(parts, Concat(sep, Text("|> "), emitWithTriviaDoc(then, emitThenQuestion(then))))
-			i++
-			continue
-		}
-		if i+1 < len(steps) {
-			if decorated, ok := emitDecoratedPipeStage(step, steps[i+1], i+2 < len(steps)); ok {
-				decorated = pipeDecoratedStageDoc(step, steps[i+1], decorated)
-				if authoredMultiline {
-					if leading := decoratedStageLeading(step, steps[i+1]); len(leading) > 0 {
-						for _, leadingDoc := range emitLeadingTriviaDocs(leading) {
-							parts = append(parts, sep, leadingDoc)
-						}
-						parts = append(parts, Concat(sep, Text("|> "), decorated))
-						i++
-						continue
-					}
-				}
-				parts = append(parts, Concat(sep, Text("|> "), decorated))
-				i++
-				continue
-			}
-		}
-		if authoredMultiline {
-			if ht, ok := step.(ast.HasTrivia); ok {
-				leading := ht.GetLeading()
-				if len(leading) > 0 {
-					for _, leadingDoc := range emitLeadingTriviaDocs(leading) {
-						parts = append(parts, sep, leadingDoc)
-					}
-					parts = append(parts, Concat(sep, Text("|> "), emitWithTrailingTrivia(step, i+1 < len(steps))))
-					continue
-				}
-			}
-		}
-		parts = append(parts, Concat(sep, Text("|> "), pipeStageDoc(step, emitStageWithTrivia(step, i+1 < len(steps)))))
-	}
-	chain := Concat(parts...)
+	chain := Concat(head, pipeStages(n, steps, sep))
 	if authoredMultiline {
 		return chain
 	}
 	return Group(chain)
+}
+
+// pipeStages writes the stages of pipe, the pipeline's outermost node,
+// after its source, and is the one place a stage is written: the comments
+// above a stage each on a line of their own, then `|> ` and the stage with
+// the comment that ends its line, each line after sep. Each `|>` is marked
+// as pipe's operator (OperatorAt). A `?` stage is written against the
+// stage before it; it is the last stage on its line, so the comment that
+// ends the line is its own.
+func pipeStages(pipe *ast.Binary, steps []ast.Node, sep Doc) Doc {
+	var parts []Doc
+	for i := 0; i < len(steps); i++ {
+		if isQuestionStage(steps[i]) {
+			parts = append(parts, withTrailingTrivia(steps[i], Text("?")))
+			continue
+		}
+		stage, leading, taken := pipeStage(steps, i)
+		i += taken - 1
+		before := sep
+		for _, t := range commentTrivia(leading) {
+			// A line break always follows a comment.
+			parts = append(parts, sep, Text(t.Text))
+			before = HardLine()
+		}
+		parts = append(parts, before, OperatorAt(pipe), Text("|> "), stage)
+	}
+	return Concat(parts...)
+}
+
+// pipeStage writes the stage steps[i] as it follows `|> `, with the comment
+// that ends its line. It answers the comments written above the stage and
+// how many of steps the stage is written from: two when the keyword stage
+// after it is written with it (`|> then? fn`, `|> f() |> case` as `|> case
+// f()`).
+func pipeStage(steps []ast.Node, i int) (stage Doc, leading []ast.Trivia, taken int) {
+	step := steps[i]
+	more := i+1 < len(steps)
+	if ifn, ok := step.(*ast.If); ok && more && !isQuestionStage(steps[i+1]) {
+		// An `if` stage that a stage follows is written in block form:
+		// inline, its `else` branch would take the next stage in.
+		return withTrailingTrivia(ifn, emitIfForceBroken(ifn)), ifn.GetLeading(), 1
+	}
+	if then, ok := step.(*ast.Then); ok && more && isQuestionStage(steps[i+1]) {
+		// `|> then? fn v -> ...`.
+		return withTrailingTrivia(steps[i+1], withTrailingTrivia(then, emitThenQuestion(then))), then.GetLeading(), 2
+	}
+	if more {
+		if decorated, ok := emitDecoratedPipeStage(step, steps[i+1], i+2 < len(steps)); ok {
+			return pipeDecoratedStageDoc(step, steps[i+1], decorated), decoratedStageLeading(step, steps[i+1]), 2
+		}
+	}
+	if ht, ok := step.(ast.HasTrivia); ok {
+		leading = ht.GetLeading()
+	}
+	return pipeStageDoc(step, withTrailingTrivia(step, emitStage(step, more))), leading, 1
 }
 
 func collectPipeChain(n *ast.Binary) (ast.Node, []ast.Node) {
@@ -5839,73 +5741,20 @@ func nodeEndLine(n ast.Node) int {
 
 func emitKeywordPrefixedPipe(keyword string, n *ast.Binary) Doc {
 	source, steps := collectPipeChain(n)
-	return emitKeywordPrefixedPipeParts(keyword, source, steps, false)
-}
-
-func emitKeywordPrefixedPipeParts(keyword string, source ast.Node, steps []ast.Node, forceStacked bool) Doc {
 	prefix := Concat(Text(keyword), Text(" "), emitWithTrivia(source))
-	return emitPrefixedPipeParts(prefix, source, steps, forceStacked)
+	return emitPrefixedPipeParts(prefix, n, steps, false)
 }
 
-func emitPrefixedPipeParts(prefix Doc, source ast.Node, steps []ast.Node, forceStacked bool) Doc {
+// emitPrefixedPipeParts writes prefix, which ends with pipe's source, and
+// then pipe's stages, steps, one indent in.
+func emitPrefixedPipeParts(prefix Doc, pipe *ast.Binary, steps []ast.Node, forceStacked bool) Doc {
+	source, _ := collectPipeChain(pipe)
 	authoredMultiline := forceStacked || pipeChainStacked(source, steps)
 	sep := Line()
 	if authoredMultiline {
 		sep = HardLine()
 	}
-	parts := make([]Doc, 0, len(steps)+1)
-	parts = append(parts, prefix)
-	for i := 0; i < len(steps); i++ {
-		step := steps[i]
-		if ifn, ok := step.(*ast.If); ok && i+1 < len(steps) && !isQuestionStage(steps[i+1]) {
-			// An `if` stage that a stage follows is written in block form.
-			parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), emitWithTriviaDoc(ifn, emitIfForceBroken(ifn)))))
-			continue
-		}
-		if isQuestionStage(step) {
-			// A `?` stage is written against the stage before it.
-			parts = append(parts, Text("?"))
-			continue
-		}
-		if then, ok := step.(*ast.Then); ok && i+1 < len(steps) && isQuestionStage(steps[i+1]) {
-			// `|> then? fn v -> ...`.
-			parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), emitWithTriviaDoc(then, emitThenQuestion(then)))))
-			i++
-			continue
-		}
-		if i+1 < len(steps) {
-			if decorated, ok := emitDecoratedPipeStage(step, steps[i+1], i+2 < len(steps)); ok {
-				decorated = pipeDecoratedStageDoc(step, steps[i+1], decorated)
-				if authoredMultiline {
-					if leading := decoratedStageLeading(step, steps[i+1]); len(leading) > 0 {
-						for _, leadingDoc := range emitLeadingTriviaDocs(leading) {
-							parts = append(parts, Nest(defaultIndent, Concat(sep, leadingDoc)))
-						}
-						parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), decorated)))
-						i++
-						continue
-					}
-				}
-				parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), decorated)))
-				i++
-				continue
-			}
-		}
-		if authoredMultiline {
-			if ht, ok := step.(ast.HasTrivia); ok {
-				leading := ht.GetLeading()
-				if len(leading) > 0 {
-					for _, leadingDoc := range emitLeadingTriviaDocs(leading) {
-						parts = append(parts, Nest(defaultIndent, Concat(sep, leadingDoc)))
-					}
-					parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), emitWithTrailingTrivia(step, i+1 < len(steps)))))
-					continue
-				}
-			}
-		}
-		parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), pipeStageDoc(step, emitStageWithTrivia(step, i+1 < len(steps))))))
-	}
-	chain := Concat(parts...)
+	chain := Concat(prefix, Nest(defaultIndent, pipeStages(pipe, steps, sep)))
 	if authoredMultiline {
 		return chain
 	}
@@ -6064,9 +5913,9 @@ func emitListSpreadLit(v *ast.ListLit) Doc {
 	authored := brokenAfterOpen(v.Line, firstOperandLine(v.Items, v.Spreads))
 	if hasEndTrivia || nodesHaveComments(items) || tooDeep(v, len(v.Items)) || authored {
 		cs, _ := nodesComments(items)
-		return commentedList(open, "]", elems, cs, v.EndTrivia, lastComma)
+		return commentedList(open, "]", elems, cs, v.EndTrivia, lastComma, items)
 	}
-	return bracedList(open, "]", elems, lastComma)
+	return bracedList(open, "]", elems, lastComma, items)
 }
 
 // emitSeqPattern writes a list pattern with elements after its `..`: open,

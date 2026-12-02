@@ -7,7 +7,7 @@ import (
 // The push protocol's runtime contract, at the level an output comparison
 // cannot reach.
 //
-// Every behavioural claim about a pipeline is already pinned end to end by
+// Every behavioral claim about a pipeline is already pinned end to end by
 // internal/irbuild's iter_pipeline.nomi against its golden record, byte for
 // byte. What that comparison is structurally blind to is anything that does
 // not change output: a per-element allocation here shows up in no diff. So the

@@ -33,7 +33,7 @@ import (
 // function, and a copy-pasted row binding `zoned_add_minutes` to the hours
 // symbol is an off-by-59-minutes wrong answer.
 //
-// The operand half is checked behaviourally, in std/calendar's own
+// The operand half is checked behaviorally, in std/calendar's own
 // TestCalendarUnitRungsMoveTheirOwnComponent, which drives every rung against
 // a unique expected delta. This test checks the two halves a signature can
 // answer: the receiver the key names is the receiver the symbol takes, and no

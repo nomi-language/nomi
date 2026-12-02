@@ -10,9 +10,9 @@ import (
 
 // irLambdaPlan is what the builder keeps about the closure an `ir.FuncValue`
 // builds, for a later call through a local alias (callablePlan): the
-// parameters' names and kinds, the default suppliers and the signalling form.
+// parameters' names and kinds, the default suppliers and the signaling form.
 type irLambdaPlan struct {
-	// ctl is the signalling convention the enclosing Iter call widened this
+	// ctl is the signaling convention the enclosing Iter call widened this
 	// callback to, or irCtlNone.
 	ctl    irCtlForm
 	source *ast.Lambda
@@ -335,7 +335,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		}
 		k, ok = child.explicitReturn(t)
 	case *ast.Break, *ast.Continue:
-		// `fn acc, x -> { break Some(x) }`: a signalling callback whose whole
+		// `fn acc, x -> { break Some(x) }`: a signaling callback whose whole
 		// body leaves it, as a `break` ending an arm does (armInto).
 		if supplier >= 0 || child.ctl == irCtlNone {
 			return no()

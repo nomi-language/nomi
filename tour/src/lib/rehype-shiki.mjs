@@ -1,4 +1,22 @@
 import { codeToHast } from "shiki";
+import {
+  DEFAULT_STAGE,
+  GOAL_LABEL,
+  GRID_LABEL,
+  OUTPUT_LABEL,
+  PICTURE_LABEL,
+  PREDICT_BUTTON,
+  PREDICT_PROMPT,
+  YOURS_LABEL,
+  fileSections,
+  fileTree,
+  firstFile,
+  gridLines,
+  isSetupFile,
+  shownFile,
+  stageOf,
+  usesTree,
+} from "./highlight.mjs";
 
 function textContent(node) {
   if (!node) return "";
@@ -72,7 +90,7 @@ async function highlight(code, { lang, chip }) {
 
 // A ```console block is a terminal transcript or the compiler's output. It
 // gets no chip, since output is not a language; each line is classed the way
-// `nomi` colours it in a terminal: the prompt (`$ `, or PowerShell's `PS> `,
+// `nomi` colors it in a terminal: the prompt (`$ `, or PowerShell's `PS> `,
 // PROMPT), `error:` and `warning:`
 // labels, `help:` and `note:` labels, the `-->` location, the source gutter,
 // the underline under the source, and `FAIL`/`ok` result lines.
@@ -257,10 +275,210 @@ function recordedOutput(parent, index) {
   return null;
 }
 
+// A block that draws records its first frame after its output, under a
+// line that reads FRAME_HEADING (internal/doctest's FrameHeading, which
+// TestTourDoctests holds this to): the section is the last such line and
+// the lines after it. A program still running at the recording screen's
+// last tick, an animation, a goal lesson's goal that moves among them,
+// ends the section with its frame there, under a line that reads
+// LATER_FRAME_HEADING (doctest's LaterFrameHeading). splitFrame answers the output before the
+// section, the first frame's text, or null for a block that draws nothing,
+// and the later frame's text, or null for none.
+const FRAME_HEADING = "first frame:";
+const LATER_FRAME_HEADING = "later frame:";
+function splitFrame(text) {
+  const lines = text.split("\n");
+  const at = lines.lastIndexOf(FRAME_HEADING);
+  if (at < 0) return { output: text, frame: null, later: null };
+  const section = lines.slice(at + 1);
+  const cut = section.indexOf(LATER_FRAME_HEADING);
+  return {
+    output: lines.slice(0, at).join("\n"),
+    frame: (cut < 0 ? section : section.slice(0, cut)).join("\n"),
+    later: cut < 0 ? null : section.slice(cut + 1).join("\n"),
+  };
+}
+
+const element = (tagName, properties, children = []) => ({ type: "element", tagName, properties, children });
+const text = (value) => ({ type: "text", value });
+
+// staticView is a ```nomi-run block of several files (sections, cut by
+// fileSections) as the page shows it until its editor opens, built in the
+// shape and with the classes of the editor's first view
+// (enhanceMultiFile in tour-client.mjs), so the editor that replaces it
+// takes the same room: a tab strip, or a file tree by usesTree, naming
+// each file with the open one marked; the file the editor opens on
+// (firstFile) alone, in pre, whose <code> still holds the block's whole
+// text with every other line hidden (shownFile), since the editor reads
+// its source from there; and the output panel, with the block's picture
+// (a goal lesson's two) and its grid, an animation's time control, and its recorded
+// output, or a predict block's question in their place. A lesson (lesson, lessonAfter's, or null) whose
+// bar will offer buttons is marked is-lesson, and tour.css keeps the bar's
+// room under it. The block's data attributes and its frame move from pre
+// to the view, which the editor reads them from. With no script the
+// reader sees the open file and the other files' names.
+function staticView(pre, code, sections, record, frame, lesson) {
+  const goal = lesson?.goal ?? null;
+  const files = sections.files;
+  const first = firstFile(files);
+  const tree = usesTree(files);
+  const { className, ...data } = pre.properties;
+  const label = (name) => {
+    const slash = name.lastIndexOf("/");
+    if (slash < 0) return [text(name)];
+    return [element("span", { className: "nomi-tab-dir" }, [text(name.slice(0, slash + 1))]), text(name.slice(slash + 1))];
+  };
+  // The view's labels are the editor's, which the site's search never
+  // reads, so it reads none of them here.
+  const head = (title) =>
+    element("div", { className: "nomi-out-head", dataPagefindIgnore: "" }, [element("span", { className: "nomi-out-title" }, [text(title)])]);
+  const shapeOf = (shown) => {
+    const shape = stageOf(shown);
+    return shape ? `--stage-width:${shape[0]};--stage-height:${shape[1]}` : undefined;
+  };
+  // An animation's time control, as the editor first shows it
+  // (tour-client.mjs's timeControl): Play, the slider at 0 and tick 0.
+  const control = (shown) =>
+    element("div", { className: "nomi-stage-control", style: shapeOf(shown), dataPagefindIgnore: "" }, [
+      element("span", { className: "nomi-hold-button is-held" }, [text("Play")]),
+      element("input", { type: "range", className: "nomi-stage-time", min: "0", max: "1000", value: "0", disabled: true, ariaHidden: "true", tabIndex: -1 }),
+      element("span", { className: "nomi-stage-tick" }, [text("tick 0")]),
+    ]);
+  // A picture, as the editor first shows it (tour-client.mjs's
+  // drawingStage): its heading with the pointer's readout, empty, and the
+  // Grid button, pressed, which a goal lesson's goal (toggle false) leaves
+  // to the reader's picture beside it; the canvas's place; and the grid
+  // over it.
+  const stage = (title, shown, animates = false, toggle = true) =>
+    element("div", { className: "nomi-stage" }, [
+      element("div", { className: "nomi-out-head", dataPagefindIgnore: "" }, [
+        element("span", { className: "nomi-out-title" }, [text(title)]),
+        ...(toggle ? [element("span", { className: "nomi-grid-button" }, [text(GRID_LABEL)])] : []),
+        element("span", { className: "nomi-stage-where" }),
+      ]),
+      element("div", { className: "nomi-stage-canvas", style: shapeOf(shown) }),
+      element(
+        "div",
+        { className: "nomi-stage-grid", style: shapeOf(shown), ariaHidden: "true", dataPagefindIgnore: "" },
+        gridLines(stageOf(shown) ?? DEFAULT_STAGE).map((line) =>
+          element(
+            "span",
+            { className: `nomi-grid-${line.axis}` + (line.value === 0 ? " is-origin" : ""), style: `${line.axis === "x" ? "left" : "top"}:${line.at}%` },
+            [text(String(line.value))],
+          ),
+        ),
+      ),
+      ...(animates ? [control(shown)] : []),
+    ]);
+
+  const view = (s) => (s ? [element("span", { hidden: true }, [text(s)])] : []);
+  const shown = shownFile(sections, first);
+  code.children = [...view(shown.before), text(shown.text), ...view(shown.after)];
+  // A frame block's pre stays marked too: prehighlight.mjs mutes the
+  // frame of the file it shows, and bakes in its lines.
+  pre.properties = { className: "nomi-tour nomi-code-nomi", ...(data.dataNomiFramed ? { dataNomiFramed: "1" } : {}) };
+
+  let nav = [];
+  let bar;
+  if (tree) {
+    const list = (node, depth) =>
+      element("ul", {}, [
+        ...node.dirs.map(([name, child]) =>
+          element("li", {}, [
+            element("span", { className: "nomi-tree-folder", style: `--depth:${depth}` }, [text(name + "/")]),
+            list(child, depth + 1),
+          ]),
+        ),
+        ...node.files.map((i) => {
+          const name = files[i].name;
+          const cls = "nomi-tree-file" + (isSetupFile(name) ? " is-setup" : "") + (i === first ? " is-active" : "");
+          return element("li", {}, [element("span", { className: cls, style: `--depth:${depth}` }, [text(name.slice(name.lastIndexOf("/") + 1))])]);
+        }),
+      ]);
+    nav = [element("nav", { className: "nomi-tree", ariaLabel: "Files", dataPagefindIgnore: "" }, [list(fileTree(files.map((f) => f.name)), 0)])];
+    bar = [
+      element("span", { className: "nomi-filemenu" }, label(files[first].name)),
+      element("span", { className: "nomi-path" }, label(files[first].name)),
+    ];
+  } else {
+    bar = [
+      element(
+        "div",
+        { className: "nomi-tabs" },
+        files.map((f, i) =>
+          element("span", { className: "nomi-tab-slot" }, [element("span", { className: "nomi-tab" + (i === first ? " is-active" : "") }, label(f.name))]),
+        ),
+      ),
+    ];
+  }
+
+  const predict = data.dataNomiPredict === "1";
+  // A picture whose program runs on has a time control, an animation's
+  // under its canvas and a moving goal lesson's under the two pictures.
+  const pictures =
+    frame === null ? []
+    : goal != null ? [
+        element("div", { className: "nomi-goal-pair" }, [stage(GOAL_LABEL, goal, false, false), stage(YOURS_LABEL, frame)]),
+        ...(lesson.later != null ? [control(frame)] : []),
+      ]
+    : [stage(PICTURE_LABEL, frame, data.dataNomiAnimates === "1")];
+  // The recorded output shows where the editor shows it; the editor reads
+  // it from the same span.
+  const out = element("pre", { className: "nomi-out" }, record === null ? [] : [element("span", { dataNomiRecorded: "" }, [text(record)])]);
+  const cover = predict
+    ? [element("div", { className: "nomi-predict", dataPagefindIgnore: "" }, [element("p", {}, [text(PREDICT_PROMPT)]), element("span", { className: "nomi-lesson-button" }, [text(PREDICT_BUTTON)])])]
+    : [];
+  // A record of no output is silent, as the editor's showOutput marks it.
+  const silent = record !== null && record.trim() === "";
+  const panel = element("div", { className: "nomi-out-panel" + (predict ? " is-predicting" : "") + (silent ? " is-silent" : "") }, [...pictures, head(OUTPUT_LABEL), out, ...cover]);
+  const frameSpan = frame === null ? [] : [element("span", { hidden: true, dataNomiFrame: "", dataPagefindIgnore: "" }, [text(frame)])];
+
+  return element(
+    "div",
+    { ...data, className: "nomi-interactive nomi-multifile" + (tree ? " nomi-has-tree" : "") + " is-static" + (lesson?.buttons ? " is-lesson" : "") },
+    [
+      ...nav,
+      element("div", { className: "nomi-main" }, [
+        element("div", { className: "nomi-bar", dataPagefindIgnore: "" }, bar),
+        element("div", { className: "nomi-editors" }, [element("div", { className: "nomi-editor" }, [pre])]),
+      ]),
+      panel,
+      ...frameSpan,
+    ],
+  );
+}
+
+// lessonAfter answers what follows the lesson whose block is
+// parent.children[index], before the next block, as lessonOf in
+// tour-client.mjs collects it: { goal, later, buttons }, goal the
+// data-nomi-goal of its ```nomi-solution (a goal lesson's goal frame) or
+// null, later its data-nomi-goal-later (a goal that moves) or null, and
+// buttons whether it has a hint or a solution, which its lesson bar
+// offers.
+function lessonAfter(parent, index) {
+  const found = { goal: null, later: null, buttons: false };
+  for (let j = index + 1; j < parent.children.length; j++) {
+    const c = parent.children[j];
+    if (c.type !== "element") continue;
+    const props = c.properties || {};
+    if ("dataNomiSolution" in props) {
+      found.goal = props.dataNomiGoal ?? null;
+      found.later = props.dataNomiGoalLater ?? null;
+      found.buttons = true;
+    } else if ("dataNomiHint" in props) found.buttons = true;
+    else if (c.tagName === "pre" || /\bnomi-interactive\b/.test(String(props.className ?? ""))) break;
+  }
+  return found;
+}
+
 export default function rehypeShiki() {
   return async function transform(tree) {
     const edits = [];
     const recorded = [];
+    const views = [];
+    // Whether the last ```nomi-run block was a frame lesson, whose
+    // ```nomi-solution mutes its frame too.
+    let framedLesson = false;
 
     function visit(node, parent) {
       if (!node || !node.children) return;
@@ -284,8 +502,9 @@ export default function rehypeShiki() {
             node.children[i] = textBlock(textContent(code).replace(/\n+$/, ""));
             continue;
           } else if (hasClass(code, "language-nomi-hint")) {
-            // ```nomi-hint after a ```nomi-run lesson block: the lesson's
-            // hint, plain text the client reveals on request.
+            // ```nomi-hint after a ```nomi-run lesson block: one of the
+            // lesson's hints, plain text the client reveals on request,
+            // each in its own div, in order.
             node.children[i] = {
               type: "element",
               tagName: "div",
@@ -311,18 +530,21 @@ export default function rehypeShiki() {
           } else if (hasClass(code, "language-nomi-solution")) {
             // ```nomi-solution after a ```nomi-run lesson block: the
             // lesson's starter solved, a highlighted block the client
-            // reveals once the hint has been shown.
+            // reveals once the hints have been shown.
             // The block sits in a hidden wrapper, since the client rebuilds
             // the block itself to highlight it; tour.css labels its chip
-            // "Solution" by the wrapper.
+            // "Solution" by the wrapper. A goal lesson's solution records
+            // its first frame, the goal, in a frame section after it, which
+            // the wrapper carries as data-nomi-goal, and a goal that moves
+            // its later frame, carried as data-nomi-goal-later.
             code.properties = { ...(code.properties || {}), className: ["language-nomi"] };
             setCodeLabel(child, "Nomi");
-            node.children[i] = {
-              type: "element",
-              tagName: "div",
-              properties: { className: ["nomi-lesson-solution"], hidden: true, dataNomiSolution: "" },
-              children: [child],
-            };
+            if (framedLesson) child.properties = { ...(child.properties || {}), dataNomiFramed: "1" };
+            const props = { className: ["nomi-lesson-solution"], hidden: true, dataNomiSolution: "" };
+            const { frame: goal, later } = splitFrame(recordedOutput(node, i) ?? "");
+            if (goal !== null) props.dataNomiGoal = goal;
+            if (later !== null) props.dataNomiGoalLater = later;
+            node.children[i] = { type: "element", tagName: "div", properties: props, children: [child] };
             visit(child, node.children[i]);
             continue;
           } else if (
@@ -340,12 +562,16 @@ export default function rehypeShiki() {
             hasClass(code, "language-nomi-test")
           ) {
             setCodeLabel(child, "Nomi");
+            // A runnable block has the box of a code block until its editor
+            // replaces it.
+            if (!hasClass(code, "language-nomi")) addClass(child, "nomi-tour");
             // ```nomi-run error: the example fails to compile on purpose.
             // The fence's words after the language arrive as the code
             // node's meta; the client reads these attributes to show the
             // "Expected error" badge, to give a ```nomi-run manual block a
             // Run button, to show a ```nomi-run expand block's expansion as
-            // its output, to make the data files a `read-only:<glob>`
+            // its output, to hold a ```nomi-run predict block's output until
+            // the reader asks for it, to make the data files a `read-only:<glob>`
             // word matches read-only, and to run a `tool:<module>/<name>`
             // word's tool before each run.
             const words = String(code.data?.meta || "").split(/\s+/);
@@ -353,9 +579,17 @@ export default function rehypeShiki() {
               const props = { ...(child.properties || {}) };
               if (words.includes("error")) props.dataNomiExpect = "error";
               if (words.includes("manual")) props.dataNomiManual = "1";
-              // ```nomi-run lesson: a First Steps task. It runs only on its
-              // Check button, as a manual block runs on Run, and the client
-              // adds the hint and solution that follow it.
+              // ```nomi-run predict: the output panel asks the reader what
+              // the block will do, and shows its record on Show me.
+              if (words.includes("predict")) props.dataNomiPredict = "1";
+              // ```nomi-run frame: the editor mutes the lines every program
+              // has, and so does a lesson's solution.
+              if (words.includes("frame")) props.dataNomiFramed = "1";
+              framedLesson = words.includes("frame") && words.includes("lesson");
+              // ```nomi-run lesson: a task the reader finishes. It runs only
+              // on its Check button, or a goal lesson's picture's Run, as a
+              // manual block runs on Run, and the client adds the hint and
+              // solution that follow it.
               if (words.includes("lesson")) {
                 props.dataNomiManual = "1";
                 props.dataNomiLesson = "1";
@@ -366,13 +600,30 @@ export default function rehypeShiki() {
               const tools = words.filter((w) => w.startsWith("tool:")).map((w) => w.slice("tool:".length));
               if (tools.length) props.dataNomiTools = tools.join(" ");
               child.properties = props;
+              // A block of several files is shown as its editor's first
+              // view (staticView), built once the page's blocks are read.
+              const sections = fileSections(textContent(code).replace(/\n+$/, ""));
+              if (sections && sections.files.length > 1) {
+                const { output, frame, later } = words.includes("no-run") ? { output: null, frame: null, later: null } : splitFrame(recordedOutput(node, i) ?? "");
+                if (frame !== null) props.dataNomiDraws = "1";
+                if (later !== null) props.dataNomiAnimates = "1";
+                views.push({ parent: node, index: i, pre: child, code, sections, output, frame });
+                continue;
+              }
               // A block runs nothing when the page loads: its output panel
               // shows its expect block, which the build carries in a hidden
               // span after the code, as text (empty for a block that prints
               // nothing, which has none). A no-run block's output reads the
-              // clock, so it has no record, and it runs on load.
+              // clock, so it has no record, and it runs on load. A block
+              // that draws carries data-nomi-draws and its first frame's
+              // text in a second span, which the client draws as its
+              // picture before any run, and an animation, one whose record
+              // holds a later frame, carries data-nomi-animates.
               if (!words.includes("no-run")) {
-                recorded.push({ pre: child, text: recordedOutput(node, i) ?? "" });
+                const { output, frame, later } = splitFrame(recordedOutput(node, i) ?? "");
+                if (frame !== null) props.dataNomiDraws = "1";
+                if (later !== null) props.dataNomiAnimates = "1";
+                recorded.push({ pre: child, text: output, frame });
               }
             }
           }
@@ -385,13 +636,25 @@ export default function rehypeShiki() {
     for (const edit of edits) {
       edit.parent.children[edit.index] = await highlight(edit.code, SHIKI_LANGS[edit.fence]);
     }
-    for (const { pre, text } of recorded) {
+    for (const { parent, index, pre, code, sections, output, frame } of views) {
+      const lesson = pre.properties.dataNomiLesson === "1" ? lessonAfter(parent, index) : null;
+      parent.children[index] = staticView(pre, code, sections, output, frame, lesson);
+    }
+    for (const { pre, text, frame } of recorded) {
       pre.children.push({
         type: "element",
         tagName: "span",
         properties: { hidden: true, dataNomiRecorded: "" },
         children: [{ type: "text", value: text }],
       });
+      if (frame !== null) {
+        pre.children.push({
+          type: "element",
+          tagName: "span",
+          properties: { hidden: true, dataNomiFrame: "", dataPagefindIgnore: "" },
+          children: [{ type: "text", value: frame }],
+        });
+      }
     }
   };
 }

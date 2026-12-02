@@ -123,7 +123,7 @@ function Install-Nomi {
 		}
 		# Setting a user variable through .NET tells running programs that
 		# the environment changed, so a terminal started from Explorer
-		# afterwards has the new PATH. This one is set and removed for that.
+		# afterward has the new PATH. This one is set and removed for that.
 		[Environment]::SetEnvironmentVariable('NOMI_INSTALL_PATH_CHANGED', '1', 'User')
 		[Environment]::SetEnvironmentVariable('NOMI_INSTALL_PATH_CHANGED', [NullString]::Value, 'User')
 	}

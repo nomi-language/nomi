@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -41,14 +42,40 @@ const (
 	// block's expect block, which it must have. A doctest runs it like any
 	// other block, and it combines with InfoError.
 	InfoManual = "manual"
-	// InfoLesson marks a First Steps task: one file holding the function
-	// the reader writes and the `test` blocks that check it. The tour runs
-	// it only on its Check button, and shows the ```nomi-hint and
-	// ```nomi-solution fences that follow it on request. A doctest requires
-	// the starter to fail a test, the solution (the same file, solved) to
-	// pass them all, and the two to hold the same tests. It has no
-	// `<!-- expect ... -->` block: the page shows nothing until a Check.
+	// InfoLesson marks a First Steps task: one file the reader finishes.
+	// The tour runs it only on its Check button (a goal lesson's on its
+	// picture's Run, which compares), and shows the ```nomi-hint fences
+	// that follow it (none, one or several, one at a time) and then its
+	// ```nomi-solution fence on request; the solution is the same file,
+	// solved. A lesson whose file holds `test` blocks is
+	// checked by them: a doctest requires the starter to fail a test, the
+	// solution to pass them all, and the two to differ in their code or in
+	// their tests, not both. A goal
+	// lesson, with no `test` block, draws: its Run compares the first frame
+	// the reader's program draws with the solution's, the goal, which the
+	// expect block after the solution's fence holds as a frame section, and
+	// when the goal moves, the reader's frame at a later tick with the
+	// solution's, which the section holds after FrameHeading's frame. A
+	// doctest requires the starter and the solution to draw different
+	// first frames or different later ones. A lesson has no
+	// `<!-- expect ... -->` block of its own unless
+	// its starter draws: the page shows nothing until a run.
 	InfoLesson = "lesson"
+	// InfoPredict marks a block whose output the reader predicts: the page
+	// shows its code and, in place of its output or picture, asks what it
+	// will do, and reveals the recorded output or picture when the reader
+	// presses Show me. Its editor takes edits after that. A doctest runs it
+	// like any other block, and it must have an expect block to reveal. It
+	// combines with a block that draws, and with none of InfoLesson,
+	// InfoError, InfoNoRun, InfoCompileOnly and InfoManual.
+	InfoPredict = "predict"
+	// InfoFrame marks a block whose frame, the lines every program has,
+	// the page draws muted: each line of an import declaration, the line
+	// that opens `fn main` and the line of the `end` that closes it (the
+	// lines highlight.FrameLines answers), so the eye goes to the lines
+	// inside main. It changes nothing a doctest runs, and combines with
+	// every other word. A block with it declares a `fn main`.
+	InfoFrame = "frame"
 	// InfoReadOnly, followed by a glob (`read-only:photos/*`), marks the
 	// data files the glob matches as files whose contents the program never
 	// reads: only their names matter to the example, so the tour shows them
@@ -72,7 +99,7 @@ type Tool struct {
 }
 
 // infoWords are the words a ```nomi-run fence may carry.
-var infoWords = []string{InfoError, InfoNoRun, InfoCompileOnly, InfoManual, InfoLesson}
+var infoWords = []string{InfoError, InfoNoRun, InfoCompileOnly, InfoManual, InfoLesson, InfoPredict, InfoFrame}
 
 // InfoWords answers the words a ```nomi-run fence may carry after its
 // language, for a message naming them.
@@ -104,7 +131,7 @@ func (b Block) CompilesOnly() bool {
 }
 
 // UnknownInfo answers the block's info words that are not InfoWords, so a
-// misspelt word fails a doctest instead of being dropped.
+// misspelled word fails a doctest instead of being dropped.
 func (b Block) UnknownInfo() []string {
 	var unknown []string
 	for _, w := range b.Info {
@@ -255,6 +282,59 @@ func Shown(output, failure string) string {
 		output += "\n"
 	}
 	return output + failure
+}
+
+// FrameHeading opens the frame section of a block that draws: its expect
+// block holds what the page shows in the output panel, then this line, then
+// the first frame the program presented: its stage, then one step per line
+// (stdcanvas.Frame.Text). The page shapes the block's picture to that
+// stage and draws that frame as the picture before any run, and its build
+// knows a block that draws by the section (rehype-shiki.mjs's
+// FRAME_HEADING, the same line). The section is the last line that reads
+// FrameHeading and the lines after it.
+//
+// A program still running at a later tick, an animation, holds a second
+// frame at the end of the section, after a line that reads
+// LaterFrameHeading (rehype-shiki.mjs's LATER_FRAME_HEADING): the frame it
+// showed at that tick (stdcanvas.Watch). The page gives an animation's
+// picture a time control, and for a goal lesson's goal the reader's frame
+// at that tick must match it too.
+const (
+	FrameHeading      = "first frame:"
+	LaterFrameHeading = "later frame:"
+)
+
+// WithFrame is shown, what the output panel shows, followed by the frame
+// section holding first, a frame's text, and later, the later frame's
+// text, or "" for none.
+func WithFrame(shown, first, later string) string {
+	if shown != "" && !strings.HasSuffix(shown, "\n") {
+		shown += "\n"
+	}
+	section := shown + FrameHeading + "\n" + first
+	if later == "" {
+		return section
+	}
+	if !strings.HasSuffix(section, "\n") {
+		section += "\n"
+	}
+	return section + LaterFrameHeading + "\n" + later
+}
+
+// SplitFrame answers an expect block's lines before its frame section, the
+// section's first frame and its later frame (nil for none), and whether it
+// has a section (WithFrame).
+func SplitFrame(expected []string) (shown, first, later []string, draws bool) {
+	for i := len(expected) - 1; i >= 0; i-- {
+		if expected[i] == FrameHeading {
+			first = expected[i+1:]
+			if j := slices.Index(first, LaterFrameHeading); j >= 0 {
+				first, later = first[:j], first[j+1:]
+			}
+			return expected[:i], first, later, true
+		}
+	}
+	return expected, nil, nil, false
 }
 
 // CheckOutput compares captured program output against expected lines. It is a

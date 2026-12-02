@@ -10,6 +10,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/textpos"
 	"github.com/nomi-language/nomi/internal/token"
 )
 
@@ -93,7 +94,7 @@ type lexedText struct {
 }
 
 func lex(content string) *lexedText {
-	return &lexedText{toks: lexer.Lex(content), lines: lineOffsets(content)}
+	return &lexedText{toks: lexer.Lex(content), lines: textpos.LineStarts(content)}
 }
 
 func (c *hintCollector) lexed() *lexedText {

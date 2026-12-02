@@ -13,22 +13,22 @@ Three words build bigger questions from smaller ones:
 A cinema gives a discount to children under 12 and to people 65 or older:
 
 ```nomi-run
-fn has_discount(age: Int) -> Bool
-    age < 12 or age >= 65
-end
-
 fn main()
     dbg has_discount(8)
     dbg has_discount(30)
     dbg has_discount(70)
     dbg not has_discount(30)
 end
+
+fn has_discount(age: Int) -> Bool
+    age < 12 or age >= 65
+end
 ```
 <!-- expect
-dbg line 6: has_discount(8) = True
-dbg line 7: has_discount(30) = False
-dbg line 8: has_discount(70) = True
-dbg line 9: not has_discount(30) = True
+dbg line 2: has_discount(8) = True
+dbg line 3: has_discount(30) = False
+dbg line 4: has_discount(70) = True
+dbg line 5: not has_discount(30) = True
 -->
 
 A function that answers a yes-or-no question gives back a `Bool`, and its

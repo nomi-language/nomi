@@ -19,7 +19,7 @@ import (
 // The rendering pin reads a fixture with NO assertions. That is the whole
 // reason `decimal_render.nomi` exists beside `decimal.nomi`: a test report
 // embeds the failing source LINE, which makes the blob a function of its
-// neighbours' comment lengths — the exact failure differential_test.go's own
+// neighbors' comment lengths — the exact failure differential_test.go's own
 // header records twice ("an absolute pin carried SSA NUMERALS"; "a fixture
 // asserted `observed.line == 27` about ITSELF"). A program's stdout is a
 // function of the rendering rules and nothing else.

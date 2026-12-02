@@ -103,7 +103,7 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 			return no()
 		}
 		// A tail that is another Iter (`[x, ..option]`) is made a List.
-		p, ok := bl.collectSpread(at, spreadPart{at: tail, v: v, k: tk}, listSpreadJoin)
+		p, ok := bl.collectSpread(at, spreadPart{at: tail, v: v, k: tk}, listSpreadJoin, want)
 		if !ok {
 			return no()
 		}
@@ -132,9 +132,10 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 // want, when it is a typed collection of shape's, is the kind of the
 // position the literal is lowered for. It types a literal the checker's
 // record does not: a copy the builder made of a literal (`Query[]` over its
-// list, `Json.Obj{}`'s anonymous map), which has no record, and a generic
-// struct's field default (`items: List<T> = []`), recorded in terms of the
-// struct's `T` and built for an instance.
+// list, `Json.Obj{}`'s anonymous map), which has no record. A literal
+// recorded in terms of a declaration's type parameters is typed by its
+// record inside the instance's frame: a generic function's body, and a
+// generic struct's field default (`items: List<T> = []`, declDefault).
 func (bl *irScalarBuilder) emptyLiteral(at ast.Node, shape spreadJoin, want kind) (ir.Temp, kind, bool, bool) {
 	k, ok := bl.literalKind(at, shape, want)
 	if !ok {
@@ -208,7 +209,7 @@ func irFullyTyped(k kind) bool {
 // position of kind want holds, where the two differ: a value of Infallible
 // retyped (neverAs), an embedded value widened into its `embeds` variant, a
 // value boxed into an interface or a conjunction, a record whose fields
-// enter by erasure, a collection or function relabelled to wider type
+// enter by erasure, a collection or function relabeled to wider type
 // arguments, a function adapted to wider parameters, a source viewed as an
 // `Iter`, and a value rebuilt at wider type arguments. Where have is want it
 // answers v unchanged.
@@ -462,7 +463,7 @@ func (bl *irScalarBuilder) bracketLit(t *ast.ListLit) (ir.Temp, kind, bool, bool
 		anon.TypeName = nil
 		return bl.attachedVariant(t, t.TypeName, &anon)
 	}
-	if d := bl.g.literalDistinct(t); d != nil && t.TypeName == nil {
+	if d := bl.g.literalDistinct(t); d != nil {
 		anon := *t
 		return bl.compositeDistinctMake(t, []ast.Node{&anon}, d)
 	}
@@ -486,7 +487,7 @@ func (bl *irScalarBuilder) bracketLitOf(t *ast.ListLit, want kind) (ir.Temp, kin
 		// `[x, ..xs]`: the elements consed onto the spread.
 		return bl.listMakeOf(t, t.Items, t.Spreads[0].Head, want)
 	}
-	return bl.listSpreadLit(t)
+	return bl.listSpreadLit(t, want)
 }
 
 // lowerItemsAt lowers a collection literal's items, left to right, each

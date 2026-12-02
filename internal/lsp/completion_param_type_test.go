@@ -91,16 +91,6 @@ func TestCompletion_ParamTypeFromAPrefix(t *testing.T) {
 	}
 }
 
-func TestSnakeCase(t *testing.T) {
-	for typeName, want := range map[string]string{
-		"Game": "game", "UserId": "user_id", "HTTPClient": "http_client", "Utf8Text": "utf8_text", "IO": "io",
-	} {
-		if got := snakeCase(typeName); got != want {
-			t.Errorf("snakeCase(%q) = %q, want %q", typeName, got, want)
-		}
-	}
-}
-
 func TestCompletion_ParamTypeImported(t *testing.T) {
 	dir := writeProject(t, map[string]string{
 		"world.nomi": "pub struct Monster\n    name: String\nend\n",

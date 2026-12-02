@@ -268,7 +268,11 @@ func (bl *irScalarBuilder) distinctMakeOf(at ast.Node, args []ast.Node, d *typeD
 // tuple inner, and `Headers({...})` over a map inner: the inner value,
 // built at the declared inner type, wrapped by MakeDistinct. The named
 // literals `Headers{...}` and `Path[...]` reach it through attachedVariant
-// as the call of the constructor on the anonymous literal.
+// as the call of the constructor on the anonymous literal, and an enum
+// that embeds a distinct builds it here in each form, a scalar's
+// `Session.UserId("alice")` included (variantCallOf). The value is marked
+// a pure construction when its inner value has no effect, so widening it
+// into a variant forces no copy (effectFree).
 func (bl *irScalarBuilder) compositeDistinctMake(at ast.Node, args []ast.Node, d *typeDef) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	var inner ast.Node
@@ -277,20 +281,28 @@ func (bl *irScalarBuilder) compositeDistinctMake(at ast.Node, args []ast.Node, d
 		inner = args[0]
 	case len(args) >= 2 && d.inner.tag == tagTuple:
 		// `Pair(1, "x")`: the elements of the tuple the distinct wraps.
-		line, col := nodePos(at)
-		inner = &ast.TupleLit{Items: args, Line: line, Col: col}
+		inner = tupleOfArgs(at, args)
 	default:
 		return no()
 	}
-	src, _, _, ok := bl.lowerWant(inner, d.inner)
+	src, _, pure, ok := bl.lowerWant(inner, d.inner)
 	if !ok {
 		return no()
 	}
 	m := ir.NewMakeDistinct(bl.g.irNodePos(at), bl.f.NewTemp(), bl.g.irTypeSym(d), src)
 	bl.b.Append(m)
 	out := named(d)
-	bl.side(m.Dst(), irScalarSide{k: out})
+	bl.side(m.Dst(), irScalarSide{k: out, pureMake: pure})
 	return m.Dst(), out, false, true
+}
+
+// tupleOfArgs is the tuple a call at `at` builds from args, its elements:
+// `Pair(1, "x")` over `type Pair (Int, String)`, and `Asc(1, 2)` over a
+// subtype of a tuple. The checker typed the arguments and no tuple, so the
+// tuple is lowered at the kind its position wants (tupleMakeWant).
+func tupleOfArgs(at ast.Node, args []ast.Node) *ast.TupleLit {
+	line, col := nodePos(at)
+	return &ast.TupleLit{Items: args, Line: line, Col: col}
 }
 
 // distinctProjection reads the value a wrapping distinct holds, as an

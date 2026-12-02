@@ -79,7 +79,7 @@ func TestStdEnumSpecOfSymbolChecksBothHalves(t *testing.T) {
 	}, {
 		// A name std has no row for at all.
 		name:   "an unrelated enum",
-		sym:    &analysis.Symbol{Name: "Red", Type: &analysis.EnumType{Origin: "main", Name: "Colour"}},
+		sym:    &analysis.Symbol{Name: "Red", Type: &analysis.EnumType{Origin: "main", Name: "Color"}},
 		decl:   roundingDecl,
 		anchor: false,
 	}}

@@ -9,9 +9,9 @@ import (
 // the value it takes apart and recorded the type of that value
 // (analysis.FileAnalysis.PatternTypes) and, for a head that names a
 // variant, which variant (PatternVariants). The builder reads both: the
-// kind a destructuring parameter takes, whether a head names its value's
-// distinct type, and which variant of the subject's enum an arm tests. It
-// looks no pattern's head up by name.
+// kind a destructuring parameter takes, whether a head names a subtype and
+// tests its rules (SubtypePatterns), and which variant of the subject's enum
+// an arm tests. It looks no pattern's head up by name.
 
 // patternKind is the kind of the value pat matches: the projection of the
 // type the checker recorded for it. ok is false where the checker
@@ -28,16 +28,13 @@ func (g *gen) patternKind(pat ast.Node) (kind, bool) {
 	return g.project(t), true
 }
 
-// patternNamesSubtype reports whether pat's head names a subtype (spec §4
-// *Subtypes*), `Port(n)`: the checker recorded the subtype as the type pat
-// matches.
-func (g *gen) patternNamesSubtype(pat *ast.EnumPattern) bool {
-	fa := g.srcFA()
-	if fa == nil {
-		return false
-	}
-	dt, ok := fa.PatternTypes[pat].(*analysis.DistinctType)
-	return ok && dt.Subtype
+// subtypePattern is the checker's record of pat as a pattern whose head
+// names a subtype (spec §4 *Subtype patterns*), `Port(n)` or `Short[a, ..]`:
+// the subtype, and whether the pattern tests its rules
+// (analysis.FileAnalysis.SubtypePatterns). named is false for any other
+// pattern.
+func (g *gen) subtypePattern(pat ast.Node) (sp analysis.SubtypePattern, named bool) {
+	return g.srcFA().SubtypePattern(pat)
 }
 
 // patternVariant is the declared name of the variant head, a pattern's

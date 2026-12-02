@@ -11,10 +11,10 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: spiral_matrix.nomi
-//# A square matrix of the numbers from 1 up, spiralling clockwise inwards.
+//# A square matrix of the numbers from 1 up, spiraling clockwise inward.
 
 /// The `size` by `size` grid holding 1 to `size * size`, starting at the top
-/// left corner and spiralling clockwise inwards.
+/// left corner and spiraling clockwise inward.
 pub fn spiral_matrix(size: NonNegativeInt) -> Vector<Vector<Int>>
     empty_row = Iter.repeat(0) |> Iter.take(size) |> Iter.to_vector()
     grid = Iter.repeat(empty_row) |> Iter.take(size) |> Iter.to_vector()

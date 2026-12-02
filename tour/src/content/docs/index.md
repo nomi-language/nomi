@@ -117,13 +117,6 @@ struct Order
     paid:  Bool
 end
 
-fn total_paid(orders: List<Order>) -> Int
-    orders
-    |> Iter.filter(.paid)
-    |> Iter.map(.price)
-    |> Iter.sum()
-end
-
 fn main()
     cart = [
         Order{price: 4, paid: True},
@@ -138,10 +131,17 @@ fn main()
     dbg total_paid(cart)
     dbg total_paid(settled)
 end
+
+fn total_paid(orders: List<Order>) -> Int
+    orders
+    |> Iter.filter(.paid)
+    |> Iter.map(.price)
+    |> Iter.sum()
+end
 ```
 <!-- expect
-dbg line 24: total_paid(cart) = 4
-dbg line 25: total_paid(settled) = 13
+dbg line 17: total_paid(cart) = 4
+dbg line 18: total_paid(settled) = 13
 -->
 
 </div>
@@ -164,13 +164,6 @@ keeping the total so far. `return` leaves a function early.
 </div>
 
 ```nomi-run
-fn label(price: Int) -> String
-    if price == 0 then return "free"
-    if price > 100 then return "expensive"
-
-    "fair"
-end
-
 fn main()
     prices = [30, 0, 50, 40, 20]
 
@@ -185,11 +178,18 @@ fn main()
     dbg label(0)
     dbg label(250)
 end
+
+fn label(price: Int) -> String
+    if price == 0 then return "free"
+    if price > 100 then return "expensive"
+
+    "fair"
+end
 ```
 <!-- expect
-dbg line 18: spent = 80
-dbg line 19: label(0) = "free"
-dbg line 20: label(250) = "expensive"
+dbg line 11: spent = 80
+dbg line 12: label(0) = "free"
+dbg line 13: label(250) = "expensive"
 -->
 
 </div>
@@ -264,6 +264,11 @@ enum Payment
     Cash
 end
 
+fn main()
+    dbg describe(.Card("4242"))
+    dbg describe(.Transfer("Acme", 5))
+end
+
 fn describe(payment: Payment) -> String
     case payment
         .Card(last4)                        -> "card ${last4}"
@@ -271,15 +276,10 @@ fn describe(payment: Payment) -> String
         .Transfer(bank, _)                  -> "from ${bank}"
     end
 end
-
-fn main()
-    dbg describe(.Card("4242"))
-    dbg describe(.Transfer("Acme", 5))
-end
 ```
 <!-- expect
-main.nomi:8:5: non-exhaustive case on Payment: missing Cash
-main.nomi:8:5: help: add an arm for each missing variant, or a `_` arm
+main.nomi:13:5: non-exhaustive case on Payment: missing Cash
+main.nomi:13:5: help: add an arm for each missing variant, or a `_` arm
 -->
 
 </div>
@@ -292,7 +292,7 @@ main.nomi:8:5: help: add an arm for each missing variant, or a `_` arm
 
 ## A type can carry its rule
 
-A [`subtype`](/structs-enums-distinct/#subtypes) is the values of another
+A [`subtype`](/validated-types-and-subtypes/#subtypes) is the values of another
 type that a rule allows. A literal is checked when the program compiles:
 change `8080` to `0` and it won't run. A value known only when the program
 runs, such as text a user typed, goes through `try_from`, which gives back
@@ -307,6 +307,12 @@ that cannot be zero, so `share` needs no check of its own.
 ```nomi-run
 subtype Port Int when fn p -> p >= 1 and p <= 65535
 
+fn main()
+    dbg serve(8080)
+    dbg port_from("70000")
+    dbg share(120, 4)
+end
+
 fn serve(port: Port) -> String
     "listening on ${port}"
 end
@@ -318,17 +324,11 @@ end
 fn share(total: Int, people: PositiveInt) -> Int
     total / people
 end
-
-fn main()
-    dbg serve(8080)
-    dbg port_from("70000")
-    dbg share(120, 4)
-end
 ```
 <!-- expect
-dbg line 16: serve(8080) = "listening on 8080"
-dbg line 17: port_from("70000") = None
-dbg line 18: share(120, 4) = 30
+dbg line 4: serve(8080) = "listening on 8080"
+dbg line 5: port_from("70000") = None
+dbg line 6: share(120, 4) = 30
 -->
 
 </div>
@@ -366,22 +366,22 @@ fn boot() -> Result<Shop, String>
     Ok(Shop{tax_percent: 8, currency: "USD"})
 end
 
-fn price_tag(price: Int) -> String
-    total = price + price * Shop.tax_percent / 100
-
-    "${total} ${Shop.currency}"
-end
-
 fn main()
     dbg price_tag(200)
 
     with Shop.tax_percent = 20
     dbg price_tag(200)
 end
+
+fn price_tag(price: Int) -> String
+    total = price + price * Shop.tax_percent / 100
+
+    "${total} ${Shop.currency}"
+end
 ```
 <!-- expect
-dbg line 17: price_tag(200) = "216 USD"
-dbg line 20: price_tag(200) = "240 USD"
+dbg line 11: price_tag(200) = "216 USD"
+dbg line 14: price_tag(200) = "240 USD"
 -->
 
 </div>
@@ -416,6 +416,10 @@ import
     std::io
 end
 
+fn main()
+    io.print("${discount(200, True)} ${saved_rate()}")
+end
+
 fn discount(price: Int, loyal: Bool) -> Int
     if loyal then price * 9 / 10 else price
 end
@@ -427,10 +431,6 @@ fn saved_rate() -> String
     |> String.trim()
 end
 
-fn main()
-    io.print("${discount(200, True)} ${saved_rate()}")
-end
-
 // FILE: nomi.toml
 [package]
 name = "pricing"
@@ -440,9 +440,9 @@ entry_points = ["main"]
 effects = ["std::io"]
 ```
 <!-- expect
-main.nomi:12:8: this package's own code has the effect std::fs, and [effects.self] allows it only std::io
-main.nomi:12:8: help: reached from `main`; `main` calls `saved_rate`
-main.nomi:12:8: help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+main.nomi:16:8: this package's own code has the effect std::fs, and [effects.self] allows it only std::io
+main.nomi:16:8: help: reached from `main`; `main` calls `saved_rate`
+main.nomi:16:8: help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
 -->
 
 </div>

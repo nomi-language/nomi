@@ -26,9 +26,12 @@ type keptBuild struct {
 	// which decide its runner (runners.Variant).
 	Reactor  bool
 	Families []string
-	// Decls and LocaleFiles are --web's nomi.d.ts and locale files.
+	// Decls and LocaleFiles are --web's nomi.d.ts and locale files, and
+	// Draws says its page has a canvas: the program reaches the display
+	// class.
 	Decls       string
 	LocaleFiles map[string][]byte
+	Draws       bool
 	// Notes is what the build wrote on stderr while it made the image (a
 	// web build's note about files), which a hit writes again.
 	Notes string
@@ -126,6 +129,7 @@ func buildInProcess(b buildArgs, absPath string, stderr io.Writer, cache *vmhost
 	}
 	if b.web {
 		k.Decls = p.WebDeclarations()
+		k.Draws = p.Uses(vmhost.ClassDisplay, true)
 	}
 	if !b.noVM {
 		k.Families = p.UsesFamilies(b.web || k.Reactor)

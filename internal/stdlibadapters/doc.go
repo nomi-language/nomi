@@ -3,7 +3,7 @@
 // two lists that calls the row's Go function with rt values and no
 // reflection. Funcs rows are the Go-backed modules (std/calendar,
 // std/random, std/regex), whose adapters recover a panic into the
-// marshaller's error text; RtFuncs rows are rt's primitives, whose adapters
+// marshaler's error text; RtFuncs rows are rt's primitives, whose adapters
 // let a panic unwind to the engine (see stdlibbindings.Binding.PanicsPropagate).
 //
 // adapters_gen.go is generated from two inputs and nothing else: the binding

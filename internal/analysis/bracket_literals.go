@@ -19,11 +19,27 @@ import (
 // recorded on the node (ast.ListLit.Kind) for the IR builder. A brace
 // literal is a map or a struct by its first entry, which the parser reads;
 // `Name{}` is decided here, by what Name declares (checkEmptyNamedMap).
+// The collection a type is built on is the base at the end of what it
+// wraps (subtypeBaseOf): a List for `type Ids NonEmptyList<Int>`. A
+// literal that builds a subtype, or a type with a rule in its chain, is
+// checked against the rules when the program is compiled
+// (checkCollectionSubtypeLit).
 //
 // A list and a map literal have no named form, since the unnamed literal
 // is one already: `List[1]`, `Map{"a" => 1}` and `Map{}` are each an error
 // whose fix removes the name (reportNamedLit), and each is checked as the
 // unnamed literal it would be.
+//
+// A subtype of a collection takes the named form too, and adds no type to
+// build: its value is its base's. `Short[1, 2]` and `Scores{"a" => 1}` with
+// `Short` and `Scores` subtypes of a list and a map are each the unnamed
+// literal where the subtype is expected (subtypeHead), and `Scores{}` is
+// the empty map as a Scores, each checked against the subtype's rules as
+// the unnamed literal is there. A subtype of a `type` over a collection
+// is written the same ways and builds that type's value, since its value
+// is the type's (literalShapeOf, buildsDistinct). A subtype of a struct
+// takes the struct's brace literal the same way, `Right{x: 1}`
+// (checkStructLit).
 
 // stdShapeHeadName reports whether te is written as one of the std
 // collections a literal may name: `List`, `Vector`, `Set` or `Map`.
@@ -83,7 +99,7 @@ func (c *checker) seqKindExpected(expected Type) (kind ast.SeqKind, target *Dist
 		return ast.SeqSet, nil, t
 	}
 	if dt, ok := t.(*DistinctType); ok && c.buildsDistinct(dt) {
-		if in := resolveTypeVar(literalInnerOf(dt)); isVectorType(in) || isSetType(in) || isListType(in) {
+		if in := resolveTypeVar(literalShapeOf(dt)); isVectorType(in) || isSetType(in) || isListType(in) {
 			return seqKindOf(in), dt, in
 		}
 	}
@@ -110,16 +126,6 @@ func (c *checker) distinctLiteralType(target Type, inner, ty Type) Type {
 	return target
 }
 
-// literalInnerOf is the collection an unnamed literal builds where dt is
-// expected: dt's inner type, or for a subtype the base at the end of its
-// chain, so `[1, 2]` builds a subtype of a subtype of a List.
-func literalInnerOf(dt *DistinctType) Type {
-	if subtypeOf(dt) != nil {
-		return SubtypeBase(dt)
-	}
-	return distinctInnerOf(dt)
-}
-
 // shapeHeadSubtype is the subtype a literal headed by a std collection's
 // name (`Vector[x]`) builds where expected is one, or nil.
 // The head names the base the literal builds; a subtype of it is that
@@ -135,57 +141,104 @@ func (c *checker) shapeHeadSubtype(expected Type) *DistinctType {
 }
 
 // buildsDistinct reports whether an unnamed literal here may build dt:
-// it is not opaque, or this is its defining file.
+// it is not opaque, or this is its defining file. A literal of a subtype
+// of a `type` builds that type (distinctBaseOf), so the type decides.
 func (c *checker) buildsDistinct(dt *DistinctType) bool {
+	if base := distinctBaseOf(dt); base != nil {
+		dt = base
+	}
 	return !dt.Opaque || c.fa != nil && c.fa.inside(dt.OwningSourceFile)
+}
+
+// namedHead is what te, the name in front of a literal at line:col, heads,
+// without reporting anything about it: built is the shape the literal's
+// elements build, a variant's payload, or what a literal of a distinct
+// type or a subtype is written as (literalShapeOf), and subtype is the
+// subtype te names, nil for any other name. built is nil when te names
+// none of them.
+func (c *checker) namedHead(te ast.TypeExpr, line, col int) (built Type, subtype *DistinctType) {
+	payload, dt := c.headNames(te, line, col)
+	if dt == nil {
+		return payload, nil
+	}
+	return literalShapeOf(dt), subtypeOf(dt)
+}
+
+// headNames is what te, the name in front of a literal at line:col,
+// names, without reporting anything about it: a variant, payload its
+// payload, or a distinct type or subtype with a value, named. Both are nil
+// for any other name.
+func (c *checker) headNames(te ast.TypeExpr, line, col int) (payload Type, named *DistinctType) {
+	mark, undeterminedMark := len(c.errors), len(c.undetermined)
+	defer func() { c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark] }()
+	et, payload, head, ok := c.literalHead(te, line, col)
+	if !ok {
+		return nil, nil
+	}
+	if et != nil {
+		return payload, nil
+	}
+	dt, ok := head.(*DistinctType)
+	if !ok || dt.Inner == nil {
+		return nil, nil
+	}
+	return nil, dt
 }
 
 // namedSeqKind is the kind of the collection the type or variant a named
 // bracket literal heads is built on, a List when the name says nothing
 // (its check reports why).
 func (c *checker) namedSeqKind(n *ast.ListLit) ast.SeqKind {
-	mark, undeterminedMark := len(c.errors), len(c.undetermined)
-	defer func() { c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark] }()
-	et, payload, _, ok := c.resolveVariantPrefixInValuePos(n.TypeName, n.Line, n.Col)
-	if !ok {
-		return ast.SeqList
-	}
-	if et != nil {
-		return seqKindOf(payload)
-	}
-	if dt, ok := c.reg.Lookup(n.TypeName.TypeString()).(*DistinctType); ok && dt.Inner != nil {
-		return seqKindOf(dt.Inner)
+	if built, _ := c.namedHead(n.TypeName, n.Line, n.Col); built != nil {
+		return seqKindOf(built)
 	}
 	return ast.SeqList
 }
 
 func isMapType(t Type) bool { _, ok := resolveTypeVar(t).(*MapType); return ok }
 
+// isSeqType reports whether t is a List, a Vector or a Set.
+func isSeqType(t Type) bool { return isListType(t) || isVectorType(t) || isSetType(t) }
+
 // namedIsMap reports whether te, the name of an empty brace literal
-// `Name{}`, names std's `Map`, a distinct type over a map or a variant
-// whose payload is one, without reporting anything about it.
+// `Name{}`, names std's `Map`, a distinct type over a map, a subtype of
+// one or a variant whose payload is one, without reporting anything about
+// it.
 func (c *checker) namedIsMap(te ast.TypeExpr, line, col int) bool {
 	if c.stdShapeHead(te) {
 		return te.TypeString() == "Map"
 	}
-	mark, undeterminedMark := len(c.errors), len(c.undetermined)
-	defer func() { c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark] }()
-	et, payload, _, ok := c.resolveVariantPrefixInValuePos(te, line, col)
-	if !ok {
-		return false
+	built, _ := c.namedHead(te, line, col)
+	return built != nil && isMapType(built)
+}
+
+// subtypeHead is the subtype te, the name in front of a literal at
+// line:col, names when the subtype's base has the literal's shape (fits),
+// or nil. Such a literal is the unnamed one where that subtype is
+// expected. A subtype of another shape is reported as any type the literal
+// does not fit.
+func (c *checker) subtypeHead(te ast.TypeExpr, line, col int, fits func(Type) bool) *DistinctType {
+	if built, dt := c.namedHead(te, line, col); dt != nil && fits(built) {
+		return dt
 	}
-	if et != nil {
-		return isMapType(payload)
-	}
-	dt, ok := c.reg.Lookup(te.TypeString()).(*DistinctType)
-	return ok && dt.Inner != nil && isMapType(dt.Inner)
+	return nil
+}
+
+// refuseOpaqueBase reports, at line:col, a literal headed by the subtype
+// dt's name when it would build an opaque `type` this file may not build:
+// a subtype of a `type` is written as that type's literal, which builds
+// the type's value (distinctBaseOf). It answers whether it did.
+func (c *checker) refuseOpaqueBase(dt *DistinctType, line, col int) bool {
+	base := distinctBaseOf(dt)
+	return base != nil && c.refuseOpaqueConstruction(line, col, base, "")
 }
 
 // checkEmptyNamedMap types `Name{}` when Name is a type over a map: the
 // declaration, not the tokens, says that the braces hold no fields of a
-// struct but the entries of an empty map. ok is false for any other
+// struct but the entries of an empty map. expected is the type the
+// literal's position expects, nil for none. ok is false for any other
 // literal, which is a struct's.
-func (c *checker) checkEmptyNamedMap(n *ast.StructLit) (Type, bool) {
+func (c *checker) checkEmptyNamedMap(n *ast.StructLit, expected Type) (Type, bool) {
 	if n.TypeName == nil || len(n.Fields) > 0 || len(n.Positional) > 0 || n.Spread != nil || !c.namedIsMap(n.TypeName, n.Line, n.Col) {
 		return nil, false
 	}
@@ -194,11 +247,15 @@ func (c *checker) checkEmptyNamedMap(n *ast.StructLit) (Type, bool) {
 		c.reportNamedLit(n.TypeName, "map", &ast.MapLit{})
 		return &MapType{Key: c.freshTypeVar(), Val: c.freshTypeVar()}, true
 	}
-	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, n.TypeName.TypeString()+"{}", "map", "Map<K, V>", isMapType, true)
+	// The instance its position expects, as any named literal builds
+	// (distinctTarget): an empty map has no entry to solve an argument.
+	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, n.TypeName.TypeString()+"{}", "map", "Map<K, V>", isMapType, expected)
 	if !ok {
 		return nil, true
 	}
-	return c.shapeTargetResult(t), true
+	// The empty map of a type with a rule in its chain is a literal of
+	// it, checked as `Kvs{"a" => 1}` is.
+	return c.checkCollectionSubtypeLit(n, c.shapeTargetResult(t)), true
 }
 
 // checkBracketLit types a bracket literal where expected is the type its
@@ -250,7 +307,7 @@ func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 			if dt := c.shapeHeadSubtype(expected); dt != nil {
 				// `Vector[x]` where a NonEmptyVector is expected builds it,
 				// as `[x]` does: a subtype's value is one of its base.
-				if in := resolveTypeVar(literalInnerOf(dt)); seqKindOf(in) == n.Kind && (isListType(in) || isVectorType(in) || isSetType(in)) {
+				if in := resolveTypeVar(subtypeBaseOf(dt)); seqKindOf(in) == n.Kind && (isListType(in) || isVectorType(in) || isSetType(in)) {
 					ty := c.checkSeqLit(n, n.Kind, in)
 					if ty == nil {
 						return nil
@@ -260,14 +317,24 @@ func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 			}
 			return c.checkSeqLit(n, n.Kind, expected)
 		}
-		n.Kind = c.namedSeqKind(n)
-		switch n.Kind {
-		case ast.SeqVector:
-			return c.checkNamedVectorLit(n)
-		case ast.SeqSet:
-			return c.checkNamedSetLit(n)
+		dt := c.subtypeHead(n.TypeName, n.Line, n.Col, isSeqType)
+		if dt == nil {
+			n.Kind = c.namedSeqKind(n)
+			switch n.Kind {
+			case ast.SeqVector:
+				return c.checkNamedVectorLit(n, expected)
+			case ast.SeqSet:
+				return c.checkNamedSetLit(n, expected)
+			}
+			return c.checkNamedListLit(n, expected)
 		}
-		return c.checkListLit(n)
+		// `Short[1, 2]` is `[1, 2]` where a Short is expected.
+		n.ShapeHead = true
+		if c.refuseOpaqueBase(dt, n.Line, n.Col) {
+			c.checkSeqLit(n, ast.SeqList, nil)
+			return nil
+		}
+		expected = c.freshDistinct(dt, expected)
 	}
 	kind, target, inner := c.seqKindExpected(expected)
 	if kind == ast.SeqList && target == nil && len(n.Spreads) > 0 && !isListType(expected) {

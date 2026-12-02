@@ -82,11 +82,18 @@ func (p *Program) checkSubtypes(m *vm.Machine) (frontend.Diagnostics, error) {
 		}
 	}
 	var out frontend.Diagnostics
-	impure := map[string]bool{}
-	// A rule refused here is not reported again at each literal of it.
+	// A rule refused here is not reported again at each literal of it: the
+	// declaration's key (irbuild.SubtypeRuleSite.Key) is the key of every
+	// literal's step of it.
+	refused := map[string]bool{}
+	refuse := func(rule irbuild.SubtypeRuleSite) {
+		if rule.Key != "" {
+			refused[rule.Key] = true
+		}
+	}
 	for _, rule := range p.res.SubtypeRules {
 		unchecked := rule.Unchecked
-		if unchecked == "" && rule.Key == "" && funcs[rule.TryFrom] == nil {
+		if unchecked == "" && rule.TryFrom != "" && funcs[rule.TryFrom] == nil {
 			unchecked = fmt.Sprintf("could not be found (%s)", rule.TryFrom)
 		}
 		if unchecked != "" {
@@ -95,10 +102,8 @@ func (p *Program) checkSubtypes(m *vm.Machine) (frontend.Diagnostics, error) {
 			d.Hints = append(d.Hints, internalCheckHint)
 			d.Code = UncheckedSubtypeCode
 			out = append(out, d)
-			impure[rule.TryFrom] = true
-			if rule.Key != "" {
-				impure[rule.Key] = true
-			}
+			// Not refused: each literal of it reports its own lost check,
+			// so no literal is let through unchecked.
 			continue
 		}
 		var checks []*ir.Func
@@ -153,21 +158,15 @@ func (p *Program) checkSubtypes(m *vm.Machine) (frontend.Diagnostics, error) {
 		default:
 			continue
 		}
-		impure[rule.TryFrom] = true
-		if rule.Key != "" {
-			impure[rule.Key] = true
-		}
+		refuse(rule)
 		d := frontend.NewDiagnostic(rule.Path, p.sources[rule.Path], rule.Line, rule.Col, msg)
 		d.Hints = append(d.Hints, hint)
 		d.Code = code
 		out = append(out, d)
 	}
 	for _, site := range p.res.Subtypes {
-		if len(site.Steps) > 0 {
-			last := site.Steps[len(site.Steps)-1]
-			if last.TryFrom != "" && impure[last.TryFrom] || last.Key != "" && impure[last.Key] {
-				continue
-			}
+		if len(site.Steps) > 0 && refused[site.Steps[len(site.Steps)-1].Key] {
+			continue
 		}
 		d, failed, err := p.checkSubtype(m, funcs, site)
 		if err != nil {
@@ -219,6 +218,14 @@ func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site ir
 		if found := m.Unretained([]*ir.Func{site.Build}, nil); len(found) > 0 {
 			return unrunnable(found)
 		}
+		// A literal's value is constants, typed literals and, for a struct
+		// literal that leaves a field out, the field's default, which is any
+		// expression: one the compiler cannot evaluate to the value the
+		// program will build is no literal.
+		if why := defaultNotConstant(p, m.Effects(site.Build)); why != "" {
+			return fail(fmt.Sprintf("this %s literal cannot be checked when the program is compiled: it leaves out a field whose default %s", site.Type, why),
+				"write the field as a literal, or build the value with `"+tryFromOwner(site.Type)+".try_from(...)`")
+		}
 		rec, err := m.Evaluate(context.Background(), site.Build, nil, vm.Limits{Steps: literalSteps})
 		if err != nil {
 			failure, _ := programFailure(err)
@@ -236,7 +243,14 @@ func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site ir
 		}
 		arg = rec
 	}
-	for _, step := range site.Steps {
+	whole := site
+	for _, step := range whole.Steps {
+		// A step of the subtype the literal's head names is reported as a
+		// literal of that subtype, which is what it is written as.
+		site := whole
+		if step.Of != "" {
+			site.Type, site.Wraps = step.Of, false
+		}
 		f := funcs[step.TryFrom]
 		args := []any{arg}
 		if step.Check != nil {
@@ -297,25 +311,17 @@ func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site ir
 					msg = fmt.Sprintf("%s is not %s: %s is a subtype of %s, and %s's rule `%s` is false",
 						site.Text, notA(site, step), member, chain, step.Type, step.Rule)
 				}
+			} else if site.Compound && step.Type != site.Type && slices.Contains(step.Wrapping, true) {
+				// A type on the way wraps the next, so step's type is no
+				// supertype of the literal's: the path says what it is.
+				msg = fmt.Sprintf("this %s literal breaks the rule of %s: %s, and its rule `%s` is false", site.Type, step.Type, pathTo(site, step), step.Rule)
 			} else if site.Compound && step.Type != site.Type {
 				msg = fmt.Sprintf("this %s literal breaks the rule of %s, a supertype of it: `%s` is false", site.Type, step.Type, step.Rule)
 			} else if site.Compound {
 				msg = fmt.Sprintf("this %s literal breaks its rule: `%s` is false", site.Type, step.Rule)
 			} else if step.Type != site.Type {
-				path := site.Type
-				link := " is a subtype of "
-				for i, v := range step.Via {
-					if i == 0 && site.Wraps {
-						path += " wraps " + v + ", which"
-						continue
-					}
-					path += link + v + ", which"
-				}
-				if site.Wraps && len(step.Via) == 0 {
-					link = " wraps "
-				}
-				msg = fmt.Sprintf("%s is not %s: %s%s%s, and %s's rule `%s` is false",
-					site.Text, notA(site, step), path, link, step.Type, step.Type, step.Rule)
+				msg = fmt.Sprintf("%s is not %s: %s, and %s's rule `%s` is false",
+					site.Text, notA(site, step), pathTo(site, step), step.Type, step.Rule)
 			}
 			if members := intersectionMembers(site.Type); len(members) > 1 && !site.Wraps {
 				// An intersection has no `try_from` of its own: a value is
@@ -334,6 +340,45 @@ func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site ir
 		}
 	}
 	return d, false, nil
+}
+
+// defaultNotConstant says why the value of a literal whose build reaches
+// found is not one the compiler can evaluate when it builds the program:
+// it has effects, reads an app field, or reads a hash that differs between
+// runs. Only the default of a field a struct literal leaves out reaches
+// any of them. Empty when the value is the same in every run.
+func defaultNotConstant(p *Program, found vm.Effects) string {
+	switch {
+	case len(found.Effects) > 0:
+		return fmt.Sprintf("has effects (%s)", strings.Join(found.Effects, "; "))
+	case len(found.AppFields) > 0:
+		return fmt.Sprintf("reads %s, which exists only while the program runs", quotedNames(p.appFieldNames(found.AppFields)))
+	case len(found.Seeded) > 0:
+		return fmt.Sprintf("reads a hash, which differs between runs (%s)", strings.Join(found.Seeded, "; "))
+	}
+	return ""
+}
+
+// pathTo spells how the literal's type reaches step's, the type whose
+// rule it broke, through the types between them (step.Via): "Positive is
+// a subtype of NonNegative", for a `type` over a subtype "UserId wraps
+// PositiveInt, which is a subtype of NonZeroInt", for a `type` over a
+// `type` "F wraps E, which wraps Short", and for a subtype of a `type`
+// over a struct "Low is a subtype of Held, which wraps Span". A type of the
+// path that step.Wrapping marks wraps the next.
+func pathTo(site irbuild.SubtypeSite, step irbuild.SubtypeSiteStep) string {
+	path := site.Type
+	for i, next := range append(slices.Clone(step.Via), step.Type) {
+		if i > 0 {
+			path += ", which"
+		}
+		if i < len(step.Wrapping) && step.Wrapping[i] {
+			path += " wraps " + next
+		} else {
+			path += " is a subtype of " + next
+		}
+	}
+	return path
 }
 
 // holdsTypedLiteral reports whether a typed literal the program checks

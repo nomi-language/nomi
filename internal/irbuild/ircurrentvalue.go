@@ -269,7 +269,7 @@ func patchHasHole(lit *ast.StructLit) bool {
 // first: the base, then the elements as a set literal, then
 // `Set.union(base, literal)`, so the base's elements keep their places and
 // new ones follow, as Map.merge orders a map's keys.
-func (bl *irScalarBuilder) setUpdate(t *ast.ListLit) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) setUpdate(t *ast.ListLit, want kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	spread := t.Spreads[0].Head
 	base, bk, _, ok := bl.lower(spread)
@@ -277,7 +277,7 @@ func (bl *irScalarBuilder) setUpdate(t *ast.ListLit) (ir.Temp, kind, bool, bool)
 		return no()
 	}
 	// A base that is another Iter (`[..option, x]`) is made a Set.
-	p, ok := bl.collectSpread(t, spreadPart{at: spread, v: base, k: bk}, setSpreadJoin)
+	p, ok := bl.collectSpread(t, spreadPart{at: spread, v: base, k: bk}, setSpreadJoin, want)
 	if !ok {
 		return no()
 	}
@@ -375,7 +375,7 @@ func (bl *irScalarBuilder) structUpdateHoles(t *ast.Call, ops structUpdateArgs, 
 // `Vector.concat([x], v)`, where v is the spread, or the vector a bare `..`
 // stands for. The spread is lowered before the elements, as a list spread's
 // tail is. An empty spread (`[..[], x]`) takes the elements' kind.
-func (bl *irScalarBuilder) vectorUpdate(t *ast.ListLit) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) vectorUpdate(t *ast.ListLit, want kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	spread := t.Spreads[0].Head
 	spreadLast := t.Spreads[0].At > 0
@@ -384,7 +384,7 @@ func (bl *irScalarBuilder) vectorUpdate(t *ast.ListLit) (ir.Temp, kind, bool, bo
 		return no()
 	}
 	// A spread that is another Iter (`[x, ..option]`) is made a Vector.
-	p, ok := bl.collectSpread(t, spreadPart{at: spread, v: base, k: bk}, vectorSpreadJoin)
+	p, ok := bl.collectSpread(t, spreadPart{at: spread, v: base, k: bk}, vectorSpreadJoin, want)
 	if !ok {
 		return no()
 	}

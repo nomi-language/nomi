@@ -837,7 +837,7 @@ func (c *checker) bindRange(sym *Symbol, value ast.Node) {
 		if !fact.r.known {
 			return
 		}
-	case c.holdsSomething(value) && c.nonEmptySubtypeOf(sym.Type) != nil:
+	case c.holdsSomething(value) && c.mayHoldNothing(sym.Type):
 		fact.nonEmpty = true
 	default:
 		return
@@ -873,16 +873,26 @@ func (c *checker) onceRangeType(value ast.Node, ty Type) Type {
 // and its range proves want's rules (provableTarget, within), or the std
 // non-empty subtype want names when n holds something (provenNonEmpty):
 // the value converts to it with nothing run, since a subtype is its base
-// at run time. Nil otherwise.
+// at run time. A want with no rule of its own, an intersection among them,
+// has exactly its parents' values, so n is one when it is each parent
+// (intoRulelessSubtype), by its type or proven as this function proves a
+// value any subtype: an Even whose range is 1 to 65535 is an `Even and
+// Port`. Nil otherwise, and for a have that is a want by its type alone,
+// which converts with no proof.
 func (c *checker) provenSubtype(n ast.Node, have, want Type) Type {
-	if have == nil || want == nil || subtypeOf(want) == nil {
+	if have == nil || want == nil || subtypeOf(want) == nil || subtypeWidensTo(have, want) {
 		return nil
 	}
 	if isStdNonEmpty(subtypeOf(want)) {
 		return c.provenNonEmpty(n, have, want)
 	}
+	if intoRulelessSubtype(have, want, func(have, parent Type) bool {
+		return TypesIdentical(have, parent) || subtypeWidensTo(have, parent) || c.provenSubtype(n, have, parent) != nil
+	}) {
+		return want
+	}
 	fam := familyOfBase(SubtypeBase(want))
-	if fam == nil || familyOfBase(SubtypeBase(have)) != fam || subtypeWidensTo(have, want) {
+	if fam == nil || familyOfBase(SubtypeBase(have)) != fam {
 		return nil
 	}
 	if _, open := resolveTypeVar(have).(*TypeVar); open {
@@ -899,16 +909,18 @@ func (c *checker) provenSubtype(n ast.Node, have, want Type) Type {
 }
 
 // provenNonEmpty is the std non-empty subtype of have, a List, Vector,
-// Set, Map or String, at have's type arguments, when that subtype is
-// want's and n's value holds something (holdsSomething): with `names =
-// ["a"]`, `names` passes where a NonEmptyList<String> is expected, and
-// where a generic call's NonEmptyList<T> is, which it solves; `"a${x}"`
-// and a binding of it pass where a NonEmptyString is. The value then
-// meets want as a `once` of the subtype does, its type arguments
-// converting or not as theirs do (a List<Circle> as a
+// Set, Map or String or a user's subtype of one, at its base's type
+// arguments, when that subtype is want's and n's value holds something
+// (holdsSomething): with `names = ["a"]`, `names` passes where a
+// NonEmptyList<String> is expected, and where a generic call's
+// NonEmptyList<T> is, which it solves; `"a${x}"` and a binding of it pass
+// where a NonEmptyString is; and a `Short`, a subtype of List<Int>, that a
+// check proved holds something passes where a NonEmptyList<Int> is. The
+// value then meets want as a `once` of the subtype does, its type
+// arguments converting or not as theirs do (a List<Circle> as a
 // NonEmptyList<Shape>). Nil otherwise.
 func (c *checker) provenNonEmpty(n ast.Node, have, want Type) Type {
-	proven := c.nonEmptySubtypeOf(have)
+	proven := c.nonEmptySubtypeOf(SubtypeBase(have))
 	if proven == nil {
 		return nil
 	}

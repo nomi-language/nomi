@@ -10,19 +10,19 @@ true, without knowing how many times that will take. That is
 `Iter.loop`:
 
 ```nomi-run
+fn main()
+    dbg first_double_above(100)
+end
+
 fn first_double_above(limit: Int) -> Int
     Iter.loop(1, fn n ->
         if n > limit then break n
         n * 2
     end)
 end
-
-fn main()
-    dbg first_double_above(100)
-end
 ```
 <!-- expect
-dbg line 9: first_double_above(100) = 128
+dbg line 2: first_double_above(100) = 128
 -->
 
 `Iter.loop` takes a starting value, here 1, and a function for one step.

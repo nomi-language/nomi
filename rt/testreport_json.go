@@ -47,19 +47,19 @@ import (
 // (a load or type error): the text report's `FAIL <file>: <error>` line.
 //
 // `phrase` is the block the text report prints under a FAIL line, without
-// colour and without the trailing newline. `error_line` is present only when
+// color and without the trailing newline. `error_line` is present only when
 // the failure names a line.
 //
 // `output` is what the test wrote while it ran (`io.print`, `dbg`, ...; see
-// RunTestCases), byte for byte without colour, and is present only when the
+// RunTestCases), byte for byte without color, and is present only when the
 // test wrote something. Nothing a test writes reaches the stream outside a
 // record: `report` shows it under the record's ok, FAIL or BLOCKED line.
 //
 // `report` is what the text report prints for the record (`ok <name>`, the
 // FAIL line and its block, the BLOCKED lines, a file's FAIL line), written by
-// the text report's own functions (textReport). It is coloured exactly when a
-// text run in the same environment would colour stdout, so `NOMI_COLOR=always`
-// colours it under a pipe; an editor's output panel shows it as is.
+// the text report's own functions (textReport). It is colored exactly when a
+// text run in the same environment would color stdout, so `NOMI_COLOR=always`
+// colors it under a pipe; an editor's output panel shows it as is.
 //
 // "blocked" is a test the VM could not run (see BlockedAt); its message is the
 // blockers, as the text report's BLOCKED lines give them, and its
@@ -223,7 +223,7 @@ func (r *TestReporter) writeRecord(v any) {
 }
 
 // failureMessage is the block the text report prints under a FAIL line —
-// rendered by the same function, so the two cannot disagree — with its colour
+// rendered by the same function, so the two cannot disagree — with its color
 // removed and its trailing newline trimmed.
 func failureMessage(err error) string {
 	var b bytes.Buffer
@@ -233,20 +233,20 @@ func failureMessage(err error) string {
 
 // textReport is a record's `report`: what text mode prints for it, rendered
 // by text mode's own writer. Text mode writes to stdout, so the buffer asks
-// stdout whether to colour (colourAsStdout), and the bytes match a text run
+// stdout whether to color (colorAsStdout), and the bytes match a text run
 // in the same environment, `NOMI_COLOR=always` included.
 func textReport(write func(w io.Writer)) string {
 	var b bytes.Buffer
-	write(colourAsStdout{&b})
+	write(colorAsStdout{&b})
 	return b.String()
 }
 
-// colourAsStdout is a buffer that ColorEnabledFor treats as os.Stdout, for
-// renderers that decide colour by the writer they are handed (compiler
+// colorAsStdout is a buffer that ColorEnabledFor treats as os.Stdout, for
+// renderers that decide color by the writer they are handed (compiler
 // diagnostics) rather than by stdout.
-type colourAsStdout struct{ io.Writer }
+type colorAsStdout struct{ io.Writer }
 
-func (colourAsStdout) Destination() io.Writer { return os.Stdout }
+func (colorAsStdout) Destination() io.Writer { return os.Stdout }
 
 // TestErrorLine is the source line a test failure points at, or 0.
 func TestErrorLine(err error) int {

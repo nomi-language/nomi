@@ -206,7 +206,7 @@ func encodeStdState(s StdState, dir string, rec *stateRecording) (data []byte, e
 
 // DecodeStdState reads what EncodeStdState wrote, with the paths it wrote
 // relative to the stdlib's directory under dir. data must not change
-// afterwards: the state's strings are read in place. Every builder of the
+// afterward: the state's strings are read in place. Every builder of the
 // state loads modules with loader. It installs what the build installed
 // for the process: the canonical std types and the facts' boot-only calls.
 func DecodeStdState(data []byte, dir string, loader FileLoader) (StdState, error) {

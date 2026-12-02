@@ -61,7 +61,7 @@ import "github.com/nomi-language/nomi/internal/ast"
 // The checker resolves `shapes.Shape` through the qualifier's own module
 // scope, so an Ident-rooted chain names a type exactly when the root is a
 // whole-file import. A loop that stopped at the Ident would send
-// `shapes.Colour.Red` in expression position to native.go's `file member`
+// `shapes.Color.Red` in expression position to native.go's `file member`
 // refusal.
 //
 // THE LOCAL-BINDING CHECK IS WHAT KEEPS AN ORDINARY FIELD CHAIN OUT, and it is

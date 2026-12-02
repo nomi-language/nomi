@@ -16,7 +16,7 @@
 // (mode_windows.go). A js/wasm or wasip1 build has no terminal: x/term
 // answers no there, so std::terminal answers NotATerminal at run time, and
 // one program builds for every target. `supports_color` asks the
-// environment first, by the rule the runtime's own colour follows
+// environment first, by the rule the runtime's own color follows
 // (rt.ColorChosen).
 //
 // # Modes
@@ -43,7 +43,7 @@
 // rt.InstallShutdownSignals) before it exits, so a program killed inside
 // raw mode or a password read leaves the shell's terminal as it found it.
 // std::terminal releases raw mode with a deferred `RawMode.restore`, which
-// runs when its block ends, traps or is cancelled; a password read restores
+// runs when its block ends, traps or is canceled; a password read restores
 // echo with a Go defer around its read, which a cancellation unwinds
 // through. SIGKILL and SIGQUIT end the process with no drain.
 //

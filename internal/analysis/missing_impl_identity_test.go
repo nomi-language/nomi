@@ -180,7 +180,7 @@ end
 // TestImplIdentity_EveryKeyCarriesAnOrigin is the mutation net. Keying with
 // `Origin: ""` — the lattice bottom — would make `implSuppliedByIdentity`
 // answer "cannot judge" for everything and silently restore the old
-// behaviour while every behavioural test above still passed, because those
+// behavior while every behavioral test above still passed, because those
 // tests also pass under a build that never populated the index at all.
 func TestImplIdentity_EveryKeyCarriesAnOrigin(t *testing.T) {
 	fa, _ := implIdentityFA(t, "fn main() end\n")
@@ -202,7 +202,7 @@ func TestImplIdentity_EveryKeyCarriesAnOrigin(t *testing.T) {
 }
 
 // TestImplIdentity_TheStdlibErrorsAreSeparateConformances is the defect
-// stated as data rather than as behaviour: under a bare-name key the std
+// stated as data rather than as behavior: under a bare-name key the std
 // types called `Error` share one `Equatable` slot, and under an identity key
 // each is its own entry.
 func TestImplIdentity_TheStdlibErrorsAreSeparateConformances(t *testing.T) {

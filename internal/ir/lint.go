@@ -656,7 +656,7 @@ func (c *cfg) available(n int, entry []bool, gen, faultGen [][]bool) [][]bool {
 //
 // TWO QUESTIONS, AND THE SECOND IS THE ONE THAT NEEDED ARGUING. An edge whose
 // target is not a block of this function is a dangling pointer in the graph
-// and needs no defence. An edge on a block WHERE NOTHING CAN FAULT is legal
+// and needs no defense. An edge on a block WHERE NOTHING CAN FAULT is legal
 // Go, legal in an evaluator, and a bug in a VM: the handler block is then
 // reachable only along an edge no execution can take, so `available` gives it
 // an in[] intersected over a predecessor that never runs, and the frame the

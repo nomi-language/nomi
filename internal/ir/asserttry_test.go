@@ -52,19 +52,19 @@ func TestAssert_TheSourceTEXTIsAFieldAndItIsREQUIRED(t *testing.T) {
 	}
 }
 
-// TestAssert_ONEJudgementTHREEDeliveries is the fault/delivery division at a
+// TestAssert_ONEJudgmentTHREEDeliveries is the fault/delivery division at a
 // class with no trap in it.
 //
-// `assert`, `refute` and `testing.check` are one judgement. The node carries
+// `assert`, `refute` and `testing.check` are one judgment. The node carries
 // WHICH SPELLING, because the report prints it; it carries nothing about where
 // the verdict goes. What differs is the delivery, which irbuild picks from
 // the boundary the checker recorded (`assertionBoundary`).
 //
 // The one asymmetry is `Dst`, and it is the DELIVERY's: `check` answers a
-// `Result` VALUE, so its judgement writes a temporary, while `assert` and
+// `Result` VALUE, so its judgment writes a temporary, while `assert` and
 // `refute` evaluate to their own subject and write nothing. That is enforced
 // in both directions so neither producer can drift into the other's shape.
-func TestAssert_ONEJudgementTHREEDeliveries(t *testing.T) {
+func TestAssert_ONEJudgmentTHREEDeliveries(t *testing.T) {
 	for _, kw := range []AssertKeyword{KeywordAssert, KeywordRefute} {
 		a := NewAssert(assertPos(), NoTemp, 4, kw, "x")
 		if a.Dst() != NoTemp {

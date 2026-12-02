@@ -8,8 +8,8 @@ time goes.
 |---|---|
 | `game/` | The ten programs of [The Computer Language Benchmarks Game](https://benchmarksgame-team.pages.debian.net/benchmarksgame/), written from the benchmarks' published rules. |
 | `game/expected/` | The published output files each program is checked against at its check size. |
-| `game/go/` | The Benchmarks Game's Go programs, unchanged, with their licence: the baseline. A Go module of its own, so the compiler's `go build ./...` and `go vet ./...` skip it. |
-| `awfy/` | [Are We Fast Yet](https://github.com/smarr/are-we-fast-yet)'s nine micro and five macro benchmarks, with its harness (`harness.nomi`) and licence. |
+| `game/go/` | The Benchmarks Game's Go programs, unchanged, with their license: the baseline. A Go module of its own, so the compiler's `go build ./...` and `go vet ./...` skip it. |
+| `awfy/` | [Are We Fast Yet](https://github.com/smarr/are-we-fast-yet)'s nine micro and five macro benchmarks, with its harness (`harness.nomi`) and license. |
 | `probes/` | Programs that time single operations (a call, an `Iter` helper on a tiny list, a `case`, `Map.get`). |
 | `engines/` | The engine benchmarks `TestEngineBench` (vmhost) runs. |
 | `run`, `runner/` | The runner. |

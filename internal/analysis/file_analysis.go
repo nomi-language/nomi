@@ -344,8 +344,10 @@ type FileBodies struct {
 	// a `case` arm's, a binding's, a parameter's, a lambda parameter's,
 	// an `if` or `is` pattern's, a subtests row's, and a distinct
 	// destructure statement (`JobId(n) = job`). A pattern whose head names a
-	// type (`Point{x, y}`, `JobId(n)`, `self(n)`) names the type it matches:
-	// the checker requires the head to name the value's own type. A
+	// struct or a distinct type (`Point{x, y}`, `JobId(n)`, `self(n)`) names
+	// the type it matches: the checker requires the head to name the value's
+	// own type. A head that names a subtype may name another type than the
+	// value's (SubtypePatterns). A
 	// parameter's pattern is typed when the declarations are typed
 	// (keptDecls.patternTypes holds that share), its parts when the body is
 	// checked. Inside a generic declaration the type mentions the
@@ -371,6 +373,14 @@ type FileBodies struct {
 	// reads it wherever it would leave a pattern's test out. Nil until the
 	// first record.
 	IrrefutablePatterns map[ast.Node]bool
+	// SubtypePatterns maps each pattern whose head names a subtype
+	// (`Even(e)`, `kinds.Port(p)`, `NonEmptyList(xs)`, and a bracket or
+	// brace pattern with a subtype's name in front, `Short[a, ..]`) to that
+	// subtype at the value's type arguments and to whether the pattern
+	// tests the subtype's rules (SubtypePattern). The IR builder reads it
+	// to run the test and to match the payload against the value itself.
+	// Nil until the first record.
+	SubtypePatterns map[ast.Node]SubtypePattern
 	// BindingFallbacks maps each binding with an `else` (`Some(n) = m else
 	// ...`) to the type of the payload a path of its `else` may fall back
 	// to (bindingFallbackPayload), or to nil when every path must leave.
@@ -410,9 +420,13 @@ type FileBodies struct {
 	// (`{street: "1 Main", city: "Bath"}`) to the nominal struct it builds
 	// because the position expected that struct (checkTargetTypedStructLit).
 	// The IR builder lowers such a literal exactly as the named literal
-	// `Address{...}`; a brace literal absent from this map is an anonymous
-	// struct. Generic structs carry their solved type arguments. Nil until
-	// the first record.
+	// `Address{...}`; a brace literal with no name absent from this map is
+	// an anonymous struct. A struct literal the checker typed as a subtype
+	// of a struct (`Right{x: 1, y: 2}`, and `Point{x: 1, y: 2}` or `{x: 1,
+	// y: 2}` where a Right is expected) is here too, with the struct it
+	// builds, which its checked type does not name (checkSubtypeLiteral).
+	// Generic structs carry their solved type arguments. Nil until the
+	// first record.
 	TargetStructs map[*ast.StructLit]*StructType
 	// Memberships maps each membership test `x in c` the checker checked to
 	// the call it stands for, `Contains.contains(c, x)` (membershipCall),
@@ -775,17 +789,30 @@ func (fa *FileAnalysis) rebuildBodies(nodes []ast.Node) ([]TypeError, bool) {
 }
 
 // CheckDeferredBodies walks and checks the bodies of fa, a stdlib module
-// built from its interface (BuildStdDeclarations), once its nodes hold the
-// module's bodies again: what Sweep B-bodies, the unused checks and
-// CheckTypes did for the module in a build from source. It answers the
-// module's own diagnostics, as std.Load gathers them before the checks
-// over every module, and false when fa was not built that way.
-func (fa *FileAnalysis) CheckDeferredBodies(nodes []ast.Node) ([]TypeError, bool) {
-	if !fa.walkBodies(nodes, false) {
-		return nil, false
+// built from its interface (BuildStdDeclarations), once nodes, the
+// module's nodes as that build answered them, hold the module's bodies
+// again (GraftBodies), with tests, the module's test declarations: what
+// Sweep B-bodies, the unused checks and CheckTypes did for the module in a
+// build from source. The tests go after the module's own declarations and
+// before the impls synthesis appended to them, where a build from source
+// has a module's tests when they follow its declarations, as every std
+// module's do; the walk makes the module's scopes and the check its
+// diagnostics in that order. It answers the nodes it checked, the module's
+// own diagnostics, as std.Load gathers them before the checks over every
+// module, and false when fa was not built that way.
+func (fa *FileAnalysis) CheckDeferredBodies(nodes []ast.Node, tests []*ast.TestDecl) ([]ast.Node, []TypeError, bool) {
+	_, end := ownNodeBounds(fa, nodes, false, 0)
+	checked := make([]ast.Node, 0, len(nodes)+len(tests))
+	checked = append(checked, nodes[:end]...)
+	for _, td := range tests {
+		checked = append(checked, td)
+	}
+	checked = append(checked, nodes[end:]...)
+	if !fa.walkBodies(checked, false) {
+		return nil, nil, false
 	}
 	errs := slices.Clone(fa.TypeErrors)
-	return append(errs, CheckTypes(fa, nodes)...), true
+	return checked, append(errs, CheckTypes(fa, checked)...), true
 }
 
 // walkBodiesAgain is rebuildBodies up to CheckTypes: it throws the body part

@@ -498,7 +498,7 @@ func machineCaseRows(t *testing.T) []machineImpl {
 //
 // One difference is the language's: `<` and its siblings over Floats
 // are IEEE 754, where Float's compare puts NaN highest (spec §5 *NaN and
-// the three comparison behaviours*). Float's row stands for the
+// the three comparison behaviors*). Float's row stands for the
 // operator the spec defines, and the Float case leaves NaN out of its
 // ordering; TestMachineImpls_FloatOrderingIsTheSpecsNotCompare holds the
 // difference.
@@ -575,7 +575,7 @@ func TestMachineImplsComputeTheirBodies(t *testing.T) {
 // comparison, which machineImpls gives the operators Float's compare
 // answers, and no NaN is below, above or equal to anything there; Float's
 // compare is a total order with NaN highest (spec §5 *NaN and the three
-// comparison behaviours*). The difference is the spec's, so Float's row
+// comparison behaviors*). The difference is the spec's, so Float's row
 // stands for the operator it defines and not for a call of compare.
 func TestMachineImpls_FloatOrderingIsTheSpecsNotCompare(t *testing.T) {
 	irRunSource(t, `import std::io

@@ -13,6 +13,7 @@ import (
 	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/stdphraseformat"
 	"github.com/nomi-language/nomi/rt"
 )
@@ -95,6 +96,8 @@ type Machine struct {
 	// phrases is what the program knows of its phrases beyond a call's
 	// table, or nil. See WithPhrases.
 	phrases *stdphraseformat.Runtime
+	// display is the screen std/canvas draws on, or nil. See WithDisplay.
+	display stdcanvas.Display
 	// embedded is the table of the embedded files the program named, and
 	// where it reads their contents. See WithEmbeddedSource and
 	// embedded.go.
@@ -344,8 +347,17 @@ func (m *Machine) WithPhrases(r *stdphraseformat.Runtime) *Machine {
 	return m
 }
 
+// WithDisplay sets the screen std/canvas's `present` and `next_input` draw
+// on and wait for. Without it they stop the program
+// (internal/stdcanvas package doc, "The display").
+func (m *Machine) WithDisplay(d stdcanvas.Display) *Machine {
+	m.display = d
+	return m
+}
+
 // withDiagnostics answers ctx carrying the machine's error output, its
-// input and its locale data, for a frame built over it.
+// input, its file system, its locale data, its phrases and its display, for
+// a frame built over it.
 func (m *Machine) withDiagnostics(ctx context.Context) context.Context {
 	if m.errOut != nil {
 		ctx = rt.WithDiagnosticOutput(ctx, m.errOut)
@@ -364,6 +376,7 @@ func (m *Machine) withDiagnostics(ctx context.Context) context.Context {
 	if m.phrases != nil {
 		ctx = stdphraseformat.WithRuntime(ctx, m.phrases)
 	}
+	ctx = stdcanvas.WithDisplay(ctx, m.display)
 	return ctx
 }
 
@@ -574,9 +587,9 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		networkRecordedKey: {fn: networkRecordedHost, world: inside, held: true},
 		networkRequestKey:  {fn: networkRequestHost, world: inside, held: true},
 		// `dbg` is `rt.DbgText(w, line, expr, rendered)`: rt's layout and
-		// colour rule, called rather than transcribed. See dbg.go in this
+		// color rule, called rather than transcribed. See dbg.go in this
 		// package for the two facts that are this consumer's own: which
-		// writer the colour decision is made about, and the Debug rendering.
+		// writer the color decision is made about, and the Debug rendering.
 		dbgKey: {fn: dbgHost, world: outside, unlisted: true},
 	}
 	if debugEveryMachine.Load() {
@@ -644,7 +657,7 @@ func (s *syncWriter) Write(p []byte) (int, error) {
 
 // Destination is the writer syncWriter wraps (rt.Destination), for a
 // decision rt makes about where the bytes land rather than about the
-// wrapper: whether colour suits them (rt.ColorEnabledFor, which `dbg` asks)
+// wrapper: whether color suits them (rt.ColorEnabledFor, which `dbg` asks)
 // and whether standard output is a terminal (rt.StandardFile). Writes still
 // go through the wrapper: nothing writes to what Destination answers.
 func (s *syncWriter) Destination() io.Writer { return s.w }

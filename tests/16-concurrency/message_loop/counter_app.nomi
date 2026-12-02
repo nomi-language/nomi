@@ -149,7 +149,7 @@ end
 // until shutdown cancels it, which under a virtual clock is reported as
 // a deadlock. It is the right answer to the wrong question.
 //
-// `get` is the synchronisation point instead: it round-trips through
+// `get` is the synchronization point instead: it round-trips through
 // the worker, so everything queued before it has necessarily been
 // handled by the time it returns. A request that wants an answer is
 // also a barrier.

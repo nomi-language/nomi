@@ -543,21 +543,23 @@ func TestListComment_KeepsMeaningOnFoundLayouts(t *testing.T) {
 		{
 			// A comment the last statement could not end goes below it as
 			// the file's last line, which ends with a line break.
-			"Ok(z) = f() else return // x\n\n(Some(n) // a2\n) = (None) else 0 // y\n",
-			"Ok(z) = f() else return // x\n\nSome(n) = None else 0 // y\n// a2\n",
+			"Ok(z) = f() else return // x\n\nSome(n) = g([1, .. // a2\nxs]) else 0 // y\n",
+			"Ok(z) = f() else return // x\n\nSome(n) = g([1, ..xs]) else 0 // y\n// a2\n",
 		},
 		{
-			// A comment in parentheses around a variant's payload stays
-			// in the variant's parentheses.
-			"Ok(z) = f() else return // x\n\nSome(( // a2\n\tn)) = (None) else 0 // y\n",
+			// A comment after the `(` of a variant's payload stays in the
+			// variant's parentheses.
+			"Ok(z) = f() else return // x\n\nSome( // a2\n\tn) = (None) else 0 // y\n",
 			"Ok(z) = f() else return // x\n\nSome(\n    // a2\n    n\n) = None else 0 // y\n",
 		},
 		{
 			// A struct spread's comments, two comments after one item,
-			// and comments in parentheses around a parameter, a
-			// destructured name, a `with` value and a variant's payload.
+			// and comments in parentheses around a `with` value and a
+			// variant's payload. Those in parentheses around a parameter
+			// and a destructured name go above their statements, as a
+			// pattern's do.
 			"fn main()\n    also_same = {.. // c1\n           user, address: {..user.address, city: \"NYC\"}}\n    f = fn ( // a23\n     _acc1) = 1, e2 -> e2\n    (numbers, (\n    // b10\n  errors)) = pair\n    with App.clock = ( // a9\nFakeClock{at: 1})\n    y = case xs\n        .Dynamic( // a3\n         v) -> v\n    end\nend\n\ninterface Formatted\n    fn format(\n   // b1\n             value: self // c2\n            , // a3\n\tstyle: String) -> String // t4\nend\n",
-			"fn main()\n    also_same = {\n        ..user, // c1\n        address: {..user.address, city: \"NYC\"},\n    }\n\n    f = fn\n        // a23\n        _acc1 = 1,\n        e2\n    -> e2\n\n    (\n        numbers,\n        // b10\n        errors\n    ) = pair\n\n    with App.clock = (\n        // a9\n        FakeClock{at: 1}\n    )\n\n    y =\n        case xs\n            .Dynamic(\n                // a3\n                v\n            ) -> v\n        end\nend\n\ninterface Formatted\n    fn format(\n        // b1\n        value: self, // c2\n        // a3\n        style: String,\n    ) -> String // t4\nend\n",
+			"fn main()\n    also_same = {\n        ..user, // c1\n        address: {..user.address, city: \"NYC\"},\n    }\n\n    // a23\n    f = fn _acc1 = 1, e2 -> e2\n    // b10\n    (numbers, errors) = pair\n\n    with App.clock = (\n        // a9\n        FakeClock{at: 1}\n    )\n\n    y =\n        case xs\n            .Dynamic(\n                // a3\n                v\n            ) -> v\n        end\nend\n\ninterface Formatted\n    fn format(\n        // b1\n        value: self, // c2\n        // a3\n        style: String,\n    ) -> String // t4\nend\n",
 		},
 	} {
 		formatsKeepingMeaning(t, c.src, c.want)

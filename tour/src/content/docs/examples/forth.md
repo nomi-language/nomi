@@ -91,6 +91,7 @@ fn run(
                 Map.put(
                     words,
                     name,
+
                     ops
                     |> Iter.flatten()
                     |> Iter.to_list(),

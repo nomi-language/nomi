@@ -12,7 +12,7 @@ import (
 // When the program starts draining its supervisors, a listening server
 // shuts down as Go's Server.Shutdown does: it stops accepting at once, and
 // a request it already took runs to its end and is answered. Before
-// rt.OnDrain the drain only cancelled tasks at the end of its budget, and
+// rt.OnDrain the drain only canceled tasks at the end of its budget, and
 // a server kept accepting through the whole grace period.
 func TestListen_DrainStopsAcceptingAndFinishesWhatItTook(t *testing.T) {
 	defer rt.ResetSupervisors()

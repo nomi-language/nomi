@@ -4,7 +4,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// Struct field default initialisers: the fifth of the five paths by which a
+// Struct field default initializers: the fifth of the five paths by which a
 // value is admitted into a struct field.
 //
 // The builder walks the default expression for scoping (defineStruct,
@@ -46,7 +46,7 @@ import (
 // substitute into, so a default mentioning `T` would break that property and
 // nothing needs one.
 
-// checkStructDefFieldDefaults type-checks every default initialiser on a
+// checkStructDefFieldDefaults type-checks every default initializer on a
 // struct declaration against the field's declared type.
 //
 // The declared types come from the struct SYMBOL rather than from the type

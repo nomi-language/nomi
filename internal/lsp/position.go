@@ -199,7 +199,7 @@ type lineIndex struct {
 }
 
 func newLineIndex(content string) *lineIndex {
-	return &lineIndex{content: content, starts: lineOffsets(content)}
+	return &lineIndex{content: content, starts: textpos.LineStarts(content)}
 }
 
 // line is nthLine through the index.

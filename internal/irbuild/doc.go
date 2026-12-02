@@ -307,9 +307,10 @@
 // analysis.ResolvedCall: what fills each of the callee's parameters, and
 // the written arguments in evaluation order), and every route reads the
 // record through `callPlan` (callplan.go): a direct call, a sibling file's
-// function, a qualified call with named arguments or omitted defaults, a
-// std short call, a call through a function value, a partial application,
-// `Task.spawn_all`, a supervisor's functions and `Struct.update`. A pipe
+// function, a call with named arguments, a qualified call with omitted
+// defaults, a std short call, a call through a function value, a partial
+// application, `Task.spawn_all`, a supervisor's functions and
+// `Struct.update`. A pipe
 // stage is lowered as its call with the head spliced in first, and reads
 // the stage's record, in which the head fills a slot. A bare `if` or
 // `case` stage is lowered as the stage itself, the head standing for its
@@ -505,7 +506,7 @@
 // analysis.FileAnalysis.InterfaceCallee): the type a value entering an
 // interface has is the coercion's record of it, else the type the checker
 // recorded for the expression (`valueCheckerType`), and a collection
-// relabelled as one of an interface passes each element's down
+// relabeled as one of an interface passes each element's down
 // (`relabels`). One on a value held by its kind alone (an instance a kind
 // walk asks for, `checkSubstCensus`) names the interface's function and no
 // type, and is planned by the routes after. Either way the record names
@@ -994,10 +995,20 @@
 // A call into a std module from outside it fills an omitted parameter
 // through that module, since the default may name what the caller's file
 // does not import. A call of a function the shared lowering retains that
-// leaves parameters out, trailing or skipped by name, calls the module's
-// accessor for each omitted slot and then the full body (stdslotfill.go,
+// leaves parameters out, trailing or skipped by name, qualified
+// (`base64.encode(b)`) or by a name an import binds (`encode(b)`), calls
+// the module's accessor for each omitted slot and then the full body, by
+// one route (`stdShortCallRoute`; stdslotfill.go,
 // which also records what this costs against a wrapper of the shorter
-// arity). The
+// arity). A call that names its arguments and leaves none out
+// (`base64.encode(b, padded: False)`, or `encode(b, padded: False)` by a
+// name an import binds) is placed by one function, `namedQualCall`
+// (irnamedarg.go): its operands are evaluated as written and stand in, in
+// slot order, for the same call written positionally, which then takes the
+// route a positional call of that spelling takes. A route that places its
+// own named arguments (`stdRoute.placesNamedArgs`: a seeded iteration
+// call, `Iter.loop`, `Struct.update`) takes the call as written, however it
+// is spelled. The
 // shared lowering retains no generic function, so for one (`Iter.sort_by(xs,
 // key: f)`, past `direction: Direction = Direction.Ascending`) the program
 // builds the accessor, in a gen of the declaring module at the call's type
@@ -1110,8 +1121,11 @@
 //
 // The node type chooses the test. The checker's records decide what the
 // node cannot: the variant a head names (PatternVariants, variantOf),
-// whether a head names a subtype (PatternTypes, patternNamesSubtype: a
-// subtype's value is its base's, so `Port(n)` binds the value itself),
+// whether a head names a subtype and whether the pattern tests its rules
+// (SubtypePatterns, subtypePattern: a subtype's value is its base's, so
+// `Port(n)` binds the value itself, and `Short[a, ..]` takes it apart as
+// `[a, ..]` does, after each `try_from` the checker names for the subtype
+// answered Some where the pattern tests, subtypeTest),
 // whether the pattern can fail at all (IrrefutablePatterns), and what a
 // bracket pattern takes apart (ListPattern.Kind). The value's kind shapes
 // only the IR of the test the node chose: a field read off a struct or off
@@ -1859,7 +1873,7 @@
 // the type the checker recorded for it: the template it names
 // (`receiverTemplate`) and which of its arguments are the block's type
 // parameters (`receiverTypeParamNames`). Whether a dotted chain in
-// expression position (`Probe.Reading.Steady`, `shapes.Colour.Red`) names
+// expression position (`Probe.Reading.Steady`, `shapes.Color.Red`) names
 // a type is the checker's reference at its last name
 // (`dottedTypeName`, `dottedTypeRef`). A generic struct literal's,
 // a struct call form's and a struct-shaped variant literal's template is
@@ -2178,10 +2192,15 @@
 // the builder made has no record (`madeLiteral`) and takes the kind of the
 // position it is lowered for, which lowerTypedOperand passes: a copy of a
 // literal under a type's name (`Query[]` over its list, `Kvs{}` over its
-// map, `Json.Obj{...}`'s anonymous map), the items of a constructor's tuple
-// payload, a run of a literal with spreads, a derived body's literal, and a
-// generic struct's field default (`items: List<T> = []`), recorded in terms
-// of the struct's `T` and built for an instance. A std field's empty default
+// map, `Json.Obj{...}`'s anonymous map), the copy an unnamed literal is
+// built from under the distinct type its position expects, spreads and
+// all (`ids: Ids = [..xs, 9]`), the items of a constructor's tuple
+// payload, a run of a literal with spreads and a derived body's literal. A
+// generic struct's field default (`items: List<T> = []`, `items:
+// Option<Short<T>> = Short.try_from([])`) is recorded once, in terms of the
+// struct's `T`, and lowered for an instance inside that instance's frame
+// (declDefault), so its records are read at the instance's arguments as a
+// generic function's body's are. A std field's empty default
 // and a bare `..` at a missing key are built at the field's kind.
 //
 // Where such a node has no record and carries none, a block takes its
@@ -2266,19 +2285,19 @@
 //     the result as `convertTo` does.
 //   - a collection into an `Iter`: a view.
 //
-// A value whose every element converts with no work is relabelled: the
+// A value whose every element converts with no work is relabeled: the
 // builder returns it with one `ir.Copy` typed at the wider kind
 // (`relabels`, `irCopyRelabel`, irrelabel.go), in `convertTo` before any
 // rebuild is tried and in `qualSignature`, so a std or sibling function's
 // argument passes as it is. Where the checker recorded the conversion, its
-// record decides (analysis.Conversion.Cost, `relabelsAt`): relabelled where
+// record decides (analysis.Conversion.Cost, `relabelsAt`): relabeled where
 // it says free, rebuilt where it says rebuilt, and by the kinds only where
 // a generic body's instances decide. The hover reads the same record
 // (internal/hoverdoc/conversions.go), so it says what the builder does; a
 // record that says free where the kinds cannot relabel is a decline, never
 // a silent rebuild. [ir.ValType.Accepts] accepts the copy: two
 // instances of Option or of Result (`sameCovariantEnum`), and a function
-// parameter either way round. A relabelled record may hold an `Int` in a
+// parameter either way round. A relabeled record may hold an `Int` in a
 // word slot where its new type says a reference, so the VM reads a field
 // through the record's own descriptor (`frame.writeField`, `opProjF`,
 // `opProjP`), and equality and hashing read each slot by its own layout
@@ -2305,11 +2324,11 @@
 // then that type's equality, so the rebuilt collection has the size it
 // had); a tuple, record or struct made again from its converted fields; a
 // generic enum (Option, Result, a user enum) through an adapter that
-// matches each variant. A declared generic type is never relabelled, even
+// matches each variant. A declared generic type is never relabeled, even
 // where each element would be: its instance's descriptor names its type
 // arguments ([rt.TypeDesc].Inst, `main.Box<Int>`), and a dispatch on an
 // erased instance (the VM's `implOf`) and an erased Display rendering
-// select by that name, so a relabelled `Box<Int>` held as `Box<Display>`
+// select by that name, so a relabeled `Box<Int>` held as `Box<Display>`
 // would reach `Box<Int>`'s impls. The rebuilt value is a `Box<Display>`.
 //
 // Where nothing says which way values flow (two typed collections joined
@@ -2379,7 +2398,11 @@
 // DistinctType arm) are its base's kind, every conversion up to a parent or
 // ancestor costs nothing, and a literal checked as a Port is the Int
 // constant. Its call form `Port(8080)`, its `unchecked` and its
-// destructuring `Port(n) = port` are the value itself. A subtype
+// destructuring `Port(n) = port` are the value itself. Its pattern over a
+// value that may be no Port, `Port(p)` over an Int, calls `Port.try_from`
+// on the value and matches where it answers Some (subtypeTest, which the
+// readers of a subtype share, subtyperead.go): the rule is evaluated
+// nowhere else. A subtype
 // implements no interface (the checker refuses an impl), so no dispatch
 // table can confuse it with its base.
 //
@@ -2419,19 +2442,67 @@
 //
 // Each literal the checker typed as a subtype
 // (analysis.FileAnalysis.SubtypeLiterals) becomes a SubtypeSite: the
-// literal, and the `try_from` of each subtype whose rule it must
-// satisfy (analysis.SubtypeChecks) by linkage name (implFuncLink: a
+// literal, placed on its whole extent from its first token (`Held` of
+// `Held({...})`, not its parenthesis), and the `try_from` of each
+// subtype whose rule it must satisfy (analysis.SubtypeChecks) by linkage
+// name (implFuncLink: a
 // shared std module's by the function's declaration, a listed one's and
 // a program's by its block, with an interface impl's written arguments,
 // `impl TryFrom<base(Email)> for Email`'s) with the path of parents to
 // it, which vmhost calls on the literal before the program runs and names
-// in its diagnostic. A literal whose value is no Go constant, a struct, a
+// in its diagnostic. A step of the subtype the literal's head names, whose
+// rule the type the literal builds does not hold, carries that subtype's
+// name (SubtypeSiteStep.Of), and its diagnostic names the literal as one of
+// it. A literal whose value is no Go constant, a struct, a
 // collection, a typed literal (`Duration"15m"`), a Decimal, a codepoint,
 // or any of these grouped or negated, has a Build instead, a function of
 // no arguments that makes the value as its literal lowers
-// (subtypeBuild). The builds run in source order: a typed literal's
-// build declares its cell in the unit's module, so the module's cells and
-// functions, and the std bundle written from them, follow that order.
+// (subtypeBuild). The value a step's rule is checked on is a value of the
+// kind the checker gave its check (stepReads): the type of the argument
+// of a check call, and a subtype's own kind, which is its base's, for a
+// `try_from` called by name. The literal's value is taken out of each
+// `type` it builds above that kind (checkedValue). A collection literal
+// that builds a `type` with a rule in its chain, named for it or written
+// where it is expected (`Ids[1, 2]`, `ids: Ids = [1, 2]`), lowers to the
+// type's value, and its check reads what that wraps. The steps of one
+// literal need not read one kind: in `B([1, 2])`, with `type B A when
+// ...` over a validated `type A List<Int> when ...`, the list is an A,
+// which B's check reads as it is and A's check reads the list of. The
+// steps whose `try_from` is called by name do read one kind, since they
+// are called on the one value the site builds: the checker gives a step
+// that reads another value a check call (analysis.SubtypeStep.Check), so
+// in `Sub(["a"])`, with `subtype Sub Over` over `type Over S when ...`
+// over `subtype S List<String> when ...`, Sub's `try_from` is called on
+// the Over the site builds and S's check call reads the list of it. A call
+// the checker recorded builds a type over a tuple from the tuple's
+// elements, `Ordered(1, 2)` over `type Ordered (Int, Int) when ...`, and
+// a check that reads the tuple reads the tuple of its arguments. Any
+// other check of a recorded call reads the value the call builds:
+// `UserId(5)` or `Pair(1, "x")` where a subtype of the type is expected.
+// A subtype's call form lowers to its argument, to the tuple of its
+// arguments where a subtype of a tuple is given the tuple's elements,
+// `Asc(1, 2)`, and to the type built from them where the subtype narrows
+// a `type` over a tuple, `Good(1, "x")` over `type Pair (Int, String)`
+// (subtypeCall, tupleOfArgs). A literal the checker typed as a subtype of
+// a `type` over a collection has that type's kind, so it is built as the
+// type's value, whichever name heads it (literalDistinct). A struct
+// literal the checker typed as a subtype of a struct is built as the
+// struct the checker recorded for it (targetStruct), whichever name heads
+// it, and a variant typed as a subtype of its enum is the enum's, the
+// subtype's base (builtType). A validated struct's own check reads the
+// record of a struct literal's fields, the literal the checker names for
+// the step (analysis.SubtypeStep.Record, read by fieldsRecord), and every
+// other check reads the value the recorded literal builds: in `Tight{low:
+// 1, high: 2}`, with `subtype Tight Span when ...` over a validated
+// struct, Span's check reads the record and Tight's the Span, and in `l:
+// Low = Held({low: 2, high: 3})`, with `subtype Low Held` over `type Held
+// Span when ...`, the recorded literal is the call, Span's check reads the
+// record of the struct literal under it, Held's the Span and Low's the
+// Held. The builds run
+// in source order:
+// a typed literal's build declares its cell in the unit's module, so the
+// module's cells and functions, and the std bundle written from them,
+// follow that order.
 //
 // Every recorded literal becomes a site, and so does every declared rule.
 // One whose check the builder cannot make, a Build or a generic check

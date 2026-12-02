@@ -110,6 +110,14 @@ import
     std::io
 end
 
+fn main() -> Result<Unit, io.Error>
+    lines = Result.collect(fs.lines("server.log"))?
+    io.print("${Iter.count(lines)} lines")
+    io.print("${count_errors("server.log")?} errors")
+    io.print(Iter.first(fs.lines("server.log")))
+    Ok(Unit)
+end
+
 fn count_errors(path: String) -> Result<Int, io.Error>
     fs.lines(path)
     |> Iter.try_reduce(0, fn count, line ->
@@ -119,14 +127,6 @@ fn count_errors(path: String) -> Result<Int, io.Error>
             Ok(count)
         end
     end)
-end
-
-fn main() -> Result<Unit, io.Error>
-    lines = Result.collect(fs.lines("server.log"))?
-    io.print("${Iter.count(lines)} lines")
-    io.print("${count_errors("server.log")?} errors")
-    io.print(Iter.first(fs.lines("server.log")))
-    Ok(Unit)
 end
 
 // FILE: server.log
@@ -163,6 +163,13 @@ import
     std::io.{self, Reader, Writer}
 end
 
+fn main() -> Result<Unit, io.Error>
+    copied = prepend_header("prices.csv", "with-header.csv")?
+    io.print("copied ${copied} bytes")
+    io.write(fs.read_text("with-header.csv")?)
+    Ok(Unit)
+end
+
 fn prepend_header(input: String, output: String) -> Result<Int, io.Error>
     r = fs.open(input)?
     defer Reader.close_quietly(r)
@@ -174,13 +181,6 @@ fn prepend_header(input: String, output: String) -> Result<Int, io.Error>
     copied = Reader.copy_to(r, w)?
     Writer.close(w)?
     Ok(copied)
-end
-
-fn main() -> Result<Unit, io.Error>
-    copied = prepend_header("prices.csv", "with-header.csv")?
-    io.print("copied ${copied} bytes")
-    io.write(fs.read_text("with-header.csv")?)
-    Ok(Unit)
 end
 
 // FILE: prices.csv
@@ -230,15 +230,15 @@ standard input:
 ```nomi-run
 import std::io.{self, Reader}
 
-fn count_lines(r: Reader) -> Result<Int, io.Error>
-    lines = Reader.lines(r) |> Result.collect()?
-    Ok(Iter.count(lines))
-end
-
 fn main()
     run = io.capture("one\ntwo\nthree\n", fn -> count_lines(io.stdin))
     io.print(run.value)
     io.print(count_lines(Reader.from_text("a\nb")))
+end
+
+fn count_lines(r: Reader) -> Result<Int, io.Error>
+    lines = Reader.lines(r) |> Result.collect()?
+    Ok(Iter.count(lines))
 end
 ```
 <!-- expect
@@ -255,7 +255,7 @@ their bytes as they are read.
 <p class="tour-details-label">Fine print</p>
 
 - A read that waits, on standard input or a slow stream, is a safe point. A
-  task cancelled while it waits stops there, and its `defer` closes the
+  task canceled while it waits stops there, and its `defer` closes the
   stream.
 - Reading a file, as `fs.read_text` does, is one call, and it is not
   interrupted. The task stops once the call returns.
@@ -375,13 +375,13 @@ import
     std::io
 end
 
-fn page(name: String) -> Result<String, io.Error>
-    fs.within("site", fn -> fs.read_text(name)) |> Result.map(String.trim)
-end
-
 fn main()
     io.print(page("index.txt"))
     io.print(page("../private.txt"))
+end
+
+fn page(name: String) -> Result<String, io.Error>
+    fs.within("site", fn -> fs.read_text(name)) |> Result.map(String.trim)
 end
 
 // FILE: site/index.txt
@@ -411,11 +411,6 @@ import
     std::io
 end
 
-// Reaches only what is under the Dir it is handed.
-fn page(site: Dir, name: String) -> Result<String, io.Error>
-    Dir.read_text(site, name) |> Result.map(String.trim)
-end
-
 fn main() -> Result<Unit, io.Error>
     site = fs.open_dir("site")?
     defer Dir.close(site)
@@ -423,6 +418,11 @@ fn main() -> Result<Unit, io.Error>
     io.print(page(site, "index.txt"))
     io.print(page(site, "../private.txt"))
     Ok(Unit)
+end
+
+// Reaches only what is under the Dir it is handed.
+fn page(site: Dir, name: String) -> Result<String, io.Error>
+    Dir.read_text(site, name) |> Result.map(String.trim)
 end
 
 // FILE: site/index.txt
@@ -441,7 +441,7 @@ Err(invalid path "../private.txt": the path leads outside the directory it is co
 A test should not depend on what is on the disk of the computer it runs
 on. [`std::fs::testing`](/reference/fs/testing/) runs a function against a
 sandbox: a file system in memory, made from the files you give it.
-`std::fs::testing.run` returns the function's result and every file afterwards:
+`std::fs::testing.run` returns the function's result and every file afterward:
 
 ```nomi-run
 import

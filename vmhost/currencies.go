@@ -129,7 +129,7 @@ func (p *Program) unlisted(path, currency string) (msg string, hints []string, o
 
 // nearCurrency is the first of listed close to currency: the same code with
 // other digits, or one edit (an insertion, a deletion, a substitution or two
-// neighbours swapped) away; "" for none.
+// neighbors swapped) away; "" for none.
 func nearCurrency(currency string, listed []string) string {
 	code, _, _ := strings.Cut(currency, ":")
 	for _, l := range listed {

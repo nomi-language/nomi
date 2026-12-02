@@ -27,7 +27,7 @@ package rt
 // would read as that family's.
 //
 // A separate `const` block rather than members of an existing one, and no
-// `iota`: an inserted `iota` member silently renumbers its neighbours, and these
+// `iota`: an inserted `iota` member silently renumbers its neighbors, and these
 // two numbers are a layout contract the builder's stdEnumSpec checks.
 const (
 	TagPathSegmentField uint8 = 1

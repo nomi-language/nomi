@@ -436,7 +436,7 @@ end
 	}
 
 	// A type error in the helper fails its importer's check, and the
-	// failure is labelled by the file that holds the error, not the importer.
+	// failure is labeled by the file that holds the error, not the importer.
 	mustWrite(t, filepath.Join(dir, "reader.nomi"), `import settings.Settings
 
 pub fn read() -> String
@@ -462,7 +462,7 @@ end
 		}
 	}
 	if strings.Contains(out, "FAIL "+filepath.Join(dir, "main.nomi")) {
-		t.Errorf("nomi check labelled the importer, which holds no error:\n%s", out)
+		t.Errorf("nomi check labeled the importer, which holds no error:\n%s", out)
 	}
 	if strings.Contains(out, filepath.Join(dir, "reader.nomi")+" (through") {
 		t.Errorf("nomi check reported reader.nomi ok through an importer that failed:\n%s", out)

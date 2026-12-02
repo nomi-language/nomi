@@ -107,7 +107,7 @@ func TestCompletion_ImplStubUserInterface(t *testing.T) {
 	}
 	describe := mustItem(t, items, "describe")
 	if describe.Detail == nil || !strings.HasPrefix(*describe.Detail, "default: ") {
-		t.Fatalf("the default's detail = %v, want it labelled default", describe.Detail)
+		t.Fatalf("the default's detail = %v, want it labeled default", describe.Detail)
 	}
 
 	plain := completeWith(t, false, src)

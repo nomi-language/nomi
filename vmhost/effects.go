@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -25,7 +26,7 @@ import (
 //
 // Every std host function that acts outside the machine in a way some
 // target cannot carries a class on its binding row (stdlibbindings.Classes):
-// `files`, `processes`, `network`, `connect` and `listen`. `nomi build`
+// `files`, `processes`, `network`, `connect`, `listen` and `display`. `nomi build`
 // walks what the program reaches, as it does to prune the image, and
 // refuses a target that lacks a class a reached call needs, naming each
 // call. The tour's stdlib reference pages walk each `//!` prompt the same
@@ -39,6 +40,12 @@ import (
 // under Go's Node loader and seeded by `run`'s `files` option in the
 // browser (internal/stdio's default_js.go), so `nomi build --web` notes that
 // a program uses files rather than refusing it (WebFilesNote).
+//
+// Only a js/wasm module has `display`, a screen std::canvas draws on, which
+// the page gives it. A machine here has none either: CheckRun refuses a
+// program that reaches one before it starts and says to run it in a
+// browser, which a plain `nomi run` then does for it. An embedder that
+// hands a program a screen (WithDisplay) runs it anywhere.
 //
 // Effects.
 //
@@ -113,17 +120,26 @@ const ClassConnect = stdlibbindings.ClassConnect
 // ClassListen is the class of a function that accepts network connections.
 const ClassListen = stdlibbindings.ClassListen
 
+// ClassDisplay is the class of a function that draws on a screen or waits
+// for its next tick.
+const ClassDisplay = stdlibbindings.ClassDisplay
+
 // TargetLacks is the effect classes a build for goos/goarch cannot
 // provide, sorted: a WebAssembly module, for the browser or for WASI,
-// cannot start a process.
+// cannot start a process, and only a module run in a browser has a screen.
 func TargetLacks(goos, goarch string) []string {
 	if lacks, ok := testTargets[goos+"/"+goarch]; ok {
 		return lacks
 	}
-	return targetLacks[goos+"/"+goarch]
+	lacks := targetLacks[goos+"/"+goarch]
+	if goos != "js" {
+		lacks = slices.Sorted(slices.Values(append(slices.Clone(lacks), ClassDisplay)))
+	}
+	return lacks
 }
 
-// targetLacks is each real target that lacks a class, with the classes.
+// targetLacks is each real target that lacks a class besides display, with
+// the classes.
 var targetLacks = map[string][]string{
 	"js/wasm":     {ClassConnect, ClassListen, ClassProcesses},
 	"wasip1/wasm": {ClassConnect, ClassListen, ClassNetwork, ClassProcesses},
@@ -445,6 +461,18 @@ type Unsupported struct {
 	Target  string
 	Lacking []string
 	Uses    []ClassUse
+	// Entry is the program's entry file as a report names it.
+	Entry string
+}
+
+// CheckRun is the refusal of command (`nomi run`) running the program on
+// this machine, when it reaches a screen (ClassDisplay) and the host gave
+// it none (WithDisplay), or nil. Nothing here can show what it draws.
+func (p *Program) CheckRun(command string) *Unsupported {
+	if p.cfg.display != nil || !slices.Contains(TargetLacks(runtime.GOOS, runtime.GOARCH), ClassDisplay) {
+		return nil
+	}
+	return p.Refuse(command, runtime.GOOS+"/"+runtime.GOARCH, []string{ClassDisplay}, false)
 }
 
 // CheckTarget is the refusal of a build for goos/goarch whose program
@@ -475,7 +503,7 @@ func (p *Program) Refuse(command, target string, lacking []string, withExports b
 	if len(uses) == 0 {
 		return nil
 	}
-	return &Unsupported{Command: command, Target: target, Lacking: lacking, Uses: uses}
+	return &Unsupported{Command: command, Target: target, Lacking: lacking, Uses: uses, Entry: DisplayPath(p.prog.Entry().Path)}
 }
 
 // Error is the report's first line.
@@ -508,9 +536,19 @@ func (u *Unsupported) Write(w io.Writer) {
 			classes = append(classes, c.Class)
 		}
 	}
-	allow := make([]string, len(classes))
-	for i, class := range classes {
-		allow[i] = "--allow-unsupported " + class
+	// Only a browser has a screen, so a program that draws is run there,
+	// and no build elsewhere is offered.
+	if slices.Contains(classes, ClassDisplay) {
+		fmt.Fprintf(w, "help: run it in a browser: nomi run --web --open %s\n", u.Entry)
+	}
+	var allow []string
+	for _, class := range classes {
+		if class != ClassDisplay {
+			allow = append(allow, "--allow-unsupported "+class)
+		}
+	}
+	if len(allow) == 0 {
+		return
 	}
 	if strings.Contains(u.Command, "--web") {
 		fmt.Fprintf(w, "hint: pass %s to build anyway; the calls then answer Err(.Unsupported{...})\n", strings.Join(allow, " "))
@@ -534,6 +572,8 @@ func ClassDoing(class string) string {
 		return "opens network connections"
 	case ClassListen:
 		return "serves network requests"
+	case ClassDisplay:
+		return "draws on a screen"
 	}
 	return "uses " + class
 }

@@ -35,9 +35,9 @@
 //#   order with `io.print`'s. Inside `io.capture` the handles reach the
 //#   capture as `io.print` and `io.read_line` do.
 //# - A read of standard input that is waiting for input is a safe point. A
-//#   task cancelled while it waits (`Task.cancel`, the teardown of its
+//#   task canceled while it waits (`Task.cancel`, the teardown of its
 //#   `concurrent` block, a supervisor drain) unwinds there at once, as one
-//#   waiting on a channel does, and what arrives afterwards is returned to
+//#   waiting on a channel does, and what arrives afterward is returned to
 //#   the next read, a partial line included.
 //#
 //# `io.is_terminal(stream)` says whether one of the three, named by a
@@ -379,7 +379,7 @@ pub host fn ewrite<T>(value: T) -> Unit where T: Display
 /// the byte offset of its first bad sequence within the line; the lines
 /// after it read as usual. A last line with
 /// no newline is still a line. Inside `io.capture` it reads the capture's
-/// input instead. A task cancelled while the read waits for input stops
+/// input instead. A task canceled while the read waits for input stops
 /// there at once, and the input that arrives later is the next read's.
 ///
 /// ```nomi
@@ -457,7 +457,7 @@ host fn standard_error() -> Writer
 
 /// One of the program's three standard streams, for a question about what
 /// it is connected to: `io.is_terminal`, and std::terminal's size and
-/// colour.
+/// color.
 pub enum Stream
     /// Standard input, which `io.stdin` reads.
     Stdin
@@ -487,7 +487,7 @@ end
 /// Whether `stream` is connected to a terminal, as when a person runs the
 /// program in a shell, rather than to a pipe or a file. A program decides
 /// by it whether to draw progress or ask a question; std::terminal's
-/// `supports_color` decides colour. It is `False` inside `io.capture` and
+/// `supports_color` decides color. It is `False` inside `io.capture` and
 /// in a test, whose streams are the capture's, in a browser and in a WASI
 /// module.
 ///
@@ -949,6 +949,7 @@ impl Writer
     //! (_, data) = Writer.collect(fn w ->
     //!     Writer.write_lines(
     //!         w,
+    //!
     //!         Iter.from(1)
     //!         |> Iter.take(3),
     //!     )

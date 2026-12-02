@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 426
-declared-cases 204
-failing 16
+records 535
+declared-cases 215
+failing 23
 C app-fields.md:L105
 E 0
 N 1
@@ -37,9 +37,9 @@ T
 C app-fields.md:L251
 E 0
 N 0
-H 57e77be4b3a95a5f4b2efad558b1c7c3869d83950889660dc17a92fa1af969f7
-T dbg line 16: tax_free_total(200) = 200
-T dbg line 17: Shop.tax_percent = 8
+H c68d22ba2967b15dc556120331ab62614af08318645a12d1d41ad36ae3011b0a
+T dbg line 10: tax_free_total(200) = 200
+T dbg line 11: Shop.tax_percent = 8
 T
 C app-fields.md:L284
 E 0
@@ -87,10 +87,10 @@ T
 C background-work.md:L125
 E 0
 N 0
-H f36200b3497184f8f0b8ac70f4c4ea4fb9a27e17384e2a32aa0e5c165535c1b8
-T dbg line 43: handle_order(1) = "order 1 accepted"
-T dbg line 44: handle_order(2) = "order 2 accepted"
-T dbg line 48: audited_total() = 3
+H a5b190cc98d2e944f320e3678560f0483b5b9918112f9c488aac92e80954e9a0
+T dbg line 25: handle_order(1) = "order 1 accepted"
+T dbg line 26: handle_order(2) = "order 2 accepted"
+T dbg line 30: audited_total() = 3
 T
 C background-work.md:L443
 E 0
@@ -150,8 +150,8 @@ T
 C bindings-and-expressions.md:L200
 E 0
 N 0
-H b62155e435f42ff14508a41509795ab6fdefbe6a36b62b5a1195d299f174da61
-T dbg line 7: compute() = 42
+H b6fac0149e793cd0eb8626791c1988b595279cdbb945c23678d422bb431922c5
+T dbg line 3: compute() = 42
 T
 C bindings-and-expressions.md:L241
 E 0
@@ -210,14 +210,766 @@ T
 C bindings-and-expressions.md:L64
 E 0
 N 0
-H feb3f2a0bafe122e88593daed538360a0d7305c05830cc884223b5db7f28799b
-T dbg line 6: double(4) = 8
+H f0db81dca8266275c81b5bb14133649f84c8043fc5169d692f1c16846359b241
+T dbg line 2: double(4) = 8
 T
 C bindings-and-expressions.md:L90
 E 0
 N 0
-H 6b69232c9c850170547e4ee927872cb7eb2f719ab756f5dc6e7b08bd25667885
-T dbg line 10: area(6, 7) = 42
+H 846c50cb89d94b0c243a181848e8050db24870d2dee116b015aa227fc9a6d594
+T dbg line 4: area(6, 7) = 42
+T
+C book/a-first-picture.md:L108
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-first-picture.md:L151
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-first-picture.md:L19
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-first-picture.md:L56
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-first-picture.md:L78
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-scene-of-your-own.md:L161
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-scene-of-your-own.md:L41
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-small-game.md:L17
+E 0
+N 0
+H b06efe5041872cd8f7532830da513c9f8ccdb8bfb9411996bcc0f5137759dd15
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T dbg line 14: input.keys = Set[]
+T
+C book/a-small-game.md:L179
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-small-game.md:L286
+E 0
+N 0
+H e84b1aff2766d9ac645ee109e2192c7c2510caa0b9687bc75d8eaffa02f02910
+T dbg line 12: step(ship, nothing).x = 0
+T dbg line 13: step(ship, right).x = 4
+T dbg line 14: step(ship, both).x = 0
+T
+C book/a-small-game.md:L379
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-small-game.md:L579
+E 1
+N 1
+H 48603d659f844775dc593dba3a6fcaa8a955687ce3d5f6981920d8f5828cc37e
+T ok nothing held
+T ok the right arrow
+T FAIL the left arrow
+T   line 35: assertion failed
+T     assert step(ship, left).x == -4
+T     values:
+T       ship
+T         = Ship{speed: 4, x: 0, y: 0}
+T       left
+T         = Input{keys: Set[ArrowLeft], pointer_down: False, pointer_pressed: False, pointer_x: 0, pointer_y: 0}
+T       step(ship, left).x
+T         = 0
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/a-small-game.md:L763
+E 1
+N 1
+H 30ac2664c0b45230829a769ebe6a32de1a26556c9d8f0efd13cf4b8611339a98
+T ok the star is on the ship
+T ok the star is far to the right
+T FAIL the star is far above
+T   line 29: assertion failed
+T     assert not has_caught(game)
+T     values:
+T       game
+T         = Game{score: 0, ship: Ship{speed: 4, x: 0, y: 0}, star: Star{x: 0, y: 100}}
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/a-small-game.md:L935
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L124
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L15
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L194
+E 0
+N 0
+H 9d59aab903310533a816851de4d344b4bc81b48111ab38f9ce02dbe39d1bd57e
+T dbg line 11: moved.x = 150
+T dbg line 12: moved.size = 100
+T dbg line 13: ship.x = 0
+T dbg line 14: moved = Ship{x: 150, y: 50, size: 100}
+T
+C book/a-thing-with-parts.md:L229
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L319
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L445
+E 1
+N 1
+H 992a26f6a42ab3fb545ab0cd9d69962aeb1e02fc87b05465681ada0e26b2fc3d
+T FAIL grown doubles the size
+T   line 15: assertion failed
+T     assert grown(ship).size == 100
+T     values:
+T       ship
+T         = Ship{size: 50, x: 10, y: 20}
+T       grown(ship).size
+T         = 50
+T ok grown keeps the place
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/a-thing-with-parts.md:L511
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/and-or-not.md:L152
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/and-or-not.md:L16
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/and-or-not.md:L250
+E 0
+N 0
+H 8e57cad2f335726d14c01af4fd2f8f3fd9f6aa96b4bf8c4743ed96151f3d60e9
+T dbg line 2: 3 < 5 and 5 < 4 = False
+T dbg line 3: 3 < 5 or 5 < 4 = True
+T dbg line 4: not (3 < 5) = False
+T dbg line 5: hour(100) = 10
+T dbg line 6: is_day(100) = True
+T dbg line 7: is_day(200) = False
+T
+C book/and-or-not.md:L294
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/and-or-not.md:L393
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/change-the-game.md:L199
+E 0
+N 1
+H 1668682f7011bf3700169e1c497972f8d91b602edc6019a5ffd80025977e92a0
+T ok a ship past the right wall is put back on it
+T ok a ship below the floor is put back on it
+T ok a ship in the middle stays where it is
+T test result: ok. 3 passed, 0 failed
+T
+C book/change-the-game.md:L261
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/change-the-game.md:L34
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/checking-your-work.md:L116
+E 0
+N 0
+H 444879bc922bd787e4eea5f4a0dae16508fafe71edd848315d69860a11794e7b
+T dbg line 2: is_day(60) = True
+T dbg line 3: is_day(180) = False
+T dbg line 4: hour(239) == 23 = True
+T
+C book/checking-your-work.md:L152
+E 1
+N 1
+H e3fd4b13c6b05cf5e9b341e3446363fa9fc20457c2cc4cebb683ba84bef19071
+T ok hour 19 is evening
+T ok the afternoon is not evening
+T FAIL hour 23 is night, not evening
+T   line 19: assertion failed
+T     assert not is_evening(230)
+T     values:
+T       230
+T         = 230
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/checking-your-work.md:L16
+E 0
+N 1
+H 53eebafd0b60b4fd4f8ae75174cd314aa2aa326bef4fd1f790c52330618b1ef1
+T ok noon is day
+T ok midnight is not day
+T ok the day starts at six
+T test result: ok. 3 passed, 0 failed
+T
+C book/checking-your-work.md:L213
+E 1
+N 1
+H 4552f789707d7eb72f73ade2e059815896e88cb394a3b99382cc7d126fc1cf1c
+T ok noon is not night
+T FAIL six in the morning is night
+T   line 15: assertion failed
+T     assert is_night(60)
+T     values:
+T       60
+T         = 60
+T ok the evening is night
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/checking-your-work.md:L77
+E 0
+N 1
+H 53eebafd0b60b4fd4f8ae75174cd314aa2aa326bef4fd1f790c52330618b1ef1
+T ok noon is day
+T ok midnight is not day
+T ok the day starts at six
+T test result: ok. 3 passed, 0 failed
+T
+C book/color-and-place.md:L16
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/color-and-place.md:L177
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/color-and-place.md:L222
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/color-and-place.md:L267
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/color-and-place.md:L66
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/decisions.md:L15
+E 0
+N 0
+H bc2a3737388ffb314e1648c524b3a5ed8b6bb5231bad9d935ee9d44ff32870e8
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 0
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 1
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 2
+T dbg line 21: hour(tick) = 3
+T
+C book/decisions.md:L151
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/decisions.md:L238
+E 0
+N 0
+H bd32839b6246933b3b5b2dda2011e3dd972b6268b9135ca4b957b60a5b5a82d1
+T dbg line 2: 3 < 5 = True
+T dbg line 3: 4 == 5 = False
+T dbg line 4: hour(50) = 5
+T dbg line 5: is_morning(50) = True
+T dbg line 6: is_morning(150) = False
+T
+C book/decisions.md:L285
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/decisions.md:L372
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/functions-that-use-functions.md:L116
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/functions-that-use-functions.md:L18
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/functions-that-use-functions.md:L213
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/functions-that-use-functions.md:L360
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/functions-that-use-functions.md:L572
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/many-shapes.md:L119
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/many-shapes.md:L15
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/many-shapes.md:L160
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/many-shapes.md:L259
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/many-shapes.md:L63
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/more-than-one-file.md:L120
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/more-than-one-file.md:L18
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/more-than-one-file.md:L233
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/more-than-one-file.md:L335
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/more-than-one-file.md:L475
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/more-than-one-file.md:L695
+E 1
+N 1
+H 50c6c2c270b58f2bb42b81100b806e2495c45cbcb3e902fbd29083a4af32faa9
+T FAIL a ship of 50 grows to 100
+T   line 8: assertion failed
+T     assert Ship.grown(ship).size == 100
+T     values:
+T       ship
+T         = Ship{size: 50, x: 10, y: 20}
+T       Ship.grown(ship).size
+T         = 52
+T FAIL a ship of 100 grows to 200
+T   line 14: assertion failed
+T     assert Ship.grown(ship).size == 200
+T     values:
+T       ship
+T         = Ship{size: 100, x: 10, y: 20}
+T       Ship.grown(ship).size
+T         = 102
+T test result: FAILED. 0 passed, 2 failed
+T
+C book/names.md:L136
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/names.md:L17
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/names.md:L201
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/names.md:L237
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/names.md:L268
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/names.md:L343
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/names.md:L67
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/remembering.md:L162
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/remembering.md:L22
+E 0
+N 0
+H c6cd72982d1afb3a4b573a8b420d88b26ff2ead9bcdfc35b382fd0a682ea5c18
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -148, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -146, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -144, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -142, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -140, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -138, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -136, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -134, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -132, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -130, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -128, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -126, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -124, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -122, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -120, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -118, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -116, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -114, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -112, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -110, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -108, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -106, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -104, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -102, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -100, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -98, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -96, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -94, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -92, y: 0, speed: 2}
+T dbg line 15: {..ship, x: ship.x + ship.speed} = Ship{x: -90, y: 0, speed: 2}
+T
+C book/remembering.md:L248
+E 0
+N 0
+H 7412827ce718c32b3164c9a59127dc343184635f399884ac04a9add48f72ee61
+T dbg line 8: second.x = 3
+T dbg line 9: third.x = 6
+T dbg line 10: first.x = 0
+T
+C book/remembering.md:L311
+E 0
+N 0
+H 9a0b9274f2867fdc3b2873f722997215c03b4ebd43533393e8c2dc73ed5db00e
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T dbg line 16: moved.speed = 2
+T
+C book/remembering.md:L432
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/remembering.md:L604
+E 1
+N 1
+H 771c16dfd2ede20d708bf50171f2162dc057923ff85e8fdf002920b223eb4b8a
+T ok past the right wall
+T FAIL past the left wall
+T   line 17: assertion failed
+T     assert is_at_wall(ship)
+T     values:
+T       ship
+T         = Ship{speed: -2, x: -151, y: 0}
+T ok in the middle
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/remembering.md:L732
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/round-and-round.md:L115
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/round-and-round.md:L14
+E 0
+N 0
+H ce291d09e21aff58c1dfe4a24c230a7ebe0e838f50ad58a04023a7e5b4dcb77b
+T dbg line 21: tick % 400 = 0
+T dbg line 21: tick % 400 = 1
+T dbg line 21: tick % 400 = 2
+T dbg line 21: tick % 400 = 3
+T dbg line 21: tick % 400 = 4
+T dbg line 21: tick % 400 = 5
+T dbg line 21: tick % 400 = 6
+T dbg line 21: tick % 400 = 7
+T dbg line 21: tick % 400 = 8
+T dbg line 21: tick % 400 = 9
+T dbg line 21: tick % 400 = 10
+T dbg line 21: tick % 400 = 11
+T dbg line 21: tick % 400 = 12
+T dbg line 21: tick % 400 = 13
+T dbg line 21: tick % 400 = 14
+T dbg line 21: tick % 400 = 15
+T dbg line 21: tick % 400 = 16
+T dbg line 21: tick % 400 = 17
+T dbg line 21: tick % 400 = 18
+T dbg line 21: tick % 400 = 19
+T dbg line 21: tick % 400 = 20
+T dbg line 21: tick % 400 = 21
+T dbg line 21: tick % 400 = 22
+T dbg line 21: tick % 400 = 23
+T dbg line 21: tick % 400 = 24
+T dbg line 21: tick % 400 = 25
+T dbg line 21: tick % 400 = 26
+T dbg line 21: tick % 400 = 27
+T dbg line 21: tick % 400 = 28
+T dbg line 21: tick % 400 = 29
+T dbg line 21: tick % 400 = 30
+T
+C book/round-and-round.md:L197
+E 0
+N 0
+H b17b8cd2f53607c331230e63c684cff7c97bde35d068ba9fb0fc5aa5fb2b7ca4
+T dbg line 2: hour(0) = 0
+T dbg line 3: hour(10) = 1
+T dbg line 4: hour(95) = 9
+T dbg line 5: hour(239) = 23
+T dbg line 6: hour(240) = 0
+T
+C book/round-and-round.md:L232
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/round-and-round.md:L359
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/time-is-a-number.md:L125
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/time-is-a-number.md:L16
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/time-is-a-number.md:L194
+E 0
+N 0
+H 4250a2162f4ee6cac8041d6bd569ea2c74bf4aa7b59ced15d7a133f554334995
+T dbg line 2: sun_x(0) = -200
+T dbg line 3: sun_x(60) = -140
+T dbg line 4: sun_x(400) = 200
+T
+C book/time-is-a-number.md:L231
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/time-is-a-number.md:L303
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/time-is-a-number.md:L426
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/words.md:L110
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/words.md:L15
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/words.md:L158
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/words.md:L188
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/words.md:L278
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/words.md:L61
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/your-own-shapes.md:L125
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/your-own-shapes.md:L17
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/your-own-shapes.md:L186
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/your-own-shapes.md:L220
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/your-own-shapes.md:L334
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C building-and-shipping.md:L42
 E 0
@@ -390,21 +1142,21 @@ T
 C concurrency.md:L122
 E 0
 N 0
-H 3bc2debc31db8e9e09000e023a052459cb007beaaf297a63f033111b741706ca
-T dbg line 26: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
-T dbg line 35: all_or_nothing = Err(NotFound{path: "missing.txt"})
+H f9d0cc4b3c171af02ddb24b26a001991b70dbae73ec0db4430a74c5fe395946e
+T dbg line 17: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
+T dbg line 26: all_or_nothing = Err(NotFound{path: "missing.txt"})
 T
 C concurrency.md:L222
 E 0
 N 0
-H 7fd6c4fb050ee2790305f72ed0b528e428fe4d9729d6badecb51205a9a5b76dd
-T dbg line 27: outcome = Err("boom")
+H 067ee408276469f1b54a56c781f1df2519a7a12857bdcadc47402da5aa86e5ca
+T dbg line 17: outcome = Err("boom")
 T
 C concurrency.md:L303
 E 0
 N 0
-H 400fbb45b606708f4c377d90b8fe23d6df0656c0d476838432651063459a77ba
-T dbg line 23: outcome = Cancelled
+H 9359d1016ceeadeca0a5c7b7fcf495f0199a9a4e892c3060f772afd668269584
+T dbg line 17: outcome = Canceled
 T
 C concurrency.md:L349
 E 0
@@ -417,14 +1169,14 @@ T
 C concurrency.md:L37
 E 0
 N 0
-H 95f626521c3d16ba7a1fe1ea09710784778085fdedb2f2e995d05f0a5a9f5a3c
-T dbg line 16: total = 120
+H b748e7e5856cd60b283c64187ec6888130b9d57e34e85bf9e8071d8c577f3ad8
+T dbg line 12: total = 120
 T
 C concurrency.md:L560
 E 0
 N 0
-H 98a2aa5e71fe8c6cd2b207c6d34ff1f16eeb051730e4498470dbb7e57ee382b9
-T dbg line 32: total = 60
+H 6ac630b83a75ad4b60011aa515b85754c795ec3dd94f67e87558ba6789588790
+T dbg line 25: total = 60
 T
 C concurrency.md:L632
 E 0
@@ -432,31 +1184,31 @@ N 0
 H f606de83b4aab4f769c0742ea8f51d551726a677e08eddf129765ae46747c4af
 T dbg line 25: answer = "failed: 503"
 T
-C databases.md:L105
+C databases.md:L117
 E 0
 N 0
 H ad7644bb362150d94e26cb30eeb2479a10d122c43b2dcc91b052506f66c92bb2
 T dbg line 7: "${statement}" = "SELECT id, name FROM users WHERE email = ?1"
 T dbg line 8: statement.params = [Text("x' OR '1'='1")]
 T
-C databases.md:L138
+C databases.md:L150
 E 0
 N 0
-H 3b43a9a112a6a9538ce3bdcb795fb814c1ba4c37474310a1d92d3e76698c8b1b
-T dbg line 31: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
-T dbg line 32: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
-T dbg line 33: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
+H a322ebd55bf9c766ac725226ac2851851c3b3738d1539bcfcdd38a2794783547
+T dbg line 10: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
+T dbg line 11: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
+T dbg line 12: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
 T
-C databases.md:L194
+C databases.md:L206
 E 0
 N 0
-H 9bc15f3a7f1587e5c9c37c61c1b1df29bccc3027900a6c91d25a1ec77a75d273
-T dbg line 35: transfer(db, "ada", "bob", 30) = Ok(Unit)
-T dbg line 36: transfer(db, "ada", "bob", 30) = Err(Constraint{kind: Check, name: "accounts_balance_check", table: Some("accounts"), column: Some("balance")})
+H 7b5aa63127f1f2f54b3fc29fbaeb569c30a459a3986ef3f6ba8ee0b5f6fe1cd8
+T dbg line 23: transfer(db, "ada", "bob", 30) = Ok(Unit)
+T dbg line 24: transfer(db, "ada", "bob", 30) = Err(Constraint{kind: Check, name: "accounts_balance_check", table: Some("accounts"), column: Some("balance")})
 T ada: 20
 T bob: 30
 T
-C databases.md:L434
+C databases.md:L455
 E 0
 N 1
 H 134cd8fe93d83232d8ded4641fec7127bae547fe7b6a0ed6d51e7c7f8f487c2b
@@ -470,7 +1222,7 @@ T ok generated sql is current
 T ok generated sql is from the running sqlkit
 T test result: ok. 4 passed, 0 failed
 T
-C databases.md:L44
+C databases.md:L47
 E 0
 N 0
 H 59edbd9e54b7a922a4fde1a3540f59d8881f03d636dbd1bae2ea8e948cd4ff9c
@@ -1862,19 +2614,33 @@ H 9a99ee5f06ecd57afeda01cb5386e5896ef9825352f6cc02294aa484dfe8175c
 T no settings.toml, so the defaults
 T logs: not found
 T
-C from-elixir.md:L73
+C from-elixir.md:L105
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-go.md:L78
+C from-elixir.md:L64
+E 0
+N 0
+H 95d092e0a2afac512bfac0ffcf181403545a98b0bf843029ce59ea53e7bcee6c
+T dbg line 2: rating(3) = "***"
+T dbg line 3: rating(-1) = "unrated"
+T
+C from-go.md:L112
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
+T
+C from-go.md:L65
+E 0
+N 0
+H 4496bab09017a5abde7cd6933a9dad55c752f1d96f71373674fb4bde957f2bcc
+T dbg line 4: listen(8080) = "listening on 8080"
+T dbg line 5: open(70000) = "70000 is not a port"
 T
 C from-kotlin.md:L78
 E 0
@@ -1897,12 +2663,19 @@ H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-rust.md:L87
+C from-rust.md:L118
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
+T
+C from-rust.md:L68
+E 0
+N 0
+H 22ca08c802b746e6128fdc0b43d2742b0b9bd99e73116b14697ab9b82d104229
+T dbg line 4: bar(70) = "#######"
+T dbg line 5: show(30) = "###"
 T
 C from-swift.md:L84
 E 0
@@ -1921,56 +2694,56 @@ T
 C frontends.md:L144
 E 0
 N 0
-H 891752991b36ab91904d760490ae3fc35ae2a28f39ff0480476a78058a51682f
-T dbg line 25: Response.text(list_todos(testing.request(.Get, "/api/todos"))) = Ok("[{\"id\":1,\"title\":\"Write the API\",\"done\":true},{\"id\":2,\"title\":\"Write the page\",\"done\":false}]")
+H 5087e06afbd58b0d12e9d117411fc70455df8ab0f6f7aab349cf764ac1d7e8bf
+T dbg line 16: Response.text(list_todos(testing.request(.Get, "/api/todos"))) = Ok("[{\"id\":1,\"title\":\"Write the API\",\"done\":true},{\"id\":2,\"title\":\"Write the page\",\"done\":false}]")
 T
 C frontends.md:L37
 E 0
 N 0
-H 4ca6c7e5f3d5af16a27692243ea3850ae5cfbeb35567fb6bc7cf0fb3eb9bd373
-T dbg line 49: post("ada@example.com").status = Status(303)
-T dbg line 51: bad.status = Status(422)
-T dbg line 52: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
+H 61dd03b3c7dea4986079580c71f8091974a6566a62c24ded26d9c06e7591d07b
+T dbg line 12: post("ada@example.com").status = Status(303)
+T dbg line 14: bad.status = Status(422)
+T dbg line 15: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
 T
 C functions-and-lambdas.md:L12
 E 0
 N 0
-H f6ccf37ab3ee63b6e0ad8400466695f930c851fb4f99f3d4eb56d58d05d846be
-T dbg line 11: add(3, 4) = 7
-T dbg line 12: abs(-9) = 9
+H f1f4a063ee0232f026379ace90bae7e0cb6a57b6f57a678f76458d2de3d37722
+T dbg line 2: add(3, 4) = 7
+T dbg line 3: abs(-9) = 9
 T
 C functions-and-lambdas.md:L188
 E 0
 N 0
-H 41732bf383823f41415afcdec076d138095dbffa40e2be0721f8b497e57bdd5e
-T dbg line 6: greet("World") = "Hello, World!"
-T dbg line 7: greet("World", "Hi") = "Hi, World!"
-T dbg line 11: add(5) = 15
-T dbg line 12: add(5, 2) = 7
+H 2a5cdb2b4533b973d527eb30074ed1c26779f97cc32a09e70727ddfe366d3e92
+T dbg line 2: greet("World") = "Hello, World!"
+T dbg line 3: greet("World", "Hi") = "Hi, World!"
+T dbg line 7: add(5) = 15
+T dbg line 8: add(5, 2) = 7
 T
 C functions-and-lambdas.md:L244
 E 0
 N 0
-H 5a75baa21186e7996be93bb40480a8abfdcb0f66042a04e61111288d5c50fa29
-T dbg line 6: connect("localhost") = "localhost:8080:30"
-T dbg line 7: connect("localhost", timeout: 10) = "localhost:8080:10"
-T dbg line 8: connect(host: "api", port: 443, timeout: 5) = "api:443:5"
+H e3e312fa82d7b7d9fed0e42775809a5cd0fc59b14d3061c0a5d10c0e51076201
+T dbg line 2: connect("localhost") = "localhost:8080:30"
+T dbg line 3: connect("localhost", timeout: 10) = "localhost:8080:10"
+T dbg line 4: connect(host: "api", port: 443, timeout: 5) = "api:443:5"
 T
 C functions-and-lambdas.md:L283
 E 0
 N 0
-H 50186f7fae2f0e3eae313cd0715e9352453557deb04a1d53e60d14a91c83bdcb
-T dbg line 22: diff = 7
-T dbg line 23: sum_point(Point{x: 4, y: 5}) = 9
-T dbg line 24: add_pair((20, 22)) = 42
+H b127ec2758d34c61826701ff979ca84380fe39ce3f361a44e4dd8c3654f2234b
+T dbg line 10: diff = 7
+T dbg line 11: sum_point(Point{x: 4, y: 5}) = 9
+T dbg line 12: add_pair((20, 22)) = 42
 T
 C functions-and-lambdas.md:L349
 E 0
 N 0
-H 1b3f2615e5310cafc065aef3b352e88fdd3769495725b2a187d165775ed4973f
-T dbg line 10: transform(5, fn x -> x + 1) = 6
-T dbg line 11: transform(5, factor: 3, fn x -> x + 1) = 16
-T dbg line 12: transform(5, factor: 3, double) = 30
+H 5fc7ec68e32243e0da19d389ca7dbf454e6dd55492c45c6a48012fb224dda19b
+T dbg line 2: transform(5, fn x -> x + 1) = 6
+T dbg line 3: transform(5, factor: 3, fn x -> x + 1) = 16
+T dbg line 4: transform(5, factor: 3, double) = 30
 T
 C functions-and-lambdas.md:L41
 E 0
@@ -1982,9 +2755,9 @@ T
 C functions-and-lambdas.md:L415
 E 0
 N 0
-H 5d36f198800c36d212cb06e4afe51a2b3397cbc3e05bdb8cb89652c19f6a9161
-T dbg line 9: letter(0) = "a"
-T dbg line 10: letter(27) = "b"
+H 27c4b1d217b19e80595ae8f96bf92d2e52874d9e1dbac38da5ef82ad3aba9be9
+T dbg line 2: letter(0) = "a"
+T dbg line 3: letter(27) = "b"
 T
 C functions-and-lambdas.md:L78
 E 0
@@ -2006,8 +2779,8 @@ T
 C generics.md:L17
 E 0
 N 0
-H 64b98937e1d2b1632aa128962203366068eb29b48a6cda8d9d468f14eb6dea1a
-T dbg line 6: pair("age", 30) = ("age", 30)
+H 8c94b01adde7fbb60a18f52a18622f7456af4a97171a721a5747f6f7d97d8e00
+T dbg line 2: pair("age", 30) = ("age", 30)
 T
 C generics.md:L38
 E 0
@@ -2018,29 +2791,29 @@ T
 C generics.md:L69
 E 0
 N 0
-H d59ad04725cb4d783d88d6f4bb9d8aa14026593801d2642735e7ac2a2b926600
-T dbg line 10: first_two_sorted([3, 1, 4, 1, 5, 9, 2, 6]) = [1, 1]
-T dbg line 13: first_two_sorted(["banana", "apple", "cherry"]) = ["apple", "banana"]
+H 2ff11d96e620ef0424887b81f6be1ebd4fa40d7b82ef80f2fe34316f560e21a3
+T dbg line 3: first_two_sorted([3, 1, 4, 1, 5, 9, 2, 6]) = [1, 1]
+T dbg line 6: first_two_sorted(["banana", "apple", "cherry"]) = ["apple", "banana"]
 T
 C http.md:L142
 E 0
 N 0
-H f2bbef3de33339f17e45da43ac8ebe0025af533485d5bb8cab3b64b2fff31400
-T dbg line 24: Response.text(profile(testing.request(.Get, "/"))) = Ok("<main>\n  <h1>&lt;nobody&gt; <span class='badge'>3</span></h1>\n</main>")
+H fd82e33f41eb9f0dd8665a345e400d174a64461b53aa3dff54eec6ebf721a839
+T dbg line 8: Response.text(profile(testing.request(.Get, "/"))) = Ok("<main>\n  <h1>&lt;nobody&gt; <span class='badge'>3</span></h1>\n</main>")
 T
 C http.md:L15
 E 0
 N 0
-H b2d081ab19838216aa3178588b98237b4643bd979c1b80c5b81b74734a70f366
-T dbg line 20: ran.value = Ok("hello from /greet/ann b")
+H b365d9497522174eb0063c0c8e52d58eaf6fa670903b6fb157e3069646e1b1c5
+T dbg line 14: ran.value = Ok("hello from /greet/ann b")
 T
 C http.md:L195
 E 0
 N 0
-H 3cc744d4cce411c9a8d6112e083e582e03adb549d80eb5ac3087e624496fe208
-T dbg line 67: Response.text(get("/users/7")) = Ok("<h1>Ada</h1>")
-T dbg line 68: get("/users/8").status = Status(404)
-T dbg line 69: Response.text(Router.serve(router, testing.form_request(.Post, "/users/7", []))) = Ok("the form has no name\n")
+H ddc75c6d1a108cfa51b232881ac123b1a14cb2e48e63339f30d7f79866a9aeb6
+T dbg line 40: Response.text(get("/users/7")) = Ok("<h1>Ada</h1>")
+T dbg line 41: get("/users/8").status = Status(404)
+T dbg line 42: Response.text(Router.serve(router, testing.form_request(.Post, "/users/7", []))) = Ok("the form has no name\n")
 T
 C http.md:L338
 E 0
@@ -2052,37 +2825,37 @@ T
 C http.md:L405
 E 0
 N 0
-H fa7c0a4b266055670a16117a78e46652eb4d425fea2f5a7f412aa189f82d1a47
-T dbg line 63: Response.text(get("bob", "/dashboard")) = Ok("hello, Bob")
-T dbg line 64: get("bob", "/admin/stats").status = Status(403)
-T dbg line 65: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
-T dbg line 66: app(testing.request(.Get, "/dashboard")).status = Status(401)
-T dbg line 67: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
+H 9f6e8988ceae981855a77b17a52bb66ef771beabf73ef0c3f49186e9096ae65d
+T dbg line 28: Response.text(get("bob", "/dashboard")) = Ok("hello, Bob")
+T dbg line 29: get("bob", "/admin/stats").status = Status(403)
+T dbg line 30: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
+T dbg line 31: app(testing.request(.Get, "/dashboard")).status = Status(401)
+T dbg line 32: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
 T
 C http.md:L500
 E 0
 N 0
-H 65f1266a808201818d86186e7a2c072f17223fa6ed8e53e4a3e6716eee125d17
-T dbg line 64: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
-T dbg line 65: app(testing.request(.Get, "/dashboard")).status = Status(303)
-T dbg line 72: app(Request.add_cookie(forged, cookie)).status = Status(403)
+H 4569a4b18c2044af35d2a288b27396b5f8d525ddad97ea8649dd80b71ca23499
+T dbg line 39: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
+T dbg line 40: app(testing.request(.Get, "/dashboard")).status = Status(303)
+T dbg line 47: app(Request.add_cookie(forged, cookie)).status = Status(403)
 T
-C http.md:L617
+C http.md:L619
 E 0
 N 0
-H acd2e735722a17969ba3fa0292bb232a2a0f5c51cd32884fde310ee1a906f14f
-T dbg line 17: "${save_avatar(store, 7, String.to_bytes("png"))!}" = "/files/avatars/7.png"
-T dbg line 22: Headers.get(response.headers, "Content-Type") = Some("image/png")
+H fe9d2f6eaadfb0fd80106f49b9ae4712e0ec5b91e0d8f9a71f3d7aaa051f183a
+T dbg line 11: "${save_avatar(store, 7, String.to_bytes("png"))!}" = "/files/avatars/7.png"
+T dbg line 16: Headers.get(response.headers, "Content-Type") = Some("image/png")
 T
 C http.md:L67
 E 0
 N 0
-H b74d3d43259f42d28ee927a6827f2ee08ecea0744c60b6eac42cda5455e83128
-T dbg line 14: Response.text(found) = Ok("user 7")
-T dbg line 15: Router.serve(router, testing.request(.Get, "/users/ann")).status = Status(404)
-T dbg line 16: "${Route.path_with(user, {id: 8})}" = "/users/8"
+H 77fd66baef33cc202d0c6dcc91bbc561607b0e89584e19f76dc70b6db34a0689
+T dbg line 10: Response.text(found) = Ok("user 7")
+T dbg line 11: Router.serve(router, testing.request(.Get, "/users/ann")).status = Status(404)
+T dbg line 12: "${Route.path_with(user, {id: 8})}" = "/users/8"
 T
-C http.md:L736
+C http.md:L738
 E 0
 N 1
 H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4
@@ -2092,17 +2865,17 @@ T
 C index.md:L114
 E 0
 N 0
-H d52e862f6629c564a8684fb261dffd4155eeeb7fdae6481404329218fd260cb8
-T dbg line 24: total_paid(cart) = 4
-T dbg line 25: total_paid(settled) = 13
+H 9f35053425a00109938547caaa35ceeb497d02a5d3c990c2287529b6f2adfc6e
+T dbg line 17: total_paid(cart) = 4
+T dbg line 18: total_paid(settled) = 13
 T
 C index.md:L166
 E 0
 N 0
-H 2be5f73a0964bc4775793735c49d15df33cc39375fb44828a5776b92fab5386f
-T dbg line 18: spent = 80
-T dbg line 19: label(0) = "free"
-T dbg line 20: label(250) = "expensive"
+H 41efb1d4e258a07643a3bcf678c07a22bf9a41c7c92c040a31a2dbdf8c8ad89c
+T dbg line 11: spent = 80
+T dbg line 12: label(0) = "free"
+T dbg line 13: label(250) = "expensive"
 T
 C index.md:L216
 E 0
@@ -2115,17 +2888,17 @@ T
 C index.md:L307
 E 0
 N 0
-H 762c8c84c98e73b1587598b76f98eaffbd00bbd462a69744636bc88d3825cfa9
-T dbg line 16: serve(8080) = "listening on 8080"
-T dbg line 17: port_from("70000") = None
-T dbg line 18: share(120, 4) = 30
+H 90b99b759c4bd0b1d4c74362d135e978a83f79929ae57dc08d857f5b8eb7f91f
+T dbg line 4: serve(8080) = "listening on 8080"
+T dbg line 5: port_from("70000") = None
+T dbg line 6: share(120, 4) = 30
 T
 C index.md:L359
 E 0
 N 0
-H 0b83e6dd47e8a942f7b1bb5ddac365f26f66727bc3ab943e189b80a67deae160
-T dbg line 17: price_tag(200) = "216 USD"
-T dbg line 20: price_tag(200) = "240 USD"
+H ddb7685e0be4ef0a53c1452dc1d20e264b291b040c4dc9602bba6a97e8b9cede
+T dbg line 11: price_tag(200) = "216 USD"
+T dbg line 14: price_tag(200) = "240 USD"
 T
 C input-and-output.md:L121
 E 0
@@ -2136,9 +2909,9 @@ T
 C input-and-output.md:L197
 E 0
 N 0
-H 1a0fbc65edf135342cae02d8148f1b890f9110189ed7f9be53f9338f0f4a46f3
-T dbg line 22: in_repo.value = Ok(Some("main"))
-T dbg line 29: outside.value = Ok(None)
+H 819e130da4c343926abf7ad0c50885d9cb29014bd3a5989c927926e822d03adf
+T dbg line 9: in_repo.value = Ok(Some("main"))
+T dbg line 16: outside.value = Ok(None)
 T
 C input-and-output.md:L20
 E 0
@@ -2160,8 +2933,8 @@ T
 C input-and-output.md:L88
 E 0
 N 0
-H aab5c9d0af7dacba01e83c352170d8a7b4ff14a83ba39f77e22029b3d29456d0
-T dbg line 14: run.value = Ok(3)
+H c5f569c4a4ac4affe76f341b62026e7a28d7fec146922ee011b8e1c8bed61fcb
+T dbg line 5: run.value = Ok(3)
 T
 C interfaces-and-dispatch.md:L19
 E 0
@@ -2202,16 +2975,16 @@ T
 C interfaces-and-dispatch.md:L437
 E 0
 N 0
-H ea8ef614947e9a99dcd42f98516b23bc2b1a41e1b7279e70be24143c0f9d1d78
-T dbg line 19: advance(Counter(10), 5) = Counter(15)
+H 7cc99587e9cefb6f71a939b4d290304ed2a157df9c3dc8dc897597650e55a547
+T dbg line 15: advance(Counter(10), 5) = Counter(15)
 T
 C interfaces-and-dispatch.md:L506
 E 0
 N 0
-H 18d9371e5ab11ed85c0cdc86f3e8b806169a85836505a78a2377d73d303f6fa0
-T dbg line 26: Score(2) + Score(3) = Score(5)
-T dbg line 27: Day(10) + Days(4) = Day(14)
-T dbg line 28: plus(Day(10), Days(4)) = Day(14)
+H 2de072b1856151746c6fa4ad8fe761c7a33bd239efb4d6825605f7ed69fc31dc
+T dbg line 22: Score(2) + Score(3) = Score(5)
+T dbg line 23: Day(10) + Days(4) = Day(14)
+T dbg line 24: plus(Day(10), Days(4)) = Day(14)
 T
 C interfaces-and-dispatch.md:L595
 E 0
@@ -2265,9 +3038,9 @@ T
 C iteration-and-loops.md:L207
 E 0
 N 0
-H 16b10ae3e23845972ee5886ede85b96a577624de697a8a6a3b99f6964bb53bb6
-T dbg line 17: small = [5, 7]
-T dbg line 23: total = 3
+H 0120c9ca4d37bb522cbbad0749df5a17478fa5ca8ac6e8a02b643c83f7e03c68
+T dbg line 7: small = [5, 7]
+T dbg line 13: total = 3
 T
 C iteration-and-loops.md:L22
 E 0
@@ -2280,8 +3053,8 @@ T
 C iteration-and-loops.md:L269
 E 0
 N 0
-H fc2001f86cb496326b727aeb6a1972240025c9ec4752876c7f369c8b4c36b864
-T dbg line 14: doubled = [10, 14]
+H fe1e1b41d0175981614e6918b0975fdac1fd6dc1263b52f01ab4711ca4648bf2
+T dbg line 10: doubled = [10, 14]
 T
 C iteration-and-loops.md:L298
 E 0
@@ -2292,9 +3065,9 @@ T
 C iteration-and-loops.md:L346
 E 0
 N 0
-H cfd4af1541c1434d91955cbd5ff0e4c572004643d2e6565eaef33bf5a7d7aba3
-T dbg line 10: digits(2026) = 4
-T dbg line 11: sum_to(200_000, 0) = 20000100000
+H 87c4ae63ccb8f45794ff04105c98c47cc11b42f1f3757a16296fa256254a4ac8
+T dbg line 2: digits(2026) = 4
+T dbg line 3: sum_to(200_000, 0) = 20000100000
 T
 C json-and-dynamic.md:L151
 E 0
@@ -2341,11 +3114,11 @@ T
 C learn/booleans.md:L15
 E 0
 N 0
-H fe899ad0d8f9af9c2bf80a1278fd807f1a0c2eb6a77f9bace52fcbc1042a249b
-T dbg line 6: has_discount(8) = True
-T dbg line 7: has_discount(30) = False
-T dbg line 8: has_discount(70) = True
-T dbg line 9: not has_discount(30) = True
+H 0ed6dfdf0a15686f4966e4bc7b26819c039a373a72de97cff751e97cff44fa4e
+T dbg line 2: has_discount(8) = True
+T dbg line 3: has_discount(30) = False
+T dbg line 4: has_discount(70) = True
+T dbg line 5: not has_discount(30) = True
 T
 C learn/booleans.md:L44
 E 1
@@ -2366,17 +3139,17 @@ T
 C learn/case.md:L10
 E 0
 N 0
-H 9901293698295312a6ebc8defdf002570955e6432e29b2a54ac612e420f317d0
-T dbg line 17: today = Rainy
-T dbg line 18: advice(today) = "take an umbrella"
-T dbg line 19: advice(.Snowy) = "wear boots"
+H 0f4e03fe7ba9f5a6a40999dc802b09edd92d1dc95c9a840cd1627b734f853d82
+T dbg line 9: today = Rainy
+T dbg line 10: advice(today) = "take an umbrella"
+T dbg line 11: advice(.Snowy) = "wear boots"
 T
 C learn/case.md:L51
 E 0
 N 0
-H 826242b8c0a1ae145f8d7417cf8de8abf5e38f8744ee128cca568fea3bf5a159
-T dbg line 9: hello(Some("Ada")) = "Hello, Ada"
-T dbg line 10: hello(None) = "Hello, stranger"
+H b263ee759d48e1de8ba57178abbc23221146ef544d300d665b5544d8ceb48928
+T dbg line 2: hello(Some("Ada")) = "Hello, Ada"
+T dbg line 3: hello(None) = "Hello, stranger"
 T
 C learn/case.md:L83
 E 1
@@ -2399,10 +3172,10 @@ T
 C learn/decisions.md:L31
 E 0
 N 0
-H 6977bd8edaab69c4db776cb072c27a918371ba8cbf6f667208dad7538af88383
-T dbg line 10: size(5) = "small"
-T dbg line 11: size(50) = "medium"
-T dbg line 12: size(500) = "large"
+H 39ee8f670c1a886527e75196fe69eab266a2169f4e98faf8be20e1864cdb2b3a
+T dbg line 2: size(5) = "small"
+T dbg line 3: size(50) = "medium"
+T dbg line 4: size(500) = "large"
 T
 C learn/decisions.md:L58
 E 1
@@ -2462,8 +3235,8 @@ T
 C learn/functions.md:L35
 E 0
 N 0
-H 9687df637606e0fed59154cf8ad075d6a3bc7c7cbc0246d32a39840ad5c39efb
-T dbg line 8: order_cost(3, 4) = 17
+H 1cce7164df6e606a17b25c56f419be3bf68af68225f452a2eae60c0a4a0ee853
+T dbg line 2: order_cost(3, 4) = 17
 T
 C learn/functions.md:L56
 E 1
@@ -2486,9 +3259,9 @@ T
 C learn/functions.md:L9
 E 0
 N 0
-H 20267840f1dd7199cf46099cc7179361b4309ff2b17ad144a5b8b1c88d221896
-T dbg line 6: double(5) = 10
-T dbg line 7: double(21) = 42
+H 5f9958521458b3123ee943afc437077294f5019f348662f2dab07a6986af886f
+T dbg line 2: double(5) = 10
+T dbg line 3: double(21) = 42
 T
 C learn/lists.md:L39
 E 1
@@ -2669,8 +3442,8 @@ T
 C learn/repeating.md:L12
 E 0
 N 0
-H d34031f0be7beb2f908f35cf2def2baf3b4d4d5d5bc0c5962ce4ad736771d4aa
-T dbg line 9: first_double_above(100) = 128
+H f0a710c931851406fa0c571bbf0aa2e5510371ff8e26b1f101806d3860309dfe
+T dbg line 2: first_double_above(100) = 128
 T
 C learn/repeating.md:L50
 E 1
@@ -2903,11 +3676,11 @@ T
 C locales-and-formatting.md:L391
 E 0
 N 0
-H 81384e0b10ea4f40efed7e01f03e2002006d15b12cfbe2393767f851439d11ff
-T dbg line 8: page_locale([Locale"pt-BR", Locale"en-US"]) = Locale"pt"
-T dbg line 9: page_locale([Locale"de-AT"]) = Locale"de"
-T dbg line 10: page_locale([Locale"ja", Locale"pl"]) = Locale"pl"
-T dbg line 11: page_locale([Locale"ja"]) = Locale"en"
+H 18b4bcab49d00ac02549d98168f72233ed9bddd0e05271e6feddc4353017a8ea
+T dbg line 4: page_locale([Locale"pt-BR", Locale"en-US"]) = Locale"pt"
+T dbg line 5: page_locale([Locale"de-AT"]) = Locale"de"
+T dbg line 6: page_locale([Locale"ja", Locale"pl"]) = Locale"pl"
+T dbg line 7: page_locale([Locale"ja"]) = Locale"en"
 T
 C locales-and-formatting.md:L426
 E 0
@@ -3075,86 +3848,86 @@ T
 C pattern-matching.md:L105
 E 0
 N 0
-H f486f1dc34018948e4052b12d866a69fd6e02adba063a20817925106755c0983
-T dbg line 25: first_two(["hello", "big", "world"]) = "hello big"
-T dbg line 26: last([1, 2, 3]) = Some(3)
-T dbg line 27: access(["viewer", "editor"]) = "write and read"
-T dbg line 28: access(["viewer"]) = "read only"
+H 2515909ca97ceaaa031b1dab54f82947b52f05b02c1f76be13dec277800c2e1e
+T dbg line 2: first_two(["hello", "big", "world"]) = "hello big"
+T dbg line 3: last([1, 2, 3]) = Some(3)
+T dbg line 4: access(["viewer", "editor"]) = "write and read"
+T dbg line 5: access(["viewer"]) = "read only"
 T
 C pattern-matching.md:L18
 E 0
 N 0
-H fbc4172b2ec6948cfe576db7fe479043180106d8efc1477a5a9b3826c5cf0b43
-T dbg line 10: label("") = "empty"
-T dbg line 11: label("hello") = "5 characters"
-T dbg line 12: label("hello there, world") = "long, 18 characters"
+H 26a921d2cfda093f94e7fce6a5eb3886b750a9ebf2327d55e07911f7d4aa1875
+T dbg line 2: label("") = "empty"
+T dbg line 3: label("hello") = "5 characters"
+T dbg line 4: label("hello there, world") = "long, 18 characters"
 T
 C pattern-matching.md:L196
 E 0
 N 0
-H 44a9510e5ef0572e304139764ce93dc7f304c9fa99c7366737984cba56d87116
-T dbg line 21: describe(.Rectangle{width: 2.0, height: 2.0}) = "a square of area 4.0"
-T dbg line 22: describe(.Circle(1.0)) = "a shape of area 3.0"
+H 9a915cd22578947e41e6d30767fac68008cba6e8ee99c40fd82f2e260e3972b5
+T dbg line 7: describe(.Rectangle{width: 2.0, height: 2.0}) = "a square of area 4.0"
+T dbg line 8: describe(.Circle(1.0)) = "a shape of area 3.0"
 T
-C pattern-matching.md:L259
+C pattern-matching.md:L261
 E 0
 N 0
-H b79c738eb34d5d69e85332cbac1b8444506f4ae0cc000d6e9df729cad92fb1e1
-T dbg line 16: size(.Square(12.0)) = "big, 12.0 across"
-T dbg line 17: size(.Circle(2.0)) = "2.0 across"
+H 9ea3e6add7bc41b44a19ef4f77ecd73a4aa224b484f02712e9564b9a2d0158ad
+T dbg line 8: size(.Square(12.0)) = "big, 12.0 across"
+T dbg line 9: size(.Circle(2.0)) = "2.0 across"
 T
-C pattern-matching.md:L300
+C pattern-matching.md:L302
 E 0
 N 0
-H 983bceb9092f12c84758183993358d633f7300acb8ba19ba032d6e58bdf64749
-T dbg line 12: blocks |> Iter.count_by(&(&1 is .Item(_))) = 2
-T dbg line 13: closes(']') = True
-T dbg line 14: not Some(3) is None = True
+H 35b5f8059e5c490ac8df8d8563317b5049701179da117c1dda4c1e47340cb276
+T dbg line 8: blocks |> Iter.count_by(&(&1 is .Item(_))) = 2
+T dbg line 9: closes(']') = True
+T dbg line 10: not Some(3) is None = True
 T
-C pattern-matching.md:L339
+C pattern-matching.md:L341
 E 0
 N 0
-H 2f9fad64f9bcd06c7589a49c63a2fdd88b0a7c4670b943c88235d67ca3663969
-T dbg line 17: name_for(1) = "Alice"
-T dbg line 18: name_for(99) = "unknown"
+H 1377da34c5d2c6466e0bd54f69ec8f1665efddb627acbd898e46851178ac5e78
+T dbg line 2: name_for(1) = "Alice"
+T dbg line 3: name_for(99) = "unknown"
 T
-C pattern-matching.md:L368
+C pattern-matching.md:L370
 E 0
 N 0
-H 99f6dad58a710c81eb9be6bbcbaa0e2ae21b6ab0fdd9e004db51dbc67ec0f135
-T dbg line 17: label_for(1) = "Alice"
-T dbg line 18: label_for(9) = "unknown"
+H 9373db437de665b4864fb862ed2f3255bc321cfdc6b61228f589d77dfc5d0925
+T dbg line 2: label_for(1) = "Alice"
+T dbg line 3: label_for(9) = "unknown"
 T
-C pattern-matching.md:L396
+C pattern-matching.md:L398
 E 0
 N 0
-H c8e150cb38d3c0e98e433fa5c8e6554ebf00e60501db521bec86bb1b9d125dc5
-T dbg line 12: calculate(100, 5) = Ok(11)
-T dbg line 13: calculate(100, 0) = Err("div by zero")
+H 2d40d6e5a3d0d2c3d42de4be55ca1415ecb676a550a84cff2a927c23e9ad2742
+T dbg line 2: calculate(100, 5) = Ok(11)
+T dbg line 3: calculate(100, 0) = Err("div by zero")
 T
-C pattern-matching.md:L469
+C pattern-matching.md:L471
 E 0
 N 0
-H 35a4d26152aed80ad7b59a8f1e545eed47b29dcdd5ccff1fd9efe798f92b7613
-T dbg line 12: total(["1", "2", "3"]) = Ok(6)
-T dbg line 13: total(["1", "x", "y"]) = Err("not a number: x")
-T dbg line 20: numbers = [1]
-T dbg line 21: errors = ["not a number: x", "not a number: y"]
+H 5502fecee0dfa497aeb3adaf16f5c4dd6ec1c7999726cfd9bf06258b5bb7efa8
+T dbg line 2: total(["1", "2", "3"]) = Ok(6)
+T dbg line 3: total(["1", "x", "y"]) = Err("not a number: x")
+T dbg line 10: numbers = [1]
+T dbg line 11: errors = ["not a number: x", "not a number: y"]
 T
-C pattern-matching.md:L535
+C pattern-matching.md:L537
 E 0
 N 0
-H 87f15012b05f474b22bd8ccc5958e61583cea0877d1f17dd03d1abe82a09d6c2
-T dbg line 24: port(Some("3000")) = Ok(3000)
-T dbg line 25: port(Some("eighty")) = Err("bad port: eighty")
-T dbg line 26: port(None) = Ok(8080)
+H 48d62ce5395a9505eee3fe27703ca50bbfb7b73886e85f2e0a4376cb80e08264
+T dbg line 7: port(Some("3000")) = Ok(3000)
+T dbg line 8: port(Some("eighty")) = Err("bad port: eighty")
+T dbg line 9: port(None) = Ok(8080)
 T
 C pattern-matching.md:L69
 E 0
 N 0
-H 6c084cfa3c4d32836f93e32c46d77f62f5de65623c2dabd5231674d60e374347
-T dbg line 14: area(.Circle(3.0)) = 28.27431
-T dbg line 15: area(.Rectangle{width: 4.0, height: 5.0}) = 20.0
+H 0b664881722b493d9b050893e50820a94064efa42e7fb2dad7a8bccc2e32ac7b
+T dbg line 7: area(.Circle(3.0)) = 28.27431
+T dbg line 8: area(.Rectangle{width: 4.0, height: 5.0}) = 20.0
 T
 C pipes.md:L105
 E 0
@@ -3169,16 +3942,16 @@ T
 C pipes.md:L13
 E 0
 N 0
-H 82311262069034c45876e9fcb7dec2c70b3e4d27baf41c85b57a205944c42016
-T dbg line 10: 5 |> double() = 10
-T dbg line 12: 5 |> add(3) = 8
+H 79a95e46bb0f99fd011de7496af84e0b7097866b89aba59f9fddd7b56197c2d5
+T dbg line 2: 5 |> double() = 10
+T dbg line 4: 5 |> add(3) = 8
 T
 C pipes.md:L159
 E 0
 N 0
-H 2876bfc0caac1aefa2e0bbe450a2ecc97317495c62355a74ae265d0bd8f46996
-T dbg line 6: 10 |> then &divide(100, &1) = 10
-T dbg line 7: 100 |> then &divide(y: 4, x: &1) = 25
+H 760b75871af0cce7ffb9d3264a2f75cd36375d6fe914f4452541bde501151e43
+T dbg line 2: 10 |> then &divide(100, &1) = 10
+T dbg line 3: 100 |> then &divide(y: 4, x: &1) = 25
 T
 C pipes.md:L182
 E 0
@@ -3190,9 +3963,9 @@ T
 C pipes.md:L234
 E 0
 N 0
-H 19540fbf1d2038602010f27020e1e665e66b9336907a212e02b342d1b977cede
-T dbg line 10: parse("  21  ") = Some(42)
-T dbg line 11: parse("abc") = None
+H daa821cb713c357747a65e3bd33781c500dab2ee2acce84fc1b2442db89eb65a
+T dbg line 2: parse("  21  ") = Some(42)
+T dbg line 3: parse("abc") = None
 T
 C pipes.md:L260
 E 0
@@ -3242,13 +4015,30 @@ T   |> Iter.filter(&(&1 > 2))
 T   |> Iter.count()
 T   = 3
 T
+C play-demo.md:L18
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C play-demo.md:L47
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C play-demo.md:L75
+E 0
+N 1
+H 5626510fdef37d0e80b7201b7803d13e3588682ed07cdcc1c56486a3a8153dd4
+T ok holding the right arrow moves the ship right
+T test result: ok. 1 passed, 0 failed
+T
 C runtime-failures.md:L135
 E 0
 N 0
-H e3596a59b53f5fb18454d031e21258aae34c324a6f493a27d3c55ca5488d3e90
-T dbg line 13: average(17, 4) = Some(4)
-T dbg line 14: average(17, 0) = None
-T dbg line 15: divisors(12) = [1, 2, 3, 4, 6, 12]
+H 68920493e9c184fd79840a61b871e6fdf7fc2f38804fde1b58515e0e40497fcf
+T dbg line 2: average(17, 4) = Some(4)
+T dbg line 3: average(17, 0) = None
+T dbg line 4: divisors(12) = [1, 2, 3, 4, 6, 12]
 T
 C scalars-and-strings.md:L114
 E 0
@@ -3304,8 +4094,8 @@ T
 C scalars-and-strings.md:L283
 E 0
 N 0
-H a97a2e7423efe650e12b847e990d065c63e2c8038cb9fe248e84a7a5365902c9
-T dbg line 14:
+H 19cb7a28bc01aa7a5a1225d0a73d8d801f2a728476593829170811222d040e3a
+T dbg line 6:
 T   "a, b"
 T   |> String.to_codepoints()
 T   |> Iter.map(kind)
@@ -3438,10 +4228,10 @@ T
 C structs-enums-distinct.md:L284
 E 0
 N 0
-H 3d6ac3fcbf0c99996365e81d5df22af7ccc3df35694c74d9a23623be6559400f
-T dbg line 10: id = Id(42)
-T dbg line 14: n = 42
-T dbg line 16: raw(id) = 42
+H a8b2336ee563644de7ea0319c1dc9a89680a87c3953d269e6079ee1ca7661dd3
+T dbg line 6: id = Id(42)
+T dbg line 10: n = 42
+T dbg line 12: raw(id) = 42
 T
 C structs-enums-distinct.md:L325
 E 0
@@ -3454,39 +4244,14 @@ T dbg line 12: Path[3, 1, 4] = Path(Vector[3, 1, 4])
 T dbg line 13: Scores{"ada" => 3} = Scores({"ada" => 3})
 T dbg line 16: home = Path(Vector[0, 0])
 T
-C structs-enums-distinct.md:L406
-E 0
-N 0
-H ef518b2f29e4b672f49bd0054d3731dbebbc1b6d2ed545683bb8c6f37a0e1bb7
-T dbg line 4: Email("ada@example.com") = Email("ada@example.com")
-T dbg line 5: Email.try_from("ada") = None
-T
-C structs-enums-distinct.md:L433
-E 0
-N 0
-H 233ac3bb7e6832542674dc41ae0f2439415427ba5e02a52dfd9244f6924b8c2e
-T dbg line 12: serve(8080) = "listening on 8080"
-T dbg line 16: Port.try_from(base + 80) = Some(8080)
-T dbg line 17: Port.try_from(base * 10) = None
-T dbg line 21: scale(10.0, half) = 5.0
-T dbg line 22: Float.floor(half) = 0.0
-T
-C structs-enums-distinct.md:L505
-E 0
-N 0
-H df853620de43107ca1ea8188a67c18cde47419585ef52b565876ccdb64aebcaa
-T dbg line 6: greet(["Ada", "Bo"]) = "Hello, Ada"
-T dbg line 9: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
-T dbg line 13: greet(typed) = "Hello, Cy"
-T
-C structs-enums-distinct.md:L576
+C structs-enums-distinct.md:L402
 E 0
 N 0
 H caa2c7537f180822fbe1354f21b84575c40aa9aa16d97536f082e01cd1abf304
 T dbg line 7: state = Expired
 T dbg line 8: Online = Online
 T
-C structs-enums-distinct.md:L612
+C structs-enums-distinct.md:L438
 E 0
 N 0
 H dc5d10561384c90bcfd162c700b3d04eea6cc2ac5744299c64bb221a7d67fb62
@@ -3494,39 +4259,39 @@ T dbg line 14: Direction.North = North
 T dbg line 17: c = Circle(3.0)
 T dbg line 20: r = Rectangle{width: 4.0, height: 5.0}
 T
-C structs-enums-distinct.md:L647
+C structs-enums-distinct.md:L473
 E 0
 N 0
-H 38c6069ff4a4e3f28c2d1c5d6802955c4e74334b35bc0dd40c90dec518aca38e
-T dbg line 21: describe(.North) = "up"
-T dbg line 22: describe(.West) = "left"
+H 50cfb068b03bd3a7b0a6af5f03dc22e95034e11a3c555f3402a149b349d4dbda
+T dbg line 10: describe(.North) = "up"
+T dbg line 11: describe(.West) = "left"
 T
-C structs-enums-distinct.md:L65
-E 0
-N 0
-H 55261e44626589291e1917a4a2e1c0c448a2c51f8ef97e338c87a02c6c1c7276
-T dbg line 14: ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
-T
-C structs-enums-distinct.md:L713
+C structs-enums-distinct.md:L539
 E 0
 N 0
 H 2173ea1bbc0759a94c9aa3b8ed9eec733df5655d591eb881c020f7cd4a8cc0e5
 T dbg line 18: User.full_name(alice) = "Ada Lovelace"
 T dbg line 21: User.full_name(renamed) = "Augusta Lovelace"
 T
-C structs-enums-distinct.md:L753
+C structs-enums-distinct.md:L579
 E 0
 N 0
 H c2c34c1d0c53993b4411a413b1e27710756f1df5b9d9a071651a1687086dcf10
 T dbg line 22: events = [Click{x: 10, y: 20}, KeyDown{key: "Enter"}, FocusLost]
 T
-C structs-enums-distinct.md:L820
+C structs-enums-distinct.md:L646
 E 0
 N 0
-H 6f4c2b3bfc7d3916e23f6afc85f015c1a9fda0dc7e071e9d95425d64dd0b85f8
-T dbg line 21: problems("al", rules) = ["too short"]
-T dbg line 22: problems("ada lovelace", rules) = ["has a space"]
-T dbg line 23: problems("ada", rules) = []
+H a4bfa19b04c1137a3a089d0a0ebcf01363f7ba643047ee0974f846ff82377053
+T dbg line 6: problems("al", rules) = ["too short"]
+T dbg line 7: problems("ada lovelace", rules) = ["has a space"]
+T dbg line 8: problems("ada", rules) = []
+T
+C structs-enums-distinct.md:L65
+E 0
+N 0
+H 55261e44626589291e1917a4a2e1c0c448a2c51f8ef97e338c87a02c6c1c7276
+T dbg line 14: ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
 T
 C testing.md:L100
 E 0
@@ -3707,4 +4472,86 @@ E 0
 N 0
 H dcd79cb93e78f47ef1d0827cf0b8ad8031ffa168b961ed44d0869fbf00469803
 T <p>Hello, Tom &amp; &lt;Jerry&gt;</p>
+T
+C validated-types-and-subtypes.md:L177
+E 0
+N 0
+H 6324d191296066e4c16f5f8b103c5365aa36e9ba4416a3eb2114e7d09355ef4d
+T dbg line 2: rating(3) = "***"
+T dbg line 3: rating(0) = "unrated"
+T dbg line 4: mean(10, 4) = 2
+T dbg line 5: mean(10, 0) = 0
+T
+C validated-types-and-subtypes.md:L213
+E 0
+N 0
+H 11eb79139ad8bde6b79bbd6a9309258157111c2ecf939dc18bf6fc834b9acd38
+T dbg line 2: longest(["a", "bcd", "ef"]) = "bcd"
+T dbg line 3: span(["Ada", "Bo", "Cy"]) = "Ada to Cy"
+T dbg line 4: span([]) = "nobody"
+T
+C validated-types-and-subtypes.md:L23
+E 0
+N 0
+H 6aa77c279e6fc926662245b2a2a1961af6e4887e6ccf6be95b8624b798ef3243
+T dbg line 4: Email("ada@example.com") = Email("ada@example.com")
+T dbg line 5: sign_up("bo@example.com") = "welcome, bo@example.com"
+T dbg line 6: sign_up("bo") = "bo is not an email address"
+T
+C validated-types-and-subtypes.md:L245
+E 0
+N 0
+H 16c22101126785a40b8adb408be307717589b7e6b3b9ebc1ddae2976255a8c7d
+T dbg line 4: start(8080) = "listening on 8080"
+T dbg line 5: start(0) = "0 is not a port"
+T dbg line 6: restart(443) = "listening on 443"
+T
+C validated-types-and-subtypes.md:L280
+E 0
+N 0
+H 87d0d37ca9004940d19dd1edaa08806240784380641f7cd2ecb072a627289b29
+T dbg line 2: halve(10) = 5
+T dbg line 3: halve(7) = 7
+T
+C validated-types-and-subtypes.md:L314
+E 0
+N 0
+H 6eadecd90c82ef1e68ec1f0e5df1c34f21e23e604d879c7620a0d4bf297a4a80
+T dbg line 2: last_index(5) = 4
+T dbg line 3: last_index(0) = 1
+T
+C validated-types-and-subtypes.md:L331
+E 0
+N 0
+H c08889a9ad248cb0a4c2c6be50ee7c18a08548a4015edf447e960e1731350978
+T dbg line 4: connect("localhost", "8080") = "localhost:8080, a user port"
+T dbg line 5: connect("example.com", "443") = "example.com:443, a system port"
+T dbg line 6: connect("localhost", "99999") = "bad port: 99999"
+T
+C validated-types-and-subtypes.md:L377
+E 0
+N 0
+H 9c2b40b039d8cb3043246900d067bc5eeed595c13611aad0ef9b223d41ef7625
+T dbg line 2: greet(["Ada", "Bo"]) = "Hello, Ada"
+T dbg line 5: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
+T dbg line 6: welcome(typed) = "Hello, Cy"
+T dbg line 10: greet(typed) = "Hello, Cy"
+T
+C validated-types-and-subtypes.md:L419
+E 0
+N 0
+H 9f82f4e518ca0e140cb05f70f0259b4e483ccd337d5693f8857f5ef23f47a62d
+T dbg line 11: width(Wide{low: 1, high: 20}) = 19
+T dbg line 12: sum(Pair[3, 4]) = 7
+T dbg line 13: sum([1, 2, 3]) = 0
+T
+C validated-types-and-subtypes.md:L82
+E 0
+N 0
+H b79a047d3341cbf82b4f0316a7a494ecc5023b208e32d1936d968cb7908c4e68
+T dbg line 4: serve(8080) = "listening on 8080"
+T dbg line 8: Port.try_from(base + 80) = Some(8080)
+T dbg line 9: Port.try_from(base * 10) = None
+T dbg line 13: scale(10.0, half) = 5.0
+T dbg line 14: Float.floor(half) = 0.0
 T

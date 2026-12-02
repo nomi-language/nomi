@@ -4,7 +4,7 @@
 //# a permit (one per connection the pool may open, so a statement beyond
 //# them waits for one), an idle link or a new one, and gives both back
 //# when it ends. A link taken from the pool is checked first: one a
-//# stopped task left mid-statement is cancelled and read up to its
+//# stopped task left mid-statement is canceled and read up to its
 //# answer, one left in a transaction is rolled back, one that broke, or
 //# that outlived the pool's lifetime or idle time, is replaced, and one
 //# idle for over a second answers an empty query before it is used.
@@ -134,6 +134,7 @@ pub fn statement<T>(
             Cell.update(at.tx.cell, fn state ->
                 (
                     state,
+
                     usable(db, state, at)
                     |> Result.flat_map(fn link -> innermost(state, at, link))
                     |> Result.flat_map(work),
@@ -396,6 +397,7 @@ fn leave(
                         kept =
                             Iter.take(
                                 state.tokens,
+
                                 NonNegativeInt.try_from(at.depth - 1)
                                 |> Option.with_default(0),
                             )
@@ -414,7 +416,7 @@ end
 // back, whether or not the command finishes. The transaction's state is
 // taken out of its cell, and `finish`, deferred on the next line, puts it
 // back ended, so a stop while the command runs still ends it; the link,
-// owing the server's answer, is cancelled and read up to it by whatever
+// owing the server's answer, is canceled and read up to it by whatever
 // takes it next.
 fn conclude(
     db:      Db,

@@ -332,6 +332,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 			fileParent = nil
 		}
 		moduleScope := NewScope(fileParent)
+		moduleScope.ModuleDoc = moduleComment(nodes)
 		// FilePath uses the same ResolveModulePath an import resolves the
 		// file by. The file's symbols carry it as their SourceFile
 		// (builder.define), so an opaque type's OwningSourceFile (copied
@@ -382,7 +383,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		// `alpha.nomi` doing `import beta.{X}` only sees `X` if beta
 		// was already built. A future refactor reordering these loops
 		// must preserve the dependency-first invariant or this snapshot
-		// behaviour silently breaks cross-user-file qualified lookups.
+		// behavior silently breaks cross-user-file qualified lookups.
 		localModules := make(map[string]*Scope, len(modules)+len(cache))
 		moduleSyms := make(map[string]*Symbol, len(modules)+len(cache))
 		for k, otherFA := range cache {
@@ -487,7 +488,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	// IMPORTANT: lowering also happens in the front end
 	// (internal/frontend's Checker.Prepare lowers once before analysis). This block is the analysis-only entrypoint — when callers go
 	// straight to BuildProject (e.g. the LSP) we still want the same
-	// synthesis behaviour.
+	// synthesis behavior.
 	deriveErrsByKey := make(map[string][]TypeError, len(proj.Files)+1)
 	// loweredLen is each file's node count once lowered, before synthesis
 	// appends to it (FileAnalysis.ownNodes).
@@ -1177,7 +1178,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	// Coherence: reject duplicate (interface, type) impls. The dispatch
 	// table is keyed (iface.method, typeName) and a second registration is
 	// a silent last-wins overwrite, so two impls for one pair would produce
-	// load-order-dependent behaviour.
+	// load-order-dependent behavior.
 	//
 	// The index is CollisionImplIndex, which unions the reachable set with
 	// the project index and dedupes BY DECLARATION. Neither input alone is
@@ -1273,7 +1274,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		// declaringPackageIndex picks up stdlib-declared names from the
 		// regular files walk — the helper's stdlibInterfaces/stdlibTypes
 		// parameters are passed nil (legacy signature, kept for
-		// backwards-compat with hand-rolled callers in tests).
+		// backward-compat with hand-rolled callers in tests).
 		crossPackageSegments := map[string]bool{}
 		if proj != nil {
 			for name := range proj.PackageIndex.Roots {

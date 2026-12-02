@@ -78,7 +78,7 @@ program reads, so it must not change from reader to reader.
 Each format function takes named arguments for the digits:
 `Float.format(rating, locale, fraction: 0..=1)` writes `4.8125` as `4,8`
 in German. The digits after the point are one range, at least its start
-and at most its end, so a backwards range is a compile error. [`Int.format`](/reference/int/#intformat),
+and at most its end, so a backward range is a compile error. [`Int.format`](/reference/int/#intformat),
 [`Float.format`](/reference/float/#floatformat) and
 [`Decimal.format`](/reference/decimal/#decimalformat) list every option
 and how each type rounds.
@@ -391,22 +391,22 @@ that suits the reader best, or a default when none comes close:
 ```nomi-run
 once shop = [Locale"en", Locale"de", Locale"pl", Locale"pt"]
 
-fn page_locale(wanted: List<Locale>) -> Locale
-    Locale.negotiate(wanted, shop, Locale"en")
-end
-
 fn main()
     dbg page_locale([Locale"pt-BR", Locale"en-US"])
     dbg page_locale([Locale"de-AT"])
     dbg page_locale([Locale"ja", Locale"pl"])
     dbg page_locale([Locale"ja"])
 end
+
+fn page_locale(wanted: List<Locale>) -> Locale
+    Locale.negotiate(wanted, shop, Locale"en")
+end
 ```
 <!-- expect
-dbg line 8: page_locale([Locale"pt-BR", Locale"en-US"]) = Locale"pt"
-dbg line 9: page_locale([Locale"de-AT"]) = Locale"de"
-dbg line 10: page_locale([Locale"ja", Locale"pl"]) = Locale"pl"
-dbg line 11: page_locale([Locale"ja"]) = Locale"en"
+dbg line 4: page_locale([Locale"pt-BR", Locale"en-US"]) = Locale"pt"
+dbg line 5: page_locale([Locale"de-AT"]) = Locale"de"
+dbg line 6: page_locale([Locale"ja", Locale"pl"]) = Locale"pl"
+dbg line 7: page_locale([Locale"ja"]) = Locale"en"
 -->
 
 A reader from Brazil gets Portuguese, and a reader from Austria gets German.

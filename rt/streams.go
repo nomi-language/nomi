@@ -291,7 +291,7 @@ func streamsOf(fr *Frame) streams {
 
 // Destination is a writer that writes to another through something of its
 // own, such as the lock that keeps each of a machine's writes whole
-// (internal/vm). A question about where the bytes land, whether colour
+// (internal/vm). A question about where the bytes land, whether color
 // suits them (ColorEnabledFor) or whether they reach a terminal
 // (StandardFile), is asked of the writer Destination answers.
 type Destination interface{ Destination() io.Writer }

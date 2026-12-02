@@ -903,6 +903,25 @@ impl NonEmptyString
         NonEmptyString.unchecked(Iter.last(s)!)
     end
 
+    /// The first `n` characters, grapheme clusters as `String.take` counts
+    /// them, or the whole string when it is shorter; at least one, since
+    /// `n` is.
+    //! assert NonEmptyString.take("hello", 2) == "he"
+    //
+    pub fn take(s: NonEmptyString, n: PositiveInt) -> NonEmptyString
+        NonEmptyString.unchecked(String.take(s, n))
+    end
+
+    /// The last `n` characters, grapheme clusters as `String.take` counts
+    /// them, or the whole string when it is shorter; at least one, since
+    /// `n` is.
+    //! assert NonEmptyString.take_last("hello", 2) == "lo"
+    //
+    pub fn take_last(s: NonEmptyString, n: PositiveInt) -> NonEmptyString
+        count = String.length(s)
+        NonEmptyString.unchecked(String.slice(s, count - n, count))
+    end
+
     /// `s` in upper case, as `String.uppercase` maps it; each letter maps to
     /// one or more, so the text stays non-empty.
     //! assert NonEmptyString.uppercase("hello") == "HELLO"
@@ -1169,3 +1188,23 @@ pub enum NormalForm
 end
 
 derive Display for NormalForm
+
+test "NonEmptyString.take keeps the first n characters"
+    s: NonEmptyString = "a👋🏽c"
+
+    assert NonEmptyString.take(s, 2) == "a👋🏽"
+    assert NonEmptyString.take(s, 3) == "a👋🏽c"
+    assert NonEmptyString.take(s, 9) == "a👋🏽c"
+    assert NonEmptyString.take("x", 1) == "x"
+    assert NonEmptyString.first(NonEmptyString.take(s, 1)) == "a"
+end
+
+test "NonEmptyString.take_last keeps the last n characters"
+    s: NonEmptyString = "a👋🏽c"
+
+    assert NonEmptyString.take_last(s, 2) == "👋🏽c"
+    assert NonEmptyString.take_last(s, 3) == "a👋🏽c"
+    assert NonEmptyString.take_last(s, 9) == "a👋🏽c"
+    assert NonEmptyString.take_last("x", 1) == "x"
+    assert NonEmptyString.first(NonEmptyString.take_last(s, 1)) == "c"
+end

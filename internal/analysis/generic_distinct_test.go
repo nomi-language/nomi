@@ -6,7 +6,8 @@ import (
 )
 
 // A generic distinct's constructor solves its type argument from the value
-// it wraps, and every use checks that argument: a construction, an
+// it wraps, and every use checks that argument: a construction, whose
+// value is checked against the instance its position expects, an
 // annotation's arity, and the type a destructuring binds.
 func TestGenericDistinctChecksItsTypeArgument(t *testing.T) {
 	accepted := `type Tagged<T> (String, T)
@@ -28,7 +29,7 @@ end
 fn f() -> Tagged<String>
   Tagged(("s", 1))
 end
-`, "expected Tagged<String>, got Tagged<Int>"},
+`, "cannot unify String with Int"},
 		"arity": {`type Tagged<T> (String, T)
 
 fn f(t: Tagged<Int, Int>) -> Int

@@ -57,8 +57,8 @@ func TestPipeStages_UnrecordableShapesStayRefused(t *testing.T) {
 	}{
 		{
 			// The inner pipe would record `a` and `a |> b()` of its own, and
-			// then the outer the PARENTHESISED left operand again.
-			"a parenthesised left operand",
+			// then the outer the PARENTHESIZED left operand again.
+			"a parenthesized left operand",
 			pipe(&ast.GroupedExpr{Expr: plain, Line: 1, Col: 1}, call("c")),
 		},
 		{

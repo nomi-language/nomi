@@ -6,6 +6,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/format"
+	"github.com/nomi-language/nomi/internal/textpos"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
@@ -118,7 +119,7 @@ func importRewriteAction(title string, kind protocol.CodeActionKind, uri string,
 // When the file has no import region at all, the only possible fix is adding
 // (withAdd): the new imports are inserted at the top.
 func importFixEdit(content string, nodes []ast.Node, fa *analysis.FileAnalysis, withAdd bool) (protocol.TextEdit, bool) {
-	lineOffs := lineOffsets(content)
+	lineOffs := textpos.LineStarts(content)
 	start, end, ok := importRegionBounds(content, lineOffs, nodes)
 	if ok {
 		if strings.Contains(content[start:end], "//") {
@@ -276,13 +277,13 @@ func importRegionBounds(content string, lineOffs []int, nodes []ast.Node) (int, 
 				continue
 			}
 			_, e := statementBounds(content, lineOffs, v)
-			note(v.Line-1, lineIndexOf(lineOffs, e-1))
+			note(v.Line-1, textpos.LineOf(lineOffs, e-1))
 		case *ast.ImportBlock:
 			if analysis.IsSynthesizedLine(v.Line) {
 				continue
 			}
 			closeOff := importBlockEnd(content, lineOffs, v)
-			note(v.Line-1, lineIndexOf(lineOffs, closeOff))
+			note(v.Line-1, textpos.LineOf(lineOffs, closeOff))
 		}
 	}
 	if firstLine < 0 {
@@ -311,7 +312,7 @@ func importsContiguous(lineOffs []int, nodes []ast.Node, start, end int) bool {
 		if ln <= 0 {
 			continue
 		}
-		off := posToOffset(lineOffs, ln, 1)
+		off := textpos.Offset(lineOffs, ln, 1)
 		if off >= start && off <= end {
 			return false
 		}

@@ -5,7 +5,7 @@
 // lowering-time rule (record what is lexically inside the subject) would
 // instrument it. But a lambda runs as a separate ACTIVATION, so nothing it
 // compares may reach the caller's report. gen.suspendTrace is what makes the
-// builder honour that, and this file is what says so.
+// builder honor that, and this file is what says so.
 //
 // Every assertion here FAILS on purpose. A pass renders no rows, so a passing
 // assertion could not see this: the difference is entirely in the `values:`

@@ -1,6 +1,8 @@
 package parser
 
 import (
+	"slices"
+
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/token"
 )
@@ -296,26 +298,26 @@ func (p *Parser) structLitFieldEnd(f *ast.StructFieldVal) (bool, error) {
 	return p.commaSince(start), nil
 }
 
-// unlistItem moves n's ItemComments to its dangling comments, for an item
-// that turned out to stand alone: the one pattern in parentheses, which
-// only group it.
+// unlistItem records the comments n took as an item as those of its
+// parentheses (ast.ItemComments.Parens), for an item that turned out to
+// stand alone: the one pattern in parentheses, which only group it. The
+// comments of parentheses inside those are among them, in source order.
 func unlistItem(n ast.Node) {
 	h, ok := n.(ast.HasItemComments)
 	if !ok || h.GetItemComments() == nil {
 		return
 	}
 	c := h.GetItemComments()
-	h.SetItemComments(nil)
-	d, ok := n.(ast.HasDangling)
-	if !ok {
-		return
+	*c = ast.ItemComments{Parens: slices.Concat(c.Before, c.Parens, c.Trailing, c.After)}
+}
+
+// parenComments is the comments of the parentheses that grouped a pattern
+// whose comments are c.
+func parenComments(c *ast.ItemComments) []ast.Trivia {
+	if c == nil {
+		return nil
 	}
-	for _, t := range c.Before {
-		d.AddDanglingBefore(t)
-	}
-	for _, t := range append(append([]ast.Trivia{}, c.Trailing...), c.After...) {
-		d.AddDanglingAfter(t)
-	}
+	return c.Parens
 }
 
 // parsePatternList parses the patterns in parentheses after the `(`,

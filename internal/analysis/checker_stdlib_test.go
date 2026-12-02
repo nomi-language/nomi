@@ -219,7 +219,7 @@ end`
 	_, errs := checkSourceWithStdlib(src)
 	var found bool
 	for _, e := range errs {
-		// Expected message shape — the exact wording will be finalised by
+		// Expected message shape — the exact wording will be finalized by
 		// the implementation; assert the specific type pair.
 		if strings.Contains(e.Message, "Int") && strings.Contains(e.Message, "String") {
 			found = true

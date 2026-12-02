@@ -383,7 +383,7 @@ func ParseOffsetHHMM(s string) (int64, bool) {
 
 // ParseOffsetDateTime parses `YYYY-MM-DDTHH:MM:SS[.fff…]±HH:MM` or the `Z` form.
 //
-// The offset sign is found by scanning BACKWARDS from the end past the `T`,
+// The offset sign is found by scanning BACKWARD from the end past the `T`,
 // because the date half has `-` characters of its own.
 func ParseOffsetDateTime(s string) rt.Result[rt.OffsetDateTime, rt.CalendarError] {
 	if strings.HasSuffix(s, "Z") {
@@ -1108,7 +1108,7 @@ func CivilShiftFaultText(zone string, e rt.CalendarError) string {
 //
 // `impl Add<Years, DateTime>`'s `add` returns `DateTime`, not
 // `Result<DateTime, Error>` — std's decision that arithmetic does not fail,
-// which DateTimeCivilShift honours by resolving every gap and fold with
+// which DateTimeCivilShift honors by resolving every gap and fold with
 // `Compatible` over a shift exact for every count. The one failure left is
 // a zone the tzdb does not carry, and it is unreachable: every constructor
 // (`in_zone`, `from_instant_in`, `parse`, `with_zone`) validates the zone

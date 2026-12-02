@@ -20,7 +20,7 @@ import (
 //
 // Parsed from source rather than exercised, because the claim IS about the
 // source: "nothing assigns this field" is a property of the program text, and
-// a behavioural test could only ever show that one input did not reach it.
+// a behavioral test could only ever show that one input did not reach it.
 func TestIfaceRecv_TheDeadFieldStaysDead(t *testing.T) {
 	writers, err := assignmentsTo("InferredDispatchTarget",
 		"../ast", "../analysis", "../frontend", ".")

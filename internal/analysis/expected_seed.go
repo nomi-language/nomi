@@ -11,7 +11,7 @@ import "github.com/nomi-language/nomi/internal/ast"
 // wherever a value converts (an Int into Display, an Iter<Int> into an
 // Iter<Display>). So `x: Iter<Display> = [1, 2] |> Iter.filter(fn n -> n > 1)`
 // is filter at Int, whose lambda compares Ints, and its Iter<Int> result is
-// relabelled as an Iter<Display>.
+// relabeled as an Iter<Display>.
 //
 // The checker still solves what the expected type would give (the seed,
 // computed as before from the call's result type), but holds it back.
@@ -149,6 +149,41 @@ func exactParams(t Type, exact bool, out map[*TypeParam_]bool) {
 	}
 }
 
+// provenSeededSlot is the type of arg, an argument checked as argTy, where
+// its slot param is a subtype once the type parameters the earlier
+// arguments solved (subs) and those only the call's expected type gives
+// (seed) are filled, and arg's value proves that subtype (provenSubtype):
+// its range, or its holding something. The argument is then that subtype,
+// recorded as its type, and solves the slot's type parameters as a literal
+// there does (subtypeLiteralsTakeExpected). Nil where the seed gives the
+// slot nothing, the slot is no subtype, or the value does not prove it.
+func (c *checker) provenSeededSlot(arg ast.Node, argTy, param Type, subs map[*TypeParam_]Type, seed expectedSeed) Type {
+	if len(seed) == 0 {
+		return nil
+	}
+	names := map[*TypeParam_]bool{}
+	collectTypeParamPtrs(param, names)
+	filled := make(map[*TypeParam_]Type, len(names))
+	seeded := false
+	for tp := range names {
+		if t, solved := subs[tp]; solved {
+			filled[tp] = t
+		} else if t, given := seed[tp]; given {
+			filled[tp] = t
+			seeded = true
+		}
+	}
+	if !seeded {
+		return nil
+	}
+	value := unwrapNamedArg(arg)
+	proven := c.provenSubtype(value, argTy, Substitute(param, filled))
+	if proven != nil {
+		c.fa.recordExprType(value, proven)
+	}
+	return proven
+}
+
 // seedWantedBy is the set of type parameters in param, the slot arg fills,
 // that arg takes from the expected type's seed because it cannot type them
 // itself. Empty when the argument's own type solves them.
@@ -160,7 +195,7 @@ func (c *checker) seedWantedBy(arg ast.Node, param Type, expected Type) map[*Typ
 	}
 	a := ungroupExpr(unwrapNamedArg(arg))
 	_, bare := resolveTypeVar(param).(*TypeParam_)
-	if byteLiteralsTakeExpected([]ast.Node{a}, expected) || subtypeLiteralsTakeExpected([]ast.Node{a}, expected) {
+	if byteLiteralsTakeExpected([]ast.Node{a}, expected) || c.subtypeLiteralsTakeExpected([]ast.Node{a}, expected) {
 		return all()
 	}
 	switch v := a.(type) {

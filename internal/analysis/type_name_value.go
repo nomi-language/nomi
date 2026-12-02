@@ -108,8 +108,12 @@ func (c *checker) rejectTypeNameValue(n ast.Node, ty Type) Type {
 	if !ok {
 		return ty
 	}
+	hint := typeNameValueHint(ref.text, what, named)
+	if help, ok := c.opaqueBuildHelp(named); ok {
+		hint = help
+	}
 	c.report(errAt(n, fmt.Sprintf("`%s` is %s %s, not a value", ref.text, articleForWord(what), what)).
-		WithHint(typeNameValueHint(ref.text, what, named)))
+		WithHint(hint))
 	return nil
 }
 
@@ -125,9 +129,6 @@ func typeNameValueHint(name, what string, ty Type) string {
 	}
 	switch t := ty.(type) {
 	case *StructType:
-		if t.Opaque {
-			return "build a value with a function its module exports"
-		}
 		return fmt.Sprintf("build a value with `%s{...}`", name)
 	case *EnumType:
 		if len(t.Variants) > 0 {
@@ -172,21 +173,33 @@ func (c *checker) distinctCtorValue(n ast.Node) (Type, bool) {
 		// as a function it would take any value unchecked
 		// (subtype_check.go). An opaque one outside its file has no
 		// function to name instead.
-		base := subtypeBaseOf(dt)
 		if !refused {
 			line, col := startOf(n)
-			c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-				"`%s` is %s and has no constructor function: its call form `%s(...)` takes only a literal", dt.Name, checkedKindText(dt), dt.Name)}.WithHint(fmt.Sprintf(
-				"to check values when the program runs, pass `%s.try_from`, a `(%s) -> Option<%s>`", dt.Name, formatTypeForError(base), dt.Name)))
+			c.report(checkedCtorFunctionError(line, col, dt.Name, dt))
 		}
-		return &FuncType{Params: []Type{base}, Return: dt}, true
+		return &FuncType{Params: []Type{subtypeBaseOf(dt)}, Return: dt}, true
 	}
 	// A generic distinct's constructor (`Wrap` for `type Wrap<T> T`) is
 	// the function of a fresh instance, which the use solves.
-	dt = c.freshDistinct(dt)
+	dt = c.freshDistinct(dt, nil)
 	ft := &FuncType{Params: []Type{distinctInnerOf(dt)}, Return: dt}
 	c.attachCallType(n, ft)
 	return ft, true
+}
+
+// checkedCtorFunctionError is the error at line and col for the call form
+// of dt, a subtype or a type with a rule in its chain, made a function.
+// label spells the call form as the program names it: the type's own name,
+// or `Enum.Name` through an enum that embeds it. The help names the
+// function that checks a value, the type's `try_from`.
+func checkedCtorFunctionError(line, col int, label string, dt *DistinctType) TypeError {
+	subject := fmt.Sprintf("`%s` is %s and", dt.Name, checkedKindText(dt))
+	if label != dt.Name {
+		subject = fmt.Sprintf("`%s` builds %s %s, %s, and", label, ArticleFor(dt.Name), dt.Name, checkedKindText(dt))
+	}
+	return TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+		"%s has no constructor function: its call form `%s(...)` takes only a literal", subject, label)}.WithHint(fmt.Sprintf(
+		"to check values when the program runs, pass `%s.try_from`, a `(%s) -> Option<%s>`", dt.Name, formatTypeForError(subtypeBaseOf(dt)), dt.Name))
 }
 
 // checkTypeNameCall reports `T(args)` for a type name T that is neither a
@@ -213,6 +226,9 @@ func (c *checker) checkTypeNameCall(ref typeNameRef, resolved Type, args []ast.N
 		}
 	} else {
 		hint = typeNameCallHint(ref.text, what, resolved, nil)
+	}
+	if help, ok := c.opaqueBuildHelp(resolved); ok {
+		hint = help
 	}
 	c.report(errAt(ref.node, fmt.Sprintf("`%s` is %s %s, not a function", ref.text, articleForWord(what), what)).
 		WithHint(hint))
@@ -282,16 +298,17 @@ func (c *checker) calleeNamedType(callee ast.Node, calleeTy Type) (typeNameRef, 
 
 // checkPipedTypeNameCall is checkTypeNameCall for a pipe stage,
 // `"4" |> Int()`, whose piped value is the first argument. A struct's call
-// form takes the piped value as its record (checkPipedStructCallForm). A
-// distinct's construction keeps its own path, so handled is false for it
-// and for any callee that is not a type name.
-func (c *checker) checkPipedTypeNameCall(call *ast.Call, piped ast.Node, pipedTy, calleeTy Type) (Type, bool) {
+// form takes the piped value as its record (checkPipedStructCallForm), the
+// pipe expected to be expected. A distinct's construction keeps its own
+// path, so handled is false for it and for any callee that is not a type
+// name.
+func (c *checker) checkPipedTypeNameCall(call *ast.Call, piped ast.Node, pipedTy, calleeTy, expected Type) (Type, bool) {
 	ref, resolved, ok := c.calleeNamedType(call.Func, calleeTy)
 	if !ok {
 		return nil, false
 	}
 	if st, isStruct := resolved.(*StructType); isStruct {
-		return c.checkPipedStructCallForm(call, piped, pipedTy, st), true
+		return c.checkPipedStructCallForm(call, piped, st, expected), true
 	}
 	args := append([]ast.Node{piped}, call.Args...)
 	argTys := make([]Type, len(args))

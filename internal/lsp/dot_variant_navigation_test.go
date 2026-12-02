@@ -41,9 +41,9 @@ func optionSomeDecl() string { return stdVariantDecl("option", "Some T", "Some")
 // never binds, and a generic enum.
 const dotVariantMain = `import tones
 
-/// A paint colour.
+/// A paint color.
 enum Color
-    /// The colour of blood.
+    /// The color of blood.
     Red
     Green
 end
@@ -341,7 +341,7 @@ func TestDotVariant_NavigatesLikeTheWrittenVariant(t *testing.T) {
 				}
 			}
 			if s.word == "Red" {
-				if !strings.Contains(h, "The colour of blood.") {
+				if !strings.Contains(h, "The color of blood.") {
 					t.Errorf("hover = %q, want the variant's doc", h)
 				}
 			}

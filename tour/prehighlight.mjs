@@ -10,14 +10,15 @@
 // - language-nomi (static): emit the final <pre class="nomi-tour"> directly,
 //   inside the chip wrapper the client's highlightStatic gives it.
 // - language-nomi-run / language-nomi-test (runnable): keep <pre><code> (the
-//   client still finds + turns it into the editor) but highlight inside and add
-//   the .nomi-tour class so it's styled pre-enhancement.
+//   client still finds + turns it into the editor) but highlight inside. A
+//   block of several files is the <pre> inside its static view
+//   (rehype-shiki.mjs), and only the file the view shows is highlighted.
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { webcrypto } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { Parser, Language, Query } from "./public/nomi/web-tree-sitter.js";
-import { fileLanguage, fileSections, render, renderData, renderFiles } from "./public/nomi/highlight.mjs";
+import { fileLanguage, fileSections, firstFile, render, renderData, renderFiles } from "./public/nomi/highlight.mjs";
 
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 const asset = (f) => fileURLToPath(new URL(`./public/nomi/${f}`, import.meta.url));
@@ -51,34 +52,54 @@ function decode(s) {
     .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
     .replace(/&amp;/g, "&"); // last, so &amp;lt; -> &lt; not <
 }
-// highlight renders a block. A multi-file one is rendered a file at a time,
-// each in its own language as its editor tab shows it (renderFiles): a Nomi
-// file with the semantic tokens the editor gets for its tab, from the
-// analysis of the whole block; a nomi.toml or JSON file in its colours.
-function highlight(code) {
+// highlight renders a block, and answers its HTML and the frame lines the
+// wasm answered with its tokens. A multi-file one is rendered a file at a
+// time, each in its own language as its editor tab shows it (renderFiles): a
+// Nomi file with the semantic tokens the editor gets for its tab, from the
+// analysis of the whole block; a nomi.toml or JSON file in its colors. A
+// runnable block of several files shows only the file its editor opens on
+// (firstFile), as rehype-shiki.mjs's staticView laid it out; a static
+// block shows every file. A ```nomi-run frame block (framed) has its frame
+// lines muted, as its editor mutes them.
+function highlight(code, runnable, framed) {
   const sections = fileSections(code);
   if (!sections) {
     const captures = query.captures(parser.parse(code).rootNode);
-    const sem = JSON.parse(globalThis.nomiSemTokens(code) || "[]");
-    return render(captures, sem, code);
+    const sem = JSON.parse(globalThis.nomiSemTokens(code) || "{}");
+    const frame = sem.frame ?? null;
+    return { html: render(captures, sem.tokens ?? [], code, framed ? { frameLines: frame ?? [] } : {}), frame };
   }
   const nomiFiles = sections.files.filter((f) => fileLanguage(f.name) === "nomi").map((f) => f.name);
   const sem = JSON.parse(globalThis.nomiSemTokensIn(code, ...nomiFiles) || "{}");
-  return renderFiles(sections, (name, lang, text) => {
-    if (lang === "nomi") return render(query.captures(parser.parse(text).rootNode), sem[name] ?? [], text);
-    return renderData(lang, text);
-  });
+  const frame = sem.frame ?? {};
+  const shown = runnable && sections.files.length > 1 ? firstFile(sections.files) : -1;
+  const html = renderFiles(sections, (name, lang, text) => {
+    if (lang !== "nomi") return renderData(lang, text);
+    const options = framed ? { frameLines: frame[name] ?? [] } : {};
+    return render(query.captures(parser.parse(text).rootNode), sem.tokens?.[name] ?? [], text, options);
+  }, shown);
+  return { html, frame };
+}
+
+// A block's HTML attribute that holds a ```nomi-run frame block's frame
+// lines, which its editor mutes from its first paint (tour-client.mjs's
+// frameSeed).
+function frameAttr(frame) {
+  return ` data-nomi-frame-lines="${JSON.stringify(frame).replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`;
 }
 
 // A block's recorded output follows its <code> as a hidden span, which is
-// kept as it is.
+// kept as it is. A runnable block of several files is a <pre> in its
+// static view (rehype-shiki.mjs), whose <code> holds hidden spans: the
+// block's text is the code's text without its tags.
 const BLOCK = /<pre([^>]*)><code class="language-(nomi(?:-run|-test)?)"([^>]*)>([\s\S]*?)<\/code>((?:<span hidden[\s\S]*?)?)<\/pre>/g;
 function processHtml(html) {
   const highlighted = html.replace(BLOCK, (_m, preAttrs, lang, codeAttrs, body, hidden) => {
-    const hl = highlight(decode(body).replace(/\n$/, ""));
+    const framed = /\bdata-nomi-framed="1"/.test(preAttrs);
+    const { html: hl, frame } = highlight(decode(body.replace(/<[^>]*>/g, "")).replace(/\n$/, ""), lang !== "nomi", framed);
     return lang === "nomi"
       ? `<div class="nomi-chip nomi-chip-nomi"><pre class="nomi-tour nomi-code-nomi">${hl}</pre></div>`
-      : `<pre class="nomi-tour"${preAttrs}><code class="language-${lang}"${codeAttrs}>${hl}</code>${hidden}</pre>`;
+      : `<pre${preAttrs}${framed ? frameAttr(frame) : ""}><code class="language-${lang}"${codeAttrs}>${hl}</code>${hidden}</pre>`;
   });
   return highlighted.replace(
     /<pre class="nomi-tour"([^>]*)><span class="line">/g,

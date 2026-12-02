@@ -16,7 +16,7 @@
 //
 // # WHY EACH SLEEP IS OBSERVED RATHER THAN JUST PERFORMED
 //
-// A sleep whose result nothing reads could be optimised or reordered without
+// A sleep whose result nothing reads could be optimized or reordered without
 // anything noticing. `elapsed_ms` reads `Instant.now` on both sides of each
 // sleep and prints the difference, so the fake clock's ADVANCE is in the output
 // too, and the recorded golden covers the amount of virtual time as well

@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/textpos"
+
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
@@ -230,7 +232,7 @@ func TestCodeActionAddTypeAnnotation(t *testing.T) {
 			checksClean(t, edited)
 			// The annotation it wrote is one the removal takes back.
 			start := a.Edit.Changes[protocol.DocumentUri(defaultTypeURI)][0].Range.Start
-			off := posToOffset(lineOffsets(edited), int(start.Line)+1, int(start.Character)+1)
+			off := textpos.Offset(textpos.LineStarts(edited), int(start.Line)+1, int(start.Character)+1)
 			_, back := defaultTypeActionsAt(t, edited[:off]+"▮"+edited[off:])
 			if _, ok := annotationAction(back, "Remove type annotation"); !ok {
 				t.Errorf("the written annotation is not offered for removal: %v", titles(back))

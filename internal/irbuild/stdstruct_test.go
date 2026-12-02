@@ -223,8 +223,8 @@ func TestStdStructShapeCheckRejectsADriftedDeclaration(t *testing.T) {
 }
 
 // anchorsDateTime reports whether `mismatch` accepts the `DateTime` declaration
-// in src. Analysed rather than hand-built, so the AST is the parser's own —
-// hand-building a StructDef would let a case pass by mis-modelling the node.
+// in src. Analyzed rather than hand-built, so the AST is the parser's own —
+// hand-building a StructDef would let a case pass by mis-modeling the node.
 func anchorsDateTime(t *testing.T, spec *stdStructSpec, src string) bool {
 	t.Helper()
 	p, err := AnalyzeSource("main", src+"\nfn main()\n  _ = 1\nend\n")
@@ -334,12 +334,12 @@ func kindMentionsDef(k kind, d *typeDef, depth int) bool {
 // only that a corpus file refuses over a type. Named here against each row's own
 // Nomi name, so a reorder fails by name at the row that moved.
 func TestStdStructSpecIndicesNameTheirRow(t *testing.T) {
-	for _, off := range stdSpecIndexOffences() {
+	for _, off := range stdSpecIndexOffenses() {
 		t.Error(off)
 	}
 }
 
-// stdSpecIndexOffences is every `stdSpec*` constant that does not name its
+// stdSpecIndexOffenses is every `stdSpec*` constant that does not name its
 // row, as a message each.
 //
 // Extracted so the guard that DEPENDS on these indices can refuse first and
@@ -348,7 +348,7 @@ func TestStdStructSpecIndicesNameTheirRow(t *testing.T) {
 // blames `std/assertions.nomi`,
 // a file the change never touched: a shifted index breaks the DEPENDENT rows
 // before the constant that describes them.
-func stdSpecIndexOffences() []string {
+func stdSpecIndexOffenses() []string {
 	var out []string
 	for _, c := range []struct {
 		i    int
@@ -382,13 +382,13 @@ func stdSpecIndexOffences() []string {
 // does, and then every downstream failure is a symptom.
 func requireStdSpecIndices(t *testing.T) {
 	t.Helper()
-	offences := stdSpecIndexOffences()
-	if len(offences) == 0 {
+	offenses := stdSpecIndexOffenses()
+	if len(offenses) == 0 {
 		return
 	}
 	t.Fatalf("a stdSpec* constant does not name its row, so every guard below this one "+
 		"reports a SYMPTOM — fix the indices first, or APPEND the new row instead of "+
-		"inserting it:\n  %s", strings.Join(offences, "\n  "))
+		"inserting it:\n  %s", strings.Join(offenses, "\n  "))
 }
 
 // TestGoTypeMentionsIsExactRatherThanByName keeps arm 3 of the reachability

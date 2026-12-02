@@ -6,7 +6,7 @@
 //
 // The builder declines by returning failure up the call chain to an attempt
 // (`irScalarBuild`, `irOnceCellLower`, `irTestBodyAttempt`), and names the
-// reason afterwards in the lowering's census (`dc.note`, or `declineReason`
+// reason afterward in the lowering's census (`dc.note`, or `declineReason`
 // in `lowerExact`). A site is one of:
 //
 //   - note: a call that names a decline reason: the census's `note`,

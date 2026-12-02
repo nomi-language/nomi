@@ -8,13 +8,39 @@
 //              build carries) until the reader edits it, and runs only then; a
 //              ```nomi-run manual block runs only on its Run button. A block
 //              with no record (```nomi-run no-run, a stdlib reference example)
-//              runs when it scrolls into view. A reference example that
+//              runs when it scrolls into view. A block that draws shows its
+//              recorded first frame on a picture above its output and runs
+//              only on the picture's Run (drawingStage). A ```nomi-run predict
+//              block holds its record and picture back until the reader
+//              presses Show me (holdForPrediction). A reference example that
 //              reaches what a browser cannot do (a socket, a process)
 //              arrives as a plain language-nomi block, only highlighted
 //              (cmd/nomi-docgen's promptClassifier).
+// A block of several files arrives as its editor's first view, built by
+// rehype-shiki.mjs (staticView), which the editor replaces whole.
 // Served statically from /nomi/ (no bundling); web-tree-sitter + the wasm load
 // lazily when the first example scrolls into view.
-import { fileLanguage, render, renderData, splitFiles } from "./highlight.mjs";
+import {
+  DEFAULT_STAGE,
+  GOAL_LABEL,
+  GRID_LABEL,
+  OUTPUT_LABEL,
+  PICTURE_LABEL,
+  PREDICT_BUTTON,
+  PREDICT_PROMPT,
+  YOURS_LABEL,
+  fileLanguage,
+  fileTree,
+  firstFile,
+  gridLines,
+  isSetupFile,
+  render,
+  renderData,
+  splitFiles,
+  stageOf,
+  stagePoint,
+  usesTree,
+} from "./highlight.mjs";
 
 const ASSET = (f) => new URL(f, import.meta.url).href;
 const DEBOUNCE_MS = 300;
@@ -33,6 +59,14 @@ const RUN_BUDGET_MS = 6000;
 // and which runs only when the reader asks. The same test holds a manual
 // block to half of it.
 const MANUAL_RUN_BUDGET_MS = 60000;
+// A block that draws has no run budget while its program draws: it runs
+// until the reader stops it. From its first frame on, each frame starts this
+// allowance again (the worker reports a few frames a second), and a program
+// that presents none for this long is stopped, as one whose step never
+// ends. Its first frame and its tests, after its main, get RUN_BUDGET_MS.
+const FRAME_BUDGET_MS = 2000;
+const TIMED_OUT = "execution timed out";
+const STALLED = "this program stopped responding: a step took too long";
 // A block that runs as the reader edits shows its run's status only when the
 // run takes longer than this, so a fast run does not flicker.
 const STATUS_DELAY_MS = 300;
@@ -82,7 +116,7 @@ function syntax() {
 
 // --- execution worker (shared per page), created lazily, killed on timeout ---
 let worker = null;
-const pending = new Map(); // reqId -> { msg, cbs, budget, loadTimer, runTimer }
+const pending = new Map(); // reqId -> { id, msg, cbs, budget, loadTimer, runTimer, phase, paused } (track, budget)
 const formatCbs = new Map(); // reqId -> { cb, msg }
 const semCbs = new Map(); // reqId -> { cb, msg }
 let reqSeq = 0;
@@ -117,15 +151,15 @@ function ensureWorker() {
       }
       return;
     }
-    if (m.op === "hover") {
-      if (m.id === hoverReq) hoverCb?.(m.markdown);
+    if (asks[m.op]) {
+      answerAsk(m);
       return;
     }
     if (m.op === "sem") {
       const f = semCbs.get(m.id);
       if (f) {
         semCbs.delete(m.id);
-        f.cb(m.semtokens);
+        f.cb(m.semtokens, m.frame);
       }
       return;
     }
@@ -139,13 +173,28 @@ function ensureWorker() {
     }
     if (m.kind === "sem") {
       clearTimeout(p.loadTimer);
-      p.runTimer = setTimeout(() => fail(m.id), p.budget);
-      p.cbs.onSem?.(m.semtokens);
+      p.phase = "run";
+      budget(p);
+      p.cbs.onSem?.(m.semtokens, m.frame);
+    } else if (m.kind === "frame") {
+      // A block that draws drew a frame: its frame budget starts again.
+      // output, when the worker sends it, is what the program wrote at
+      // that tick; without it, the output of the frame before.
+      p.phase = "frame";
+      budget(p);
+      p.cbs.onFrame?.(m.tick ?? 0, m.output);
+    } else if (m.kind === "drawn") {
+      // Its main returned, and its tests run within the run budget.
+      p.phase = "tests";
+      budget(p);
+    } else if (m.kind === "compared") {
+      // A goal lesson's drawing run compared what it showed with the goal.
+      p.cbs.onCompared?.(m.compared);
     } else {
       clearTimeout(p.loadTimer);
       clearTimeout(p.runTimer);
       pending.delete(m.id);
-      p.cbs.onRun?.(m.output, m.error, m.written, m.stage || "");
+      p.cbs.onRun?.(m.output, m.error, m.written, m.stage || "", m.compared);
     }
   };
   // A worker-level script error (a missing or broken `/nomi/` asset, so
@@ -174,66 +223,158 @@ function killWorker() {
 
 // failAll reports one worker-wide failure to everything in flight, so a broken
 // worker never masquerades as a slow program. Each pending run gets `reason`;
-// pending formatter and hover requests are released so the editor does not sit
-// in its formatting state forever waiting on a worker that is gone.
+// pending formatter, hover and completion requests are released so the
+// editor does not sit in its formatting state forever waiting on a worker
+// that is gone.
 function failAll(reason) {
   const runs = [...pending.values()];
   const formats = [...formatCbs.values()];
-  const hover = hoverCb;
   killWorker();
-  hoverCb = null;
-  hoverReq = null;
   for (const p of runs) p.cbs.onFail?.(reason);
   for (const f of formats) f.cb("", reason);
-  hover?.("");
+  releaseAsks();
+  redrawStills();
 }
 
 // restartWorker replaces the worker and re-sends every run and format request
 // still waiting on it, so one block that has to be killed (a timeout) or that
 // stopped the Go runtime does not silently drop the other blocks' requests
-// queued behind it. A pending hover is released; the next mouse move asks again.
+// queued behind it. A pending hover or completion is released; the next mouse
+// move or key asks again.
 function restartWorker() {
   const runs = [...pending.values()];
   const formats = [...formatCbs.entries()];
   const sems = [...semCbs.entries()];
-  const hover = hoverCb;
   killWorker();
-  hoverCb = null;
-  hoverReq = null;
-  hover?.("");
-  // The replacement loads the wasm again before it starts any of them.
+  releaseAsks();
+  // The replacement loads the wasm again before it starts any of them. A
+  // block that draws handed its canvas to the worker that is gone, so its
+  // program ends with it.
   for (const p of runs) {
+    if (p.msg.op === "draw") {
+      p.cbs.onFail?.("Nomi restarted for another example, and this program stopped", "run");
+      continue;
+    }
     p.cbs.onLoading?.();
     post(p.msg, p.cbs, p.budget);
   }
   for (const [id, f] of formats) postFormat(id, f);
   for (const [id, f] of sems) postSem(id, f);
+  redrawStills();
 }
 
-function fail(id) {
+function fail(id, reason = TIMED_OUT) {
   const p = pending.get(id);
   if (!p) return;
   pending.delete(id);
   restartWorker(); // hard-kill the runaway; the replacement reloads the wasm
-  p.cbs.onFail?.("execution timed out", "run");
+  p.cbs.onFail?.(reason, "run");
 }
 
 function post(msg, cbs, budget = RUN_BUDGET_MS) {
   ensureWorker();
-  const loadTimer = setTimeout(() => fail(msg.id), LOAD_BUDGET_MS);
-  pending.set(msg.id, { msg, cbs, budget, loadTimer, runTimer: null });
+  track(msg.id, msg, cbs, budget);
   worker.postMessage(msg);
+}
+
+// track waits for run id, sent in msg, within its budgets (budget).
+function track(id, msg, cbs, budget) {
+  const loadTimer = setTimeout(() => fail(id), LOAD_BUDGET_MS);
+  pending.set(id, { id, msg, cbs, budget, loadTimer, runTimer: null, phase: null, paused: false });
+}
+
+// budget starts p's run timer again for the phase its run is in: "run"
+// from its start, within p.budget, until it ends or, for a block that
+// draws, presents its first frame; "frame" from each frame on, within
+// FRAME_BUDGET_MS; "tests" once a drawing run's main has returned, within
+// RUN_BUDGET_MS. Before its start (phase null) only the load budget runs.
+// A paused drawing run (pauseBudget) presents nothing, so no timer runs
+// while it is paused, until its tests.
+function budget(p) {
+  clearTimeout(p.runTimer);
+  p.runTimer = null;
+  if (p.phase === null || (p.paused && p.phase !== "tests")) return;
+  const id = p.id;
+  if (p.phase === "frame") p.runTimer = setTimeout(() => fail(id, STALLED), FRAME_BUDGET_MS);
+  else p.runTimer = setTimeout(() => fail(id), p.phase === "tests" ? RUN_BUDGET_MS : p.budget);
+}
+
+// pauseBudget holds the run id's timer while its program is paused
+// (paused), and starts its budget again whole when it goes on.
+function pauseBudget(id, paused) {
+  const p = pending.get(id);
+  if (!p || p.paused === paused) return;
+  p.paused = paused;
+  budget(p);
 }
 
 // files names a multi-file source's Nomi tabs, whose semantic tokens the
 // worker answers per tab ({ file: tokens }). Tools run in the block's
 // project before the run (a ```nomi-run tool:<module>/<name> block), and
 // the run's answer carries the files they wrote. A manual block's run gets
-// the longer budget.
-function dispatch(id, source, cbs, files, tools = [], manual = false) {
+// the longer budget. mode "tests" runs the program's tests alone, as a
+// lesson that draws and has tests checks them; mode "frame" runs its main
+// on the recording screen of every tour run, as a goal lesson runs where
+// the page cannot draw, and the answer compares what it shows with goal,
+// the goal's first frame as text, and later, its later frame or null for
+// a goal whose program has ended by then (cmd/nomi-wasm's nomiRun), which cbs.onRun
+// hears as its fifth argument.
+function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "", goal = "", later = null) {
   const msg = files ? { id, source, files } : { id, source };
   if (tools.length) msg.tools = tools;
+  if (mode) msg.mode = mode;
+  if (mode === "frame") msg.goal = goal;
+  if (mode === "frame" && later !== null) msg.later = later;
   post(msg, cbs, manual ? MANUAL_RUN_BUDGET_MS : RUN_BUDGET_MS);
+}
+
+// dispatchDraw runs a block's pictures, runs, together on one clock, each
+// { id, source, canvas, cbs, files, goal, later }: a program on canvas, an
+// OffscreenCanvas the worker takes, until it ends or the reader stops it
+// (postDisplay). cbs.onFrame hears the tick of each frame it draws, with
+// what the program wrote at that tick when that is not what the worker
+// sent last (undefined otherwise), and
+// cbs.onRun of its end. files names a multi-file source's Nomi tabs, as
+// for a run. A goal lesson's run takes goal, the goal's first frame as
+// text, and later, its later frame or null for a goal whose program has
+// ended by then, and cbs.onCompared hears how what the run shows compares
+// with the goal: once, or beside a goal that moves a match and then
+// perhaps a difference (cmd/nomi-wasm's draw.go).
+function dispatchDraw(runs) {
+  ensureWorker();
+  const pictures = runs.map(({ id, source, canvas, files, goal, later }) => {
+    const p = { id, source, canvas };
+    if (files) p.files = files;
+    if (goal != null) p.goal = goal;
+    if (goal != null && later != null) p.later = later;
+    return p;
+  });
+  const msg = { op: "draw", pictures };
+  for (const r of runs) track(r.id, msg, r.cbs, RUN_BUDGET_MS);
+  worker.postMessage(msg, runs.map((r) => r.canvas));
+}
+
+// postDisplay hands drawing run id what the reader does: key(code, down),
+// pointer(x, y), button(down), letGo() or stop(), resize(width, height)
+// for its canvas, pause() and resume() as the reader pauses it or loses
+// sight of it and as it goes on, or seek(tick) (stdcanvas.Browser.Events).
+// For a run that has ended the worker drops it.
+function postDisplay(id, call, ...args) {
+  if (!worker || id === null) return;
+  worker.postMessage({ op: "display", id, call, args });
+}
+
+// postStill draws frame, a recorded frame's text, on canvas, an
+// OffscreenCanvas the worker takes and keeps under key, the picture's,
+// until the picture's next still or forgetStill.
+function postStill(key, frame, canvas) {
+  ensureWorker();
+  worker.postMessage({ op: "still", key, frame, canvas }, [canvas]);
+}
+
+// forgetStill tells the worker a picture no longer shows its still.
+function forgetStill(key) {
+  worker?.postMessage({ op: "forget", key });
 }
 
 function dispatchStdlibTest(id, moduleName, context, source, cbs) {
@@ -251,9 +392,9 @@ function requestFormat(source, cb, op = "format") {
   postFormat(id, { cb, msg: { id, op, source } });
 }
 
-// requestSem asks for a source's semantic tokens without running it (a
-// block before its first run); files names a multi-file source's Nomi tabs,
-// as for a run.
+// requestSem asks for a source's semantic tokens and frame lines without
+// running it (a block before its first run), which cb hears as (tokens,
+// frame); files names a multi-file source's Nomi tabs, as for a run.
 let semSeq = 0;
 function postSem(id, f) {
   ensureWorker();
@@ -267,19 +408,49 @@ function requestSem(source, files, cb) {
   postSem(id, { cb, msg });
 }
 
-// --- hover (LSP hover via the worker; shared, latest-wins) ---
-let hoverSeq = 0;
-let hoverReq = null;
-let hoverCb = null;
-// With file, source is a multi-file source and (line, col) is a position in
-// that tab's own text; the worker analyzes the whole program.
-function requestHover(source, line, col, cb, file) {
+// --- hover and completion (the language server's answers via the worker) ---
+// Each op keeps one request in flight across the page, the latest: an
+// answer to an earlier one is dropped. A released request's callback hears
+// null.
+const asks = { hover: { seq: 0, id: null, cb: null }, complete: { seq: 0, id: null, cb: null } };
+function askWorker(op, msg, cb) {
   ensureWorker();
-  hoverReq = "h" + ++hoverSeq;
-  hoverCb = cb;
-  const msg = { id: hoverReq, op: "hover", source, line, col };
+  const a = asks[op];
+  a.id = op + ++a.seq;
+  a.cb = cb;
+  worker.postMessage({ ...msg, id: a.id, op });
+}
+function answerAsk(m) {
+  const a = asks[m.op];
+  if (m.id !== a.id) return;
+  const cb = a.cb;
+  a.id = a.cb = null;
+  cb?.(m);
+}
+function releaseAsks() {
+  for (const a of Object.values(asks)) {
+    const cb = a.cb;
+    a.id = a.cb = null;
+    cb?.(null);
+  }
+}
+
+// With file, source is a multi-file source and (line, col) is a position in
+// that tab's own text; the worker analyzes the whole program. line and col
+// count from 1, col in characters.
+function requestHover(source, line, col, cb, file) {
+  const msg = { source, line, col };
   if (file) msg.file = file;
-  worker.postMessage(msg);
+  askWorker("hover", msg, (m) => cb(m?.markdown || ""));
+}
+
+// requestCompletion asks for the completions at (line, col) in the tab file
+// of source, a multi-file source, positions counted as requestHover counts
+// them. cb hears the items, none when the worker has none. The page filters
+// them as the reader types on, so a capped answer (cut) asks again only
+// once none of them matches.
+function requestCompletion(source, file, line, col, cb) {
+  askWorker("complete", { source, file, line, col }, (m) => cb(m?.items || []));
 }
 
 // tabLabel writes a tab's file name into btn, a file under a directory
@@ -295,34 +466,6 @@ function tabLabel(btn, name) {
   dir.className = "nomi-tab-dir";
   dir.textContent = name.slice(0, slash + 1);
   btn.append(dir, document.createTextNode(name.slice(slash + 1)));
-}
-
-// A setup file says how the project builds rather than what it does; a
-// file tree lists it muted and the block never opens on it.
-const SETUP_FILES = new Set(["nomi.toml"]);
-function isSetupFile(name) {
-  return SETUP_FILES.has(name.slice(name.lastIndexOf("/") + 1));
-}
-
-// projectDir is the directory a block runs in, from the block's root, as
-// vmhost.LoadMarked picks it: "" for a block whose root is its project,
-// else, for a block of sibling projects (no nomi.toml at its root, and one
-// in two or more top-level directories), the top-level directory of its
-// first file, with a trailing slash ("rates/").
-function projectDir(files) {
-  if (files.some((f) => f.name === "nomi.toml")) return "";
-  const modules = new Set(
-    files.filter((f) => /^[^/]+\/nomi\.toml$/.test(f.name)).map((f) => f.name.split("/")[0]),
-  );
-  if (modules.size < 2 || !files[0].name.includes("/")) return "";
-  return files[0].name.split("/")[0] + "/";
-}
-
-// usesTree says whether a multi-file block shows a file tree beside its
-// editor rather than a tab strip above it: when it has more than four
-// files, or any file under a directory.
-function usesTree(files) {
-  return files.length > 4 || files.some((f) => f.name.includes("/"));
 }
 
 // A file in a live example is editable only when an edit can change what
@@ -513,28 +656,11 @@ function treeNav(widget, bar, panes, first, select, controls = null) {
   // The open file's move arrows sit after its name.
   if (controls) bar.append(controls);
 
-  // Folders, from the files' paths, in the block's order.
-  const root = { dirs: new Map(), files: [] };
-  panes.forEach((p, i) => {
-    const parts = p.file.name.split("/");
-    let node = root;
-    for (const dir of parts.slice(0, -1)) {
-      if (!node.dirs.has(dir)) node.dirs.set(dir, { dirs: new Map(), files: [] });
-      node = node.dirs.get(dir);
-    }
-    node.files.push(i);
-  });
+  // Folders, from the files' paths, in the block's order (fileTree).
   const fileBtns = [];
   const build = (node, depth) => {
     const ul = document.createElement("ul");
-    for (let [name, child] of node.dirs) {
-      // A directory holding only one directory reads as one folder
-      // (`a/b/` when `a/` holds only `b/`).
-      while (child.files.length === 0 && child.dirs.size === 1) {
-        const [[inner, grandchild]] = child.dirs;
-        name += "/" + inner;
-        child = grandchild;
-      }
+    for (const [name, child] of node.dirs) {
       const li = document.createElement("li");
       const folder = document.createElement("button");
       folder.type = "button";
@@ -551,9 +677,7 @@ function treeNav(widget, bar, panes, first, select, controls = null) {
       li.append(folder, sub);
       ul.append(li);
     }
-    const order = [...node.files.filter((i) => !isSetupFile(panes[i].file.name)),
-      ...node.files.filter((i) => isSetupFile(panes[i].file.name))];
-    for (const i of order) {
+    for (const i of node.files) {
       const p = panes[i];
       const li = document.createElement("li");
       const btn = document.createElement("button");
@@ -578,7 +702,7 @@ function treeNav(widget, bar, panes, first, select, controls = null) {
     }
     return ul;
   };
-  nav.append(build(root, 0));
+  nav.append(build(fileTree(panes.map((p) => p.file.name)), 0));
 
   const activate = (i) => {
     fileBtns.forEach((btn, j) => {
@@ -1238,18 +1362,22 @@ function stitchFiles(files) {
   return files.map((f) => `// FILE: ${f.name}${f.base64 ? " (base64)" : ""}\n${f.body}`).join("\n\n");
 }
 
+// SINGLE_FILE is the file a single-file block is, as its bar and the wasm
+// (cmd/nomi-wasm's singleFile) name it.
+const SINGLE_FILE = "main.nomi";
+
 // Help tooltip for the live-indicator dot — same look as the LSP hover
 // (it reuses showTooltip / hideTooltip). The dot itself is the pulsing
 // accent indicator in the widget's top-right corner.
 const LIVE_HELP_HTML =
   "<p><strong>Interactive code.</strong> Edits run automatically as you type.</p>" +
-  "<p>Hover any identifier in the code for its signature and docs.</p>" +
+  "<p>Hover any identifier in the code for its signature and docs. Ctrl+Space lists what can go at the cursor.</p>" +
   "<p>Tab indents. Press Esc, then Tab, to move focus out of the editor.</p>";
 // The same tooltip for a ```nomi-run manual block's Run button: the block
 // runs only when asked.
 const MANUAL_HELP_HTML =
   "<p><strong>Interactive code.</strong> This example takes a moment to run, so edits run when you press <strong>Run</strong> (or Ctrl+Enter).</p>" +
-  "<p>Hover any identifier in the code for its signature and docs.</p>" +
+  "<p>Hover any identifier in the code for its signature and docs. Ctrl+Space lists what can go at the cursor.</p>" +
   "<p>Tab indents. Press Esc, then Tab, to move focus out of the editor.</p>";
 
 // chipped wraps a static block's <pre> in the element that carries its
@@ -1377,9 +1505,14 @@ function outputPanel(label) {
   };
 }
 
-// The note over a ```nomi-run manual block's output before its first run.
-const RECORDED_NOTE = "Recorded output. Press Run to run it.";
-const UNRECORDED_NOTE = "Press Run to run it.";
+// The note over a ```nomi-run manual block's output before its first run,
+// naming the button that runs it (runWord).
+const recordedNote = (word) => "Recorded output. Press " + word + " to run it.";
+const unrecordedNote = (word) => "Press " + word + " to run it.";
+
+// runWord is the word on the button that runs a block: Play on a picture
+// with a time control (drawingStage), else Run.
+const runWord = (stage) => (stage?.control ? "Play" : "Run");
 
 // The output panel's heading over a program that did not compile.
 const COMPILE_HEADING = "Didn't compile";
@@ -1397,13 +1530,14 @@ const EXIT_STATUS = /^exit status (\d+)$/;
 // shape: a compile error's first line names a file, line and column, and
 // a run's failure is its last line, or its last two when the last is `exit
 // status N`. TestTourDoctests holds every error block to that split (its
-// recordedFailure keeps the same rule). A manual block's panel says the
-// output is recorded, and one with no record (null) shows only the note.
-function showRecorded(panel, recorded, expectError, manual, parser, query) {
+// recordedFailure keeps the same rule). A manual block's panel, one with a
+// button that runs it (button, the word on it, or null), says the output is
+// recorded, and one with no record (null) shows only the note.
+function showRecorded(panel, recorded, expectError, button, parser, query) {
   if (recorded === null) {
     panel.out.textContent = "";
     panel.setHeading("");
-    panel.setNote(UNRECORDED_NOTE);
+    panel.setNote(unrecordedNote(button ?? "Run"));
     return;
   }
   let output = recorded;
@@ -1424,7 +1558,38 @@ function showRecorded(panel, recorded, expectError, manual, parser, query) {
   }
   if (output) output += "\n";
   showOutput(panel, output, error, stage, parser, query);
-  panel.setNote(manual ? RECORDED_NOTE : "");
+  panel.setNote(button ? recordedNote(button) : "");
+}
+
+// A ```nomi-run predict block asks the reader what it will do before it
+// shows them. holdForPrediction puts PREDICT_PROMPT and a Show me button in
+// its output panel in place of everything else there (the record
+// showRecorded wrote, and a block's picture), and makes its editors
+// read-only. Show me takes them away, gives the editors back, and calls
+// reveal, which draws a block's picture once its canvas has a box.
+function holdForPrediction(panel, editors, reveal) {
+  const held = editors.filter((ta) => !ta.readOnly);
+  for (const ta of held) ta.readOnly = true;
+  const cover = document.createElement("div");
+  cover.className = "nomi-predict";
+  const prompt = document.createElement("p");
+  prompt.textContent = PREDICT_PROMPT;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "nomi-lesson-button";
+  button.textContent = PREDICT_BUTTON;
+  cover.append(prompt, button);
+  panel.panel.classList.add("is-predicting");
+  panel.panel.append(cover);
+  button.addEventListener("click", () => {
+    cover.remove();
+    panel.panel.classList.remove("is-predicting");
+    for (const ta of held) ta.readOnly = false;
+    reveal();
+    // The button is gone, so focus moves to what it showed.
+    panel.panel.tabIndex = -1;
+    panel.panel.focus({ preventScroll: true });
+  });
 }
 
 // recordedOf answers the recorded output a ```nomi-run block's <pre>
@@ -1442,14 +1607,23 @@ const CLOSE_ICON =
   '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">' +
   '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
+// Lines of code, the middle two indented: the Format button's icon.
+const FORMAT_ICON =
+  '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">' +
+  '<path d="M2.5 3.5h11M5.5 6.5h8M5.5 9.5h6M2.5 12.5h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+const FORMAT_LABEL = "Format the code (Shift+Alt+F)";
+
 const RUN_LABEL = "Run this example. Edits run when you press Run or Ctrl+Enter.";
 
-// attachControls adds the widget's controls to host: the live dot (a
+// attachControls adds the widget's controls to host: for a ```nomi-run
+// error block (expectError) the "Expected error" badge, the live dot (a
 // ```nomi-run manual block, onRun, has the Run button in its output
-// header instead), the Format button (onFormat; it spins while a format
-// runs), for a ```nomi-run error block (expectError) the "Expected error"
-// badge, and the button that opens the widget in the large view.
-function attachControls(widget, host, output, expectError = false, onRun = null, onFormat = null) {
+// header instead), and three icon buttons: Format (onFormat; a spinner
+// takes its icon's place while a format runs), Copy, and the button that
+// opens the widget in the large view. A block that draws (liveDot false)
+// has no dot, and no Run button here unless it is a lesson with tests:
+// its picture's Run button runs it (drawingStage).
+function attachControls(widget, host, output, expectError = false, onRun = null, onFormat = null, liveDot = true) {
   const controls = document.createElement("div");
   controls.className = "nomi-live-controls";
   let dot;
@@ -1477,16 +1651,6 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
   dot.addEventListener("mouseleave", scheduleHideTooltip);
   dot.addEventListener("focus", show);
   dot.addEventListener("blur", hideTooltip);
-  if (onFormat) {
-    const formatter = document.createElement("button");
-    formatter.type = "button";
-    formatter.className = "nomi-formatting";
-    formatter.textContent = "format";
-    formatter.setAttribute("aria-label", "Format the code (Shift+Alt+F)");
-    formatter.title = "Format (Shift+Alt+F)";
-    formatter.addEventListener("click", onFormat);
-    controls.append(formatter);
-  }
   let expectedBadge = null;
   if (expectError) {
     expectedBadge = document.createElement("span");
@@ -1495,7 +1659,17 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
     expectedBadge.title = "This example fails on purpose.";
     controls.append(expectedBadge);
   }
-  if (!onRun) controls.append(dot);
+  if (!onRun && liveDot) controls.append(dot);
+  if (onFormat) {
+    const formatter = document.createElement("button");
+    formatter.type = "button";
+    formatter.className = "nomi-formatting";
+    formatter.setAttribute("aria-label", FORMAT_LABEL);
+    formatter.title = FORMAT_LABEL;
+    formatter.innerHTML = FORMAT_ICON;
+    formatter.addEventListener("click", onFormat);
+    controls.append(formatter);
+  }
   // The Copy button copies the open file as edited: the editor last
   // focused, or the first one shown.
   let lastEditor = null;
@@ -1551,6 +1725,817 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
       }, 1000);
     },
   };
+}
+
+// --- the picture of a block that draws ---
+//
+// A block whose program draws (std::canvas, or the play package) carries a
+// frame section in its expect block, which TestTourDoctests writes and
+// rehype-shiki.mjs turns into data-nomi-draws and the first frame's text.
+// The block gets a picture above its output: a canvas shaped like the
+// stage the recorded frame names, as wide as the block. Until the program
+// runs it shows the recorded first frame, drawn by the worker (nomiStill).
+// Running hands a fresh canvas to the worker as an OffscreenCanvas (a
+// canvas transfers once), where the program draws on it from Go.
+//
+// A still picture, one whose program draws and returns, has a Run button,
+// which reads Stop until the program ends; Stop leaves its last frame
+// showing. An animation, a program still running at the recording screen's
+// last tick (its record holds a later frame, data-nomi-animates), has a
+// time control under its canvas instead, there before anything runs
+// (timeControl): one button, the tick of the frame shown ("tick 137") and
+// a slider. The button reads Play until the program goes and Pause while
+// it does: Play starts the program, or lets a held one go on, and Pause
+// holds it. The slider sets the program's time: the picture shows the
+// frame of the tick chosen and the program is held there
+// (stdcanvas.Browser.Seek), and before the program has started it starts
+// the program held at that tick. It spans TIME_SPAN_TICKS, or reaches
+// the furthest tick the run has shown when that is later, and its arrow keys step one tick. An
+// animation has no Stop: an edit ends its run, and so does another block's
+// pictures starting, and the next Play starts it from tick 0.
+//
+// While the canvas is out of the window or the page is hidden the program
+// is paused too, and it goes on when the canvas is in sight again, unless
+// the reader paused it (drawingStage's settle). One block's pictures run at
+// a time on a page. While the canvas has focus (a click gives it focus)
+// every key but Escape goes to the program, and the keys that scroll the
+// page do not, unless Ctrl, Cmd or Alt is held; Escape and leaving it give
+// the keys back, and leaving it lets go of every key and the button. A goal
+// lesson's panel has a second picture before it, the goal, which shows its
+// frame. A goal that stands still leaves the reader's picture a Run button.
+// When the goal moves, the pair has one time control, under both pictures,
+// and its Play runs the solution on the goal's picture beside the reader's
+// program, the two in step on one clock; the control holds and seeks both.
+// The keys and the pointer go only to the reader's picture, and a click on
+// the goal's gives the keys to the reader's. The goal's program gets what
+// the reader's gets, tick for tick (stdcanvas.Browser.Follow), so a game's
+// goal follows the reader's steering, and the two programs' frames are
+// compared tick by tick.
+
+// A picture shows a focus ring only when the Tab key moved the focus to it.
+// The browser's own :focus-visible turns on at the first key pressed on a
+// focused element, which for a picture is every key of a game.
+if (typeof document !== "undefined" && document.addEventListener) {
+  let tabbed = false;
+  document.addEventListener("keydown", (e) => (tabbed = e.key === "Tab"), true);
+  document.addEventListener("pointerdown", () => (tabbed = false), true);
+  document.addEventListener("focusin", (e) => {
+    if (e.target?.classList?.contains("nomi-stage-canvas")) e.target.classList.toggle("is-tabbed", tabbed);
+  });
+  document.addEventListener("focusout", (e) => {
+    if (e.target?.classList?.contains("nomi-stage-canvas")) e.target.classList.remove("is-tabbed");
+  });
+}
+
+// The keys, by KeyboardEvent.code, that scroll a page or move its focus,
+// which do nothing else while the picture has the keys.
+const SCROLL_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "PageUp", "PageDown", "Home", "End"];
+const STAGE_RUN_LABEL = "Run the program on its picture";
+const STAGE_STOP_LABEL = "Stop the program";
+// How long a still picture's program runs before its Run button reads Stop.
+const STOP_AFTER_MS = 400;
+const STAGE_PAUSE_LABEL = "Pause the program";
+const STAGE_START_LABEL = "Play the program on its picture";
+const STAGE_PLAY_LABEL = "Let the program go on from this tick";
+const STAGE_TIME_LABEL = "The program's time, in ticks";
+// A moving goal's canvas while the solution runs on it.
+const GOAL_FOLLOWS_LABEL =
+  "The picture the program should draw. Its program gets the keys your picture gets, and clicking it gives the keys to your picture.";
+// The ticks a time slider spans: a little under 17 seconds. A run that has
+// shown a later tick has a slider that ends at its furthest one.
+const TIME_SPAN_TICKS = 1000;
+// Run then runs the tests, or a goal lesson's comparison (drawOnStage).
+const NO_OFFSCREEN_NOTE = "This browser cannot show the picture.";
+
+// The picture whose program runs, or null.
+let activeStage = null;
+
+// The pictures that show a still frame. A still's canvas goes to the
+// worker, and a worker that is replaced (restartWorker, failAll) may not
+// have drawn it yet, so each is drawn again on the worker that follows
+// (drawingStage's redraw).
+const stillStages = new Set();
+let stageSeq = 0;
+function redrawStills() {
+  for (const stage of [...stillStages]) stage.redraw();
+}
+
+// frameOf answers the first frame a block that draws records (its text), or
+// null for a block that draws nothing.
+function frameOf(pre) {
+  return pre.dataset.nomiDraws === "1" ? pre.querySelector("span[data-nomi-frame]")?.textContent ?? "" : null;
+}
+
+// timeControl builds the time control of a picture whose program runs on,
+// an animation's or a moving goal lesson's pair (the section above): its
+// button, then the slider and the readout. show draws it for the state
+// given; the picture listens to its parts.
+function timeControl() {
+  const el = document.createElement("div");
+  el.className = "nomi-stage-control";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "nomi-hold-button";
+  const slider = document.createElement("input");
+  slider.type = "range";
+  slider.className = "nomi-stage-time";
+  slider.min = "0";
+  slider.step = "1";
+  slider.setAttribute("aria-label", STAGE_TIME_LABEL);
+  const readout = document.createElement("span");
+  readout.className = "nomi-stage-tick";
+  el.append(button, slider, readout);
+  return {
+    el,
+    button,
+    slider,
+    // show draws the control at tick, its slider reaching max unless the
+    // reader holds it (dragging), its button reading Pause while the
+    // program goes (playing) and Play while it is held (started) or has
+    // not started.
+    show({ tick, max, playing, started, dragging }) {
+      readout.textContent = "tick " + tick;
+      button.textContent = playing ? "Pause" : "Play";
+      button.classList.toggle("is-held", !playing);
+      button.setAttribute("aria-label", playing ? STAGE_PAUSE_LABEL : started ? STAGE_PLAY_LABEL : STAGE_START_LABEL);
+      if (!dragging) {
+        slider.max = String(max);
+        slider.value = String(tick);
+      }
+      slider.setAttribute("aria-valuetext", "tick " + tick);
+    },
+  };
+}
+
+// A picture's coordinate grid: a line at each multiple of GRID_STEP inside
+// the stage, numbered along its bottom and left edges (gridLines), drawn by
+// the page over the canvas and not by the program, so the canvas, its
+// frames and a goal lesson's comparison never hold it. Beside it the
+// picture's heading reads the point under the pointer ("x 120, y -80").
+// The grid is shown on every picture of the page or on none: a Grid button
+// on each picture but a goal lesson's goal turns it on and off everywhere
+// (the root's nomi-grid-off class, which tour.css reads, and each button's
+// aria-pressed). It is on until the reader turns it off, and that choice is
+// kept in localStorage. rehype-shiki.mjs's static view draws the same grid
+// and button.
+const GRID_STORE = "nomi-grid";
+let gridShown = true;
+try {
+  gridShown = localStorage.getItem(GRID_STORE) !== "off";
+} catch {
+  // No storage: the grid is on.
+}
+
+// showGrid shows the grid on every picture (shown) or hides it, and keeps
+// the choice.
+function showGrid(shown) {
+  gridShown = shown;
+  try {
+    if (shown) localStorage.removeItem(GRID_STORE);
+    else localStorage.setItem(GRID_STORE, "off");
+  } catch {
+    // The choice holds for this page.
+  }
+  markGrid();
+}
+
+// markGrid marks the page and every Grid button with whether the grid shows.
+function markGrid() {
+  document.documentElement.classList.toggle("nomi-grid-off", !gridShown);
+  for (const b of document.querySelectorAll("button.nomi-grid-button")) b.setAttribute("aria-pressed", String(gridShown));
+}
+markGrid();
+
+// gridButton builds a picture's Grid button.
+function gridButton() {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "nomi-grid-button";
+  b.textContent = GRID_LABEL;
+  b.title = "Show or hide the grid";
+  b.setAttribute("aria-pressed", String(gridShown));
+  b.addEventListener("click", () => showGrid(!gridShown));
+  return b;
+}
+
+// stageGrid builds the grid over a canvas whose stage is shape, [width,
+// height]: a line for each of gridLines, which carries its number.
+function stageGrid(shape) {
+  const g = document.createElement("div");
+  g.className = "nomi-stage-grid";
+  g.setAttribute("aria-hidden", "true");
+  g.style.setProperty("--stage-width", String(shape[0]));
+  g.style.setProperty("--stage-height", String(shape[1]));
+  for (const line of gridLines(shape)) {
+    const s = document.createElement("span");
+    s.className = "nomi-grid-" + line.axis + (line.value === 0 ? " is-origin" : "");
+    s.style[line.axis === "x" ? "left" : "top"] = line.at + "%";
+    s.textContent = String(line.value);
+    g.append(s);
+  }
+  return g;
+}
+
+// pointerPlace answers the point of the stage of shape that pointer event e
+// is over on canvas c ("x 120, y -80"), or "" off the canvas's drawing.
+function pointerPlace(c, shape, e) {
+  if (!(c.clientWidth > 0 && c.clientHeight > 0)) return "";
+  const box = c.getBoundingClientRect();
+  const left = (e.clientX - box.left - c.clientLeft) / c.clientWidth;
+  const top = (e.clientY - box.top - c.clientTop) / c.clientHeight;
+  if (left < 0 || left > 1 || top < 0 || top > 1) return "";
+  const [x, y] = stagePoint(shape, left, top);
+  return `x ${x}, y ${y}`;
+}
+
+// drawingStage builds a block's picture, titled label. launch(canvases)
+// starts the program on canvases[0], an OffscreenCanvas, and a partner's
+// on canvases[1], or with no OffscreenCanvas in this browser (null) runs
+// its tests, and answers the runs' ids, this picture's first; the block
+// calls ended(id) when a run reports its end, and shown(id, tick) for each
+// frame it draws. Every picture has the grid and the pointer's readout, and
+// one with a launch a Grid button (the section above). With no launch the
+// picture only shows frames, and has no button: a goal lesson's goal, whose
+// grid the reader's picture's Grid button reaches. With animates the
+// picture's program runs
+// on, and the picture has a time control (timeControl, stage.control) in
+// place of a Run button; without it, a Run button that reads Stop while
+// the program runs. partner, a picture with no launch, is a goal that
+// moves: starting lends its canvas to the solution's program (lend,
+// follow), which runs beside this one's, in step, and this picture's time
+// control reaches both; the block puts the control under the two.
+function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, animates = false) {
+  const el = document.createElement("div");
+  el.className = "nomi-stage";
+  const head = document.createElement("div");
+  head.className = "nomi-out-head";
+  const title = document.createElement("span");
+  title.className = "nomi-out-title";
+  title.textContent = label;
+  const note = document.createElement("span");
+  note.className = "nomi-out-note";
+  note.hidden = true;
+  const where = document.createElement("span");
+  where.className = "nomi-stage-where";
+  // The Grid button sits beside the title, before the pointer's place it
+  // turns on and off, and away from the Run button at the heading's end.
+  head.append(title, ...(launch ? [gridButton()] : []), where, note);
+  el.append(head);
+  const supported =
+    typeof OffscreenCanvas === "function" &&
+    typeof HTMLCanvasElement === "function" &&
+    typeof HTMLCanvasElement.prototype.transferControlToOffscreen === "function";
+  // A picture whose program runs on has the time control, where a browser
+  // can show the picture; any other with a program has the Run button.
+  const control = launch && animates && supported ? timeControl() : null;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "nomi-run-button";
+  if (launch && !control) head.append(button);
+  let canvas = null;
+  let grid = null; // the grid over the canvas
+  let shape = DEFAULT_STAGE; // the stage the canvas shows
+  // fresh puts a new canvas in the old one's place, since a canvas is
+  // handed to the worker once, shaped like the stage of text, a frame's
+  // text, and draws the grid over it for that stage.
+  const fresh = (text = frame) => {
+    const c = document.createElement("canvas");
+    c.className = "nomi-stage-canvas";
+    const named = stageOf(text);
+    if (named) {
+      [c.width, c.height] = named;
+      for (const e of [c, control?.el]) {
+        e?.style.setProperty("--stage-width", String(named[0]));
+        e?.style.setProperty("--stage-height", String(named[1]));
+      }
+    }
+    if (launch) {
+      c.tabIndex = 0;
+      c.setAttribute("aria-label", "The program's picture. While it runs, Play or a click gives it the keys, and Escape gives them back.");
+    } else {
+      c.setAttribute("aria-label", "The picture the program should draw.");
+    }
+    if (canvas) canvas.replaceWith(c);
+    else el.append(c);
+    canvas = c;
+    const now = named ?? DEFAULT_STAGE;
+    if (!grid || now[0] !== shape[0] || now[1] !== shape[1]) {
+      shape = now;
+      const g = stageGrid(shape);
+      if (grid) grid.replaceWith(g);
+      else c.after(g);
+      grid = g;
+    }
+    return c;
+  };
+  fresh();
+  if (control) el.append(control.el);
+  // The readout names the point of the stage under the pointer, and
+  // nothing while the pointer is elsewhere. It listens on the picture, not
+  // the canvas, and takes nothing from the program's own listeners.
+  el.addEventListener("pointermove", (e) => {
+    where.textContent = e.target === canvas ? pointerPlace(canvas, shape, e) : "";
+  });
+  el.addEventListener("pointerleave", () => (where.textContent = ""));
+  // size is the canvas's box in device pixels, or its own size before it
+  // has a box.
+  const size = (c) => {
+    const box = c.getBoundingClientRect();
+    const dpr = globalThis.devicePixelRatio || 1;
+    if (!(box.width > 0 && box.height > 0)) return [c.width, c.height];
+    return [Math.max(1, Math.round(box.width * dpr)), Math.max(1, Math.round(box.height * dpr))];
+  };
+  // handOver sizes c's drawing buffer to its box and transfers it.
+  const handOver = (c) => {
+    [c.width, c.height] = size(c);
+    return c.transferControlToOffscreen();
+  };
+  let runId = null; // this picture's run in flight, or null
+  let stopped = false; // whether the page stopped that run, whose end is still to come
+  let unwire = null;
+  let paused = false; // whether the display holds the programs
+  let held = false; // whether the reader paused them (Pause, the slider)
+  let away = false; // whether the reader cannot see the picture
+  let tick = 0; // the tick of the frame the canvas shows
+  let furthest = 0; // the furthest tick this run has shown
+  let sought = null; // the tick a seek asked for, until its frame is drawn
+  let next = null; // the newest tick the slider asked for while that seek was out
+  let dragging = false; // whether the reader holds the slider
+  // live answers whether the picture's run goes on: started and not stopped.
+  const live = () => runId !== null && !stopped;
+  // runs is the runs this picture's controls reach: its own, and its
+  // partner's while that runs.
+  const runs = () => [runId, partner?.running() ?? null].filter((id) => id !== null);
+  // wire sends what the reader does on c to the run: its size, and when
+  // keys is c the keys, the pointer and whether the reader can see it. A
+  // partner's canvas sends no input: keys is the canvas whose run reads
+  // the keys, and a click on c gives them to it. It answers what undoes
+  // it.
+  const wire = (c, keys) => {
+    let [width, height] = [c.width, c.height];
+    const undo = [];
+    const on = (type, listener) => {
+      c.addEventListener(type, listener);
+      undo.push(() => c.removeEventListener(type, listener));
+    };
+    if (typeof ResizeObserver === "function") {
+      const observer = new ResizeObserver(() => {
+        const [w, h] = size(c);
+        if (w === width && h === height) return;
+        [width, height] = [w, h];
+        postDisplay(runId, "resize", width, height);
+      });
+      observer.observe(c);
+      undo.push(() => observer.disconnect());
+    }
+    if (keys !== c) {
+      on("pointerdown", () => keys.focus({ preventScroll: true }));
+      return () => undo.forEach((f) => f());
+    }
+    // Where a pointer event is, in the canvas's pixels.
+    const at = (e) => {
+      const box = c.getBoundingClientRect();
+      return [((e.clientX - box.left) * width) / box.width, ((e.clientY - box.top) * height) / box.height];
+    };
+    const key = (down) => (e) => {
+      if (down && e.key === "Escape") {
+        c.blur();
+        return;
+      }
+      if (!e.code || e.code === "Escape") return;
+      if (SCROLL_KEYS.includes(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault();
+      postDisplay(runId, "key", e.code, down);
+    };
+    on("keydown", key(true));
+    on("keyup", key(false));
+    // A key or button let go elsewhere sends nothing here.
+    on("blur", () => postDisplay(runId, "letGo"));
+    on("pointermove", (e) => postDisplay(runId, "pointer", ...at(e)));
+    on("pointerdown", (e) => {
+      c.focus({ preventScroll: true });
+      postDisplay(runId, "pointer", ...at(e));
+      if (e.button !== 0) return;
+      // The button's release reaches the canvas even off its edge.
+      try {
+        c.setPointerCapture(e.pointerId);
+      } catch {
+        // A pointer the browser no longer has: its release came already.
+      }
+      postDisplay(runId, "button", true);
+    });
+    const release = (e) => {
+      if (e.button !== 0 && e.type === "pointerup") return;
+      postDisplay(runId, "pointer", ...at(e));
+      postDisplay(runId, "button", false);
+    };
+    on("pointerup", release);
+    on("pointercancel", release);
+    // The programs pause while the canvas is out of the window or the
+    // page is hidden, and go on when both are back (settle).
+    let inView = true;
+    const look = () => {
+      away = !inView || document.visibilityState === "hidden";
+      settle();
+    };
+    if (typeof IntersectionObserver === "function") {
+      const watcher = new IntersectionObserver((entries) => {
+        inView = entries.at(-1).isIntersecting;
+        look();
+      });
+      watcher.observe(c);
+      undo.push(() => watcher.disconnect());
+    }
+    document.addEventListener("visibilitychange", look);
+    undo.push(() => document.removeEventListener("visibilitychange", look));
+    return () => undo.forEach((f) => f());
+  };
+  // settle holds the running programs while the reader paused them or
+  // cannot see the picture, and lets them go on when neither holds,
+  // through their displays, which hold each at its next input and let go
+  // of the keys and the button; their budgets wait with them (pauseBudget).
+  // A picture coming back into sight never lets go a program the reader
+  // paused.
+  const settle = () => {
+    const on = held || away;
+    if (!live() || paused === on) return;
+    paused = on;
+    for (const id of runs()) {
+      postDisplay(id, on ? "pause" : "resume");
+      pauseBudget(id, on);
+    }
+  };
+  // showTime draws the time control at the tick the canvas shows.
+  const showTime = () =>
+    control?.show({ tick, max: Math.max(TIME_SPAN_TICKS, furthest), playing: live() && !held, started: live(), dragging });
+  const key = ++stageSeq; // the worker's name for this picture's still
+  let stillText = null; // the still frame the picture shows, or null
+  let redraws = 0;
+  // unstill tells the worker the picture shows no still now.
+  const unstill = () => {
+    stillText = null;
+    stillStages.delete(stage);
+    forgetStill(key);
+  };
+  // show sets the Run button. It reads Stop only once the program has run
+  // for STOP_AFTER_MS: a still picture's program ends well before that, and
+  // its button would flash Stop for a moment. The button stops a run in
+  // flight whatever it reads.
+  let stopLabel = null;
+  const show = (running) => {
+    clearTimeout(stopLabel);
+    stopLabel = null;
+    const paint = (stop) => {
+      button.textContent = stop ? "Stop" : "Run";
+      button.classList.toggle("is-stop", stop);
+      button.setAttribute("aria-label", stop ? STAGE_STOP_LABEL : STAGE_RUN_LABEL);
+    };
+    if (running) stopLabel = setTimeout(() => paint(true), STOP_AFTER_MS);
+    else paint(false);
+  };
+  show(false);
+  showTime();
+  if (!supported && launch) {
+    note.textContent = NO_OFFSCREEN_NOTE;
+    note.hidden = false;
+  }
+  // ends puts the picture's run away: its wiring and its budgets' pause.
+  // The time control stays at the tick shown, reading Play.
+  const ends = () => {
+    unwire?.();
+    unwire = null;
+    if (paused) for (const id of runs()) pauseBudget(id, false);
+    paused = held = away = dragging = false;
+    sought = next = null;
+    showTime();
+  };
+  const stage = {
+    el,
+    partner,
+    // control is the picture's time control's element, or null.
+    control: control?.el ?? null,
+    // running answers the picture's run in flight, or null.
+    running: () => runId,
+    // still draws text, a frame's text (the recorded first frame unless
+    // given), on a fresh canvas, unless a program is running on it.
+    still(text = frame) {
+      if (!supported || text === null || runId !== null) return;
+      stillText = text;
+      stillStages.add(stage);
+      postStill(key, text, handOver(fresh(text)));
+    },
+    // redraw draws the still again after its worker was replaced, twice
+    // at most, so a worker that never loads does not have it ask forever.
+    redraw() {
+      if (stillText !== null && redraws++ < 2) stage.still(stillText);
+    },
+    // start runs the program from its start. A run the page stopped and
+    // whose end has not come is let go: its end reaches nothing (ended).
+    start() {
+      if (live()) return;
+      if (activeStage && activeStage !== stage) activeStage.stop();
+      activeStage = stage;
+      unstill();
+      button.classList.remove("is-stale");
+      control?.button.classList.remove("is-stale");
+      stopped = false;
+      show(true);
+      tick = furthest = 0;
+      if (!supported) {
+        [runId] = launch(null);
+        return;
+      }
+      // A failed run put the canvas away; it comes back before the new
+      // one is measured, so the program draws at the canvas's own size.
+      el.closest(".nomi-out-panel")?.classList.remove("is-failed");
+      const c = fresh();
+      const offscreen = handOver(c);
+      const beside = partner?.lend() ?? null;
+      const ids = launch(beside ? [offscreen, beside] : [offscreen]);
+      runId = ids[0];
+      partner?.follow(ids[1] ?? null, c);
+      unwire = wire(c, c);
+      showTime();
+      c.focus({ preventScroll: true });
+    },
+    // lend gives a partner's run a fresh canvas of this picture, which
+    // shows no still while it runs (follow), and answers it as an
+    // OffscreenCanvas.
+    lend() {
+      unstill();
+      return handOver(fresh());
+    },
+    // follow marks id as the run on the lent canvas, whose size changes
+    // reach it, and whose program gets the input of keys, the canvas of
+    // the picture it is beside, which a click on the lent one focuses.
+    follow(id, keys) {
+      if (id === null) return;
+      unwire?.();
+      runId = id;
+      canvas.setAttribute("aria-label", GOAL_FOLLOWS_LABEL);
+      unwire = wire(canvas, keys);
+    },
+    // shown hears that run id drew the frame of tick: the time control
+    // shows it, but while a seek waits for the frame of its own tick. It
+    // answers whether the picture now shows that tick.
+    shown(id, at) {
+      if (id !== runId || !live()) return false;
+      if (sought !== null) {
+        if (at !== sought) return false;
+        sought = null;
+        const then = next;
+        next = null;
+        if (then !== null && then !== at) {
+          stage.seek(then);
+          return false;
+        }
+      }
+      tick = at;
+      furthest = Math.max(furthest, at);
+      showTime();
+      return true;
+    },
+    // seek sets the running programs' time to tick and holds them there
+    // (stdcanvas.Browser.Seek): the slider's, and a moving goal lesson's
+    // where the reader's picture differs from the goal. Before the program
+    // has started, it starts the program held at tick. A picture with no
+    // time control does not seek. One seek is out at a time: a seek to an
+    // earlier tick runs the program again from its start, so a slider that
+    // sent one for every step of a drag would queue that work. While a
+    // seek waits for its frame, the control shows the newest tick asked
+    // for, and only that one is sent when the frame arrives.
+    seek(at) {
+      if (!control) return;
+      at = Math.max(0, Math.round(at));
+      if (live() && sought !== null) {
+        next = tick = at;
+        furthest = Math.max(furthest, at);
+        showTime();
+        return;
+      }
+      if (!live()) stage.start();
+      if (!live()) return;
+      held = true;
+      settle();
+      for (const id of runs()) postDisplay(id, "seek", at);
+      sought = tick = at;
+      furthest = Math.max(furthest, at);
+      showTime();
+    },
+    // stop closes the screens, paused ones too: each program's next_input
+    // answers None and its main returns, then its tests run and its run
+    // reports its end. The page tells the runs nothing more, so a picture
+    // stopped as another starts never reaches the other's runs.
+    stop() {
+      if (!live()) return;
+      for (const id of runs()) postDisplay(id, "stop");
+      stopped = true;
+      ends();
+    },
+    // ended hears that run id ended. A picture whose own run ended on its
+    // own, not stopped, stops its partner's, which goes with it.
+    ended(id) {
+      if (id !== runId) return;
+      if (!stopped) postDisplay(partner?.running() ?? null, "stop");
+      ends();
+      runId = null;
+      stopped = false;
+      show(false);
+      showTime();
+      if (activeStage === stage) activeStage = null;
+    },
+    // edited stops the programs, whose code the reader changed, and marks
+    // the picture's button as having something new to run.
+    edited() {
+      stage.stop();
+      (control?.button ?? button).classList.add("is-stale");
+    },
+  };
+  button.addEventListener("click", () => (live() ? stage.stop() : stage.start()));
+  if (control) {
+    // The control's button starts the program, holds it, and lets it go on.
+    control.button.addEventListener("click", () => {
+      if (!live()) {
+        stage.start();
+        return;
+      }
+      held = !held;
+      if (!held) sought = next = null;
+      settle();
+      showTime();
+      // Play gives the picture the keys again, as starting it does: the
+      // button took the focus when it was pressed.
+      if (!held) canvas?.focus({ preventScroll: true });
+    });
+    // The slider seeks as it moves, by the pointer or a key, one tick to
+    // an arrow key.
+    const time = control.slider;
+    time.addEventListener("pointerdown", () => (dragging = true));
+    time.addEventListener("input", () => stage.seek(Number(time.value)));
+    const letGo = () => {
+      dragging = false;
+      showTime();
+    };
+    time.addEventListener("pointerup", letGo);
+    time.addEventListener("pointercancel", letGo);
+    time.addEventListener("change", letGo);
+  }
+  return stage;
+}
+
+// blockPicture gives a block that draws (frame, its recorded first frame,
+// or null for a block that draws nothing) its picture at the top of its
+// output panel, out, whose program launch starts (drawingStage), and
+// answers { stage, goal }: that picture, and for a goal lesson (lesson,
+// lessonOf's) the goal's before it, side by side where there is room
+// (tour.css's .nomi-goal-pair). The goal's picture shows its frame. A
+// picture whose program runs on (animates, the block's data-nomi-animates)
+// has a time control; in a goal lesson that is decided by the goal instead.
+// A goal that moves (lesson.later) is the reader's picture's partner: their
+// one time control, under the two, plays the solution there too
+// (drawOnStage). A goal that stands still leaves the reader's picture its
+// Run button. The block draws their frames (still) once it is in the page.
+function blockPicture(out, frame, launch, lesson, animates) {
+  if (frame === null) return { stage: null, goal: null };
+  const goal = lesson?.goal != null ? drawingStage(lesson.goal, null, GOAL_LABEL) : null;
+  const moves = goal ? lesson.later != null : animates;
+  const stage = drawingStage(frame, launch, goal ? YOURS_LABEL : PICTURE_LABEL, goal && moves ? goal : null, moves);
+  if (goal) {
+    const pair = document.createElement("div");
+    pair.className = "nomi-goal-pair";
+    pair.append(goal.el, stage.el);
+    out.panel.prepend(pair);
+    if (stage.control) pair.after(stage.control);
+  } else out.panel.prepend(stage.el);
+  return { stage, goal };
+}
+
+// blockRuns answers how a block's runs go, for a block of one file or of
+// several: button, whether its output panel has a Run button (a manual
+// block's, which a lesson with tests calls Check; a goal lesson's one
+// button is its picture's); onStage, whether its picture's button runs
+// it, so an edit only stops it (a block that draws, but for a lesson with
+// tests, which Check runs); and mode, dispatch's mode for that button's
+// run.
+function blockRuns(draws, manual, lesson) {
+  return {
+    button: manual && lesson?.goal == null,
+    onStage: draws && (!lesson || lesson.goal !== null),
+    mode: lesson ? lesson.mode : draws ? "tests" : "",
+  };
+}
+
+// drawOnStage runs code, a block's source, on canvases[0], its picture's
+// (the stage's launch), or with no canvases runs its tests, and answers the
+// runs' ids, its own first. files names a multi-file source's Nomi tabs,
+// as for a run, and paintSem paints the tokens the run answers while
+// block.req is the run. The output panel shows the run's status until its
+// first frame, and what the program printed and its tests' report when it
+// ends. Each frame drawn moves the picture's time control (stage.shown).
+// A picture whose program runs on (stage.control) shows in the panel, from
+// its first frame, what the program wrote at the tick the picture shows,
+// replaced as that tick's frame is drawn, and only when it differs from
+// what the panel shows. Once the run has printed anything the panel stays
+// in place (showOutput's kept), empty at a tick with no output, through
+// the run's end, whose output is its last tick's and what came after
+// (cmd/nomi-wasm's pageScreen.NextInput). A still picture's panel shows
+// the run's output when it ends.
+//
+// A goal lesson's run (lesson, with its goal) is also its check, which
+// the lesson bar reports as soon as it is known, and an error the run ends
+// with afterwards replaces it. A goal that stands still is compared by its
+// first frame. A goal that moves runs the lesson's solution on
+// canvases[1], the goal's picture's (stage.partner), beside the reader's
+// program, on its clock and its input; it prints nothing to the panel.
+// The drawing run compares the two programs' frames tick by tick and tells
+// a difference, or a match once they have been the same through the
+// recording's last tick, and after a match it goes on and tells the first
+// difference too, a second onCompared for the run. A run that differs
+// plays on beside the goal, and the reader holds or seeks the two with the
+// time control to compare them. With no canvases it runs main on the
+// recording screen of every tour run (mode "frame"), which compares its
+// first frame and its frame at the last tick with the goal's recorded
+// ones and answers with the run's end.
+//
+// good() is called once, when the run shows the text good: at its first
+// frame, or at an end with no error. The block formats the text then if
+// the reader has left the editor, as after any other run.
+function drawOnStage(block, stage, out, code, files, canvases, parser, query, paintSem, lesson = null, good = () => {}) {
+  const id = ++reqSeq;
+  block.req = id;
+  out.setNote("");
+  const status = out.beginRun(0);
+  const goal = lesson?.goal ?? null;
+  const later = lesson?.later ?? null;
+  let compared = null;
+  const judge = (output, error) => {
+    if (goal !== null && block.req === id) lesson.result(output, error, code, compared);
+  };
+  let toldGood = false;
+  const isGood = () => {
+    if (toldGood || block.req !== id) return;
+    toldGood = true;
+    good();
+  };
+  // latest is the output of the last frame the run drew, which the worker
+  // sends only when it changes, and showing the tick's output the panel
+  // shows, each null before the first. printed is whether the run has
+  // written anything.
+  let latest = null;
+  let showing = null;
+  let printed = false;
+  const cbs = {
+    onLoading: status.loading,
+    onStart: status.started,
+    onFrame: (tick, output) => {
+      status.end();
+      isGood();
+      if (output !== undefined) latest = output;
+      if (!stage.shown(id, tick) || !stage.control || latest === null || latest === showing) return;
+      showing = latest;
+      printed ||= latest !== "";
+      if (block.req === id) showOutput(out, latest, "", "", parser, query, printed);
+    },
+    onSem: (sem) => {
+      if (block.req === id) paintSem(sem);
+    },
+    onCompared: (c) => {
+      // A difference after a match says that the picture matched at first.
+      compared = compared?.matches && !c.matches ? { ...c, matchedFirst: true } : c;
+      judge("", "");
+    },
+    onRun: (output, error, _written, stage_, answered) => {
+      stage.ended(id);
+      status.end();
+      if (block.req !== id) return;
+      showOutput(out, output, error, stage_, parser, query, printed);
+      if (!error) isGood();
+      if (error || !compared) {
+        compared ??= answered ?? null;
+        judge(output, error);
+      }
+    },
+    onFail: (reason, stage_) => {
+      stage.ended(id);
+      status.end();
+      if (block.req !== id) return;
+      showOutput(out, "", reason, stage_ || "", parser, query);
+      judge("", reason);
+    },
+  };
+  if (!canvases) {
+    if (goal !== null) dispatch(id, code, cbs, files, [], false, "frame", goal, later);
+    else dispatch(id, code, cbs, files, [], false, "tests");
+    return [id];
+  }
+  const runs = [{ id, source: code, canvas: canvases[0], cbs, files, goal, later }];
+  if (canvases[1]) {
+    const beside = ++reqSeq;
+    const ended = () => stage.partner.ended(beside);
+    const source = lesson.solution;
+    runs.push({ id: beside, source, canvas: canvases[1], cbs: { onRun: ended, onFail: ended }, files: nomiFilesOf(source) });
+  }
+  dispatchDraw(runs);
+  return runs.map((r) => r.id);
 }
 
 // expectedErrorTracker follows a ```nomi-run error block as the reader edits
@@ -1649,8 +2634,15 @@ const TAB_HINT = "Tab indents. Esc leaves the editor. Shift+Alt+F formats.";
 let tabHintCount = 0;
 // escapeClaimed is set while an editor's Esc keydown is dispatched, so the
 // large view's cancel, which that Esc would fire, leaves the view open: the
-// first Esc leaves the editor, the next closes the view.
+// first Esc closes the completion list or leaves the editor, the next closes
+// the view.
 let escapeClaimed = false;
+function claimEscape() {
+  escapeClaimed = true;
+  setTimeout(() => {
+    escapeClaimed = false;
+  });
+}
 
 // leaveEditor moves focus from ta to its editor's frame, which takes focus
 // only this way (tabindex -1) and names the example for a screen reader.
@@ -1725,10 +2717,7 @@ function tabKeys(ta, hint) {
     if (ev.key === "Escape") {
       ev.preventDefault();
       leaveEditor(ta);
-      escapeClaimed = true;
-      setTimeout(() => {
-        escapeClaimed = false;
-      });
+      claimEscape();
       return;
     }
     if (ev.key !== "Tab") return;
@@ -1742,24 +2731,58 @@ function tabKeys(ta, hint) {
 
 // --- per-block wiring ---
 // --- First Steps lessons (a ```nomi-run lesson block) ---
-// A lesson block is a manual block whose Run button reads Check. A run's
-// test report decides the result: every test passed, or some failed. The
-// ```nomi-hint and ```nomi-solution fences that follow the block arrive as
-// hidden siblings (rehype-shiki.mjs), and the bar under the widget reveals
-// them: the hint first, then the solution. Nothing is kept between visits:
-// a lesson starts from its starter each time.
+// A lesson with tests is a manual block whose Run button reads Check, and
+// a run's test report decides the result: every test passed, or some
+// failed. A goal lesson has no tests and no Check: its solution records
+// the goal picture (data-nomi-goal), which its panel shows beside the
+// reader's, and the reader's picture's Run runs the program and compares
+// its first frame with the goal (drawOnStage). A goal that moves records a
+// later frame too (data-nomi-goal-later), and its picture's Play runs the
+// solution there (blockPicture), its code still hidden, beside the
+// reader's program, which must show its frame at every tick. The ```nomi-hint fences (none,
+// one or several) and the ```nomi-solution fence that follow the block
+// arrive as hidden siblings (rehype-shiki.mjs), and the bar under the
+// widget reveals them: the hints one at a time, then the solution. A lesson is one file or several
+// (`// FILE:` sections), and a block of either kind wires it the same way:
+// lessonOf, blockPicture, blockRuns and drawOnStage serve both. Nothing is
+// kept between visits: a lesson starts from its starter each time.
 const LESSON_PASSED = /test result: ok\./;
 const LESSON_FAILED = /test result: FAILED|^FAIL /m;
 
-// lessonTests is the part of a lesson's file from its first `test` line
-// on: the reader's tests, in a lesson where they write them.
-function lessonTests(code) {
-  const lines = code.split("\n");
+// testsOf is the part of text from its first `test` line on.
+function testsOf(text) {
+  const lines = text.split("\n");
   const i = lines.findIndex((l) => l.startsWith("test "));
   return i < 0 ? "" : lines.slice(i).join("\n");
 }
 
-// A compile error after Check gets a plain note under the status, from
+// lessonTests answers the reader's tests in a lesson's code, a lesson where
+// they write them: { name, tests }, the tests from the first `test` line on
+// of the file that holds them (its first Nomi file with one), and that
+// file's name, null for a lesson of one file.
+function lessonTests(code) {
+  const files = splitFiles(code);
+  if (!files) return { name: null, tests: testsOf(code) };
+  const file = files.find((f) => fileLanguage(f.name) === "nomi" && testsOf(f.body) !== "");
+  return file ? { name: file.name, tests: testsOf(file.body) } : { name: null, tests: "" };
+}
+
+// withTests is code, a lesson's bug, with tests after the code of its file
+// named name (null for a lesson of one file), as the doctest runs them
+// (vmhost's withLessonTests).
+function withTests(code, name, tests) {
+  const files = splitFiles(code);
+  if (!files || name === null) return code + "\n\n" + tests;
+  return stitchFiles(files.map((f) => (f.name === name ? { ...f, body: f.body.replace(/\n+$/, "") + "\n\n" + tests } : f)));
+}
+
+// nomiFilesOf names a multi-file source's Nomi files, whose tokens a run
+// answers per file, or is undefined for a source of one file.
+function nomiFilesOf(source) {
+  return splitFiles(source)?.filter((f) => fileLanguage(f.name) === "nomi").map((f) => f.name);
+}
+
+// A compile error after a lesson's run gets a plain note under the status, from
 // the table in /lesson-notes.json: the first note whose match finds the
 // run's first error, its first line and the help and note lines under it.
 // vmhost/tour_lesson_notes_test.go holds each note to the message it
@@ -1809,31 +2832,108 @@ function lessonNoteElement(note, groups) {
   return p;
 }
 
-// lessonOf collects the lesson's hint and solution before the block is
-// replaced by its widget, and answers what attaches the lesson's bar.
+// solutionTabs shows a lesson's solution of several files (`// FILE:`
+// sections) as the lesson's own editor shows its files: a tab per file
+// (tabsNav), opening on the file the lesson's editor opens on (firstFile), each file
+// highlighted in its language and read-only. A solution of one file stays
+// the highlighted block it is. The solution of a ```nomi-run frame lesson
+// (framed) mutes each Nomi file's frame, as the lesson's editor does, once
+// the worker answers its tokens.
+async function solutionTabs(solution, framed) {
+  if (solution.dataset.tabs) return;
+  solution.dataset.tabs = "1";
+  const source = solution.querySelector("pre")?.textContent.replace(/\n+$/, "") ?? "";
+  const files = splitFiles(source);
+  if (!files || files.length < 2) return;
+  const { parser, query } = await syntax();
+  const view = document.createElement("div");
+  view.className = "nomi-interactive nomi-multifile nomi-solution-files";
+  const main = document.createElement("div");
+  main.className = "nomi-main";
+  const bar = document.createElement("div");
+  bar.className = "nomi-bar";
+  const label = document.createElement("span");
+  label.className = "nomi-solution-label";
+  label.textContent = "Solution";
+  bar.append(label);
+  const editors = document.createElement("div");
+  editors.className = "nomi-editors";
+  main.append(bar, editors);
+  view.append(main);
+  const first = firstFile(files);
+  const panes = files.map((file, i) => {
+    const lang = fileLanguage(file.name);
+    const pane = document.createElement("div");
+    pane.className = "nomi-editor is-readonly";
+    pane.hidden = i !== first;
+    const code = document.createElement("pre");
+    code.className = "nomi-tour nomi-hl";
+    const captures = lang === "nomi" ? query.captures(parser.parse(file.body).rootNode) : null;
+    code.innerHTML = captures ? render(captures, [], file.body) : renderData(lang, file.body);
+    pane.append(code);
+    editors.append(pane);
+    return { file, pane, code, captures };
+  });
+  tabsNav(view, bar, panes, first, (i) => panes.forEach((p, j) => (p.pane.hidden = i !== j)));
+  solution.replaceChildren(view);
+  if (!framed) return;
+  const nomi = panes.filter((p) => p.captures);
+  requestSem(source, nomi.map((p) => p.file.name), (sem, frame) => {
+    for (const p of nomi) {
+      p.code.innerHTML = render(p.captures, sem?.[p.file.name] || [], p.file.body, { frameLines: frame?.[p.file.name] ?? [] });
+    }
+  });
+}
+
+// lessonOf collects the lesson's hints, solution and goal before the block
+// is replaced by its widget, and answers what attaches the lesson's bar,
+// its goal (a goal lesson's, or null) and how Check runs the reader's code
+// in a lesson with tests (mode: dispatch's), for a block of one file or of
+// several alike. A lesson that draws and has tests checks its tests alone,
+// since its main waits for a screen (its picture's Run runs that).
 function lessonOf(pre) {
-  let hint = null;
+  const draws = pre.dataset.nomiDraws === "1";
+  const hints = [];
   let solution = null;
   let bug = null;
   for (let el = pre.nextElementSibling; el; el = el.nextElementSibling) {
-    if (el.matches("[data-nomi-hint]")) hint = el;
+    if (el.matches("[data-nomi-hint]")) hints.push(el);
     else if (el.matches("[data-nomi-solution]")) solution = el;
     else if (el.matches("[data-nomi-bug]")) bug = el.textContent;
-    else if (el.querySelector?.("[data-nomi-lesson]") || el.matches("pre")) break;
+    else if (el.querySelector?.("[data-nomi-lesson]") || el.matches("pre, .nomi-interactive")) break;
   }
+  // A goal lesson's goal picture, its solution's first frame, or null,
+  // and for a goal that moves its later frame, or null.
+  const goal = solution?.dataset.nomiGoal ?? null;
+  const later = goal !== null ? solution.dataset.nomiGoalLater ?? null : null;
   let status;
   let note = null;
   let runs = 0;
+  // The word on the button that runs a goal lesson's picture (attach).
+  let runsWith = "Run";
   return {
-    attach(widget, out) {
-      const button = widget.querySelector(".nomi-run-button");
+    goal,
+    later,
+    // The solution's code, read before the reader asks to see it replaces
+    // its block (solutionTabs), which the goal's picture runs.
+    solution: solution?.querySelector("pre")?.textContent.replace(/\n+$/, "") ?? "",
+    mode: draws ? "tests" : "",
+    // attach puts the lesson's bar in widget, under its output panel, out.
+    // word is the word on the button that runs a goal lesson's picture
+    // (runWord): Run, or Play for a goal that moves.
+    attach(widget, out, word) {
+      runsWith = word;
+      // A lesson with tests has the output's own button, which reads
+      // Check; one that draws has its picture's button too. A goal lesson
+      // has only its picture's.
+      const button = out.head.querySelector(".nomi-run-button");
       if (button) {
         button.dataset.idleLabel = "Check";
         button.dataset.idleAria = "Check your code: run the tests below it.";
         button.textContent = button.dataset.idleLabel;
         button.setAttribute("aria-label", button.dataset.idleAria);
       }
-      out.setNote("Press Check to test your code.");
+      out.setNote(goal !== null ? "Press " + runsWith + " to compare your picture with the goal." : "Press Check to test your code.");
       const bar = document.createElement("div");
       bar.className = "nomi-lesson-bar";
       status = document.createElement("p");
@@ -1844,15 +2944,30 @@ function lessonOf(pre) {
       bar.append(note);
       const buttons = document.createElement("div");
       buttons.className = "nomi-lesson-buttons";
-      if (hint) {
+      if (hints.length > 0) {
+        // The hints open one at a time, in order, each under the ones
+        // shown, and stay open. The next hint and the solution open under
+        // the last hint shown, so the row of buttons moves from the bar to
+        // just after it.
+        let shown = 0;
         const showHint = document.createElement("button");
         showHint.type = "button";
         showHint.className = "nomi-lesson-button";
         showHint.textContent = "Show a hint";
         showHint.addEventListener("click", () => {
+          const hint = hints[shown++];
           hint.hidden = false;
+          if (shown < hints.length) {
+            showHint.textContent = "Show another hint";
+            hint.after(buttons);
+            showHint.focus();
+            return;
+          }
           showHint.hidden = true;
-          if (showSolution) showSolution.hidden = false;
+          if (showSolution) {
+            showSolution.hidden = false;
+            hint.after(buttons);
+          } else buttons.remove();
         });
         buttons.append(showHint);
       }
@@ -1862,35 +2977,50 @@ function lessonOf(pre) {
         showSolution.type = "button";
         showSolution.className = "nomi-lesson-button";
         showSolution.textContent = "Show the solution";
-        showSolution.hidden = !!hint;
-        showSolution.addEventListener("click", () => {
+        showSolution.hidden = hints.length > 0;
+        showSolution.addEventListener("click", async () => {
+          buttons.remove();
+          await solutionTabs(solution, pre.dataset.nomiFramed === "1");
           solution.hidden = false;
-          showSolution.hidden = true;
         });
         buttons.append(showSolution);
       }
       bar.append(buttons);
       widget.after(bar);
     },
-    done(said = "All the checks pass. ") {
+    done(said = "All the checks pass.") {
       status.className = "nomi-lesson-status is-passed";
-      const next = document.querySelector('.pagination-links a[rel="next"]');
       status.textContent = said;
-      if (next) {
-        const link = document.createElement("a");
-        link.href = next.href;
-        link.textContent = "Next lesson →";
-        status.append(link);
-      }
     },
-    // result judges a Check's run of the reader's file, code. In a lesson
-    // with a planted bug (```nomi-bug) the reader writes the tests: they
-    // pass on the lesson's function, and then they run once more on the
-    // bug in its place, where at least one must fail.
-    result(output, error, code) {
+    // result judges a Check's run of the reader's code, its file or its
+    // files stitched, or a goal lesson's Run of it. In a lesson with a
+    // planted bug (```nomi-bug, the lesson's files with a mistake in their
+    // code) the reader writes the tests: they pass on the lesson's code,
+    // and then they run once more after the bug's code in the file that
+    // holds them (withTests), where at least one must fail. In a goal lesson,
+    // compared is how what the run showed compares with the goal
+    // (stdcanvas.CompareSeen, or beside a goal that moves stdcanvas.InStep):
+    // its difference names how it differs, or is "" for a difference no
+    // sentence names, and matchedFirst is set for a difference at tick,
+    // after a match.
+    result(output, error, code, compared) {
       if (!status) return;
       const run = ++runs;
       note.replaceChildren();
+      if (goal !== null && !error) {
+        if (compared?.matches) {
+          this.done("Your picture is the same as the goal.");
+          return;
+        }
+        status.className = "nomi-lesson-status is-failed";
+        if (compared?.matchedFirst) {
+          const at = "Not yet. It matched the goal at first, but at tick " + compared.tick;
+          status.textContent = compared.difference ? at + ": " + compared.difference : at + " your picture is not the same.";
+          return;
+        }
+        status.textContent = "Not yet: your picture is not the same as the goal." + (compared?.difference ? " " + compared.difference : "");
+        return;
+      }
       // A failing test ends the run with an error too, so the report
       // decides first; an error with no report is code that doesn't run.
       // A failing test's report arrives as the run's error.
@@ -1905,7 +3035,7 @@ function lessonOf(pre) {
         const settle = (out, err) => {
           if (run !== runs) return;
           if (LESSON_FAILED.test(out + "\n" + (err || ""))) {
-            this.done("Your tests pass on the right function and catch the mistake. ");
+            this.done("Your tests pass on the right function and catch the mistake.");
           } else if (!err && LESSON_PASSED.test(out)) {
             status.className = "nomi-lesson-status is-failed";
             status.textContent = "Not yet: your tests pass on the function with the mistake too, so they wouldn't catch it. Add an assert whose answer the mistake gets wrong.";
@@ -1914,7 +3044,9 @@ function lessonOf(pre) {
             status.textContent = "Your tests didn't run on the function with the mistake: " + (err || "no report") + ".";
           }
         };
-        dispatch(++reqSeq, bug + "\n\n" + lessonTests(code), { onRun: settle, onFail: (reason) => settle("", reason) }, undefined, [], true);
+        const { name, tests } = lessonTests(code);
+        const planted = withTests(bug, name, tests);
+        dispatch(++reqSeq, planted, { onRun: settle, onFail: (reason) => settle("", reason) }, nomiFilesOf(planted), [], true, draws ? "tests" : "");
       } else if (!error && !LESSON_FAILED.test(shown) && bug != null) {
         status.className = "nomi-lesson-status is-failed";
         status.textContent = "Write at least one test below the function, then press Check.";
@@ -1925,7 +3057,7 @@ function lessonOf(pre) {
         status.className = "nomi-lesson-status is-failed";
         status.textContent = /^execution timed out/.test(error)
           ? "Your code ran too long, so the page stopped it."
-          : "Your code doesn't run yet. Read the message in the output, fix it, and press Check again.";
+          : "Your code doesn't run yet. Read the message in the output, fix it, and press " + (goal !== null ? runsWith : "Check") + " again.";
         const first = firstLessonError(error);
         loadLessonNotes().then((notes) => {
           if (run !== runs) return;
@@ -1940,6 +3072,86 @@ function lessonOf(pre) {
       }
     },
   };
+}
+
+// editorLayer draws the highlight layer hl of the editor whose textarea is
+// ta: draw(captures, sem, code, frame) renders code with the grammar's
+// captures and the analyzer's tokens, as each paint of an editor does. In
+// a ```nomi-run frame block (framed) it also mutes the block's frame, the
+// lines cmd/nomi-wasm answers with the tokens (frame, null for code that
+// does not parse): the last answer's lines, carried onto the code as it is
+// now (carryLines), so a paint between answers, or of code that does not
+// parse, mutes the lines it knew. seed is an answer the build baked into
+// the page ({ code, lines }), or null. The line the cursor is on is never
+// muted, and the layer is drawn again when the cursor changes line. An
+// answer for code the textarea no longer holds, which arrives after the
+// reader typed on, is not drawn.
+function editorLayer(hl, ta, framed, seed = null) {
+  let drawn = null;
+  let known = framed ? seed : null;
+  let cursor = 0;
+  const cursorLine = () => (document.activeElement === ta ? lineAt(ta.value, ta.selectionStart) : 0);
+  const paint = () => {
+    const options = known
+      ? { ...EDITOR_RENDER, frameLines: carryLines(known.code, drawn.code, known.lines).filter((l) => l !== cursor) }
+      : EDITOR_RENDER;
+    hl.innerHTML = render(drawn.captures, drawn.sem, drawn.code, options);
+  };
+  if (framed) {
+    const follow = () => {
+      const line = cursorLine();
+      if (line === cursor) return;
+      cursor = line;
+      if (drawn) paint();
+    };
+    for (const type of ["focus", "blur", "keyup", "mouseup", "select"]) ta.addEventListener(type, follow);
+    document.addEventListener("selectionchange", follow);
+  }
+  return {
+    draw(captures, sem, code, frame = null) {
+      if (code !== ta.value) return;
+      if (framed && frame) known = { code, lines: frame };
+      drawn = { captures, sem: sem || [], code };
+      if (framed) cursor = cursorLine();
+      paint();
+    },
+  };
+}
+
+// lineAt is the 1-based line of text that offset falls on.
+function lineAt(text, offset) {
+  let line = 1;
+  for (let i = 0; i < offset && i < text.length; i++) if (text[i] === "\n") line++;
+  return line;
+}
+
+// carryLines answers lines, 1-based lines of the text from, as lines of the
+// text to: a line in the lines the two texts start with alike keeps its
+// number, one in the lines they end with alike moves as they do, and one
+// between them, a line an edit changed, is dropped.
+function carryLines(from, to, lines) {
+  if (from === to) return lines;
+  const a = from.split("\n");
+  const b = to.split("\n");
+  let head = 0;
+  while (head < a.length && head < b.length && a[head] === b[head]) head++;
+  let tail = 0;
+  while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  return lines.flatMap((l) => (l <= head ? [l] : l > a.length - tail ? [l + b.length - a.length] : []));
+}
+
+// frameSeed is the frame lines the build baked into a ```nomi-run frame
+// block's page for its code (prehighlight.mjs, data-nomi-frame-lines, on
+// the block's <pre>, which a block of several files holds in its static
+// view): an array for a block of one file, an object by file name for one
+// of several, or null when the page has none.
+function frameSeed(block) {
+  const baked = block.matches("[data-nomi-frame-lines]") ? block : block.querySelector("pre[data-nomi-frame-lines]");
+  try {
+    return baked ? JSON.parse(baked.dataset.nomiFrameLines) : null;
+  } catch {
+    return null;
+  }
 }
 
 async function enhance(pre) {
@@ -1957,8 +3169,20 @@ async function enhance(pre) {
   const expectError = pre.dataset.nomiExpect === "error";
   // ```nomi-run manual: run only when the reader asks.
   const manual = pre.dataset.nomiManual === "1";
+  // ```nomi-run predict: the output waits for the reader's Show me.
+  const predict = pre.dataset.nomiPredict === "1";
   // The output the block records, shown until its first run.
   const recorded = recordedOf(pre);
+  // A block that draws: the first frame it records, which its picture
+  // shows until the reader runs it (drawingStage), or null. Its program
+  // runs only on the picture's Run, which in a goal lesson also compares
+  // what it shows with the goal; a lesson that draws and has tests
+  // checks its tests alone.
+  const frame = isStdlibTest ? null : frameOf(pre);
+  const draws = frame !== null;
+  // ```nomi-run frame: the lines every program has (its imports, main's
+  // first line and its end) are drawn muted (editorLayer).
+  const framed = pre.dataset.nomiFramed === "1";
 
   const files = isStdlibTest ? null : splitFiles(source);
   if (files && files.length > 1) {
@@ -1970,8 +3194,9 @@ async function enhance(pre) {
       .split(" ")
       .filter(Boolean)
       .map((w) => ({ module: w.slice(0, w.indexOf("/")), name: w.slice(w.indexOf("/") + 1) }));
-    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools);
+    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools, predict, frame, lesson, framed);
   }
+  const runs = blockRuns(draws, manual, lesson);
 
   const widget = document.createElement("div");
   widget.className = "nomi-interactive" + (isStdlibTest ? " nomi-stdlib-test" : "");
@@ -1987,15 +3212,18 @@ async function enhance(pre) {
     '<textarea class="nomi-src" rows="1" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Code"></textarea>' +
     "</div>" +
     "</div>";
-  const out = outputPanel("Output");
+  const out = outputPanel(OUTPUT_LABEL);
   widget.append(out.panel);
+  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson, pre.dataset.nomiAnimates === "1");
   pre.replaceWith(widget);
-  widget.querySelector(".nomi-path-single").textContent = isStdlibTest ? "Interactive Tests" : "main.nomi";
-  const live = attachControls(widget, widget.querySelector(".nomi-bar"), out, expectError, manual ? () => run() : null,
+  goal?.still();
+  if (!predict) stage?.still();
+  widget.querySelector(".nomi-path-single").textContent = isStdlibTest ? "Interactive Tests" : SINGLE_FILE;
+  const live = attachControls(widget, widget.querySelector(".nomi-bar"), out, expectError, runs.button ? () => run() : null,
     () => {
       edited = true;
       formatNow(ta.value);
-    });
+    }, !draws);
   const trackExpected = expectError ? expectedErrorTracker(source, live) : () => {};
 
   const hl = widget.querySelector(".nomi-hl");
@@ -2003,11 +3231,13 @@ async function enhance(pre) {
   ta.value = source;
 
   const block = { hl, ta, out, captures: null, code: "", req: 0 };
+  const seed = frameSeed(pre);
+  const layer = editorLayer(hl, ta, framed, Array.isArray(seed) ? { code: source, lines: seed } : null);
 
   const paint = () => {
     block.code = ta.value;
     block.captures = query.captures(parser.parse(block.code).rootNode);
-    hl.innerHTML = render(block.captures, [], block.code, EDITOR_RENDER); // syntactic now; semantic arrives async
+    layer.draw(block.captures, [], block.code); // syntactic now; semantic arrives async
   };
   let formatToken = 0;
   let cleanFormatSource = null;
@@ -2024,8 +3254,15 @@ async function enhance(pre) {
       if (!applyFormattedSource(ta, source, formatted)) return;
       live.flashFormatting();
       paint();
-      run();
+      rerun();
     }, isStdlibTest ? "formatTestBody" : "format");
+  };
+  // After a format the code runs again, so that its output names the new
+  // lines, except a block its picture's Run runs (blockRuns): formatting
+  // keeps a program's meaning, so the picture is still this text's, and a
+  // program running on it keeps running.
+  const rerun = () => {
+    if (!runs.onStage) run();
   };
   // Leaving the editor formats text a run found good, as saving does.
   const formatIfLeft = () => {
@@ -2042,19 +3279,19 @@ async function enhance(pre) {
     const status = out.beginRun(manual ? 0 : STATUS_DELAY_MS);
     const runner = isStdlibTest
       ? (callbacks) => dispatchStdlibTest(id, stdlibModule, stdlibContext, code, callbacks)
-      : (callbacks) => dispatch(id, code, callbacks, undefined, [], manual);
+      : (callbacks) => dispatch(id, code, callbacks, undefined, [], manual, runs.mode);
     runner({
       onLoading: status.loading,
       onStart: status.started,
-      onSem: (sem) => {
-        if (block.req === id) hl.innerHTML = render(captures, sem, code, EDITOR_RENDER);
+      onSem: (sem, frame) => {
+        if (block.req === id) layer.draw(captures, sem, code, frame);
       },
-      onRun: (output, error, _written, stage) => {
+      onRun: (output, error, _written, stage_) => {
         if (block.req !== id) return;
         live.setRunning(false);
         status.end();
         trackExpected(code, error);
-        showOutput(out, output, error, stage, parser, query);
+        showOutput(out, output, error, stage_, parser, query);
         lesson?.result(output, error, code);
         cleanFormatSource = error ? null : code;
         if (error) live.setFormatting(false);
@@ -2071,6 +3308,15 @@ async function enhance(pre) {
       },
     });
   };
+  const drawRun = (canvases) => {
+    const { code, captures } = block;
+    return drawOnStage(block, stage, out, code, undefined, canvases, parser, query, (sem, frame) => {
+      layer.draw(captures, sem, code, frame);
+    }, lesson, () => {
+      cleanFormatSource = code;
+      formatIfLeft();
+    });
+  };
 
   let debounce;
   ta.addEventListener("input", () => {
@@ -2081,8 +3327,9 @@ async function enhance(pre) {
     live.setFormatting(false);
     paint();
     clearTimeout(debounce);
+    stage?.edited();
     if (manual) live.setStale(true);
-    else debounce = setTimeout(run, DEBOUNCE_MS);
+    else if (!draws) debounce = setTimeout(run, DEBOUNCE_MS);
   });
   ta.addEventListener("compositionstart", () => {
     composing = true;
@@ -2093,20 +3340,26 @@ async function enhance(pre) {
   });
   ta.addEventListener("blur", formatIfLeft);
   ta.addEventListener("keydown", (ev) => {
+    // A predict block's editor before Show me neither formats nor runs.
+    if (ta.readOnly) return;
     if (isFormatShortcut(ev)) {
       ev.preventDefault();
       edited = true;
       formatNow(ta.value);
       return;
     }
-    if (manual && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+    if ((manual || draws) && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
       ev.preventDefault();
-      run();
+      if (runs.onStage) stage.start();
+      else run();
     }
   });
   tabKeys(ta, tabHint(widget.querySelector(".nomi-main")));
 
   attachHover(ta, marked, DOMPurify, (line, col, cb) => requestHover(ta.value, line, col, cb));
+  attachCompletion(ta, marked, DOMPurify, () => block.captures, (line, col, cb) =>
+    requestCompletion(stitchFiles([{ name: SINGLE_FILE, body: ta.value }]), SINGLE_FILE, line, col, cb),
+  );
 
   paint();
   if (recorded === null && !manual) {
@@ -2115,35 +3368,43 @@ async function enhance(pre) {
   }
   // The block shows its recorded output and asks only for the analyzer's
   // tokens, which a run would bring; the reader's first edit runs it.
-  showRecorded(out, recorded, expectError, manual, parser, query);
-  lesson?.attach(widget, out);
+  showRecorded(out, recorded, expectError, manual || draws ? runWord(stage) : null, parser, query);
+  if (predict) holdForPrediction(out, [ta], () => stage?.still());
+  lesson?.attach(widget, out, runWord(stage));
   const id = ++reqSeq;
   block.req = id;
   const { code, captures } = block;
-  requestSem(code, null, (sem) => {
-    if (block.req === id && sem) hl.innerHTML = render(captures, sem, code, EDITOR_RENDER);
+  requestSem(code, null, (sem, frame) => {
+    if (block.req === id && sem) layer.draw(captures, sem, code, frame);
   });
 }
 
+// textGrid is the monospace grid an editor's textarea lays its text on: a
+// character in line l (from 0) and column c (from 0) has its top left corner
+// at (padL + c * charW, padT + l * lineH) in the textarea's box, before its
+// scroll. Hover maps the mouse to a cell with it, and completion a cell to
+// the pixels its popup sits under. Measure it when the textarea is shown,
+// since a multi-file editor's hidden tabs have no layout.
+function textGrid(ta) {
+  const cs = getComputedStyle(ta);
+  return {
+    padL: parseFloat(cs.paddingLeft) || 0,
+    padT: parseFloat(cs.paddingTop) || 0,
+    lineH: parseFloat(cs.lineHeight) || 20,
+    charW: measureCharWidth(cs),
+  };
+}
+
 // attachHover wires LSP hover to an editor's textarea: map the mouse to a
-// (line, col) on the monospace grid of the textarea's own text, ask
-// `ask(line, col, cb)` for the markdown, and show it in a tooltip, the same
-// content Zed shows. The grid is measured on first use, since a multi-file
-// editor's hidden tabs have no layout until shown.
+// (line, col) on the textarea's grid (textGrid), ask `ask(line, col, cb)`
+// for the markdown, and show it in a tooltip, the same content Zed shows.
+// The grid is measured on first use.
 function attachHover(ta, marked, DOMPurify, ask) {
   let grid = null;
   let hoverDebounce;
   let lastCell = "";
   ta.addEventListener("mousemove", (ev) => {
-    if (!grid) {
-      const cs = getComputedStyle(ta);
-      grid = {
-        padL: parseFloat(cs.paddingLeft) || 0,
-        padT: parseFloat(cs.paddingTop) || 0,
-        lineH: parseFloat(cs.lineHeight) || 20,
-        charW: measureCharWidth(cs),
-      };
-    }
+    if (!grid) grid = textGrid(ta);
     const rect = ta.getBoundingClientRect();
     const x = ev.clientX - rect.left - grid.padL + ta.scrollLeft;
     const y = ev.clientY - rect.top - grid.padT + ta.scrollTop;
@@ -2173,6 +3434,381 @@ function attachHover(ta, marked, DOMPurify, ask) {
   ta.addEventListener("scroll", hideTooltip);
 }
 
+// --- completion ---
+// attachCompletion gives an editor's textarea a completion popup, the list
+// the language server answers at the cursor (nomiCompleteIn, through
+// `ask(line, col, cb)`, positions as hover counts them). It asks after the
+// reader types a `.` or an identifier character and pauses, and at once on
+// Ctrl+Space, never in a read-only editor or in a comment or a string as
+// the editor's tree-sitter captures (`capturesOf()`) tell, and drops an
+// answer that arrives after the text or the cursor moved. An answer's item
+// replaces the columns from..to of the cursor's line with its insert. The
+// list is filtered on the page while the reader types within that word,
+// prefix matches first, and closes when the cursor leaves it.
+//
+// While the list is open, Up and Down move its selection, Enter and Tab
+// accept, and Esc closes it and does nothing else. A capturing listener on
+// the textarea's parent takes those keys before the editor's own (tabKeys,
+// format, run), so while the list is closed every key does what it does
+// without completion. Accepting inserts through the browser's own editing
+// (execCommand), so it is undone, painted and run as a typed edit is.
+//
+// The popup is one element for the page, as the hover tooltip is, placed
+// under the word on the textarea's grid (textGrid), or above it when the
+// viewport has no room below. The textarea keeps focus: it is a combobox
+// whose aria-activedescendant names the selected option.
+const COMPLETE_DELAY_MS = 150;
+const IDENT_CHAR = /[\p{L}\p{N}_]/u;
+// The node types whose text is a comment's or a string's own.
+const NOT_CODE = new Set([
+  "line_comment",
+  "doc_comment",
+  "shebang",
+  "string_content",
+  "triple_string_content",
+  "raw_string_content",
+  "escape_sequence",
+]);
+// The letter each kind's marker shows; another kind shows its first letter.
+const KIND_MARKS = { function: "f", type: "T", interface: "I", variant: "V", field: "F", module: "M", keyword: "K", local: "L" };
+const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "AltGraph"]);
+const CURSOR_KEYS = new Set(["ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
+
+let completion = null; // { root, list, doc }, the page's one popup
+let completionOwner = null; // { close, accept } of the editor showing it
+
+function completionPopup() {
+  if (!completion) {
+    const root = document.createElement("div");
+    root.className = "nomi-complete";
+    root.hidden = true;
+    const list = document.createElement("ul");
+    list.className = "nomi-complete-list";
+    list.id = "nomi-complete-list";
+    list.setAttribute("role", "listbox");
+    list.setAttribute("aria-label", "Completions");
+    const doc = document.createElement("div");
+    doc.className = "nomi-complete-doc";
+    doc.hidden = true;
+    root.append(list, doc);
+    // A press in the popup leaves focus in the editor, and a click or a
+    // tap on an option accepts it.
+    root.addEventListener("mousedown", (ev) => ev.preventDefault());
+    list.addEventListener("click", (ev) => {
+      const li = ev.target.closest?.("li[data-index]");
+      if (li) completionOwner?.accept(Number(li.dataset.index));
+    });
+    completion = { root, list, doc };
+  }
+  // In the large view, inside its dialog, which sits in the top layer.
+  const host = modal?.current ? modal.dialog : document.body;
+  if (completion.root.parentNode !== host) host.appendChild(completion.root);
+  return completion;
+}
+
+// inCommentOrString says whether the character before offset at is in a
+// comment or a string's text, by the smallest capture that holds it.
+function inCommentOrString(captures, at) {
+  const i = at - 1;
+  if (i < 0 || !captures) return false;
+  let best = null;
+  for (const c of captures) {
+    const s = c.node.startIndex, e = c.node.endIndex;
+    if (s <= i && i < e && (!best || e - s < best.e - best.s)) best = { s, e, type: c.node.type };
+  }
+  return !!best && NOT_CODE.has(best.type);
+}
+
+// rankCompletions is items whose label holds typed, ignoring case, those
+// that start with it first, each group in the answer's order, with where
+// the label holds it.
+function rankCompletions(items, typed) {
+  const t = typed.toLowerCase();
+  const prefix = [], inside = [];
+  for (const item of items) {
+    const at = String(item.label).toLowerCase().indexOf(t);
+    if (at === 0) prefix.push({ item, at });
+    else if (at > 0) inside.push({ item, at });
+  }
+  return prefix.concat(inside);
+}
+
+// firstParagraph is the doc an item shows: its text up to the first blank line.
+function firstParagraph(doc) {
+  return String(doc || "").trim().split(/\n\s*\n/)[0];
+}
+
+function attachCompletion(ta, marked, DOMPurify, capturesOf, ask) {
+  // A file only named, or a binary one, is read-only for good.
+  if (ta.readOnly) return;
+  ta.setAttribute("role", "combobox");
+  ta.setAttribute("aria-autocomplete", "list");
+  ta.setAttribute("aria-expanded", "false");
+  let timer = 0;
+  let asked = null; // the request in flight
+  // The open list: the answer's items, the cursor's line (lineStart), the
+  // cursor when asked (at), where the word starts (start), the matches
+  // shown and the selected one.
+  let shown = null;
+  let accepting = false;
+  const owner = {};
+
+  const close = () => {
+    clearTimeout(timer);
+    asked = null;
+    if (!shown) return;
+    shown = null;
+    if (completionOwner === owner) {
+      completionOwner = null;
+      completion.root.hidden = true;
+      completion.list.textContent = "";
+      document.removeEventListener("scroll", onScroll, true);
+      document.removeEventListener("pointerdown", onPointer, true);
+      window.removeEventListener("resize", close);
+    }
+    ta.setAttribute("aria-expanded", "false");
+    ta.removeAttribute("aria-controls");
+    ta.removeAttribute("aria-activedescendant");
+  };
+
+  const request = () => {
+    clearTimeout(timer);
+    if (ta.readOnly || document.activeElement !== ta) return;
+    const at = ta.selectionStart;
+    if (at !== ta.selectionEnd || inCommentOrString(capturesOf(), at)) return;
+    const value = ta.value;
+    const lineStart = value.lastIndexOf("\n", at - 1) + 1;
+    const line = value.slice(0, lineStart).split("\n").length;
+    const sent = {};
+    asked = sent;
+    ask(line, at - lineStart + 1, (items) => {
+      if (asked !== sent) return;
+      asked = null;
+      if (ta.value !== value || ta.selectionStart !== at || ta.selectionEnd !== at) return;
+      if (ta.readOnly || document.activeElement !== ta) return;
+      const usable = items.filter((it) => it && typeof it.label === "string" && it.label);
+      if (!usable.length) {
+        close();
+        return;
+      }
+      const from = Math.max(0, Math.min(Number(usable[0].from) || 0, at - lineStart));
+      open({ items: usable, lineStart, at, start: lineStart + from });
+    });
+  };
+
+  const open = (state) => {
+    if (completionOwner && completionOwner !== owner) completionOwner.close();
+    hideTooltip();
+    const pop = completionPopup();
+    if (completionOwner !== owner) {
+      completionOwner = owner;
+      document.addEventListener("scroll", onScroll, true);
+      document.addEventListener("pointerdown", onPointer, true);
+      window.addEventListener("resize", close);
+    }
+    shown = { ...state, grid: textGrid(ta), matches: [], selected: 0 };
+    pop.root.hidden = false;
+    ta.setAttribute("aria-expanded", "true");
+    ta.setAttribute("aria-controls", pop.list.id);
+    if (!refilter()) close();
+  };
+
+  // refilter shows the items matching the word typed so far, and answers
+  // whether any does.
+  const refilter = () => {
+    const typed = ta.value.slice(shown.start, ta.selectionStart);
+    const matches = rankCompletions(shown.items, typed);
+    if (!matches.length) return false;
+    shown.matches = matches;
+    shown.selected = 0;
+    const list = completion.list;
+    list.textContent = "";
+    matches.forEach(({ item, at }, i) => {
+      const li = document.createElement("li");
+      li.id = "nomi-complete-option-" + i;
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-label", item.detail ? item.label + ", " + item.detail : item.label);
+      li.dataset.index = String(i);
+      const kind = String(item.kind || "");
+      const mark = document.createElement("span");
+      mark.className = "nomi-complete-kind";
+      mark.dataset.kind = kind;
+      mark.setAttribute("aria-hidden", "true");
+      mark.title = kind;
+      mark.textContent = KIND_MARKS[kind] || kind.charAt(0);
+      const label = document.createElement("span");
+      label.className = "nomi-complete-label";
+      const typedPart = document.createElement("span");
+      typedPart.className = "nomi-complete-typed";
+      typedPart.textContent = item.label.slice(at, at + typed.length);
+      label.append(item.label.slice(0, at), typedPart, item.label.slice(at + typed.length));
+      li.append(mark, label);
+      if (item.detail) {
+        const detail = document.createElement("span");
+        detail.className = "nomi-complete-detail";
+        detail.textContent = item.detail;
+        li.append(detail);
+      }
+      list.append(li);
+    });
+    list.scrollTop = 0;
+    select(0);
+    return true;
+  };
+
+  const select = (i) => {
+    const { list, doc } = completion;
+    list.children[shown.selected]?.setAttribute("aria-selected", "false");
+    shown.selected = i;
+    const li = list.children[i];
+    li.setAttribute("aria-selected", "true");
+    ta.setAttribute("aria-activedescendant", li.id);
+    if (li.offsetTop < list.scrollTop) list.scrollTop = li.offsetTop;
+    else if (li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = li.offsetTop + li.offsetHeight - list.clientHeight;
+    }
+    const text = firstParagraph(shown.matches[i].item.doc);
+    doc.hidden = !text;
+    doc.innerHTML = text ? renderHoverMarkdown(text, marked, DOMPurify) : "";
+    place();
+  };
+
+  // place puts the popup under the word's line, its left edge at the word's
+  // start, inside the editor's box, or above the line when only above has
+  // room.
+  const place = () => {
+    const { root } = completion;
+    const { grid, start } = shown;
+    const value = ta.value;
+    const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+    const lineIndex = value.slice(0, lineStart).split("\n").length - 1;
+    const r = ta.getBoundingClientRect();
+    const box = (ta.closest(".nomi-editor") || ta).getBoundingClientRect();
+    const x = r.left + grid.padL + (start - lineStart) * grid.charW - ta.scrollLeft;
+    const top = r.top + grid.padT + lineIndex * grid.lineH - ta.scrollTop;
+    const bottom = top + grid.lineH;
+    // Measured at the viewport's corner, where nothing narrows it.
+    root.style.left = root.style.top = "0px";
+    const room = Math.max(0, Math.min(box.width, window.innerWidth - 16)) + "px";
+    root.style.minWidth = `min(18rem, ${room})`;
+    root.style.maxWidth = `min(36rem, ${room})`;
+    const p = root.getBoundingClientRect();
+    const left = Math.max(box.left, Math.min(x, box.right - p.width));
+    const below = window.innerHeight - 8 - bottom;
+    const above = top - 8;
+    const flip = p.height + 2 > below && above > below;
+    root.classList.toggle("is-above", flip);
+    root.style.left = Math.max(8, Math.min(left, window.innerWidth - 8 - p.width)) + "px";
+    root.style.top = (flip ? top - p.height - 2 : bottom + 2) + "px";
+  };
+
+  // follow keeps the list open while the cursor is in its word, filtered
+  // to what is typed there, and answers whether it is still open.
+  const follow = () => {
+    if (!shown) return false;
+    const at = ta.selectionStart;
+    const word = ta.value.slice(shown.start, at);
+    if (at !== ta.selectionEnd || at < shown.start || [...word].some((c) => !IDENT_CHAR.test(c))) {
+      close();
+      return false;
+    }
+    if (refilter()) return true;
+    close();
+    return false;
+  };
+
+  const accept = (i) => {
+    const { item } = shown.matches[i];
+    const { lineStart, at } = shown;
+    const cursor = ta.selectionStart;
+    const lineEnd = ta.value.indexOf("\n", cursor);
+    const from = Math.max(0, Math.min(Number(item.from) || 0, at - lineStart));
+    const tail = Math.max(0, lineStart + (Number(item.to) || 0) - at);
+    const start = Math.min(lineStart + from, cursor);
+    const end = Math.min(cursor + tail, lineEnd < 0 ? ta.value.length : lineEnd);
+    const insert = typeof item.insert === "string" ? item.insert : item.label;
+    close();
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(start, end);
+    accepting = true;
+    let inserted = false;
+    try {
+      inserted = document.execCommand("insertText", false, insert);
+    } finally {
+      accepting = false;
+    }
+    if (!inserted) {
+      ta.setRangeText(insert, start, end, "end");
+      ta.dispatchEvent(new Event("input"));
+    }
+  };
+
+  function onScroll(ev) {
+    if (completion.root.contains(ev.target)) return;
+    // The editor, or the large view around it, scrolled: the popup moves
+    // with the word. The page scrolled: it closes.
+    if (ev.target instanceof Element && ev.target.contains(ta)) place();
+    else close();
+  }
+  function onPointer(ev) {
+    if (!completion.root.contains(ev.target)) close();
+  }
+
+  owner.close = close;
+  owner.accept = (i) => {
+    if (shown && i < shown.matches.length) accept(i);
+  };
+
+  ta.parentElement.addEventListener(
+    "keydown",
+    (ev) => {
+      if (ev.target !== ta || ev.isComposing || ta.readOnly) return;
+      const plain = !ev.ctrlKey && !ev.altKey && !ev.metaKey && !ev.shiftKey;
+      const taken = () => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      };
+      if (ev.key === " " && ev.ctrlKey && !ev.altKey && !ev.metaKey && !ev.shiftKey) {
+        taken();
+        request();
+        return;
+      }
+      if (!shown) return;
+      const n = shown.matches.length;
+      if (plain && (ev.key === "ArrowDown" || ev.key === "ArrowUp")) {
+        taken();
+        select((shown.selected + (ev.key === "ArrowDown" ? 1 : n - 1)) % n);
+      } else if (plain && (ev.key === "Enter" || ev.key === "Tab")) {
+        taken();
+        accept(shown.selected);
+      } else if (plain && ev.key === "Escape") {
+        taken();
+        claimEscape();
+        close();
+      } else if (MODIFIER_KEYS.has(ev.key)) {
+        // Shift held to type a capital, or the start of a shortcut.
+      } else if (ev.ctrlKey || ev.altKey || ev.metaKey) {
+        // A shortcut (format, run, copy) does what it does, list closed.
+        close();
+      } else if (CURSOR_KEYS.has(ev.key)) {
+        // It moves the cursor after this event. A key that types is
+        // followed by its input.
+        setTimeout(follow, 0);
+      }
+    },
+    true,
+  );
+
+  ta.addEventListener("input", (ev) => {
+    if (accepting) return;
+    const typed = /^insert(Text|CompositionText)$/.test(ev.inputType || "") && ev.data ? [...ev.data].pop() : "";
+    if (shown && ev.inputType && follow()) return;
+    close();
+    if (typed === "." || (typed && IDENT_CHAR.test(typed))) timer = setTimeout(request, COMPLETE_DELAY_MS);
+  });
+  ta.addEventListener("blur", close);
+}
+
 // enhanceMultiFile renders a block split by `// FILE: <name>` markers as a
 // editor with one pane per file, picked from a tab strip (tabsNav) or, for a
 // larger block, a file tree (treeNav, usesTree), a shared output panel
@@ -2186,8 +3822,15 @@ function attachHover(ta, marked, DOMPurify, ask) {
 // analysis of the whole program (every tab, nomi.toml and the catalogs, as
 // the run builds it), so a name one tab imports from another resolves. A
 // tab's text is its file's text, so a position in the tab is a position in
-// that file and needs no offset. TOML tabs get neither.
-async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools = []) {
+// that file and needs no offset. TOML tabs get neither. A block that draws
+// (frame, its recorded first frame, or null) gets the picture a
+// single-file one gets (blockPicture), whose Run runs it, and a lesson
+// (lesson, lessonOf's, or null) is wired as a single-file one is. In a
+// ```nomi-run frame block (framed) each Nomi tab mutes its frame
+// (editorLayer).
+async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools = [], predict = false, frame = null, lesson = null, framed = false) {
+  const draws = frame !== null;
+  const runs = blockRuns(draws, manual, lesson);
   const tree = usesTree(files);
   const widget = document.createElement("div");
   widget.className = "nomi-interactive nomi-multifile" + (tree ? " nomi-has-tree" : "");
@@ -2200,15 +3843,13 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   editors.className = "nomi-editors";
   main.append(bar, editors);
   const hint = tabHint(main);
-  const out = outputPanel("Output");
+  const out = outputPanel(OUTPUT_LABEL);
   widget.append(main, out.panel);
+  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson, pre.dataset.nomiAnimates === "1");
 
-  // The block opens on its first file, the one the prose is about, unless
-  // that is a setup file (go.mod, nomi.toml), which is never opened first.
-  // A block of sibling projects opens on its project's first such file.
-  const dir = projectDir(files);
-  let first = files.findIndex((f) => !isSetupFile(f.name) && f.name.startsWith(dir));
-  if (first < 0) first = 0;
+  // The block opens on the file its static view shows (firstFile).
+  const first = firstFile(files);
+  const seed = frameSeed(pre);
 
   const panes = files.map((file, i) => {
     const lang = fileLanguage(file.name);
@@ -2235,7 +3876,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       pane.classList.add("is-readonly");
     }
 
-    return { file, lang, readOnly, pane, hl, ta, captures: null, code: ta.value };
+    const lines = seed?.[file.name];
+    const layer = lang === "nomi" ? editorLayer(hl, ta, framed, Array.isArray(lines) ? { code: ta.value, lines } : null) : null;
+    return { file, lang, readOnly, pane, hl, ta, layer, captures: null, code: ta.value };
   });
 
   const split = splitPanes(widget, main, bar, editors, panes, first);
@@ -2247,10 +3890,12 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   split.render();
 
   pre.replaceWith(widget);
-  const live = attachControls(widget, bar, out, expectError, manual ? () => run() : null, () => {
+  goal?.still();
+  if (!predict) stage?.still();
+  const live = attachControls(widget, bar, out, expectError, runs.button ? () => run() : null, () => {
     edited = true;
     formatNow(nomiPanes.map((q) => ({ p: q, body: q.ta.value })));
-  });
+  }, !draws);
   const trackExpected = expectError ? expectedErrorTracker(stitchFiles(files), live) : () => {};
   // Only the Nomi files go through the formatter: `nomi fmt` would read a
   // nomi.toml or a data file as Nomi statements and space them apart.
@@ -2270,7 +3915,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       return;
     }
     p.captures = query.captures(parser.parse(p.code).rootNode);
-    p.hl.innerHTML = render(p.captures, [], p.code, EDITOR_RENDER);
+    p.layer.draw(p.captures, [], p.code);
   };
 
   // Formats each tab whose text is still what was read, then runs once if
@@ -2291,7 +3936,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
         remaining--;
         if (remaining === 0 && token === formatToken && changed) {
           live.flashFormatting();
-          run();
+          rerun();
         }
       });
     }
@@ -2307,6 +3952,31 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   // after a run reuses the worker's analysis of it.
   const stitchSource = () =>
     stitchFiles(panes.map((p) => ({ name: p.file.name, base64: p.file.base64, body: p.file.base64 ? p.file.body : p.ta.value })));
+  // paintTabs paints each Nomi tab still holding the code it had when the
+  // tokens were asked for (painted) with its tokens in sem and its frame
+  // lines in frame.
+  const paintTabs = (painted, sem, frame) => {
+    for (const { p, code, captures } of painted) {
+      if (p.code === code) p.layer.draw(captures, sem?.[p.file.name] || [], code, frame?.[p.file.name] ?? null);
+    }
+  };
+  // After a format the code runs again, so that its output names the new
+  // lines, except a block its picture's Run runs (blockRuns): formatting
+  // keeps a program's meaning, so the picture is still this text's, and a
+  // program running on it keeps running.
+  const rerun = () => {
+    if (!runs.onStage) run();
+  };
+  const drawRun = (canvases) => {
+    const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
+    const snapshots = nomiPanes.map((p) => ({ p, body: p.ta.value }));
+    return drawOnStage(block, stage, out, stitchSource(), nomiPanes.map((p) => p.file.name), canvases, parser, query, (sem, frame) =>
+      paintTabs(painted, sem, frame),
+    lesson, () => {
+      cleanFormatSnapshots = snapshots;
+      formatIfLeft();
+    });
+  };
 
   const run = () => {
     const id = ++reqSeq;
@@ -2321,11 +3991,8 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     dispatch(id, stitched, {
       onLoading: status.loading,
       onStart: status.started,
-      onSem: (sem) => {
-        if (block.req !== id) return;
-        for (const { p, code, captures } of painted) {
-          if (p.code === code) p.hl.innerHTML = render(captures, sem?.[p.file.name] || [], code, EDITOR_RENDER);
-        }
+      onSem: (sem, frame) => {
+        if (block.req === id) paintTabs(painted, sem, frame);
       },
       onRun: (output, error, written, stage) => {
         if (block.req !== id) return;
@@ -2343,6 +4010,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
         }
         trackExpected(stitched, error);
         showOutput(out, output, error, stage, parser, query);
+        lesson?.result(output, error, stitched);
         cleanFormatSnapshots = error ? null : snapshots;
         if (error) live.setFormatting(false);
         else formatIfLeft();
@@ -2352,10 +4020,11 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
         live.setRunning(false);
         status.end();
         showOutput(out, "", reason, stage || "", parser, query);
+        lesson?.result("", reason, stitched);
         cleanFormatSnapshots = null;
         live.setFormatting(false);
       },
-    }, nomiPanes.map((p) => p.file.name), tools, manual);
+    }, nomiPanes.map((p) => p.file.name), tools, manual, runs.mode);
   };
 
   let debounce;
@@ -2366,6 +4035,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       attachHover(p.ta, marked, DOMPurify, (line, col, cb) =>
         requestHover(stitchSource(), line, col, cb, p.file.name),
       );
+      attachCompletion(p.ta, marked, DOMPurify, () => p.captures, (line, col, cb) =>
+        requestCompletion(stitchSource(), p.file.name, line, col, cb),
+      );
     }
     p.ta.addEventListener("input", () => {
       edited = true;
@@ -2375,8 +4047,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       live.setFormatting(false);
       paint(p);
       clearTimeout(debounce);
+      stage?.edited();
       if (manual) live.setStale(true);
-      else debounce = setTimeout(run, DEBOUNCE_MS);
+      else if (!draws) debounce = setTimeout(run, DEBOUNCE_MS);
     });
     p.ta.addEventListener("compositionstart", () => {
       p.composing = true;
@@ -2389,15 +4062,16 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     // next tab has focus before it looks.
     p.ta.addEventListener("blur", () => setTimeout(formatIfLeft, 0));
     p.ta.addEventListener("keydown", (ev) => {
-      if (isFormatShortcut(ev) && p.lang === "nomi") {
+      if (isFormatShortcut(ev) && p.lang === "nomi" && !p.ta.readOnly) {
         ev.preventDefault();
         edited = true;
         formatNow(nomiPanes.map((q) => ({ p: q, body: q.ta.value })));
         return;
       }
-      if (manual && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+      if ((manual || draws) && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
         ev.preventDefault();
-        run();
+        if (runs.onStage) stage.start();
+        else run();
       }
     });
     tabKeys(p.ta, hint);
@@ -2411,15 +4085,14 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   // them (a tool's generated files as committed), and asks only for the
   // analyzer's tokens, which a run would bring; the reader's first edit
   // runs it.
-  showRecorded(out, recorded, expectError, manual, parser, query);
+  showRecorded(out, recorded, expectError, manual || draws ? runWord(stage) : null, parser, query);
+  if (predict) holdForPrediction(out, panes.map((p) => p.ta), () => stage?.still());
+  lesson?.attach(widget, out, runWord(stage));
   const id = ++reqSeq;
   block.req = id;
   const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
-  requestSem(stitchSource(), nomiPanes.map((p) => p.file.name), (sem) => {
-    if (block.req !== id || !sem) return;
-    for (const { p, code, captures } of painted) {
-      if (p.code === code) p.hl.innerHTML = render(captures, sem[p.file.name] || [], code, EDITOR_RENDER);
-    }
+  requestSem(stitchSource(), nomiPanes.map((p) => p.file.name), (sem, frame) => {
+    if (block.req === id && sem) paintTabs(painted, sem, frame);
   });
 }
 
@@ -2434,11 +4107,21 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 //   - "tests", or "" (a failure outside the program, such as the wasm not
 //     loading): the error follows the output, on the line after it.
 //
+// A program that did not compile or that stopped has its picture's canvas
+// put away (tour.css's .is-failed), so its message sits under the
+// picture's heading, next to the code the failure is about. A run that
+// printed nothing and did not fail is silent, and under a picture a silent
+// panel shows no Output heading and no "(no output)" (.is-silent). With
+// kept, the panel stays in place, its heading over nothing, as a picture
+// whose program runs on keeps it once the program has printed (drawOnStage).
+//
 // internal/doctest's Shown is the output and then the error, which a
 // block that fails on purpose holds in its expect block (showRecorded).
-function showOutput(panel, output, error, stage, parser, query) {
+function showOutput(panel, output, error, stage, parser, query, kept = false) {
   const out = panel.out;
   panel.setHeading(error ? stage : "");
+  panel.panel.classList.toggle("is-failed", !!error && (stage === "compile" || stage === "run"));
+  panel.panel.classList.toggle("is-silent", !output && !error && !kept);
   out.textContent = "";
   if (error && stage === "compile") {
     appendDiagnostics(out, error);
@@ -2453,14 +4136,14 @@ function showOutput(panel, output, error, stage, parser, query) {
     if (output && !output.endsWith("\n")) out.appendChild(document.createTextNode("\n"));
     appendRunText(out, error, "nomi-err", parser, query);
   }
-  if (!output && !error) out.textContent = "(no output)";
+  if (!output && !error && !kept) out.textContent = "(no output)";
 }
 
 // A diagnostic's help or note line, after its file, line and column.
 const DIAGNOSTIC_ASIDE = /^[^\s:]+\.nomi:\d+:\d+: (help|note): /;
 
 // appendDiagnostics writes a compile error's lines: each error in the
-// error colour, and each help or note that follows one in the text's.
+// error color, and each help or note that follows one in the text's.
 function appendDiagnostics(out, text) {
   for (const line of text.replace(/\n+$/, "").split("\n")) {
     if (out.childNodes.length) out.appendChild(document.createTextNode("\n"));
@@ -2544,7 +4227,7 @@ function appendHighlightedRunLine(out, line, parser, query) {
   const code = line.match(/^(\s{4,})(.+)$/);
   if (!code) return false;
   if (/^(where\b|defined as:|pipeline values:|values:|actual:)/.test(code[2])) return false;
-  // A line diff's header and rows are not source: classForRunLine colours them.
+  // A line diff's header and rows are not source: classForRunLine colors them.
   if (DIFF_HEADER.test(line) || DIFF_ROW.test(line)) return false;
 
   out.appendChild(document.createTextNode(code[1]));
@@ -2697,7 +4380,11 @@ function renderHoverMarkdown(md, marked, DOMPurify) {
 }
 
 // highlightStatic renders a plain ```nomi block as a highlighted,
-// non-interactive code block — syntactic layer only (no worker/semtokens).
+// non-interactive code block — syntactic layer only (no worker/semtokens),
+// except a ```nomi-run frame lesson's solution of one file
+// (data-nomi-framed), which asks for its tokens and mutes its frame, as the
+// lesson's editor does. A built page arrives with both baked in
+// (prehighlight.mjs) and never reaches here.
 async function highlightStatic(pre) {
   if (pre.dataset.enhanced) return;
   pre.dataset.enhanced = "1";
@@ -2705,8 +4392,14 @@ async function highlightStatic(pre) {
   const code = pre.querySelector("code").textContent.replace(/\n+$/, "");
   const out = document.createElement("pre");
   out.className = "nomi-tour nomi-code-nomi";
-  out.innerHTML = render(query.captures(parser.parse(code).rootNode), [], code);
+  const captures = query.captures(parser.parse(code).rootNode);
+  out.innerHTML = render(captures, [], code);
   pre.replaceWith(chipped(out, "nomi"));
+  if (pre.dataset.nomiFramed === "1") {
+    requestSem(code, null, (sem, frame) => {
+      out.innerHTML = render(captures, sem || [], code, { frameLines: frame ?? [] });
+    });
+  }
 }
 
 // --- copy buttons ---
@@ -2979,7 +4672,7 @@ const io = new IntersectionObserver(
 );
 document
   .querySelectorAll("pre > code.language-nomi, pre > code.language-nomi-run, pre > code.language-nomi-test")
-  .forEach((code) => io.observe(code.parentElement));
+  .forEach((code) => io.observe(code.closest(".nomi-interactive.is-static") ?? code.parentElement));
 
 // --- the Examples intro's filter (generated by cmd/nomi-docgen/examples.go) ---
 // The page ships the selects hidden and the whole table, so without this

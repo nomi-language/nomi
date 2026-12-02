@@ -57,6 +57,8 @@ code, pre, kbd, samp, textarea {
   --tok-type: #3882b7; --tok-fn: #5b79e3; --tok-variant: #c18401; --tok-prop: #d3604f;
   --tok-plain: #242529;
   --nomi-ref-muted: #8f949d;
+  /* A frame line's one color, at 3:1 against --tour-bg. */
+  --tour-frame: #8a8f98;
 }
 :root[data-theme="dark"] {
   /* Starlight chrome — One Dark. */
@@ -80,6 +82,7 @@ code, pre, kbd, samp, textarea {
   --tok-type: #6eb4bf; --tok-fn: #73ade9; --tok-variant: #dfc184; --tok-prop: #d07277;
   --tok-plain: #acb2be;
   --nomi-ref-muted: var(--sl-color-gray-3);
+  --tour-frame: #747a86;
 }
 
 /* Code blocks. */
@@ -134,6 +137,24 @@ pre.nomi-tour {
 /* A First Steps lesson's revealed solution (```nomi-solution). */
 .nomi-lesson-solution .nomi-chip-nomi::before {
   content: "Solution";
+}
+/* A solution of several files shows as tabs (solutionTabs in
+   tour-client.mjs), labeled at the right of its bar as the chip labels a
+   solution of one file. */
+.nomi-solution-label {
+  order: 2;
+  align-self: center;
+  margin-left: auto;
+  margin-right: 0.75em;
+  padding: 0.2em 0.5em;
+  border-radius: 3px;
+  background: #5b79e3;
+  color: #fff;
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
 }
 .nomi-chip-go::before {
   content: "Go";
@@ -286,7 +307,7 @@ pre.nomi-tour {
 .nomi-tour .tok-var     { color: var(--tok-plain); }
 /* Code that has effects (files, the network, output), as its hover says:
    the language server's `effect` modifier. Bold in the token's own
-   colour, from the JetBrains Mono 700 face loaded above, so a marked
+   color, from the JetBrains Mono 700 face loaded above, so a marked
    token keeps the width of every other. */
 .nomi-tour .tok-effect {
   font-weight: 700;
@@ -296,11 +317,15 @@ pre.nomi-tour {
   color: var(--tok-comment);
   opacity: 0.55;
 }
+/* A ```nomi-run frame block's frame, the lines every program has (its
+   imports, main's first line and its end): one gray in place of its colors.
+   The editor leaves the line the cursor is on unmuted (editorLayer). */
+.nomi-tour span.nomi-frame { color: var(--tour-frame) !important; }
 :root[data-theme="dark"] .nomi-tour span[style*="--shiki-dark"] {
   color: var(--shiki-dark) !important;
 }
 /* A multi-file example's TOML tabs (highlight.mjs's renderToml), in the
-   colours Shiki's one-light and one-dark-pro give a static ```toml block. */
+   colors Shiki's one-light and one-dark-pro give a static ```toml block. */
 .nomi-tour .toml-table   { color: #4078f2; }
 .nomi-tour .toml-key,
 .nomi-tour .json-key     { color: #e45649; }
@@ -338,7 +363,9 @@ pre.nomi-tour {
   grid-template-columns: minmax(0, 1fr); /* code on top, output stacked below */
   grid-template-areas: "main" "out";
   gap: 1px;
-  margin: 1em 0;
+  /* More room below than above: the text after a block is about what the
+     block just did, and its panel of output is a heavy edge to sit under. */
+  margin: 1em 0 1.75em;
   border: 1px solid var(--sl-color-hairline);
   border-radius: 8px;
   overflow: hidden;
@@ -403,40 +430,19 @@ pre.nomi-tour {
   outline: 2px solid var(--sl-color-accent);
   outline-offset: 1px;
 }
-.nomi-formatting {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35em;
-  height: 18px;
-  padding: 0 0.55em;
-  border: 1px solid color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--tour-bg) 88%, var(--sl-color-accent) 12%);
-  color: var(--sl-color-accent);
-  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
-  font-size: 0.66em;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  opacity: 0.7;
-  transition: opacity 120ms ease-out;
-}
-.nomi-formatting:hover,
-.nomi-formatting:focus-visible {
-  opacity: 1;
-}
-.nomi-formatting:focus-visible {
-  outline: 2px solid var(--sl-color-accent);
-  outline-offset: 1px;
-}
-/* The spinner shows only while a format runs. */
+/* The Format button is an icon button like Copy and Open large (below).
+   While a format runs, and for a moment after one changed the code, a
+   spinner in the accent color takes its icon's place. */
 .nomi-interactive.is-formatting .nomi-formatting {
-  opacity: 1;
+  color: var(--sl-color-accent);
+}
+.nomi-interactive.is-formatting .nomi-formatting > svg {
+  display: none;
 }
 .nomi-interactive.is-formatting .nomi-formatting::before {
   content: "";
-  width: 0.62em;
-  height: 0.62em;
+  width: 10px;
+  height: 10px;
   flex: 0 0 auto;
   border-radius: 50%;
   border: 1.5px solid var(--sl-color-accent);
@@ -445,7 +451,7 @@ pre.nomi-tour {
   animation: nomi-spin 0.75s linear infinite;
 }
 /* A ```nomi-run error block: the example fails to compile on purpose. The
-   badge says so in words; the colour only repeats it. */
+   badge says so in words; the color only repeats it. */
 .nomi-expected-error {
   display: inline-flex;
   align-items: center;
@@ -454,7 +460,7 @@ pre.nomi-tour {
   border: 1px solid color-mix(in srgb, var(--tour-err) 55%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--tour-bg) 88%, var(--tour-err) 12%);
-  /* Pulled toward the text colour so the small label stays above 4.5:1. */
+  /* Pulled toward the text color so the small label stays above 4.5:1. */
   color: color-mix(in srgb, var(--tour-err) 80%, var(--tour-fg));
   font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
   font-size: 0.66em;
@@ -467,8 +473,10 @@ pre.nomi-tour {
    example runs only when the reader presses it. It is
    filled while the code has changed since the last run. While a run is in
    flight it says "Running", is disabled, and a spinner takes the play
-   triangle's place. */
-.nomi-run-button {
+   triangle's place. An animation's Play button (.nomi-hold-button) looks
+   the same. */
+.nomi-run-button,
+.nomi-hold-button {
   display: inline-flex;
   align-items: center;
   height: 18px;
@@ -485,13 +493,16 @@ pre.nomi-tour {
   white-space: nowrap;
   cursor: pointer;
 }
-.nomi-run-button::before {
+.nomi-run-button::before,
+.nomi-hold-button::before {
   content: "\25B6"; /* a play triangle */
   margin-right: 0.4em;
   font-size: 0.85em;
 }
 .nomi-run-button:hover,
-.nomi-run-button.is-stale {
+.nomi-hold-button:hover,
+.nomi-run-button.is-stale,
+.nomi-hold-button.is-stale {
   background: var(--sl-color-accent);
   border-color: var(--sl-color-accent);
   color: var(--sl-color-black);
@@ -513,7 +524,8 @@ pre.nomi-tour {
   border-top-color: transparent;
   animation: nomi-spin 0.75s linear infinite;
 }
-.nomi-run-button:focus-visible {
+.nomi-run-button:focus-visible,
+.nomi-hold-button:focus-visible {
   outline: 2px solid var(--sl-color-accent);
   outline-offset: 1px;
 }
@@ -768,6 +780,27 @@ pre.nomi-tour {
 .nomi-editors > .nomi-editor[hidden] {
   display: none !important;
 }
+/* A block of several files before its editor opens (staticView in
+   rehype-shiki.mjs): the editor's first view, with a span where the editor
+   has a button, laid out as the button is, so the editor takes its room. */
+.nomi-interactive.is-static .nomi-tab {
+  display: inline-block;
+  line-height: normal;
+  cursor: default;
+}
+.nomi-interactive.is-static :is(.nomi-tree-folder, .nomi-tree-file) {
+  cursor: default;
+}
+/* A lesson's bar (.nomi-lesson-bar) goes under its editor, so its static
+   view keeps the bar's room in its bottom margin: the editor's margin, the
+   bar's row of buttons (.nomi-lesson-button: 0.9em text and its padding
+   and border) and the margin the next block keeps from it. */
+.nomi-interactive:has(+ .nomi-lesson-bar) {
+  margin-bottom: 1em;
+}
+.nomi-interactive.is-static.is-lesson {
+  margin-bottom: calc(1em + 2.5rem + 0.9lh + 0.54em + 2px);
+}
 
 /* The widget's parts. Starlight spaces adjacent blocks in the page's
    content apart; inside a widget nothing is. */
@@ -869,8 +902,9 @@ pre.nomi-tour {
   min-width: 0;
 }
 
-/* The button that opens a block in the large view, and every block's Copy
-   button (copyButton in tour-client.mjs). */
+/* The button that opens a block in the large view, a live block's Format
+   button, and every block's Copy button (copyButton in tour-client.mjs). */
+.nomi-formatting,
 .nomi-expand,
 .nomi-copy {
   display: inline-flex;
@@ -885,11 +919,13 @@ pre.nomi-tour {
   color: color-mix(in srgb, var(--tour-fg) 70%, transparent);
   cursor: pointer;
 }
+.nomi-formatting:hover,
 .nomi-expand:hover,
 .nomi-copy:hover {
   border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
   color: var(--sl-color-accent);
 }
+.nomi-formatting:focus-visible,
 .nomi-expand:focus-visible,
 .nomi-copy:focus-visible {
   outline: 2px solid var(--sl-color-accent);
@@ -1168,6 +1204,14 @@ button.nomi-copy > svg + svg {
   min-width: 0;
   background: var(--tour-out-bg);
 }
+/* A program that did not compile or that stopped has no picture to show
+   (tour-client.mjs's showOutput): its canvases are put away, a goal
+   lesson's goal with them, so the message sits right under the picture's
+   heading and its Run button. */
+.nomi-out-panel.is-failed .nomi-stage-canvas,
+.nomi-out-panel.is-failed .nomi-stage-grid {
+  display: none;
+}
 .nomi-out-head {
   display: flex;
   align-items: center;
@@ -1185,7 +1229,7 @@ button.nomi-copy > svg + svg {
   color: color-mix(in srgb, var(--tour-fg) 70%, var(--tour-out-bg));
 }
 /* Over a program that did not compile: "Didn't compile", in the error
-   colour pulled toward the text's so the small heading stays above 4.5:1. */
+   color pulled toward the text's so the small heading stays above 4.5:1. */
 .nomi-out-title.is-compile-error {
   color: color-mix(in srgb, var(--tour-err) 80%, var(--tour-fg));
 }
@@ -1230,6 +1274,242 @@ button.nomi-copy > svg + svg {
   border: 0;
 }
 .nomi-out-panel > .nomi-out { padding-top: 0.2em; }
+/* A picture whose program printed nothing has no Output section under it. */
+.nomi-out-panel.is-silent:has(.nomi-stage) > .nomi-out-head,
+.nomi-out-panel.is-silent:has(.nomi-stage) > .nomi-out {
+  display: none;
+}
+/* A block that draws: its picture, above its output, with its own Run
+   button, or an animation's time control. The canvas is the stage's shape, as wide as the panel, no taller
+   than most of the window, and white until the program paints it. The
+   grid (.nomi-stage-grid) shares the canvas's grid cell and size, so it
+   lies over the canvas wherever the canvas is. */
+.nomi-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: 0.6em;
+}
+.nomi-stage-canvas,
+.nomi-stage-grid {
+  grid-area: 2 / 1;
+  align-self: start;
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 2em);
+  /* The recorded frame's stage, which tour-client.mjs sets. */
+  max-width: calc(70vh * var(--stage-width, 4) / var(--stage-height, 3));
+  aspect-ratio: var(--stage-width, 4) / var(--stage-height, 3);
+  margin: 0.2em 1em 0;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 8px;
+  background: #fff;
+  touch-action: none;
+}
+/* The coordinate grid over a picture (tour-client.mjs's stageGrid): faint
+   lines every 100 units, the two through the origin a little stronger, and
+   their numbers, small, along the bottom and left edges. It is drawn white
+   and blended by difference at low opacity, so it shows as a light line on
+   a dark picture and a dark one on a light picture. It takes no pointer
+   events, so the program has the pointer as before. The page hides it
+   while the reader has turned it off (the root's nomi-grid-off). */
+.nomi-stage-grid {
+  position: relative;
+  overflow: hidden;
+  border-color: transparent;
+  background: none;
+  pointer-events: none;
+  mix-blend-mode: difference;
+}
+:root.nomi-grid-off .nomi-stage-grid {
+  display: none;
+}
+.nomi-grid-x,
+.nomi-grid-y {
+  position: absolute;
+  display: flex;
+  box-sizing: border-box;
+  font-family: var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 9px;
+  line-height: 1;
+  white-space: nowrap;
+  /* The numbers are stronger than the lines: thin text at a line's
+     strength is lost on a mid-bright color. */
+  color: rgb(255 255 255 / 0.8);
+  --grid-line: rgb(255 255 255 / 0.2);
+}
+.nomi-grid-x.is-origin,
+.nomi-grid-y.is-origin {
+  --grid-line: rgb(255 255 255 / 0.32);
+}
+/* A line up the stage at its x, numbered at the bottom edge. */
+.nomi-grid-x {
+  top: 0;
+  bottom: 0;
+  width: 0;
+  align-items: flex-end;
+  padding: 0 0 3px 3px;
+  border-left: 1px solid var(--grid-line);
+}
+/* A line across the stage at its y, numbered at the left edge. */
+.nomi-grid-y {
+  left: 0;
+  right: 0;
+  height: 0;
+  padding: 3px 0 0 3px;
+  border-top: 1px solid var(--grid-line);
+}
+/* The point under the pointer, in the stage's coordinates, in the
+   picture's heading. It takes the title's spare room, so it moves nothing
+   as it fills and empties, and is hidden with the grid. */
+.nomi-stage > .nomi-out-head > .nomi-out-title {
+  flex: none;
+}
+.nomi-stage-where {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.72em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--tour-fg) 70%, var(--tour-out-bg));
+}
+:root.nomi-grid-off .nomi-stage-where {
+  visibility: hidden;
+}
+/* A picture's Grid button, beside its title and before the pointer's
+   place, which it turns on and off with the lines: an icon
+   button like the editor's Format and Expand, so it is not taken for Run.
+   It is tinted while the grid shows and muted while it is off. Its word,
+   "Grid", stays in the markup as its name and is not drawn. The static
+   view's copy is a span. */
+.nomi-grid-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sl-color-accent);
+  font-size: 0;
+  line-height: 1;
+}
+.nomi-grid-button::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: var(--nomi-grid-icon) center / contain no-repeat;
+  mask: var(--nomi-grid-icon) center / contain no-repeat;
+  --nomi-grid-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='1.75' y='1.75' width='12.5' height='12.5' rx='1.5'/%3E%3Cpath d='M6 2v12M10 2v12M2 6h12M2 10h12'/%3E%3C/svg%3E");
+}
+button.nomi-grid-button {
+  cursor: pointer;
+}
+button.nomi-grid-button:hover {
+  border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
+}
+:root.nomi-grid-off .nomi-grid-button {
+  color: color-mix(in srgb, var(--tour-fg) 55%, transparent);
+}
+.nomi-grid-button:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 1px;
+}
+/* A goal lesson's two pictures, the goal and the reader's: side by side
+   where the panel has room for both, one above the other where it has
+   not. Each is a stage, with its border and white background. */
+.nomi-goal-pair {
+  display: flex;
+  flex-wrap: wrap;
+}
+.nomi-goal-pair > .nomi-stage {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+/* The picture has the keys while it has focus. A reader who got there with
+   the Tab key sees a ring (is-tabbed, set in tour-client.mjs); a click or
+   the picture's button draws none, since the block's own border already
+   shows where the focus is, and neither does a key pressed in a game,
+   which :focus-visible would count. */
+.nomi-stage-canvas:focus,
+.nomi-stage-canvas:focus-visible {
+  outline: none;
+}
+.nomi-stage-canvas.is-tabbed {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+/* While the program runs, the picture's button stops it: a square takes
+   the play triangle's place. */
+.nomi-run-button.is-stop::before {
+  content: "\25A0";
+}
+/* An animation's time control (tour-client.mjs's timeControl), under its
+   canvas and as wide as it, or under both of a moving goal lesson's
+   pictures: the Play button, the slider, and the tick of the frame shown.
+   The button reads Pause with two bars while the program goes, and Play
+   with the play triangle while it is held or has not started. */
+.nomi-stage-control {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  box-sizing: border-box;
+  width: calc(100% - 2em);
+  max-width: calc(70vh * var(--stage-width, 4) / var(--stage-height, 3));
+  margin: 0.5em 1em 0;
+}
+.nomi-goal-pair + .nomi-stage-control {
+  max-width: none;
+  padding-bottom: 0.6em;
+}
+.nomi-stage-tick {
+  flex: 0 0 auto;
+  min-width: 7ch;
+  text-align: right;
+  font-family: var(--sl-font-mono);
+  font-size: 0.72em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--tour-fg) 70%, var(--tour-out-bg));
+}
+.nomi-hold-button::before {
+  content: "\275A\275A";
+  letter-spacing: -0.2em;
+}
+.nomi-hold-button.is-held::before {
+  content: "\25B6";
+  letter-spacing: normal;
+}
+.nomi-stage-time {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--sl-color-accent);
+}
+/* A ```nomi-run predict block's output panel before Show me: the question
+   and its button in place of the picture and the output. */
+.nomi-out-panel.is-predicting > :not(.nomi-predict) {
+  display: none;
+}
+.nomi-predict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.9rem 1rem;
+  font-family: var(--sl-font);
+  color: var(--tour-fg);
+}
+.sl-markdown-content .nomi-predict > * {
+  margin: 0;
+}
 
 /* A larger block's file tree: a column beside the editor. */
 .nomi-interactive.nomi-has-tree {
@@ -1675,6 +1955,95 @@ dialog.nomi-modal::backdrop {
 }
 .nomi-hover code { font-family: var(--sl-font-mono); font-size: 1em; }
 
+/* Completion popup (nomiCompleteIn), on the hover tooltip's surface: eight
+   rows show, the rest scroll, and the selected item's doc sits below, or
+   above when the popup opens above its line. Its width stays within the
+   editor's (attachCompletion's place). */
+.nomi-complete {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text);
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  font-size: 0.85em;
+  line-height: 1.5;
+  overflow: hidden;
+}
+.nomi-complete[hidden],
+.nomi-complete-doc[hidden] { display: none; }
+.nomi-complete.is-above { flex-direction: column-reverse; }
+.nomi-complete-list {
+  position: relative;
+  max-height: calc(8 * 1.75em);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nomi-complete-list > li {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  height: 1.75em;
+  margin: 0;
+  padding: 0 0.6em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nomi-complete-list > li[aria-selected="true"] { background: var(--sl-color-accent-low); }
+.nomi-complete-kind {
+  flex: none;
+  width: 1.4em;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 4px;
+  color: var(--sl-color-gray-3);
+  font-family: var(--sl-font-mono);
+  font-size: 0.85em;
+  line-height: 1.4;
+  text-align: center;
+}
+.nomi-complete-kind[data-kind="function"] { color: var(--tok-fn); }
+.nomi-complete-kind[data-kind="type"],
+.nomi-complete-kind[data-kind="interface"],
+.nomi-complete-kind[data-kind="module"] { color: var(--tok-type); }
+.nomi-complete-kind[data-kind="variant"] { color: var(--tok-variant); }
+.nomi-complete-kind[data-kind="field"] { color: var(--tok-prop); }
+.nomi-complete-kind[data-kind="keyword"] { color: var(--tok-kw); }
+.nomi-complete-label {
+  flex: none;
+  font-family: var(--sl-font-mono);
+}
+.nomi-complete-typed {
+  color: var(--sl-color-text-accent);
+  font-weight: 700;
+}
+.nomi-complete-detail {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--sl-color-gray-3);
+  font-family: var(--sl-font-mono);
+  font-size: 0.9em;
+}
+.nomi-complete-doc {
+  max-height: 8em;
+  padding: 0.5em 0.75em;
+  border-top: 1px solid var(--sl-color-hairline);
+  overflow-y: auto;
+}
+.nomi-complete.is-above .nomi-complete-doc {
+  border-top: 0;
+  border-bottom: 1px solid var(--sl-color-hairline);
+}
+.nomi-complete-doc p { margin: 0; }
+.nomi-complete-doc code { font-family: var(--sl-font-mono); font-size: 1em; }
+
 /* Starlight asides (`:::note`, `:::tip`, etc.) — give the container more
    breathing room above so it reads as a clear pause from the main content,
    not a continuation. */
@@ -1929,6 +2298,19 @@ dialog.nomi-modal::backdrop {
 }
 .nomi-lesson-hint p {
   margin: 0;
+}
+/* The text after a lesson starts the next thing, often the next lesson,
+   so it keeps more room above it than a paragraph does: after the lesson's
+   bar, its hints, the row of buttons under the hints or its solution,
+   whichever is the last one showing. The static view's bottom margin
+   (.is-static.is-lesson) counts the same room. */
+:is(.nomi-lesson-bar, .nomi-lesson-hint, .nomi-lesson-buttons, .nomi-lesson-solution) {
+  margin-bottom: 2.5rem;
+}
+:is(.nomi-lesson-bar, .nomi-lesson-hint, .nomi-lesson-buttons):has(
+    + :is(.nomi-lesson-hint, .nomi-lesson-buttons, .nomi-lesson-solution):not([hidden])
+  ) {
+  margin-bottom: 0;
 }
 .nomi-lesson-hint p + p {
   margin-top: 0.5rem;

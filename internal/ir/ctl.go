@@ -5,7 +5,7 @@ import "strconv"
 // A call to an iter-sensitive function that is an iteration callback's
 // whole body (`fn acc = 0, x -> keep(acc, x)`).
 //
-// The callee is lowered as a signalling callback is (Return.Ctl), so its
+// The callee is lowered as a signaling callback is (Return.Ctl), so its
 // answer may be a control outcome rather than a value: its `continue`, its
 // bare `break`, or its `break v`. The callback's call writes that answer
 // whole into a destination of type Any, and CtlRead reads it:
@@ -17,7 +17,7 @@ import "strconv"
 // What the callback does with the code is its own graph: it leaves with the
 // callee's outcome as its own `continue`, `break` or `break v` would.
 
-// CtlPart is which part of a signalling call's answer CtlRead reads.
+// CtlPart is which part of a signaling call's answer CtlRead reads.
 type CtlPart uint8
 
 const (
@@ -40,7 +40,7 @@ func (p CtlPart) String() string {
 	return "part?"
 }
 
-// CtlRead reads one part of a signalling call's answer, src, which the call
+// CtlRead reads one part of a signaling call's answer, src, which the call
 // wrote into a temporary of type Any.
 type CtlRead struct {
 	pos  Pos
@@ -49,7 +49,7 @@ type CtlRead struct {
 	part CtlPart
 }
 
-// NewCtlRead reads part of the signalling call answer src into dst.
+// NewCtlRead reads part of the signaling call answer src into dst.
 func NewCtlRead(pos Pos, dst, src Temp, part CtlPart) *CtlRead {
 	requirePos(pos, "ir.NewCtlRead")
 	if dst == NoTemp || src == NoTemp {

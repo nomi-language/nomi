@@ -301,6 +301,7 @@ impl CipherSuite
                     id: String.to_int(id) |> Option.with_default(0),
                     name:,
                     insecure: insecure == "true",
+
                     versions: versions
                     |> Iter.flat_map(fn v ->
                         String.to_int(v) |> Option.flat_map(Version.of_number)
@@ -414,14 +415,17 @@ impl ClientHello
         ClientHello{
             server_name: name,
             protocols:,
+
             versions: versions
             |> Iter.flat_map(fn v -> String.to_int(v) |> Option.flat_map(Version.of_number))
             |> Iter.to_list(),
+
             cipher_suites: suites
             |> Iter.flat_map(fn s ->
                 String.to_int(s) |> Option.flat_map(fn n -> NonNegativeInt.try_from(n))
             end)
             |> Iter.to_list(),
+
             handle:,
         }
     end
@@ -464,9 +468,11 @@ impl ClientConfig
                 config.insecure_skip_verify,
                 config.next_protocols,
                 Version.number(config.min_version),
+
                 config.max_version
                 |> Option.map(Version.number)
                 |> Option.with_default(0),
+
                 Option.with_default(config.cipher_suites, []),
                 Option.is_some(config.cipher_suites),
                 curve_names(config.curves),
@@ -506,9 +512,11 @@ impl ServerConfig
                 False,
                 config.next_protocols,
                 Version.number(config.min_version),
+
                 config.max_version
                 |> Option.map(Version.number)
                 |> Option.with_default(0),
+
                 Option.with_default(config.cipher_suites, []),
                 Option.is_some(config.cipher_suites),
                 curve_names(config.curves),
@@ -617,13 +625,16 @@ impl ConnectionState
             version: String.to_int(version)
             |> Option.flat_map(Version.of_number)
             |> Option.with_default(Version.Tls12),
+
             handshake_complete: complete == "true",
             resumed:            resumed == "true",
+
             cipher_suite: [..CipherSuite.secure(), ..CipherSuite.insecure()]
             |> Iter.find(fn s -> s.id == id)
             |> Option.with_default(
                 CipherSuite{id:, name: CipherSuite.name_of(id), versions: [], insecure: False}
             ),
+
             curve:    Curve.of_name(curve),
             protocol: if protocol == "" then None else Some(protocol),
             server_name:,
@@ -634,6 +645,7 @@ impl ConnectionState
                     Some(CertificateInfo.of_parts(local))
                 end,
             peer_certificates: peers |> Iter.map(certificate) |> Iter.to_list(),
+
             verified_chains: chains
             |> Iter.map(fn chain -> chain |> Iter.map(certificate) |> Iter.to_list())
             |> Iter.to_list(),
@@ -667,6 +679,7 @@ impl Error
             ["Verification", reason, ..certificates] ->
                 Error.Verification{
                     reason:,
+
                     certificates: certificates
                     |> Iter.map(fn c -> CertificateInfo.of_parts(String.split(c, "\n")))
                     |> Iter.to_list(),
@@ -683,6 +696,7 @@ impl Error
                     reason: String.join(
                         List.tail(parts)
                         |> Option.with_default([]),
+
                         ": ",
                     ),
                 }

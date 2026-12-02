@@ -103,7 +103,7 @@ fn main()
     io.print("count ${Iter.count(v)}")
     // An `Option` is read through a `case` rather than interpolated: `${Some(1)}`
     // refuses `rendering a non-scalar value (Option<Int>)`, which is a prelude
-    // rendering gap and not a Vector one. The bounds behaviour is what these rows
+    // rendering gap and not a Vector one. The bounds behavior is what these rows
     // are for and a case match shows all of it.
     io.print("at0 ${at_or(v, 0)}")
     io.print("at2 ${at_or(v, 2)}")

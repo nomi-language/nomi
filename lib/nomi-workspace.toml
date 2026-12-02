@@ -6,6 +6,7 @@ members = [
     "jobs/*",
     "jobs/examples/*",
     "markdown",
+    "play",
     "sql/*",
     "sql/examples/*",
     "storage/*",

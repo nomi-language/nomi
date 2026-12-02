@@ -61,7 +61,7 @@ type machineImpl struct {
 // two Decimals with; TestMachineImplsComputeTheirBodies). Float's compare
 // is the one row whose operators differ from its body, as the spec says:
 // `<` over Floats is IEEE 754, and compare puts NaN highest (spec §5 *NaN
-// and the three comparison behaviours*).
+// and the three comparison behaviors*).
 //
 // A derived Equatable writes no function (analysis's derivesByShape): the
 // checker records its uses structurally, and `==` compares by the

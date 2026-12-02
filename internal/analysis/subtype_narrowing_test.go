@@ -113,6 +113,9 @@ func TestNarrowing_AConditionNarrowsWhereItHolds(t *testing.T) {
 		{"a map", "    if m == {} then 0 else ne_map(m)"},
 		{"a set", "    if Iter.is_empty(s) then 0 else ne_set(s)"},
 		{"a string", "    if t != \"\" then ne_string(t) else 0"},
+		{"a string equal to a literal with text", "    if t == \"abc\" then ne_string(t) else 0"},
+		{"a string unequal to one, in the else", "    if \"abc\" != t then 0 else ne_string(t)"},
+		{"a list equal to a literal with an element", "    if xs == [1, 2] then ne_list(xs) else 0"},
 		{"an early return on an empty list", "    if xs == [] then\n        return 0\n    end\n    ne_list(xs)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -153,6 +156,8 @@ func TestNarrowing_NothingElseNarrows(t *testing.T) {
 		{"a guarded arm's condition, in a later arm", "    case\n        n == 0 when x > 0.0 -> 0\n        _                   -> nz(n)\n    end", "expected NonZeroInt, got Int"},
 		{"a computed value", "    if n + 1 > 0 then pos(n + 1) else 0", "expected PositiveInt, got Int"},
 		{"a list compared with a non-empty literal", "    if xs != [1] then ne_list(xs) else 0", "expected NonEmptyList<Int>, got List<Int>"},
+		{"a string unequal to a literal with text", "    if t != \"abc\" then ne_string(t) else 0", "expected NonEmptyString, got String"},
+		{"a string equal to an interpolation with no text", "    if t == \"${n}\" then ne_string(t) else 0", "expected NonEmptyString, got String"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := narrowingSource(tc.body)

@@ -13,8 +13,8 @@ import (
 // rt's functions state std's bodies (rt/seqsrc.go, rt/seqterm.go).
 //
 // `take_while`, `drop_while`, `each` and `flat_map` take a callback lowered
-// under the signalling form (`break` / `continue` in the lambda or the named
-// function) and append their signalling operation; a signalling callback
+// under the signaling form (`break` / `continue` in the lambda or the named
+// function) and append their signaling operation; a signaling callback
 // passed to any other operation here declines.
 
 // iterAppend appends one Iter node of result kind k.
@@ -25,13 +25,13 @@ func (bl *irScalarBuilder) iterAppend(at ast.Node, op ir.IterOp, over ir.IterDom
 	return n.Dst()
 }
 
-// iterAppendSignalling is iterAppend for a stage over a sequence whose
-// callback may signal: the signalling form when it does.
-func (bl *irScalarBuilder) iterAppendSignalling(at ast.Node, op ir.IterOp, signalling bool, k kind, operands ...ir.Temp) ir.Temp {
-	if !signalling {
+// iterAppendSignaling is iterAppend for a stage over a sequence whose
+// callback may signal: the signaling form when it does.
+func (bl *irScalarBuilder) iterAppendSignaling(at ast.Node, op ir.IterOp, signaling bool, k kind, operands ...ir.Temp) ir.Temp {
+	if !signaling {
 		return bl.iterAppend(at, op, ir.IterOverSeq, k, operands...)
 	}
-	n := ir.NewIterSignalling(bl.g.irNodePos(at), bl.f.NewTemp(), op, ir.IterOverSeq, operands...)
+	n := ir.NewIterSignaling(bl.g.irNodePos(at), bl.f.NewTemp(), op, ir.IterOverSeq, operands...)
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: k})
 	return n.Dst()
@@ -44,22 +44,22 @@ func (bl *irScalarBuilder) iterPlainCallback(args irQualArgs, i int, param kind)
 	if fk.tag != tagFunc || len(funcParams(fk)) != 1 || funcParams(fk)[0] != param {
 		return kindInvalid, false
 	}
-	if bl.iterSignalling(args, i) {
+	if bl.iterSignaling(args, i) {
 		return kindInvalid, false
 	}
 	return funcResult(fk), true
 }
 
-// iterSignalling reports whether callback operand i was lowered under the
-// adapter's signalling form (`break` / `continue` in the lambda).
-func (bl *irScalarBuilder) iterSignalling(args irQualArgs, i int) bool {
+// iterSignaling reports whether callback operand i was lowered under the
+// adapter's signaling form (`break` / `continue` in the lambda).
+func (bl *irScalarBuilder) iterSignaling(args irQualArgs, i int) bool {
 	// Through the Copy irQualLowerArgs holds a final operand in inside an
 	// assertion subject, to the lambda itself.
 	plan := bl.callablePlan(args.temps[i])
 	return (plan != nil && plan.ctl != irCtlNone) || bl.namedCtl(args.temps[i]) != irCtlNone
 }
 
-// namedCtl is the signalling form of the iter-sensitive named function temp
+// namedCtl is the signaling form of the iter-sensitive named function temp
 // holds a reference to, through the same plain aliases callablePlan follows,
 // or irCtlNone.
 func (bl *irScalarBuilder) namedCtl(temp ir.Temp) irCtlForm {
@@ -83,15 +83,15 @@ func (bl *irScalarBuilder) namedCtl(temp ir.Temp) irCtlForm {
 	}
 }
 
-// iterSignalledCallback is iterPlainCallback for take_while, drop_while, each
+// iterSignaledCallback is iterPlainCallback for take_while, drop_while, each
 // and flat_map, whose callbacks may signal: rt's SeqTakeWhileCtl,
 // SeqDropWhileCtl, SeqEachCtl and SeqFlatMapCtl drive them.
-func (bl *irScalarBuilder) iterSignalledCallback(args irQualArgs, i int, param kind) (kind, bool, bool) {
+func (bl *irScalarBuilder) iterSignaledCallback(args irQualArgs, i int, param kind) (kind, bool, bool) {
 	fk := args.kinds[i]
 	if fk.tag != tagFunc || len(funcParams(fk)) != 1 || funcParams(fk)[0] != param {
 		return kindInvalid, false, false
 	}
-	return funcResult(fk), bl.iterSignalling(args, i), true
+	return funcResult(fk), bl.iterSignaling(args, i), true
 }
 
 // iterStage lowers the operations above over an already-viewed source src of
@@ -106,25 +106,25 @@ func (bl *irScalarBuilder) iterStage(t *ast.Call, args irQualArgs, method string
 		}
 		return bl.iterAppend(t, ir.IterDrop, ir.IterOverSeq, seq, src, args.temps[1]), seq, true, true
 	case "take_while":
-		r, signalling, ok := bl.iterSignalledCallback(args, 1, elem)
+		r, signaling, ok := bl.iterSignaledCallback(args, 1, elem)
 		if !ok || r != kindBool {
 			return no()
 		}
-		return bl.iterAppendSignalling(t, ir.IterTakeWhile, signalling, seq, src, args.temps[1]), seq, true, true
+		return bl.iterAppendSignaling(t, ir.IterTakeWhile, signaling, seq, src, args.temps[1]), seq, true, true
 	case "drop_while":
-		r, signalling, ok := bl.iterSignalledCallback(args, 1, elem)
+		r, signaling, ok := bl.iterSignaledCallback(args, 1, elem)
 		if !ok || r != kindBool {
 			return no()
 		}
-		return bl.iterAppendSignalling(t, ir.IterDropWhile, signalling, seq, src, args.temps[1]), seq, true, true
+		return bl.iterAppendSignaling(t, ir.IterDropWhile, signaling, seq, src, args.temps[1]), seq, true, true
 	case "cycle":
 		return bl.iterAppend(t, ir.IterCycle, ir.IterOverSeq, seq, src), seq, true, true
 	case "each":
-		_, signalling, ok := bl.iterSignalledCallback(args, 1, elem)
+		_, signaling, ok := bl.iterSignaledCallback(args, 1, elem)
 		if !ok {
 			return no()
 		}
-		return bl.iterAppendSignalling(t, ir.IterEach, signalling, kindUnit, src, args.temps[1]), kindUnit, true, true
+		return bl.iterAppendSignaling(t, ir.IterEach, signaling, kindUnit, src, args.temps[1]), kindUnit, true, true
 	case "to_set":
 		k := bl.g.setKindOf(elem)
 		if !irRetainedSetKind(k) {
@@ -146,7 +146,7 @@ func (bl *irScalarBuilder) iterStage(t *ast.Call, args irQualArgs, method string
 		}
 		return bl.iterAppend(t, ir.IterToMap, ir.IterOverSeq, k, src), k, true, true
 	case "flat_map":
-		r, signalling, ok := bl.iterSignalledCallback(args, 1, elem)
+		r, signaling, ok := bl.iterSignaledCallback(args, 1, elem)
 		if !ok {
 			return no()
 		}
@@ -158,7 +158,7 @@ func (bl *irScalarBuilder) iterStage(t *ast.Call, args irQualArgs, method string
 				return no()
 			}
 			k := seqKindIn(bl.g, inner)
-			mapped := bl.iterAppendSignalling(t, ir.IterMap, signalling, seqKindIn(bl.g, r), src, args.temps[1])
+			mapped := bl.iterAppendSignaling(t, ir.IterMap, signaling, seqKindIn(bl.g, r), src, args.temps[1])
 			return bl.iterAppend(t, ir.IterFlatMap, ir.IterOverSeq, k, mapped, view), k, true, true
 		}
 		if r.comp == nil || len(r.comp.parts) != 1 {
@@ -168,9 +168,9 @@ func (bl *irScalarBuilder) iterStage(t *ast.Call, args irQualArgs, method string
 		k := seqKindIn(bl.g, inner)
 		switch {
 		case irHeldListKind(r):
-			return bl.iterAppendSignalling(t, ir.IterFlatMapList, signalling, k, src, args.temps[1]), k, true, true
+			return bl.iterAppendSignaling(t, ir.IterFlatMapList, signaling, k, src, args.temps[1]), k, true, true
 		case irRetainedSeqKind(r):
-			return bl.iterAppendSignalling(t, ir.IterFlatMap, signalling, k, src, args.temps[1]), k, true, true
+			return bl.iterAppendSignaling(t, ir.IterFlatMap, signaling, k, src, args.temps[1]), k, true, true
 		}
 		return no()
 	case "chunks", "windows", "chunk_by":
@@ -264,14 +264,14 @@ func (bl *irScalarBuilder) iterConstructor(t *ast.Call, args irQualArgs, method 
 		}
 		args.temps[0], args.kinds[0], elem = v, k, k
 	}
-	r, signalling, ok := bl.iterSignalledCallback(args, 1, elem)
+	r, signaling, ok := bl.iterSignaledCallback(args, 1, elem)
 	if !ok || r != elem {
 		return no()
 	}
 	k := seqKindIn(bl.g, elem)
-	if signalling {
+	if signaling {
 		// `break v` emits v and stops; a bare `break` stops (rt.IterateEachCtl).
-		n := ir.NewIterSignalling(bl.g.irNodePos(t), bl.f.NewTemp(), ir.IterIterate, ir.IterOverNothing, args.temps[0], args.temps[1])
+		n := ir.NewIterSignaling(bl.g.irNodePos(t), bl.f.NewTemp(), ir.IterIterate, ir.IterOverNothing, args.temps[0], args.temps[1])
 		bl.b.Append(n)
 		bl.side(n.Dst(), irScalarSide{k: k})
 		return n.Dst(), k, false, true

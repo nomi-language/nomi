@@ -86,8 +86,9 @@ func stdRowModule(row hostgen.FuncRow) (string, error) {
 // std/cipher/host's and std/key_exchange/host's; internal/stdcompress is
 // std/compress/host's; internal/stdsystem is std/system/host's;
 // internal/stdterminal is std/terminal/host's and std/io's
-// `stream_is_terminal`; internal/stdwasm is std/wasm/host's.
-var alsoImplements = map[string][]string{"io": {"fs/host"}, "process": {"process/host"}, "http": {"http/host", "signatures/host"}, "toml": {"toml/host"},
+// `stream_is_terminal`; internal/stdwasm is std/wasm/host's;
+// internal/stdcanvas is std/canvas/host's.
+var alsoImplements = map[string][]string{"io": {"fs/host"}, "canvas": {"canvas/host"}, "process": {"process/host"}, "http": {"http/host", "signatures/host"}, "toml": {"toml/host"},
 	"csv": {"csv/host"}, "xml": {"xml/host"}, "passwords": {"passwords/host"}, "cipher": {"cipher/host", "key_exchange/host"}, "compress": {"compress/host"},
 	"system": {"system/host"}, "terminal": {"terminal/host", "io"}, "wasm": {"wasm/host"}}
 

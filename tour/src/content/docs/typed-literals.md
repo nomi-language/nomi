@@ -29,13 +29,10 @@ end
 
 type Html String
 
-// The text with HTML's special characters written as entities.
-fn escape(text: String) -> String
-    text
-    |> String.replace("&", "&amp;")
-    |> String.replace("<", "&lt;")
-    |> String.replace(">", "&gt;")
-    |> String.replace("\"", "&quot;")
+fn main()
+    name = "Tom & <Jerry>"
+    Html(text) = Html"<p>Hello, ${name}</p>"
+    io.print(text)
 end
 
 impl Literal for Html
@@ -52,10 +49,13 @@ impl Literal for Html
     end
 end
 
-fn main()
-    name = "Tom & <Jerry>"
-    Html(text) = Html"<p>Hello, ${name}</p>"
-    io.print(text)
+// The text with HTML's special characters written as entities.
+fn escape(text: String) -> String
+    text
+    |> String.replace("&", "&amp;")
+    |> String.replace("<", "&lt;")
+    |> String.replace(">", "&gt;")
+    |> String.replace("\"", "&quot;")
 end
 ```
 <!-- expect

@@ -211,11 +211,11 @@ func InstantTimeOf(ns Int) time.Time {
 // without producing a user-visible error", and the frame is where the context
 // that cancellation travels on is kept.
 //
-// A cancelled sleep unwinds the task, which unwinds the enclosing block.
-// Returning Unit instead would let a cancelled task run on past its sleep:
+// A canceled sleep unwinds the task, which unwinds the enclosing block.
+// Returning Unit instead would let a canceled task run on past its sleep:
 // `Task.spawn(fn -> { timer.sleep(Duration.hours(1)); io.print("done") })` would
 // print, and `Task.outcome` would report `Completed` where std says
-// `Cancelled`. `16-concurrency/supervisors/supervisors_test.nomi`
+// `Canceled`. `16-concurrency/supervisors/supervisors_test.nomi`
 // asserts exactly the second of those.
 //
 // The raise's own guard is in concurrent.go: a frame with no task to unwind to
@@ -228,7 +228,7 @@ func TimerSleep(fr *Frame, d Duration) Unit {
 }
 
 // SleepCtx waits out d and reports whether it completed rather than being
-// cancelled.
+// canceled.
 //
 // Exported for callers outside rt that have to tell the two outcomes apart.
 // The timer handling, including the drain-on-stop below, is one implementation

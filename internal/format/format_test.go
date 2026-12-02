@@ -1823,7 +1823,7 @@ end
 
 // TestFormat_AtDeriveOnStruct pins that `@derive Iface` on a struct
 // survives a formatter round-trip (`nomi fmt -w` must never strip it;
-// these cover each type-decl shape). The formatter canonicalises
+// these cover each type-decl shape). The formatter canonicalizes
 // multi-field struct bodies onto multiple lines; that's not under test
 // here, just baked into the want string.
 func TestFormat_AtDeriveOnStruct(t *testing.T) {
@@ -1944,7 +1944,7 @@ end
 // A group's clock, boot and setup lines may be written anywhere in the group;
 // the formatter moves them to the top in the order they run, followed by the
 // tests in source order. A blank line written above a moved line no longer
-// separates it from its old neighbour, so it is dropped, and the group's
+// separates it from its old neighbor, so it is dropped, and the group's
 // layout rules space the result.
 func TestFormat_TestGroupLinesReordered(t *testing.T) {
 	src := `group "g"
@@ -5178,7 +5178,7 @@ func TestFormat_AnonStructType_ShortFnParam_StaysFlat(t *testing.T) {
 // inside a distinct-type tuple breaks under width pressure even though it
 // is not at the top of its emitTypeExpr call. The tuple itself stays flat
 // (no Group on the tuple type) and the anon struct breaks at its column.
-// Mirrors Prettier's `Promise<{...}>` behaviour — outer container stays
+// Mirrors Prettier's `Promise<{...}>` behavior — outer container stays
 // inline, inner anon struct flows multi-line inside it.
 func TestFormat_AnonStructType_NestedInTuple_Breaks(t *testing.T) {
 	src := "pub type MyTuple (String, {status: Int, message: String, retryable: Bool, a_long_field: String, another_field: Int})\n"
@@ -5384,7 +5384,7 @@ end
 	}
 }
 
-// Construction-site analogue — Map literal with depth 3 breaks even when
+// Construction-site analog — Map literal with depth 3 breaks even when
 // the single-line form would fit.
 func TestFormat_CompoundDepth_MapLit_Depth3_Breaks(t *testing.T) {
 	src := `fn main()
@@ -5397,7 +5397,7 @@ end
 	}
 }
 
-// Construction-site analogue — List literal with depth 3 (List of List
+// Construction-site analog — List literal with depth 3 (List of List
 // of List) breaks even when single-line would fit. Its depth-2 elements
 // fit and stay on one line each.
 func TestFormat_CompoundDepth_ListLit_Depth3_Breaks(t *testing.T) {

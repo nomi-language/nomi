@@ -113,7 +113,7 @@ func TestCompletion_InsideHalfTypedTestBody(t *testing.T) {
 // TestDiagnostics_HalfTypedBodyReportsOnlyTheSyntaxError is the other half
 // of the contract. A partially-read declaration must not be judged as a
 // complete one: recovery makes the checker reachable where it was not
-// before, and every judgement it makes about the damaged declaration
+// before, and every judgment it makes about the damaged declaration
 // describes the parser's gap rather than the user's code.
 func TestDiagnostics_HalfTypedBodyReportsOnlyTheSyntaxError(t *testing.T) {
 	// `fn bad` is syntactically fine and genuinely ill-typed. Its

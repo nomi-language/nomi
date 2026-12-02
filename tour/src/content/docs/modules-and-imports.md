@@ -195,13 +195,13 @@ import
     views
 end
 
-fn users() -> List<String>
-    ["ada", "grace"]
-end
-
 fn main()
     io.print(db::notifications.pending() + jobs::notifications.pending())
     io.print("${views::users.heading()}: ${users()}")
+end
+
+fn users() -> List<String>
+    ["ada", "grace"]
 end
 
 // FILE: nomi.toml
@@ -624,14 +624,14 @@ of `io.stdout` and `io.stderr` are not, since they only get a value:
 ```nomi
 import std::io.{self, Error, Writer}
 
-fn report(to: Writer, count: Int) -> Result<Unit, Error>
-    to |> Writer.print("${count} items")
-end
-
 fn main() -> Result<Unit, Error>
     report(io.stdout, 3)?
     report(io.stderr, 0)?
     Ok(Unit)
+end
+
+fn report(to: Writer, count: Int) -> Result<Unit, Error>
+    to |> Writer.print("${count} items")
 end
 ```
 

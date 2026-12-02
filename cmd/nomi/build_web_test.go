@@ -16,6 +16,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/wasmmem"
 	"github.com/nomi-language/nomi/vmhost"
 	"github.com/nomi-language/nomi/vmrunner"
@@ -118,6 +119,16 @@ fn main()
   zero = String.length("")
   io.print("dividing")
   io.print("${100 / NonZeroInt.try_from(zero)!}")
+end
+`,
+	// A program that draws: its page has a canvas.
+	"draw.nomi": `import
+  std::canvas
+  std::picture
+end
+
+fn main()
+  picture.circle(60) |> picture.fill(.Yellow) |> canvas.show()
 end
 `,
 	"spin.nomi": `fn main()
@@ -240,6 +251,28 @@ func TestBuildWeb(t *testing.T) {
 		for _, name := range webFiles {
 			if got, _ := os.ReadFile(filepath.Join(folder, name)); bytes.Contains(got, []byte("__nomi")) || bytes.Contains(got, []byte("nomi-dev")) {
 				t.Fatalf("%s carries nomi run --web's reload hook", name)
+			}
+		}
+	})
+
+	// A program that draws gets a canvas in the element the terminal
+	// mounts on, which takes the shape of the stage its frames name; one
+	// that does not gets none.
+	t.Run("canvas", func(t *testing.T) {
+		const canvas = `    <main data-nomi-program="app.wasm">
+      <canvas></canvas>
+      <noscript>`
+		if index, _ := os.ReadFile(filepath.Join(folders["draw.nomi"], "index.html")); !strings.Contains(string(index), canvas) {
+			t.Fatalf("draw's index.html:\n%s", index)
+		}
+		const plain = `    <main data-nomi-program="app.wasm">
+      <noscript>`
+		for name, folder := range folders {
+			if name == "draw.nomi" {
+				continue
+			}
+			if index, _ := os.ReadFile(filepath.Join(folder, "index.html")); !strings.Contains(string(index), plain) {
+				t.Fatalf("%s's index.html:\n%s", name, index)
 			}
 		}
 	})
@@ -464,6 +497,9 @@ func TestBuildWeb(t *testing.T) {
 			AbortAfterMs int               `json:"abortAfterMs,omitempty"`
 			Worker       *bool             `json:"worker,omitempty"`
 			Files        map[string]string `json:"files,omitempty"`
+			// Canvas hands the run a canvas element, which under Node has
+			// no OffscreenCanvas to transfer.
+			Canvas bool `json:"canvas,omitempty"`
 		}
 		type webResult struct {
 			Stdout, Stderr, Fatal string
@@ -487,6 +523,7 @@ func TestBuildWeb(t *testing.T) {
 			9:  {Folder: folders["oom.nomi"]},
 			10: {Folder: folders["exports.nomi"]},
 			11: {Folder: folders["file.nomi"]},
+			12: {Folder: folders["draw.nomi"], Canvas: true},
 		}
 		spec, _ := json.Marshal(map[string]any{"runs": runs})
 		harness := filepath.Join(repoRoot(t), "cmd", "nomi", "testdata", "web", "harness.mjs")
@@ -550,6 +587,14 @@ func TestBuildWeb(t *testing.T) {
 		// Without them the file is not there.
 		if r := results[11]; r.ExitCode != 1 || r.Stderr != "error: data.txt: not found\n" || len(r.Files) != 0 {
 			t.Fatalf("no files: %+v, want NotFound", r)
+		}
+		// A browser with no OffscreenCanvas says it cannot show the
+		// pictures, and the program stops at its first frame as with no
+		// display.
+		if r := results[12]; r.ExitCode != 1 ||
+			!strings.HasPrefix(r.Stderr, "this browser cannot show this program's pictures: it has no OffscreenCanvas\n") ||
+			!strings.Contains(r.Stderr, stdcanvas.NoDisplay) {
+			t.Fatalf("a canvas with no OffscreenCanvas: %+v", r)
 		}
 		// An allocation past the 1 GiB memory cap stops Go, and run reports
 		// Go's reason.

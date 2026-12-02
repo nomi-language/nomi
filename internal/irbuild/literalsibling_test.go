@@ -11,7 +11,7 @@ import (
 // that a typed literal whose type has two providers of `from_fragments` is a
 // front-end error (`checkTaggedString`'s ambiguity diagnostic;
 // `analysis.TestTypedLiteral_AmbiguousHandlerIsRejected` pins the wording).
-// That makes `taggedLiteral`'s `rivalled` arm unreachable through
+// That makes `taggedLiteral`'s `rivaled` arm unreachable through
 // `Analyze`, a fail-safe rather than a live route. Without the diagnostic, the
 // builder would have to pick between the inherent and the interface provider,
 // and the front end's halves disagree on which one wins depending on
@@ -60,7 +60,7 @@ func TestLiteralSibling_TwoProvidersOfOneHandlerAreRejectedByTheFrontEnd(t *test
 				if err == nil {
 					t.Fatal("the front end accepted a typed literal with two providers of one " +
 						"`from_fragments`, so the builder is the only component refusing it " +
-						"and `lowerTaggedLiteral`'s `rivalled` arm is live rather than a fail-safe")
+						"and `lowerTaggedLiteral`'s `rivaled` arm is live rather than a fail-safe")
 				}
 				if !strings.Contains(err.Error(), "is ambiguous") {
 					t.Fatalf("rejected for the wrong reason; want the typed-literal ambiguity, got: %v", err)

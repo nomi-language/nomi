@@ -1,15 +1,14 @@
 package lsp
 
 import (
+	"path/filepath"
+	"sort"
+	"strings"
+
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/hoverdoc"
-	"net/url"
-	"path/filepath"
-	"runtime"
-	"sort"
-	"strings"
 
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -259,7 +258,7 @@ func (s *Server) declaringURI(uri string, sym *analysis.Symbol) protocol.Documen
 // For `{self}` owner imports, jumps to the module file.
 // For item imports (import models.{User, Point}), jumps to the definition in the module file.
 // Stdlib imports (import std::lists.List, import std::option.Option) jump to the
-// materialised stdlib file URI rather than a project-relative path.
+// materialized stdlib file URI rather than a project-relative path.
 func (s *Server) resolveImportDefinition(currentURI string, imp *ast.ImportStmt, sym *analysis.Symbol) (any, error) {
 	// Build the module path string
 	modPath := make([]string, len(imp.ModulePath))
@@ -413,7 +412,7 @@ func (s *Server) dispatchImplLocation(fa *analysis.FileAnalysis, impl ast.ImplMe
 //
 //   - "" — the project entry file, which has no module-path key by
 //     design; resolve to the open document's own URI.
-//   - "std/<mod>" — a stdlib module; route through the materialised
+//   - "std/<mod>" — a stdlib module; route through the materialized
 //     stdlib file URI (the same machinery go-to-def uses for stdlib
 //     symbols), not a project-relative path.
 //   - anything else — a project module resolved against the project root.
@@ -433,19 +432,9 @@ func (s *Server) moduleKeyToURI(key, openDocURI string) protocol.DocumentUri {
 	}
 }
 
-// uriToPath converts a file:// URI to a filesystem path, unescaping it.
-func uriToPath(uri string) string {
-	if runtime.GOOS == "windows" {
-		return fileuri.ToPath(uri)
-	}
-	if strings.HasPrefix(uri, "file://") {
-		parsed, err := url.Parse(uri)
-		if err == nil {
-			return parsed.Path
-		}
-	}
-	return uri
-}
+// uriToPath converts a file:// URI to a filesystem path, unescaping it
+// (fileuri.ClientPath).
+func uriToPath(uri string) string { return fileuri.ClientPath(uri) }
 
 // pathToURI converts a filesystem path to a file:// URI.
 func pathToURI(path string) string {

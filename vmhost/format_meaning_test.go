@@ -50,8 +50,10 @@ import (
 //
 // FuzzFormatKeepsMeaning mutates the seeds and variants byte by byte.
 // TestFormatKeepsMeaning checks the seeds, the generated programs and a
-// fixed set of variants once, under plain `go test` (about 4 seconds), and
-// TestFormatKeepsMeaningRotating a set of variants that changes every day.
+// fixed set of variants once, under plain `go test` (about 4 seconds),
+// TestFormatKeepsMeaningRotating a set of variants that changes every day,
+// and TestFormatKeepsACommentAtEveryToken a few files with a comment added
+// at each place between two tokens (about 4 seconds).
 // Fuzz with
 //
 //	go test ./vmhost -run '^$' -fuzz '^FuzzFormatKeepsMeaning$' -fuzztime 5m -parallel 4
@@ -406,6 +408,133 @@ func TestFormatKeepsMeaningRotating(t *testing.T) {
 		t.Errorf("%s: %s%s", in.name, set.FailureOf(in.seed, in.name), o.describe(in.src))
 	}
 	t.Logf("%d variants, %d of them parse; %d excused by a known gap", len(inputs), parsed, excused)
+}
+
+// commentedSource holds a comment in each place the formatter moves one
+// from or keeps one at inside an expression: after an operand whose
+// operator starts the next line, above and after a pipe stage, and inside
+// parentheses around a pattern. commentVariants puts a second comment
+// beside each.
+const commentedSource = `fn checks(o: Option<Int>, xs: List<Int>, a: Int, b: Int) -> Bool
+    first = o // the value
+        is (Some(_) or None)
+    second = a // in the list
+        in xs
+    third = a // the low bits
+        &&& b
+    fourth = xs |> List.is_empty() // none
+        and first
+    fifth = Int.parse // as an Int
+        <Int>("1")
+    first and second // both
+        or third == 1 // or the bits
+        or fourth
+end
+
+fn stages(xs: List<Int>) -> Option<Int>
+    xs // the source
+    // doubled
+    |> Iter.map(fn x -> x * 2) // each one
+    // the first
+    // if there is one
+    |> List.first()? // or none
+    |> then fn v -> v + 1 // one more
+    |> tap fn v -> io.println(v) // shown
+    |> then? fn v -> Some(v) // kept
+    |> Some()
+end
+
+fn pattern(pair: (Int, Int), o: Option<Int>) -> Int
+    ((a // the low one
+    ), b) = pair
+    case o
+        (Some(n) // a value
+        ) -> n + a + b
+        None -> 0
+    end
+end
+
+test "rows"
+    rows = [(1, 2)]
+
+    rows // the rows
+    // each pair
+    |> subtests ((a // the low one
+    ), (b // the high one
+    )), "pair"
+        assert a < b
+    end
+end
+`
+
+// commentProbeFiles are the tracked files TestFormatKeepsACommentAtEveryToken
+// reads beside commentedSource: files of patterns, `is` tests, pipelines,
+// keyword stages, piped subtests and calls with type arguments.
+var commentProbeFiles = []string{
+	"tests/02-testing/subtests_pipe_test.nomi",
+	"tests/08-pattern-matching/is_test.nomi",
+	"tests/08-pattern-matching/or_patterns_test.nomi",
+	"tests/08-pattern-matching/try_test.nomi",
+	"tests/13-iterators-and-pipes/keyword_pipe_stages_test.nomi",
+	"tests/13-iterators-and-pipes/pipe_lambda_test.nomi",
+	"tests/13-iterators-and-pipes/pipes_test.nomi",
+	"tests/exercism/largest-series-product/largest_series_product.nomi",
+}
+
+// TestFormatKeepsACommentAtEveryToken holds the rule over commentedSource
+// and each of commentProbeFiles with one comment more, at every place
+// between two tokens (commentVariants). The random variants put a comment
+// inside an expression at one place per file, so a construct that drops the
+// comment at one of its joints, or moves it where it does not read back,
+// can go unseen for a long time; this finds it at once. A failure matching
+// a known gap is excused.
+func TestFormatKeepsACommentAtEveryToken(t *testing.T) {
+	type input struct{ name, src string }
+	var inputs []input
+	add := func(name, src string) {
+		if _, _, err := parser.ParseFile(lexer.Lex(src)); err != nil {
+			t.Fatalf("%s does not parse: %v", name, err)
+		}
+		inputs = append(inputs, input{name, src})
+		for i, v := range commentVariants(src) {
+			inputs = append(inputs, input{fmt.Sprintf("%s~comment%d", name, i), v})
+		}
+	}
+	add("commentedSource", commentedSource)
+	for _, rel := range commentProbeFiles {
+		data, err := os.ReadFile(filepath.Join("..", filepath.FromSlash(rel)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		add(rel, string(data))
+	}
+	outcomes := checkFormatAll(t, len(inputs), func(i int) (string, bool) { return inputs[i].src, false })
+	parsed, excused, failed := 0, 0, 0
+	for i, in := range inputs {
+		o := outcomes[i]
+		parsed += o.parsed
+		if len(o.failures) == 0 {
+			continue
+		}
+		if knownFormatGapFor(o.failures) != nil {
+			excused++
+			continue
+		}
+		// One input's report holds its whole text, so a cause that breaks
+		// many of them is shown a few times and counted.
+		if failed++; failed <= 5 {
+			t.Errorf("%s: %s", in.name, o.describe(in.src))
+		}
+	}
+	if failed > 5 {
+		t.Errorf("%d more variants fail", failed-5)
+	}
+	t.Logf("%d variants, %d of them parse; %d excused by a known gap", len(inputs), parsed, excused)
+	// A generator that stopped placing comments where they parse would
+	// leave this test checking nothing.
+	if parsed < len(inputs)/3 {
+		t.Errorf("of %d variants, %d parse; at least a third should", len(inputs), parsed)
+	}
 }
 
 // TestFormatKeepsMeaning checks every seed, every generated program and

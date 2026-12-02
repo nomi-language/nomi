@@ -10,7 +10,7 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
-// checkOnceShadowProject analyses entry against sibling modules (by import path)
+// checkOnceShadowProject analyzes entry against sibling modules (by import path)
 // with std, and answers every error the project reports, the unused-binding
 // check's included.
 func checkOnceShadowProject(t *testing.T, entry string, siblings map[string]string) []analysis.TypeError {

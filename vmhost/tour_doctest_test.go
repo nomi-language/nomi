@@ -5,6 +5,8 @@ import (
 	"context"
 	"fmt"
 	"github.com/nomi-language/nomi/internal/doctest"
+	"github.com/nomi-language/nomi/internal/highlight"
+	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/tourpackages"
 	"github.com/nomi-language/nomi/internal/virtualproject"
 	"github.com/nomi-language/nomi/vmhost"
@@ -14,6 +16,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -29,13 +32,24 @@ import (
 // error, or the output then the failure: doctest.Shown). A ```nomi-run no-run
 // block must compile and is not run. A `read-only:<glob>` word marks data
 // files the run must not read, and the run must read every data file not
-// marked (checkTourReads). Any other info word fails. Plain
+// marked (checkTourReads). A ```nomi-run predict block runs as any other
+// and needs the expect block its page reveals (predictErrors). A
+// ```nomi-run frame block declares a `fn main` (frameErrors). Any other
+// info word fails. Plain
 // ```nomi blocks are highlighted-only snippets.
 // Content lives in the Astro Starlight site at tour/src/content/docs/.
 //
-// A test case the VM cannot run fails the block. A block that imports a
-// tour module (`import sqlite`) runs with the module's files attached, as
-// the page runs it (tourpackages.Source).
+// A test case the VM cannot run fails the block. A block whose nomi.toml
+// names a package the tour links (`sqlite = { dir =
+// "tour_packages/sqlite" }`) runs with the package's files there, as the
+// page runs it, and a block that imports one with no such entry fails,
+// with the lines to add (tourpackages.Source). A block that draws runs on a
+// recording screen, and its expect block ends with the first frame it drew,
+// and for an animation its frame at the screen's last tick (withTourFrame),
+// its output being what it wrote at tick 0 (firstTick). A ```nomi-run lesson block is held by checkTourLesson,
+// its hints by lessonHintRefusal,
+// and a goal lesson's ```nomi-solution fence is followed by an expect
+// block holding its goal, written by the same regeneration.
 func TestTourDoctests(t *testing.T) {
 	root := filepath.Clean("../tour/src/content/docs")
 	var chapters []string
@@ -96,6 +110,14 @@ func TestTourDoctests(t *testing.T) {
 				t.Errorf("%s: a manual block's page shows its <!-- expect ... --> block until the reader runs it, so it needs one:\n%s", name, b.Code)
 				continue
 			}
+			if msg := predictErrors(b); msg != "" {
+				t.Errorf("%s: %s:\n%s", name, msg, b.Code)
+				continue
+			}
+			if msg := frameErrors(b); msg != "" {
+				t.Errorf("%s: %s:\n%s", name, msg, b.Code)
+				continue
+			}
 			if tools := b.Tools(); len(tools) > 0 {
 				t.Run(name, func(t *testing.T) {
 					if shown, ok := checkTourToolBlock(t, b, tools); ok {
@@ -113,7 +135,38 @@ func TestTourDoctests(t *testing.T) {
 			if b.HasInfo(doctest.InfoLesson) {
 				solution := lessonSolution(string(data), b)
 				bug := lessonBug(string(data), b)
-				t.Run(name, func(t *testing.T) { checkTourLesson(t, b, solution, bug) })
+				hints := lessonHintRefusal(string(data), b)
+				t.Run(name, func(t *testing.T) {
+					if hints != "" {
+						t.Fatalf("%s:\n%s", hints, b.Code)
+					}
+					record, goal := checkTourLesson(t, b, solution, bug)
+					if regenerate {
+						shownAt[chapter] = append(shownAt[chapter], tourShown{Line: b.Line, Text: record}, tourShown{Line: solution.Line, Text: goal})
+						return
+					}
+					// A goal lesson's solution records the goal, which the
+					// page draws beside the reader's picture; a lesson with
+					// tests records nothing there.
+					if goal == "" && solution.Expected != nil {
+						t.Fatalf("a lesson with tests compares no pictures, so its ```nomi-solution fence has no <!-- expect ... --> block:\n%s", solution.Code)
+					}
+					if goal != "" && solution.Expected == nil {
+						t.Fatalf("a goal lesson's ```nomi-solution fence needs a hidden <!-- expect ... --> block holding its goal, its first frame and, when it moves, its later one:\n%s\n\nit holds:\n%s", solution.Code, goal)
+					}
+					if err := doctest.CheckOutput(solution.Expected, goal); err != nil {
+						t.Fatalf("a goal lesson's solution draws another goal than its <!-- expect --> block holds:\n%s\n\n%s", solution.Code, err)
+					}
+					if record == "" && b.Expected != nil {
+						t.Fatalf("a lesson block shows nothing until the reader presses Check, so it has no <!-- expect ... --> block:\n%s", b.Code)
+					}
+					if record != "" && b.Expected == nil {
+						t.Fatalf("a lesson that draws needs a hidden <!-- expect ... --> block holding its first frame, which the page draws before any run:\n%s\n\nit holds:\n%s", b.Code, record)
+					}
+					if err := doctest.CheckOutput(b.Expected, record); err != nil {
+						t.Fatalf("a lesson's starter draws another first frame than its <!-- expect --> block holds:\n%s\n\n%s", b.Code, err)
+					}
+				})
 				continue
 			}
 			if b.HasInfo(doctest.InfoError) {
@@ -152,6 +205,99 @@ func TestTourDoctests(t *testing.T) {
 	}
 	if runnable == 0 {
 		t.Fatal("no runnable ```nomi-run blocks found under ../tour/src/content/docs")
+	}
+}
+
+// predictErrors answers what keeps a ```nomi-run predict block from being
+// one, or "": the page hides the block's recorded output or picture until
+// the reader presses Show me, so the block runs as written and has a
+// record to reveal. A lesson shows nothing before Check, an error block
+// fails, a no-run or compile-only block has no record, and a manual block
+// shows its record with a Run button; none of them is a predict block.
+func predictErrors(b doctest.Block) string {
+	if !b.HasInfo(doctest.InfoPredict) {
+		return ""
+	}
+	var clash []string
+	for _, w := range []string{doctest.InfoLesson, doctest.InfoError, doctest.InfoNoRun, doctest.InfoCompileOnly, doctest.InfoManual} {
+		if b.HasInfo(w) {
+			clash = append(clash, w)
+		}
+	}
+	if len(clash) > 0 {
+		return fmt.Sprintf("a predict block reveals what its run as written records, so it carries no %s", strings.Join(clash, " or "))
+	}
+	if b.Expected == nil {
+		return "a predict block's page reveals its <!-- expect ... --> block when the reader presses Show me, so it needs one"
+	}
+	return ""
+}
+
+// A predict block combines with none of the words that change what its
+// page shows before a run, and needs a record to reveal.
+func TestTourDoctest_APredictBlockRevealsItsRecord(t *testing.T) {
+	page := "```nomi-run predict\nfn main()\n    dbg 1\nend\n```\n<!-- expect\ndbg line 2: 1 = 1\n-->\n\n" +
+		"```nomi-run predict lesson\nx\n```\n\n```nomi-run predict error manual\nx\n```\n\n" +
+		"```nomi-run predict no-run\nx\n```\n\n```nomi-run predict compile-only\nx\n```\n\n" +
+		"```nomi-run predict\nfn main()\nend\n```\n"
+	want := []string{
+		"",
+		"a predict block reveals what its run as written records, so it carries no lesson",
+		"a predict block reveals what its run as written records, so it carries no error or manual",
+		"a predict block reveals what its run as written records, so it carries no no-run",
+		"a predict block reveals what its run as written records, so it carries no compile-only",
+		"a predict block's page reveals its <!-- expect ... --> block when the reader presses Show me, so it needs one",
+	}
+	blocks := doctest.ExtractBlocks(page, "nomi-run")
+	if len(blocks) != len(want) {
+		t.Fatalf("%d blocks, want %d", len(blocks), len(want))
+	}
+	for i, b := range blocks {
+		if got := predictErrors(b); got != want[i] {
+			t.Errorf("block %d (%v): %q, want %q", i, b.Info, got, want[i])
+		}
+	}
+}
+
+// frameErrors answers what keeps a ```nomi-run frame block from being one,
+// or "": the page mutes the block's frame, its imports and the first and
+// last lines of its `fn main` (highlight.FrameLines), so the block's entry
+// declares a `fn main`.
+func frameErrors(b doctest.Block) string {
+	if !b.HasInfo(doctest.InfoFrame) {
+		return ""
+	}
+	project, err := virtualproject.FromMarkedSource(b.Code)
+	if err != nil {
+		return "" // the run reports a block it cannot read
+	}
+	if _, main := highlight.FrameLines(project.EntrySource); !main {
+		return "a frame block mutes the first and last lines of its fn main, so it needs a fn main"
+	}
+	return ""
+}
+
+// A frame block needs a fn main, in its one file or among its files, and
+// combines with the other words.
+func TestTourDoctest_AFrameBlockHasAMain(t *testing.T) {
+	page := "```nomi-run frame\nimport std::io\n\nfn main()\n    io.println(\"hi\")\nend\n```\n\n" +
+		"```nomi-run frame predict\n// FILE: shapes.nomi\npub fn two() -> Int\n    2\nend\n\n// FILE: main.nomi\nimport shapes\n\nfn main()\n    dbg shapes.two()\nend\n```\n\n" +
+		"```nomi-run frame\nfn two() -> Int\n    2\nend\n\ntest \"two\"\n    assert two() == 2\nend\n```\n\n" +
+		"```nomi-run frame\n// FILE: shapes.nomi\npub fn two() -> Int\n    2\nend\n```\n"
+	want := []string{
+		"",
+		"",
+		"a frame block mutes the first and last lines of its fn main, so it needs a fn main",
+		"a frame block mutes the first and last lines of its fn main, so it needs a fn main",
+	}
+	blocks := doctest.ExtractBlocks(page, "nomi-run")
+	if len(blocks) != len(want) {
+		t.Fatalf("%d blocks, want %d", len(blocks), len(want))
+	}
+	for i, b := range blocks {
+		if got := frameErrors(b); got != want[i] {
+			t.Errorf("block %d (%v): %q, want %q\n%s", i, b.Info, got, want[i], b.Code)
+		}
 	}
 }
 
@@ -240,10 +386,18 @@ func tourBlockShown(t *testing.T, b doctest.Block, code, printed string) (shown,
 	// The VM, as the playground's nomiRun runs a block: one lowering
 	// serves the program and its tests. Standard error interleaves with
 	// the output, as the tour's runner shows it (cmd/nomi-wasm's nomiRun).
-	// The modules the tour links that it imports, attached as the
+	// The packages the tour links that it names, attached as the
 	// playground attaches them (tourpackages.Source).
-	src := tourpackages.Source(code)
-	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(out), vmhost.WithFileSystem(files))
+	src, err := tourpackages.Source(code)
+	if err != nil {
+		t.Fatalf("the tour does not load this block:\n%s\n\nerror:\n%s", b.Code, err)
+	}
+	// A block that draws runs on the screen of every recorded run: a few
+	// ticks of nothing held, then closed (tourpackages.Screen), watched to
+	// its last tick.
+	screen := stdcanvas.NewWatch(tourpackages.Screen(), tourpackages.ScreenTicks)
+	first := &firstTick{Watch: screen, out: out}
+	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(out), vmhost.WithFileSystem(files), vmhost.WithDisplay(first))
 	if err != nil {
 		t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", b.Code, err)
 	}
@@ -280,7 +434,82 @@ func tourBlockShown(t *testing.T, b doctest.Block, code, printed string) (shown,
 		}
 	}
 	checkTourReads(t, b, files, data, p.EmbeddedFiles())
-	return doctest.Shown(out.String()+report, failure), failure
+	// An animation's page shows, at each tick, what the program wrote at
+	// that tick (cmd/nomi-wasm's pageScreen), so its record holds what it
+	// wrote at tick 0, the frame the page starts on, and not every tick's.
+	wrote := out.String()
+	if seen, _ := screen.Seen(); seen.Later != nil && first.asked {
+		wrote = wrote[:first.at]
+	}
+	return withTourFrame(t, b, p, screen, doctest.Shown(wrote+report, failure)), failure
+}
+
+// firstTick is the recording screen of a tour block's run, noting how much
+// the program had written when it first asked for input: what it wrote at
+// tick 0.
+type firstTick struct {
+	*stdcanvas.Watch
+	out   *bytes.Buffer
+	asked bool
+	at    int
+}
+
+func (f *firstTick) NextInput() (stdcanvas.Input, bool) {
+	if !f.asked {
+		f.asked, f.at = true, f.out.Len()
+	}
+	return f.Watch.NextInput()
+}
+
+// The page's build finds a block that draws by the line that opens its
+// frame section, and a goal that moves by the line that opens its later
+// frame, which rehype-shiki.mjs spells as doctest does.
+func TestTourFrameHeadingIsThePagesOwn(t *testing.T) {
+	data, err := os.ReadFile("../tour/src/lib/rehype-shiki.mjs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, heading := range map[string]string{"FRAME_HEADING": doctest.FrameHeading, "LATER_FRAME_HEADING": doctest.LaterFrameHeading} {
+		want := "const " + name + " = " + strconv.Quote(heading) + ";"
+		if !strings.Contains(string(data), want) {
+			t.Errorf("rehype-shiki.mjs declares no `%s`, so the page would not read the frame sections the doctest writes", want)
+		}
+	}
+}
+
+// withTourFrame is what a block's expect block holds, shown and, for a
+// block that draws (its program reaches the display class), the frame
+// section with the first frame the program presented on screen, which the
+// page draws as the block's picture before any run (doctest.WithFrame), and
+// for a program still running at the screen's last tick, an animation, its
+// frame there, which tells the page to give the picture a Play button and
+// a slider. screen is the recording screen the program ran on
+// (tourpackages.Screen), watched to that tick. The page runs a block that
+// draws only on its picture's button, and gives a picture only to a block
+// with no tool.
+func withTourFrame(t *testing.T, b doctest.Block, p *vmhost.Program, screen *stdcanvas.Watch, shown string) string {
+	t.Helper()
+	if !p.Uses(vmhost.ClassDisplay, false) {
+		if slices.Contains(strings.Split(shown, "\n"), doctest.FrameHeading) {
+			t.Fatalf("the block prints %q, the line that opens a drawing block's frame section, and it draws nothing:\n%s", doctest.FrameHeading, b.Code)
+		}
+		return shown
+	}
+	if b.HasInfo(doctest.InfoManual) {
+		t.Fatalf("a block that draws runs only when the reader presses its picture's Run, so it carries no `manual`:\n%s", b.Code)
+	}
+	if len(b.Tools()) > 0 {
+		t.Fatalf("a block that draws has no tool: word, since the page gives a picture to no block whose tools run first:\n%s", b.Code)
+	}
+	seen, drew := screen.Seen()
+	frame, later := "", ""
+	if drew {
+		frame = seen.First.Text()
+	}
+	if seen.Later != nil {
+		later = seen.Later.Text()
+	}
+	return doctest.WithFrame(shown, frame, later)
 }
 
 // checkTourToolBlock holds a ```nomi-run tool:<package>/<name> block to its
@@ -320,7 +549,10 @@ func checkTourToolBlock(t *testing.T, b doctest.Block, tools []doctest.Tool) (sh
 	code := b.Code
 	var printed bytes.Buffer
 	for _, tool := range tools {
-		attached := tourpackages.Source(code)
+		attached, err := tourpackages.Source(code)
+		if err != nil {
+			t.Fatalf("the tour does not load this block:\n%s\n\nerror:\n%s", b.Code, err)
+		}
 		written, err := vmhost.ToolMarked(attached, t.TempDir(), tool.Module, tool.Name, &printed, vmhost.WithErrorOutput(&printed))
 		if err != nil {
 			t.Fatalf("tool %s/%s fails on the block:\n%s\n\noutput:\n%s\nerror: %s", tool.Module, tool.Name, b.Code, printed.String(), vmhost.FormatFailure(err))
@@ -413,8 +645,11 @@ func tourRunFailure(t *testing.T, b doctest.Block) string {
 	var embedded []string
 	defer func() { checkTourReads(t, b, files, data, embedded) }()
 	var out bytes.Buffer
-	src := tourpackages.Source(code)
-	p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(&out), vmhost.WithFileSystem(files))
+	src, err := tourpackages.Source(code)
+	if err != nil {
+		t.Fatalf("the tour does not load this block:\n%s\n\nerror:\n%s", code, err)
+	}
+	p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(&out), vmhost.WithFileSystem(files), vmhost.WithDisplay(tourpackages.Screen()))
 	if err != nil {
 		t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", code, err)
 	}
@@ -545,10 +780,15 @@ func readOnlyGlobErrors(b doctest.Block) string {
 }
 
 // tourCompileError is the error text the tour's runner (cmd/nomi-wasm's
-// nomiRun) shows for a block that does not compile, or "" when it compiles.
+// nomiRun) shows for a block that does not compile, or "" when it compiles:
+// the tour's refusal of a package the block names no entry for
+// (tourpackages.Source) is one.
 func tourCompileError(t *testing.T, code string) string {
 	t.Helper()
-	src := tourpackages.Source(code)
+	src, err := tourpackages.Source(code)
+	if err != nil {
+		return err.Error()
+	}
 	if _, _, err := vmhost.LoadMarked(src, t.TempDir()); err != nil {
 		return err.Error()
 	}

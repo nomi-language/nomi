@@ -204,7 +204,7 @@ end`
 }
 
 // `import std::iter.Iter.{loop}` restores the bare spelling — and the
-// iter-sensitivity pass must recognise the selective-import call as an
+// iter-sensitivity pass must recognize the selective-import call as an
 // iter-callback position, so `break` inside the callback stays legal.
 func TestLoop_SelectiveImportBareSpellingWithBreak(t *testing.T) {
 	src := `import std::iter.Iter.{loop}
@@ -256,7 +256,7 @@ end`
 	expectErrorContaining(t, checkWithStdlib(src), "break value type mismatch")
 }
 
-// The Map owner's callback functions are recognised like Iter's: `break`
+// The Map owner's callback functions are recognized like Iter's: `break`
 // inside Map.map_values's callback is legal, and the same `break` in a
 // function that takes no iter callback is not.
 func TestIterCallback_MapOwnerCallback(t *testing.T) {

@@ -36,10 +36,10 @@ fn render(label: String, r: Result<Time, Error>) -> Unit
 end
 
 fn main()
-    // ALL NAMED, WRITTEN BACKWARDS. Written and evaluation order are both
+    // ALL NAMED, WRITTEN BACKWARD. Written and evaluation order are both
     // minute-then-hour; slot order is hour-then-minute. So this prints
     // `eval B` before `eval A`, and a slot-order walk prints the reverse.
-    render("backwards", Time.new(minute: tick(30, "B"), hour: tick(10, "A")))
+    render("backward", Time.new(minute: tick(30, "B"), hour: tick(10, "A")))
 
     // ONE POSITIONAL, THEN TWO NAMED. Written order and slot order agree:
     // P, then second, then nanosecond.

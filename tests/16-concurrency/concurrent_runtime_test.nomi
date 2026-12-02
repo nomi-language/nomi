@@ -170,16 +170,16 @@ test "env context timeout cancels blocked channel receives"
     assert "the context in force when `main` blocked" in fault
 end
 
-// A `concurrent` block's signature behaviour is cancelling siblings when
+// A `concurrent` block's signature behavior is canceling siblings when
 // one task short-circuits, and until virtual time there was no way to
 // assert it. Causing the cascade and observing it are mutually
 // exclusive: the short-circuit exits the block, so nothing after it
-// runs, and Rule 3 stops the handle escaping to be inspected afterwards.
+// runs, and Rule 3 stops the handle escaping to be inspected afterward.
 // The only evidence is elapsed time, and a wall-clock assertion is the
 // exact kind that goes flaky under CI load.
 //
 // Under `clock Clock.Virtual` the clock only moves when every task is blocked,
-// so elapsed virtual time is a deterministic statement about behaviour.
+// so elapsed virtual time is a deterministic statement about behavior.
 // These assertions discriminate: replacing the `?` with an
 // `outcome` — so nothing short-circuits and the siblings run to
 // completion — turns the 0 into the sleep's full duration.
@@ -207,7 +207,7 @@ group "sibling cancellation is observable under a virtual clock"
         assert elapsed == 0
     end
 
-    test "cancellation reaches tasks nested inside a cancelled sibling"
+    test "cancellation reaches tasks nested inside a canceled sibling"
         before = Instant.now()
 
         outcome =

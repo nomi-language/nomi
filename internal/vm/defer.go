@@ -105,7 +105,7 @@ func (m *Machine) unwindDefers(fr *frame, v any, err error) (any, error) {
 }
 
 // invokeDeferred runs a registration under the runtime frame it was
-// registered in, and restores the activation's own afterwards. Once the
+// registered in, and restores the activation's own afterward. Once the
 // task or deadline that frame answers to has ended (rt.Frame.Ended), the
 // call runs on it with no safe point (rt.Unstoppable), so a cleanup the stop
 // unwinds through runs to its end instead of stopping at its own first call.

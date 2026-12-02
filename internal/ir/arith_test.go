@@ -25,7 +25,7 @@ type arithCase struct {
 // arithCases is every operator-and-domain combination the model admits.
 //
 // The fault column is not a restatement of the model: it is read off the
-// operations' behaviour — rt's Int and Decimal operations, and the VM's
+// operations' behavior — rt's Int and Decimal operations, and the VM's
 // arithmetic over them — operator by operator.
 func arithCases() []arithCase {
 	exact := ir.IntArith(ir.OverflowExact)
@@ -184,7 +184,7 @@ func TestArith_ThereIsNoDeliveryFieldAnywhere(t *testing.T) {
 	}
 	t.Logf("%d identifiers declared in package ir", len(names))
 
-	// The rejected design, and its neighbours. A field or method whose name
+	// The rejected design, and its neighbors. A field or method whose name
 	// contains any of these is a consumer's control flow smuggled into the
 	// representation.
 	for _, banned := range []string{"trap", "panic", "boxed", "throw", "delivery"} {

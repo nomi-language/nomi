@@ -30,7 +30,7 @@ import (
 // # Why this is not a semantics change
 //
 // The dictionary and a monomorphized instance are required to agree on
-// OBSERVABLE BEHAVIOUR, which the golden records check, rather than on
+// OBSERVABLE BEHAVIOR, which the golden records check, rather than on
 // mechanism.
 //
 // # COUNTEREXAMPLE: why monomorphization cannot be the ONLY mechanism

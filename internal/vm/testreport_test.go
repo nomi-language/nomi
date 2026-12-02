@@ -206,7 +206,7 @@ func reportFiles(path string) []string {
 //     entry (reportFiles), as vmhost.LoadMarked loads it. So the cases run
 //     through Machine.RunCases and one rt.TestReporter reports them all,
 //     as the playground's Program.Cases does.
-//  3. A CASE IS LABELLED BARE. The playground calls `rep.Result(c.Name, …)`
+//  3. A CASE IS LABELED BARE. The playground calls `rep.Result(c.Name, …)`
 //     with no path, because a block has no file a reader could open.
 //
 // A TOUR RECORD'S N IS A FLAG, NOT A COUNT: `runTourBlock`'s set records 1
@@ -288,20 +288,16 @@ func vmLowerTests(path string) (*irbuild.Program, *irbuild.Result, *ir.Module, s
 }
 
 // vmTestMachine is the machine path's cases run on, over mods with mod as
-// the entry, writing to out: with the program's locales, and a tour block's
-// data files, which its tests read as its run does (tourFiles).
+// the entry, writing to out: with the program's locales, and as a tour
+// block runs (asTourBlock).
 func vmTestMachine(prog *irbuild.Program, path string, mod *ir.Module, mods []*ir.Module, out io.Writer) *vm.Machine {
-	m := vm.NewProgram(mod, mods, out).WithLocaleData(programLocales(prog))
-	if files := tourFiles(path); files != nil {
-		m = m.WithFiles(files)
-	}
-	return m
+	return asTourBlock(vm.NewProgram(mod, mods, out).WithLocaleData(programLocales(prog)), path)
 }
 
 // reportCases is the number of cases a report's `test result:` line counts,
 // passed, failed and blocked summed, or 0 when it has none.
 func reportCases(report string) int {
-	m := reportSummary.FindStringSubmatch(reportColour.ReplaceAllString(report, ""))
+	m := reportSummary.FindStringSubmatch(reportColor.ReplaceAllString(report, ""))
 	if m == nil {
 		return 0
 	}
@@ -315,7 +311,7 @@ func reportCases(report string) int {
 
 var (
 	reportSummary = regexp.MustCompile(`(?m)^test result: \S+\. (\d+) passed, (\d+) failed(?:, (\d+) blocked)?$`)
-	reportColour  = regexp.MustCompile("\x1b\\[[0-9;]*m")
+	reportColor   = regexp.MustCompile("\x1b\\[[0-9;]*m")
 )
 
 // vmReportSubsetOf runs every report-shaped record and returns the engine's

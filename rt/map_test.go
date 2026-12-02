@@ -13,7 +13,7 @@ import (
 //
 // A golden file records whatever the implementation printed, so a map that was
 // wrong in a consistent way would be recorded wrong. Every expectation below
-// is therefore spelled out, and the ones taken from observed program behaviour
+// is therefore spelled out, and the ones taken from observed program behavior
 // name the `nomi run` output they were taken from.
 
 // stringKeys is the key pair for a `Map<String, _>`.
@@ -765,7 +765,7 @@ func TestStructuralHashLaw(t *testing.T) {
 
 // TestMapProjectionsAreInInsertionOrder is the rt-side guard for MapKeys,
 // MapValues and MapMapValues. A MapKeys that consed forward would answer every
-// list backwards, and no other rt test would notice.
+// list backward, and no other rt test would notice.
 //
 // The other map tests go through FormatMap or MapEqual. Rendering agrees with
 // a reversed extraction because it never calls one, and equality is

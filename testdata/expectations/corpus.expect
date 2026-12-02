@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 747
-declared-cases 4260
+records 750
+declared-cases 4304
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -315,9 +315,9 @@ T
 C 02-testing/fs_disk_test.nomi
 E 0
 N 9
-H 3e41e6ca326cd4cce5df400dc8743d4da83e02d7690d42766a1528b46e361ec2
+H 6e9c324581ef471e8627ce78cbb4684fefe94f2192d8556b3117008a186db794
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: the disk keeps the rules the sandbox models
-T ok <root>/tests/02-testing/fs_disk_test.nomi :: a temporary directory is gone afterwards
+T ok <root>/tests/02-testing/fs_disk_test.nomi :: a temporary directory is gone afterward
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: each write mode
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: a writer buffers until it closes, and a reader reads it back
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: a discarded atomic writer leaves the old file and nothing beside it
@@ -1900,6 +1900,20 @@ T ok <root>/tests/10-generics-and-type-wrappers/bounds_test.nomi :: interface bo
 T ok <root>/tests/10-generics-and-type-wrappers/bounds_test.nomi :: interface-bound aliases name reusable bound conjunctions
 T test result: ok. 2 passed, 0 failed
 T
+C 10-generics-and-type-wrappers/case_narrowing_test.nomi
+E 0
+N 8
+H 528410349487475330ccb08397d75846481c352f553576c63664175ad4f4e33f
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: a collection pattern narrows the case's subject
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: a literal pattern narrows the case's subject
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: an as name has what its pattern proves
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: an arm after a guarded arm knows nothing of it
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: a pattern that takes some values that hold something proves nothing where it fails
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: a subject that is no binding is not narrowed
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: a name the pattern binds keeps its type
+T ok <root>/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi :: a name with no pattern of its own is not narrowed
+T test result: ok. 8 passed, 0 failed
+T
 C 10-generics-and-type-wrappers/collection_subtypes_test.nomi
 E 0
 N 8
@@ -2052,6 +2066,32 @@ T ok <root>/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi :: a comp
 T ok <root>/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi :: arithmetic keeps the std numeric subtypes where they hold
 T test result: ok. 7 passed, 0 failed
 T
+C 10-generics-and-type-wrappers/subtype_base_forms_test.nomi
+E 0
+N 20
+H 6dfe4ef391949249523b8efce4e45bbb28958a553fede09db17238db4f4ad57b
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a list, vector, set or map takes the named literal
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: the empty forms build the empty collection
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a generic subtype's named literal takes its arguments from its elements or its position
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: std's non-empty collections take the named literal
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a struct reads its fields and matches as the struct
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of an enum matches by the enum's variants
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a String and of a distinct type matches as its base
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a collection names itself in front of a bracket or brace pattern
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a tuple is its tuple literal and its call form
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a tuple is taken apart by a tuple pattern
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a tuple of tuples, a list and a struct checks its rule
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a type is written as the type's literal
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a type names itself in front of the type's patterns
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a type with a rule over a type takes that type's literal
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a type's call form is a literal as an element, a key, a value and a field
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a struct takes the struct's literal
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a validated struct and of a generic struct takes the literal
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of an enum takes the enum's variants
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a struct literal and a variant are literals as a part of a literal
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi :: a subtype of a struct names itself in front of a brace pattern
+T test result: ok. 20 passed, 0 failed
+T
 C 10-generics-and-type-wrappers/subtype_joins_test.nomi
 E 0
 N 6
@@ -2078,6 +2118,28 @@ N 0
 H 4a9558ae96714e2bda72f4f2175d6a93b809c81bdbf8c7f736043c27a0fa2769
 T --- stderr ---
 T nomi run: <root>/tests/10-generics-and-type-wrappers/subtype_modules/units.nomi declares no `fn main`, so there is no program to run
+T
+C 10-generics-and-type-wrappers/subtype_pattern_test.nomi
+E 0
+N 16
+H 38e6ab5f955944e12a24360f52d99c0f1377f5c3b03e77e57fc27d95b1371d63
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a subtype's pattern tests its rule
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: it nests, and takes as, or and a guard
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: two tests of one value make an intersection
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a subtype of a collection, a String and an enum
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a failed test of a range proves the other side
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: over a value of the subtype it always matches
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: it binds the value as the subtype, whatever the value's type
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: an is test narrows as its pattern does
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a call of a subtype's rule narrows to it
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a user's subtype of a collection holds something where a check proves it
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a pattern that tests needs another arm
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a binding that tests needs an else
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: the name is a subtype of the value's base
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a validated type's pattern takes apart only its own values
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a test that failed proves nothing of a rule that is no range
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi :: a function that calls the rule narrows nothing
+T test result: ok. 16 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/subtype_rules_test.nomi
 E 0
@@ -4136,7 +4198,7 @@ T
 C 16-concurrency/concurrent_runtime_test.nomi
 E 0
 N 8
-H 70649c9e762a604cda9f778fc2084ee857c2036a23e4cee978de2ccec8bac651
+H 3447095de3277a0441d85b4a5c48ed35bd53eee1feb33be821390c947c707d7c
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: unbuffered send and receive meet across two tasks
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: producer consumer pipeline drains after channel close
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: parallel sleepers complete inside concurrent block
@@ -4144,7 +4206,7 @@ T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: failed task can
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: nested concurrent blocks observe parent cancellation
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: env context timeout cancels blocked channel receives
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / a short-circuit cancels its siblings instead of waiting for them
-T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / cancellation reaches tasks nested inside a cancelled sibling
+T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / cancellation reaches tasks nested inside a canceled sibling
 T test result: ok. 8 passed, 0 failed
 T
 C 16-concurrency/jobs/app.nomi
@@ -4156,14 +4218,14 @@ T
 C 16-concurrency/jobs/jobs_test.nomi
 E 0
 N 9
-H 48e13224645a76c725900a6e767b86b460a5c14e77b5164818c908371caa3508
+H 804e40e90ccf49bd8286a81a44313e502989ec53dd390a75cc41a7b9e1211f7c
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / it runs a job enqueued after it starts
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / it runs a job enqueued before it starts
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a completed job is marked completed
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a retry waits its backoff with the attempt counted
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a discard is final
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a trap is a retry that names the trap
-T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a job past its timeout is cancelled and retried
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a job past its timeout is canceled and retried
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / two handlers of one kind are an error, and nothing starts
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker with a start rate / it starts no more jobs a second than its rate
 T test result: ok. 9 passed, 0 failed
@@ -4209,7 +4271,7 @@ T
 C 16-concurrency/select_test.nomi
 E 0
 N 14
-H 627a155c49a2e8b2c846abc08736177b07ebf2929688a42b84a7961d347d6755
+H e9079dcd16bc19d9e200c983875f4e8558a4f6486135a0ef3867edcd9e9ae4cd
 T ok <root>/tests/16-concurrency/select_test.nomi :: the first listed ready arm wins
 T ok <root>/tests/16-concurrency/select_test.nomi :: arms over channels of different element types share one result
 T ok <root>/tests/16-concurrency/select_test.nomi :: a closed channel is ready with None, a send on one with ChannelClosed
@@ -4221,7 +4283,7 @@ T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock
 T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / a value that arrives first beats the timer
 T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / the shorter of two timers fires
 T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / receive_within waits out its duration
-T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / a task waiting in a select is cancelled with its block
+T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / a task waiting in a select is canceled with its block
 T ok <root>/tests/16-concurrency/select_test.nomi :: rotating the arms serves both channels
 T ok <root>/tests/16-concurrency/select_test.nomi :: an arm takes named arguments, in any order
 T test result: ok. 14 passed, 0 failed
@@ -4244,36 +4306,36 @@ T
 C 16-concurrency/supervisors/supervisors_test.nomi
 E 0
 N 7
-H 4565794290142a6ee032b98f6c3dd955f9db9e45bad3206a719fc68be6370b52
+H 4fba9f9b12ceb2a845f8ed745acd4efcaf8d6462f605060a1e938577cd1bb50d
 T ok <root>/tests/16-concurrency/supervisors/supervisors_test.nomi :: named task groups / work outlives the call that started it
 T ok <root>/tests/16-concurrency/supervisors/supervisors_test.nomi :: named task groups / a failure nobody awaits still goes somewhere
 T ok <root>/tests/16-concurrency/supervisors/supervisors_test.nomi :: named task groups / a batch is bounded by the group's own limit
 T ok <root>/tests/16-concurrency/supervisors/supervisors_test.nomi :: named task groups / the handles a batch returns can be awaited on their own
-T ok <root>/tests/16-concurrency/supervisors/supervisors_test.nomi :: named task groups / cancelling one grouped task leaves the rest alone
-T ok <root>/tests/16-concurrency/supervisors/supervisors_test.nomi :: named task groups / a cancelled task reports Cancelled rather than Completed
+T ok <root>/tests/16-concurrency/supervisors/supervisors_test.nomi :: named task groups / canceling one grouped task leaves the rest alone
+T ok <root>/tests/16-concurrency/supervisors/supervisors_test.nomi :: named task groups / a canceled task reports Canceled rather than Completed
 T ok <root>/tests/16-concurrency/supervisors/supervisors_test.nomi :: named task groups / a spawn in an assertion's subject
 T test result: ok. 7 passed, 0 failed
 T
 C 16-concurrency/task_helpers_test.nomi
 E 0
 N 19
-H 1c663f0b6fa98ceeecf1db3d51a5e7e65db39b0fa24db141bcb6c059ef269743
+H 2b0235dd1eddcc3648eb0ef5d37a6c7baa3749b4fd018defd5c718e990f7c181
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.try_await_all / every Ok answers in the order of the tasks
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.try_await_all / the first Err to finish answers, not the first in the list
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.try_await_all / an Err cancels the tasks still running and waits for them
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.try_await_all / no tasks is Ok with no values
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.try_await_all / a task that traps stops the wait with its fault
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / the first body to finish answers
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / the losers are cancelled and waited for
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / the losers are canceled and waited for
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / a body that traps first ends the race with its fault
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / a loser is cancelled before it can trap
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / cancelling the caller cancels every body
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / a loser is canceled before it can trap
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / canceling the caller cancels every body
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.within / a body that finishes in time answers Ok
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.within / a wait that runs out answers TimedOut and stops the body
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.within / a body that traps in time ends the call with its fault
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.every / a quick job runs on the interval
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.every / the wait starts when the job ends
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.every / cancelling the caller stops the wait at once
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.every / canceling the caller stops the wait at once
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: timer.every / a job that traps ends every with its fault
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Receiver.iter / a walk reads each value as it arrives, until the channel closes
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Receiver.iter / a consumer that stops early leaves the rest on the channel

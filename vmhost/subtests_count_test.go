@@ -9,7 +9,7 @@ import (
 )
 
 // subtestsCountReport runs src's tests as `nomi test` reports them, with no
-// colour, and answers the cases and the report.
+// color, and answers the cases and the report.
 func subtestsCountReport(t *testing.T, src string) ([]vmhost.CaseResult, string) {
 	t.Helper()
 	t.Setenv("NOMI_COLOR", "never")

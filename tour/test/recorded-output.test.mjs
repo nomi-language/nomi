@@ -2,10 +2,10 @@
 // shows the output its expect block records, and the reader's first edit
 // runs it. A manual block's panel says the output is recorded, and only its
 // Run button runs it. A block with no record (```nomi-run no-run) runs on
-// load.
+// load. A predict block shows its record and picture only on Show me.
 //
 // The first test holds rehype-shiki.mjs to carrying the expect block into
-// the page. The second loads tour-client.mjs into headless Chrome over the
+// the page. The others load tour-client.mjs into headless Chrome over the
 // DevTools protocol, with a fake run worker that records what the page
 // asks of it. It needs the staged assets in public/nomi/
 // (scripts/build-tour-wasm.sh) and Chrome (NOMI_CHROME names its binary),
@@ -18,7 +18,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import rehypeShiki from "../src/lib/rehype-shiki.mjs";
-import { TOUR, findChrome, openPage, serve } from "./chrome.mjs";
+import { TOUR, built, fence, findChrome, openPage, serve } from "./chrome.mjs";
 
 function runBlock(meta, after) {
   const pre = {
@@ -65,7 +65,55 @@ test("the build carries each block's expect block into the page", async () => {
   const noRun = runBlock("no-run", [{ type: "element", tagName: "p", properties: {}, children: [] }]);
   await transform(noRun.tree);
   assert.equal(recordedSpan(noRun.pre), null, "a no-run block has no record and runs on load");
+  assert.equal(frameSpan(plain.pre), null, "a block that draws nothing carries no frame");
+  assert.equal(plain.pre.properties.dataNomiDraws, undefined);
+
+  // A block that draws: its record's frame section, from the last
+  // `first frame:` line, is its first frame, carried apart from its output.
+  const draws = runBlock("", [
+    { type: "comment", value: " expect\nfirst frame: is printed\nok a test\nfirst frame:\nSave\nRestore\n" },
+  ]);
+  await transform(draws.tree);
+  assert.equal(draws.pre.properties.dataNomiDraws, "1");
+  assert.equal(recordedSpan(draws.pre), "first frame: is printed\nok a test");
+  assert.equal(frameSpan(draws.pre), "Save\nRestore");
+
+  const predict = runBlock("predict", [{ type: "comment", value: " expect\nx < y\n" }]);
+  await transform(predict.tree);
+  assert.equal(predict.pre.properties.dataNomiPredict, "1");
+  assert.equal(recordedSpan(predict.pre), "x < y", "a predict block carries the record Show me reveals");
+
+  const blank = runBlock("lesson", [{ type: "comment", value: " expect\nfirst frame:\n" }]);
+  await transform(blank.tree);
+  assert.equal(blank.pre.properties.dataNomiDraws, "1", "a lesson that draws records only its frame");
+  assert.equal(recordedSpan(blank.pre), "");
+  assert.equal(frameSpan(blank.pre), "");
+
+  // A goal lesson's solution records its first frame, the goal, which its
+  // hidden wrapper carries; a lesson with tests has none.
+  const solution = (after) => {
+    const pre = {
+      type: "element",
+      tagName: "pre",
+      properties: {},
+      children: [{ type: "element", tagName: "code", properties: { className: ["language-nomi-solution"] }, children: [{ type: "text", value: "fn main()\nend\n" }] }],
+    };
+    const tree = { type: "root", children: [pre, { type: "text", value: "\n" }, ...after] };
+    return { tree, wrapper: () => tree.children[0] };
+  };
+  const goal = solution([{ type: "comment", value: " expect\nfirst frame:\nSave\nRestore\n" }]);
+  await transform(goal.tree);
+  assert.equal(goal.wrapper().properties.dataNomiSolution, "");
+  assert.equal(goal.wrapper().properties.dataNomiGoal, "Save\nRestore");
+  const tested = solution([]);
+  await transform(tested.tree);
+  assert.equal(tested.wrapper().properties.dataNomiGoal, undefined, "a lesson with tests has no goal");
 });
+
+function frameSpan(pre) {
+  const span = pre.children.find((c) => c.tagName === "span" && "dataNomiFrame" in (c.properties || {}));
+  return span ? span.children.map((c) => c.value).join("") : null;
+}
 
 // The page: a single-file manual block, a multi-file manual error block
 // that stops while it runs, a block that is not manual, one with no record
@@ -97,6 +145,7 @@ window.Worker = class {
       if (m.op === "sem") send({ id: m.id, op: "sem", semtokens: tokens });
       else if (m.op === "format" || m.op === "formatTestBody") send({ id: m.id, op: "format", output: m.source, error: "" });
       else if (m.op === "hover") send({ id: m.id, op: "hover", markdown: "" });
+      else if (m.op === "still") return;
       else {
         const finish = () => {
           send({ id: m.id, kind: "sem", semtokens: tokens });
@@ -126,15 +175,7 @@ window.Worker = class {
 }
 </code><span hidden data-nomi-recorded>recorded &lt;one&gt;
 second line</span></pre>
-<pre class="nomi-tour" data-nomi-manual="1" data-nomi-expect="error"><code class="language-nomi-run">// FILE: main.nomi
-fn main() {
-    io.print("two")
-}
-
-// FILE: notes.txt
-two
-</code><span hidden data-nomi-recorded>two
-error: boom</span></pre>
+${await built(fence("nomi-run", "manual error", '// FILE: main.nomi\nfn main() {\n    io.print("two")\n}\n\n// FILE: notes.txt\ntwo', "two\nerror: boom"))}
 <pre class="nomi-tour"><code class="language-nomi-run">fn main() {
     io.print("three")
 }
@@ -379,6 +420,85 @@ test("a run in flight shows its status, and a fast one shows none", async (t) =>
     assert.deepEqual(edits.early, { status: null, announced: "", dimmed: false, button: null });
     assert.deepEqual(edits.slow, { status: "Loading Nomi…", announced: "Loading Nomi…", dimmed: true, button: null });
     assert.deepEqual(edits.after, { status: null, announced: "", dimmed: false, button: null });
+  } finally {
+    await page?.close();
+    server.close();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
+
+// The page: a predict block, and a predict block that draws, whose picture
+// is its recorded frame.
+const PREDICT_PAGE = PAGE.replace(
+  /<body>[\s\S]*<\/body>/,
+  `<body>
+<pre class="nomi-tour" data-nomi-predict="1"><code class="language-nomi-run">fn main() {
+    io.print("four")
+}
+</code><span hidden data-nomi-recorded>four</span></pre>
+<pre class="nomi-tour" data-nomi-predict="1" data-nomi-draws="1"><code class="language-nomi-run">fn main() {}
+</code><span hidden data-nomi-recorded></span><span hidden data-nomi-frame>Save
+Restore</span></pre>
+</body>`,
+);
+
+test("a predict block asks first, and Show me reveals its record and picture", async (t) => {
+  const chrome = findChrome();
+  if (!chrome) return t.skip("no Chrome; NOMI_CHROME names its binary");
+  if (!existsSync(join(TOUR, "public/nomi/web-tree-sitter.js"))) {
+    return t.skip("public/nomi/ is not staged; run scripts/build-tour-wasm.sh");
+  }
+  const server = await serve(PREDICT_PAGE);
+  const profile = mkdtempSync(join(tmpdir(), "nomi-tour-chrome-"));
+  let page = null;
+  try {
+    page = await openPage(chrome, `http://127.0.0.1:${server.address().port}/`, profile);
+    const state = `widgets().map((w) => ({
+        predicting: w.querySelector(".nomi-out-panel").classList.contains("is-predicting"),
+        prompt: w.querySelector(".nomi-predict p")?.textContent ?? null,
+        button: w.querySelector(".nomi-predict button")?.textContent ?? null,
+        readOnly: w.querySelector("textarea").readOnly,
+        out: panel(w).out,
+      }))`;
+    const before = await page.evaluate(`(async () => {${IN_PAGE}
+      await waitFor("the two blocks", () => widgets().length === 2 && sems().length === 2);
+      await new Promise((r) => setTimeout(r, 300));
+      return { blocks: ${state}, stills: window.posted.filter((m) => m.op === "still").length, runs: runs().length };
+    })()`);
+    const asked = { predicting: true, prompt: "What will this do? Decide, then look.", button: "Show me", readOnly: true };
+    assert.deepEqual(before, {
+      blocks: [
+        { ...asked, out: "four\n" },
+        { ...asked, out: "(no output)" },
+      ],
+      stills: 0,
+      runs: 0,
+    }, "the panels hold their records behind the question, the picture is not drawn, and nothing runs");
+
+    const after = await page.evaluate(`(async () => {${IN_PAGE}
+      for (const w of widgets()) w.querySelector(".nomi-predict button").click();
+      const focused = document.activeElement === widgets()[1].querySelector(".nomi-out-panel");
+      await waitFor("the picture", () => window.posted.some((m) => m.op === "still"));
+      return { blocks: ${state}, focused, stills: window.posted.filter((m) => m.op === "still").map((m) => m.frame) };
+    })()`);
+    const shown = { predicting: false, prompt: null, button: null, readOnly: false };
+    assert.deepEqual(after, {
+      blocks: [
+        { ...shown, out: "four\n" },
+        { ...shown, out: "(no output)" },
+      ],
+      focused: true,
+      stills: ["Save\nRestore"],
+    }, "Show me reveals the record, draws the picture, gives the editor back and moves focus to the panel");
+
+    const edited = await page.evaluate(`(async () => {${IN_PAGE}
+      const ta = widgets()[0].querySelector("textarea");
+      ta.value = ta.value + " ";
+      ta.dispatchEvent(new Event("input"));
+      await waitFor("the edit's run", () => panel(widgets()[0]).out.startsWith("ran"));
+      return panel(widgets()[0]).out;
+    })()`);
+    assert.equal(edited, "ran 35\n", "after Show me the block runs as the reader edits it");
   } finally {
     await page?.close();
     server.close();

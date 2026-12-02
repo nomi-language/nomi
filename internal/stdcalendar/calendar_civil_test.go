@@ -76,7 +76,7 @@ func TestTimeWrapsWhereNaiveDateTimeRollsOver(t *testing.T) {
 		t.Errorf("the two paths disagree on the time of day: %+v vs %+v", got, tod)
 	}
 
-	// BACKWARDS, and this block exists because a mutation escaped without it.
+	// BACKWARD, and this block exists because a mutation escaped without it.
 	// Deleting the `if total < 0` correction in TimePlusDuration left THIS
 	// PACKAGE'S ENTIRE SUITE GREEN — the irbuild fixture's `tod_wraps_back` row
 	// caught it, and this package's own pins did not,
@@ -133,7 +133,7 @@ func TestDateCivilRungsClampThroughOneImplementation(t *testing.T) {
 			DatePlusYears(rt.Date{Year: rt.SmallInt(2024), Month: 2, Day: 29}, rt.SmallInt(4)), rt.Date{Year: rt.SmallInt(2028), Month: 2, Day: 29}},
 		{"days cross a year boundary",
 			DatePlusDays(rt.Date{Year: rt.SmallInt(2026), Month: 12, Day: 30}, rt.SmallInt(5)), rt.Date{Year: rt.SmallInt(2027), Month: 1, Day: 4}},
-		{"negative days cross backwards",
+		{"negative days cross backward",
 			DatePlusDays(rt.Date{Year: rt.SmallInt(2026), Month: 1, Day: 1}, rt.SmallInt(-1)), rt.Date{Year: rt.SmallInt(2025), Month: 12, Day: 31}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

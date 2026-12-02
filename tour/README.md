@@ -15,9 +15,10 @@ make start-tour
 
 Open <http://localhost:4321/>.
 
-Use Node 22 or newer. The repository `Makefile` prepends Homebrew's Node 22
-path by default on macOS; in other environments, make sure `node` and `npm`
-already point at Node 22+.
+Use Node 22.23.4 or newer, the oldest Node Astro 7 runs on. The repository
+`Makefile` prepends Homebrew's Node 22 path by default on macOS; in other
+environments, make sure `node` and `npm` already point at Node 22.23.4 or
+newer.
 
 ## Production Build
 
@@ -74,9 +75,16 @@ block holds them, and the page asks the worker only for the analyzer's
 tokens. The build carries the expect text in the page beside the block's
 code (`src/lib/rehype-shiki.mjs`, empty for a block with no expect block).
 The reader's first edit runs the block. A `manual` block runs only on its
-Run button, labelled "Recorded output. Press Run to run it." until then. A
+Run button, labeled "Recorded output. Press Run to run it." until then, and
+a block that draws runs only on its picture's button, Play for an
+animation. A
 `no-run` block runs when it scrolls into view, as a stdlib reference example
-does. The panel shows the record as a run's output. An error block's record
+does. A `predict` block (`data-nomi-predict`) holds its panel, the record
+and a block's picture, behind "What will this do? Decide, then look." and
+a Show me button, with its editors read-only, until the reader presses the
+button (`holdForPrediction`); then it is an ordinary block, and a block
+that draws draws its recorded frame only then. The panel shows the record
+as a run's output. An error block's record
 whose first line names a file, line and column is a compile error, shown
 under the heading "Didn't compile" with no output. Any other is a run that
 stopped: its failure is its last line, or its last two when the last is
@@ -86,8 +94,184 @@ vmhost's `recordedFailure` mirrors. After an edit, the run's answer names
 the stage that failed (`compile`, `run` or `tests`, from `cmd/nomi-wasm`),
 and the panel shows it the same way; `TestTourWasmAnswersTheTourBlocks`
 holds each error block's stage to its record's shape.
+A run that printed nothing and did not fail marks the panel `is-silent`
+(`showOutput`, and the static view for an empty record), and under a
+picture a silent panel shows no Output section (`tour.css`).
 `astro.config.mjs` passes a hash of `rehype-shiki.mjs` as the plugin's
 option, so an edit to it clears Astro's cache of rendered pages.
+
+**Frame lines.** A `frame` block (`data-nomi-framed`) mutes the lines
+every program has: its imports, the line that opens `fn main` and the line
+of main's `end`. The wasm finds them in the parsed file
+(`highlight.FrameLines`) and answers them with the tokens, `{ tokens,
+frame }` from `nomiSemTokens`, and per tab from `nomiSemTokensIn`, which the
+worker posts with its `sem` message. `editorLayer` in
+`src/lib/tour-client.mjs` gives each character of those lines the class
+`nomi-frame` (`render`'s `frameLines`), which `tour.css` draws at
+`--tour-frame`'s opacity, the least that keeps the line's keywords, names
+and types at 3:1 against the editor's background. Between answers, and
+while the code does not parse (a frame of null), it keeps the last answer's
+lines, carried onto the edited text by the lines before and after the edit
+(`carryLines`), and the line the cursor is on is never muted.
+`prehighlight.mjs` mutes them in the built page and bakes the answer into
+the block's `<pre>` (`data-nomi-frame-lines`; a static view's `<pre>` keeps
+`data-nomi-framed` for it), so the editor mutes them from its
+first paint; under `astro dev` a block shows them unmuted until the worker
+answers. A frame lesson's solution mutes its frame too, asking the worker
+when the page has not baked it.
+
+**Blocks that draw.** A block whose expect block has a `first frame:`
+section draws: `rehype-shiki.mjs` marks it `data-nomi-draws` and carries
+the frame's text beside the record. A section that ends with a `later
+frame:` line, the frame the program showed at the recording screen's last
+tick, marks an animation, a program still running then
+(`data-nomi-animates`). `drawingStage` in `tour-client.mjs`
+puts a picture in its output panel, a canvas shaped like the stage the
+frame's first line names, as wide as the panel and sized in device
+pixels. Before any run the
+worker draws the recorded frame on it (`nomiStill`, the Go display the
+program draws with, reading the frame's text). The picture's button
+hands a fresh canvas to the worker as an `OffscreenCanvas` (`{ op:
+"draw", pictures }`, each picture `{ id, source, canvas }`). `nomiDraw`
+starts each picture's program on its own goroutine, all on one clock
+(`stdcanvas.Clock`), and returns, and each run's end arrives as a plain
+run's answer, its tests' report included. One block's pictures run at a
+time. While the canvas has focus every key but Escape reaches the
+program (`{ op: "display", id }`), and the keys that scroll the page do not
+scroll it unless Ctrl, Cmd or Alt is held; Escape and leaving it give the
+keys back, and leaving it lets go of every key and the button. A click
+focuses it, and the pointer and its main button are the program's. An
+edit, or another block's pictures starting, ends the run, leaving its
+last frame.
+
+Every picture has a coordinate grid over its canvas (`stageGrid`): a
+faint line at each multiple of 100 inside the stage, the two through the
+origin a little stronger, numbered along the bottom edge for x and the
+left edge for y, with the origin at the center and y growing up
+(`gridLines` and `stagePoint` in `src/lib/highlight.mjs`). The page draws
+it, not the program, so the canvas, the worker, recorded frames and a
+goal lesson's comparison never see it. It is HTML laid in the canvas's
+grid cell at the canvas's size, so it scales with the canvas, the large
+view included, and follows the stage the frame names. Its lines and
+numbers are white at low opacity, blended by difference
+(`mix-blend-mode`), which keeps them faint but visible on a black, a
+white or a saturated picture; on a mid-gray one they all but vanish. It
+takes no pointer events. While the grid shows, the picture's heading
+reads the point under the pointer, `x 120, y -80`, and nothing while the
+pointer is elsewhere (`pointerPlace`); it listens on the picture, so the
+program's own listeners keep every event, and it takes only the title's
+spare room. A Grid button, an icon, in the heading of each picture but a goal
+lesson's goal turns the grid and the readout off and on for every picture
+on the page (the root's `nomi-grid-off` class and each button's
+`aria-pressed`). The grid is on until the reader turns it off, and the
+page keeps that choice in `localStorage` (`nomi-grid`); a page whose
+storage throws keeps it for the page. `test/picture-grid.test.mjs` holds
+the client to this.
+
+A still picture's button is Run. It reads Stop once the program has run
+for 400 ms (`STOP_AFTER_MS`), so a picture that is drawn and done never
+shows it, and a click ends a run in flight whatever the button reads. An animation has a time control under its canvas
+instead (`timeControl`), there from the start and in the static view of a
+block of several files: one button, a slider, and the tick of the frame
+shown ("tick 0"). The worker reports each frame drawn with its tick
+(`{ kind: "frame", tick }`). The button reads Play: it starts the program,
+then reads Pause while the program goes. Pause holds the program
+(`pause()` among the `display` calls) and reads Play until the reader
+lets it go on (`resume()`). The slider sets the program's time
+(`seek(tick)`): the display runs the program again from its start when
+the tick is earlier, passes the ticks up to it at once with the input
+this run saw at each, draws that tick's frame alone and holds the program
+there (internal/stdcanvas package doc, "Seeking"); before the program has
+started, the slider starts it held at that tick. One seek is out at a
+time: while it waits for its frame the control shows the newest tick the
+slider asked for, and only that one is sent next. The slider spans
+`TIME_SPAN_TICKS`, 1000, or reaches the furthest tick the run has shown
+when that is later, and its arrow keys step one tick. An animation has no Stop: after
+an edit ends its run the control stays at the tick shown, and the next
+Play starts the program from tick 0. While the canvas is out of the
+window or the page is hidden, the page pauses the program too, and it
+goes on from where it was when the canvas is in sight again, unless the
+reader paused it. The page gives the first frame and the tests the run
+budget, and between frames `FRAME_BUDGET_MS`, past which it replaces the
+worker and says the program stopped responding. No budget runs while the
+program is paused or held by a seek, and the one it was in starts again
+whole when it goes on.
+
+An animation's output panel shows what its program wrote at the tick on
+screen: from the answer of that tick's input up to its frame, and for tick
+0 everything before the first frame. The Go side keeps the run's output a
+tick at a time (`pageScreen.NextInput` in `cmd/nomi-wasm/draw.go`) and hands
+each frame drawn its tick's output, so the frame of a tick a seek asked for
+comes with that tick's output alone, not the replayed ticks'. The worker
+adds it to the frame's message only when it is not the output it sent last
+(`{ kind: "frame", tick, output }`), and the page renders it only when it
+is not what the panel shows. Once the run has printed anything the panel
+stays in place, empty at a tick with no output, through the run's end,
+whose output is its last tick's and what came after; a run that never
+prints leaves it silent. A still picture's panel shows the run's output
+when it ends, and a goal lesson's shows only the reader's program's.
+
+A lesson that draws and has tests checks its
+tests alone (`nomiRun`'s mode `tests`). A goal lesson, one with no tests,
+gets a second picture, "Goal", beside its own, "Yours" (`.nomi-goal-pair`
+in `tour.css`): `rehype-shiki.mjs` carries the frame section after its
+` ```nomi-solution ` fence as the solution's `data-nomi-goal`, and the
+worker draws it as it draws any recorded frame. A goal that moves ends
+that section with a `later frame:` line and the frame the solution showed
+at the recording screen's last tick, which the solution carries as
+`data-nomi-goal-later`. A goal lesson has no Check. A goal that stands
+still leaves the Run on "Yours" its one button. A goal that moves gives
+the pair one time control, under both pictures, and no Run: its Play
+runs the reader's program and also plays the solution on "Goal", its
+code still hidden, as a second picture of the same `draw` message. The
+two programs pass their ticks together, and the control holds and seeks
+both. Input goes only to the reader's picture, and a click on "Goal"
+gives the keys to "Yours". The solution gets the reader's input at each
+tick too (`stdcanvas.Browser.Follow`), so a game's goal follows the
+reader's steering.
+The reader's drawing run carries the goal (`{ goal, later }` in its
+picture), and `nomiDraw` posts how the run compares with it
+(`{ kind: "compared" }`) as soon as that is known. Beside a goal that
+stands still it compares the run's first frame with the goal's
+(`stdcanvas.CompareSeen`), at that frame. Beside a goal that moves it
+compares the frame each program draws at a tick with the other's at that
+tick (`stdcanvas.InStep`): it posts a difference at the first tick whose
+frames differ, or a match once they have been the same through the
+recording screen's last tick, and after a match it goes on and posts the
+first difference too. A run that ends with nothing posted is compared as
+it ended with the goal's recorded frames (`stdcanvas.Watch`, an empty
+frame when it showed none). `drawOnStage` hands each answer to the lesson
+bar: done, or "Not yet: your picture is not the same as the goal." and a
+sentence naming the first difference, which for a picture that starts
+right begins "It starts right, but a moment later", or after a match
+"Not yet. It matched the goal at first, but at tick 41:" and that
+sentence; an error the run ends with replaces it. A run that differs from
+a goal that moves plays on beside it, and the reader holds or seeks the
+two with the time control to compare them. Without `OffscreenCanvas` the picture says so and has
+a Run button, which runs the tests, or for a
+goal lesson runs main on the recording screen (`nomiRun`'s mode
+`frame`), which compares the run's first frame, and its frame at the
+last tick when the goal moves, with the goal's recorded ones
+(`stdcanvas.CompareSeen`) and answers with the run's end. A block of several files gets the same picture (`drawOnStage` runs
+either kind), so a block that draws can show its `nomi.toml`.
+
+**Hints and solutions.** A lesson's ` ```nomi-hint ` fences, none, one
+or several in a row right after its block, and its ` ```nomi-solution `
+fence reach the page hidden (`rehype-shiki.mjs`). The lesson bar
+(`lessonOf` in `tour-client.mjs`) has "Show a hint", which shows the
+first hint. While a hint is left the button reads "Show another hint" and
+shows the next one under those already shown; after the last it reads
+"Show the solution". The row of buttons moves to just under the last hint
+shown, and each hint stays shown. `test/lesson-hints.test.mjs` holds the
+client to this.
+
+**Packages.** A block that imports a package the tour links (`play`,
+`sqlite`) names it in its `nomi.toml` tab with a `dir` entry,
+`play = { dir = "tour_packages/play" }`, and the wasm puts the package's
+files there (`internal/tourpackages`). A block that imports one with no
+entry does not compile, on any page, and the message gives the lines to
+add. That tab has a table besides `[package]`, so `readOnlyReason` leaves
+it editable.
 
 **The worker.** `src/lib/run-worker.js` runs the Nomi wasm. It lowers the
 standard library (`nomiWarm`, `vmhost.Warm`) before its first run, inside the
@@ -118,13 +302,35 @@ files a `read-only:` word marks, and binary files are locked. A binary
 file is a `// FILE: <path> (base64)` section: its tab shows one line with
 its size, the run sends the section's base64 as the block holds it, and
 the static rendering keeps the base64 in the page, hidden, since the
-editor reads its source from there. Highlighting, hovers and runs use
-the same grammar, queries, analyzer and VM the editors use, compiled to wasm.
+editor reads its source from there. Highlighting, hovers, completion and
+runs use the same grammar, queries, analyzer and VM the editors use,
+compiled to wasm. Completion (`attachCompletion`) asks after the reader
+types a `.` or a name's character and pauses, or on Ctrl+Space, and its
+list takes Up, Down, Enter, Tab and Esc only while it is open, so with it
+closed every key does what it does without it.
 Each file is highlighted in its own language (`fileLanguage` in
 `src/lib/highlight.mjs`): Nomi by the grammar, a `nomi.toml` or catalog as
-TOML, JSON as JSON, and anything else (data) uncoloured. The build's static rendering of a block, which
-the page shows until the editor opens (`prehighlight.mjs`), colours each file
-the same way (`renderFiles`).
+TOML, JSON as JSON, and anything else (data) uncolored.
+
+**Before the editor opens.** A block becomes an editor when it nears the
+window, after the page has loaded the grammar. Until then a block of
+several files is in the page as the editor's first view, built by
+`staticView` in `rehype-shiki.mjs` for the dev server and the production
+build alike: the editor's box and classes, its tab strip or file tree with
+the open file marked, the file the editor opens on (`firstFile` in
+`highlight.mjs`, which the editor calls too), and the output panel with
+the block's picture, with its grid and its Grid button shown pressed, and
+recorded output, or a predict block's question in their place. A reader
+who turned the grid off sees it go when the script loads. Its `<code>` holds the block's whole text with every other
+line in hidden spans, and the editor reads its source from there. So the
+editor takes the room its view took, and nothing below the block moves; a
+lesson's view keeps the room of the bar that goes under the editor in its
+bottom margin. `tour/test/static-view.test.mjs` measures it. With no
+script the reader sees the open file and the other files' names. The
+production build colors the shown file (`prehighlight.mjs`, through
+`renderFiles`), each file in its own language. A block of one file is a
+plain code block until its editor opens, which adds the bar above it and
+the output panel below it.
 
 **Copy buttons.** Every code block has one Copy button, made by
 `copyButton` in `src/lib/tour-client.mjs`: a static block's at its top
@@ -159,7 +365,7 @@ steps are `## 1. Install` headings in `docs/install.md`, which docgen
 writes as an ordered list. `test/tab-groups.test.mjs` holds the client to
 this in headless Chrome.
 
-**Tests.** `npm --prefix tour test` loads recorded, manual and unrecorded
+**Tests.** `npm --prefix tour test` loads recorded, manual, unrecorded and predict
 blocks into headless Chrome with a fake worker and holds them to the rules
 above, and holds a multi-file block's files to their languages (`test/`; the
 Chrome tests skip without Chrome or the staged `public/nomi/`).

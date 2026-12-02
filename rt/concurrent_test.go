@@ -103,7 +103,7 @@ func TestConcurrent_APanickingTaskDoesNotKillTheProcess(t *testing.T) {
 //	Task.await   -> the fault propagates with that exact text
 //
 // Both halves, because a runtime that classified correctly and swallowed the
-// text, or propagated correctly and mislabelled the tag, would pass one each.
+// text, or propagated correctly and mislabeled the tag, would pass one each.
 func TestConcurrent_ANomiFaultIsErroredAndAwaitInheritsIt(t *testing.T) {
 	const text = "line 7: division by zero"
 	t.Run("outcome reports it as a value", func(t *testing.T) {
@@ -135,7 +135,7 @@ func TestConcurrent_ANomiFaultIsErroredAndAwaitInheritsIt(t *testing.T) {
 	})
 }
 
-// TestConcurrent_CancelledSleepUnwindsAndReportsCancelled is the property
+// TestConcurrent_CanceledSleepUnwindsAndReportsCanceled is the property
 // `TimerSleep`'s raise exists for, and it is the one a corpus fixture would
 // report as a mere timing difference.
 //
@@ -143,7 +143,7 @@ func TestConcurrent_ANomiFaultIsErroredAndAwaitInheritsIt(t *testing.T) {
 // would let the body complete and report Completed, which the tag check
 // catches. What a tag check alone would miss is a raise that happens after the
 // body ran its effect, so the flag is checked too.
-func TestConcurrent_CancelledSleepUnwindsAndReportsCancelled(t *testing.T) {
+func TestConcurrent_CanceledSleepUnwindsAndReportsCanceled(t *testing.T) {
 	fr, exit := scopeFixture(t)
 	defer exit()
 
@@ -159,13 +159,13 @@ func TestConcurrent_CancelledSleepUnwindsAndReportsCancelled(t *testing.T) {
 	TaskCancel(h)
 
 	o := TaskOutcomeOf(fr, Site{}, h)
-	if o.Tag != TagCancelled {
-		t.Fatalf("outcome is %+v, want Cancelled — a cancelled sleep must unwind, not return Unit", o)
+	if o.Tag != TagCanceled {
+		t.Fatalf("outcome is %+v, want Canceled — a canceled sleep must unwind, not return Unit", o)
 	}
 	mu.Lock()
 	defer mu.Unlock()
 	if ran {
-		t.Error("the statement AFTER the cancelled sleep executed, so the sleep returned instead of unwinding")
+		t.Error("the statement AFTER the canceled sleep executed, so the sleep returned instead of unwinding")
 	}
 }
 
@@ -195,18 +195,18 @@ func TestConcurrent_ScopeExitCancelsAndWaitsForUnawaitedTasks(t *testing.T) {
 	settled := h.t.end.count == 0
 	h.t.end.mu.Unlock()
 	if !settled {
-		t.Fatal("ScopeExit returned with a task still running, so it cancelled without waiting")
+		t.Fatal("ScopeExit returned with a task still running, so it canceled without waiting")
 	}
-	if h.t.tag != TagCancelled {
-		t.Errorf("the abandoned task settled as tag %d, want TagCancelled (%d)", h.t.tag, TagCancelled)
+	if h.t.tag != TagCanceled {
+		t.Errorf("the abandoned task settled as tag %d, want TagCanceled (%d)", h.t.tag, TagCanceled)
 	}
 	if elapsed > 5*time.Second {
-		t.Errorf("ScopeExit took %s, so it waited out the sleep instead of cancelling first", elapsed)
+		t.Errorf("ScopeExit took %s, so it waited out the sleep instead of canceling first", elapsed)
 	}
 }
 
 // TestConcurrent_AwaitAllShortCircuitsOnAFailureAndNotOnAnErr is std's rule, and
-// the two halves are what make it a rule rather than a behaviour.
+// the two halves are what make it a rule rather than a behavior.
 //
 // The short-circuit half is timed: item 0 sleeps for an hour and item 1 fails at
 // once, so a loop that awaited in order would not return. The not-on-err half
@@ -252,7 +252,7 @@ func TestConcurrent_AwaitAllShortCircuitsOnAFailureAndNotOnAnErr(t *testing.T) {
 			t.Fatalf("await_all returned %d values, want 3", len(got))
 		}
 		// In spawn order, which is std's documented contract and the thing a
-		// cons-list fold gets backwards if the reversal is dropped.
+		// cons-list fold gets backward if the reversal is dropped.
 		for i, want := range []int64{0, 10, 20} {
 			if got[i] != want {
 				t.Errorf("result %d is %d, want %d — await_all must preserve spawn order", i, got[i], want)
@@ -360,8 +360,8 @@ func TestConcurrent_ABlockedChannelOperationObservesCancellation(t *testing.T) {
 		// Nobody ever sends, so the task is parked. ScopeExit cancels and waits.
 		ScopeExit(fr, Site{})
 
-		if h.t.tag != TagCancelled {
-			t.Errorf("a task parked on a receive settled as tag %d, want TagCancelled (%d)", h.t.tag, TagCancelled)
+		if h.t.tag != TagCanceled {
+			t.Errorf("a task parked on a receive settled as tag %d, want TagCanceled (%d)", h.t.tag, TagCanceled)
 		}
 		mu.Lock()
 		defer mu.Unlock()
@@ -390,8 +390,8 @@ func TestConcurrent_ABlockedChannelOperationObservesCancellation(t *testing.T) {
 		})
 		ScopeExit(fr, Site{})
 
-		if h.t.tag != TagCancelled {
-			t.Errorf("a task parked on a full-buffer send settled as tag %d, want TagCancelled (%d)", h.t.tag, TagCancelled)
+		if h.t.tag != TagCanceled {
+			t.Errorf("a task parked on a full-buffer send settled as tag %d, want TagCanceled (%d)", h.t.tag, TagCanceled)
 		}
 		mu.Lock()
 		defer mu.Unlock()
@@ -400,7 +400,7 @@ func TestConcurrent_ABlockedChannelOperationObservesCancellation(t *testing.T) {
 		}
 	})
 	// The paired negative: a channel operation that can complete does complete,
-	// even on a frame whose context is already cancelled. Nomi observes
+	// even on a frame whose context is already canceled. Nomi observes
 	// cancellation where a task waits rather than poisoning work already
 	// possible.
 	//
@@ -412,14 +412,14 @@ func TestConcurrent_ABlockedChannelOperationObservesCancellation(t *testing.T) {
 	//
 	// The receive half is not asserted. When a value is ready and the context
 	// is done, the language leaves the answer open.
-	t.Run("a send with room completes on a cancelled frame", func(t *testing.T) {
+	t.Run("a send with room completes on a canceled frame", func(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
 		fr := &Frame{ctx: ctx, inTask: true}
 		ch := ChannelBuffered[int64](64)
 		for i := range 64 {
 			if r := SenderSend(fr, Site{}, ch.Sender, int64(i)); r.Tag != TagOk {
-				t.Fatalf("send %d returned %+v on a cancelled frame; a send with room must complete", i, r)
+				t.Fatalf("send %d returned %+v on a canceled frame; a send with room must complete", i, r)
 			}
 		}
 	})

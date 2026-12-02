@@ -5,8 +5,10 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/completion"
 	"github.com/nomi-language/nomi/internal/format"
 	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/textpos"
 	"github.com/nomi-language/nomi/internal/token"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -140,7 +142,7 @@ func (r *refactorRequest) offsetOf(p protocol.Position) int {
 	if int(p.Line) >= len(r.offs) {
 		return len(r.content)
 	}
-	off := posToOffset(r.offs, int(p.Line)+1, r.lines.byteCol(p.Line, p.Character))
+	off := textpos.Offset(r.offs, int(p.Line)+1, r.lines.byteCol(p.Line, p.Character))
 	if off > len(r.content) {
 		off = len(r.content)
 	}
@@ -149,7 +151,7 @@ func (r *refactorRequest) offsetOf(p protocol.Position) int {
 
 // declAt is the top-level function, impl block or test whose lines hold off.
 func (r *refactorRequest) declAt(off int) ast.Node {
-	line := lineIndexOf(r.offs, off) + 1
+	line := textpos.LineOf(r.offs, off) + 1
 	for _, n := range r.nodes {
 		first, last := 0, 0
 		switch d := n.(type) {
@@ -215,9 +217,9 @@ func (r *refactorRequest) span(n ast.Node) (int, int, bool) {
 	first, last := -1, -1
 	var walk func(m ast.Node)
 	walk = func(m ast.Node) {
-		line, col := nodePos(m)
+		line, col := completion.NodePos(m)
 		if line > 0 && col > 0 && !analysis.IsSynthesizedLine(line) {
-			off := posToOffset(r.offs, line, col)
+			off := textpos.Offset(r.offs, line, col)
 			if first < 0 || off < first {
 				first = off
 			}
@@ -265,7 +267,7 @@ func (r *refactorRequest) span(n ast.Node) (int, int, bool) {
 	// A body closed by `end` holds no child at its `end`: the parser's
 	// span, when it recorded one, runs through it.
 	if hs, ok := n.(ast.HasSpan); ok && !hs.GetSpan().IsZero() {
-		if e := posToOffset(r.offs, hs.GetSpan().EndLine, hs.GetSpan().EndCol); e > end && e <= len(r.content) {
+		if e := textpos.Offset(r.offs, hs.GetSpan().EndLine, hs.GetSpan().EndCol); e > end && e <= len(r.content) {
 			end = e
 		}
 	}

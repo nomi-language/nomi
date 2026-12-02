@@ -268,7 +268,7 @@ func build(b buildArgs, stderr io.Writer) error {
 		return fmt.Errorf("nomi build: %w", err)
 	}
 	if b.web {
-		return writeWebFolder(b, runner, image, sources, decls, localeFiles, static, stderr)
+		return writeWebFolder(b, runner, image, sources, decls, localeFiles, kept.Draws, static, stderr)
 	}
 	if err := writeExecutable(b.out, runner, image, sources, b.target); err != nil {
 		return fmt.Errorf("nomi build: %w", err)

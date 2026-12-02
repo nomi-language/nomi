@@ -60,13 +60,13 @@ end
 		{"a call's result", `    wide: List<Display> = ▮options()`, "*converts* by rebuilding the `List<Option<Int>>` as a `List<Display>`, one pass over its elements"},
 		{"a List rebuilt into a conjunction", `    xs = [Some(1)]
     wide: List<Display and Debug> = ▮xs`, "*converts* by rebuilding the `List<Option<Int>>` as a `List<Debug and Display>`, one pass over its elements"},
-		{"a List relabelled into a conjunction", `    xs = [1, 2]
+		{"a List relabeled into a conjunction", `    xs = [1, 2]
     wide: List<Display and Debug> = ▮xs`, ""},
-		{"a List relabelled", `    xs = [1, 2]
+		{"a List relabeled", `    xs = [1, 2]
     wide: List<Display> = ▮xs`, ""},
-		{"a nested List relabelled", `    xs = [[1]]
+		{"a nested List relabeled", `    xs = [[1]]
     wide: List<List<Display>> = ▮xs`, ""},
-		{"a function relabelled", `    f = fn -> 1
+		{"a function relabeled", `    f = fn -> 1
     wide: () -> Display = ▮f`, ""},
 	}
 	check := func(t *testing.T, src, want string) {

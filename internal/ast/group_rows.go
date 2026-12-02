@@ -83,10 +83,10 @@ func GroupRowColumn(gs *GroupSubtests) (int, bool) {
 
 // GroupRowLabels is each row's label, as a case's group segment carries it in
 // brackets (`todo api [sqlite] / creates a todo`). A row with a name column
-// is labelled by that column's String; a String row is its own label; any
+// is labeled by that column's String; a String row is its own label; any
 // other row reads as a `values:` row renders it, so a tuple row is
 // `("memory", 1)`. A row that is not a literal, which the analyzer rejects,
-// is labelled by its position.
+// is labeled by its position.
 func GroupRowLabels(gs *GroupSubtests) []string {
 	rows := GroupRows(gs)
 	labels := make([]string, len(rows))

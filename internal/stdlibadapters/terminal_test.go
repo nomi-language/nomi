@@ -16,7 +16,7 @@ import (
 // and std/terminal/host's rows to what they answer through the generated
 // adapters where no stream is a terminal: standard input over a file and
 // over memory, output into a buffer, and a frame with no streams. No stream
-// is a terminal and none has a size or colour; a password read and raw
+// is a terminal and none has a size or color; a password read and raw
 // mode fail with ENOTTY; leaving raw mode that was never entered does
 // nothing; a byte read answers the input's bytes, then -2 at its end. On a
 // terminal, cmd/nomi's TestTerminal_OnAPseudoTerminal runs each row.
@@ -53,7 +53,7 @@ func TestRtFuncs_TerminalRowsOffATerminal(t *testing.T) {
 				t.Errorf("%s: stream %d has a size: %s", name, stream, got)
 			}
 			if got := call(fr, "terminal/host.supports_color", stream); got != "Bool(false)" {
-				t.Errorf("%s: stream %d supports colour: %s", name, stream, got)
+				t.Errorf("%s: stream %d supports color: %s", name, stream, got)
 			}
 		}
 		if got := call(fr, "terminal/host.read_password", "password: "); !strings.Contains(got, `code=String("ENOTTY")`) {

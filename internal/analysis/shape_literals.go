@@ -12,10 +12,16 @@ import (
 // `Path[1, 2]` is a distinct type over a vector, `.Items[1]` a variant whose
 // payload is one, `Tags["a"]` a distinct type over a set, `Pair(1, "x")` a
 // distinct type over a tuple. The struct and map forms (`Point{...}`,
-// `Kvs{...}`) are checkStructLit's and checkMapLit's. Which collection a
+// `Kvs{...}`) are checkStructLit's and checkNamedMapLit's. Which collection a
 // bracket literal's name is built on comes from its declaration
 // (bracket_literals.go); this file resolves the name and checks the
-// elements against what the shape holds there.
+// elements against what the shape holds there. Every named list, vector,
+// set and map literal resolves its name through literalHead and builds
+// what it names through variantTarget or distinctTarget, which refuses an
+// opaque type outside its file and builds the instance of a generic type
+// its position expects: the list and map literals of checker.go
+// (checkNamedListLit, checkNamedMapLit) as the vector, set and empty-map
+// literals here. Each keeps its own wording for a name of another shape.
 
 // shapeTarget is what a literal naming a type built on its shape builds: a
 // variant of enum, whose payload is inner, or the distinct type over inner.
@@ -28,43 +34,30 @@ type shapeTarget struct {
 	inner    Type
 }
 
-// resolveShapeTarget resolves te, the name after a literal's symbol, to a
+// resolveShapeTarget resolves te, the name in front of a literal, to a
 // variant whose payload has the shape or a distinct type over the shape.
 // spelled is the literal as its head reads (`Path[...]`), shape names the
 // shape in messages, form is the type the shape is written as (`Vector<T>`)
-// and fits reports whether a type has the shape. variants says whether a
-// variant may be named: a tuple-payload variant is a call, `.V((a, b))`.
-// ok is false after an error is reported.
-func (c *checker) resolveShapeTarget(te ast.TypeExpr, line, col int, spelled, shape, form string, fits func(Type) bool, variants bool) (shapeTarget, bool) {
+// and fits reports whether a type has the shape. expected is the type the
+// literal's position expects, nil for none (distinctTarget). ok is false
+// after an error is reported.
+func (c *checker) resolveShapeTarget(te ast.TypeExpr, line, col int, spelled, shape, form string, fits func(Type) bool, expected Type) (shapeTarget, bool) {
 	name := te.TypeString()
-	if variants {
-		et, payload, _, posOK := c.resolveVariantPrefixInValuePos(te, line, col)
-		if !posOK {
+	et, payload, named, ok := c.literalHead(te, line, col)
+	if !ok {
+		return shapeTarget{}, false
+	}
+	if et != nil {
+		if !fits(payload) {
+			c.addError(line, col, fmt.Sprintf(
+				"variant %s does not take a %s payload; `%s` requires a variant whose payload is `%s`",
+				name, shape, spelled, form))
 			return shapeTarget{}, false
 		}
-		if et != nil {
-			if !fits(payload) {
-				c.addError(line, col, fmt.Sprintf(
-					"variant %s does not take a %s payload; `%s` requires a variant whose payload is `%s`",
-					name, shape, spelled, form))
-				return shapeTarget{}, false
-			}
-			et = enumAsDeclared(et)
-			subs, canInfer := c.seedVariantTypeArgs(et)
-			return shapeTarget{name: name, enum: et, subs: subs, canInfer: canInfer, inner: payload}, true
-		}
-	} else if dvt, ok := te.(*ast.DotVariantType); ok {
-		c.addError(line, col, fmt.Sprintf(
-			"a variant takes its tuple as one value: write `.%s((...))`", dvt.Name))
-		return shapeTarget{}, false
-	}
-	named := c.reg.Lookup(name)
-	if named == nil {
-		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf("undefined type %s", name)}.WithHint(didYouMean(name, c.typeNamesAt(line, col))))
-		return shapeTarget{}, false
+		return c.variantTarget(name, et, payload), true
 	}
 	dt, ok := named.(*DistinctType)
-	if !ok || !fits(dt.Inner) {
+	if !ok || !fits(literalShapeOf(dt)) {
 		what := ""
 		if ok && dt.Inner != nil {
 			what = fmt.Sprintf(" (it wraps %s)", dt.Inner)
@@ -74,11 +67,56 @@ func (c *checker) resolveShapeTarget(te ast.TypeExpr, line, col int, spelled, sh
 			name, shape, what, spelled, name, form))
 		return shapeTarget{}, false
 	}
-	if c.refuseOpaqueConstruction(line, col, dt, "") {
+	return c.distinctTarget(name, dt, line, col, expected)
+}
+
+// literalHead resolves te, the name in front of a literal at line:col, to
+// what it names: a variant, enum its enum and payload its payload, or a
+// declared type, named. ok is false after an error is reported: a variant
+// its position does not let be named bare
+// (resolveVariantPrefixInValuePos), or a name that names nothing. Every
+// named literal's check starts here, and namedHead reads it with its
+// errors dropped.
+func (c *checker) literalHead(te ast.TypeExpr, line, col int) (enum *EnumType, payload, named Type, ok bool) {
+	enum, payload, variant, ok := c.resolveVariantPrefixInValuePos(te, line, col)
+	if ok && c.refuseOpaqueVariant(line, col, enum, variant) {
+		return nil, nil, nil, false
+	}
+	if !ok || enum != nil {
+		return enum, payload, nil, ok
+	}
+	name := te.TypeString()
+	named = c.reg.Lookup(name)
+	if named == nil {
+		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf("undefined type %s", name)}.WithHint(didYouMean(name, c.typeNamesAt(line, col))))
+		return nil, nil, nil, false
+	}
+	return nil, nil, named, true
+}
+
+// variantTarget is the target of a literal named for the variant name of
+// et, whose payload has the literal's shape.
+func (c *checker) variantTarget(name string, et *EnumType, payload Type) shapeTarget {
+	et = enumAsDeclared(et)
+	subs, canInfer := c.seedVariantTypeArgs(et)
+	return shapeTarget{name: name, enum: et, subs: subs, canInfer: canInfer, inner: payload}
+}
+
+// distinctTarget is the target of a literal named for the distinct type
+// dt, whose literal has the shape the caller checked: the instance of dt
+// its position expects, as the call form builds (freshDistinct: `w:
+// Ids<PositiveInt> = Ids[1, 2]` builds an Ids<PositiveInt>, its elements
+// checked as PositiveInts), else dt at fresh type arguments, over the
+// shape its literal is written as (literalShapeOf). expected is the type
+// the position expects, nil for none. ok is false after the construction
+// is refused outside an opaque type's file, which for a subtype of a
+// `type` is the file of the type its literal builds (distinctBaseOf).
+func (c *checker) distinctTarget(name string, dt *DistinctType, line, col int, expected Type) (shapeTarget, bool) {
+	if c.refuseOpaqueConstruction(line, col, dt, "") || c.refuseOpaqueBase(dt, line, col) {
 		return shapeTarget{}, false
 	}
-	dt = c.freshDistinct(dt)
-	return shapeTarget{name: name, distinct: dt, inner: distinctInnerOf(dt)}, true
+	dt = c.freshDistinct(dt, expected)
+	return shapeTarget{name: name, distinct: dt, inner: literalShapeOf(dt)}, true
 }
 
 // result is the type a literal builds once its elements are checked.
@@ -109,10 +147,11 @@ func (c *checker) checkShapeElem(t shapeTarget, item ast.Node, elem Type, what s
 func isVectorType(t Type) bool { _, ok := vectorElemType(t); return ok }
 func isSetType(t Type) bool    { _, ok := setElemType(t); return ok }
 
-// checkNamedVectorLit types `Path[1, 2]` and `.Items[1, 2]`.
-func (c *checker) checkNamedVectorLit(n *ast.ListLit) Type {
+// checkNamedVectorLit types `Path[1, 2]` and `.Items[1, 2]`, where
+// expected is the type its position expects, nil for none.
+func (c *checker) checkNamedVectorLit(n *ast.ListLit, expected Type) Type {
 	spelled := n.TypeName.TypeString() + "[...]"
-	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, spelled, "vector", "Vector<T>", isVectorType, true)
+	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, spelled, "vector", "Vector<T>", isVectorType, expected)
 	if !ok {
 		for _, item := range n.Items {
 			c.checkNode(item)
@@ -126,10 +165,11 @@ func (c *checker) checkNamedVectorLit(n *ast.ListLit) Type {
 	return c.shapeTargetResult(t)
 }
 
-// checkNamedSetLit types `Tags["a", "b"]`.
-func (c *checker) checkNamedSetLit(n *ast.ListLit) Type {
+// checkNamedSetLit types `Tags["a", "b"]`, where expected is the type its
+// position expects, nil for none.
+func (c *checker) checkNamedSetLit(n *ast.ListLit, expected Type) Type {
 	spelled := n.TypeName.TypeString() + "[...]"
-	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, spelled, "set", "Set<T>", isSetType, true)
+	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, spelled, "set", "Set<T>", isSetType, expected)
 	if !ok {
 		for _, item := range n.Items {
 			c.checkNode(item)
@@ -144,9 +184,9 @@ func (c *checker) checkNamedSetLit(n *ast.ListLit) Type {
 }
 
 // listPatternKind is the collection a bracket pattern takes apart: the
-// one its subject is, through a distinct type over it or, for a pattern
-// naming a variant (`.Items[x]`), that variant's payload. A List where the
-// subject says nothing, whose check reports why.
+// one its subject is, through a distinct type built on it (subtypeBaseOf)
+// or, for a pattern naming a variant (`.Items[x]`), that variant's
+// payload. A List where the subject says nothing, whose check reports why.
 func (c *checker) listPatternKind(n *ast.ListPattern, subject Type) ast.SeqKind {
 	t := resolveTypeVar(subject)
 	switch {
@@ -157,25 +197,25 @@ func (c *checker) listPatternKind(n *ast.ListPattern, subject Type) ast.SeqKind 
 	}
 	switch t := t.(type) {
 	case *EnumType:
-		if n.TypeName != nil {
+		if typeName := c.patternShapeName(n, n.TypeName); typeName != nil {
 			mark, undeterminedMark := len(c.errors), len(c.undetermined)
-			_, payload, _ := c.resolveVariantPrefixOrDot(n.TypeName, t)
+			_, payload, _ := c.resolveVariantPrefixOrDot(typeName, t)
 			c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark]
 			return seqKindOf(substituteScrutineeArgs(payload, t))
 		}
 	case *DistinctType:
-		return seqKindOf(distinctInnerOf(t))
+		return seqKindOf(subtypeBaseOf(t))
 	}
 	return ast.SeqList
 }
 
 // shapePatternTarget is the type n, a vector or set pattern, takes apart
-// at expectedTy: the vector or set itself, the one a distinct type over it
-// wraps, or a variant's payload when the pattern names the variant, which
+// at expectedTy: the vector or set itself, the one a distinct type is built
+// on (subtypeBaseOf), or a variant's payload when the pattern names the variant, which
 // it records (PatternVariants). shape is "vector" or "set", and fits
 // reports a type of the shape. It is nil after an error is reported.
 func (c *checker) shapePatternTarget(n *ast.ListPattern, expectedTy Type, shape string, fits func(Type) bool) Type {
-	typeName, line, col := n.TypeName, n.Line, n.Col
+	typeName, line, col := c.patternShapeName(n, n.TypeName), n.Line, n.Col
 	if fits(expectedTy) && typeName == nil {
 		return expectedTy
 	}
@@ -193,7 +233,10 @@ func (c *checker) shapePatternTarget(n *ast.ListPattern, expectedTy Type, shape 
 		if pet.Name != et.Name {
 			c.addError(line, col, fmt.Sprintf("variant %s belongs to %s, not scrutinee type %s", vname, pet.Name, et.Name))
 		}
-		c.fa.recordPatternVariant(n.TypeName, vname)
+		c.fa.recordPatternVariant(typeName, vname)
+		if c.refuseOpaqueVariantPattern(line, col, findVariant(et, vname), true) {
+			return nil
+		}
 		payload = substituteScrutineeArgs(payload, et)
 		if !fits(payload) {
 			c.addError(line, col, fmt.Sprintf(
@@ -203,7 +246,7 @@ func (c *checker) shapePatternTarget(n *ast.ListPattern, expectedTy Type, shape 
 		}
 		return payload
 	}
-	if dt, ok := expectedTy.(*DistinctType); ok && !fits(dt) && fits(dt.Inner) {
+	if dt, ok := expectedTy.(*DistinctType); ok && !fits(dt) && fits(subtypeBaseOf(dt)) {
 		if typeName != nil {
 			c.patternNamesDistinct(typeName, dt, line, col)
 		}
@@ -211,7 +254,7 @@ func (c *checker) shapePatternTarget(n *ast.ListPattern, expectedTy Type, shape 
 			c.addError(line, col, opaqueDestructureMessage(name, home))
 			return nil
 		}
-		return distinctInnerOf(dt)
+		return resolveTypeVar(subtypeBaseOf(dt))
 	}
 	if typeName != nil {
 		c.addError(line, col, fmt.Sprintf(

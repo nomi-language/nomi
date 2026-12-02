@@ -241,7 +241,7 @@ func relinksAfter(kind string) bool { return kind != string(projectgen.Signature
 // disk, or adds or removes a file (fileAddedEdit): the program is relinked
 // from its file records (vmhost's filerecord.go), checking and lowering
 // the files the edit reaches. The cache starts with the program kept, and
-// the files are put back afterwards.
+// the files are put back afterward.
 func cachedAfterEdit(kind string, run bool) func(tb testing.TB, p *project) func(testing.TB, int) {
 	return func(tb testing.TB, p *project) func(testing.TB, int) {
 		tb.Setenv("NOMI_ARTIFACT_CACHE", tb.TempDir())

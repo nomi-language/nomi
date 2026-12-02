@@ -19,12 +19,6 @@ import
     std::url.Url
 end
 
-fn greeting(name: String) -> Result<String, http.Error>
-    response = http.get(Url"https://api.example.com/greet/${name}")?
-    if not Status.is_success(response.status) then return Ok("no greeting: ${response.status}")
-    Response.text(response)
-end
-
 fn main()
     ran = testing.run(fn request ->
         Ok(Response{body: .Text("hello from ${request.url.path}")})
@@ -34,9 +28,15 @@ fn main()
 
     dbg ran.value
 end
+
+fn greeting(name: String) -> Result<String, http.Error>
+    response = http.get(Url"https://api.example.com/greet/${name}")?
+    if not Status.is_success(response.status) then return Ok("no greeting: ${response.status}")
+    Response.text(response)
+end
 ```
 <!-- expect
-dbg line 20: ran.value = Ok("hello from /greet/ann b")
+dbg line 14: ran.value = Ok("hello from /greet/ann b")
 -->
 
 The page cannot reach the network, so `main` runs `greeting` under
@@ -46,7 +46,7 @@ literal](/typed-literals/#checked-literals): it is a `Url`, not a `Result`,
 and it escapes each `${...}` for where it stands. `ann b` goes out as the
 path segment `ann%20b`, and the handler's `request.url.path` reads it back
 decoded. A request runs under the context in force, so a deadline or a
-cancelled task stops it. A `Client` made from `ClientOptions` connects as
+canceled task stops it. A `Client` made from `ClientOptions` connects as
 its `Transport` says, and a transport's `unix_socket` sends every request
 to a Unix socket, as Docker's API takes them.
 
@@ -70,10 +70,6 @@ import
     std::http::testing
 end
 
-fn show(Request, user: {id: Int}) -> Response
-    Response{body: .Text("user ${user.id}")}
-end
-
 fn main()
     user: Route<{id: Int}> = "GET /users/{id}"
     router = Router.new([Route.to_with(user, show)])!
@@ -82,11 +78,15 @@ fn main()
     dbg Router.serve(router, testing.request(.Get, "/users/ann")).status
     dbg "${Route.path_with(user, {id: 8})}"
 end
+
+fn show(Request, user: {id: Int}) -> Response
+    Response{body: .Text("user ${user.id}")}
+end
 ```
 <!-- expect
-dbg line 14: Response.text(found) = Ok("user 7")
-dbg line 15: Router.serve(router, testing.request(.Get, "/users/ann")).status = Status(404)
-dbg line 16: "${Route.path_with(user, {id: 8})}" = "/users/8"
+dbg line 10: Response.text(found) = Ok("user 7")
+dbg line 11: Router.serve(router, testing.request(.Get, "/users/ann")).status = Status(404)
+dbg line 12: "${Route.path_with(user, {id: 8})}" = "/users/8"
 -->
 
 A route literal written as an argument takes its parameters from the
@@ -146,8 +146,8 @@ import
     std::http::testing
 end
 
-fn badge(count: Int) -> Html
-    Html"<span class='badge'>${count}</span>"
+fn main()
+    dbg Response.text(profile(testing.request(.Get, "/")))
 end
 
 fn profile(request: Request) -> Response
@@ -162,12 +162,12 @@ fn profile(request: Request) -> Response
     Response.html(page)
 end
 
-fn main()
-    dbg Response.text(profile(testing.request(.Get, "/")))
+fn badge(count: Int) -> Html
+    Html"<span class='badge'>${count}</span>"
 end
 ```
 <!-- expect
-dbg line 24: Response.text(profile(testing.request(.Get, "/"))) = Ok("<main>\n  <h1>&lt;nobody&gt; <span class='badge'>3</span></h1>\n</main>")
+dbg line 8: Response.text(profile(testing.request(.Get, "/"))) = Ok("<main>\n  <h1>&lt;nobody&gt; <span class='badge'>3</span></h1>\n</main>")
 -->
 
 A slot shows an `Option`'s value or nothing, so
@@ -224,33 +224,6 @@ impl ToResponse for AppError
     end
 end
 
-fn find_user(id: Int) -> Result<String, AppError>
-    if id == 7 then
-        Ok("Ada")
-    else
-        Err(AppError.NotFound)
-    end
-end
-
-fn show(Request, user: {id: Int}) -> Result<Html, AppError>
-    name = find_user(user.id)?
-    Ok(Html"<h1>${name}</h1>")
-end
-
-fn rename(request: Request, user: {id: Int}) -> Result<Html, AppError>
-    name = find_user(user.id)?
-
-    renamed =
-        Request.form_value(request, "name")
-        |> Option.to_result(AppError.BadInput{reason: "the form has no name"})?
-
-    Ok(Html"<h1>${name} is now ${renamed}</h1>")
-end
-
-fn health(Request) -> Response
-    Response{body: .Text("ok")}
-end
-
 fn main()
     router = Router.new([
         Route.to("GET /health", health),
@@ -263,11 +236,38 @@ fn main()
     dbg get("/users/8").status
     dbg Response.text(Router.serve(router, testing.form_request(.Post, "/users/7", [])))
 end
+
+fn health(Request) -> Response
+    Response{body: .Text("ok")}
+end
+
+fn show(Request, user: {id: Int}) -> Result<Html, AppError>
+    name = find_user(user.id)?
+    Ok(Html"<h1>${name}</h1>")
+end
+
+fn find_user(id: Int) -> Result<String, AppError>
+    if id == 7 then
+        Ok("Ada")
+    else
+        Err(AppError.NotFound)
+    end
+end
+
+fn rename(request: Request, user: {id: Int}) -> Result<Html, AppError>
+    name = find_user(user.id)?
+
+    renamed =
+        Request.form_value(request, "name")
+        |> Option.to_result(AppError.BadInput{reason: "the form has no name"})?
+
+    Ok(Html"<h1>${name} is now ${renamed}</h1>")
+end
 ```
 <!-- expect
-dbg line 67: Response.text(get("/users/7")) = Ok("<h1>Ada</h1>")
-dbg line 68: get("/users/8").status = Status(404)
-dbg line 69: Response.text(Router.serve(router, testing.form_request(.Post, "/users/7", []))) = Ok("the form has no name\n")
+dbg line 40: Response.text(get("/users/7")) = Ok("<h1>Ada</h1>")
+dbg line 41: get("/users/8").status = Status(404)
+dbg line 42: Response.text(Router.serve(router, testing.form_request(.Post, "/users/7", []))) = Ok("the form has no name\n")
 -->
 
 ## Serving
@@ -294,15 +294,15 @@ fn boot(Startup) -> Result<App, String>
     Ok(App{web: Supervisor.new(max_running: 256)})
 end
 
-fn show(Request, user: {id: String}) -> Response
-    Response{body: .Text("user ${user.id}")}
-end
-
 fn main() -> Result<Unit, http.Error>
     router = Router.new([Route.to_with("GET /users/{id}", show)])?
     listener = http.listen(Server{address: ":8080"})?
     http.serve(listener, Router.handler(router), App.web)
     Ok(Unit)
+end
+
+fn show(Request, user: {id: String}) -> Response
+    Response{body: .Text("user ${user.id}")}
 end
 ```
 
@@ -413,41 +413,6 @@ struct User
     admin: Bool
 end
 
-fn signed_in(request: Request) -> Option<User>
-    case Headers.get(request.headers, "Authorization")
-        Some("Bearer ada") -> Some(User{name: "Ada", admin: True})
-        Some("Bearer bob") -> Some(User{name: "Bob", admin: False})
-        _                  -> None
-    end
-end
-
-fn require_user(handler: (Request, User) -> ToResponse) -> (Request) -> Response
-    fn request ->
-        case signed_in(request)
-            Some(user) -> ToResponse.to_response(handler(request, user))
-            None       -> Response.error(Status.unauthorized, "sign in first")
-        end
-    end
-end
-
-fn require_admin(handler: Handler) -> (Request) -> Response
-    require_user(fn request, user ->
-        if user.admin then
-            ToResponse.to_response(handler(request))
-        else
-            Response.error(Status.forbidden, "admins only")
-        end
-    end)
-end
-
-fn dashboard(Request, user: User) -> Response
-    Response{body: .Text("hello, ${user.name}")}
-end
-
-fn stats(Request) -> Response
-    Response{body: .Text("42 users")}
-end
-
 fn main()
     admin = [Route.to("GET /admin/stats", stats)] |> http.wrap_routes(require_admin)
     routes = [Route.to("GET /dashboard", require_user(dashboard))] + admin
@@ -471,13 +436,48 @@ fn main()
     dbg app(testing.request(.Get, "/dashboard")).status
     dbg Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options")
 end
+
+fn stats(Request) -> Response
+    Response{body: .Text("42 users")}
+end
+
+fn require_admin(handler: Handler) -> (Request) -> Response
+    require_user(fn request, user ->
+        if user.admin then
+            ToResponse.to_response(handler(request))
+        else
+            Response.error(Status.forbidden, "admins only")
+        end
+    end)
+end
+
+fn require_user(handler: (Request, User) -> ToResponse) -> (Request) -> Response
+    fn request ->
+        case signed_in(request)
+            Some(user) -> ToResponse.to_response(handler(request, user))
+            None       -> Response.error(Status.unauthorized, "sign in first")
+        end
+    end
+end
+
+fn signed_in(request: Request) -> Option<User>
+    case Headers.get(request.headers, "Authorization")
+        Some("Bearer ada") -> Some(User{name: "Ada", admin: True})
+        Some("Bearer bob") -> Some(User{name: "Bob", admin: False})
+        _                  -> None
+    end
+end
+
+fn dashboard(Request, user: User) -> Response
+    Response{body: .Text("hello, ${user.name}")}
+end
 ```
 <!-- expect
-dbg line 63: Response.text(get("bob", "/dashboard")) = Ok("hello, Bob")
-dbg line 64: get("bob", "/admin/stats").status = Status(403)
-dbg line 65: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
-dbg line 66: app(testing.request(.Get, "/dashboard")).status = Status(401)
-dbg line 67: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
+dbg line 28: Response.text(get("bob", "/dashboard")) = Ok("hello, Bob")
+dbg line 29: get("bob", "/admin/stats").status = Status(403)
+dbg line 30: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
+dbg line 31: app(testing.request(.Get, "/dashboard")).status = Status(401)
+dbg line 32: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
 -->
 
 `log_requests(logger)` writes one record per request with its method,
@@ -516,42 +516,17 @@ derive FromJson for Visit
 // A real app derives the key in boot, from a secret in its environment.
 once store = CookieStore{key: SessionKey.derive("a secret of 32 bytes or more, kept out of git")!}
 
-fn sign_in(request: Request, session: Session<Visit>) -> Response
-    user = Request.form_value(request, "user") |> Option.with_default("")
-
-    Response.redirect(request, "/dashboard", Status.see_other)
-    |> sessions.write(Session.set(session, Visit{user:}))
-end
-
-fn sign_out(request: Request, session: Session<Visit>) -> Response
-    Response.redirect(request, "/", Status.see_other) |> sessions.write(Session.clear(session))
-end
-
-fn require_user(handler: (Request, Visit) -> ToResponse) -> (Request) -> Response
-    check =
-        fn request: Request, session: Session<Visit> ->
-            case session.value
-                Some(visit) -> ToResponse.to_response(handler(request, visit))
-                None        -> Response.redirect(request, "/sign-in", Status.see_other)
-            end
-        end
-
-    check |> sessions.with_session(store)
-end
-
-fn dashboard(Request, visit: Visit) -> Html
-    Html"<h1>Hello, ${visit.user}</h1>"
-end
-
 fn main()
     routes = [
         Route.to(
             "POST /sign-in",
+
             sign_in
             |> sessions.with_session(store),
         ),
         Route.to(
             "POST /sign-out",
+
             sign_out
             |> sessions.with_session(store),
         ),
@@ -571,11 +546,38 @@ fn main()
 
     dbg app(Request.add_cookie(forged, cookie)).status
 end
+
+fn sign_in(request: Request, session: Session<Visit>) -> Response
+    user = Request.form_value(request, "user") |> Option.with_default("")
+
+    Response.redirect(request, "/dashboard", Status.see_other)
+    |> sessions.write(Session.set(session, Visit{user:}))
+end
+
+fn dashboard(Request, visit: Visit) -> Html
+    Html"<h1>Hello, ${visit.user}</h1>"
+end
+
+fn sign_out(request: Request, session: Session<Visit>) -> Response
+    Response.redirect(request, "/", Status.see_other) |> sessions.write(Session.clear(session))
+end
+
+fn require_user(handler: (Request, Visit) -> ToResponse) -> (Request) -> Response
+    check =
+        fn request: Request, session: Session<Visit> ->
+            case session.value
+                Some(visit) -> ToResponse.to_response(handler(request, visit))
+                None        -> Response.redirect(request, "/sign-in", Status.see_other)
+            end
+        end
+
+    check |> sessions.with_session(store)
+end
 ```
 <!-- expect
-dbg line 64: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
-dbg line 65: app(testing.request(.Get, "/dashboard")).status = Status(303)
-dbg line 72: app(Request.add_cookie(forged, cookie)).status = Status(403)
+dbg line 39: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
+dbg line 40: app(testing.request(.Get, "/dashboard")).status = Status(303)
+dbg line 47: app(Request.add_cookie(forged, cookie)).status = Status(403)
 -->
 
 There is no CSRF token. `cross_origin_protection` refuses a `POST`, `PUT`,
@@ -623,12 +625,6 @@ import
     std::url.Url
 end
 
-fn save_avatar(store: Store, user: Int, image: Bytes) -> Result<Url, storage.Error>
-    key = "avatars/${user}.png"
-    Store.put(store, key, image, "image/png")?
-    Store.url(store, key)
-end
-
 fn main()
     store = Memory.new(public_base: Url"/files/")
     dbg "${save_avatar(store, 7, String.to_bytes("png"))!}"
@@ -638,10 +634,16 @@ fn main()
     response = Router.serve(router, testing.request(.Get, "/files/avatars/7.png"))
     dbg Headers.get(response.headers, "Content-Type")
 end
+
+fn save_avatar(store: Store, user: Int, image: Bytes) -> Result<Url, storage.Error>
+    key = "avatars/${user}.png"
+    Store.put(store, key, image, "image/png")?
+    Store.url(store, key)
+end
 ```
 <!-- expect
-dbg line 17: "${save_avatar(store, 7, String.to_bytes("png"))!}" = "/files/avatars/7.png"
-dbg line 22: Headers.get(response.headers, "Content-Type") = Some("image/png")
+dbg line 11: "${save_avatar(store, 7, String.to_bytes("png"))!}" = "/files/avatars/7.png"
+dbg line 16: Headers.get(response.headers, "Content-Type") = Some("image/png")
 -->
 
 A key is segments separated by `/`. A segment may hold spaces,
@@ -706,6 +708,12 @@ fn boot(Startup) -> Result<App, String>
     Ok(App{web:, room:})
 end
 
+fn main() -> Result<Unit, http.Error>
+    listener = http.listen(Server{address: ":8080"})?
+    http.serve(listener, chat, App.web)
+    Ok(Unit)
+end
+
 fn chat(request: Request) -> Response
     websocket.accept(request, fn ws ->
         _ = Actor.cast(App.room, .Join(ws))
@@ -718,12 +726,6 @@ fn chat(request: Request) -> Response
 
         _ = Actor.cast(App.room, .Leave(WebSocket.id(ws)))
     end)
-end
-
-fn main() -> Result<Unit, http.Error>
-    listener = http.listen(Server{address: ":8080"})?
-    http.serve(listener, chat, App.web)
-    Ok(Unit)
 end
 ```
 

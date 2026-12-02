@@ -12,23 +12,23 @@ import (
 // ir.CtlRead reads the outcome and the value out of it. See
 // internal/ir/ctl.go.
 
-// ctlReadInstr reads one part of a signalling call's answer.
+// ctlReadInstr reads one part of a signaling call's answer.
 func ctlReadInstr(fr *frame, n *ir.CtlRead) error {
 	v, err := fr.read(n.Src())
 	if err != nil {
 		return err
 	}
-	c, signalled := v.(*ctlValue)
+	c, signaled := v.(*ctlValue)
 	switch n.Part() {
 	case ir.CtlPartCode:
 		code := int64(ir.CtlNone)
-		if signalled {
+		if signaled {
 			code = int64(c.ctl)
 		}
 		fr.write(n.Dst(), code)
 		return nil
 	case ir.CtlPartValue:
-		if !signalled {
+		if !signaled {
 			fr.write(n.Dst(), v)
 			return nil
 		}

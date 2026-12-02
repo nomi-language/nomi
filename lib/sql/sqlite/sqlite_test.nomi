@@ -486,8 +486,8 @@ test "a rolled-back transaction leaves another task's write standing"
 end
 
 // A statement stops when its task does: a recursive query with no end
-// runs until its task is cancelled, and the connection works afterwards.
-test "a statement stops when its task is cancelled, and the connection goes on"
+// runs until its task is canceled, and the connection works afterward.
+test "a statement stops when its task is canceled, and the connection goes on"
     db = sqlite.memory()?
     defer sql.close_quietly(db)
     started: Channel<Unit> = Channel.buffered(1)
@@ -509,7 +509,7 @@ test "a statement stops when its task is cancelled, and the connection goes on"
             Task.outcome(endless)
         end
 
-    assert outcome is .Cancelled
+    assert outcome is .Canceled
     rows = Conn.query(db, Sql"SELECT 1 AS one")?
     assert rows |> Iter.map(Row.values) |> Iter.to_list() == [[Value.Int(1)]]
 end

@@ -108,7 +108,7 @@ end
 
 // A function declared to return Infallible lowers, and a call to it stops
 // the program wherever it sits: a statement, an argument, an operand, a
-// `case` subject, an interpolation's neighbour.
+// `case` subject, an interpolation's neighbor.
 func TestInfallible_ACallToANeverReturningFunctionStops(t *testing.T) {
 	for _, tc := range []struct {
 		name, stmt string

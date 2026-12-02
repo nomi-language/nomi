@@ -97,7 +97,7 @@ group "a worker over an in-memory queue"
         |> Iter.to_list() == [True]
     end
 
-    test "a job past its timeout is cancelled and retried"
+    test "a job past its timeout is canceled and retried"
         Worker.start(App.worker, handlers())!
         _ = jobs.enqueue(App.queue, Fake.new(), slow_job, Greeting{name: "Sloth"})?
         assert next_report() == "started Sloth"

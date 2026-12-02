@@ -40,9 +40,9 @@ The repository root is the compiler's Go module,
 | `vmhost/` | The public embedding API. |
 | `vmrunner/` | What `nomi-vm` and a built executable run. An embedder runs compiled programs with it. |
 | `hostadapt/` | Support package for host tables: std's generated adapters and an embedder's own functions. |
-| `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `editors` (`nomi editor`: each editor's Nomi support, written from the files the packages in `editors/` and `tree-sitter-nomi/` embed), `mcp` (`nomi mcp`, the compiler as Model Context Protocol tools), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `format`, `runners` (finding, unpacking, downloading, building and caching the runners `nomi build` appends to), `pkgcache` and `pkgfetch` (dependencies), `artifactcache` (what the compiler builds once and reads back: the std bundle), `std*` (Go-backed stdlib adapters), `websocket` (the WebSocket protocol under std/websocket), `mf2` (MessageFormat 2) and `catalog` (phrase catalogs), and the tooling behind them. |
+| `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `editors` (`nomi editor`: each editor's Nomi support, written from the files the packages in `editors/` and `tree-sitter-nomi/` embed), `mcp` (`nomi mcp`, the compiler as Model Context Protocol tools), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `completion` (completion for the language server and the tour's editors), `format`, `runners` (finding, unpacking, downloading, building and caching the runners `nomi build` appends to), `pkgcache` and `pkgfetch` (dependencies), `artifactcache` (what the compiler builds once and reads back: the std bundle), `std*` (Go-backed stdlib adapters), `websocket` (the WebSocket protocol under std/websocket), `mf2` (MessageFormat 2) and `catalog` (phrase catalogs), and the tooling behind them. |
 | `std/` | The standard library's `.nomi` sources, embedded into the binaries. A module that helps test another is nested in that module's directory: `std/fs/testing.nomi` is `std::fs::testing`. |
-| `lib/` | First-party packages outside std, each a directory with its own `nomi.toml`, all of them members of one workspace (`lib/nomi-workspace.toml`, so `nomi check`, `nomi test` and `nomi fmt -l` in `lib/` cover every one), versioned with the compiler by the repository's one release tag and naming its neighbors by `dir` (internal/pkgcache package doc): `lib/sql/sqlite` (the SQLite driver: SQLite compiled to WebAssembly in the package, run by std::wasm, its file layer in Nomi over std::fs), `lib/sql/postgres` (the Postgres driver, in Nomi over std::net and std::tls), `lib/sql/migrate` (migrations), `lib/sql/sqlkit` (checked SQL), `lib/sql/examples/shop`, `lib/markdown` (Markdown to std/html's `Html`, in Nomi), `lib/image` (decoding, resizing and encoding JPEG, PNG and WebP: C codecs compiled to WebAssembly in the package, run by std::wasm), `lib/jobs/postgres` (std/jobs's queue in a Postgres table), `lib/jobs/examples/notify`, `lib/storage/s3` (std/storage's backend for S3-protocol servers), `lib/storage/minio` (its tests against a MinIO server). They hold no Go, so the compiler's Go module contains their files and builds none of them. |
+| `lib/` | First-party packages outside std, each a directory with its own `nomi.toml`, all of them members of one workspace (`lib/nomi-workspace.toml`, so `nomi check`, `nomi test` and `nomi fmt -l` in `lib/` cover every one), versioned with the compiler by the repository's one release tag and naming its neighbors by `dir` (internal/pkgcache package doc): `lib/sql/sqlite` (the SQLite driver: SQLite compiled to WebAssembly in the package, run by std::wasm, its file layer in Nomi over std::fs), `lib/sql/postgres` (the Postgres driver, in Nomi over std::net and std::tls), `lib/sql/migrate` (migrations), `lib/sql/sqlkit` (checked SQL), `lib/sql/examples/shop`, `lib/markdown` (Markdown to std/html's `Html`, in Nomi), `lib/play` (the book's companion library for animations and small games, in Nomi over std::picture and std::canvas), `lib/image` (decoding, resizing and encoding JPEG, PNG and WebP: C codecs compiled to WebAssembly in the package, run by std::wasm), `lib/jobs/postgres` (std/jobs's queue in a Postgres table), `lib/jobs/examples/notify`, `lib/storage/s3` (std/storage's backend for S3-protocol servers), `lib/storage/minio` (its tests against a MinIO server). They hold no Go, so the compiler's Go module contains their files and builds none of them. |
 | `rt/` | The runtime library, `github.com/nomi-language/nomi/rt`. The VM runs over it and built executables link it. It may import only the standard library and `github.com/rivo/uniseg` (`TestRuntimeImportsOnlyItsAllowlist`). |
 | `docs/` | The spec, style guide, cheat sheet, tooling reference, feature status, roadmap and install guide. |
 | `tour/` | The Astro Starlight site at nomi-lang.org: the tour and the generated stdlib reference. |
@@ -777,7 +777,7 @@ github.com/nomi-language/tree-sitter-nomi, a read-only mirror of
 and, when its tree differs from HEAD's `tree-sitter-nomi/`, makes one commit
 with that tree on top of the mirror's tip and pushes it as `main` (a
 fast-forward, never forced). It then writes the published sha into both
-files; commit those two files afterwards. A rerun with no grammar change does
+files; commit those two files afterward. A rerun with no grammar change does
 nothing. `--dry-run` reports only; `--remote <url>` pushes somewhere other
 than the https URL (for example over ssh). `make publish-main` runs it, over
 ssh, whenever `tree-sitter-nomi/` differs between `origin/main` and `next`,
@@ -831,6 +831,19 @@ the doctest:
   combines with `error`. Make a slow block cheaper before making it manual:
   under `make check-full`,
   `TestTourWasmAnswersTheTourBlocks` fails a run over half its budget.
+- **`predict`**: the reader predicts the output. The page shows the code and,
+  in place of the output or picture, "What will this do? Decide, then look."
+  and a Show me button, which reveals the expect block as the block would
+  have shown it; the editor is read-only until then. It needs an expect
+  block, combines with a block that draws, and with none of `lesson`,
+  `error`, `no-run`, `compile-only` and `manual`.
+- **`frame`**: the editor mutes the lines every program has, the frame:
+  each line of an import declaration, the line that opens `fn main` and the
+  line of its closing `end`, in each Nomi file (`highlight.FrameLines`, which
+  the wasm answers with the tokens). The rest, `main`'s body included, is
+  drawn as usual, and so is the line the cursor is on. It combines with
+  every other word, and a lesson's solution follows its lesson. The doctest
+  fails a block with no `fn main`.
 - **`read-only:<glob>`** (repeatable, `path.Match` over the `// FILE:`
   path): data files the example only names. The doctest fails a marked file
   the run reads, an unmarked data file it never reads, and a glob that
@@ -838,25 +851,109 @@ the doctest:
 - **`tool:<package>/<name>`** (repeatable): runs `nomi tool <package> <name>`
   in the block's project before each run, as a reader runs `sqlkit generate`
   before `nomi run`.
-- **`lesson`**: a First Steps task (`tour/src/content/docs/learn/`). One file
-  holds the function the reader finishes and the `test` blocks that check
-  it, with a comment saying the tests need no change. It runs only on its
-  Check button and has no expect block. A ` ```nomi-hint ` fence (plain
-  text) and a ` ```nomi-solution ` fence (the file, solved) follow it, and
-  the page reveals them on request. The doctest requires the starter to
-  compile and fail a test, the solution to pass every test, and both to
-  hold the same tests from the first `test` line on
-  (`vmhost/tour_lesson_test.go`). A ` ```nomi-bug ` fence after a lesson
-  (the lesson's code with a mistake planted in it, never shown) makes the
-  reader write the tests: Check runs them on the lesson's code, where all
-  must pass, then on the bug, where one must fail. There the starter and
-  solution share the code before the first `test` line instead, and the
+- **`lesson`**: a task the reader finishes (`tour/src/content/docs/learn/`
+  and `tour/src/content/docs/book/`). It is one file or several
+  (`// FILE:` sections, as in any block): its Nomi files hold the code,
+  and in a lesson with tests one of them holds the `test` blocks that check
+  it, with a comment saying the tests need no change. A lesson with tests
+  runs only on its Check button and has no expect block. Its
+  ` ```nomi-hint ` fences, if any (plain text, none empty, all in a row
+  right after the block), and a ` ```nomi-solution ` fence (the lesson's files,
+  solved, in the same `// FILE:` form) follow it, and the page reveals them
+  on request: the hints one at a time, each under the last ("Show a
+  hint", then "Show another hint" while one is left), then the solution,
+  a solution of several files as tabs like the lesson's own.
+  The doctest requires the solution (and a ` ```nomi-bug ` fence) to hold
+  the lesson's files in the same order and to differ from them only in
+  Nomi files, the starter to compile and fail a test, the solution to pass
+  every test, and the solution to change one side of the file that holds
+  the tests (its first Nomi file with a `test` line): the code before the
+  first `test` line, or, in a lesson whose mistake is in a test, the tests
+  from that line on (`vmhost/tour_lesson_test.go`). A lesson whose starter has no `test`
+  block is a goal lesson, and draws: its panel shows two pictures, "Goal"
+  and "Yours", and has one button, the Run on "Yours": it runs the program
+  there, live, and its first frame passes when it is the same steps as
+  the goal's (`stdcanvas.Compare`), else the lesson bar names the first
+  difference. The goal is the solution's first frame,
+  recorded in an expect block after the ` ```nomi-solution ` fence as a
+  `first frame:` section, written by the same regeneration. When the
+  solution is still running then, the section ends with a `later frame:` line
+  and the frame it showed at the recording screen's last tick. The doctest,
+  and a browser that cannot draw, judge a run by those two frames
+  (`stdcanvas.CompareSeen`). Such a lesson has no Run: its one button is
+  the Play of the time control under both pictures, which plays the
+  solution on "Goal" too, its code still hidden, the two programs in step
+  on the same input, the reader's, and the control holds and seeks both.
+  The page judges the reader's frame at each tick by the solution's at
+  that tick (`stdcanvas.InStep`): a picture that starts right and then
+  differs gets "It starts right, but a moment later" and the difference,
+  one the same through the recording's last tick passes, and one that
+  passes and differs later gets "It matched the goal at first, but at tick
+  N" and the difference. A run that differs plays on beside the goal, and
+  the reader holds or seeks the two with the control to compare them.
+  The doctest requires the starter and the solution to
+  compile and draw different first frames or different later ones, and
+  refuses a goal lesson with a ` ```nomi-bug ` fence. A
+  ` ```nomi-bug ` fence after a lesson
+  (the lesson's files with a mistake planted in their code and no tests,
+  never shown) makes the reader write the tests: Check runs them on the
+  lesson's code, where all must pass, then after the bug's code in the
+  file that holds them, where one must fail. There the starter and
+  solution share everything but the tests instead, and the
   doctest requires the starter's tests to pass on both and the solution's
-  to catch the bug. A Check that does not compile shows a
+  to catch the bug. A lesson's run that does not compile shows a
   plain note for its first error from `tour/public/lesson-notes.json`;
   `TestLessonNotesMatchTheirErrors` compiles each note's example and
   requires its first error to find that note first, so reword a message
   and its note's match together.
+
+A block draws when its program reaches the `display` class (it calls
+std::canvas's `show`, `run` or `animate`, or `play`'s `game`); no fence
+word says so. `TestTourDoctests` runs it on a recording screen, 30 ticks
+of nothing held and then closed, and its expect block holds its output
+and tests' report,
+then a `first frame:` line and the first frame it presented: its stage, as
+a `Stage` value, then one step per line, as std::picture's `Step` values.
+A program still running at the screen's last tick, an animation, ends the
+section with a `later frame:` line and the frame it showed then. An
+animation's output in the block is what it wrote at tick 0, before it
+first asked for input, since its page shows each tick's output with that
+tick's frame. The build finds
+the block by that section (`rehype-shiki.mjs`): the page gives it a
+picture above its output, shaped like that stage and showing that frame.
+The page draws a faint coordinate grid over every picture and reads the
+point under the pointer in its heading, until the reader turns both off
+with the picture's Grid button (`tour/README.md`, "Blocks that draw").
+The program runs only on the picture's button, on its own goroutine in
+the worker, drawing on an OffscreenCanvas, and one block's pictures run
+at a time. A still picture's button is Run, which reads Stop once the
+program has run for 400 ms, so a picture drawn and done never shows it;
+the button or an edit ends a run and leaves its last frame. An
+animation has a time control under its canvas instead, from the start:
+one button, the tick of the frame shown ("tick 0"), and a slider that
+sets the program's time. The button reads Play, and Pause while the
+program goes: Play starts the program or lets it go on, and Pause holds
+it. The slider shows the frame of the tick chosen and holds the program
+there, and before the program has started it starts it held there. For
+an earlier tick the program runs again from its start and passes the
+ticks up to it at once, with the input it saw at each (internal/stdcanvas
+package doc, "Seeking"). An animation's output panel shows what the
+program wrote at the tick on screen, a sought tick's alone, and once the
+run has printed the panel stays in place, empty at a tick with no output
+(`tour/README.md`, "Blocks that draw"). An animation has no Stop: an
+edit ends its run, and so does another block's pictures starting, and
+the next Play starts it from tick 0. While its picture is out of the window or the page
+is hidden, the program is paused at its next input, with the keys let go,
+and it goes on from there when the picture is in sight again, unless the
+reader paused it. Instead of the run budget, a running program that draws
+no frame for 2 seconds is stopped, a budget that waits through a pause or
+a seek and starts again after it.
+A lesson may draw: Check runs its
+tests alone, a goal lesson's picture's button compares its frames, and
+its expect block holds only the frame section. A block
+that draws has no `manual` or `tool:` word.
+`tour/src/content/docs/play-demo.md`, a page no sidebar lists, holds one of
+each kind.
 
 A block runs on an in-memory file system. A `// FILE:` section that is not
 Nomi source or `nomi.toml` is a data file the block starts with. A file
@@ -873,8 +970,12 @@ file with a `fn main`, else its first Nomi file that declares tests, else
 its first Nomi file. After editing a `lib/` package the tour links
 (`tourpackages.Packages`), run `go generate ./internal/tourpackages`;
 `TestGeneratedFileIsCurrent` (`internal/tourpackages/tourpackagesgen`) fails until you
-do. A block that imports a linked package runs with the package's files
-attached, in `TestTourDoctests` as on the page. How blocks of packages,
+do. A block that imports a linked package names it in its `nomi.toml`, as
+a reader's project would: `play = { dir = "tour_packages/play" }`, the
+package's place in the block's file system, where the tour puts its files,
+in `TestTourDoctests` as on the page. A block with no such entry fails, and
+the message gives the lines to add, on every page: the beginners' book's
+blocks show their `nomi.toml` tab too. How blocks of packages,
 sibling projects and the linked packages run is in the
 [`internal/tourpackages` package doc](internal/tourpackages/doc.go); the live editor's
 layout is in [`tour/README.md`](tour/README.md).
@@ -930,7 +1031,7 @@ harder than it should be. It is never published. The generator checks it
 (known tags, `None.` for no item, no item that says `Fixed:`, since a fix
 deletes the item), and a Choices line may not point at it.
 
-Needs Node 22+. `NODE22_BIN` in the Makefile defaults to Homebrew's path;
+Needs Node 22.23.4 or newer (Astro 7's minimum). `NODE22_BIN` in the Makefile defaults to Homebrew's path;
 override it elsewhere.
 
 ```sh

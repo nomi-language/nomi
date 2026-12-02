@@ -6,10 +6,10 @@ import (
 	"strings"
 )
 
-// Terminal colouring, in rt because the test reporter is in rt.
+// Terminal coloring, in rt because the test reporter is in rt.
 //
-// The reporter's output is a byte-for-byte contract, and colour is part of
-// those bytes when stdout is a terminal. Two copies of "is colour on" — one
+// The reporter's output is a byte-for-byte contract, and color is part of
+// those bytes when stdout is a terminal. Two copies of "is color on" — one
 // reading NO_COLOR, one reading CLICOLOR_FORCE, one forgetting `TERM=dumb` —
 // would make the contract depend on which code path you ran. So the enablement rule and the escape codes live
 // here, and nomi/internal/termcolor calls down into them.
@@ -27,7 +27,7 @@ const (
 	ansiYellow = "\x1b[33m"
 )
 
-// ColorEnabledFor reports whether colour should be written to w.
+// ColorEnabledFor reports whether color should be written to w.
 //
 // The precedence — explicit NOMI_COLOR, then NO_COLOR/TERM=dumb, then
 // CLICOLOR_FORCE (ColorChosen), then "is it a character device" — is stated
@@ -47,11 +47,11 @@ func ColorEnabledFor(w io.Writer) bool {
 	return info.Mode()&os.ModeCharDevice != 0
 }
 
-// ColorChosen is what the process's environment says of colour before any
+// ColorChosen is what the process's environment says of color before any
 // device is asked: NOMI_COLOR first, then NO_COLOR or TERM=dumb (off), then
 // CLICOLOR_FORCE (on). decided is false when none of them says. std::terminal's
 // `supports_color` asks it before it asks whether the stream is a terminal,
-// so a program's colour follows the rule the runtime's own output does.
+// so a program's color follows the rule the runtime's own output does.
 func ColorChosen() (on, decided bool) {
 	switch strings.ToLower(os.Getenv("NOMI_COLOR")) {
 	case "always", "1", "true", "yes", "force":
@@ -68,10 +68,10 @@ func ColorChosen() (on, decided bool) {
 	return false, false
 }
 
-// Color wraps s in an ANSI code when colour is on for stdout.
+// Color wraps s in an ANSI code when color is on for stdout.
 func Color(code, s string) string { return ColorFor(os.Stdout, code, s) }
 
-// ColorFor wraps s in an ANSI code when colour is on for w.
+// ColorFor wraps s in an ANSI code when color is on for w.
 func ColorFor(w io.Writer, code, s string) string {
 	if !ColorEnabledFor(w) || code == "" || s == "" {
 		return s
@@ -96,15 +96,15 @@ func RedFor(w io.Writer, s string) string    { return ColorFor(w, ansiBold+ansiR
 func YellowFor(w io.Writer, s string) string { return ColorFor(w, ansiBold+ansiYellow, s) }
 func BoldFor(w io.Writer, s string) string   { return ColorFor(w, ansiBold, s) }
 
-// Highlight renders a fragment of Nomi source with syntax colouring, or returns
+// Highlight renders a fragment of Nomi source with syntax coloring, or returns
 // it unchanged. It is a hook rather than an implementation, and the asymmetry
 // is deliberate.
 //
 // Highlighting requires tokenizing Nomi, which requires the lexer, which lives
 // in the compiler's module, and rt links no front end. So `nomi test` installs
-// termcolor's real highlighter here at init and gets coloured source lines
+// termcolor's real highlighter here at init and gets colored source lines
 // inside an assertion failure; a host that does not install one leaves the
-// hook nil and prints the same source lines uncoloured. Every other byte of
+// hook nil and prints the same source lines uncolored. Every other byte of
 // the report — the ok/fail markers, the summary, the dim labels, the line
 // numbers, the operand values — is the same either way, and when stdout is not
 // a terminal the two are identical outright, because highlighting is off.
@@ -113,7 +113,7 @@ func BoldFor(w io.Writer, s string) string   { return ColorFor(w, ansiBold, s) }
 //
 // Highlighting could work without a lexer if the caller carried the
 // tokenization of each asserted expression (spans plus token kinds, computed
-// ahead of time) for rt to colour with no parser at all. It is not done,
+// ahead of time) for rt to color with no parser at all. It is not done,
 // because the cost is a per-assertion span table plus a second rendering
 // path in rt, and the benefit is a cosmetic that only appears when a host
 // without the lexer runs a failing test on a terminal. Piped output, which is

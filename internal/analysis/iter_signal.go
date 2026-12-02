@@ -50,7 +50,7 @@ func FuncIterSignals(fd *ast.FuncDef) IterSignals {
 
 // IterSensitive reports whether fd uses `break` or `continue` in its own
 // scope. The checker admits such a top-level function only as an iteration
-// callback itself, and the IR builder lowers its body in the signalling form.
+// callback itself, and the IR builder lowers its body in the signaling form.
 func IterSensitive(fd *ast.FuncDef) bool { return FuncIterSignals(fd).Any() }
 
 // OwnScopeSignals is the `break` and `continue` n's own scope holds, as

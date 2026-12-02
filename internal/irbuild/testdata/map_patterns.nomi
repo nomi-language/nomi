@@ -17,14 +17,14 @@ import std::io
 // one answer for both.
 //
 // The keys are EXPRESSIONS, not literals: `computed` reads a local bound
-// outside the `case` and adds to it, and `by_pair` / `by_colour` / `by_id`
+// outside the `case` and adds to it, and `by_pair` / `by_color` / `by_id`
 // use a tuple, an enum variant and a distinct as keys. Each is exercised with
 // a key built FRESH in the
 // pattern rather than with the bound name, so a lowering that compared by
 // address rather than structurally fails on the answer.
 type Kvs Map<String, Int>
 
-enum Colour
+enum Color
     Red
     Green
 end
@@ -82,7 +82,7 @@ fn main()
     io.print("computed key = ${computed}")
 
     io.print("pair key = ${by_pair({(1, 2) => "a", (3, 4) => "b"})}")
-    io.print("colour key = ${by_colour({Colour.Green => "g"})}")
+    io.print("color key = ${by_color({Color.Green => "g"})}")
     io.print("id key = ${by_id({Id(5) => "five"})}")
 
     // NESTED map patterns: a map pattern in the value position of a map pattern,
@@ -158,10 +158,10 @@ fn by_pair(m: Map<(Int, Int), String>) -> String
     end
 end
 
-fn by_colour(m: Map<Colour, String>) -> String
+fn by_color(m: Map<Color, String>) -> String
     case m
-        {Colour.Green => v} -> v
-        _                   -> "?"
+        {Color.Green => v} -> v
+        _                  -> "?"
     end
 end
 

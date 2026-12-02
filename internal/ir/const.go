@@ -14,7 +14,7 @@ import (
 // Two notes on what the class contains:
 //
 //   - Scalar literals (`Int`, `Float`, `String`, `Bool`) and the non-scalar
-//     nullary constants are both modelled here. The builder lowers the
+//     nullary constants are both modeled here. The builder lowers the
 //     scalars through `expr` rather than through a dedicated `const` owner,
 //     but a consumer needs both.
 //
@@ -30,7 +30,7 @@ import (
 //     producer at a position where Nomi fixes no type argument passes nil and
 //     Undischarged reports so.
 //
-// A range literal is deliberately NOT modelled here. A range over non-literal
+// A range literal is deliberately NOT modeled here. A range over non-literal
 // bounds reads two operands, which makes it `make`-shaped rather than
 // nullary; it is `MakeRange` in make.go.
 type ConstKind uint8

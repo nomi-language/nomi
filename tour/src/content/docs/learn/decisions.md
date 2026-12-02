@@ -29,6 +29,12 @@ for "anything else", so the last line catches what the questions above it
 didn't. `end` closes the `case`:
 
 ```nomi-run
+fn main()
+    dbg size(5)
+    dbg size(50)
+    dbg size(500)
+end
+
 fn size(n: Int) -> String
     case
         n < 10  -> "small"
@@ -36,17 +42,11 @@ fn size(n: Int) -> String
         _       -> "large"
     end
 end
-
-fn main()
-    dbg size(5)
-    dbg size(50)
-    dbg size(500)
-end
 ```
 <!-- expect
-dbg line 10: size(5) = "small"
-dbg line 11: size(50) = "medium"
-dbg line 12: size(500) = "large"
+dbg line 2: size(5) = "small"
+dbg line 3: size(50) = "medium"
+dbg line 4: size(500) = "large"
 -->
 
 ## Your turn

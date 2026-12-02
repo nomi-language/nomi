@@ -85,7 +85,7 @@ func (g *gen) declareCheckSite(t *ast.TaggedString) bool {
 		return false
 	}
 	h, found := g.literalImplFor(t, fd)
-	if !found || h.rivalled {
+	if !found || h.rivaled {
 		g.dc.note("a checked literal whose check does not resolve")
 		return false
 	}

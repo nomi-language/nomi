@@ -53,7 +53,7 @@ from source are under "Other ways to install" below.
 $ nomi editor install zed
 ```
 
-Restart Zed afterwards.
+Restart Zed afterward.
 
 **VS Code**
 
@@ -105,7 +105,7 @@ $ nomi upgrade
 
 It replaces `nomi` with the latest release and rewrites the files of each
 editor `nomi editor install` set up, so the two match; restart the editor
-afterwards. `nomi --version` names an editor whose files are from another
+afterward. `nomi --version` names an editor whose files are from another
 version.
 
 A `nomi` from Homebrew or built from source is updated the way it was
@@ -155,7 +155,7 @@ After the install, the script looks at every other `nomi` on your `PATH`:
 
 Then the new `nomi` rewrites the files of each editor that has Nomi
 support, a Zed dev extension included (`nomi editor install --installed
---force`). Restart the editor afterwards. The clone stays where it is, and
+--force`). Restart the editor afterward. The clone stays where it is, and
 you can delete it. Nomi's caches clear themselves.
 
 ### Homebrew

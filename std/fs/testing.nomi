@@ -2,7 +2,7 @@
 //# `testing.run(sandbox, body)`, every std::fs call `body` makes, and
 //# every call the tasks it starts make, goes to an in-memory file system
 //# built from the sandbox. `run` returns what `body` returned together
-//# with the files afterwards, each operation in order and the handles left
+//# with the files afterward, each operation in order and the handles left
 //# open. As with `io.capture`, the sandbox lasts for the call and follows
 //# its tasks, two tasks running their own `testing.run` at once never
 //# see each other's files, and a nested `run` takes over for its own call.
@@ -149,7 +149,7 @@ pub struct Ran<T>
 end
 
 /// Runs `body` with an in-memory file system built from `sandbox`, and
-/// returns what it returned with the files afterwards. Nothing touches the
+/// returns what it returned with the files afterward. Nothing touches the
 /// disk. If `body` traps, the trap propagates.
 //! ran = run(Sandbox{files: {"in.txt" => "b\na\n"}}, fn ->
 //!     names = Result.collect(fs.lines("in.txt"))?
@@ -600,14 +600,18 @@ fn rule_lines(dir: String) -> Option<String>
         check("write", fs.write_text(p, "one\ntwo\r\n\nlast"), Ok(Unit)),
         check(
             "lines",
+
             fs.lines(p)
             |> Result.collect(),
+
             Ok(["one", "two", "", "last"]),
         ),
         check(
             "a missing file",
+
             fs.lines(path.join(dir, "none"))
             |> Result.collect(),
+
             Err(Error.NotFound{path: path.join(dir, "none")}),
         ),
     ])
@@ -622,8 +626,10 @@ fn rule_lines_twice(dir: String) -> Option<String>
         check("the first line", Iter.first(each),           Some(Ok("a"))),
         check(
             "every line",
+
             each
             |> Result.collect(),
+
             Ok(["a", "b"]),
         ),
     ])
@@ -637,8 +643,10 @@ fn rule_invalid_text(dir: String) -> Option<String>
         check("read_text", fs.read_text(p), Err(Error.InvalidText{path: p, offset: 3})),
         check(
             "lines",
+
             fs.lines(p)
             |> Iter.to_list(),
+
             [Ok("hi"), Err(Error.InvalidText{path: p, offset: 0})],
         ),
     ])
@@ -730,8 +738,10 @@ fn rule_walk(dir: String) -> Option<String>
             ])),
         check(
             "the first entry",
+
             Iter.first(fs.walk(tree))
             |> Option.map(fn e -> Result.map(e, fn e -> e.name)),
+
             Some(Ok("a")),
         ),
     ])
@@ -742,8 +752,10 @@ fn rule_walk_missing(dir: String) -> Option<String>
 
     check(
         "walk",
+
         fs.walk(none)
         |> Iter.to_list(),
+
         [Err(Error.NotFound{path: none})],
     )
 end
@@ -791,8 +803,10 @@ fn rule_symlink(dir: String) -> Option<String>
         check("read_link",              fs.read_link(link),           Ok("t.txt")),
         check(
             "listing",
+
             fs.list(dir)
             |> Result.map(fn es -> es |> Iter.map(fn e -> e.kind) |> Iter.to_list()),
+
             Ok([
                 Kind.Symlink,
                 Kind.File,

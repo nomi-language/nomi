@@ -1,0 +1,225 @@
+// Package stdcanvas is std/canvas/host: the display a program draws on,
+// and the two crossings std::canvas makes to it.
+//
+// # The display
+//
+// A Display is the screen a machine's program draws on. Its embedder hands
+// it to the machine (vmhost.WithDisplay, vm.Machine.WithDisplay), which puts
+// it on the context every frame it runs is built over (WithDisplay), as it
+// does the file system and the phrases. `present` and `next_input` read it
+// from the calling frame (displayOf). With none installed, as under `nomi
+// test` and on a machine outside a browser, each traps with NoDisplay,
+// which ends the program with that one line. A test of a game's `update`
+// and `view` reaches neither crossing, so it runs anywhere.
+//
+// Present hands the display one frame, which replaces the one before.
+// NextInput waits for the display's next tick and answers the input then,
+// or false once the display has closed (the reader pressed Stop, the page
+// went away, a recording's script ran out). std::canvas's and the `play`
+// package's loops end on that answer.
+//
+// std::canvas fixes no size and no keys. A frame names its stage, how
+// many units wide and high it is, and the display fits that stage into its
+// screen. An input holds every key held, by the browser's
+// KeyboardEvent.code, which std::canvas reads as its Key enum
+// (Key.from_code), and the pointer in stage units. A library over
+// std::canvas, such as lib/play, decides its stage and what its keys mean.
+//
+// # How a frame crosses
+//
+// std::picture declares Step, Paint and Stroke, and std::canvas Stage and
+// Input, in Nomi, in modules lowered once for the process, so no Go type is
+// theirs at the host boundary. std::canvas's `show` flattens its picture
+// with `picture.steps`, and the frame crosses as numbers, as
+// std/signatures' keys cross as codes: its stage's width and height, then
+// each step's code and its fields (Op, and reader.step for each code's
+// fields; a polygon's points cross as their count and then each x and y),
+// and the words of its text steps in order. This package reads them back into a Frame. The
+// codes are std/canvas.nomi's `step_codes`, held to this package's reading
+// by vmhost's display tests, which present one step of every kind. An
+// input crosses the other way as a tuple of std::canvas's `Input` fields
+// in order, after whether the display is still open, with the keys as a
+// list of names, which std::canvas collects into a Set.
+//
+// One table, fields, names each variant's fields in the order `Step`
+// declares them and says where a Step keeps each. The crossing's reader
+// follows it, and so does a step's text form: Step.Text writes the `Step`
+// value as Nomi writes it, and ParseFrame reads a frame's text back. A
+// frame's text is its stage on the first line, as Nomi writes the `Stage`
+// value, then one step per line. The tour records a block's first frame as
+// that text, shapes the block's picture to its stage, and draws it from
+// there before the block runs (cmd/nomi-wasm's nomiStill).
+//
+// # In a browser
+//
+// Browser (js/wasm only, browser_js.go) is a display over a JavaScript 2D
+// drawing context, a canvas's or, in a worker, an OffscreenCanvas's. It
+// knows nothing of the page that made it: the web runner's nomi.js hands
+// it a context through vmrunner (display_js.go), and the tour hands it one
+// through cmd/nomi-wasm (draw.go).
+//
+// Present clears the canvas and sets the stage's transform: the frame's
+// stage, as large as the canvas holds with its shape kept, centered, y up.
+// It paints the stage white, clips to it, and follows the steps with the
+// context's own calls: Save and Restore are save and restore (an
+// unmatched Restore does nothing, and a Save left open ends with the
+// frame), Move, Turn and Size are translate, rotate and scale, and Opacity
+// sets globalAlpha. A text step is drawn upright, the y flip undone around
+// it, centered on its point, 24 units tall, in a font stack with emoji
+// faces. A polygon is a closed path through its points, and one of fewer
+// than three draws nothing. The drawing touches the context only by Call,
+// Set and its canvas's size, so a test hands it a JavaScript Proxy that
+// records them (browser_js_test.go, run under Node by scripts/test-js.sh).
+//
+// A page that shapes its canvas to the stage asks to hear of each new
+// stage (OnStage): the web runner's page does, since it knows no stage
+// before the program's first frame. Before such a frame is drawn the
+// canvas takes the stage's shape at its width, and the page then shapes
+// the canvas element to match. The tour shapes its canvas to the recorded
+// frame's stage before the run and does not ask. When the page's canvas
+// changes size it calls Resize, which draws the last frame again at the new
+// size.
+//
+// Its input lives on the Go side. The page reports what its reader does
+// through Key (a KeyboardEvent.code down or up, any key but Escape, which
+// the page keeps), Pointer (in the canvas's pixels, kept in the units of
+// the stage presented last), Button (the main button or a touch, down or
+// up), LetGo (the canvas lost the keys, so nothing held is held any more)
+// and Stop; Events wraps them, Resize, Pause, Resume and Seek as
+// JavaScript functions. NextInput waits for a tick of the display's Clock,
+// 60 a second, and answers the state then: the keys held, sorted, and a
+// press since the last tick. A tick due before the call, missed while the
+// program drew, is dropped, so a slow frame waits for the next tick. After
+// Stop it answers closed. The display counts the ticks it answers, and
+// tells a page that asks (OnShow) each frame it draws and its tick, which
+// the tour shows as the picture's "tick 137".
+//
+// The tour pauses a program while the reader cannot see its picture (the
+// canvas is out of the window or the page is hidden) and when the reader
+// presses Pause. Pause holds the program in its next NextInput, or the one
+// it waits in, stops the clock, and lets go of every key and the button,
+// as LetGo does; a key or the button that changes during the pause is
+// ignored. Resume starts the clock again, and the held call answers at the
+// first tick after it, so the program sees one tick for the whole pause
+// and goes on from where it was: animate's count of ticks carries on, and
+// run's state is kept. Stop during a pause ends the held call with closed.
+// A Watch counts the held call once, so a goal lesson's later frame comes
+// a pause later, and is the same frame. Which pause is in force is the
+// page's to decide: a picture coming back into sight does not resume a
+// program the reader paused.
+//
+// # Seeking
+//
+// The tour's time slider sets a program's time with Seek: the picture
+// shows the frame of the tick chosen, and the program is held there, as
+// Pause holds it. A program cannot run backward. For a tick before the one
+// it is at, its next NextInput answers closed, its main returns, and its
+// runner, which calls Ended each time main returns, runs main again from
+// its start on the same display (cmd/nomi-wasm's runSource drops the
+// output of a main it runs again). The display then counts from 0, and
+// NextInput answers each tick before the one sought at once, with no wait,
+// while Present draws none of their frames. Each such tick's input is the
+// one the display answered at that tick in this run, which it keeps when
+// asked (Record): a run program that read keys reaches the same state. A
+// tick past the record is answered with nothing held, and joins the
+// record. A live tick after a seek replaces the record from there, since
+// the ticks after it are another course of the run. For a tick past the
+// one the program is at, it goes on from there the same way, without
+// starting again. Once the program has presented the frame of the tick
+// sought, or asks for the next input without presenting one, that frame
+// is drawn and the program is held; Resume lets it go on from that tick.
+// A program whose frames depend on something besides its input and its
+// ticks, such as a seed it reads from the system, does not replay the
+// same, and a seek shows what the run that starts again draws.
+//
+// A Watch over a program that runs again watches the run that starts
+// again (Restart), which, given the recorded input, shows the same frames
+// at the same ticks, so a goal lesson's comparison is the one an
+// uninterrupted run would answer. An InStep over two programs drops the
+// frame waiting for its pair when either runs again (Restart), so it
+// compares no frame from before a seek with one from after.
+//
+// # Pictures in step
+//
+// A Clock is the ticks of one or more displays. Each display is on one
+// (NewBrowser makes a clock for its display alone, Clock.Browser puts one
+// on a clock that exists), and a tick goes to every display on the clock
+// at once, when each of them waits for it and none is paused. A program
+// that is slow holds the others, and one paused pauses them all, so their
+// programs always pass the same count of ticks. A display leaves its clock
+// at Stop, and when its program ends (Ended), so the others go on without
+// it.
+//
+// A display may follow another on its clock (Follow): at each tick it
+// answers the input its lead answers at that tick, and never its own keys
+// or pointer, so the two programs see the same input. One record holds it,
+// the lead's record of the input at each tick, the one a seek replays: the
+// follower reads it live and in a replay. Both get a tick at once, and
+// either may read it first, so the first to read a live tick decides the
+// lead's input for it, under the lead's lock, into that record, and the
+// other reads it from there. A live tick after a seek decides its input
+// again, since the record from the tick sought on was another course of
+// the run. A lead that has left the clock leaves its follower with nothing
+// held.
+//
+// The tour runs a goal lesson whose goal moves as two pictures on one
+// clock, the solution on the goal's and the reader's program on theirs,
+// and pauses, seeks and stops both together. The solution's display
+// follows the reader's from the first tick, so a game's goal follows the
+// reader's steering, and the two programs' frames are compared tick by
+// tick (InStep, "Comparing frames").
+//
+// # Recording
+//
+// Recording is a display for tests: it hands out a script of inputs, one
+// per tick, then reports closed, and keeps every frame presented, whose
+// text form (Frame.Text) is its stage and then one step per line.
+//
+// # Comparing frames
+//
+// Compare decides whether a frame matches a goal: when the two are the
+// same stage and steps, which is when their text is the same. Two frames
+// on different stages are different pictures, with no sentence. When the
+// frames differ on one stage, Compare names the first difference a reader
+// can see, in one of the sentences it declares: a different number of
+// shapes, the same shapes in another order, or, at the first shape that
+// differs, a different kind, size, color or place. A shape is a Circle,
+// Rectangle, Line, Text or Polygon step, placed by the Move, Turn and Size
+// steps before it in its Save, so a shape grown after a move is in another
+// place than one moved after it grows. Its place is where its center
+// lands, and for a polygon where its first point lands. Its size is its
+// own measures (a polygon's are the width and height of the box around its
+// points) grown by those Size steps, and its color is its fill, its
+// outline's color and its opacity. A difference none of these names (a
+// turn, other words, other corners in the same box, the same size drawn by
+// other steps) answers no sentence.
+//
+// The tour's goal lessons check a reader's picture against a goal whose
+// picture may move. A goal's record is two frames, which a Watch over the
+// run's display keeps (Seen): the first frame the program presents, and
+// the frame on the screen when it asks for the input after a later tick,
+// the last tick of the tour's recording screen (tourpackages.ScreenTicks).
+// A program that asks fewer times, one that shows a picture once or whose
+// screen closes sooner, shows no later frame, and a goal whose program has
+// ended by then records none. CompareSeen compares the first frames, and
+// when the goal has a later frame the later ones, each with Compare. Its
+// sentence is Compare's for the first frames, or for the later ones
+// StartsRight and then Compare's sentence, or StopsMoving for a run with
+// no later frame, and it says which frames differ. The doctest, which
+// refuses a lesson whose starter already matches its goal, the tour's run
+// where the page cannot draw (nomiRun, mode "frame"), and its drawing run
+// beside a goal that stands still judge a run this way.
+//
+// Beside a goal that moves, the tour's drawing run (cmd/nomi-wasm's
+// draw.go) runs the solution on the goal's picture, on the reader's input,
+// and judges the reader's run by it instead (InStep): the frame each
+// program draws at a tick (Browser.OnShow) with the other's at that tick,
+// with Compare, for every tick both draw. InStep keeps only the frame
+// waiting for its pair. It settles a difference at the first tick whose
+// frames differ, and a match once the frames have been the same at every
+// tick through ScreenTicks, and goes on comparing after a match to settle
+// the first difference after it. Each is told once, and nothing after a
+// difference, and nothing once either run has ended (End). A run that
+// ends with nothing told is judged by the goal's record, as the doctest
+// judges it.
+package stdcanvas

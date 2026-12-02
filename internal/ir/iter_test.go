@@ -108,8 +108,8 @@ func TestIRIter_EveryConstructorREQUIRESAPosition(t *testing.T) {
 	mustPanic(t, "NewIter with the zero position", func() {
 		ir.NewIter(ir.Pos{}, 1, ir.IterToList, ir.IterOverSeq, 2)
 	})
-	mustPanic(t, "NewIterSignalling with the zero position", func() {
-		ir.NewIterSignalling(ir.Pos{}, 1, ir.IterMap, ir.IterOverSeq, 2, 3)
+	mustPanic(t, "NewIterSignaling with the zero position", func() {
+		ir.NewIterSignaling(ir.Pos{}, 1, ir.IterMap, ir.IterOverSeq, 2, 3)
 	})
 	// THE PLANT: a real position must NOT panic, or the two above prove only
 	// that the constructor panics on everything.
@@ -169,39 +169,39 @@ func TestIRIter_ADomainIsCheckedAgainstTheOperation(t *testing.T) {
 	ir.NewIter(at, 1, ir.IterFrom, ir.IterOverNothing, 2)
 }
 
-func TestIRIter_SignallingIsRefusedWhereTheFrontEndHasNoSlot(t *testing.T) {
+func TestIRIter_SignalingIsRefusedWhereTheFrontEndHasNoSlot(t *testing.T) {
 	at := ir.At("a.nomi", 6, 1)
 	// The set is `analysis/iter_sensitive.go`'s, not this file's. An
 	// operation with no callback slot a `break` can reach cannot claim the
 	// widened convention.
 	for _, op := range []ir.IterOp{ir.IterToList, ir.IterPartition, ir.IterSortWith, ir.IterZip} {
-		mustPanic(t, "signalling "+op.Name(), func() {
-			ir.NewIterSignalling(at, 1, op, ir.IterOverSeq, 2, 3)
+		mustPanic(t, "signaling "+op.Name(), func() {
+			ir.NewIterSignaling(at, 1, op, ir.IterOverSeq, 2, 3)
 		})
 	}
 	// THE PLANT: the fourteen the front end does sanction must be accepted.
-	signalling := 0
+	signaling := 0
 	for _, op := range iterOps() {
-		if op.HasSignallingForm() {
-			signalling++
+		if op.HasSignalingForm() {
+			signaling++
 		}
 	}
-	if signalling != 14 {
-		t.Fatalf("%d operations declare a signalling form and the front end's "+
+	if signaling != 14 {
+		t.Fatalf("%d operations declare a signaling form and the front end's "+
 			"iterCallbackSlots sanctions fourteen of this class's; the guard above is "+
-			"measuring the wrong set", signalling)
+			"measuring the wrong set", signaling)
 	}
-	ir.NewIterSignalling(at, 1, ir.IterMap, ir.IterOverSeq, 2, 3)
-	ir.NewIterSignalling(at, 1, ir.IterReduce, ir.IterOverSeq, 2, 3, 4)
-	ir.NewIterSignalling(at, 1, ir.IterScan, ir.IterOverSeq, 2, 3, 4)
-	ir.NewIterSignalling(at, 1, ir.IterMapReduce, ir.IterOverSeq, 2, 3, 4)
-	ir.NewIterSignalling(at, 1, ir.IterDropWhile, ir.IterOverSeq, 2, 3)
-	ir.NewIterSignalling(at, 1, ir.IterFind, ir.IterOverSeq, 2, 3)
-	if !ir.NewIterSignalling(at, 1, ir.IterEach, ir.IterOverSeq, 2, 3).Signalling() {
-		t.Error("a signalling node does not report itself as one")
+	ir.NewIterSignaling(at, 1, ir.IterMap, ir.IterOverSeq, 2, 3)
+	ir.NewIterSignaling(at, 1, ir.IterReduce, ir.IterOverSeq, 2, 3, 4)
+	ir.NewIterSignaling(at, 1, ir.IterScan, ir.IterOverSeq, 2, 3, 4)
+	ir.NewIterSignaling(at, 1, ir.IterMapReduce, ir.IterOverSeq, 2, 3, 4)
+	ir.NewIterSignaling(at, 1, ir.IterDropWhile, ir.IterOverSeq, 2, 3)
+	ir.NewIterSignaling(at, 1, ir.IterFind, ir.IterOverSeq, 2, 3)
+	if !ir.NewIterSignaling(at, 1, ir.IterEach, ir.IterOverSeq, 2, 3).Signaling() {
+		t.Error("a signaling node does not report itself as one")
 	}
-	if ir.NewIter(at, 1, ir.IterEach, ir.IterOverSeq, 2, 3).Signalling() {
-		t.Error("an ordinary node reports itself as signalling, so the predicate is " +
+	if ir.NewIter(at, 1, ir.IterEach, ir.IterOverSeq, 2, 3).Signaling() {
+		t.Error("an ordinary node reports itself as signaling, so the predicate is " +
 			"constant and cannot distinguish the two forms")
 	}
 }

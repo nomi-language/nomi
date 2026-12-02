@@ -23,7 +23,7 @@ import "strings"
 //     are covariant, and a function type's parameters contravariant.
 //
 // A conversion that leaves the value as it is costs nothing: an Int is a
-// Display value already, so a List<Int> is relabelled (irbuild's
+// Display value already, so a List<Int> is relabeled (irbuild's
 // relabels). Any other is done element by element: the builder rebuilds
 // the collection, record or variant with each part converted, and wraps a
 // function whose parameters or result convert (internal/irbuild,

@@ -67,7 +67,7 @@ fn read(board: List<String>) -> Map<Point, String>
 end
 
 /// The territory of the empty point `start`: every empty point connected
-/// to it, owned by the one colour of stone they touch, if there is one.
+/// to it, owned by the one color of stone they touch, if there is one.
 fn fill(points: Map<Point, String>, start: Point) -> Territory
     (area, borders) = spread(points, [start], [start], [])
 
@@ -81,7 +81,7 @@ fn fill(points: Map<Point, String>, start: Point) -> Territory
     {owner:, points: area}
 end
 
-/// Grows `area` from the points of `frontier` through empty neighbours,
+/// Grows `area` from the points of `frontier` through empty neighbors,
 /// collecting the stones it touches in `borders`.
 fn spread(
     points:   Map<Point, String>,

@@ -41,6 +41,28 @@ import
     std::http::testing
 end
 
+fn main()
+    router = Router.new([Route.to("GET /signup", show_signup), Route.to("POST /signup", signup)])!
+    app = Router.handler(router) |> http.cross_origin_protection(CrossOrigin{})
+    post = fn email: String -> app(testing.form_request(.Post, "/signup", [("email", email)]))
+
+    dbg post("ada@example.com").status
+    bad = post("<ada>")
+    dbg bad.status
+    dbg Response.text(bad)
+end
+
+fn signup(request: Request) -> Response
+    email = Request.form_value(request, "email") |> Option.with_default("")
+
+    if not String.contains(email, "@") then
+        page = layout("Sign up", signup_form(email, Some("That is not an email address.")))
+        return {..Response.html(page), status: Status.unprocessable_entity}
+    end
+
+    Response.redirect(request, "/welcome", Status.see_other)
+end
+
 fn layout(title: String, content: Html) -> Html
     Html"""
     <html>
@@ -66,33 +88,11 @@ end
 fn show_signup(Request) -> Html
     layout("Sign up", signup_form("", None))
 end
-
-fn signup(request: Request) -> Response
-    email = Request.form_value(request, "email") |> Option.with_default("")
-
-    if not String.contains(email, "@") then
-        page = layout("Sign up", signup_form(email, Some("That is not an email address.")))
-        return {..Response.html(page), status: Status.unprocessable_entity}
-    end
-
-    Response.redirect(request, "/welcome", Status.see_other)
-end
-
-fn main()
-    router = Router.new([Route.to("GET /signup", show_signup), Route.to("POST /signup", signup)])!
-    app = Router.handler(router) |> http.cross_origin_protection(CrossOrigin{})
-    post = fn email: String -> app(testing.form_request(.Post, "/signup", [("email", email)]))
-
-    dbg post("ada@example.com").status
-    bad = post("<ada>")
-    dbg bad.status
-    dbg Response.text(bad)
-end
 ```
 <!-- expect
-dbg line 49: post("ada@example.com").status = Status(303)
-dbg line 51: bad.status = Status(422)
-dbg line 52: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
+dbg line 12: post("ada@example.com").status = Status(303)
+dbg line 14: bad.status = Status(422)
+dbg line 15: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
 -->
 
 Each `${...}` is escaped for where it stands, so the `<ada>` typed into the
@@ -156,6 +156,10 @@ end
 
 derive ToJson for Todo
 
+fn main()
+    dbg Response.text(list_todos(testing.request(.Get, "/api/todos")))
+end
+
 fn list_todos(Request) -> Response
     todos = [
         Todo{id: 1, title: "Write the API", done: True},
@@ -164,13 +168,9 @@ fn list_todos(Request) -> Response
 
     Response.json(todos)
 end
-
-fn main()
-    dbg Response.text(list_todos(testing.request(.Get, "/api/todos")))
-end
 ```
 <!-- expect
-dbg line 25: Response.text(list_todos(testing.request(.Get, "/api/todos"))) = Ok("[{\"id\":1,\"title\":\"Write the API\",\"done\":true},{\"id\":2,\"title\":\"Write the page\",\"done\":false}]")
+dbg line 16: Response.text(list_todos(testing.request(.Get, "/api/todos"))) = Ok("[{\"id\":1,\"title\":\"Write the API\",\"done\":true},{\"id\":2,\"title\":\"Write the page\",\"done\":false}]")
 -->
 
 ### Shared types

@@ -17,7 +17,7 @@
 //     `Map.get(startup.env, ...)` inside the run source. `compiler.run` has no parameter for it and
 //     passes nil.
 //
-// Everything else — the pipeline, the `Result<String, String>` marshalling, the
+// Everything else — the pipeline, the `Result<String, String>` marshaling, the
 // discarding of partial output on a fault — is `compiler.run`'s, reached through
 // the same stdcompilerrun.RunSource, and compiler_run.nomi already covers it. This
 // fixture deliberately does not re-cover it.

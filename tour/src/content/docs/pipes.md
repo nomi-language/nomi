@@ -11,6 +11,12 @@ this way.
 ## The pipe operator
 
 ```nomi-run
+fn main()
+    5 |> double() |> dbg
+
+    5 |> add(3) |> dbg
+end
+
 fn double(x: Int) -> Int
     x * 2
 end
@@ -18,16 +24,10 @@ end
 fn add(x: Int, y: Int) -> Int
     x + y
 end
-
-fn main()
-    5 |> double() |> dbg
-
-    5 |> add(3) |> dbg
-end
 ```
 <!-- expect
-dbg line 10: 5 |> double() = 10
-dbg line 12: 5 |> add(3) = 8
+dbg line 2: 5 |> double() = 10
+dbg line 4: 5 |> add(3) = 8
 -->
 
 When the call takes more arguments, you write the rest in the parentheses.
@@ -98,7 +98,7 @@ dbg line 9:
 -->
 
 Both give `3`. The nested version runs from the inside out, so you read it
-backwards. The pipeline runs in the order you read it.
+backward. The pipeline runs in the order you read it.
 
 ## The `then` stage
 
@@ -157,18 +157,18 @@ another argument, write the `then` stage with a
 [capture](/functions-and-lambdas/#captures), whose `&1` is the piped value:
 
 ```nomi-run
-fn divide(x: Int, y: NonZeroInt) -> Int
-    x / y
-end
-
 fn main()
     10 |> then &divide(100, &1) |> dbg
     100 |> then &divide(y: 4, x: &1) |> dbg
 end
+
+fn divide(x: Int, y: NonZeroInt) -> Int
+    x / y
+end
 ```
 <!-- expect
-dbg line 6: 10 |> then &divide(100, &1) = 10
-dbg line 7: 100 |> then &divide(y: 4, x: &1) = 25
+dbg line 2: 10 |> then &divide(100, &1) = 10
+dbg line 3: 100 |> then &divide(y: 4, x: &1) = 25
 -->
 
 `10 |> then &divide(100, &1)` is `divide(100, 10)`. A named argument can
@@ -232,6 +232,11 @@ on the value inside a `Some` or an `Ok`. On `None` or `Err`, it returns that
 from the function straight away:
 
 ```nomi-run
+fn main()
+    dbg parse("  21  ")
+    dbg parse("abc")
+end
+
 fn parse(text: String) -> Option<Int>
     text
     |> String.trim()
@@ -239,15 +244,10 @@ fn parse(text: String) -> Option<Int>
     |> then &(&1 * 2)
     |> Some()
 end
-
-fn main()
-    dbg parse("  21  ")
-    dbg parse("abc")
-end
 ```
 <!-- expect
-dbg line 10: parse("  21  ") = Some(42)
-dbg line 11: parse("abc") = None
+dbg line 2: parse("  21  ") = Some(42)
+dbg line 3: parse("abc") = None
 -->
 
 When a `then` lambda's result is what can fail, write `then?`:

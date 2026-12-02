@@ -9,6 +9,9 @@
   </head>
   <body>
     <main data-nomi-program="app.wasm">
+      {{- if .Draws}}
+      <canvas></canvas>
+      {{- end}}
       <noscript>This page runs a Nomi program and needs JavaScript and WebAssembly.</noscript>
     </main>
   </body>

@@ -46,7 +46,7 @@ func (m *Machine) within(ctx context.Context, cancel func()) (view *Machine, rel
 	})
 	return &v, func(err error) error {
 		// ctx's end, once it has begun the stop, ends the activation even
-		// when it got to finish: what the stop cancelled is gone.
+		// when it got to finish: what the stop canceled is gone.
 		fired := !stop()
 		f.bound.Store(nil)
 		if fired || err != nil && f.stopped.Load() {

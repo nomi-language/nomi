@@ -14,12 +14,26 @@ import (
 // catches them: a SIGUSR1 nothing catches would end the run.
 
 // feed subscribes a fresh unbuffered channel to sig on a frame of ctx and
-// answers its receiving half.
+// answers its receiving half. The test ends once the feed has closed: a
+// feed closes on a goroutine of its own after ctx ends, and one still
+// closing would hold its port on sig's watch, and keep sig caught, into the
+// next test.
 func feed(t *testing.T, ctx context.Context, sig os.Signal, value string) (*Frame, Receiver[string]) {
 	t.Helper()
 	fr := NewFrame(ctx)
 	ch := ChannelUnbuffered[string]()
 	SubscribeSignals(fr, ch.Sender, map[os.Signal]func() string{sig: func() string { return value }})
+	t.Cleanup(func() {
+		for {
+			switch within(NewFrame(context.Background()), ch.Receiver, 10*time.Second) {
+			case "closed":
+				return
+			case "":
+				t.Errorf("the feed of %v was still open after its test ended", sig)
+				return
+			}
+		}
+	})
 	return fr, ch.Receiver
 }
 
@@ -60,6 +74,90 @@ func TestSignals_EachArrivalIsAValue(t *testing.T) {
 		if got := within(fr, r, 10*time.Second); got != "usr1" {
 			t.Fatalf("arrival %d answered %q", i, got)
 		}
+	}
+}
+
+// portOf is the port of the one feed that wants sig.
+func portOf(t *testing.T, sig os.Signal) *signalPort {
+	t.Helper()
+	signalRegistry.mu.Lock()
+	defer signalRegistry.mu.Unlock()
+	w := signalRegistry.watches[sig]
+	if w == nil || len(w.ports) != 1 {
+		t.Fatalf("%v is not wanted by exactly one feed", sig)
+	}
+	for p := range w.ports {
+		return p
+	}
+	return nil
+}
+
+// waiter waits until a sender (or, with receiving, a receiver) waits on c.
+func waiter(t *testing.T, c *channel, receiving bool) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		c.mu.Lock()
+		waits := c.sendq.head != nil
+		if receiving {
+			waits = c.recvq.head != nil
+		}
+		c.mu.Unlock()
+		if waits {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("nothing came to wait on the feed's channel")
+		}
+		time.Sleep(50 * time.Microsecond)
+	}
+}
+
+// A value a receive has returned no longer waits: its port is not pending
+// by the time the receive returns, whichever of the receive and the feed's
+// send waited for the other, so an arrival after the receive is a value of
+// its own and never part of the one received. A port still pending then
+// would drop that arrival, and the receive after it would wait for nothing.
+func TestSignals_AReceivedValueNoLongerWaits(t *testing.T) {
+	for _, receiveFirst := range []bool{false, true} {
+		name := "the value waits for the receive"
+		if receiveFirst {
+			name = "the receive waits for the value"
+		}
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			fr, r := feed(t, ctx, syscall.SIGUSR1, "usr1")
+			port := portOf(t, syscall.SIGUSR1)
+			for i := range 200 {
+				var got string
+				var pending bool
+				receive := func() {
+					got = within(fr, r, 10*time.Second)
+					pending = port.pending.Load()
+				}
+				if receiveFirst {
+					done := make(chan struct{})
+					go func() {
+						defer close(done)
+						receive()
+					}()
+					waiter(t, r.c, true)
+					raise(t, syscall.SIGUSR1)
+					<-done
+				} else {
+					raise(t, syscall.SIGUSR1)
+					waiter(t, r.c, false)
+					receive()
+				}
+				if got != "usr1" {
+					t.Fatalf("arrival %d answered %q", i, got)
+				}
+				if pending {
+					t.Fatalf("arrival %d was received and its port still counts it as waiting, so an arrival now would be dropped", i)
+				}
+			}
+		})
 	}
 }
 

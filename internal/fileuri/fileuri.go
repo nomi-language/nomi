@@ -35,6 +35,22 @@ func FromPath(p string) string { return fromPath(p, windows) }
 // not a file URI is answered unchanged.
 func ToPath(uri string) string { return toPath(uri, windows) }
 
+// ClientPath is the path a URI a client sent names. A client may escape
+// a path on any system (VS Code sends `my%20project`), so the escapes are
+// undone; on Windows it is ToPath. A string that is not a file URI, or
+// does not parse, is answered unchanged.
+func ClientPath(uri string) string {
+	if windows {
+		return ToPath(uri)
+	}
+	if strings.HasPrefix(uri, Scheme) {
+		if parsed, err := url.Parse(uri); err == nil {
+			return parsed.Path
+		}
+	}
+	return uri
+}
+
 // Canonical is the one spelling of a file URI the server keys a document
 // by. It is the identity except on Windows.
 func Canonical(uri string) string { return canonical(uri, windows) }

@@ -81,11 +81,11 @@ func TestTaskLifetime_SettlingPositions_OK(t *testing.T) {
 func TestTaskLifetime_OtherUses_Errors(t *testing.T) {
 	for _, tc := range []struct{ name, use, handle, says string }{
 		{"Task.inspect", "_ = Task.inspect(t)\n    Iter.each(hs, Task.cancel)", "t",
-			"Task bound to 't' is never awaited or cancelled: line 21 passes it to `Task.inspect`"},
+			"Task bound to 't' is never awaited or canceled: line 21 passes it to `Task.inspect`"},
 		{"a pipe into Task.inspect", "_ = t |> Task.inspect()\n    Iter.each(hs, Task.cancel)", "t",
 			"line 21 passes it to `Task.inspect`"},
 		{"counting a list", "Task.cancel(t)\n    _ = Iter.count(hs)", "hs",
-			"Tasks bound to 'hs' are never awaited or cancelled: line 22 passes them to `Iter.count`"},
+			"Tasks bound to 'hs' are never awaited or canceled: line 22 passes them to `Iter.count`"},
 		{"copying into a list", "_u = [t]\n    Iter.each(hs, Task.cancel)", "t",
 			"line 21 copies it to `_u`"},
 		{"copying to a name", "_x = t\n    Iter.each(hs, Task.cancel)", "t",
@@ -99,7 +99,7 @@ func TestTaskLifetime_OtherUses_Errors(t *testing.T) {
 		{"a lambda that settles something other than its parameter", "Task.cancel(t)\n    Iter.each(hs, fn _ -> Task.cancel(t))", "hs",
 			"line 22 passes them to `Iter.each`"},
 		{"never used", "Task.cancel(t)", "hs",
-			"Tasks bound to 'hs' are never awaited or cancelled; pass them to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`"},
+			"Tasks bound to 'hs' are never awaited or canceled; pass them to `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			errs := analyzeConcurrent(strings.ReplaceAll(settleFixture, "USE", tc.use))

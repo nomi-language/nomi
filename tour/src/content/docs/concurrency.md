@@ -4,7 +4,7 @@ description: "Run work at the same time with `concurrent` blocks and tasks: batc
 ---
 
 In Nomi, every task has an owner. The owner makes sure the task finishes, is
-cancelled, or has its failure reported. You can't start a task that nothing
+canceled, or has its failure reported. You can't start a task that nothing
 owns.
 
 There are two kinds of owner. Pick by asking how long the work should live:
@@ -37,10 +37,6 @@ Start with a block:
 ```nomi-run
 import std::tasks.Task
 
-fn double(n: Int) -> Int
-    n * 2
-end
-
 fn main()
     total =
         concurrent
@@ -52,9 +48,13 @@ fn main()
 
     dbg total
 end
+
+fn double(n: Int) -> Int
+    n * 2
+end
 ```
 <!-- expect
-dbg line 16: total = 120
+dbg line 12: total = 120
 -->
 
 - `concurrent` ... `end` owns every task started inside it. Its value is its
@@ -68,7 +68,7 @@ dbg line 16: total = 120
 The compiler checks two rules. You must await or cancel each task before the
 block ends, and the handle can't leave the block. `Task.await` is one way.
 [`Task.outcome`](#when-a-task-fails) and
-[`Task.cancel`](#cancelling-one-task), later on this page, are the others.
+[`Task.cancel`](#canceling-one-task), later on this page, are the others.
 
 `Task.spawn` doesn't name an owner, because the enclosing `concurrent` block
 is the only one it could be. Supervisors
@@ -82,7 +82,7 @@ longer.
   error `spawn outside concurrent block`. A helper that spawns is fine when
   it is called from inside one.
 - Every path to the block's end must await or cancel each handle; an await in one branch of an `if` only, or in a lambda that captures
-  the handle, does not count. A handle left unsettled is `Task bound to 't' is never awaited or cancelled`, and one that leaves its block,
+  the handle, does not count. A handle left unsettled is `Task bound to 't' is never awaited or canceled`, and one that leaves its block,
   returned or sent on a channel, is `Task<T> cannot escape its enclosing concurrent block`.
 - `return`, `?`, `break` and `continue` in the block leave the block, as in
   a lambda, not the function around it.
@@ -127,15 +127,6 @@ import
     std::tasks.Task
 end
 
-// How many words a file holds.
-fn words(path: String) -> Result<Int, io.Error>
-    path
-    |> fs.read_text()?
-    |> String.words()
-    |> Iter.count()
-    |> Ok()
-end
-
 fn main()
     paths = ["b.txt", "a.txt", "missing.txt"]
 
@@ -158,6 +149,15 @@ fn main()
     dbg all_or_nothing
 end
 
+// How many words a file holds.
+fn words(path: String) -> Result<Int, io.Error>
+    path
+    |> fs.read_text()?
+    |> String.words()
+    |> Iter.count()
+    |> Ok()
+end
+
 // FILE: a.txt
 the cat sat
 on the mat
@@ -166,8 +166,8 @@ on the mat
 a dog
 ```
 <!-- expect
-dbg line 26: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
-dbg line 35: all_or_nothing = Err(NotFound{path: "missing.txt"})
+dbg line 17: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
+dbg line 26: all_or_nothing = Err(NotFound{path: "missing.txt"})
 -->
 
 At most eight run at a time, however many inputs you pass. With ten
@@ -226,16 +226,6 @@ import
     std::timer
 end
 
-fn short_fail() -> Result<Int, String>
-    timer.sleep(Duration.milliseconds(10))
-    Err("boom")
-end
-
-fn long_sleep() -> Result<Int, String>
-    timer.sleep(Duration.seconds(5))
-    Ok(0)
-end
-
 fn main()
     outcome =
         concurrent
@@ -248,12 +238,22 @@ fn main()
 
     dbg outcome
 end
+
+fn short_fail() -> Result<Int, String>
+    timer.sleep(Duration.milliseconds(10))
+    Err("boom")
+end
+
+fn long_sleep() -> Result<Int, String>
+    timer.sleep(Duration.seconds(5))
+    Ok(0)
+end
 ```
 <!-- expect
-dbg line 27: outcome = Err("boom")
+dbg line 17: outcome = Err("boom")
 -->
 
-The block returns after about 10 ms. The five-second sleep is cancelled; it
+The block returns after about 10 ms. The five-second sleep is canceled; it
 doesn't keep running after the error.
 
 The order of the awaits matters. The block only notices a problem when you
@@ -280,7 +280,7 @@ They wait for a whole batch, so a failure in any task of the batch, or for
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A cancelled task doesn't see the cancellation as a value. It stops at its
+- A canceled task doesn't see the cancellation as a value. It stops at its
   next safe point, running its deferred calls on the way out.
 - Safe points are every function call, every loop round and every
   operation that waits, so pure computation stops too.
@@ -294,11 +294,11 @@ Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation),
 
 </div>
 
-## Cancelling one task
+## Canceling one task
 
 `Task.cancel` stops one task and leaves the others running. The task stops
 at its next call, loop round or wait. `Task.outcome` tells you whether a
-task finished or was cancelled:
+task finished or was canceled:
 
 ```nomi-run
 import
@@ -307,34 +307,34 @@ import
     std::timer
 end
 
-fn serve_conn() -> Int
-    // Would take half a minute if left alone.
-    timer.sleep(Duration.seconds(30))
-    1
-end
-
 fn main()
     outcome =
         concurrent
             conn = Task.spawn(serve_conn)
             Task.cancel(conn)
-            // `Task.await` on a cancelled task would cancel this block too;
+            // `Task.await` on a canceled task would cancel this block too;
             // `Task.outcome` reports it instead.
             Task.outcome(conn)
         end
 
     dbg outcome
 end
+
+fn serve_conn() -> Int
+    // Would take half a minute if left alone.
+    timer.sleep(Duration.seconds(30))
+    1
+end
 ```
 <!-- expect
-dbg line 23: outcome = Cancelled
+dbg line 17: outcome = Canceled
 -->
 
 This returns immediately, even though the task was in a 30-second sleep.
-Cancelling interrupts a task that is waiting.
+Canceling interrupts a task that is waiting.
 
-Cancelling a task also cancels everything it started. If `serve_conn` ran
-its read and write loops in its own `concurrent` block, cancelling the task
+Canceling a task also cancels everything it started. If `serve_conn` ran
+its read and write loops in its own `concurrent` block, canceling the task
 stops those loops too.
 
 ## The first answer, and a time limit
@@ -343,7 +343,7 @@ stops those loops too.
 returns the value of the first to finish. It cancels the others and waits
 for them to stop. [`Task.within`](/reference/tasks/#taskwithin) runs one
 body and returns `Ok` with its value, or `Err(TimedOut)` when the wait runs
-out first, after cancelling it. Each owns its own tasks, so neither needs a
+out first, after canceling it. Each owns its own tasks, so neither needs a
 `concurrent` block around it:
 
 ```nomi-run
@@ -396,7 +396,7 @@ waits two real seconds at most.
 Inside a task, the app's context field, `Config.context` in these examples,
 is that task's own context, not the one `boot` built. This has two effects.
 
-First, you don't need to check whether your task was cancelled. The runtime
+First, you don't need to check whether your task was canceled. The runtime
 checks for you at every loop iteration, every function call, and every
 operation that waits, and stops the task there. Your own check would run
 later than that anyway. So you write a worker as if it runs forever.
@@ -409,16 +409,16 @@ fn outbox_worker()
 end
 ```
 
-Cancelling it interrupts the wait, ends `timer.every`, and makes
-`Task.outcome` return `Cancelled`. When the program starts shutting down,
+Canceling it interrupts the wait, ends `timer.every`, and makes
+`Task.outcome` return `Canceled`. When the program starts shutting down,
 `timer.every` returns as soon as the job in progress does. Put cleanup in a
 `defer`, which runs however the work ends.
 
 A `Context` holds a deadline and any typed values you add to it. It has no
-"cancelled" flag. `Context.deadline_remaining` returns `Some` of a zero
+"canceled" flag. `Context.deadline_remaining` returns `Some` of a zero
 `Duration` once the deadline has passed, but that only tells you about the
 clock. A task
-never reads whether it was cancelled; the runtime stops it.
+never reads whether it was canceled; the runtime stops it.
 
 Second, you can give the work a deadline by deriving a new context:
 
@@ -457,7 +457,7 @@ fn attempt() -> String
 
     case outcome
         .Completed(v) -> "got ${v}"
-        .Cancelled    -> "timed out, falling back"
+        .Canceled     -> "timed out, falling back"
         .Failed(_)    -> "broke"
     end
 end
@@ -477,7 +477,7 @@ end
 Use a deadline when there is nothing worth doing after the limit. When it
 should cover a region of calls and you still want to find out, set it inside
 a spawned task and read that task's `Task.outcome` from outside, which is
-`Cancelled` when the deadline ran out.
+`Canceled` when the deadline ran out.
 
 ## When a task fails
 
@@ -489,15 +489,15 @@ A task ends in one of three ways:
 | Outcome | Meaning |
 | --- | --- |
 | Completed | The function returned normally. |
-| Cancelled | Something stopped it: `Task.cancel`, a deadline, or shutdown. |
+| Canceled | Something stopped it: `Task.cancel`, a deadline, or shutdown. |
 | Failed | It broke. |
 
 `Task.await` returns the value of a completed task. If the task was
-cancelled or failed, `await` passes that on to the code that awaited it, as
+canceled or failed, `await` passes that on to the code that awaited it, as
 if it had happened there.
 
 A task that returns `Err` completed; `?` passes the `Err` on, as in
-[Errors cancel siblings](#errors-cancel-siblings). A failed or cancelled
+[Errors cancel siblings](#errors-cancel-siblings). A failed or canceled
 task is passed on by `Task.await` itself, up through owners until
 `Task.outcome`, a supervisor or the top of the program stops it. Nothing at
 the call site shows this. `Task.await` on a `Task<Int>` returns an `Int`.
@@ -510,13 +510,13 @@ outcome:
 ```nomi
 case Task.outcome(worker)
     .Completed(v) -> io.print("done: ${v}")
-    .Cancelled    -> io.print("we stopped it")
+    .Canceled     -> io.print("we stopped it")
     .Failed(e)    -> io.print("broke: ${e}")
 end
 ```
 
-`Task.await` is `Task.outcome` with the `Cancelled` and `Failed` cases passed
-on for you. Use `outcome` when you cancelled the task yourself, or when you
+`Task.await` is `Task.outcome` with the `Canceled` and `Failed` cases passed
+on for you. Use `outcome` when you canceled the task yourself, or when you
 want to check on background work.
 
 So programs can still crash, but an owner always sees the failure:
@@ -564,13 +564,6 @@ import
     std::tasks.Task
 end
 
-fn produce(out: Sender<Int>, n: Int) -> Unit
-    case Sender.send(out, n)
-        Ok(_)  -> Unit
-        Err(_) -> io.print("send failed")
-    end
-end
-
 fn main()
     ch = Channel.buffered<Int>(4)
 
@@ -591,9 +584,16 @@ fn main()
 
     dbg total
 end
+
+fn produce(out: Sender<Int>, n: Int) -> Unit
+    case Sender.send(out, n)
+        Ok(_)  -> Unit
+        Err(_) -> io.print("send failed")
+    end
+end
 ```
 <!-- expect
-dbg line 32: total = 60
+dbg line 25: total = 60
 -->
 
 [`Receiver.iter`](/reference/channels/#receiveriter) reads the values as an
@@ -678,7 +678,7 @@ returns `Ok(Some(v))`, `Ok(None)` when closed, or `Err(TimedOut)`.
 - A channel belongs to no block. It can be made in one block and used in a
   later one.
 - A `send`, `receive` or `select` that is waiting when its task is
-  cancelled stops like any other wait.
+  canceled stops like any other wait.
 - Timers in `select` run on the clock in force, so under
   `clock Clock.Virtual` a test of a timeout takes no real time.
 

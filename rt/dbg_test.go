@@ -14,7 +14,7 @@ import (
 //
 // Dbg writes to os.Stdout by design — see its header for why the writer is not a
 // parameter — so observing it needs the fd swapped. A pipe rather than a
-// temporary file, because the colour decision reads
+// temporary file, because the color decision reads
 // `Mode()&os.ModeCharDevice` and a pipe is what a piped run gives the process:
 // a regular file would exercise a writer no real run has.
 func captureStdout(t *testing.T, f func()) string {
@@ -103,12 +103,12 @@ func TestDbg_TrimSpaceRunsBeforeTheNewlineTest(t *testing.T) {
 	}
 }
 
-// TestDbg_ColourFollowsTheWriterAndNotTheEnvironment is the guard on a wrong
-// colour decision, and it asserts that the check ran rather than only
+// TestDbg_ColorFollowsTheWriterAndNotTheEnvironment is the guard on a wrong
+// color decision, and it asserts that the check ran rather than only
 // that it passed.
 //
 // The hazard: `dbg` is the only construct whose every line is wrapped in a
-// colour decision, and a wrong decision puts escape codes in every `dbg` line
+// color decision, and a wrong decision puts escape codes in every `dbg` line
 // of a captured transcript.
 //
 // It is one rule: `ColorEnabledFor` lives in this package and
@@ -116,23 +116,23 @@ func TestDbg_TrimSpaceRunsBeforeTheNewlineTest(t *testing.T) {
 // are both non-terminals, so both answer false.
 //
 // The second half is a positive control. Without it, a Dbg that
-// never coloured anything at all would satisfy the first assertion, and the
+// never colored anything at all would satisfy the first assertion, and the
 // first assertion would be telling us nothing about the decision it names.
-func TestDbg_ColourFollowsTheWriterAndNotTheEnvironment(t *testing.T) {
+func TestDbg_ColorFollowsTheWriterAndNotTheEnvironment(t *testing.T) {
 	plain := captureStdout(t, func() { Dbg(7, "x", "42") })
 	if strings.Contains(plain, "\x1b[") {
 		t.Fatalf("a pipe is not a terminal, so no escape code should appear: %q", plain)
 	}
 
 	t.Setenv("NOMI_COLOR", "always")
-	coloured := captureStdout(t, func() { Dbg(7, "x", "42") })
-	if !strings.Contains(coloured, "\x1b[") {
-		t.Fatalf("with NOMI_COLOR=always the header must be coloured; without that "+
-			"the assertion above is measuring the absence of any colouring at all "+
-			"rather than the writer decision: %q", coloured)
+	colored := captureStdout(t, func() { Dbg(7, "x", "42") })
+	if !strings.Contains(colored, "\x1b[") {
+		t.Fatalf("with NOMI_COLOR=always the header must be colored; without that "+
+			"the assertion above is measuring the absence of any coloring at all "+
+			"rather than the writer decision: %q", colored)
 	}
-	if got := ansiRe.ReplaceAllString(coloured, ""); got != plain {
-		t.Fatalf("colour changed more than the escape codes\n plain %q\n stripped %q", plain, got)
+	if got := ansiRe.ReplaceAllString(colored, ""); got != plain {
+		t.Fatalf("color changed more than the escape codes\n plain %q\n stripped %q", plain, got)
 	}
 }
 
@@ -141,10 +141,10 @@ func TestDbg_ColourFollowsTheWriterAndNotTheEnvironment(t *testing.T) {
 //
 // `Highlight` needs the Nomi lexer, which rt does not link, so a host that
 // installs no highlighter leaves it nil and the operand text and value print
-// plain even when colour is on. `nomi run` and `nomi test` install the real
-// highlighter (internal/termcolor's init) and colour them. That is the
+// plain even when color is on. `nomi run` and `nomi test` install the real
+// highlighter (internal/termcolor's init) and color them. That is the
 // asymmetry `Highlight`'s own comment describes for an assertion failure's
-// source lines, applied to `dbg`. Golden records run with colour off and
+// source lines, applied to `dbg`. Golden records run with color off and
 // cannot see it, so it has a test of its own.
 func TestDbg_HighlightHookIsOffInAnArtifact(t *testing.T) {
 	t.Setenv("NOMI_COLOR", "always")

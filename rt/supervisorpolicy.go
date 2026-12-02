@@ -34,7 +34,7 @@ type Backoff struct {
 	// MaxRestarts and MaxElapsed are `Exponential`'s two fields.
 	//
 	// `max_restarts` counts restarts rather than runs, which std states and
-	// which the loop in supervisor.go honours: `max_restarts: 3` runs the body
+	// which the loop in supervisor.go honors: `max_restarts: 3` runs the body
 	// at most four times. It is an Int of any size: a budget past int64
 	// restarts saturates, and never runs out either.
 	MaxRestarts Int

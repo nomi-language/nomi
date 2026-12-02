@@ -3,23 +3,25 @@ package doctest
 import (
 	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 )
 
 func TestInfoWords(t *testing.T) {
 	md := "```nomi-run error\nx\n```\n\n```nomi-run no-run\ny\n```\n\n```nomi-run\nz\n```\n\n```nomi-run ignore\nw\n```\n" +
-		"\n```nomi-run manual\nv\n```\n\n```nomi-run manual error\nu\n```\n\n```nomi-run manual expand\nt\n```\n"
+		"\n```nomi-run manual\nv\n```\n\n```nomi-run manual error\nu\n```\n\n```nomi-run manual expand\nt\n```\n" +
+		"\n```nomi-run predict\ns\n```\n\n```nomi-run frame lesson\nr\n```\n"
 	blocks := ExtractBlocks(md, "nomi-run")
-	if len(blocks) != 7 {
-		t.Fatalf("expected seven blocks, got %d", len(blocks))
+	if len(blocks) != 9 {
+		t.Fatalf("expected nine blocks, got %d", len(blocks))
 	}
-	for i, want := range []bool{false, false, true, true, true, false, true} {
+	for i, want := range []bool{false, false, true, true, true, false, true, true, true} {
 		if got := blocks[i].Runs(); got != want {
 			t.Errorf("block %d (%v): Runs() = %v, want %v", i, blocks[i].Info, got, want)
 		}
 	}
 	// `expand` is no word a block carries.
-	for i, want := range [][]string{nil, nil, nil, {"ignore"}, nil, nil, {"expand"}} {
+	for i, want := range [][]string{nil, nil, nil, {"ignore"}, nil, nil, {"expand"}, nil, nil} {
 		if got := blocks[i].UnknownInfo(); !reflect.DeepEqual(got, want) {
 			t.Errorf("block %d: UnknownInfo() = %#v, want %#v", i, got, want)
 		}
@@ -80,6 +82,28 @@ func TestShownPutsTheFailureOnTheLineAfterTheOutput(t *testing.T) {
 		if got := Shown(tc.output, tc.failure); got != tc.want {
 			t.Errorf("Shown(%q, %q) = %q, want %q", tc.output, tc.failure, got, tc.want)
 		}
+	}
+}
+
+// SplitFrame reads back what WithFrame writes: the output, the first
+// frame, and a later frame when there is one.
+func TestSplitFrameReadsWhatWithFrameWrites(t *testing.T) {
+	const first, later = "Stage{width: 4, height: 3}\nSave\n", "Stage{width: 4, height: 3}\nRestore\n"
+	for _, c := range []struct {
+		name, shown, first, later string
+		wantLater                 []string
+	}{
+		{"a still picture", "hi", first, "", nil},
+		{"a moving picture", "", first, later, []string{"Stage{width: 4, height: 3}", "Restore"}},
+	} {
+		text := strings.TrimRight(WithFrame(c.shown, c.first, c.later), "\n")
+		shown, gotFirst, gotLater, draws := SplitFrame(strings.Split(text, "\n"))
+		if !draws || strings.Join(shown, "\n") != c.shown || strings.Join(gotFirst, "\n")+"\n" != c.first || !reflect.DeepEqual(gotLater, c.wantLater) {
+			t.Errorf("%s: SplitFrame of\n%s\nanswers %q, %q, %q, %v", c.name, text, shown, gotFirst, gotLater, draws)
+		}
+	}
+	if shown, first, later, draws := SplitFrame([]string{"hi"}); draws || first != nil || later != nil || len(shown) != 1 {
+		t.Errorf("a block that draws nothing: %q, %q, %q, %v", shown, first, later, draws)
 	}
 }
 

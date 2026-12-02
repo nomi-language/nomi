@@ -137,7 +137,7 @@
 // tasks from goroutines of its own), nor while a task lives that no main
 // line spawned (a program kept for a host's calls), nor once the registry
 // found two goroutines waiting on one record, which it then distrusts for
-// good. An embedder cancelling its call is no wake: it ends the call.
+// good. An embedder canceling its call is no wake: it ends the call.
 //
 // What feeds a Nomi channel from outside the tasks, found in the code: a
 // signal feed (SubscribeSignals), which sends from a goroutine of its own,
@@ -176,6 +176,9 @@
 // a feed sends a value on a channel its subscriber reads
 // (SubscribeSignals). std::signals' receivers are feeds; another runtime
 // feature a signal drives subscribes the same way, with the value computed
-// at each arrival. A feed closes with the frame that made it and at the
-// drain, and a signal no feed wants gets its default action back.
+// at each arrival. An arrival while a value of its signal waits unreceived
+// is dropped, and the receive that takes the value ends that, under the
+// channel's lock, so an arrival after a receive returned is a value. A feed
+// closes with the frame that made it and at the drain, and a signal no feed
+// wants gets its default action back.
 package rt

@@ -21,7 +21,7 @@ package irbuild
 // # Every arm here is std's own body with the pipeline removed
 //
 // rt/set.go's header carries the argument in full and the consequence for this
-// file is a rule: an arm may only lower to an rt call whose observable behaviour —
+// file is a rule: an arm may only lower to an rt call whose observable behavior —
 // ORDER and DEDUPLICATION included — is what std/sets.nomi's Nomi body produces.
 // The differential fixture (testdata/sets.nomi) is what holds the two equal, and
 // it pins the order absolutely because both sides derive it independently.
@@ -82,7 +82,7 @@ var setFuncs = map[string]setFn{
 // restated.
 func (g *gen) setKindOf(elem kind) kind {
 	if setSpec == nil {
-		// Unreachable while the spec table has its `Set` row, and honoured
+		// Unreachable while the spec table has its `Set` row, and honored
 		// rather than asserted: a missing row must refuse everything, not panic
 		// the compiler.
 		return kindInvalid

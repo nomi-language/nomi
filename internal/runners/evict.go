@@ -78,7 +78,7 @@ const (
 	maxCacheEntries = 256
 
 	// evictGraceWindow protects any entry used within it, under every
-	// rule. This is the concurrent-build defence — see planEviction.
+	// rule. This is the concurrent-build defense — see planEviction.
 	//
 	// The number: the longest thing that runs inside a cache
 	// directory is a cold `go build` of a runner, ~2 s, and the
@@ -149,7 +149,7 @@ func readOrigin(cacheDir string) (originRecord, bool) {
 }
 
 // maxCacheEntriesSetting resolves the bound, honoring the override. A
-// value that does not parse is ignored in favour of the default
+// value that does not parse is ignored in favor of the default
 // rather than treated as zero: a typo in an env var must not silently
 // switch eviction off.
 func maxCacheEntriesSetting() int {

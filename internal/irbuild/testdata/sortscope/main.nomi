@@ -1,7 +1,7 @@
 import
     std::comparable.Direction
     std::io
-    widget.{self, Backwards, Ranked, Unordered, Widget}
+    widget.{self, Backward, Ranked, Unordered, Widget}
 end
 
 // ORDERING RESOLVED FROM A KIND, when the `impl Comparable` is in a SIBLING FILE
@@ -25,7 +25,7 @@ end
 // # THE ORDERING RULE IS THE THING THAT CAN GO SILENTLY WRONG, so every row is
 // half of a pair that disagrees
 //
-//   - `Widget` ASCENDING against `Backwards` DESCENDING. Two receivers of one
+//   - `Widget` ASCENDING against `Backward` DESCENDING. Two receivers of one
 //     interface in ONE sibling file, so a lookup keyed on the method name alone
 //     answers one with the other's body, and both answers are well-typed.
 //     The two `sorted_*` rows are the only thing that separates them.
@@ -37,7 +37,7 @@ end
 //   - `Direction.Descending` against the default. std spells descending by
 //     SWAPPING the comparator's arguments rather than negating its answer, which
 //     with a stable sort is not the same thing; `desc_widgets` and
-//     `sorted_widgets` are exact reverses only if that is honoured.
+//     `sorted_widgets` are exact reverses only if that is honored.
 //   - STABILITY, observable only through a projection that COLLIDES. Three
 //     widgets with two distinct weights: a non-stable sort may print a correctly
 //     ordered list in the wrong original order.
@@ -66,7 +66,7 @@ fn weights(ws: List<Widget>) -> List<Int>
     Iter.sort(ws) |> Iter.map(fn w -> w.weight) |> Iter.to_list()
 end
 
-fn backwards_ns(bs: List<Backwards>) -> List<Int>
+fn backward_ns(bs: List<Backward>) -> List<Int>
     Iter.sort(bs) |> Iter.map(fn b -> b.n) |> Iter.to_list()
 end
 
@@ -79,9 +79,9 @@ fn main()
     bs = [widget.back(3), widget.back(1), widget.back(2)]
 
     sorted_widgets = weights(ws)
-    sorted_backwards = backwards_ns(bs)
+    sorted_backward = backward_ns(bs)
     io.print("sort widget ${sorted_widgets}")
-    io.print("sort backwards ${sorted_backwards}")
+    io.print("sort backward ${sorted_backward}")
 
     by_widget = Iter.sort_by(ws, fn w -> w) |> Iter.map(fn w -> w.weight) |> Iter.to_list()
 

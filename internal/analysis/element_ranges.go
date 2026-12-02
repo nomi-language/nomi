@@ -133,7 +133,7 @@ func (c *checker) noteIterCallbacks(call *ast.Call, piped ast.Node) {
 // function calls with its source's elements (noteIterCallbacks), takes
 // what the position passes: the position passes a have, the parameter is a
 // want, a subtype of it, and the elements' range proves want's rules. It
-// is the one judgement for every way a callback is written: a lambda's
+// is the one judgment for every way a callback is written: a lambda's
 // annotated parameter (seedLambdaElems), a partial capture's slot
 // (holeProvesSlot) and a function passed by name (callbackAsPassed) each
 // then take the type the position passes.

@@ -268,13 +268,14 @@ func heldPerInstance(t Type) bool {
 // type parameter, the `self` of an interface default among them; by
 // dispatch for an interface value; structurally for a tuple, an anonymous
 // struct, a collection and a function value, except BitwiseNot, which
-// none has. decided is false for a declared type, whose impls decide
-// (interfaceUse).
+// none has. A subtype is its base, whose shape answers: a subtype of a
+// tuple compares as the tuple. decided is false for a declared type, whose
+// impls decide (interfaceUse).
 func shapeUse(iface string, t Type) (use *OperatorUse, decided bool) {
 	if p := defaultSelfParam(t); p != nil {
 		t = p
 	}
-	switch t.(type) {
+	switch resolveTypeVar(SubtypeBase(t)).(type) {
 	case nil, *PrimitiveType, *TypeVar:
 		return nil, true
 	case *TypeParam_:

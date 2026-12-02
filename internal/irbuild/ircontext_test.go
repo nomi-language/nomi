@@ -48,7 +48,7 @@ fn main()
   // Reached because ` + "`Task.outcome`" + ` sits outside the deadline.
   result = case outcome
     .Completed(v) -> "got " + Display.to_string(v)
-    .Cancelled -> "timed out, falling back"
+    .Canceled -> "timed out, falling back"
     .Failed(_) -> "broke"
   end
   dbg result
@@ -94,7 +94,7 @@ end
 fn boot() -> Result<Run, String>
   Ok(Run{context: Context.root()})
 end
-`, "dbg line 23: outcome = Cancelled\n"},
+`, "dbg line 23: outcome = Canceled\n"},
 		{"the deadline ends with the rebinding activation", `import
   std::duration.Duration
   std::timer
@@ -160,7 +160,7 @@ fn main()
   dbg App.label
   Unit
 end
-`, "dbg line 38: outcomes = (Completed(7), Cancelled)\ndbg line 39: App.label = \"app\"\n"},
+`, "dbg line 38: outcomes = (Completed(7), Canceled)\ndbg line 39: App.label = \"app\"\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) { verifyLambdaProgram(t, tc.src, tc.want) })
 	}

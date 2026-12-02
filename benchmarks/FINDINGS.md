@@ -37,7 +37,7 @@ slowest programs (Havlak, CD, Sieve) are covered where they share a cause.
 | 9 | `Iter.windows` counts and copies the window for every element | `std/iter.nomi` `windows`/`slide` | k-nucleotide |
 | 10 | Text walked a grapheme cluster at a time: a UAX #29 step and a new string per character | `rt.EachGraphemeCluster`, `uniseg`, `utf8.DecodeRuneInString` | reverse-complement, k-nucleotide |
 
-Items 3 to 7 are fixed costs on paths a compiler can specialise: none of
+Items 3 to 7 are fixed costs on paths a compiler can specialize: none of
 them is needed for the semantics. Item 8 is fixed. Item 1 is the price of
 the bytecode design itself.
 
@@ -178,7 +178,7 @@ of `benchmarks/probes/costs.nomi`, faster than the copy was.
 
 What follows is the profile from before the fix. `rt.VectorSet` and
 `rt.VectorPush` copied the whole backing `[]any`. Sieve at 10 inner iterations has 289% CPU
-utilisation: the copies themselves are cheap (`runtime.memmove`, 1%), but
+utilization: the copies themselves are cheap (`runtime.memmove`, 1%), but
 each `Vector.set` on its 5,000 flags allocates an 80 KB `[]any` that the
 collector must scan, so `gcBgMarkWorker` is 31% and the threads it
 coordinates (`usleep`, `pthread_kill`, `pthread_cond_wait`) most of the

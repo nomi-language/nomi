@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/nomi-language/nomi/vmhost"
+	"github.com/nomi-language/nomi/vmrunner"
 )
 
 func TestParseRunWebArgs(t *testing.T) {
@@ -84,7 +85,13 @@ func (s *webServer) output() string {
 // waits for the URL it prints, then subscribes to its events.
 func startWebServer(t *testing.T, env []string, entry string, flags ...string) *webServer {
 	t.Helper()
-	cmd := exec.Command(nomiBin, append(append([]string{"run", "--web", "--port", "0"}, flags...), entry)...)
+	return startWebServerWith(t, env, append(append([]string{"run", "--web", "--port", "0"}, flags...), entry))
+}
+
+// startWebServerWith is startWebServer for `nomi args...`.
+func startWebServerWith(t *testing.T, env []string, args []string) *webServer {
+	t.Helper()
+	cmd := exec.Command(nomiBin, args...)
 	cmd.Env = env
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -302,7 +309,7 @@ func TestRunWeb(t *testing.T) {
 		t.Fatalf("after a broken edit: %+v", state)
 	}
 	if strings.Contains(state.Error, "\x1b[") {
-		t.Fatalf("the event's error carries terminal colour: %q", state.Error)
+		t.Fatalf("the event's error carries terminal color: %q", state.Error)
 	}
 	if still, _ := s.get("app.wasm"); !bytes.Equal(still, second) {
 		t.Fatal("a failed build changed the app.wasm served")
@@ -393,6 +400,41 @@ func TestRunWeb_Refusals(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "args-web")); err == nil {
 		t.Fatal("nomi run wrote a folder")
 	}
+}
+
+// A plain `nomi run` of a program that draws serves it as `nomi run --web
+// --open` does, saying so first: its page has the canvas, and the module
+// is served. NOMI_BROWSER=none keeps it from opening a browser. Given
+// arguments, which a page cannot take, it is refused and told to run in a
+// browser.
+func TestRunWeb_AProgramThatDrawsRunsInTheBrowser(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; builds a js/wasm runner; -short")
+	}
+	env := append(buildEnv(t.TempDir()), "NOMI_BROWSER=none")
+	entry := filepath.Join(t.TempDir(), "draw.nomi")
+	mustWrite(t, entry, webPrograms["draw.nomi"])
+
+	got := runProcess(t, env, filepath.Dir(entry), "", nomiBin, "run", entry, "an-argument")
+	if got.exit != 1 || !strings.Contains(got.stderr, "nomi run: this program draws on a screen") ||
+		!strings.Contains(got.stderr, "help: run it in a browser: nomi run --web --open ") {
+		t.Fatalf("nomi run draw.nomi an-argument: exit %d\n%s", got.exit, got.transcript())
+	}
+
+	s := startWebServerWith(t, env, []string{"run", entry})
+	if want := "this program draws, so it runs in your browser at " + s.url + "\n"; !strings.HasPrefix(s.output(), want) {
+		t.Fatalf("the server printed\n%s\nwant it to start with %q", s.output(), want)
+	}
+	if state := s.next(); state != (webState{Build: 1}) {
+		t.Fatalf("first state %+v, want build 1", state)
+	}
+	if index, _ := s.get(""); !bytes.Contains(index, []byte(`<canvas></canvas>`)) {
+		t.Fatalf("the page has no canvas:\n%s", index)
+	}
+	if module, kind := s.get("app.wasm"); kind != "application/wasm" || !vmrunner.IsWasm(module) {
+		t.Fatalf("app.wasm: %s, %d bytes", kind, len(module))
+	}
+	s.stop()
 }
 
 // devHook is the script `nomi run --web` adds to a page served at a state.

@@ -332,9 +332,9 @@ func memoryMinimumOf(body []byte) uint64 {
 // the runner's merged first.
 const maxDataSegments = 100000
 
-// mergeClosestSegments merges n pairs of neighbouring segments, the pairs
+// mergeClosestSegments merges n pairs of neighboring segments, the pairs
 // with the smallest gaps between them, filling each gap with zeros. Memory
-// starts zeroed and no segment writes into a gap between neighbours, so the
+// starts zeroed and no segment writes into a gap between neighbors, so the
 // merged module initializes memory to the same bytes.
 func mergeClosestSegments(segs []dataSegment, n int) []dataSegment {
 	sorted := append([]dataSegment(nil), segs...)

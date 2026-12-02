@@ -21,7 +21,7 @@ import (
 // edit stores its text and schedules analysis in the background
 // (docsched.go). Each request runs on its own goroutine, so a request that
 // waits for analysis holds up neither later edits nor other requests, and
-// it can be cancelled with $/cancelRequest. initialize and shutdown run on
+// it can be canceled with $/cancelRequest. initialize and shutdown run on
 // the read goroutine, so nothing overtakes them. Every message to the
 // client goes through the connection's outbox (outbox.go), which writes on
 // a goroutine of its own, so no handler or publication waits for the
@@ -29,8 +29,8 @@ import (
 
 // Error codes LSP adds to JSON-RPC's.
 const (
-	codeRequestCancelled int64 = -32800
-	codeContentModified  int64 = -32801
+	codeRequestCanceled int64 = -32800
+	codeContentModified int64 = -32801
 )
 
 // analysisWait bounds how long a request waits for the current analysis.
@@ -196,7 +196,7 @@ func (h *rpcHandler) Handle(ctx context.Context, conn *jsonrpc2.Conn, req *jsonr
 		}()
 		result, err := h.run(reqCtx, gctx, req)
 		if reqCtx.Err() != nil {
-			err = &jsonrpc2.Error{Code: codeRequestCancelled, Message: "request cancelled"}
+			err = &jsonrpc2.Error{Code: codeRequestCanceled, Message: "request canceled"}
 		}
 		h.reply(ctx, conn, req.ID, result, err)
 	}()

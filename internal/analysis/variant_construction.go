@@ -37,6 +37,16 @@ type variantCtor struct {
 	written bool
 }
 
+// embeddedBuilt is the type the variant's call form builds beside its enum:
+// the type an `embeds` variant embeds, whose own call form `Enum.T(...)`
+// is. Nil for a variant that embeds none.
+func (form variantCtor) embeddedBuilt() Type {
+	if form.vd == nil || form.vd.Kind != VariantEmbedded {
+		return nil
+	}
+	return form.vd.Embedded
+}
+
 // variantCtorCallee reports whether callee names a struct-shaped or embedded
 // variant of the enum fnTy constructs. Positional and bare variants are not
 // claimed: their call forms are ordinary function calls.
@@ -130,7 +140,9 @@ func embeddedZeroSized(vd *VariantDef) bool {
 // checkVariantCtorCall checks `Enum.V(args)` for a struct-shaped or embedded
 // variant. It returns false only for the shapes it leaves to the ordinary
 // call path: a placeholder (partial application) of a distinct embed, and a
-// distinct embed whose inner type mentions a type parameter.
+// distinct embed whose inner type mentions a type parameter. A placeholder
+// of a distinct embed with a rule in its chain is refused: it would make
+// the call form a function of any value (refuseCheckedEmbedFunction).
 func (c *checker) checkVariantCtorCall(n *ast.Call, form variantCtor) (Type, bool) {
 	c.recordPositional(n, false)
 	form, failed := c.variantCtorInstance(n, form)
@@ -148,6 +160,10 @@ func (c *checker) checkVariantCtorCall(n *ast.Call, form variantCtor) (Type, boo
 		if dt, ok := vd.Embedded.(*DistinctType); ok {
 			if c.reportNamedCtorArgs(n.Args, distinctValueNameHint) {
 				return form.et, true
+			}
+			if callHasPlaceholder(n.Args) && c.refuseCheckedEmbedFunction(form) {
+				c.checkArgs(n.Args)
+				return nil, true
 			}
 			if callHasPlaceholder(n.Args) || ContainsTypeParam(dt.Inner) {
 				return nil, false
@@ -262,7 +278,15 @@ func (c *checker) checkStructShapedVariantCall(n *ast.Call, form variantCtor) Ty
 			form.label, form.label, form.label))
 		return form.et
 	}
-	arg := n.Args[0]
+	return c.structShapedVariantArg(n.Args[0], form)
+}
+
+// structShapedVariantArg checks arg, the one argument of the record call
+// form of the struct-shaped variant form: the argument of the prefix call,
+// and for a variant that embeds a validated struct the value piped into the
+// stage (checkPipedVariantCtor). It checks arg itself, so its caller has
+// not.
+func (c *checker) structShapedVariantArg(arg ast.Node, form variantCtor) Type {
 	if lit, ok := anonStructLitArg(arg); ok {
 		ty := c.checkStructVariantLit(lit, form.et, form.vd.Name, form.line, form.col)
 		// The literal is the variant's payload, as the pattern `.V(r)`
@@ -282,21 +306,34 @@ func (c *checker) checkStructShapedVariantCall(n *ast.Call, form variantCtor) Ty
 // variant's call form, given its type: the piped value of `rec |> Shape.V()`
 // or the argument of `Shape.V(rec)`.
 func (c *checker) checkVariantRecordArg(at ast.Node, argTy Type, form variantCtor) Type {
-	line, col := startOf(at)
+	if argTy == nil {
+		// The argument has an error of its own, and no type to say anything
+		// more about.
+		return form.et
+	}
+	line, _ := startOf(at)
 	if st, ok := form.vd.Embedded.(*StructType); ok && sameNominal(resolveTypeVar(argTy), st) {
-		c.addError(line, col, alreadyBuiltMessage(form, st.Name,
+		// On the argument's extent, as the embedded spelling of a type
+		// with a rule says it of a value already built (callFormNotNeeded).
+		c.addErrorAt(at, alreadyBuiltMessage(form.label, form.et, st.Name,
 			form.label+"{...} or "+form.label+"({...})"))
 		return form.et
 	}
 	anon, ok := resolveTypeVar(argTy).(*AnonStructType)
 	if !ok {
-		c.addError(line, col, fmt.Sprintf(
+		c.addErrorAt(at, fmt.Sprintf(
 			"%s expects an anonymous struct literal {...} matching its fields, got %s",
 			form.label, formatTypeForError(argTy)))
 		return form.et
 	}
 	if st, ok := form.vd.Embedded.(*StructType); ok {
 		c.checkAnonStructTypeAgainstStruct(at, anon, st)
+		if st.Rule != "" && !IsSynthesizedLine(line) {
+			// The embedded spelling of a validated struct's call form
+			// builds the struct, whose rule is checked on a literal only,
+			// as its own call form's is (checkStructCallForm).
+			c.report(validatedStructNeedsLiteral(at, st, form.label))
+		}
 		return form.et
 	}
 	// An inline struct variant's fields are checked as a struct of the same
@@ -333,9 +370,11 @@ func (c *checker) checkVariantRecordArg(at ast.Node, argTy Type, form variantCto
 
 // checkDistinctEmbedArgs checks `Enum.D(args)` for an embedded wrapping
 // distinct D exactly as `D(args)` is checked, except that an argument that is
-// already a D is named for what it is.
+// already a D is named for what it is. The one argument of a D with a rule
+// in its chain is checked as its call form's is (callFormArg).
 func (c *checker) checkDistinctEmbedArgs(n *ast.Call, form variantCtor, dt *DistinctType) {
-	if tup, ok := dt.Inner.(*TupleType); ok && len(tup.Elems) >= 2 {
+	checked := c.embedChecksRule(dt)
+	if tup, ok := resolveTypeVar(subtypeBaseOf(dt)).(*TupleType); ok && len(tup.Elems) >= 2 && !(len(n.Args) == 1 && checked) {
 		c.checkTupleDistinctArgs(n, dt, tup)
 		return
 	}
@@ -347,7 +386,26 @@ func (c *checker) checkDistinctEmbedArgs(n *ast.Call, form variantCtor, dt *Dist
 			form.label, ArticleFor(dt.Name), dt.Name, inner, form.label, ArticleFor(inner), inner, len(n.Args)))
 		return
 	}
+	if checked {
+		c.callFormArg(n.Args[0], dt, callSpelling{label: form.label, call: "(...)", enum: form.et})
+		return
+	}
 	c.checkDistinctEmbedArg(n.Args[0], c.checkNodeExpecting(n.Args[0], dt.Inner), form, dt)
+}
+
+// embedChecksRule reports whether the embedded spelling `Enum.D(...)`
+// checks its argument as D's call form does: D has a rule in its chain
+// (checkedDistinctOf) and this file may build it. Outside an opaque D's
+// file the construction is refused where the variant's name is resolved
+// (refuseOpaqueVariant), and the argument keeps the check against the
+// inner type, which adds no second error about a value that is refused
+// anyway.
+func (c *checker) embedChecksRule(dt *DistinctType) bool {
+	if checkedDistinctOf(dt) == nil {
+		return false
+	}
+	name, _ := c.opaqueOutside(dt)
+	return name == ""
 }
 
 // checkDistinctEmbedArg checks one argument, already typed, against an
@@ -356,35 +414,80 @@ func (c *checker) checkDistinctEmbedArg(at ast.Node, argTy Type, form variantCto
 	if argTy == nil {
 		return
 	}
-	line, col := startOf(at)
 	if sameNominal(resolveTypeVar(argTy), dt) {
-		c.addError(line, col, alreadyBuiltMessage(form, dt.Name,
+		c.addErrorAt(at, alreadyBuiltMessage(form.label, form.et, dt.Name,
 			fmt.Sprintf("%s(<%s>)", form.label, dt.Inner)))
 		return
 	}
 	c.checkDistinctInner(at, argTy, form.label, dt)
 }
 
+// embeddedRuleCallForm is the distinct type whose call form the variant
+// spells when that call form checks its own argument as the type's does
+// (embedChecksRule), or nil.
+func (c *checker) embeddedRuleCallForm(form variantCtor) *DistinctType {
+	dt, ok := form.vd.Embedded.(*DistinctType)
+	if !ok || form.vd.Kind != VariantEmbedded || !c.embedChecksRule(dt) {
+		return nil
+	}
+	return dt
+}
+
+// variantChecksArg reports whether the variant spells a call form that
+// checks its own argument: that of a type with a rule in its chain
+// (embeddedRuleCallForm) or of a validated struct. The pipe leaves the head
+// of such a stage unchecked (stageChecksHead).
+func (c *checker) variantChecksArg(form variantCtor) bool {
+	if c.embeddedRuleCallForm(form) != nil {
+		return true
+	}
+	st, ok := form.vd.Embedded.(*StructType)
+	return ok && form.vd.Kind == VariantEmbedded && st.Rule != ""
+}
+
 // checkPipedVariantCtor checks `value |> Enum.V()`: the piped value is the
-// construction's one argument.
+// construction's one argument, of type pipedTy. Where the variant spells
+// a call form that checks its own argument (variantChecksArg) the pipe left
+// the value unchecked, as it does for the type's own name
+// (checkPipedDistinctCtor, checkPipedStructCallForm), and a path that does
+// not reach the argument's check checks the value as itself.
 func (c *checker) checkPipedVariantCtor(call *ast.Call, piped ast.Node, pipedTy Type, form variantCtor) Type {
 	c.recordPositional(call, true)
+	unchecked := c.variantChecksArg(form)
 	form, failed := c.variantCtorInstance(call, form)
 	if failed {
+		if unchecked {
+			c.checkNode(piped)
+		}
 		c.checkArgs(call.Args)
 		return nil
 	}
 	vd := form.vd
 	if vd.Kind == VariantEmbedded && embeddedZeroSized(vd) {
+		if unchecked {
+			c.checkNode(piped)
+		}
 		c.checkArgs(call.Args)
 		c.addError(form.line, form.col, zeroSizedCallMessage(form))
 		return form.et
 	}
 	if len(call.Args) != 0 {
+		if unchecked {
+			c.checkNode(piped)
+		}
 		c.checkArgs(call.Args)
 		c.addError(form.line, form.col, fmt.Sprintf(
 			"%s takes the piped value as its only argument, got %d more", form.label, len(call.Args)))
 		return form.et
+	}
+	if ruled := c.embeddedRuleCallForm(form); ruled != nil {
+		c.callFormArg(piped, ruled, callSpelling{label: form.label, call: "()", enum: form.et})
+		return form.et
+	}
+	if unchecked {
+		// An embedded validated struct: the piped record is the argument
+		// `Enum.V({...})` takes.
+		return c.structShapedVariantArg(piped, form)
 	}
 	if dt, ok := vd.Embedded.(*DistinctType); ok && vd.Kind == VariantEmbedded {
 		c.checkDistinctEmbedArg(piped, pipedTy, form, dt)
@@ -394,7 +497,7 @@ func (c *checker) checkPipedVariantCtor(call *ast.Call, piped ast.Node, pipedTy 
 }
 
 // checkCallee checks a call's callee. A struct-shaped variant is allowed there
-// and nowhere else; see rejectStructVariantValue.
+// and nowhere else; see rejectVariantValue.
 func (c *checker) checkCallee(callee ast.Node) Type {
 	prev := c.calleeNode
 	c.calleeNode = callee
@@ -402,14 +505,18 @@ func (c *checker) checkCallee(callee ast.Node) Type {
 	return c.checkNode(callee)
 }
 
-// rejectStructVariantValue rejects a struct-shaped variant, inline or
-// embedded, named anywhere but a call's callee: `f = Shape.Rect`,
-// `Iter.map(recs, Shape.Rect)`. A struct has no function value — `Circle` is
-// not one — so neither does a variant shaped like one. Its record call form
-// `Shape.Rect({...})` is a construction syntax, not a call of a function the
-// variant names. A positional variant (`Shape.Dot`) and an embedded distinct
-// (`Shape.Id`) are functions of their payload and stay first-class.
-func (c *checker) rejectStructVariantValue(node ast.Node, ty Type) Type {
+// rejectVariantValue rejects a variant that is no function, named anywhere
+// but a call's callee. A struct-shaped variant, inline or embedded, is
+// none: `f = Shape.Rect`, `Iter.map(recs, Shape.Rect)`. A struct has no
+// function value — `Circle` is not one — so neither does a variant shaped
+// like one. Its record call form `Shape.Rect({...})` is a construction
+// syntax, not a call of a function the variant names. An embedded distinct
+// with a rule in its chain is none either, as the type's own name is none
+// (refuseCheckedEmbedFunction): `Iter.map(ns, Amount.Percent)` would build
+// a Percent from any Int. A positional variant (`Shape.Dot`) and any other
+// embedded distinct (`Shape.Id`) are functions of their payload and stay
+// first-class.
+func (c *checker) rejectVariantValue(node ast.Node, ty Type) Type {
 	if ty == nil || node == c.calleeNode {
 		return ty
 	}
@@ -424,6 +531,9 @@ func (c *checker) rejectStructVariantValue(node ast.Node, ty Type) Type {
 	case VariantStruct:
 	case VariantEmbedded:
 		if _, isStruct := form.vd.Embedded.(*StructType); !isStruct {
+			// Reported or not, the name keeps its function type, so that
+			// the position it stands in draws no second error.
+			c.refuseCheckedEmbedFunction(form)
 			return ty
 		}
 	default:
@@ -437,15 +547,32 @@ func (c *checker) rejectStructVariantValue(node ast.Node, ty Type) Type {
 	return nil
 }
 
+// refuseCheckedEmbedFunction reports form, the embedded spelling of the
+// call form of a distinct type with a rule in its chain, made a function:
+// named as a value (`Amount.Percent`) or called with an open `&N`
+// (`&Amount.Percent(&1)`). The call form takes a literal or a value already
+// checked, and as a function it would build the type from any value, so it
+// is the error the type's own name draws there (checkedCtorFunctionError).
+// It answers false, and reports nothing, for any other variant, and outside
+// an opaque type's file, where naming the variant is refused already.
+func (c *checker) refuseCheckedEmbedFunction(form variantCtor) bool {
+	dt, ok := form.vd.Embedded.(*DistinctType)
+	if !ok || form.vd.Kind != VariantEmbedded || !c.embedChecksRule(dt) {
+		return false
+	}
+	c.report(checkedCtorFunctionError(form.line, form.col, form.label, dt))
+	return true
+}
+
 func zeroSizedCallMessage(form variantCtor) string {
 	return fmt.Sprintf("%s is a zero-sized variant and takes no arguments; write %s", form.label, form.label)
 }
 
-func alreadyBuiltMessage(form variantCtor, typeName, forms string) string {
+func alreadyBuiltMessage(label string, et *EnumType, typeName, forms string) string {
 	a := ArticleFor(typeName)
 	return fmt.Sprintf(
 		"%s constructs %s %s with %s; this argument is already %s %s — use it where %s %s is expected and it widens",
-		form.label, a, typeName, forms, a, typeName, ArticleFor(form.et.Name), form.et.Name)
+		label, a, typeName, forms, a, typeName, ArticleFor(et.Name), et.Name)
 }
 
 // anonStructLitArg is a call-form argument as an anonymous struct literal

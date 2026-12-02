@@ -48,40 +48,112 @@ func anyComments(comments []*ast.ItemComments) bool {
 	return false
 }
 
-// emitCommentedList writes a bracketed list that holds a comment, one
-// element per line, each followed by a comma: an item's Before comments on
-// lines above it, its Trailing comment after its comma, its After comments
-// on lines below it, and end, the list's comments before its closing
-// bracket, last. comments is indexed like elems and may be shorter.
-//
-// LocalBroken, as forceBrokenBracedWithEndTrivia, so the list breaking does not break
-// the groups around it.
+// emitCommentedList writes a bracketed list one element per line, each
+// followed by a comma, with each item's comments and end, the list's
+// comments before its closing bracket (listDoc's onePerLineLocal). It is
+// the form of a list that holds a comment, and of one kept broken that
+// must not break the groups around it.
 func emitCommentedList(open, close string, elems []Doc, comments []*ast.ItemComments, end []ast.Trivia) Doc {
-	return commentedList(open, close, elems, comments, end, true)
+	return commentedList(open, close, elems, comments, end, true, nil)
 }
 
 // emitCommentedListNoLastComma is emitCommentedList for a list whose syntax
 // has no trailing comma: its last element ends without one.
 func emitCommentedListNoLastComma(open, close string, elems []Doc, comments []*ast.ItemComments) Doc {
-	return commentedList(open, close, elems, comments, nil, false)
+	return commentedList(open, close, elems, comments, nil, false, nil)
 }
 
-func commentedList(open, close string, elems []Doc, comments []*ast.ItemComments, end []ast.Trivia, lastComma bool) Doc {
-	body := make([]Doc, 0, len(elems)*4+1)
+// commentedList is emitCommentedList, with a comma after the last element
+// when lastComma is set, and ends, the node each element ends with
+// (listDoc).
+func commentedList(open, close string, elems []Doc, comments []*ast.ItemComments, end []ast.Trivia, lastComma bool, ends []ast.Node) Doc {
+	return listDoc(onePerLineLocal, open, close, elems, comments, ends, end, lastComma)
+}
+
+// forceBrokenItems is emitCommentedList for a list of nodes, elems their
+// documents, writing each node's comments as list items.
+func forceBrokenItems(open, close string, elems []Doc, nodes []ast.Node, end []ast.Trivia) Doc {
+	cs, _ := nodesComments(nodes)
+	return commentedList(open, close, elems, cs, end, true, nodes)
+}
+
+// listLayout is how listDoc lays out a bracketed sequence.
+type listLayout int
+
+const (
+	// byWidth is a Group: the elements on the bracket's line when they fit,
+	// else one per line, with a comma after the last only then.
+	byWidth listLayout = iota
+	// onePerLine is one element per line, a Group that breaks as one too
+	// wide for its line does, so the groups around it break as they would
+	// around that one.
+	onePerLine
+	// onePerLineLocal is one element per line, LocalBroken, so its breaking
+	// does not break the groups around it: the form of a list holding a
+	// comment.
+	onePerLineLocal
+)
+
+// listDoc writes a bracketed, comma-separated sequence: open, elems and
+// close, laid out as layout says. Every sequence that can be laid out one
+// element per line is written here, whatever holds it (a literal, a call's
+// arguments, a parameter list, a pattern), so each rule below holds for all
+// of them.
+//
+// When the elements are one per line, each item's comments are written
+// around it: its Before comments on lines above it, its Trailing comment
+// after its comma, its After comments on lines below it. end, the list's
+// comments before its closing bracket, comes last. comments is indexed
+// like elems and may be shorter or nil.
+//
+// An open element stands apart from its neighbors by one blank line, as a
+// statement over several lines does in a block (emitStatementSequence),
+// since nothing else marks where it ends. ends gives the node each element
+// ends with (a named argument's, a field's or an entry's value; nil where
+// there is none), and an element is open when that node is a pipeline or
+// another binary operator chain (elementChain) that breaks at its own
+// operator where it is written: a line of the element starts with `|>`,
+// `and` or another of the chain's operators (chainBreaksAt). An element
+// that spans lines only because a bracket inside it broke is not open. The
+// blank line goes outside the element and its comments, never after the
+// opening bracket or before the closing one, and two open neighbors share
+// one.
+func listDoc(layout listLayout, open, close string, elems []Doc, comments []*ast.ItemComments, ends []ast.Node, end []ast.Trivia, lastComma bool) Doc {
+	end = withoutBlankTrivia(end)
+	if layout == byWidth && len(elems) == 0 {
+		return Text(open + close)
+	}
+	first, brk, last := Doc(HardLine()), Doc(HardLine()), Doc(HardLine())
+	finalComma := Text(",")
+	if layout == byWidth {
+		first, brk, last = LineOrEmpty(), Line(), LineOrEmpty()
+		finalComma = IfBroken(Nil(), Text(","))
+	}
+	if !lastComma {
+		finalComma = Nil()
+	}
+	gaps := openGaps(elems, ends, lastComma)
+	body := make([]Doc, 0, len(elems)*5+1)
 	for i, e := range elems {
 		var c *ast.ItemComments
 		if i < len(comments) {
 			c = comments[i]
 		}
-		body = append(body, HardLine())
+		if i == 0 {
+			body = append(body, first)
+		} else {
+			body = append(body, brk, gaps[i-1])
+		}
 		if c != nil {
 			for _, t := range c.Before {
 				body = append(body, Text(t.Text), HardLine())
 			}
 		}
 		body = append(body, e)
-		if lastComma || i < len(elems)-1 {
+		if i < len(elems)-1 {
 			body = append(body, Text(","))
+		} else {
+			body = append(body, finalComma)
 		}
 		if c != nil {
 			body = append(body, emitSameLineComments(c.Trailing)...)
@@ -90,22 +162,95 @@ func commentedList(open, close string, elems []Doc, comments []*ast.ItemComments
 			}
 		}
 	}
-	if end = withoutBlankTrivia(end); len(end) > 0 {
+	if len(end) > 0 {
 		body = append(body, emitEndTrivia(end))
 	}
-	return LocalBroken(Concat(
+	d := Concat(
 		Text(open),
 		Nest(defaultIndent, Concat(body...)),
-		HardLine(),
+		last,
 		Text(close),
-	))
+	)
+	if layout == onePerLineLocal {
+		return LocalBroken(d)
+	}
+	return Group(d)
 }
 
-// forceBrokenItems is forceBrokenBracedWithEndTrivia for a list of nodes,
-// elems their documents, writing each node's comments as list items.
-func forceBrokenItems(open, close string, elems []Doc, nodes []ast.Node, end []ast.Trivia) Doc {
-	cs, _ := nodesComments(nodes)
-	return emitCommentedList(open, close, elems, cs, end)
+// openGaps is what listDoc writes between each two of elems after the
+// line break that separates them: a second line break, which leaves a
+// blank line, when either is open, else nothing. Whether an element's chain
+// breaks at its operator depends on the column the list's elements start
+// at, known only at render time, so the decision is made there
+// (WithIndent), rendering the element with the comma that ends its line
+// (chainBreaksAt). The answers are memoized per indent and width, since
+// enclosing layout decisions build them again. In a list on one line the
+// second break, LineOrEmpty, writes nothing.
+func openGaps(elems []Doc, ends []ast.Node, lastComma bool) []Doc {
+	gaps := make([]Doc, len(elems))
+	chains := make([]*ast.Binary, len(elems))
+	for i := range elems {
+		gaps[i] = Nil()
+		if i < len(ends) {
+			chains[i] = elementChain(ends[i])
+		}
+	}
+	type key struct{ indent, width int }
+	measured := map[key][]bool{}
+	open := func(indent, width int) []bool {
+		k := key{indent, width}
+		if s, ok := measured[k]; ok {
+			return s
+		}
+		s := make([]bool, len(elems))
+		for i, e := range elems {
+			if chains[i] == nil {
+				continue
+			}
+			if i < len(elems)-1 || lastComma {
+				e = Concat(e, Text(","))
+			}
+			s[i] = chainBreaksAt(e, chains[i], indent, width)
+		}
+		measured[k] = s
+		return s
+	}
+	for i := 0; i+1 < len(elems); i++ {
+		if chains[i] == nil && chains[i+1] == nil {
+			continue
+		}
+		gaps[i] = WithIndent(func(indent, width int) Doc {
+			if s := open(indent, width); s[i] || s[i+1] {
+				return LineOrEmpty()
+			}
+			return Nil()
+		})
+	}
+	return gaps
+}
+
+// elementChain is the chain an element that ends with n ends with: n when
+// it is a pipeline or another binary operator chain, a named argument's
+// value when that is one, else nil. Any other node closes what it opens,
+// and a chain in parentheses is a GroupedExpr, closed by its `)`.
+func elementChain(n ast.Node) *ast.Binary {
+	switch v := n.(type) {
+	case *ast.Binary:
+		return v
+	case *ast.NamedArg:
+		return elementChain(v.Value)
+	}
+	return nil
+}
+
+// chainBreaksAt reports whether d, starting at column indent of a
+// width-wide line, writes a line that starts with an operator of chain:
+// whether chain broke at its own operator (OperatorAt). A chain that spans
+// lines only because a bracket inside it broke has no such line.
+func chainBreaksAt(d Doc, chain *ast.Binary, indent, width int) bool {
+	var out renderOut
+	render(&out, d, indent, indent, noFlatGroup, nil, width, false)
+	return out.chainLines[chain]
 }
 
 // nodesHaveComments reports whether any of nodes holds a comment as a list
@@ -154,15 +299,18 @@ func emitParamList(open int, docs []Doc, params []ast.Param, end []ast.Trivia) D
 	if len(params) > 0 {
 		first = params[0].Line
 	}
-	return emitBracedListKeepingBreaks("(", ")", docs, keepsBrokenLines(open, first, docs))
+	if keepsBrokenLines(open, first, docs) {
+		return brokenList("(", ")", docs, true, nil)
+	}
+	return emitBracedList("(", ")", docs)
 }
 
 // emitCommentedArgs writes a call's argument list holding a comment. One
 // argument has no trailing comma, as in emitArgList's broken form, so a
 // comment above it reads the same whether it is the argument's or one the
 // argument's own expression kept.
-func emitCommentedArgs(elems []Doc, cs []*ast.ItemComments) Doc {
-	return commentedList("(", ")", elems, cs, nil, len(elems) > 1)
+func emitCommentedArgs(elems []Doc, cs []*ast.ItemComments, args []ast.Node) Doc {
+	return commentedList("(", ")", elems, cs, nil, len(elems) > 1, args)
 }
 
 // emitEmptyArgList writes the parentheses of a call with no argument, with
@@ -192,9 +340,9 @@ func groupedHasComments(g *ast.GroupedExpr) bool {
 func emitTupleItems(elems []Doc, v *ast.TupleLit) Doc {
 	open := "("
 	if cs, ok := nodesComments(v.Items); ok || itemsBrokenAfterOpen(v.Line, v.Items) {
-		return emitCommentedList(open, ")", elems, cs, nil)
+		return commentedList(open, ")", elems, cs, nil, true, v.Items)
 	}
-	return emitBracedList(open, ")", elems)
+	return bracedList(open, ")", elems, true, v.Items)
 }
 
 // spreadOperandDocs is the document of each of a literal's elements and
@@ -237,27 +385,31 @@ func firstOperandLine(items []ast.Node, spreads []ast.Spread) int {
 	return 0
 }
 
-// mapLitParts is a map literal's list items in the order written, the
-// nodes holding their comments (a spread's head, an entry's key), and the
-// document of each: a spread's with its `..`, an entry's `key => value`.
-func mapLitParts(v *ast.MapLit, child func(ast.Node) Doc, b alignBlock) ([]ast.Node, []Doc) {
-	nodes := make([]ast.Node, 0, len(v.Entries)+len(v.Spreads))
-	docs := make([]Doc, 0, len(v.Entries)+len(v.Spreads))
+// mapLitParts is a map literal's list items in the order written: the
+// nodes holding their comments (a spread's head, an entry's key), the
+// nodes they end with (a spread's head, an entry's value), and the
+// document of each, a spread's with its `..`, an entry's `key => value`.
+func mapLitParts(v *ast.MapLit, child func(ast.Node) Doc, b alignBlock) (nodes, ends []ast.Node, docs []Doc) {
+	nodes = make([]ast.Node, 0, len(v.Entries)+len(v.Spreads))
+	ends = make([]ast.Node, 0, len(v.Entries)+len(v.Spreads))
+	docs = make([]Doc, 0, len(v.Entries)+len(v.Spreads))
 	spreads := v.Spreads
 	for i := 0; i <= len(v.Entries); i++ {
 		for len(spreads) > 0 && spreads[0].At == i {
 			nodes = append(nodes, spreads[0].Head)
+			ends = append(ends, spreads[0].Head)
 			docs = append(docs, Concat(Text(".."), child(spreads[0].Head)))
 			spreads = spreads[1:]
 		}
 		if i < len(v.Entries) {
 			e := v.Entries[i]
 			nodes = append(nodes, e.Key)
+			ends = append(ends, e.Value)
 			it := b.item()
 			docs = append(docs, it.wrap(Concat(child(e.Key), it.col(0), Text(" => "), child(e.Value))))
 		}
 	}
-	return nodes, docs
+	return nodes, ends, docs
 }
 
 // structPatternComments is each field's comments.
@@ -298,13 +450,14 @@ func mapPatternKeys(entries []ast.MapPatternEntry) []ast.Node {
 
 // patternItems writes each of nodes as an item of a pattern's brackets (an
 // enum payload, a tuple's or a list's elements) and gives each item's
-// comments, reporting whether any holds one. A pattern in parentheses that
-// only group it (`.Some((` then `// why` then `v))`) keeps the comments
-// inside them on its DanglingBefore and DanglingAfter. As an item those are
-// written inside the brackets, above and below it, where the next parse
-// reads them as the item's own. Written at the pattern instead, a comment
-// after it is a LineSuffix, which below an arm that ends in a comment
-// leaves the arm.
+// comments, reporting whether any holds one. A comment the list's parser
+// left between two items (after a bare `..`, before its comma) is on an
+// item's DanglingBefore or DanglingAfter. As an item's it is written inside
+// the brackets, above or below it, where the next parse reads it as the
+// item's own. A comment written inside parentheses that only group an item
+// (`.Some((` then `// why` then `v))`) is not among them: the parser
+// records it apart (ast.ItemComments.Parens), and it left the pattern
+// (hoistPatternComments).
 func patternItems(nodes []ast.Node) ([]Doc, []*ast.ItemComments, bool) {
 	docs := make([]Doc, len(nodes))
 	var cs []*ast.ItemComments
@@ -355,20 +508,6 @@ func emitPatternItem(n ast.Node) Doc {
 	return emitPatternNode(n)
 }
 
-// emitGroupedPattern writes a pattern that is not an item of brackets: an
-// arm's pattern, an `as` pattern's inner pattern, a field's or a map
-// entry's pattern. When it holds the comments of parentheses that only
-// group it (patternItems), it is written in those parentheses, the
-// comments one per line inside them, where the next parse finds them
-// again.
-func emitGroupedPattern(n ast.Node) Doc {
-	elems, cs, ok := patternItems([]ast.Node{n})
-	if !ok {
-		return elems[0]
-	}
-	return emitCommentedListNoLastComma("(", ")", elems, cs)
-}
-
 // brokenAfterOpen reports whether the source breaks the line between a
 // literal's opening bracket, on line open, and its first element, which
 // starts on line first (0 when it has none). A list, vector, set, map,
@@ -417,34 +556,9 @@ func keepsBrokenLines(open, first int, elems []Doc) bool {
 	return false
 }
 
-// emitBracedListKeepingBreaks is emitBracedList, broken when broken is
-// set.
-func emitBracedListKeepingBreaks(open, close string, elems []Doc, broken bool) Doc {
-	if broken {
-		return brokenList(open, close, elems, true)
-	}
-	return emitBracedList(open, close, elems)
-}
-
 // brokenList is the broken form of emitBracedList's group, one element per
-// line, with a comma after the last when lastComma is set. It is a group
-// that breaks, as one too wide for its line does, so the groups around it
-// break as they would around that one; it is not LocalBroken.
-func brokenList(open, close string, elems []Doc, lastComma bool) Doc {
-	parts := make([]Doc, 0, len(elems)*2+1)
-	for i, e := range elems {
-		if i > 0 {
-			parts = append(parts, Text(","), HardLine())
-		}
-		parts = append(parts, e)
-	}
-	if lastComma {
-		parts = append(parts, Text(","))
-	}
-	return Group(Concat(
-		Text(open),
-		Nest(defaultIndent, Concat(HardLine(), Concat(parts...))),
-		HardLine(),
-		Text(close),
-	))
+// line, with a comma after the last when lastComma is set, and ends, the
+// node each element ends with (listDoc).
+func brokenList(open, close string, elems []Doc, lastComma bool, ends []ast.Node) Doc {
+	return listDoc(onePerLine, open, close, elems, nil, ends, nil, lastComma)
 }

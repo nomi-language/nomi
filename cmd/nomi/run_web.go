@@ -74,6 +74,9 @@ type runWebArgs struct {
 	// static is --static: the folder of static files to serve in place of
 	// the program's web/ folder.
 	static string
+	// draws is set for a plain `nomi run` of a program that draws, which
+	// runs here because nothing else can show it (vm_cmd.go).
+	draws bool
 }
 
 // parseRunWebArgs reads the arguments of a `nomi run` whose first word is a
@@ -167,6 +170,10 @@ func runWeb(ctx context.Context, r runWebArgs, stdout, stderr io.Writer) error {
 		stderr: stderr,
 	}
 	name := vmhost.DisplayPath(absPath)
+	url := fmt.Sprintf("http://localhost:%d/", port)
+	if r.draws {
+		fmt.Fprintf(stdout, "this program draws, so it runs in your browser at %s\n", url)
+	}
 	// The stamps are read before the first build, so an edit made while it
 	// runs, or as soon as the URL is printed, rebuilds.
 	w := dev.watcher()
@@ -177,7 +184,6 @@ func runWeb(ctx context.Context, r runWebArgs, stdout, stderr io.Writer) error {
 	for _, l := range listeners {
 		go func() { served <- srv.Serve(l) }()
 	}
-	url := fmt.Sprintf("http://localhost:%d/", port)
 	fmt.Fprintf(stdout, "serving %s at %s (Ctrl-C stops)\n", name, url)
 	if r.open {
 		if err := openBrowser(url); err != nil {
@@ -552,13 +558,22 @@ func listenLocal(port int) ([]net.Listener, int, error) {
 	return ls, got, err
 }
 
-// openBrowser opens url in the default browser and does not wait for it.
+// browserEnv names the command that opens a page in place of the system's,
+// or `none` for no command.
+const browserEnv = "NOMI_BROWSER"
+
+// openBrowser opens url in the default browser, or with the command
+// NOMI_BROWSER names, and does not wait for it.
 func openBrowser(url string) error {
 	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "darwin":
+	switch named := os.Getenv(browserEnv); {
+	case named == "none":
+		return nil
+	case named != "":
+		cmd = exec.Command(named, url)
+	case runtime.GOOS == "darwin":
 		cmd = exec.Command("open", url)
-	case "windows":
+	case runtime.GOOS == "windows":
 		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
 	default:
 		cmd = exec.Command("xdg-open", url)
@@ -577,6 +592,12 @@ func runWebCommand(args []string) error {
 	if err != nil {
 		return err
 	}
+	return serveWeb(r)
+}
+
+// serveWeb is the browser dev loop r describes, on the process's streams,
+// until Ctrl-C.
+func serveWeb(r runWebArgs) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	return runWeb(ctx, r, os.Stdout, os.Stderr)

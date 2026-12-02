@@ -1,0 +1,198 @@
+//# The library the book Learn Programming with Nomi uses (the book under
+//# `/book/` at nomi-lang.org), for small animations and games. It is for
+//# learning and small sketches. Its pictures are `std::picture`'s, and it
+//# draws them through `std::canvas`, on a stage 400 wide and 300 high.
+//#
+//# A picture that moves on its own needs no state of its own:
+//# `std::canvas`'s `animate` draws a new picture every tick, 60 times a
+//# second, from the count of ticks so far:
+//#
+//# ```nomi
+//# import
+//#     std::canvas
+//#     std::picture
+//# end
+//#
+//# fn main()
+//#     canvas.animate(fn tick -> picture.text("🚀") |> picture.move(tick * 2 - 200, 0))
+//# end
+//# ```
+//#
+//# This package's `game` keeps a state. Every tick `update` gets the state
+//# and the `Input` (the arrows or WASD held, the space bar, the mouse, a
+//# click, a random number) and answers the next state, and `view` draws it:
+//#
+//# ```nomi
+//# import
+//#     std::picture.{self, Picture}
+//#     play.{self, Input}
+//# end
+//#
+//# struct Ship
+//#     x: Int
+//# end
+//#
+//# fn update(ship: Ship, input: Input) -> Ship
+//#     if input.left then
+//#         {..ship, x: ship.x - 4}
+//#     else if input.right then
+//#         {..ship, x: ship.x + 4}
+//#     else
+//#         ship
+//#     end
+//# end
+//#
+//# fn view(ship: Ship) -> Picture
+//#     picture.text("🚀") |> picture.move(ship.x, -100)
+//# end
+//#
+//# fn main()
+//#     play.game(Ship{x: 0}, update, view)
+//# end
+//#
+//# test "holding the right arrow moves the ship right"
+//#     ship = update(Ship{x: 0}, {..play.idle, right: True})
+//#     assert ship.x == 4
+//# end
+//# ```
+//#
+//# `update` and `view` draw nothing themselves, so a test checks a game
+//# with ordinary asserts, and `nomi test` runs it anywhere. `game` needs a
+//# screen, which a program running in a browser has.
+
+import
+    std::canvas.{self, Key, Stage}
+    std::picture.Picture
+    std::random.{Generator, Seed}
+end
+
+/// How wide the stage is.
+//! assert width == 400
+//
+pub once width: PositiveInt = 400
+
+/// How high the stage is.
+//! assert height == 300
+//
+pub once height: PositiveInt = 300
+
+/// What is held down and where the mouse is, at one tick. The arrows and
+/// W, A, S and D hold the four directions, and `random` is a new number
+/// from 0 to 99 each tick.
+//! moving = {..idle, right: True}
+//! assert moving.right and not moving.left
+//
+pub struct Input
+    left:    Bool
+    right:   Bool
+    up:      Bool
+    down:    Bool
+    space:   Bool
+    mouse_x: Int
+    mouse_y: Int
+    clicked: Bool
+    random:  Int
+end
+
+derive Equatable for Input
+derive Debug for Input
+
+/// The input with nothing held down, the mouse at 0, 0 and `random` 0. A
+/// test changes the parts it needs: `{..idle, space: True}`.
+//! assert not idle.space and idle.mouse_x == 0
+//
+pub once idle: Input = Input{
+    left:    False,
+    right:   False,
+    up:      False,
+    down:    False,
+    space:   False,
+    mouse_x: 0,
+    mouse_y: 0,
+    clicked: False,
+    random:  0,
+}
+
+/// Whether the point `x1`, `y1` is at most `within` away from `x2`, `y2`.
+/// Two circles touch when their centers are near within their two radiuses
+/// added together.
+//! assert near(0, 0, 3, 4, 5)
+//! refute near(0, 0, 3, 4, 4)
+//
+pub fn near(x1: Int, y1: Int, x2: Int, y2: Int, within: Int) -> Bool
+    dx = x2 - x1
+    dy = y2 - y1
+    within >= 0 and dx * dx + dy * dy <= within * within
+end
+
+/// Runs a game until the screen closes. It shows `view(start)`, and then
+/// every tick passes the state and that tick's input to `update` and
+/// shows `view` of the state it answers. It is `std::canvas`'s `run` with
+/// this package's `Input`.
+pub fn game<S>(start: S, update: (S, Input) -> S, view: (S) -> Picture)
+    seed = Seed.from_os() |> Result.with_default(Seed.from_int(0))
+
+    // The seed rides beside the game's state, so each tick draws a new
+    // random number.
+    canvas.run(
+        (start, seed),
+        fn (state, seed), held ->
+            (random, seed) = Generator.int(0..=99) |> Generator.step(seed)
+            (update(state, input_of(held, random)), seed)
+        end,
+        stage,
+        &view(&1.first),
+    )
+end
+
+// The stage every picture is drawn on.
+once stage = Stage{width:, height:}
+
+// A game's input from the screen's: the arrows and WASD hold the four
+// directions, and the pointer is the mouse.
+fn input_of(held: canvas.Input, random: Int) -> Input
+    holds = fn key: Key -> Set.contains(held.keys, key)
+
+    Input{
+        left:    holds(.ArrowLeft) or holds(.A),
+        right:   holds(.ArrowRight) or holds(.D),
+        up:      holds(.ArrowUp) or holds(.W),
+        down:    holds(.ArrowDown) or holds(.S),
+        space:   holds(.Space),
+        mouse_x: held.pointer_x,
+        mouse_y: held.pointer_y,
+        clicked: held.pointer_pressed,
+        random:,
+    }
+end
+
+test "a game's input holds a direction for its arrow or its letter"
+    held = fn keys: Set<Key> -> input_of({..canvas.idle, keys:}, 7)
+
+    assert input_of(canvas.idle, 0) == idle
+    assert held([.ArrowLeft]).left and held([.A]).left
+    assert held([.ArrowRight]).right and held([.D]).right
+    assert held([.ArrowUp]).up and held([.W]).up
+    assert held([.ArrowDown]).down and held([.S]).down
+    assert held([.Space]).space
+    assert held([.Q, .Enter, .Other("F1")]) == {..idle, random: 7}
+
+    pointer = {
+        ..canvas.idle,
+        pointer_x:       -20,
+        pointer_y:       30,
+        pointer_down:    True,
+        pointer_pressed: True,
+    }
+
+    assert input_of(pointer, 99) == {..idle, mouse_x: -20, mouse_y: 30, clicked: True, random: 99}
+    assert input_of({..pointer, pointer_pressed: False}, 0) == {..idle, mouse_x: -20, mouse_y: 30}
+end
+
+test "near counts the edge as near"
+    assert near(1, 1, 4, 5, 5)
+    assert near(1, 1, 2, 2, 5)
+    assert near(7, 7, 7, 7, 0)
+    refute near(1, 1, 4, 5, 4)
+    refute near(0, 0, 0, 0, -1)
+end

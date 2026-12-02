@@ -194,22 +194,34 @@ func (c *channel) tryReceiveLocked() (v any, ok bool, woke *waitEntry, ready boo
 		c.buf[c.head] = nil
 		c.head = (c.head + 1) % len(c.buf)
 		c.n--
-		if e := c.sendq.claim(); e != nil {
+		if e := c.takeSendLocked(); e != nil {
 			c.buf[(c.head+c.n)%len(c.buf)] = e.v
 			c.n++
-			e.ok = true
 			woke = e
 		}
 		return v, true, woke, true
 	}
-	if e := c.sendq.claim(); e != nil {
-		e.ok = true
+	if e := c.takeSendLocked(); e != nil {
 		return e.v, true, e, true
 	}
 	if c.closed {
 		return nil, false, nil, true
 	}
 	return nil, false, nil, false
+}
+
+// takeSendLocked claims the first waiting sender, whose value is the
+// caller's to take, or answers nil when none waits. The send answers Ok, and
+// the flag it waits under (send) is cleared here, with c.mu held.
+func (c *channel) takeSendLocked() *waitEntry {
+	e := c.sendq.claim()
+	if e != nil {
+		e.ok = true
+		if e.unsent != nil {
+			e.unsent.Store(false)
+		}
+	}
+	return e
 }
 
 // --- the three operations ---------------------------------------------------
@@ -222,34 +234,51 @@ func (c *channel) tryReceiveLocked() (v any, ok bool, woke *waitEntry, ready boo
 // closes (Err) or the frame's context ends (the unwind). When a close lands
 // while it waits, the send answers Err.
 func SenderSend[T any](fr *Frame, site Site, s Sender[T], v T) Result[Unit, ChannelClosed] {
-	c := s.c
+	if s.c.send(fr, site, v, nil) {
+		return Ok[Unit, ChannelClosed](Unit{})
+	}
+	return Err[Unit, ChannelClosed](ChannelClosed{})
+}
+
+// send is SenderSend on the channel itself: whether v was sent, false when
+// c is closed.
+//
+// unsent, when not nil, is a flag the caller set to say v still waits. It is
+// cleared with c.mu held, in the step that hands v to a receive or puts it
+// in the buffer, so no receive returns v while the flag is set: whatever
+// reads the flag after that receive returned finds it clear. A flag the
+// sender cleared once its send returned would stay set for a moment after
+// the receive, and a signal's feed, which drops an arrival while its flag
+// is set (signals.go, "Coalescing"), would drop one that came after the
+// program received the last.
+func (c *channel) send(fr *Frame, site Site, v any, unsent *atomic.Bool) bool {
 	c.mu.Lock()
 	if c.closed {
 		c.mu.Unlock()
-		return Err[Unit, ChannelClosed](ChannelClosed{})
+		return false
 	}
 	if woke, ready := c.trySendLocked(v); ready {
+		if unsent != nil {
+			unsent.Store(false)
+		}
 		c.mu.Unlock()
 		if woke != nil {
 			woke.p.release()
 		}
-		return Ok[Unit, ChannelClosed](Unit{})
+		return true
 	}
 	p := parkerOf(fr)
 	defer p.close()
 	e := &p.ents[0]
 	e.reset(p, 0)
-	e.v = v
+	e.v, e.unsent = v, unsent
 	c.sendq.push(e)
 	w := wait{kind: waitSend, site: site, ctx: fr.Context(), ch: c}
 	p.block(w)
 	c.mu.Unlock()
 	won := p.sleep(w)
 	if won == 0 {
-		if e.ok {
-			return Ok[Unit, ChannelClosed](Unit{})
-		}
-		return Err[Unit, ChannelClosed](ChannelClosed{})
+		return e.ok
 	}
 	c.mu.Lock()
 	c.sendq.remove(e)

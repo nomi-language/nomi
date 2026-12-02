@@ -97,11 +97,11 @@ func TestInstance_ACallItsContextStops(t *testing.T) {
 			}
 		}
 	}
-	// A context cancelled outright stops a call the same way.
+	// A context canceled outright stops a call the same way.
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() { time.Sleep(20 * time.Millisecond); cancel() }()
 	if err := within(t, func() error { _, err := in.Call(ctx, "forever", []byte("[]")); return err }); !errors.Is(err, context.Canceled) {
-		t.Fatalf("forever under a cancelled context answered %v", err)
+		t.Fatalf("forever under a canceled context answered %v", err)
 	}
 }
 

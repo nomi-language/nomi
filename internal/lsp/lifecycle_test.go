@@ -14,7 +14,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/sourcegraph/jsonrpc2"
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -394,11 +393,11 @@ func TestRPC_CancelRequest(t *testing.T) {
 	c.notify("$/cancelRequest", map[string]any{"id": "hover-to-cancel"})
 	err = w.Wait(context.Background(), nil)
 	var rpcErr *jsonrpc2.Error
-	if !errors.As(err, &rpcErr) || rpcErr.Code != codeRequestCancelled {
-		t.Fatalf("cancelled hover answered %v, want error code %d", err, codeRequestCancelled)
+	if !errors.As(err, &rpcErr) || rpcErr.Code != codeRequestCanceled {
+		t.Fatalf("canceled hover answered %v, want error code %d", err, codeRequestCanceled)
 	}
 	if d := time.Since(start); d >= s.sched.maxWait() {
-		t.Errorf("cancelled hover answered after %v, the full wait", d)
+		t.Errorf("canceled hover answered after %v, the full wait", d)
 	}
 }
 
@@ -548,29 +547,4 @@ func completeAt(t *testing.T, s *Server, uri string, pos protocol.Position) []pr
 		t.Fatal(err)
 	}
 	return completionItemsOf(t, res)
-}
-
-func TestCompletionPositions(t *testing.T) {
-	old := "a\nbb Dat\ncc\n"
-	cur := "x\ny\na\nbb Date.\ncc\n"
-	m := newCompletionPositions(old, cur)
-	// The change starts at offset 0, so nothing before it maps by identity;
-	// `cc` after it shifts up two lines.
-	if p, ok := m.toAnalyzed(analysis.Pos{Line: 5, Col: 1}); !ok || p != (analysis.Pos{Line: 3, Col: 1}) {
-		t.Errorf("cc maps to %v %v, want 3:1", p, ok)
-	}
-	m = newCompletionPositions(old, "a\nbb Date.\ncc\n")
-	if p, ok := m.toAnalyzed(analysis.Pos{Line: 1, Col: 1}); !ok || p != (analysis.Pos{Line: 1, Col: 1}) {
-		t.Errorf("a maps to %v %v, want 1:1", p, ok)
-	}
-	// `Date` starts where `Dat` did, on the change's line: no counterpart.
-	if _, ok := m.toAnalyzed(analysis.Pos{Line: 2, Col: 4}); ok {
-		t.Error("a node on the changed line before the change maps into the older text")
-	}
-	if p := m.scopePos(analysis.Pos{Line: 2, Col: 9}); p != (analysis.Pos{Line: 2, Col: 7}) {
-		t.Errorf("scope position %v, want where the change starts, 2:7", p)
-	}
-	if p, ok := m.toAnalyzed(analysis.Pos{Line: 3, Col: 2}); !ok || p != (analysis.Pos{Line: 3, Col: 2}) {
-		t.Errorf("cc maps to %v %v, want 3:2", p, ok)
-	}
 }

@@ -2211,7 +2211,7 @@ module.exports = grammar({
     lambda_body_ascription_expression: $ => prec.left(6, seq(field('value', $._lambda_body_expression), 'as', field('type', $._type))),
 
     // Range literal — bounded binary form only (`1..5`, `1..=5`).
-    // Open-ended forms (`..5`, `1..`, `..`) were removed in favour of
+    // Open-ended forms (`..5`, `1..`, `..`) were removed in favor of
     // `range.from(N)` / `range.naturals()` so that `..` can be the
     // unambiguous list-spread marker. Precedence sits between
     // pipe (6) and arithmetic (8) so `1+2..5+6` groups as

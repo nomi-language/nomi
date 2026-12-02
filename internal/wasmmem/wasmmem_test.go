@@ -7,7 +7,7 @@ import (
 )
 
 // module builds magic + a type section + a memory section with the given
-// limits bytes + a trailing custom section, so the rewrite has neighbours on
+// limits bytes + a trailing custom section, so the rewrite has neighbors on
 // both sides to preserve.
 func module(limits ...byte) []byte {
 	m := append([]byte{}, magic...)

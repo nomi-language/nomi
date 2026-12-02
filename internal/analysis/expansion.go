@@ -103,7 +103,7 @@ type ExpansionInput struct {
 }
 
 // ExpansionSpan is one span of an input an expansion was made of: a
-// catalog's entry for a phrase, labelled by its locale.
+// catalog's entry for a phrase, labeled by its locale.
 type ExpansionSpan struct {
 	Path  string
 	Label string

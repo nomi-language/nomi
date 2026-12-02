@@ -51,6 +51,38 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `ExUnit` | `test "name"` ... `end` |
 | Phoenix's `get "/users/:id", UserController, :show`, with `%{"id" => id}` a string | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
 
+## Guards the compiler remembers
+
+An Elixir guard, `when is_integer(n) and n > 0`, checks a value on the way
+into a clause, and the body knows nothing more about it. In Nomi the check
+narrows the value's type: in the arm `_ when n > 0` below, `n` is a
+`PositiveInt`, the prelude's subtype of `Int`, so it passes to `stars`,
+which takes one. A `subtype` names a rule of your own, as
+`subtype Port Int when fn p -> p >= 1 and p <= 65535`. See
+[Validated Types & Subtypes](/validated-types-and-subtypes/).
+
+```nomi-run
+fn main()
+    dbg rating(3)
+    dbg rating(-1)
+end
+
+fn rating(n: Int) -> String
+    case n
+        _ when n > 0 -> stars(n)
+        _            -> "unrated"
+    end
+end
+
+fn stars(n: PositiveInt) -> String
+    String.repeat("*", n)
+end
+```
+<!-- expect
+dbg line 2: rating(3) = "***"
+dbg line 3: rating(-1) = "unrated"
+-->
+
 ## The same program
 
 ```elixir

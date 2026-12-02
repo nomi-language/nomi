@@ -512,7 +512,7 @@ ids = rows |> Iter.map(.id) |> Iter.map(UserId) |> Iter.to_list()
 
 somes: List<Option<Int>> = Iter.map(ns, Some) |> Iter.to_list()
 
-labelled = Result.map_err(result, ParseError)
+labeled = Result.map_err(result, ParseError)
 ```
 
 Keep the lambda when it does more than wrap: a computation inside the
@@ -751,13 +751,13 @@ struct Grid
     seen:  Set<Int>
 end
 
-fn empty_grid() -> Grid
-    {cells: [0, 0, 0], seen: []}
-end
-
 fn main()
     pending = Set[1, 2]
     dbg Set.size(pending)
+end
+
+fn empty_grid() -> Grid
+    {cells: [0, 0, 0], seen: []}
 end
 ```
 
@@ -1161,10 +1161,10 @@ no answer, pick the first of these that fits (spec §4 *Subtypes*, §11
 
 A failed task is the one trap that crosses a boundary: `Task.await`
 propagates the trap of the task it waits for, and the cancellation of a
-cancelled one, to the code that awaits it. That is by design. The trap was
+canceled one, to the code that awaits it. That is by design. The trap was
 a bug in the task's body, and it surfaces as it would have had the body run
 inline; an `Err` the body returned is a value and arrives as one. Where a
-task's failure is an outcome rather than a bug, because the code cancelled
+task's failure is an outcome rather than a bug, because the code canceled
 the task or runs work whose failure it reports, wait with `Task.outcome`,
 the total form, which returns how the task ended as an `Outcome`.
 
@@ -1367,7 +1367,7 @@ When code asks what stands at positions of a grid, read the grid once into a
 `Set` of the positions that hold something, or a `Map` from each position to
 what is there ([std::sets](/reference/sets/), [std::maps](/reference/maps/);
 tour: [Collections](/collections/#sets)), and ask that. A position off the
-grid is absent, so a neighbour needs no bounds check and no
+grid is absent, so a neighbor needs no bounds check and no
 `Vector.get(...)!` pair:
 
 ```nomi
@@ -1382,7 +1382,7 @@ flowers =
     end)
     |> Iter.to_set()
 
-count = Iter.count_by(neighbours, fn (dr, dc) -> (row + dr, column + dc) in flowers)
+count = Iter.count_by(neighbors, fn (dr, dc) -> (row + dr, column + dc) in flowers)
 ```
 
 Keep a `Vector<Vector<T>>` read with `Vector.get` when the code reads whole
@@ -1422,7 +1422,7 @@ balances = deposits |> Iter.scan(opening, fn balance, amount -> balance + amount
 ```
 
 not an `Iter.reduce` whose accumulator is a `(state, list)` pair that conses
-each result and is reversed afterwards. Use `scan` when the outputs are the
+each result and is reversed afterward. Use `scan` when the outputs are the
 states themselves, and it stays lazy, so it can run over an unbounded source
 under a `take`. Use `map_reduce` when each element has its own output and
 the state only carries what the next one needs.
@@ -2008,7 +2008,7 @@ When the rule is a test of one value that callers should go on using as
 the type it narrows (a port number, a divisor that is not zero, a
 tolerance that is not negative), declare a subtype instead (spec §4
 *Subtypes*; tour:
-[Structs, Enums & Distinct Types](/structs-enums-distinct/#subtypes)).
+[Validated Types & Subtypes](/validated-types-and-subtypes/#subtypes)).
 A parameter typed with the subtype replaces a check that traps or a
 `Result` the function returns only for that argument: a literal argument
 is checked when the program compiles, and a computed one goes through

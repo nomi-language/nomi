@@ -148,7 +148,7 @@ tree, the per-test output panel, and jumping between failures. It discovers
 in every `.nomi` file, and runs them with `nomi test --format json`, which
 prints one JSON record per test (see the spec's §17). Results are matched to
 positions by file and first line. The run sets `NOMI_COLOR=always`, so each
-test's output in the output panel is the text report's block for it, coloured
+test's output in the output panel is the text report's block for it, colored
 and with its Nomi source highlighted; diagnostics and the summary's short
 text stay plain.
 
@@ -338,7 +338,7 @@ instead:
 vim.api.nvim_set_hl(0, '@lsp.mod.effect.nomi', { underline = true })
 ```
 
-or `{ fg = '#e0af68' }` to give them a colour.
+or `{ fg = '#e0af68' }` to give them a color.
 
 A colorscheme that already makes every function name bold shows no mark
 at a declaration; the hover there still says `Has effects`.
@@ -401,7 +401,7 @@ from the same grammar:
 | `locals.scm`, `folds.scm`, `indents.scm`, `textobjects.scm` | `editors/helix/runtime/queries/nomi/`, captures renamed to Neovim / nvim-treesitter names |
 
 The script fails if a rename no longer finds its source text or if any output
-capture is not a name Neovim or the nvim-treesitter plugins recognise.
+capture is not a name Neovim or the nvim-treesitter plugins recognize.
 
 `make test-nvim` builds the parser and runs `tests/run.lua` headless: the
 test keys' neotest detection, the runner's rerun of a moved or deleted test,

@@ -203,7 +203,7 @@ end
 fn describe(o: Outcome<Unit>) -> String
   case o
     Outcome.Completed(_) -> "completed"
-    Outcome.Cancelled -> "cancelled"
+    Outcome.Canceled -> "canceled"
     Outcome.Failed(_) -> "failed"
   end
 end
@@ -214,13 +214,13 @@ fn main()
   u = Supervisor.spawn(App.audit, fn -> nap())
   Task.cancel(u)
   dbg describe(Task.outcome(u))
-  cancelled: Outcome<Unit> = .Cancelled
+  canceled: Outcome<Unit> = .Canceled
   done: Outcome<Unit> = Outcome.Completed(Unit)
   dbg Task.outcome(u) != done
-  dbg Task.outcome(u) == cancelled
+  dbg Task.outcome(u) == canceled
   Unit
 end
-`, "dbg line 45: describe(Task.outcome(t)) = \"completed\"\ndbg line 48: describe(Task.outcome(u)) = \"cancelled\"\ndbg line 51: Task.outcome(u) != done = True\ndbg line 52: Task.outcome(u) == cancelled = True\n"},
+`, "dbg line 45: describe(Task.outcome(t)) = \"completed\"\ndbg line 48: describe(Task.outcome(u)) = \"canceled\"\ndbg line 51: Task.outcome(u) != done = True\ndbg line 52: Task.outcome(u) == canceled = True\n"},
 		{"named arguments with holes, reordered, and reaching the last slot", `import
   std::supervisors.{GiveUp, Restart, Supervisor}
   std::duration.Duration

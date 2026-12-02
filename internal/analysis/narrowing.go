@@ -2,9 +2,10 @@ package analysis
 
 import "github.com/nomi-language/nomi/internal/ast"
 
-// Type narrowing (spec §10 *Type Narrowing*): inside a `case` arm, or the
-// first branch of an `if Pattern = value`, whose pattern matches an `embeds`
-// variant, a plain name matched there holds the embedded type. In
+// Type narrowing (spec §10 *Type Narrowing*): inside a `case` arm, an arm
+// of a binding's `else` (checkArm checks both), or the first branch of an
+// `if Pattern = value`, whose pattern matches an `embeds` variant, a plain
+// name matched there holds the embedded type. In
 //
 //	case value {
 //	    .Circle{radius} -> area(value)
@@ -18,7 +19,7 @@ import "github.com/nomi-language/nomi/internal/ast"
 // narrowingFor is the name scrutinee reads and the type it is narrowed to
 // in an arm whose pattern is pattern, or nil when the arm narrows nothing:
 // the scrutinee is not a parameter or local binding read by name, its type
-// is not an enum, or the pattern does not match exactly one `embeds`
+// is not an enum or a subtype of one, or the pattern does not match exactly one `embeds`
 // variant of it whose type is a struct or a distinct type. An `as` around
 // the pattern does not change the variant it matches.
 func (c *checker) narrowingFor(scrutinee ast.Node, scrutineeTy Type, pattern ast.Node) (*Symbol, Type) {
@@ -30,7 +31,8 @@ func (c *checker) narrowingFor(scrutinee ast.Node, scrutineeTy Type, pattern ast
 	if sym == nil || sym.Resolved != nil || (sym.Kind != SymbolParam && sym.Kind != SymbolBinding) {
 		return nil, nil
 	}
-	et, ok := resolveTypeVar(scrutineeTy).(*EnumType)
+	// A value of a subtype of an enum is matched as the enum's.
+	et, ok := resolveTypeVar(SubtypeBase(scrutineeTy)).(*EnumType)
 	if !ok {
 		return nil, nil
 	}

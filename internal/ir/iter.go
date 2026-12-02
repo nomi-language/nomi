@@ -75,9 +75,9 @@ import "strconv"
 // field two meanings. So `IterFlatMapList` is its own operation and the field
 // keeps one meaning.
 //
-// # THE PREDICATE: A SIGNALLING CALLBACK
+// # THE PREDICATE: A SIGNALING CALLBACK
 //
-// `Signalling` reports that this operation's callback answers a CONTROL SIGNAL
+// `Signaling` reports that this operation's callback answers a CONTROL SIGNAL
 // rather than a plain value — `break`, `continue` or `return` inside an
 // `Iter.map`, `filter`, `take_while`, `drop_while`, `flat_map`, `each`,
 // `reduce`, `find`, `any_match`, `all_match` or `iterate` callback, which is the set
@@ -87,15 +87,15 @@ import "strconv"
 // It passes the three-part test this package applies to a candidate field.
 // NOT DERIVABLE FROM THE KIND: `Iter.map` takes both forms and the op is the
 // same op. NOT DERIVABLE FROM THE OPERANDS: the callback is an operand like
-// any other, and the VM drives a signalling callback differently
+// any other, and the VM drives a signaling callback differently
 // (internal/vm/iter.go) BECAUSE the bit is read. VARIES OVER ITS POPULATION:
-// an op with a signalling form (`HasSignallingForm`) takes a callback of
+// an op with a signaling form (`HasSignalingForm`) takes a callback of
 // either kind.
 //
 // AND IT CANNOT LIVE ON THE CALLBACK, which is what makes it earned rather
 // than invented. The obvious home is the closure: a callback that can signal
 // answers `(V, rt.Ctl)` instead of `V`. But `ir.Closure` has no result LIST,
-// because no Nomi function has one and adding one for these would be modelling
+// because no Nomi function has one and adding one for these would be modeling
 // the consumer, so the
 // widened calling convention has nowhere to be recorded except at the CALL
 // that imposes it. It is imposed at the call in the source too: the same lambda
@@ -272,13 +272,13 @@ const (
 	// a trap names the function the program called.
 	IterSort
 	// IterWindows is `Iter.windows`: the source and the window size,
-	// yielding each run of that many neighbouring elements as a List.
+	// yielding each run of that many neighboring elements as a List.
 	IterWindows
 )
 
 // iterOpSpec is one operation's Nomi-level facts: how it is spelled, what it
 // does to a sequence, how many operands it takes, which source families it
-// admits, and whether its callback has a signalling form.
+// admits, and whether its callback has a signaling form.
 //
 // A TABLE RATHER THAN FIVE SWITCHES, because every one of the five would
 // otherwise have to list every operation and a new operation would be silently
@@ -401,9 +401,9 @@ func (o IterOp) MinArity() int { return iterOpSpecs[o].min }
 // MaxArity is the largest operand count this operation takes.
 func (o IterOp) MaxArity() int { return iterOpSpecs[o].max }
 
-// HasSignallingForm reports whether this operation's callback slot is one the
+// HasSignalingForm reports whether this operation's callback slot is one the
 // front end lets `break` / `continue` / `return` reach.
-func (o IterOp) HasSignallingForm() bool { return iterOpSpecs[o].signal }
+func (o IterOp) HasSignalingForm() bool { return iterOpSpecs[o].signal }
 
 // Admits reports whether this operation can run over a source in family d.
 func (o IterOp) Admits(d IterDomain) bool {
@@ -455,13 +455,13 @@ func NewIter(pos Pos, dst Temp, op IterOp, over IterDomain, args ...Temp) *Iter 
 	return newIter(pos, dst, op, over, false, args)
 }
 
-// NewIterSignalling is the same operation with a callback that answers a
+// NewIterSignaling is the same operation with a callback that answers a
 // CONTROL SIGNAL. It panics on an operation whose callback slot the front end
 // does not sanction, so the widened convention cannot be claimed for an
 // operation that has none.
-func NewIterSignalling(pos Pos, dst Temp, op IterOp, over IterDomain, args ...Temp) *Iter {
-	if !op.HasSignallingForm() {
-		panic("ir.NewIterSignalling: " + op.Name() + " has no callback slot a control signal may reach")
+func NewIterSignaling(pos Pos, dst Temp, op IterOp, over IterDomain, args ...Temp) *Iter {
+	if !op.HasSignalingForm() {
+		panic("ir.NewIterSignaling: " + op.Name() + " has no callback slot a control signal may reach")
 	}
 	return newIter(pos, dst, op, over, true, args)
 }
@@ -501,9 +501,9 @@ func (i *Iter) Op() IterOp { return i.op }
 // `known_count` it is IterOverSeq, because the source view already ran.
 func (i *Iter) Over() IterDomain { return i.over }
 
-// Signalling reports whether this operation's callback answers a control
+// Signaling reports whether this operation's callback answers a control
 // signal. See the file comment for why the bit is here and not on the closure.
-func (i *Iter) Signalling() bool { return i.sig }
+func (i *Iter) Signaling() bool { return i.sig }
 
 // NumArgs is the operand count.
 func (i *Iter) NumArgs() int { return len(i.args) }

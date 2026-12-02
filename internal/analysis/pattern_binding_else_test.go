@@ -307,7 +307,7 @@ end`, "19:5", refutable("Option<Int>"),
     e
 end`, "19:5", refutable("Result<Int, String>"), ""},
 		"a user enum variant": {`fn f(e: LoadError) -> String
-    Broken(s) = e
+    .Broken(s) = e
     s
 end`, "19:5", refutable("LoadError"), ""},
 		// The program from a user's report: a pipe, whose hint is the

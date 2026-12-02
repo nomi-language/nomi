@@ -50,7 +50,9 @@ func asNameTypes(t *testing.T, src string) map[string]string {
 	return got
 }
 
-// The name has the type of the position its pattern sits in, unnarrowed.
+// The name has the type of the position its pattern sits in, narrowed to
+// no variant, and to the std subtype its pattern proves (spec §4
+// *Narrowing*): `[_, ..] as all` over a List is a NonEmptyList.
 func TestAsPattern_NameHasTheTypeOfItsPosition(t *testing.T) {
 	src := asDecls + `fn arm(r: Result<Tx, String>) -> Int
     case r
@@ -97,7 +99,7 @@ end
 	got := asNameTypes(t, src)
 	for name, want := range map[string]string{
 		"deposit": "Tx", "whole": "Result<Tx, String>", "first": "Option<Int>",
-		"all": "List<(Option<Int>, String)>", "kind": "Kind", "src": "Tx", "tx": "Tx",
+		"all": "NonEmptyList<(Option<Int>, String)>", "kind": "Kind", "src": "Tx", "tx": "Tx",
 		"both": "(Int, Int)", "found": "Option<Int>", "res": "Result<Int, String>",
 		"whole_pair": "(Int, Int)",
 	} {

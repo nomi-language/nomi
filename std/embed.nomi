@@ -152,6 +152,7 @@ fn tree(files: Map<String, Contents>, empty: List<String>) -> Files
             Map.put(
                 add_parents(acc, d, True),
                 d,
+
                 Map.get(acc, d)
                 |> Option.with_default({}),
             )
@@ -171,6 +172,7 @@ fn tree(files: Map<String, Contents>, empty: List<String>) -> Files
         dirs: Map.put(
             dirs,
             ".",
+
             Map.get(dirs, ".")
             |> Option.with_default([]),
         ),

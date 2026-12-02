@@ -255,7 +255,7 @@ func TestJsonRoundTripsTheCorpusSample(t *testing.T) {
 		t.Errorf("encode(Float(36.0)) = %s, want 36", enc)
 	}
 	// The decoded Arr's Len invariant, which nothing else here reads and which
-	// a tail-first build gets wrong by one if the counter is written backwards.
+	// a tail-first build gets wrong by one if the counter is written backward.
 	tags := JsonDecode(`["a", "b", "c"]`)
 	if tags.Tag != TagOk || ListCount(tags.Ok.Arr) != 3 {
 		t.Errorf("decoded array count = %d, want 3", ListCount(tags.Ok.Arr))

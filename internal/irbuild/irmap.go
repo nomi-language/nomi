@@ -205,7 +205,7 @@ func (bl *irScalarBuilder) mapMakeOf(t *ast.MapLit, want kind) (ir.Temp, kind, b
 		anon.TypeName = nil
 		return bl.attachedVariant(t, t.TypeName, &anon)
 	}
-	if d := bl.g.literalDistinct(t); d != nil && t.TypeName == nil {
+	if d := bl.g.literalDistinct(t); d != nil {
 		// `kvs: Kvs = {"a" => 1}`: the distinct type the position expects,
 		// over the map.
 		anon := *t
@@ -218,7 +218,7 @@ func (bl *irScalarBuilder) mapMakeOf(t *ast.MapLit, want kind) (ir.Temp, kind, b
 		return bl.mapUpdate(t, want)
 	}
 	if len(t.Spreads) > 0 {
-		return bl.mapSpreadLit(t)
+		return bl.mapSpreadLit(t, want)
 	}
 	if len(t.Entries) == 0 {
 		return bl.emptyLiteral(t, mapSpreadJoin, want)
@@ -238,7 +238,7 @@ func (bl *irScalarBuilder) mapUpdate(t *ast.MapLit, want kind) (ir.Temp, kind, b
 	if !ok {
 		return no()
 	}
-	p, ok := bl.collectSpread(t, spreadPart{at: spread, v: base, k: bk}, mapSpreadJoin)
+	p, ok := bl.collectSpread(t, spreadPart{at: spread, v: base, k: bk}, mapSpreadJoin, want)
 	if !ok {
 		return no()
 	}

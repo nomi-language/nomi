@@ -59,7 +59,7 @@ end
 
 // Only a literal takes its type from the position: a String value where a
 // Url is expected is the ordinary mismatch. A literal whose check refuses it
-// is an error at the place the check names, labelled with the type the
+// is an error at the place the check names, labeled with the type the
 // position gave it.
 func TestCheckedLiteral_UntaggedErrors(t *testing.T) {
 	for _, c := range []struct {

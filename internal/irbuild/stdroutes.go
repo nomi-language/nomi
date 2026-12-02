@@ -188,6 +188,16 @@ const (
 	routeSet
 )
 
+// placesNamedArgs reports that the route places a call's named arguments
+// itself, so they are not evaluated and placed for it first
+// (namedQualCall): a seeded iteration call and `Iter.loop`, whose callback
+// is lowered in a signaling form and whose seed may come from the callback,
+// and `Struct.update`, whose patch must stay a literal the merge reads,
+// which a stand-in for an evaluated temporary is not.
+func (r stdRoute) placesNamedArgs() bool {
+	return r == routeIterSeeded || r == routeIterLoop || r == routeStructUpdate
+}
+
 // stdRoutes are the std functions the builder lowers by its own route,
 // by identity. A call reaches an entry only through the identity its
 // record carries, so no entry tests how the call spelled its callee.

@@ -14,7 +14,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 //# Annotates a flower field with the number of flowers next to each empty
 //# square.
 
-once neighbours = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+once neighbors = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
 
 /// Writes the count of adjacent flowers into each empty square of a board of
 /// `*` flowers and ` ` spaces. A square next to no flower stays a space.
@@ -46,7 +46,7 @@ end
 fn annotate_square(flowers: Set<(Int, Int)>, (row, column): (Int, Int), square: String) -> String
     if square == "*" then return square
 
-    count = Iter.count_by(neighbours, fn (dr, dc) -> (row + dr, column + dc) in flowers)
+    count = Iter.count_by(neighbors, fn (dr, dc) -> (row + dr, column + dc) in flowers)
 
     if count == 0 then " " else Int.to_string(count)
 end
@@ -231,8 +231,8 @@ test result: ok. 13 passed, 0 failed
 
 ## How it's written
 
-- The garden stays `List<String>` in and out. Flowers are collected once into a `Set<(Int, Int)>` of coordinates, so counting neighbours is eight set lookups and there is no grid indexing or bounds check.
+- The garden stays `List<String>` in and out. Flowers are collected once into a `Set<(Int, Int)>` of coordinates, so counting neighbors is eight set lookups and there is no grid indexing or bounds check.
 - Rows are iterated as strings of graphemes (`Iter` over `String`), comparing squares with `"*"`, not as codepoints; style §20 keeps text in strings.
-- The eight offsets are a `once` literal rather than generated from `-1..=1` twice with the centre removed.
+- The eight offsets are a `once` literal rather than generated from `-1..=1` twice with the center removed.
 - Each canonical case is its own `test`, with the garden bound to `garden` before the assertion.
 - Every garden of more than one row, input and expected output, is written one row per line. `nomi fmt` keeps a list broken after its `[` that way even when it would fit on one line.

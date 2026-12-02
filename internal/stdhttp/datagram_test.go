@@ -172,8 +172,8 @@ func TestDatagram_UDPAndUnixStreamEndToEnd(t *testing.T) {
 		}
 	}
 	// The stopped receive returns Closed, so its task either unwinds as
-	// cancelled or finishes its body first: either way it has ended.
-	if !strings.Contains(got, "stopped Cancelled") && !strings.Contains(got, "stopped Completed(Unit)") {
+	// canceled or finishes its body first: either way it has ended.
+	if !strings.Contains(got, "stopped Canceled") && !strings.Contains(got, "stopped Completed(Unit)") {
 		t.Errorf("the task stopped in a receive did not end:\n%s", got)
 	}
 }

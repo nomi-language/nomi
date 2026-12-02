@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// DbgText is the whole of `dbg`'s layout and colour, composed for a writer and
+// DbgText is the whole of `dbg`'s layout and color, composed for a writer and
 // returned rather than written.
 //
 // # Why the composition is split from the write, and why it is the text that
@@ -20,7 +20,7 @@ import (
 // A `Machine` wraps the caller's writer in its own mutex at construction, and
 // `ColorEnabledFor` ends in `w.(*os.File)` plus a character-device test — so
 // the wrapper answers false for every destination including a terminal. The
-// colour question therefore has to be asked about the destination and the
+// color question therefore has to be asked about the destination and the
 // bytes written to the wrapper. A `DbgTo(w, …)` that did both over one `w`
 // cannot serve that, and giving it two writers would put a hole for one caller
 // in the rule every printer in this package keeps: ask `ColorEnabledFor(w)`
@@ -32,7 +32,7 @@ import (
 // the whole text first and writes it once through its machine's mutex, so a
 // multi-line `dbg` from two concurrent tasks cannot interleave line by line.
 //
-// So the layout and the colour rule are called rather than transcribed, which
+// So the layout and the color rule are called rather than transcribed, which
 // is why this is exported. A second expression of them inside
 // `internal/vm` is what this package avoids: `StringLength`'s
 // header calls two implementations of one boundary rule "a divergence waiting

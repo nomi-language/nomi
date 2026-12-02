@@ -24,7 +24,7 @@ import (
 // gets the user's own impl. A block of a generic interface is registered
 // when the instance's impls are first asked for (impltables.go).
 //
-// # A third file and not an extension of either neighbour
+// # A third file and not an extension of either neighbor
 //
 // genericmono.go monomorphizes a generic function, whose instances are
 // functions reached through a call. generictype.go monomorphizes a generic

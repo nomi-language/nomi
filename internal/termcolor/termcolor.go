@@ -9,7 +9,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// Whether colour is on, and how a span is wrapped in it, are rt's — see
+// Whether color is on, and how a span is wrapped in it, are rt's — see
 // rt/color.go. The test reporter lives in rt and its output is
 // a byte-for-byte contract with `nomi test`, so a second enablement rule here
 // would make that contract depend on which binary you ran.
@@ -18,7 +18,7 @@ import (
 // therefore cannot live in rt. It is installed into rt's hook by init so the
 // test reports keep it.
 
-// The token colours highlighting uses. Not in rt: nothing there knows what a
+// The token colors highlighting uses. Not in rt: nothing there knows what a
 // keyword is.
 const (
 	ansiReset   = "\x1b[0m"

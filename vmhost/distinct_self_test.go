@@ -251,6 +251,74 @@ end
 	}
 }
 
+// A type with a rule gets no default that builds it with `self(x)`, which
+// checks no rule, in its own file or another: its impl writes the function,
+// here with a result that says when the rule would break, which a final
+// default allows. A default that only takes it apart is still its own, and
+// a type with no rule keeps both.
+func TestDistinctSelf_ATypeWithARuleWritesWhatBuildsIt(t *testing.T) {
+	const scaled = `pub interface Scaled
+    fn scale(self(n), by: Int) -> Option<self> where self: Distinct<Int>
+        Some(self(n * by))
+    end
+
+    fn label(self(n)) -> String where self: Distinct<Int>
+        "${n} units"
+    end
+end
+`
+	const percent = `pub type Percent Int when fn n -> n >= 0 and n <= 100
+`
+	const written = `import
+    std::io
+    scaled.Scaled
+    percent.Percent
+end
+
+type Meters Int
+
+impl Scaled for Percent
+    fn scale(Percent(n): Percent, by: Int) -> Option<Percent>
+        Percent.try_from(n * by)
+    end
+end
+
+impl Scaled for Meters
+end
+
+fn main()
+    io.inspect(Scaled.scale(Percent(40), 2))
+    io.inspect(Scaled.scale(Percent(60), 2))
+    io.inspect(Percent.scale(Percent(10), 3))
+    io.print(Scaled.label(Percent(60)))
+    io.inspect(Scaled.scale(Meters(60), 2))
+end
+`
+	got := runSiblingProgram(t, map[string]string{"main.nomi": written, "scaled.nomi": scaled, "percent.nomi": percent})
+	if want := "Some(Percent(80))\nNone\nSome(Percent(30))\n60 units\nSome(Meters(120))\n"; got != want {
+		t.Fatalf("output %q, want %q", got, want)
+	}
+
+	unwritten := strings.Replace(written, `
+    fn scale(Percent(n): Percent, by: Int) -> Option<Percent>
+        Percent.try_from(n * by)
+    end
+`, "\n", 1)
+	if unwritten == written {
+		t.Fatal("the impl's function was not removed")
+	}
+	const want = "`Percent` has a rule, so it can't use `Scaled.scale`'s default, which builds one with `self(...)` and checks no rule; write `fn scale` in this impl"
+	err := checkSiblingFiles(t, map[string]string{"main.nomi": unwritten, "scaled.nomi": scaled, "percent.nomi": percent})
+	if err == nil || !strings.Contains(err.Error(), "main.nomi:9:1: "+want) {
+		t.Fatalf("in another file than the type's, the diagnostic lacks %q:\n%v", want, err)
+	}
+	own := scaled + "\n" + percent + "\nimpl Scaled for Percent\nend\n\nfn main()\n    Unit\nend\n"
+	err = checkSiblingFiles(t, map[string]string{"main.nomi": strings.ReplaceAll(own, "pub ", "")})
+	if err == nil || !strings.Contains(err.Error(), "main.nomi:13:1: "+want) {
+		t.Fatalf("in the type's own file, the diagnostic lacks %q:\n%v", want, err)
+	}
+}
+
 // checkSiblingFiles checks a module whose entry is main.nomi, as `nomi
 // check` does, and returns its diagnostics.
 func checkSiblingFiles(t *testing.T, files map[string]string) error {

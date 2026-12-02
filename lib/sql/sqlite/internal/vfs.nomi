@@ -443,6 +443,7 @@ fn sync(f: Opened, how: Int) -> Option<Unit>
     if (how &&& 2) != 0 then
         Dir.sync_dir(
             f.dir,
+
             path.parent(f.path)
             |> Option.with_default("."),
         )
@@ -631,6 +632,7 @@ fn delete(files: Files, memory: Memory, at: Int, length: Int, sync_dir: Bool) ->
 
                     case Dir.sync_dir(
                         d,
+
                         path.parent(p)
                         |> Option.with_default("."),
                     )

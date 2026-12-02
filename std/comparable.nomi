@@ -152,7 +152,7 @@ pub interface Comparable
     /// `value` held to `range`, a `ClosedRange`: its start when `value` is
     /// below it, its end when above, else `value`. A range unbounded above,
     /// `Range.from(n)`, clamps only below. The range is a `ClosedRange`, so a
-    /// backwards range (`10..=1`) or one whose end it leaves out (`0..10`) is
+    /// backward range (`10..=1`) or one whose end it leaves out (`0..10`) is
     /// an error when the program is compiled, and a range computed when it
     /// runs goes through `ClosedRange.try_from`. An Int, Decimal or
     /// Duration held to a range written in the call is in that range to the

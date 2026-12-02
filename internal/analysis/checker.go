@@ -46,6 +46,11 @@ type checker struct {
 	// patternBound holds each name a pattern binds, by its position, for
 	// unwrappedOneShortHint.
 	patternBound map[Pos]bool
+	// orAlternatives counts the `or` patterns whose alternatives are being
+	// checked. A name an alternative binds is the other alternatives' too,
+	// so what one alternative proves of it does not hold of it
+	// (checkAsPattern).
+	orAlternatives int
 	// caseLiteral is the checked literal the case being checked matches on,
 	// for its patterns' errors (checkCase).
 	caseLiteral *ast.TaggedString
@@ -86,10 +91,16 @@ type checker struct {
 	// them outside a capture (strayPlaceholders).
 	fileNodes []ast.Node
 	strays    map[*ast.PlaceholderParam]*strayPlaceholder
+	// strayExprs holds each expression an `&N` outside a capture was
+	// reported in (strayTyped).
+	strayExprs map[ast.Node]bool
 	// exprStack is the expressions checkNode and checkNodeExpecting are
 	// inside, innermost last, by which a diagnostic finds the call an
 	// argument stands in (captures.go).
 	exprStack []ast.Node
+	// refusals holds the constructions of opaque types refused while their
+	// forms are still being checked, innermost last (refused_form.go).
+	refusals []refusedForm
 	// checkedSlots holds the `Html` literal slot expressions already checked
 	// with their types (checkHtmlLiteral), so checking the slot's call
 	// does not check its argument a second time.
@@ -118,7 +129,7 @@ type checker struct {
 	returnTy          Type                   // expected return type of current function boundary
 	iterBreakTy       Type                   // expected type of `break v` in the current iter-callback lambda
 	iterStateless     bool                   // the current iter callback is a stateless `Iter.loop(fn -> …)`: its state, every `break` and its result are Unit
-	calleeNode        ast.Node               // the callee checkCallee is checking, which a struct-shaped variant may be; see rejectStructVariantValue
+	calleeNode        ast.Node               // the callee checkCallee is checking, which a struct-shaped variant may be; see rejectVariantValue
 	qualifierNode     ast.Node               // the object of the field access being checked, which a type name may be; see rejectTypeNameValue
 	funcRefNode       ast.Node               // the name checkNodeExpecting is instantiating against an expected function type; see generic_func_ref.go
 	fnTypeParams      map[string]*TypeParam_ // outer function's type params, accessible to lambda annotations
@@ -270,9 +281,9 @@ type checker struct {
 	// propagating Err of its own), consumed by resolveBoundaryErr to check the
 	// boundary's result and bind its error side.
 	//
-	// It carries the operand's FLAVOUR and not only its error type, because
+	// It carries the operand's FLAVOR and not only its error type, because
 	// spec §11's boundary rule has three clauses and two of them are about the
-	// flavour: a `?` on an `Option` contributes no error type at all, so an
+	// flavor: a `?` on an `Option` contributes no error type at all, so an
 	// error-type-only accumulator cannot see an `Option` propagating out of a
 	// boundary that produces neither an `Option` nor anything else.
 	//
@@ -300,7 +311,12 @@ type checker struct {
 	// The fields persist through nested checkNode recursion, which is how
 	// propagation through transparent constructs (case/if arms, blocks,
 	// generic-fn args with returns unified to the outer expected) works
-	// automatically.
+	// automatically. For the same reason the fields may hold an outer
+	// expression's type while an inner one is checked with none, so only
+	// dot-leading variant resolution reads them: a literal that takes type
+	// arguments from where it stands is handed its own position's type
+	// (checkBracketLit, checkMapLitAt, checkStructLit,
+	// checkStructLitAgainstStruct, checkTaggedString).
 	expectedAt   Type
 	expectedEnum *EnumType
 	// firstLitElem is the bare variant being checked as an element of a
@@ -1172,6 +1188,7 @@ func (c *checker) checkDotVariant(n *ast.DotVariant) Type {
 			// expected-type derivation.
 			n.ResolvedEnum = et.Name
 			c.recordDotVariantReference(n.Name, n.Line, n.Col, et)
+			c.refuseOpaqueVariant(n.Line, n.Col, et, n.Name)
 			// Substitute generic type parameters into the variant's payload
 			// shape if the enum is instantiated (TypeArgs set).
 			dataType := vd.DataType
@@ -1734,6 +1751,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.checkInstantiationCycles()
 	c.checkUndeterminedPatternBindings()
 	c.checkUndeterminedTypeArgs()
+	c.refuseOpenSubtypeLiterals()
 	c.closeOpenVariables()
 	c.settleCallDefaults()
 	// Before the callees settle: a callee's Ref is the reference that
@@ -3213,7 +3231,7 @@ func (c *checker) implMethodIfacesFor(fn *ast.FuncDef) []string {
 
 // indexFileImplBlocks builds c.blockMethodIfaces from the file's interface-impl
 // blocks, including those nested inside modules, mapping each method FuncDef to
-// the interface(s) it impls. This is the per-file analogue of the project impl
+// the interface(s) it impls. This is the per-file analog of the project impl
 // index; it lets dispatch resolution recognize a block method's owning
 // interface in single-file analysis. A method appearing in multiple
 // `impl Iface for T` blocks accumulates all owning interfaces.
@@ -3733,7 +3751,7 @@ func exprStartLineCol(n ast.Node) (int, int) {
 // lambda-shaped value: the body is a fresh expression scope whose
 // last statement supplies the block's type, and `return`/`?`
 // unwind to the block boundary (not the enclosing fn). The runtime
-// behaviour (task spawning, cancellation cascade, safe-point checks)
+// behavior (task spawning, cancellation cascade, safe-point checks)
 // is layered on by the VM and rt; layer 1 only needs the type-check
 // path to reach end-to-end.
 //
@@ -3777,7 +3795,7 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 // `?`-boundary (a `concurrent` block or a lambda), which is the only kind of
 // boundary whose result type is not written down anywhere.
 //
-// Flavour is the operand's prelude enum name — a member of
+// Flavor is the operand's prelude enum name — a member of
 // TryOperandTypeNames — and Err is the `Result`'s error type, nil for an
 // `Option`. Line/Col locate the site so a diagnostic lands on it rather than on
 // the block.
@@ -3785,16 +3803,16 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 // Assertion marks the entries that are NOT `?` sites: an `assert` inside a
 // `concurrent` block also propagates an `Err`, of `AssertionFailure`, and has
 // contributed to this accumulator since it existed. It is flagged because the
-// flavour/result check (checkInferredBoundaryFlavour) must speak only about
+// flavor/result check (checkInferredBoundaryFlavor) must speak only about
 // `?`: a diagnostic reading "`?` cannot propagate…" pointed at an `assert`
 // names a keyword the user did not write.
 //
 // An assertion inside a `concurrent` block exits the block as
-// `Err(AssertionFailure)`, so checkInferredBoundaryFlavour requires the
+// `Err(AssertionFailure)`, so checkInferredBoundaryFlavor requires the
 // block's value to be a `Result`, and resolveBoundaryErr unifies its error
 // side with AssertionFailure, as checkAssertionBoundaryAt does for a `fn`.
 type tryUnwind struct {
-	Flavour   string
+	Flavor    string
 	Err       Type
 	Assertion bool
 	Line, Col int
@@ -3846,7 +3864,7 @@ func (c *checker) checkLambdaBody(n *ast.Lambda, expected Type) Type {
 // as a `(T, T) -> Ordering` resolves its dot variant as a fn body ending in
 // `.Less` does. A result still holding a type parameter or an unsolved
 // variable is nil: the body is what solves it, and checkLambdaExpecting
-// unifies the body's type against it afterwards. A Unit result is nil too: a
+// unifies the body's type against it afterward. A Unit result is nil too: a
 // callback for `Iter.each` may end in any expression and discard it.
 func lambdaTailExpected(ret Type) Type {
 	if ret == nil || ContainsTypeParam(ret) || containsTypeVar(ret) || isUnitLike(ret) {
@@ -3923,13 +3941,13 @@ func (c *checker) recordBoundaryReturn(n *ast.Return, ty Type) {
 //
 // bodyTy is the boundary's body/result type; unwinds are its `?` sites.
 //
-//   - Clause 1 and 2 (the result must be a `Result`/`Option`, and the flavours
+//   - Clause 1 and 2 (the result must be a `Result`/`Option`, and the flavors
 //     must agree) are reported at the offending `?`. Without them a lambda
 //     whose result is `Int` could carry a propagating `?` and hand an
 //     `Err`/`None` to a caller expecting an `Int` — the same soundness hole
 //     checkTryBoundary closes for a `fn`, reached through the boundary that has
 //     no declaration to check against.
-//   - Clause 3 (the error types) is the ORIGINAL behaviour, unchanged: the
+//   - Clause 3 (the error types) is the ORIGINAL behavior, unchanged: the
 //     accumulated error types are unified together, then bound into the
 //     result's error side when it is still an unresolved variable, or
 //     validated against it when it is already concrete. This direction is why
@@ -3941,12 +3959,12 @@ func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col
 		return bodyTy
 	}
 	rt, resultIsEnum := resolveTypeVar(bodyTy).(*EnumType)
-	if !c.checkInferredBoundaryFlavour(bodyTy, rt, resultIsEnum, unwinds) {
+	if !c.checkInferredBoundaryFlavor(bodyTy, rt, resultIsEnum, unwinds) {
 		return bodyTy
 	}
 	// Only a `Result` boundary has an error side to resolve. An `Option` one
 	// accumulated no error types, and a non-enum result reaches here only when
-	// every accumulated entry was an ASSERTION (which the flavour check waves
+	// every accumulated entry was an ASSERTION (which the flavor check waves
 	// through by design), so `rt` may legitimately be nil.
 	if !resultIsEnum || !isStdType(rt, stdResultType) || len(rt.TypeArgs) != 2 {
 		return bodyTy
@@ -3987,7 +4005,7 @@ func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col
 	return bodyTy
 }
 
-// checkInferredBoundaryFlavour reports whether an inferring boundary's result
+// checkInferredBoundaryFlavor reports whether an inferring boundary's result
 // can hold what its `?` sites propagate, emitting a diagnostic at the
 // offending site when it cannot. Returns false when the caller must stop.
 //
@@ -4009,7 +4027,7 @@ func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col
 // guard swallowed every boundary it was meant to wave through only the
 // divergent ones. Found because it silenced
 // TestTryErrInference_ConflictingTryErrTypes_Rejected.
-func (c *checker) checkInferredBoundaryFlavour(bodyTy Type, rt *EnumType, resultIsEnum bool, unwinds []tryUnwind) bool {
+func (c *checker) checkInferredBoundaryFlavor(bodyTy Type, rt *EnumType, resultIsEnum bool, unwinds []tryUnwind) bool {
 	resolved := resolveTypeVar(bodyTy)
 	switch resolved.(type) {
 	case *TypeVar, *TypeParam_:
@@ -4050,16 +4068,16 @@ func (c *checker) checkInferredBoundaryFlavour(bodyTy Type, rt *EnumType, result
 		u := tries[0]
 		c.addError(u.Line, u.Col, fmt.Sprintf(
 			"`?` cannot propagate %s %s out of a %s whose result is %s: the %s must produce a Result or an Option",
-			ArticleFor(u.Flavour), u.Flavour, kind, bodyTy, kind))
+			ArticleFor(u.Flavor), u.Flavor, kind, bodyTy, kind))
 		return false
 	}
 	for _, u := range tries {
-		if u.Flavour == rt.Name {
+		if u.Flavor == rt.Name {
 			continue
 		}
 		c.addError(u.Line, u.Col, fmt.Sprintf(
 			"`?` on %s %s cannot propagate out of a %s whose result is %s: the %s must produce %s %s",
-			ArticleFor(u.Flavour), u.Flavour, kind, bodyTy, kind, ArticleFor(u.Flavour), u.Flavour))
+			ArticleFor(u.Flavor), u.Flavor, kind, bodyTy, kind, ArticleFor(u.Flavor), u.Flavor))
 		return false
 	}
 	return true
@@ -4124,7 +4142,7 @@ func (c *checker) checkAssertionSubject(n *ast.Assertion, ty Type) Type {
 	}
 	if c.tryUnwinds != nil && c.tryBoundary != "lambda" {
 		*c.tryUnwinds = append(*c.tryUnwinds, tryUnwind{
-			Flavour: "Result", Err: c.assertionFailureType(), Assertion: true,
+			Flavor: "Result", Err: c.assertionFailureType(), Assertion: true,
 			Line: n.Line, Col: n.Col,
 		})
 	} else {
@@ -4752,7 +4770,8 @@ func (c *checker) checkNodeExpecting(node ast.Node, expected Type) Type {
 	}
 	c.exprStack = append(c.exprStack, node)
 	defer func() { c.exprStack = c.exprStack[:len(c.exprStack)-1] }()
-	ty := c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.checkNodeExpectingType(node, expected)))
+	mark := len(c.errors)
+	ty := c.endRefused(node, mark, c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.strayTyped(node, c.checkNodeExpectingType(node, expected)))))
 	c.fa.recordExprType(node, ty)
 	// A value whose range proves the subtype expected is one (ranges.go).
 	if proven := c.provenSubtype(node, ty, expected); proven != nil {
@@ -4789,24 +4808,18 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 
 	// Stage expected type for dot-leading variant resolution. Always push
 	// when expected is non-nil (the fast-path above handled nil); the
-	// expectedEnum cache is set only when expected is an EnumType.
+	// expectedEnum cache is set only when expected is an EnumType, or a
+	// subtype of one, whose value is the enum's: `.Circle(r)` where a
+	// subtype of Shape is expected is Shape's variant.
 	prevAt := c.expectedAt
 	prevEnum := c.expectedEnum
 	c.expectedAt = expected
-	c.expectedEnum, _ = resolveTypeVar(expected).(*EnumType)
+	c.expectedEnum, _ = resolveTypeVar(SubtypeBase(expected)).(*EnumType)
 	defer func() {
 		c.expectedAt = prevAt
 		c.expectedEnum = prevEnum
 	}()
 
-	// Dot-leading variant at expression position resolves via the
-	// staged expected enum. Handled before the generic switch so the
-	// resolution sees the freshly-staged c.expectedEnum (which may have
-	// just been set above, when expected is *EnumType).
-	if dv, ok := node.(*ast.DotVariant); ok {
-		ty := c.checkDotVariant(dv)
-		return c.rejectStructVariantValue(dv, ty)
-	}
 	// A field accessor `.name` is typed from the expected function type's
 	// parameter (field_accessor.go).
 	if acc, ok := node.(*ast.FieldAccessor); ok {
@@ -4822,8 +4835,16 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 	}
 	// A literal where a subtype is expected is that subtype, its
 	// rules evaluated when the program is compiled (subtype_check.go).
-	if dt := subtypeOf(expected); dt != nil && subtypeLiteral(node) {
+	if dt := subtypeOf(expected); dt != nil && (subtypeLiteral(node) || c.writesBaseLiteral(node, dt)) {
 		return c.checkSubtypeLiteral(node, dt)
+	}
+	// Dot-leading variant at expression position resolves via the
+	// staged expected enum. Handled before the generic switch so the
+	// resolution sees the freshly-staged c.expectedEnum (which may have
+	// just been set above, when expected is *EnumType).
+	if dv, ok := node.(*ast.DotVariant); ok {
+		ty := c.checkDotVariant(dv)
+		return c.rejectVariantValue(dv, ty)
 	}
 	if pc, ok := node.(*ast.SubtypeParentCheck); ok {
 		return c.checkSubtypeParentCheck(pc, expected)
@@ -4901,6 +4922,9 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		if tt, ok := resolveTypeVar(expected).(*TupleType); ok && len(tt.Elems) == len(n.Items) {
 			return c.checkTupleLitExpecting(n, tt.Elems)
 		}
+		if ty, ok := c.checkTupleSubtypeLit(n, expected); ok {
+			return ty
+		}
 		return c.checkNode(n)
 	case *ast.StructLit:
 		// A brace literal for a `Partial<T>` parameter is a patch of T
@@ -4922,16 +4946,19 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		// its items, so `{c: .Green}` checked against `{c: Color}`
 		// resolves the variant, and points its labels at that type's
 		// fields.
+		ty := c.checkStructLit(n, expected)
 		if n.TypeName == nil && n.Spread == nil {
 			if anon, ok := resolveTypeVar(expected).(*AnonStructType); ok {
-				ty := c.checkStructLitExpecting(n, anon)
 				c.recordAnonLitFieldLabels(n, anon)
-				return ty
 			}
 		}
-		return c.checkNode(n)
+		return ty
 	case *ast.MapLit:
 		return c.checkMapLitAt(n, expected)
+	case *ast.TaggedString:
+		// A checked literal takes the type arguments its handler leaves
+		// open from the type expected here (checkedLiteralTypeArgs).
+		return c.checkTaggedString(n, expected)
 	default:
 		return c.checkNode(n)
 	}
@@ -5072,19 +5099,30 @@ func typeWitnessNameFromFieldAccess(n *ast.FieldAccess) string {
 // when the expected types are unresolved (TypeParam or TypeVar).
 // checkMapLitAt types a map literal where expected is the type its
 // position expects, nil for none. `Map{...}` is an error checked as the
-// unnamed literal (reportNamedLit), and an unnamed one where a distinct type over a map is expected builds that
-// type.
+// unnamed literal (reportNamedLit), a literal with a subtype's name in
+// front is the unnamed literal where the subtype is expected
+// (subtypeHead), and an unnamed one where a distinct type over a map is
+// expected builds that type.
 func (c *checker) checkMapLitAt(n *ast.MapLit, expected Type) Type {
 	return c.checkCollectionSubtypeLit(n, c.checkMapLitAs(n, expected))
 }
 
 // checkMapLitAs is checkMapLitAt before a subtype it builds is checked.
 func (c *checker) checkMapLitAs(n *ast.MapLit, expected Type) Type {
-	if n.TypeName != nil && c.stdShapeHead(n.TypeName) && n.TypeName.TypeString() == "Map" {
-		n.ShapeHead = true
-		bare := *n
-		bare.TypeName = nil
-		c.reportNamedLit(n.TypeName, "map", &bare)
+	if n.TypeName != nil {
+		if c.stdShapeHead(n.TypeName) && n.TypeName.TypeString() == "Map" {
+			n.ShapeHead = true
+			bare := *n
+			bare.TypeName = nil
+			c.reportNamedLit(n.TypeName, "map", &bare)
+		} else if dt := c.subtypeHead(n.TypeName, n.Line, n.Col, isMapType); dt != nil {
+			n.ShapeHead = true
+			if c.refuseOpaqueBase(dt, n.Line, n.Col) {
+				c.checkMapLitExpected(n, nil)
+				return nil
+			}
+			expected = c.freshDistinct(dt, expected)
+		}
 	}
 	return c.checkMapLitExpected(n, expected)
 }
@@ -5093,10 +5131,10 @@ func (c *checker) checkMapLitAs(n *ast.MapLit, expected Type) Type {
 // decided (n.ShapeHead).
 func (c *checker) checkMapLitExpected(n *ast.MapLit, expected Type) Type {
 	if n.TypeName != nil && !n.ShapeHead {
-		return c.checkMapLit(n)
+		return c.checkNamedMapLit(n, expected)
 	}
 	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && (n.TypeName == nil || c.shapeHeadSubtype(dt) != nil) && c.buildsDistinct(dt) {
-		if mt, ok := resolveTypeVar(literalInnerOf(dt)).(*MapType); ok {
+		if mt, ok := resolveTypeVar(literalShapeOf(dt)).(*MapType); ok {
 			ty := c.checkMapLitExpected(n, mt)
 			if ty == nil {
 				return nil
@@ -5442,7 +5480,8 @@ func (c *checker) checkNode(node ast.Node) Type {
 	}
 	c.exprStack = append(c.exprStack, node)
 	defer func() { c.exprStack = c.exprStack[:len(c.exprStack)-1] }()
-	ty := c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.checkNodeType(node)))
+	mark := len(c.errors)
+	ty := c.endRefused(node, mark, c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.strayTyped(node, c.checkNodeType(node)))))
 	c.fa.recordExprType(node, ty)
 	return ty
 }
@@ -5488,7 +5527,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		// directly in checkNodeExpecting; this case emits the no-context
 		// diagnostic when there's no staged enum to resolve against.
 		ty := c.checkDotVariant(n)
-		return c.rejectStructVariantValue(n, ty)
+		return c.rejectVariantValue(n, ty)
 
 	case *ast.FieldAccessor:
 		// Reached where no expected type was pushed: the no-function
@@ -5654,7 +5693,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return c.checkIf(n, nil)
 
 	case *ast.FieldAccess:
-		ty := c.rejectStructVariantValue(n, c.checkFieldAccess(n))
+		ty := c.rejectVariantValue(n, c.checkFieldAccess(n))
 		if node != c.calleeNode && node != c.qualifierNode {
 			if ft, isCtor := c.distinctCtorValue(n); isCtor {
 				return ft
@@ -5736,7 +5775,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return TypeUnit
 
 	case *ast.StructLit:
-		return c.checkStructLit(n)
+		return c.checkStructLit(n, nil)
 
 	case *ast.Break:
 		return c.checkBreak(n)
@@ -5942,16 +5981,10 @@ func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 		if real.Resolved != nil {
 			real = real.Resolved
 		}
-		// Opaque-types: bare-variant reference (`Active` for a nullary
-		// variant, used at value position) outside its file
-		// exposes the variant shape. The non-nullary case is caught at
-		// the call site by checkOpaqueEnumVariantCall; this branch
-		// handles the bare-variant value case where the expression
-		// itself produces the enum value.
+		// A variant named bare builds a value of its enum
+		// (refuseOpaqueVariant).
 		if real.Kind == SymbolEnumVariant {
-			if et, ok := real.Type.(*EnumType); ok {
-				c.refuseOpaqueConstruction(n.Line, n.Col, et, "")
-			}
+			c.refuseOpaqueVariant(n.Line, n.Col, enumOfVariantSymbol(real), real.Name)
 		}
 		ty = real.Type
 	} else if sym, ok := c.fa.Definitions[pos]; ok {
@@ -6091,7 +6124,7 @@ func (c *checker) specializeInterfaceMethod(fn ast.Node, ft *FuncType, firstArg 
 	argTy := firstTy
 	if argTy == nil {
 		// A collection literal is never typed as the interface itself, so it
-		// specialises nothing. Checking it here, before its parameter's expected
+		// specializes nothing. Checking it here, before its parameter's expected
 		// type is known, would also check it a second time against whatever
 		// expected type encloses the call: `.North` inside
 		// `Iter.to_map([(.North, .Cave)])` would be reported against the call's
@@ -6744,6 +6777,11 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 	if derivesByShape(n) {
 		return
 	}
+	if subtypeOf(recvTy) != nil {
+		// An impl for a subtype is refused whole at its header
+		// (checkSubtypeImpl), so what it would lack is no second error.
+		return
+	}
 	supplied := make(map[string]bool, len(n.Items))
 	for _, item := range n.Items {
 		switch it := item.(type) {
@@ -6769,8 +6807,8 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 					e = e.WithRelated(r)
 				}
 				c.report(e)
-			} else if _, opaque := c.opaqueHere(recvTy); opaque && (m.TakesSelfApart || m.BuildsSelf) {
-				e := implHeaderError(n, opaqueSelfDefaultMessage(recvName, iface.Name, m))
+			} else if refusal := c.selfDefaultRefusal(recvName, recvTy, iface, m); refusal != "" {
+				e := implHeaderError(n, refusal)
 				if r, ok := c.interfaceFunctionRelated(n, m.Name, "'"+m.Name+"' is declared here"); ok {
 					e = e.WithRelated(r)
 				}
@@ -7156,7 +7194,7 @@ func interfaceMethodFuncType(iface *InterfaceType, name string) *FuncType {
 // that import proxy symbols carry. Used as a narrow fallback in checkCall when
 // the direct symbol lookup returned nil, so that calls to imported variant
 // constructors and functions resolve to the real signature without changing
-// the broader behaviour of checkIdent/checkTypeIdent. Walks the full Resolved
+// the broader behavior of checkIdent/checkTypeIdent. Walks the full Resolved
 // chain (not just one hop) so multi-hop re-export chains — A re-exports from
 // B which re-exports from C — reach C's original symbol whose `.Type` is set.
 // Returns nil when the node is not an ident/type-ident, or no Resolved chain
@@ -7196,7 +7234,7 @@ func (c *checker) checkRangeLit(n *ast.RangeLit, expected Type) Type {
 	// of the subtype's chain, its rules run when the program is compiled
 	// (checkCollectionSubtypeLit).
 	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && subtypeOf(dt) != nil && c.buildsDistinct(dt) {
-		if in := resolveTypeVar(literalInnerOf(dt)); isStdRangeType(in) {
+		if in := resolveTypeVar(subtypeBaseOf(dt)); isStdRangeType(in) {
 			ty := c.checkRangeLit(n, in)
 			if ty == nil {
 				return nil
@@ -7352,8 +7390,10 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			// its constructor type names: `{r: 6} |> Shape.Circle()`
 			// expected to be a `Shape<Int>` must not type `{r: 6}` as a
 			// Circle, which checkPipedVariantCtor rejects as already built.
-			if c.structShapedVariantCallee(call.Func, earlyCallee) {
-				// checked below with no expected type, as the record it is
+			// A stage that checks its own head (stageChecksHead) is left it
+			// unchecked here too, below.
+			if c.structShapedVariantCallee(call.Func, earlyCallee) || c.stageChecksHead(call, earlyCallee) {
+				// checked below, with no expected type or by the stage
 			} else if headTy := c.pipeHeadExpected(n.Left, earlyCallee, expected); headTy != nil {
 				left = c.checkNodeExpecting(n.Left, headTy)
 				leftChecked = true
@@ -7396,6 +7436,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 					param = lit
 				}
 				left = c.checkNodeExpecting(n.Left, param)
+				leftChecked = true
+			} else if c.stageChecksHead(call, earlyCallee) {
+				// The stage checks the head as the call form's one
+				// argument (callFormArg): `[1, 2] |> Pair()` is
+				// `Pair([1, 2])`, a literal of Pair.
 				leftChecked = true
 			}
 		} else if then, ok := n.Right.(*ast.Then); ok && then.Capture != nil {
@@ -7755,15 +7800,15 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			if c.isTestingCheckCall(pipeCall) {
 				return c.checkTestingCheckCall(pipeCall, &pipedHead{pipe: n, ty: left})
 			}
-			c.checkOpaqueEnumVariantCall(pipeCall, right)
+			mark := len(c.errors)
 			if form, ok := c.variantCtorCallee(pipeCall.Func, right); ok {
-				return c.openVariantEnum(c.checkPipedVariantCtor(pipeCall, n.Left, left, form))
+				return c.callFormBuilt(form.embeddedBuilt(), mark, c.openVariantEnum(c.checkPipedVariantCtor(pipeCall, n.Left, left, form)))
 			}
 			if dt, ok := right.(*DistinctType); ok && isTypeConstructorCallee(pipeCall.Func) {
-				return c.checkPipedDistinctCtor(pipeCall, n.Left, left, dt)
+				return c.callFormBuilt(c.calleeType(pipeCall.Func), mark, c.checkPipedDistinctCtor(pipeCall, n.Left, left, dt))
 			}
-			if ty, handled := c.checkPipedTypeNameCall(pipeCall, n.Left, left, right); handled {
-				return ty
+			if ty, handled := c.checkPipedTypeNameCall(pipeCall, n.Left, left, right, expected); handled {
+				return c.callFormBuilt(c.calleeType(pipeCall.Func), mark, ty)
 			}
 			// `s |> String.contains(Regex`x`)`: the stage's impl, chosen
 			// from the piped value and the stage's own arguments.
@@ -8356,6 +8401,26 @@ func (c *checker) pipeHeadParam(call *ast.Call, calleeTy Type) Type {
 	return param
 }
 
+// stageChecksHead reports whether the stage call, of callee type calleeTy,
+// is the call form of a type that checks its own argument: a subtype or a
+// `type` with a rule in its chain (ruleCallForm) or any struct, by its own
+// name, or a variant that embeds a type with a rule (variantChecksArg). The
+// pipe leaves the head of such a stage unchecked, and the stage checks it as
+// the prefix call checks its argument (checkPipedDistinctCtor,
+// checkPipedStructCallForm, checkPipedVariantCtor), so a literal piped in
+// is the literal the call form takes, and `x |> Point()` is `Point(x)`.
+func (c *checker) stageChecksHead(call *ast.Call, calleeTy Type) bool {
+	if form, ok := c.variantCtorCallee(call.Func, calleeTy); ok {
+		return c.variantChecksArg(form)
+	}
+	if dt, ok := calleeTy.(*DistinctType); ok {
+		return isTypeConstructorCallee(call.Func) && ruleCallForm(dt)
+	}
+	_, named, ok := c.calleeNamedType(call.Func, calleeTy)
+	_, isStruct := named.(*StructType)
+	return ok && isStruct
+}
+
 // thenCaptureHeadParam is the parameter a `then` stage's partial capture
 // passes the piped value to, `fs` in `|> then &show(&1, ",")`, when the
 // capture's one hole is `&1`, its callee is a declared function, and the
@@ -8463,7 +8528,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 		// direct call reports it.
 		return c.checkCallOfNoFunction(pipeCall, fnTy)
 	}
-	// `it |> Iter.to_list()` is specialised from the piped value as
+	// `it |> Iter.to_list()` is specialized from the piped value as
 	// `Iter.to_list(it)` is from its first argument (checkCall).
 	skipReturnInfer := false
 	if argTy != nil {
@@ -8621,55 +8686,6 @@ func (c *checker) checkBitwiseNot(n *ast.Unary, operand Type) Type {
 	return operand
 }
 
-// checkOpaqueEnumVariantCall reports an error when calling a variant
-// constructor of an inline-body opaque enum from outside its owning
-// module. Variant calls (`Active(...)` / `Status.Active(...)`) resolve
-// to a FuncType whose Return is the enum type; this function inspects
-// the return and the callee's References-table symbol to decide whether
-// the call is a variant constructor that needs blocking.
-func (c *checker) checkOpaqueEnumVariantCall(n *ast.Call, fnTy Type) {
-	ft, ok := fnTy.(*FuncType)
-	if !ok || ft == nil {
-		return
-	}
-	et, ok := ft.Return.(*EnumType)
-	if !ok {
-		return
-	}
-	if name, _ := c.opaqueOutside(et); name == "" {
-		return
-	}
-	// Confirm the callee is a variant constructor (not a top-level
-	// function that happens to return the enum). Resolve via the
-	// References table the builder populates for the callee identifier.
-	var pos Pos
-	switch fn := n.Func.(type) {
-	case *ast.Ident:
-		pos = Pos{Line: fn.Line, Col: fn.Col}
-	case *ast.TypeIdent:
-		pos = Pos{Line: fn.Line, Col: fn.Col}
-	case *ast.FieldAccess:
-		if fn.Field != nil {
-			pos = Pos{Line: fn.Field.Line, Col: fn.Field.Col}
-		}
-	}
-	if pos == (Pos{}) || c.fa == nil {
-		return
-	}
-	sym, found := c.fa.References[pos]
-	if !found {
-		return
-	}
-	real := sym
-	if real.Resolved != nil {
-		real = real.Resolved
-	}
-	if real.Kind != SymbolEnumVariant {
-		return
-	}
-	c.refuseOpaqueConstruction(pos.Line, pos.Col, et, "")
-}
-
 // opaqueOutside answers the name of t and the file it is declared in, as a
 // message names it (fileNamed), when t is an opaque struct, enum or
 // distinct type this file may not build: one declared in a file this one is
@@ -8715,6 +8731,9 @@ const OpaqueConstructionCode = "opaque-construction"
 // for t that the construction calls (`try_from`, `unchecked`), "" for the
 // type's own forms: its call form, its literal, a variant (spec §4
 // *Opaque distinct types*).
+//
+// The refusal is the one error for the form it refuses (refuseForm): the
+// form builds nothing, so it has no type and nothing more is said of it.
 func (c *checker) refuseOpaqueConstruction(line, col int, t Type, member string) bool {
 	name, home := c.opaqueOutside(t)
 	if name == "" {
@@ -8724,7 +8743,60 @@ func (c *checker) refuseOpaqueConstruction(line, col int, t Type, member string)
 	if member != "" {
 		msg = fmt.Sprintf("`%s.%s` constructs the opaque type '%s', whose construction is private to %s — use an exported constructor function", name, member, name, home)
 	}
-	c.report(TypeError{Line: line, Col: col, Message: msg}.coded(OpaqueConstructionCode, name))
+	c.refuseForm(TypeError{Line: line, Col: col, Message: msg}.coded(OpaqueConstructionCode, name))
+	return true
+}
+
+// refuseOpaqueVariant reports, at line and col, the variant named variant
+// of et where naming it builds a value this file may not build, and
+// answers whether it did: et is opaque, or the variant embeds an opaque
+// type, which the enum's spelling builds as the type's own forms do
+// (`Len.Meters(5)` builds a Meters). Every resolution of a variant's name
+// outside a pattern asks it, so every spelling is refused: a name in an
+// expression, bare, qualified or dot-leading, called, piped into or named
+// as a function value (checkTypeIdent, checkFieldAccess, checkDotVariant),
+// and a name in front of a literal (checkStructVariantLit, literalHead).
+func (c *checker) refuseOpaqueVariant(line, col int, et *EnumType, variant string) bool {
+	built := c.opaqueVariantBuilds(et, variant)
+	return built != nil && c.refuseOpaqueConstruction(line, col, built, "")
+}
+
+// opaqueVariantBuilds answers the type that naming et's variant builds and
+// this file may not build (opaqueOutside): et, or the opaque type the
+// variant embeds. Nil when the file may build the variant.
+func (c *checker) opaqueVariantBuilds(et *EnumType, variant string) Type {
+	if et == nil {
+		return nil
+	}
+	if name, _ := c.opaqueOutside(et); name != "" {
+		return et
+	}
+	if vd := variantDefNamed(et, variant); vd != nil && vd.Kind == VariantEmbedded {
+		if name, _ := c.opaqueOutside(vd.Embedded); name != "" {
+			return vd.Embedded
+		}
+	}
+	return nil
+}
+
+// refuseOpaqueVariantPattern reports, at line and col, a pattern that names
+// the variant vd of an enum and takes apart what the variant embeds, an
+// opaque type outside its file, and answers whether it did. Such a pattern
+// reads the inside the type's own pattern may not read there
+// (opaqueDestructureMessage), in every spelling: `.Meters(n)`,
+// `Len.Meters(n)`, `.Pair(a, b)`, `.Ids[x, ..]` and `.Box{w:}`. takes is
+// false for a pattern that reads nothing of the inside, `.Meters(_)` and
+// `.Box{}`, which tests the variant alone. Every place a pattern's head
+// resolves to a variant asks it, beside recordPatternVariant.
+func (c *checker) refuseOpaqueVariantPattern(line, col int, vd *VariantDef, takes bool) bool {
+	if vd == nil || vd.Kind != VariantEmbedded || !takes {
+		return false
+	}
+	name, home := c.opaqueOutside(vd.Embedded)
+	if name == "" {
+		return false
+	}
+	c.addError(line, col, opaqueDestructureMessage(name, home))
 	return true
 }
 
@@ -8756,7 +8828,7 @@ func (c *checker) checkOpaqueConstructor(callee ast.Node, dt *DistinctType) bool
 
 // checkTypeParamQualifiedCall resolves a call whose qualifier is a generic
 // type parameter — `T.method(x)` where `T: SomeIface`. It is the
-// type-parameter analogue of an interface-qualified call: at runtime the call
+// type-parameter analog of an interface-qualified call: at runtime the call
 // dispatches on the argument's type, and here we *type* it by the bound interface's method
 // signature — the same FuncType an `Iface.method(x)` callee resolves to — so
 // arguments and the return are checked identically.
@@ -9017,10 +9089,29 @@ func arityError(call *ast.Call, args []ast.Node, params, shift int, msg string) 
 }
 
 func (c *checker) checkCall(n *ast.Call, expected Type) Type {
-	ty := c.checkCallExpr(n, expected)
+	mark := len(c.errors)
+	ty := c.callFormBuilt(c.calleeType(n.Func), mark, c.checkCallExpr(n, expected))
 	c.checkEmbeddedPathCall(n.Func, n.Args)
 	if len(n.Args) > 0 {
 		c.notePlainCounterpart(n, n.Args[0], c.fa.ExprTypes[n.Args[0]], ty, len(n.Args))
+	}
+	return ty
+}
+
+// callFormBuilt answers ty, the type the checker gave a call form of built,
+// or nil when built is a type built through a check (IsSubtype) and
+// checking the call reported an error since mark. A call form that refused
+// its argument builds nothing, so it has no type, and the position that
+// holds it says nothing more about it: `o: One = Few(xs)`, with One a
+// subtype of the validated type Few, is Few's one error, with no mismatch
+// between Few and One after it, and `One(Few(xs))`, a parameter, a field
+// and an element are the same. Every spelling of the call form reads it: a
+// prefix call and a piped stage of the type's own name (calleeType), and
+// of a variant that embeds the type, `Held.Few(xs)` and `xs |> Held.Few()`
+// (embeddedBuilt).
+func (c *checker) callFormBuilt(built Type, mark int, ty Type) Type {
+	if len(c.errors) > mark && IsSubtype(built) {
+		return nil
 	}
 	return ty
 }
@@ -9044,7 +9135,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		return c.checkTestingCheckCall(n, nil)
 	}
 	// When the callee is an interface method (`Interface.method(...)`), pre-
-	// specialise the interface's own type parameters from the first argument's
+	// specialize the interface's own type parameters from the first argument's
 	// type args so the method's return type is pinned to the actual element
 	// type. Without this, `Iter.each_while(x: Iter<T>, …)` returns a FuncType
 	// with an unsolved interface-T, which checkGenericCall later tries to
@@ -9054,7 +9145,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	if ft, ok := fnTy.(*FuncType); ok && len(n.Args) > 0 {
 		if specialized, ok := c.specializeInterfaceMethod(n.Func, ft, n.Args[0], nil); ok {
 			fnTy = specialized
-			// After interface-method specialisation, any remaining TypeParam_s
+			// After interface-method specialization, any remaining TypeParam_s
 			// in the return belong to the caller's scope (e.g. the impl's T),
 			// not callee unknowns. Don't unify the return against the enclosing
 			// function's return type — that would mis-bind the caller's own T
@@ -9063,19 +9154,12 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		}
 	}
 
-	// Opaque enum variant constructor: `Active(...)` or
-	// `Status.Active(...)` where Status is an inline-body opaque enum.
-	// The variant constructor exposes the variant shape, so block it
-	// outside the type's file. Mirrors checkOpaqueConstructor for
-	// distinct types and the StructLit/StructCallForm branches for
-	// opaque structs. Construction in the type's file is the owner's right.
-	c.checkOpaqueEnumVariantCall(n, fnTy)
-
 	// A struct-shaped or embedded variant takes its shape's construction
 	// forms (`Shape.Rect({...})`, `Shape.Id(5)`); see variant_construction.go.
 	if form, ok := c.variantCtorCallee(n.Func, fnTy); ok {
+		mark := len(c.errors)
 		if ty, handled := c.checkVariantCtorCall(n, form); handled {
-			return c.openVariantEnum(ty)
+			return c.callFormBuilt(form.embeddedBuilt(), mark, c.openVariantEnum(ty))
 		}
 	}
 
@@ -9094,28 +9178,41 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		// blocks construction from outside the owning module regardless
 		// of how the type name was written.
 		c.checkOpaqueConstructor(n.Func, dt)
-		if isTypeConstructorCallee(n.Func) {
+		if isTypeConstructorCallee(n.Func) && dt.Inner != nil && callHasPlaceholder(n.Args) {
+			// `&Id(&1)`: the call form with an open argument is the
+			// constructor made a function, and the ordinary path below
+			// types its open arguments as that function's parameters.
+			ctor, ok := c.distinctCtorOfCall(n, dt)
+			if !ok {
+				c.markCallHoles(n)
+				c.checkArgs(n.Args)
+				return nil
+			}
+			fnTy = ctor
+		} else if isTypeConstructorCallee(n.Func) {
 			inst, failed := c.constructorInstance(n, dt)
 			if failed {
 				c.checkArgs(n.Args)
 				return nil
 			}
-			dt = c.freshDistinct(inst.(*DistinctType))
+			dt = c.freshDistinct(inst.(*DistinctType), expected)
 			if dt.Inner != nil && c.reportNamedCtorArgs(n.Args, distinctValueNameHint) {
 				return dt
 			}
-			// Tuple-distinct (inner is a TupleType of arity N>=2) accepts
-			// either a single tuple-typed arg (`Pair((1, "x"))`) or N
-			// positional args matching the inner element types
-			// (`Pair(1, "x")`). Other shapes are arity errors.
-			if innerTup, ok := distinctInnerOf(dt).(*TupleType); ok && len(innerTup.Elems) >= 2 {
-				c.checkTupleDistinctArgs(n, dt, innerTup)
-				return dt
-			}
-			if callHasPlaceholder(n.Args) {
-				for _, arg := range n.Args {
-					c.checkNode(arg)
+			// A type over a tuple of N>=2 elements, or a subtype of one,
+			// accepts either a single tuple-typed arg (`Pair((1, "x"))`) or N
+			// positional args matching the element types (`Pair(1, "x")`).
+			// Other shapes are arity errors. The one argument of a type with
+			// a rule in its chain is its call form's, which checks the rule
+			// (checkDistinctCtorCall).
+			if innerTup, ok := resolveTypeVar(literalShapeOf(dt)).(*TupleType); ok && len(innerTup.Elems) >= 2 && !(len(n.Args) == 1 && IsSubtype(dt)) {
+				// `Good(1, "x")` over `type Pair (Int, String)` builds the
+				// Pair, as Pair's own forms do.
+				if line, col := startOf(n.Func); c.refuseOpaqueBase(dt, line, col) {
+					c.checkArgs(n.Args)
+					return dt
 				}
+				c.checkTupleDistinctArgs(n, dt, innerTup)
 				return dt
 			}
 			// The argument is checked against the wrapped type, which is
@@ -9123,8 +9220,9 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 			// `Callback(fn s -> ...)` (Callback wraps `(String) -> String`) gets
 			// its parameters inferred. See distinct_construction.go.
 			return c.checkDistinctCtorCall(n, dt)
+		} else {
+			fnTy = calledFunction(fnTy)
 		}
-		fnTy = calledFunction(fnTy)
 	}
 
 	// A type name called as a function: a struct's record call form
@@ -9140,7 +9238,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		// error — the coercion is keyed on the CALL and nothing
 		// wider.
 		if st, ok := resolved.(*StructType); ok {
-			return c.checkStructCallForm(n, st)
+			return c.checkStructCallForm(n, st, expected)
 		}
 		argTys := make([]Type, len(n.Args))
 		for i, arg := range n.Args {
@@ -9976,7 +10074,7 @@ func (c *checker) typeQualifierName(n ast.Node) string {
 }
 
 // StdTestingCheck is std/testing's `check`, whose call is the assertion
-// judgement delivered as a value (checkTestingCheckCall).
+// judgment delivered as a value (checkTestingCheckCall).
 var StdTestingCheck = StdFunc{Module: "std/testing", Name: "check"}
 
 // isTestingCheckCall reports whether n calls std/testing's `check`, by the
@@ -10947,7 +11045,7 @@ func (c *checker) namesFunction(pos Pos) bool {
 // checkGenericCall handles calls to generic functions by inferring type params.
 // When skipReturnInfer is true, the post-argument unification of the return
 // type against the enclosing function's return type is skipped — used for
-// interface-method calls that have already been specialised from argument
+// interface-method calls that have already been specialized from argument
 // type args, so any remaining TypeParam_s belong to the caller's scope and
 // should stay nominal.
 func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bool, expected Type, flatVariant bool, head *pipedHead) Type {
@@ -11010,7 +11108,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	//     (e.g. E in `Result.Ok(n)`) are still solved by the post-argument
 	//     back-stop below.
 	//   - `!skipReturnInfer` — shared with that back-stop (interface-method
-	//     specialisation leaves caller-scope params in the return).
+	//     specialization leaves caller-scope params in the return).
 	//   - tentative — the seed is unified into a copy and kept only when the
 	//     whole result type unifies with `expected`. An expected type the result
 	//     does not match (an interface slot, a mismatch the caller reports)
@@ -11070,15 +11168,23 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		}
 	}
 
-	var seed expectedSeed
+	// seed is what the arguments may take of the expected type's solutions,
+	// and proofSeed what an argument's value may prove of them
+	// (provenSeededSlot): the same solutions, which an expected type with a
+	// subtype in it gives whatever the arguments are.
+	var seed, proofSeed expectedSeed
+	argsTakeSeed := flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || c.subtypeLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)
 	if concreteExpected(expected) && !skipReturnInfer &&
-		ContainsTypeParam(resultTy) && (flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || subtypeLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)) {
+		ContainsTypeParam(resultTy) && (argsTakeSeed || subtypeInType(expected)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v
 		}
 		if c.unifyInto(expected, resultTy, trial) == nil {
-			seed = seedFromTrial(trial, subs)
+			proofSeed = seedFromTrial(trial, subs)
+			if argsTakeSeed {
+				seed = proofSeed
+			}
 		}
 	} else if expected != nil && !skipReturnInfer &&
 		ContainsTypeParam(resultTy) && callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) {
@@ -11216,6 +11322,13 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		argTy := c.checkNodeExpecting(arg, expectedParamTy)
 		if argTy == nil {
 			continue
+		}
+		// A value whose range proves the subtype the call's expected type
+		// gives its slot is that subtype, as it is where the subtype is
+		// expected with no call between: `Some(n)` where an Option<Port>
+		// is expected, with n checked to be 1 to 65535.
+		if proven := c.provenSeededSlot(arg, argTy, ft.Params[slot], subs, proofSeed); proven != nil {
+			argTy = proven
 		}
 		slotArgs[slot] = arg
 		slotTypes[slot] = argTy
@@ -11366,7 +11479,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// Only parameters still open are taken: what the arguments solved
 	// stands. The expected type may hold an inference variable, as
 	// `n: Int = Row.get(row, "id")?` expects `Result<Int, ?E>`: the trial
-	// unify may bind it, so its variables are restored afterwards, and only
+	// unify may bind it, so its variables are restored afterward, and only
 	// a parameter solved to a type with no variable in it is taken.
 	if len(openSlots) == 0 && !skipReturnInfer && expected != nil && !ContainsTypeParam(expected) && c.containsForeignTypeParam(Substitute(ft.Return, subs)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
@@ -11678,7 +11791,7 @@ func typeParamsOf(t Type) []*TypeParam_ {
 
 // expected is the type arg is checked against at param under subs.
 func (st *argSolving) expected(param Type, subs map[*TypeParam_]Type, arg ast.Node) Type {
-	if len(st.fromArgs) > 0 && holdsSubtypeLiteral(arg) {
+	if len(st.fromArgs) > 0 && st.c.holdsSubtypeLiteral(arg) {
 		if tp, ok := resolveTypeVar(param).(*TypeParam_); ok && st.fromArgs[tp] && subtypeOf(Substitute(param, subs)) != nil {
 			// A literal that satisfies the std numeric subtype the other
 			// arguments solved, or the nearest ancestor of it that is one,
@@ -12763,11 +12876,11 @@ func (c *checker) callParamName(funcNode ast.Node, paramIdx int) string {
 	return "_"
 }
 
-// checkTupleDistinctArgs validates a call to a tuple-distinct constructor,
-// `Pair((1, "x"))`: like every distinct type's constructor it takes one
-// value, here a tuple whose type unifies with the inner tuple type. The
-// literal of the type, built from the tuple's elements, is `Pair(1, "x")`
-// (checkNamedTupleLit).
+// checkTupleDistinctArgs checks the call by name of dt, a type over the
+// tuple inner or a subtype of it: one value, a tuple whose type unifies
+// with inner, `Pair((1, "x"))`, or the tuple's elements, `Pair(1, "x")`.
+// The one argument of a type with a rule in its chain is its call form's,
+// which the caller checks (checkDistinctCtorCall).
 func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *TupleType) {
 	c.recordPositional(n, false)
 	// Call-form: exactly one arg whose type matches the inner tuple type.
@@ -12789,29 +12902,40 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 		}
 		// Single non-tuple arg.
 		if argTy != nil {
-			c.addMismatch(argLine, argCol, inner, argTy, c.typef("%s wraps %s, got %s", dt.Name, inner, argTy))
+			is, over := declaredOver(dt, inner)
+			c.addMismatch(argLine, argCol, inner, argTy, c.typef("%s "+is+" %s, got %s", dt.Name, over, argTy))
 		}
 		return
 	}
 
 	// Several arguments: the tuple's elements, `Pair(1, "x")`, one per
-	// element and each checked against its element type.
+	// element and each checked against its element type. For a type with a
+	// rule in its chain they are the parts of a literal of it, checked when
+	// the program is compiled as `Asc((1, 2))` is (checkLiteralRule).
 	if len(n.Args) == len(inner.Elems) {
+		fits := true
 		for i, arg := range n.Args {
 			want := inner.Elems[i]
 			argTy := c.checkNodeExpecting(arg, want)
 			line, col := nodeLineCol(arg)
-			if argTy != nil && !c.argMatchesParam(argTy, want, c.site(line, col, RecordingKindCallSite)) {
+			if argTy == nil {
+				fits = false
+			} else if !c.argMatchesParam(argTy, want, c.site(line, col, RecordingKindCallSite)) {
+				fits = false
 				c.addMismatch(line, col, want, argTy, c.typef("element %d of %s: expected %s, got %s", i+1, dt.Name, want, argTy))
 			}
+		}
+		if fits && IsSubtype(dt) {
+			c.checkLiteralRule(n, dt, c.firstNonLiteralPart(n.Args), nil)
 		}
 		return
 	}
 	for _, arg := range n.Args {
 		c.checkNode(arg)
 	}
+	is, over := declaredOver(dt, inner)
 	c.report(arityError(n, n.Args, len(inner.Elems), 0, fmt.Sprintf(
-		"%s wraps %s, a tuple of %d elements; got %d", dt.Name, inner, len(inner.Elems), len(n.Args))).WithHint(fmt.Sprintf(
+		"%s %s %s, a tuple of %d elements; got %d", dt.Name, is, over, len(inner.Elems), len(n.Args))).WithHint(fmt.Sprintf(
 		"build it from the elements, `%s(a, b)`, or from a tuple, `%s((a, b))`", dt.Name, dt.Name)))
 }
 
@@ -12835,22 +12959,16 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 // inferred by unifying declared field types against the supplied values'
 // types, mirroring how `Box{v: 1}` (literal-attach) infers `Box<Int>`.
 // The returned StructType carries the inferred TypeArgs.
-func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
+func (c *checker) checkStructCallForm(n *ast.Call, st *StructType, expected Type) Type {
 	c.recordPositional(n, false)
 	c.checkOpaqueStructCall(n, st)
 	if c.reportNamedCtorArgs(n.Args, fmt.Sprintf(structCallFormNameHint, st.Name, st.Name)) {
 		return st
 	}
-	// `Box<Int>({v: 1})`: the type arguments name the instance, whose
-	// fields the record is checked against (structInstanceView).
-	inst, failed := c.constructorInstance(n, st)
-	if failed {
+	st, built, ok := c.structCallTarget(n, st)
+	if !ok {
 		c.checkArgs(n.Args)
 		return nil
-	}
-	built := st
-	if view := structInstanceView(inst.(*StructType)); view != nil && n.TypeArgs != nil {
-		st, built = view, inst.(*StructType)
 	}
 	if len(n.Args) != 1 {
 		// Still walk args so nested expressions get checked.
@@ -12862,15 +12980,40 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 			st.Name, len(n.Args), st.Name)))
 		return built
 	}
+	return c.structCallFormArg(n, n.Args[0], st, built, expected, "(...)")
+}
 
-	// The single argument must be a struct literal, OR a value whose type
-	// is an AnonStructType. Both shapes flow through checkNode, but only an
-	// anonymous-struct literal (StructLit with no TypeName) gives us the
-	// per-field source positions we want for diagnostics.
-	arg := n.Args[0]
+// structCallTarget is what the call form n of the struct st checks its
+// record against, fields, and builds, built: st, or, where n names type
+// arguments (`Box<Int>({v: 1})`), the instance's fields
+// (structInstanceView) and the instance. ok is false when the type
+// arguments are refused, which constructorInstance reports.
+func (c *checker) structCallTarget(n *ast.Call, st *StructType) (fields, built *StructType, ok bool) {
+	inst, failed := c.constructorInstance(n, st)
+	if failed {
+		return nil, nil, false
+	}
+	if view := structInstanceView(inst.(*StructType)); view != nil && n.TypeArgs != nil {
+		return view, inst.(*StructType), true
+	}
+	return st, st, true
+}
+
+// structCallFormArg checks arg, the one argument of the call form n of the
+// struct st, which builds built (st, or the instance n's type arguments
+// name): the argument of the prefix call, `Span({...})`, and for a validated
+// struct the value piped into the stage, `{...} |> Span()`, which is that
+// argument (spec §8 *Pipes*). call is what follows the name as the program
+// wrote it, `(...)` or, piped, `()`. It checks arg itself, so its caller has
+// not.
+//
+// The argument is a struct literal, or a value whose type is an anonymous
+// struct. Only an anonymous-struct literal (a StructLit with no TypeName)
+// gives the per-field source positions the diagnostics want.
+func (c *checker) structCallFormArg(n *ast.Call, arg ast.Node, st, built *StructType, expected Type, call string) Type {
 	lit, isLit := arg.(*ast.StructLit)
 	if isLit && lit.TypeName == nil {
-		ty := c.checkStructLitAgainstStruct(lit, st, false)
+		ty := c.checkStructLitAgainstStruct(lit, st, false, expected)
 		if built != st {
 			ty = built
 		}
@@ -12890,16 +13033,29 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 	// The field NAME stays in every message, which is the part a reader
 	// acts on; the column is the part that degrades.
 	argTy := c.checkNode(arg)
-	if st.Rule != "" && !IsSynthesizedLine(n.Line) {
-		// A subtype's rule is checked on a literal only
-		// (subtype_check.go).
-		line, col := startOf(arg)
-		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-			"%s(...) takes a literal: %s is a validated struct, and a record computed when the program runs may not satisfy its rule", st.Name, st.Name)}.WithHint(fmt.Sprintf(
-			"check the record with `%s.try_from(...)`, which is `Some` when it satisfies `%s` and `None` when not", st.Name, st.Rule)))
-		return st
+	if argTy == nil {
+		// The argument has an error of its own (`Span(nope)`), and no type
+		// to say anything more about.
+		return built
 	}
-	if anon, ok := resolveTypeVar(argTy).(*AnonStructType); ok {
+	// The argument's shape is tested first: a value that is no record is
+	// refused as no record, `Span(5)` as `Point(5)` and `Amount.Span(5)`
+	// are, whatever rule the struct has.
+	anon, isRecord := resolveTypeVar(argTy).(*AnonStructType)
+	if st.Rule != "" && !IsSynthesizedLine(n.Line) {
+		if sameNominal(resolveTypeVar(argTy), st) {
+			// `Span(s)` with s a Span: the value is one already, and no
+			// record for `Span.try_from` to check.
+			c.report(callFormNotNeeded(arg, argTy, callSpelling{label: st.Name, call: call}, ""))
+			return st
+		}
+		if isRecord {
+			// A subtype's rule is checked on a literal only
+			// (subtype_check.go).
+			c.report(validatedStructNeedsLiteral(arg, st, st.Name))
+			return st
+		}
+	} else if isRecord {
 		if ty := c.checkAnonStructTypeAgainstStruct(arg, anon, st); built == st {
 			return ty
 		}
@@ -12926,13 +13082,17 @@ func (c *checker) checkOpaqueStructCall(n *ast.Call, st *StructType) {
 
 // checkPipedStructCallForm is checkStructCallForm for a pipe stage,
 // `{x: 1} |> Point()`: the piped value is the record, and the call takes no
-// argument of its own. The head was already checked (pipedTy), without the
-// struct as its expected type, so the record's fields are matched by type,
-// as for a non-literal argument.
-func (c *checker) checkPipedStructCallForm(call *ast.Call, piped ast.Node, pipedTy Type, st *StructType) Type {
+// argument of its own. The pipe left the value unchecked (stageChecksHead),
+// and structCallFormArg checks it as the prefix call's argument, so `x |>
+// Point()` answers as `Point(x)` does: a literal piped in is checked against
+// the struct's fields and its rule, and a computed record is matched by its
+// type or refused. A path that does not reach that check checks the value as
+// itself.
+func (c *checker) checkPipedStructCallForm(call *ast.Call, piped ast.Node, st *StructType, expected Type) Type {
 	c.recordPositional(call, true)
 	c.checkOpaqueStructCall(call, st)
 	if len(call.Args) != 0 {
+		c.checkNode(piped)
 		for _, arg := range call.Args {
 			c.checkNode(arg)
 		}
@@ -12942,22 +13102,12 @@ func (c *checker) checkPipedStructCallForm(call *ast.Call, piped ast.Node, piped
 			st.Name, len(call.Args)))
 		return nil
 	}
-	inst, failed := c.constructorInstance(call, st)
-	if failed || pipedTy == nil {
+	st, built, ok := c.structCallTarget(call, st)
+	if !ok {
+		c.checkNode(piped)
 		return nil
 	}
-	if anon, ok := resolveTypeVar(pipedTy).(*AnonStructType); ok {
-		if view := structInstanceView(inst.(*StructType)); view != nil && call.TypeArgs != nil {
-			c.checkAnonStructTypeAgainstStruct(piped, anon, view)
-			return inst
-		}
-		return c.checkAnonStructTypeAgainstStruct(piped, anon, st)
-	}
-	line, col := startOf(piped)
-	c.addError(line, col, fmt.Sprintf(
-		"%s expects an anonymous struct literal {...} matching its fields, got %s",
-		st.Name, formatTypeForError(pipedTy)))
-	return nil
+	return c.structCallFormArg(call, piped, st, built, expected, "()")
 }
 
 // checkAnonStructTypeAgainstStruct validates a NON-LITERAL argument whose
@@ -12971,8 +13121,8 @@ func (c *checker) checkPipedStructCallForm(call *ast.Call, piped ast.Node, piped
 // from having a TYPE rather than syntax:
 //
 //   - No positions. `*AnonStructType` has field names and field types and
-//     no `Pos`, so `at` — the argument expression — is the site of every
-//     diagnostic. Field names are still named.
+//     no `Pos`, so every diagnostic stands on `at`'s extent, the whole
+//     argument expression. Field names are still named.
 //   - No expected-type push and no hover symbols. There is no field VALUE
 //     node here to check against the declared type or to register, because
 //     the fields were checked wherever the value was built. Lambda field
@@ -12991,7 +13141,7 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 	for _, f := range anon.Fields {
 		declared, found := findFieldType(st.Fields, f.Name)
 		if !found {
-			c.addError(line, col, fmt.Sprintf(
+			c.addErrorAt(at, fmt.Sprintf(
 				"%s has no field '%s'", st.Name, f.Name))
 			continue
 		}
@@ -13004,7 +13154,7 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 			continue
 		}
 		if !c.argMatchesParam(f.Type, declared, c.site(line, col, RecordingKindInterfaceTypedParam)) {
-			c.addMismatch(line, col, declared, f.Type, c.typef("field '%s' of %s: expected %s, got %s", f.Name, st.Name, declared, f.Type))
+			c.report(errAt(at, c.typef("field '%s' of %s: expected %s, got %s", f.Name, st.Name, declared, f.Type)).WithHint(c.mismatchHint(declared, f.Type)))
 		}
 	}
 
@@ -13012,8 +13162,8 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 		if provided[sf.Name] || sf.HasDefault {
 			continue
 		}
-		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-			"missing field '%s' of %s", sf.Name, st.Name)}.coded(MissingFieldCode, sf.Name))
+		c.report(errAt(at, fmt.Sprintf(
+			"missing field '%s' of %s", sf.Name, st.Name)).coded(MissingFieldCode, sf.Name))
 	}
 
 	if canInferArgs && len(subs) > 0 {
@@ -13059,7 +13209,11 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 // and a generic `T` field. A bare `TypesEqual` would reject most of them.
 // It refuses `f: Float` given an Int (`expected Float, got Int`), as every
 // other position in the language does.
-func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType, patch bool) Type {
+//
+// expected is the type the literal's own position expects, nil for none
+// and for a patch, which steers the check of a field the values have not
+// solved (expectedStructArgs).
+func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType, patch bool, expected Type) Type {
 	if st.Rule != "" {
 		defer c.checkStructSubtypeLit(lit, st, patch)
 	}
@@ -13082,7 +13236,7 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 	// against, so a lambda there gets its parameter types. It only steers
 	// the field's check: the values still decide the arguments, and the
 	// caller compares the result with what it expected.
-	hints := c.expectedStructArgs(st)
+	hints := expectedStructArgs(st, expected)
 	var fieldVals [][2]Type
 
 	provided := make(map[string]bool, len(lit.Fields))
@@ -13223,15 +13377,15 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 	return st
 }
 
-// expectedStructArgs maps st's type parameters to the arguments of the type
-// the expression being checked is expected to have, when that is st's own
-// declaration instantiated, as in `f: Box<(Int) -> Int> = Box{...}`. It is
-// nil otherwise, and leaves out an argument that is itself unsolved.
-func (c *checker) expectedStructArgs(st *StructType) map[*TypeParam_]Type {
+// expectedStructArgs maps st's type parameters to the arguments of expected,
+// the type the literal's own position expects (nil for none), when that is
+// st's own declaration instantiated, as in `f: Box<(Int) -> Int> = Box{...}`.
+// It is nil otherwise, and leaves out an argument that is itself unsolved.
+func expectedStructArgs(st *StructType, expected Type) map[*TypeParam_]Type {
 	if len(st.TypeParamDefs) == 0 || len(st.TypeArgs) != 0 {
 		return nil
 	}
-	want, ok := resolveTypeVar(c.expectedAt).(*StructType)
+	want, ok := resolveTypeVar(expected).(*StructType)
 	if !ok || want.Name != st.Name || want.Origin != st.Origin ||
 		len(want.TypeArgs) != len(st.TypeParamDefs) || len(want.TypeParamDefs) != len(st.TypeParamDefs) {
 		return nil
@@ -13283,22 +13437,31 @@ func (c *checker) checkTargetTypedStructLit(lit *ast.StructLit, want *StructType
 	c.refuseOpaqueConstruction(lit.Line, lit.Col, canon, "")
 	var result Type
 	if len(canon.TypeArgs) == 0 {
-		result = c.checkStructLitAgainstStruct(lit, canon, false)
+		result = c.checkStructLitAgainstStruct(lit, canon, false, want)
 	} else if typeArgsKnown(canon.TypeArgs) && len(canon.TypeParamDefs) == len(canon.TypeArgs) {
-		c.checkStructLitAgainstStruct(lit, structInstanceView(canon), false)
+		c.checkStructLitAgainstStruct(lit, structInstanceView(canon), false, want)
 		result = want
 	} else {
 		decl := *canon
 		decl.TypeArgs = nil
-		result = c.checkStructLitAgainstStruct(lit, &decl, false)
+		result = c.checkStructLitAgainstStruct(lit, &decl, false, want)
 	}
-	if st, ok := result.(*StructType); ok && c.fa != nil {
-		if c.fa.TargetStructs == nil {
-			c.fa.TargetStructs = map[*ast.StructLit]*StructType{}
-		}
-		c.fa.TargetStructs[lit] = st
+	if st, ok := result.(*StructType); ok {
+		c.recordTargetStruct(lit, st)
 	}
 	return result
+}
+
+// recordTargetStruct records st as the struct the brace literal lit builds
+// (FileAnalysis.TargetStructs).
+func (c *checker) recordTargetStruct(lit *ast.StructLit, st *StructType) {
+	if c.fa == nil {
+		return
+	}
+	if c.fa.TargetStructs == nil {
+		c.fa.TargetStructs = map[*ast.StructLit]*StructType{}
+	}
+	c.fa.TargetStructs[lit] = st
 }
 
 // structInstanceView is a generic struct's instance (`Box<Int>`, or
@@ -13391,7 +13554,10 @@ func (c *checker) checkStructUpdateLit(n *ast.StructLit) Type {
 	for _, f := range n.Fields {
 		c.atUpdateSyntax(f.Value)
 	}
-	head := resolveTypeVar(c.checkNode(n.Spread))
+	// An operand of a subtype is its base's value (spec §4 *Subtypes*):
+	// the update of a subtype of a struct is the struct, since nothing has
+	// checked the result against the subtype's rule.
+	head := resolveTypeVar(SubtypeBase(c.checkNode(n.Spread)))
 	c.recordUpdatePath(n, n.Spread)
 	_, mapBase := head.(*MapType)
 	_, bare := n.Spread.(*ast.CurrentValue)
@@ -13454,14 +13620,14 @@ func (c *checker) checkStructUpdateLit(n *ast.StructLit) Type {
 		if c.opaqueUpdateBlocked(st, n, n.Line, n.Col) {
 			return h
 		}
-		c.checkStructLitAgainstStruct(n, st, true)
+		c.checkStructLitAgainstStruct(n, st, true, nil)
 		if c.updateMissing(n) {
 			c.checkUpdateBuildable(n, h)
 		}
 		c.recordUpdateFieldDecls(n, h)
 		return h
 	case *AnonStructType:
-		c.checkStructLitAgainstStruct(n, &StructType{Name: h.String(), Fields: h.Fields}, true)
+		c.checkStructLitAgainstStruct(n, &StructType{Name: h.String(), Fields: h.Fields}, true, nil)
 		if c.updateMissing(n) {
 			c.checkUpdateBuildable(n, h)
 		}
@@ -13721,12 +13887,15 @@ func (c *checker) attachCallTypeArgs(funcNode ast.Node, ct Type, subs map[*TypeP
 // Annotated bindings (declared != nil) are exempt: the annotation is the
 // local determination. Type parameters in scope (a function's own <T>) are
 // not inference vars, so generic-function-local bindings are unaffected.
+// A value that holds an expression an `&N` outside a capture was reported
+// in is exempt too: what that expression left unsolved follows from its
+// error (holdsStray).
 // It answers false when it reports the binding.
 func (c *checker) checkLocallyDetermined(name string, value ast.Node, valTy, declared Type, line, col int) bool {
 	if declared != nil || valTy == nil {
 		return true
 	}
-	if isWhollyUnresolved(valTy) {
+	if isWhollyUnresolved(valTy) && !c.holdsStray(value) {
 		c.markUndeterminedReported(value)
 		c.addError(line, col, fmt.Sprintf(
 			"binding '%s' type is not locally determined: it has unsolved type "+
@@ -14213,7 +14382,7 @@ func (c *checker) checkPatternDestructure(n *ast.PatternDestructure) Type {
 	}
 	if c.tryUnwinds != nil && c.tryBoundary != "lambda" {
 		*c.tryUnwinds = append(*c.tryUnwinds, tryUnwind{
-			Flavour: "Result", Err: c.assertionFailureType(), Assertion: true,
+			Flavor: "Result", Err: c.assertionFailureType(), Assertion: true,
 			Line: n.AssertLine, Col: n.AssertCol,
 		})
 	} else {
@@ -14280,13 +14449,12 @@ const noFallbackPayloadMessage = "this pattern has no single payload a fallback 
 // pattern plus the arms must be exhaustive by case's rules.
 func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 	valTy := c.checkNode(n.Value)
-	c.checkPattern(n.Pattern, valTy)
+	irrefutable, judged := c.patternVerdict(n.Pattern, valTy)
 	// Checked once the else is: a fallback (`Some(z) = None else { 0 }`)
 	// is part of the binding and determines the payload's type.
 	defer c.noteDestructureBindings(patternSites(n.Pattern), n.Value)
-	irrefutable := valTy == nil || c.patternIrrefutable(n.Pattern)
 	if n.Else == nil {
-		if !irrefutable {
+		if judged && !irrefutable {
 			e := TypeError{Line: n.Line, Col: n.Col, Message: refutableBindingMessage(valTy)}
 			if p, ok := n.Pattern.(*ast.EnumPattern); ok && p.Binding != "" {
 				if et, ok := valTy.(*EnumType); ok {
@@ -14307,7 +14475,7 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 		}
 		return TypeUnit
 	}
-	if irrefutable && valTy != nil {
+	if judged && irrefutable {
 		c.addError(n.Else.Line, n.Else.Col, "this pattern always matches; remove the else")
 	}
 	payloadTy, variant, canFallback := c.bindingFallbackPayload(n.Pattern, valTy)
@@ -14332,8 +14500,15 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 				"the fallback stands in for %s's payload of type %s, got %s", variant, payloadTy, ty))
 		}
 	}
+	// The `else` runs where the pattern did not match, which narrows what
+	// that proves of a value that is a binding (patternFacts), and each of
+	// its arms is checked as a `case` arm is (checkArm), with the binding's
+	// pattern an earlier arm that did not match.
+	earlier := c.patternFacts(c.narrowableBinding(n.Value), n.Pattern, false)
 	if block := n.Else.Block; block != nil {
+		restore := c.narrowSubtypes(earlier)
 		ty := c.checkBlockExpecting(block, expected)
+		restore()
 		line, col := block.Line, block.Col
 		if len(block.Stmts) > 0 {
 			last := block.Stmts[len(block.Stmts)-1]
@@ -14354,14 +14529,7 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 	}
 	c.checkPatternCoverage(n.Else.Line, n.Else.Col, nil, "`else`", patterns, valTy)
 	for _, arm := range n.Else.Arms {
-		if arm.Pattern != nil && valTy != nil {
-			c.checkPattern(arm.Pattern, valTy)
-			c.notePatternBindings(patternSites(arm.Pattern), n.Value)
-		}
-		if arm.Guard != nil {
-			c.checkCondition(arm.Guard, "`when` guard")
-		}
-		ty := c.checkNodeExpecting(arm.Body, expected)
+		ty := c.checkArm(n.Value, valTy, arm, &earlier, expected)
 		line, col := arm.Line, arm.Col
 		if arm.Body != nil {
 			line, col = exprStartLineCol(arm.Body)
@@ -14380,7 +14548,8 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 // the anonymous struct of its fields. A pattern with no single payload to
 // stand in for (`[first, ..rest]`, `Ok(Some(x))`, a literal) answers false.
 func (c *checker) bindingFallbackPayload(pattern ast.Node, t Type) (Type, string, bool) {
-	et, ok := t.(*EnumType)
+	// A value of a subtype of an enum is matched as the enum's.
+	et, ok := resolveTypeVar(SubtypeBase(t)).(*EnumType)
 	if !ok {
 		return nil, "", false
 	}
@@ -14435,9 +14604,9 @@ func (c *checker) checkIf(n *ast.If, expected Type) Type {
 	}
 	condTy := c.checkNode(n.Cond)
 	if n.CondPattern != nil {
-		c.checkPattern(n.CondPattern, condTy)
+		irrefutable, judged := c.patternVerdict(n.CondPattern, condTy)
 		c.notePatternBindings(patternSites(n.CondPattern), n.Cond)
-		if condTy != nil && c.patternIrrefutable(n.CondPattern) {
+		if judged && irrefutable {
 			c.reportIrrefutableIfPattern(n, condTy)
 		}
 		narrowSym, narrowTy := c.narrowingFor(n.Cond, condTy, n.CondPattern)
@@ -14510,15 +14679,12 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 	if !c.elselessLinks[n] && ifChainLacksElse(n) {
 		return c.checkElselessIf(n, condTy, expected, patternInput, narrowSym, narrowTy)
 	}
-	// A condition narrows the bindings it proves a std subtype of in each
-	// branch (subtype_narrowing.go).
-	var cond ast.Node
-	if !patternInput {
-		cond = n.Cond
-	}
+	// The test, a condition or a pattern, narrows the bindings it proves a
+	// std subtype of in each branch (ifProves).
 	checkThen := func(want Type) (ty Type) {
 		c.withNarrowing(narrowSym, narrowTy, func() {
-			c.withCondition(cond, true, func() { ty = c.checkBlockExpecting(n.Then, want) })
+			defer c.narrowSubtypes(c.ifProves(n, true))()
+			ty = c.checkBlockExpecting(n.Then, want)
 		})
 		if c.elselessLinks[n] && endsInStatement(n.Then) {
 			// A branch of an `if` with no `else` that ends in an `assert`
@@ -14544,16 +14710,16 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 		elseWant = earlierArmsExpected(expected, thenTy, n.Else)
 	}
 	var elseTy Type
-	c.withCondition(cond, false, func() {
-		switch e := n.Else.(type) {
-		case *ast.Block:
-			elseTy = c.checkBlockExpecting(e, elseWant)
-		case *ast.If:
-			elseTy = c.checkIf(e, elseWant)
-		default:
-			elseTy = c.checkNodeExpecting(n.Else, elseWant)
-		}
-	})
+	restore := c.narrowSubtypes(c.ifProves(n, false))
+	switch e := n.Else.(type) {
+	case *ast.Block:
+		elseTy = c.checkBlockExpecting(e, elseWant)
+	case *ast.If:
+		elseTy = c.checkIf(e, elseWant)
+	default:
+		elseTy = c.checkNodeExpecting(n.Else, elseWant)
+	}
+	restore()
 
 	// If one branch diverges (Infallible), use the other branch's type.
 	if thenTy == TypeInfallible {
@@ -15114,13 +15280,9 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 			real = real.Resolved
 		}
 		if real.Kind == SymbolEnumVariant {
-			// Opaque-types: qualified bare-variant access (`Status.Active`)
-			// outside the owning module exposes the variant. Block it.
-			// Mirrors the bare-name TypeIdent path in checkTypeIdent and
-			// the call-site path in checkOpaqueEnumVariantCall.
-			if et, ok := sym.Type.(*EnumType); ok {
-				c.refuseOpaqueConstruction(fieldPos.Line, fieldPos.Col, et, "")
-			}
+			// A variant named through its enum builds a value of the enum
+			// (refuseOpaqueVariant).
+			c.refuseOpaqueVariant(fieldPos.Line, fieldPos.Col, enumOfVariantSymbol(real), real.Name)
 			if _, isEnum := sym.Type.(*EnumType); isEnum {
 				inst := instantiateUnboundCalleeParams(sym.Type, c.fnTypeParams, c)
 				if et, isInst := inst.(*EnumType); isInst && len(et.TypeArgs) > 0 {
@@ -15275,7 +15437,8 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 				"interface '%s' has no field '%s'", it.Name, n.Field.Name)}.WithHint(hint))
 			return nil
 		}
-		switch rt := resolveTypeVar(objTy).(type) {
+		// A value of a subtype is read as its base's (fieldTypeFromObject).
+		switch rt := resolveTypeVar(SubtypeBase(objTy)).(type) {
 		case *StructType:
 			e := TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
 				"struct '%s' has no field '%s'", rt.Name, n.Field.Name)}
@@ -15531,11 +15694,13 @@ func structSubs(st *StructType) map[*TypeParam_]Type {
 // (on success) also updates References[fieldPos] so hover/go-to-def land on
 // the field symbol rather than any module export the builder may have
 // optimistically recorded. Returns (nil, false) when the object type is not
-// struct-like or has no matching field.
+// struct-like or has no matching field. A value of a subtype is read as its
+// base's (spec §4 *Subtypes*): `r.x` with `r` a subtype of a struct reads
+// the struct's field.
 func fieldTypeFromObject(c *checker, objTy Type, fieldName string, fieldPos Pos) (Type, bool) {
 	// A solved inference variable is its solution: `v.first` where v came back
 	// from a generic call whose argument fixed it.
-	switch ty := resolveTypeVar(objTy).(type) {
+	switch ty := resolveTypeVar(SubtypeBase(objTy)).(type) {
 	case *StructType:
 		ty = canonicalStructForFieldAccess(c, ty)
 		// Opaque-types: field access on an opaque struct (inline-body
@@ -15661,7 +15826,7 @@ func (c *checker) recordTupleItem(n *ast.FieldAccess, objTy Type) {
 	if !ordinal {
 		return
 	}
-	switch ty := resolveTypeVar(objTy).(type) {
+	switch ty := resolveTypeVar(SubtypeBase(objTy)).(type) {
 	case *TupleType:
 	case *DistinctType:
 		if _, isTuple := distinctInnerOf(ty).(*TupleType); !isTuple {
@@ -15844,12 +16009,12 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	// A `?` contributes an early exit to the enclosing `?`-boundary. Record
 	// it so an INFERRING boundary (concurrent block, lambda) can check its
 	// result against what the site propagates and resolve its error side. The
-	// FLAVOUR is recorded for every operand — a `?` on an Option carries no
+	// FLAVOR is recorded for every operand — a `?` on an Option carries no
 	// error type but still constrains the boundary — and the error type only
 	// for a Result.
 	if c.tryUnwinds != nil {
 		line, col := nodeLineCol(at)
-		u := tryUnwind{Flavour: et.Name, Line: line, Col: col}
+		u := tryUnwind{Flavor: et.Name, Line: line, Col: col}
 		if isStdType(et, stdResultType) && len(et.TypeArgs) >= 2 {
 			u.Err = et.TypeArgs[1]
 		}
@@ -15866,7 +16031,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 //
 //  1. the boundary is not a `Result` or an `Option` at all (`fn f() -> Int`, or a
 //     `fn` with no declared return type, whose result is Unit);
-//  2. the flavours disagree — `?` on an `Option` inside a `Result`-returning
+//  2. the flavors disagree — `?` on an `Option` inside a `Result`-returning
 //     function, or the reverse;
 //  3. both are `Result`s and the ERROR TYPES differ.
 //
@@ -15888,7 +16053,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 //
 // Boundaries this deliberately does not police:
 //
-//   - an INFERRING boundary (`concurrent` block, lambda), signalled by a live
+//   - an INFERRING boundary (`concurrent` block, lambda), signaled by a live
 //     `c.tryUnwinds` accumulator. resolveBoundaryErr owns those and applies
 //     the SAME three clauses from the other direction — against the result the
 //     body produced, because there is no declaration to check against.
@@ -16112,86 +16277,83 @@ func (c *checker) checkBreak(n *ast.Break) Type {
 	return TypeInfallible
 }
 
-func (c *checker) checkListLit(n *ast.ListLit) Type {
-	// Type-prefixed list literals (`Arr[1, 2, 3]`) are the literal-attach
-	// construction form for list-payload enum variants and list-distinct
-	// types. Route based on what TypeName resolves to. A literal
-	// headed by a std collection's name (n.ShapeHead) is checked as the
-	// unnamed one.
-	if n.TypeName != nil && !n.ShapeHead {
-		typeName := n.TypeName.TypeString()
-		// Variant literal-attach (value position). Enforces qualification
-		// for bare same-file / imported-enum variants — only drill-through-
-		// imported (incl. prelude `Some`/`None`/`Ok`/`Err`/`True`/`False`)
-		// and qualified `EnumName.Variant` are accepted bare here.
-		et, payload, _, posOK := c.resolveVariantPrefixInValuePos(n.TypeName, n.Line, n.Col)
-		if !posOK {
-			// Diagnostic already emitted by resolveVariantPrefixInValuePos.
-			// Walk items so nested errors still surface.
-			for _, item := range n.Items {
-				c.checkNode(item)
-			}
-			return nil
+// checkNamedListLit types a list literal named for a type (`Arr[1, 2, 3]`):
+// it builds the variant whose payload is a list, or the type over a list,
+// that its name resolves to (literalHead). expected is the type its
+// position expects, nil for none, whose instance a generic type's literal
+// builds (distinctTarget).
+func (c *checker) checkNamedListLit(n *ast.ListLit, expected Type) Type {
+	typeName := n.TypeName.TypeString()
+	// Each error below is this literal's one error about its name; the
+	// items are still walked, so that nested errors surface.
+	items := func() {
+		for _, item := range n.Items {
+			c.checkNode(item)
 		}
-		if et != nil {
-			lt, ok := payload.(*ListType)
-			if !ok {
-				c.addError(n.Line, n.Col, fmt.Sprintf(
-					"variant %s does not take a list payload; type-prefixed list literal requires a variant whose payload is `List<T>`",
-					typeName))
-				for _, item := range n.Items {
-					c.checkNode(item)
-				}
-				return et
-			}
-			et = enumAsDeclared(et)
-			subs, canInfer := c.seedVariantTypeArgs(et)
-			for _, item := range n.Items {
-				c.checkVariantPayloadValue(item, lt.Elem, subs, canInfer, typeName+" element type")
-			}
-			return c.instantiateVariantLit(et, subs)
-		}
-		// Distinct list-type literal-attach.
-		named := c.reg.Lookup(typeName)
-		if named == nil {
-			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("undefined type %s", typeName)}.WithHint(didYouMean(typeName, c.typeNamesAt(n.Line, n.Col))))
-			for _, item := range n.Items {
-				c.checkNode(item)
-			}
-			return nil
-		}
-		dt, ok := named.(*DistinctType)
-		if !ok || dt.Inner == nil {
-			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
-				"%s is not a type over a list, vector or set; `%s[...]` requires `type %s List<T>`, `Vector<T>` or `Set<T>`",
-				typeName, typeName, typeName)})
-			for _, item := range n.Items {
-				c.checkNode(item)
-			}
-			return nil
-		}
-		dt = c.freshDistinct(dt)
-		lt, ok := distinctInnerOf(dt).(*ListType)
+	}
+	et, payload, named, ok := c.literalHead(n.TypeName, n.Line, n.Col)
+	if !ok {
+		items()
+		return nil
+	}
+	if et != nil {
+		lt, ok := payload.(*ListType)
 		if !ok {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
-				"%s wraps %s, not a list; type-prefixed list literal requires `type %s List<T>`",
-				typeName, dt.Inner, typeName))
-			for _, item := range n.Items {
-				c.checkNode(item)
-			}
-			return dt
+				"variant %s does not take a list payload; type-prefixed list literal requires a variant whose payload is `List<T>`",
+				typeName))
+			items()
+			return et
 		}
+		t := c.variantTarget(typeName, et, payload)
 		for _, item := range n.Items {
-			ty := c.checkNodeExpecting(item, lt.Elem)
-			if ty == nil {
-				continue
-			}
-			itemLine, itemCol := nodeLineCol(item)
-			if !c.argMatchesParam(ty, lt.Elem, c.site(itemLine, itemCol, RecordingKindCallSite)) {
-				c.addMismatchAt(item, lt.Elem, ty, c.typef("%s element type: expected %s, got %s", typeName, lt.Elem, ty))
-			}
+			c.checkVariantPayloadValue(item, lt.Elem, t.subs, t.canInfer, typeName+" element type")
 		}
-		return dt
+		return c.shapeTargetResult(t)
+	}
+	dt, ok := named.(*DistinctType)
+	if !ok || dt.Inner == nil {
+		c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+			"%s is not a type over a list, vector or set; `%s[...]` requires `type %s List<T>`, `Vector<T>` or `Set<T>`",
+			typeName, typeName, typeName)})
+		items()
+		return nil
+	}
+	if _, isList := subtypeBaseOf(dt).(*ListType); !isList {
+		msg := fmt.Sprintf("%s wraps %s, not a list; type-prefixed list literal requires `type %s List<T>`",
+			typeName, dt.Inner, typeName)
+		if dt.Subtype {
+			msg = fmt.Sprintf("%s is a subtype of %s, which is no list, vector or set; `%s[...]` requires a subtype of one",
+				typeName, subtypeParentsText(dt), typeName)
+		}
+		c.addError(n.Line, n.Col, msg)
+		items()
+		return c.freshDistinct(dt, nil)
+	}
+	t, ok := c.distinctTarget(typeName, dt, n.Line, n.Col, expected)
+	if !ok {
+		items()
+		return nil
+	}
+	lt := t.inner.(*ListType)
+	for _, item := range n.Items {
+		ty := c.checkNodeExpecting(item, lt.Elem)
+		if ty == nil {
+			continue
+		}
+		itemLine, itemCol := nodeLineCol(item)
+		if !c.argMatchesParam(ty, lt.Elem, c.site(itemLine, itemCol, RecordingKindCallSite)) {
+			c.addMismatchAt(item, lt.Elem, ty, c.typef("%s element type: expected %s, got %s", typeName, lt.Elem, ty))
+		}
+	}
+	return t.distinct
+}
+
+func (c *checker) checkListLit(n *ast.ListLit) Type {
+	// A literal headed by a std collection's name (n.ShapeHead) is checked
+	// as the unnamed one.
+	if n.TypeName != nil && !n.ShapeHead {
+		return c.checkNamedListLit(n, nil)
 	}
 
 	if len(n.Items) == 0 {
@@ -17013,6 +17175,36 @@ func (c *checker) checkTupleLit(n *ast.TupleLit) Type {
 	return c.checkTupleLitExpecting(n, nil)
 }
 
+// checkTupleSubtypeLit types a tuple literal where a subtype of a tuple of
+// its arity is expected: it builds the subtype, as `[1, 2]` builds a
+// NonEmptyList, checked against the tuple at the end of the subtype's
+// chain, its rules run when the program is compiled
+// (checkCollectionSubtypeLit). A literal that is no such tuple keeps its
+// own type, which its position reports. ok is false where expected is no
+// subtype of a tuple of the literal's arity.
+func (c *checker) checkTupleSubtypeLit(n *ast.TupleLit, expected Type) (Type, bool) {
+	dt := subtypeOf(expected)
+	if dt == nil {
+		return nil, false
+	}
+	in, ok := resolveTypeVar(subtypeBaseOf(dt)).(*TupleType)
+	if !ok || len(in.Elems) != len(n.Items) {
+		return nil, false
+	}
+	ty := c.checkTupleLitExpecting(n, in.Elems)
+	if ty == nil {
+		return nil, true
+	}
+	if containsTypeVar(in) || ContainsTypeParam(in) {
+		if c.unify(in, ty, map[*TypeParam_]Type{}) != nil {
+			return ty, true
+		}
+	} else if line, col := startOf(n); !c.argMatchesParam(ty, in, c.site(line, col, RecordingKindCallSite)) {
+		return ty, true
+	}
+	return c.checkCollectionSubtypeLit(n, c.distinctLiteralType(dt, in, ty)), true
+}
+
 // checkTupleLitExpecting checks each item against its expected element type,
 // when expected (one per item) is non-nil.
 func (c *checker) checkTupleLitExpecting(n *ast.TupleLit, expected []Type) Type {
@@ -17041,102 +17233,92 @@ func (c *checker) checkTupleLitExpecting(n *ast.TupleLit, expected []Type) Type 
 	return &TupleType{Elems: elems}
 }
 
+// checkNamedMapLit types a map literal named for a type (`Kvs{"a" => 1}`,
+// `Obj{"k" => v}`): it builds the type over a map, or the variant whose
+// payload is a map, that its name resolves to (literalHead). Anything
+// else, a struct or a type over another shape, is a type error. expected
+// is the type its position expects, nil for none, whose instance a generic
+// type's literal builds (distinctTarget). A named literal holds no spread:
+// the parser refuses one.
+func (c *checker) checkNamedMapLit(n *ast.MapLit, expected Type) Type {
+	typeName := n.TypeName.TypeString()
+	// Each error below is this literal's one error about its name; the
+	// entries are still walked, so that nested errors surface.
+	entries := func() {
+		for _, entry := range n.Entries {
+			c.checkNode(entry.Key)
+			c.checkNode(entry.Value)
+		}
+	}
+	et, payload, named, ok := c.literalHead(n.TypeName, n.Line, n.Col)
+	if !ok {
+		entries()
+		return nil
+	}
+	if et != nil {
+		mt, ok := payload.(*MapType)
+		if !ok {
+			c.addError(n.Line, n.Col, fmt.Sprintf(
+				"variant %s does not take a map payload; type-prefixed map literal requires a variant whose payload is `Map<K, V>`",
+				typeName))
+			entries()
+			return et
+		}
+		t := c.variantTarget(typeName, et, payload)
+		for _, entry := range n.Entries {
+			c.checkVariantPayloadValue(entry.Key, mt.Key, t.subs, t.canInfer, typeName+" key type")
+			c.checkVariantPayloadValue(entry.Value, mt.Val, t.subs, t.canInfer, typeName+" value type")
+		}
+		return c.shapeTargetResult(t)
+	}
+	dt, ok := named.(*DistinctType)
+	if !ok {
+		c.addError(n.Line, n.Col, fmt.Sprintf(
+			"%s is not a map-distinct type; type-prefixed map literal requires `type %s Map<K, V>`",
+			typeName, typeName))
+		entries()
+		return nil
+	}
+	if _, isMap := subtypeBaseOf(dt).(*MapType); !isMap {
+		msg := fmt.Sprintf("%s wraps %s, not a map; type-prefixed map literal requires `type %s Map<K, V>`",
+			typeName, dt.Inner, typeName)
+		if dt.Subtype {
+			msg = fmt.Sprintf("%s is a subtype of %s, which is no map; `%s{...}` requires a subtype of one",
+				typeName, subtypeParentsText(dt), typeName)
+		}
+		c.addError(n.Line, n.Col, msg)
+		entries()
+		return c.freshDistinct(dt, nil)
+	}
+	t, ok := c.distinctTarget(typeName, dt, n.Line, n.Col, expected)
+	if !ok {
+		entries()
+		return nil
+	}
+	mt := t.inner.(*MapType)
+	// Check each entry's key against mt.Key and value against mt.Val.
+	for _, entry := range n.Entries {
+		kt := c.checkNodeExpecting(entry.Key, mt.Key)
+		keyLine, keyCol := nodeLineCol(entry.Key)
+		if kt != nil && !c.argMatchesParam(kt, mt.Key, c.site(keyLine, keyCol, RecordingKindCallSite)) {
+			c.addMismatchAt(entry.Key, mt.Key, kt, c.typef("%s key type: expected %s, got %s", typeName, mt.Key, kt))
+		}
+		vt := c.checkNodeExpecting(entry.Value, mt.Val)
+		valLine, valCol := nodeLineCol(entry.Value)
+		if vt != nil && !c.argMatchesParam(vt, mt.Val, c.site(valLine, valCol, RecordingKindCallSite)) {
+			c.addMismatchAt(entry.Value, mt.Val, vt, c.typef("%s value type: expected %s, got %s", typeName, mt.Val, vt))
+		}
+	}
+	return t.distinct
+}
+
 func (c *checker) checkMapLit(n *ast.MapLit) Type {
+	// `Map{...}` is checked as the unnamed literal (n.ShapeHead).
+	if n.TypeName != nil && !n.ShapeHead {
+		return c.checkNamedMapLit(n, nil)
+	}
 	if len(n.Spreads) > 0 {
 		return c.checkMapUpdateLit(n, nil)
-	}
-	// Type-prefixed map literals (`Kvs{"a" => 1}`) are the literal-attach
-	// construction form for map-distinct types. The named type must be a
-	// DistinctType wrapping a MapType — check entries against the inner
-	// K/V and return the named distinct type. Anything else (struct,
-	// non-map distinct, etc.) is a type error. `Map{...}` is checked as
-	// the unnamed literal (n.ShapeHead).
-	if n.TypeName != nil && !n.ShapeHead {
-		typeName := n.TypeName.TypeString()
-		// Variant literal-attach (value position): `Obj{"k" => v}` where
-		// `Obj` is an enum variant with a Map payload. Enforces
-		// qualification for bare same-file / imported-enum variants —
-		// only drill-through-imported and qualified `EnumName.Variant`
-		// are accepted bare here. Check entries against the variant's
-		// inner Map<K, V> and return the enclosing enum type — mirrors
-		// the DistinctType branch below but routes through the variant.
-		et, payload, _, posOK := c.resolveVariantPrefixInValuePos(n.TypeName, n.Line, n.Col)
-		if !posOK {
-			// Diagnostic already emitted by resolveVariantPrefixInValuePos.
-			// Walk entries so nested errors still surface.
-			for _, entry := range n.Entries {
-				c.checkNode(entry.Key)
-				c.checkNode(entry.Value)
-			}
-			return nil
-		}
-		if et != nil {
-			mt, ok := payload.(*MapType)
-			if !ok {
-				c.addError(n.Line, n.Col, fmt.Sprintf(
-					"variant %s does not take a map payload; type-prefixed map literal requires a variant whose payload is `Map<K, V>`",
-					typeName))
-				for _, entry := range n.Entries {
-					c.checkNode(entry.Key)
-					c.checkNode(entry.Value)
-				}
-				return et
-			}
-			et = enumAsDeclared(et)
-			subs, canInfer := c.seedVariantTypeArgs(et)
-			for _, entry := range n.Entries {
-				c.checkVariantPayloadValue(entry.Key, mt.Key, subs, canInfer, typeName+" key type")
-				c.checkVariantPayloadValue(entry.Value, mt.Val, subs, canInfer, typeName+" value type")
-			}
-			return c.instantiateVariantLit(et, subs)
-		}
-		named := c.reg.Lookup(typeName)
-		if named == nil {
-			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("undefined type %s", typeName)}.WithHint(didYouMean(typeName, c.typeNamesAt(n.Line, n.Col))))
-			// Still descend into entries so nested errors surface.
-			for _, entry := range n.Entries {
-				c.checkNode(entry.Key)
-				c.checkNode(entry.Value)
-			}
-			return nil
-		}
-		dt, ok := named.(*DistinctType)
-		if !ok {
-			c.addError(n.Line, n.Col, fmt.Sprintf(
-				"%s is not a map-distinct type; type-prefixed map literal requires `type %s Map<K, V>`",
-				typeName, typeName))
-			for _, entry := range n.Entries {
-				c.checkNode(entry.Key)
-				c.checkNode(entry.Value)
-			}
-			return nil
-		}
-		dt = c.freshDistinct(dt)
-		mt, ok := distinctInnerOf(dt).(*MapType)
-		if !ok {
-			c.addError(n.Line, n.Col, fmt.Sprintf(
-				"%s wraps %s, not a map; type-prefixed map literal requires `type %s Map<K, V>`",
-				typeName, dt.Inner, typeName))
-			for _, entry := range n.Entries {
-				c.checkNode(entry.Key)
-				c.checkNode(entry.Value)
-			}
-			return dt
-		}
-		// Check each entry's key against mt.Key and value against mt.Val.
-		for _, entry := range n.Entries {
-			kt := c.checkNodeExpecting(entry.Key, mt.Key)
-			keyLine, keyCol := nodeLineCol(entry.Key)
-			if kt != nil && !c.argMatchesParam(kt, mt.Key, c.site(keyLine, keyCol, RecordingKindCallSite)) {
-				c.addMismatchAt(entry.Key, mt.Key, kt, c.typef("%s key type: expected %s, got %s", typeName, mt.Key, kt))
-			}
-			vt := c.checkNodeExpecting(entry.Value, mt.Val)
-			valLine, valCol := nodeLineCol(entry.Value)
-			if vt != nil && !c.argMatchesParam(vt, mt.Val, c.site(valLine, valCol, RecordingKindCallSite)) {
-				c.addMismatchAt(entry.Value, mt.Val, vt, c.typef("%s value type: expected %s, got %s", typeName, mt.Val, vt))
-			}
-		}
-		return dt
 	}
 
 	var keyTy, valTy Type
@@ -17330,9 +17512,13 @@ func variantSymbolEnumName(sym *Symbol) string {
 }
 
 // checkAsPattern checks `P as name`: P against the value, and name bound to
-// the whole value, with the type of the position the pattern sits in. The
-// name is not narrowed by P: `.Circle{r:} as s` over a Shape binds s as a
-// Shape.
+// the whole value, with the type of the position the pattern sits in. P
+// narrows the name to no variant: `.Circle{r:} as s` over a Shape binds s
+// as a Shape. The name is a binding of the value P matched, so it has what
+// P proves of that value as a check (patternFacts, bindFacts): `[_, ..] as
+// all` over a List binds a NonEmptyList, at any depth and wherever a
+// pattern stands. An alternative of an `or` pattern is the exception: the
+// name is one binding whichever alternative matched.
 //
 // An `as` whose pattern is itself a name or `_` binds nothing a plain name
 // would not, so it is an error: `y as x` binds one value twice, and `_ as x`
@@ -17354,6 +17540,38 @@ func (c *checker) checkAsPattern(n *ast.AsPattern, expectedTy Type) {
 	if expectedTy != nil {
 		if sym := c.fa.Definitions[Pos{Line: n.NameLine, Col: n.NameCol}]; sym != nil {
 			sym.Type = expectedTy
+			if c.orAlternatives == 0 {
+				c.bindFacts(sym, c.patternFacts(sym, n.Pattern, true))
+			}
+		}
+	}
+}
+
+// checkDistinctPayload checks what n, a pattern whose head names the
+// distinct type dt, writes after the head, against inner, the type of the
+// value the head exposes: a payload pattern, a flat one that takes a tuple
+// apart with it, or a name.
+func (c *checker) checkDistinctPayload(n *ast.EnumPattern, dt *DistinctType, inner Type) {
+	if tp, flat := n.Payload.(*ast.TuplePattern); flat && tp.Flat {
+		// `Pair(a, b)` takes the distinct apart and its tuple with
+		// it, as `Pair((a, b))` does.
+		tuple, isTuple := resolveTypeVar(SubtypeBase(inner)).(*TupleType)
+		if !isTuple {
+			is, over := declaredOver(dt, dt.Inner)
+			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+				"%s %s %s, which is not a tuple; match it as one value: `%s(x)`", dt.Name, is, over, n.Variant.TypeString())})
+			c.checkPattern(n.Payload, nil)
+			return
+		}
+		c.checkPattern(n.Payload, tuple)
+		return
+	}
+	if n.Payload != nil {
+		c.checkPattern(n.Payload, inner)
+	} else if n.Binding != "" {
+		sym := c.fa.Definitions[Pos{Line: n.Line, Col: n.BindingCol}]
+		if sym != nil && inner != nil {
+			sym.Type = inner
 		}
 	}
 }
@@ -17378,25 +17596,32 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 	for _, site := range patternSites(pattern) {
 		c.patternBound[site.pos] = true
 	}
+	// A name, `_`, `as` and `or` take the value as it is, and a pattern
+	// whose head names a subtype meets the value's type with it
+	// (checkSubtypePattern): valueTy. Every other pattern takes the value
+	// apart, and a value of a subtype is its base's (spec §4 *Subtypes*):
+	// expectedTy, the type the arms below take apart.
+	valueTy := expectedTy
+	expectedTy = resolveTypeVar(SubtypeBase(expectedTy))
 	switch n := pattern.(type) {
 	case *ast.WildcardPattern:
 		// Wildcard binds nothing, but the position has a known type from
 		// the case scrutinee / destructure source. Register a synthetic
 		// Symbol so hover renders e.g. `_: Int` instead of nothing.
-		if expectedTy != nil {
+		if valueTy != nil {
 			c.fa.References[Pos{Line: n.Line, Col: n.Col}] = &Symbol{
 				Name: "_",
 				Kind: SymbolBinding,
 				Pos:  Pos{Line: n.Line, Col: n.Col},
-				Type: expectedTy,
+				Type: valueTy,
 			}
 		}
 	case *ast.IdentPattern:
-		c.checkPatternName(n.Name, n.Line, n.Col, expectedTy)
+		c.checkPatternName(n.Name, n.Line, n.Col, valueTy)
 	case *ast.AsPattern:
-		c.checkAsPattern(n, expectedTy)
+		c.checkAsPattern(n, valueTy)
 	case *ast.OrPattern:
-		c.checkOrPattern(n, expectedTy)
+		c.checkOrPattern(n, valueTy)
 	case *ast.CodepointLit:
 		c.registerCodepointHover(n)
 		c.checkLiteralPattern("'"+n.Lexeme+"'", n.Line, n.Col, TypeCodepoint, expectedTy)
@@ -17455,6 +17680,11 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		if expectedTy == nil {
 			return
 		}
+		if sp, ok := c.subtypePatternOf(n.Variant, valueTy); ok {
+			// `Even(e)` over an Int, an Even or another subtype of Int.
+			c.checkSubtypePattern(n, sp, valueTy)
+			return
+		}
 		// Extract variant/type name from the TypeExpr.
 		variantName := ""
 		var variantPos Pos
@@ -17496,7 +17726,6 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		// Handle distinct types matched with TypeName(binding) or bare TypeName.
 		if dt, ok := expectedTy.(*DistinctType); ok {
-			patternName := n.Variant.TypeString()
 			if !c.patternNamesDistinct(n.Variant, dt, n.Line, n.Col) {
 				return
 			}
@@ -17507,26 +17736,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				c.addError(n.Line, n.Col, opaqueDestructureMessage(name, home))
 				return
 			}
-			if tp, flat := n.Payload.(*ast.TuplePattern); flat && tp.Flat {
-				// `Pair(a, b)` takes the distinct apart and its tuple with
-				// it, as `Pair((a, b))` does.
-				if _, isTuple := resolveTypeVar(distinctInnerOf(dt)).(*TupleType); !isTuple {
-					c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
-						"%s wraps %s, which is not a tuple; match it as one value: `%s(x)`", dt.Name, dt.Inner, patternName)})
-					c.checkPattern(n.Payload, nil)
-					return
-				}
-				c.checkPattern(n.Payload, distinctInnerOf(dt))
-				return
-			}
-			if n.Payload != nil {
-				c.checkPattern(n.Payload, distinctInnerOf(dt))
-			} else if n.Binding != "" {
-				sym := c.fa.Definitions[Pos{Line: n.Line, Col: n.BindingCol}]
-				if inner := distinctInnerOf(dt); sym != nil && inner != nil {
-					sym.Type = inner
-				}
-			}
+			c.checkDistinctPayload(n, dt, distinctInnerOf(dt))
 			return
 		}
 		et, ok := expectedTy.(*EnumType)
@@ -17567,6 +17777,16 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			return
 		}
 		c.fa.recordPatternVariant(n.Variant, found.Name)
+		// An embedded distinct type's payload is its inside, so a payload
+		// that binds or tests it takes the type apart. An embedded
+		// struct's payload is the struct, which its own pattern guards.
+		if _, wraps := resolveTypeVar(found.Embedded).(*DistinctType); wraps {
+			_, discards := n.Payload.(*ast.WildcardPattern)
+			takes := !discards && (n.Payload != nil || n.Binding != "" && !ast.IsDiscardName(n.Binding))
+			if c.refuseOpaqueVariantPattern(n.Line, n.Col, found, takes) {
+				return
+			}
+		}
 		// Bare-prefix variant patterns are accepted only when the bare
 		// name is an actual variant binding in scope: prelude variants or
 		// drill-through selective imports such as
@@ -17645,9 +17865,14 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 
 	case *ast.StructPattern:
-		c.checkStructPattern(n, expectedTy)
+		// `Right{x:, y:}`: the pattern over the value as a Right.
+		c.checkSubtypeHead(n, n.TypeName, valueTy)
+		c.checkStructPattern(n, c.patternShapeName(n, n.TypeName), expectedTy)
 
 	case *ast.ListPattern:
+		// `Short[a, b]`: the pattern over the value as a Short.
+		c.checkSubtypeHead(n, n.TypeName, valueTy)
+		typeName := c.patternShapeName(n, n.TypeName)
 		// A bracket pattern takes apart the collection its subject is.
 		n.Kind = c.listPatternKind(n, expectedTy)
 		switch n.Kind {
@@ -17661,12 +17886,12 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		// Variant literal-attach destructure: `Arr[a, b, ..rest]` against
 		// an EnumType. Resolve the prefix to the matching variant and
 		// destructure the variant's List payload.
-		if et, ok := expectedTy.(*EnumType); ok && n.TypeName != nil {
-			pet, payload, vname := c.resolveVariantPrefixOrDot(n.TypeName, et)
+		if et, ok := expectedTy.(*EnumType); ok && typeName != nil {
+			pet, payload, vname := c.resolveVariantPrefixOrDot(typeName, et)
 			if pet == nil || vname == "" {
 				c.addError(n.Line, n.Col, fmt.Sprintf(
 					"list pattern with type prefix %s requires a list-payload variant or list-distinct scrutinee, got %s",
-					n.TypeName.TypeString(), expectedTy))
+					typeName.TypeString(), expectedTy))
 				for _, head := range n.Heads {
 					c.checkPattern(head, nil)
 				}
@@ -17683,7 +17908,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			// paths above, so a drill-through import
 			// (`import shapes.Bag.{Items}`) is accepted and a same-file
 			// variant is not.
-			if st, ok := n.TypeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(st.Name, Pos{Line: st.Line, Col: st.Col}) {
+			if st, ok := typeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(st.Name, Pos{Line: st.Line, Col: st.Col}) {
 				c.addError(st.Line, st.Col, bareVariantPatternMessage(st.Name, et.Name))
 			}
 			if pet.Name != et.Name {
@@ -17691,7 +17916,10 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 					"variant %s belongs to %s, not scrutinee type %s",
 					vname, pet.Name, et.Name))
 			}
-			c.fa.recordPatternVariant(n.TypeName, vname)
+			c.fa.recordPatternVariant(typeName, vname)
+			if c.refuseOpaqueVariantPattern(n.Line, n.Col, findVariant(et, vname), true) {
+				return
+			}
 			payload = substituteScrutineeArgs(payload, et)
 			lt, ok := payload.(*ListType)
 			if !ok {
@@ -17732,22 +17960,22 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			}
 			return
 		}
-		// Unwrap a list-distinct DistinctType to its inner ListType so the
-		// pattern can match the underlying list. Type-prefixed list
-		// patterns (`Items[a, b]`) additionally verify the prefix agrees
-		// with the scrutinee's distinct type.
+		// Unwrap a distinct type over a list to the list its literal is
+		// written as (subtypeBaseOf), so the pattern can match it.
+		// Type-prefixed list patterns (`Items[a, b]`) additionally verify
+		// the prefix agrees with the scrutinee's distinct type.
 		actualTy := expectedTy
 		if dt, ok := expectedTy.(*DistinctType); ok {
-			if _, isList := dt.Inner.(*ListType); isList {
-				if n.TypeName != nil {
-					c.patternNamesDistinct(n.TypeName, dt, n.Line, n.Col)
+			if inner := resolveTypeVar(subtypeBaseOf(dt)); isListType(inner) {
+				if typeName != nil {
+					c.patternNamesDistinct(typeName, dt, n.Line, n.Col)
 				}
-				actualTy = distinctInnerOf(dt)
+				actualTy = inner
 			}
-		} else if n.TypeName != nil {
+		} else if typeName != nil {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
 				"list pattern with type prefix %s requires a list-distinct scrutinee, got %s",
-				n.TypeName.TypeString(), expectedTy))
+				typeName.TypeString(), expectedTy))
 		}
 		lt, ok := actualTy.(*ListType)
 		if !ok {
@@ -17774,27 +18002,30 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 
 	case *ast.MapPattern:
-		// Unwrap a map-distinct DistinctType to its inner MapType so the
-		// pattern can match the underlying map. Type-prefixed map patterns
-		// (`Kvs{"a" => v}`) additionally verify the prefix name agrees
-		// with the scrutinee's distinct type.
+		// `Scores{"a" => v}`: the pattern over the value as a Scores.
+		c.checkSubtypeHead(n, n.TypeName, valueTy)
+		typeName := c.patternShapeName(n, n.TypeName)
+		// Unwrap a distinct type over a map to the map its literal is
+		// written as (subtypeBaseOf), so the pattern can match it.
+		// Type-prefixed map patterns (`Kvs{"a" => v}`) additionally verify
+		// the prefix name agrees with the scrutinee's distinct type.
 		actualTy := expectedTy
 		// Variant literal-attach destructure: `Obj{"k" => v}` against an
 		// EnumType. Resolve the prefix to the matching variant and
 		// destructure the variant's Map payload — the variant must agree
 		// with the scrutinee's enum.
-		if et, ok := expectedTy.(*EnumType); ok && n.TypeName != nil {
-			pet, payload, vname := c.resolveVariantPrefixOrDot(n.TypeName, et)
+		if et, ok := expectedTy.(*EnumType); ok && typeName != nil {
+			pet, payload, vname := c.resolveVariantPrefixOrDot(typeName, et)
 			if pet == nil || vname == "" {
 				c.addError(n.Line, n.Col, fmt.Sprintf(
 					"map pattern with type prefix %s requires a map-payload variant or map-distinct scrutinee, got %s",
-					n.TypeName.TypeString(), expectedTy))
+					typeName.TypeString(), expectedTy))
 				c.checkMapPatternEntries(n.Entries, nil)
 				return
 			}
 			// Bare-prefix map-variant pattern (`Obj{"k" => v}` against an
 			// enum): the same rule as the other pattern-position paths.
-			if st, ok := n.TypeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(st.Name, Pos{Line: st.Line, Col: st.Col}) {
+			if st, ok := typeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(st.Name, Pos{Line: st.Line, Col: st.Col}) {
 				c.addError(st.Line, st.Col, bareVariantPatternMessage(st.Name, et.Name))
 			}
 			if pet.Name != et.Name {
@@ -17802,7 +18033,10 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 					"variant %s belongs to %s, not scrutinee type %s",
 					vname, pet.Name, et.Name))
 			}
-			c.fa.recordPatternVariant(n.TypeName, vname)
+			c.fa.recordPatternVariant(typeName, vname)
+			if c.refuseOpaqueVariantPattern(n.Line, n.Col, findVariant(et, vname), true) {
+				return
+			}
 			payload = substituteScrutineeArgs(payload, et)
 			mt, ok := payload.(*MapType)
 			if !ok {
@@ -17816,16 +18050,16 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			return
 		}
 		if dt, ok := expectedTy.(*DistinctType); ok {
-			if _, isMap := dt.Inner.(*MapType); isMap {
-				if n.TypeName != nil {
-					c.patternNamesDistinct(n.TypeName, dt, n.Line, n.Col)
+			if inner := resolveTypeVar(subtypeBaseOf(dt)); isMapType(inner) {
+				if typeName != nil {
+					c.patternNamesDistinct(typeName, dt, n.Line, n.Col)
 				}
-				actualTy = distinctInnerOf(dt)
+				actualTy = inner
 			}
-		} else if n.TypeName != nil {
+		} else if typeName != nil {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
 				"map pattern with type prefix %s requires a map-distinct scrutinee, got %s",
-				n.TypeName.TypeString(), expectedTy))
+				typeName.TypeString(), expectedTy))
 		}
 		if actualTy == nil {
 			c.checkMapPatternEntries(n.Entries, nil)
@@ -17843,8 +18077,10 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 
 // checkStructPattern checks the struct pattern n against expectedTy: a
 // struct, an anonymous struct, or an enum whose struct variant n names.
-// checkPattern, its one caller, records n itself.
-func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
+// typeName is the name in front of the braces when it names what the
+// pattern takes apart, nil for none and for a subtype's
+// (patternShapeName). checkPattern, its one caller, records n itself.
+func (c *checker) checkStructPattern(n *ast.StructPattern, typeName ast.TypeExpr, expectedTy Type) {
 	// A field with no pattern (`{x:}`, `{x: a}`) binds a name, as an
 	// IdentPattern does.
 	for _, f := range n.Fields {
@@ -17856,7 +18092,7 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
 		c.checkPatternFieldsUntyped(n)
 		return
 	}
-	if _, isEnum := expectedTy.(*EnumType); isEnum && n.TypeName == nil {
+	if _, isEnum := expectedTy.(*EnumType); isEnum && typeName == nil {
 		// `{w:}` names no variant, so no value of an enum is one it takes
 		// apart.
 		c.addError(n.Line, n.Col, c.typef("struct pattern requires a struct type, got %s", expectedTy))
@@ -17879,7 +18115,7 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
 			c.addError(n.Line, n.Col, opaqueDestructureMessage(name, home))
 			return
 		}
-		if !c.structPatternNames(n, st) {
+		if typeName != nil && !c.structPatternNames(n, st) {
 			c.checkPatternFieldsUntyped(n)
 			return
 		}
@@ -17893,7 +18129,7 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
 			}
 		}
 	case *AnonStructType:
-		if n.TypeName != nil {
+		if typeName != nil {
 			// `Person{name:} = {name: "Ada"}`: an anonymous struct is no
 			// declared struct's value (no width or nominal subtyping),
 			// so the named pattern never describes it.
@@ -17912,8 +18148,8 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
 		// Struct variant pattern: Error.HttpError{status, message}
 		// Look up the variant from the pattern's TypeName.
 		variantName := ""
-		if n.TypeName != nil {
-			switch v := n.TypeName.(type) {
+		if typeName != nil {
+			switch v := typeName.(type) {
 			case *ast.QualifiedType:
 				if !c.checkPatternQualifier(v, st) {
 					c.checkPatternFieldsUntyped(n)
@@ -17945,12 +18181,16 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
 			c.checkPatternFieldsUntyped(n)
 			return
 		}
-		c.fa.recordPatternVariant(n.TypeName, vd.Name)
+		c.fa.recordPatternVariant(typeName, vd.Name)
+		if c.refuseOpaqueVariantPattern(n.Line, n.Col, vd, len(n.Fields) > 0) {
+			c.checkPatternFieldsUntyped(n)
+			return
+		}
 		// Bare-prefix struct-variant pattern (`Rect{w:, h:}` against an
 		// enum scrutinee): the same rule as EnumPattern's above, so a
 		// drill-through import (`import shapes.Holder.{Of}`) is
 		// accepted and a same-file variant is not.
-		if sst, ok := n.TypeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(sst.Name, Pos{Line: sst.Line, Col: sst.Col}) {
+		if sst, ok := typeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(sst.Name, Pos{Line: sst.Line, Col: sst.Col}) {
 			c.addError(sst.Line, sst.Col, bareVariantPatternMessage(sst.Name, st.Name))
 		}
 		fields = vd.Fields
@@ -18074,11 +18314,6 @@ func (c *checker) checkLiteralPattern(text string, line, col int, litTy, expecte
 		return
 	}
 	if TypesEqual(actual, litTy) {
-		return
-	}
-	if subtypeOf(actual) != nil && TypesEqual(SubtypeBase(actual), litTy) {
-		// A subtype's value is its base's, and the pattern compares
-		// with it as one (subtype.go).
 		return
 	}
 	c.addError(line, col, c.typef("pattern %s is %s %s, but the value is %s %s",
@@ -18310,6 +18545,22 @@ func (c *checker) patternIrrefutable(pattern ast.Node) bool {
 	return always
 }
 
+// patternVerdict checks pattern against a value of type t (checkPattern)
+// and answers whether it matches every such value, and whether there is
+// such a verdict to act on. A pattern with an error of its own has none,
+// and neither has one checked against no known type: what it matches is
+// not settled until the error is fixed, so the positions that require a
+// pattern that can fail (a pattern `if`, a binding with `else`, an `is`
+// test) or one that cannot (a binding with no `else`) say nothing more.
+func (c *checker) patternVerdict(pattern ast.Node, t Type) (irrefutable, judged bool) {
+	mark := len(c.errors)
+	c.checkPattern(pattern, t)
+	if t == nil || len(c.errors) > mark {
+		return false, false
+	}
+	return c.patternIrrefutable(pattern), true
+}
+
 // enumTypeArgSubs builds a TypeParam_ → TypeArg substitution for the enum so
 // each variant's DataType is concretized to the use-site instantiation
 // (Option<Result<Int, String>>'s Some.DataType = T → Result<Int, String>).
@@ -18394,7 +18645,7 @@ func (c *checker) structPatternNames(n *ast.StructPattern, st *StructType) bool 
 	if rs, isStruct := resolveTypeVar(resolved).(*StructType); isStruct && sameNominalIdentity(rs.Origin, rs.Name, st.Origin, st.Name) {
 		return true
 	}
-	c.addError(n.Line, n.Col, fmt.Sprintf("struct pattern names %s, but the value is a %s", n.TypeName.TypeString(), st))
+	c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("struct pattern names %s, but the value is a %s", n.TypeName.TypeString(), st)})
 	return false
 }
 
@@ -18532,7 +18783,7 @@ func (c *checker) variantNameOfHead(head ast.TypeExpr) string {
 
 // payloadOfVariantPattern returns the pattern matched against the variant's
 // payload value. Bare variants and binding-only payloads are conceptually
-// unconstrained — they're modelled as a wildcard so they recurse cleanly.
+// unconstrained — they're modeled as a wildcard so they recurse cleanly.
 func payloadOfVariantPattern(p *ast.EnumPattern) ast.Node {
 	if p.Binding != "" || p.Payload == nil {
 		return &ast.WildcardPattern{Line: p.Line, Col: p.Col}
@@ -18640,38 +18891,12 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 	var armNodes []ast.Node
 	var armTys []Type
 	widened := false
-	// In a case with no subject, an arm runs where its condition is true
-	// and every earlier one false, which narrows what they prove
-	// (subtype_narrowing.go).
+	// An arm runs where its pattern matched, or in a case with no subject
+	// its condition is true, and no earlier arm's did, which narrows what
+	// they prove (armFacts).
 	var earlier []subtypeFact
 	for _, branch := range n.Branches {
-		if branch.Pattern != nil && scrutineeTy != nil {
-			c.checkPattern(branch.Pattern, scrutineeTy)
-			c.notePatternBindings(patternSites(branch.Pattern), n.Value)
-		}
-		var bodyTy Type
-		var armFacts []subtypeFact
-		if n.Value == nil && scrutineeTy == nil && branch.Pattern != nil && !isAdHocCatchAll(branch.Pattern) {
-			armFacts = mergeSubtypeFacts(earlier, c.condFacts(branch.Pattern, true))
-			// A guard that fails lets a later arm run with this condition
-			// true, so a guarded arm's condition proves nothing there.
-			if branch.Guard == nil {
-				earlier = mergeSubtypeFacts(earlier, c.condFacts(branch.Pattern, false))
-			}
-		} else {
-			armFacts = earlier
-		}
-		narrowSym, narrowTy := c.narrowingFor(n.Value, scrutineeTy, branch.Pattern)
-		c.withNarrowing(narrowSym, narrowTy, func() {
-			restore := c.narrowSubtypes(armFacts)
-			defer restore()
-			if branch.Guard != nil {
-				c.checkCondition(branch.Guard, "`when` guard")
-			}
-			c.withCondition(branch.Guard, true, func() {
-				bodyTy = c.checkNodeExpecting(branch.Body, earlierArmsExpected(expected, resultTy, branch.Body))
-			})
-		})
+		bodyTy := c.checkArm(n.Value, scrutineeTy, branch, &earlier, earlierArmsExpected(expected, resultTy, branch.Body))
 		if bodyTy == nil {
 			continue
 		}
@@ -18741,6 +18966,72 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 	}
 	c.registerControlFlowHover(n.Line, n.Col, "case", scrutineeTy, resultTy, scrutineeTy != nil, false)
 	return resultTy
+}
+
+// checkArm checks arm, an arm of a `case` over subject or of the `else` of
+// a binding of subject, whose value has the type subjectTy, and answers its
+// body's type, checked against expected. The arm's pattern is checked
+// against subjectTy; its guard and body run where the pattern matched and
+// no earlier unguarded arm's did, which narrows what that proves
+// (armFacts) and, for a pattern that matches one `embeds` variant, the
+// subject's name to the embedded type (narrowingFor); and the body runs
+// where the guard is true as well.
+func (c *checker) checkArm(subject ast.Node, subjectTy Type, arm ast.CaseBranch, earlier *[]subtypeFact, expected Type) (bodyTy Type) {
+	if arm.Pattern != nil && subjectTy != nil {
+		c.checkPattern(arm.Pattern, subjectTy)
+		c.notePatternBindings(patternSites(arm.Pattern), subject)
+	}
+	facts := c.armFacts(subject, subjectTy, arm, earlier)
+	narrowSym, narrowTy := c.narrowingFor(subject, subjectTy, arm.Pattern)
+	c.withNarrowing(narrowSym, narrowTy, func() {
+		restore := c.narrowSubtypes(facts)
+		defer restore()
+		if arm.Guard != nil {
+			c.checkCondition(arm.Guard, "`when` guard")
+		}
+		c.withCondition(arm.Guard, true, func() {
+			bodyTy = c.checkNodeExpecting(arm.Body, expected)
+		})
+	})
+	return bodyTy
+}
+
+// armFacts answers what holds of bindings in branch, an arm of a `case`
+// over subject or of the `else` of a binding of subject, where its guard
+// and body run: what the arm proves where its pattern matched (armProves),
+// with what the arms before it prove by not having (earlier). It then adds
+// to earlier what this arm proves where it did not match, unless it has a
+// guard: a guard that fails lets a later arm run where this one's pattern
+// matched or its condition was true, so a guarded arm proves nothing there.
+// A name `as` binds for the arm's whole pattern is the subject's value, so
+// it takes what the earlier arms prove of the subject, with what its own
+// pattern does (checkAsPattern).
+func (c *checker) armFacts(subject ast.Node, scrutineeTy Type, branch ast.CaseBranch, earlier *[]subtypeFact) []subtypeFact {
+	if as, ok := branch.Pattern.(*ast.AsPattern); ok && subject != nil {
+		c.bindFacts(c.fa.Definitions[Pos{Line: as.NameLine, Col: as.NameCol}], *earlier)
+	}
+	facts := mergeSubtypeFacts(*earlier, c.armProves(subject, scrutineeTy, branch.Pattern, true))
+	if branch.Guard == nil {
+		*earlier = mergeSubtypeFacts(*earlier, c.armProves(subject, scrutineeTy, branch.Pattern, false))
+	}
+	return facts
+}
+
+// armProves answers what an arm proves of bindings where its pattern
+// matched or its condition was true (truth), and where not: in a case with
+// no subject, what its condition does (condFacts); in an arm over a
+// subject that is a parameter or local binding read by name, what its
+// pattern does of that binding (patternFacts). A subject of any other
+// form, a piped one among them, is narrowed by nothing.
+func (c *checker) armProves(subject ast.Node, scrutineeTy Type, pattern ast.Node, truth bool) []subtypeFact {
+	switch {
+	case pattern == nil:
+	case subject != nil:
+		return c.patternFacts(c.narrowableBinding(subject), pattern, truth)
+	case scrutineeTy == nil:
+		return c.condFacts(pattern, truth)
+	}
+	return nil
 }
 
 // settleTodo records ty as the type expected of a `todo`, or of any other
@@ -18981,7 +19272,7 @@ func collectTypeParamsByName(ft *FuncType) map[string]*TypeParam_ {
 			}
 		case *DistinctType:
 			// A generic distinct type's Inner is written in its own
-			// parameters, which its TypeArgs bind (`Labelled<String>`
+			// parameters, which its TypeArgs bind (`Labeled<String>`
 			// holds `(Int, L)`): they are not the signature's.
 			if len(tt.TypeParamDefs) == 0 || len(tt.TypeArgs) == 0 {
 				walkType(tt.Inner, visit)
@@ -19574,7 +19865,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 	// If the body type has unsolved type params (e.g. Ok returns Result<String, E>)
 	// and we have an expected return type, unify to solve them. We skip when
 	// bodyTy is itself a bare TypeParam_ — that means the body was a single
-	// reference to a type-parameterised binding (e.g. a lambda body that
+	// reference to a type-parameterized binding (e.g. a lambda body that
 	// returns `k` whose type is the caller's outer type param), and unifying
 	// it against the callee's expected TypeParam_ would clobber the caller's
 	// name with the callee's.
@@ -19590,15 +19881,16 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 	return &FuncType{Params: params, Return: bodyTy, DefaultCount: lambdaDefaultCount(n.Params)}
 }
 
-func (c *checker) checkStructLit(n *ast.StructLit) Type {
-	return c.checkStructLitExpecting(n, nil)
-}
-
-// checkStructLitExpecting checks a struct literal. An anonymous one with
-// no spread checks each field's value against the type of the field of
-// that name in expected, when expected is non-nil and has one.
-func (c *checker) checkStructLitExpecting(n *ast.StructLit, expected *AnonStructType) Type {
-	if ty, ok := c.checkEmptyNamedMap(n); ok {
+// checkStructLit checks a brace literal where expected is the type its
+// position expects, nil for none, as checkBracketLit checks a bracket
+// literal. The type is the literal's own position's: the type staged for
+// dot-leading variants (expectedAt) stays through an expression checked
+// with none, so it may be an outer expression's, `x: Kvs<String, Int> =
+// case (Kvs{}, 1) ...`. An anonymous literal with no spread checks each
+// field's value against the type of the field of that name in expected,
+// when expected is an anonymous struct type that has one.
+func (c *checker) checkStructLit(n *ast.StructLit, expected Type) Type {
+	if ty, ok := c.checkEmptyNamedMap(n, expected); ok {
 		return ty
 	}
 	if len(n.Positional) > 0 {
@@ -19666,6 +19958,7 @@ func (c *checker) checkStructLitExpecting(n *ast.StructLit, expected *AnonStruct
 
 	// Anonymous struct literal — infer field types.
 	if n.TypeName == nil {
+		expected, _ := resolveTypeVar(expected).(*AnonStructType)
 		fields := make([]FieldDef, 0, len(n.Fields))
 		seen := make(map[string]bool, len(n.Fields))
 		unknown := false
@@ -19855,6 +20148,19 @@ func (c *checker) checkStructLitExpecting(n *ast.StructLit, expected *AnonStruct
 	}
 
 	st, isStruct := resolved.(*StructType)
+	if dt := subtypeOf(resolved); dt != nil && n.Spread == nil {
+		if _, ofStruct := resolveTypeVar(SubtypeBase(dt)).(*StructType); ofStruct {
+			// `Right{x: 1, y: 2}`, with Right a subtype of a struct, is
+			// `{x: 1, y: 2}` where a Right is expected: the struct's literal,
+			// checked against Right's rules. A subtype adds no type to build.
+			return c.checkSubtypeLiteralAs(n, c.freshDistinct(dt, expected), func(base Type) Type {
+				if want, ok := resolveTypeVar(base).(*StructType); ok {
+					return c.checkTargetTypedStructLit(n, want)
+				}
+				return nil
+			})
+		}
+	}
 	if !isStruct {
 		// The head resolved to something that is not a struct: a host type
 		// (`Context{}`), an enum, a distinct type, an interface, or an alias
@@ -19866,7 +20172,7 @@ func (c *checker) checkStructLitExpecting(n *ast.StructLit, expected *AnonStruct
 			if simp, ok := n.TypeName.(*ast.SimpleType); ok {
 				line, col = simp.Line, simp.Col
 			}
-			c.errors = append(c.errors, nonStructLiteralError(resolved, line, col))
+			c.errors = append(c.errors, c.nonStructLiteralError(resolved, line, col))
 		}
 		for _, f := range n.Fields {
 			c.checkNode(f.Value)
@@ -19890,7 +20196,7 @@ func (c *checker) checkStructLitExpecting(n *ast.StructLit, expected *AnonStruct
 		c.refuseOpaqueConstruction(line, col, st, "")
 	}
 
-	return c.checkStructLitAgainstStruct(n, st, false)
+	return c.checkStructLitAgainstStruct(n, st, false, expected)
 }
 
 // declaresStructNamed reports whether this file declares a struct under the
@@ -19910,8 +20216,9 @@ func (c *checker) declaresStructNamed(te ast.TypeExpr) bool {
 }
 
 // nonStructLiteralError is the error for a struct literal whose head names t,
-// a type that is not a struct, with a hint at how a value of t is made.
-func nonStructLiteralError(t Type, line, col int) TypeError {
+// a type that is not a struct, with a hint at how a value of t is made in
+// this file (opaqueBuildHelp).
+func (c *checker) nonStructLiteralError(t Type, line, col int) TypeError {
 	what, hint := "not a struct", ""
 	switch ty := t.(type) {
 	case *PrimitiveType:
@@ -19926,8 +20233,18 @@ func nonStructLiteralError(t Type, line, col int) TypeError {
 		if distinctInnerOf(ty) == nil {
 			hint = fmt.Sprintf("a zero-sized type's one value is its name: write `%s`", ty.Name)
 		}
+		if ty.Subtype {
+			// A subtype of a struct takes the struct's literal
+			// (checkStructLit); this one narrows another type.
+			base := formatTypeForError(SubtypeBase(ty))
+			what = "a subtype of " + base
+			hint = fmt.Sprintf("its literal is %s %s's: write `%s(...)` on one, or check a value with `%s.try_from(...)`", ArticleFor(base), base, ty.Name, ty.Name)
+		}
 	case *InterfaceType:
 		what = "an interface"
+	}
+	if help, ok := c.opaqueBuildHelp(t); ok {
+		hint = help
 	}
 	return TypeError{Line: line, Col: col,
 		Message: fmt.Sprintf("`%s` is %s, not a struct, so a struct literal cannot build it", t, what)}.WithHint(hint)
@@ -20022,6 +20339,12 @@ func (c *checker) checkStructVariantLit(n *ast.StructLit, et *EnumType, variantN
 		c.report(TypeError{Line: nameLine, Col: nameCol, Message: "no variant '" + variantName + "' on enum " + et.Name}.WithHint(didYouMean(variantName, variantNames(et))))
 		return nil
 	}
+	// A literal with the variant's name in front is where the name is
+	// resolved. The record of the call form `Enum.V({...})` has none: its
+	// callee is the name, refused where it was checked.
+	if n.TypeName != nil {
+		c.refuseOpaqueVariant(nameLine, nameCol, et, variantName)
+	}
 	fields := variantStructFields(vd)
 	if len(n.Positional) > 0 {
 		var result Type
@@ -20104,6 +20427,12 @@ func (c *checker) checkStructVariantLit(n *ast.StructLit, et *EnumType, variantN
 	// while `Box{value: 1}` hovered `value: Int`.
 	c.recordLitFieldLabelTypes(n, fields, subs)
 
+	if st, ok := vd.Embedded.(*StructType); ok && vd.Kind == VariantEmbedded && st.Rule != "" {
+		// `Held.Span{...}` and `Held.Span({...})` build the embedded
+		// struct, a validated one: the literal is checked against its rule
+		// as the struct's own literal is.
+		c.checkStructSubtypeLit(n, st, false)
+	}
 	return c.instantiateVariantLit(et, subs)
 }
 
@@ -20281,7 +20610,7 @@ func enumAsDeclared(et *EnumType) *EnumType {
 // hovered `_`: `Box{value: 1}` gave `value: _`, `Pair{left: 1, right: "x"}`
 // gave `left: _` and `right: _`, `App{config: load()}` gave `config: _`, and
 // a field declared `inner: Box<T>` gave `inner: Box<_>`. A non-generic
-// `Point{x: 1}` was already right, which is what localises the fault to
+// `Point{x: 1}` was already right, which is what localizes the fault to
 // substitution rather than to the reference. The builder cannot do better:
 // the literal names no type arguments, so the field's instantiated type comes
 // from unifying each VALUE's inferred type against the declared field type,
@@ -21790,7 +22119,7 @@ func resolveConcreteImplMatching(p *Program, ifaceName, ifaceOrigin, ifaceKey, m
 	return match
 }
 
-// resolveConcreteImplExtern is the `host fn` analogue of resolveConcreteImpl:
+// resolveConcreteImplExtern is the `host fn` analog of resolveConcreteImpl:
 // it resolves an interface-method call to the single EXTERN impl method it
 // dispatches to for a concrete receiver, or nil. Externs are never
 // @derive-synthesized, so there is no synthesized-line skip; matching is by the
@@ -21999,7 +22328,15 @@ func (c *checker) checkOneLiteralHandler(n *ast.ImplBlock) {
 // and returns nil, leaving downstream uses to fall back to permissive
 // checking. builder.go's resolveTaggedStringTag handles the "tag not in scope" /
 // "module has no interpolate" cases before this method runs.
-func (c *checker) checkTaggedString(n *ast.TaggedString, target Type) Type {
+//
+// expected is the type the literal's own position expects, nil for none,
+// which solves the type arguments a checked literal's handler leaves open
+// (checkedLiteralTypeArgs). It is handed in, as a brace literal's is
+// (checkStructLit), since the type staged for dot-leading variants
+// (expectedAt) may be an outer expression's. For an untagged literal its
+// position reads as a checked literal (target_literal.go) it is also the
+// type whose impl the position chose.
+func (c *checker) checkTaggedString(n *ast.TaggedString, expected Type) Type {
 	if x, ok := n.Template(); ok {
 		return c.checkHtmlLiteral(n, x)
 	}
@@ -22034,7 +22371,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString, target Type) Type {
 			return nil
 		}
 		c.fa.RecordManifest(n.Tag, "CheckedLiteral", c.literalSite(n.Tag, tagPos.Line, tagPos.Col))
-		return c.checkTaggedStringHandler(n, f, target, true, tagCol, slotTypes)
+		return c.checkTaggedStringHandler(n, f, resolveTypeVar(expected), true, tagCol, slotTypes, expected)
 	}
 	interpSym, ok := c.fa.References[tagPos]
 	if !ok {
@@ -22114,13 +22451,14 @@ func (c *checker) checkTaggedString(n *ast.TaggedString, target Type) Type {
 		})
 		return nil
 	}
-	return c.checkTaggedStringHandler(n, ft, tagType, checked, tagCol, slotTypes)
+	return c.checkTaggedStringHandler(n, ft, tagType, checked, tagCol, slotTypes, expected)
 }
 
 // checkTaggedStringHandler is checkTaggedString once the handler is known:
-// ft is its signature, tag the type whose impl it is, and checked marks a
-// CheckedLiteral's build.
-func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, tag Type, checked bool, tagCol int, slotTypes []Type) Type {
+// ft is its signature, tag the type whose impl it is, checked marks a
+// CheckedLiteral's build, and expected is the type the literal's position
+// expects, nil for none.
+func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, tag Type, checked bool, tagCol int, slotTypes []Type, expected Type) Type {
 	ft = c.freshHandlerSignature(ft)
 	// Step 3: signature shape — exactly one parameter of type
 	// List<Fragment<I>>, any return type R.
@@ -22175,7 +22513,7 @@ func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, ta
 		if err := c.checkedLiteralFailure(n); err != nil {
 			c.displayUses = append(c.displayUses, displayUse{at: n, t: err, failure: true})
 		}
-		return c.checkedLiteralTypeArgs(n, ret)
+		return c.checkedLiteralTypeArgs(n, ret, expected)
 	}
 	if typed := regexLiteralType(n, ret); typed != nil {
 		// `Regex`(\d+)-(\w+)?``: the capture type from the pattern

@@ -37,7 +37,7 @@ type irScalarSide struct {
 	// deferrable marks an `ir.Call` a `defer` may register: a call to a
 	// function that answers a value.
 	deferrable bool
-	// ctl is the signalling form of the iter-sensitive named function an
+	// ctl is the signaling form of the iter-sensitive named function an
 	// `ir.Ref` names (namedCtlForm), or irCtlNone.
 	ctl irCtlForm
 }
@@ -176,11 +176,11 @@ type irScalarBuilder struct {
 	// application lowers to, one per open slot (see partialApplication).
 	partialOpen map[*ast.Lambda]partialSlots
 	// ctlCallbacks marks the callbacks an enclosing Iter call widens to its
-	// signalling form, before its arguments are lowered; ctl is that form on
+	// signaling form, before its arguments are lowered; ctl is that form on
 	// the callback's own builder, and ctlAcc a reduce callback's accumulator.
 	ctlCallbacks map[*ast.Lambda]irCtlForm
 	// ctlRefs marks the named-function arguments an enclosing Iter call
-	// drives in the signalling form their own bodies were lowered under
+	// drives in the signaling form their own bodies were lowered under
 	// (namedCtlForm). A reference to such a function anywhere else
 	// declines, because nothing there reads its control answer.
 	ctlRefs map[ast.Node]irCtlForm
@@ -189,11 +189,11 @@ type irScalarBuilder struct {
 	ctlCaptures map[*ast.Capture]bool
 	ctl         irCtlForm
 	ctlAcc      ir.Temp
-	// signalCall is the call a signalling callback's or an inline
+	// signalCall is the call a signaling callback's or an inline
 	// Iter.loop's whole body is, or nil: the one place a call to an
 	// iter-sensitive function lowers (irsignalcall.go).
 	signalCall *ast.Call
-	// ctlSeed is a signalling reduce's seed, lowered before its callback.
+	// ctlSeed is a signaling reduce's seed, lowered before its callback.
 	ctlSeed ir.Temp
 	// recording is how deep inside an assertion subject the builder is:
 	// non-zero means an operator's operands are the failure report and
@@ -517,8 +517,8 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		if t.Op == "~~~" {
 			return bl.bitwiseNot(t, src, k)
 		}
-		ak, modelled := bl.g.irArithKind(ir.OpNeg, k, false)
-		if !modelled {
+		ak, modeled := bl.g.irArithKind(ir.OpNeg, k, false)
+		if !modeled {
 			return ir.NoTemp, kindInvalid, false, false
 		}
 		a := ir.NewUnaryArith(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), ir.OpNeg, ak, src)
@@ -1106,32 +1106,8 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			}
 			return bl.readerFromChunks(t, id.Name)
 		}
-		if bl.stdShortCallee(t) != nil {
-			if bl.recording > 0 && namedArgNode(t.Args) == nil && bl.stdShortCallShape(t) {
-				// Inside an assertion subject, its rows recorded after
-				// the call as any other qualified call's are.
-				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-					v, k, mobile, ok, _ := bl.stdShortCall(t)
-					return v, k, mobile, ok
-				})
-			}
-			if bl.recording > 0 && namedArgNode(t.Args) != nil && bl.stdShortCallShape(t) && bl.stdShortCallLeavesAHole(t) {
-				// Inside an assertion subject a named call that leaves out
-				// a default before a written slot
-				// (`String.join_list(xs, l, width: .Short)`) lowers as it
-				// does outside one; its operands record no rows, since the
-				// hole's default sits between them.
-				recording := bl.recording
-				bl.recording = 0
-				v, k, mobile, ok, handled := bl.stdShortCall(t)
-				bl.recording = recording
-				if handled {
-					return v, k, mobile, ok
-				}
-			}
-			if v, k, mobile, ok, handled := bl.stdShortCall(t); handled {
-				return v, k, mobile, ok
-			}
+		if v, k, mobile, ok, handled := bl.stdShortCallRoute(t); handled {
+			return v, k, mobile, ok
 		}
 		if site, ok := bl.siblingQualSite(fa); ok {
 			// `lib.add(1)` or `lib.add(1, b: 5)`: placed and filled as a
@@ -1141,11 +1117,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			return bl.siblingCall(t, site)
 		}
 		if hasNamed {
-			// A seeded iteration call, as its record names it, places its
-			// own `from:` and `f:` (iterReduceCall, iterLoop), since its
-			// callback is lowered in a signalling form and its seed may come
-			// from the callback.
-			if route, _ := bl.g.recordedQualRoute(t, fa.Field.Name); route != routeIterSeeded && route != routeIterLoop {
+			if route, _ := bl.g.recordedQualRoute(t, fa.Field.Name); !route.placesNamedArgs() {
 				return bl.namedQualCall(t, fa)
 			}
 		}
@@ -1233,7 +1205,22 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	// file's scope; the bare call reaches the same route the qualified
 	// spelling reaches.
 	sig := bl.g.sigByDecl[target.Decl]
-	if sig == nil && !hasNamed {
+	if sig == nil {
+		// `import std::base64.{encode}` then `encode(b)`, leaving `padded`
+		// to its default: filled as `base64.encode(b)` fills it.
+		if v, k, mobile, ok, handled := bl.stdShortCallRoute(t); handled {
+			return v, k, mobile, ok
+		}
+		if hasNamed && !target.Std.IsZero() {
+			// `encode(b, padded: False)`: its operands placed as
+			// `base64.encode(b, padded: False)` places them, and the call
+			// written positionally then takes the routes below. A route
+			// that places its own (`reduce(xs, from: 0, f: add)`) takes the
+			// call as written, as the qualified spelling does.
+			if route, _ := bl.g.recordedQualRoute(t, target.Std.Name); !route.placesNamedArgs() {
+				return bl.namedQualCall(t, nil)
+			}
+		}
 		if v, k, mobile, ok, handled := bl.bareStdMethodCall(t); handled {
 			return v, k, mobile, ok
 		}
@@ -1302,7 +1289,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	}
 	// A lowerable signature's result is in the value domain (signature,
 	// resolveMonoInstance), so it is an operand.
-	signalling, ok := bl.iterSensitiveCall(t, sig.decl, callee.Name)
+	signaling, ok := bl.iterSensitiveCall(t, sig.decl, callee.Name)
 	if !ok {
 		return no()
 	}
@@ -1348,8 +1335,8 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	calleeSym := bl.g.irFunctionCallee(sig)
 	bl.g.verifyCallee(t, sig.decl)
 	bl.g.irNoteBootCall(sig.decl, calleeSym)
-	if signalling {
-		return bl.signallingCall(t, sig.decl, calleeSym, args, sig.result)
+	if signaling {
+		return bl.signalingCall(t, sig.decl, calleeSym, args, sig.result)
 	}
 	c := ir.NewCall(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), irCallSite(t),
 		calleeSym, args...)
@@ -2350,7 +2337,7 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 		return kindDiverged, true
 	}
 	if _, isBreak := body.(*ast.Break); (isBreak || isContinueNode(body)) && bl.ctl != irCtlNone {
-		// A signalling callback's `break v` or `continue` ending an arm
+		// A signaling callback's `break v` or `continue` ending an arm
 		// leaves the callback, as one ending a guard arm does (ctlReturn).
 		// It writes nothing to the region, and answers the region's kind.
 		if !bl.ctlReturn(body) {
@@ -2968,7 +2955,7 @@ func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind
 	if bl.parent != nil && bl.ctlRefs[t] != irCtlNone && !local {
 		// An iter-sensitive module function passed as a callback inside a
 		// lambda: a reference of its own, which the enclosing Iter call
-		// drives in the signalling form, not a capture of the parent's.
+		// drives in the signaling form, not a capture of the parent's.
 		v, k, mobile, ok := bl.funcRef(t)
 		return v, k, mobile, ok
 	}

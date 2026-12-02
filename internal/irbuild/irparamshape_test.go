@@ -22,7 +22,7 @@ func TestIRParamShape_TheDeclinesAndTheirControls(t *testing.T) {
 	leaf := &typeDef{nomi: "Bytes", isDistinct: true, inner: kindInvalid, rtOpaque: true}
 	marker := &typeDef{nomi: "Expired", isDistinct: true, inner: kindInvalid}
 	wrapper := &typeDef{nomi: "Email", isDistinct: true, inner: kindString}
-	enum := &typeDef{nomi: "Colour", isEnum: true}
+	enum := &typeDef{nomi: "Color", isEnum: true}
 	record := &typeDef{nomi: "Point", fields: []fieldDef{{}}}
 
 	for _, c := range []struct {

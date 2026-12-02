@@ -147,7 +147,7 @@ func TestLink_ASymbolTwoModulesDeclareIsReportedRatherThanPicked(t *testing.T) {
 }
 
 // TestLink_AMachineOverOneModuleIsUnchanged pins that `New` did not acquire a
-// second behaviour.
+// second behavior.
 //
 // The message a single-module machine reports for an unretained callee is the
 // one it reported before linking existed, byte for byte, because

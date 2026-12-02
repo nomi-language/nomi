@@ -81,7 +81,7 @@ type Frame struct {
 	// because a task body's frame is built by rt and sets only `inTask`.
 	inBoot bool
 	// underDeadline marks a frame whose `ctx` ends because a Nomi deadline in
-	// force here ran out, rather than because something cancelled it. Set only
+	// force here ran out, rather than because something canceled it. Set only
 	// by EnterDeadline, so it is exactly "a `with MyApp.context = …` rebind is
 	// in scope and it carried a deadline".
 	//
@@ -92,11 +92,11 @@ type Frame struct {
 	// Context.with_timeout(…)`, then a `timer.sleep` past it) would reach a fault
 	// that reads as a lowering bug instead of the deadline. A flag rather than
 	// reading `fr.ctx.Err()`, so the cause is recorded where the deadline is
-	// installed rather than reconstructed from the error afterwards.
+	// installed rather than reconstructed from the error afterward.
 	//
 	// Scoped by the frame like `inBoot`, and for the same reason: the caller
 	// uses the child frame for the rebind's scope and the parent after, so a callee
-	// several frames down sees the flag and a sibling statement afterwards does
+	// several frames down sees the flag and a sibling statement afterward does
 	// not.
 	underDeadline bool
 	// host is the context of the activation a host started this lineage
@@ -155,13 +155,13 @@ type Frame struct {
 func (fr *Frame) DebugThread() any { return fr.debug }
 
 // SetDebugThread records the debugger's thread for this frame's lineage.
-// Frames derived from fr afterwards carry it.
+// Frames derived from fr afterward carry it.
 func (fr *Frame) SetDebugThread(th any) { fr.debug = th }
 
 // EnterBoot returns the frame the app value is constructed on.
 //
 // A child frame rather than a mutation, for EnterScope's reason: the parent
-// outlives the construction and must not report `inBoot` afterwards. Everything
+// outlives the construction and must not report `inBoot` afterward. Everything
 // else is carried across, because a boot expression is an ordinary expression
 // that may force a `once` or read a context.
 func EnterBoot(parent *Frame) *Frame {
@@ -251,13 +251,13 @@ func EnterDeadline(parent *Frame, next Context) (*Frame, func()) {
 //
 // # Safe points
 //
-// A wait selects on the frame's context, so a cancelled task blocked in one
+// A wait selects on the frame's context, so a canceled task blocked in one
 // wakes at once. Code that never waits needs a second route: a task spinning
 // in `Iter.loop`, a deep recursion or a long `Iter.reduce` would otherwise
 // run to its end after `Task.cancel`, a block's teardown or its deadline. The
 // VM asks SafePoint at every call, every backward branch and every element an
 // iteration driven in Go passes along, and SafePoint raises there exactly what
-// a wait raises (CancelIfDone): a task unwinds and settles Cancelled, a main
+// a wait raises (CancelIfDone): a task unwinds and settles Canceled, a main
 // line past its deadline reports MainDeadlineFault.
 //
 // A flag rather than a select on `ctx.Done()` at each point: a select costs
@@ -287,7 +287,7 @@ func stopFlag(ctx context.Context) *atomic.Bool {
 func (fr *Frame) Stopping() bool { return fr != nil && fr.stop != nil && fr.stop.Load() }
 
 // Ended reports whether the context fr answers to has ended: its task was
-// cancelled, its deadline passed, or a test case's time ran out. It reads
+// canceled, its deadline passed, or a test case's time ran out. It reads
 // the context, so it holds from the cancel on, where Stopping's flag may
 // not be set yet. A task woken from a wait by its cancel unwinds before the
 // flag is set, and its deferred calls choose their frame by this.
@@ -297,7 +297,7 @@ func (fr *Frame) Ended() bool { return fr != nil && fr.ctx != nil && fr.ctx.Err(
 // in a task or under a deadline.
 func (fr *Frame) Stoppable() bool { return fr != nil && fr.stop != nil }
 
-// SafePoint stops the computation on fr when its task was cancelled or its
+// SafePoint stops the computation on fr when its task was canceled or its
 // deadline passed, raising what a wait would raise (CancelIfDone), and does
 // nothing otherwise. See stopFlag.
 func SafePoint(fr *Frame) {

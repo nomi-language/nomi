@@ -125,7 +125,7 @@ func TestCalendarEndOfMonthClamping(t *testing.T) {
 		// Leap year: the clamp target is a day longer, and it follows from
 		// DaysInMonth rather than from a second rule.
 		{"2012-01-31T00:00:00", 1, "2012-02-29T00:00:00"},
-		// Backwards clamps too, and the month index has to floor rather than
+		// Backward clamps too, and the month index has to floor rather than
 		// truncate for this to land in February at all.
 		{"2011-03-31T00:00:00", -1, "2011-02-28T00:00:00"},
 		// A year is twelve months, so the leap day clamps the same way.
@@ -360,7 +360,7 @@ func TestCalendarNaivePlusDurationIsExactNotCivil(t *testing.T) {
 		// The month length, in both directions of the leap rule.
 		{"2012-02-28T23:00:00", 2 * time.Hour, "2012-02-29T01:00:00"},
 		{"2011-02-28T23:00:00", 2 * time.Hour, "2011-03-01T01:00:00"},
-		// Backwards borrows across the month boundary.
+		// Backward borrows across the month boundary.
 		{"2011-01-31T12:00:00", -24 * time.Hour, "2011-01-30T12:00:00"},
 		{"2011-03-01T00:00:00", -time.Nanosecond, "2011-02-28T23:59:59.999999999"},
 		// Sub-second components survive, which a whole-second implementation

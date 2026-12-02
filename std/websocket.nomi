@@ -172,7 +172,7 @@ end
 impl WebSocket
     /// The next message, or `Ok(None)` once the peer has closed with 1000
     /// or 1001 or no code, and on every call after that. It waits until
-    /// a message comes, and stops when the task is cancelled.
+    /// a message comes, and stops when the task is canceled.
     pub fn receive(ws: WebSocket) -> Result<Option<Message>, Error>
         got = http_host.ws_receive(ws.handle) |> Result.map_err(error_of)?
 

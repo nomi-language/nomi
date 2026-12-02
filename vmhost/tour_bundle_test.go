@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/doctest"
 	"github.com/nomi-language/nomi/internal/nodeenv"
+	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/tourpackages"
 	"github.com/nomi-language/nomi/internal/wasmmem"
 	"github.com/nomi-language/nomi/vmhost"
@@ -19,6 +20,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -543,7 +545,12 @@ func modTime(t *testing.T, path string) string {
 // A block's expect block holds what its page shows before any run, its
 // tests' report after its output included, so the staged wasm's output is
 // compared with it whole, for a block with tests too. A First Steps lesson
-// has no expect block: the staged wasm must print its tests' report.
+// with tests has no expect block: the staged wasm must print its tests'
+// report. A goal lesson's starter runs for its first frame (nomiRun's mode
+// "frame", as a page that cannot draw runs it), and the staged wasm must
+// answer its recorded first frame, not matching the goal;
+// TestTourWasmDrawsAndStops compares a drawing run's first frame as the
+// page's Run does.
 func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; loads a 25MB wasm under node; -short")
@@ -577,6 +584,13 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 		Tools []doctest.Tool `json:"tools,omitempty"`
 		// RetryOverMs runs the block again when its first run took longer.
 		RetryOverMs float64 `json:"retryOverMs,omitempty"`
+		// Mode is nomiRun's mode. A block that draws runs as a page that
+		// cannot draw runs one: "tests", its tests alone, since Node has
+		// no screen, or for a goal lesson "frame", what it shows
+		// compared with Goal and Later.
+		Mode  string `json:"mode,omitempty"`
+		Goal  string `json:"goal,omitempty"`
+		Later string `json:"later,omitempty"`
 	}
 	runLimit, manualLimit := tourRunLimits(t)
 	limitOf := func(b tourBlock) float64 {
@@ -587,7 +601,15 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 	}
 	probes := make([]probe, 0, len(blocks))
 	for _, b := range blocks {
-		probes = append(probes, probe{Name: b.name, Source: b.block.Code, Tools: b.block.Tools(), RetryOverMs: limitOf(b)})
+		_, _, _, draws := doctest.SplitFrame(b.block.Expected)
+		mode := ""
+		switch {
+		case b.goal != "":
+			mode = "frame"
+		case draws:
+			mode = "tests"
+		}
+		probes = append(probes, probe{Name: b.name, Source: b.block.Code, Tools: b.block.Tools(), RetryOverMs: limitOf(b), Mode: mode, Goal: b.goal, Later: b.later})
 	}
 	answers := runUnderNode(t, node, probes)
 	if len(answers) != len(probes) {
@@ -617,6 +639,27 @@ node does. Make the program cheaper. A block that cannot be cheap enough
 can be a manual block (an example's NOTES.md says so with a "Run: manual"
 line under its subject).`,
 					b.name, got.Ms, limit, 2*limit)
+			}
+			if shown, _, _, draws := doctest.SplitFrame(b.block.Expected); draws && !b.block.HasInfo(doctest.InfoLesson) {
+				// A block that draws runs on its picture on the page
+				// (TestTourWasmDrawsAndStops). Here its tests run alone, and
+				// their report must end what its record shows.
+				lines := strings.Split(strings.TrimRight(got.Output, "\n"), "\n")
+				if got.Error != "" || got.Output != "" && (len(lines) > len(shown) || !slices.Equal(lines, shown[len(shown)-len(lines):])) {
+					t.Errorf("block %s draws; the staged wasm runs its tests to output\n%s\nerror %q, which does not end its record:\n%s\nFix: %s", b.name, got.Output, got.Error, strings.Join(shown, "\n"), rebuildInstruction)
+				}
+				return
+			}
+			if b.goal != "" {
+				// A goal lesson's run of the starter answers its first
+				// frame, which must be the one its record holds, and
+				// compares it with the goal, which it must not match;
+				// TestTourDoctests holds the lesson to that.
+				_, frame, _, _ := doctest.SplitFrame(b.block.Expected)
+				if got.Error != "" || strings.TrimSuffix(got.Frame, "\n") != strings.Join(frame, "\n") || got.Matches {
+					t.Errorf("goal lesson %s: the staged wasm answers frame\n%s\nmatching the goal %v, error %q; want the recorded frame\n%s\nnot matching, no error. Fix: %s", b.name, got.Frame, got.Matches, got.Error, strings.Join(frame, "\n"), rebuildInstruction)
+				}
+				return
 			}
 			if b.block.HasInfo(doctest.InfoLesson) {
 				// A First Steps lesson's starter fails a test on purpose,
@@ -753,6 +796,149 @@ func TestTourWasmReportsAFailedMain(t *testing.T) {
 	}
 }
 
+// TestTourWasmDrawsAndStops runs a game through the staged wasm as
+// run-worker.js runs a block that draws (nomiDraw): the call returns while
+// the game waits for its next tick, each frame it presents tells the page,
+// and stop ends the game, after which its tests run and their report comes
+// back with the run's end. It also draws a recorded frame (nomiStill), as
+// the page draws a block's picture before any run.
+func TestTourWasmDrawsAndStops(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; loads a 25MB wasm under node; -short")
+	}
+	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
+		return
+	}
+	node, err := exec.LookPath("node")
+	if err != nil {
+		if os.Getenv(requireEnv) == "1" {
+			t.Fatalf("node is not on PATH (%s=1 makes this a failure)", requireEnv)
+		}
+		t.Skip("node is not on PATH")
+	}
+	type draw struct {
+		StopAfter int `json:"stopAfter"`
+		// Goal is a goal lesson's goal, which the run compares its first
+		// frame with, as the page's Run does in a goal lesson, and Later the
+		// goal's later frame, which the run's frame at the later tick must
+		// match too.
+		Goal  *string `json:"goal,omitempty"`
+		Later string  `json:"later,omitempty"`
+		// Beside is the goal's program, run on a second picture on the
+		// same clock, as a goal lesson whose goal moves runs it beside the
+		// reader's program.
+		Beside string `json:"beside,omitempty"`
+	}
+	type probe struct {
+		Name   string  `json:"name"`
+		Source string  `json:"source"`
+		Draw   *draw   `json:"draw,omitempty"`
+		Still  *string `json:"still,omitempty"`
+	}
+	// A game of two files, its program and the nomi.toml that names play,
+	// as a tour block names it.
+	game := `// FILE: main.nomi
+import
+    std::picture.{self, Picture}
+    play.{self, Input}
+end
+
+fn update(x: Int, input: Input) -> Int
+    if input.right then x + 4 else x
+end
+
+fn view(x: Int) -> Picture
+    picture.circle(10) |> picture.move(x, 0)
+end
+
+fn main()
+    play.game(0, update, view)
+end
+
+test "the right arrow moves it"
+    assert update(0, {..play.idle, right: True}) == 4
+end
+
+// FILE: nomi.toml
+[package]
+name = "game"
+entry_points = ["main"]
+
+[dependencies]
+` + tourpackages.Entry("play") + "\n"
+	frame := "Stage{width: 400, height: 300}\nSave\nMove{x: 0, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n"
+	other := "Stage{width: 400, height: 300}\nCircle{radius: 20, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
+	// A circle that moves right two units a tick, and its frame at the tick
+	// a goal lesson compares second (tourpackages.ScreenTicks).
+	moving := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(tick * 2, 0))\nend\n"
+	at := func(x int) string {
+		return fmt.Sprintf("Stage{width: 400, height: 300}\nSave\nMove{x: %d, y: 0}\nCircle{radius: 10, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n", x)
+	}
+	start := at(0)
+	goalLater := at(2 * tourpackages.ScreenTicks)
+	// The same circle moving left, which starts right and then differs,
+	// as the sun lesson's starter does; and one that draws its first frame
+	// and returns.
+	backward := strings.Replace(moving, "tick * 2", "0 - tick * 2", 1)
+	once := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.show(picture.circle(10) |> picture.move(0, 0))\nend\n"
+	answers := runUnderNode(t, node, []probe{
+		{Name: "game", Source: game, Draw: &draw{StopAfter: 5}},
+		{Name: "picture", Still: &frame},
+		{Name: "no frame", Still: new("Stage{width: 4, height: 3}\nSquare{size: 3}")},
+		{Name: "game drawing its goal", Source: game, Draw: &draw{StopAfter: 5, Goal: &frame}},
+		{Name: "game drawing another goal", Source: game, Draw: &draw{StopAfter: 5, Goal: &other}},
+		{Name: "animation beside its moving goal", Source: moving, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: goalLater, Beside: moving}},
+		{Name: "animation moving the wrong way beside its goal", Source: backward, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: goalLater, Beside: moving}},
+		{Name: "one frame beside a moving goal", Source: once, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: goalLater, Beside: moving}},
+	})
+	if len(answers) != 8 {
+		t.Fatalf("staged wasm answered %d of 8 probes", len(answers))
+	}
+	for _, got := range []nodeAnswer{answers[0], answers[3], answers[4]} {
+		if got.Error != "" || got.Frames < 5 || !got.Drawn || !strings.Contains(got.Output, "test result: ok. 1 passed, 0 failed") {
+			t.Errorf("%s through nomiDraw: %d frames, main returned %v, output %q, error %q; want at least 5 frames, main returned, the tests' report and no error. Fix: %s",
+				got.Name, got.Frames, got.Drawn, got.Output, got.Error, rebuildInstruction)
+		}
+	}
+	if got := answers[0]; got.Compares != 0 {
+		t.Errorf("a drawing run with no goal compared %d times; want none", got.Compares)
+	}
+	// A goal lesson's run compares its first frame with the goal once,
+	// though the game runs on for more frames.
+	if got := answers[3]; got.Compares != 1 || !got.Matches || got.Difference != "" || strings.TrimSuffix(got.Frame, "\n") != strings.TrimSuffix(frame, "\n") {
+		t.Errorf("the game drawing its goal compared %d times, matching %v (%q), first frame\n%s\nwant one comparison, matching, of the first frame\n%s\nFix: %s",
+			got.Compares, got.Matches, got.Difference, got.Frame, frame, rebuildInstruction)
+	}
+	if got := answers[4]; got.Compares != 1 || got.Matches || got.Difference == "" {
+		t.Errorf("the game drawing another goal compared %d times, matching %v (%q); want one comparison, not matching, naming the difference. Fix: %s",
+			got.Compares, got.Matches, got.Difference, rebuildInstruction)
+	}
+	// A goal that moves always runs beside the reader's program, on one
+	// clock, and the run is judged against it tick by tick
+	// (stdcanvas.InStep): a match is told once the compared ticks have
+	// agreed, and a difference at the tick it shows, the run playing on.
+	if got := answers[5]; got.Error != "" || got.Compares != 1 || !got.Matches || got.Difference != "" {
+		t.Errorf("the animation beside its moving goal compared %d times, matching %v (%q), error %q; want one comparison, matching. Fix: %s",
+			got.Compares, got.Matches, got.Difference, got.Error, rebuildInstruction)
+	}
+	wrongWay := stdcanvas.StartsRight + "a shape is in a different place."
+	if got := answers[6]; got.Error != "" || got.Compares != 1 || got.Matches || got.Difference != wrongWay ||
+		got.Tick != 1 || len(got.Held) != 0 {
+		t.Errorf("the animation moving the wrong way beside its goal compared %d times, matching %v (%q) at tick %d, held at %v, error %q; want one comparison, not matching, %q at tick 1, the first tick that differs, and neither picture held. Fix: %s",
+			got.Compares, got.Matches, got.Difference, got.Tick, got.Held, got.Error, wrongWay, rebuildInstruction)
+	}
+	if got := answers[7]; got.Error != "" || got.Compares != 1 || got.Matches || got.Difference != stdcanvas.StopsMoving || got.Tick != tourpackages.ScreenTicks {
+		t.Errorf("one frame beside a moving goal compared %d times, matching %v (%q) at tick %d, error %q; want one comparison, not matching, %q at tick %d. Fix: %s",
+			got.Compares, got.Matches, got.Difference, got.Tick, got.Error, stdcanvas.StopsMoving, tourpackages.ScreenTicks, rebuildInstruction)
+	}
+	if got := answers[1]; got.Error != "" || !strings.Contains(got.Output, "arc") || !strings.Contains(got.Output, "fill") {
+		t.Errorf("nomiStill drew the calls\n%s\nerror %q; want an arc filled. Fix: %s", got.Output, got.Error, rebuildInstruction)
+	}
+	if got := answers[2]; got.Error != `line 2: "Square" is no step` {
+		t.Errorf("nomiStill answers %q for a text that is no frame", got.Error)
+	}
+}
+
 // TestTourWasmHoversAcrossTabs asks the staged wasm for hover in a tab of a
 // multi-file tour block, as run-worker.js does (nomiHoverIn): the call
 // `cart.cart_count(n)` in main.nomi answers the message's signature and
@@ -847,10 +1033,117 @@ func TestTourWasmHoversAcrossTabs(t *testing.T) {
 	}
 }
 
+// TestTourWasmCompletesInATab asks the staged wasm for completion with the
+// arguments run-worker.js passes for an op "complete" message
+// (nomiCompleteIn(source, file, line, col), line and col 1-based, col in
+// UTF-16 units): in a block of main.nomi and a nomi.toml that names play,
+// on text being typed that does not parse, from a cold start; and in a
+// single-file editor's one file, stitched as main.nomi with no nomi.toml.
+// Each item's from and to are 0-based offsets into the cursor's line.
+func TestTourWasmCompletesInATab(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; loads a 25MB wasm under node; -short")
+	}
+	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
+		return
+	}
+	node, err := exec.LookPath("node")
+	if err != nil {
+		if os.Getenv(requireEnv) == "1" {
+			t.Fatalf("node is not on PATH (%s=1 makes this a failure)", requireEnv)
+		}
+		t.Skip("node is not on PATH")
+	}
+	const toml = "// FILE: nomi.toml\n[package]\nname = \"picture\"\nentry_points = [\"main\"]\n\n[dependencies]\nplay = { dir = \"tour_packages/play\" }\n"
+	typing := func(line string) string {
+		return "// FILE: main.nomi\nimport\n    std::picture\n    play\nend\n\nfn main()\n    radius = 40\n" + line + "\nend\n\n" + toml
+	}
+	type complete struct {
+		File string `json:"file"`
+		Line int    `json:"line"`
+		Col  int    `json:"col"`
+	}
+	type probe struct {
+		Name     string   `json:"name"`
+		Source   string   `json:"source"`
+		Complete complete `json:"complete"`
+	}
+	// The cursor ends line 8 of main.nomi in each.
+	lineOf := func(s string) complete { return complete{"main.nomi", 8, len(s) + 1} }
+	probes := []probe{
+		{"cold play.", typing("    play."), lineOf("    play.")},
+		{"play.ga", typing("    play.ga"), lineOf("    play.ga")},
+		{"a fill's color", typing("    picture.circle(radius) |> picture.fill(."), lineOf("    picture.circle(radius) |> picture.fill(.")},
+		{"a local", typing("    picture.circle(rad"), lineOf("    picture.circle(rad")},
+		{"single file", "// FILE: main.nomi\nfn main()\n    total = 3\n    to\nend\n", complete{"main.nomi", 3, 7}},
+	}
+	answers := runUnderNode(t, node, probes)
+	if len(answers) != len(probes) {
+		t.Fatalf("staged wasm answered %d of %d completions", len(answers), len(probes))
+	}
+	type item struct {
+		Label, Kind, Detail, Doc, Insert string
+		From, To                         int
+	}
+	decoded := make([]struct {
+		Items []item
+		Cut   bool
+	}, len(answers))
+	for i, a := range answers {
+		if err := json.Unmarshal([]byte(a.Output), &decoded[i]); err != nil {
+			t.Fatalf("%s: nomiCompleteIn answered %q, not JSON (%v). Fix: %s", a.Name, a.Output, err, rebuildInstruction)
+		}
+		t.Logf("%s: %d items, cut %v, %.0f ms", a.Name, len(decoded[i].Items), decoded[i].Cut, a.Ms)
+	}
+	want := []struct {
+		label      string
+		from, to   int
+		kind       string
+		notOffered string
+	}{
+		{"game", 9, 9, "function", "Add"},
+		{"game", 9, 11, "function", "near"},
+		{"Yellow", len("    picture.circle(radius) |> picture.fill(."), len("    picture.circle(radius) |> picture.fill(."), "variant", "circle"},
+		{"radius", len("    picture.circle("), len("    picture.circle(rad"), "local", "main"},
+		{"total", 4, 6, "local", "main"},
+	}
+	for i, w := range want {
+		got := decoded[i]
+		if len(got.Items) == 0 {
+			t.Errorf("%s: no items. Fix: %s", answers[i].Name, rebuildInstruction)
+			continue
+		}
+		for _, it := range got.Items {
+			if it.From != w.from || it.To != w.to || it.Kind == "" {
+				t.Errorf("%s: %q (%s) replaces %d to %d; want %d to %d", answers[i].Name, it.Label, it.Kind, it.From, it.To, w.from, w.to)
+				break
+			}
+			if w.notOffered != "" && it.Label == w.notOffered {
+				t.Errorf("%s: offers %q", answers[i].Name, it.Label)
+			}
+		}
+		if w.label == "" {
+			continue
+		}
+		found := false
+		for _, it := range got.Items {
+			if it.Label == w.label {
+				found = true
+				if it.Kind != w.kind {
+					t.Errorf("%s: %q is a %q; want a %q", answers[i].Name, it.Label, it.Kind, w.kind)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("%s: no %q among %d items. Fix: %s", answers[i].Name, w.label, len(got.Items), rebuildInstruction)
+		}
+	}
+}
+
 // TestTourWasmRunsTheSqliteDriversTests runs the sqlite driver module's own
 // test file (sqlite_test.nomi: std/sql/testing's conformance suite, every
 // value read back, the constraint names) through the staged wasm, as the
-// page runs a block that imports sqlite: the driver's SQLite engine, a
+// page runs a block whose nomi.toml names sqlite: the driver's SQLite engine, a
 // WebAssembly module, run on Node's own engine by the browser build's
 // std::wasm, over the page's in-memory files. cmd/nomi's TestLibModules
 // runs the same file (lib/sql/sqlite/sqlite_test.nomi) natively, so the two
@@ -886,7 +1179,10 @@ func TestTourWasmRunsTheSqliteDriversTests(t *testing.T) {
 		Name   string `json:"name"`
 		Source string `json:"source"`
 	}
-	answers := runUnderNode(t, node, []probe{{Name: "sqlite_test.nomi", Source: string(text)}})
+	// The test file in a project whose nomi.toml names the driver, as a
+	// block does.
+	source := "// FILE: sqlite_test.nomi\n" + string(text) + "\n// FILE: nomi.toml\n[package]\nname = \"driver_tests\"\n\n[dependencies]\n" + tourpackages.Entry("sqlite") + "\n"
+	answers := runUnderNode(t, node, []probe{{Name: "sqlite_test.nomi", Source: source}})
 	if len(answers) != 1 {
 		t.Fatalf("staged wasm answered %d of 1 blocks", len(answers))
 	}
@@ -929,6 +1225,10 @@ type tourBlock struct {
 	name     string
 	block    doctest.Block
 	hasTests bool
+	// goal is a goal lesson's goal, the first frame its solution's expect
+	// block records, as text; "" for any other block. later is the goal's
+	// later frame, "" for a goal that stands still.
+	goal, later string
 }
 
 // tourRunBlocks enumerates the same population TestTourDoctests does, with the
@@ -975,10 +1275,18 @@ func tourRunBlocks(t *testing.T) []tourBlock {
 			if err != nil {
 				t.Fatalf("SourceContainsTests failed for %s:L%d: %v", chapter, b.Line, err)
 			}
+			goal, later := "", ""
+			if solution := lessonSolution(string(data), b); b.HasInfo(doctest.InfoLesson) && !hasTests && solution != nil {
+				if _, first, moved, ok := doctest.SplitFrame(solution.Expected); ok {
+					goal, later = strings.Join(first, "\n"), strings.Join(moved, "\n")
+				}
+			}
 			out = append(out, tourBlock{
 				name:     fmt.Sprintf("%s:L%d", filepath.Base(chapter), b.Line),
 				block:    b,
 				hasTests: hasTests,
+				goal:     goal,
+				later:    later,
 			})
 		}
 	}
@@ -996,6 +1304,24 @@ type nodeAnswer struct {
 	// faster of two runs when the first took longer than the probe's
 	// retryOverMs.
 	Ms float64 `json:"ms"`
+	// Frames is how many frames a drawing probe's program presented, Drawn
+	// whether its main returned before its end, and Calls how many calls
+	// its frames made on the context.
+	Frames int  `json:"frames"`
+	Drawn  bool `json:"drawn"`
+	Calls  int  `json:"calls"`
+	// Frame, Matches and Difference are a "frame" run's first frame and
+	// how it compares with the probe's goal, or what a drawing run with a
+	// goal told its compared, which it called Compares times.
+	Compares   int    `json:"compares"`
+	Frame      string `json:"frame"`
+	Matches    bool   `json:"matches"`
+	Difference string `json:"difference"`
+	// Tick is the tick whose frames a drawing run's comparison says
+	// differ, and Held the tick each of its pictures drew last after the
+	// probe sought them there, -1 for one that drew none.
+	Tick int   `json:"tick"`
+	Held []int `json:"held"`
 }
 
 // runUnderNode loads the staged bundle in one node process and calls its
@@ -1089,23 +1415,128 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
   // own time is no more than either.
   let lastRunMs = 0;
   const run = globalThis.nomiRun;
-  globalThis.nomiRun = (source) => {
+  globalThis.nomiRun = (source, mode, goal, later) => {
     const wall = performance.now();
     const cpu = process.cpuUsage();
-    const r = run(source);
+    const r = run(source, mode, goal, later);
     const used = process.cpuUsage(cpu);
     lastRunMs = Math.min(performance.now() - wall, (used.user + used.system) / 1000);
     return r;
   };
   for (const p of probes) {
-    answers.push(answer(p));
+    answers.push(await answer(p));
+  }
+  // A 2D context that records the name of each method called on it, on a
+  // canvas 400 by 300 pixels: Node has no canvas.
+  function fakeContext(calls) {
+    const canvas = { width: 400, height: 300 };
+    return new Proxy({}, {
+      get: (_, name) => (name === "canvas" ? canvas : () => calls.push(String(name))),
+      set: () => true,
+    });
+  }
+  // A block that draws, run as run-worker.js runs one (nomiDraw, a "draw"
+  // message's pictures): the probe's program, and with p.draw.beside the
+  // goal's program on a second picture on the same clock, as a goal
+  // lesson whose goal moves runs them. It stops the pictures after the
+  // probe's program draws p.draw.stopAfter frames and answers when every
+  // picture's run reports its end. A run with a partner that compares and
+  // differs is sought to the comparison's tick, both pictures, as the page
+  // does, and stopped once both have drawn that tick, which held reports.
+  function drawn(p) {
+    return new Promise((resolve) => {
+      const calls = [];
+      let frames = 0;
+      let mainReturned = false;
+      let events = [];
+      let compares = 0;
+      let compared = {};
+      let result = null;
+      let seekTo = -1;
+      const held = [];
+      const ends = [];
+      let safeguard = null;
+      // A picture's functions are released with its end.
+      const stop = () => events.forEach((e, i) => e && !ends[i] && e.stop());
+      const ended = (i) => {
+        ends[i] = true;
+        if (result && pictures.every((_, j) => ends[j])) {
+          clearTimeout(safeguard);
+          resolve(result);
+        }
+      };
+      const shown = (i, tick) => {
+        if (seekTo < 0) return;
+        held[i] = tick;
+        if (pictures.every((_, j) => held[j] === seekTo)) stop();
+      };
+      const pictures = [{
+        source: p.source, context: fakeContext(calls), goal: p.draw.goal, later: p.draw.later || "",
+        page: {
+          presented(tick) {
+            frames++;
+            shown(0, tick);
+            if (seekTo < 0 && frames >= p.draw.stopAfter) stop();
+          },
+          drawn() {
+            mainReturned = true;
+          },
+          compared(c) {
+            compares++;
+            compared = { frame: c.frame, matches: c.matches, difference: c.difference, tick: c.tick };
+            if (!c.matches && pictures.length > 1) {
+              // The worker posts the comparison, and the page's seek comes
+              // back in a later message.
+              setTimeout(() => {
+                seekTo = c.tick;
+                events.forEach((e, i) => e && !ends[i] && e.seek(c.tick));
+                // A safeguard, so a seek that never draws its tick fails
+                // the probe instead of hanging it.
+                safeguard = setTimeout(stop, 10000);
+              }, 0);
+            }
+          },
+          done(r) {
+            result = {
+              name: p.name, output: r.output, error: r.error, stage: r.stage || "", frames, drawn: mainReturned, calls: calls.length,
+              compares, frame: compared.frame || "", matches: !!compared.matches, difference: compared.difference || "",
+              tick: compared.tick || 0, held: held.map((t) => (t === undefined ? -1 : t)),
+            };
+            stop();
+            ended(0);
+          },
+        },
+      }];
+      if (p.draw.beside) {
+        pictures.push({
+          source: p.draw.beside, context: fakeContext([]),
+          page: { presented(tick) { shown(1, tick); }, drawn() {}, compared() {}, done() { ended(1); } },
+        });
+      }
+      events = globalThis.nomiDraw(pictures) || [];
+      if (frames >= p.draw.stopAfter) stop();
+    });
   }
   function answer(p) {
     try {
+      if (p.draw) return drawn(p);
+      if (p.still !== undefined) {
+        // A recorded frame, drawn as the page draws a block's picture.
+        const calls = [];
+        const error = globalThis.nomiStill(fakeContext(calls), p.still);
+        return { name: p.name, output: calls.join("\n"), error };
+      }
       if (p.hover) {
         // A hover probe, as run-worker.js asks for one in a multi-file tab.
         const md = globalThis.nomiHoverIn(p.source, p.hover.file, p.hover.line, p.hover.col);
         return { name: p.name, output: md, error: "" };
+      }
+      if (p.complete) {
+        // A completion probe, with the arguments run-worker.js passes for
+        // an op "complete" message; ms is the call's wall time.
+        const start = performance.now();
+        const json = globalThis.nomiCompleteIn(p.source, p.complete.file, p.complete.line, p.complete.col);
+        return { name: p.name, output: json, error: "", ms: performance.now() - start };
       }
       if (p.module) {
         // A stdlib reference editor, as run-worker.js runs one.
@@ -1126,13 +1557,16 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
       // worker answers the semantic tokens, after any tools have run. A run
       // over retryOverMs runs again and the faster time counts, so one
       // stall does not fail the block.
-      const r = globalThis.nomiRun(source);
+      const r = globalThis.nomiRun(source, p.mode || "", p.goal || "", p.later || "");
       let ms = lastRunMs;
       if (p.retryOverMs && ms > p.retryOverMs) {
-        globalThis.nomiRun(source);
+        globalThis.nomiRun(source, p.mode || "", p.goal || "", p.later || "");
         ms = Math.min(ms, lastRunMs);
       }
-      return { name: p.name, output: r.stage === "compile" ? "" : printed + r.output, error: r.error, stage: r.stage || "", ms };
+      return {
+        name: p.name, output: r.stage === "compile" ? "" : printed + r.output, error: r.error, stage: r.stage || "", ms,
+        frame: r.frame || "", matches: !!r.matches, difference: r.difference || "",
+      };
     } catch (err) {
       return { name: p.name, output: "", error: "host threw: " + String(err) };
     }

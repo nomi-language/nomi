@@ -346,10 +346,16 @@
 // by the same rule (pipeHeadExpected). A type parameter the result holds
 // at an invariant position (spec §5 *Covariant conversion*) takes the seed
 // ahead of every argument, since a type argument there never converts
-// (exactParams). The call is recorded at the instance the arguments
+// (exactParams). An argument whose value proves the subtype the seed
+// gives its slot, by its range or by holding something, is that subtype,
+// as a value is where the subtype is expected with no call between
+// (provenSeededSlot): `Some(n)` where an Option<Port> is expected, with n
+// checked to be 1 to 65535. The seed is solved for that whenever the
+// expected type holds a subtype, and handed to the arguments only as
+// above. The call is recorded at the instance the arguments
 // solved, and its result meets the expected type as any value does: a
 // Coercion record at the call where it enters an interface, an IterViews
-// record where an Iter is relabelled, a Conversions record where it
+// record where an Iter is relabeled, a Conversions record where it
 // converts below its top. The rules and their reasons are in
 // expected_seed.go. An interface's function called through the interface
 // is a generic call in `self` even where its signature names no `self`
@@ -362,13 +368,12 @@
 // stage takes through the same function: the callee's type (callCallee,
 // which makes an open inference variable a function of the arguments, the
 // piped value counted), std/testing's `check` under any name it is
-// imported as (checkTestingCheckCall), an opaque
-// enum's variant (checkOpaqueEnumVariantCall), the function a
+// imported as (checkTestingCheckCall), the function a
 // function-wrapping distinct value calls (calledFunction), a callee that
 // is no function or a variant with no payload (checkCallOfNoFunction), a
 // positional variant's named payload (rejectNamedVariantArgs), a bare
 // interface function's name (rejectBareNameDispatch), an interface
-// method's specialisation (specializeInterfaceMethod, from the piped
+// method's specialization (specializeInterfaceMethod, from the piped
 // value's type) and impl selection (selectCallImpl). A constructor's call
 // form, a type name and an operator interface's function have a piped
 // sibling of the direct call's check (checkPipedVariantCtor,
@@ -396,7 +401,18 @@
 // other declared function its own; for a function value none, since a
 // value is never generic. A wrong count or a name that is no type is
 // reported there once, and the call then has no type. A construction's
-// argument is checked against the instance its type arguments name.
+// argument is checked against the instance its type arguments name. With
+// none written, a generic distinct type's or subtype's call form builds
+// the instance its position expects, where that is an instance of the
+// type with every argument decided, as an unnamed literal there does, and
+// otherwise its argument solves fresh type variables (freshDistinct). An
+// argument that names a type parameter of the declaration being checked is
+// decided, since it is one type inside that declaration (`Ids<T>` in `fn
+// f<T>`), and one that names a callee's parameter is not
+// (containsForeignTypeParam). A
+// generic distinct type's named literal builds that instance the same way
+// (distinctTarget, given the type the literal's position expects), the
+// empty map `Kvs{}` among them.
 //
 // A function of an interface impl block may name every type parameter of
 // the block in its body, whatever its signature names, since a call
@@ -740,7 +756,8 @@
 // type its derived one;
 // else OperatorStructural where the receiver's shape answers it (a
 // tuple, an anonymous struct, a collection with no block, a function
-// value: shapeUse) or the receiver is a declared type with no block of
+// value, and a subtype of one, whose value is its base's: shapeUse) or
+// the receiver is a declared type with no block of
 // the interface that meets it all the same (the Equatable and Hashable
 // of a type with no impl of its own, the Debug of a type with no written
 // or derived one, a struct's Struct: noImplUse); OperatorDispatched on an
@@ -780,7 +797,21 @@
 // with the type parameters the interface's declaration lists, which the
 // demand carries (Recording.IfaceTypeParams, filled by RecordManifest),
 // so the report over stored facts says `impl Scale<N> for Other` with no
-// declaration at hand. The call's dispatch record
+// declaration at hand. Every help that offers a derive writes it through
+// deriveOrImplHelp, and says where the fix goes by one answer,
+// FileAnalysis.declaredElsewhere: a derive stands in the file that declares
+// its type, so for a type another file of the package declares the help
+// names that file, and for a type another package declares (std's, a
+// dependency's) under an interface this package does not declare either,
+// it offers no derive and no impl block, only who can write the impl and a
+// wrapper of the reader's own (ownerOnlyHelp). Who can is the orphan
+// rule's answer from the two packages, one function for every help
+// (implWriters): this package when it declares the type or the interface,
+// else the package that declares both, the other package when one of the
+// two is std's, and either of two dependencies that each declare one. A
+// bound's help reads the two packages from its types, and a missing-impl
+// report reads what the demand carries (Recording.TypeFile, TypePackage and
+// IfacePackage, filled by RecordManifest). The call's dispatch record
 // (attachDispatchImpl) takes only an impl of that declaration. A demand
 // that knows the interface only by a name the prelude reserves (an
 // operator's, an interpolation's Display) asks for any interface of the
@@ -863,7 +894,7 @@
 // Contains is the test's error at the collection, and the demand of one
 // with an impl names the `in` there (recordInterfaceSelf).
 // A check classifies the calls it recorded (settleCallees), so a test
-// checked against a file afterwards (CheckAddedTest), whose copy shares
+// checked against a file afterward (CheckAddedTest), whose copy shares
 // the file's records, leaves them as the file's check made them: a `fn`
 // declared inside one of the file's bodies stays a function value.
 // One function follows a callee back to the function behind it
@@ -1542,10 +1573,29 @@
 // destructuring statement (`(a, _) = v`, `{x:, y: b} = v`, `JobId(n) =
 // job`) is a PatternBinding of that pattern, held to the same rules and
 // given the same messages as `case v { (a, _) -> ... }`. A
-// pattern whose head names a type (`Point{x, y}`, `JobId(n)`, `self(n)`)
-// needs no record of the declaration beside it: the checker
-// requires the head to name the value's own type, so the type is the
-// declaration. A head that names a variant (`Some`, `Shape.Circle`,
+// pattern whose head names a struct or a distinct type (`Point{x, y}`,
+// `JobId(n)`, `self(n)`) needs no record of the declaration beside it: the
+// checker requires the head to name the value's own type, so the type is
+// the declaration. A head that names a subtype (`Even(e)`, spec §4
+// *Subtype patterns*; subtype_pattern.go) names a subtype of the value's
+// base, which the value's type may not be: subtypePatternOf answers the
+// subtype at the value's type arguments and whether the pattern tests its
+// rules, which it does unless the value's type is the subtype or below it,
+// and checkPattern records the answer in FileAnalysis.SubtypePatterns.
+// Either way the pattern matches its payload against the same value, as
+// the subtype met with the value's type (checkSubtypePattern, subtypeMeet):
+// the value's own type where it is the subtype already. A subtype of a
+// collection named in front of a bracket or brace pattern, `Short[a, ..]`
+// or `Scores{k => v}`, and a subtype of a struct named in front of a brace
+// pattern, `Right{x:, y:}`, is the same pattern over the unnamed one, with
+// the same record (subtypePatternHead, checkSubtypeHead). Every pattern but a
+// name, `_`, `as`, `or` and a subtype's own takes the value apart, and
+// takes a value of a subtype apart as its base's: checkPattern checks it
+// against the base (SubtypeBase), the coverage matrix splits a column of
+// a subtype into its base's constructors (uncoveredValue), and a field
+// read, a field accessor and a struct update read the base the same way
+// (fieldTypeFromObject, accessorReadable, checkStructUpdateLit). A head
+// that names a variant (`Some`, `Shape.Circle`,
 // `.Rect`, an aliased `I[x, ..]`) records the variant's declared name in
 // FileAnalysis.PatternVariants, keyed by the head, the type expression
 // TypeExprTypes leaves out; keyed so, a copy of the pattern that keeps
@@ -1561,9 +1611,19 @@
 // FileAnalysis.IrrefutablePatterns: `(a, _)`, `Point{x:, y:}`, `Unit`, a
 // marker's name, `Port(n)` over a Port and `.L(n) or .R(n)` over a
 // two-variant enum always match; `80` over a Port does not, since a
-// literal over a subtype is the test it is over the base. The rules read
+// literal over a subtype is the test it is over the base, and neither does
+// a pattern that tests a subtype, which covers only the values that pass
+// (patternTestsSubtype: the matrix reads SubtypePatterns, and before a
+// `case`'s arms are checked asks subtypePatternOf of the column's type).
+// A subtype's pattern that tests nothing covers what its payload covers in
+// the same column (firstColumn), so `Port(80)` over a Port is the test `80`
+// is. The rules read
 // that record: a binding with no `else` must always match, and a binding
-// with one, an `if` pattern and an `is` pattern must be able to fail. A
+// with one, an `if` pattern and an `is` pattern must be able to fail. Each
+// of them reads it through patternVerdict, which checks the pattern and
+// answers no verdict for one with an error of its own: `if Other{x:, y:} =
+// p` over a Point is the mismatch alone, since what the pattern matches is
+// not settled until the error is fixed. A
 // parameter's pattern is held to checkParamPatternRefutable, the
 // parameter rule, which is stricter: a list pattern is refused there
 // whatever it matches. What a binding's `else` may fall back to, the
@@ -1574,7 +1634,9 @@
 //
 // [VerifyElaboration] holds every pattern node to a PatternTypes record
 // and an IrrefutablePatterns record, every variant-naming head to a
-// PatternVariants record, and every binding with an `else` to a
+// PatternVariants record, every `Name(...)` pattern that can only name a
+// subtype, over the base of the value's type, to a SubtypePatterns record,
+// and every binding with an `else` to a
 // BindingFallbacks record, apart from the `_` arm of a `case` with no
 // subject, which matches no value; a literal pattern is a value of its own
 // type and is not held. Nothing is recorded about how a pattern is
@@ -1667,7 +1729,10 @@
 // checkedDistinctOf answers both. Neither converts to anything; each
 // enters only through a literal, `try_from` or `unchecked`
 // (checkedCtorArg), and its literal's checks are its inner type's then
-// its own rule (SubtypeChecks). A subtype needs a rule anywhere in its
+// its own rule (SubtypeChecks). An interface default that builds its
+// implementor with `self(x)` checks no rule, so it is not such a type's:
+// the impl writes the function (selfDefaultRefusal, the rule that
+// withholds a default from an opaque type outside its file). A subtype needs a rule anywhere in its
 // chain, and one of a single parent needs its own
 // (checkSubtypeHasARule): otherwise it is its parent under another name,
 // which is a typealias.
@@ -1679,7 +1744,10 @@
 // intersection among them, has exactly its parents' values, so a value
 // converts into it when it converts to every parent (intoRulelessSubtype,
 // beside the widening up in unify.go and subtypeWidensTo); this is the one
-// conversion down. checkIntersections reports an interface beside
+// conversion down. A parent a value's type does not reach it may reach by
+// its range or by holding something, so provenSubtype asks the same
+// function with itself as the way to a parent: an Even whose range is 1
+// to 65535 is an `Even and Port`. checkIntersections reports an interface beside
 // subtypes that their base does not implement.
 //
 // A generic typealias is an AliasTemplate in the registry: a use
@@ -1761,7 +1829,7 @@
 // them for the parameter of a callback a std Iter function passes them
 // to (element_ranges.go: noted with its source as the call is checked,
 // seeded when the callback is; a callback whose parameter is a subtype
-// that range proves takes the type the position passes, by one judgement
+// that range proves takes the type the position passes, by one judgment
 // for a lambda's annotated parameter, a partial capture's slot and a
 // function passed by name, elemProves). As each expression is checked,
 // rangeTyped records its range and types it as the narrowest std numeric
@@ -1818,19 +1886,61 @@
 // A condition narrows a parameter or local binding in the code it guards
 // (spec §4 *Narrowing*; subtype_narrowing.go): condFacts reads
 // comparisons with a constant (an expression whose range is one value),
-// `Iter.is_empty` and comparisons with an empty literal, through `not`,
-// `and` and `or`, into a range or non-emptiness per binding, and
-// narrowSubtypes meets the binding's range with it in checker.symRanges
-// and records the subtype the range proves in checker.narrowed, which
-// every read of the binding takes (checkIdent), so ExprTypes, hover and
-// the IR builder see it. The regions are the branches of an `if`, the
-// right operand of `and` and `or`, a `case` arm's body after its guard or,
-// in a case with no subject, after its condition and the earlier ones,
-// and the rest of a block after an `if` that leaves or an assertion
-// (factsAfter). The same map holds a case arm's `embeds` narrowing
+// `Iter.is_empty`, comparisons with a literal that says whether the
+// binding is empty, `x is P`, which is what P proves of x
+// (patternFacts), and a call of a function that is a subtype's rule,
+// which proves each subtype with that rule whose parents the binding's
+// type gives (ruleCallFacts, subtype_rule_call.go: the function is the
+// callee's declaration, and a subtype's rule the function its `when`
+// names in its file's scope), through `not`, `and` and `or`, into a
+// range, non-emptiness or a subtype per binding, and narrowSubtypes meets the binding's range
+// with it in checker.symRanges and records the subtype the range proves
+// in checker.narrowed, which every read of the binding takes
+// (checkIdent), so ExprTypes, hover and the IR builder see it. A pattern
+// matched against a value that is a binding is the check it makes of it,
+// a literal `subject == k` and a pattern only a value that holds
+// something matches `subject != []`, and patternFacts makes its facts
+// with the functions condFacts makes a comparison's with (comparedFact,
+// holdsFact). A pattern that tests a subtype's rules (SubtypePatterns)
+// proves the subject is that subtype where it matched, a third kind of
+// fact beside a range and holding something (subtypeFact.is), which
+// narrowedSubtype meets with the binding's type (subtypeMeet: the subtype,
+// or its intersection with another the binding is already) and with the
+// range the subtype states; where it did not match it proves the other
+// side of a subtype whose rules are one range with one range outside it
+// (subtypeFacts, outside). Two facts of one binding meet
+// (mergeSubtypeFacts): ranges as the values in both, subtypes as their
+// intersection. patternFacts answers for every place a pattern can fail: a
+// `case` arm and an arm
+// of a binding's `else` (armFacts), `if Pattern = value` (ifProves), and a
+// binding with `else` and `assert Pattern = value` for the rest of their
+// block (factsAfter). A name `P as name` binds is a binding of the value P
+// matched, so checkAsPattern, the one place that types it, gives it what
+// P proves for as long as it lives (bindFacts: its type is the subtype,
+// and its range is kept as bindRange keeps a value's), at any depth and
+// at every pattern site, except in an alternative of an `or` pattern,
+// where the name is the other alternatives' too; a name for an arm's
+// whole pattern also takes what the earlier arms prove of the subject.
+// The regions are the branches of an `if`, the right operand
+// of `and` and `or`, a `case` arm's guard and body, where its pattern
+// matched, or in a case with no subject its condition is true, and no
+// earlier unguarded arm's did (armFacts), the body after the guard, the
+// `else` of a binding, and the rest of a block after an `if`
+// that leaves, an assertion or a binding with `else` (factsAfter). An arm
+// of a `case` and an arm of a binding's `else` are checked by one
+// function, checkArm, the binding's pattern counting as an earlier arm
+// that did not match: its pattern, its facts, the `embeds` narrowing of
+// the subject's name, its guard, and its body where the guard is true. The
+// same map holds a case arm's `embeds` narrowing
 // (narrowing.go), which the IR builder lowers as a projection; a subtype
 // narrowing is a static fact, since the value is its base at run time. A
-// binding of a user's subtype keeps its type, though its range narrows.
+// binding of a user's subtype keeps its type, though its range narrows,
+// and one of a user's subtype of a collection or String keeps its type and
+// holds something (mayHoldNothing: holdsFact makes the fact of it,
+// narrowedSubtype keeps it as the nonEmpty fact bindRange keeps for a
+// binding with no type written, and provenNonEmpty converts the read to
+// the std non-empty subtype of its base where one is expected, alone or
+// as a member of an intersection).
 //
 // Every parent
 // reaches one base (checkSubtypeParents), so SubtypeBase follows
@@ -1908,16 +2018,110 @@
 //     fields are literals, or a collection literal whose elements are,
 //     through nested collection and tuple literals, where a subtype of
 //     a collection, or of a subtype of one, is expected or as the
-//     argument of the call form, or a range literal whose endpoints are
+//     argument of the call form, a tuple literal whose elements are
+//     literals where a subtype of a tuple is expected
+//     (checkTupleSubtypeLit), or a range literal whose endpoints are
 //     literals where a subtype of Range is expected (checkRangeLit)
-//     (checkCollectionSubtypeLit, literalInnerOf, subtypeCtorArg).
+//     (checkCollectionSubtypeLit, subtypeBaseOf, subtypeCtorArg). The
+//     call form of a type over a tuple also takes the tuple's elements
+//     (checkTupleDistinctArgs), and where the type is a subtype or has a
+//     rule in its chain they are the parts of that literal: the one
+//     check, checkLiteralRule, records the literal or reports its first
+//     part that is no literal, for a literal and for the call alike.
+//     What a literal is has one definition, nonLiteralPart, which every
+//     position reads for the whole literal and for each part: a scalar
+//     literal (subtypeLiteral), a collection, tuple, range or struct
+//     literal of literals, a variant of an enum on literals (namesVariant),
+//     and the call form of a `type` or a subtype on literals
+//     (`[UserId(1)]`, `{UserId(1) => Pair(1, "x")}`, `[Point{x: 1}]`,
+//     `[.Dot, Shape.Circle(1.0)]`, a validated struct's `low: UserId(1)`).
+//     A `type` with a rule in its chain over a collection has the
+//     literals a plain one has, the named `Ids[1, 2]` and `Kvs{}` and the
+//     unnamed literal where the type is expected, each written as the
+//     base at the end of what the type wraps (subtypeBaseOf), and the
+//     same check records or refuses each (checkCollectionSubtypeLit), so
+//     no literal builds one unchecked.
 //     A literal headed by a collection's name (`Vector[x]`, `Set[x]`)
 //     builds a subtype of that collection as the unnamed one does
-//     (shapeHeadSubtype). A literal of NonEmptyList, NonEmptyVector,
-//     NonEmptySet or NonEmptyMap themselves needs no literal parts when
-//     it writes an element or spreads a value that holds something
-//     (literalHoldsSomething): its shape proves the rule, so it is not
-//     recorded and no rule runs on it. Otherwise the rule is
+//     (shapeHeadSubtype). One headed by the subtype's own name
+//     (`Short[x]`, `Scores{k => v}`) is the unnamed literal where the
+//     subtype is expected, since a subtype adds no type for a named
+//     literal to build (subtypeHead), and `Scores{}` is the empty map
+//     as a Scores (checkEmptyNamedMap).
+//     A subtype of a `type` (distinctBaseOf) is written as that type's
+//     literal. What its elements build is what the type's build
+//     (literalShapeOf), where its `try_from` reads the type
+//     (subtypeBaseOf): the unnamed literal where it is expected, its own
+//     name in front of the brackets or braces and its call form on the
+//     tuple's elements each build the type's value as the subtype
+//     (seqKindExpected, namedHead, checkTupleDistinctArgs). The type's
+//     own named literal and its call form on literals (`Ids[1, 2]`,
+//     `Ids([1, 2])`, `UserId(5)`, `Pair(1, "x")`) are the subtype's
+//     literal where the subtype is expected (writesBaseLiteral), checked
+//     as the type and then recorded as the subtype by the function that
+//     does so for a number or a string (checkSubtypeLiteral). Each is
+//     recorded once, against the type's checks and then the subtype's
+//     (literalChecks), in place of the record the type's own check made.
+//     The call form of a `type` with a rule in its chain over another
+//     `type` takes that type's literal the same way (literalTypeOf,
+//     checkedCtorArg): `Outer(Inner(5))`, `Tight(Ordered(1, 2))`,
+//     `B(Few([1]))`. Its record holds the checks of every type the
+//     literal builds on the way, the innermost first, so a `type` over a
+//     subtype of a validated type keeps that type's rule.
+//     A literal headed by the name of a subtype below what the call form
+//     builds from, `B(One[1])` with One a subtype of Few, says it is that
+//     subtype: its own check recorded it as one, and the record that
+//     replaces that one keeps each rule of it the new checks do not hold,
+//     as a step of the subtype named (recordSubtypeChecks, SubtypeStep.Of),
+//     so no outer form drops a rule the literal names. The subtype's call
+//     form on a literal is the same literal in its other spelling
+//     (literalNames reads the name of either): `B(One([1]))` and
+//     `Percent(Small(5))` take the path the named literal takes
+//     (checkedCtorArg), and the record the subtype's call form made of its
+//     argument is the one replaced (checkSubtypeLiteralAs), so each rule is
+//     checked once.
+//     A subtype of a struct is written as the struct's literal, and a
+//     subtype of an enum as one of the enum's variants, by the same
+//     function (writesBaseLiteral, checkSubtypeLiteral): `Point{x: 1}`
+//     and `{x: 1}` where a Right is expected, `.Circle(1.0)` and
+//     `Shape.Dot` where a Round is, and each as the argument of the call
+//     form. A struct literal headed by the subtype's own name,
+//     `Right{x: 1}`, is the unnamed one where the subtype is expected
+//     (checkStructLit), as `Short[x]` is. The struct the literal
+//     builds is recorded for the IR builder (TargetStructs), since its
+//     checked type is the subtype. A subtype of a validated struct is
+//     checked against the struct's rule first (literalChecks), by a call
+//     of the struct's `try_from` on the record of the literal's fields
+//     (subtypeCheckCall), where the subtype's own check reads the
+//     struct. That is one rule for every step (recordSubtypeChecks): the
+//     steps whose `try_from` is called by name (SubtypeStep.TryFrom) are
+//     called on one value, the one the `try_from` of the literal's own
+//     type reads (subtypeBaseOf), and a step that reads another value is
+//     a check call on the value it reads (SubtypeStep.Check). So under
+//     `subtype Sub Over` over `type Over S when ...` over `subtype S
+//     List<String> when ...`, a literal of Sub is checked by Sub's
+//     `try_from` on the Over and by a call of S's on the list. A
+//     validated struct's step names the struct literal whose fields are
+//     the record its rule is checked on (SubtypeStep.Record): the literal
+//     recorded, or, when a record on a call form replaces the struct's
+//     own, the literal that one named, so in `l: Low = Held({low: 2,
+//     high: 3})`, with `subtype Low Held` over `type Held Span when ...`,
+//     the record is on the call and Span's step names `{low: 2, high:
+//     3}`. The builder reads the record from the step and from nothing
+//     else. A literal written from parts in parentheses is the literal
+//     inside them, in a call form's argument as where a subtype is
+//     expected (checkSubtypeLiteral), so `Held(({low: 4, high: 3}))` is
+//     one record, as `Held({low: 4, high: 3})` is. A field
+//     the literal leaves out takes the struct's default,
+//     and vmhost refuses a literal whose default it cannot evaluate to
+//     the value the program builds (defaultNotConstant).
+//     A literal that would build an opaque type outside its file is
+//     refused (buildsDistinct, refuseOpaqueBase). A literal
+//     of NonEmptyList, NonEmptyVector, NonEmptySet or NonEmptyMap
+//     themselves needs no literal parts when it writes an element or
+//     spreads a value that holds something (literalHoldsSomething): its
+//     shape proves the rule, so it is not recorded and no rule runs on
+//     it. Otherwise the rule is
 //     evaluated when the program is compiled (vmhost's checkSubtypes
 //     over irbuild's SubtypeSites). A chain that reaches no base, its
 //     parent naming no type or a declaration cycle, is reported where it
@@ -1933,7 +2137,14 @@
 //     receiverOriginForReceiver takes that owner's origin from the record,
 //     so the file need bind no name to the subtype, and a type of its own
 //     by that name changes nothing; an error the call reports, a type
-//     argument that breaks a bound, is reported at the literal. Its declaration types
+//     argument that breaks a bound, is reported at the literal. A literal
+//     has one check, made where it is written, so one whose type names a
+//     type parameter of the declaration around it (`Short[]` as a
+//     `Short<T>` in `fn empty<T>`, in a generic type's rule, as the
+//     default of a generic struct's field) has no arguments to be checked
+//     at: once the file's bodies are checked and their variables solved,
+//     refuseOpenSubtypeLiterals reports each (OpenLiteralCode) and drops
+//     its record, so the builder is given none it cannot build. Its declaration types
 //     the same call with each parameter a value of its bounds' interface,
 //     which meets them whatever implements them, and again at the first
 //     witness type its bounds admit (Int, String, Float, Bool, Unit)
@@ -1954,10 +2165,116 @@
 //   - an impl or function that returns T, whose body built it one of the
 //     ways above.
 //
+// A value that is none of these is one error. The call form of a type
+// built through a check that reports an error has no type (callFormBuilt),
+// as any expression with an error of its own has none, so the position
+// that holds it, an annotation, a parameter or an outer call form, reports
+// nothing more. Every spelling of the call form reads that one rule: the
+// type's own name, prefix and piped, and a variant that embeds the type,
+// `Held.Few(xs)`, `.Few(xs)` and `xs |> Held.Few()`. A field with no
+// default that a validated struct's literal leaves out is the struct's own
+// missing field, and the literal's check (checkStructSubtypeLit) names
+// only a field left out that has a default. A part of a literal that already has an error at it is
+// not named as no literal (reportNoLiteral): the call form that refused
+// `n` in `[Small(n)]` reported it.
+//
+// A type with a rule that an enum embeds is built through the enum's name
+// by the same checks as through its own. The one argument of the call
+// form of a subtype or of a type with a rule in its chain (ruleCallForm) is
+// checked by one function, callFormArg, in every spelling: the prefix call
+// (checkDistinctCtorCall), the piped stage (checkPipedDistinctCtor), and
+// both through an enum that embeds the type (checkDistinctEmbedArgs,
+// checkPipedVariantCtor). A pipe checks its head before its stage, as the
+// stage's first argument (pipeHeadParam); the head of a stage that is such a
+// call form it leaves unchecked (stageChecksHead), since callFormArg checks
+// its argument itself, as a literal of the type or as a value already
+// checked. So `[1] |> Few()` is the literal `Few([1])` takes, and a value
+// the prefix call refuses is refused piped. What the refusal says is one
+// decision (callFormRefusal), spelled as the form was written
+// (callSpelling) and placed on the refused argument's extent, from where
+// the argument starts: in `Percent(Small(m))` with `m = 5`, where
+// `Small(m)` is admitted by its range, Percent's refusal of a computed
+// Small stands on `Small(m)`, as an argument of the wrong type does. Every
+// other error about a constructor's argument stands on its extent too: a
+// value of another type than a distinct type wraps (checkDistinctInner), a
+// record whose fields are matched by type (checkAnonStructTypeAgainstStruct),
+// a value that is no record, and a literal of another type than a subtype's
+// literal (subtypeCtorArg, checkSubtypeLiteralAs), so `name()` in
+// `Id(name())` is underlined from `name`. vmhost reports a literal that
+// breaks a rule on the extent irbuild's site gives it, so `l: Low =
+// Held({low: 4, high: 3})` is underlined from `Held`. A
+// literal's check for a part that is no literal takes an error at either
+// place, the part's own position or its start, as the part's refusal
+// (reportNoLiteral). The refusal says: a value that is of the type already, computed or a
+// literal of the type, is told that the call is not needed
+// (callFormNotNeeded), and through an enum that embeds the type that the
+// value widens, as every embedded spelling says of a value already built
+// (alreadyBuiltMessage); a literal of another type names that type; a
+// computed value names `try_from`. A subtype is no new type, so its call
+// form takes a value already of the subtype (isAlready), as the position
+// that expects the subtype does. An embedded validated struct's literal,
+// `Held.Span{...}`, `.Span{...}` and the literal of `Held.Span({...})`, is
+// checked by checkStructSubtypeLit after its fields are (checkStructVariantLit),
+// which records it for the rule or names its first field that is no
+// literal, and a record computed when the program runs, `Held.Span(r)` and
+// `r |> Held.Span()`, is the error its own call form reports
+// (validatedStructNeedsLiteral, read by structCallFormArg and
+// checkVariantRecordArg).
+//
+// A struct's call form checks its one argument itself as well, with a rule
+// or without, by one function in each spelling: structCallFormArg for the
+// struct's name, prefix (checkStructCallForm) and piped
+// (checkPipedStructCallForm), and structShapedVariantArg through an enum
+// that embeds it, prefix (checkStructShapedVariantCall) and piped
+// (checkPipedVariantCtor). The pipe leaves the head of a struct's stage
+// unchecked too (stageChecksHead), so `x |> Point()` answers as `Point(x)`:
+// `{low: 1, high: 3} |> Span()` is the literal `Span({low: 1, high: 3})`
+// takes, recorded for the rule, a record the prefix call refuses is
+// refused piped, a literal's fields are checked where they are written,
+// and a field's lambda is typed from the struct. An argument that is no
+// record is refused for its shape before the rule is asked about, so
+// `Span(5)` is the error `Point(5)` and `Amount.Span(5)` are.
+//
+// A generic type's call form is a fresh instance whose arguments its
+// argument solves (freshDistinct). A literal of a subtype below what the
+// type is built from solves them at the ancestor the type declares
+// (isAlready, read by checkSubtypeLiteralAs), so `Over(S["a"])` over `type
+// Over<T> S<T> when ...` is an Over<String>. An error at the call form
+// names the instance the program wrote: the refused value solves what it
+// can first (solveCallForm), and a type argument nothing solved is printed
+// as its parameter (typeAsWritten), so no message of the call form shows
+// an unsolved variable.
+//
 // For an opaque T the generated `try_from` and `unchecked` are
 // construction, refused outside T's file as T's call
 // form is: one rule, refuseOpaqueConstruction, answers every construction
-// form of an opaque type. A function value of either is refused where the
+// form of an opaque type. The refusal is the one error for the form it
+// refuses, whichever of its callers met it (refused_form.go): it notes the
+// construction being checked (refuseForm, from exprStack: the innermost
+// expression, or the call or pipe stage whose callee that is), and
+// endRefused, which checkNode and checkNodeExpecting run as they leave
+// every expression, drops what that form's check reported after the
+// refusal, keeps what its operands reported as expressions of their own,
+// and gives the form no type, so `Meters()`, `Span{low: 1}` and `n: Int =
+// Meters(1)` are each the refusal alone. A help that says how to build a value asks the
+// same question before it names a form (opaqueBuildHelp): outside the
+// type's file it points at the functions that file exports, and for a
+// subtype of the type, or a `type` with a rule built from it, at that
+// type's own `try_from` on a value one of them answered. Since the refusal
+// ends its form's check, no check under it asks about opacity again to
+// keep an error back. Two still ask, to keep back a record the refusal
+// does not undo: a literal given to the call form of an opaque type with a
+// rule, and a literal of an opaque validated struct, are recorded for no
+// rule, since the form builds nothing (checkedCtorArg,
+// checkStructSubtypeLit). A variant's name outside a pattern is one of
+// them, for its enum and for the type an `embeds` variant embeds: every
+// resolution of the name, in an expression or in front of a literal, asks
+// refuseOpaqueVariant, so no spelling of it (bare, qualified, dot-leading,
+// called, piped into, a function value) builds the type. A pattern is the
+// other way into the type: wherever a pattern's head resolves to a variant
+// (beside recordPatternVariant), refuseOpaqueVariantPattern refuses one
+// that takes apart what the variant embeds, an opaque type outside its
+// file, with the error the type's own pattern has there. A function value of either is refused where the
 // checker resolves `T.try_from`, and a call once its impl is chosen
 // (refuseProvidedConversionCalls), so a `T.try_from` chosen among T's
 // `TryFrom` impls is refused too. The provided `TryFrom` impl counts toward

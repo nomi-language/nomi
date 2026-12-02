@@ -19,7 +19,7 @@
 //# gives the listeners a service manager such as systemd started the
 //# program with. Dialing runs under the context in force, and a
 //# connection's reads and writes stop when the task that opened it is
-//# cancelled. std::tls runs TLS over the same `Connection`. Datagrams, UDP
+//# canceled. std::tls runs TLS over the same `Connection`. Datagrams, UDP
 //# and Unix, are std::udp's.
 
 import
@@ -137,6 +137,7 @@ impl Connection
     pub fn set_linger(conn: Connection, wait: Option<Duration>) -> Unit
         http_host.conn_linger(
             conn.handle,
+
             wait
             |> Option.map(Duration.as_seconds)
             |> Option.with_default(-1),

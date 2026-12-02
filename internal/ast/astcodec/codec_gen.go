@@ -7869,6 +7869,12 @@ func (e *Encoder) structItemComments(x *ast.ItemComments) {
 			e.structTrivia(&x.After[i13])
 		}
 	}
+	e.len(x.Parens == nil, len(x.Parens))
+	if len(x.Parens) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Parens)), len(x.Parens), "[]ast.Trivia") {
+		for i19 := range x.Parens {
+			e.structTrivia(&x.Parens[i19])
+		}
+	}
 }
 
 func (d *Decoder) structItemComments(x *ast.ItemComments) {
@@ -7915,6 +7921,21 @@ func (d *Decoder) structItemComments(x *ast.ItemComments) {
 				d.structTrivia(&x18[i15])
 			}
 			x.After = x18
+		}
+	}
+	if n20 := d.sharedLen(); n20 == 0 {
+		x.Parens = []ast.Trivia{}
+	} else if n20 > 0 {
+		if r22, fresh23 := d.ptr(); !fresh23 {
+			x.Parens = d.sharedSliceSast_Trivia(r22, n20)
+		} else {
+			d.fits(n20)
+			x24 := make([]ast.Trivia, n20)
+			d.refs = append(d.refs, x24)
+			for i21 := range x24 {
+				d.structTrivia(&x24[i21])
+			}
+			x.Parens = x24
 		}
 	}
 }
@@ -8584,4 +8605,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "66a1a922bfc8f5bb"
+const CodecDigest = "e88d48b612eae839"

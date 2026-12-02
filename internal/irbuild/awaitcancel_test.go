@@ -13,12 +13,12 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// Awaiting a task the program cancelled propagates the cancellation
+// Awaiting a task the program canceled propagates the cancellation
 // (std/tasks.nomi). On the main line there is no owner to unwind to, so the
-// program fails with rt.AwaitedCancelledTaskText. Inside a task the same await
-// unwinds the awaiter, which settles Cancelled. Checked through the VM command
+// program fails with rt.AwaitedCanceledTaskText. Inside a task the same await
+// unwinds the awaiter, which settles Canceled. Checked through the VM command
 // and through the machine directly.
-func TestAwaitCancelledTask_PropagatesTheCancellation(t *testing.T) {
+func TestAwaitCanceledTask_PropagatesTheCancellation(t *testing.T) {
 	for _, tc := range []struct {
 		name, src, stdout string
 		fails             bool
@@ -95,7 +95,7 @@ fn main()
   dbg outcome
   Unit
 end
-`, "dbg line 23: outcome = Cancelled\n", false},
+`, "dbg line 23: outcome = Canceled\n", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "main.nomi")
@@ -110,7 +110,7 @@ end
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := rt.AwaitedCancelledTaskText()
+			want := rt.AwaitedCanceledTaskText()
 			for _, row := range []struct {
 				via string
 				got observation

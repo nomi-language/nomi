@@ -5,7 +5,7 @@
 //# becomes text nodes. Emphasis and strikethrough delimiters wait on a
 //# list until a link closes or the block ends, and are then matched.
 //#
-//# The nodes are a vector, linked to their neighbours by index, so that
+//# The nodes are a vector, linked to their neighbors by index, so that
 //# wrapping a run of nodes in an emphasis or a link is constant work: the
 //# run's first and last node become the new node's children where they
 //# stand.
@@ -39,8 +39,8 @@ enum Inline
     Label {start: Int, stop: Int, image: Bool, links: Int, nested: Bool}
 end
 
-/// A node, its neighbours and, for a node that holds others, its first and
-/// last child; a delimiter also has its neighbours on the delimiter list.
+/// A node, its neighbors and, for a node that holds others, its first and
+/// last child; a delimiter also has its neighbors on the delimiter list.
 struct INode
     kind:  Inline
     prev:  Int = -1
@@ -612,7 +612,7 @@ fn matched(st: Ist, opener: Int, closer: Int, consume: Int) -> Ist
     if left == 0 then remove_delimiter(st, opener) else st
 end
 
-/// The run `first` to `last` cut from its neighbours, as a new parent's
+/// The run `first` to `last` cut from its neighbors, as a new parent's
 /// children.
 fn unlink_ends(st: Ist, first: Int, last: Int) -> Ist
     if first < 0 then return st

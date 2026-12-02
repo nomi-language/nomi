@@ -55,7 +55,7 @@ end
 
 // A destructuring statement whose head names a type or a variant is a
 // pattern binding, lowered as the pattern is in a `case` arm: a subtype, a
-// distinct over a subtype's base, `_`, a generic distinct, a distinct of a
+// distinct type's own pattern over a subtype of it, `_`, a generic distinct, a distinct of a
 // list, and a one-variant enum's positional, struct and embedded variants.
 func TestDistinctDestructuring_StatementsRunAsPatterns(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
@@ -89,10 +89,10 @@ fn main()
     Port(n) = p
     io.inspect(n)
     Some(s) = Short.try_from(Meters(5)) else return
-    Short(m) = s
-    Meters(mi) = m
+    Short(short) = s
+    Meters(mi) = short
     io.inspect(mi)
-    Meters(_) = m
+    Meters(_) = s
     Wrap(w) = Wrap(3)
     io.inspect(w)
     Items(xs) = Items([1, 2])

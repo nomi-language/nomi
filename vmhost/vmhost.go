@@ -268,6 +268,9 @@ func (p *Program) machineOver(entry *ir.Module, out io.Writer) *vm.Machine {
 	if p.cfg.files != nil {
 		m = m.WithFiles(p.cfg.files)
 	}
+	if p.cfg.display != nil {
+		m = m.WithDisplay(p.cfg.display)
+	}
 	if src := p.embeddedSource(); src != nil {
 		m = m.WithEmbeddedSource(src)
 	}
@@ -434,8 +437,8 @@ type CaseResult struct {
 	Effects bool
 	// Output is what the case wrote while it ran: `io.print`, `io.write`,
 	// `io.inspect` and `dbg`, from its boot, setup, body, the tasks it
-	// started and the `once` initializers it forced, with `dbg` coloured as
-	// the report colours its lines. A case cut off by a machine limit keeps
+	// started and the `once` initializers it forced, with `dbg` colored as
+	// the report colors its lines. A case cut off by a machine limit keeps
 	// what it wrote before the limit.
 	Output string
 	// Blocked is each blocker as `nomi test` reports it: for a body the

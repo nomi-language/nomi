@@ -133,6 +133,7 @@ fn row(query: String, columns: Columns, cells: List<Cell>) -> Result<Row, sql.Er
     Ok(
         Row.new(
             query,
+
             Iter.zip(columns.names, values)
             |> Iter.to_list(),
         )
@@ -193,6 +194,7 @@ fn sqlite_time(text: String, date_only: Bool) -> Option<String>
     form = String.captures(
         String.strip_suffix(text, "Z")
         |> Option.with_default(text),
+
         time_form,
     )?
 
@@ -413,6 +415,7 @@ fn decimal_of(c: Cell, scale: Int, column: String, declared: String) -> Result<D
         else
             "${sign}${whole}.${frac}${String.repeat(
                 "0",
+
                 NonNegativeInt.try_from(places - String.length(frac))
                 |> Option.with_default(0),
             )}"
@@ -433,6 +436,7 @@ fn plain_float(x: Float) -> String
         [mantissa, exponent] ->
             expand(
                 mantissa,
+
                 String.to_int(exponent)
                 |> Option.with_default(0),
             )
@@ -464,18 +468,21 @@ fn expand(mantissa: String, exponent: Int) -> String
         if point <= 0 then
             "0.${String.repeat(
                 "0",
+
                 NonNegativeInt.try_from(-point)
                 |> Option.with_default(0),
             )}${digits}"
         else if point >= count then
             "${digits}${String.repeat(
                 "0",
+
                 NonNegativeInt.try_from(point - count)
                 |> Option.with_default(0),
             )}"
         else
             "${String.slice(digits, 0, point)}.${String.drop(
                 digits,
+
                 NonNegativeInt.try_from(point)
                 |> Option.with_default(0),
             )}"

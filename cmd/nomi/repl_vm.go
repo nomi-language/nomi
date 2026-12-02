@@ -1357,7 +1357,7 @@ func (s *replSession) replace(plan *replPlan) func() {
 func (s *replSession) eval(input string, out, errOut io.Writer) {
 	defer func() {
 		// A panic here is a bug in the REPL or the toolchain, never the
-		// input's own failure (those arrive as errors), so it is labelled as
+		// input's own failure (those arrive as errors), so it is labeled as
 		// one rather than printed as if the program had raised it.
 		if r := recover(); r != nil {
 			fmt.Fprintf(errOut, "repl: internal error, not a fault in the input: %v\n", r)

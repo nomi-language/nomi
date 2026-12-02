@@ -76,7 +76,7 @@ var randomSeedKind = sync.OnceValue(func() kind {
 //
 // The first field in either struct family whose kind is a FUNCTION, and it
 // composes two structural constructors over an anchored opaque newtype. Both
-// doors are honoured the way the `Range` row's `Option<T>` field honours its
+// doors are honored the way the `Range` row's `Option<T>` field honors its
 // `!shared`: with no gen, only the process-wide instance is reachable, so a
 // non-neutral type argument has NO kind and says so rather than panicking
 // inside internComp.
@@ -91,7 +91,7 @@ func generatorFieldKind(g *gen, arg kind) kind {
 		return kindInvalid
 	}
 	if g == nil && !arg.packageNeutral() {
-		// The stdlib signature boundary. Honoured rather than asserted.
+		// The stdlib signature boundary. Honored rather than asserted.
 		return kindInvalid
 	}
 	return funcKindIn(g, []kind{seed}, g.tupleKind([]kind{arg, seed}))

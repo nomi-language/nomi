@@ -60,17 +60,17 @@ import
     enums.{Roast, Size}
 end
 
+fn main()
+    io.print(ounces(Size.Medium))
+    io.print(Roast.Dark == Roast.Dark)
+end
+
 fn ounces(size: Size) -> Int
     case size
         Size.Small  -> 8
         Size.Medium -> 12
         Size.Large  -> 16
     end
-end
-
-fn main()
-    io.print(ounces(Size.Medium))
-    io.print(Roast.Dark == Roast.Dark)
 end
 
 // FILE: enums.nomi

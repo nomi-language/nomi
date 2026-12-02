@@ -351,31 +351,10 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 		// implementation-function keywords.
 		return renderImplHover(sym)
 	case analysis.SymbolModule:
-		// Explicit `import std.X` symbols carry the ImportStmt node — render
-		// the full path. Implicit-stdlib references (e.g. `io.inspect`
-		// without an explicit import) have Node=nil; render as `module name`
-		// instead of bare name.
-		path := ""
-		if imp, ok := sym.Node.(*ast.ImportStmt); ok {
-			path = renderImportPath(imp)
-			sig = "import " + path
-			// A file a directory import reaches (`admin::users`): the
-			// directory's path with the use's segments after it.
-			if i := strings.Index(sym.Name, ast.PathSeparator); i >= 0 {
-				path += sym.Name[i:]
-				sig = "file " + path
-			}
-		} else {
-			sig = "module " + sym.Name
-		}
-		if name, ok := stdModuleName(sym, path); ok {
-			doc = stdModuleDoc(name)
-		}
+		// What the name is and where it comes from (module_doc.go).
+		return renderModuleHover(sym)
 	case analysis.SymbolDirectory:
-		sig = "directory " + sym.Name
-		if imp, ok := sym.Node.(*ast.ImportStmt); ok {
-			sig = "directory " + renderImportPath(imp)
-		}
+		return renderDirectoryHover(sym)
 	default:
 		// Type parameters (Kind=SymbolType, no AST node) — render as
 		// `<T> type parameter`. Interface bounds are described in prose below
@@ -2028,7 +2007,7 @@ func renderTryOpHover(sym *analysis.Symbol) string {
 		op = "!"
 	}
 	inputStr := displayValueType(sym.TryOp.InputTy)
-	successStr := inputStr // unrecognised input: show the raw type
+	successStr := inputStr // unrecognized input: show the raw type
 	branch := ""
 	if et, ok := sym.TryOp.InputTy.(*analysis.EnumType); ok {
 		switch {
@@ -2225,7 +2204,14 @@ func SignatureAndDoc(sym *analysis.Symbol, fa *analysis.FileAnalysis) (sig, doc 
 	full := RenderWithAnalysis(sym, fa)
 	const open = "```nomi\n"
 	if !strings.HasPrefix(full, open) {
-		return "", strings.TrimSpace(full)
+		// A hover that opens with a line of its own (an imported name's:
+		// `module `db::posts``) has that line, without its backquotes, as
+		// the detail.
+		first, rest, _ := strings.Cut(strings.TrimSpace(full), "\n\n")
+		if first == "" || strings.Contains(first, "\n") {
+			return "", strings.TrimSpace(full)
+		}
+		return strings.ReplaceAll(first, "`", ""), strings.TrimSpace(rest)
 	}
 	body := full[len(open):]
 	closeAt := strings.Index(body, "\n```")

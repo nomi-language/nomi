@@ -308,6 +308,13 @@ var toTypes = []toType{
 		obs: "Debug.inspect(Iter.map($v, &(&1 * 10)) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]", json: true, badJSON: "[]"},
 	{name: "std NonEmptyList", subtype: true, inspect: "[3, 4]", typ: "NonEmptyList<Int>", expr: "NonEmptyList.of(3, [4])",
 		obs: "Debug.inspect(Iter.max($v))", want: "Some(4)", shown: "[3, 4]", json: true, badJSON: "[]"},
+	// A subtype of a struct or an enum is written as its base's literal
+	// and read and matched as its base: a field read, and a variant
+	// pattern.
+	{name: "struct subtype", subtype: true, inspect: "Point{x: 1, y: 2}", decls: toPoint + "\n\nsubtype Right Point when fn p -> p.x >= 0", typ: "Right", expr: "Right{x: 1, y: 2}",
+		obs: "Debug.inspect($v.x + $v.y)", want: "3"},
+	{name: "enum subtype", subtype: true, inspect: "Circle(1.5)", decls: toShape + "\n\nsubtype Round Shape when fn s -> s is .Circle(_)", typ: "Round", expr: "Round(.Circle(1.5))",
+		obs: "Debug.inspect($v is .Circle(_))", want: "True"},
 	{name: "string subtype walked", subtype: true, inspect: `"ab"`, decls: "subtype Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("ab")`,
 		obs: `String.join($v, "-")`, want: "a-b", shown: "ab", parses: true},
 	{name: "list distinct", decls: "type Ids List<Int>", typ: "Ids", expr: "Ids[1]", want: "Ids([1])"},
@@ -864,7 +871,7 @@ func TestTypeOperationGrid(t *testing.T) {
 
 // typeOpSeeds are the grid's cells FuzzLoweredProgramsRun starts from when
 // fuzzing: every cell of a type and an operation that a known gap names
-// (the failing cells, and their neighbours that run), and every core type
+// (the failing cells, and their neighbors that run), and every core type
 // under every core operation that must run.
 func typeOpSeeds() []loweringSeed {
 	var seeds []loweringSeed

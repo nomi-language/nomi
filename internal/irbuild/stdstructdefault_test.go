@@ -77,7 +77,7 @@ func TestStdStructDefaults_PinnedText(t *testing.T) {
 // compile error.
 //
 // The declaration is std's real one, mutated. Hand-building it would let a case
-// pass by mis-modelling the node, and `AssertionDetails` cannot be analysed from
+// pass by mis-modeling the node, and `AssertionDetails` cannot be analyzed from
 // a synthetic module the way `DateTime` can -- `details: List<AssertionDetail>`
 // has to resolve to the SPEC's def, and in a synthetic module the same spelling
 // is a user struct and would not match even for the control.

@@ -44,7 +44,7 @@ end
 	}{
 		{"the head of a set literal", analysis.Pos{Line: 9, Col: 7}, "```nomi\nSet<String>\n```"},
 		{"its closing bracket", analysis.Pos{Line: 9, Col: 14}, "```nomi\nSet<String>\n```"},
-		{"the . of a variant", analysis.Pos{Line: 10, Col: 13}, "```nomi\nRoom.Cave\n```\n\n*`Room` from the expected type*\n\nThe cave."},
+		{"the . of a variant", analysis.Pos{Line: 10, Col: 13}, "```nomi\nenum Room\n    Cave\nend\n```\n\n*`Room` from the expected type*"},
 		{"the ( of a tuple", analysis.Pos{Line: 11, Col: 10}, "```nomi\ntuple (Int, String)\n```"},
 		{"the head of a set pattern", analysis.Pos{Line: 13, Col: 5}, "set pattern: matches a `Set<String>` containing `\"a\"`; `rest` is `Set<String>`"},
 	}

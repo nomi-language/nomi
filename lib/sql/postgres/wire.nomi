@@ -1,6 +1,6 @@
 //# One connection to a server: opening it (TLS by `sslmode`, the startup
 //# message, a password by SCRAM-SHA-256, MD5 or in clear), sending
-//# messages and reading the server's, cancelling what it runs, and closing
+//# messages and reading the server's, canceling what it runs, and closing
 //# it. A `Link` is the connection's handle and a `Cell` of what changes as
 //# it is used (`Io`): the bytes read and not yet taken, how many
 //# `ReadyForQuery` messages are owed, the statements prepared on it and the
@@ -116,8 +116,8 @@ pub struct Io
     owed: Int = 0
     /// How many sends there have been, which names the one a cancel
     /// request is for, and whether one was sent for it.
-    exchange:  Int = 0
-    cancelled: Bool = False
+    exchange: Int = 0
+    canceled: Bool = False
     /// The send a stopped task left the server answering, for the cancel
     /// request `flush_cancels` sends.
     stopped_at: Option<Int> = None
@@ -491,10 +491,10 @@ fn delivered(back: Sender<Io>, held: Io, owed: Int, at: Instant, wrote: Result<U
             Ok(_) ->
                 {
                     ..held,
-                    owed:      held.owed + owed,
-                    exchange:  held.exchange + 1,
-                    cancelled: False,
-                    used:      at,
+                    owed:     held.owed + owed,
+                    exchange: held.exchange + 1,
+                    canceled: False,
+                    used:     at,
                 }
 
             Err(e) ->
@@ -661,7 +661,7 @@ end
 
 /// Makes a link fit for a statement, and answers where its session
 /// stands: one whose last exchange stopped owes `ReadyForQuery` messages,
-/// so the statement it was running is cancelled on the server and what the
+/// so the statement it was running is canceled on the server and what the
 /// server still sends for it is read and dropped. A broken link is a
 /// Connection error.
 pub fn ready(link: Link) -> Result<TxStatus, sql.Error>
@@ -723,9 +723,9 @@ fn claim_cancel(link: Link, exchange: Int) -> Bool
     Cell.update(link.io, fn held ->
         if held.exchange == exchange
             and held.owed > 0
-            and not held.cancelled
+            and not held.canceled
             and held.broken == None then
-            ({..held, cancelled: True}, True)
+            ({..held, canceled: True}, True)
         else
             (held, False)
         end

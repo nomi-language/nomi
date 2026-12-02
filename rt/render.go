@@ -26,7 +26,7 @@ import (
 //	                                     literal that builds it is written
 //	a function    Row `<func: double>`   Debug `<function>`; a row names
 //	                                     the function a binding holds
-//	a hand impl   RowText ignores it     RowTextWith and Debug honour it,
+//	a hand impl   RowText ignores it     RowTextWith and Debug honor it,
 //	                                     through the hook
 //
 // Row recurses through RowText, Debug and Display through shapeText, and
@@ -147,7 +147,7 @@ func DisplayText(v any) string {
 // DisplayTextWith is the row's container rule: DisplayText's shapes, with
 // every nested value — a tuple's components, a record's fields, a list's,
 // vector's or map's elements, a variant's payload — rendered by elem
-// (RowTextWith's, which honours a hand-written `impl Debug`).
+// (RowTextWith's, which honors a hand-written `impl Debug`).
 func DisplayTextWith(v any, elem func(any) string) string {
 	v = Unbox(v)
 	switch x := v.(type) {

@@ -2,25 +2,25 @@ package vm
 
 // `dbg` IN THE VM, AND THE TWO THINGS THAT ARE GENUINELY THIS ENGINE'S.
 //
-// THE LAYOUT IS NOT WRITTEN HERE. The layout and the colour rule are
+// THE LAYOUT IS NOT WRITTEN HERE. The layout and the color rule are
 // `rt.DbgText`'s, called with this machine's writer, which leaves ONE
 // expression of the three shapes. A second expression could diverge
 // unnoticed, and `rt/grapheme.go`'s header says why in general — "two
 // implementations of a boundary rule that agree on the inputs a fixture names
 // is a divergence waiting for the input it does not".
 //
-// # WHAT IS THIS ENGINE'S: THE WRITER THE COLOUR DECISION IS MADE ABOUT
+// # WHAT IS THIS ENGINE'S: THE WRITER THE COLOR DECISION IS MADE ABOUT
 //
 // `rt.ColorEnabledFor` ends in `w.(*os.File)` plus a character-device test.
 // `m.out` is a `*syncWriter`, whose `Destination` is the writer `New` was
 // handed, and rt asks its question of that (rt.Destination), so a machine
-// over `os.Stdout` colours `dbg` as `nomi run` does. The WRITE still goes
+// over `os.Stdout` colors `dbg` as `nomi run` does. The WRITE still goes
 // through the wrapper:
 //
-//	the colour question  the DESTINATION, because that is what has a terminal
+//	the color question  the DESTINATION, because that is what has a terminal
 //	the bytes            the WRAPPER, because that is what serializes
 //
-// `dbg_test.go`'s TestVMDbg_ColourFollowsTheDestination reads both, with
+// `dbg_test.go`'s TestVMDbg_ColorFollowsTheDestination reads both, with
 // `/dev/null` as the character device that makes the difference observable
 // without a terminal.
 //
@@ -78,7 +78,7 @@ func dbgHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 		return nil, fmt.Errorf("vm: dbg: operand 1 is the Debug RENDERING and arrived "+
 			"as %T; the producer emits an ir.Render before the call", args[1])
 	}
-	// THE COLOUR DECISION IS MADE ABOUT THE DESTINATION AND THE BYTES GO
+	// THE COLOR DECISION IS MADE ABOUT THE DESTINATION AND THE BYTES GO
 	// THROUGH THE WRAPPER, which is why `rt` answers the TEXT rather than
 	// performing the write. rt asks about `m.out`'s Destination.
 	//

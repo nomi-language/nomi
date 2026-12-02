@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
@@ -302,13 +303,84 @@ func (idx *ProjectImplIndex) missingImplError(iface, typeName string, recs []Rec
 		// interface has one declaration, so the fix is an impl block of
 		// the interface the demand names.
 		return e.WithHint(implBlockHelp(withTypeParams(shownIface, primary.IfaceTypeParams), shown))
-	case !stdOwn && (IsStdlibKey(primary.TypeOrigin) || (builtinPrimitive(primary.TypeOrigin, typeName) && stdOnlyInterface(iface))):
-		// A std or built-in type missing a std interface: the program
-		// cannot derive or implement it, so the help says what to do
-		// instead. Std, whose own demand it is, can.
-		return e.WithHint(stdTypeHelp(iface, typeName, primary.TypeOrigin, nil))
 	}
-	return e.WithHint(missingImplHelp(iface, primary.IfaceTypeParams, primary.IfaceOrigin, shown, primary.TypeOrigin, recs))
+	// Who may write the impl, from the packages the demand recorded. A
+	// built-in type is std's, and so is a prelude or operator interface
+	// whose demand recorded no origin for it. Std, whose own demand it is,
+	// may write any impl between its own declarations.
+	typePkg, ifacePkg := primary.TypePackage, primary.IfacePackage
+	if IsStdlibKey(primary.TypeOrigin) || builtinPrimitive(primary.TypeOrigin, typeName) {
+		typePkg = "std"
+	}
+	if ifacePkg == "" && stdOnlyInterface(iface) {
+		ifacePkg = "std"
+	}
+	if here, owner := implWriters(typePkg, ifacePkg); !here && !stdOwn {
+		return e.WithHint(foreignTypeHelp(owner, iface, typeName, primary.TypeOrigin, nil))
+	}
+	return e.WithHint(missingImplHelp(iface, primary.IfaceTypeParams, primary.IfaceOrigin, shown, primary.TypeOrigin, primary.TypeFile, recs))
+}
+
+// implWriters answers who may write `impl iface for T`, asked from one
+// package, by the orphan rule (spec §12 *Foreign Types*): the impl stands
+// in the package that declares the interface or in the one that declares
+// the type. typePkg and ifacePkg are the key names of those two packages,
+// "" for the asking package and "std" for std, which also declares the
+// built-in types. here is whether the asking package may write the impl:
+// it declares one of the two. Otherwise owner names who can, as a help
+// names it: the package that declares both; when one of the two is std's,
+// the other's package, since std imports no package; and either package
+// when two dependencies each declare one. Every help for a missing impl
+// asks this one question, with the packages a bound's check reads from its
+// types (boundHelp) or a stored demand recorded (missingImplError).
+func implWriters(typePkg, ifacePkg string) (here bool, owner string) {
+	switch {
+	case typePkg == "" || ifacePkg == "":
+		return true, ""
+	case typePkg == ifacePkg || ifacePkg == "std":
+		return false, packageNamed(typePkg)
+	case typePkg == "std":
+		return false, packageNamed(ifacePkg)
+	}
+	return false, packageNamed(typePkg) + " or " + packageNamed(ifacePkg)
+}
+
+// packageNamed is how a help names the package of key name pkg: `std` by
+// its name alone.
+func packageNamed(pkg string) string {
+	if pkg == "std" {
+		return pkg
+	}
+	return "package `" + pkg + "`"
+}
+
+// declaredElsewhere says where the type declared at origin stands for a
+// help written about this file's code. file is the declaring file's name
+// when that is another file of this file's package, where the type's
+// declaration, and so a derive, is written. pkg is the key name of the
+// declaring package when that is another package (`std`, a dependency's):
+// the orphan rule (spec §12 *Foreign Types*) lets this package implement
+// for such a type only an interface it declares itself, and a derive
+// stands on a declaration it cannot edit. Both are "" for a type this
+// file declares, a type declared in a body, and one of no file the program
+// has.
+func (fa *FileAnalysis) declaredElsewhere(origin string) (file, pkg string) {
+	if fa == nil || origin == OriginUnresolved || origin == fa.Origin || IsBodyOrigin(origin) {
+		return "", ""
+	}
+	home := fa.Program().File(origin)
+	switch {
+	case home == nil:
+		if IsStdlibKey(origin) && fa.Package != "std" {
+			return "", "std"
+		}
+		return "", ""
+	case home.Package != fa.Package:
+		return "", home.Package
+	case home.FilePath == "" || fa.inside(home.FilePath):
+		return "", ""
+	}
+	return filepath.Base(home.FilePath), ""
 }
 
 // throughFile is name, declared by the file of origin, named through that
@@ -368,16 +440,17 @@ var readerFormatted = map[string]string{
 	"std/phrase.Noun":   "Localize.localize(noun, locale)",
 }
 
-// stdTypeHelp is the help for typeName, a std type of origin that has no
-// impl of iface, which only std could write. A type formatted for a reader
-// says how to format it; any other gets stdOnlyHelp's.
-func stdTypeHelp(iface, typeName, origin string, implementers []string) string {
+// foreignTypeHelp is the help for typeName, a type of origin that another
+// package declares, which has no impl of iface, an interface this package
+// does not declare either: only owner could write the impl (implWriters). A std type formatted
+// for a reader says how to format it; any other gets ownerOnlyHelp's.
+func foreignTypeHelp(owner, iface, typeName, origin string, implementers []string) string {
 	if iface == "Display" {
 		if how, ok := readerFormatted[origin+"."+typeName]; ok {
 			return fmt.Sprintf("a `%s` is formatted for a reader: `%s`", typeName, how)
 		}
 	}
-	return stdOnlyHelp(typeName, iface, implementers)
+	return ownerOnlyHelp(owner, typeName, iface, implementers)
 }
 
 // missingImplHelp is the help line for a type of origin that has no impl
@@ -393,8 +466,10 @@ func stdTypeHelp(iface, typeName, origin string, implementers []string) string {
 // with no impl (structural_bounds.go), so the checker records such a
 // demand only for a type that holds a value with none. A derive's demand
 // says what that is when the derive found it (DeriveCtx.NoEquality); when
-// it did not, the help claims nothing about the type's parts.
-func missingImplHelp(iface, params, ifaceOrigin, typeName, origin string, recs []Recording) string {
+// it did not, the help claims nothing about the type's parts. file is the
+// name of the file that declares the type when that is another file of the
+// package (Recording.TypeFile), which a derive's help names.
+func missingImplHelp(iface, params, ifaceOrigin, typeName, origin, file string, recs []Recording) string {
 	if IsBodyOrigin(origin) {
 		return bodyTypeHelp(iface, typeName)
 	}
@@ -420,9 +495,22 @@ func missingImplHelp(iface, params, ifaceOrigin, typeName, origin string, recs [
 		return impl
 	}
 	if derivableInterface(&InterfaceType{Origin: ifaceOrigin, Name: iface}) {
-		return fmt.Sprintf("add `derive %s` to `%s` or %s", iface, typeName, impl)
+		return deriveOrImplHelp(iface, typeName, file, impl)
 	}
 	return impl
+}
+
+// deriveOrImplHelp is the help that offers a derive of iface on typeName,
+// a type this package declares, beside impl, the help for the impl block.
+// A derive is written on the type's declaration, so the help names the
+// file that holds it when that is not the file the error is in (file,
+// declaredElsewhere); the impl block may stand in any file of the package.
+func deriveOrImplHelp(iface, typeName, file, impl string) string {
+	at := "`" + typeName + "`"
+	if file != "" {
+		at += " in `" + file + "`"
+	}
+	return fmt.Sprintf("add `derive %s` to %s or %s", iface, at, impl)
 }
 
 // implBlockHelp is the help that says to write an impl block of the
@@ -460,16 +548,20 @@ func bodyTypeHelp(iface, typeName string) string {
 }
 
 // boundHelp is the help line for concrete, which does not implement bound.
-// The orphan rule allows `impl bound for concrete` only where the program
+// The orphan rule allows `impl bound for concrete` only where the package
 // declares one of the two:
 //
-//   - it declares concrete: `derive` when bound is derivable, and an impl
-//     block with bound's own required functions at concrete, unless
-//     concrete is declared inside a body (bodyTypeHelp);
+//   - it declares concrete: `derive` when bound is derivable, named with
+//     the file of concrete's declaration when that is another file of the
+//     package (deriveOrImplHelp), and an impl block with bound's own
+//     required functions at concrete, unless concrete is declared inside a
+//     body (bodyTypeHelp);
 //   - it declares bound only: the impl block;
-//   - it declares neither (`Unit` where std's `Hashable` is required): that
-//     only std can write the impl, and what the author can do instead
-//     (stdOnlyHelp).
+//   - it declares neither (`Unit` where std's `Hashable` is required, a
+//     dependency's type where std's `Display` is, a std type where a
+//     dependency's interface is): that only a package that declares one of
+//     the two can write the impl (implWriters), and what the author can do
+//     instead (ownerOnlyHelp).
 //
 // A bound declared inside a body has no impl at all (bodyInterfaceHelp).
 // An operator interface keeps missingImplHelp's block shape.
@@ -512,23 +604,30 @@ func (c *checker) boundHelp(concrete Type, bound *InterfaceType) string {
 		// part's: an `Option<Foo>` is Display only where Foo is.
 		return fmt.Sprintf("`%s` is %s when `%s` is, and `%s` is not: %s", name, bound.Name, part, part, c.boundHelp(part, bound))
 	}
-	ownsType := programDeclares(concrete)
 	origin, _ := nominalOrigin(resolveTypeVar(concrete))
-	if !ownsType && IsStdlibKey(bound.Origin) {
-		return stdTypeHelp(bound.Name, name, origin, c.implementersOf(bound.Name))
+	file, pkg := c.fa.declaredElsewhere(origin)
+	if !programDeclares(concrete) {
+		// A std or built-in type, or one with no declaration.
+		pkg = "std"
+	}
+	ownsType := pkg == ""
+	_, ifacePkg := c.fa.declaredElsewhere(bound.Origin)
+	if here, owner := implWriters(pkg, ifacePkg); !here {
+		// The package declares neither (implWriters).
+		return foreignTypeHelp(owner, bound.Name, name, origin, c.implementersOf(bound.Name))
 	}
 	if IsBodyOrigin(bound.Origin) {
 		return bodyInterfaceHelp(bound.Name, name)
 	}
 	if _, ok := operatorInterfaceByName(bound.Name); ok || IsBodyOrigin(origin) {
-		return missingImplHelp(bound.Name, strings.Join(bound.TypeParams, ", "), bound.Origin, name, origin, nil)
+		return missingImplHelp(bound.Name, strings.Join(bound.TypeParams, ", "), bound.Origin, name, origin, file, nil)
 	}
 	impl := implBlockHelp(c.shownInterfaceFor(concrete, bound, true), name)
 	if sigs := c.requiredSignatures(bound, concrete); len(sigs) > 0 {
 		impl += " with `" + strings.Join(sigs, "` and `") + "`"
 	}
 	if ownsType && derivableInterface(bound) {
-		return fmt.Sprintf("add `derive %s` to `%s` or %s", c.shownInterfaceFor(concrete, bound, false), name, impl)
+		return deriveOrImplHelp(c.shownInterfaceFor(concrete, bound, false), name, file, impl)
 	}
 	return impl
 }
@@ -573,12 +672,14 @@ func (c *checker) implementersOf(iface string) []string {
 // says to wrap the type instead.
 const mostImplementersNamed = 4
 
-// stdOnlyHelp is the help for typeName, which the program does not declare,
-// missing iface, a std interface: only std can write that impl. A narrow
-// interface names its implementers. A broad one, or one with none, gets the
-// fix that always applies: a type the program declares may implement iface.
-func stdOnlyHelp(typeName, iface string, implementers []string) string {
-	head := fmt.Sprintf("only std can implement `%s` for `%s`", iface, typeName)
+// ownerOnlyHelp is the help for typeName, which the package does not
+// declare, missing iface, an interface it does not declare either: only
+// owner, as implWriters names who declares one of the two (`std`, a
+// dependency, or either of two), can write that impl. A narrow interface names its
+// implementers. A broad one, or one with none, gets the fix that always
+// applies: a type the package declares may implement iface.
+func ownerOnlyHelp(owner, typeName, iface string, implementers []string) string {
+	head := fmt.Sprintf("only %s can implement `%s` for `%s`", owner, iface, typeName)
 	if n := len(implementers); n > 0 && n <= mostImplementersNamed {
 		return head + "; " + implementerList(implementers)
 	}

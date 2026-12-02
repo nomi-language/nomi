@@ -54,7 +54,7 @@ func irAssertFixtureVM(t *testing.T, path string) *ir.Module {
 }
 
 // TestIRAssertSubject_RepositoryFixturesRunWhole runs the deliberately red
-// fixtures that pin the three judgements' words: every case retains and the
+// fixtures that pin the three judgments' words: every case retains and the
 // transcript is the golden record byte for byte.
 func TestIRAssertSubject_RepositoryFixturesRunWhole(t *testing.T) {
 	for _, name := range []string{

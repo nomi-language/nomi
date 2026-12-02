@@ -96,9 +96,9 @@ them into a project's `[effects]` tables.
   so it runs in one round trip after that; a statement with no parameters
   given to `exec` is sent as a simple query, which may hold several
   statements, as a migration does.
-- A task that is cancelled, or whose `Context.with_timeout` deadline
+- A task that is canceled, or whose `Context.with_timeout` deadline
   passes, while a statement runs stops within a tenth of a second. The
-  statement is cancelled on the server, and the connection stays usable:
+  statement is canceled on the server, and the connection stays usable:
   the next statement on it reads what the server still sent for the
   stopped one first.
 - A constraint error names the constraint as Postgres does, with its table
@@ -126,7 +126,7 @@ them into a project's `[effects]` tables.
   A task under the supervisor, which an app creates in `boot`, runs
   `Listener.forward`, which a program can also run in a task of its own.
   The channel closes when the task ends: after `close`, when the task is
-  cancelled (as the supervisor's drain does at shutdown), or after a
+  canceled (as the supervisor's drain does at shutdown), or after a
   connection failure, which arrives first as a last value, `Err(e)`. So
   `None` means the listener was closed or the program is stopping, and
   `Err` means the connection failed. While the channel is full the task
@@ -187,7 +187,7 @@ list of ids, and an array column reads as a `List<T>`
 | `types.nomi` | Each type's binary and text form, by OID. |
 | `failures.nomi` | The `sql.Error` of each SQLSTATE. |
 | `cell.nomi` | State several tasks share one at a time, which a stopped task never leaves taken. |
-| `wire.nomi` | One connection: opening it, sending, reading, cancelling. |
+| `wire.nomi` | One connection: opening it, sending, reading, canceling. |
 | `session.nomi` | Statements on one connection: prepared, bound and executed, or simple. |
 | `pooled.nomi` | The pool, its permits and idle connections, and transactions. |
 | `scratch.nomi` | The throwaway server. |

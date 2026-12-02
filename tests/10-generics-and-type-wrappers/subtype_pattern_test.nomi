@@ -1,0 +1,452 @@
+import
+    std::assertions.AssertionFailure
+    std::compiler
+end
+
+fn is_even(n: Int) -> Bool
+    n % 2 == 0
+end
+
+subtype Even Int when is_even
+
+subtype Port Int when fn port -> port >= 1 and port <= 65535
+
+subtype Short<T> List<T> when fn xs -> List.length(xs) < 3
+
+subtype Lower String when fn s -> String.lowercase(s) == s
+
+enum Shape
+    Circle Float
+    Dot
+end
+
+subtype Round Shape when fn s -> s is .Circle(_)
+
+fn half(n: Even) -> Int
+    n / 2
+end
+
+fn open(port: Even and Port) -> String
+    "open ${port}"
+end
+
+fn radius(shape: Shape) -> Float
+    case shape
+        .Circle(r) -> r
+        .Dot       -> 0.0
+    end
+end
+
+fn halve(n: Int) -> Int
+    case n
+        Even(e) -> half(e)
+        _       -> n
+    end
+end
+
+fn halve_subject(n: Int) -> Int
+    case n
+        Even(_) -> half(n)
+        _       -> n
+    end
+end
+
+fn by_if(n: Int) -> Int
+    if Even(e) = n then half(e) else -1
+end
+
+fn by_else(n: Int) -> Int
+    Even(e) = n else return -1
+    half(e) + half(n)
+end
+
+fn by_assert(n: Int) -> Result<Int, AssertionFailure>
+    assert Even(e) = n
+    Ok(half(e) + half(n))
+end
+
+fn by_is(n: Int) -> Bool
+    n is Even(_)
+end
+
+fn nested(found: Option<Int>) -> Int
+    case found
+        Some(Even(e)) -> half(e)
+        Some(odd)     -> odd
+        None          -> 0
+    end
+end
+
+fn named(found: Option<Int>) -> Int
+    case found
+        Some(Even(_) as e) -> half(e)
+        _                  -> 0
+    end
+end
+
+fn zero_or_even(n: Int) -> String
+    case n
+        Even(0)      -> "zero"
+        Even(_) or 7 -> "even or seven"
+        _            -> "other"
+    end
+end
+
+fn big_even(n: Int) -> Int
+    case n
+        Even(e) when e > 10 -> half(e)
+        _                   -> 0
+    end
+end
+
+fn serve(n: Int) -> String
+    case n
+        Even(Port(_) as port) -> open(port)
+        _                     -> "closed"
+    end
+end
+
+fn serve_even(even: Even) -> String
+    case even
+        Port(_) -> open(even)
+        _       -> "closed"
+    end
+end
+
+fn longest(words: List<String>) -> String
+    if NonEmptyList(some) = words then NonEmptyList.max_by(some, String.length) else ""
+end
+
+fn few<T>(xs: List<T>) -> Int
+    case xs
+        Short(short) -> List.length(short)
+        _            -> -1
+    end
+end
+
+fn shout(text: String) -> String
+    case text
+        Lower(low) -> String.uppercase(low)
+        _          -> text
+    end
+end
+
+fn round_radius(shape: Shape) -> Float
+    case shape
+        Round(r) -> radius(r)
+        _        -> -1.0
+    end
+end
+
+fn magnitude(n: Int) -> Int
+    case n
+        NonNegativeInt(_) -> Int.pow(2, n)
+        _                 -> Int.pow(2, 0 - n)
+    end
+end
+
+fn inverse(n: Int) -> Int
+    NonZeroInt(d) = n else return n
+    100 / d
+end
+
+fn widen(p: PositiveInt) -> Int
+    NonZeroInt(n) = p
+    n
+end
+
+fn positive(n: PositiveInt) -> Int
+    n
+end
+
+fn keep(p: PositiveInt) -> Int
+    NonZeroInt(n) = p
+    positive(n)
+end
+
+fn halve_even(even: Even) -> Int
+    Even(Even(e)) = even
+    half(e)
+end
+
+fn well_known(port: Port) -> String
+    case port
+        Port(80)  -> "http"
+        Port(443) -> "https"
+        Port(p)   -> "port ${p}"
+    end
+end
+
+fn successor(p: PositiveInt) -> PositiveInt
+    PositiveInt(n) = p
+    n + 1
+end
+
+fn halve_if(n: Int) -> Int
+    if n is Even(_) then half(n) else n
+end
+
+fn serve_if(n: Int) -> String
+    if n is Even(_) and n is Port(_) then
+        open(n)
+    else
+        "closed"
+    end
+end
+
+fn big(n: Int) -> Bool
+    n is Even(_) and half(n) > 2
+end
+
+fn first_or_zero(xs: List<Int>) -> Int
+    if xs is [] then 0 else NonEmptyList.first(xs)
+end
+
+fn share(total: Int, n: Int) -> Int
+    if n is (0 or 1) then return total
+    total / n
+end
+
+fn halve_checked(n: Int) -> Int
+    if is_even(n) then half(n) else n
+end
+
+fn halve_piped(n: Int) -> Int
+    if not n |> is_even() then return n
+    half(n)
+end
+
+fn first_few(xs: Short<Int>) -> Int
+    if xs == [] then return 0
+    NonEmptyList.first(xs)
+end
+
+fn few_again(xs: List<Int>) -> Int
+    Short(short) = xs else return -1
+    Short(same) = short
+    first_few(same)
+end
+
+fn last_few(xs: Short<Int>) -> Int
+    case xs
+        []      -> -1
+        [_, ..] -> NonEmptyList.last(xs)
+    end
+end
+
+fn initial(low: Lower) -> String
+    if low is "" then return "?"
+    String.take(NonEmptyString.first(low), 1)
+end
+
+fn first_error(source: String) -> String
+    case compiler.check(source)
+        [d, ..] -> d.message
+        []      -> "no error"
+    end
+end
+
+test "a subtype's pattern tests its rule"
+    assert halve(10) == 5
+    assert halve(7) == 7
+    assert halve_subject(10) == 5
+    assert by_if(8) == 4
+    assert by_if(3) == -1
+    assert by_else(8) == 8
+    assert by_else(3) == -1
+    assert by_assert(6) == Ok(6)
+    assert Result.is_err(by_assert(5))
+    assert by_is(4)
+    refute by_is(5)
+end
+
+test "it nests, and takes as, or and a guard"
+    assert nested(Some(6)) == 3
+    assert nested(Some(5)) == 5
+    assert nested(None) == 0
+    assert named(Some(12)) == 6
+    assert named(Some(11)) == 0
+    assert zero_or_even(0) == "zero"
+    assert zero_or_even(4) == "even or seven"
+    assert zero_or_even(7) == "even or seven"
+    assert zero_or_even(9) == "other"
+    assert big_even(12) == 6
+    assert big_even(4) == 0
+    assert big_even(13) == 0
+end
+
+test "two tests of one value make an intersection"
+    assert serve(8080) == "open 8080"
+    assert serve(81) == "closed"
+    assert serve(0) == "closed"
+    assert serve_even(Even(442)) == "open 442"
+    assert serve_even(Even(0)) == "closed"
+end
+
+test "a subtype of a collection, a String and an enum"
+    assert longest(["a", "bcd", "ef"]) == "bcd"
+    assert longest([]) == ""
+    assert few([1, 2]) == 2
+    assert few(["a", "b", "c"]) == -1
+    assert shout("abc") == "ABC"
+    assert shout("Abc") == "Abc"
+    assert round_radius(Shape.Circle(2.5)) == 2.5
+    assert round_radius(Shape.Dot) == -1.0
+end
+
+test "a failed test of a range proves the other side"
+    assert magnitude(3) == 8
+    assert magnitude(-4) == 16
+    assert inverse(4) == 25
+    assert inverse(0) == 0
+end
+
+test "over a value of the subtype it always matches"
+    assert widen(5) == 5
+end
+
+test "it binds the value as the subtype, whatever the value's type"
+    assert keep(5) == 5
+    assert halve_even(Even(8)) == 4
+    assert well_known(Port(80)) == "http"
+    assert well_known(Port(8080)) == "port 8080"
+    assert few_again([4, 5]) == 4
+    assert few_again([1, 2, 3]) == -1
+    assert successor(1) == 2
+end
+
+test "an is test narrows as its pattern does"
+    assert halve_if(10) == 5
+    assert halve_if(7) == 7
+    assert serve_if(8080) == "open 8080"
+    assert serve_if(7) == "closed"
+    assert big(12)
+    refute big(4)
+    refute big(13)
+    assert first_or_zero([4, 5]) == 4
+    assert first_or_zero([]) == 0
+    assert share(12, 4) == 3
+    assert share(12, 0) == 12
+end
+
+test "a call of a subtype's rule narrows to it"
+    assert halve_checked(10) == 5
+    assert halve_checked(7) == 7
+    assert halve_piped(6) == 3
+    assert halve_piped(5) == 5
+end
+
+test "a user's subtype of a collection holds something where a check proves it"
+    assert first_few([4, 5]) == 4
+    assert first_few([]) == 0
+    assert last_few([7, 8]) == 8
+    assert last_few([]) == -1
+    assert initial("abc") == "a"
+    assert initial("") == "?"
+end
+
+test "a pattern that tests needs another arm"
+    error = first_error(
+        """
+          subtype Even Int when fn n -> n % 2 == 0
+
+          fn halve(n: Int) -> Int
+            case n
+              Even(e) -> e / 2
+            end
+          end
+        """
+    )
+
+    assert String.contains(error, "non-exhaustive case: add a `_` arm")
+end
+
+test "a binding that tests needs an else"
+    error = first_error(
+        """
+          subtype Even Int when fn n -> n % 2 == 0
+
+          fn halve(n: Int) -> Int
+            Even(e) = n
+            e / 2
+          end
+        """
+    )
+
+    assert String.contains(error, "this pattern can fail to match a value of type Int")
+end
+
+test "the name is a subtype of the value's base"
+    error = first_error(
+        """
+          subtype Even Int when fn n -> n % 2 == 0
+
+          fn even(text: String) -> Bool
+            text is Even(_)
+          end
+        """
+    )
+
+    assert String.contains(error, "pattern names Even, but the value is a String")
+end
+
+test "a validated type's pattern takes apart only its own values"
+    error = first_error(
+        """
+          type Email String when fn s -> String.contains(s, "@")
+
+          fn email(text: String) -> Bool
+            text is Email(_)
+          end
+        """
+    )
+
+    assert String.contains(error, "pattern names Email, but the value is a String")
+end
+
+test "a test that failed proves nothing of a rule that is no range"
+    error = first_error(
+        """
+          subtype Even Int when fn n -> n % 2 == 0
+
+          fn half(n: Even) -> Int
+            n / 2
+          end
+
+          fn halve(n: Int) -> Int
+            case n
+              Even(_) -> 0
+              _       -> half(n)
+            end
+          end
+        """
+    )
+
+    assert String.contains(error, "expected Even, got Int")
+end
+
+test "a function that calls the rule narrows nothing"
+    error = first_error(
+        """
+          fn is_even(n: Int) -> Bool
+            n % 2 == 0
+          end
+
+          fn evenish(n: Int) -> Bool
+            is_even(n)
+          end
+
+          subtype Even Int when is_even
+
+          fn half(n: Even) -> Int
+            n / 2
+          end
+
+          fn halve(n: Int) -> Int
+            if evenish(n) then half(n) else n
+          end
+        """
+    )
+
+    assert String.contains(error, "expected Even, got Int")
+end

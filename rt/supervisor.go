@@ -40,9 +40,9 @@ import (
 //
 //  2. **The `shutdown_timeout:` budget is a grace period, not an unwind
 //     window.** In-flight work runs to completion; only at expiry is the
-//     remainder cancelled. Cancelled work then gets unwindBudget to reach a
+//     remainder canceled. Canceled work then gets unwindBudget to reach a
 //     safe point and run its deferred calls, and is abandoned after that.
-//     Cancelling first would be wrong: a sleeping task sees a cancelled ctx at
+//     Canceling first would be wrong: a sleeping task sees a canceled ctx at
 //     its first safe point and unwinds without doing its work, so
 //     `shutdown_timeout: 30s` would behave like `0` for exactly the work it
 //     was meant to protect, and shutdown would be racy on whether a
@@ -85,7 +85,7 @@ import (
 // A case in a virtual-time bubble (RunBubbled) drains inside the bubble, so a
 // drain budget is spent in virtual time, and the registry stays drained until
 // the bubble has ended: a task the drain woke that registers a drain hook,
-// makes a supervisor or subscribes to signals afterwards has it end at once,
+// makes a supervisor or subscribes to signals afterward has it end at once,
 // on its own goroutine, inside its own bubble. The registry is dropped only
 // once nothing the case started can run again. Clearing it inside the bubble
 // would let such a task register into the next case's registry, whose drain
@@ -106,7 +106,7 @@ import (
 // the group settles or its budget expires.
 const settleCheckInterval = 2 * time.Millisecond
 
-// unwindBudget is how long a drain waits, after cancelling a supervisor's
+// unwindBudget is how long a drain waits, after canceling a supervisor's
 // remaining work, for that work to unwind: to reach a safe point and run its
 // deferred calls. A task asleep or waiting on a channel unwinds at once; the
 // budget bounds only a task that never reaches a safe point, which is
@@ -129,8 +129,8 @@ const DefaultShutdownTimeout Duration = Duration(5 * time.Second)
 // semaphore, the context — are individually goroutine-safe and drive
 // themselves, so the struct needs no mutex.
 type supervisor struct {
-	// ctx is cancelled when the supervisor drains. Derived from the registry
-	// root, so cancelling the root reaches every one of them.
+	// ctx is canceled when the supervisor drains. Derived from the registry
+	// root, so canceling the root reaches every one of them.
 	ctx    context.Context
 	cancel context.CancelFunc
 
@@ -336,7 +336,7 @@ func SupervisorNewExact(
 //
 // site is the spawn, which names the task in a deadlock's report.
 func SupervisorSpawn(fr *Frame, site Site, sup Supervisor, body func(*Frame) Unit) Task[Unit] {
-	return supervisorEnrol(fr, site, sup, body)
+	return supervisorEnroll(fr, site, sup, body)
 }
 
 // SupervisorSpawnAll is `Supervisor.spawn_all(supervisor, source, f)`: one task
@@ -354,7 +354,7 @@ func SupervisorSpawn(fr *Frame, site Site, sup Supervisor, body func(*Frame) Uni
 func SupervisorSpawnAll[T any](fr *Frame, site Site, sup Supervisor, source Seq[T], f func(*Frame, T) Unit) *List[Task[Unit]] {
 	var handles []Task[Unit]
 	source.Run(fr, func(_ *Frame, item T) bool {
-		handles = append(handles, supervisorEnrol(fr, site, sup, func(taskFr *Frame) Unit {
+		handles = append(handles, supervisorEnroll(fr, site, sup, func(taskFr *Frame) Unit {
 			return f(taskFr, item)
 		}))
 		return true
@@ -362,9 +362,9 @@ func SupervisorSpawnAll[T any](fr *Frame, site Site, sup Supervisor, source Seq[
 	return listFromSlice(handles)
 }
 
-// supervisorEnrol is the shared half of `spawn` and `spawn_all`: one task,
+// supervisorEnroll is the shared half of `spawn` and `spawn_all`: one task,
 // enrolled and running under the supervisor's policy.
-func supervisorEnrol(fr *Frame, site Site, sup Supervisor, body func(*Frame) Unit) Task[Unit] {
+func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body func(*Frame) Unit) Task[Unit] {
 	g := sup.s
 	if g == nil {
 		// Not reachable from lowered Nomi: a Supervisor value exists only
@@ -394,7 +394,7 @@ func supervisorEnrol(fr *Frame, site Site, sup Supervisor, body func(*Frame) Uni
 	// (spawnScopeTask).
 	rec := newTask(fr, site, g)
 
-	// Enrol before returning. See supervisor.idle.
+	// Enroll before returning. See supervisor.idle.
 	g.idle.add(1)
 
 	// The frame each attempt's body runs on.
@@ -433,7 +433,7 @@ func supervisorEnrol(fr *Frame, site Site, sup Supervisor, body func(*Frame) Uni
 		// right answer: the alternative is starting work during shutdown that
 		// shutdown is about to abandon.
 		if !g.sem.acquire(base, wait{kind: waitSlot, site: site, ctx: taskCtx}) {
-			t.tag = TagCancelled
+			t.tag = TagCanceled
 			return
 		}
 		defer g.sem.release()
@@ -456,7 +456,7 @@ func supervisorEnrol(fr *Frame, site Site, sup Supervisor, body func(*Frame) Uni
 // rebuilds whatever state the closure sets up.
 //
 // Only a failure re-enters the loop. A task that returned normally is done, and
-// a cancelled one is being shut down; restarting either would fight the thing
+// a canceled one is being shut down; restarting either would fight the thing
 // that stopped it.
 //
 // Every restart runs on a copy of base, with the spawn site's fields and
@@ -484,11 +484,11 @@ func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, base
 		ranFor := Duration(time.Since(runStart))
 
 		switch outcome {
-		case supervisedCancelled:
-			// Cancelled is not "returned on its own", so a permanent task
+		case supervisedCanceled:
+			// Canceled is not "returned on its own", so a permanent task
 			// stopped by a drain or by `Task.cancel` is not a failure. That is
 			// what keeps shutdown clean.
-			t.tag = TagCancelled
+			t.tag = TagCanceled
 			return
 		case supervisedReturned:
 			if restartsOnReturn(g.restart) && taskCtx.Err() == nil {
@@ -498,7 +498,7 @@ func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, base
 				// exits early disappears in silence.
 				//
 				// The context check is load-bearing and the return value alone
-				// cannot replace it. A cancelled body does not reliably
+				// cannot replace it. A canceled body does not reliably
 				// propagate: the idiomatic `fn serve() -> Unit { _f =
 				// Iter.loop(...); Unit }` swallows the unwind into a discarded
 				// binding and returns Unit, so the task looks like it finished
@@ -565,7 +565,7 @@ func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, base
 				default:
 				}
 			}
-			t.tag = TagCancelled
+			t.tag = TagCanceled
 			return
 		}
 	}
@@ -577,7 +577,7 @@ type supervisedOutcome uint8
 
 const (
 	supervisedReturned supervisedOutcome = iota
-	supervisedCancelled
+	supervisedCanceled
 	supervisedFailed
 )
 
@@ -595,7 +595,7 @@ func runSupervisedBody(body func(*Frame) Unit, fr *Frame) (outcome supervisedOut
 		switch r := recover().(type) {
 		case nil:
 		case canceled:
-			outcome = supervisedCancelled
+			outcome = supervisedCanceled
 		case *Error:
 			outcome, failure = supervisedFailed, Errored(r.Msg)
 		default:
@@ -631,7 +631,7 @@ func (g *supervisor) decideRestart(attempt int64, backoffStep int, sinceFirstFai
 	return backoffDelay(backoffStep), true
 }
 
-// backoffDelay is exponential from a second, doubling each step, levelling off
+// backoffDelay is exponential from a second, doubling each step, leveling off
 // at a minute, with jitter applied.
 //
 // Jitter is not optional. Without it a supervisor restarting fifty identical
@@ -737,9 +737,9 @@ func (g *supervisor) recordFatal(err error) {
 // `shutdown_timeout:` budget: shutdown cancels what is left when it expires,
 // and this never cancels anything. It waits and reports.
 //
-// "Outstanding" means enrolled by the time you call: `spawn` enrols before it
+// "Outstanding" means enrolled by the time you call: `spawn` enrolls before it
 // returns, so work started on an earlier line is always included, and work a
-// flushed task spawns is waited for too. Work that arrives afterwards is not —
+// flushed task spawns is waited for too. Work that arrives afterward is not —
 // this is a checkpoint, not a barrier that closes the supervisor.
 //
 // The bound and the ambient deadline end differently and that asymmetry is
@@ -768,7 +768,7 @@ func SupervisorFlushBounded(fr *Frame, sup Supervisor, bound Wait) FlushOutcome 
 	case 0:
 		return FlushOutcome{Tag: TagFlushed}
 	case 1:
-		// Nothing is cancelled: the work carries on, and shutdown's drain is
+		// Nothing is canceled: the work carries on, and shutdown's drain is
 		// still what eventually bounds it.
 		return FlushOutcome{Tag: TagTimedOut}
 	}
@@ -858,7 +858,7 @@ func drainSupervisors(status int) {
 	wg.Wait()
 
 	// Release the root last. Its only remaining job was to parent the
-	// supervisor contexts, which are all cancelled by this point.
+	// supervisor contexts, which are all canceled by this point.
 	cancelRoot()
 }
 
@@ -899,10 +899,10 @@ func onDrain(f func()) (unregister func(), began bool) {
 }
 
 // drainOnce gives one supervisor its grace period, then stops it: it cancels
-// what is left and waits, up to unwindBudget, for the cancelled work to
+// what is left and waits, up to unwindBudget, for the canceled work to
 // unwind.
 //
-// The wait after the cancel is what orders shutdown. A cancelled task leaves
+// The wait after the cancel is what orders shutdown. A canceled task leaves
 // at its next safe point and runs its deferred calls on its own goroutine, so
 // without it a boot's deferred cleanup, which runs once the drain returns,
 // would race the tasks' own cleanup: a store closed while a worker that uses
@@ -938,7 +938,7 @@ func (g *supervisor) grace() {
 	// shutdown — five seconds to stop a message-loop server that was sitting
 	// idle on its inbox.
 	//
-	// Cancelling permanent supervisors first is wrong for the header's item-2
+	// Canceling permanent supervisors first is wrong for the header's item-2
 	// reason: the grace period is what lets work spawned just before shutdown
 	// run at all. So instead of shortening the wait, end it when there is
 	// nothing left to wait for: every task of the supervisor that runs its
@@ -1074,7 +1074,7 @@ var ErrCaseNotRun = errors.New("did not run: a case before it was still waiting 
 // drain left caught, so one arriving during shutdown was dropped and the
 // next program starts with them at their default action (signals.go). The
 // registry stays drained: a drain hook registered later runs at once and a
-// supervisor made later is cancelled.
+// supervisor made later is canceled.
 func endSupervisors() {
 	DrainSupervisors()
 	ReleaseSignals()

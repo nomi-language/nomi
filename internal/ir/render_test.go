@@ -39,7 +39,7 @@ func TestRender_TheDisciplineIsTheWholeContent(t *testing.T) {
 		}
 	}
 
-	// THREE DISTINCT KINDS. A constructor that copied its neighbour would
+	// THREE DISTINCT KINDS. A constructor that copied its neighbor would
 	// make two of these equal, and nothing in a program's output would notice
 	// because both answer a String.
 	kinds := map[ir.RenderKind]bool{row.Kind(): true, disp.Kind(): true, dbg.Kind(): true}

@@ -19,6 +19,8 @@
 // opinionated layers over std: lib/sql/sqlite (SQLite) and lib/image
 // (C image codecs), each compiled to WebAssembly in the package and run by
 // std::wasm, and lib/markdown (CommonMark with GitHub's extensions),
+// lib/play (the book's companion library for animations and small
+// games, over std::picture and std::canvas),
 // lib/sql/postgres (the Postgres driver, over std::net and std::tls),
 // lib/sql/migrate (the migration runner sqlkit's `migrate` calls),
 // lib/sql/sqlkit, lib/jobs/postgres and lib/storage/s3, which are Nomi
@@ -116,7 +118,7 @@
 // charges the rate's GCRA token bucket; an empty claim returns the slot,
 // runs `rescue` and `prune`, and waits on the wake channel or the poll.
 // Drain closes the wake channel; the loop then flushes `runs` for the grace
-// period, by which time `runs` has cancelled the rest, and sends `release`
+// period, by which time `runs` has canceled the rest, and sends `release`
 // for its worker id. A task beside the handler renews the lease every third
 // of it.
 //

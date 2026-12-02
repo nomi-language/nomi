@@ -180,7 +180,7 @@ func stdOptionField(nomi, decl string, of func(defs []*typeDef) kind) stdStructF
 	return stdStructField{nomi: nomi, decl: decl, kindOf: func(defs []*typeDef) kind {
 		k, shared := sharedPreludeInstance(preludeSpecFor("std/option", "Option"), []kind{of(defs)})
 		if !shared {
-			// Unreachable while every argument here is neutral, and honoured
+			// Unreachable while every argument here is neutral, and honored
 			// rather than assumed: a def interned nowhere would be a kind no
 			// call site could ever match.
 			return kindInvalid
@@ -830,7 +830,7 @@ var stdStructSpecs = []stdStructSpec{{
 //
 // The guard is right but its DIAGNOSTIC PRECEDENCE is not. A mid-table
 // insertion shifts these constants, and `TestStdStructSpecIndicesNameTheirRow`
-// names every offence by row ("index 5 is Diagnostic, the constant says
+// names every offense by row ("index 5 is Diagnostic, the constant says
 // AssertionPipelineStage"). It is NOT what fails first:
 // `TestStdStructSpecsMatchStdSource` falls
 // over ahead of it and reports missing std/assertions anchors, pointing at a

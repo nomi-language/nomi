@@ -808,7 +808,7 @@ fn item_values(item: Piece, f: Field) -> Result<Set<Int>, CronError>
                         return Err(
                             CronError{
                                 offset:  item.offset,
-                                message: "the range ${range} runs backwards",
+                                message: "the range ${range} runs backward",
                             }
                         )
                     end
@@ -1091,7 +1091,7 @@ impl Worker
     ///   may rescue it; a running job's lease is renewed every third of
     ///   it.
     /// - `shutdown_timeout` is how long running jobs get to finish at
-    ///   shutdown before they are cancelled and handed back.
+    ///   shutdown before they are canceled and handed back.
     /// - `logger` gets a line for each job claimed, completed, retried,
     ///   snoozed or discarded, and for each queue call that failed.
     pub fn new(
@@ -1347,8 +1347,8 @@ pub fn run_one(handler: Handler, args: Json) -> Result<Unit, Failure>
                     Some(.Completed(result))          -> result
                     Some(.Failed(.Panicked(message))) -> Err(Failure.Retry("trapped: ${message}"))
                     Some(.Failed(.Errored(message)))  -> Err(Failure.Retry("trapped: ${message}"))
-                    Some(.Cancelled)                  -> Err(Failure.Retry("cancelled"))
-                    None                              -> Err(Failure.Retry("cancelled"))
+                    Some(.Canceled)                   -> Err(Failure.Retry("canceled"))
+                    None                              -> Err(Failure.Retry("canceled"))
                 end
             end),
             Arm.after(Handler.timeout(handler), fn -> Err(Failure.Retry("timed out"))),
