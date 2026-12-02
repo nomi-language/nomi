@@ -221,11 +221,12 @@ the sun has moved 60 to the right of where it started.
 `sun_x` is a function that hands back a number instead of a picture, so
 its result type is `Int`. A function can hand back any type of value.
 
-## Look inside a moving picture
+## Look at a value as it changes
 
-`dbg` works in a picture that moves, too. There it shows the value at the
-tick on the screen. The program below is the sun from the start of this
-chapter. Follow these steps.
+In chapter 5 you used `dbg` to look at a value while a program ran. You
+can use it in an animation too. It prints the value again at every tick,
+and the page shows the one for the tick on the screen. The program below
+is the sun from the start of this chapter. Follow these steps.
 
 1. In `sun`, add a line above `picture.circle(30)`: `dbg tick - 200`.
 2. Press **Play**, and then **Pause**. Under the picture, **Output** shows

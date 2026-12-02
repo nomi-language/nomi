@@ -459,7 +459,7 @@ have.
   ([chapter 16](/book/remembering/)).
 - **Print a value.** Put `dbg` in front of what you are not sure of,
   press **Play**, and drag the slider to the tick where it goes wrong
-  ([chapter 9](/book/time-is-a-number/#look-inside-a-moving-picture)).
+  ([chapter 9](/book/time-is-a-number/#look-at-a-value-as-it-changes)).
 - **Test the rule on its own.** If a rule is hard to see in the game,
   take it out into a small function and write a test for it, as this
   chapter did for the walls
