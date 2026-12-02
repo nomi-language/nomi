@@ -57,4 +57,4 @@ language-servers = ["nomi"]
 
 [[grammar]]
 name = "nomi"
-source = { git = "https://github.com/nomi-language/tree-sitter-nomi", rev = "07dbccd913eba87f6efb28180bffbdcd592dc6fa" }
+source = { git = "https://github.com/nomi-language/tree-sitter-nomi", rev = "e9008b21834a1f12f81ad13f10562760b1e6b523" }
