@@ -110,8 +110,10 @@ func (c *checker) seqKindExpected(expected Type) (kind ast.SeqKind, target *Dist
 // type target over the collection inner, ty its type as that collection: a
 // generic target at the arguments the literal solves, so `[1, 2]` where a
 // `NonEmptyList<T>` is expected, its T still open (a generic call's
-// parameter), is a NonEmptyList<Int>. A literal that does not fit is
-// reported where its elements are checked.
+// parameter), is a NonEmptyList<Int>. A literal that does not fit an open
+// inner is ty, the collection it is, which the position it is given to
+// refuses: `[(n, "x")]` with n an Int where a `NonEmptyList<(Float, T)>` is
+// expected.
 func (c *checker) distinctLiteralType(target Type, inner, ty Type) Type {
 	if containsTypeVar(inner) {
 		_ = c.unifyInto(inner, ty, nil)
@@ -119,8 +121,12 @@ func (c *checker) distinctLiteralType(target Type, inner, ty Type) Type {
 	}
 	if ContainsTypeParam(inner) {
 		subs := map[*TypeParam_]Type{}
-		if c.unify(inner, ty, subs) == nil && len(subs) > 0 {
+		err := c.unify(inner, ty, subs)
+		if err == nil && len(subs) > 0 {
 			return Substitute(target, subs)
+		}
+		if err != nil {
+			return ty
 		}
 	}
 	return target

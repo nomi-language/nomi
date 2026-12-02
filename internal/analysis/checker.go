@@ -16518,7 +16518,7 @@ func (c *checker) checkListLitExpecting(n *ast.ListLit, elemTy Type) Type {
 		return c.checkListLit(n)
 	}
 	if c.openElemType(elemTy) {
-		if !containsTypeVar(elemTy) && (funcShapedElem(elemTy) || subtypeInType(elemTy)) {
+		if !containsTypeVar(elemTy) && (funcShapedElem(elemTy) || subtypeInType(elemTy) || literalInType(elemTy)) {
 			return c.checkListLitAgainstOpenFunc(n, elemTy)
 		}
 		return c.checkListLit(n)
@@ -16557,11 +16557,13 @@ func funcShapedElem(ty Type) bool {
 }
 
 // subtypeOpenElem reports whether ty, an expected element, key or value
-// type naming a type parameter, has a subtype in it whose literals
-// must be checked against it (joinItemsAgainstOpen): `(NonNegativeFloat,
-// T)`. An inference variable in it keeps the unexpected path.
+// type naming a type parameter, has a part its literals must be checked
+// against (joinItemsAgainstOpen): a subtype, as in `(NonNegativeFloat, T)`,
+// or a number type a literal takes from its position (literalInType), as
+// in `(Float, T)`, where `(1, "a")` is a `(Float, String)`. An inference
+// variable in it keeps the unexpected path.
 func subtypeOpenElem(ty Type) bool {
-	return ty != nil && !containsTypeVar(ty) && ContainsTypeParam(ty) && subtypeInType(ty)
+	return ty != nil && !containsTypeVar(ty) && ContainsTypeParam(ty) && (subtypeInType(ty) || literalInType(ty))
 }
 
 // joinItemsAgainstOpen checks each of items against elemTy, an expected
@@ -16597,7 +16599,9 @@ func (c *checker) joinItemsAgainstOpen(items []ast.Node, elemTy Type, what strin
 // checked the same way, so a literal takes the subtype its slot names:
 // `Generator.weighted([(1.0, "a")])` with `NonEmptyList<(NonNegativeFloat,
 // T)>` types `(1.0, "a")` as `(NonNegativeFloat, String)`, where with no
-// expected type it was a `(Float, String)` the parameter rejects. The
+// expected type it was a `(Float, String)` the parameter rejects, and so
+// is one with a number type a literal takes: `(1, "a")` where a `(Float,
+// T)` is expected is a `(Float, String)`. The
 // list's element type is the items' join, as with no expected type, and
 // the call solves its parameters from it.
 func (c *checker) checkListLitAgainstOpenFunc(n *ast.ListLit, elemTy Type) Type {

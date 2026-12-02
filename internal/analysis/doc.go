@@ -442,8 +442,10 @@
 // checkLiteralComparison, checkOperatorCallRight), a later element or
 // branch after a typed one (checkLitElem, earlierArmsExpected), a generic
 // call's argument after the arguments that solve its parameter
-// (numberLiteralsTakeExpected, deferCheckedLiterals), and an arm pattern
-// (checkNumberPattern). The expected type reaches each literal of
+// (numberLiteralsTakeExpected, deferCheckedLiterals), an item of a
+// collection literal whose expected element type still names a generic
+// callee's type parameter (subtypeOpenElem: `[(1, "a")]` where a
+// `List<(Float, T)>` is expected), and an arm pattern (checkNumberPattern). The expected type reaches each literal of
 // arithmetic written with literals alone (literalArithmetic,
 // literalExpected, checkUnary), so `7 / 2` where a Float is expected
 // divides two Floats. With nothing expected, they take the type of their
