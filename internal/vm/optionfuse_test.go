@@ -21,7 +21,7 @@ fn down(n: Int, v: Vector<Int>) -> Int
     if n < 1 then
         0
     else
-        x = case Vector.get(v, n %% 4)
+        x = case Vector.get(v, Int.remainder(n, 4))
             Some(x) -> x
             None -> 0
         end
@@ -39,7 +39,7 @@ fn down(n: Int, m: Map<Int, Int>) -> Int
     if n < 1 then
         0
     else
-        x = case Map.get(m, n %% 4)
+        x = case Map.get(m, Int.remainder(n, 4))
             Some(x) -> x
             None -> 0
         end
@@ -57,7 +57,7 @@ fn down(n: Int, m: Map<Int, Int>) -> Int
     if n < 1 then
         0
     else
-        x = case Map.get(m, 1000 + n %% 4)
+        x = case Map.get(m, 1000 + Int.remainder(n, 4))
             Some(x) -> x
             None -> 0
         end
@@ -75,7 +75,7 @@ fn down(n: Int, m: Map<String, Int>, keys: Vector<String>) -> Int
     if n < 1 then
         0
     else
-        k = Vector.get(keys, n %% 4)!
+        k = Vector.get(keys, Int.remainder(n, 4))!
         x = case Map.get(m, k)
             Some(x) -> x
             None -> 0
@@ -95,7 +95,7 @@ fn down(n: Int, data: Bytes) -> Int
     if n < 1 then
         0
     else
-        x = case Bytes.get(data, 1000 + n %% 4)
+        x = case Bytes.get(data, 1000 + Int.remainder(n, 4))
             Some(b) -> Byte.to_int(b)
             None -> 0
         end
@@ -119,7 +119,7 @@ fn down(n: Int, v: Vector<Int>) -> Int
     if n < 1 then
         0
     else
-        case get(v, n %% 2)
+        case get(v, Int.remainder(n, 2))
             Some(x) -> down(n - 1, v) + x
             None -> down(n - 1, v)
         end

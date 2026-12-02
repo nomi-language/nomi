@@ -12,7 +12,7 @@ import (
 // its type already gives it. Each body is ruleCallSource's.
 
 const ruleCallDecls = `fn is_even(n: Int) -> Bool
-    n % 2 == 0
+    Int.remainder(n, 2) == 0
 end
 
 fn is_even_too(n: Int) -> Bool
@@ -115,7 +115,7 @@ func TestNarrowing_ACallOfASubtypesRuleProvesNoMore(t *testing.T) {
 		{"past a call that is true", "    if is_even(n) then return 0\n    half(n)", "expected Even, got Int"},
 		{"a function that calls the rule", "    if is_even_too(n) then half(n) else 0", "expected Even, got Int"},
 		{"the rule through a name", "    rule = is_even\n    if rule(n) then half(n) else 0", "expected Even, got Int"},
-		{"a lambda rule written out", "    if n % 2 == 0 then half(n) else 0", "expected Even, got Int"},
+		{"a lambda rule written out", "    if Int.remainder(n, 2) == 0 then half(n) else 0", "expected Even, got Int"},
 		{"a subtype whose rule is a lambda that calls it", "    if is_even(n) then written(n) else 0", "expected Written, got Even and Twin"},
 		{"an argument that is no binding", "    if is_even(n + 0) then half(n) else 0", "expected Even, got Int"},
 		{"a parent the binding is not", "    if is_even(n) then even_positive(n) else 0", "expected EvenPositive, got Even and Twin"},

@@ -55,7 +55,7 @@ end
 		{"group_by builds a Map of Lists", `import std::io
 
 fn by_parity(xs: List<Int>) -> Map<Int, List<Int>>
-  xs |> Iter.group_by(fn x -> x % 2)
+  xs |> Iter.group_by(fn x -> Int.remainder(x, 2))
 end
 
 fn by_initial(words: List<String>) -> Map<String, List<String>>

@@ -20,7 +20,7 @@ func TestIRSignal_TourBreakAndContinue(t *testing.T) {
   evens_doubled =
     [1, 2, 3, 4, 5]
     |> Iter.map(fn x ->
-      if x % 2 != 0 then continue
+      if Int.remainder(x, 2) != 0 then continue
       x * 2
     end)
     |> Iter.to_list()
@@ -59,7 +59,7 @@ fn main()
   dbg last
   kept = [1, 2, 3, 4, 5, 6] |> Iter.filter(fn x ->
     if x == 5 then break
-    x % 2 == 0
+    Int.remainder(x, 2) == 0
   end) |> Iter.to_list()
   dbg kept
   return

@@ -39,7 +39,9 @@ const (
 	OpMul
 	// OpDiv is `/`.
 	OpDiv
-	// OpRem is `%`.
+	// OpRem is the remainder a call of `Int.remainder`, `Float.remainder`
+	// or `Decimal.remainder` computes. The IR's text writes it `%`, and so
+	// do the comments here; Nomi has no `%` operator.
 	OpRem
 	// OpNeg is unary `-`. It reads one operand.
 	OpNeg

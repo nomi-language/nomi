@@ -40,7 +40,7 @@ func TestSubtypeMeet_ProgramsRunAtTheJoin(t *testing.T) {
     io.inspect((pick(c, [], xs), pick(c, xs, [])))
     io.inspect((Option.with_default(Some(xs), []), Option.otherwise(Some(xs), Some([]))))
     io.inspect(Map.put({"k" => xs}, "j", []))
-    io.inspect(Iter.group_by([1, 2], fn n -> n % 2) |> Map.get(5) |> Option.with_default([]))
+    io.inspect(Iter.group_by([1, 2], fn n -> Int.remainder(n, 2)) |> Map.get(5) |> Option.with_default([]))
     io.inspect(([..ps, 0], [0, ..ps], [..ps, -1]))
     io.inspect(({..mints, ..mps}, {..mps, ..mints}, {..mps, "b" => 0}))
     io.inspect((vs + [3], [3] + vs, ints + ps, ps + ints, s + ""))

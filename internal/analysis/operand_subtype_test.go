@@ -7,7 +7,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-// std's `/` and `%` on Int, Decimal and Duration take a NonZero divisor, and
+// std's `/` and `remainder` on Int, Decimal and Duration take a NonZero divisor, and
 // Int's `<<<` and `>>>` a NonNegativeInt count (spec §8 *Integer division
 // and remainder*, *Bitwise operators*). A divisor or count passes when its
 // type or its range proves the subtype, and is an error at the operand
@@ -35,15 +35,14 @@ func TestOperandSubtype_LiteralZeroDivisor(t *testing.T) {
 	// literal is how the message spells it.
 	for _, tc := range []struct{ name, expr, divisor, literal string }{
 		{"int divide", "x / 0", "0", "0"},
-		{"int remainder", "x % 0", "0", "0"},
 		{"parenthesized", "x / (0)", "(0)", "0"},
 		{"negative zero", "x / -0", "-0", "-0"},
-		{"negative parenthesized", "x % (-0)", "(-0)", "-0"},
+		{"negative parenthesized", "x / (-0)", "(-0)", "-0"},
 		{"hex zero", "x / 0x0", "0x0", "0x0"},
 		{"underscored zero", "x / 0_0", "0_0", "0_0"},
 		{"subtype dividend", "p / 0", "0", "0"},
 		{"decimal divide", "d / 0d", "0d", "0d"},
-		{"decimal remainder", "d % 0.00d", "0.00d", "0.00d"},
+		{"decimal remainder", "Decimal.remainder(d, 0.00d)", "0.00d", "0.00d"},
 		{"negative decimal zero", "d / -0.0d", "-0.0d", "-0.0d"},
 		{"Int.divide", "Int.divide(x, 0)", "0", "0"},
 		{"Int.remainder", "Int.remainder(x, 0)", "0", "0"},
@@ -83,7 +82,7 @@ func TestOperandSubtype_UncheckedOperand(t *testing.T) {
 	for _, tc := range []struct{ name, expr, message, hint string }{
 		{"int binding", "x / z", "`/` divides by a NonZeroInt; `z` is an Int",
 			"check it first (`if z == 0 then ...`) or take a NonZeroInt"},
-		{"int remainder", "x % z", "`%` divides by a NonZeroInt; `z` is an Int",
+		{"int remainder", "Int.remainder(x, z)", "`Int.remainder` divides by a NonZeroInt; `z` is an Int",
 			"check it first (`if z == 0 then ...`) or take a NonZeroInt"},
 		{"non-negative binding", "x / w", "`/` divides by a NonZeroInt; `w` is a NonNegativeInt",
 			"check it first (`if w == 0 then ...`) or take a NonZeroInt"},
@@ -93,7 +92,7 @@ func TestOperandSubtype_UncheckedOperand(t *testing.T) {
 			"bind it and check it first (`d = ...`, then `if d == 0 then ...`), or check it with `NonZeroInt.try_from(...)`"},
 		{"named function", "Int.divide(x, z)", "`Int.divide` divides by a NonZeroInt; `z` is an Int",
 			"check it first (`if z == 0 then ...`) or take a NonZeroInt"},
-		{"duration remainder", "span % span", "`%` divides by a NonZeroDuration; `span` is a Duration",
+		{"duration remainder", "Remainder.remainder(span, span)", "`Remainder.remainder` divides by a NonZeroDuration; `span` is a Duration",
 			"check it with `NonZeroDuration.try_from(span)` or take a NonZeroDuration"},
 		{"duration by int", "span / z", "`/` divides by a NonZeroInt; `z` is an Int",
 			"check it first (`if z == 0 then ...`) or take a NonZeroInt"},
@@ -127,22 +126,22 @@ func TestOperandSubtype_UncheckedOperand(t *testing.T) {
 func TestOperandSubtype_Accepted(t *testing.T) {
 	for _, tc := range []struct{ name, expr string }{
 		{"float divide", "f / 0.0"},
-		{"float remainder", "f % -0.0"},
+		{"float remainder", "Float.remainder(f, -0.0)"},
 		{"nonzero literal", "x / 2"},
-		{"negative literal", "x % -3"},
+		{"negative literal", "Int.remainder(x, -3)"},
 		{"zero dividend", "0 / n"},
 		{"NonZeroInt divisor", "x / n"},
-		{"PositiveInt divisor", "x % p"},
-		{"checked with and", "z != 0 and x % z == 0"},
+		{"PositiveInt divisor", "Int.remainder(x, p)"},
+		{"checked with and", "z != 0 and Int.remainder(x, z) == 0"},
 		{"checked with if", "if z == 0 then 0 else x / z"},
 		{"range proves it", "x / (p + w)"},
 		{"square of a NonZeroInt", "x / (n * n)"},
 		{"abs plus one", "x / (Int.abs(z) + 1)"},
 		{"decimal literal", "d / 2.5d"},
 		{"Decimal of a PositiveInt", "d / Int.to_decimal(p)"},
-		{"duration unit of a literal", "span % Duration.minutes(15)"},
-		{"duration typed literal", "span % Duration\"15m\""},
-		{"NonZeroDuration divisor", "span % step"},
+		{"duration unit of a literal", "Remainder.remainder(span, Duration.minutes(15))"},
+		{"duration typed literal", "Remainder.remainder(span, Duration\"15m\")"},
+		{"NonZeroDuration divisor", "Remainder.remainder(span, step)"},
 		{"duration by a literal", "span / 3"},
 		{"shift by a literal", "x <<< 4"},
 		{"shift by a count", "x >>> w"},
@@ -181,9 +180,9 @@ end
 	}
 }
 
-// An impl may take a subtype as the right operand of `/`, `%`, `<<<` and
-// `>>>`, and the operator holds its operand to it; any other operator's
-// impl may not.
+// An impl may take a subtype as the right operand of `/`, `<<<` and `>>>`
+// and as the divisor of `remainder`, and the operator or call holds its
+// operand to it; any other operator's impl may not.
 func TestOperandSubtype_UserImpl(t *testing.T) {
 	src := `type Ticks Int
 
@@ -246,7 +245,7 @@ end
 	}
 
 	_, errs = checkSourceWithStdlib(`fn rem<T, D>(a: T, b: D) -> T where T: Remainder<D, T>
-    a % b
+    T.remainder(a, b)
 end
 
 fn f() -> Int

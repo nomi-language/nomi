@@ -62,5 +62,5 @@ fn birthdate() -> Generator<Date>
     // The number of years is computed, so the range goes through try_from;
     // the list of years is never empty.
     Generator.int(BoundedRange.try_from(0..Vector.length(new_years_days) * 365)!)
-    |> Generator.map(fn n -> Vector.get(new_years_days, n / 365)! + Days(n % 365))
+    |> Generator.map(fn n -> Vector.get(new_years_days, n / 365)! + Days(Int.remainder(n, 365)))
 end

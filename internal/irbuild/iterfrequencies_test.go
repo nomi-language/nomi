@@ -20,7 +20,7 @@ fn main()
     io.print(Iter.frequencies(["a", "b", "a"]))
     io.print(Iter.frequencies("banana"))
     io.print([3, 1, 3, 3] |> Iter.frequencies())
-    io.print(Iter.frequencies(1..=5 |> Iter.map(fn n -> n % 2)))
+    io.print(Iter.frequencies(1..=5 |> Iter.map(fn n -> Int.remainder(n, 2))))
     io.inspect(Iter.frequencies([Pt{x: 1, y: 2}, Pt{x: 1, y: 2}]))
     io.print(Iter.frequencies([(1, "a"), (1, "a"), (2, "b")]))
     empty: List<Int> = []

@@ -124,20 +124,20 @@ end
 
 fn evens(n: Int) -> List<Int>
     upto(n)
-    |> Iter.filter(fn x -> x % 2 == 0)
+    |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
     |> Iter.to_list()
 end
 
 fn odds(ns: List<Int>) -> List<Int>
     ns
-    |> Iter.filter(fn x -> x % 2 == 1)
+    |> Iter.filter(fn x -> Int.remainder(x, 2) == 1)
     |> Iter.to_list()
 end
 `
 	wantPipeHints(t, src,
 		"6:12 List<Int>",
-		"7:39 Iter<Int>",
-		"13:39 Iter<Int>",
+		"7:53 Iter<Int>",
+		"13:53 Iter<Int>",
 	)
 }
 
@@ -411,7 +411,7 @@ impl Bag
 end
 
 once evens = [1, 2, 3]
-|> Iter.filter(fn x -> x % 2 == 0)
+|> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
 |> Iter.to_list()
 
 test "sum"
@@ -423,7 +423,7 @@ end
 `
 	wantPipeHints(t, src,
 		"8:35 Iter<Int>",
-		"14:35 Iter<Int>",
+		"14:49 Iter<Int>",
 		"15:18 List<Int>",
 		"19:31 Iter<Int>",
 		"20:20 NonNegativeInt",
@@ -436,7 +436,7 @@ end
 func TestPipeHints_TypeParameters(t *testing.T) {
 	src := `fn evens(n: Int) -> List<Int>
     [0, n]
-    |> Iter.filter(fn x -> x % 2 == 0)
+    |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
     |> Iter.to_list()
 end
 
@@ -447,7 +447,7 @@ fn firsts<T>(xs: List<T>) -> List<T>
 end
 `
 	wantPipeHints(t, src,
-		"3:39 Iter<Int>",
+		"3:53 Iter<Int>",
 		"9:20 Iter<T>",
 	)
 }
@@ -532,7 +532,7 @@ func TestPipeHints_BindingShowsLastType(t *testing.T) {
 end
 
 once evens: List<Int> = [1, 2, 3]
-|> Iter.filter(fn x -> x % 2 == 0)
+|> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
 |> Iter.to_list()
 
 fn names(users: List<User>) -> List<String>
@@ -548,7 +548,7 @@ fn names(users: List<User>) -> List<String>
 end
 `
 	wantPipeHints(t, src,
-		"7:35 Iter<Int>",
+		"7:49 Iter<Int>",
 		"12:31 Iter<User>",
 		"13:23 Iter<String>",
 		"16:31 Iter<User>",
@@ -556,7 +556,7 @@ end
 		"18:22 List<String>",
 	)
 	wantPipeHintsWith(t, src, inlayHintSettings{PipeTypes: true, BindingTypes: true},
-		"7:35 Iter<Int>",
+		"7:49 Iter<Int>",
 		"12:31 Iter<User>",
 		"13:23 Iter<String>",
 		"16:31 Iter<User>",

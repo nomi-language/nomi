@@ -562,7 +562,7 @@ impl Date
     pub fn weekday(d: Date) -> Weekday
         days = Date.days_between(Date{year: 1970, month: 1, day: 5}, d)
 
-        case (days % 7 + 7) % 7
+        case Int.remainder(Int.remainder(days, 7) + 7, 7)
             0 -> Weekday.Monday
             1 -> Weekday.Tuesday
             2 -> Weekday.Wednesday
@@ -582,7 +582,8 @@ impl Date
     //! refute Date.is_leap_year(2026)
     //
     pub fn is_leap_year(year: Int) -> Bool
-        year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+        Int.remainder(year, 4) == 0
+            and (Int.remainder(year, 100) != 0 or Int.remainder(year, 400) == 0)
     end
 
     /// How many days month `month` (1 to 12) of `year` has: 28 to 31,

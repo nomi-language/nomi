@@ -130,7 +130,7 @@ origin = Point{x: 0}
 // <~~~~~~~~~----- entity.name.type.nomi
 kvs = Kvs{"a" => 1}
 // <~~~~~~--- entity.name.type.nomi
-rest = n % 2
+half = n / 2
 // <~~~~~~~~~- keyword.operator.nomi
 low = n &&& 255
 // <~~~~~~~~--- keyword.operator.bitwise.nomi

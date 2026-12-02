@@ -7629,7 +7629,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	} else if (n.Op == "and" || n.Op == "or") && !operandsChecked {
 		// The right operand runs only where the left one is True for
 		// `and` and False for `or`, and is checked with what that proves
-		// (subtype_narrowing.go): `d != 0 and n % d == 0`.
+		// (subtype_narrowing.go): `d != 0 and n / d > 2`.
 		c.withCondition(n.Left, n.Op == "and", func() { right = c.checkNode(n.Right) })
 	} else if !comparison && !operandsChecked {
 		right = c.checkNode(n.Right)
@@ -7658,7 +7658,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	}
 
 	switch n.Op {
-	case "+", "-", "*", "/", "%", "&&&", "|||", "^^^", "<<<", ">>>":
+	case "+", "-", "*", "/", "&&&", "|||", "^^^", "<<<", ">>>":
 		if left == nil || right == nil {
 			return left // best effort
 		}
@@ -7838,6 +7838,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	}
 }
 
+// operatorInterface is a std interface of one function over two operands,
+// whose impl a call selects by both operands' types
+// (finishOperatorInterfaceCall). Op is the infix operator that calls it,
+// "" for Remainder's, which is called by name alone (`Int.remainder(a,
+// b)`).
 type operatorInterface struct {
 	Op        string
 	Interface string
@@ -7850,7 +7855,7 @@ var operatorInterfaces = []operatorInterface{
 	{Op: "-", Interface: "Subtract", Method: "subtract", Verb: "subtract"},
 	{Op: "*", Interface: "Multiply", Method: "multiply", Verb: "multiply"},
 	{Op: "/", Interface: "Divide", Method: "divide", Verb: "divide"},
-	{Op: "%", Interface: "Remainder", Method: "remainder", Verb: "remainder"},
+	{Interface: "Remainder", Method: "remainder", Verb: "remainder"},
 	{Op: "&&&", Interface: "BitwiseAnd", Method: "bitwise_and", Verb: "bitwise and"},
 	{Op: "|||", Interface: "BitwiseOr", Method: "bitwise_or", Verb: "bitwise or"},
 	{Op: "^^^", Interface: "BitwiseXor", Method: "bitwise_xor", Verb: "bitwise xor"},
@@ -7870,7 +7875,7 @@ func bitwiseOperator(op string) bool {
 
 func operatorInterfaceForOp(op string) (operatorInterface, bool) {
 	for _, iface := range operatorInterfaces {
-		if iface.Op == op {
+		if iface.Op != "" && iface.Op == op {
 			return iface, true
 		}
 	}
@@ -9989,8 +9994,12 @@ func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInter
 			return result, true
 		}
 		at := operandPos(n, n.Line, n.Col)
+		joined := opIface.Op
+		if joined == "" {
+			joined = "and"
+		}
 		c.addError(at.Line, at.Col, c.typef(
-			"no matching %s impl for %s %s %s", opIface.Interface, left, opIface.Op, right))
+			"no matching %s impl for %s %s %s", opIface.Interface, left, joined, right))
 		return nil, true
 	}
 	if subtypeOperandFits(rhsExpected, right) {

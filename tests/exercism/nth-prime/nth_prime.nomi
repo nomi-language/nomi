@@ -14,5 +14,5 @@ end
 fn is_prime(number: Int) -> Bool
     Iter.from(2)
     |> Iter.take_while(fn d -> d * d <= number)
-    |> Iter.all_match(fn d -> number % d != 0)
+    |> Iter.all_match(fn d -> Int.remainder(number, d) != 0)
 end

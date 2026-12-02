@@ -48,7 +48,7 @@ fn longer(a: String, b: String) -> String
 end
 
 fn is_even(n: Int) -> Bool
-  n % 2 == 0
+  Int.remainder(n, 2) == 0
 end
 
 test "a top-level fn as a reduction"
@@ -85,7 +85,7 @@ func TestNamedCallback_IterSensitiveFunctionsRun(t *testing.T) {
 	const src = `import std::io
 
 fn skip_odd(n: Int) -> Int
-  if n % 2 == 1 then
+  if Int.remainder(n, 2) == 1 then
     continue
   end
   n * 10
@@ -95,7 +95,7 @@ fn keep_until_big(n: Int) -> Bool
   if n > 3 then
     break
   end
-  n % 2 == 0
+  Int.remainder(n, 2) == 0
 end
 
 fn below_five(n: Int) -> Bool

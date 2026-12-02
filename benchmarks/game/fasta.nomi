@@ -82,7 +82,7 @@ fn repeat(id: String, description: String, source: String, n: Int)
 
     _ = Iter.reduce(line_lengths(n), 0, fn start, length ->
         io.print(String.slice(doubled, start, start + length))
-        (start + length) % width
+        Int.remainder(start + length, width)
     end)
 end
 
@@ -105,7 +105,7 @@ fn random(id: String, description: String, bases: List<(String, Float)>, n: Int,
 
     Iter.reduce(line_lengths(n), seed, fn seed, length ->
         (seed, line) = Iter.map_reduce(1..=length, seed, fn seed, _ ->
-            seed = (seed * 3877 + 29573) % 139968
+            seed = Int.remainder(seed * 3877 + 29573, 139968)
             (seed, pick(bases, Int.to_float(seed) / 139968.0))
         end)
 

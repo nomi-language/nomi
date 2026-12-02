@@ -17,7 +17,7 @@ func checkSource(t *testing.T, src string) error {
 // accepted: test bodies and assertion operands are call sites.
 func TestIterCallback_ATestBodyIsACallSite(t *testing.T) {
 	const src = `fn skip_odd(n: Int) -> Int
-  if n % 2 == 1 then
+  if Int.remainder(n, 2) == 1 then
     continue
   end
   n

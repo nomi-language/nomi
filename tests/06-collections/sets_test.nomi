@@ -80,7 +80,7 @@ test "set iter pipelines can materialize back into sets"
 
     parity =
         Set[1, 2, 3, 4]
-        |> Iter.map(&(&1 % 2))
+        |> Iter.map(&Int.remainder(&1, 2))
         |> Iter.to_set()
 
     filtered =

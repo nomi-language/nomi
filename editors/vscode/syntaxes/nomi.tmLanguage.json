@@ -427,7 +427,7 @@
         },
         {
           "name": "keyword.operator.nomi",
-          "match": "[+\\-*/%<>!=]"
+          "match": "[+\\-*/<>!=]"
         }
       ]
     },

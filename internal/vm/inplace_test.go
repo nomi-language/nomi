@@ -295,7 +295,7 @@ func TestInPlace_ADebugMachineHandsNothingOn(t *testing.T) {
 const ownedVector = `import std::io
 
 fn fill(v: Vector<Int>, n: Int) -> Vector<Int>
-    if n < 1 then v else fill(Vector.set(v, n %% 64, n)!, n - 1)
+    if n < 1 then v else fill(Vector.set(v, Int.remainder(n, 64), n)!, n - 1)
 end
 
 fn main()

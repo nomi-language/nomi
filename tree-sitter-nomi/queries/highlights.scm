@@ -696,8 +696,6 @@
 "/" @operator
 ; `%` is the remainder operator only between operands; a map or set
 ; literal starts with it too.
-(binary_expression "%" @operator)
-(lambda_body_binary_expression "%" @operator)
 "==" @operator
 "!=" @operator
 "<" @operator

@@ -21,7 +21,7 @@ fn odd_but_one(x: Int) -> Bool
   if x == 1 then
     continue
   end
-  x % 2 == 1
+  Int.remainder(x, 2) == 1
 end
 
 fn upto_three(x: Int) -> Bool
@@ -35,7 +35,7 @@ fn main()
   xs = [1, 2, 3, 4, 5]
   skipped = Iter.find(xs, fn x ->
     if x == 1 then continue
-    x % 2 == 1
+    Int.remainder(x, 2) == 1
   end)
   io.print("find continue: ${skipped}")
   stopped = Iter.find(xs, fn x ->
@@ -55,7 +55,7 @@ fn main()
   io.print("find break False: ${refused}")
   entry = Iter.find({"a" => 1, "b" => 2, "c" => 3}, fn (k, v) ->
     if k == "a" then continue
-    v % 2 == 1
+    Int.remainder(v, 2) == 1
   end)
   io.print("find over a map: ${entry}")
   io.print("find named: ${Iter.find(xs, odd_but_one)}")
@@ -270,7 +270,7 @@ func TestIRSignal_BreakReachesTheConsumingTerminal(t *testing.T) {
 fn main()
   stopped = [1, 2, 3, 4, 5, 6] |> Iter.filter(fn x ->
     if x == 4 then break
-    x % 2 == 0
+    Int.remainder(x, 2) == 0
   end) |> Iter.find(fn x -> x > 3)
   io.print("filter break reaches find: ${stopped}")
   io.print("find break in a chain: ${[1, 2, 3, 4, 5] |> Iter.map(fn x -> x * 10) |> Iter.find(fn x ->

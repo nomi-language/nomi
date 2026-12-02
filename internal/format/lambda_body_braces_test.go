@@ -10,10 +10,10 @@ import "testing"
 func TestFormat_LambdaBodyBelowParametersIsBraced(t *testing.T) {
 	cases := map[string]struct{ src, want string }{
 		"last call argument": {
-			"fn f(line: Int) -> String\n    text = Iter.reduce(divisors(), \"\", fn acc, (divisor, word) -> if line % divisor == 0 then acc + word else acc)\n    text\nend\n",
+			"fn f(line: Int) -> String\n    text = Iter.reduce(divisors(), \"\", fn acc, (divisor, word) -> if Int.remainder(line, divisor) == 0 then acc + word else acc)\n    text\nend\n",
 			"fn f(line: Int) -> String\n" +
 				"    text = Iter.reduce(divisors(), \"\", fn acc, (divisor, word) ->\n" +
-				"        if line % divisor == 0 then acc + word else acc\n" +
+				"        if Int.remainder(line, divisor) == 0 then acc + word else acc\n" +
 				"    end)\n" +
 				"\n" +
 				"    text\n" +
@@ -22,14 +22,14 @@ func TestFormat_LambdaBodyBelowParametersIsBraced(t *testing.T) {
 		"the old bare layout": {
 			"fn f(line: Int) -> String\n" +
 				"    text = Iter.reduce(divisors(), \"\", fn acc, (divisor, word) ->\n" +
-				"        if line % divisor == 0 then acc + word else acc\n" +
+				"        if Int.remainder(line, divisor) == 0 then acc + word else acc\n" +
 				"    end\n" +
 				"    )\n" +
 				"    text\n" +
 				"end\n",
 			"fn f(line: Int) -> String\n" +
 				"    text = Iter.reduce(divisors(), \"\", fn acc, (divisor, word) ->\n" +
-				"        if line % divisor == 0 then acc + word else acc\n" +
+				"        if Int.remainder(line, divisor) == 0 then acc + word else acc\n" +
 				"    end)\n" +
 				"\n" +
 				"    text\n" +

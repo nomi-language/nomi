@@ -57,14 +57,8 @@ func TestHover_Operators(t *testing.T) {
 			[]string{"Int >>> Int -> Int", "Arithmetic shift", "`impl ShiftRight<NonNegativeInt, Int> for Int`"}, nil},
 		{"Int ~~~", "fn main()\n  io.inspect(▮~~~5)\nend\n",
 			[]string{"~~~Int -> Int", "every bit flipped"}, nil},
-		{"Int %", "fn main()\n  io.inspect(-7 ▮% 3)\nend\n",
-			[]string{"Int % Int -> Int", "Remainder: takes the dividend's sign; `Int.modulo` takes the divisor's. The divisor is a NonZeroInt.", "`impl Remainder<NonZeroInt, Int> for Int`"}, nil},
 		{"Decimal /", "fn main()\n  io.inspect(10d ▮/ 4d)\nend\n",
 			[]string{"Decimal / Decimal -> Decimal", "Rounds half-even to 34 significant digits; `Decimal.divide` names a scale. The divisor is a NonZeroDecimal.", "`impl Divide<NonZeroDecimal, Decimal> for Decimal`"}, nil},
-		{"Decimal %", "fn main()\n  io.inspect(10.5d ▮% 3d)\nend\n",
-			[]string{"Decimal % Decimal -> Decimal", "Remainder: exact, takes the dividend's sign.", "`impl Remainder<NonZeroDecimal, Decimal> for Decimal`"}, nil},
-		{"Float %", "fn main()\n  io.inspect(7.5 ▮% 2.0)\nend\n",
-			[]string{"Float % Float -> Float", "IEEE 754 fmod", "`impl Remainder<Float, Float> for Float`"}, nil},
 		{"Decimal +", "fn main()\n  io.inspect(1.50d ▮+ 1.5d)\nend\n",
 			[]string{"Exact: never rounds."}, nil},
 		{"Float +", "fn main()\n  io.inspect(1.0 ▮+ 2.0)\nend\n",
@@ -190,8 +184,8 @@ func TestOperator_UserImplInAnotherFile(t *testing.T) {
 
 // Go-to-definition on an operator opens the function of the impl the
 // checker chose: a std impl among several (`Date + Days`), a scalar's
-// `host fn` in std, and nothing for `%`, which has no impl, or for a
-// derived impl, which has no function in the source.
+// `host fn` in std, and nothing for a derived impl, which has no function
+// in the source.
 func TestDefinition_Operators(t *testing.T) {
 	stdLine := func(file, header string) uint32 {
 		text, err := os.ReadFile(filepath.Join("..", "..", "std", file))
@@ -221,7 +215,6 @@ func TestDefinition_Operators(t *testing.T) {
 		{"Date + Months", "fn later(day: Date) -> Date\n  day ▮+ Months(1)\nend\n", "calendar", stdLine("calendar.nomi", "impl Add<Months, Date> for Date")},
 		{"Int +", "fn main()\n  io.inspect(1 ▮+ 2)\nend\n", "int", stdLine("int.nomi", "impl Add<Int, Int> for Int")},
 		{"Int <", "fn main()\n  io.inspect(1 ▮< 2)\nend\n", "int", stdLine("int.nomi", "impl Comparable for Int")},
-		{"Int %", "fn main()\n  io.inspect(7 ▮% 2)\nend\n", "int", stdLine("int.nomi", "impl Remainder<NonZeroInt, Int> for Int")},
 		{"a derived Comparable", "fn main()\n  io.inspect(Version{major: 1, minor: 2} ▮< Version{major: 1, minor: 3})\nend\n", "", 0},
 	}
 	for _, c := range cases {

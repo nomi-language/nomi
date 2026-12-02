@@ -19,7 +19,7 @@ func TestIRTestBody_TryEndsTheCaseEarly(t *testing.T) {
 end
 
 fn half(n: Int) -> Option<Int>
-  if n % 2 == 0 then
+  if Int.remainder(n, 2) == 0 then
     Some(n / 2)
   else
     None

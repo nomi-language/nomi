@@ -31,7 +31,7 @@ test "tuple equality compares positional values"
 end
 
 fn divide(a: Int, b: NonZeroInt) -> (Int, Int)
-    (a / b, a % b)
+    (a / b, Int.remainder(a, b))
 end
 
 fn classify(point: (Int, Int)) -> String

@@ -113,7 +113,7 @@ end`, "spin(30_000_000, 0)"))
 }
 
 func TestSafePoint_ACanceledReduceOverARangeStops(t *testing.T) {
-	assertCanceledMidWork(t, safePointTask("", "Iter.reduce(0..30_000_000, 0, fn acc, x -> acc + x % 7)"))
+	assertCanceledMidWork(t, safePointTask("", "Iter.reduce(0..30_000_000, 0, fn acc, x -> acc + Int.remainder(x, 7))"))
 }
 
 func TestSafePoint_ACanceledIterationDrivenInGoStops(t *testing.T) {

@@ -255,9 +255,9 @@ end
 // A time of day; 24:00:00, which Postgres allows, is its text.
 fn time_value(micros: Int) -> Value
     second = micros / 1_000_000
-    nanos = (micros % 1_000_000) * 1000
+    nanos = Int.remainder(micros, 1_000_000) * 1000
 
-    case Time.new(second / 3600, (second / 60) % 60, second % 60, nanos)
+    case Time.new(second / 3600, Int.remainder(second / 60, 60), Int.remainder(second, 60), nanos)
         Ok(time) -> Value.Time(time)
         Err(_)   -> Value.Text("24:00:00")
     end

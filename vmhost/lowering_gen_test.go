@@ -1585,7 +1585,7 @@ func (g *gen) iterBlock() string {
 		case 6:
 			fmt.Fprintf(&out, "%s = Iter.to_map(Iter.with_index(%s))\nio.inspect(Map.keys(%s))\n", name("im"), fs, name("im"))
 		case 7:
-			fmt.Fprintf(&out, "io.inspect(Map.keys(Iter.group_by(%s, fn f -> f(%d) %% 2)))\n", fs, k)
+			fmt.Fprintf(&out, "io.inspect(Map.keys(Iter.group_by(%s, fn f -> Int.remainder(f(%d), 2))))\n", fs, k)
 		case 8:
 			out.WriteString(apply(fmt.Sprintf("Iter.repeat(fn x: Int -> x + %d) |> Iter.take(%d)", a, 1+k)))
 		default:
@@ -1939,7 +1939,7 @@ func (g *gen) leaveBlock() string {
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("lm"))
 	case 3:
 		// A `?` that fails as the right operand.
-		fmt.Fprintf(&out, "fn %s(x: Int) -> Result<Int, String>\nif x %% 2 == 0 then Ok(x) else Err(\"odd ${x}\")\nend\n", name("lh"))
+		fmt.Fprintf(&out, "fn %s(x: Int) -> Result<Int, String>\nif Int.remainder(x, 2) == 0 then Ok(x) else Err(\"odd ${x}\")\nend\n", name("lh"))
 		fmt.Fprintf(&out, "fn %s(x: Int) -> Result<Bool, String>\nOk(x > %d %s %s(x)? > 0)\nend\n", name("lt"), n, op, name("lh"))
 		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("lt"), r.Intn(7)-1)
 	default:

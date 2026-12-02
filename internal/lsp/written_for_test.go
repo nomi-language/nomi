@@ -29,7 +29,7 @@ pub struct Span
     when fn span -> span.low <= span.high
 end
 
-pub opaque type Even Int when fn n -> n % 2 == 0
+pub opaque type Even Int when fn n -> Int.remainder(n, 2) == 0
 
 pub struct Point
     x: Int

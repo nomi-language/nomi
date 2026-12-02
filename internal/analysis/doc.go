@@ -766,6 +766,11 @@
 // and a call at the types it is checked with or at an instance's
 // (interfaceImplAt, through reachedImpl, CalleeAt and InterfaceCallee)
 // all ask interfaceUse, so `a == b` and `Equatable.equal(a, b)` agree.
+// The arithmetic and bitwise interfaces are one table (operatorInterfaces,
+// checker.go), a row each with its operator, its function and the verb its
+// errors use. Remainder's row has no operator: its function is reached
+// only by a call (`Int.remainder(a, b)`, `Remainder.remainder(a, b)`),
+// which the same call path checks, and `a % b` is a parse error.
 // A receiver variable the checker closed is its closed type there, at any
 // depth (`Option<?1>` of `Debug.inspect(None)` is Option's block). In
 // order: OperatorPerInstance where the receiver is a declared type or a
@@ -1991,9 +1996,10 @@
 // declaration bounds the parameters as a struct's does. A struct
 // subtype takes no type parameters.
 //
-// The right operand of `/`, `%`, `<<<` and `>>>` may be a subtype in an
-// impl (operandSubtypeInterfaces): std's `impl Divide<NonZeroInt, Int> for
-// Int` and `impl ShiftLeft<NonNegativeInt, Int> for Int`. The impl is
+// The right operand of `/`, `<<<` and `>>>`, and of Remainder's
+// `remainder`, may be a subtype in an impl (operandSubtypeInterfaces):
+// std's `impl Divide<NonZeroInt, Int> for Int` and `impl
+// ShiftLeft<NonNegativeInt, Int> for Int`. The impl is
 // selected by the operand's base (subtypeOperandFits), and the operand is
 // then held to the subtype by its type or its range (checkSubtypeOperand,
 // operand_subtype.go), so a checked program never divides by zero or

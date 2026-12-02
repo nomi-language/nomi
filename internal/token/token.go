@@ -34,7 +34,7 @@ const (
 	MINUS      // -
 	STAR       // *
 	SLASH      // /
-	PERCENT    // %
+	PERCENT    // %, which no operator spells (the parser's remainderError)
 	BANG       // !
 	QUESTION   // ? (postfix: propagate an Err or a None)
 	EQ         // = (binding)

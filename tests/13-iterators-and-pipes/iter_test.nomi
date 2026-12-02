@@ -130,10 +130,10 @@ test "iter search predicates short circuit"
         |> Iter.any_match(&(&1 == 50))
 
     assert [2, 4, 6]
-        |> Iter.all_match(fn x -> x % 2 == 0)
+        |> Iter.all_match(fn x -> Int.remainder(x, 2) == 0)
 
     refute [2, 3, 4]
-        |> Iter.all_match(fn x -> x % 2 == 0)
+        |> Iter.all_match(fn x -> Int.remainder(x, 2) == 0)
 end
 
 test "iter flattening yields each inner element in order"
@@ -192,11 +192,11 @@ end
 test "iter partition and group_by collect list values"
     split =
         [1, 2, 3, 4, 5]
-        |> Iter.partition(fn x -> x % 2 == 0)
+        |> Iter.partition(fn x -> Int.remainder(x, 2) == 0)
 
     grouped =
         [1, 2, 3, 4, 5, 6]
-        |> Iter.group_by(&(&1 % 2))
+        |> Iter.group_by(&Int.remainder(&1, 2))
 
     assert split == ([2, 4], [1, 3, 5])
     assert Map.get(grouped, 1) == Some([1, 3, 5])

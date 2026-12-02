@@ -15,7 +15,7 @@ import (
 const subtestsNameSrc = `test "leap"
   cases = [("leap", 2000, True)]
   subtests cases, (description, year, expected), "${description} ${year}"
-    assert (year % 400 == 0) == expected
+    assert (Int.remainder(year, 400) == 0) == expected
   end
 end
 `

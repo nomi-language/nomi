@@ -340,7 +340,7 @@ func listGap(g gap) bool {
 func operand(t token.TokenType) bool {
 	switch t {
 	case token.EQ, token.COMMA, token.LPAREN, token.LBRACKET, token.PLUS, token.MINUS, token.STAR,
-		token.PERCENT, token.EQEQ, token.BANGEQ, token.LTEQ, token.GTEQ,
+		token.EQEQ, token.BANGEQ, token.LTEQ, token.GTEQ,
 		token.AND, token.OR, token.RETURN, token.FAT_ARROW, token.PIPE, token.BANG,
 		token.IF, token.CASE, token.ASSERT, token.REFUTE, token.BAR, token.DOTDOT, token.DOTDOTEQ:
 		return true

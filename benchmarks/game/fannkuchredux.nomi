@@ -112,7 +112,7 @@ fn walk(state: Walk, r: Int, n: Int) -> Walk
     f = flips(state.perm, 0)
 
     checksum =
-        if state.index % 2 == 0 then
+        if Int.remainder(state.index, 2) == 0 then
             state.checksum + f
         else
             state.checksum - f

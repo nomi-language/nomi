@@ -11,7 +11,7 @@ func TestIRIterSig_ProgramsRunOnTheVM(t *testing.T) {
 
 fn main()
   base = [1, 2, 3, 4, 5]
-  evens = fn xs: List<Int> -> xs |> Iter.filter(fn x -> x % 2 == 0)
+  evens = fn xs: List<Int> -> xs |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
   s = evens(base)
   scaled = fn k: Int -> s |> Iter.map(fn x -> x * k)
   scaled(3) |> Iter.to_list() |> io.inspect()
@@ -54,7 +54,7 @@ fn main()
   Iter.count(span) |> io.print()
   Iter.each_while(span, fn x -> x < 2) |> io.print()
   Iter.each_while(Span{lo: 3, hi: 3}, fn _x -> False) |> io.print()
-  odd = span |> Iter.filter(fn x -> x % 2 == 1)
+  odd = span |> Iter.filter(fn x -> Int.remainder(x, 2) == 1)
   odd |> Iter.to_list() |> io.inspect()
   odd |> Iter.to_list() |> io.inspect()
 end

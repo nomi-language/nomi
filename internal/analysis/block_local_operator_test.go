@@ -121,7 +121,6 @@ func TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl(t *testing.T) {
 		{"a - b", "Subtract"},
 		{"a * b", "Multiply"},
 		{"a / b", "Divide"},
-		{"a % b", "Remainder"},
 		{"a &&& b", "BitwiseAnd"},
 		{"a ||| b", "BitwiseOr"},
 		{"a ^^^ b", "BitwiseXor"},

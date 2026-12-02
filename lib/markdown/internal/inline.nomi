@@ -515,7 +515,7 @@ fn match_loop(st: Ist, closer: Int, bottom: Int, floors: Map<Int, Int>) -> Ist
     if closer < 0 then return st
     (char, length, original, can_open, can_close, _) = delimiter_of(st, closer)
     if not can_close then return match_loop(st, get(st, closer).dnext, bottom, floors)
-    key = char * 8 + (if can_open then 4 else 0) + original % 3
+    key = char * 8 + (if can_open then 4 else 0) + Int.remainder(original, 3)
     floor = Map.get(floors, key) |> Option.with_default(bottom)
 
     case find_opener(st, get(st, closer).dprev, bottom, floor, char, length, original, can_open)
@@ -562,8 +562,8 @@ fn find_opener(
         consume =
             case
                 (ocan_close or closer_opens)
-                    and (ooriginal + original) % 3 == 0
-                    and original % 3 != 0 ->
+                    and Int.remainder(ooriginal + original, 3) == 0
+                    and Int.remainder(original, 3) != 0 ->
                     0
 
                 olength >= 2 and length >= 2 ->

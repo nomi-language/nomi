@@ -17,12 +17,12 @@ struct Tally
 end
 
 fn first_even(xs: List<Int>) -> Option<Int>
-    Iter.find(xs, fn x -> x % 2 == 0)
+    Iter.find(xs, fn x -> Int.remainder(x, 2) == 0)
 end
 
 fn settle(start: Int) -> Int
     Iter.loop(start, fn n ->
-        if n % 5 == 0 then break
+        if Int.remainder(n, 5) == 0 then break
         n + 1
     end)
 end
@@ -44,7 +44,7 @@ fn main()
     io.inspect(b)
     // A case arm, bare and in a block.
     c = Iter.loop(10, fn n ->
-        case n % 7
+        case Int.remainder(n, 7)
             0 -> break
             _ -> n + 1
         end
@@ -61,7 +61,7 @@ fn main()
     io.inspect(d)
     // A guard nested in an arm's block, and a value 'if' tail.
     e = Iter.loop(Tally{label: "e", count: 0}, fn t ->
-        case t.count % 2
+        case Int.remainder(t.count, 2)
             0 ->
                 if t.count >= 4 then break
                 {..t, count: t.count + 1}

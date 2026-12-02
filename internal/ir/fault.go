@@ -16,7 +16,7 @@ package ir
 //
 //   - A FOURTH TERMINATOR, so a faulting instruction ends its block with two
 //     successors. Rejected: it makes every `a + b` a block boundary, so
-//     `acc + (acc % 7) + 1` is four blocks, and the block structure stops
+//     `acc + (acc / 7) + 1` is four blocks, and the block structure stops
 //     being the program's control flow and becomes a list of arithmetic
 //     operations. `ir.Lint`'s must analysis reads blocks as control flow;
 //     this would have made it measure something else.

@@ -23,13 +23,13 @@ end
 
 impl Eq for P
     fn equal(a: P, b: P) -> Bool
-        a.x % 10 == b.x % 10
+        Int.remainder(a.x, 10) == Int.remainder(b.x, 10)
     end
 end
 
 impl Ord for P
     fn compare(a: P, b: P) -> Ordering
-        Int.compare(a.x % 10, b.x % 10)
+        Int.compare(Int.remainder(a.x, 10), Int.remainder(b.x, 10))
     end
 end
 

@@ -511,14 +511,15 @@ impl Divide<NonZeroDecimal, Decimal> for Decimal
 end
 
 impl Remainder<NonZeroDecimal, Decimal> for Decimal
-    /// `lhs % rhs`: `lhs - rhs * q`, where `q` is the quotient truncated
+    /// What is left over after dividing `lhs` by `rhs`: `lhs - rhs * q`,
+    /// where `q` is the quotient truncated
     /// toward zero. Exact, never rounds, and takes the sign of `lhs`; the
     /// scale is the larger of the operands'. The divisor is a
     /// `NonZeroDecimal`.
-    //! assert 10.5d % 3d == 1.5d
-    //! assert Decimal.to_string(7.25d % 0.5d) == "0.25"
-    //! assert -7.5d % 2d == -1.5d
-    //! assert Decimal.to_string(10d % 2.50d) == "0.00"
+    //! assert Decimal.remainder(10.5d, 3d) == 1.5d
+    //! assert Decimal.to_string(Decimal.remainder(7.25d, 0.5d)) == "0.25"
+    //! assert Decimal.remainder(-7.5d, 2d) == -1.5d
+    //! assert Decimal.to_string(Decimal.remainder(10d, 2.50d)) == "0.00"
     //
     host fn remainder(lhs: Decimal, rhs: NonZeroDecimal) -> Decimal
 end

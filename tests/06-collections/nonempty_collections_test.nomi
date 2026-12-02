@@ -99,7 +99,7 @@ test "NonEmptySet"
     assert NonEmptySet.size(s) == 2
     assert NonEmptySet.max(s) == 3
     assert NonEmptySet.min(s) == 1
-    assert NonEmptySet.map(s, &(&1 % 2)) == Set[1]
+    assert NonEmptySet.map(s, &Int.remainder(&1, 2)) == Set[1]
     assert NonEmptySet.to_list(s) |> NonEmptyList.first() == 3
     assert Set.insert(empty, 4) |> NonEmptySet.min() == 4
     assert NonEmptySet.union(s, empty) == Set[3, 1]

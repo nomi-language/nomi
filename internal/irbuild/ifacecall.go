@@ -37,21 +37,24 @@ import (
 // arm declines over operands it cannot lower.
 
 // operatorIface is what interfaceCall knows of an operator interface's
-// function: its interface, and the operator it is (op, of the family
-// whose switch lowers that operator), none for one no operator spells
-// (Hashable's hash, Comparable's compare, which answers an Ordering).
+// function: its interface, the family whose switch lowers it, and the
+// operator it is (op), none for one no operator spells (Hashable's hash,
+// Comparable's compare, which answers an Ordering, and Remainder's
+// remainder). An arithmetic function's arith is the machine's operation
+// (ir.Arith) a call of a machine impl lowers to.
 type operatorIface struct {
 	iface  analysis.StdType
 	family operatorFamily
 	op     string
+	arith  ir.ArithOp
 }
 
 // operatorIfaces are the functions interfaceCall lowers the calls of, by
 // identity (analysis.FileAnalysis.CalleeInterfaceFunc): Equatable's
 // equal, Hashable's hash, Comparable's compare, and the one function of
-// each arithmetic, bitwise and shift interface of operIfaceSpecs. Another
-// function of one of these interfaces (Comparable's min, a default) is
-// no operator's.
+// each arithmetic, bitwise and shift interface of operIfaceSpecs,
+// Remainder's among them. Another function of one of these interfaces
+// (Comparable's min, a default) is no operator's.
 var operatorIfaces = func() map[analysis.StdFunc]operatorIface {
 	out := map[analysis.StdFunc]operatorIface{
 		stdEquatable.Func("equal"):    {iface: stdEquatable, family: familyEquality, op: "=="},
@@ -64,7 +67,9 @@ var operatorIfaces = func() map[analysis.StdFunc]operatorIface {
 		case s.unary:
 			out[id.Func(s.method)] = operatorIface{iface: id, family: familyBitwiseNot, op: "~~~"}
 		case s.op != "":
-			out[id.Func(s.method)] = operatorIface{iface: id, family: familyArithmetic, op: s.op}
+			out[id.Func(s.method)] = operatorIface{iface: id, family: familyArithmetic, op: s.op, arith: irArithOps[s.op]}
+		case s.arith != 0:
+			out[id.Func(s.method)] = operatorIface{iface: id, family: familyArithmetic, arith: s.arith}
 		}
 	}
 	return out
@@ -171,8 +176,9 @@ func heldAsStd(t analysis.Type, iface analysis.StdType) bool {
 // operator is lowered (compare), its operands with it, so the two
 // operands are made one kind as `==`'s are (`Option.equal(Some(circle),
 // Some(shape))` widens the Circle into Shape); `~~~` to bitwiseNot and
-// any other to arithmetic, over the call's lowered operands. An operand
-// that does not lower declines.
+// any other to arithmetic at its machine operation (oi.arith), over the
+// call's lowered operands: Remainder's remainder, which no operator
+// spells, lowers there too. An operand that does not lower declines.
 func (bl *irScalarBuilder) asOperator(t *ast.Call, oi operatorIface, use *analysis.OperatorUse) (ir.Temp, kind, bool, bool) {
 	if oi.family == familyEquality {
 		if len(t.Args) != 2 {
@@ -195,7 +201,7 @@ func (bl *irScalarBuilder) asOperator(t *ast.Call, oi operatorIface, use *analys
 	operatorArity(t, args, 2)
 	at := &ast.Binary{Op: oi.op, Left: argExpr(t.Args[0]), Right: argExpr(t.Args[1]), Line: t.Line, Col: t.Col}
 	defer bl.g.carryUse(at, use)()
-	return bl.arithmetic(at, irArithOps[oi.op], args.temps[0], args.temps[1], args.kinds[0], args.kinds[1])
+	return bl.arithmetic(at, oi.arith, args.temps[0], args.temps[1], args.kinds[0], args.kinds[1])
 }
 
 // operatorArity panics unless args, the lowered operands of t, a call of an

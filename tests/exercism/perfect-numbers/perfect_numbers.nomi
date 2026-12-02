@@ -29,7 +29,7 @@ end
 fn aliquot_sum(number: PositiveInt) -> Int
     divisors =
         1..=Int.sqrt(number)
-        |> Iter.filter(fn d -> number % d == 0)
+        |> Iter.filter(fn d -> Int.remainder(number, d) == 0)
         |> Iter.map(&divisor_pair(number, &1))
         |> Iter.sum()
 

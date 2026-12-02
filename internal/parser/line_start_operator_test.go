@@ -15,7 +15,7 @@ import (
 // or boolean operator continues the expression instead
 // (TestComparisonOrBooleanOperatorContinuesALine).
 func TestBinaryOperatorStartingALine(t *testing.T) {
-	ops := []string{"+", "*", "/", "%"}
+	ops := []string{"+", "*", "/"}
 	shapes := []struct {
 		name, format string
 		line, col    int
