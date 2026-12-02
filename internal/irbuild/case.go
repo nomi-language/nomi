@@ -91,7 +91,7 @@ func (g *gen) probePattern(p ast.Node) {
 		// pattern position.
 		g.reject("string prefix pattern", pat.Op, pat)
 
-	case *ast.DecimalLit:
+	case *ast.DecimalLit, *ast.PercentLit:
 		// Lowered, so no refusal of its own, for the reason the TuplePattern arm
 		// above gives.
 

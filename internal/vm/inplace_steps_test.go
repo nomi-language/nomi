@@ -336,7 +336,7 @@ fn main()
     io.print("${base} ${r}")
 
     kept = Vector[9]
-    w = Iter.reduce(0..6, kept, fn acc, x -> if x % 2 == 0 then acc else Vector.push(acc, x))
+    w = Iter.reduce(0..6, kept, fn acc, x -> if Int.remainder(x, 2) == 0 then acc else Vector.push(acc, x))
     io.print("${kept} ${w}")
 
     xs = [Vector[1]]

@@ -20,11 +20,11 @@ import (
 const profiledProgram = `import std::io
 
 fn hot(n: Int, acc: Int) -> Int
-    if n == 0 then acc else hot(n - 1, (acc + n * 7) % 1000003)
+    if n == 0 then acc else hot(n - 1, Int.remainder(acc + n * 7, 1000003))
 end
 
 fn inner(i: Int) -> Int
-    Iter.reduce(0..2000, i, fn acc, k -> (acc + k) % 1000003)
+    Iter.reduce(0..2000, i, fn acc, k -> Int.remainder(acc + k, 1000003))
 end
 
 fn outer(n: Int) -> Int

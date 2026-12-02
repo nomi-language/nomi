@@ -247,7 +247,7 @@ impl Statement
     //! s = Sql"SELECT name FROM users WHERE id IN " + Statement.values([3, 5, 8])
     //! assert "${s}" == "SELECT name FROM users WHERE id IN (?1, ?2, ?3)"
     //! assert s.params == [Value.Int(3), Value.Int(5), Value.Int(8)]
-    //! evens = [1, 2, 3, 4] |> Iter.filter(fn n -> n % 2 == 0) |> Statement.values()
+    //! evens = [1, 2, 3, 4] |> Iter.filter(fn n -> Int.remainder(n, 2) == 0) |> Statement.values()
     //! assert "${evens}" == "(?1, ?2)"
     //! nothing: List<Int> = []
     //! assert "${Statement.values(nothing)}" == "(NULL)"

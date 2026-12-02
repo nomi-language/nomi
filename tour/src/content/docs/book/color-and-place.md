@@ -129,17 +129,28 @@ The faint lines on every picture mark these numbers. There is a line every
 pointer over a picture, the top of the picture shows the coordinates of
 that spot. The small grid button above the picture turns the lines off.
 
-These are the corners:
+This is the canvas, with its corners, its middle and the sun's place
+marked:
 
-```text
-(-200, 150)                  (200, 150)
-      +----------------------+
-      |                      |
-      |        (0, 0)        |
-      |                      |
-      +----------------------+
-(-200, -150)                 (200, -150)
-```
+<svg class="book-diagram" viewBox="0 0 520 352" role="img" aria-label="The canvas: a rectangle 400 wide and 300 tall. Its middle is the point 0, 0. Its corners are -200, 150 at the top left, 200, 150 at the top right, -200, -150 at the bottom left and 200, -150 at the bottom right. The sun is at 150, 100, near the top right." fill="none" stroke="currentColor" font-family="ui-monospace, monospace" font-size="14">
+  <rect x="60" y="36" width="400" height="300" stroke-width="1.5" />
+  <path d="M60 186 H482 M260 336 V14" stroke-dasharray="4 5" opacity="0.5" />
+  <path d="M476 181 L484 186 L476 191 M255 20 L260 12 L265 20" opacity="0.5" />
+  <g fill="currentColor" stroke="none">
+    <circle cx="60" cy="36" r="4" /><circle cx="460" cy="36" r="4" />
+    <circle cx="60" cy="336" r="4" /><circle cx="460" cy="336" r="4" />
+    <circle cx="260" cy="186" r="4" /><circle cx="410" cy="86" r="4" />
+    <text x="72" y="58">x -200, y 150</text>
+    <text x="448" y="58" text-anchor="end">x 200, y 150</text>
+    <text x="72" y="324">x -200, y -150</text>
+    <text x="448" y="324" text-anchor="end">x 200, y -150</text>
+    <text x="270" y="206">x 0, y 0</text>
+    <text x="448" y="110" text-anchor="end">the sun</text>
+    <text x="448" y="128" text-anchor="end">x 150, y 100</text>
+    <text x="272" y="22">y</text>
+    <text x="492" y="191">x</text>
+  </g>
+</svg>
 
 ## Change it
 
@@ -161,12 +172,32 @@ main.nomi:8:21: help: did you mean 'Orange'?
 It means that on line 8, 21 characters along, there is no color called
 `Ornge`, and Nomi suggests `Orange`. Put the a back and press **Run**.
 
+### Layout
+
+Look at how the sun program is laid out. The lines inside `main` start
+four spaces in, and each step is on a line of its own. Starting a line a
+few spaces in is called **indentation**, and it makes a program easier to
+read.
+
+You do not have to get it right yourself. When you press **Run** and the
+program works, the page lays your code out again. This is called
+**formatting**. The button with four lines, at the top right of the
+editor, formats the code without running it.
+
+1. In the sun program, put some extra spaces in front of
+   `|> picture.fill(.Orange)`.
+2. Press the button with four lines. The line goes back to where it was.
+
+If the code does not move when you format it, the program has a mistake
+the page cannot read past, such as a missing `)`. Fix that first.
+
 ## Predict it
 
-One more step changes the size of a picture. `picture.size(200)` makes it
-twice as big, and `picture.size(50)` makes it half as big.
+One more step changes the size of a picture. `picture.scale(200%)` makes
+it 200 percent of its size, twice as big, and `picture.scale(50%)` makes it
+half as big. A `%` after a number means percent.
 
-A pipeline of `picture.circle(40)`, then `picture.size(200)`, then
+A pipeline of `picture.circle(40)`, then `picture.scale(200%)`, then
 `picture.move(50, 40)` grows a circle to twice its size, then moves it. It draws a circle that reaches 80 from its
 center, with its center at 50, 40.
 
@@ -183,7 +214,7 @@ end
 fn main()
     picture.circle(40)
     |> picture.move(50, 40)
-    |> picture.size(200)
+    |> picture.scale(200%)
     |> canvas.show()
 end
 ```
@@ -191,7 +222,7 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Size{percent: 200}
+Scale{factor: 2.0}
 Save
 Move{x: 50, y: 40}
 Circle{radius: 40, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
@@ -200,7 +231,7 @@ Restore
 -->
 
 The circle is as big as the first one, but twice as far from the middle.
-`size` grows the whole picture around the middle of the canvas, so it
+`scale` grows the whole picture around the middle of the canvas, so it
 doubles the picture's distance from the middle too. Moving first puts the circle at 50, 40, and
 growing then doubles that to 100, 80.
 
@@ -326,8 +357,11 @@ Restore
 - **Coordinates** say where a point is: x to the right of the middle of the
   canvas, and y up from it. The canvas runs from -200 to 200 across, and from
   -150 to 150 up.
+- **Formatting** lays a program out again, with each line's
+  **indentation** put right. The page does it when a program runs, and
+  the button with four lines does it at any time.
 - The order of two steps matters when the later one changes what the
-  earlier one did, as `size` changes a `move` before it.
+  earlier one did, as `scale` changes a `move` before it.
 
 Next: [Many shapes](/book/many-shapes/), where you build a house from
 several shapes.

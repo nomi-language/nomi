@@ -16,7 +16,7 @@ const (
 	PrecPipe           = 6  // |> as
 	PrecRange          = 7  // .. ..=
 	PrecAdditive       = 8  // + - ||| ^^^
-	PrecMultiplicative = 9  // * / % &&& <<< >>>
+	PrecMultiplicative = 9  // * / &&& <<< >>>
 	PrecPrefix         = 10 // prefix - and ~~~
 	PrecCall           = 11 // a call's `(`
 	PrecField          = 12 // field access
@@ -82,7 +82,6 @@ var infixOperators = []Operator{
 	{BIT_XOR, "^^^", PrecAdditive, LeftAssoc},
 	{STAR, "*", PrecMultiplicative, LeftAssoc},
 	{SLASH, "/", PrecMultiplicative, LeftAssoc},
-	{PERCENT, "%", PrecMultiplicative, LeftAssoc},
 	{BIT_AND, "&&&", PrecMultiplicative, LeftAssoc},
 	{SHL, "<<<", PrecMultiplicative, LeftAssoc},
 	{ILLEGAL, ">>>", PrecMultiplicative, LeftAssoc},

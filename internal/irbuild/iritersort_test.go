@@ -20,7 +20,7 @@ func TestIRIterSort_StableExplicitComparator(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn main()
  xs = [21, 12, 11, 22, 31]
- ys = Iter.sort_with(xs, fn a, b -> Int.compare(a % 10, b % 10))
+ ys = Iter.sort_with(xs, fn a, b -> Int.compare(Int.remainder(a, 10), Int.remainder(b, 10)))
  io.inspect(ys)
  io.inspect(xs)
 end
@@ -39,7 +39,7 @@ end
 fn main()
  io.inspect(Iter.sort([2, 3, 1], Direction.Descending))
  io.inspect(Iter.sort([2, 3, 1], Direction.Ascending))
- io.inspect(Iter.sort_by([21, 12, 11, 22], Direction.Descending, fn n -> n % 10))
+ io.inspect(Iter.sort_by([21, 12, 11, 22], Direction.Descending, fn n -> Int.remainder(n, 10)))
  io.inspect(Iter.sort_by([2, 1], Direction.Descending, fn n ->
      io.print(n)
      n

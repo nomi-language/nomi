@@ -50,9 +50,9 @@ end
 /// (timeouts, sleep intervals, elapsed measurements) add up exactly. Build
 /// one with a unit function (`Duration.seconds(5)`,
 /// `Duration.milliseconds(250)`) or a literal (`Duration"1h30m"`), read it
-/// with the `Duration.as_*` functions, combine two with `+`, `-` and `%`,
-/// scale one with `*` and `/` by an `Int`, and compare two with `==`, `<`
-/// and the rest of `Comparable`.
+/// with the `Duration.as_*` functions, combine two with `+`, `-` and
+/// `Remainder.remainder`, scale one with `*` and `/` by an `Int`, and
+/// compare two with `==`, `<` and the rest of `Comparable`.
 ///
 /// A `Duration` does not add to a `Date`, which has no time of day. Calendar
 /// and wall-clock arithmetic uses the civil periods of `std::calendar`. A
@@ -62,7 +62,7 @@ end
 /// A Duration is an exact `Int` count of nanoseconds of any size, so no
 /// constructor and no `+`, `-` or `*` has a range to fault on, and the
 /// difference of any two Instants is a Duration. `/` takes a `NonZeroInt`
-/// and `%` a `NonZeroDuration`, so neither divides by zero. A function that
+/// and `Remainder.remainder` a `NonZeroDuration`, so neither divides by zero. A function that
 /// hands a Duration to the clock (`timer.sleep`, `Context.with_timeout`,
 /// `Arm.after`, a server's timeouts) says what a length past about 292
 /// years, the longest wait the clock counts, means there: a wait that never
@@ -221,13 +221,17 @@ impl Duration
             if digits == 0 then
                 ""
             else
-                nanos = Int.abs(ns % 1_000_000_000) |> Int.to_string() |> String.pad_start(9, "0")
+                nanos =
+                    Int.abs(Int.remainder(ns, 1_000_000_000))
+                    |> Int.to_string()
+                    |> String.pad_start(9, "0")
+
                 "." + String.take(nanos, digits)
             end
 
         sign = if ns < 0 then "-" else ""
         hours = two_digits(whole / 3600)
-        "${sign}${hours}:${two_digits(whole / 60 % 60)}:${two_digits(whole % 60)}${fraction}"
+        "${sign}${hours}:${two_digits(Int.remainder(whole / 60, 60))}:${two_digits(Int.remainder(whole, 60))}${fraction}"
     end
 
     /// Reads a length written as `Duration.clock` writes it: an optional
@@ -427,13 +431,14 @@ end
 
 impl Remainder<NonZeroDuration, Duration> for Duration
     /// What is left of `lhs` after as many whole `rhs` as fit, with `lhs`'s
-    /// sign: `elapsed % Duration.minutes(15)` is how far into the current
-    /// quarter hour `elapsed` is. The divisor is a `NonZeroDuration`.
-    //! assert Duration.minutes(40) % Duration.minutes(15) == Duration.minutes(10)
-    //! assert Duration.seconds(-7) % Duration.seconds(3) == Duration.seconds(-1)
+    /// sign: `Remainder.remainder(elapsed, Duration.minutes(15))` is how far
+    /// into the current quarter hour `elapsed` is. The divisor is a
+    /// `NonZeroDuration`.
+    //! assert Remainder.remainder(Duration.minutes(40), Duration.minutes(15)) == Duration.minutes(10)
+    //! assert Remainder.remainder(Duration.seconds(-7), Duration.seconds(3)) == Duration.seconds(-1)
     //
     fn remainder(Duration(ns), rhs: NonZeroDuration) -> Duration
-        Duration(ns % Duration.as_nanos(rhs))
+        Duration(Int.remainder(ns, Duration.as_nanos(rhs)))
     end
 end
 

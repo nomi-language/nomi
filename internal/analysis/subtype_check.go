@@ -70,7 +70,7 @@ type SubtypeStep struct {
 // no `${...}` (`Duration"15m"`), whose value the compiler builds already.
 func subtypeLiteral(n ast.Node) bool {
 	switch v := ungroupExpr(n).(type) {
-	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.StringLit, *ast.CodepointLit:
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.StringLit, *ast.CodepointLit:
 		return true
 	case *ast.TaggedString:
 		for _, part := range v.Parts {
@@ -84,7 +84,7 @@ func subtypeLiteral(n ast.Node) bool {
 			return false
 		}
 		switch v.Right.(type) {
-		case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit:
+		case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit:
 			return true
 		}
 	case *ast.TypeIdent:
@@ -1632,8 +1632,8 @@ func (c *checker) checkSubtypeImpl(n *ast.ImplBlock) {
 	if gt, generic := n.Interface.(*ast.GenericType); generic {
 		// `impl Add<Port, Int> for Int`: the impl would be selected at
 		// run time by Port's base, where the base's own impl already is.
-		// The right operand of `/`, `%`, `<<<` and `>>>` may be a subtype
-		// (operandSubtypeInterfaces): `impl Divide<NonZeroInt, Int> for Int`
+		// The right operand of `/`, `remainder`, `<<<` and `>>>` may be a
+		// subtype (operandSubtypeInterfaces): `impl Divide<NonZeroInt, Int> for Int`
 		// states which divisors the operator takes.
 		for i, arg := range gt.Params {
 			if i == 0 && operandSubtypeInterfaces[iface] {
@@ -1667,8 +1667,8 @@ func (c *checker) checkSubtypeImpl(n *ast.ImplBlock) {
 // subtypeLiteralsTakeExpected reports whether a call's arguments hold a
 // literal that the expected type, which has a subtype in it, would check
 // as that subtype: `Some(22)` expected to be an `Option<Port>`. The call
-// seeds its type parameters from the expected type, as it does for a Byte
-// literal (byteLiteralsTakeExpected).
+// seeds its type parameters from the expected type, as it does for a number
+// literal (numberLiteralsTakeExpected).
 func (c *checker) subtypeLiteralsTakeExpected(args []ast.Node, expected Type) bool {
 	if !subtypeInType(expected) {
 		return false

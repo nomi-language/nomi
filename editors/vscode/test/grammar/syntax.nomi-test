@@ -95,6 +95,9 @@ n = 1_000_000 + 0xFF_FF + 0b1010 + 1.5e3 + 2.50d
 // <~~~~~~~~~~~~~~~~~~~~~~~~~~------ constant.numeric.integer.binary.nomi
 // <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~----- constant.numeric.float.nomi
 // <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~----- constant.numeric.decimal.nomi
+rate = 12.5% + 250%
+// <~~~~~~~----- constant.numeric.percent.nomi
+// <~~~~~~~~~~~~~~~---- constant.numeric.percent.nomi
 big = 1e20
 // <~~~~~~---- constant.numeric.float.nomi
 names = people |> Iter.map(.name) |> Iter.to_list()
@@ -130,7 +133,7 @@ origin = Point{x: 0}
 // <~~~~~~~~~----- entity.name.type.nomi
 kvs = Kvs{"a" => 1}
 // <~~~~~~--- entity.name.type.nomi
-rest = n % 2
+half = n / 2
 // <~~~~~~~~~- keyword.operator.nomi
 low = n &&& 255
 // <~~~~~~~~--- keyword.operator.bitwise.nomi

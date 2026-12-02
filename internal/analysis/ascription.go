@@ -87,7 +87,7 @@ func typedAlone(value ast.Node) bool {
 	switch v := value.(type) {
 	case *ast.GroupedExpr:
 		return typedAlone(v.Expr)
-	case *ast.Ident, *ast.FieldAccess, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit:
+	case *ast.Ident, *ast.FieldAccess, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit:
 		return true
 	}
 	return false

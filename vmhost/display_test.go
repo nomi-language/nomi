@@ -54,7 +54,7 @@ end
 fn main()
     picture.group([
         picture.circle(60) |> picture.fill(.Yellow),
-        picture.text("🚀") |> picture.size(300) |> picture.move(0, 80),
+        picture.text("🚀") |> picture.scale(300%) |> picture.move(0, 80),
     ])
     |> canvas.show()
 end
@@ -72,7 +72,7 @@ Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Save
 Move{x: 0, y: 80}
 Save
-Size{percent: 300}
+Scale{factor: 3.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 Restore
@@ -84,7 +84,8 @@ Restore
 
 // Each kind of step std::picture declares reaches the display as the step
 // the picture paints, which holds std/canvas.nomi's codes to
-// internal/stdcanvas's reading of them.
+// internal/stdcanvas's reading of them. A scale of a third arrives as the
+// same Float, with nothing rounded on the way.
 func TestDisplay_EveryStepReachesTheDisplayAsWritten(t *testing.T) {
 	src := `import
     std::canvas.{self, Stage}
@@ -104,8 +105,8 @@ fn main()
         picture.text("two") |> picture.fill(.Red),
         picture.polygon([(0, 0), (-10, 5), (3, -4)]) |> edged(),
     ])
-    |> picture.fade(75)
-    |> picture.size(50)
+    |> picture.fade(75%)
+    |> picture.scale(1.0 / 3.0)
     |> picture.turn(90)
     |> picture.move(-3, 4)
     |> canvas.show(Stage{width: 640, height: 360})
@@ -125,9 +126,9 @@ Move{x: -3, y: 4}
 Save
 Turn{degrees: 90}
 Save
-Size{percent: 50}
+Scale{factor: 0.3333333333333333}
 Save
-Opacity{percent: 25}
+Opacity{amount: 0.25}
 Circle{radius: 9, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
 Rectangle{width: 2, height: 3, fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
 Line{x: 1, y: 2, color: Paint{red: 255, green: 0, blue: 0}, thickness: 5}

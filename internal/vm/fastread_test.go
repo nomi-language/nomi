@@ -123,7 +123,7 @@ fn down(n: Int, data: Bytes, v: Vector<Int>) -> Int
     if n < 1 then
         0
     else
-        a = case Bytes.uint8_at(data, n %% 4)
+        a = case Bytes.uint8_at(data, Int.remainder(n, 4))
             Some(x) -> x
             None    -> -1
         end
@@ -131,7 +131,7 @@ fn down(n: Int, data: Bytes, v: Vector<Int>) -> Int
             Some(x) -> x
             None    -> -1
         end
-        c = case Vector.get(v, n %% 4)
+        c = case Vector.get(v, Int.remainder(n, 4))
             Some(x) -> x
             None    -> -1
         end

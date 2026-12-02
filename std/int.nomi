@@ -33,12 +33,13 @@ end
 //#
 //# - **Subtypes.** `NonZeroInt`, `NonNegativeInt` and `PositiveInt` (all in
 //#   the prelude), `Radix` and `Int64` are Ints that passed a check. `/` and
-//#   `%` take a `NonZeroInt` divisor, `Int.pow` a `NonNegativeInt` exponent
+//#   `Int.remainder` take a `NonZeroInt` divisor, `Int.pow` a `NonNegativeInt` exponent
 //#   and `Int.to_digits` a `Radix`, so none of them can fail while the
 //#   program runs. A literal is checked when the program is compiled, and
 //#   `NonZeroInt.try_from(n)` checks a value the program computes.
-//# - **Division.** `/` and `%` round toward zero; `Int.floor_div` and
-//#   `Int.modulo` round toward negative infinity.
+//# - **Division.** `/` and `Int.remainder` round toward zero; `Int.floor_div`
+//#   and `Int.modulo` round toward negative infinity. Nomi has no `%`
+//#   operator.
 //# - **Math.** `Int.abs`, `Int.sign`, `Int.pow`, `Int.sqrt`, `Int.gcd` and
 //#   `Int.lcm`.
 //# - **Conversion.** `Int.to_float`, `Int.to_decimal`, `Int.to_byte`,
@@ -337,9 +338,10 @@ impl Int
     /// Floored modulo: the result is zero or has the sign of the divisor `y`,
     /// as Python's `%`, Elixir's `Integer.mod/2` and Gleam's `int.modulo`
     /// return, so it wraps a value into a range: `Int.modulo(-1, 1440)` is
-    /// `1439`. `x % y` differs for operands of opposite signs: it is the
-    /// remainder, takes the sign of the dividend `x`, and matches `/`
-    /// (`-1 % 1440` is `-1`). `Int.modulo(x, y)` is `x - y * Int.floor_div(x, y)`.
+    /// `1439`. `Int.remainder(x, y)` differs for operands of opposite signs:
+    /// it takes the sign of the dividend `x`, and matches `/`
+    /// (`Int.remainder(-1, 1440)` is `-1`). `Int.modulo(x, y)` is
+    /// `x - y * Int.floor_div(x, y)`.
     /// `y` is a `NonZeroInt`, so `Int.modulo(x, 0)` is a compile error, and
     /// a computed `y` goes through `NonZeroInt.try_from`. With a `y` above
     /// zero the result is a `NonNegativeInt`, so `Int.modulo(n, 26)` is a
@@ -349,10 +351,10 @@ impl Int
     //! assert Int.modulo(7, -3) == -2
     //! assert Int.modulo(-7, -3) == -1
     //! assert Int.modulo(-1, 1440) == 1439
-    //! assert -1 % 1440 == -1
+    //! assert Int.remainder(-1, 1440) == -1
     //
     pub fn modulo(x: Int, y: NonZeroInt) -> Int
-        r = x % y
+        r = Int.remainder(x, y)
 
         if r != 0 and (r < 0) != (y < 0) then r + y else r
     end
@@ -374,7 +376,7 @@ impl Int
     pub fn floor_div(x: Int, y: NonZeroInt) -> Int
         q = x / y
 
-        if x % y != 0 and (x < 0) != (y < 0) then q - 1 else q
+        if Int.remainder(x, y) != 0 and (x < 0) != (y < 0) then q - 1 else q
     end
 
     /// The absolute value of `n`: `n` without its sign. The result is a
@@ -625,13 +627,14 @@ impl Divide<NonZeroInt, Int> for Int
 end
 
 impl Remainder<NonZeroInt, Int> for Int
-    /// `lhs % rhs`: the remainder of `/`'s division, which truncates toward
-    /// zero, so it takes the sign of `lhs`. `(a / b) * b + a % b == a`.
-    /// `Int.modulo` takes the divisor's sign instead. The divisor is a
-    /// `NonZeroInt`, as `/`'s is.
-    //! assert 7 % 3 == 1
-    //! assert -7 % 3 == -1
-    //! assert 7 % -3 == 1
+    /// What is left over after dividing `lhs` by `rhs`: the remainder of
+    /// `/`'s division, which truncates toward zero, so it takes the sign of
+    /// `lhs`. `(a / b) * b + Int.remainder(a, b) == a`. `Int.modulo` takes
+    /// the divisor's sign instead. The divisor is a `NonZeroInt`, as `/`'s
+    /// is.
+    //! assert Int.remainder(7, 3) == 1
+    //! assert Int.remainder(-7, 3) == -1
+    //! assert Int.remainder(7, -3) == 1
     //! assert Int.remainder(-7, -3) == -1
     //
     host fn remainder(lhs: Int, rhs: NonZeroInt) -> Int
@@ -763,7 +766,7 @@ impl Steppable for Int
     end
 end
 
-/// An Int that is not zero, which `/` and `%` take as their divisor, so a
+/// An Int that is not zero, which `/` and `Int.remainder` take as their divisor, so a
 /// division cannot fail while the program runs. A literal is
 /// checked when the program is compiled; `NonZeroInt.try_from(n)` checks a
 /// value at run time. A NonZeroInt is an Int, and passes wherever one is

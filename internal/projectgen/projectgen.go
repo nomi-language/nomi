@@ -831,7 +831,7 @@ end
 
 /// The kind n stands for.
 pub fn kind%[1]d(n: Int) -> Kind%[1]d
-    case n %% 3
+    case Int.remainder(n, 3)
         0 -> .Plain
         1 -> .Sized(n)
         _ -> .Tagged("t${n}")
@@ -912,7 +912,7 @@ func renderFn(u *unit, k int, r *rand.Rand) string {
 	var body string
 	prev := fmt.Sprintf("probe%d(n)", i)
 	if k > 0 {
-		prev = fmt.Sprintf("f%d_%d(n %% %d)", i, k-1, c+3)
+		prev = fmt.Sprintf("f%d_%d(Int.remainder(n, %d))", i, k-1, c+3)
 	}
 	shape := r.Intn(10)
 	if u.light && (shape == 3 || shape == 4 || shape == 7 || shape == 9) {
@@ -929,10 +929,10 @@ func renderFn(u *unit, k int, r *rand.Rand) string {
     end`, i, c, prev)
 	case 1:
 		body = fmt.Sprintf(`    start = %[3]s
-    m = n %% %[2]d + 1
+    m = Int.remainder(n, %[2]d) + 1
     1..=m
     |> Iter.map(fn x -> x * %[2]d)
-    |> Iter.filter(fn x -> x %% 2 == 0)
+    |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
     |> Iter.reduce(start, fn acc, x -> acc + x)`, i, c, prev)
 	case 2:
 		body = fmt.Sprintf(`    r = Rec%[1]d.new(n)
@@ -948,7 +948,7 @@ func renderFn(u *unit, k int, r *rand.Rand) string {
 			fallback = "util.first_or(items, 0)"
 		}
 		body = fmt.Sprintf(`    items = [n, n + %[2]d, n * 2, %[3]s]
-    case pick%[1]d(items, n %% 3)
+    case pick%[1]d(items, Int.remainder(n, 3))
         Some(x) -> x + %[4]s
         None -> 0
     end`, i, c, prev, fallback)
@@ -996,7 +996,7 @@ func renderFn(u *unit, k int, r *rand.Rand) string {
 		calls := ""
 		for j, d := range u.deps {
 			if j == 0 {
-				calls += fmt.Sprintf(" + %s.f%d_0(n %% %d)", d.name, d.i, c+5)
+				calls += fmt.Sprintf(" + %s.f%d_0(Int.remainder(n, %d))", d.name, d.i, c+5)
 			}
 			calls += fmt.Sprintf(" + %s.base%d", d.name, d.i)
 		}

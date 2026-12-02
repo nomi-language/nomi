@@ -33,13 +33,13 @@ func TestPublishedDiagnostics_MissingImplNotesStayInTheProgram(t *testing.T) {
 // A built-in type has no declaration the program could derive on or
 // implement for, so its missing impl says only std can write it.
 func TestPublishedDiagnostics_MissingImplOfABuiltinTypeSaysOnlyStdCanWriteIt(t *testing.T) {
-	src := "import std::io\n\nfn main()\n    io.print(\"${Unit}\")\n    io.inspect(\"a\" % \"b\")\nend\n"
+	src := "import std::io\n\nfn main()\n    io.print(\"${Unit}\")\n    io.inspect(\"a\" - \"b\")\nend\n"
 	diags := publishedFor(t, NewServer(), src, true)
 	for _, c := range []struct{ headline, help string }{
 		{"no impl of `Display` for `Unit` (required to interpolate it)",
 			"help: only std can implement `Display` for `Unit`; wrap it in a type of your own that implements `Display`"},
-		{"no impl of `Remainder` for `String` (required via remainder operator `%`)",
-			"help: only std can implement `Remainder` for `String`; wrap it in a type of your own that implements `Remainder`"},
+		{"no impl of `Subtract` for `String` (required via subtract operator `-`)",
+			"help: only std can implement `Subtract` for `String`; wrap it in a type of your own that implements `Subtract`"},
 	} {
 		d := findDiag(t, diags, c.headline)
 		if !strings.HasSuffix(d.Message, "\n"+c.help) {

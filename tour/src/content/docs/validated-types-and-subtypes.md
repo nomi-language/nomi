@@ -290,7 +290,7 @@ fn halve(n: Int) -> Int
 end
 
 fn is_even(n: Int) -> Bool
-    n % 2 == 0
+    Int.remainder(n, 2) == 0
 end
 
 fn half(n: Even) -> Int

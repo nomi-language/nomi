@@ -5,55 +5,55 @@ end
 
 type Minutes Int
 
-// Minutes take a remainder by a count that is not zero, as Int's `%` does.
+// Minutes take a remainder by a count that is not zero, as an Int does.
 impl Remainder<NonZeroInt, Minutes> for Minutes
     fn remainder(Minutes(a), rhs: NonZeroInt) -> Minutes
-        Minutes(a % rhs)
+        Minutes(Int.remainder(a, rhs))
     end
 end
 
 fn rem<T, D>(a: T, b: D) -> T where T: Remainder<D, T>
-    a % b
+    T.remainder(a, b)
 end
 
 test "Int remainder takes the sign of the left operand"
-    assert 7 % 3 == 1
-    assert -7 % 3 == -1
-    assert 7 % -3 == 1
-    assert -7 % -3 == -1
+    assert Int.remainder(7, 3) == 1
+    assert Int.remainder(-7, 3) == -1
+    assert Int.remainder(7, -3) == 1
+    assert Int.remainder(-7, -3) == -1
     assert Int.remainder(-7, 3) == Remainder.remainder(-7, 3)
 end
 
 test "Int remainder by a NonZeroInt cannot trap"
     nz = NonZeroInt.try_from(4)!
-    assert 10 % nz == 2
+    assert Int.remainder(10, nz) == 2
     assert Int.remainder(-10, nz) == -2
 end
 
 test "Float remainder is IEEE fmod"
-    assert 7.5 % 2.0 == 1.5
-    assert -7.5 % 2.0 == -1.5
-    assert 7.5 % -2.0 == 1.5
-    assert Float.is_nan(1.0 % 0.0)
-    assert Float.is_nan(Float.positive_infinity() % 3.0)
-    assert 3.0 % Float.negative_infinity() == 3.0
+    assert Float.remainder(7.5, 2.0) == 1.5
+    assert Float.remainder(-7.5, 2.0) == -1.5
+    assert Float.remainder(7.5, -2.0) == 1.5
+    assert Float.is_nan(Float.remainder(1.0, 0.0))
+    assert Float.is_nan(Float.remainder(Float.positive_infinity(), 3.0))
+    assert Float.remainder(3.0, Float.negative_infinity()) == 3.0
 end
 
 test "Decimal remainder is exact at the larger scale"
-    assert 10.5d % 3d == 1.5d
-    assert Decimal.to_string(7.25d % 0.5d) == "0.25"
-    assert -7.5d % 2d == -1.5d
-    assert 7.5d % -2d == 1.5d
-    assert Decimal.to_string(10d % 2.50d) == "0.00"
+    assert Decimal.remainder(10.5d, 3d) == 1.5d
+    assert Decimal.to_string(Decimal.remainder(7.25d, 0.5d)) == "0.25"
+    assert Decimal.remainder(-7.5d, 2d) == -1.5d
+    assert Decimal.remainder(7.5d, -2d) == 1.5d
+    assert Decimal.to_string(Decimal.remainder(10d, 2.50d)) == "0.00"
 end
 
 test "Duration remainder is how far into the interval"
-    assert Duration.minutes(40) % Duration.minutes(15) == Duration.minutes(10)
-    assert Duration.seconds(-7) % Duration.seconds(3) == Duration.seconds(-1)
+    assert Remainder.remainder(Duration.minutes(40), Duration.minutes(15)) == Duration.minutes(10)
+    assert Remainder.remainder(Duration.seconds(-7), Duration.seconds(3)) == Duration.seconds(-1)
 end
 
 test "a type of its own implements Remainder"
-    assert Minutes(130) % 60 == Minutes(10)
+    assert Remainder.remainder(Minutes(130), 60) == Minutes(10)
     assert rem(Minutes(5), NonZeroInt(3)) == Minutes(2)
     assert rem(10, NonZeroInt(4)) == 2
     assert rem(10.5d, NonZeroDecimal(4d)) == 2.5d
@@ -67,20 +67,23 @@ fn trap_text(source: String) -> String
 end
 
 test "a remainder by a divisor that may be zero is refused"
-    int_zero = compiler.check("fn main()\n  zero = 0\n  _ = 7 % zero\nend\n")
+    int_zero = compiler.check("fn main()\n  zero = 0\n  _ = Int.remainder(7, zero)\nend\n")
     assert [d] = int_zero
     assert "division by zero: `zero` is 0 here" in d.message
 
-    unchecked = compiler.check("fn f(n: Int) -> Int\n  7 % n\nend\n")
+    unchecked = compiler.check("fn f(n: Int) -> Int\n  Int.remainder(7, n)\nend\n")
     assert [d2] = unchecked
-    assert "`%` divides by a NonZeroInt; `n` is an Int" in d2.message
+    assert "`Int.remainder` divides by a NonZeroInt; `n` is an Int" in d2.message
 
-    decimal_zero = compiler.check("fn main()\n  zero = 0.0d\n  _ = 7d % zero\nend\n")
+    decimal_zero = compiler.check(
+        "fn main()\n  zero = 0.0d\n  _ = Decimal.remainder(7d, zero)\nend\n"
+    )
+
     assert [d3] = decimal_zero
     assert "division by zero: `zero` is 0 here" in d3.message
 
     duration_zero = compiler.check(
-        "import std::duration.Duration\nfn main()\n  _ = Duration.seconds(7) % Duration.seconds(0)\nend\n"
+        "import std::duration.Duration\nfn main()\n  _ = Remainder.remainder(Duration.seconds(7), Duration.seconds(0))\nend\n"
     )
 
     assert [d4] = duration_zero
@@ -89,22 +92,28 @@ end
 
 test "a NonZeroInt the program checks while it runs cannot divide by zero"
     assert "found nothing" in trap_text(
-        "fn main()\n  zero = NonZeroInt.try_from(0)!\n  _ = 7 % zero\nend\n"
+        "fn main()\n  zero = NonZeroInt.try_from(0)!\n  _ = Int.remainder(7, zero)\nend\n"
     )
 end
 
-test "a type without a Remainder impl is refused at the operator"
+test "a type without a Remainder impl is refused at the call"
     diagnostics =
         """
         type Score Int
 
         fn main()
-          dbg Score(5) % Score(2)
+          dbg Remainder.remainder(Score(5), Score(2))
         end
         """
         |> compiler.check()
 
     assert [d] = diagnostics
-    assert "no impl of `Remainder` for `Score` (required via remainder operator `%`)" in d.message
-    assert (d.line, d.col) == (4, 16)
+    assert "no matching Remainder impl for Score and Score" in d.message
+    assert (d.line, d.col) == (4, 7)
+end
+
+test "`%` is not an operator"
+    assert [d] = compiler.check("fn f(n: Int) -> Int\n  n % 2\nend\n")
+    assert "`%` is not an operator: write `Int.remainder(a, b)`" in d.message
+    assert (d.line, d.col) == (2, 5)
 end

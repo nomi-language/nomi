@@ -12,7 +12,7 @@ pub fn is_valid(isbn: String) -> Bool
         |> Option.collect()
 
     case values
-        Some(values) when Iter.count(values) == 10 -> checksum(values) % 11 == 0
+        Some(values) when Iter.count(values) == 10 -> Int.remainder(checksum(values), 11) == 0
         _ -> False
     end
 end

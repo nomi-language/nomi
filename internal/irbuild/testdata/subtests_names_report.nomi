@@ -2,7 +2,7 @@
 // literal where the rendered row would be, a name that traps fails its row
 // under the rendered row, and a row with no name reports as before.
 fn is_leap_year(year: Int) -> Bool
-    year % 4 == 0 and year % 100 != 0
+    Int.remainder(year, 4) == 0 and Int.remainder(year, 100) != 0
 end
 
 fn label(n: Int) -> String

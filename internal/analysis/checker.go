@@ -1474,6 +1474,8 @@ func nodeLineCol(n ast.Node) (int, int) {
 		return v.Line, v.Col
 	case *ast.DecimalLit:
 		return v.Line, v.Col
+	case *ast.PercentLit:
+		return v.Line, v.Col
 	case *ast.CodepointLit:
 		return v.Line, v.Col
 	case *ast.StringLit:
@@ -4849,10 +4851,11 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 	if pc, ok := node.(*ast.SubtypeParentCheck); ok {
 		return c.checkSubtypeParentCheck(pc, expected)
 	}
-	// An Int literal where a Byte is expected is a Byte (byte_literal.go).
-	if expectsByte(expected) {
-		if _, grouped := node.(*ast.GroupedExpr); !grouped && intLiteralOperand(node) {
-			return c.checkByteLiteral(node)
+	// A number literal where a Byte, a Float or a Decimal is expected is
+	// one (number_literal.go).
+	if lt := literalNumberType(expected); lt != nil {
+		if _, grouped := node.(*ast.GroupedExpr); !grouped && numericLiteral(node) {
+			return c.checkNumberLiteral(node, lt)
 		}
 	}
 
@@ -4876,9 +4879,11 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		return c.checkCall(n, expected)
 	case *ast.Binary:
 		// Forward the expected type so a generic pipe tail (`n |> Result.Ok()`)
-		// can pin a return param the piped arg leaves free. Non-pipe binaries
-		// ignore it.
+		// can pin a return param the piped arg leaves free, and arithmetic of
+		// literals alone gives it to its literals (number_literal.go).
 		return c.checkBinary(n, expected)
+	case *ast.Unary:
+		return c.checkUnary(n, expected)
 	case *ast.Case:
 		// A case in expected position pushes that expectation into each arm body,
 		// so `case … { … -> Ok(.Quit) }` resolves the construction per arm.
@@ -5497,12 +5502,19 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 
 	switch n := node.(type) {
 	case *ast.IntLit:
+		c.registerLiteralHover(n, TypeInt)
 		return TypeInt
 
 	case *ast.FloatLit:
+		c.registerLiteralHover(n, TypeFloat)
 		return TypeFloat
 
 	case *ast.DecimalLit:
+		c.registerLiteralHover(n, TypeDecimal)
+		return TypeDecimal
+
+	case *ast.PercentLit:
+		c.registerLiteralHover(n, TypeDecimal)
 		return TypeDecimal
 
 	case *ast.CodepointLit:
@@ -5626,7 +5638,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return c.checkPlaceholderParam(n)
 
 	case *ast.Unary:
-		return c.checkUnary(n)
+		return c.checkUnary(n, nil)
 
 	case *ast.Is:
 		return c.checkIs(n)
@@ -7461,11 +7473,12 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		c.settleTodo(n.Left, right)
 		c.settleTodo(n.Right, left)
 	} else if n.Op != "|>" && !leftChecked {
-		// A literal operand of `&&&` and the rest is a Byte when the other
-		// operand is (byte_literal.go), and a collection literal operand of
-		// `+` or `-` is built as the other operand's collection
+		// A number literal operand takes the other operand's Byte, Float or
+		// Decimal, and literals alone take the expected one
+		// (number_literal.go), and a collection literal operand of `+` or
+		// `-` is built as the other operand's collection
 		// (collection_operands.go).
-		left, right, operandsChecked = c.checkByteOperands(n)
+		left, right, operandsChecked = c.checkLiteralOperands(n, expected)
 		if !operandsChecked {
 			left, right, operandsChecked = c.checkCollectionOperands(n)
 		}
@@ -7625,7 +7638,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	} else if (n.Op == "and" || n.Op == "or") && !operandsChecked {
 		// The right operand runs only where the left one is True for
 		// `and` and False for `or`, and is checked with what that proves
-		// (subtype_narrowing.go): `d != 0 and n % d == 0`.
+		// (subtype_narrowing.go): `d != 0 and n / d > 2`.
 		c.withCondition(n.Left, n.Op == "and", func() { right = c.checkNode(n.Right) })
 	} else if !comparison && !operandsChecked {
 		right = c.checkNode(n.Right)
@@ -7654,7 +7667,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	}
 
 	switch n.Op {
-	case "+", "-", "*", "/", "%", "&&&", "|||", "^^^", "<<<", ">>>":
+	case "+", "-", "*", "/", "&&&", "|||", "^^^", "<<<", ">>>":
 		if left == nil || right == nil {
 			return left // best effort
 		}
@@ -7834,6 +7847,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	}
 }
 
+// operatorInterface is a std interface of one function over two operands,
+// whose impl a call selects by both operands' types
+// (finishOperatorInterfaceCall). Op is the infix operator that calls it,
+// "" for Remainder's, which is called by name alone (`Int.remainder(a,
+// b)`).
 type operatorInterface struct {
 	Op        string
 	Interface string
@@ -7846,7 +7864,7 @@ var operatorInterfaces = []operatorInterface{
 	{Op: "-", Interface: "Subtract", Method: "subtract", Verb: "subtract"},
 	{Op: "*", Interface: "Multiply", Method: "multiply", Verb: "multiply"},
 	{Op: "/", Interface: "Divide", Method: "divide", Verb: "divide"},
-	{Op: "%", Interface: "Remainder", Method: "remainder", Verb: "remainder"},
+	{Interface: "Remainder", Method: "remainder", Verb: "remainder"},
 	{Op: "&&&", Interface: "BitwiseAnd", Method: "bitwise_and", Verb: "bitwise and"},
 	{Op: "|||", Interface: "BitwiseOr", Method: "bitwise_or", Verb: "bitwise or"},
 	{Op: "^^^", Interface: "BitwiseXor", Method: "bitwise_xor", Verb: "bitwise xor"},
@@ -7866,7 +7884,7 @@ func bitwiseOperator(op string) bool {
 
 func operatorInterfaceForOp(op string) (operatorInterface, bool) {
 	for _, iface := range operatorInterfaces {
-		if iface.Op == op {
+		if iface.Op != "" && iface.Op == op {
 			return iface, true
 		}
 	}
@@ -7923,6 +7941,17 @@ func (c *checker) checkOperatorBinary(n *ast.Binary, left, right, expected Type)
 	c.addError(n.Line, n.Col, fmt.Sprintf(
 		"binary %s operands must use a left-hand type that implements %s, got %s", n.Op, opIface.Interface, left))
 	return left
+}
+
+// operatorBound is the bound of tp that names opIface's interface with its
+// right-hand and output types, `T: Add<T, T>`, or nil.
+func operatorBound(tp *TypeParam_, opIface operatorInterface) *InterfaceType {
+	for _, bound := range tp.Bounds {
+		if bound != nil && bound.Name == opIface.Interface && len(bound.TypeArgs) == 2 {
+			return bound
+		}
+	}
+	return nil
 }
 
 func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterface, left, right, expected Type) (Type, bool) {
@@ -8082,49 +8111,76 @@ func (c *checker) checkOperatorRhs(n *ast.Binary, opIface operatorInterface, rig
 	return result, true
 }
 
-// floatLiteralHint is the help for a number literal beside a Float or a
-// Decimal operand of another type: `x / 2` with a Float `x` is "write `2` as
-// `2.0`", and with a Decimal `x` "write `2` as `2d`", as is `x * 2.5`.
-// Otherwise "".
+// floatLiteralHint is the help for an operand beside a Float or a Decimal
+// operand of another type. A literal there takes the other operand's type,
+// beside a value or another literal (number_literal.go), so the operand of
+// another type is a value: `n * x` with x an Int gets the conversion or an
+// annotation for its binding (numberValueHint). A percent literal beside an
+// Int or a Byte is never one, and its help says so (percentHint). Otherwise
+// "".
 func floatLiteralHint(n *ast.Binary, left, right Type) string {
-	if hint := numberOperandHint(n.Right, left, right); hint != "" {
+	if hint := percentHint(left, n.Right); hint != "" {
 		return hint
 	}
-	return numberOperandHint(n.Left, right, left)
+	if hint := percentHint(right, n.Left); hint != "" {
+		return hint
+	}
+	if hint := numberValueHint(n.Right, left, right); hint != "" {
+		return hint
+	}
+	return numberValueHint(n.Left, right, left)
 }
 
-// numberOperandHint is floatLiteralHint for one side: lit, of type litTy,
-// beside an operand of type other.
-func numberOperandHint(lit ast.Node, other, litTy Type) string {
-	text, isInt, ok := numberLiteralText(lit)
+// numberValueHint is the help for operand, a name of type have, beside an
+// operand of type other, a Float or a Decimal: only a literal takes its type
+// from the other operand, so the value is converted, or its binding
+// annotated so the literal it holds is one. Otherwise "".
+func numberValueHint(operand ast.Node, other, have Type) string {
+	name := identText(ungroupExpr(operand))
+	if name == "" {
+		return ""
+	}
+	var to, conv string
+	switch {
+	case TypesEqual(other, TypeFloat) && TypesEqual(have, TypeInt):
+		to, conv = "Float", "Int.to_float"
+	case TypesEqual(other, TypeDecimal) && TypesEqual(have, TypeInt):
+		to, conv = "Decimal", "Int.to_decimal"
+	case TypesEqual(other, TypeDecimal) && TypesEqual(have, TypeFloat):
+		to, conv = "Decimal", "Float.to_decimal"
+	default:
+		return ""
+	}
+	return fmt.Sprintf("only a literal takes the other operand's type: annotate the binding of `%s` (`%s: %s = ...`) so the literal it holds is %s %s, or convert it with `%s`", name, name, to, ArticleFor(to), to, conv)
+}
+
+// numberLiteralHint is the help for a number literal where a Float or a
+// Decimal is expected and it is another type. A literal written where the
+// type is expected takes it (number_literal.go), so one that did not was
+// typed before the position expected anything: "write `19.99d`" or "write
+// `2.0`". A decimal literal where a Float is expected is told to drop its
+// `d`, and a percent literal where an Int or a Byte is expected that it is
+// never one (percentHint). Otherwise "".
+func numberLiteralHint(expected, got Type, expr ast.Node) string {
+	if expected == nil || got == nil {
+		return ""
+	}
+	if hint := percentHint(expected, expr); hint != "" {
+		return hint
+	}
+	want := resolveTypeVar(expected)
+	if lit, ok := ungroupExpr(expr).(*ast.DecimalLit); ok && TypesEqual(want, TypeFloat) {
+		return fmt.Sprintf("a literal with a `d` is always a Decimal: write `%s` for a Float", strings.TrimRight(lit.Lexeme, "dD"))
+	}
+	text, isInt, ok := numberLiteralText(expr)
 	if !ok {
 		return ""
 	}
 	switch {
-	case TypesEqual(other, TypeFloat) && isInt && TypesEqual(litTy, TypeInt):
-		return fmt.Sprintf("write `%s` as `%s.0`, a Float, or convert an Int with `Int.to_float(...)`", text, text)
-	case TypesEqual(other, TypeDecimal) && isInt && TypesEqual(litTy, TypeInt):
-		return fmt.Sprintf("write `%s` as `%sd`, a Decimal, or convert an Int with `Int.to_decimal(...)`", text, text)
-	case TypesEqual(other, TypeDecimal) && !isInt && TypesEqual(litTy, TypeFloat):
-		return fmt.Sprintf("write `%s` as `%sd`, a Decimal", text, text)
-	}
-	return ""
-}
-
-// numberLiteralHint is the help for a number literal where a Float or a
-// Decimal is expected and it is another type: `x: Decimal = 19.99` is "write
-// `19.99d`". Otherwise "".
-func numberLiteralHint(expected, got Type, expr ast.Node) string {
-	text, isInt, ok := numberLiteralText(expr)
-	if !ok || expected == nil || got == nil {
-		return ""
-	}
-	want := resolveTypeVar(expected)
-	switch {
 	case TypesEqual(want, TypeDecimal):
-		return fmt.Sprintf("write `%sd`: a number with no `d` after it is an Int or a Float, not a Decimal", text)
+		return fmt.Sprintf("write `%sd`, a Decimal", text)
 	case TypesEqual(want, TypeFloat) && isInt:
-		return fmt.Sprintf("write `%s.0`: a number with no decimal point is an Int, not a Float", text)
+		return fmt.Sprintf("write `%s.0`, a Float", text)
 	}
 	return ""
 }
@@ -8593,11 +8649,18 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 	return c.checkCallOf(pipeCall, ft, expected, skipReturnInfer, flat, isDispatch, &pipedHead{pipe: n, ty: argTy, slots: pipeSlots})
 }
 
-func (c *checker) checkUnary(n *ast.Unary) Type {
+func (c *checker) checkUnary(n *ast.Unary, expected Type) Type {
 	if a, isAssert := ungroupExpr(n.Right).(*ast.Assertion); isAssert && !a.Check {
 		c.rejectAssertionOperand(a, n.Op)
 	}
-	operand := c.checkNode(n.Right)
+	var operand Type
+	if lt := literalExpected(n, expected); lt != nil {
+		// `-(1 + 2)` where a Float is expected negates a Float
+		// (number_literal.go).
+		operand = c.checkNodeExpecting(n.Right, lt)
+	} else {
+		operand = c.checkNode(n.Right)
+	}
 	if operand == nil {
 		return nil
 	}
@@ -9725,23 +9788,45 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, callee, expected Type)
 			open[i] = ph
 		}
 	}
-	partial := open[0] != nil || open[1] != nil
-	if partial {
-		written := [2]Type{c.checkNode(n.Args[0]), c.checkNode(n.Args[1])}
+	// The operands are the operator's (checkLiteralOperands): a type
+	// argument names the left one's type, `Add.add<Float>(1, 2)`, and a
+	// right one written with literals alone takes the left one's,
+	// `Divide.divide(n, 4)`, or the type argument's when the left one is
+	// open, `&Add.add<Float>(&1, 2)`.
+	var left Type
+	if implementor != nil && open[0] == nil {
+		left = c.checkNodeExpecting(n.Args[0], implementor)
+	} else {
+		left = c.checkNode(n.Args[0])
+	}
+	leftType := left
+	if open[0] != nil {
+		leftType = implementor
+	}
+	right := c.checkOperatorCallRight(n.Args[1], leftType)
+	if open[0] != nil || open[1] != nil {
 		expectedFn, _ := resolveTypeVar(expected).(*FuncType)
 		expected = nil
 		if expectedFn != nil && concreteOperand(expectedFn.Return) != nil {
 			expected = expectedFn.Return
 		}
-		ty, handled := c.checkPartialOperatorCall(n, opIface, open, written, expectedFn, expected, implementor)
+		ty, handled := c.checkPartialOperatorCall(n, opIface, open, [2]Type{left, right}, expectedFn, expected, implementor)
 		return ty, handled
 	}
-	left := c.checkNode(n.Args[0])
-	right := c.checkNode(n.Args[1])
 	if left == nil || right == nil {
 		return nil, true
 	}
 	return c.finishOperatorInterfaceCall(n, opIface, left, right, expected, implementor)
+}
+
+// checkOperatorCallRight checks the right operand of an operator
+// interface's function called by name, as the operator checks its right
+// operand when it is written with literals alone (checkLiteralOperands).
+func (c *checker) checkOperatorCallRight(right ast.Node, left Type) Type {
+	if literalArithmetic(right) {
+		return c.checkLiteralOperand(right, left)
+	}
+	return c.checkNode(right)
 }
 
 // operatorImplementor binds the explicit type arguments of a call of an
@@ -9789,7 +9874,7 @@ func (c *checker) checkPipedOperatorInterfaceCall(stage *ast.Call, callee Type, 
 		c.checkArgs(stage.Args)
 		return nil, true
 	}
-	right := c.checkNode(stage.Args[0])
+	right := c.checkOperatorCallRight(stage.Args[0], left)
 	if right == nil {
 		return nil, true
 	}
@@ -9927,6 +10012,18 @@ func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInter
 		return nil, true
 	}
 	rhsExpected, result, matched, ambiguous, _ := c.selectOperatorImpl(opIface, left, right, expected)
+	if tp, isParam := resolveTypeVar(left).(*TypeParam_); isParam {
+		// A type parameter's impl is the one its bound names, as at the
+		// operator itself (checkOperatorInterface).
+		bound := operatorBound(tp, opIface)
+		if bound == nil {
+			at := operandPos(n, n.Line, n.Col)
+			c.addError(at.Line, at.Col, fmt.Sprintf(
+				"type parameter %s cannot use `%s` without %s %s bound", tp, operatorCallName(n.Func), ArticleFor(opIface.Interface), opIface.Interface))
+			return nil, true
+		}
+		rhsExpected, result, matched = bound.TypeArgs[0], bound.TypeArgs[1], true
+	}
 	if len(ambiguous) > 0 {
 		at := operandPos(n, n.Line, n.Col)
 		c.reportAmbiguousOperator(at.Line, at.Col, opIface, left, ambiguous)
@@ -9941,8 +10038,12 @@ func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInter
 			return result, true
 		}
 		at := operandPos(n, n.Line, n.Col)
+		joined := opIface.Op
+		if joined == "" {
+			joined = "and"
+		}
 		c.addError(at.Line, at.Col, c.typef(
-			"no matching %s impl for %s %s %s", opIface.Interface, left, opIface.Op, right))
+			"no matching %s impl for %s %s %s", opIface.Interface, left, joined, right))
 		return nil, true
 	}
 	if subtypeOperandFits(rhsExpected, right) {
@@ -9952,6 +10053,10 @@ func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInter
 		c.report(TypeError{Line: at.Line, Col: at.Col, Message: c.typef("argument 2: expected %s, got %s", rhsExpected, right)}.
 			WithHint(c.setAddHint(n.Func, rhsExpected, right)).WithHint(c.mismatchHint(rhsExpected, right)))
 	}
+	// Each literal operand says which parameter it fills, as any call's
+	// argument does.
+	c.registerArgSlotHint(n.Args[0], n.Func, 0, left)
+	c.registerArgSlotHint(n.Args[1], n.Func, 1, rhsExpected)
 	if name := interfaceImplName(resolveTypeVar(left)); name != "" {
 		rec := c.callSiteOf(n, n.Line, n.Col)
 		c.fa.RecordManifest(name, opIface.Interface, rec)
@@ -11173,7 +11278,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// (provenSeededSlot): the same solutions, which an expected type with a
 	// subtype in it gives whatever the arguments are.
 	var seed, proofSeed expectedSeed
-	argsTakeSeed := flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || c.subtypeLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)
+	argsTakeSeed := flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || numberLiteralsTakeExpected(n.Args, expected) || c.subtypeLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)
 	if concreteExpected(expected) && !skipReturnInfer &&
 		ContainsTypeParam(resultTy) && (argsTakeSeed || subtypeInType(expected)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
@@ -11885,7 +11990,7 @@ func probeableValue(n ast.Node, depth int) bool {
 		return false
 	}
 	switch v := ungroupExpr(n).(type) {
-	case *ast.Ident, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.StringLit, *ast.CodepointLit, *ast.TypeIdent, *ast.DotVariant:
+	case *ast.Ident, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.StringLit, *ast.CodepointLit, *ast.TypeIdent, *ast.DotVariant:
 		return true
 	case *ast.Unary:
 		return probeableValue(v.Right, depth+1)
@@ -12806,6 +12911,8 @@ func (c *checker) registerArgSlotHint(arg ast.Node, funcNode ast.Node, paramIdx 
 		line, col, span = a.Line, a.Col, len(fmt.Sprintf("%g", a.Value))
 	case *ast.DecimalLit:
 		line, col, span = a.Line, a.Col, len(a.Lexeme)
+	case *ast.PercentLit:
+		line, col, span = a.Line, a.Col, len(a.Lexeme)
 	case *ast.CodepointLit:
 		line, col, span = a.Line, a.Col, len(a.Lexeme)+2 // include quotes
 	case *ast.StringLit:
@@ -12813,7 +12920,9 @@ func (c *checker) registerArgSlotHint(arg ast.Node, funcNode ast.Node, paramIdx 
 	default:
 		return
 	}
-	if prev := c.fa.References[Pos{Line: line, Col: col}]; prev != nil && prev.Kind != SymbolArgHint {
+	if prev := c.fa.References[Pos{Line: line, Col: col}]; prev != nil && prev.Kind != SymbolArgHint && prev.Kind != SymbolLiteral {
+		// The hint replaces the literal's own hover (registerLiteralHover),
+		// which a call that hints after checking its operands made first.
 		// A literal the checker wrote at the position of a name it also
 		// wrote (an Html template slot's attribute name, at its call's
 		// callee): the hint is for hover only and never replaces the
@@ -16441,7 +16550,7 @@ func (c *checker) checkListLitExpecting(n *ast.ListLit, elemTy Type) Type {
 		return c.checkListLit(n)
 	}
 	if c.openElemType(elemTy) {
-		if !containsTypeVar(elemTy) && (funcShapedElem(elemTy) || subtypeInType(elemTy)) {
+		if !containsTypeVar(elemTy) && (funcShapedElem(elemTy) || subtypeInType(elemTy) || literalInType(elemTy)) {
 			return c.checkListLitAgainstOpenFunc(n, elemTy)
 		}
 		return c.checkListLit(n)
@@ -16480,11 +16589,13 @@ func funcShapedElem(ty Type) bool {
 }
 
 // subtypeOpenElem reports whether ty, an expected element, key or value
-// type naming a type parameter, has a subtype in it whose literals
-// must be checked against it (joinItemsAgainstOpen): `(NonNegativeFloat,
-// T)`. An inference variable in it keeps the unexpected path.
+// type naming a type parameter, has a part its literals must be checked
+// against (joinItemsAgainstOpen): a subtype, as in `(NonNegativeFloat, T)`,
+// or a number type a literal takes from its position (literalInType), as
+// in `(Float, T)`, where `(1, "a")` is a `(Float, String)`. An inference
+// variable in it keeps the unexpected path.
 func subtypeOpenElem(ty Type) bool {
-	return ty != nil && !containsTypeVar(ty) && ContainsTypeParam(ty) && subtypeInType(ty)
+	return ty != nil && !containsTypeVar(ty) && ContainsTypeParam(ty) && (subtypeInType(ty) || literalInType(ty))
 }
 
 // joinItemsAgainstOpen checks each of items against elemTy, an expected
@@ -16520,7 +16631,9 @@ func (c *checker) joinItemsAgainstOpen(items []ast.Node, elemTy Type, what strin
 // checked the same way, so a literal takes the subtype its slot names:
 // `Generator.weighted([(1.0, "a")])` with `NonEmptyList<(NonNegativeFloat,
 // T)>` types `(1.0, "a")` as `(NonNegativeFloat, String)`, where with no
-// expected type it was a `(Float, String)` the parameter rejects. The
+// expected type it was a `(Float, String)` the parameter rejects, and so
+// is one with a number type a literal takes: `(1, "a")` where a `(Float,
+// T)` is expected is a `(Float, String)`. The
 // list's element type is the items' join, as with no expected type, and
 // the call solves its parameters from it.
 func (c *checker) checkListLitAgainstOpenFunc(n *ast.ListLit, elemTy Type) Type {
@@ -16682,7 +16795,7 @@ func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type 
 	before := c.unresolvedVariants
 	defer func() { pos.unresolved = pos.unresolved || c.unresolvedVariants > before }()
 	if have != nil && (enumInType(have) || (structInType(have) && holdsAnonStructLit(item)) ||
-		(byteInType(have) && holdsIntLiteral(item)) || (seqInType(have) && holdsUnnamedCollectionLit(item))) {
+		(literalInType(have) && holdsNumberLiteral(item)) || (seqInType(have) && holdsUnnamedCollectionLit(item))) {
 		return c.checkNodeExpecting(item, eraseSubtypes(have, 0))
 	}
 	if dv := bareVariantOf(item); dv != nil && have == nil {
@@ -16703,10 +16816,12 @@ func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type 
 // as `[Format.Portrait, .Square]`.
 func earlierArmsExpected(expected, have Type, body ast.Node) Type {
 	if have != nil && !isInfallibleLike(have) && unsolvedExpected(expected) &&
-		byteInType(have) && holdsIntLiteral(valueExpr(body)) {
-		// A literal arm after a Byte one is a Byte (byte_literal.go), also
-		// where the conditional's own expected type is still open.
-		return have
+		literalInType(have) && holdsNumberLiteral(valueExpr(body)) {
+		// A literal arm after a Byte, Float or Decimal one is one too
+		// (number_literal.go), also where the conditional's own expected
+		// type is still open. A subtype the earlier arms gave is no rule
+		// for it, as below: `if x > 1 then x else 0` is a Float.
+		return eraseSubtypes(have, 0)
 	}
 	if expected != nil || have == nil || isInfallibleLike(have) {
 		return expected
@@ -17624,19 +17739,17 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		c.checkOrPattern(n, valueTy)
 	case *ast.CodepointLit:
 		c.registerCodepointHover(n)
-		c.checkLiteralPattern("'"+n.Lexeme+"'", n.Line, n.Col, TypeCodepoint, expectedTy)
+		c.checkLiteralPattern("'"+n.Lexeme+"'", n.Line, n.Col, TypeCodepoint, expectedTy, "")
 	case *ast.IntLit:
-		if expectsByte(expectedTy) {
-			c.checkBytePattern(n)
-			break
-		}
-		c.checkLiteralPattern(n.Lexeme, n.Line, n.Col, TypeInt, expectedTy)
+		c.checkNumberPattern(n, TypeInt, expectedTy)
 	case *ast.FloatLit:
-		c.checkLiteralPattern(n.Lexeme, n.Line, n.Col, TypeFloat, expectedTy)
+		c.checkNumberPattern(n, TypeFloat, expectedTy)
 	case *ast.DecimalLit:
-		c.checkLiteralPattern(n.Lexeme, n.Line, n.Col, TypeDecimal, expectedTy)
+		c.checkNumberPattern(n, TypeDecimal, expectedTy)
+	case *ast.PercentLit:
+		c.checkNumberPattern(n, TypeDecimal, expectedTy)
 	case *ast.StringLit:
-		c.checkLiteralPattern(stringPatternText(n), n.Line, n.Col, TypeString, expectedTy)
+		c.checkLiteralPattern(stringPatternText(n), n.Line, n.Col, TypeString, expectedTy, "")
 	case *ast.Binary:
 		if n.Op != "+" {
 			c.addError(n.Line, n.Col, fmt.Sprintf("unsupported binary pattern operator %s", n.Op))
@@ -17674,7 +17787,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		if IsUnitPattern(n) {
 			// `Unit` is a constant pattern, as it is a constant expression
 			// (spec §10 *Literal patterns*): it matches the one Unit value.
-			c.checkLiteralPattern("Unit", n.Line, n.Col, TypeUnit, expectedTy)
+			c.checkLiteralPattern("Unit", n.Line, n.Col, TypeUnit, expectedTy, "")
 			return
 		}
 		if expectedTy == nil {
@@ -18304,7 +18417,7 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, typeName ast.TypeExpr
 // `case n { "a" -> ... }` over an Int can never match and is an error. An
 // unsolved inference variable at the position is solved to the literal's
 // type. text is the literal as the message shows it.
-func (c *checker) checkLiteralPattern(text string, line, col int, litTy, expectedTy Type) {
+func (c *checker) checkLiteralPattern(text string, line, col int, litTy, expectedTy Type, hint string) {
 	if expectedTy == nil {
 		return
 	}
@@ -18316,8 +18429,8 @@ func (c *checker) checkLiteralPattern(text string, line, col int, litTy, expecte
 	if TypesEqual(actual, litTy) {
 		return
 	}
-	c.addError(line, col, c.typef("pattern %s is %s %s, but the value is %s %s",
-		text, ArticleFor(litTy.String()), litTy, ArticleFor(actual.String()), actual))
+	c.report(TypeError{Line: line, Col: col, Message: c.typef("pattern %s is %s %s, but the value is %s %s",
+		text, ArticleFor(litTy.String()), litTy, ArticleFor(actual.String()), actual)}.WithHint(hint))
 }
 
 // stringPatternText renders a string literal pattern for a diagnostic.
@@ -22796,6 +22909,8 @@ func slotPosition(se ast.StringExpr) (int, int) {
 		case *ast.FloatLit:
 			return v.Line, v.Col
 		case *ast.DecimalLit:
+			return v.Line, v.Col
+		case *ast.PercentLit:
 			return v.Line, v.Col
 		case *ast.CodepointLit:
 			return v.Line, v.Col

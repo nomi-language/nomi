@@ -92,26 +92,31 @@ func (c *checker) binaryRange(n *ast.Binary, fam *numericFamily, ty Type) (numRa
 		}
 		return c.callRange(call, n.Left, fam, ty)
 	}
-	return c.opRange(n.Op, n.Left, n.Right, fam)
+	oi, ok := operatorInterfaceForOp(n.Op)
+	if !ok {
+		return numRange{}, false
+	}
+	return c.opRange(oi.Method, n.Left, n.Right, fam)
 }
 
-// opRange is the range of left op right, an operation of fam: `+`, `-`
-// and `*` on Int and Decimal, exact; `+` and `-` of Durations and a
-// Duration by an Int, exact on nanoseconds; `+` of Floats (floatSum); and
-// an Int's `/` and `%` (quotient, remainder). ok is false for anything
-// else.
-func (c *checker) opRange(op string, left, right ast.Node, fam *numericFamily) (numRange, bool) {
+// opRange is the range of method (an operator interface's function, which
+// an operator or a call by name reaches) over left and right, an operation
+// of fam: `add`, `subtract` and `multiply` on Int and Decimal, exact; `add`
+// and `subtract` of Durations and `multiply` of a Duration by an Int,
+// exact on nanoseconds; `add` of Floats (floatSum); and an Int's `divide`
+// and `remainder` (quotient, remainder). ok is false for anything else.
+func (c *checker) opRange(method string, left, right ast.Node, fam *numericFamily) (numRange, bool) {
 	lfam, rfam := c.valueFamily(left), c.valueFamily(right)
-	switch op {
-	case "+", "-", "*":
-	case "/", "%":
-		// Int's `/` truncates toward zero and `%` takes the dividend's
-		// sign (spec §8 *Integer division and remainder*).
+	switch method {
+	case "add", "subtract", "multiply":
+	case "divide", "remainder":
+		// Int's `/` truncates toward zero and its remainder takes the
+		// dividend's sign (spec §8 *Integer division and remainder*).
 		if fam != intFamily || lfam != fam || rfam != fam {
 			return numRange{}, false
 		}
 		l, r := c.exprRange(left, fam), c.exprRange(right, fam)
-		if op == "/" {
+		if method == "divide" {
 			return quotient(fam, l, r, false), true
 		}
 		return remainder(fam, l, r), true
@@ -120,13 +125,13 @@ func (c *checker) opRange(op string, left, right ast.Node, fam *numericFamily) (
 	}
 	switch fam {
 	case floatFamily:
-		if op != "+" || lfam != fam || rfam != fam {
+		if method != "add" || lfam != fam || rfam != fam {
 			return numRange{}, false
 		}
 		return floatSum(c.exprRange(left, fam), c.exprRange(right, fam)), true
 	case durationFamily:
-		ok := lfam == fam && rfam == fam && op != "*"
-		ok = ok || (op == "*" && ((lfam == fam && rfam == intFamily) || (lfam == intFamily && rfam == fam)))
+		ok := lfam == fam && rfam == fam && method != "multiply"
+		ok = ok || (method == "multiply" && ((lfam == fam && rfam == intFamily) || (lfam == intFamily && rfam == fam)))
 		if !ok {
 			return numRange{}, false
 		}
@@ -136,10 +141,10 @@ func (c *checker) opRange(op string, left, right ast.Node, fam *numericFamily) (
 		}
 	}
 	l, r := c.exprRange(left, lfam), c.exprRange(right, rfam)
-	switch op {
-	case "+":
+	switch method {
+	case "add":
 		return add(fam, l, r), true
-	case "-":
+	case "subtract":
 		return sub(fam, l, r), true
 	}
 	return mul(fam, l, r), true
@@ -159,8 +164,8 @@ func (c *checker) opRange(op string, left, right ast.Node, fam *numericFamily) (
 //   - `Int.sign` and `Decimal.sign`: the signs of the argument's ends
 //     (signRange);
 //   - `Int.modulo` (modulo) and `Int.floor_div` (quotient, floored);
-//   - an operator's function, `Int.remainder(a, b)` for `a % b`: the
-//     operator's (opRange);
+//   - an operator interface's function, `Int.add(a, b)` as `a + b`, and
+//     `Int.remainder(a, b)` (opRange);
 //   - `Int.clamp(v, a..=b)` and its Decimal and Duration counterparts, of
 //     a range written there (closedRangeEnds): the smaller of b and the
 //     larger of v and a;
@@ -255,9 +260,9 @@ func (c *checker) callRange(call *ast.Call, piped ast.Node, fam *numericFamily, 
 		} else {
 			r = quotient(fam, a, b, true)
 		}
-	case operatorOfMethod(name) != "" && len(args) == 2 && args[0] != nil && args[1] != nil && ofam != nil && ofam == c.valueFamily(args[0]):
+	case isOperatorMethod(name) && len(args) == 2 && args[0] != nil && args[1] != nil && ofam != nil && ofam == c.valueFamily(args[0]):
 		var ok bool
-		if r, ok = c.opRange(operatorOfMethod(name), args[0], args[1], fam); !ok {
+		if r, ok = c.opRange(name, args[0], args[1], fam); !ok {
 			return numRange{}, false
 		}
 	case (name == "max" || name == "min") && len(args) == 2 && ofam == fam:
@@ -347,15 +352,11 @@ func (c *checker) closedRangeEnds(n ast.Node) (start, end ast.Node, ok bool) {
 	return nil, nil, false
 }
 
-// operatorOfMethod is the operator whose interface declares method, "" for
-// a name that is none's: `remainder` is `%`'s.
-func operatorOfMethod(method string) string {
-	for _, oi := range operatorInterfaces {
-		if oi.Method == method {
-			return oi.Op
-		}
-	}
-	return ""
+// isOperatorMethod reports whether method is the function of an operator
+// interface (operatorInterfaces): `add`, `remainder`.
+func isOperatorMethod(method string) bool {
+	_, ok := operatorInterfaceByMethod(method)
+	return ok
 }
 
 // extremeRange is the range of the larger of a and b, or the smaller when
@@ -545,7 +546,7 @@ func signRange(r numRange) numRange {
 	return out.normalize(intFamily)
 }
 
-// remainder is the range of a % b on Ints, which takes a's sign and is
+// remainder is the range of `Int.remainder(a, b)`, which takes a's sign and is
 // smaller in size than b: between 0 and a, and below b's size when b is
 // bounded.
 func remainder(fam *numericFamily, a, b numRange) numRange {

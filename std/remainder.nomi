@@ -1,13 +1,16 @@
-/// Protocol for the `%` operator.
+/// What is left over after dividing. Nomi has no `%` operator: a remainder
+/// is a call, `Int.remainder(7, 2)` for an Int, `Float.remainder(7.5, 2.0)`
+/// and `Decimal.remainder(7.5d, 2d)` for the others, and
+/// `Remainder.remainder(a, b)` for any type with an impl, such as a
+/// `Duration`. The left-hand type is the implementor (`self`); the interface
+/// type parameters describe the divisor and the output type, as for
+/// `Divide`.
 ///
-/// `Remainder.remainder(lhs, rhs)` returns the result of `lhs % rhs`. The
-/// left-hand type is the implementor (`self`); the interface type parameters
-/// describe the right-hand operand and the output type, as for `Divide`.
-///
-/// `%` is the remainder of `/`'s truncating division, so it takes the sign of
-/// the left operand: `-7 % 3 == -1` and `7 % -3 == 1`, and `(a / b) * b + a %
-/// b == a` for `Int`. `Int.modulo` is the floored form, which takes the
-/// divisor's sign.
+/// The remainder is what `/`'s truncating division leaves, so it takes the
+/// sign of the dividend: `Int.remainder(-7, 3)` is `-1` and
+/// `Int.remainder(7, -3)` is `1`, and `(a / b) * b + Int.remainder(a, b) ==
+/// a`. `Int.modulo` is the floored form, which takes the divisor's sign, and
+/// so are `Float.modulo` and `Decimal.modulo`.
 ///
 /// ```nomi
 /// pub type Minutes Int

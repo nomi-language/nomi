@@ -687,6 +687,9 @@ func emitNode(n ast.Node) Doc {
 		// `_` separators) — scale is significant, so re-deriving the text would
 		// risk dropping trailing zeros.
 		return Text(v.Lexeme)
+	case *ast.PercentLit:
+		// As written, `_` separators and all.
+		return Text(v.Lexeme)
 	case *ast.CodepointLit:
 		// The body as written, escapes and all: `'\''` stays `'\''`.
 		return Text("'" + v.Lexeme + "'")
@@ -1501,7 +1504,7 @@ func trivialAtom(n ast.Node) bool {
 	switch v := n.(type) {
 	case *ast.ExprStmt:
 		return trivialAtom(v.Expr)
-	case *ast.Ident, *ast.TypeIdent, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.DotVariant:
+	case *ast.Ident, *ast.TypeIdent, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.DotVariant:
 		return true
 	case *ast.StringLit:
 		// Only the empty string: a worded string is a second value the
@@ -1834,7 +1837,7 @@ func emitMarked(n ast.Node) Doc {
 
 func groupedExprCanDropParens(n ast.Node) bool {
 	switch n.(type) {
-	case *ast.Ident, *ast.SelfExpr, *ast.TypeIdent, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit,
+	case *ast.Ident, *ast.SelfExpr, *ast.TypeIdent, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.CodepointLit,
 		*ast.StringLit, *ast.StringInterp, *ast.TaggedString, *ast.DotVariant,
 		*ast.Call, *ast.FieldAccess:
 		return true
@@ -1951,7 +1954,7 @@ func emitIfCondition(v *ast.If) Doc {
 // block only on a second format.
 func isAtomicExpr(n ast.Node) bool {
 	switch v := stripDroppedParens(n).(type) {
-	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit, *ast.StringLit,
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.CodepointLit, *ast.StringLit,
 		*ast.Ident, *ast.SelfExpr, *ast.TypeIdent, *ast.Placeholder, *ast.PlaceholderParam:
 		return true
 	case *ast.FieldAccess:

@@ -93,7 +93,7 @@ test "join reads any iterator of strings and defaults to no separator"
     assert 1..=3 |> Iter.map(Int.to_string) |> String.join("-") == "1-2-3"
 
     assert Iter.from(1)
-        |> Iter.filter(fn n -> n % 2 == 0)
+        |> Iter.filter(fn n -> Int.remainder(n, 2) == 0)
         |> Iter.map(Int.to_string)
         |> Iter.take(3)
         |> String.join(" ")

@@ -26,7 +26,7 @@ end
 
 impl Display for Clock
     fn to_string(Clock(time)) -> String
-        "${two_digits(time / 60)}:${two_digits(time % 60)}"
+        "${two_digits(time / 60)}:${two_digits(Int.remainder(time, 60))}"
     end
 end
 

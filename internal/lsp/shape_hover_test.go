@@ -83,7 +83,7 @@ func TestHover_StructLiteralHeadAndClose(t *testing.T) {
 		{"the closing brace on its own line", "fn main()\n  p = Point{\n    x: 1,\n    y: 2,\n  ▮}" + use, []string{pointCard, "A point on the plane."}, nil},
 		{"a file-qualified name", "import std::startup\n\nfn main()\n  p = ▮startup.Startup{env: {}, args: []}" + use, []string{"struct Startup"}, nil},
 		{"a field is unchanged", "fn main()\n  p = Point{▮x: 1, y: 2}" + use, []string{"x: Int"}, []string{"struct Point"}},
-		{"a value is unchanged", "fn main()\n  p = Point{x: 1, y: ▮2}" + use, nil, nil},
+		{"a value is its own", "fn main()\n  p = Point{x: 1, y: ▮2}" + use, []string{"2: Int"}, []string{"struct Point"}},
 		{"a comma shows nothing", "fn main()\n  p = Point{x: 1▮, y: 2}" + use, nil, nil},
 	})
 }
@@ -128,7 +128,7 @@ func TestHover_CollectionLiteral(t *testing.T) {
 		{"a binding of a tuple keeps its form", "fn main()\n  ▮p = (1, \"a\")\n  io.inspect(p)\nend\n", []string{"p: (Int, String)"}, []string{"tuple"}},
 		{"a multi-line map's closing brace", "fn main()\n  m = {\n    \"a\" => 1,\n    \"b\" => 2,\n  ▮}\n  io.inspect(m)\nend\n", []string{"```nomi\nMap<String, Int>\n```"}, nil},
 		{"a list", "fn main()\n  xs = ▮[1, 2]\n  io.inspect(xs)\nend\n", []string{"```nomi\nList<Int>\n```"}, nil},
-		{"an element is unchanged", "fn main()\n  m = {\"a\" => ▮1}\n  io.inspect(m)\nend\n", nil, nil},
+		{"an element is its own", "fn main()\n  m = {\"a\" => ▮1}\n  io.inspect(m)\nend\n", []string{"1: Int"}, []string{"Map<"}},
 		{"=> shows nothing", "fn main()\n  m = {\"a\" =▮> 1}\n  io.inspect(m)\nend\n", nil, nil},
 	})
 }

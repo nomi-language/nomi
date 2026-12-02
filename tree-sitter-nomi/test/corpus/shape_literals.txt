@@ -560,39 +560,15 @@ end
           (identifier))))))
 
 ================================================================================
-Remainder and the map and set literals
+The map and set literals
 ================================================================================
 
-once a = n % m
-once b = n % (m)
-once c = n % {m: 1}.m
 once d = {1 => 2}
 once e = Set[1]
 
 --------------------------------------------------------------------------------
 
 (source_file
-  (once_binding
-    (identifier)
-    (binary_expression
-      (identifier)
-      (identifier)))
-  (once_binding
-    (identifier)
-    (binary_expression
-      (identifier)
-      (paren_expression
-        (identifier))))
-  (once_binding
-    (identifier)
-    (binary_expression
-      (identifier)
-      (field_access
-        (anon_struct
-          (anon_struct_field
-            (identifier)
-            (integer)))
-        (identifier))))
   (once_binding
     (identifier)
     (map_construction

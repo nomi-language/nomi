@@ -601,7 +601,9 @@ func treeSitterCLI(t *testing.T) func(args ...string) (string, error) {
 
 // splitParseOutput splits the output of `tree-sitter parse` over several
 // files into one S-expression per file, in the order the files were given,
-// and the per-file error lines it prints after a tree with an error.
+// and the per-file error lines it prints after a tree with an error. A tree
+// starts at its root, `source_file`, or `ERROR` when tree-sitter could not
+// recover a source file at all (`%{"a" => 1}` in rejectedInputs).
 func splitParseOutput(out string) (trees []string, errLines []string) {
 	var cur []string
 	flush := func() {
@@ -612,7 +614,7 @@ func splitParseOutput(out string) (trees []string, errLines []string) {
 	}
 	for _, line := range strings.Split(out, "\n") {
 		switch {
-		case strings.HasPrefix(line, "(source_file"):
+		case strings.HasPrefix(line, "(source_file"), strings.HasPrefix(line, "(ERROR"):
 			flush()
 			cur = []string{line}
 		case strings.HasPrefix(line, " ") && cur != nil:

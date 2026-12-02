@@ -104,7 +104,7 @@ func TestOpCosts_AConsAllocatesItsCell(t *testing.T) {
 	per := allocsPerActivation(t, `import std::io
 
 fn down(n: Int, xs: List<Int>) -> Int
-    if n < 1 then 0 else down(n - 1, [n %% 7, ..xs])
+    if n < 1 then 0 else down(n - 1, [Int.remainder(n, 7), ..xs])
 end
 
 fn main()

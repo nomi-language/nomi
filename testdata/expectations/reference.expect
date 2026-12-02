@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 99
-declared-cases 1551
+declared-cases 1556
 failing 0
 C actors
 E 0
@@ -443,8 +443,8 @@ T ok Currency.is_iso
 T ok Error.to_string (impl Display for Error)
 C decimal
 E 0
-N 31
-H df2fc1e90e966e25cad540f9b627646e9a2426961f13e412fcf07e41311a38bb
+N 33
+H c2f8fd25d02c95b85b6aca92cebcc9bc1d1c55f75f34c5b80c3f32d3e72741e6
 T ok Decimal.to_int
 T ok Decimal.to_float
 T ok Decimal.divide
@@ -458,6 +458,8 @@ T ok Decimal.normalize
 T ok Decimal.scale
 T ok Decimal.abs
 T ok Decimal.negate
+T ok Decimal.modulo
+T ok Decimal.floor_div
 T ok Decimal.sign
 T ok Decimal.is_zero
 T ok Decimal.split
@@ -539,8 +541,8 @@ T ok Files.paths
 T ok Files.sub
 C float
 E 0
-N 49
-H e71b30469b24c8c77121f0ffe346ffb14f46773806457df724dd51543e884c0e
+N 51
+H a3cc2bd17df36b73b271354e418157404670155ccc327401c0568309226b6c71
 T ok Float.nan
 T ok Float.positive_infinity
 T ok Float.negative_infinity
@@ -556,6 +558,8 @@ T ok Float.floor
 T ok Float.ceil
 T ok Float.trunc
 T ok Float.abs
+T ok Float.modulo
+T ok Float.floor_div
 T ok Float.equal_within
 T ok Float.sign
 T ok Float.pow
@@ -1355,8 +1359,8 @@ T ok path.relative
 T ok path.matches
 C picture
 E 0
-N 19
-H 92872f130152e2c1ebb811434c1c571d79890588fc39b9069a43bbdb40b987b1
+N 20
+H 923b4b46e25e01108b184ee86e5c4bd8e8a76906fe06fbefb3658e83ed3a257d
 T ok enum Color
 T ok enum Picture
 T ok struct Paint
@@ -1372,8 +1376,9 @@ T ok picture.empty
 T ok picture.fill
 T ok picture.outline
 T ok picture.move
+T ok enum Direction
 T ok picture.turn
-T ok picture.size
+T ok picture.scale
 T ok picture.fade
 T ok picture.steps
 C plural

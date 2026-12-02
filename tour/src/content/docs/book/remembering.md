@@ -1,6 +1,6 @@
 ---
-title: "16. Remembering"
-description: "Learn Programming with Nomi, chapter 16: keep a value from one tick to the next, a state, and make each new state from the old one."
+title: "15. Remembering"
+description: "Learn Programming with Nomi, chapter 15: keep a value from one tick to the next, a state, and make each new state from the old one."
 ---
 
 Every moving picture so far was worked out from the tick alone: give
@@ -16,7 +16,7 @@ like that.
 Press **Play** on the program below. The ship drifts to the right and
 leaves the canvas.
 
-The ship is in `space.nomi`, the second tab, as in chapter 15. Its struct
+The ship is in `space.nomi`, the second tab, as in chapter 14. Its struct
 has a new field, `speed`, in place of `size`.
 
 ```nomi-run
@@ -39,7 +39,7 @@ fn step(ship: Ship, _input: Input) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -69,7 +69,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -99,7 +99,7 @@ Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, o
 Restore
 -->
 
-The clock still ticks 60 times a second, as it has since chapter 9. What
+The clock still ticks 60 times a second, as it has since chapter 8. What
 is different is what the program gets at each tick.
 
 - With `canvas.animate(scene)`, `scene` gets the count of ticks so far, and
@@ -123,10 +123,10 @@ Read `main`: it makes a ship called `start` and hands three things to
 - `scene` takes a ship and hands back the picture to show for it.
 
 `step` and `scene` are handed over by name, with no parentheses, as
-`scene` was to `canvas.animate` in chapter 9.
+`scene` was to `canvas.animate` in chapter 8.
 
 `step` has a second input, `_input`, which this program does not use. The
-underscore at the start of its name says so. Chapter 17 uses it.
+underscore at the start of its name says so. Chapter 16 uses it.
 
 ### What happens each tick
 
@@ -145,7 +145,7 @@ tick 2, and read `x`.
 
 The value that is kept from tick to tick is called the **state**. Here
 the state is one `Ship`. No ship is ever changed: each tick makes a new
-one from the old one, as a changed copy did in chapter 14.
+one from the old one, as a changed copy did in chapter 13.
 
 ## Change it
 
@@ -178,7 +178,7 @@ fn step(ship: Ship, _input: Input) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -208,7 +208,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -289,7 +289,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -339,7 +339,7 @@ fn turned(ship: Ship) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -369,7 +369,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -418,7 +418,7 @@ The next step starts from that ship, so it moves the other way. The ship
 remembers which way it is going.
 
 Nothing in `step` works out where the ship is from the time. It only says
-what happens next. In chapter 17 the keys steer the ship, and then no
+what happens next. In chapter 16 the keys steer the ship, and then no
 formula of the tick could say where it is, because the program cannot
 know ahead of time what the reader will press.
 
@@ -448,7 +448,7 @@ fn step(ship: Ship, _input: Input) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -478,7 +478,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -535,7 +535,7 @@ fn step(ship: Ship, _input: Input) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -565,7 +565,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -654,14 +654,14 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
 ```
 
 ```nomi-hint
-Join two questions with or, as in chapter 12. The second asks whether x is less than -150.
+Join two questions with or, as in chapter 11. The second asks whether x is less than -150.
 ```
 
 ```nomi-solution
@@ -717,7 +717,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -758,7 +758,7 @@ fn turned(ship: Ship) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -788,7 +788,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -855,7 +855,7 @@ fn turned(ship: Ship) -> Ship
 end
 
 fn scene(ship: Ship) -> Picture
-    [space.draw_sky(), Ship.draw(ship)]
+    [space.sky(), Ship.draw(ship)]
     |> picture.group()
 end
 
@@ -885,7 +885,7 @@ impl Ship
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end

@@ -139,6 +139,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -507,6 +511,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -754,6 +762,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -971,6 +983,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -1241,6 +1257,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -1526,6 +1546,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -1739,6 +1763,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -2018,6 +2046,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -2284,6 +2316,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -2528,6 +2564,10 @@
         },
         {
           "type": "paren_expression",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -2835,6 +2875,10 @@
         },
         {
           "type": "pattern_binding",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -3157,6 +3201,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -3401,6 +3449,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -3614,6 +3666,10 @@
         },
         {
           "type": "paren_expression",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -3922,6 +3978,10 @@
         },
         {
           "type": "paren_expression",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -4244,6 +4304,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -4468,6 +4532,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -4698,6 +4766,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -5000,6 +5072,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -5298,6 +5374,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -5566,6 +5646,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -5780,6 +5864,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "string",
             "named": true
           },
@@ -5945,6 +6033,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -6160,6 +6252,10 @@
         },
         {
           "type": "paren_expression",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -6414,6 +6510,10 @@
         },
         {
           "type": "paren_expression",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -6673,6 +6773,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -6906,6 +7010,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -7145,6 +7253,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -7373,6 +7485,10 @@
         },
         {
           "type": "or_pattern",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -7737,6 +7853,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -8033,6 +8153,10 @@
         },
         {
           "type": "paren_expression",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -8530,6 +8654,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -8786,6 +8914,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -9007,6 +9139,10 @@
         },
         {
           "type": "paren_expression",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -9233,6 +9369,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -9444,6 +9584,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -9661,6 +9805,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -9841,6 +9989,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "qualified_variant",
             "named": true
           },
@@ -9980,6 +10132,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -10608,6 +10764,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "qualified_variant",
             "named": true
           },
@@ -10759,6 +10919,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -11098,6 +11262,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -11320,6 +11488,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "raw_string",
           "named": true
         },
@@ -11511,6 +11683,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "raw_string",
           "named": true
         },
@@ -11699,6 +11875,10 @@
         },
         {
           "type": "paren_expression",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -11986,6 +12166,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -12213,6 +12397,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -12357,6 +12545,10 @@
         },
         {
           "type": "or_pattern",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -12550,6 +12742,10 @@
         },
         {
           "type": "paren_expression",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -12811,6 +13007,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -13035,6 +13235,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -13333,6 +13537,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -13516,6 +13724,10 @@
           },
           {
             "type": "or_pattern",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -13757,6 +13969,10 @@
         },
         {
           "type": "paren_expression",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -14002,6 +14218,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -14217,6 +14437,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -14424,6 +14648,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -14661,6 +14889,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -14820,6 +15052,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "qualified_variant",
           "named": true
         },
@@ -14972,6 +15208,10 @@
         },
         {
           "type": "paren_expression",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -15210,6 +15450,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -15421,6 +15665,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -15708,6 +15956,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -15964,6 +16216,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -16186,6 +16442,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -16489,6 +16749,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -16752,6 +17016,10 @@
         },
         {
           "type": "paren_expression",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -17039,6 +17307,10 @@
         },
         {
           "type": "paren_expression",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -17371,6 +17643,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -17583,6 +17859,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -17809,6 +18089,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -18065,6 +18349,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -18559,6 +18847,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -18785,6 +19077,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -18929,6 +19225,10 @@
         },
         {
           "type": "or_pattern",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         },
         {
@@ -19264,6 +19564,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -19594,6 +19898,10 @@
           "named": true
         },
         {
+          "type": "percent",
+          "named": true
+        },
+        {
           "type": "pipe_expression",
           "named": true
         },
@@ -19845,6 +20153,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -20068,6 +20380,10 @@
           },
           {
             "type": "paren_expression",
+            "named": true
+          },
+          {
+            "type": "percent",
             "named": true
           },
           {
@@ -20370,6 +20686,10 @@
             "named": true
           },
           {
+            "type": "percent",
+            "named": true
+          },
+          {
             "type": "pipe_expression",
             "named": true
           },
@@ -20475,10 +20795,6 @@
   },
   {
     "type": "${",
-    "named": false
-  },
-  {
-    "type": "%",
     "named": false
   },
   {
@@ -20792,6 +21108,10 @@
   {
     "type": "or",
     "named": false
+  },
+  {
+    "type": "percent",
+    "named": true
   },
   {
     "type": "placeholder",

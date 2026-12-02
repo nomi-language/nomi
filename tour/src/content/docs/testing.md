@@ -256,7 +256,7 @@ for this:
 
 ```nomi-run
 fn is_leap_year(year: Int) -> Bool
-    year % 400 == 0 or (year % 4 == 0 and year % 100 != 0)
+    Int.remainder(year, 400) == 0 or (Int.remainder(year, 4) == 0 and Int.remainder(year, 100) != 0)
 end
 
 test "leap years"

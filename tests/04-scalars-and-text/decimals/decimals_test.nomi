@@ -120,8 +120,8 @@ end
 test "decimal arithmetic rejects mixed numeric types"
     diagnostics =
         """
-        fn main()
-          dbg 1 + 1.50d
+        fn total(n: Int) -> Decimal
+          n + 1.50d
         end
         """
         |> compiler.check()
@@ -180,8 +180,8 @@ end
 test "decimal division takes no Int operand"
     diagnostics =
         """
-        fn main()
-          dbg 1d / 3
+        fn share(n: Int) -> Decimal
+          1d / n
         end
         """
         |> compiler.check()
@@ -230,4 +230,15 @@ test "computed ratios go through Ratios.try_from"
     assert Ratios.try_from([2, -1]) == None
     assert Ratios.try_from([0, 0]) == None
     assert Decimal.allocate(1d, Ratios.try_from(prices)!, 2) == [0.75d, 0.25d]
+end
+
+test "a number literal beside a decimal or float literal takes its type"
+    assert 1 + 1.50d == 2.50d
+    assert Decimal.scale(1 + 1.50d) == 2
+    assert Decimal.to_string(1d / 4) == "0.25"
+    assert (1 + 2) * 1.5d == 4.5d
+    assert 0.5 + 1d == 1.5d
+    assert 1 + 2.5 == 3.5
+    assert 1 == 1.0
+    assert 7 / 2 == 3
 end

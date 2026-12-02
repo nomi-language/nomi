@@ -423,7 +423,7 @@ test "a JPEG writes each pixel as its color over black"
 
     pixels =
         0..64
-        |> Iter.flat_map(fn i -> if i % 8 < 4 then white else clear)
+        |> Iter.flat_map(fn i -> if Int.remainder(i, 8) < 4 then white else clear)
         |> Iter.to_list()
         |> Bytes.from_list()
 

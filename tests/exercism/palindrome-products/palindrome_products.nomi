@@ -84,7 +84,7 @@ fn factors(value: Int, min: Int, max: Int) -> List<(Int, Int)>
     to = Int.min(max, Int.sqrt(NonNegativeInt.try_from(value)!))
 
     from..=to
-    |> Iter.filter(&(value % &1 == 0))
+    |> Iter.filter(&(Int.remainder(value, &1) == 0))
     |> Iter.map(fn a -> (a, value / a))
     |> Iter.to_list()
 end
@@ -102,12 +102,12 @@ end
 /// followed by its own digits reversed, without its last digit when
 /// `length` is odd. `123` makes `12321` for five digits and `123321` for six.
 fn mirror(half: Int, length: Int) -> Int
-    rest = if length % 2 == 1 then half / 10 else half
+    rest = if Int.remainder(length, 2) == 1 then half / 10 else half
 
     rest
     |> Iter.iterate(&(&1 / 10))
     |> Iter.take_while(&(&1 > 0))
-    |> Iter.reduce(half, fn palindrome, r -> palindrome * 10 + r % 10)
+    |> Iter.reduce(half, fn palindrome, r -> palindrome * 10 + Int.remainder(r, 10))
 end
 
 fn digit_count(n: Int) -> Int

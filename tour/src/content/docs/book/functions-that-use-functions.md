@@ -710,6 +710,134 @@ Restore
 Restore
 -->
 
+## A scene of your own
+
+You now know enough to draw a picture that nobody handed you. The program
+below is a whole scene, built the way this chapter builds: a function for
+each piece, and a list in `main` that puts them in order from the back to
+the front. Press **Run**, read it from `main` down, and then make it
+yours. There is no goal picture to match. Some things to try:
+
+- Change the colors. A `.Black` sky and a `.White` sun make it night.
+- Add a third tree, or move the two you have.
+- Give `house` an input `x`, as `tree` has, and draw two houses.
+- Put words in the scene with `picture.text`, as in chapter 4.
+- Throw the house away and draw something else: a street, a beach, a
+  rocket on its way to the moon.
+
+Build one piece at a time: write one function, look at it, fix it, and
+only then start the next.
+
+```nomi-run
+import
+    std::canvas
+    std::picture
+end
+
+fn main()
+    [sky(), sun(), ground(), house(), tree(-140), tree(140)]
+    |> picture.group()
+    |> canvas.show()
+end
+
+fn sky() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Blue)
+end
+
+fn sun() -> picture.Picture
+    picture.circle(30)
+    |> picture.fill(.Yellow)
+    |> picture.move(140, 100)
+end
+
+fn ground() -> picture.Picture
+    picture.rectangle(400, 100)
+    |> picture.fill(.Green)
+    |> picture.move(0, -100)
+end
+
+fn house() -> picture.Picture
+    roof =
+        picture.rectangle(85, 85)
+        |> picture.turn(45)
+        |> picture.fill(.Red)
+        |> picture.move(0, 40)
+
+    wall =
+        picture.rectangle(120, 90)
+        |> picture.fill(.Orange)
+        |> picture.move(0, -5)
+
+    door =
+        picture.rectangle(30, 50)
+        |> picture.fill(.Brown)
+        |> picture.move(0, -25)
+
+    [roof, wall, door]
+    |> picture.group()
+end
+
+fn tree(x: Int) -> picture.Picture
+    trunk =
+        picture.rectangle(20, 60)
+        |> picture.fill(.Brown)
+
+    crown =
+        picture.circle(35)
+        |> picture.fill(.Green)
+        |> picture.move(0, 55)
+
+    [trunk, crown]
+    |> picture.group()
+    |> picture.move(x, -30)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Save
+Move{x: 140, y: 100}
+Circle{radius: 30, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -100}
+Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: 40}
+Save
+Turn{degrees: 45}
+Rectangle{width: 85, height: 85, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 0, y: -5}
+Rectangle{width: 120, height: 90, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0, y: -25}
+Rectangle{width: 30, height: 50, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Restore
+Save
+Move{x: -140, y: -30}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 140, y: -30}
+Rectangle{width: 20, height: 60, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0, y: 55}
+Circle{radius: 35, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+-->
+
 ## What you learned
 
 - A function of yours can call another function of yours. `row` calls
@@ -722,5 +850,22 @@ Restore
 - The functions of a program can be written in any order. `main` first,
   and each function below the one that calls it, reads from the top down.
 
-Next: [A scene of your own](/book/a-scene-of-your-own/), the project that
-ends Part 1.
+## What you learned in Part 1
+
+- A program is text the computer follows, and changing a **value**
+  changes what it does ([chapter 1](/book/a-first-picture/)).
+- A **pipeline** hands a picture from one step to the next
+  ([chapter 2](/book/color-and-place/)).
+- A **list** holds several values, and its order matters
+  ([chapter 3](/book/many-shapes/)).
+- Every value has a **type**, and text is a value too
+  ([chapter 4](/book/words/)).
+- A **binding** gives a value a name, which you can use more than once
+  ([chapter 5](/book/names/)).
+- A **function** of your own takes an input and hands back a result
+  ([chapter 6](/book/your-own-shapes/)).
+- Big things are built from small functions that call each other (this
+  chapter).
+
+Next: [Time is a number](/book/time-is-a-number/), the first chapter of
+Part 2, where your pictures start to move.

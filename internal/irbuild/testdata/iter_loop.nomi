@@ -49,7 +49,7 @@ fn main()
     io.print("break value: ${first}")
 
     via_return = Iter.loop(1, fn n ->
-        if n % 3 != 0 then return n + 1
+        if Int.remainder(n, 3) != 0 then return n + 1
         break n
     end)
 

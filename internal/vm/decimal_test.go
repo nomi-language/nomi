@@ -43,8 +43,8 @@ func TestDecimal_OperandAndLiteralBoundaries(t *testing.T) {
 	}
 }
 
-// Decimal `%` is exact, and a zero divisor is Int's division-by-zero fault
-// at the operator's line.
+// `Decimal.remainder` is exact, and a zero divisor is Int's
+// division-by-zero fault at the call's line.
 func TestDecimal_RemainderAndItsZeroDivisor(t *testing.T) {
 	pos := ir.At("decimal.nomi", 19, 1)
 	f := ir.NewFunc(pos, "remainder")
@@ -54,10 +54,10 @@ func TestDecimal_RemainderAndItsZeroDivisor(t *testing.T) {
 	fr.write(b, decimalLit(t, "3d"))
 	n := ir.NewArith(pos, out, ir.OpRem, ir.DecimalArith(), a, b)
 	if err := new(Machine).arith(fr, n); err != nil {
-		t.Fatalf("10.5d %% 3d: %v", err)
+		t.Fatalf("Decimal.remainder(10.5d, 3d): %v", err)
 	}
 	if got, _ := fr.read(out); got.(rt.Decimal).Display() != "1.5" {
-		t.Fatalf("10.5d %% 3d = %v, want 1.5", got)
+		t.Fatalf("Decimal.remainder(10.5d, 3d) = %v, want 1.5", got)
 	}
 	fr.write(b, decimalLit(t, "0.0d"))
 	err := new(Machine).arith(fr, n)

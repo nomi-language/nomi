@@ -1,6 +1,6 @@
 ---
-title: "14. A thing with parts"
-description: "Learn Programming with Nomi, chapter 14: put a place and a size together in one value, a struct with named fields, and make a changed copy of it."
+title: "13. A thing with parts"
+description: "Learn Programming with Nomi, chapter 13: put a place and a size together in one value, a struct with named fields, and make a changed copy of it."
 ---
 
 A ship in a picture has a place and a size. So far those would be three
@@ -21,11 +21,11 @@ end
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 fn main()
-    ship = Ship{x: -100, y: 50, size: 100}
+    ship = Ship{x: -100, y: 50, size: 100%}
 
     [sky(), draw(ship)]
     |> picture.group()
@@ -49,7 +49,7 @@ fn draw(ship: Ship) -> picture.Picture
 
     [dome, body]
     |> picture.group()
-    |> picture.size(ship.size)
+    |> picture.scale(ship.size)
     |> picture.move(ship.x, ship.y)
 end
 ```
@@ -60,7 +60,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -100, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -80,8 +80,9 @@ The lines from `struct Ship` to its `end` describe a new type, called
 structure.
 
 - Each part is called a **field**. `Ship` has three: `x`, `y` and `size`.
-- Each field has a name and, after the colon, a type. All three here are
-  `Int`.
+- Each field has a name and, after the colon, a type. `x` and `y` are
+  `Int`. `size` is a `Float`, a number that can have a part after the
+  point, such as 1.5. A percent is a Float: `100%` is 1.0.
 - The name of a type starts with a capital letter, as `Int` and `Bool` do.
 
 These lines draw nothing and make no ship. They only say what every ship
@@ -89,7 +90,7 @@ has.
 
 ### Making one
 
-`Ship{x: -100, y: 50, size: 100}` makes a ship. It is the type's name,
+`Ship{x: -100, y: 50, size: 100%}` makes a ship. It is the type's name,
 then braces, and inside them a value for each field by name.
 
 The three numbers are now one value. It can have one name, go into a
@@ -101,7 +102,7 @@ ship that later needs a fourth number gets it in one place, the struct.
 `draw` takes one input, `ship`, of type `Ship`. To get one of its numbers
 it writes the value, a dot, and the field's name:
 
-- `ship.size` is 100, and goes to `picture.size`.
+- `ship.size` is 100%, and goes to `picture.scale`.
 - `ship.x` is -100 and `ship.y` is 50, and they go to `picture.move`.
 
 ## Change it
@@ -110,15 +111,15 @@ The program below is the same one. Make these changes in `main`, and
 press **Run** after each.
 
 1. Change `x: -100` to `x: 100`. The ship moves to the right side.
-2. Change `size: 100` to `size: 200`. The ship is twice as big.
+2. Change `size: 100%` to `size: 200%`. The ship is twice as big.
 3. Add a second ship. Under the line that makes `ship`, write
-   `small = Ship{x: -120, y: -60, size: 50}`. Then add `draw(small)` to
+   `small = Ship{x: -120, y: -60, size: 50%}`. Then add `draw(small)` to
    the list, after `draw(ship)`. One `draw` function draws both.
-4. Take `, size: 50` out of the second ship. The message says
+4. Take `, size: 50%` out of the second ship. The message says
    `missing field 'size' of Ship`: every ship needs all three fields.
-5. Leave it out, and in the struct change `size: Int` to
-   `size: Int = 100`. The program runs again, and the second ship is
-   size 100. The value after `=` is a **default**: a ship that gives no
+5. Leave it out, and in the struct change `size: Float` to
+   `size: Float = 100%`. The program runs again, and the second ship is
+   size 100%. The value after `=` is a **default**: a ship that gives no
    size gets that one.
 
 ```nomi-run
@@ -130,11 +131,11 @@ end
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 fn main()
-    ship = Ship{x: -100, y: 50, size: 100}
+    ship = Ship{x: -100, y: 50, size: 100%}
 
     [sky(), draw(ship)]
     |> picture.group()
@@ -158,7 +159,7 @@ fn draw(ship: Ship) -> picture.Picture
 
     [dome, body]
     |> picture.group()
-    |> picture.size(ship.size)
+    |> picture.scale(ship.size)
     |> picture.move(ship.x, ship.y)
 end
 ```
@@ -169,7 +170,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -100, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -195,11 +196,11 @@ prints four values. Decide what each line prints, then press **Show me**.
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 fn main()
-    ship = Ship{x: 0, y: 50, size: 100}
+    ship = Ship{x: 0, y: 50, size: 100%}
     moved = {..ship, x: 150}
 
     dbg moved.x
@@ -210,13 +211,13 @@ end
 ```
 <!-- expect
 dbg line 11: moved.x = 150
-dbg line 12: moved.size = 100
+dbg line 12: moved.size = 1.0
 dbg line 13: ship.x = 0
-dbg line 14: moved = Ship{x: 150, y: 50, size: 100}
+dbg line 14: moved = Ship{x: 150, y: 50, size: 1.0}
 -->
 
 - `moved.x` is 150, the field that was replaced.
-- `moved.size` is 100, copied from `ship`.
+- `moved.size` is 1.0, which is 100%, copied from `ship`.
 - `ship.x` is still 0. Making the copy did not touch `ship`.
 - The last line prints the whole of `moved`, written the way you would
   write it in a program.
@@ -235,7 +236,7 @@ end
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 fn main()
@@ -243,8 +244,8 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    home = Ship{x: 0, y: 50, size: 100}
-    ship = {..home, x: tick % 500 - 250}
+    home = Ship{x: 0, y: 50, size: 100%}
+    ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     [sky(), draw(ship)]
     |> picture.group()
@@ -267,7 +268,7 @@ fn draw(ship: Ship) -> picture.Picture
 
     [dome, body]
     |> picture.group()
-    |> picture.size(ship.size)
+    |> picture.scale(ship.size)
     |> picture.move(ship.x, ship.y)
 end
 ```
@@ -278,7 +279,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -250, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -292,7 +293,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -220, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -302,10 +303,10 @@ Restore
 Restore
 -->
 
-`scene` runs once for every tick, as in chapter 9. Each time, it makes
+`scene` runs once for every tick, as in chapter 8. Each time, it makes
 `home`, a ship in the middle, and then `ship`, a copy of `home` whose `x`
-comes from the tick. `tick % 500 - 250` runs from -250 to 249 and starts
-again, as in chapter 10, so the ship crosses the canvas and comes back in
+comes from the tick. `Int.remainder(tick, 500) - 250` runs from -250 to 249 and starts
+again, as in chapter 9, so the ship crosses the canvas and comes back in
 on the left.
 
 ## Your turn
@@ -325,11 +326,11 @@ end
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 fn main()
-    ship = Ship{x: 120, y: -80, size: 50}
+    ship = Ship{x: 120, y: -80, size: 50%}
 
     [sky(), draw(ship)]
     |> picture.group()
@@ -353,7 +354,7 @@ fn draw(ship: Ship) -> picture.Picture
 
     [dome, body]
     |> picture.group()
-    |> picture.size(ship.size)
+    |> picture.scale(ship.size)
     |> picture.move(0, 0)
 end
 ```
@@ -364,7 +365,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: 0, y: 0}
 Save
-Size{percent: 50}
+Scale{factor: 0.5}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -387,11 +388,11 @@ end
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 fn main()
-    ship = Ship{x: 120, y: -80, size: 50}
+    ship = Ship{x: 120, y: -80, size: 50%}
 
     [sky(), draw(ship)]
     |> picture.group()
@@ -415,7 +416,7 @@ fn draw(ship: Ship) -> picture.Picture
 
     [dome, body]
     |> picture.group()
-    |> picture.size(ship.size)
+    |> picture.scale(ship.size)
     |> picture.move(ship.x, ship.y)
 end
 ```
@@ -426,7 +427,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: 120, y: -80}
 Save
-Size{percent: 50}
+Scale{factor: 0.5}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -446,7 +447,7 @@ pass.
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 fn grown(ship: Ship) -> Ship
@@ -455,13 +456,13 @@ end
 
 // The checks below run when you press Check. You don't need to change them.
 test "grown doubles the size"
-    ship = Ship{x: 10, y: 20, size: 50}
+    ship = Ship{x: 10, y: 20, size: 50%}
 
-    assert grown(ship).size == 100
+    assert grown(ship).size == 100%
 end
 
 test "grown keeps the place"
-    ship = Ship{x: 10, y: 20, size: 50}
+    ship = Ship{x: 10, y: 20, size: 50%}
 
     assert grown(ship).x == 10
     assert grown(ship).y == 20
@@ -480,7 +481,7 @@ The new size is the old one times two: ship.size * 2.
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 fn grown(ship: Ship) -> Ship
@@ -489,13 +490,13 @@ end
 
 // The checks below run when you press Check. You don't need to change them.
 test "grown doubles the size"
-    ship = Ship{x: 10, y: 20, size: 50}
+    ship = Ship{x: 10, y: 20, size: 50%}
 
-    assert grown(ship).size == 100
+    assert grown(ship).size == 100%
 end
 
 test "grown keeps the place"
-    ship = Ship{x: 10, y: 20, size: 50}
+    ship = Ship{x: 10, y: 20, size: 50%}
 
     assert grown(ship).x == 10
     assert grown(ship).y == 20
@@ -517,7 +518,7 @@ end
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 fn main()
@@ -525,8 +526,8 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    home = Ship{x: 0, y: 0, size: 100}
-    ship = {..home, x: tick % 500 - 250}
+    home = Ship{x: 0, y: 0, size: 100%}
+    ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     [sky(), draw(ship)]
     |> picture.group()
@@ -549,7 +550,7 @@ fn draw(ship: Ship) -> picture.Picture
 
     [dome, body]
     |> picture.group()
-    |> picture.size(ship.size)
+    |> picture.scale(ship.size)
     |> picture.move(ship.x, ship.y)
 end
 ```
@@ -560,7 +561,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -250, y: 0}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -574,7 +575,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -220, y: 0}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -589,7 +590,7 @@ The copy replaces x. Replace y instead, so that x stays 0, as it is in home.
 ```
 
 ```nomi-hint
-The canvas is 300 high, from -150 at the bottom to 150 at the top. tick % 300 - 150 runs from -150 to 149 and starts again.
+The canvas is 300 high, from -150 at the bottom to 150 at the top. Int.remainder(tick, 300) - 150 runs from -150 to 149 and starts again.
 ```
 
 ```nomi-solution
@@ -601,7 +602,7 @@ end
 struct Ship
     x:    Int
     y:    Int
-    size: Int
+    size: Float
 end
 
 fn main()
@@ -609,8 +610,8 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    home = Ship{x: 0, y: 0, size: 100}
-    ship = {..home, y: tick % 300 - 150}
+    home = Ship{x: 0, y: 0, size: 100%}
+    ship = {..home, y: Int.remainder(tick, 300) - 150}
 
     [sky(), draw(ship)]
     |> picture.group()
@@ -633,7 +634,7 @@ fn draw(ship: Ship) -> picture.Picture
 
     [dome, body]
     |> picture.group()
-    |> picture.size(ship.size)
+    |> picture.scale(ship.size)
     |> picture.move(ship.x, ship.y)
 end
 ```
@@ -644,7 +645,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: 0, y: -150}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -658,7 +659,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: 0, y: -120}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -672,9 +673,9 @@ Restore
 
 - A **struct** is a type of your own, made of named parts called
   **fields**. `struct Ship` says what every ship has.
-- `Ship{x: 0, y: 50, size: 100}` makes a value of that type, with a value
+- `Ship{x: 0, y: 50, size: 100%}` makes a value of that type, with a value
   for every field.
-- A field can have a default, as in `size: Int = 100`. A ship made with
+- A field can have a default, as in `size: Float = 100%`. A ship made with
   no size gets that one.
 - `ship.x` reads one field.
 - `{..ship, x: 150}` makes a copy with one field changed. The ship it was

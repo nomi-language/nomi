@@ -533,6 +533,8 @@ func nodePosition(node ast.Node) (int, int) {
 		return n.Line, n.Col
 	case *ast.DecimalLit:
 		return n.Line, n.Col
+	case *ast.PercentLit:
+		return n.Line, n.Col
 	case *ast.CodepointLit:
 		return n.Line, n.Col
 	case *ast.StringLit:

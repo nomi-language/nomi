@@ -1,6 +1,6 @@
 ---
-title: "11. Decisions"
-description: "Learn Programming with Nomi, chapter 11: make a program choose between two things with if and else, by comparing numbers."
+title: "10. Decisions"
+description: "Learn Programming with Nomi, chapter 10: make a program choose between two things with if and else, by comparing numbers."
 ---
 
 So far a program has done the same thing at every tick, with bigger
@@ -39,7 +39,7 @@ fn sky_color(tick: Int) -> picture.Color
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 fn ground() -> picture.Picture
@@ -97,7 +97,7 @@ Rectangle{width: 160, height: 120, fill: Paint{red: 255, green: 165, blue: 0}, o
 Restore
 -->
 
-The program has the clock from chapter 10, `hour`, which counts the hours
+The program has the clock from chapter 9, `hour`, which counts the hours
 of a day from 0 to 23. One line uses it to decide the sky's color: the
 last line of `sky_color`.
 
@@ -135,7 +135,7 @@ An `if` that stands for a value needs both parts. Whichever way the answer
 goes, `sky_color` then has a color to hand back.
 
 This day is a simple one: light from midnight until noon, and dark after.
-Chapter 12 gives it a morning and an evening.
+Chapter 11 gives it a morning and an evening.
 
 ## Change it
 
@@ -173,7 +173,7 @@ fn sky_color(tick: Int) -> picture.Color
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 fn ground() -> picture.Picture
@@ -245,7 +245,7 @@ fn main()
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 fn is_morning(tick: Int) -> Bool
@@ -264,7 +264,7 @@ The answers are `True`, `False`, 5, `True` and `False`. Tick 50 is hour 5,
 which is less than 12. Tick 150 is hour 15, which is not.
 
 `is_morning` is a function that hands back a `Bool`. A question with a
-name is easier to read than the comparison itself, and chapter 12 uses
+name is easier to read than the comparison itself, and chapter 11 uses
 that.
 
 A function that answers yes or no gets a name that reads as a question.
@@ -307,7 +307,7 @@ fn lamp(tick: Int) -> picture.Picture
 end
 
 fn is_blinking(tick: Int) -> Bool
-    tick % 40 < 20
+    Int.remainder(tick, 40) < 20
 end
 ```
 <!-- expect
@@ -350,7 +350,7 @@ fn lamp(tick: Int) -> picture.Picture
 end
 
 fn is_blinking(tick: Int) -> Bool
-    tick % 40 < 20
+    Int.remainder(tick, 40) < 20
 end
 ```
 <!-- expect

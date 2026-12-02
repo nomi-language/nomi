@@ -72,7 +72,7 @@ fn run(s: Spigot, i: Int, n: Int, line: String)
         i = i + 1
         line = line + Int.to_string(d)
 
-        if i % 10 == 0 then
+        if Int.remainder(i, 10) == 0 then
             io.print("${line}\t:${i}")
             run(s, i, n, "")
         else

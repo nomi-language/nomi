@@ -58,7 +58,7 @@ func TestSubtypeMeet_TheJoinInEitherOrder(t *testing.T) {
 		{"a default for a NonEmptyList", "Option.with_default(Some(xs), [])", "Option.with_default(Some([]), xs)", "List<String>"},
 		{"an Option of a NonEmptyList beside one of an empty list", "Option.otherwise(Some(xs), Some([]))", "Option.otherwise(Some([]), Some(xs))", "Option<List<String>>"},
 		{"a value put into a map of NonEmptyLists", "Map.put({\"k\" => xs}, \"j\", [])", "Map.put({\"j\" => []}, \"k\", xs)", "NonEmptyMap<String, List<String>>"},
-		{"a piped default for a group", "Iter.group_by([1, 2], fn n -> n % 2) |> Map.get(5) |> Option.with_default([])", "Iter.group_by([1, 2], fn n -> n % 2) |> Map.get(5) |> Option.with_default([1])", "List<Int>"},
+		{"a piped default for a group", "Iter.group_by([1, 2], fn n -> Int.remainder(n, 2)) |> Map.get(5) |> Option.with_default([])", "Iter.group_by([1, 2], fn n -> Int.remainder(n, 2)) |> Map.get(5) |> Option.with_default([1])", "List<Int>"},
 		{"a literal the spreads' subtype refuses", "[..ps, 0]", "[0, ..ps]", "List<NonNegativeInt>"},
 		{"a literal the spreads' subtype takes", "[..ps, 1]", "[1, ..ps]", "List<PositiveInt>"},
 		{"a literal a parent subtype takes", "[..ps, -1]", "[-1, ..ps]", "List<NonZeroInt>"},

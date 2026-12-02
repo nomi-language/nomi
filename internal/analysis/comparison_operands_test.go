@@ -108,7 +108,7 @@ func TestComparisonOperand_OrderingSettlesAnEmptyLiteral(t *testing.T) {
 	for _, tc := range []struct{ name, expr, want string }{
 		{"two element types", "xs < ys", "comparison type mismatch: List<Int> vs List<String>"},
 		{"two element types in a tuple", "(1, xs) < (1, ys)", "comparison type mismatch: (Int, List<Int>) vs (Int, List<String>)"},
-		{"Int and Float", "1 < 1.0", "comparison type mismatch: Int vs Float"},
+		{"Int and Float", "List.length(xs) < 1.0", "comparison type mismatch: Int vs Float"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib("fn f(xs: List<Int>, ys: List<String>) -> Bool\n    _ = (xs, ys)\n    " + tc.expr + "\nend\n")

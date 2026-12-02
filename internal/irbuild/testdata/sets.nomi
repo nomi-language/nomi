@@ -93,6 +93,6 @@ fn main()
     io.print("tuple_order = ${Iter.to_list(tuples)}")
 
     io.print("mapped = ${Iter.to_list(Iter.map(s, &(&1 * 10)))}")
-    io.print("to_set = ${Iter.to_list(Iter.to_set(Iter.map(s, &(&1 % 2))))}")
+    io.print("to_set = ${Iter.to_list(Iter.to_set(Iter.map(s, &Int.remainder(&1, 2))))}")
     io.print("reduced = ${Iter.reduce(s, 0, fn acc, x -> acc + x)}")
 end

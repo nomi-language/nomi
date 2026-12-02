@@ -37,9 +37,9 @@ once digits = font |> glyphs() |> Iter.zip("0123456789") |> Iter.to_map()
 /// columns a digit, and the lines are joined by commas. A drawing that is
 /// no digit reads as `?`.
 pub fn convert(rows: List<String>) -> Result<String, Error>
-    if Iter.count(rows) % 4 != 0 then return Err(.LinesNotMultipleOfFour)
+    if Int.remainder(Iter.count(rows), 4) != 0 then return Err(.LinesNotMultipleOfFour)
 
-    if Iter.any_match(rows, &(String.length(&1) % 3 != 0)) then
+    if Iter.any_match(rows, &(Int.remainder(String.length(&1), 3) != 0)) then
         return Err(.ColumnsNotMultipleOfThree)
     end
 

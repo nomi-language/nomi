@@ -240,6 +240,7 @@ var constructNames = map[string]string{
 	"Tap":             "tap stage",
 	"CodepointLit":    "codepoint literal",
 	"DecimalLit":      "decimal literal",
+	"PercentLit":      "percent literal",
 	// Decorators reach the tally two ways — funcDecl refuses a decorated
 	// function by name, and a decorator hanging off a struct or enum is
 	// reached as a child of that rejected declaration — so both must land on

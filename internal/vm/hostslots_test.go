@@ -23,15 +23,15 @@ func TestHostSlots_ACrossingAllocatesNothing(t *testing.T) {
 	}{
 		{"Int to Int", "Int.swap_bytes_32(n + 1000)", 0, ""},
 		{"Int to Float", "Float.to_int(Float.from_bits(4607182418800017408 + n))!", 0, ""},
-		{"Float to Int", "Float.to_bits(1.5 + Int.to_float(n)) %% 1000", 0, ""},
+		{"Float to Int", "Int.remainder(Float.to_bits(1.5 + Int.to_float(n)), 1000)", 0, ""},
 		{"Bytes to Int", "Bytes.length(data) + n", 0, ""},
 		{"String to Int", "String.length(text) + n", 0, ""},
-		{"Bytes and Int to a fused Option<Int>, !", "Bytes.uint32_be_at(data, 1000 + n %% 4)!", 0, ""},
-		{"Bytes and Int to a fused Option<Int>, case", "case Bytes.uint64_le_at(data, 990 + n %% 8)\n            Some(x) -> x %% 7\n            None -> 0\n        end", 0, ""},
-		{"Bytes and Int to a fused Option<Byte>", "Byte.to_int(Bytes.get(data, 1000 + n %% 4)!)", 0, ""},
-		{"a search to a fused Option<Int>", "Bytes.index_of(data, needle, n %% 900)!", 0, ""},
-		{"a fused Option of a tuple, its parts into a split destination", "Bytes.uvarint_at(data, 1000 + n %% 4)!.first", 0, ""},
-		{"a fused Option of a tuple, case", "case Bytes.varint_at(data, 990 + n %% 8)\n            Some((v, next)) -> v + next\n            None -> 0\n        end", 0, ""},
+		{"Bytes and Int to a fused Option<Int>, !", "Bytes.uint32_be_at(data, 1000 + Int.remainder(n, 4))!", 0, ""},
+		{"Bytes and Int to a fused Option<Int>, case", "case Bytes.uint64_le_at(data, 990 + Int.remainder(n, 8))\n            Some(x) -> Int.remainder(x, 7)\n            None -> 0\n        end", 0, ""},
+		{"Bytes and Int to a fused Option<Byte>", "Byte.to_int(Bytes.get(data, 1000 + Int.remainder(n, 4))!)", 0, ""},
+		{"a search to a fused Option<Int>", "Bytes.index_of(data, needle, Int.remainder(n, 900))!", 0, ""},
+		{"a fused Option of a tuple, its parts into a split destination", "Bytes.uvarint_at(data, 1000 + Int.remainder(n, 4))!.first", 0, ""},
+		{"a fused Option of a tuple, case", "case Bytes.varint_at(data, 990 + Int.remainder(n, 8))\n            Some((v, next)) -> v + next\n            None -> 0\n        end", 0, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := `import std::io

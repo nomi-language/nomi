@@ -14,8 +14,8 @@ import
 end
 
 /// Shows one frame on a stage `width` by `height` units: `codes` holds
-/// each step's code and then its numbers, and `words` the words of each
-/// text step, both in the frame's order.
+/// each step's code and then its numbers, a Float as its IEEE 754 bits,
+/// and `words` the words of each text step, both in the frame's order.
 host fn present(width: Int, height: Int, codes: List<Int>, words: List<String>) -> Unit
 
 /// Waits for the display's next tick and answers whether it is still open,

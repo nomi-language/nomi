@@ -10,7 +10,7 @@ import "testing"
 
 const seededProofDecls = `subtype Port Int when fn p -> p >= 1 and p <= 65535
 
-subtype Even Int when fn n -> n % 2 == 0
+subtype Even Int when fn n -> Int.remainder(n, 2) == 0
 
 struct Server
     port: Port

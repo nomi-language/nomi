@@ -176,7 +176,7 @@ derive ToJson for Lookup
 derive FromJson for Lookup
 
 export fn halve(n: Int) -> Result<Int, String>
-    if n % 2 == 0 then Ok(n / 2) else Err("${n} is odd")
+    if Int.remainder(n, 2) == 0 then Ok(n / 2) else Err("${n} is odd")
 end
 
 export fn describe(r: Result<Int, String>) -> String

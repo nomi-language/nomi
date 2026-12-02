@@ -1,6 +1,6 @@
 ---
-title: "13. Checking your work"
-description: "Learn Programming with Nomi, chapter 13: write tests, small checks in the program that the computer runs for you, and see one fail."
+title: "12. Checking your work"
+description: "Learn Programming with Nomi, chapter 12: write tests, small checks in the program that the computer runs for you, and see one fail."
 ---
 
 So far you have checked a function by looking at the picture, or by
@@ -10,7 +10,7 @@ Such a check is called a **test**.
 
 ## A first test
 
-The program below has the clock and `is_day` from chapter 12, and under
+The program below has the clock and `is_day` from chapter 11, and under
 them three tests. It draws nothing. Read the report under it.
 
 ```nomi-run
@@ -19,7 +19,7 @@ fn is_day(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 test "noon is day"
@@ -51,7 +51,7 @@ A test starts with the word `test` and a name in quotes, and closes with
 `end`. The name is for you: it says what the test checks.
 
 Inside is one line or more that starts with `assert`. After `assert`
-comes a question, as in chapter 11, and the test passes only if every
+comes a question, as in chapter 10, and the test passes only if every
 answer is `True`.
 
 - `assert is_day(120)` says that tick 120, which is noon, must be day.
@@ -80,7 +80,7 @@ fn is_day(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 test "noon is day"
@@ -125,7 +125,7 @@ fn is_day(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 ```
 <!-- expect
@@ -155,7 +155,7 @@ fn is_evening(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -186,7 +186,7 @@ fn is_evening(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -216,7 +216,7 @@ fn is_night(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 // One of the tests below is wrong. Fix the test, not the function.
@@ -247,7 +247,7 @@ fn is_night(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 // One of the tests below is wrong. Fix the test, not the function.

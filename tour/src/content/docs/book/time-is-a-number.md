@@ -1,11 +1,11 @@
 ---
-title: "9. Time is a number"
-description: "Learn Programming with Nomi, chapter 9: make a picture move by drawing it again and again from a number that grows."
+title: "8. Time is a number"
+description: "Learn Programming with Nomi, chapter 8: make a picture move by drawing it again and again from a number that grows."
 ---
 
 Part 1 drew pictures that stand still. In this part they move. In this
-chapter the sun crosses the sky of a scene like the one you built in the
-project.
+chapter the sun crosses the sky of a scene like the one at the end of
+chapter 7.
 
 ## A sun that moves
 
@@ -84,9 +84,9 @@ turn of the clock that drives the animation. The clock on these pages
 ticks 60 times a second, and the ticks are counted from 0. Other systems
 pick other speeds: 60 is this one's choice.
 
-For every tick, the page calls `scene` with the count so far: `scene(0)`,
-then `scene(1)`, then `scene(2)`, and so on. Each call makes one frame, so
-these programs run at 60 FPS.
+For every tick, `canvas.animate` calls `scene` with the count so far:
+`scene(0)`, then `scene(1)`, then `scene(2)`, and so on. Each call makes
+one frame, so these programs run at 60 FPS.
 
 `sun` uses the count to place itself: `picture.move(tick - 200, 100)`.
 
@@ -99,6 +99,13 @@ So time, in this program, is a number that goes up by one, and where the
 sun is depends on it.
 
 ### Handing over a function
+
+Until now every program ended with `canvas.show`, which takes one picture
+and puts it on the canvas. A picture that moves needs a new picture for
+every tick, so one picture is not enough. `canvas.animate` takes a function
+instead: one that makes a picture from a tick. It calls that function at
+tick 0 and shows the picture, then at tick 1, and keeps going for as long
+as the animation plays.
 
 `main` has one line: `canvas.animate(scene)`. Look at how `scene` is
 written there. It has no parentheses after it.
@@ -214,11 +221,12 @@ the sun has moved 60 to the right of where it started.
 `sun_x` is a function that hands back a number instead of a picture, so
 its result type is `Int`. A function can hand back any type of value.
 
-## Look inside a moving picture
+## Look at a value as it changes
 
-`dbg` works in a picture that moves, too. There it shows the value at the
-tick on the screen. The program below is the sun from the start of this
-chapter. Follow these steps.
+In chapter 5 you used `dbg` to look at a value while a program ran. You
+can use it in an animation too. It prints the value again at every tick,
+and the page shows the one for the tick on the screen. The program below
+is the sun from the start of this chapter. Follow these steps.
 
 1. In `sun`, add a line above `picture.circle(30)`: `dbg tick - 200`.
 2. Press **Play**, and then **Pause**. Under the picture, **Output** shows

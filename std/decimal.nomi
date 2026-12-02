@@ -182,6 +182,39 @@ impl Decimal
         0d - d
     end
 
+    /// Floored modulo: the result is zero or has the sign of the divisor `y`,
+    /// as `Int.modulo`'s does, so it wraps a value into a range:
+    /// `Decimal.modulo(-0.25d, 1d)` is `0.75d`. `Decimal.remainder(x, y)`
+    /// differs for operands of opposite signs: it takes the sign of `x`.
+    /// Exact, as `Decimal.remainder` is. The divisor is a `NonZeroDecimal`.
+    //! assert Decimal.modulo(7.5d, 2d) == 1.5d
+    //! assert Decimal.modulo(-7.5d, 2d) == 0.5d
+    //! assert Decimal.modulo(7.5d, -2d) == -0.5d
+    //! assert Decimal.modulo(-7.5d, -2d) == -1.5d
+    //! assert Decimal.modulo(-0.25d, 1d) == 0.75d
+    //! assert Decimal.remainder(-0.25d, 1d) == -0.25d
+    //
+    pub fn modulo(x: Decimal, y: NonZeroDecimal) -> Decimal
+        r = Decimal.remainder(x, y)
+
+        if r != 0d and (r < 0d) != (y < 0d) then r + y else r
+    end
+
+    /// Floored division: `x / y` rounded toward negative infinity, a whole
+    /// number as a Decimal. It is the partner of `Decimal.modulo`:
+    /// `x == y * Decimal.floor_div(x, y) + Decimal.modulo(x, y)`. `y` is a
+    /// `NonZeroDecimal`.
+    //! assert Decimal.floor_div(7.5d, 2d) == 3d
+    //! assert Decimal.floor_div(-7.5d, 2d) == -4d
+    //! assert Decimal.floor_div(7.5d, -2d) == -4d
+    //! assert Decimal.floor_div(-7.5d, -2d) == 3d
+    //! assert Decimal.scale(Decimal.floor_div(7.50d, 0.25d)) == 0
+    //! assert 2d * Decimal.floor_div(-7.5d, 2d) + Decimal.modulo(-7.5d, 2d) == -7.5d
+    //
+    pub fn floor_div(x: Decimal, y: NonZeroDecimal) -> Decimal
+        (x - Decimal.modulo(x, y)) / y
+    end
+
     /// Returns the sign of `d` as -1, 0, or +1 (by mathematical value).
     //! assert Decimal.sign(-1.50d) == -1
     //! assert Decimal.sign(0.00d) == 0
@@ -511,14 +544,15 @@ impl Divide<NonZeroDecimal, Decimal> for Decimal
 end
 
 impl Remainder<NonZeroDecimal, Decimal> for Decimal
-    /// `lhs % rhs`: `lhs - rhs * q`, where `q` is the quotient truncated
+    /// What is left over after dividing `lhs` by `rhs`: `lhs - rhs * q`,
+    /// where `q` is the quotient truncated
     /// toward zero. Exact, never rounds, and takes the sign of `lhs`; the
     /// scale is the larger of the operands'. The divisor is a
     /// `NonZeroDecimal`.
-    //! assert 10.5d % 3d == 1.5d
-    //! assert Decimal.to_string(7.25d % 0.5d) == "0.25"
-    //! assert -7.5d % 2d == -1.5d
-    //! assert Decimal.to_string(10d % 2.50d) == "0.00"
+    //! assert Decimal.remainder(10.5d, 3d) == 1.5d
+    //! assert Decimal.to_string(Decimal.remainder(7.25d, 0.5d)) == "0.25"
+    //! assert Decimal.remainder(-7.5d, 2d) == -1.5d
+    //! assert Decimal.to_string(Decimal.remainder(10d, 2.50d)) == "0.00"
     //
     host fn remainder(lhs: Decimal, rhs: NonZeroDecimal) -> Decimal
 end

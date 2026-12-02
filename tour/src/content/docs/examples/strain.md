@@ -33,11 +33,11 @@ import strain
 
 test "keep integers"
     cases: List<(String, List<Int>, (Int) -> Bool, List<Int>)> = [
-        ("keep on empty list returns empty list", [],        fn _x -> True,  []),
-        ("keeps everything",                      [1, 3, 5], fn _x -> True,  [1, 3, 5]),
-        ("keeps nothing",                         [1, 3, 5], fn _x -> False, []),
-        ("keeps first and last",                  [1, 2, 3], &(&1 % 2 == 1), [1, 3]),
-        ("keeps neither first nor last",          [1, 2, 3], &(&1 % 2 == 0), [2]),
+        ("keep on empty list returns empty list", [], fn _x -> True, []),
+        ("keeps everything", [1, 3, 5], fn _x -> True, [1, 3, 5]),
+        ("keeps nothing", [1, 3, 5], fn _x -> False, []),
+        ("keeps first and last", [1, 2, 3], &(Int.remainder(&1, 2) == 1), [1, 3]),
+        ("keeps neither first nor last", [1, 2, 3], &(Int.remainder(&1, 2) == 0), [2]),
     ]
 
     subtests cases, (description, list, predicate, expected), description
@@ -64,11 +64,11 @@ end
 
 test "discard integers"
     cases: List<(String, List<Int>, (Int) -> Bool, List<Int>)> = [
-        ("discard on empty list returns empty list", [],        fn _x -> True,  []),
-        ("discards everything",                      [1, 3, 5], fn _x -> True,  []),
-        ("discards nothing",                         [1, 3, 5], fn _x -> False, [1, 3, 5]),
-        ("discards first and last",                  [1, 2, 3], &(&1 % 2 == 1), [2]),
-        ("discards neither first nor last",          [1, 2, 3], &(&1 % 2 == 0), [1, 3]),
+        ("discard on empty list returns empty list", [], fn _x -> True, []),
+        ("discards everything", [1, 3, 5], fn _x -> True, []),
+        ("discards nothing", [1, 3, 5], fn _x -> False, [1, 3, 5]),
+        ("discards first and last", [1, 2, 3], &(Int.remainder(&1, 2) == 1), [2]),
+        ("discards neither first nor last", [1, 2, 3], &(Int.remainder(&1, 2) == 0), [1, 3]),
     ]
 
     subtests cases, (description, list, predicate, expected), description
@@ -103,4 +103,4 @@ test result: ok. 14 passed, 0 failed
 - `keep` is a `case` over `[]` and `[head, ..tail]`, with a `when` guard on the arm that keeps the head. Each kept item is consed onto what the rest keeps, so the order is the input's with no reverse.
 - `discard` is `keep` with the predicate negated, `&(not predicate(&1))`, so the walk is written once.
 - Both are generic over the item type, which the canonical data asks for with integers, strings and lists of integers. The integer cases are two `subtests` tables, one per function, whose predicate column is a function value, `(Int) -> Bool`; the string and list cases are one test each, since a table's columns have one type.
-- The canonical predicates are written as captures (`&(&1 % 2 == 1)`, `&String.starts_with(&1, "z")`, `&(5 in &1)`), and the constant ones as `fn _x -> True`.
+- The canonical predicates are written as captures (`&(Int.remainder(&1, 2) == 1)`, `&String.starts_with(&1, "z")`, `&(5 in &1)`), and the constant ones as `fn _x -> True`.

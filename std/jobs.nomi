@@ -587,7 +587,7 @@ impl Cron
 
                 weekdays =
                     field(weekday, weekday_field())?
-                    |> Iter.map(fn n -> n % 7)
+                    |> Iter.map(fn n -> Int.remainder(n, 7))
                     |> Iter.to_set()
 
                 any_day = day.text == "*"
@@ -824,7 +824,7 @@ fn item_values(item: Piece, f: Field) -> Result<Set<Int>, CronError>
 
     Ok(
         low..=high
-        |> Iter.filter(fn n -> (n - low) % by == 0)
+        |> Iter.filter(fn n -> Int.remainder(n - low, by) == 0)
         |> Iter.to_set()
     )
 end
@@ -957,7 +957,7 @@ end
 
 fn days_in(year: Int, month: Int) -> Int
     case month
-        2  -> if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) then 29 else 28
+        2  -> if calendar.Date.is_leap_year(year) then 29 else 28
         4  -> 30
         6  -> 30
         9  -> 30
@@ -972,11 +972,11 @@ fn weekday_of(year: Int, month: Int, day: Int) -> Int
     y = if month <= 2 then year - 1 else year
     era = Int.floor_div(y, 400)
     of_era = y - era * 400
-    shifted = (month + 9) % 12
+    shifted = Int.remainder(month + 9, 12)
     of_year = (153 * shifted + 2) / 5 + day - 1
     of_cycle = of_era * 365 + of_era / 4 - of_era / 100 + of_year
     days = era * 146_097 + of_cycle - 719_468
-    ((days + 4) % 7 + 7) % 7
+    Int.remainder(Int.remainder(days + 4, 7) + 7, 7)
 end
 
 // The moment `at` in `clock`'s zone.
@@ -1410,7 +1410,7 @@ pub fn settle_for(claimed: Claimed, answer: Result<Unit, Failure>, now: Instant)
                 Settle.Discarded(message)
             else
                 delay = backoff(claimed.attempt)
-                jitter = delay * (Instant.as_nanos(now) % 101) / 1000
+                jitter = delay * Int.remainder(Instant.as_nanos(now), 101) / 1000
                 Settle.Retry{at: now + delay + jitter, error: message}
             end
     end

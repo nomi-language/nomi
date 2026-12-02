@@ -15,10 +15,12 @@ import (
 
 // machineFunctions are the interface functions an operator, a rendering
 // or the machine's hash goes through, with the operator a body spells for
-// its own (Equatable's `==`, Add's `+`): operIfaceSpecs' operators and
-// `~~~`, the comparisons, Debug's inspect, Display's to_string and
-// Hashable's hash. Comparable's compare answers an Ordering, inspect and
-// to_string a String and hash an Int, which no operator spells.
+// its own (Equatable's `==`, Add's `+`): operIfaceSpecs' operators,
+// `~~~` and Remainder's remainder, the comparisons, Debug's inspect,
+// Display's to_string and Hashable's hash. Remainder's remainder lowers to
+// the machine's operation with no operator spelling it, Comparable's
+// compare answers an Ordering, inspect and to_string a String and hash an
+// Int, and no operator spells any of them.
 func machineFunctions() map[[2]string]string {
 	out := map[[2]string]string{
 		{"Equatable", "equal"}:    "==",
@@ -28,7 +30,7 @@ func machineFunctions() map[[2]string]string {
 		{"Hashable", "hash"}:      "",
 	}
 	for _, s := range operIfaceSpecs {
-		if s.op != "" || s.unary {
+		if s.op != "" || s.unary || s.arith != 0 {
 			out[[2]string{s.nomi, s.method}] = s.op
 		}
 	}

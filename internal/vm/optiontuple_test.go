@@ -36,11 +36,11 @@ fn early(n: Int) -> Option<(Int, Int)>
 end
 
 fn branches(n: Int) -> Option<(Int, Int)>
-    if n %% 2 == 0 then Some((n * 1000, n + 1000)) else None
+    if Int.remainder(n, 2) == 0 then Some((n * 1000, n + 1000)) else None
 end
 
 fn result(n: Int) -> Result<(Int, String), String>
-    case n %% 2
+    case Int.remainder(n, 2)
         0 -> Ok((n * 1000, "zero"))
         1 -> Ok((n + 1000, "one"))
         _ -> Err("two")

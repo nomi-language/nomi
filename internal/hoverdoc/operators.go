@@ -34,7 +34,7 @@ func (s *shapeSearch) operator(b *ast.Binary) {
 // operatorWords are the binary operators that have a hover, by the kind of
 // hover they get.
 var operatorWords = map[string]string{
-	"+": "arithmetic", "-": "arithmetic", "*": "arithmetic", "/": "arithmetic", "%": "arithmetic",
+	"+": "arithmetic", "-": "arithmetic", "*": "arithmetic", "/": "arithmetic",
 	"&&&": "arithmetic", "|||": "arithmetic", "^^^": "arithmetic", "<<<": "arithmetic", ">>>": "arithmetic",
 	"==": "equality", "!=": "equality",
 	"<": "ordering", "<=": "ordering", ">": "ordering", ">=": "ordering",
@@ -209,21 +209,13 @@ func arithmeticNote(op string, t analysis.Type) string {
 			return "Arithmetic shift: divides by 2 to the count, rounding toward negative infinity. The count is a NonNegativeInt."
 		case "/":
 			return "Truncates toward zero. The divisor is a NonZeroInt, so it never traps."
-		case "%":
-			return "Remainder: takes the dividend's sign; `Int.modulo` takes the divisor's. The divisor is a NonZeroInt."
 		}
 		return "Exact at any size: never overflows."
 	case analysis.TypeFloat:
-		if op == "%" {
-			return "IEEE 754 fmod: takes the dividend's sign; NaN for a zero divisor."
-		}
 		return "IEEE 754: never traps."
 	case analysis.TypeDecimal:
-		switch op {
-		case "/":
+		if op == "/" {
 			return "Rounds half-even to 34 significant digits; `Decimal.divide` names a scale. The divisor is a NonZeroDecimal."
-		case "%":
-			return "Remainder: exact, takes the dividend's sign. The divisor is a NonZeroDecimal."
 		}
 		return "Exact: never rounds."
 	case analysis.TypeString:
@@ -240,7 +232,7 @@ func arithmeticNote(op string, t analysis.Type) string {
 // operatorBounds are the interfaces through which an operator on a type
 // parameter dispatches.
 var operatorBounds = map[string]string{
-	"+": "Add", "-": "Subtract", "*": "Multiply", "/": "Divide", "%": "Remainder",
+	"+": "Add", "-": "Subtract", "*": "Multiply", "/": "Divide",
 	"&&&": "BitwiseAnd", "|||": "BitwiseOr", "^^^": "BitwiseXor", "<<<": "ShiftLeft", ">>>": "ShiftRight",
 	"<": "Comparable", "<=": "Comparable", ">": "Comparable", ">=": "Comparable",
 }

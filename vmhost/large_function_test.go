@@ -108,7 +108,7 @@ func largeFunctionProgram(i int) largeProgram {
 	b.WriteString("        _ ->\n")
 	call := strings.Join(append(append([]string{}, rotated...), "m"), ", ")
 	fmt.Fprintf(&b, "            next = fn k: Int -> walk(%s, k)\n", call)
-	fmt.Fprintf(&b, "            if steps %% 2 == 0 then next(steps - 1) else walk(%s, steps - 1)\n", call)
+	fmt.Fprintf(&b, "            if Int.remainder(steps, 2) == 0 then next(steps - 1) else walk(%s, steps - 1)\n", call)
 	b.WriteString("    end\n")
 	b.WriteString("end\n\n")
 

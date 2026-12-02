@@ -65,7 +65,9 @@ func (p *Parser) braceOpensMap(offset int) bool {
 // sigilError is the error at a `#` or `%` (the cursor) written where a
 // literal or, with pattern set, a pattern starts. Collection literals and
 // patterns have no symbol; the fix drops it, or for an unnamed vector or
-// set literal writes the collection's name in its place.
+// set literal writes the collection's name in its place. A `%` that opens
+// no literal is the remainder operator another language writes
+// (remainderError).
 func (p *Parser) sigilError(pattern bool) error {
 	tok := p.peek()
 	next := p.peekAt(1)
@@ -75,7 +77,10 @@ func (p *Parser) sigilError(pattern bool) error {
 	if tok.Type == token.HASH && next.Type == token.LPAREN && adjacent(tok, next) {
 		return hashTupleError(tok)
 	}
-	if tok.Type == token.PERCENT && !p.percentOpensLiteral(0) || tok.Type == token.HASH && !adjacent(tok, next) {
+	if tok.Type == token.PERCENT && !p.percentOpensLiteral(0) {
+		return remainderError(tok)
+	}
+	if tok.Type == token.HASH && !adjacent(tok, next) {
 		if pattern {
 			return errorAt(tok.Line, tok.Col, "unexpected %s in pattern", tokenShown(tok))
 		}

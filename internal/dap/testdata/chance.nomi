@@ -10,6 +10,6 @@ fn main()
     die = Generator.int(1..=1_000_000)
     (roll, _) = Generator.step(die, seed)
     io.print("rolled")
-    done = roll + started % 10
+    done = roll + Int.remainder(started, 10)
     io.print("${done}")
 end

@@ -1103,7 +1103,7 @@ func (bl *irScalarBuilder) isLocalCallable(id *ast.Ident) bool {
 // lower), which reads the same in any scope it is lowered in.
 func irClosedLiteral(n ast.Node) bool {
 	switch x := n.(type) {
-	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit, *ast.StringLit:
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.CodepointLit, *ast.StringLit:
 		return true
 	case *ast.TypeIdent:
 		return x.Name == "True" || x.Name == "False"
@@ -1112,7 +1112,7 @@ func irClosedLiteral(n ast.Node) bool {
 			return false
 		}
 		switch x.Right.(type) {
-		case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit:
+		case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit:
 			return true
 		}
 	}

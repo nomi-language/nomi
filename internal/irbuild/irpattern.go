@@ -67,7 +67,7 @@ func (bl *irScalarBuilder) patternTestNode(pat ast.Node, value ir.Temp, k kind, 
 		return bl.orPatternTest(p, value, k, next)
 	case *ast.CodepointLit:
 		return bl.codepointCaseTest(p, value, k, next)
-	case *ast.IntLit, *ast.StringLit, *ast.FloatLit, *ast.DecimalLit:
+	case *ast.IntLit, *ast.StringLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit:
 		return bl.literalTest(p, value, k, next)
 	case *ast.Binary:
 		return bl.strPrefixTest(p, value, k, next)

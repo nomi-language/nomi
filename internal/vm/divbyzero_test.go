@@ -7,8 +7,8 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// TestInt_AZeroDivisorIsTheBackstopFaultWhateverTheDividend: `/` and `%`
-// take a NonZeroInt, so a checked program never divides an Int by zero; the
+// TestInt_AZeroDivisorIsTheBackstopFaultWhateverTheDividend: `/` and
+// `Int.remainder` take a NonZeroInt, so a checked program never divides an Int by zero; the
 // machine still checks, and a zero divisor reaching an ir.Arith is the
 // division-by-zero fault at the operator's line, for a dividend of any size.
 func TestInt_AZeroDivisorIsTheBackstopFaultWhateverTheDividend(t *testing.T) {

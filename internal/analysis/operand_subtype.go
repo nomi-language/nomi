@@ -8,12 +8,12 @@ import (
 )
 
 // Operators whose right operand is a subtype (spec §8 *Integer division and
-// remainder*, §8 *Bitwise operators*). std's `/` and `%` on Int, Decimal and
-// Duration take a NonZero divisor (`impl Divide<NonZeroInt, Int> for Int`,
-// `impl Remainder<NonZeroDuration, Duration> for Duration`), and Int's `<<<`
-// and `>>>` a NonNegativeInt count, so a checked program never divides by
-// zero or shifts by a negative count. The impl is chosen by the right
-// operand's base, as an operand of a subtype is its base's value
+// remainder*, §8 *Bitwise operators*). std's `/` and `remainder` on Int,
+// Decimal and Duration take a NonZero divisor (`impl Divide<NonZeroInt, Int>
+// for Int`, `impl Remainder<NonZeroDuration, Duration> for Duration`), and
+// Int's `<<<` and `>>>` a NonNegativeInt count, so a checked program never
+// divides by zero or shifts by a negative count. The impl is chosen by the
+// right operand's base, as an operand of a subtype is its base's value
 // (selectOperatorImpl, subtypeOperandFits), and the operand is then held to
 // the subtype: it passes when its type is the subtype or below it, or its
 // range proves the subtype's rules (provenSubtype: a non-zero literal, a
@@ -35,8 +35,9 @@ var operandSubtypeInterfaces = map[string]bool{
 // ZeroDivisorCode tags the error for a divisor written as a literal zero.
 const ZeroDivisorCode = "literal-zero-divisor"
 
-// UncheckedOperandCode tags the error for a right operand of `/`, `%`,
-// `<<<` or `>>>` that is not shown to be the subtype the operator takes.
+// UncheckedOperandCode tags the error for a right operand of `/`,
+// `remainder`, `<<<` or `>>>` that is not shown to be the subtype the
+// operator or function takes.
 const UncheckedOperandCode = "unchecked-operand"
 
 // subtypeOperandFits reports whether an impl whose right operand is want
@@ -70,9 +71,9 @@ func (c *checker) checkSubtypeOperand(operand ast.Node, op string, want Type) bo
 		return true
 	}
 	if lit, typed := ungroupExpr(operand).(*ast.TaggedString); typed && subtypeLiteral(lit) && TypesIdentical(have, SubtypeBase(want)) {
-		// `span % Duration"15m"`: a typed literal is checked against the
-		// subtype's rules when the program is compiled, as one is where a
-		// subtype is expected.
+		// `Duration.remainder(span, Duration"15m")`: a typed literal is
+		// checked against the subtype's rules when the program is
+		// compiled, as one is where a subtype is expected.
 		c.recordSubtypeLiteral(lit, want)
 		return true
 	}
@@ -116,7 +117,7 @@ func (c *checker) operandSubtypeError(operand ast.Node, op string, have, want Ty
 	name := identText(ungroupExpr(operand))
 	if fam != nil && verb == "divides by" {
 		if v, point := c.exprRange(operand, fam).isPoint(); point && v.Sign() == 0 {
-			// `zero = 0` then `7 % zero`: no check can make it pass.
+			// `zero = 0` then `7 / zero`: no check can make it pass.
 			what := "this divisor is always 0"
 			if name != "" {
 				what = fmt.Sprintf("`%s` is 0 here", name)
@@ -199,7 +200,7 @@ func isNumericLiteral(n ast.Node) bool {
 	switch v := ungroupExpr(n).(type) {
 	case *ast.Unary:
 		return v.Op == "-" && isNumericLiteral(v.Right)
-	case *ast.IntLit, *ast.FloatLit:
+	case *ast.IntLit, *ast.FloatLit, *ast.PercentLit:
 		return true
 	case *ast.DecimalLit:
 		_, err := rt.ParseDecimalLexeme(v.Lexeme)

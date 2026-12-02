@@ -28,7 +28,7 @@ fn main()
         io.print("once")
         break
     end)
-    io.print(1..=5 |> Seq.filter(fn d -> 60 % d == 0) |> Seq.count())
+    io.print(1..=5 |> Seq.filter(fn d -> Int.remainder(60, d) == 0) |> Seq.count())
     io.print(first_or_zero([7]))
 end
 `)
@@ -98,10 +98,10 @@ end
 import bag.{Bag as Iter}
 
 fn main()
-    io.print(Iter.map([1, 2, 3], fn d -> 10 % d))
+    io.print(Iter.map([1, 2, 3], fn d -> Int.remainder(10, d)))
 end
 `,
-			want: "`%` divides by a NonZeroInt; `d` is an Int",
+			want: "`Int.remainder` divides by a NonZeroInt; `d` is an Int",
 		},
 		{
 			name: "a narrowing from a program's is_empty",

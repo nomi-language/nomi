@@ -23,7 +23,7 @@ pub fn is_valid(number: String) -> Bool
         |> Option.collect()
 
     case digits
-        Some(digits) when Iter.count(digits) > 1 -> checksum(digits) % 10 == 0
+        Some(digits) when Iter.count(digits) > 1 -> Int.remainder(checksum(digits), 10) == 0
         _                                        -> False
     end
 end
@@ -32,7 +32,7 @@ fn checksum(digits: List<Int>) -> Int
     digits
     |> Iter.reverse()
     |> Iter.with_index()
-    |> Iter.map(fn (i, d) -> if i % 2 == 1 then double(d) else d)
+    |> Iter.map(fn (i, d) -> if Int.remainder(i, 2) == 1 then double(d) else d)
     |> Iter.sum()
 end
 

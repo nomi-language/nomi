@@ -1280,6 +1280,7 @@ module.exports = grammar({
       $.integer,
       $.float,
       $.decimal,
+      $.percent,
       $.codepoint,
       $.string,
       $.triple_string,
@@ -1643,6 +1644,7 @@ module.exports = grammar({
       $.integer,
       $.float,
       $.decimal,
+      $.percent,
       $.codepoint,
       $.string,
       $.boolean,
@@ -1669,6 +1671,7 @@ module.exports = grammar({
       $.integer,
       $.float,
       $.decimal,
+      $.percent,
       $.codepoint,
       $.string,
       $.triple_string,
@@ -1740,6 +1743,11 @@ module.exports = grammar({
     // float 1.5e3 followed by ident d. Longest-match makes this win over
     // float/integer for the suffixed forms.
     decimal: $ => token(prec(2, /[0-9][0-9_]*(\.[0-9][0-9_]*)?[dD]/)),
+
+    // Percent literal: a base-10 integer or fractional number with no
+    // exponent and a `%` right after it (250%, 12.5%, 1_000%), the number
+    // divided by 100. Longest-match makes this win over float/integer.
+    percent: $ => token(prec(2, /[0-9][0-9_]*(\.[0-9][0-9_]*)?%/)),
 
     // ASCII codepoint literal: `'a'`, `'\n'`, `'\''`, `'\u{7F}'`. One
     // character or one escape between single quotes. The escapes are the
@@ -2040,6 +2048,7 @@ module.exports = grammar({
       prec(0, $.integer),
       prec(0, $.float),
       prec(0, $.decimal),
+      prec(0, $.percent),
       prec(0, $.codepoint),
       prec(0, $.boolean),
       '_',
@@ -2051,8 +2060,8 @@ module.exports = grammar({
       // String prefix pattern: "hello" + rest. Above the pattern's own
       // precedence, so after `is` the `+` continues the pattern.
       prec(3, seq($.string, '+', $.identifier)),
-      // Negative literal: -1, -3.14, -1.50d
-      seq('-', choice($.integer, $.float, $.decimal)),
+      // Negative literal: -1, -3.14, -1.50d, -25%
+      seq('-', choice($.integer, $.float, $.decimal, $.percent)),
       $.or_pattern,
       $.as_pattern,
       // Parentheses only group: `(.A(n) as a) or (.B(n) as a)`.
@@ -2435,7 +2444,7 @@ module.exports = grammar({
 function binaryExpression(operand) {
   return choice(
     ...[
-      ['+', 8], ['-', 8], ['*', 9], ['/', 9], ['%', 9],
+      ['+', 8], ['-', 8], ['*', 9], ['/', 9],
       ['|||', 8], ['^^^', 8], ['&&&', 9], ['<<<', 9], ['>>>', 9],
       ['==', 4], ['!=', 4], ['in', 4], ['<', 5], ['>', 5], ['<=', 5], ['>=', 5],
       ['and', 3], ['or', 2],

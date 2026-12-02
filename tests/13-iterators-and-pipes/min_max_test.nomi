@@ -60,7 +60,7 @@ test "of equal elements, the first wins"
 end
 
 test "Iter.min and Iter.max take any Iter"
-    assert 1..=5 |> Iter.map(fn n -> n * n % 7) |> Iter.max() == Some(4)
+    assert 1..=5 |> Iter.map(fn n -> Int.remainder(n * n, 7)) |> Iter.max() == Some(4)
 
     assert [3, 1, 2] |> Iter.to_set() |> Iter.min() == Some(1)
 end

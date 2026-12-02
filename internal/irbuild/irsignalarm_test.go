@@ -18,7 +18,7 @@ fn main()
     xs = [1, 2, 3, 4, 5, 6]
     // map: a block arm and a bare arm that continue.
     a = Iter.map(xs, fn x ->
-        case x % 3
+        case Int.remainder(x, 3)
             0 ->
                 io.print("skip ${x}")
                 continue
@@ -44,7 +44,7 @@ fn main()
     io.inspect(c)
     // map: the signal in a binding.
     d = Iter.map(xs, fn x ->
-        y = case x % 2
+        y = case Int.remainder(x, 2)
             0 -> continue
             _ -> x + 100
         end
@@ -61,11 +61,11 @@ fn main()
         case x
             2 -> continue
             5 -> break
-            _ -> x % 2 == 0 or x == 1
+            _ -> Int.remainder(x, 2) == 0 or x == 1
         end
     end) |> Iter.to_list()
     io.inspect(f)
-    g = Iter.filter(xs, fn x -> if x == 4 then break True else x % 2 == 1) |> Iter.to_list()
+    g = Iter.filter(xs, fn x -> if x == 4 then break True else Int.remainder(x, 2) == 1) |> Iter.to_list()
     io.inspect(g)
     // take_while.
     h = Iter.take_while(xs, fn x ->
@@ -77,7 +77,7 @@ fn main()
     io.inspect(h)
     // each.
     Iter.each(xs, fn x ->
-        case x % 2
+        case Int.remainder(x, 2)
             0 -> continue
             _ ->
                 if x == 5 then break
@@ -102,7 +102,7 @@ fn main()
     io.inspect(j)
     // reduce.
     k = Iter.reduce(xs, 0, fn acc, x ->
-        case x % 2
+        case Int.remainder(x, 2)
             0 ->
                 io.print("odd only ${x}")
                 continue
@@ -131,7 +131,7 @@ func TestIRSignalArm_NamedCallbacks(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
 fn tens(n: Int) -> Int
-    case n % 3
+    case Int.remainder(n, 3)
         0 ->
             io.print("skip ${n}")
             continue
@@ -142,7 +142,7 @@ end
 fn evens_until_five(n: Int) -> Bool
     keep = case n
         5 -> break
-        _ -> n % 2 == 0
+        _ -> Int.remainder(n, 2) == 0
     end
     keep
 end
@@ -167,7 +167,7 @@ fn triple(n: Int) -> Int
 end
 
 fn add_odd(acc: Int, n: Int) -> Int
-    case n % 2
+    case Int.remainder(n, 2)
         0 -> continue
         _ -> if n == 5 then break acc * 100 else acc + n
     end
@@ -320,7 +320,7 @@ func TestIRSignalArm_IterLoopBranchingStatements(t *testing.T) {
 
 fn stmt_if() -> Int
     Iter.loop(0, fn n ->
-        if n % 2 == 0 then io.print("even ${n}") else io.print("odd ${n}")
+        if Int.remainder(n, 2) == 0 then io.print("even ${n}") else io.print("odd ${n}")
         if n > 2 then break n
         n + 1
     end)

@@ -635,8 +635,11 @@ func (c *checker) rangeSubtype(fam *numericFamily, r numRange, near ...Type) Typ
 }
 
 // literalRange is the range of n, a literal of fam's base, possibly
-// negated: the one value it is. ok is false for any other node, and for a
-// Float NaN, which has no range.
+// negated: the one value it is. An integer literal is a literal of Int,
+// Float and Decimal, and a float literal of Float and Decimal, as each takes
+// those types from its position (number_literal.go); as a Decimal, a float
+// literal is the value its text writes. ok is false for any other node, and
+// for a Float NaN, which has no range.
 func literalRange(n ast.Node, fam *numericFamily) (numRange, bool) {
 	n = ungroupExpr(n)
 	negated := false
@@ -647,7 +650,7 @@ func literalRange(n ast.Node, fam *numericFamily) (numRange, bool) {
 	var v *big.Rat
 	switch lit := n.(type) {
 	case *ast.IntLit:
-		if fam != intFamily {
+		if fam != intFamily && fam != floatFamily && fam != decimalFamily {
 			return numRange{}, false
 		}
 		if lit.Big != nil {
@@ -656,6 +659,14 @@ func literalRange(n ast.Node, fam *numericFamily) (numRange, bool) {
 			v = new(big.Rat).SetInt64(lit.Value)
 		}
 	case *ast.FloatLit:
+		if fam == decimalFamily {
+			d, err := rt.ParseDecimalLexeme(floatLiteralText(lit))
+			if err != nil {
+				return numRange{}, false
+			}
+			v = decimalRat(d)
+			break
+		}
 		if fam != floatFamily {
 			return numRange{}, false
 		}
@@ -673,6 +684,21 @@ func literalRange(n ast.Node, fam *numericFamily) (numRange, bool) {
 			return numRange{}, false
 		}
 		v = decimalRat(d)
+	case *ast.PercentLit:
+		// As a Decimal the value its text writes, as a Float the Float
+		// nearest it.
+		switch fam {
+		case decimalFamily:
+			d, err := rt.ParseDecimalLexeme(lit.Decimal())
+			if err != nil {
+				return numRange{}, false
+			}
+			v = decimalRat(d)
+		case floatFamily:
+			v = new(big.Rat).SetFloat64(lit.Float())
+		default:
+			return numRange{}, false
+		}
 	default:
 		return numRange{}, false
 	}

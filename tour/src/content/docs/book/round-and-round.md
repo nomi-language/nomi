@@ -1,10 +1,10 @@
 ---
-title: "10. Round and round"
-description: "Learn Programming with Nomi, chapter 10: make the sun come back after it leaves, with the remainder of a division, and change its speed."
+title: "9. Round and round"
+description: "Learn Programming with Nomi, chapter 9: make the sun come back after it leaves, with the remainder of a division, and change its speed."
 ---
 
-In chapter 9 the sun crossed the sky once and was gone. In this chapter it
-comes back, again and again. That takes one new sign, `%`.
+In chapter 8 the sun crossed the sky once and was gone. In this chapter it
+comes back, again and again. That takes one new function, `Int.remainder`.
 
 ## A sun that comes back
 
@@ -32,11 +32,11 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
-    dbg tick % 400
+    dbg Int.remainder(tick, 400)
 
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(tick % 400 - 200, 100)
+    |> picture.move(Int.remainder(tick, 400) - 200, 100)
 end
 
 fn ground() -> picture.Picture
@@ -46,7 +46,7 @@ fn ground() -> picture.Picture
 end
 ```
 <!-- expect
-dbg line 21: tick % 400 = 0
+dbg line 21: Int.remainder(tick, 400) = 0
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
@@ -71,10 +71,10 @@ Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, out
 Restore
 -->
 
-The only change from chapter 9 is in `sun`: `tick - 200` has become
-`tick % 400 - 200`.
+The only change from chapter 8 is in `sun`: `tick - 200` has become
+`Int.remainder(tick, 400) - 200`.
 
-The first line of `sun` prints `tick % 400` with `dbg`. While the program
+The first line of `sun` prints `Int.remainder(tick, 400)` with `dbg`. While the program
 plays, **Output** under the picture shows that number at each tick. Drag
 the slider across tick 400 and watch it go from 399 back to 0, at the
 moment the sun jumps back.
@@ -82,18 +82,18 @@ moment the sun jumps back.
 ### What is left over
 
 Chapter 5 said that `/` divides and drops anything left over, so `7 / 3`
-is 2. The sign `%` gives the part that `/` drops. Seven is two threes with
-1 left over, so `7 % 3` is 1. The number `%` gives is called the
-**remainder**.
+is 2. `Int.remainder` gives the part that `/` drops. Seven is two threes
+with 1 left over, so `Int.remainder(7, 3)` is 1. The number it gives is
+called the **remainder**.
 
-Here is `tick % 400` as the ticks go by:
+Here is `Int.remainder(tick, 400)` as the ticks go by:
 
 - At tick 0 it is 0, and at tick 399 it is 399. No whole 400 fits yet, so
   everything is left over.
 - At tick 400 it is 0. One 400 fits exactly, with nothing left over.
 - At tick 401 it is 1, and at tick 850 it is 50: two 400s, and 50 left.
 
-So `tick % 400` counts from 0 up to 399 and then starts again at 0, however
+So `Int.remainder(tick, 400)` counts from 0 up to 399 and then starts again at 0, however
 big `tick` gets. Take 200 away, and the sun's place runs from the left edge
 to the right edge and starts again.
 
@@ -108,7 +108,8 @@ function, and press **Play** after each.
    Change `400` to `460` and `200` to `230`. The lap is now 60 longer, the
    width of the sun, and it starts and ends fully off the canvas, so the
    sun glides in and out.
-2. Change `tick % 460` to `tick * 2 % 460`. The sun crosses twice as fast.
+2. Change `Int.remainder(tick, 460)` to `Int.remainder(tick * 2, 460)`. The
+   sun crosses twice as fast.
 3. Change `tick * 2` to `tick / 2`. The sun crosses at half the first
    speed.
 
@@ -135,7 +136,7 @@ end
 fn sun(tick: Int) -> picture.Picture
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(tick % 400 - 200, 100)
+    |> picture.move(Int.remainder(tick, 400) - 200, 100)
 end
 
 fn ground() -> picture.Picture
@@ -170,8 +171,8 @@ Restore
 -->
 
 Multiplying the tick makes time pass faster for the sun, and dividing it
-makes time pass slower. The multiplying or dividing comes first, and `%`
-works on its result.
+makes time pass slower. The multiplying or dividing comes first, and
+`Int.remainder` works on its result.
 
 ## A clock
 
@@ -179,12 +180,13 @@ The remainder also turns the tick into a clock:
 
 ```nomi
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 ```
 
 - `tick / 10` goes up by one every 10 ticks, so an hour lasts 10 ticks.
-- `% 24` makes the count start again after 23, as the hours of a day do.
+- The remainder by 24 makes the count start again after 23, as the hours
+  of a day do.
 
 A whole day is 240 ticks, which is four seconds. The next three chapters
 use this function, so that their programs can talk about hours.
@@ -204,7 +206,7 @@ fn main()
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 ```
 <!-- expect
@@ -252,7 +254,7 @@ end
 fn sun(tick: Int) -> picture.Picture
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(tick % 460 - 230, 100)
+    |> picture.move(Int.remainder(tick, 460) - 230, 100)
 end
 
 fn ground() -> picture.Picture
@@ -291,7 +293,7 @@ For the sun to cross twice as fast, time has to pass twice as fast for it. The c
 ```
 
 ```nomi-hint
-Multiply the tick by 2 before the remainder is taken: tick * 2 % 460.
+Multiply the tick by 2 before the remainder is taken: Int.remainder(tick * 2, 460).
 ```
 
 ```nomi-solution
@@ -317,7 +319,7 @@ end
 fn sun(tick: Int) -> picture.Picture
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(tick * 2 % 460 - 230, 100)
+    |> picture.move(Int.remainder(tick * 2, 460) - 230, 100)
 end
 
 fn ground() -> picture.Picture
@@ -392,7 +394,7 @@ The ball's place comes from the tick, and the tick only goes up. The ball needs 
 ```
 
 ```nomi-hint
-That count is tick % 20. Put it where tick is now, so the move begins tick % 20 * 5.
+That count is Int.remainder(tick, 20). Put it where tick is now, so the move begins Int.remainder(tick, 20) * 5.
 ```
 
 ```nomi-solution
@@ -408,7 +410,7 @@ end
 fn ball(tick: Int) -> picture.Picture
     picture.circle(20)
     |> picture.fill(.Red)
-    |> picture.move(tick % 20 * 5 - 50, 0)
+    |> picture.move(Int.remainder(tick, 20) * 5 - 50, 0)
 end
 ```
 <!-- expect
@@ -428,14 +430,15 @@ Restore
 
 ## What you learned
 
-- `%` gives the **remainder**, what is left over after a division. `7 % 3`
-  is 1.
-- `tick % 400` counts from 0 to 399 and starts again, so anything built
-  from it repeats.
+- `Int.remainder` gives the **remainder**, what is left over after a
+  division. `Int.remainder(7, 3)` is 1.
+- `Int.remainder(tick, 400)` counts from 0 to 399 and starts again, so
+  anything built from it repeats.
 - Multiplying the tick makes a thing move faster, and dividing it makes it
   move slower.
-- `tick / 10 % 24` is a clock: an hour every 10 ticks, from 0 to 23.
-- When a line has several signs, `*`, `/` and `%` are worked out before `+`
-  and `-`.
+- `Int.remainder(tick / 10, 24)` is a clock: an hour every 10 ticks, from
+  0 to 23.
+- When a line has several signs, `*` and `/` are worked out before `+` and
+  `-`.
 
 Next: [Decisions](/book/decisions/), where day turns to night.

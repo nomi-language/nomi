@@ -52,7 +52,7 @@ test "a row may bind and assert several times"
     subtests [2, 4, 6], n
         half = n / 2
         assert half * 2 == n
-        assert n % 2 == 0
+        assert Int.remainder(n, 2) == 0
     end
 end
 
@@ -182,11 +182,11 @@ test "discarded columns work with and without a name"
     cases = [("leap", 2000, True), ("common", 1900, False)]
 
     subtests cases, (_, year, leap)
-        assert (year % 400 == 0) == leap
+        assert (Int.remainder(year, 400) == 0) == leap
     end
 
     subtests cases, (_description, year, leap)
-        assert (year % 400 == 0) == leap
+        assert (Int.remainder(year, 400) == 0) == leap
     end
 
     subtests cases, (description, _, leap), description

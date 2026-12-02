@@ -16,7 +16,7 @@ import (
 // an S already it always matches. Each body is subtypePatternSource's.
 
 const subtypePatternDecls = `fn is_even(n: Int) -> Bool
-    n % 2 == 0
+    Int.remainder(n, 2) == 0
 end
 
 subtype Even Int when is_even

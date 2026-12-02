@@ -40,12 +40,15 @@ end
 	expectNoStdlibErrors(t, errs)
 }
 
+// Decimal division takes no Int operand. The Int is a parameter, since a
+// literal beside a Decimal takes its type (spec §3 *Number literals by
+// position*).
 func TestDecimalMixedDivisionRejected(t *testing.T) {
 	for _, tc := range []struct{ expr, want string }{
-		{"1d / 3", "`/` needs two values of one type, and these are Decimal and Int"},
-		{"1 / 3d", "`/` needs two values of one type, and these are Int and Decimal"},
+		{"1d / i", "`/` needs two values of one type, and these are Decimal and Int"},
+		{"i / 3d", "`/` needs two values of one type, and these are Int and Decimal"},
 	} {
-		_, errs := checkSourceWithStdlib("fn f() -> Decimal\n  " + tc.expr + "\nend\n")
+		_, errs := checkSourceWithStdlib("fn f(i: Int) -> Decimal\n  " + tc.expr + "\nend\n")
 		found := false
 		for _, e := range errs {
 			if e.Message == tc.want {
@@ -95,8 +98,8 @@ end
 
 // Mixed Int/Decimal arithmetic is rejected (no implicit conversion).
 func TestDecimalMixedArithmeticRejected(t *testing.T) {
-	src := `fn f() -> Decimal
-  1 + 1.50d
+	src := `fn f(i: Int) -> Decimal
+  i + 1.50d
 end
 `
 	_, errs := checkSourceWithStdlib(src)
@@ -105,8 +108,8 @@ end
 
 // Mixed Float/Decimal equality is rejected.
 func TestDecimalMixedEqualityRejected(t *testing.T) {
-	src := `fn f() -> Bool
-  1.0 == 1d
+	src := `fn f(x: Float) -> Bool
+  x == 1d
 end
 `
 	_, errs := checkSourceWithStdlib(src)
@@ -115,27 +118,27 @@ end
 
 // Mixed Int/Decimal comparison is rejected.
 func TestDecimalMixedComparisonRejected(t *testing.T) {
-	src := `fn f() -> Bool
-  1 < 2.50d
+	src := `fn f(i: Int) -> Bool
+  i < 2.50d
 end
 `
 	_, errs := checkSourceWithStdlib(src)
 	expectStdlibError(t, errs, "mismatch")
 }
 
-// `%` dispatches through `Remainder`: Decimal, Float and Duration have
-// impls, and Decimal and Float meet a `Remainder` bound.
+// `Remainder.remainder` reaches Decimal's, Float's and Duration's impls,
+// and Decimal and Float meet a `Remainder` bound.
 func TestRemainderOnTheStdNumbersTypechecks(t *testing.T) {
 	src := `import std::duration.Duration
 
 fn rem<T, D>(a: T, b: D) -> T where T: Remainder<D, T>
-  a % b
+  T.remainder(a, b)
 end
 
 fn f() -> Bool
-  d = 5.0d % 2d
-  x = 7.5 % 2.0
-  quarter = Duration.minutes(40) % Duration.minutes(15)
+  d = Decimal.remainder(5.0d, 2d)
+  x = Float.remainder(7.5, 2.0)
+  quarter = Remainder.remainder(Duration.minutes(40), Duration.minutes(15))
   d == 1.0d and x == 1.5 and rem(10.5d, NonZeroDecimal(3d)) == 1.5d and rem(1.5, 1.0) == 0.5 and quarter == Duration.minutes(10)
 end
 `
@@ -143,33 +146,33 @@ end
 	expectNoStdlibErrors(t, errs)
 }
 
-// A type with no `Remainder` impl gets the missing-impl error `/` gives a
-// type with no `Divide`, at the operator.
+// A type with no `Remainder` impl is refused at the call of
+// `Remainder.remainder`.
 func TestRemainderWithoutAnImplRejected(t *testing.T) {
 	src := `type Score Int
 
 fn f(a: Score, b: Score) -> Score
-  a % b
+  Remainder.remainder(a, b)
 end
 `
 	errs := buildWithStdlibForDerive(src).TypeErrors
-	want := "no impl of `Remainder` for `Score` (required via remainder operator `%`)"
+	want := "no matching Remainder impl for Score and Score"
 	e, ok := deriveDiag(errs, want)
 	if !ok {
 		t.Fatalf("expected %q, got %v", want, errs)
 	}
-	if e.Line != 4 || e.Col != 5 {
-		t.Fatalf("error at %d:%d, want 4:5", e.Line, e.Col)
+	if e.Line != 4 || e.Col != 3 {
+		t.Fatalf("error at %d:%d, want 4:3", e.Line, e.Col)
 	}
 }
 
-// Int % NonZeroInt stays accepted.
+// `Int.remainder` takes an Int and a NonZeroInt.
 func TestIntModuloAccepted(t *testing.T) {
 	src := `fn f(a: Int, b: NonZeroInt) -> Int
-  a % b
+  Int.remainder(a, b)
 end
 `
 	if _, errs := checkSourceWithStdlib(src); len(errs) != 0 {
-		t.Fatalf("Int %% Int rejected: %v", errs)
+		t.Fatalf("Int.remainder(Int, NonZeroInt) rejected: %v", errs)
 	}
 }

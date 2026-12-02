@@ -112,13 +112,13 @@ test result: ok. 1 passed, 0 failed
   `${...}` is escaped for where it stands. A one-line fragment quotes its
   attributes with `'`, since `"` ends the literal:
   `Html"<b class='x'>${n}</b>"`. Several lines go in `Html"""..."""`.
-- A `Decimal` literal ends in `d`: `1.50d`. `+`, `-` and `*` are exact, and
-  `/` rounds to 34 significant digits, half-even, keeping an exact quotient
-  exact: `10.00d / 4d == 2.5d`. `Decimal.divide(a, b, 2, .HalfEven)` names the
-  scale instead. `%` is the remainder with the left operand's sign on `Int`,
-  `Float` and `Decimal` alike (`-7 % 3 == -1`; `Int.modulo` is the floored
-  form). An `Int` and a `Decimal` never mix in one operator: write
-  `Int.to_decimal(n) / 100d`.
+- A `Decimal` literal ends in `d`: `1.50d`. `15%` is `0.15d`, or a Float
+  where expected. `+`, `-` and `*` are exact, and `/` rounds to 34
+  significant digits, half-even, keeping an exact quotient exact:
+  `10.00d / 4d == 2.5d`. `Decimal.divide(a, b, 2, .HalfEven)` names a
+  scale. No `%`: `Int.remainder(-7, 3) == -1`; `Int.modulo` floors.
+- A literal takes the number type its position expects: `x`'s in `x * 2`.
+  A value never converts.
 - The constants are `True`, `False`, `None` and `Unit`. There is no `null`.
   Each is a pattern as well: `Ok(Unit) -> ...` matches a `Result<Unit, E>`.
 
@@ -148,8 +148,8 @@ test "literals"
     assert {"a" => 1, "b" => 2} == {"b" => 2, "a" => 1}
     assert "${name} has ${count}" == "Ada has 2"
     assert pair.second == name
-    assert Int.to_decimal(1999) / 100d == 19.99d
-    assert -7.5d % 2d == -1.5d
+    assert Int.to_decimal(1999) * 1% == 19.99
+    assert Decimal.remainder(-7.5d, 2d) == -1.5d
     assert `a\n` == "a\\n"
     assert [first, ..rest] = [1, 2, 3]
     assert first == 1 and rest == [2, 3]
@@ -190,7 +190,7 @@ test result: ok. 1 passed, 0 failed
   takes a range subtype.
 - With `n` a `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n - 1` an
   Int. After `if d == 0 then return`, `d` is a `NonZeroInt`, as `/`
-  needs. Each `d` in `1..=n` is 1 or more, so `n % d` compiles.
+  needs. Each `d` in `1..=n` is 1 or more, so `n / d` compiles.
   A count (`Iter.take(xs, n)`) is a `NonNegativeInt`.
 - A value converts to wider type arguments through every position that
   only holds them: a `List<Option<Int>>` passes where a `List<Display>` is
@@ -430,7 +430,7 @@ test result: ok. 1 passed, 0 failed
 test "iteration and pipes"
     evens =
         1..=10
-        |> Iter.filter(fn n -> n % 2 == 0)
+        |> Iter.filter(fn n -> Int.remainder(n, 2) == 0)
         |> Iter.map(&(&1 * 10))
         |> Iter.to_list()
 

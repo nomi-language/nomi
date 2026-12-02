@@ -16,8 +16,8 @@ import (
 const subtypeDecls = `subtype NonNegative Float when fn x -> x >= 0.0
 subtype Positive NonNegative when fn x -> x > 0.0
 subtype Port Int when fn port -> port >= 1 and port <= 65535
-subtype Even Int when fn n -> n % 2 == 0
-subtype Odd Int when fn n -> n % 2 == 1
+subtype Even Int when fn n -> Int.remainder(n, 2) == 0
+subtype Odd Int when fn n -> Int.remainder(n, 2) == 1
 
 fn is_name(s: String) -> Bool
     String.length(s) > 1

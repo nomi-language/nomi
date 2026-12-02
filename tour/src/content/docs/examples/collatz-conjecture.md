@@ -25,7 +25,11 @@ pub fn steps(number: Int) -> Result<Int, String>
 end
 
 fn next(n: Int) -> Int
-    if n % 2 == 0 then n / 2 else 3 * n + 1
+    if Int.remainder(n, 2) == 0 then
+        n / 2
+    else
+        3 * n + 1
+    end
 end
 
 // FILE: collatz_conjecture_test.nomi

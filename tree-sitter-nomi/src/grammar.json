@@ -6029,6 +6029,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "percent"
+        },
+        {
+          "type": "SYMBOL",
           "name": "codepoint"
         },
         {
@@ -7861,6 +7865,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "percent"
+        },
+        {
+          "type": "SYMBOL",
           "name": "codepoint"
         },
         {
@@ -8012,6 +8020,10 @@
         {
           "type": "SYMBOL",
           "name": "decimal"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "percent"
         },
         {
           "type": "SYMBOL",
@@ -8262,6 +8274,17 @@
         "content": {
           "type": "PATTERN",
           "value": "[0-9][0-9_]*(\\.[0-9][0-9_]*)?[dD]"
+        }
+      }
+    },
+    "percent": {
+      "type": "TOKEN",
+      "content": {
+        "type": "PREC",
+        "value": 2,
+        "content": {
+          "type": "PATTERN",
+          "value": "[0-9][0-9_]*(\\.[0-9][0-9_]*)?%"
         }
       }
     },
@@ -9947,6 +9970,14 @@
             "value": 0,
             "content": {
               "type": "SYMBOL",
+              "name": "percent"
+            }
+          },
+          {
+            "type": "PREC",
+            "value": 0,
+            "content": {
+              "type": "SYMBOL",
               "name": "codepoint"
             }
           },
@@ -10024,6 +10055,10 @@
                   {
                     "type": "SYMBOL",
                     "name": "decimal"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "percent"
                   }
                 ]
               }
@@ -11149,27 +11184,6 @@
         },
         {
           "type": "PREC_LEFT",
-          "value": 9,
-          "content": {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "_expression"
-              },
-              {
-                "type": "STRING",
-                "value": "%"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "_expression"
-              }
-            ]
-          }
-        },
-        {
-          "type": "PREC_LEFT",
           "value": 8,
           "content": {
             "type": "SEQ",
@@ -11543,27 +11557,6 @@
               {
                 "type": "STRING",
                 "value": "/"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "_lambda_body_expression"
-              }
-            ]
-          }
-        },
-        {
-          "type": "PREC_LEFT",
-          "value": 9,
-          "content": {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "_lambda_body_expression"
-              },
-              {
-                "type": "STRING",
-                "value": "%"
               },
               {
                 "type": "SYMBOL",

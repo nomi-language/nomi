@@ -579,10 +579,10 @@ func (b *Browser) step(s Step, depth int) int {
 		c.Call("translate", s.X, s.Y)
 	case OpTurn:
 		c.Call("rotate", float64(s.Degrees)*math.Pi/180)
-	case OpSize:
-		c.Call("scale", float64(s.Percent)/100, float64(s.Percent)/100)
+	case OpScale:
+		c.Call("scale", s.Factor, s.Factor)
 	case OpOpacity:
-		c.Set("globalAlpha", float64(min(max(s.Percent, 0), 100))/100)
+		c.Set("globalAlpha", min(max(s.Amount, 0), 1))
 	case OpCircle:
 		// A context refuses an arc of negative radius.
 		if s.Radius > 0 {

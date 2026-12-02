@@ -41,7 +41,7 @@ The words are a picture like any other, so the steps you know work on
 them:
 
 - `picture.fill(.Red)` colors them.
-- `picture.size(200)` makes them twice as big.
+- `picture.scale(200%)` makes them twice as big.
 - `picture.move(0, 100)` moves them up.
 
 ## Change it
@@ -272,8 +272,8 @@ Restore
 ### A bigger rocket
 
 The rocket on this sign is too small to see from the road. Make it three
-times as big, which is a size of 300. Size works around the middle of the
-canvas, so the size step goes before the move, as in chapter 2.
+times as big, which is a scale of 300%. Scale works around the middle of
+the canvas, so the scale step goes before the move, as in chapter 2.
 
 ```nomi-run lesson frame
 import
@@ -316,7 +316,7 @@ Restore
 -->
 
 ```nomi-hint
-Add one line between picture.text("🚀") and its move: a pipe, then picture.size(300).
+Add one line between picture.text("🚀") and its move: a pipe, then picture.scale(300%).
 ```
 
 ```nomi-solution
@@ -336,7 +336,7 @@ fn main()
         |> picture.move(0, 40),
 
         picture.text("🚀")
-        |> picture.size(300)
+        |> picture.scale(300%)
         |> picture.move(0, 40),
     ]
     |> picture.group()
@@ -357,7 +357,7 @@ Restore
 Save
 Move{x: 0, y: 40}
 Save
-Size{percent: 300}
+Scale{factor: 3.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 Restore
@@ -368,7 +368,7 @@ Restore
 - A **string** is text between two double quotes, such as `"Hello"`. It is
   a value, as a number is.
 - `picture.text("Hello")` makes a picture of the words, which you can
-  color, size and move like any other picture.
+  color, scale and move like any other picture.
 - Every value has a **type**, its kind. `60` is an Int, and `"60"` is a
   String.
 - A function takes only the type it was written for. Given another, the

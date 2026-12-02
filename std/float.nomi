@@ -176,6 +176,42 @@ impl Float
         if Float.to_bits(x) < 0 then -x else x
     end
 
+    /// Floored modulo: the result is zero or has the sign of the divisor `y`,
+    /// as `Int.modulo`'s does, so it wraps a value into a range:
+    /// `Float.modulo(-10.0, 360.0)` is `350.0`. `Float.remainder(x, y)`
+    /// differs for operands of opposite signs: it takes the sign of `x`. A
+    /// zero `y` or an infinite `x` gives NaN, as they do for
+    /// `Float.remainder`.
+    //! assert Float.modulo(7.5, 2.0) == 1.5
+    //! assert Float.modulo(-7.5, 2.0) == 0.5
+    //! assert Float.modulo(7.5, -2.0) == -0.5
+    //! assert Float.modulo(-7.5, -2.0) == -1.5
+    //! assert Float.modulo(-10.0, 360.0) == 350.0
+    //! assert Float.remainder(-10.0, 360.0) == -10.0
+    //! assert Float.is_nan(Float.modulo(1.0, 0.0))
+    //
+    pub fn modulo(x: Float, y: Float) -> Float
+        r = Float.remainder(x, y)
+
+        if r != 0.0 and (r < 0.0) != (y < 0.0) then r + y else r
+    end
+
+    /// Floored division: `x / y` rounded toward negative infinity, a whole
+    /// number as a Float. It is the partner of `Float.modulo`, as
+    /// `Int.floor_div` is of `Int.modulo`: `Float.floor_div(x, y)` is how
+    /// many whole `y`s fit below `x`, and `Float.modulo(x, y)` is what is
+    /// left. A zero `y` gives NaN.
+    //! assert Float.floor_div(7.5, 2.0) == 3.0
+    //! assert Float.floor_div(-7.5, 2.0) == -4.0
+    //! assert Float.floor_div(7.5, -2.0) == -4.0
+    //! assert Float.floor_div(-7.5, -2.0) == 3.0
+    //! assert 2.0 * Float.floor_div(-7.5, 2.0) + Float.modulo(-7.5, 2.0) == -7.5
+    //! assert Float.is_nan(Float.floor_div(1.0, 0.0))
+    //
+    pub fn floor_div(x: Float, y: Float) -> Float
+        Float.round((x - Float.modulo(x, y)) / y)
+    end
+
     /// Whether `a` and `b` differ by at most `tolerance`: `a == b`, or
     /// `Float.abs(a - b) <= tolerance`. Use it where a computed Float should
     /// equal a known one, since `==` compares every bit and most results
@@ -551,15 +587,16 @@ impl Divide<Float, Float> for Float
 end
 
 impl Remainder<Float, Float> for Float
-    /// `lhs % rhs`: IEEE 754's `fmod`, `lhs - rhs * trunc(lhs / rhs)` computed
+    /// What is left over after dividing `lhs` by `rhs`: IEEE 754's `fmod`,
+    /// `lhs - rhs * trunc(lhs / rhs)` computed
     /// exactly, so it takes the sign of `lhs` and never traps. A zero `rhs`
     /// or an infinite `lhs` gives NaN, and an infinite `rhs` gives `lhs`.
-    //! assert 7.5 % 2.0 == 1.5
-    //! assert -7.5 % 2.0 == -1.5
-    //! assert 7.5 % -2.0 == 1.5
-    //! assert Float.is_nan(1.0 % 0.0)
-    //! assert Float.is_nan(Float.positive_infinity() % 2.0)
-    //! assert 3.0 % Float.positive_infinity() == 3.0
+    //! assert Float.remainder(7.5, 2.0) == 1.5
+    //! assert Float.remainder(-7.5, 2.0) == -1.5
+    //! assert Float.remainder(7.5, -2.0) == 1.5
+    //! assert Float.is_nan(Float.remainder(1.0, 0.0))
+    //! assert Float.is_nan(Float.remainder(Float.positive_infinity(), 2.0))
+    //! assert Float.remainder(3.0, Float.positive_infinity()) == 3.0
     //
     host fn remainder(lhs: Float, rhs: Float) -> Float
 end

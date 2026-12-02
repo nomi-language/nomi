@@ -343,9 +343,11 @@ currency.nomi:Error.to_string	ran
 decimal.nomi:Decimal.abs	ran
 decimal.nomi:Decimal.empty_product	ran
 decimal.nomi:Decimal.empty_sum	ran
+decimal.nomi:Decimal.floor_div	ran
 decimal.nomi:Decimal.inspect	ran
 decimal.nomi:Decimal.is_zero	ran
 decimal.nomi:Decimal.lift	ran
+decimal.nomi:Decimal.modulo	ran
 decimal.nomi:Decimal.negate	ran
 decimal.nomi:Decimal.parse_in	ran
 decimal.nomi:Decimal.parse_percent_in	ran
@@ -414,6 +416,7 @@ float.nomi:Float.empty_product	ran
 float.nomi:Float.empty_sum	ran
 float.nomi:Float.equal	ran
 float.nomi:Float.equal_within	ran
+float.nomi:Float.floor_div	ran
 float.nomi:Float.format	ran
 float.nomi:Float.format_percent	ran
 float.nomi:Float.hash	ran
@@ -422,6 +425,7 @@ float.nomi:Float.is_finite	ran
 float.nomi:Float.is_infinite	ran
 float.nomi:Float.max	ran
 float.nomi:Float.min	ran
+float.nomi:Float.modulo	ran
 float.nomi:Float.parse_in	ran
 float.nomi:Float.parse_percent_in	ran
 float.nomi:Float.round	ran
@@ -644,10 +648,11 @@ picture.nomi:move	ran
 picture.nomi:outline	ran
 picture.nomi:paint	ran
 picture.nomi:picture.outline default 3	ran
+picture.nomi:picture.turn default 3	ran
 picture.nomi:polygon	ran
 picture.nomi:rectangle	ran
 picture.nomi:rgb	ran
-picture.nomi:size	ran
+picture.nomi:scale	ran
 picture.nomi:text	ran
 picture.nomi:turn	ran
 picture.nomi:wrap	ran

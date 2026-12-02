@@ -21,7 +21,7 @@ fn down(n: Int) -> Int
     if n < 1 then
         0
     else
-        x = case Int.to_byte(n %% 200)
+        x = case Int.to_byte(Int.remainder(n, 200))
             Some(b) -> Byte.to_int(b)
             None -> 0
         end
@@ -45,7 +45,7 @@ fn down(n: Int) -> Int
     if n < 1 then
         0
     else
-        case sum(n %% 100, n %% 7)
+        case sum(Int.remainder(n, 100), Int.remainder(n, 7))
             Some(x) -> down(n - 1) + x
             None -> down(n - 1)
         end

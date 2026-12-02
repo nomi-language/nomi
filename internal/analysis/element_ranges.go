@@ -10,8 +10,9 @@ import (
 // Element ranges (spec §4 *Value ranges*). The checker knows a range for
 // each element of a few iterables, and a callback a std `Iter` function
 // calls with those elements takes it for the parameter that receives them,
-// so in `1..=n |> Iter.filter(fn d -> x % d == 0)` the parameter `d` is 1
-// and up and `%` takes it as a divisor. The parameter keeps its type (an
+// so in `1..=n |> Iter.filter(fn d -> Int.remainder(x, d) == 0)` the
+// parameter `d` is 1 and up and `Int.remainder` takes it as a divisor. The
+// parameter keeps its type (an
 // Int there): the range converts it where a subtype is expected, as a
 // binding's does, and changes no type the program infers.
 //

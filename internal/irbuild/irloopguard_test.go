@@ -61,7 +61,7 @@ fn main()
     // statement in the guard's arm that branches
     d = Iter.loop(0, fn i ->
         if i == 2 or i == 4 then
-            even = i > 0 and i % 2 == 0
+            even = i > 0 and Int.remainder(i, 2) == 0
             io.print("skip ${i} ${even}")
             return i + 1
         end

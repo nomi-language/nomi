@@ -44,30 +44,33 @@ was.
 5. [Names](/book/names/)
 6. [Your own shapes](/book/your-own-shapes/)
 7. [Functions that use functions](/book/functions-that-use-functions/)
-8. [Project: A scene of your own](/book/a-scene-of-your-own/)
 
 ### Part 2: Decisions and motion
 
-Only the first five of these chapters are written.
-
-9. [Time is a number](/book/time-is-a-number/): the sun crossing your
+8. [Time is a number](/book/time-is-a-number/): the sun crossing your
    scene
-10. [Round and round](/book/round-and-round/): a sun that comes back
-11. [Decisions](/book/decisions/): day turns to night
-12. [And, or, not](/book/and-or-not/): a window lit only at night
-13. [Checking your work](/book/checking-your-work/): checks for the clock
+9. [Round and round](/book/round-and-round/): a sun that comes back
+10. [Decisions](/book/decisions/): day turns to night
+11. [And, or, not](/book/and-or-not/): a window lit only at night
+12. [Checking your work](/book/checking-your-work/): checks for the clock
     and the night
-14. [A thing with parts](/book/a-thing-with-parts/): a ship with a place and a size
-15. [More than one file](/book/more-than-one-file/): the ship gets a file
+13. [A thing with parts](/book/a-thing-with-parts/): a ship with a place and a size
+14. [More than one file](/book/more-than-one-file/): the ship gets a file
     of its own
-16. [Remembering](/book/remembering/): a ship that drifts and bounces
-17. [A small game](/book/a-small-game/): the ship catches a star
-18. [Project: Change the game](/book/change-the-game/): walls, a second
-    star, or a different ship
+15. [Remembering](/book/remembering/): a ship that drifts and bounces
+16. [A small game](/book/a-small-game/): the ship catches a star
+17. [Change the game](/book/change-the-game/): walls, then changes of
+    your own
+
+### Part 3: Data
+
+Only the first of these chapters is written.
+
+18. [A list of stars](/book/a-list-of-stars/): five stars in the sky,
+    from one field
 
 ### Parts still to come
 
-- Part 3: Data
 - Part 4: When things are missing or wrong
 - Part 5: A real program
 

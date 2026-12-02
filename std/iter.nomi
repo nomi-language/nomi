@@ -487,7 +487,7 @@ impl Iter<T>
     //
     //! assert Iter.find_index(["a", "b", "c"], &(&1 == "b")) == Some(1)
     //! assert Iter.find_index([1, 2], &(&1 > 99)) == None
-    //! assert Iter.find_index(Iter.from(10), &(&1 % 7 == 0)) == Some(4)
+    //! assert Iter.find_index(Iter.from(10), &(Int.remainder(&1, 7) == 0)) == Some(4)
     //
     pub fn find_index<T>(source: Iter<T>, f: (T) -> Bool) -> Option<NonNegativeInt>
         source
@@ -720,7 +720,7 @@ impl Iter<T>
     /// `NonEmptyList`, since a key is in the map only for an element that
     /// produced it. It reads the whole source.
     //
-    //! groups = Iter.group_by([1, 2, 3, 4], fn n -> n % 2)
+    //! groups = Iter.group_by([1, 2, 3, 4], fn n -> Int.remainder(n, 2))
     //! assert groups == {1 => [1, 3], 0 => [2, 4]}
     //! assert groups |> Map.get(1) |> Option.map(NonEmptyList.first) == Some(1)
     //!
@@ -779,7 +779,7 @@ impl Iter<T>
     //!
     //! tens =
     //!     [1, 2, 3, 4]
-    //!     |> Iter.filter(fn x -> x % 2 == 0)
+    //!     |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
     //!     |> Iter.map(&(&1 * 10))
     //!     |> Iter.to_vector()
     //!
@@ -958,8 +958,8 @@ impl Iter<T>
     //
     //! assert [1, 2, 3, 4] |> Iter.filter(fn n -> n > 2) |> Iter.to_list() == [3, 4]
     //! assert ["fig", "", "pear"] |> Iter.filter(fn s -> s != "") |> Iter.to_list() == ["fig", "pear"]
-    //! assert 1..=10 |> Iter.filter(fn n -> n % 2 == 0) |> Iter.count() == 5
-    //! assert Iter.from(0) |> Iter.filter(fn n -> n % 2 == 0) |> Iter.is_infinite()
+    //! assert 1..=10 |> Iter.filter(fn n -> Int.remainder(n, 2) == 0) |> Iter.count() == 5
+    //! assert Iter.from(0) |> Iter.filter(fn n -> Int.remainder(n, 2) == 0) |> Iter.is_infinite()
     //
     pub fn filter<T>(source: Iter<T>, pred: (T) -> Bool) -> Iter<T>
         Seq{run: fn yield: (T) -> Bool -> filter_each(source, pred, yield)}
@@ -971,7 +971,7 @@ impl Iter<T>
     /// The reject of an infinite source is infinite even if nothing is kept.
     //
     //! assert [1, 2, 3, 4] |> Iter.reject(&(&1 > 2)) |> Iter.to_list() == [1, 2]
-    //! assert Iter.from(0) |> Iter.reject(&(&1 % 2 == 0)) |> Iter.is_infinite()
+    //! assert Iter.from(0) |> Iter.reject(&(Int.remainder(&1, 2) == 0)) |> Iter.is_infinite()
     //
     pub fn reject<T>(source: Iter<T>, pred: (T) -> Bool) -> Iter<T>
         Iter.filter(source, fn item -> not pred(item))
@@ -1054,7 +1054,11 @@ impl Iter<T>
     /// non-adjacent elements. To group runs of equal elements themselves, use
     /// `Iter.chunk_equal`.
     //
-    //! assert [1, 2, 4, 5, 3] |> Iter.chunk_by(&(&1 % 2)) |> Iter.to_list() == [[1], [2, 4], [5, 3]]
+    //! assert [1, 2, 4, 5, 3] |> Iter.chunk_by(&Int.remainder(&1, 2)) |> Iter.to_list() == [
+    //!     [1],
+    //!     [2, 4],
+    //!     [5, 3],
+    //! ]
     //!
     //! assert ["ant", "ape", "bee", "bat", "cat"]
     //!     |> Iter.chunk_by(&String.contains(&1, "a"))
@@ -1252,7 +1256,7 @@ impl Iter<T>
     //! assert Iter.count([10, 20, 30]) == 3
     //! assert Iter.count([]) == 0
     //! assert Iter.count("héllo") == 5
-    //! assert 1..=10 |> Iter.filter(fn n -> n % 3 == 0) |> Iter.count() == 3
+    //! assert 1..=10 |> Iter.filter(fn n -> Int.remainder(n, 3) == 0) |> Iter.count() == 3
     //! assert Iter.from(0) |> Iter.take(5) |> Iter.count() == 5
     //
     pub fn count<T>(source: Iter<T>) -> NonNegativeInt

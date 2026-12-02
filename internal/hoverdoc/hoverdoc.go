@@ -2078,6 +2078,8 @@ func renderConstValue(node ast.Node) string {
 		return fmt.Sprintf("%g", n.Value)
 	case *ast.DecimalLit:
 		return n.Lexeme
+	case *ast.PercentLit:
+		return n.Lexeme
 	case *ast.CodepointLit:
 		return "'" + n.Lexeme + "'"
 	case *ast.StringLit:

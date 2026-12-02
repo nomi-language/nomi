@@ -83,7 +83,7 @@ end
 
 test "Iter.sum over a Range and a lazy chain"
     assert Iter.sum(1..=100) == 5050
-    assert 1..=10 |> Iter.filter(fn n -> n % 2 == 0) |> Iter.sum() == 30
+    assert 1..=10 |> Iter.filter(fn n -> Int.remainder(n, 2) == 0) |> Iter.sum() == 30
 end
 
 test "an empty source sums to empty_sum"

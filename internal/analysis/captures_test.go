@@ -87,7 +87,7 @@ func TestCapture_EachBodyIsAFunction(t *testing.T) {
 		{"equality", "fn f() -> (String) -> Bool\n    &(&1 == \"a\")\nend\n", "(String) -> Bool"},
 		{"two parameters", "fn f() -> (Int, Int) -> Int\n    &(&1 + &2)\nend\n", "(Int, Int) -> Int"},
 		{"two steps", "fn f() -> (Int) -> Int\n    &(&1 * 2 + 1)\nend\n", "(Int) -> Int"},
-		{"remainder and equality", "fn f() -> (Int) -> Bool\n    &(&1 % 2 == 0)\nend\n", "(Int) -> Bool"},
+		{"remainder and equality", "fn f() -> (Int) -> Bool\n    &(Int.remainder(&1, 2) == 0)\nend\n", "(Int) -> Bool"},
 		{"list concatenation", "fn f() -> (List<Int>) -> List<Int>\n    &(&1 + [0])\nend\n", "(List<Int>) -> List<Int>"},
 		{"half-open range", "fn f() -> (Int) -> Range<Int>\n    &(0..&1)\nend\n", "(Int) -> Range<Int>"},
 		{"negation", "fn f() -> (Int) -> Int\n    &(-&1)\nend\n", "(Int) -> Int"},

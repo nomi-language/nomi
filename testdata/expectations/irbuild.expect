@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 386
+records 389
 declared-cases 0
 failing 90
 C assert_subject_test.nomi@cbda3e84c0be00e0
@@ -552,7 +552,7 @@ T
 C control_test.nomi@3027523200454d2f
 E 1
 N 0
-H c4f2f94733af0c6eb690195c5b13282cf3483e9a3263a80f99fdd58849d282ab
+H 95266222659b0b622bf4164b66ae6e640f933cea2922dcbb325f1c9c215ed0f6
 S -- control_test.nomi 565 --
 S fn parse(n: Int) -> Result<Int, String>
 S   if n < 0 then
@@ -598,28 +598,13 @@ S   assert 2 == 3
 S end
 S
 S
-T ok <dir>/control_test.nomi :: an Ok passes through
-T FAIL <dir>/control_test.nomi :: an Err ends the case
-T   line 23: test returned early
-T     parse(-1)?
-T     returned:
-T       Err("negative")
-T FAIL <dir>/control_test.nomi :: a None ends the case
-T   line 28: test returned early
-T     half(3)?
-T     returned:
-T       None
-T FAIL <dir>/control_test.nomi :: a piped try
-T   line 33: test returned early
-T     -1 |> parse()?
-T     returned:
-T       Err("negative")
-T FAIL <dir>/control_test.nomi :: a try after an assertion that passed
-T   line 40: test returned early
-T     half(5)?
-T     returned:
-T       None
-T test result: FAILED. 1 passed, 4 failed
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T   --> <dir>/control_test.nomi:10:8
+T    |
+T 10 |   if n % 2 == 0 then
+T    |        ^
+T    = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
 C control_test.nomi@3762838aab89050c
 E 0
@@ -863,10 +848,107 @@ T   extra
 T   extra
 T test result: ok. 1 passed, 0 failed
 T
-C control_test.nomi@7970f23ad61cc154
+C control_test.nomi@5a8d4fba457104a3
 E 0
 N 0
 H 19754445e4c69a310e32165423ec8f01856350ca7bed9dc209af9fea4dc4c8a6
+S -- control_test.nomi 1489 --
+S import std::io
+S
+S fn skip_odd(n: Int) -> Int
+S   if Int.remainder(n, 2) == 1 then
+S     continue
+S   end
+S   n * 10
+S end
+S
+S fn keep_until_big(n: Int) -> Bool
+S   if n > 3 then
+S     break
+S   end
+S   Int.remainder(n, 2) == 0
+S end
+S
+S fn below_five(n: Int) -> Bool
+S   if n >= 5 then
+S     break False
+S   end
+S   True
+S end
+S
+S fn sum_small(total: Int, n: Int) -> Int
+S   if n < 0 then
+S     continue
+S   end
+S   if total > 10 then
+S     break total
+S   end
+S   total + n
+S end
+S
+S fn stop_at_zero(total: Int, n: Int) -> Int
+S   if n == 0 then
+S     break
+S   end
+S   total + n
+S end
+S
+S fn show_until_three(n: Int) -> Unit
+S   if n == 3 then
+S     break
+S   end
+S   io.print("each ${n}")
+S end
+S
+S fn double_until(n: Int) -> Int
+S   if n > 20 then
+S     break
+S   end
+S   n * 2
+S end
+S
+S test "map skips with continue"
+S   assert Iter.map([1, 2, 3, 4], skip_odd) |> Iter.to_list() == [20, 40]
+S   assert [1, 2, 3, 4] |> Iter.map(skip_odd) |> Iter.to_list() == [20, 40]
+S end
+S
+S test "filter stops with a bare break"
+S   assert Iter.filter([1, 2, 3, 4, 5, 6], keep_until_big) |> Iter.to_list() == [2]
+S end
+S
+S test "take_while stops with break False"
+S   assert Iter.take_while([1, 2, 7, 3], below_five) |> Iter.to_list() == [1, 2]
+S end
+S
+S test "reduce continues and breaks with the accumulator"
+S   assert Iter.reduce([1, -5, 2, 3, 20, 4], 0, sum_small) == 26
+S   assert Iter.reduce([1, 2, 0, 4], 0, stop_at_zero) == 3
+S end
+S
+S test "each stops"
+S   Iter.each([1, 2, 3, 4], show_until_three)
+S   assert True
+S end
+S
+S test "iterate stops"
+S   assert Iter.iterate(1, double_until) |> Iter.to_list() == [1, 2, 4, 8, 16]
+S end
+S
+S
+T ok <dir>/control_test.nomi :: map skips with continue
+T ok <dir>/control_test.nomi :: filter stops with a bare break
+T ok <dir>/control_test.nomi :: take_while stops with break False
+T ok <dir>/control_test.nomi :: reduce continues and breaks with the accumulator
+T ok <dir>/control_test.nomi :: each stops
+T   each 1
+T   each 2
+T ok <dir>/control_test.nomi :: iterate stops
+T test result: ok. 6 passed, 0 failed
+T
+C control_test.nomi@7970f23ad61cc154
+E 1
+N 0
+H 6efee5172df9ce53f4039a8cc02ec16ee2f2ebb9fbe9ba91f17844bd0b50df63
 S -- control_test.nomi 1461 --
 S import std::io
 S
@@ -950,15 +1032,20 @@ S   assert Iter.iterate(1, double_until) |> Iter.to_list() == [1, 2, 4, 8, 16]
 S end
 S
 S
-T ok <dir>/control_test.nomi :: map skips with continue
-T ok <dir>/control_test.nomi :: filter stops with a bare break
-T ok <dir>/control_test.nomi :: take_while stops with break False
-T ok <dir>/control_test.nomi :: reduce continues and breaks with the accumulator
-T ok <dir>/control_test.nomi :: each stops
-T   each 1
-T   each 2
-T ok <dir>/control_test.nomi :: iterate stops
-T test result: ok. 6 passed, 0 failed
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T  --> <dir>/control_test.nomi:4:8
+T   |
+T 4 |   if n % 2 == 1 then
+T   |        ^
+T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T   --> <dir>/control_test.nomi:14:5
+T    |
+T 14 |   n % 2 == 0
+T    |     ^
+T    = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
 C control_test.nomi@801d25f823337045
 E 0
@@ -1467,6 +1554,78 @@ T         = 2026-05-04
 T       Date.to_string(d)
 T         = "2026-05-04"
 T test result: FAILED. 1 passed, 1 failed
+T
+C control_test.nomi@ea4509455b3b4c4f
+E 1
+N 0
+H c4f2f94733af0c6eb690195c5b13282cf3483e9a3263a80f99fdd58849d282ab
+S -- control_test.nomi 579 --
+S fn parse(n: Int) -> Result<Int, String>
+S   if n < 0 then
+S     Err("negative")
+S   else
+S     Ok(n)
+S   end
+S end
+S
+S fn half(n: Int) -> Option<Int>
+S   if Int.remainder(n, 2) == 0 then
+S     Some(n / 2)
+S   else
+S     None
+S   end
+S end
+S
+S test "an Ok passes through"
+S   v = parse(3)?
+S   assert v == 3
+S end
+S
+S test "an Err ends the case"
+S   v = parse(-1)?
+S   assert v == 1
+S end
+S
+S test "a None ends the case"
+S   h = half(3)?
+S   assert h == 1
+S end
+S
+S test "a piped try"
+S   v = -1 |> parse()?
+S   assert v == 0
+S end
+S
+S test "a try after an assertion that passed"
+S   assert 1 == 1
+S   _ = half(4)?
+S   _ = half(5)?
+S   assert 2 == 3
+S end
+S
+S
+T ok <dir>/control_test.nomi :: an Ok passes through
+T FAIL <dir>/control_test.nomi :: an Err ends the case
+T   line 23: test returned early
+T     parse(-1)?
+T     returned:
+T       Err("negative")
+T FAIL <dir>/control_test.nomi :: a None ends the case
+T   line 28: test returned early
+T     half(3)?
+T     returned:
+T       None
+T FAIL <dir>/control_test.nomi :: a piped try
+T   line 33: test returned early
+T     -1 |> parse()?
+T     returned:
+T       Err("negative")
+T FAIL <dir>/control_test.nomi :: a try after an assertion that passed
+T   line 40: test returned early
+T     half(5)?
+T     returned:
+T       None
+T test result: FAILED. 1 passed, 4 failed
 T
 C control_test.nomi@ef5a064016279d67
 E 0
@@ -3673,7 +3832,7 @@ T pick full = 56
 T transform = 115
 T labeled = t:7
 T
-C internal/irbuild/testdata/arithmetic.nomi@85062c4c8f1defd8
+C internal/irbuild/testdata/arithmetic.nomi@0b5433a6c77e79af
 E 0
 N 0
 H 80fafcee05ea07e4acd33f85e4898b9c99193e5a14c1f0feb26632e99731d5f1
@@ -5627,7 +5786,7 @@ T 9
 T 3
 T 9
 T
-C internal/irbuild/testdata/impl_call_operand_row.nomi@5ab84667535c9cea
+C internal/irbuild/testdata/impl_call_operand_row.nomi@4a22ea4f165a0efa
 E 1
 N 0
 H 421f57e9df23cc7aa2b91af70d289637635ef96bda821b7dfd676c50a8e4b387
@@ -5835,7 +5994,7 @@ T None
 T {a: 1, a0: 2}
 T ["a", "b"]
 T
-C internal/irbuild/testdata/iter_adapter_ctrl.nomi@03070198deacc0be
+C internal/irbuild/testdata/iter_adapter_ctrl.nomi@b3a4caf732d279c9
 E 0
 N 0
 H 994fc8b79823b3190674867707473ac4a361d6b9dd3b20f591b6e3a85fdfcce6
@@ -5861,7 +6020,7 @@ T map return is the element: [10, 20, 300, 40, 50]
 T nested fn early returns: 185
 T done
 T
-C internal/irbuild/testdata/iter_loop.nomi@d7209dcb239091f5
+C internal/irbuild/testdata/iter_loop.nomi@55cf6789832a98d0
 E 0
 N 0
 H 6b6242afa045bf6e7ab263c57f3df3c621211cbb302a6cc62f45859cba0c7a01
@@ -7152,7 +7311,7 @@ H 4ff5f12ba4d28d29fcee8a449e73034b0ec4f7a2134aefd130f4c2e296216f05
 T label=staged
 T tier=7
 T
-C internal/irbuild/testdata/ranges.nomi@13bb84ca24ca6d3b
+C internal/irbuild/testdata/ranges.nomi@84a97eaac6712674
 E 0
 N 0
 H a70248c59fc13f38a409040f940d68d8b2ea979d8787ccdefd975015a12d5649
@@ -7232,7 +7391,7 @@ H 2b48c751028e728603da863ad6f0d914846af50021c61d0ff00828d63bc9086d
 T depth = 2
 T weight = 5
 T
-C internal/irbuild/testdata/rem_min_no_trap.nomi@846b417ccea96407
+C internal/irbuild/testdata/rem_min_no_trap.nomi@7b84e2e52c9bb6db
 E 0
 N 0
 H 1101f7396d4dcea29980bbaeda8f96c53af8073cc930a4f24d5c78ca87ca7a57
@@ -7293,7 +7452,7 @@ T 7
 T 1,a
 T 9
 T
-C internal/irbuild/testdata/sets.nomi@d56a9c50d3411774
+C internal/irbuild/testdata/sets.nomi@ddd84f1df1dd68d1
 E 0
 N 0
 H 91a98c4b8c8ecb1a571ff5f41d5a4ddf32a65d2089c798faa5532a7c0610906a
@@ -8356,7 +8515,7 @@ T       m
 T         = Some(Point{x: 1, y: "two"})
 T test result: FAILED. 0 passed, 21 failed
 T
-C internal/irbuild/testdata/tests_pass.nomi@c84eb02a48b9160b
+C internal/irbuild/testdata/tests_pass.nomi@5ea6962fc8fd97ad
 E 0
 N 0
 H cb405f57bbab2a0d67b94fbb5e35092f45124a18bf85517859197375c1151140
@@ -8525,7 +8684,7 @@ T untyped: keeps 9 [1, 2, 3]
 T pattern: a4=True b2=True
 T pattern: nested 21
 T
-C internal/irbuild/testdata/tuples.nomi@880f05c2f99d4796
+C internal/irbuild/testdata/tuples.nomi@260af82ee3c2bd86
 E 0
 N 0
 H a20d3b45de36108a456783cb0e47ec76afd6e5ddad8a1775ea3adff009a08146
@@ -8857,10 +9016,76 @@ T   line 27: `NonZeroInt.try_from(n)` found nothing
 T ok <dir>/virtual_clock_trap.nomi :: a fault under a virtual clock / the next case still runs
 T test result: FAILED. 1 passed, 1 failed
 T
+C iter_test.nomi@1081051edf68d8c8
+E 1
+N 0
+H d3ed1a0b2ee3c04c3934149a2ebbf678e2362ec6eb64d3165fac57c63187d4ff
+S -- iter_test.nomi 751 --
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S test "a count in a subject"
+S   xs = [1, 2, 3]
+S   assert Iter.count(xs) == 3
+S end
+S
+S test "a pipeline bound before the assertion"
+S   total = [1, 2, 3, 4] |> Iter.filter(fn x -> Int.remainder(x, 2) == 0) |> Iter.reduce(0, fn a, x -> a + x)
+S   assert total == 6
+S end
+S
+S test "a predicate call records its source"
+S   xs = [2, 4, 5]
+S   assert Iter.all_match(xs, fn x -> Int.remainder(x, 2) == 0)
+S end
+S
+S test "a multi-line call leaves the cursor on its last line"
+S   assert double(
+S     3
+S   ) == 7
+S end
+S
+S test "a call through a function value shows its argument"
+S   is_small = fn n: Int -> n > 90
+S   w = 5
+S   assert is_small(w)
+S end
+S
+S test "a folded count in a subject"
+S   assert Iter.count(
+S     [1, 2] |> Iter.map(fn x -> x + 1)
+S   ) == 2
+S end
+S
+S
+T ok <dir>/iter_test.nomi :: a count in a subject
+T ok <dir>/iter_test.nomi :: a pipeline bound before the assertion
+T FAIL <dir>/iter_test.nomi :: a predicate call records its source
+T   line 17: assertion failed
+T     assert Iter.all_match(xs, fn x -> Int.remainder(x, 2) == 0)
+T     values:
+T       xs
+T         = [2, 4, 5]
+T FAIL <dir>/iter_test.nomi :: a multi-line call leaves the cursor on its last line
+T   line 21: assertion failed
+T     assert double(3) == 7
+T     values:
+T       double(3)
+T         = 6
+T FAIL <dir>/iter_test.nomi :: a call through a function value shows its argument
+T   line 29: assertion failed
+T     assert is_small(w)
+T     values:
+T       w
+T         = 5
+T ok <dir>/iter_test.nomi :: a folded count in a subject
+T test result: FAILED. 3 passed, 3 failed
+T
 C iter_test.nomi@4208867ce3e2bbae
 E 1
 N 0
-H 6890ccaeb51b30022c91ab74fd189fb3af73de13031119337bf2fcba7200c538
+H 52a903b51d9a359f093ac583e57e4f1c384948fb70f8c847af32ec22ee9250f3
 S -- iter_test.nomi 723 --
 S fn double(n: Int) -> Int
 S   n * 2
@@ -8900,28 +9125,20 @@ S   ) == 2
 S end
 S
 S
-T ok <dir>/iter_test.nomi :: a count in a subject
-T ok <dir>/iter_test.nomi :: a pipeline bound before the assertion
-T FAIL <dir>/iter_test.nomi :: a predicate call records its source
-T   line 17: assertion failed
-T     assert Iter.all_match(xs, fn x -> x % 2 == 0)
-T     values:
-T       xs
-T         = [2, 4, 5]
-T FAIL <dir>/iter_test.nomi :: a multi-line call leaves the cursor on its last line
-T   line 21: assertion failed
-T     assert double(3) == 7
-T     values:
-T       double(3)
-T         = 6
-T FAIL <dir>/iter_test.nomi :: a call through a function value shows its argument
-T   line 29: assertion failed
-T     assert is_small(w)
-T     values:
-T       w
-T         = 5
-T ok <dir>/iter_test.nomi :: a folded count in a subject
-T test result: FAILED. 3 passed, 3 failed
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T   --> <dir>/iter_test.nomi:11:49
+T    |
+T 11 |   total = [1, 2, 3, 4] |> Iter.filter(fn x -> x % 2 == 0) |> Iter.reduce(0, fn a, x -> a + x)
+T    |                                                 ^
+T    = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T   --> <dir>/iter_test.nomi:17:39
+T    |
+T 17 |   assert Iter.all_match(xs, fn x -> x % 2 == 0)
+T    |                                       ^
+T    = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
 T
 C leftovers_test.nomi@e161d9bf5241f424
 E 1
@@ -9696,6 +9913,77 @@ T ok <dir>/main_test.nomi :: a list into another file's Iter parameter
 T ok <dir>/main_test.nomi :: a list into another file's generic Iter parameter
 T test result: ok. 2 passed, 0 failed
 T
+C main_test.nomi@55a6abfea623e37b
+E 0
+N 0
+H 80031757371912fdf4293d4e5d828b36cc6157b04cdc5fdeec45386453af20f4
+S -- main_test.nomi 1250 --
+S import util
+S import util.{plus}
+S
+S struct Money
+S   cents: Int
+S end
+S
+S impl Money
+S   fn sum(a: Money, b: Money) -> Money
+S     Money{cents: a.cents + b.cents}
+S   end
+S
+S   fn double(n: Int) -> Int
+S     n * 2
+S   end
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn longer(a: String, b: String) -> String
+S   if String.length(b) > String.length(a) then b else a
+S end
+S
+S fn is_even(n: Int) -> Bool
+S   Int.remainder(n, 2) == 0
+S end
+S
+S test "a top-level fn as a reduction"
+S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> add(acc, n)) == 6
+S   assert [1, 2, 3, 4] |> Iter.reduce(0, fn acc, n -> add(acc, n)) == 10
+S   assert Iter.reduce(["a", "ccc", "bb"], "", fn acc, s -> longer(acc, s)) == "ccc"
+S end
+S
+S test "a top-level fn as an adapter"
+S   assert Iter.filter([1, 2, 3, 4], is_even) |> Iter.to_list() == [2, 4]
+S end
+S
+S test "an imported fn"
+S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> plus(acc, n)) == 6
+S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> util.plus(acc, n)) == 6
+S   assert Iter.filter([1, 2, 3, 4], util.is_small) |> Iter.to_list() == [1, 2]
+S end
+S
+S test "an owner-qualified impl fn"
+S   assert Iter.reduce([Money{cents: 1}, Money{cents: 2}], Money{cents: 0}, fn acc, m -> Money.sum(acc, m)).cents == 3
+S   assert Iter.map([1, 2], Money.double) |> Iter.to_list() == [2, 4]
+S end
+S
+S -- util.nomi 92 --
+S pub fn plus(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S pub fn is_small(n: Int) -> Bool
+S   n < 3
+S end
+S
+S
+T ok <dir>/main_test.nomi :: a top-level fn as a reduction
+T ok <dir>/main_test.nomi :: a top-level fn as an adapter
+T ok <dir>/main_test.nomi :: an imported fn
+T ok <dir>/main_test.nomi :: an owner-qualified impl fn
+T test result: ok. 4 passed, 0 failed
+T
 C main_test.nomi@6819d0a04c600904
 E 0
 N 0
@@ -9852,77 +10140,6 @@ T         = "Bo"
 T       make(who)
 T         = "widget:Bo"
 T test result: FAILED. 2 passed, 1 failed
-T
-C main_test.nomi@c898068443ef44c8
-E 0
-N 0
-H 80031757371912fdf4293d4e5d828b36cc6157b04cdc5fdeec45386453af20f4
-S -- main_test.nomi 1236 --
-S import util
-S import util.{plus}
-S
-S struct Money
-S   cents: Int
-S end
-S
-S impl Money
-S   fn sum(a: Money, b: Money) -> Money
-S     Money{cents: a.cents + b.cents}
-S   end
-S
-S   fn double(n: Int) -> Int
-S     n * 2
-S   end
-S end
-S
-S fn add(a: Int, b: Int) -> Int
-S   a + b
-S end
-S
-S fn longer(a: String, b: String) -> String
-S   if String.length(b) > String.length(a) then b else a
-S end
-S
-S fn is_even(n: Int) -> Bool
-S   n % 2 == 0
-S end
-S
-S test "a top-level fn as a reduction"
-S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> add(acc, n)) == 6
-S   assert [1, 2, 3, 4] |> Iter.reduce(0, fn acc, n -> add(acc, n)) == 10
-S   assert Iter.reduce(["a", "ccc", "bb"], "", fn acc, s -> longer(acc, s)) == "ccc"
-S end
-S
-S test "a top-level fn as an adapter"
-S   assert Iter.filter([1, 2, 3, 4], is_even) |> Iter.to_list() == [2, 4]
-S end
-S
-S test "an imported fn"
-S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> plus(acc, n)) == 6
-S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> util.plus(acc, n)) == 6
-S   assert Iter.filter([1, 2, 3, 4], util.is_small) |> Iter.to_list() == [1, 2]
-S end
-S
-S test "an owner-qualified impl fn"
-S   assert Iter.reduce([Money{cents: 1}, Money{cents: 2}], Money{cents: 0}, fn acc, m -> Money.sum(acc, m)).cents == 3
-S   assert Iter.map([1, 2], Money.double) |> Iter.to_list() == [2, 4]
-S end
-S
-S -- util.nomi 92 --
-S pub fn plus(a: Int, b: Int) -> Int
-S   a + b
-S end
-S
-S pub fn is_small(n: Int) -> Bool
-S   n < 3
-S end
-S
-S
-T ok <dir>/main_test.nomi :: a top-level fn as a reduction
-T ok <dir>/main_test.nomi :: a top-level fn as an adapter
-T ok <dir>/main_test.nomi :: an imported fn
-T ok <dir>/main_test.nomi :: an owner-qualified impl fn
-T test result: ok. 4 passed, 0 failed
 T
 C pattern_test.nomi@2ad7d37acadb272d
 E 1

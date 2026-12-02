@@ -141,8 +141,8 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 		"decimal.Decimal.Multiply<Decimal, Decimal>.multiply":          "the row cannot carry the call's line; scalararith.go lowers it",
 		"decimal.Decimal.Divide<NonZeroDecimal, Decimal>.divide":       "the row cannot carry the call's line; scalararith.go lowers it",
 		"decimal.Decimal.Remainder<NonZeroDecimal, Decimal>.remainder": "the row cannot carry the call's line; scalararith.go lowers it",
-		"int.Int.Remainder<NonZeroInt, Int>.remainder":                 "operator impl; `%` on Int is lowered natively and the divide-by-zero trap carries the operator's line",
-		"float.Float.Remainder<Float, Float>.remainder":                "operator impl; `%` on Float lowers to rt.ModFloat",
+		"int.Int.Remainder<NonZeroInt, Int>.remainder":                 "operator impl; `Int.remainder` is lowered natively and the divide-by-zero trap carries the call's line",
+		"float.Float.Remainder<Float, Float>.remainder":                "operator impl; `Float.remainder` lowers to rt.ModFloat",
 
 		// Three iteration protocol hosts, which count here because a std
 		// signature's function type projects. None is a crossing a program

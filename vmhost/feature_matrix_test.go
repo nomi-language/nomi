@@ -197,7 +197,7 @@ const (
 	mxVTree = "enum VTree\n    Leaf Int\n    Node Vector<VTree>\nend\n\nderive Equatable for VTree"
 	mxVDir  = "struct VDir\n    name: String\n    kids: Vector<VDir>\nend"
 	// A function whose Result a `!` call unwraps.
-	mxHalf  = "fn half(n: Int) -> Result<Int, String>\n    if n % 2 == 0 then\n        Ok(n / 2)\n    else\n        Err(\"odd\")\n    end\nend"
+	mxHalf  = "fn half(n: Int) -> Result<Int, String>\n    if Int.remainder(n, 2) == 0 then\n        Ok(n / 2)\n    else\n        Err(\"odd\")\n    end\nend"
 	mxHolds = "fn has<C, T>(c: C, x: T) -> Bool where C: Contains<T>\n    C.contains(c, x)\nend"
 	// An interface with a default, implemented for a generic struct.
 	mxLabeled = "interface Labeled\n    fn label(value: self) -> String\n    fn loud(value: self) -> String\n        Labeled.label(value) + \"!\"\n    end\nend\n\nstruct Bx<T>\n    v: T\nend\n\nimpl Labeled for Bx<T>\n    fn label(b: Bx<T>) -> String\n        \"bx${Debug.inspect(b.v)}\"\n    end\nend"

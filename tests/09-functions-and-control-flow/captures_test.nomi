@@ -51,7 +51,7 @@ test "a parenthesized operator is a function of its parameters"
     assert ([1, 2, 3] |> Iter.filter(&(&1 > 2)) |> Iter.to_list()) == [3]
     assert ([-1, 2] |> Iter.filter(&(0 < &1)) |> Iter.to_list()) == [2]
     assert ([1, 2, 3] |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list()) == [3, 5, 7]
-    assert ([1, 2, 3] |> Iter.filter(&(&1 % 2 == 0)) |> Iter.to_list()) == [2]
+    assert ([1, 2, 3] |> Iter.filter(&(Int.remainder(&1, 2) == 0)) |> Iter.to_list()) == [2]
     assert (["a", "b"] |> Iter.map(&(&1 + "!")) |> String.join(",")) == "a!,b!"
     assert ([[1], [2]] |> Iter.map(&(&1 + [0])) |> Iter.to_list()) == [[1, 0], [2, 0]]
     assert above([1, 5, 9], 4) == [5, 9]

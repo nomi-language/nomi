@@ -13,9 +13,9 @@ import (
 //   - an Int equals an Int of the same value, whatever Go width each is
 //     held at (an int8 1 and an int64 1, a uint64 past int64's range and
 //     the same number); a Float equals a Float by EqFloat, a float32 widened
-//     first. An Int never equals a Float, even of the same number: Nomi's
-//     `1 == 1.0` is a type error, and dynamic's type vocabulary names them
-//     apart (dynamicTypeName);
+//     first. An Int never equals a Float, even of the same number: Nomi
+//     refuses `==` between an Int value and a Float value, and dynamic's
+//     type vocabulary names them apart (dynamicTypeName);
 //   - an array equals an array of equal elements in the same order;
 //   - an object equals an object with the same keys whose values are
 //     equal, in any order.

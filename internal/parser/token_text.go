@@ -61,7 +61,7 @@ func unexpectedIn(tok token.Token, where, shape string) error {
 func binaryOnlyOperator(tt token.TokenType) bool {
 	switch tt {
 	case token.EQEQ, token.BANGEQ, token.LT, token.GT, token.LTEQ, token.GTEQ,
-		token.AND, token.OR, token.IS, token.IN, token.PLUS, token.STAR, token.SLASH, token.PERCENT,
+		token.AND, token.OR, token.IS, token.IN, token.PLUS, token.STAR, token.SLASH,
 		token.BIT_AND, token.BIT_OR, token.BIT_XOR, token.SHL:
 		return true
 	}
@@ -72,7 +72,7 @@ func binaryOnlyOperator(tt token.TokenType) bool {
 // binary operator written after it would continue the expression.
 func endsOperand(tt token.TokenType) bool {
 	switch tt {
-	case token.INT, token.FLOAT, token.DECIMAL, token.CODEPOINT_LITERAL,
+	case token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL,
 		token.STRING, token.STRING_LITERAL, token.STRING_END,
 		token.TRIPLE_STRING_LITERAL, token.TRIPLE_STRING_END,
 		token.RAW_STRING_LITERAL, token.RAW_TRIPLE_STRING_LITERAL,
@@ -89,8 +89,12 @@ func endsOperand(tt token.TokenType) bool {
 // where an expression should start. A binary operator that starts a line
 // below an operand is one the line break cut off from its left operand:
 // the error says so and how to continue the expression. Any other token is
-// unexpected, shown as written.
+// unexpected, shown as written. A `%` is the remainder operator another
+// language writes (remainderError).
 func (p *Parser) unexpectedToken(tok token.Token) error {
+	if tok.Type == token.PERCENT {
+		return remainderError(tok)
+	}
 	if binaryOnlyOperator(tok.Type) {
 		if prev, ok := p.previousSignificant(p.pos); ok && prev.Line < tok.Line && endsOperand(prev.Type) {
 			return ParseError{
@@ -100,12 +104,19 @@ func (p *Parser) unexpectedToken(tok token.Token) error {
 				Hints:   []string{fmt.Sprintf("put `%s` at the end of the previous line, so the expression continues onto this one", tok.Lexeme)},
 			}
 		}
-		if tok.Type == token.PERCENT {
-			return errorAt(tok.Line, tok.Col, "unexpected `%%`: a map or set literal writes `%%` right before its `{` or `[`, as in `%%{k => v}` or `%%[a, b]`")
-		}
 		return errorAt(tok.Line, tok.Col, "`%s` needs an operand before it", tok.Lexeme)
 	}
 	return errorAt(tok.Line, tok.Col, "unexpected %s", tokenShown(tok))
+}
+
+// remainderError is the error at tok, a `%` written as the remainder
+// operator of another language, after an operand or where an expression
+// starts. Nomi has no `%` operator: the remainder is a call of its function
+// (spec §8 *Integer division and remainder*).
+func remainderError(tok token.Token) error {
+	return ParseError{Line: tok.Line, Col: tok.Col,
+		Message: "`%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign",
+		Hints:   []string{"a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`"}}
 }
 
 // previousSignificant is the last token before index i that is not a line

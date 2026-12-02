@@ -160,12 +160,12 @@ fn first_odd(i: Int, n: Int, xs: Vector<Int>) -> Result<Int, String>
         Err("none")
     else
         x = Vector.get(xs, i) |> Option.to_result("short")?
-        if x % 2 == 1 then Ok(x) else first_odd(i + 1, n, xs)
+        if Int.remainder(x, 2) == 1 then Ok(x) else first_odd(i + 1, n, xs)
     end
 end
 
 fn long(i: Int, n: Int, acc: Int) -> Int
-    if i == n then acc else long(i + 1, n, acc + i % 3)
+    if i == n then acc else long(i + 1, n, acc + Int.remainder(i, 3))
 end
 
 fn pick(i: Int, acc: Int, v: Vector<Int>) -> Int
@@ -197,7 +197,7 @@ struct Acc
 end
 
 fn fill(i: Int, n: Int, a: Acc) -> Acc
-    if i == n then a else fill(i + 1, n, {..a, n: a.n + i, v: Vector.set(a.v, i %% 8, i)!})
+    if i == n then a else fill(i + 1, n, {..a, n: a.n + i, v: Vector.set(a.v, Int.remainder(i, 8), i)!})
 end
 
 fn main()

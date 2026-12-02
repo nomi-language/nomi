@@ -103,7 +103,7 @@ func TestSubtypePattern_TestsItsRuleWhenItRuns(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
 fn is_even(n: Int) -> Bool
-    n % 2 == 0
+    Int.remainder(n, 2) == 0
 end
 
 subtype Even Int when is_even
@@ -212,7 +212,7 @@ end
 func TestSubtypePattern_BindsTheSubtypeOverEveryValue(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-subtype Even Int when fn n -> n % 2 == 0
+subtype Even Int when fn n -> Int.remainder(n, 2) == 0
 
 subtype Port Int when fn port -> port >= 1 and port <= 65535
 

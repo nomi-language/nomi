@@ -46,7 +46,7 @@ func MulOverflows(a, b int64) bool {
 // explicitly — this is the division case a backend forgets.
 func QuoOverflows(a, b int64) bool { return a == math.MinInt64 && b == -1 }
 
-// DivByZeroError is the error `/` and `%` report for a zero divisor. It carries
+// DivByZeroError is the error `/` and a remainder report for a zero divisor. It carries
 // no operands: which value was zero is not in doubt.
 func DivByZeroError(line int) error { return positioned(line, divByZeroText(line)) }
 
@@ -73,7 +73,7 @@ func NegFloat(a float64) float64 { return -a }
 
 // --- Float arithmetic ------------------------------------------------------
 
-// ModFloat is Nomi's `%` on Float: IEEE 754's fmod, a - b * trunc(a / b)
+// ModFloat is Nomi's `Float.remainder`: IEEE 754's fmod, a - b * trunc(a / b)
 // computed exactly, with a's sign. A zero b or an infinite a is NaN, and an
 // infinite b answers a. It never faults.
 func ModFloat(a, b float64) float64 { return math.Mod(a, b) }
@@ -85,7 +85,8 @@ func ModFloat(a, b float64) float64 { return math.Mod(a, b) }
 // and a product's is the sum of them. There is deliberately no wrapping form
 // and no overflow check, which is why the type exists beside Int.
 //
-// `%` is exact too: a - b * trunc(a / b) at the larger scale (Decimal.Rem).
+// The remainder is exact too: a - b * trunc(a / b) at the larger scale
+// (Decimal.Rem).
 //
 // `/` rounds: a quotient keeps QuoDigits (34) significant digits, half-even,
 // and an exact one that fits keeps its smallest exact scale (Decimal.Quo).
@@ -137,8 +138,8 @@ func DecimalQuoTooLongText(line int) string {
 // latter would be correct too, and would allocate a zero to do it.
 func NegDecimal(v Decimal) Decimal { return v.Negate() }
 
-// ModDecimal is Nomi's `%` on Decimal: exact (Decimal.Rem). A zero divisor
-// traps with Int's `%` text.
+// ModDecimal is Nomi's `Decimal.remainder`: exact (Decimal.Rem). A zero
+// divisor traps with Int's division-by-zero text.
 func ModDecimal(a, b Decimal, line int) Decimal {
 	if b.IsZero() {
 		trapAt(line, divByZeroText(line))

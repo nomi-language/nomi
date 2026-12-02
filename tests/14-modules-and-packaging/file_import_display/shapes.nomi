@@ -12,7 +12,7 @@ end
 
 impl Display for Money
     fn to_string(m: Money) -> String
-        "$${m.cents / 100}.${m.cents % 100}"
+        "$${m.cents / 100}.${Int.remainder(m.cents, 100)}"
     end
 end
 

@@ -192,7 +192,7 @@ func TestReplVM_ADeriveAfterAWrittenDisplayReachesEarlierRenderings(t *testing.T
 func TestReplVM_ADeriveAfterAWrittenEquatableReachesEarlierComparisons(t *testing.T) {
 	parts := "\"${a == b} ${[a] == [b]} ${S{r: a} == S{r: b}} ${Some(a) == Some(b)} ${Equatable.equal(a, b)} ${Set.size(Set[a, b])}\""
 	replExpect(t, "struct R\n  x: Int\nend\nstruct S\n  r: R\nend\n"+
-		"impl Equatable for R\n  fn equal(a: R, b: R) -> Bool\n    a.x % 10 == b.x % 10\n  end\nend\n"+
+		"impl Equatable for R\n  fn equal(a: R, b: R) -> Bool\n    Int.remainder(a.x, 10) == Int.remainder(b.x, 10)\n  end\nend\n"+
 		"fn early(a: R, b: R) -> String\n  "+parts+"\nend\n"+
 		"early(R{x: 1}, R{x: 11})\n"+
 		"derive Equatable for R\n"+

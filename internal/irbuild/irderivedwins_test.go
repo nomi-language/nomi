@@ -18,7 +18,7 @@ end
 
 impl Equatable for Loose
     fn equal(a: Loose, b: Loose) -> Bool
-        a.n % 10 == b.n % 10
+        Int.remainder(a.n, 10) == Int.remainder(b.n, 10)
     end
 end
 

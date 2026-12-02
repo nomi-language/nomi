@@ -455,7 +455,7 @@ func (r *refactorRequest) literalArms(c *ast.Case) bool {
 // test: not a name, `_` or a literal (a literal case converts to `==`).
 func refutableHead(p ast.Node) bool {
 	switch ast.WithoutAs(p).(type) {
-	case *ast.IdentPattern, *ast.WildcardPattern, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit,
+	case *ast.IdentPattern, *ast.WildcardPattern, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit,
 		*ast.StringLit, *ast.CodepointLit, nil:
 		return false
 	}

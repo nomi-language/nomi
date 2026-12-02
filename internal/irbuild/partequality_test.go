@@ -42,14 +42,14 @@ impl Equatable for Meters
     fn equal(a: Meters, b: Meters) -> Bool
         Meters(x) = a
         Meters(y) = b
-        x % 10 == y % 10
+        Int.remainder(x, 10) == Int.remainder(y, 10)
     end
 end
 
 impl Hashable for Meters
     fn hash(m: Meters) -> Int
         Meters(x) = m
-        x % 10
+        Int.remainder(x, 10)
     end
 end
 

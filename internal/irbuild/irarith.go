@@ -13,13 +13,13 @@ import (
 // irArithOps is Nomi's arithmetic surface syntax as IR operators. Binary only:
 // unary `-` is `ir.OpNeg` and `~~~` is `ir.OpNot`, lowered with the unary
 // operators. The bitwise operators are arithmetic on Int alone; on any other
-// type they are a call of its impl.
+// type they are a call of its impl. `ir.OpRem`, which no operator spells,
+// is Remainder's (operIfaceSpec.arith).
 var irArithOps = map[string]ir.ArithOp{
 	"+":   ir.OpAdd,
 	"-":   ir.OpSub,
 	"*":   ir.OpMul,
 	"/":   ir.OpDiv,
-	"%":   ir.OpRem,
 	"&&&": ir.OpAnd,
 	"|||": ir.OpOr,
 	"^^^": ir.OpXor,

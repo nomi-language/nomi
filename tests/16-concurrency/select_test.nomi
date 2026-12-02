@@ -205,7 +205,7 @@ fn take_rotating(a: Receiver<Int>, b: Receiver<Int>, round: Int) -> Int
     first = Arm.receive(a, fn n -> Option.with_default(n, 0))
     second = Arm.receive(b, fn n -> Option.with_default(n, 0))
 
-    if round % 2 == 0 then
+    if Int.remainder(round, 2) == 0 then
         Channel.select([first, second])
     else
         Channel.select([second, first])

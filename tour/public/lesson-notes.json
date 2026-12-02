@@ -4,7 +4,7 @@
     {
       "match": "division by zero: the divisor is the literal 0",
       "note": "Dividing by 0 has no answer, so Nomi stops it before your code runs.",
-      "example": "fn odd(n: Int) -> Bool\n    n % 0 == 1\nend\n"
+      "example": "fn odd(n: Int) -> Bool\n    n / 0 == 1\nend\n"
     },
     {
       "match": "divides by a NonZeroInt",
@@ -42,12 +42,12 @@
     },
     {
       "match": "expected Decimal, got (Float|Int)",
-      "note": "A number with no `d` after it isn't a Decimal. Write `19.99d`, not `19.99`, and `2d`, not `2`.",
+      "note": "This value isn't a Decimal, and Nomi won't turn a Float or an Int into one for you. A number you write out can be one: `19.99d`.",
       "link": {
         "href": "/learn/types/",
         "label": "The lesson on types shows how"
       },
-      "example": "fn price() -> Decimal\n    19.99\nend\n"
+      "example": "fn price(cost: Float) -> Decimal\n    cost\nend\n"
     },
     {
       "match": "expected (\\d+) arguments?, got (\\d+)",
@@ -84,21 +84,21 @@
     },
     {
       "match": "`\\S+` needs two values of one type, and these are (Int and Decimal|Decimal and Int|Float and Decimal|Decimal and Float)",
-      "note": "Write every number in a sum with Decimals with a `d` after it: `2d`, not `2`.",
+      "note": "A Decimal and another type of number won't mix. Turn a whole number into a Decimal first: `Int.to_decimal(count)`.",
       "link": {
         "href": "/learn/types/",
         "label": "The lesson on types shows how"
       },
-      "example": "fn midpoint(a: Decimal, b: Decimal) -> Decimal\n    (a + b) / 2\nend\n"
+      "example": "fn total(price: Decimal, count: Int) -> Decimal\n    price * count\nend\n"
     },
     {
       "match": "`\\S+` needs two values of one type, and these are (Int and Float|Float and Int)",
-      "note": "A whole number and a decimal are different types, and Nomi won't mix them. Write the whole number with a decimal point: `2.0`, not `2`.",
+      "note": "A whole number and a decimal are different types, and Nomi won't mix them. Turn the whole number into a Float first: `Int.to_float(count)`.",
       "link": {
         "href": "/learn/types/",
         "label": "The lesson on types shows how"
       },
-      "example": "fn midpoint(a: Float, b: Float) -> Float\n    (a + b) / 2\nend\n"
+      "example": "fn share(width: Float, count: Int) -> Float\n    width / count\nend\n"
     },
     {
       "match": "`\\+` needs two values of one type, and these are (String and \\w+|\\w+ and String)",

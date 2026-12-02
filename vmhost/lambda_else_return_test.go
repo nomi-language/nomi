@@ -96,7 +96,7 @@ fn h()
         if i >= 4 then
             break i
         end
-        Some(v) = (if i % 2 == 0 then Some(i) else None) else
+        Some(v) = (if Int.remainder(i, 2) == 0 then Some(i) else None) else
             return i + 1
         end
         io.print("h ${v}")

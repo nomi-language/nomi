@@ -42,7 +42,7 @@ fn fibs(n: Int) -> (Int, Int)
         (0, 1)
     else
         (a, b) = fibs(n - 1)
-        (b, (a + b) %% 1000003)
+        (b, Int.remainder(a + b, 1000003))
     end
 end
 
@@ -54,7 +54,7 @@ end
 		{"String and Int", `import std::io
 
 fn named(i: Int, names: Vector<String>) -> (String, Int)
-    (Vector.get(names, i %% 2)!, i * 1000)
+    (Vector.get(names, Int.remainder(i, 2))!, i * 1000)
 end
 
 fn down(n: Int, names: Vector<String>) -> Int

@@ -39,7 +39,7 @@ impl Literal for Word
 end
 
 fn half(n: Int) -> Result<Int, Bad>
-    if n % 2 == 0 then Ok(n / 2) else Err(Bad{why: "odd"})
+    if Int.remainder(n, 2) == 0 then Ok(n / 2) else Err(Bad{why: "odd"})
 end
 
 fn coded(n: Int) -> Result<Int, (Int, Bad)>

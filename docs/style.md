@@ -778,7 +778,7 @@ field name says what the item is.
 
 ```nomi
 fn divide(x: Int, y: Int) -> (Int, Int)
-    (x / y, x % y)
+    (x / y, Int.remainder(x, y))
 end
 
 fn step(point: {x: Int, y: Int}) -> {x: Int, y: Int}
@@ -942,7 +942,7 @@ The functions are for passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`
 or product takes parentheses: `byte >>> (7 - i) &&& 1`.
 
 A `Byte` constant is an integer literal where a `Byte` is expected
-(`b &&& 0x7F`, `bytes == [0x81, 0x00]`, spec §3 *Byte literals*), not
+(`b &&& 0x7F`, `bytes == [0x81, 0x00]`, spec §3 *Number literals by position*), not
 `Int.to_byte(0x7F)!`.
 
 ## Patterns and conditions
@@ -1458,7 +1458,7 @@ fn checksum(digits: List<Int>) -> Int
     digits
     |> Iter.reverse()
     |> Iter.with_index()
-    |> Iter.map(fn (i, d) -> if i % 2 == 1 then double(d) else d)
+    |> Iter.map(fn (i, d) -> if Int.remainder(i, 2) == 1 then double(d) else d)
     |> Iter.sum()
 end
 ```

@@ -1069,7 +1069,7 @@ func (l *lexer) scanNumber() {
 			for !l.atEnd() && (isHexDigit(l.peek()) || l.peek() == '_') {
 				l.advance()
 			}
-			l.tokens = append(l.tokens, token.Token{Type: token.INT, Lexeme: l.source[start:l.pos], Line: startLine, Col: startCol})
+			l.number(token.INT, percentInBase10, start, startLine, startCol)
 			return
 		}
 		if next == 'b' || next == 'B' {
@@ -1078,7 +1078,7 @@ func (l *lexer) scanNumber() {
 			for !l.atEnd() && (l.peek() == '0' || l.peek() == '1' || l.peek() == '_') {
 				l.advance()
 			}
-			l.tokens = append(l.tokens, token.Token{Type: token.INT, Lexeme: l.source[start:l.pos], Line: startLine, Col: startCol})
+			l.number(token.INT, percentInBase10, start, startLine, startCol)
 			return
 		}
 		if next == 'o' || next == 'O' {
@@ -1087,7 +1087,7 @@ func (l *lexer) scanNumber() {
 			for !l.atEnd() && ((l.peek() >= '0' && l.peek() <= '7') || l.peek() == '_') {
 				l.advance()
 			}
-			l.tokens = append(l.tokens, token.Token{Type: token.INT, Lexeme: l.source[start:l.pos], Line: startLine, Col: startCol})
+			l.number(token.INT, percentInBase10, start, startLine, startCol)
 			return
 		}
 	}
@@ -1139,7 +1139,34 @@ func (l *lexer) scanNumber() {
 	if isFloat {
 		typ = token.FLOAT
 	}
-	l.tokens = append(l.tokens, token.Token{Type: typ, Lexeme: l.source[start:l.pos], Line: startLine, Col: startCol})
+	percentProblem := ""
+	if hasExponent {
+		percentProblem = "a percent literal has no exponent: write the number in full before the `%`"
+	}
+	l.number(typ, percentProblem, start, startLine, startCol)
+}
+
+// percentInBase10 is the problem with a `%` right after an integer literal
+// written in another base.
+const percentInBase10 = "a percent literal is written in base 10, as in `250%`"
+
+// number appends the number l.source[start:l.pos] scanned as typ, an INT or
+// a FLOAT. A `%` right after it makes it a percent literal, `250%`, one
+// PERCENT_LITERAL token with the `%` in it, unless problem says why this
+// number cannot be one (another base, an exponent): then the number and its
+// `%` are one ILLEGAL token carrying problem. A `%` after a space is the
+// PERCENT token, which no operator spells.
+func (l *lexer) number(typ token.TokenType, problem string, start, line, col int) {
+	if !l.atEnd() && l.peek() == '%' {
+		l.advance()
+		tok := token.Token{Type: token.PERCENT_LITERAL, Lexeme: l.source[start:l.pos], Line: line, Col: col}
+		if problem != "" {
+			tok.Type, tok.Problem = token.ILLEGAL, problem
+		}
+		l.tokens = append(l.tokens, tok)
+		return
+	}
+	l.tokens = append(l.tokens, token.Token{Type: typ, Lexeme: l.source[start:l.pos], Line: line, Col: col})
 }
 
 // --- Identifiers and keywords ---
@@ -1614,7 +1641,7 @@ func isIdentPart(ch byte) bool {
 func canEndStatement(tt token.TokenType) bool {
 	switch tt {
 	case token.IDENT, token.TYPE_IDENT,
-		token.INT, token.FLOAT, token.DECIMAL, token.CODEPOINT_LITERAL,
+		token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL,
 		token.STRING_LITERAL, token.STRING_END,
 		token.TRIPLE_STRING_LITERAL, token.TRIPLE_STRING_END,
 		token.RAW_STRING_LITERAL, token.RAW_TRIPLE_STRING_LITERAL,

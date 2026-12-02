@@ -48,7 +48,7 @@ func TestTravel_ReverseContinueToAConditionalBreakpoint(t *testing.T) {
 	h := newHarness(t)
 	h.start(false, runConfig("travel.nomi"))
 	h.breakWith("travel.nomi",
-		map[string]any{"line": 4, "condition": "n % 2 == 0"},
+		map[string]any{"line": 4, "condition": "Int.remainder(n, 2) == 0"},
 		map[string]any{"line": 22},
 	)
 	h.configure()

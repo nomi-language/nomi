@@ -229,7 +229,7 @@ with it always starts a declaration. So `derive + 1` is an error
 
 | Token | Use |
 |---|---|
-| `+` `-` `*` `/` `%` | arithmetic (§8) |
+| `+` `-` `*` `/` | arithmetic (§8) |
 | `==` `!=` `<` `<=` `>` `>=` | comparison (§8) |
 | `and` `or` `not` | logic (§8) |
 | `is` `in` | pattern test and membership (§8) |
@@ -360,8 +360,9 @@ Taught in [Scalars & Strings](/scalars-and-strings/#number-literal-forms).
 
 An integer literal is decimal, or hexadecimal, binary or octal after a `0x`,
 `0b` or `0o` prefix (either case). A `_` may stand between two digits. Its
-type is `Int`, except where a `Byte` is expected (below). It may have any
-number of digits, since an `Int` has no largest value (§4).
+type is `Int`, except where a `Byte`, a `Float` or a `Decimal` is expected
+(*Number literals by position*). It may have any number of digits, since an
+`Int` has no largest value (§4).
 
 ```nomi
 fn main()
@@ -376,60 +377,14 @@ end
 
 `1__0` and `10_` are errors (`invalid integer "1__0"`).
 
-#### Byte literals
-
-Taught in [Scalars & Strings](/scalars-and-strings/#binary-data-with-bytes).
-
-An integer literal written where a `Byte` is expected is a `Byte`. A `Byte`
-is expected in:
-
-- an annotated binding or `once`, a `Byte` parameter's argument or default,
-  a `Byte` field of a struct literal, and a function's result;
-- an element, key or value of a collection or tuple literal whose type is
-  expected, and the payload of a generic constructor whose result is
-  expected (`Some(0x81)` as an `Option<Byte>`);
-- each branch of an `if` or `case` whose value is expected, and an arm
-  pattern over a `Byte` (`0x80 -> ...`, `Some(0x80) -> ...`).
-
-With no expected type, a literal element or branch after a `Byte` one is a
-`Byte` too (`[b, 0x42]`, `if keep then b else 0x00`). In a comparison and
-in `&&&`, `|||` and `^^^`, a literal operand takes `Byte` from the other
-operand (`b == 0x80`, `bytes == [0x81, 0x00]`, `b &&& 0x7F`). A generic call
-is checked left to right, so in `Iter.map(bytes, fn b -> b &&& 0x7F)` the
-literal follows the `Byte` that `bytes` gives `b`.
-
-```nomi
-fn main()
-    bytes: List<Byte> = [0x81, 0x00, 0b0111_1111]
-    dbg tag(0x7F) // "del"
-    dbg bytes     // [129, 0, 127]
-end
-
-fn tag(b: Byte) -> String
-    case b
-        0x00 -> "nul"
-        0x7F -> "del"
-        _    -> "other"
-    end
-end
-```
-
-Only the literal itself, or the literal under a unary minus, takes its type
-from its position. `n = 0x81` is an `Int`, and an `Int` value never becomes a
-`Byte`: `b: Byte = n` is `type mismatch: expected Byte, got Int`.
-`Int.to_byte` converts one.
-
-A `Byte` literal outside 0 to 255 is an error in any spelling:
-`` `300` does not fit in a Byte (0 to 255) ``, and the same for `0x100` and
-`-1`. `-0` is `` a Byte literal has no sign: write `0` for `-0` ``.
-
 ### Floats
 
 Taught in [Scalars & Strings](/scalars-and-strings/#number-literal-forms).
 
 A float literal is digits, a `.` and digits, with an optional exponent
 (`e` or `E`, an optional sign, digits). Digits with an exponent and no `.`
-are a float too. A `_` may stand between two digits. Its type is `Float`.
+are a float too. A `_` may stand between two digits. Its type is `Float`,
+except where a `Decimal` is expected (*Number literals by position*).
 
 ```nomi
 fn main()
@@ -447,10 +402,156 @@ Both sides of the `.` need a digit: `.5` and `1.` are not float literals.
 Taught in [Scalars & Strings](/scalars-and-strings/#exact-arithmetic-with-decimal).
 
 A decimal literal is an integer or a float without an exponent, followed by
-`d` or `D`. Its type is `Decimal` (§4), and its text sets its scale: `1.50d`
-has scale 2, `1.5d` scale 1, `5d` scale 0. A `_` may stand between two
-digits, as in other number literals (`1_000.00d`); `1__0.5d` is
+`d` or `D`. Its type is always `Decimal` (§4), and its text sets its scale:
+`1.50d` has scale 2, `1.5d` scale 1, `5d` scale 0. A `_` may stand between
+two digits, as in other number literals (`1_000.00d`); `1__0.5d` is
 `invalid decimal "1__0.5d"`. An exponent is not allowed.
+
+### Percent literals
+
+Taught in [Scalars & Strings](/scalars-and-strings/#literals-take-the-type-they-need).
+
+A percent literal is a base-10 integer or a float without an exponent,
+followed at once by `%`: `250%`, `12.5%`, `1_000%`. Its value is the number
+divided by 100, exactly: `250%` is 2.5, `12.5%` is 0.125 and `5%` is 0.05.
+Its type is `Decimal`, except where a `Float` is expected (*Number literals
+by position*). As a `Decimal` its text sets its scale with two more places,
+for the division: `250%` is `2.50d` and `12.5%` is `0.125d`. As a `Float` it
+is the `Float` nearest its exact value, so `10%` is the `Float` `0.1`.
+
+```nomi
+fn main()
+    width: Float = 10.0
+    dbg 250%         // 2.50d
+    dbg 12.5%        // 0.125d
+    dbg 19.99d * 15% // 2.9985d
+    dbg width * 50%  // 5.0
+end
+```
+
+A percent literal is never an `Int` or a `Byte`, even when its value is
+whole: `n: Int = 200%` is `type mismatch: expected Int, got Decimal`, with
+help that names the literal and the conversion, `Int.to_decimal` or
+`Int.to_float`. The `%` follows the number with no space: `250 %` is the
+error for a `%` after an operand (*Literal forms*). An exponent or another
+base before the `%` is an error that says so: `1e3%` is
+`` a percent literal has no exponent: write the number in full before the `%` ``,
+and `0xFF%` is `` a percent literal is written in base 10, as in `250%` ``.
+
+### Number literals by position
+
+Taught in [Scalars & Strings](/scalars-and-strings/#literals-take-the-type-they-need).
+
+A number literal takes the number type expected where it is written:
+
+| Literal | With nothing expected | Where one is expected |
+|---|---|---|
+| integer (`2`, `0x81`) | `Int` | `Byte`, `Float` or `Decimal` |
+| float (`2.5`) | `Float` | `Decimal` |
+| percent (`25%`) | `Decimal` | `Float` |
+| decimal (`2.5d`) | `Decimal` | none: it is always a `Decimal` |
+
+A type is expected in:
+
+- an annotated binding or `once`, a parameter's argument or default, a
+  field of a struct literal, and a function's result;
+- an element, key or value of a collection or tuple literal whose type is
+  expected, the payload of a generic constructor whose result is expected
+  (`Some(1)` as an `Option<Float>`), and a parameter an explicit type
+  argument gives a type (`same<Float>(2)`);
+- each branch of an `if` or `case` whose value is expected, and an arm
+  pattern over a value of the type (`0 -> ...` over a `Float`, `0x80 ->
+  ...` over a `Byte`, `Some(0x80) -> ...`).
+
+With no expected type, a literal element or branch after one of these
+types is that type too (`[x, 2]` with `x` a `Float`, `if keep then b else
+0x00` with `b` a `Byte`). A literal operand of an arithmetic, bitwise or
+comparison operator takes the other operand's type, on either side: with
+`n` a `Decimal`, `n * 2`, `2 * n`, `n + 0.5`, `n == 2` and `n > 0` are
+`Decimal` operations, and with `b` a `Byte`, `b &&& 0x7F` and `b == 0x80`
+are `Byte` ones. A divisor that `/` takes as a subtype is held to its rule
+when the program is compiled: `n / 4` divides by a `NonZeroDecimal`, and
+`n / 0` is an error. A generic call is checked left to right, so in
+`Iter.map(bytes, fn b -> b &&& 0x7F)` the literal follows the `Byte` that
+`bytes` gives `b`; a literal argument waits for an argument whose own type
+fixes its parameter, so `Comparable.max(n, 2)` and `Comparable.max(2, n)`
+are both `Decimal`.
+
+The expected type reaches every literal of arithmetic written with
+literals alone. Where a `Float` is expected, `7 / 2` is `3.5`, a division
+of two `Float`s, and so are the literals of `(1 + 2) / 4` and `-(1 + 2)`:
+nothing is computed as an `Int` first.
+
+With nothing expected, a literal alone keeps its own type: `2` is an `Int`,
+`2.5` a `Float` and `25%` a `Decimal`. Literals of different forms in one operation take the type of the
+least flexible of them, as a literal operand takes a value's: an integer
+literal beside a float, decimal or percent literal takes that literal's
+type, and a float literal beside a decimal or a percent literal is a
+`Decimal`, read from its digits. So `1 + 2.5` is the `Float`
+`3.5`, `1 == 1.0` compares two `Float`s, `1 + 1.50d` is `2.50d`, `1d / 3`
+divides two `Decimal`s, `(1 + 2) * 1.5d` is `4.5d`, `2 * 50%` is `1.00d`
+and `19.99 * 15%` is `2.9985d`. Literals of one form keep it:
+`7 / 2` is the `Int` `3`. A float literal with an exponent beside a decimal
+or a percent literal is still an error, since it is never a `Decimal`.
+
+```nomi
+fn main()
+    price: Decimal = 19.99
+    rate: Float = 1
+    bytes: List<Byte> = [0x81, 0x00, 0b0111_1111]
+    dbg price * 3 // 59.97d
+    dbg rate / 4  // 0.25
+    dbg half()    // 3.5
+    dbg tag(0x7F) // "del"
+    dbg bytes     // [129, 0, 127]
+end
+
+fn half() -> Float
+    7 / 2
+end
+
+fn tag(b: Byte) -> String
+    case b
+        0x00 -> "nul"
+        0x7F -> "del"
+        _    -> "other"
+    end
+end
+```
+
+Only the literal itself takes its type from its position, alone, under a
+unary minus or in arithmetic of literals. `n = 2` is an `Int`, and a value
+never becomes another number type: `b: Byte = n` is `type mismatch:
+expected Byte, got Int`, and with `x = 2` and `n` a `Decimal`, `n * x` is
+`` `*` needs two values of one type, and these are Decimal and Int ``.
+`Int.to_byte`, `Int.to_float` and `Int.to_decimal` convert one.
+
+Each type holds the literal to its values:
+
+- A `Byte` literal outside 0 to 255 is an error in any spelling:
+  `` `300` does not fit in a Byte (0 to 255) ``, and the same for `0x100`
+  and `-1`. `-0` is `` a Byte literal has no sign: write `0` for `-0` ``.
+- A `Float` holds every whole number up to 2^53 and only some past it. An
+  integer literal it does not hold exactly is an error that names it:
+  `` `9007199254740993` is not a Float: a Float holds every whole number
+  up to 2^53 and only some past it, and not this one ``.
+- A `Decimal` is built from the literal's text, never through a `Float`,
+  and the text sets its scale as a decimal literal's does: `4` is scale 0,
+  `4.0` scale 1 and `1.50` scale 2. A float literal with an exponent is no
+  `Decimal`: `` `1e3` is not a Decimal: an exponent is not allowed in a
+  Decimal ``.
+- A decimal literal is never a `Float`: `2.5d` as the argument of a
+  `Float` parameter is `argument 1: expected Float, got Decimal`.
+- A percent literal is never an `Int` or a `Byte`, where one is expected or
+  beside one: with `n` an `Int`, `n * 50%` is `` `*` needs two values of one
+  type, and these are Int and Decimal ``, with the help
+  `` `50%` is a percent, which is a Decimal or a Float and never an Int:
+  convert the Int value with `Int.to_decimal` or `Int.to_float` ``.
+
+Where a subtype of `Int`, `Float` or `Decimal` is expected, the literal is
+its base's and the subtype's rule is checked when the program is compiled
+(§4 *Literals, `try_from` and `unchecked`*): `p: PositiveFloat = 2` is a
+`PositiveFloat`, and `p: PositiveFloat = 0` is an error.
 
 ### String Literals
 
@@ -711,7 +812,10 @@ defaults, `Kvs{}` the empty map of a type over one.
   `%Kvs{...}` is
   `` a literal or pattern naming its type is written without `#`: `Name[...]`, `Name{...}` ``
   (or `%`); each fix drops the symbol, or writes `Vector` or `Set` for it.
-  After an operand, `%` is the remainder operator.
+  After an operand, `%` is an error that names `Int.remainder`: Nomi has
+  no `%` operator (§8 *Integer division and remainder*). Written right
+  after a base-10 number, `%` ends a percent literal instead (`25%`, §3
+  *Percent literals*).
 - Types are written without a symbol, except a tuple's and an anonymous
   struct's: `Vector<T>`, `Set<T>`, `Map<K, V>`, `(Int, Int)`, `{x: Int}`. A
   `{` where a type is expected always opens an anonymous struct type.
@@ -1029,8 +1133,8 @@ and `Float`.
   half-even (`10d / 3d` is `3.333333333333333333333333333333333d`), and an
   exact quotient keeps its smallest scale (`10.00d / 4d` is `2.5d`). §8
   *Decimal arithmetic* gives the rule.
-- `Decimal` has no NaN and no infinities. `/` and `%` take a
-  `NonZeroDecimal` divisor, as `Int`'s take a `NonZeroInt`, so a divisor
+- `Decimal` has no NaN and no infinities. `/` and `Decimal.remainder` take
+  a `NonZeroDecimal` divisor, as `Int`'s take a `NonZeroInt`, so a divisor
   that may be zero is a compile error (§8 *Decimal arithmetic*).
 - The scale shows in display (`1.50d` prints `1.50`) but not in equality:
   `==`, `Comparable`, `Hashable` and patterns compare by value, so
@@ -1067,8 +1171,8 @@ for an Int the rule refuses. There is no character type: one character of text i
 std's type for binary data. `Byte` is not a number: it has no
 arithmetic (`b + 1` is ``no impl of `Add` for `Byte` (required via add operator `+`)``),
 and `Byte.to_int` and `Int.to_byte` convert. An integer literal where a
-`Byte` is expected is a `Byte` (§3 *Byte literals*). `Bytes + Bytes`
-concatenates.
+`Byte` is expected is a `Byte` (§3 *Number literals by position*). `Bytes +
+Bytes` concatenates.
 
 ### Strings
 
@@ -1162,7 +1266,7 @@ fn main()
 end
 
 fn divide(x: Int, y: NonZeroInt) -> (Int, Int)
-    (x / y, x % y)
+    (x / y, Int.remainder(x, y))
 end
 ```
 
@@ -2368,10 +2472,11 @@ interface of its own: `impl Display for Port` is
 and so is a `derive`. Functions in an inherent block, `impl Port`, are
 allowed. An interface impl whose interface takes a subtype as an
 argument (`impl Add<Port, Int> for Int`) is an error, since the impl at
-the base serves the subtype already. The right operand of `/`, `%`, `<<<`
-and `>>>` is the exception: an impl of `Divide`, `Remainder`, `ShiftLeft`
-or `ShiftRight` may take a subtype there, which states the operands the
-operator takes, as std's `impl Divide<NonZeroInt, Int> for Int` does
+the base serves the subtype already. The right operand of `/`, `<<<` and
+`>>>`, and the divisor of `Remainder.remainder`, are the exception: an
+impl of `Divide`, `Remainder`, `ShiftLeft` or `ShiftRight` may take a
+subtype there, which states the operands the operator or the function
+takes, as std's `impl Divide<NonZeroInt, Int> for Int` does
 (§8 *Integer division and remainder*). An operand of a subtype is its
 base's value: `p + 1.0` is a `Float`, `port == 80` compares Ints, a
 collection literal beside one is built as the base (`names + ["Dorothy"]`
@@ -2504,7 +2609,7 @@ members and which adds no rule, so a value converts into it when it
 converts to every member, and it converts to each member and to the base.
 Each member takes the value as it would alone, so the value's type may
 give one member and its range another (*Value ranges*, *Narrowing*): with
-`subtype Even Int when fn n -> n % 2 == 0` and a `Port` of 1 to 65535, an
+`subtype Even Int when fn n -> Int.remainder(n, 2) == 0` and a `Port` of 1 to 65535, an
 `Even` checked `even >= 1 and even <= 65535` passes where `Even and Port`
 is expected, as it does where a declared `subtype EvenPort Even and Port`
 is. A literal there is checked against every member's rule, and the error
@@ -2970,7 +3075,7 @@ base. An annotation does: `json: Json = object` with `object` a
 `JsonObject`.
 
 ```nomi
-subtype Even Int when fn n -> n % 2 == 0
+subtype Even Int when fn n -> Int.remainder(n, 2) == 0
 
 subtype Port Int when fn port -> port >= 1 and port <= 65535
 
@@ -3085,7 +3190,7 @@ A range comes from:
   values can round to `0.0`, and `0.0 * inf` and `inf - inf` are NaN;
 - an Int's `a / b`, which truncates toward zero, by a `b` above zero:
   between 0 and `a`, so `n / 2` of a non-negative `n` is non-negative;
-  by a `b` below zero, between 0 and `-a`. An Int's `a % b`, which takes
+  by a `b` below zero, between 0 and `-a`. `Int.remainder(a, b)`, which takes
   `a`'s sign: between 0 and `a`, and smaller in size than the largest
   `b` can be when `b` is bounded. `Int.modulo(a, b)`, which takes `b`'s
   sign: from 0 to below the highest `b` can be when `b` is above zero,
@@ -3093,7 +3198,7 @@ A range comes from:
   `PositiveInt` is a `NonNegativeInt`, and from above the lowest `b` can
   be to 0 when `b` is below zero. `Int.floor_div(a, b)`: as `a / b`, and
   below zero when `a` and `b` differ in sign. An operator's function has
-  the operator's range: `Int.remainder(a, b)` is `a % b`'s;
+  the operator's range: `Int.divide(a, b)` is `a / b`'s;
 - the branches of an `if` with an `else` or of a `case`, and a block's
   last expression: every value a branch that finishes can have;
 - `Int.abs`, `Decimal.abs` and `Duration.abs`: the absolute values of the
@@ -3124,7 +3229,7 @@ A range comes from:
   range bound to a name first gives the result its type's range;
 - an element a std `Iter` function passes to a callback (below).
 
-Anything else, a Decimal's `/` and `%` and the bitwise operators among
+Anything else, a Decimal's `/` and `Decimal.remainder` and the bitwise operators among
 them, has its type's range. A Float's range holds only of a value that is no NaN, and a
 Float of none may be NaN. A Duration's typed literal has none, since the
 compiler does not read its value. No range relates two values: after `i
@@ -3202,7 +3307,7 @@ fn main()
 end
 
 fn divisors(n: PositiveInt) -> List<Int>
-    1..=n |> Iter.filter(fn d -> n % d == 0) |> Iter.to_list()
+    1..=n |> Iter.filter(fn d -> Int.remainder(n, d) == 0) |> Iter.to_list()
 end
 
 fn bits(byte: Int) -> List<Int>
@@ -3391,7 +3496,7 @@ narrows:
   matched, and the `else` branch, with each `else if` after it, where the
   condition is false or the pattern did not match;
 - the right operand of `and` where the left one is true, and of `or`
-  where it is false: `d != 0 and n % d == 0` is no error;
+  where it is false: `d != 0 and Int.remainder(n, d) == 0` is no error;
 - a `case` arm's guard and body where its pattern matched, or in a
   `case` with no subject its condition is true, and where no earlier arm
   without a guard did: after an arm `[]` the subject is not empty in every
@@ -4358,7 +4463,9 @@ Taught in [Scalars & Strings](/scalars-and-strings/#numbers-booleans-operators).
 No value converts to another type implicitly. `Int`, `Float` and `Decimal`
 are three types, and arithmetic needs one: `x + y` with an `Int` and a
 `Float` is the error `` `+` needs two values of one type, and these are Int
-and Float ``. Conversions are
+and Float ``. A number literal is no value of a type until its position
+gives it one: `x + 1` with `x` a `Float` adds two `Float`s (§3 *Number
+literals by position*). Conversions are
 functions: `Int.to_float(x)` is total, and `Float.to_int(y)` is an
 `Option<Int>` that truncates toward zero and is `None` for NaN and the
 infinities ([std::int](/reference/int/), [std::float](/reference/float/)).
@@ -5692,9 +5799,11 @@ end
 ### Operators and precedence
 
 The operator set is fixed. A program cannot define an operator or change a
-precedence. The arithmetic operators `+`, `-`, `*`, `/` and `%` and the
+precedence. The arithmetic operators `+`, `-`, `*` and `/` and the
 bitwise operators dispatch through std interfaces (*Operators through
-interfaces*).
+interfaces*). There is no `%` operator: a remainder is a call of
+`Int.remainder`, `Float.remainder` or `Decimal.remainder` (*Integer
+division and remainder*).
 
 Precedence, from loosest to tightest:
 
@@ -5708,7 +5817,7 @@ Precedence, from loosest to tightest:
 | 6 | `\|>` `as` |
 | 7 | `..` `..=` |
 | 8 | `+` `-` `\|\|\|` `^^^` |
-| 9 | `*` `/` `%` `&&&` `<<<` `>>>` |
+| 9 | `*` `/` `&&&` `<<<` `>>>` |
 | 10 | prefix `-` `~~~` |
 | 11 | calls, field access, postfix `?` and `!` |
 
@@ -5734,19 +5843,23 @@ qualification, *Field access*), and `&` (capture, §7 *Captures*).
 
 Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators).
 
-`+`, `-`, `*`, `/` and `%`, and prefix `-`.
+`+`, `-`, `*` and `/`, and prefix `-`.
 
-- `Int`, `Float` and `Decimal` have `+`, `-`, `*`, `/`, `%` and prefix `-`
-  over two operands of one type. `%` is the remainder of `/`'s truncating
-  division and takes the sign of the left operand (*Integer division and
-  remainder*).
+- `Int`, `Float` and `Decimal` have `+`, `-`, `*`, `/` and prefix `-` over
+  two operands of one type. Their remainder is a function:
+  `Int.remainder(a, b)`, `Float.remainder(a, b)` and
+  `Decimal.remainder(a, b)` are what is left over after `/`'s truncating
+  division, with the sign of `a` (*Integer division and remainder*).
 
-- The numeric types never mix. `1 + 2.0`, `1 + 1.50d`, `1 < 2.0` and `1 ==
-  1.0` are compile errors (`` `+` needs two values of one type, and these
-  are Int and Float ``, `equality type mismatch: Int vs Float`, `comparison
-  type mismatch: Int vs Decimal`).
+- The numeric types never mix. With `i` an `Int` and `x` a `Float`,
+  `i + x`, `i < x` and `i == x` are compile errors (`` `+` needs two values
+  of one type, and these are Int and Float ``, `comparison type mismatch:
+  Int vs Float`, `equality type mismatch: Int vs Float`).
   Convert with `Int.to_float`, `Float.to_int`, `Int.to_decimal`,
-  `Decimal.to_float` or `Float.to_decimal`.
+  `Decimal.to_float` or `Float.to_decimal`. A literal operand takes the
+  other operand's type, or the type expected of literals alone (§3 *Number
+  literals by position*): with `x` a `Float`, `x / 2` divides two
+  `Float`s, and `1 + 2.0` adds two.
 - An operand of a subtype is its base's value, and the result is the
   base's, except that `+`, `*` and prefix `-` on the std numeric subtypes
   keep one where it provably holds: with `count` a `NonNegativeInt`,
@@ -5775,7 +5888,7 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
 #### Integer arithmetic is exact
 
 An `Int` holds a whole number of any size. `+`, `-`, `*`, prefix `-`, `/` and
-`%` give exact results and never overflow. A value that fits in 64 bits costs what
+`Int.remainder` give exact results and never overflow. A value that fits in 64 bits costs what
 a machine integer costs; a larger one grows as it needs to.
 
 ```nomi
@@ -5821,9 +5934,13 @@ Where a value must fit a machine integer, the boundary says so:
 
 #### Integer division and remainder
 
-`/` truncates toward zero. `%` is the remainder of that division and takes the
-sign of the dividend, so `(a / b) * b + (a % b) == a`: `-7 / 3 == -2` and `-7
-% 3 == -1`.
+`/` truncates toward zero. `Int.remainder(a, b)` is what is left over after
+that division and takes the sign of the dividend, so
+`(a / b) * b + Int.remainder(a, b) == a`: `-7 / 3 == -2` and
+`Int.remainder(-7, 3) == -1`. `Int.modulo(a, b)` takes the divisor's sign
+instead, and `Int.floor_div(a, b)` is the division it goes with; `Float`
+and `Decimal` have the same four functions. Nomi has no `%` operator: `a % b` is an error that names these
+two functions.
 
 - The divisor is a `NonZeroInt`: std's impls are `Divide<NonZeroInt, Int>`
   and `Remainder<NonZeroInt, Int>`, and `Int.divide` and `Int.remainder`
@@ -5839,9 +5956,9 @@ sign of the dividend, so `(a / b) * b + (a % b) == a`: `-7 / 3 == -2` and `-7
 
 ```nomi
 fn main()
-    dbg per_hour(120, 4) // 30
-    dbg average(10, 4)   // 2
-    dbg 7 % 3            // 1
+    dbg per_hour(120, 4)                           // 30
+    dbg average(10, 4)                             // 2
+    dbg Int.remainder(7, 3)                        // 1
     dbg Int.divide(9, NonZeroInt.try_from(3 - 1)!) // 4
 end
 
@@ -5872,8 +5989,9 @@ end
   of its own type whose rule rules zero out (`impl
   Divide<NonZeroRational, Rational> for Rational`). Its body divides an
   `Int` under the same rule as any other code.
-- `Float`'s `%` is IEEE 754's fmod: `a - b * trunc(a / b)` computed exactly,
-  with the sign of `a` (`-7.5 % 2.0 == -1.5`). It never traps: a zero divisor
+- `Float.remainder` is IEEE 754's fmod: `a - b * trunc(a / b)` computed
+  exactly, with the sign of `a` (`Float.remainder(-7.5, 2.0) == -1.5`). It
+  never traps: a zero divisor
   or an infinite dividend gives NaN, and an infinite divisor gives `a`.
 
 Floored division and modulo, powers, roots and digits are functions in
@@ -5883,8 +6001,8 @@ Floored division and modulo, powers, roots and digits are functions in
 
 Taught in [Scalars and Strings](/scalars-and-strings/#exact-arithmetic-with-decimal).
 
-`Decimal` (§4 *Primitive Types*) has `+`, `-`, `*`, `/`, `%`, the comparisons
-and equality. `+`, `-` and `*` never round. The scale grows as needed: `1.50d +
+`Decimal` (§4 *Primitive Types*) has `+`, `-`, `*`, `/`, the comparisons
+and equality, and `Decimal.remainder`. `+`, `-` and `*` never round. The scale grows as needed: `1.50d +
 1.5d == 3.00d` and `1.50d * 1.5d == 2.250d`.
 
 `/` rounds. A quotient is kept to 34 significant digits, rounded half-even,
@@ -5908,9 +6026,10 @@ enough for any amount of money and any rate applied to it.
   until a check (`if e == 0d then ...`) or a type says it is not zero.
 - `Divide.divide(a, b)` and `Decimal.divide(a, b)` are the same operation,
   and `Decimal` meets a `Divide<NonZeroDecimal, Decimal>` bound.
-- `/` takes two `Decimal`s, as `*` does: `1d / 3` is `` `/` needs two
-  values of one type, and these are Decimal and Int ``, whose help writes
-  `3d`.
+- `/` takes two `Decimal`s, as `*` does: with `n` an `Int`, `1d / n` is
+  `` `/` needs two values of one type, and these are Decimal and Int ``,
+  whose help names `Int.to_decimal`. A literal divisor is a `Decimal`:
+  `1d / 3` divides by `3d`.
 
 [std::decimal](/reference/decimal/)'s `Decimal.divide(a, b, scale, mode)`
 rounds to a scale and `RoundingMode` you name, for an answer whose digits are
@@ -5919,10 +6038,13 @@ for a quotient that does not end, and `Decimal.round_exact` and
 `Decimal.sqrt_exact` return `None` where a digit would be lost; no
 `RoundingMode` asserts exactness.
 
-`%` is exact: `a - b * q`, where `q` is the quotient truncated toward zero.
-It takes the sign of `a`, never rounds, and has the larger of the two scales:
-`10.5d % 3d == 1.5d`, `7.25d % 0.5d` is `0.25d`, `-7.5d % 2d == -1.5d` and
-`10d % 2.50d` is `0.00d`. Its divisor is a `NonZeroDecimal`, as `/`'s is.
+`Decimal.remainder(a, b)` is exact: `a - b * q`, where `q` is the quotient
+truncated toward zero. It takes the sign of `a`, never rounds, and has the
+larger of the two scales: `Decimal.remainder(10.5d, 3d) == 1.5d`,
+`Decimal.remainder(7.25d, 0.5d)` is `0.25d`,
+`Decimal.remainder(-7.5d, 2d) == -1.5d` and
+`Decimal.remainder(10d, 2.50d)` is `0.00d`. Its divisor is a
+`NonZeroDecimal`, as `/`'s is.
 
 Equality and comparison are by value and ignore scale: `1.50d == 1.5d` is
 `True`. Scale is kept for display: `Decimal.scale(1.50d) == 2` and
@@ -5932,9 +6054,8 @@ Equality and comparison are by value and ignore scale: `1.50d == 1.5d` is
 
 Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#operators-that-dispatch).
 
-`+`, `-`, `*`, `/` and `%` are the prelude interfaces `Add<Rhs, Out>`,
-`Subtract<Rhs, Out>`, `Multiply<Rhs, Out>`, `Divide<Rhs, Out>` and
-`Remainder<Rhs, Out>`. The left
+`+`, `-`, `*` and `/` are the prelude interfaces `Add<Rhs, Out>`,
+`Subtract<Rhs, Out>`, `Multiply<Rhs, Out>` and `Divide<Rhs, Out>`. The left
 operand is the implementing type. The type arguments name the right operand's
 type and the result's:
 
@@ -5967,8 +6088,14 @@ end
   `String` and `Bytes`. `Int`'s and `Decimal`'s `Divide` and `Remainder`
   take a `NonZeroInt` and a `NonZeroDecimal` (*Integer division and
   remainder*). `Duration` has `Divide<NonZeroInt, Duration>` and
-  `Remainder<NonZeroDuration, Duration>`: `elapsed % Duration.minutes(15)`
-  is how far into the current quarter hour `elapsed` is.
+  `Remainder<NonZeroDuration, Duration>`:
+  `Remainder.remainder(elapsed, Duration.minutes(15))` is how far into the
+  current quarter hour `elapsed` is.
+- `Remainder<Rhs, Out>` has the same shape, and no operator spells it: its
+  function is called by name, `Remainder.remainder(a, b)`, or at a type,
+  `Int.remainder(a, b)`, and generic code bounded by `Remainder` calls
+  either `Remainder.remainder(a, b)` or `T.remainder(a, b)`. A type with no impl is an error at the call:
+  ``no matching Remainder impl for Score and Score``.
 - Generic code that uses an operator names the bound: `where T: Add<Step,
   Out>`.
 - An operator impl may be generic over the receiver's type parameters. Its
@@ -5978,8 +6105,8 @@ end
   expects Set<Int>, got Int`.
 - An operand type with no impl is an error at the operator that names the
   interface: ``no impl of `BitwiseAnd` for `Float` (required via bitwise and
-  operator `&&&`)``, and for a `type Score Int` with no `Remainder`, ``no impl
-  of `Remainder` for `Score` (required via remainder operator `%`)``.
+  operator `&&&`)``, and for a `type Score Int` with no `Divide`, ``no impl
+  of `Divide` for `Score` (required via divide operator `/`)``.
 
 **Summable.** A type whose `+` takes two of its values and returns one may
 implement the prelude interface `Summable`. `empty_sum()` is the sum of no
@@ -6335,8 +6462,10 @@ of its own takes the implementor as its one type argument
 that may be a type parameter (`Unit.symbol<P>()` under `where P: Unit`). An
 argument in a `self` position must be the implementor the type argument
 names, and so must the left operand of an operator interface's function:
-`Add.add<Float>(1.5, 2.5)` is a Float, and `Add.add<Float>(1, 2)` is
-`argument 1: expected Float, got Int`. A pipe chains qualified calls:
+`Add.add<Float>(1.5, 2.5)` is a Float, and so is `Add.add<Float>(1, 2)`,
+whose literals take the type the type argument names (§3 *Number literals
+by position*), while with `i = 1`, `Add.add<Float>(i, 2.0)` is `argument 1:
+expected Float, got Int`. A pipe chains qualified calls:
 `x |> Shape.area() |> Display.to_string()`.
 
 ### Pipes
@@ -6608,7 +6737,7 @@ end
 - A branch of any other type is an error at the branch's value, an `Option`
   included. A value that may be absent is written with its `else`:
   `if c then Some(x) else None`. A `fn first_even(n: Int) -> Option<Int>`
-  whose body is `if n % 2 == 0 then Some(n)` is ``an `if` without `else` is
+  whose body is `if Int.remainder(n, 2) == 0 then Some(n)` is ``an `if` without `else` is
   a statement, so its branch must be `Unit`; this branch is an `Option<Int>`.
   Add `else None` to make the `if` an `Option<Int>` ``, and an editor's quick
   fix adds the `else None`. Any other branch says to add an `else`:
@@ -6912,7 +7041,7 @@ end
 fn half(n: Int) -> Result<Int, String>
     defer note("done")
     defer on error note("failed ${n}")
-    if n % 2 != 0 then return Err("odd")
+    if Int.remainder(n, 2) != 0 then return Err("odd")
     Ok(n / 2)
 end
 
@@ -7422,7 +7551,7 @@ over a subtype of a collection, and a distinct type's pattern over a
 subtype of that type.
 
 ```nomi
-subtype Even Int when fn n -> n % 2 == 0
+subtype Even Int when fn n -> Int.remainder(n, 2) == 0
 
 fn main()
     dbg describe(0) // "zero"
@@ -8142,7 +8271,7 @@ fn main()
 end
 
 fn half(n: Int) -> Result<Int, String>
-    if n % 2 == 0 then
+    if Int.remainder(n, 2) == 0 then
         Ok(n / 2)
     else
         Err("${n} is odd")
@@ -8188,7 +8317,7 @@ An operation that cannot always give the result asked for returns an `Option`
 or `Result`, or takes a type that rules the failure out. std returns an
 `Option` or `Result` when the outcome depends on data the caller does not
 control (`Map.get`, `String.to_int`, I/O). Where the caller can check an
-operand first, the parameter's type requires the check: `/` and `%` take a
+operand first, the parameter's type requires the check: `/` and `Int.remainder` take a
 `NonZeroInt` divisor, so dividing by an `Int` that may be zero does not
 compile (§8 *Integer division and remainder*). Writing Nomi's
 [Pick the tool by what happens on failure](/writing/) applies the same rule

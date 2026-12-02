@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 750
-declared-cases 4304
+declared-cases 4306
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -634,8 +634,8 @@ T test result: ok. 8 passed, 0 failed
 T
 C 04-scalars-and-text/decimals/decimals_test.nomi
 E 0
-N 20
-H aec4dae4eec6fa9b4348f9d5792d435a24ac1813d3175a3f1d3dc68c131a70da
+N 21
+H 050e03de44df0581c374ddb95a4bbb84a3b2d8bfc023ac178d7cdaa1442e665d
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal literals preserve display scale
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal operators are exact
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal rounding and shaping functions are explicit
@@ -656,7 +656,8 @@ T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exac
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact's divisor is a NonZeroDecimal
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: a computed divisor goes through NonZeroDecimal.try_from
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: computed ratios go through Ratios.try_from
-T test result: ok. 20 passed, 0 failed
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: a number literal beside a decimal or float literal takes its type
+T test result: ok. 21 passed, 0 failed
 T
 C 04-scalars-and-text/decimals/test_helpers.nomi
 E 1
@@ -2581,8 +2582,8 @@ T test result: ok. 6 passed, 0 failed
 T
 C 11-interfaces-and-impls/remainder_test.nomi
 E 0
-N 9
-H 1231a792b3279b97db9ec75faa52f2d0fdbc64d612e4fe578a2ac1cf367c0a2c
+N 10
+H 82814e8da104d64f4736d565ddd4924e3068a80ebb4b2a8a41b8ef4761235e7d
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Int remainder takes the sign of the left operand
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Int remainder by a NonZeroInt cannot trap
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Float remainder is IEEE fmod
@@ -2591,8 +2592,9 @@ T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Duration remain
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a type of its own implements Remainder
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a remainder by a divisor that may be zero is refused
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a NonZeroInt the program checks while it runs cannot divide by zero
-T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a type without a Remainder impl is refused at the operator
-T test result: ok. 9 passed, 0 failed
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a type without a Remainder impl is refused at the call
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: `%` is not an operator
+T test result: ok. 10 passed, 0 failed
 T
 C 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi
 E 0

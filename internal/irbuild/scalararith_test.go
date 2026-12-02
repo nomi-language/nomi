@@ -12,8 +12,8 @@ import (
 // beside the operators, and needs every case to pass: interfaceCall lowers
 // a call of an impl the machine computes as its operator (ifacecall.go),
 // so both spellings are one rt call. A zero divisor is no
-// case: the divisor of `/` and `%` is a NonZeroInt, so a checked program
-// never reaches the VM's division-by-zero fault.
+// case: the divisor of `/` and `Int.remainder` is a NonZeroInt, so a
+// checked program never reaches the VM's division-by-zero fault.
 func TestScalarArith_TheWrittenOutSpellingAnswersAsTheOperator(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")

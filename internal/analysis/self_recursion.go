@@ -686,7 +686,7 @@ func (r *selfRecursion) mayCallUncached(n ast.Node) bool {
 	switch x := n.(type) {
 	case nil:
 		return false
-	case *ast.Ident, *ast.TypeIdent, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit,
+	case *ast.Ident, *ast.TypeIdent, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit,
 		*ast.CodepointLit, *ast.StringLit, *ast.Lambda, *ast.Capture, *ast.FuncDef, *ast.Placeholder, *ast.PlaceholderParam:
 		return false
 	case *ast.ExprStmt:
@@ -776,7 +776,7 @@ func (r *selfRecursion) mayExitUncached(n ast.Node) bool {
 	switch x := n.(type) {
 	case nil:
 		return false
-	case *ast.Ident, *ast.TypeIdent, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit,
+	case *ast.Ident, *ast.TypeIdent, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit,
 		*ast.CodepointLit, *ast.StringLit, *ast.Lambda, *ast.Capture, *ast.FuncDef, *ast.Placeholder, *ast.PlaceholderParam:
 		return false
 	case *ast.Return, *ast.TryOp, *ast.Break, *ast.Continue:

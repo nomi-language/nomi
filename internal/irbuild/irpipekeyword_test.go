@@ -71,7 +71,7 @@ end
 fn by_case(n: Int) -> List<Int>
     region = n |> case
         0 -> [0]
-        _ -> Iter.filter(0..n, fn x -> x % 2 == 0)
+        _ -> Iter.filter(0..n, fn x -> Int.remainder(x, 2) == 0)
     end
 
     Iter.to_list(region)
@@ -81,7 +81,7 @@ fn by_if(n: Int) -> List<Int>
     region = (n == 0) |> if then
         [0]
     else
-        Iter.filter(0..n, fn x -> x % 2 == 0)
+        Iter.filter(0..n, fn x -> Int.remainder(x, 2) == 0)
     end
 
     Iter.to_list(region)
@@ -90,7 +90,7 @@ end
 fn by_prefixed_case(n: Int) -> List<Int>
     region = n |> case id()
         0 -> Vector[0]
-        _ -> Iter.filter(0..n, fn x -> x % 2 == 0)
+        _ -> Iter.filter(0..n, fn x -> Int.remainder(x, 2) == 0)
     end
 
     Iter.to_list(region)
@@ -101,7 +101,7 @@ fn by_middle_if(n: Int) -> List<Int>
     |> if is_zero() then
         Set[0]
     else
-        Iter.filter(0..n, fn x -> x % 2 == 0)
+        Iter.filter(0..n, fn x -> Int.remainder(x, 2) == 0)
     end
     |> Iter.to_list()
 end
@@ -109,7 +109,7 @@ end
 fn by_last_case(n: Int) -> List<Int>
     region = n |> id() |> case
         0 -> [0]
-        _ -> Iter.filter(0..n, fn x -> x % 2 == 0)
+        _ -> Iter.filter(0..n, fn x -> Int.remainder(x, 2) == 0)
     end
 
     Iter.to_list(region)
@@ -143,7 +143,7 @@ end
 fn each(n: Int)
     n |> case
         0 -> io.print(Iter.to_list([0]))
-        _ -> io.print(Iter.to_list(Iter.filter(0..n, fn x -> x % 2 == 0)))
+        _ -> io.print(Iter.to_list(Iter.filter(0..n, fn x -> Int.remainder(x, 2) == 0)))
     end
 end
 

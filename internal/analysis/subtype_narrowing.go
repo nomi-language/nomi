@@ -167,7 +167,7 @@ func (c *checker) patternFacts(subject *Symbol, pattern ast.Node, truth bool) []
 			facts = mergeSubtypeFacts(facts, c.patternFacts(subject, alt, false))
 		}
 		return facts
-	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.StringLit:
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.StringLit:
 		return c.comparedFact(subject, p, "==", truth)
 	case *ast.EnumPattern:
 		if sp, ok := c.fa.SubtypePattern(p); ok && sp.Tests {

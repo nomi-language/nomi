@@ -104,7 +104,7 @@ end
 
 test "Iter.contains scans any iterable and stops at the first match"
     assert Iter.contains(Iter.map([1, 2, 3], &(&1 * 10)), 20)
-    refute Iter.contains(Iter.filter(1..=10, fn x -> x % 2 == 0), 3)
+    refute Iter.contains(Iter.filter(1..=10, fn x -> Int.remainder(x, 2) == 0), 3)
     refute Iter.contains([], 1)
     assert Iter.contains(Iter.from(0), 1_000)
 

@@ -101,7 +101,7 @@ end
 func TestNarrowing_AnIsTestRuns(t *testing.T) {
 	const src = `import std::io
 
-subtype Even Int when fn n -> n % 2 == 0
+subtype Even Int when fn n -> Int.remainder(n, 2) == 0
 
 subtype Port Int when fn port -> port >= 1 and port <= 65535
 

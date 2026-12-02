@@ -48,7 +48,7 @@ test result: ok. 9 passed, 0 failed
 ## How it's written
 
 - The answer is std/calendar's `Date.is_leap_year`, which holds the rule
-  (`year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)`), so the
+  (`Int.remainder(year, 4) == 0 and (Int.remainder(year, 100) != 0 or Int.remainder(year, 400) == 0)`), so the
   solution does not write it again. Python's solution can call
   `calendar.isleap` the same way.
 - The function is `is_leap_year`: a predicate of a state takes `is_`

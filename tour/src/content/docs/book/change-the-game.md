@@ -1,12 +1,11 @@
 ---
-title: "18. Project: Change the game"
-description: "Learn Programming with Nomi, chapter 18, the project that ends Part 2: plan a change to the game, write its rule with tests, and put it in."
-next: false
+title: "17. Change the game"
+description: "Learn Programming with Nomi, chapter 17: plan a change to the game, write its rule with tests, and put it in."
 ---
 
-The game of chapter 17 works, and it is small: one ship, one star, a
-score. In this project you change it. There is no goal picture and no
-test to pass. The game is yours.
+The game of chapter 16 works, and it is small: one ship, one star, a
+score. In this chapter you change it: first one change worked through
+from start to finish, then changes of your own.
 
 ## Plan a change
 
@@ -27,7 +26,7 @@ should stop at the edge of the canvas and not fly out of it.
 
 ## The game to start from
 
-This is the game from chapter 17. Press **Play**, click the picture and
+This is the game from chapter 16. Press **Play**, click the picture and
 fly the ship off the right edge. It keeps going, and you have to fly it
 back.
 
@@ -83,12 +82,12 @@ fn scored(game: Game) -> Game
 end
 
 fn next_star(star: Star) -> Star
-    Star{x: (star.x + 280) % 300 - 150, y: (star.y + 190) % 200 - 100}
+    Star{x: Int.remainder(star.x + 280, 300) - 150, y: Int.remainder(star.y + 190, 200) - 100}
 end
 
 fn scene(game: Game) -> Picture
     [
-        space.draw_sky(),
+        space.sky(),
         Star.draw(game.star),
         Ship.draw(game.ship),
         draw_score(game.score),
@@ -141,7 +140,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -320,12 +319,12 @@ fn scored(game: Game) -> Game
 end
 
 fn next_star(star: Star) -> Star
-    Star{x: (star.x + 280) % 300 - 150, y: (star.y + 190) % 200 - 100}
+    Star{x: Int.remainder(star.x + 280, 300) - 150, y: Int.remainder(star.y + 190, 200) - 100}
 end
 
 fn scene(game: Game) -> Picture
     [
-        space.draw_sky(),
+        space.sky(),
         Star.draw(game.star),
         Ship.draw(game.ship),
         draw_score(game.score),
@@ -378,7 +377,7 @@ impl Star
     end
 end
 
-fn draw_sky() -> Picture
+fn sky() -> Picture
     picture.rectangle(400, 300)
     |> picture.fill(.Black)
 end
@@ -454,39 +453,40 @@ have.
 
 - **Read the first message.** It names the file and the line. The ones
   from this part: a field left out or misspelled
-  ([chapter 14](/book/a-thing-with-parts/#change-it)), and a name that is
+  ([chapter 13](/book/a-thing-with-parts/#change-it)), and a name that is
   never used, which wants an underscore
-  ([chapter 16](/book/remembering/)).
+  ([chapter 15](/book/remembering/)).
 - **Print a value.** Put `dbg` in front of what you are not sure of,
   press **Play**, and drag the slider to the tick where it goes wrong
-  ([chapter 9](/book/time-is-a-number/#look-inside-a-moving-picture)).
+  ([chapter 8](/book/time-is-a-number/#look-at-a-value-as-it-changes)).
 - **Test the rule on its own.** If a rule is hard to see in the game,
   take it out into a small function and write a test for it, as this
   chapter did for the walls
-  ([chapter 13](/book/checking-your-work/)).
+  ([chapter 12](/book/checking-your-work/)).
 - **Make one change at a time.** When something breaks, the last thing
   you changed is where to look.
 
 ## What you learned in Part 2
 
 - A picture moves when it is drawn again each **tick**, from a number
-  that counts them ([chapter 9](/book/time-is-a-number/)).
-- `%` gives a **remainder**, which makes a number go round and round
-  ([chapter 10](/book/round-and-round/)).
+  that counts them ([chapter 8](/book/time-is-a-number/)).
+- `Int.remainder` gives a **remainder**, which makes a number go round and round
+  ([chapter 9](/book/round-and-round/)).
 - `if` chooses between two values, by a question that is `True` or
-  `False` ([chapter 11](/book/decisions/)).
+  `False` ([chapter 10](/book/decisions/)).
 - `and`, `or` and `not` join questions into bigger ones
-  ([chapter 12](/book/and-or-not/)).
+  ([chapter 11](/book/and-or-not/)).
 - A **test** checks a function for you, every time
-  ([chapter 13](/book/checking-your-work/)).
+  ([chapter 12](/book/checking-your-work/)).
 - A **struct** puts several values together under one name
-  ([chapter 14](/book/a-thing-with-parts/)).
+  ([chapter 13](/book/a-thing-with-parts/)).
 - **Refactoring** changes how a program is written and not what it does,
   and a program can be sorted into **modules**
-  ([chapter 15](/book/more-than-one-file/)).
+  ([chapter 14](/book/more-than-one-file/)).
 - A **state** is what a program remembers from one tick to the next
-  ([chapter 16](/book/remembering/)).
+  ([chapter 15](/book/remembering/)).
 - A program can read its **input**, and then it does something different
-  each time it runs ([chapter 17](/book/a-small-game/)).
+  each time it runs ([chapter 16](/book/a-small-game/)).
 
-That is the end of Part 2. Part 3, Data, is not written yet.
+Next: [A list of stars](/book/a-list-of-stars/), the first chapter of
+Part 3, where the game gets a sky full of stars.

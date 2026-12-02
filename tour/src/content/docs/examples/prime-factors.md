@@ -21,10 +21,10 @@ end
 
 fn factors_from(n: Int, divisor: PositiveInt) -> List<Int>
     case
-        n == 1                -> []
-        divisor * divisor > n -> [n]
-        n % divisor == 0      -> [divisor, ..factors_from(n / divisor, divisor)]
-        _                     -> factors_from(n, divisor + 1)
+        n == 1                         -> []
+        divisor * divisor > n          -> [n]
+        Int.remainder(n, divisor) == 0 -> [divisor, ..factors_from(n / divisor, divisor)]
+        _                              -> factors_from(n, divisor + 1)
     end
 end
 

@@ -52,8 +52,8 @@ fn down(n: Int, v: Vector<Int>, data: Bytes) -> Int
     if n < 1 then
         0
     else
-        x = Vector.get(v, n %% 4) |> Option.with_default(-1)
-        y = Bytes.uint8_at(data, n %% 4) |> Option.with_default(-1)
+        x = Vector.get(v, Int.remainder(n, 4)) |> Option.with_default(-1)
+        y = Bytes.uint8_at(data, Int.remainder(n, 4)) |> Option.with_default(-1)
         down(n - 1, v, data) + x + y
     end
 end
@@ -82,7 +82,7 @@ func TestOptionFuse_ADefaultAnswersAsTheIntrinsic(t *testing.T) {
 	got := defaultBothWays(t, `import std::io
 
 fn half(n: Int) -> Result<Int, String>
-    if n % 2 == 0 then Ok(n / 2) else Err("odd")
+    if Int.remainder(n, 2) == 0 then Ok(n / 2) else Err("odd")
 end
 
 fn show(i: Int) -> String

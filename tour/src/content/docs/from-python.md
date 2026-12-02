@@ -24,7 +24,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `if xs:` on any value | `if` takes a `Bool`: `if not Iter.is_empty(xs)`, `if count > 0` |
 | `match`, which does nothing when no case matches | `case`, which must cover every value; the checker rejects one that does not |
 | `pair[0]` | `pair.first`, `pair.second`, ...: a tuple's items are read by name |
-| `1 / 2` is `0.5`; `-7 // 2` is `-4`; `-7 % 3` is `2` | `/` on two `Int`s truncates toward zero: `1 / 2` is `0` and `-7 / 2` is `-3`. Convert an operand with `Int.to_float` for a `Float` result. `%` takes the sign of its left operand, so `-7 % 3` is `-1`; `Int.floor_div` and `Int.modulo` are Python's `//` and `%`. The divisor must be a `NonZeroInt`: a literal other than 0 is one, and so is `d` after `if d == 0 then return ..`. |
+| `1 / 2` is `0.5`; `-7 // 2` is `-4`; `-7 % 3` is `2` | `/` on two `Int`s truncates toward zero: `1 / 2` is `0` and `-7 / 2` is `-3`. Convert an operand with `Int.to_float` for a `Float` result. Nomi has no `%` operator: `Int.floor_div` and `Int.modulo` are Python's `//` and `%`, so `Int.modulo(-7, 3)` is `2`, and `Int.remainder(-7, 3)` is `-1`, with the sign of its left operand. The divisor must be a `NonZeroInt`: a literal other than 0 is one, and so is `d` after `if d == 0 then return ..`. |
 | `float(n)`, `int(s)` | `Int.to_float(n)`, `String.to_int(s)`, which returns an `Option`. Nomi's `x as T` converts nothing: it only states a type the value already fits (`[] as List<String>`). |
 | `with open(path) as f:` | `defer Reader.close_quietly(r)` on the line after opening; the checker requires it for a resource |
 | `for x in xs:`, `while` | `Iter.each`, a fold, recursion, or `Iter.loop` |

@@ -208,7 +208,7 @@ impl Option<T>
     //! halved =
     //!     [4, 2, 8]
     //!     |> Iter.map(fn n ->
-    //!         if n % 2 == 0 then Option.Some(n / 2) else Option.None
+    //!         if Int.remainder(n, 2) == 0 then Option.Some(n / 2) else Option.None
     //!     end)
     //!     |> Option.collect()
     //!
@@ -242,7 +242,7 @@ impl Option<T>
     //! halves =
     //!     [4, 3, 8]
     //!     |> Iter.map(fn n ->
-    //!         if n % 2 == 0 then Option.Some(n / 2) else Option.None
+    //!         if Int.remainder(n, 2) == 0 then Option.Some(n / 2) else Option.None
     //!     end)
     //!     |> Option.values()
     //!     |> Iter.to_list()
@@ -251,7 +251,7 @@ impl Option<T>
     //!
     //! evens =
     //!     Iter.from(0)
-    //!     |> Iter.map(fn n -> if n % 2 == 0 then Option.Some(n) else Option.None)
+    //!     |> Iter.map(fn n -> if Int.remainder(n, 2) == 0 then Option.Some(n) else Option.None)
     //!     |> Option.values()
     //!     |> Iter.take(3)
     //!     |> Iter.to_list()
@@ -275,7 +275,7 @@ impl Iter for Option<T>
     //!
     //! assert [1, 2, 3]
     //! |> Iter.flat_map(fn n ->
-    //!     if n % 2 == 1 then Option.Some(n * 10) else Option.None
+    //!     if Int.remainder(n, 2) == 1 then Option.Some(n * 10) else Option.None
     //! end)
     //! |> Iter.to_list() == [10, 30]
     //

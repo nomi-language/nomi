@@ -28,7 +28,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `:paid` | An enum variant, `.Paid`, or a string where any text will do |
 | Duck typing, `include Comparable` | An `interface`, and a type implements one by saying so: `impl Speak for Dog`, `derive Comparable for Order` |
 | `n.to_f`, `"12".to_i`, where `"x".to_i` is `0` | `Int.to_float(n)`, `String.to_int(s)`, which returns an `Option`: `None` for `"x"` |
-| `-7 / 2` is `-4`; `-7 % 3` is `2` | `/` on two `Int`s truncates toward zero, so `-7 / 2` is `-3`. `%` takes the sign of its left operand, so `-7 % 3` is `-1`. `Int.floor_div` and `Int.modulo` are Ruby's `/` and `%`. The divisor must be a `NonZeroInt`: a literal other than 0 is one, and so is `d` after `if d == 0 then return ..`. |
+| `-7 / 2` is `-4`; `-7 % 3` is `2` | `/` on two `Int`s truncates toward zero, so `-7 / 2` is `-3`. Nomi has no `%` operator: `Int.floor_div` and `Int.modulo` are Ruby's `/` and `%`, so `Int.modulo(-7, 3)` is `2`, and `Int.remainder(-7, 3)` is `-1`, with the sign of its left operand. The divisor must be a `NonZeroInt`: a literal other than 0 is one, and so is `d` after `if d == 0 then return ..`. |
 | `File.open(path) do \|f\| .. end` | `defer Reader.close_quietly(r)` on the line after opening; it runs when its block ends, and the checker requires it for a resource |
 | `Thread.new { .. }`, `thread.value` | `Task.spawn(fn -> ..)` and `Task.await(task)` inside `concurrent` ... `end`, which waits for its tasks |
 | Rails initializers in `config/initializers/` that set up shared clients | `fn boot() -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |

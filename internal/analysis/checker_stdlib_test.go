@@ -1039,7 +1039,7 @@ end
 func TestListGroupByTypeInfers(t *testing.T) {
 	_, errs := checkSourceWithStdlib(`
 fn f() -> Map<Int, List<Int>>
-    Iter.group_by([1, 2, 3], fn it -> it % 2)
+    Iter.group_by([1, 2, 3], fn it -> Int.remainder(it, 2))
 end
 `)
 	expectNoStdlibErrors(t, errs)

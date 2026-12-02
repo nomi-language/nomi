@@ -13,7 +13,7 @@ import std::duration.{Duration, PositiveDuration}
 
 subtype Digit Int when fn n -> n >= 0 and n <= 9
 
-subtype Odd Int when fn n -> n % 2 == 1
+subtype Odd Int when fn n -> Int.remainder(n, 2) == 1
 
 subtype Wide Int when fn n -> n >= 0 or n <= -10
 
@@ -101,8 +101,8 @@ func TestRanges_ProveSubtypes(t *testing.T) {
 		{"a float sum of positives", "    if x > 0.0 then pos_float(x + x) else 0"},
 		{"a quotient of a non-negative by a positive", "    if n >= 0 then nn(n / p) else 0"},
 		{"a quotient by a negative", "    if n <= 0 and b < 0 then nn(n / b) else 0"},
-		{"a remainder of a non-negative", "    if n >= 0 and b != 0 then nn(n % b) else 0"},
-		{"a remainder below a bounded divisor", "    if n >= 0 and b > 0 and b <= 10 then digit(n % b) else 0"},
+		{"a remainder of a non-negative", "    if n >= 0 and b != 0 then nn(Int.remainder(n, b)) else 0"},
+		{"a remainder below a bounded divisor", "    if n >= 0 and b > 0 and b <= 10 then digit(Int.remainder(n, b)) else 0"},
 		{"the root of a positive", "    pos(Int.sqrt(p))"},
 		{"the nanoseconds of a positive duration", "    pos(Duration.as_nanos(Duration.seconds(p)))"},
 		{"the count of a non-empty list", "    if size > 0 then pos(Iter.count(NonEmptyList.of(1, []))) else 0"},
@@ -154,14 +154,13 @@ func TestRanges_ProveNothingElse(t *testing.T) {
 		{"the smaller of one and anything", "    nz(Int.min(1, n))", "expected NonZeroInt, got Int"},
 		{"a division may be zero", "    if n > 0 then pos(n / 2) else 0", "expected PositiveInt, got NonNegativeInt"},
 		{"a division by a divisor of any sign", "    if n > 0 then nn(n / b) else 0", "expected NonNegativeInt, got Int"},
-		{"a remainder may be zero", "    if n > 0 then pos(n % 2) else 0", "expected PositiveInt, got NonNegativeInt"},
-		{"a remainder of a dividend of any sign", "    nn(n % p)", "expected NonNegativeInt, got Int"},
+		{"a remainder may be zero", "    if n > 0 then pos(Int.remainder(n, 2)) else 0", "expected PositiveInt, got NonNegativeInt"},
+		{"a remainder of a dividend of any sign", "    nn(Int.remainder(n, p))", "expected NonNegativeInt, got Int"},
 		{"a modulo by a divisor of any sign", "    if b != 0 then nn(Int.modulo(n, b)) else 0", "expected NonNegativeInt, got Int"},
 		{"a modulo by a negative", "    nn(Int.modulo(n, -3))", "expected NonNegativeInt, got Int"},
 		{"a modulo may be zero", "    pos(Int.modulo(n, p))", "expected PositiveInt, got NonNegativeInt"},
 		{"a modulo reaches below its divisor only", "    digit(Int.modulo(n, 11))", "expected Digit, got NonNegativeInt"},
 		{"a floored quotient of a dividend of any sign", "    nn(Int.floor_div(n, p))", "expected NonNegativeInt, got Int"},
-		{"a remainder function of a dividend of any sign", "    nn(Int.remainder(n, p))", "expected NonNegativeInt, got Int"},
 		{"a clamp from below zero", "    nn(Int.clamp(n, -1..=9))", "expected NonNegativeInt, got Int"},
 		{"a clamp from a start below zero", "    nn(Int.clamp(n, Range.from(-1)))", "expected NonNegativeInt, got Int"},
 		{"a clamp past a subtype's end", "    digit(Int.clamp(n, 0..=10))", "expected Digit, got NonNegativeInt"},
@@ -227,23 +226,23 @@ func itoa(n int) string {
 
 // A lambda or capture a std Iter function calls with its source's
 // elements takes their range for the parameter that receives one (spec §4
-// *Value ranges*), so `%` takes it as a divisor and a PositiveInt slot
+// *Value ranges*), so `Int.remainder` takes it as a divisor and a PositiveInt slot
 // takes it, piped or called directly.
 func TestRanges_ElementsOfASource(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
-		{"a range from one, piped", "    1..=n |> Iter.filter(fn d -> a % d == 0) |> Iter.count()"},
-		{"a range from one, called", "    Iter.filter(1..=n, fn d -> a % d == 0) |> Iter.count()"},
-		{"a capture's hole", "    1..=n |> Iter.filter(&(a % &1 == 0)) |> Iter.count()"},
+		{"a range from one, piped", "    1..=n |> Iter.filter(fn d -> Int.remainder(a, d) == 0) |> Iter.count()"},
+		{"a range from one, called", "    Iter.filter(1..=n, fn d -> Int.remainder(a, d) == 0) |> Iter.count()"},
+		{"a capture's hole", "    1..=n |> Iter.filter(&(Int.remainder(a, &1) == 0)) |> Iter.count()"},
 		{"a partial capture's slot", "    1..=n |> Iter.map(&pos(&1)) |> Iter.sum()"},
 		{"an exclusive range's end", "    Iter.map(0..8, fn i -> a >>> (7 - i)) |> Iter.sum()"},
 		{"a start from a binding", "    k = 2\n    k..n |> Iter.map(fn d -> a / d) |> Iter.sum()"},
 		{"a start the range of a parameter", "    p..=n |> Iter.map(fn d -> pos(d)) |> Iter.sum()"},
-		{"Iter.from through take_while", "    if Iter.from(2) |> Iter.take_while(fn d -> d * d <= a) |> Iter.all_match(fn d -> a % d != 0) then 1 else 0"},
+		{"Iter.from through take_while", "    if Iter.from(2) |> Iter.take_while(fn d -> d * d <= a) |> Iter.all_match(fn d -> Int.remainder(a, d) != 0) then 1 else 0"},
 		{"Range.from", "    Range.from(1) |> Iter.take(3) |> Iter.map(fn d -> a / d) |> Iter.sum()"},
 		{"Range.naturals", "    Range.naturals() |> Iter.take(3) |> Iter.map(fn i -> nn(i)) |> Iter.sum()"},
 		{"a step down", "    Range.step_by(5..=1, -1) |> Iter.map(fn d -> a / d) |> Iter.sum()"},
-		{"a list literal", "    [3, 5, 7] |> Iter.filter(fn f -> a % f == 0) |> Iter.count()"},
-		{"a list of tuples", "    [(3, 1), (5, 2)] |> Iter.map(fn (f, _) -> a % f) |> Iter.sum()"},
+		{"a list literal", "    [3, 5, 7] |> Iter.filter(fn f -> Int.remainder(a, f) == 0) |> Iter.count()"},
+		{"a list of tuples", "    [(3, 1), (5, 2)] |> Iter.map(fn (f, _) -> Int.remainder(a, f)) |> Iter.sum()"},
 		{"through filter, sort and reverse", "    1..=n |> Iter.filter(fn d -> d > 2) |> Iter.sort() |> Iter.reverse() |> Iter.map(fn d -> a / d) |> Iter.sum()"},
 		{"a mapped range", "    0..n |> Iter.map(fn i -> i + 1) |> Iter.map(fn d -> a / d) |> Iter.sum()"},
 		{"a mapped capture", "    0..n |> Iter.map(&(&1 * 2 + 1)) |> Iter.map(fn d -> a / d) |> Iter.sum()"},
@@ -267,10 +266,10 @@ func TestRanges_ElementsOfASource(t *testing.T) {
 // to a name, a map whose callback leaves early, and Iter.iterate.
 func TestRanges_ElementsProveNothingElse(t *testing.T) {
 	for _, tc := range []struct{ name, body, want string }{
-		{"a range from zero", "    0..=n |> Iter.filter(fn d -> a % d == 0) |> Iter.count()", "`%` divides by a NonZeroInt; `d` is an Int"},
-		{"a range of any start", "    b..=n |> Iter.filter(fn d -> a % d == 0) |> Iter.count()", "`%` divides by a NonZeroInt; `d` is an Int"},
+		{"a range from zero", "    0..=n |> Iter.filter(fn d -> Int.remainder(a, d) == 0) |> Iter.count()", "`Int.remainder` divides by a NonZeroInt; `d` is an Int"},
+		{"a range of any start", "    b..=n |> Iter.filter(fn d -> Int.remainder(a, d) == 0) |> Iter.count()", "`Int.remainder` divides by a NonZeroInt; `d` is an Int"},
 		{"a shift past the end", "    Iter.map(0..9, fn i -> a >>> (7 - i)) |> Iter.sum()", "`>>>` shifts by a NonNegativeInt"},
-		{"a list with a zero", "    [3, 0] |> Iter.map(fn f -> a % f) |> Iter.sum()", "`%` divides by a NonZeroInt; `f` is an Int"},
+		{"a list with a zero", "    [3, 0] |> Iter.map(fn f -> Int.remainder(a, f)) |> Iter.sum()", "`Int.remainder` divides by a NonZeroInt; `f` is an Int"},
 		{"a source bound first", "    ds = 1..=n\n    ds |> Iter.map(fn d -> a / d) |> Iter.sum()", "`/` divides by a NonZeroInt; `d` is an Int"},
 		{"a map that may reach zero", "    1..=n |> Iter.map(fn i -> i - 1) |> Iter.map(fn d -> a / d) |> Iter.sum()", "`/` divides by a NonZeroInt; `d` is an Int"},
 		{"a map that leaves early", "    1..=n |> Iter.map(fn i -> if i > 2 then return 0 else i) |> Iter.map(fn d -> a / d) |> Iter.sum()", "`/` divides by a NonZeroInt; `d` is an Int"},

@@ -102,12 +102,12 @@ func wantRecorded(t *testing.T, fa *analysis.FileAnalysis, kind string, line int
 // A pipeline whose head has no type (an owner member that does not exist)
 // reports that one error. Its stages are typed from what their callbacks
 // solve, not left as `Iter<T>` with Iter.filter's own T, whose rigid T then
-// made `x % 2` a second and third error.
+// made `x / 2` a second and third error.
 func TestExprTypes_PipeAfterUntypedHead(t *testing.T) {
 	src := `fn demo() -> Int
   n = 5
   evens = List.range(0, n)
-    |> Iter.filter(fn x -> x % 2 == 0)
+    |> Iter.filter(fn x -> x / 2 == 0)
     |> Iter.to_list()
   Iter.count(evens)
 end`
@@ -125,7 +125,7 @@ func TestExprTypes_PipeAfterRange(t *testing.T) {
 	src := `fn demo() -> Int
   n = 5
   evens = 0..n
-    |> Iter.filter(fn x -> x % 2 == 0)
+    |> Iter.filter(fn x -> x / 2 == 0)
     |> Iter.to_list()
   Iter.count(evens)
 end`

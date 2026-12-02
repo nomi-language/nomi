@@ -1,6 +1,6 @@
 //# Pictures as values. A picture is built from shapes, `circle`,
 //# `rectangle`, `line`, `polygon` and `text`, changed with pipes through
-//# `fill`, `outline`, `move`, `turn`, `size` and `fade`, and put together
+//# `fill`, `outline`, `move`, `turn`, `scale` and `fade`, and put together
 //# with `group`. Making a picture draws nothing, so a test compares
 //# pictures with `==`. `std::canvas` puts one on a screen:
 //#
@@ -13,21 +13,24 @@
 //# fn main()
 //#     picture.group([
 //#         picture.circle(60) |> picture.fill(.Yellow),
-//#         picture.text("🚀") |> picture.size(300) |> picture.move(0, 80),
+//#         picture.text("🚀") |> picture.scale(300%) |> picture.move(0, 80),
 //#     ])
 //#     |> canvas.show()
 //# end
 //# ```
 //#
-//# Every number is a whole `Int`, in the units of the stage the picture is
-//# drawn on. The point 0, 0 is the center, `x` grows to the right and `y`
-//# grows upward, as in school math. `turn` is in degrees, counterclockwise,
-//# and `size` and `fade` are in percent.
+//# Lengths and places are whole `Int`s, in the units of the stage the
+//# picture is drawn on. The point 0, 0 is the center, `x` grows to the right
+//# and `y` grows upward, as in school math. `turn` is in whole degrees,
+//# counterclockwise unless it is told `.Clockwise`. `scale` and `fade` take
+//# a `Float`, most easily written as a percent: `scale(300%)` is
+//# `scale(3.0)`, three times as big, and `fade(25%)` is `fade(0.25)`.
 //#
 //# A size of zero or less draws nothing: a circle's radius, a rectangle's
-//# width or height, and the percent `size` takes. So does a polygon of
-//# fewer than three points. An outline of zero or less thickness draws no
-//# outline. `fade` and colors are clamped into their range.
+//# width or height, and the factor `scale` takes. So do a factor that is
+//# not finite and a polygon of fewer than three points. An outline of zero
+//# or less thickness draws no outline. `fade` and colors are clamped into
+//# their range.
 //#
 //# A picture is made of shapes only. Reading or writing an image file, such
 //# as a PNG, is not this module's job.
@@ -40,6 +43,7 @@ import
     bool.Bool
     debug.Debug
     equatable.Equatable
+    float.Float
     int.Int
     iter.Iter
     lists.List
@@ -71,7 +75,7 @@ derive Debug for Color
 
 /// A picture to draw. Make one with `circle`, `rectangle`, `line`,
 /// `polygon`, `text` or `group`, and change it with `fill`, `outline`,
-/// `move`, `turn`, `size` and `fade`. Two pictures are equal when they draw
+/// `move`, `turn`, `scale` and `fade`. Two pictures are equal when they draw
 /// the same steps, so filling and then moving equals moving and then
 /// filling. Moving and then turning draws other steps than turning and then
 /// moving, so those two differ. The steps are compared as they are, so
@@ -93,8 +97,8 @@ pub opaque enum Picture
     Outline {picture: Picture, color: Color, thickness: Int}
     Move {picture: Picture, x: Int, y: Int}
     Turn {picture: Picture, degrees: Int}
-    Size {picture: Picture, percent: Int}
-    Fade {picture: Picture, percent: Int}
+    Scale {picture: Picture, factor: Float}
+    Fade {picture: Picture, amount: Float}
 end
 
 derive Debug for Picture
@@ -140,10 +144,11 @@ derive Debug for Stroke
 
 /// One step of painting a picture, for a screen that follows the steps in
 /// order. `steps` answers them for a picture, and a screen such as
-/// `std::canvas` reads nothing else. `Move`, `Turn`, `Size` and `Opacity`
+/// `std::canvas` reads nothing else. `Move`, `Turn`, `Scale` and `Opacity`
 /// change every step after them, up to the `Restore` that ends their
-/// `Save`. `Turn` is counterclockwise and `y` grows upward. `Opacity` runs
-/// from 0 to 100 and replaces the one before. A `Polygon` is the closed
+/// `Save`. `Turn` is counterclockwise and `y` grows upward. `Scale`'s
+/// factor is above zero and finite. `Opacity` runs from 0.0, unseen, to
+/// 1.0, solid, and replaces the one before. A `Polygon` is the closed
 /// shape through its points in order, and one of fewer than three points
 /// draws nothing.
 //! black = Paint{red: 0, green: 0, blue: 0}
@@ -164,8 +169,8 @@ pub enum Step
     Restore
     Move {x: Int, y: Int}
     Turn {degrees: Int}
-    Size {percent: Int}
-    Opacity {percent: Int}
+    Scale {factor: Float}
+    Opacity {amount: Float}
     Circle {radius: Int, fill: Paint, outline: Option<Stroke>}
     Rectangle {width: Int, height: Int, fill: Paint, outline: Option<Stroke>}
     Line {x: Int, y: Int, color: Paint, thickness: Int}
@@ -263,31 +268,49 @@ pub fn move(picture: Picture, x: Int, y: Int) -> Picture
     Picture.Move{picture:, x:, y:}
 end
 
-/// Turns a picture counterclockwise by `degrees` around 0, 0.
+/// The way `turn` turns a picture.
+//! assert rectangle(40, 10) |> turn(45, .Clockwise) == rectangle(40, 10) |> turn(-45)
+//
+pub enum Direction
+    Clockwise
+    Counterclockwise
+end
+
+/// Turns a picture by `degrees` around 0, 0, counterclockwise unless
+/// `direction` says `.Clockwise`.
 //! tilted = rectangle(40, 10) |> turn(45)
 //! assert [Step.Save, Step.Turn{degrees: 45}, ..] = steps(tilted)
+//! assert tilted == rectangle(40, 10) |> turn(45, .Counterclockwise)
 //
-pub fn turn(picture: Picture, degrees: Int) -> Picture
-    Picture.Turn{picture:, degrees:}
+pub fn turn(picture: Picture, degrees: Int, direction: Direction = .Counterclockwise) -> Picture
+    case direction
+        .Clockwise        -> Picture.Turn{picture:, degrees: -degrees}
+        .Counterclockwise -> Picture.Turn{picture:, degrees:}
+    end
 end
 
-/// Makes a picture bigger or smaller around 0, 0. 100 keeps its size, 200
-/// doubles it and 50 halves it.
-//! big = text("🚀") |> size(300)
-//! assert [Step.Save, Step.Size{percent: 300}, ..] = steps(big)
+/// Makes a picture bigger or smaller around 0, 0, by `factor`. `100%` keeps
+/// its size, `300%` makes it three times as big and `50%` halves it. A
+/// percent is a Float here, so `scale(300%)` is `scale(3.0)`. A factor of zero or
+/// less, or one that is not finite, draws nothing.
+//! big = text("🚀") |> scale(300%)
+//! assert [Step.Save, Step.Scale{factor: 3.0}, ..] = steps(big)
+//! assert big == text("🚀") |> scale(3.0)
 //
-pub fn size(picture: Picture, percent: Int) -> Picture
-    Picture.Size{picture:, percent:}
+pub fn scale(picture: Picture, factor: Float) -> Picture
+    Picture.Scale{picture:, factor:}
 end
 
-/// Makes a picture see-through. 0 leaves it solid, 50 is half faded and
-/// 100 hides it.
-//! ghost = text("👻") |> fade(25)
-//! assert [Step.Save, Step.Opacity{percent: 75}, ..] = steps(ghost)
-//! assert fade(ghost, 100) == empty
+/// Makes a picture see-through by `amount`. `0%` leaves it solid, `50%` is
+/// half faded and `100%` hides it; an amount below `0%` or above `100%` is
+/// taken as that end. `fade(25%)` is `fade(0.25)`.
+//! ghost = text("👻") |> fade(25%)
+//! assert [Step.Save, Step.Opacity{amount: 0.75}, ..] = steps(ghost)
+//! assert ghost == text("👻") |> fade(0.25)
+//! assert fade(ghost, 100%) == empty
 //
-pub fn fade(picture: Picture, percent: Int) -> Picture
-    Picture.Fade{picture:, percent:}
+pub fn fade(picture: Picture, amount: Float) -> Picture
+    Picture.Fade{picture:, amount:}
 end
 
 /// The steps that paint `picture`, first to last. A screen follows them
@@ -300,14 +323,14 @@ end
 //! ]
 //
 pub fn steps(picture: Picture) -> List<Step>
-    styled_steps(picture, Style{fill: black, outline: None, opacity: 100})
+    styled_steps(picture, Style{fill: black, outline: None, opacity: 1.0})
 end
 
 // What the pictures around a shape have set for it.
 struct Style
     fill:    Paint
     outline: Option<Stroke>
-    opacity: Int
+    opacity: Float
 end
 
 once black = Paint{red: 0, green: 0, blue: 0}
@@ -359,14 +382,18 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
         .Turn{picture: inner, degrees:} ->
             wrap(Step.Turn{degrees:}, styled_steps(inner, style))
 
-        .Size{picture: inner, percent:} ->
-            if percent > 0 then wrap(Step.Size{percent:}, styled_steps(inner, style)) else []
+        .Scale{picture: inner, factor:} ->
+            if factor > 0.0 and Float.is_finite(factor) then
+                wrap(Step.Scale{factor:}, styled_steps(inner, style))
+            else
+                []
+            end
 
-        .Fade{picture: inner, percent:} ->
-            opacity = style.opacity * (100 - clamp(percent, 100)) / 100
+        .Fade{picture: inner, amount:} ->
+            opacity = style.opacity * (1.0 - Float.clamp(amount, 0.0..=1.0))
 
-            if opacity > 0 then
-                wrap(Step.Opacity{percent: opacity}, styled_steps(inner, {..style, opacity:}))
+            if opacity > 0.0 then
+                wrap(Step.Opacity{amount: opacity}, styled_steps(inner, {..style, opacity:}))
             else
                 []
             end
@@ -491,8 +518,10 @@ test "a size of zero or less draws nothing"
     assert steps(circle(-5)) == []
     assert steps(rectangle(0, 5)) == []
     assert steps(rectangle(5, -1)) == []
-    assert steps(size(circle(5), 0)) == []
-    assert steps(size(circle(5), -50)) == []
+    assert steps(scale(circle(5), 0%)) == []
+    assert steps(scale(circle(5), -50%)) == []
+    assert steps(scale(circle(5), Float.positive_infinity())) == []
+    assert steps(scale(circle(5), Float.nan())) == []
     assert steps(polygon([])) == []
     assert steps(polygon([(0, 0), (5, 5)])) == []
 end
@@ -507,14 +536,14 @@ test "a polygon takes the fill, the outline and the moves of its pictures"
         |> outline(.Red)
         |> move(5, 5)
         |> turn(90)
-        |> size(50)
-        |> fade(50)
+        |> scale(50%)
+        |> fade(50%)
 
     assert steps(shape) == [
         .Save,
-        .Opacity{percent: 50},
+        .Opacity{amount: 0.5},
         .Save,
-        .Size{percent: 50},
+        .Scale{factor: 0.5},
         .Save,
         .Turn{degrees: 90},
         .Save,
@@ -538,8 +567,8 @@ test "wrappers around nothing draw nothing"
         empty
         |> move(1, 1)
         |> turn(5)
-        |> size(50)
-        |> fade(10)
+        |> scale(50%)
+        |> fade(10%)
         |> fill(.Red)
 
     assert steps(wrapped) == []
@@ -549,21 +578,21 @@ end
 test "fade and colors are clamped"
     dot = Step.Circle{radius: 1, fill: black, outline: None}
 
-    assert steps(fade(circle(1), 100)) == []
-    assert steps(fade(circle(1), 150)) == []
-    assert steps(fade(circle(1), -20)) == [.Save, .Opacity{percent: 100}, dot, .Restore]
+    assert steps(fade(circle(1), 100%)) == []
+    assert steps(fade(circle(1), 150%)) == []
+    assert steps(fade(circle(1), -20%)) == [.Save, .Opacity{amount: 1.0}, dot, .Restore]
     assert paint(.Rgb(-1, 128, 999)) == Paint{red: 0, green: 128, blue: 255}
 end
 
 test "fades inside fades multiply"
     dot = Step.Circle{radius: 1, fill: black, outline: None}
-    twice = circle(1) |> fade(50) |> fade(50)
+    twice = circle(1) |> fade(50%) |> fade(50%)
 
     assert steps(twice) == [
         .Save,
-        .Opacity{percent: 50},
+        .Opacity{amount: 0.5},
         .Save,
-        .Opacity{percent: 25},
+        .Opacity{amount: 0.25},
         dot,
         .Restore,
         .Restore,
@@ -589,8 +618,8 @@ test "pictures that draw other steps differ"
 end
 
 test "two pictures built alike are equal"
-    a = group([circle(60) |> fill(.Yellow), text("🚀") |> size(300) |> move(0, 80)])
-    b = group([circle(60) |> fill(.Yellow), text("🚀") |> size(300) |> move(0, 80)])
+    a = group([circle(60) |> fill(.Yellow), text("🚀") |> scale(300%) |> move(0, 80)])
+    b = group([circle(60) |> fill(.Yellow), text("🚀") |> scale(300%) |> move(0, 80)])
 
     assert a == b
     assert a != move(b, 1, 0)

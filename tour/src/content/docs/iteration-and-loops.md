@@ -138,7 +138,7 @@ fn main()
     evens_doubled =
         [1, 2, 3, 4, 5]
         |> Iter.map(fn x ->
-            if x % 2 != 0 then continue
+            if Int.remainder(x, 2) != 0 then continue
             x * 2
         end)
         |> Iter.to_list()

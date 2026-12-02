@@ -112,7 +112,9 @@ test "backticks render in time linear in their length"
         (
             "backtick runs of many lengths",
             fn n ->
-                Iter.map(1..n, fn k -> String.repeat("`", Int.max(0, k % 50 + 1)) + " x ")
+                Iter.map(1..n, fn k ->
+                    String.repeat("`", Int.max(0, Int.remainder(k, 50) + 1)) + " x "
+                end)
                 |> String.join("")
             end,
         ),

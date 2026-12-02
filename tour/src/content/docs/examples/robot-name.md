@@ -79,8 +79,8 @@ fn names() -> Generator<String>
     Generator.int(0..676_000)
     |> Generator.map(fn n ->
         first = Vector.get(letters, n / 26_000)!
-        second = Vector.get(letters, n / 1000 % 26)!
-        digits = Int.to_string(n % 1000) |> String.pad_start(3, "0")
+        second = Vector.get(letters, Int.remainder(n / 1000, 26))!
+        digits = Int.to_string(Int.remainder(n, 1000)) |> String.pad_start(3, "0")
         String.from_codepoints([first, second]) + digits
     end)
 end

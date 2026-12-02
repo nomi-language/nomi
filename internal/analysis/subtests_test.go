@@ -323,7 +323,7 @@ end`},
         assert k == "a" and v == 1
     end
     subtests [1, 2] |> Iter.map(fn n -> n * 2), n
-        assert n % 2 == 0
+        assert Int.remainder(n, 2) == 0
     end
 end`},
 		{"exits inside a lambda in a row", `test "t"
@@ -388,7 +388,7 @@ end`},
 		{"a row named by a pattern binding the body never reads", `test "t"
     cases = [("leap", 2000, True), ("common", 1900, False)]
     subtests cases, (description, year, expected), description
-        assert (year % 400 == 0) == expected
+        assert (Int.remainder(year, 400) == 0) == expected
     end
 end`},
 		{"a built name, and a name reading the enclosing test", `test "t"
@@ -400,10 +400,10 @@ end`},
 		{"discarded columns with and without a name", `test "t"
     cases = [("leap", 2000, True)]
     subtests cases, (_, year, expected)
-        assert (year % 400 == 0) == expected
+        assert (Int.remainder(year, 400) == 0) == expected
     end
     subtests cases, (_description, year, expected)
-        assert (year % 400 == 0) == expected
+        assert (Int.remainder(year, 400) == 0) == expected
     end
     subtests cases, (description, _, expected), description
         assert expected

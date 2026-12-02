@@ -73,7 +73,7 @@ fn chain(a: Bool, b: Bool) -> String
 end
 
 fn half(n: Int) -> Result<Int, String>
-    if n % 2 == 0 then Ok(n / 2) else Err("odd ${n}")
+    if Int.remainder(n, 2) == 0 then Ok(n / 2) else Err("odd ${n}")
 end
 
 fn halves(n: Int) -> Result<Bool, String>

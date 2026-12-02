@@ -72,8 +72,6 @@
 "<" @operator
 "!=" @operator
 "==" @operator
-(lambda_body_binary_expression "%" @operator)
-(binary_expression "%" @operator)
 "/" @operator
 "*" @operator
 "-" @operator
@@ -99,6 +97,7 @@
 ; (`Date"..."`, `Sql"..."`), colored by the general type_identifier
 ; rule — the tag resolves to the type's own symbol.
 
+(percent) @number
 (decimal) @number
 (float) @number
 (integer) @number

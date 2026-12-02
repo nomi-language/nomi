@@ -216,7 +216,7 @@ fn ch(st: Doc, l: Line, i: Int) -> Int
 end
 
 fn tab_width(column: Int) -> Int
-    4 - column % 4
+    4 - Int.remainder(column, 4)
 end
 
 /// The column the position is at, counting a tab to the next multiple of

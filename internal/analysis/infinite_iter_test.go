@@ -89,7 +89,7 @@ func TestInfiniteIter_Rejected(t *testing.T) {
 		{"sort_by", "_ = Iter.from(0) |> Iter.sort_by(fn x -> 0 - x)", "Iter.sort_by", "Iter.from"},
 		{"sort_with", "_ = Iter.from(0) |> Iter.sort_with(&Int.compare(&1, &2))", "Iter.sort_with", "Iter.from"},
 		{"partition", "_ = Iter.from(0) |> Iter.partition(fn x -> x > 1)", "Iter.partition", "Iter.from"},
-		{"group_by", "_ = Iter.from(0) |> Iter.group_by(fn x -> x % 2)", "Iter.group_by", "Iter.from"},
+		{"group_by", "_ = Iter.from(0) |> Iter.group_by(fn x -> Int.remainder(x, 2))", "Iter.group_by", "Iter.from"},
 		{"frequencies", "_ = Iter.from(0) |> Iter.frequencies()", "Iter.frequencies", "Iter.from"},
 		{"min", "_ = Iter.from(0) |> Iter.min()", "Iter.min", "Iter.from"},
 		{"max", "_ = Iter.repeat(1) |> Iter.max()", "Iter.max", "Iter.repeat"},

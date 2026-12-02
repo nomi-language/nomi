@@ -136,7 +136,7 @@ test "partition"
 end
 
 test "group_by"
-    assert hide(Iter.from(0)) |> Iter.group_by(fn x -> x % 2) == {}
+    assert hide(Iter.from(0)) |> Iter.group_by(fn x -> Int.remainder(x, 2)) == {}
 end
 
 test "reverse"

@@ -68,7 +68,7 @@ fn main()
   io.inspect(1..=3 |> Iter.to_vector())
   io.inspect(String.to_bytes("ab") |> Iter.to_vector() |> Vector.length())
   io.inspect(Countdown{from: 2} |> Iter.to_vector())
-  io.inspect(Iter.from(1) |> Iter.filter(fn x -> x % 2 == 0) |> Iter.map(fn x -> x * 10) |> Iter.take(2) |> Iter.to_vector())
+  io.inspect(Iter.from(1) |> Iter.filter(fn x -> Int.remainder(x, 2) == 0) |> Iter.map(fn x -> x * 10) |> Iter.take(2) |> Iter.to_vector())
   empty: List<Int> = []
   io.inspect(Iter.to_vector(empty))
   io.inspect(collect(1..3))
@@ -115,7 +115,7 @@ fn main()
   io.print("héllo" |> Iter.map(String.uppercase) |> String.join())
   io.print(1..=3 |> Iter.map(Int.to_string) |> String.join("-"))
   io.print(Countdown{from: 3} |> Iter.map(Int.to_string) |> String.join(","))
-  io.print(Iter.from(1) |> Iter.filter(fn x -> x % 2 == 0) |> Iter.map(Int.to_string) |> Iter.take(3) |> String.join(" "))
+  io.print(Iter.from(1) |> Iter.filter(fn x -> Int.remainder(x, 2) == 0) |> Iter.map(Int.to_string) |> Iter.take(3) |> String.join(" "))
   io.print({"k" => 1} |> Iter.map(fn (k, v) -> k + "=" + Int.to_string(v)) |> String.join("&"))
   io.print(joined(["p", "q"]))
   io.print(joined(Set["r"]))
@@ -173,7 +173,7 @@ const irLoopShapesSource = `test "a state tuple advances through an if tail"
   (_, steps) = Iter.loop((27, 0), fn state ->
     (n, count) = state
     if n == 1 then break state
-    if n % 2 == 0 then
+    if Int.remainder(n, 2) == 0 then
       (n / 2, count + 1)
     else
       (n * 3 + 1, count + 1)
@@ -185,7 +185,7 @@ end
 
 test "return is the next state and an if-else tail guards"
   a = Iter.loop(1, fn n ->
-    if n % 3 == 0 then break n
+    if Int.remainder(n, 3) == 0 then break n
     return n + 1
   end)
   b = Iter.loop(5, fn n -> if n == 0 then break n else n - 1)

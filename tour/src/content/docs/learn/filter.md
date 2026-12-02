@@ -34,7 +34,8 @@ gave back.
 each of those by itself. Right now it gives back the list unchanged.
 
 A number is odd when dividing it by 2 leaves something over, so when
-`n % 2 != 0`, with `%` from the lesson on names.
+`Int.remainder(n, 2) != 0`, with `Int.remainder` from the lesson on
+names.
 
 ```nomi-run lesson
 fn odd_squares(numbers: List<Int>) -> List<Int>
@@ -63,7 +64,7 @@ Iter.map with one that multiplies n by itself, then Iter.to_list().
 ```nomi-solution
 fn odd_squares(numbers: List<Int>) -> List<Int>
     numbers
-    |> Iter.filter(fn n -> n % 2 != 0)
+    |> Iter.filter(fn n -> Int.remainder(n, 2) != 0)
     |> Iter.map(fn n -> n * n)
     |> Iter.to_list()
 end

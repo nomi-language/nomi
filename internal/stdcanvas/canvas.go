@@ -3,6 +3,7 @@ package stdcanvas
 import (
 	"context"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -110,7 +111,7 @@ const (
 	OpRestore
 	OpMove
 	OpTurn
-	OpSize
+	OpScale
 	OpOpacity
 	OpCircle
 	OpRectangle
@@ -121,7 +122,7 @@ const (
 
 // opNames is each Op's variant name, by code. A code past it names no step.
 var opNames = [...]string{
-	OpSave: "Save", OpRestore: "Restore", OpMove: "Move", OpTurn: "Turn", OpSize: "Size",
+	OpSave: "Save", OpRestore: "Restore", OpMove: "Move", OpTurn: "Turn", OpScale: "Scale",
 	OpOpacity: "Opacity", OpCircle: "Circle", OpRectangle: "Rectangle", OpLine: "Line", OpText: "Text",
 	OpPolygon: "Polygon",
 }
@@ -140,8 +141,10 @@ type Step struct {
 	// X and Y are Move's offset and Line's end.
 	X, Y    int64
 	Degrees int64
-	// Percent is Size's and Opacity's.
-	Percent       int64
+	// Factor is Scale's.
+	Factor float64
+	// Amount is Opacity's, 0 for unseen to 1 for solid.
+	Amount        float64
 	Radius        int64
 	Width, Height int64
 	// Fill is Circle's, Rectangle's, Text's and Polygon's fill, and Color
@@ -220,8 +223,8 @@ func (r *reader) outline() *Stroke {
 }
 
 // step reads one step: its code, then its fields (fields), as
-// std/canvas.nomi's `step_codes` writes them. A Text step's words come
-// from the frame's words.
+// std/canvas.nomi's `step_codes` writes them. A Float field crosses as its
+// IEEE 754 bits. A Text step's words come from the frame's words.
 func (r *reader) step() (Step, error) {
 	s := Step{Op: Op(r.num())}
 	if !s.Op.known() {
@@ -231,6 +234,8 @@ func (r *reader) step() (Step, error) {
 		switch v := f.of(&s).(type) {
 		case *int64:
 			*v = r.num()
+		case *float64:
+			*v = math.Float64frombits(uint64(r.num()))
 		case *Paint:
 			*v = r.paint()
 		case **Stroke:
@@ -254,15 +259,15 @@ func (r *reader) step() (Step, error) {
 	return s, r.err
 }
 
-// A field is one field of a `Draw` variant: its name, and where a Step
-// keeps it, as an *int64, a *Paint, a **Stroke (nil for no outline), a
-// *string or a *[]Point.
+// A field is one field of a `Step` variant: its name, and where a Step
+// keeps it, as an *int64, a *float64, a *Paint, a **Stroke (nil for no
+// outline), a *string or a *[]Point.
 type field struct {
 	name string
 	of   func(*Step) any
 }
 
-// fields is each Op's fields, in the order std/canvas.nomi's `Draw`
+// fields is each Op's fields, in the order std::picture's `Step`
 // declares them. A frame crosses in that order (reader.step; a Text
 // step's words cross apart, in the frame's words), and a step's text form
 // names them in that order (Step.Text, ParseFrame).
@@ -271,8 +276,8 @@ var fields = [...][]field{
 	OpRestore: nil,
 	OpMove:    {{"x", func(s *Step) any { return &s.X }}, {"y", func(s *Step) any { return &s.Y }}},
 	OpTurn:    {{"degrees", func(s *Step) any { return &s.Degrees }}},
-	OpSize:    {{"percent", func(s *Step) any { return &s.Percent }}},
-	OpOpacity: {{"percent", func(s *Step) any { return &s.Percent }}},
+	OpScale:   {{"factor", func(s *Step) any { return &s.Factor }}},
+	OpOpacity: {{"amount", func(s *Step) any { return &s.Amount }}},
 	OpCircle: {
 		{"radius", func(s *Step) any { return &s.Radius }},
 		{"fill", func(s *Step) any { return &s.Fill }},
@@ -318,6 +323,8 @@ func (s Step) Text() string {
 		switch v := f.of(&s).(type) {
 		case *int64:
 			value = strconv.FormatInt(*v, 10)
+		case *float64:
+			value = rt.FormatFloat(*v)
 		case *Paint:
 			value = paintText(*v)
 		case **Stroke:
@@ -412,6 +419,8 @@ func parseStep(line string) (Step, error) {
 			switch v := f.of(&s).(type) {
 			case *int64:
 				*v = p.int()
+			case *float64:
+				*v = p.float()
 			case *Paint:
 				*v = p.paint()
 			case **Stroke:
@@ -482,6 +491,25 @@ func (p *textReader) int() int64 {
 		p.fail("want a number")
 	}
 	return n
+}
+
+// float reads a Float as Nomi writes it (rt.FormatFloat): digits with a
+// point, a minus sign before one below zero, and an exponent at the
+// extremes.
+func (p *textReader) float() float64 {
+	if p.err != nil {
+		return 0
+	}
+	start := p.at
+	for p.at < len(p.text) && strings.IndexByte("0123456789.e-+", p.text[p.at]) >= 0 {
+		p.at++
+	}
+	f, err := strconv.ParseFloat(p.text[start:p.at], 64)
+	if err != nil || !strings.Contains(p.text[start:p.at], ".") {
+		p.at = start
+		p.fail("want a Float")
+	}
+	return f
 }
 
 // paint reads a Paint as paintText writes it.

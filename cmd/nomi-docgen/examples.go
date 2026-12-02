@@ -425,8 +425,6 @@ func chaptersOf(files []exerciseFile) []chapter {
 				uses[chapterScalars] = true
 			case token.BIT_AND, token.BIT_OR, token.BIT_XOR, token.BIT_NOT, token.SHL:
 				uses[chapterScalars] = true // the bitwise operators
-			case token.PERCENT:
-				uses[chapterScalars] = true // the remainder operator
 			case token.FAT_ARROW:
 				// A map literal's or pattern's entry, `{"k" => v}`.
 				uses[chapterCollection] = true

@@ -120,14 +120,14 @@ func fillTexts(items []ast.Node) ([]string, bool) {
 // literal, so the next format would find the literal alone.
 func fillsNumber(n ast.Node) bool {
 	switch v := withoutParens(n).(type) {
-	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit:
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit:
 		return true
 	case *ast.Unary:
 		if v.Op != "-" {
 			return false
 		}
 		switch withoutParens(v.Right).(type) {
-		case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit:
+		case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit:
 			return true
 		}
 	}

@@ -82,15 +82,15 @@ func TestPipeHeadMismatch_IsReportedAtTheStage(t *testing.T) {
 				"help: a Result may be an Err; handle it before this stage: give a fallback with `|> Result.with_default(...)`, match it with `case`, or propagate it with `?` in a function that returns a Result",
 			"Int.to_string", "res"},
 		{"an Int into a Float stage",
-			"  _ = 3 |> half()\n",
+			"  _ = total([3]) |> half()\n",
 			"`half` takes a Float as its first argument, but the pipe passes an Int\n" +
 				"help: convert the Int first with `|> Int.to_float()`",
-			"half", "3"},
+			"half", "total([3])"},
 		{"an Int into a Decimal stage",
-			"  _ = 3 |> dec()\n",
+			"  _ = total([3]) |> dec()\n",
 			"`dec` takes a Decimal as its first argument, but the pipe passes an Int\n" +
 				"help: convert the Int first with `|> Int.to_decimal()`",
-			"dec", "3"},
+			"dec", "total([3])"},
 		{"a Decimal into a Float stage",
 			"  _ = 3d |> half()\n",
 			"`half` takes a Float as its first argument, but the pipe passes a Decimal\n" +

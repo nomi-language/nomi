@@ -43,12 +43,12 @@ func TestHover_GenericCallsShowTheirInstantiation(t *testing.T) {
 	}{
 		{
 			"stage after an unknown member",
-			"fn f(n: Int) -> List<Int>\n  ▮evens = List.range(0, n)\n    |> Iter.filter(fn x -> x % 2 == 0)\n    |> Iter.to_list()\n  evens\nend\n",
+			"fn f(n: Int) -> List<Int>\n  ▮evens = List.range(0, n)\n    |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)\n    |> Iter.to_list()\n  evens\nend\n",
 			"```nomi\nevens: List<Int>\n```",
 		},
 		{
 			"lambda parameter after an unknown member",
-			"fn f(n: Int) -> List<Int>\n  List.range(0, n)\n    |> Iter.filter(fn ▮x -> x % 2 == 0)\n    |> Iter.to_list()\nend\n",
+			"fn f(n: Int) -> List<Int>\n  List.range(0, n)\n    |> Iter.filter(fn ▮x -> Int.remainder(x, 2) == 0)\n    |> Iter.to_list()\nend\n",
 			"```nomi\nx: Int\n```",
 		},
 		{

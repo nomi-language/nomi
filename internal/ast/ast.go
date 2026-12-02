@@ -3,6 +3,7 @@ package ast
 import (
 	"math/big"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode"
 )
@@ -475,6 +476,13 @@ func (n *IntLit) Exact() *big.Int {
 	return big.NewInt(n.Value)
 }
 
+// Float is the literal's value as a Float, and whether that Float is the
+// value exactly: every whole number up to 2^53 is, and only some past it.
+func (n *IntLit) Float() (float64, bool) {
+	f, acc := new(big.Float).SetInt(n.Exact()).Float64()
+	return f, acc == big.Exact
+}
+
 // Decimal is the literal's value in base 10, whatever base it was written
 // in.
 func (n *IntLit) Decimal() string {
@@ -531,6 +539,50 @@ type DecimalLit struct {
 
 func (*DecimalLit) NodeType() string { return "DecimalLit" }
 func (n *DecimalLit) LineNum() int   { return n.Line }
+
+// PercentLit is a percent literal, `250%`: the number written before the
+// `%` divided by 100, exactly. It is a Decimal, and a Float where one is
+// expected (internal/analysis's number_literal.go).
+type PercentLit struct {
+	TriviaCarrier
+	SpanCarrier
+	// Lexeme is the source text with its `%` ("250%", "12.5%", "1_000%"),
+	// and a `-` in front when a pattern negates it.
+	Lexeme string
+	Line   int
+	Col    int
+}
+
+func (*PercentLit) NodeType() string { return "PercentLit" }
+func (n *PercentLit) LineNum() int   { return n.Line }
+
+// Decimal is the literal's value in base 10, with two more places than the
+// number before the `%` has, for the division by 100: `250%` is "2.50",
+// `12.5%` is "0.125" and `5%` is "0.05".
+func (n *PercentLit) Decimal() string {
+	text := strings.ReplaceAll(strings.TrimSuffix(n.Lexeme, "%"), "_", "")
+	sign := ""
+	if rest, ok := strings.CutPrefix(text, "-"); ok {
+		sign, text = "-", rest
+	}
+	whole, frac, _ := strings.Cut(text, ".")
+	digits, scale := whole+frac, len(frac)+2
+	if len(digits) <= scale {
+		digits = strings.Repeat("0", scale+1-len(digits)) + digits
+	}
+	whole = strings.TrimLeft(digits[:len(digits)-scale], "0")
+	if whole == "" {
+		whole = "0"
+	}
+	return sign + whole + "." + digits[len(digits)-scale:]
+}
+
+// Float is the literal's value as the Float nearest it, read from its
+// exact base-10 value (Decimal), so `10%` is the Float nearest 0.1.
+func (n *PercentLit) Float() float64 {
+	f, _ := strconv.ParseFloat(n.Decimal(), 64)
+	return f
+}
 
 // CodepointLit is an ASCII codepoint literal, `'a'` or `'\n'`, of type
 // `Codepoint`. Value is the codepoint (0..=0x7F); Lexeme is the body between

@@ -370,23 +370,8 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 	case *ast.SubtypeParentCheck:
 		return bl.lower(analysis.SubtypeParentChoice(bl.g.srcFA(), t))
 
-	case *ast.IntLit:
-		if bl.g.byteLiteral(t) {
-			return bl.byteLiteral(t)
-		}
-		c := ir.NewInt(bl.g.irPos(line, col), bl.f.NewTemp(), t.Value)
-		if t.Big != nil {
-			c = ir.NewBigInt(bl.g.irPos(line, col), c.Dst(), t.Big)
-		}
-		bl.b.Append(c)
-		return c.Dst(), kindInt, true, true
-
-	case *ast.FloatLit:
-		c := ir.NewFloat(bl.g.irPos(line, col), bl.f.NewTemp(), t.Value)
-		bl.b.Append(c)
-		return c.Dst(), kindFloat, true, true
-	case *ast.DecimalLit:
-		return bl.decimalLiteral(t)
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit:
+		return bl.numberLiteral(t)
 
 	case *ast.CodepointLit:
 		return bl.codepointLiteral(t)
@@ -2540,7 +2525,7 @@ func (bl *irScalarBuilder) litFor(pat ast.Node, want kind) (ir.Temp, kind, bool,
 	switch pat.(type) {
 	case *ast.IntLit, *ast.StringLit, *ast.CodepointLit:
 		return bl.lower(pat)
-	case *ast.FloatLit, *ast.DecimalLit:
+	case *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit:
 		// The VM compares with rt.Equal, whose structural equality is
 		// EqFloat and EqDecimal here.
 		if irLiteralCaseKind(want, bl) {

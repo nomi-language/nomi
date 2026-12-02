@@ -425,6 +425,40 @@
 // whose help writes the call through the interface
 // (unnamedImplementorInstance).
 //
+// # Number literals
+//
+// A number literal takes the number type expected where it is written
+// (spec §3 *Number literals by position*; number_literal.go): an integer
+// literal is a Byte, a Float or a Decimal where one is expected, a float
+// literal a Decimal, and a percent literal (`25%`, a Decimal with nothing
+// expected) a Float. checkNodeExpectingType hands a literal, alone or
+// negated, to checkNumberLiteral, which holds it to the type (a Byte to 0
+// to 255, a Float to whole numbers it holds exactly, a Decimal to no
+// exponent), records the type in ExprTypes on the literal and registers it
+// for hover. The positions that expect a type are the ones that already
+// call checkNodeExpecting, with four that give a type a literal can take
+// when nothing else does: the other operand of a binary operator or of an
+// operator interface's function called by name (checkLiteralOperands,
+// checkLiteralComparison, checkOperatorCallRight), a later element or
+// branch after a typed one (checkLitElem, earlierArmsExpected), a generic
+// call's argument after the arguments that solve its parameter
+// (numberLiteralsTakeExpected, deferCheckedLiterals), an item of a
+// collection literal whose expected element type still names a generic
+// callee's type parameter (subtypeOpenElem: `[(1, "a")]` where a
+// `List<(Float, T)>` is expected), and an arm pattern (checkNumberPattern). The expected type reaches each literal of
+// arithmetic written with literals alone (literalArithmetic,
+// literalExpected, checkUnary), so `7 / 2` where a Float is expected
+// divides two Floats. With nothing expected, they take the type of their
+// least flexible literal (literalForm), so `1 + 2.5` adds two Floats,
+// `1d / 3` divides two Decimals and `2 * 50%` and `19.99 * 15%` multiply
+// two Decimals, and integer literals alone stay Ints. A percent literal never becomes an Int
+// or a Byte: the mismatch its position reports carries help that names it
+// (percentHint, read by numberLiteralHint, floatLiteralHint and the pattern
+// check). A literal where a subtype is expected takes the base, and the
+// subtype's rule is checked on the literal (checkSubtypeLiteral, with the
+// literal's value from literalRange). irbuild reads the record through
+// LiteralTakesType and builds nothing again from the literal's spelling.
+//
 // # Elaboration
 //
 // The IR builder lowers what the checker decided: each expression's type,
@@ -738,6 +772,11 @@
 // and a call at the types it is checked with or at an instance's
 // (interfaceImplAt, through reachedImpl, CalleeAt and InterfaceCallee)
 // all ask interfaceUse, so `a == b` and `Equatable.equal(a, b)` agree.
+// The arithmetic and bitwise interfaces are one table (operatorInterfaces,
+// checker.go), a row each with its operator, its function and the verb its
+// errors use. Remainder's row has no operator: its function is reached
+// only by a call (`Int.remainder(a, b)`, `Remainder.remainder(a, b)`),
+// which the same call path checks, and `a % b` is a parse error.
 // A receiver variable the checker closed is its closed type there, at any
 // depth (`Option<?1>` of `Debug.inspect(None)` is Option's block). In
 // order: OperatorPerInstance where the receiver is a declared type or a
@@ -1963,9 +2002,10 @@
 // declaration bounds the parameters as a struct's does. A struct
 // subtype takes no type parameters.
 //
-// The right operand of `/`, `%`, `<<<` and `>>>` may be a subtype in an
-// impl (operandSubtypeInterfaces): std's `impl Divide<NonZeroInt, Int> for
-// Int` and `impl ShiftLeft<NonNegativeInt, Int> for Int`. The impl is
+// The right operand of `/`, `<<<` and `>>>`, and of Remainder's
+// `remainder`, may be a subtype in an impl (operandSubtypeInterfaces):
+// std's `impl Divide<NonZeroInt, Int> for Int` and `impl
+// ShiftLeft<NonNegativeInt, Int> for Int`. The impl is
 // selected by the operand's base (subtypeOperandFits), and the operand is
 // then held to the subtype by its type or its range (checkSubtypeOperand,
 // operand_subtype.go), so a checked program never divides by zero or

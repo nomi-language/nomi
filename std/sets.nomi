@@ -323,7 +323,7 @@ impl NonEmptySet<T>
     end
 
     /// Applies `f` to each element; equal results collapse to one.
-    //! assert NonEmptySet.map([1, 2, 3], fn n -> n % 2) == Set[1, 0]
+    //! assert NonEmptySet.map([1, 2, 3], fn n -> Int.remainder(n, 2)) == Set[1, 0]
     //
     pub fn map<T, U>(s: NonEmptySet<T>, f: (T) -> U) -> NonEmptySet<U>
         NonEmptySet.unchecked(
@@ -348,7 +348,7 @@ impl NonEmptySet<T>
 
     /// The elements grouped by `key_fn`, as `Iter.group_by` groups them; a
     /// NonEmptyMap, since there is at least one group.
-    //! groups = NonEmptySet.group_by([1, 2, 3], fn n -> n % 2)
+    //! groups = NonEmptySet.group_by([1, 2, 3], fn n -> Int.remainder(n, 2))
     //! assert NonEmptyMap.first_entry(groups) == (1, [1, 3])
     //
     pub fn group_by<T, K>(s: NonEmptySet<T>, key_fn: (T) -> K) -> NonEmptyMap<K, NonEmptyList<T>>

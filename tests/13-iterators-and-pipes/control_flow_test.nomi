@@ -55,7 +55,7 @@ test "map supports break and continue"
     evens_doubled =
         [1, 2, 3, 4, 5]
         |> Iter.map(fn x ->
-            if x % 2 != 0 then continue
+            if Int.remainder(x, 2) != 0 then continue
             x * 2
         end)
         |> Iter.to_list()
@@ -70,7 +70,7 @@ test "filter supports break values"
         [1, 2, 3, 4, 5, 6, 7, 8]
         |> Iter.filter(fn x ->
             if x > 5 then break
-            x % 2 == 0
+            Int.remainder(x, 2) == 0
         end)
         |> Iter.to_list()
 
@@ -78,7 +78,7 @@ test "filter supports break values"
         [1, 2, 3, 4, 5]
         |> Iter.filter(fn x ->
             if x == 3 then break True
-            x % 2 == 0
+            Int.remainder(x, 2) == 0
         end)
         |> Iter.to_list()
 
@@ -86,7 +86,7 @@ test "filter supports break values"
         [1, 2, 3, 4, 5]
         |> Iter.filter(fn x ->
             if x == 3 then break False
-            x % 2 != 0
+            Int.remainder(x, 2) != 0
         end)
         |> Iter.to_list()
 
@@ -120,7 +120,7 @@ test "each accepts break continue and return in callbacks"
     skip_even =
         [1, 2, 3, 4, 5]
         |> Iter.each(fn x ->
-            if x % 2 == 0 then
+            if Int.remainder(x, 2) == 0 then
                 continue
             end
         end)

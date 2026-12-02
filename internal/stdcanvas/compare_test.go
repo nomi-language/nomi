@@ -17,7 +17,8 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 	moved := func(x, y, inner string) string {
 		return "Save\nMove{x: " + x + ", y: " + y + "}\n" + inner + "Restore\n"
 	}
-	sized := func(p, inner string) string { return "Save\nSize{percent: " + p + "}\n" + inner + "Restore\n" }
+	scaled := func(k, inner string) string { return "Save\nScale{factor: " + k + "}\n" + inner + "Restore\n" }
+	faded := func(a, inner string) string { return "Save\nOpacity{amount: " + a + "}\n" + inner + "Restore\n" }
 	turned := func(d, inner string) string { return "Save\nTurn{degrees: " + d + "}\n" + inner + "Restore\n" }
 	polygon := func(points, fill string) string {
 		return "Polygon{points: " + points + ", fill: " + fill + ", outline: None}\n"
@@ -44,12 +45,16 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 		{"a second shape moved", circle("10") + moved("5", "5", circle("20")), circle("10") + circle("20"), false, DifferentPlace},
 		// Growing after a move doubles the distance from the middle too, so
 		// the circle is as big, and in another place.
-		{"moved, then grown", moved("50", "40", sized("200", circle("40"))), sized("200", moved("50", "40", circle("40"))), false, DifferentPlace},
+		{"moved, then grown", moved("50", "40", scaled("2.0", circle("40"))), scaled("2.0", moved("50", "40", circle("40"))), false, DifferentPlace},
 		// Drawn the same size by other steps: the steps differ, and no
 		// sentence names how.
-		{"grown to the same size", sized("200", circle("40")), circle("80"), false, ""},
+		{"grown to the same size", scaled("2.0", circle("40")), circle("80"), false, ""},
+		{"grown by a part", scaled("1.5", circle("40")), scaled("1.25", circle("40")), false, DifferentSize},
 		{"turned", "Save\nTurn{degrees: 45}\n" + rect("10", "20", black) + "Restore\n", rect("10", "20", black), false, ""},
-		{"faded", "Save\nOpacity{percent: 50}\n" + circle("10") + "Restore\n", circle("10"), false, DifferentColor},
+		{"faded", faded("0.5", circle("10")), circle("10"), false, DifferentColor},
+		// An opacity replaces the one before, so a fade inside a fade is as
+		// faded as one step to the same opacity.
+		{"faded in two steps", faded("0.25", circle("10")), faded("0.5", faded("0.25", circle("10"))), false, ""},
 		// A polygon is sized by the box around its points and placed by its
 		// first point.
 		{"the same polygon", polygon("[(0, 0), (40, 0), (0, 30)]", green), polygon("[(0, 0), (40, 0), (0, 30)]", green), true, ""},

@@ -135,13 +135,14 @@ func TestTypeDiagnostic_OrdinaryMismatchIsUnchanged(t *testing.T) {
 	assertErrorExact(t, errs, "`+` needs two values of one type, and these are Int and Point")
 }
 
-// A whole-number literal beside a Float is answered with the literal written
-// as a Float, on either side of the operator; an Int that is not a literal
-// gets no such help.
-func TestTypeDiagnostic_AnIntLiteralBesideAFloatSaysToWriteItAsOne(t *testing.T) {
+// An Int binding beside a Float is answered with an annotation for the
+// binding or the conversion, on either side of the operator; an Int that is
+// no binding gets no such help. A literal there is a Float
+// (TestNumberLiteralTakesItsTypeFromItsPosition).
+func TestTypeDiagnostic_AnIntBindingBesideAFloatSaysToAnnotateIt(t *testing.T) {
 	for _, tc := range []struct{ body, want string }{
-		{"a / 2", "write `2` as `2.0`"},
-		{"3 * a", "write `3` as `3.0`"},
+		{"i = 2\n    a / i", "annotate the binding of `i` (`i: Float = ...`)"},
+		{"i = 3\n    i * a", "annotate the binding of `i` (`i: Float = ...`)"},
 		{"a + Iter.count([1])", ""},
 	} {
 		t.Run(tc.body, func(t *testing.T) {
@@ -156,8 +157,8 @@ func TestTypeDiagnostic_AnIntLiteralBesideAFloatSaysToWriteItAsOne(t *testing.T)
 				t.Fatalf("no operand mismatch reported: %v", errs)
 			}
 			hints := strings.Join(mismatch.Hints, "\n")
-			if tc.want == "" && strings.Contains(hints, "as `") {
-				t.Fatalf("a non-literal Int is told to write a literal: %q", hints)
+			if tc.want == "" && strings.Contains(hints, "annotate") {
+				t.Fatalf("an Int that is no binding is told to annotate one: %q", hints)
 			}
 			if !strings.Contains(hints, tc.want) {
 				t.Fatalf("hints %q, want %q", hints, tc.want)
@@ -166,18 +167,15 @@ func TestTypeDiagnostic_AnIntLiteralBesideAFloatSaysToWriteItAsOne(t *testing.T)
 	}
 }
 
-// A number literal where a Decimal or a Float belongs is answered with the
-// literal written as one: beside an operand, and where a declared type, a
-// result or a parameter expects it.
-func TestTypeDiagnostic_ANumberLiteralWhereADecimalBelongsSaysToWriteOne(t *testing.T) {
+// A decimal literal where a Float is expected is answered with the literal
+// written without its `d`: as a result, a binding's value and an argument.
+// Any other number literal takes the type there
+// (TestNumberLiteralTakesItsTypeFromItsPosition).
+func TestTypeDiagnostic_ADecimalLiteralWhereAFloatBelongsSaysToDropItsD(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
-		{"fn f(a: Decimal) -> Decimal\n    a * 2\nend\n", "write `2` as `2d`, a Decimal"},
-		{"fn f(a: Decimal) -> Decimal\n    a - 1.5\nend\n", "write `1.5` as `1.5d`, a Decimal"},
-		{"fn f() -> Decimal\n    19.99\nend\n", "write `19.99d`"},
-		{"fn f() -> Decimal\n    -3\nend\n", "write `-3d`"},
-		{"fn f() -> Decimal\n    price: Decimal = 19.99\n    price\nend\n", "write `19.99d`"},
-		{"fn h(p: Decimal) -> Decimal\n    p\nend\n\nfn f() -> Decimal\n    h(1.5)\nend\n", "write `1.5d`"},
-		{"fn f() -> Float\n    3\nend\n", "write `3.0`"},
+		{"fn f() -> Float\n    2.5d\nend\n", "a literal with a `d` is always a Decimal: write `2.5` for a Float"},
+		{"fn f() -> Float\n    x: Float = 1.50d\n    x\nend\n", "write `1.50` for a Float"},
+		{"fn h(p: Float) -> Float\n    p\nend\n\nfn f() -> Float\n    h(3d)\nend\n", "write `3` for a Float"},
 	} {
 		t.Run(tc.want, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(tc.src)

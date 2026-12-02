@@ -33,7 +33,11 @@ fn build_tree_depth(state: Storage, depth: Int) -> (Tree, Storage)
 
     if depth == 1 then
         (n, random) = Random.next(state.random)
-        (Tree.Leaf(Iter.to_vector(Iter.map(1..=n % 10 + 1, fn _ -> Unit))), {..state, random:})
+
+        (
+            Tree.Leaf(Iter.to_vector(Iter.map(1..=Int.remainder(n, 10) + 1, fn _ -> Unit))),
+            {..state, random:},
+        )
     else
         (state, children) = Iter.map_reduce(1..=4, state, fn state, _ ->
             (child, state) = build_tree_depth(state, depth - 1)

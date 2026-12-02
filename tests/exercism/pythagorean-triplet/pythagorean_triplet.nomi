@@ -18,5 +18,5 @@ fn triplet(n: Int, a: Int) -> Option<(Int, Int, Int)>
     bottom = PositiveInt.try_from(2 * (n - a))!
     b = top / bottom
 
-    if top % bottom == 0 and a < b then Some((a, b, n - a - b)) else None
+    if Int.remainder(top, bottom) == 0 and a < b then Some((a, b, n - a - b)) else None
 end

@@ -26,7 +26,7 @@ test "custom iterable-backed adapters infer inline lambda parameter types"
 
     filtered_set =
         s
-        |> Iter.filter(fn x -> x % 2 == 0)
+        |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
         |> Iter.to_list()
 
     set_sum =

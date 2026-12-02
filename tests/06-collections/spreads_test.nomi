@@ -85,7 +85,7 @@ test "a bare spread stands anywhere, and a map entry after spreads updates what 
 end
 
 fn evens(xs: List<Int>) -> Iter<Int>
-    xs |> Iter.filter(fn x -> x % 2 == 0)
+    xs |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
 end
 
 test "a list spread takes any Iter of its elements: an Option, an Iter chain, a Set"

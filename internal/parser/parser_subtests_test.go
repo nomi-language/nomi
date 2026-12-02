@@ -214,12 +214,12 @@ func TestParseSubtestsStage(t *testing.T) {
 }
 
 // After a `|>`, `subtests` is the stage's keyword only when a pattern
-// follows it after a space; a call, a bare name or a remainder (`%` with no
-// map or set pattern against it) stays an ordinary stage.
+// follows it after a space; a call, a bare name or a subtraction stays an
+// ordinary stage.
 func TestParseSubtestsStageIsAContextualKeyword(t *testing.T) {
-	stmts := parse(t, "fn f()\n  x |> subtests(y)\n  x |> subtests\n  x |> subtests % 2\n  x |> subtests%2\nend")[0].(*ast.FuncDef).Body.Stmts
-	if len(stmts) != 4 {
-		t.Fatalf("%d statements, want 4", len(stmts))
+	stmts := parse(t, "fn f()\n  x |> subtests(y)\n  x |> subtests\n  x |> subtests - 2\nend")[0].(*ast.FuncDef).Body.Stmts
+	if len(stmts) != 3 {
+		t.Fatalf("%d statements, want 3", len(stmts))
 	}
 	for i, s := range stmts {
 		es, ok := s.(*ast.ExprStmt)

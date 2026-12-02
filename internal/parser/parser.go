@@ -2090,6 +2090,10 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 		if !shr && tok.Type == token.GT && p.adjacentGTs(p.pos) && p.prevLine() == tok.Line {
 			return nil, errorAt(tok.Line, tok.Col, "Nomi spells shift right `>>>`: write `a >>> n`, not `a >> n`")
 		}
+		if tok.Type == token.PERCENT && tokenEndLine(p.tokens[p.pos-1]) == tok.Line {
+			// `a % b`: the remainder operator of another language.
+			return nil, remainderError(tok)
+		}
 		if tok.Type == token.NOT && p.peekAt(1).Type == token.IN && p.prevLine() == tok.Line {
 			// `x not in xs`: Python's spelling. Nomi negates the test.
 			return nil, ParseError{Line: tok.Line, Col: tok.Col,
@@ -3139,6 +3143,19 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// preserved (a Float would lose precision).
 		return decimalLit(tok, "", tok.Line, tok.Col)
 
+	case token.PERCENT_LITERAL:
+		p.advance()
+		// An operand written right against the `%`, as in `7%3`, is the
+		// remainder operator of another language with no spaces, not a
+		// percent literal followed by a second expression.
+		if next := p.peek(); next.Line == tok.Line && next.Col == tok.Col+len(tok.Lexeme) {
+			switch next.Type {
+			case token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.IDENT, token.TYPE_IDENT, token.LPAREN:
+				return nil, remainderError(token.Token{Type: token.PERCENT, Lexeme: "%", Line: tok.Line, Col: next.Col - 1})
+			}
+		}
+		return percentLit(tok, "", tok.Line, tok.Col)
+
 	case token.CODEPOINT_LITERAL:
 		p.advance()
 		return codepointLit(tok), nil
@@ -3627,10 +3644,11 @@ func adjacent(a, b token.Token) bool {
 }
 
 // percentOpensLiteral reports whether the `%` at offset from the cursor
-// starts a hashed literal or pattern rather than standing for the remainder
-// operator: a `{`, a `[`, a type name or a `.` right after it, with no space
-// between (`{`, `[`, `Kvs{`, `.Obj{`). `a % b` and `a % {b}` are a
-// remainder.
+// starts a literal or pattern written with another language's sigil
+// (sigilError) rather than standing alone: a `{`, a `[`, a type name or a
+// `.` right after it, with no space between (`{`, `[`, `Kvs{`, `.Obj{`).
+// Any other `%` is the remainder operator another language writes
+// (remainderError).
 func (p *Parser) percentOpensLiteral(offset int) bool {
 	pct, next := p.peekAt(offset), p.peekAt(offset+1)
 	if pct.Type != token.PERCENT || !adjacent(pct, next) {
@@ -3867,7 +3885,7 @@ func canStartRangeOperand(tt token.TokenType) bool {
 // operand is a spread or an open range.
 func (p *Parser) currentValueOperandAhead() bool {
 	switch next := p.peekAt(1).Type; next {
-	case token.PLUS, token.MINUS, token.STAR, token.SLASH, token.PERCENT, token.AS:
+	case token.PLUS, token.MINUS, token.STAR, token.SLASH, token.AS:
 		return true
 	default:
 		return !canStartRangeOperand(next)
@@ -4839,7 +4857,7 @@ func (p *Parser) parseSubtestsRest(tok token.Token, rows ast.Node) (*ast.Subtest
 
 // atSubtestsStage reports whether the cursor, just after a `|>`, is at a
 // `subtests` stage: the word, then after a space a pattern on its line.
-// `x |> subtests(y)`, a bare `x |> subtests` and `x |> subtests % 2` stay
+// `x |> subtests(y)`, a bare `x |> subtests` and `x |> subtests - 2` stay
 // ordinary stages, where `subtests` is a name.
 func (p *Parser) atSubtestsStage() bool {
 	if p.atEnd() {
@@ -4857,10 +4875,6 @@ func (p *Parser) atSubtestsStage() bool {
 		return true
 	}
 	if !canStartPatternAssertion(next.Type) {
-		return false
-	}
-	if next.Type == token.PERCENT {
-		// `subtests % 2` is a remainder.
 		return false
 	}
 	return next.Type != token.MINUS
@@ -4964,7 +4978,7 @@ func (p *Parser) statementEnds() error {
 	switch next.Type {
 	case token.LBRACE, token.LBRACKET, token.LPAREN, token.HASH, token.PERCENT,
 		token.IDENT, token.TYPE_IDENT, token.SELF, token.DOT, token.UNDERSCORE, token.PLACEHOLDER, token.CAPTURE,
-		token.INT, token.FLOAT, token.DECIMAL, token.CODEPOINT_LITERAL,
+		token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL,
 		token.STRING_LITERAL, token.TRIPLE_STRING_LITERAL, token.RAW_STRING_LITERAL,
 		token.RAW_TRIPLE_STRING_LITERAL, token.STRING_START, token.TRIPLE_STRING_START:
 		// The start of an expression, which would parse as a statement of
@@ -5310,6 +5324,13 @@ func (p *Parser) parseCaseArmHead(hasValue bool) (ast.Node, ast.Node, error) {
 		case token.DECIMAL:
 			p.advance()
 			lit, e := decimalLit(tok, "", tok.Line, tok.Col)
+			if e != nil {
+				return nil, nil, e
+			}
+			pattern = lit
+		case token.PERCENT_LITERAL:
+			p.advance()
+			lit, e := percentLit(tok, "", tok.Line, tok.Col)
 			if e != nil {
 				return nil, nil, e
 			}
@@ -6362,7 +6383,7 @@ func isTurbofishCallable(left ast.Node) bool {
 func postfixBangAllowed(prev token.Token) bool {
 	switch prev.Type {
 	case token.IDENT, token.TYPE_IDENT, token.RPAREN, token.RBRACKET, token.RBRACE, token.END, token.BANG, token.QUESTION,
-		token.INT, token.FLOAT, token.DECIMAL, token.CODEPOINT_LITERAL, token.PLACEHOLDER,
+		token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL, token.PLACEHOLDER,
 		token.STRING, token.STRING_LITERAL, token.STRING_END,
 		token.TRIPLE_STRING_LITERAL, token.TRIPLE_STRING_END,
 		token.RAW_STRING_LITERAL, token.RAW_TRIPLE_STRING_LITERAL,
@@ -8515,7 +8536,7 @@ func canStartPatternAssertion(t token.TokenType) bool {
 	switch t {
 	case token.IDENT, token.UNDERSCORE, token.SELF,
 		token.LBRACKET, token.LPAREN, token.HASH, token.PERCENT, token.TYPE_IDENT, token.DOT,
-		token.INT, token.FLOAT, token.DECIMAL, token.CODEPOINT_LITERAL, token.MINUS,
+		token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL, token.MINUS,
 		token.STRING_LITERAL, token.TRIPLE_STRING_LITERAL,
 		token.RAW_STRING_LITERAL, token.RAW_TRIPLE_STRING_LITERAL:
 		return true
@@ -8525,7 +8546,7 @@ func canStartPatternAssertion(t token.TokenType) bool {
 }
 
 // parseNegativeLiteralPattern parses a negative numeric literal pattern: a
-// leading MINUS followed by an INT, FLOAT, or DECIMAL. The current token must
+// leading MINUS followed by an INT, FLOAT, DECIMAL or PERCENT_LITERAL. The current token must
 // be the MINUS. Mirrors the negation handling in struct-field patterns so a
 // leading '-' is accepted in every pattern position the grammar allows —
 // top-level case arms, tuple/list elements, and map values.
@@ -8551,6 +8572,9 @@ func (p *Parser) parseNegativeLiteralPattern() (ast.Node, error) {
 	case token.DECIMAL:
 		p.advance()
 		return decimalLit(next, "-", minusTok.Line, minusTok.Col)
+	case token.PERCENT_LITERAL:
+		p.advance()
+		return percentLit(next, "-", minusTok.Line, minusTok.Col)
 	default:
 		return nil, errorAt(minusTok.Line, minusTok.Col, "expected number after '-' in pattern")
 	}
@@ -8714,6 +8738,9 @@ func (p *Parser) parseSinglePatternInner() (ast.Node, error) {
 	case token.DECIMAL:
 		p.advance()
 		return decimalLit(tok, "", tok.Line, tok.Col)
+	case token.PERCENT_LITERAL:
+		p.advance()
+		return percentLit(tok, "", tok.Line, tok.Col)
 	case token.CODEPOINT_LITERAL:
 		p.advance()
 		return codepointLit(tok), nil
@@ -10791,6 +10818,16 @@ func decimalLit(tok token.Token, sign string, line, col int) (ast.Node, error) {
 		return nil, errorAt(tok.Line, tok.Col, "invalid decimal %q", tok.Lexeme)
 	}
 	return &ast.DecimalLit{Lexeme: sign + tok.Lexeme, Line: line, Col: col}, nil
+}
+
+// percentLit makes the literal a PERCENT_LITERAL token spells, with sign
+// ("" or "-") in front, at line and col. The number before its `%` follows
+// the Int and Float rule for `_` separators, as decimalLit's does.
+func percentLit(tok token.Token, sign string, line, col int) (ast.Node, error) {
+	if _, err := rt.ParseDecimalLexeme(strings.TrimSuffix(tok.Lexeme, "%")); err != nil {
+		return nil, errorAt(tok.Line, tok.Col, "invalid percent literal %q", tok.Lexeme)
+	}
+	return &ast.PercentLit{Lexeme: sign + tok.Lexeme, Line: line, Col: col}, nil
 }
 
 // ungroupPipeStageName is n without the parentheses around it, as a `tap`

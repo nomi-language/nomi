@@ -20,7 +20,7 @@ once numerals: List<(PositiveInt, String)> = [
 /// many times as it fits into what is left.
 pub fn roman(number: Int) -> String
     (_left, parts) = Iter.map_reduce(numerals, number, fn left, (value, symbol) ->
-        (left % value, String.repeat(symbol, NonNegativeInt.try_from(left / value)!))
+        (Int.remainder(left, value), String.repeat(symbol, NonNegativeInt.try_from(left / value)!))
     end)
 
     String.join(parts)
