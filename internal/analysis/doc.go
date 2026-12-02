@@ -448,8 +448,8 @@
 // literalExpected, checkUnary), so `7 / 2` where a Float is expected
 // divides two Floats. With nothing expected, they take the type of their
 // least flexible literal (literalForm), so `1 + 2.5` adds two Floats,
-// `1d / 3` divides two Decimals and `2 * 50%` multiplies two Decimals, and
-// integer literals alone stay Ints. A percent literal never becomes an Int
+// `1d / 3` divides two Decimals and `2 * 50%` and `19.99 * 15%` multiply
+// two Decimals, and integer literals alone stay Ints. A percent literal never becomes an Int
 // or a Byte: the mismatch its position reports carries help that names it
 // (percentHint, read by numberLiteralHint, floatLiteralHint and the pattern
 // check). A literal where a subtype is expected takes the base, and the

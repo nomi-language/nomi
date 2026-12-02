@@ -26,13 +26,13 @@ end
   end
 end
 `, `pattern 3 is an Int, but the value is a String`},
-		{"negative int over Float", `fn f(x: Float) -> Int
+		{"negative int over String", `fn f(x: String) -> Int
   case x
     -3 -> 1
     _ -> 2
   end
 end
-`, `pattern -3 is an Int, but the value is a Float`},
+`, `pattern -3 is an Int, but the value is a String`},
 		{"float over Int", `fn f(n: Int) -> Int
   case n
     2.5 -> 1

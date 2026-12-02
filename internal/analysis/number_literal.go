@@ -124,15 +124,16 @@ func literalExpected(n ast.Node, expected Type) Type {
 
 // literalForm is the type of the least flexible literal in n, an expression
 // written with literals alone (literalArithmetic): Decimal when it holds a
-// decimal literal, Float when it holds a float literal and no decimal one,
-// Decimal when it holds a percent literal and neither, and nil when every
-// literal is an integer one. The literals of an operator with nothing
-// expected of it take that type, as a literal beside a value takes the
-// value's: an integer literal beside a float, decimal or percent literal
-// becomes one's type, a float literal beside a decimal literal a Decimal and
-// a percent literal beside a float literal a Float, so `1 + 2.5` adds two
-// Floats, `1d / 3` divides two Decimals, `2 * 50%` multiplies two Decimals
-// and `2.5 * 50%` two Floats, while `7 / 2` keeps its Ints.
+// decimal or a percent literal, Float when it holds a float literal and
+// neither, and nil when every literal is an integer one. The literals of an
+// operator with nothing expected of it take that type, as a literal beside a
+// value takes the value's: an integer literal beside a float, decimal or
+// percent literal becomes one's type, and a float literal beside a decimal or
+// a percent literal a Decimal, read from its digits, so `1 + 2.5` adds two
+// Floats, `1d / 3` divides two Decimals, `2 * 50%` and `19.99 * 15%` multiply
+// two Decimals, while `7 / 2` keeps its Ints. A percent is a Float only where
+// a Float is expected of it: beside a Float value, or under a Float
+// annotation or parameter.
 func literalForm(n ast.Node) Type {
 	switch literalRank(n) {
 	case rankDecimal, rankPercent:
@@ -147,8 +148,8 @@ func literalForm(n ast.Node) Type {
 // the least flexible literal in an expression decides its type.
 const (
 	rankInt = iota
-	rankPercent
 	rankFloat
+	rankPercent
 	rankDecimal
 )
 

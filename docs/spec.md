@@ -485,13 +485,13 @@ alone keeps its own type: `2` is an `Int`, `2.5` a `Float` and `25%` a
 `Decimal`. Literals of different forms in one operation take the type of the
 least flexible of them, as a literal operand takes a value's: an integer
 literal beside a float, decimal or percent literal takes that literal's
-type, a float literal beside a decimal literal is a `Decimal`, and a percent
-literal beside a float literal is a `Float`. So `1 + 2.5` is the `Float`
+type, and a float literal beside a decimal or a percent literal is a
+`Decimal`, read from its digits. So `1 + 2.5` is the `Float`
 `3.5`, `1 == 1.0` compares two `Float`s, `1 + 1.50d` is `2.50d`, `1d / 3`
 divides two `Decimal`s, `(1 + 2) * 1.5d` is `4.5d`, `2 * 50%` is `1.00d`
-and `2.5 * 50%` is the `Float` `1.25`. Literals of one form keep it:
+and `19.99 * 15%` is `2.9985d`. Literals of one form keep it:
 `7 / 2` is the `Int` `3`. A float literal with an exponent beside a decimal
-literal is still an error, since it is never a `Decimal`.
+or a percent literal is still an error, since it is never a `Decimal`.
 
 ```nomi
 fn main()

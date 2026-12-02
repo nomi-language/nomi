@@ -71,7 +71,7 @@ fn main()
  p: PositiveFloat = 50%
  io.inspect(p)
 end
-`, "2.50d\n0.125d\n10.00d\n-0.50d\n2.00d\n0.1\n[0.1, 0.2]\nSome(0.05)\nTax{rate: 0.2, share: 0.15d}\n3.0\n0.1\n0.25\n0.25\n\"half\"\n\"minus a quarter\"\n5.0\n5.0\n2.9985d\n2.9985d\n1.00d\n1.25\n1.250d\nTrue\n0.5\n")
+`, "2.50d\n0.125d\n10.00d\n-0.50d\n2.00d\n0.1\n[0.1, 0.2]\nSome(0.05)\nTax{rate: 0.2, share: 0.15d}\n3.0\n0.1\n0.25\n0.25\n\"half\"\n\"minus a quarter\"\n5.0\n5.0\n2.9985d\n2.9985d\n1.00d\n1.250d\n1.250d\nTrue\n0.5\n")
 }
 
 // A percent literal is a constant of its type in the IR: `10%` as a Float is
