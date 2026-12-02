@@ -3145,6 +3145,15 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 
 	case token.PERCENT_LITERAL:
 		p.advance()
+		// An operand written right against the `%`, as in `7%3`, is the
+		// remainder operator of another language with no spaces, not a
+		// percent literal followed by a second expression.
+		if next := p.peek(); next.Line == tok.Line && next.Col == tok.Col+len(tok.Lexeme) {
+			switch next.Type {
+			case token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.IDENT, token.TYPE_IDENT, token.LPAREN:
+				return nil, remainderError(token.Token{Type: token.PERCENT, Lexeme: "%", Line: tok.Line, Col: next.Col - 1})
+			}
+		}
 		return percentLit(tok, "", tok.Line, tok.Col)
 
 	case token.CODEPOINT_LITERAL:
