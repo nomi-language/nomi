@@ -119,6 +119,8 @@ func numberLiteralTypes(t *testing.T, fa *analysis.FileAnalysis) map[string]anal
 			text = lit.Lexeme
 		case *ast.DecimalLit:
 			text = lit.Lexeme
+		case *ast.PercentLit:
+			text = lit.Lexeme
 		default:
 			continue
 		}

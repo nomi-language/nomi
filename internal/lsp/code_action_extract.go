@@ -100,7 +100,7 @@ func (r *refactorRequest) extractTarget() ast.Node {
 // isExpression reports whether n is a value a binding can hold.
 func isExpression(n ast.Node) bool {
 	switch n.(type) {
-	case *ast.Ident, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit,
+	case *ast.Ident, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.CodepointLit,
 		*ast.StringLit, *ast.StringInterp, *ast.TaggedString, *ast.ListLit, *ast.MapLit, *ast.TupleLit, *ast.Unary, *ast.Binary, *ast.GroupedExpr,
 		*ast.Call, *ast.FieldAccess, *ast.StructLit, *ast.RangeLit, *ast.If, *ast.Case, *ast.TryOp:
 		return true

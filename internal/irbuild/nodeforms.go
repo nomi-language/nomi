@@ -66,6 +66,7 @@ var nodeForms = map[string]nodeForm{
 	"CurrentValue":       formValue,
 	"Dbg":                formValue,
 	"DecimalLit":         formValue,
+	"PercentLit":         formValue,
 	"DotVariant":         formValue,
 	"EmbeddedFiles":      formValue,
 	"FieldAccess":        formValue,

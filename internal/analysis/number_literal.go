@@ -11,7 +11,8 @@ import (
 // A number literal takes the number type expected where it is written (the
 // spec's "Number literals by position"). An integer literal is an Int, and a
 // Byte, a Float or a Decimal where one is expected; a float literal is a
-// Float, and a Decimal where one is expected; a decimal literal is always a
+// Float, and a Decimal where one is expected; a percent literal, `250%`, is a
+// Decimal, and a Float where one is expected; a decimal literal is always a
 // Decimal. A position expects a type in an annotated binding or `once`, an
 // argument or a default, a struct field, a function's result, an element of
 // a collection or tuple literal whose type is expected, a generic
@@ -24,15 +25,20 @@ import (
 // every literal of arithmetic written with literals alone (literalArithmetic):
 // where a Float is expected, `7 / 2` divides two Floats. With nothing
 // expected, such literals take the type of the least flexible of them
-// (literalForm): `1 + 2.5` adds two Floats. Only a literal takes
-// its type from the position; a value of one number type never becomes
-// another.
+// (literalForm): `1 + 2.5` adds two Floats and `2 * 50%` multiplies two
+// Decimals. Only a literal takes its type from the position; a value of one
+// number type never becomes another, and a percent literal never becomes an
+// Int or a Byte: where one is expected, or beside one, the position's
+// mismatch carries the help that says so (percentHint).
 //
 // A literal is held to the type it takes (checkNumberLiteral): a Byte to 0
 // to 255, a Float to whole numbers it holds exactly, and a Decimal to a
 // literal with no exponent. A Decimal is built from the literal's text, so
 // its text sets its scale, as a decimal literal's does: `1.50` where a
-// Decimal is expected has scale 2. The checker records the type in
+// Decimal is expected has scale 2, and a percent literal has two more places
+// than the number before its `%`, `250%` being 2.50. As a Float a percent
+// literal is the Float nearest its exact value (ast.PercentLit's Float). The
+// checker records the type in
 // ExprTypes, on the literal itself, and internal/irbuild lowers the literal
 // at the recorded type.
 
@@ -52,14 +58,16 @@ func literalNumberType(t Type) Type {
 
 // literalTakes reports whether the number literal lit becomes a value of t,
 // a literalNumberType other than its own: an integer literal becomes any of
-// them, a float literal a Decimal, and a decimal literal, always a Decimal,
-// none.
+// them, a float literal a Decimal, a percent literal a Float, and a decimal
+// literal, always a Decimal, none.
 func literalTakes(lit ast.Node, t Type) bool {
 	switch lit.(type) {
 	case *ast.IntLit:
 		return true
 	case *ast.FloatLit:
 		return t == TypeDecimal
+	case *ast.PercentLit:
+		return t == TypeFloat
 	}
 	return false
 }
@@ -90,7 +98,7 @@ func literalInType(ty Type) bool {
 // it is expected of each literal in it.
 func literalArithmetic(n ast.Node) bool {
 	switch v := n.(type) {
-	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit:
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit:
 		return true
 	case *ast.GroupedExpr:
 		return literalArithmetic(v.Expr)
@@ -117,33 +125,50 @@ func literalExpected(n ast.Node, expected Type) Type {
 // literalForm is the type of the least flexible literal in n, an expression
 // written with literals alone (literalArithmetic): Decimal when it holds a
 // decimal literal, Float when it holds a float literal and no decimal one,
-// and nil when every literal is an integer one. The literals of an operator
-// with nothing expected of it take that type, as a literal beside a value
-// takes the value's: an integer literal beside a float or decimal literal
-// becomes one, and a float literal beside a decimal literal a Decimal, so
-// `1 + 2.5` adds two Floats and `1d / 3` divides two Decimals, while
-// `7 / 2` keeps its Ints.
+// Decimal when it holds a percent literal and neither, and nil when every
+// literal is an integer one. The literals of an operator with nothing
+// expected of it take that type, as a literal beside a value takes the
+// value's: an integer literal beside a float, decimal or percent literal
+// becomes one's type, a float literal beside a decimal literal a Decimal and
+// a percent literal beside a float literal a Float, so `1 + 2.5` adds two
+// Floats, `1d / 3` divides two Decimals, `2 * 50%` multiplies two Decimals
+// and `2.5 * 50%` two Floats, while `7 / 2` keeps its Ints.
 func literalForm(n ast.Node) Type {
-	switch v := n.(type) {
-	case *ast.FloatLit:
-		return TypeFloat
-	case *ast.DecimalLit:
+	switch literalRank(n) {
+	case rankDecimal, rankPercent:
 		return TypeDecimal
-	case *ast.GroupedExpr:
-		return literalForm(v.Expr)
-	case *ast.Unary:
-		return literalForm(v.Right)
-	case *ast.Binary:
-		left, right := literalForm(v.Left), literalForm(v.Right)
-		if left == TypeDecimal || right == TypeDecimal {
-			return TypeDecimal
-		}
-		if left != nil {
-			return left
-		}
-		return right
+	case rankFloat:
+		return TypeFloat
 	}
 	return nil
+}
+
+// The literal forms from the most flexible to the least, for literalForm:
+// the least flexible literal in an expression decides its type.
+const (
+	rankInt = iota
+	rankPercent
+	rankFloat
+	rankDecimal
+)
+
+// literalRank is the rank of the least flexible literal in n.
+func literalRank(n ast.Node) int {
+	switch v := n.(type) {
+	case *ast.PercentLit:
+		return rankPercent
+	case *ast.FloatLit:
+		return rankFloat
+	case *ast.DecimalLit:
+		return rankDecimal
+	case *ast.GroupedExpr:
+		return literalRank(v.Expr)
+	case *ast.Unary:
+		return literalRank(v.Right)
+	case *ast.Binary:
+		return max(literalRank(v.Left), literalRank(v.Right))
+	}
+	return rankInt
 }
 
 // holdsNumberLiteral reports whether n is written with number literals alone
@@ -231,6 +256,47 @@ func numberText(lit ast.Node) string {
 		return floatLiteralText(n)
 	case *ast.DecimalLit:
 		return n.Lexeme
+	case *ast.PercentLit:
+		return n.Lexeme
+	}
+	return ""
+}
+
+// percentIn is the first percent literal in n, an expression written with
+// literals alone (literalArithmetic), or nil.
+func percentIn(n ast.Node) *ast.PercentLit {
+	switch v := ungroupExpr(n).(type) {
+	case *ast.PercentLit:
+		return v
+	case *ast.Unary:
+		return percentIn(v.Right)
+	case *ast.Binary:
+		if p := percentIn(v.Left); p != nil {
+			return p
+		}
+		return percentIn(v.Right)
+	}
+	return nil
+}
+
+// percentHint is the help for an expression written with literals alone that
+// holds a percent literal, where a value of type want is expected or beside
+// one: a percent is a Decimal or a Float, so where want is an Int or a Byte
+// (a subtype at its base) the help names the literal and the conversion of
+// the Int value. Otherwise "".
+func percentHint(want Type, expr ast.Node) string {
+	if want == nil || !literalArithmetic(expr) {
+		return ""
+	}
+	lit := percentIn(expr)
+	if lit == nil {
+		return ""
+	}
+	switch resolveTypeVar(SubtypeBase(want)) {
+	case TypeInt:
+		return fmt.Sprintf("`%s` is a percent, which is a Decimal or a Float and never an Int: convert the Int value with `Int.to_decimal` or `Int.to_float`", lit.Lexeme)
+	case TypeByte:
+		return fmt.Sprintf("`%s` is a percent, which is a Decimal or a Float and never a Byte: convert the Byte value with `Byte.to_int` and then `Int.to_decimal` or `Int.to_float`", lit.Lexeme)
 	}
 	return ""
 }
@@ -307,7 +373,7 @@ func (c *checker) checkNumberPattern(lit ast.Node, own, over Type) {
 	t := literalNumberType(over)
 	if t == nil || !literalTakes(lit, t) {
 		line, col := nodeLineCol(lit)
-		c.checkLiteralPattern(numberText(lit), line, col, own, over)
+		c.checkLiteralPattern(numberText(lit), line, col, own, over, percentHint(over, lit))
 		return
 	}
 	if msg := literalMisfit(lit, t); msg != "" {
@@ -320,7 +386,7 @@ func (c *checker) checkNumberPattern(lit ast.Node, own, over Type) {
 
 // registerLiteralHover makes a hover on a number literal name the type its
 // position gave it, which the spelling does not, unless an argument's hover
-// already holds the spot.
+// already holds the spot. A percent literal's hover also gives its value.
 func (c *checker) registerLiteralHover(lit ast.Node, t Type) {
 	line, col := nodeLineCol(lit)
 	pos := Pos{Line: line, Col: col}
@@ -334,7 +400,27 @@ func (c *checker) registerLiteralHover(lit ast.Node, t Type) {
 		Pos:  pos,
 		Type: t,
 		Span: len(text),
+		Doc:  percentValueDoc(lit, t),
 	}
+}
+
+// percentValueDoc is the hover's line for a percent literal of type t, its
+// value as the program holds it: "`250%` is `2.50d`." as a Decimal and
+// "`10%` is `0.1`." as a Float, the shortest text that reads back as the
+// Float. Otherwise "".
+func percentValueDoc(lit ast.Node, t Type) string {
+	p, ok := lit.(*ast.PercentLit)
+	if !ok {
+		return ""
+	}
+	if t == TypeFloat {
+		text := strconv.FormatFloat(p.Float(), 'g', -1, 64)
+		if !strings.ContainsAny(text, ".eE") {
+			text += ".0"
+		}
+		return fmt.Sprintf("`%s` is `%s`.", p.Lexeme, text)
+	}
+	return fmt.Sprintf("`%s` is `%sd`.", p.Lexeme, p.Decimal())
 }
 
 // checkLiteralOperands checks the operands of a binary operator that is not

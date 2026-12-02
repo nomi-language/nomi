@@ -225,6 +225,7 @@ func generatedChildren(n Node, fn func(Node)) bool {
 		if n != nil {
 			childrenOfPatternDestructure(n, fn)
 		}
+	case *PercentLit:
 	case *Placeholder:
 	case *PlaceholderParam:
 	case *QualifiedType:
@@ -474,6 +475,8 @@ func absent(n Node) bool {
 	case *PatternBinding:
 		return n == nil
 	case *PatternDestructure:
+		return n == nil
+	case *PercentLit:
 		return n == nil
 	case *Placeholder:
 		return n == nil
@@ -1776,6 +1779,7 @@ var generatedTypes = []any{
 	(*OrPattern)(nil),
 	(*PatternBinding)(nil),
 	(*PatternDestructure)(nil),
+	(*PercentLit)(nil),
 	(*Placeholder)(nil),
 	(*PlaceholderParam)(nil),
 	(*QualifiedType)(nil),

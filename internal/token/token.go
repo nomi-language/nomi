@@ -19,6 +19,9 @@ const (
 	INT
 	FLOAT
 	DECIMAL
+	// PERCENT_LITERAL is a base-10 number with no exponent and a `%` right
+	// after it, `250%`: the number divided by 100. The `%` is part of it.
+	PERCENT_LITERAL
 	STRING
 
 	// Identifiers

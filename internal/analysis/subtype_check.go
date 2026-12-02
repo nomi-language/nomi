@@ -70,7 +70,7 @@ type SubtypeStep struct {
 // no `${...}` (`Duration"15m"`), whose value the compiler builds already.
 func subtypeLiteral(n ast.Node) bool {
 	switch v := ungroupExpr(n).(type) {
-	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.StringLit, *ast.CodepointLit:
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.StringLit, *ast.CodepointLit:
 		return true
 	case *ast.TaggedString:
 		for _, part := range v.Parts {
@@ -84,7 +84,7 @@ func subtypeLiteral(n ast.Node) bool {
 			return false
 		}
 		switch v.Right.(type) {
-		case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit:
+		case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit:
 			return true
 		}
 	case *ast.TypeIdent:

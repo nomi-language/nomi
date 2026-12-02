@@ -673,6 +673,7 @@
 (integer) @number
 (float) @number
 (decimal) @number
+(percent) @number
 
 ; === Catch-all patterns (lowest priority — listed last for tree-sitter) ===
 

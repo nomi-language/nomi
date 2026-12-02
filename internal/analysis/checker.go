@@ -1474,6 +1474,8 @@ func nodeLineCol(n ast.Node) (int, int) {
 		return v.Line, v.Col
 	case *ast.DecimalLit:
 		return v.Line, v.Col
+	case *ast.PercentLit:
+		return v.Line, v.Col
 	case *ast.CodepointLit:
 		return v.Line, v.Col
 	case *ast.StringLit:
@@ -5508,6 +5510,10 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 	case *ast.DecimalLit:
 		return TypeDecimal
 
+	case *ast.PercentLit:
+		c.registerLiteralHover(n, TypeDecimal)
+		return TypeDecimal
+
 	case *ast.CodepointLit:
 		c.registerCodepointHover(n)
 		return TypeCodepoint
@@ -8095,8 +8101,16 @@ func (c *checker) checkOperatorRhs(n *ast.Binary, opIface operatorInterface, rig
 // operand of another type. A literal there takes the other operand's type,
 // beside a value or another literal (number_literal.go), so the operand of
 // another type is a value: `n * x` with x an Int gets the conversion or an
-// annotation for its binding (numberValueHint). Otherwise "".
+// annotation for its binding (numberValueHint). A percent literal beside an
+// Int or a Byte is never one, and its help says so (percentHint). Otherwise
+// "".
 func floatLiteralHint(n *ast.Binary, left, right Type) string {
+	if hint := percentHint(left, n.Right); hint != "" {
+		return hint
+	}
+	if hint := percentHint(right, n.Left); hint != "" {
+		return hint
+	}
 	if hint := numberValueHint(n.Right, left, right); hint != "" {
 		return hint
 	}
@@ -8131,10 +8145,14 @@ func numberValueHint(operand ast.Node, other, have Type) string {
 // type is expected takes it (number_literal.go), so one that did not was
 // typed before the position expected anything: "write `19.99d`" or "write
 // `2.0`". A decimal literal where a Float is expected is told to drop its
-// `d`. Otherwise "".
+// `d`, and a percent literal where an Int or a Byte is expected that it is
+// never one (percentHint). Otherwise "".
 func numberLiteralHint(expected, got Type, expr ast.Node) string {
 	if expected == nil || got == nil {
 		return ""
+	}
+	if hint := percentHint(expected, expr); hint != "" {
+		return hint
 	}
 	want := resolveTypeVar(expected)
 	if lit, ok := ungroupExpr(expr).(*ast.DecimalLit); ok && TypesEqual(want, TypeFloat) {
@@ -11942,7 +11960,7 @@ func probeableValue(n ast.Node, depth int) bool {
 		return false
 	}
 	switch v := ungroupExpr(n).(type) {
-	case *ast.Ident, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.StringLit, *ast.CodepointLit, *ast.TypeIdent, *ast.DotVariant:
+	case *ast.Ident, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.StringLit, *ast.CodepointLit, *ast.TypeIdent, *ast.DotVariant:
 		return true
 	case *ast.Unary:
 		return probeableValue(v.Right, depth+1)
@@ -12862,6 +12880,8 @@ func (c *checker) registerArgSlotHint(arg ast.Node, funcNode ast.Node, paramIdx 
 	case *ast.FloatLit:
 		line, col, span = a.Line, a.Col, len(fmt.Sprintf("%g", a.Value))
 	case *ast.DecimalLit:
+		line, col, span = a.Line, a.Col, len(a.Lexeme)
+	case *ast.PercentLit:
 		line, col, span = a.Line, a.Col, len(a.Lexeme)
 	case *ast.CodepointLit:
 		line, col, span = a.Line, a.Col, len(a.Lexeme)+2 // include quotes
@@ -17683,15 +17703,17 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		c.checkOrPattern(n, valueTy)
 	case *ast.CodepointLit:
 		c.registerCodepointHover(n)
-		c.checkLiteralPattern("'"+n.Lexeme+"'", n.Line, n.Col, TypeCodepoint, expectedTy)
+		c.checkLiteralPattern("'"+n.Lexeme+"'", n.Line, n.Col, TypeCodepoint, expectedTy, "")
 	case *ast.IntLit:
 		c.checkNumberPattern(n, TypeInt, expectedTy)
 	case *ast.FloatLit:
 		c.checkNumberPattern(n, TypeFloat, expectedTy)
 	case *ast.DecimalLit:
 		c.checkNumberPattern(n, TypeDecimal, expectedTy)
+	case *ast.PercentLit:
+		c.checkNumberPattern(n, TypeDecimal, expectedTy)
 	case *ast.StringLit:
-		c.checkLiteralPattern(stringPatternText(n), n.Line, n.Col, TypeString, expectedTy)
+		c.checkLiteralPattern(stringPatternText(n), n.Line, n.Col, TypeString, expectedTy, "")
 	case *ast.Binary:
 		if n.Op != "+" {
 			c.addError(n.Line, n.Col, fmt.Sprintf("unsupported binary pattern operator %s", n.Op))
@@ -17729,7 +17751,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		if IsUnitPattern(n) {
 			// `Unit` is a constant pattern, as it is a constant expression
 			// (spec §10 *Literal patterns*): it matches the one Unit value.
-			c.checkLiteralPattern("Unit", n.Line, n.Col, TypeUnit, expectedTy)
+			c.checkLiteralPattern("Unit", n.Line, n.Col, TypeUnit, expectedTy, "")
 			return
 		}
 		if expectedTy == nil {
@@ -18359,7 +18381,7 @@ func (c *checker) checkStructPattern(n *ast.StructPattern, typeName ast.TypeExpr
 // `case n { "a" -> ... }` over an Int can never match and is an error. An
 // unsolved inference variable at the position is solved to the literal's
 // type. text is the literal as the message shows it.
-func (c *checker) checkLiteralPattern(text string, line, col int, litTy, expectedTy Type) {
+func (c *checker) checkLiteralPattern(text string, line, col int, litTy, expectedTy Type, hint string) {
 	if expectedTy == nil {
 		return
 	}
@@ -18371,8 +18393,8 @@ func (c *checker) checkLiteralPattern(text string, line, col int, litTy, expecte
 	if TypesEqual(actual, litTy) {
 		return
 	}
-	c.addError(line, col, c.typef("pattern %s is %s %s, but the value is %s %s",
-		text, ArticleFor(litTy.String()), litTy, ArticleFor(actual.String()), actual))
+	c.report(TypeError{Line: line, Col: col, Message: c.typef("pattern %s is %s %s, but the value is %s %s",
+		text, ArticleFor(litTy.String()), litTy, ArticleFor(actual.String()), actual)}.WithHint(hint))
 }
 
 // stringPatternText renders a string literal pattern for a diagnostic.
@@ -22851,6 +22873,8 @@ func slotPosition(se ast.StringExpr) (int, int) {
 		case *ast.FloatLit:
 			return v.Line, v.Col
 		case *ast.DecimalLit:
+			return v.Line, v.Col
+		case *ast.PercentLit:
 			return v.Line, v.Col
 		case *ast.CodepointLit:
 			return v.Line, v.Col

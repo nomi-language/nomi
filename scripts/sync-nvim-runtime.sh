@@ -122,6 +122,7 @@ text = must_sub(text, r'(?<="true" )@constant\.builtin(?![\w.])', "@boolean", sr
 text = must_sub(text, r'(?<="false" )@constant\.builtin(?![\w.])', "@boolean", src)
 text = must_replace(text, "(float) @number\n", "(float) @number.float\n", src, 1)
 text = must_replace(text, "(decimal) @number\n", "(decimal) @number.float\n", src, 1)
+text = must_replace(text, "(percent) @number\n", "(percent) @number.float\n", src, 1)
 text = must_replace(text, "(codepoint) @string.special\n", "(codepoint) @character\n", src, 1)
 text = must_sub(text, r"@property(?![\w.])", "@variable.member", src)
 text = must_replace(

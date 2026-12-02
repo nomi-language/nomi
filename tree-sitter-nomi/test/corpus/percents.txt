@@ -1,0 +1,89 @@
+================================================================================
+Percent literal
+================================================================================
+
+once rate = 250%
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (percent)))
+
+================================================================================
+Percent literal with a fraction and separators
+================================================================================
+
+once a = 12.5%
+once b = 1_000%
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (percent))
+  (once_binding
+    (identifier)
+    (percent)))
+
+================================================================================
+Percent literal as an operand and under a minus
+================================================================================
+
+fn f(price: Decimal) -> Decimal
+    price * 15% + -5%
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (type_identifier)))
+    (type_identifier)
+    (body
+      (binary_expression
+        (binary_expression
+          (identifier)
+          (percent))
+        (unary_expression
+          (percent))))))
+
+================================================================================
+Percent literal patterns
+================================================================================
+
+fn f(x: Float) -> Int
+    case x
+        50% -> 1
+        -25% -> 2
+        _ -> 3
+    end
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (type_identifier)))
+    (type_identifier)
+    (body
+      (case_expression
+        (identifier)
+        (case_branch
+          (percent)
+          (integer))
+        (case_branch
+          (percent)
+          (integer))
+        (case_branch
+          (integer))))))

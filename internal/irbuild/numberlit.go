@@ -24,9 +24,11 @@ func (g *gen) literalType(lit ast.Node) analysis.Type {
 
 // numberLiteral lowers a number literal at the type the checker recorded for
 // it (literalType), or at its own: an integer literal is an Int, a Byte, a
-// Float or a Decimal, a float literal a Float or a Decimal, and a decimal
-// literal a Decimal. A Decimal is built from the literal's text, so its text
-// sets its scale: `1.50` is 1.50, as `1.50d` is. The checker refuses a
+// Float or a Decimal, a float literal a Float or a Decimal, a percent literal
+// a Decimal or a Float, and a decimal literal a Decimal. A Decimal is built
+// from the literal's text, so its text sets its scale: `1.50` is 1.50, as
+// `1.50d` is, and `250%` is 2.50 (ast.PercentLit's Decimal). A percent
+// literal's Float is the one nearest its exact value. The checker refuses a
 // literal its type does not hold (a Byte past 255, a Decimal with an
 // exponent), so none reaches here; a Decimal's text that does not parse
 // declines (decimalConst).
@@ -60,10 +62,15 @@ func (bl *irScalarBuilder) numberLiteral(lit ast.Node) (ir.Temp, kind, bool, boo
 			return bl.decimalConst(pos, n.Lexeme)
 		}
 		return bl.floatConst(pos, n.Value)
+	case *ast.PercentLit:
+		if t == analysis.TypeFloat {
+			return bl.floatConst(pos, n.Float())
+		}
+		return bl.decimalConst(pos, n.Decimal())
 	case *ast.DecimalLit:
 		return bl.decimalConst(pos, n.Lexeme)
 	}
-	panic("irbuild: numberLiteral: lit is an IntLit, a FloatLit or a DecimalLit")
+	panic("irbuild: numberLiteral: lit is an IntLit, a FloatLit, a PercentLit or a DecimalLit")
 }
 
 func (bl *irScalarBuilder) floatConst(pos ir.Pos, f float64) (ir.Temp, kind, bool, bool) {

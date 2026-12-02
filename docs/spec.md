@@ -407,6 +407,37 @@ A decimal literal is an integer or a float without an exponent, followed by
 two digits, as in other number literals (`1_000.00d`); `1__0.5d` is
 `invalid decimal "1__0.5d"`. An exponent is not allowed.
 
+### Percent literals
+
+Taught in [Scalars & Strings](/scalars-and-strings/#number-literal-forms).
+
+A percent literal is a base-10 integer or a float without an exponent,
+followed at once by `%`: `250%`, `12.5%`, `1_000%`. Its value is the number
+divided by 100, exactly: `250%` is 2.5, `12.5%` is 0.125 and `5%` is 0.05.
+Its type is `Decimal`, except where a `Float` is expected (*Number literals
+by position*). As a `Decimal` its text sets its scale with two more places,
+for the division: `250%` is `2.50d` and `12.5%` is `0.125d`. As a `Float` it
+is the `Float` nearest its exact value, so `10%` is the `Float` `0.1`.
+
+```nomi
+fn main()
+    width: Float = 10.0
+    dbg 250%         // 2.50d
+    dbg 12.5%        // 0.125d
+    dbg 19.99d * 15% // 2.9985d
+    dbg width * 50%  // 5.0
+end
+```
+
+A percent literal is never an `Int` or a `Byte`, even when its value is
+whole: `n: Int = 200%` is `type mismatch: expected Int, got Decimal`, with
+help that names the literal and the conversion, `Int.to_decimal` or
+`Int.to_float`. The `%` follows the number with no space: `250 %` is the
+error for a `%` after an operand (*Literal forms*). An exponent or another
+base before the `%` is an error that says so: `1e3%` is
+`` a percent literal has no exponent: write the number in full before the `%` ``,
+and `0xFF%` is `` a percent literal is written in base 10, as in `250%` ``.
+
 ### Number literals by position
 
 Taught in [Scalars & Strings](/scalars-and-strings/#number-literal-forms).
@@ -417,6 +448,7 @@ A number literal takes the number type expected where it is written:
 |---|---|---|
 | integer (`2`, `0x81`) | `Int` | `Byte`, `Float` or `Decimal` |
 | float (`2.5`) | `Float` | `Decimal` |
+| percent (`25%`) | `Decimal` | `Float` |
 | decimal (`2.5d`) | `Decimal` | none: it is always a `Decimal` |
 
 A type is expected in:
@@ -449,15 +481,17 @@ The expected type reaches every literal of arithmetic written with
 literals alone. Where a `Float` is expected, `7 / 2` is `3.5`, a division
 of two `Float`s, and so are the literals of `(1 + 2) / 4` and `-(1 + 2)`:
 nothing is computed as an `Int` first. With nothing expected, a literal
-alone keeps its own type: `2` is an `Int` and `2.5` a `Float`. Literals of
-different forms in one operation take the type of the least flexible of
-them, as a literal operand takes a value's: an integer literal beside a
-float or decimal literal becomes one, and a float literal beside a decimal
-literal a `Decimal`. So `1 + 2.5` is the `Float` `3.5`, `1 == 1.0` compares
-two `Float`s, `1 + 1.50d` is `2.50d`, `1d / 3` divides two `Decimal`s, and
-`(1 + 2) * 1.5d` is `4.5d`. Literals of one form keep it: `7 / 2` is the
-`Int` `3`. A float literal with an exponent beside a decimal literal is
-still an error, since it is never a `Decimal`.
+alone keeps its own type: `2` is an `Int`, `2.5` a `Float` and `25%` a
+`Decimal`. Literals of different forms in one operation take the type of the
+least flexible of them, as a literal operand takes a value's: an integer
+literal beside a float, decimal or percent literal takes that literal's
+type, a float literal beside a decimal literal is a `Decimal`, and a percent
+literal beside a float literal is a `Float`. So `1 + 2.5` is the `Float`
+`3.5`, `1 == 1.0` compares two `Float`s, `1 + 1.50d` is `2.50d`, `1d / 3`
+divides two `Decimal`s, `(1 + 2) * 1.5d` is `4.5d`, `2 * 50%` is `1.00d`
+and `2.5 * 50%` is the `Float` `1.25`. Literals of one form keep it:
+`7 / 2` is the `Int` `3`. A float literal with an exponent beside a decimal
+literal is still an error, since it is never a `Decimal`.
 
 ```nomi
 fn main()
@@ -507,6 +541,11 @@ Each type holds the literal to its values:
   Decimal ``.
 - A decimal literal is never a `Float`: `2.5d` as the argument of a
   `Float` parameter is `argument 1: expected Float, got Decimal`.
+- A percent literal is never an `Int` or a `Byte`, where one is expected or
+  beside one: with `n` an `Int`, `n * 50%` is `` `*` needs two values of one
+  type, and these are Int and Decimal ``, with the help
+  `` `50%` is a percent, which is a Decimal or a Float and never an Int:
+  convert the Int value with `Int.to_decimal` or `Int.to_float` ``.
 
 Where a subtype of `Int`, `Float` or `Decimal` is expected, the literal is
 its base's and the subtype's rule is checked when the program is compiled
@@ -773,7 +812,9 @@ defaults, `Kvs{}` the empty map of a type over one.
   `` a literal or pattern naming its type is written without `#`: `Name[...]`, `Name{...}` ``
   (or `%`); each fix drops the symbol, or writes `Vector` or `Set` for it.
   After an operand, `%` is an error that names `Int.remainder`: Nomi has
-  no `%` operator (§8 *Integer division and remainder*).
+  no `%` operator (§8 *Integer division and remainder*). Written right
+  after a base-10 number, `%` ends a percent literal instead (`25%`, §3
+  *Percent literals*).
 - Types are written without a symbol, except a tuple's and an anonymous
   struct's: `Vector<T>`, `Set<T>`, `Map<K, V>`, `(Int, Int)`, `{x: Int}`. A
   `{` where a type is expected always opens an anonymous struct type.

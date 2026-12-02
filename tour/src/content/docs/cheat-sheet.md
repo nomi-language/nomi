@@ -115,11 +115,11 @@ test result: ok. 1 passed, 0 failed
   `${...}` is escaped for where it stands. A one-line fragment quotes its
   attributes with `'`, since `"` ends the literal:
   `Html"<b class='x'>${n}</b>"`. Several lines go in `Html"""..."""`.
-- A `Decimal` literal ends in `d`: `1.50d`. `+`, `-` and `*` are exact, and
-  `/` rounds to 34 significant digits, half-even, keeping an exact quotient
-  exact: `10.00d / 4d == 2.5d`. `Decimal.divide(a, b, 2, .HalfEven)` names a
-  scale. No `%`: `Int.remainder(-7, 3) == -1` (also on Float and
-  Decimal); `Int.modulo` is the floored form.
+- A `Decimal` literal ends in `d`: `1.50d`. `15%` is `0.15d`, or a Float
+  where expected. `+`, `-` and `*` are exact, and `/` rounds to 34
+  significant digits, half-even, keeping an exact quotient exact:
+  `10.00d / 4d == 2.5d`. `Decimal.divide(a, b, 2, .HalfEven)` names a
+  scale. No `%`: `Int.remainder(-7, 3) == -1`; `Int.modulo` floors.
 - A literal takes the number type its position expects: `x`'s in `x * 2`.
   A value never converts.
 - The constants are `True`, `False`, `None` and `Unit`. There is no `null`.
@@ -151,7 +151,7 @@ test "literals"
     assert {"a" => 1, "b" => 2} == {"b" => 2, "a" => 1}
     assert "${name} has ${count}" == "Ada has 2"
     assert pair.second == name
-    assert Int.to_decimal(1999) / 100 == 19.99
+    assert Int.to_decimal(1999) * 1% == 19.99
     assert Decimal.remainder(-7.5d, 2d) == -1.5d
     assert `a\n` == "a\\n"
     assert [first, ..rest] = [1, 2, 3]

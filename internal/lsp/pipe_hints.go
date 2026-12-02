@@ -291,7 +291,7 @@ func obviousHead(n ast.Node) bool {
 	switch v := n.(type) {
 	case *ast.FieldAccess:
 		return obviousHead(v.Object)
-	case *ast.Ident, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit,
+	case *ast.Ident, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit,
 		*ast.StringLit, *ast.StringInterp, *ast.CodepointLit, *ast.ListLit,
 		*ast.MapLit, *ast.TupleLit, *ast.StructLit:
 		return true

@@ -1,0 +1,13 @@
+// A percent literal reads as a number, its `%` included. The caret lines
+// below each line name the highlight of the token they point at.
+pub fn discount(price: Decimal) -> Decimal
+    price * 15% - 1_000%
+    //      ^^^ number
+    //        ^ number
+    //            ^^^^^^ number
+end
+
+pub fn half(width: Float) -> Float
+    width * 12.5%
+    //      ^^^^^ number
+end

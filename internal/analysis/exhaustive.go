@@ -274,7 +274,7 @@ func isCatchAllPattern(p ast.Node) bool {
 // fails when a key it names is absent).
 func isUnenumerableConstraint(t Type, p ast.Node) bool {
 	switch v := p.(type) {
-	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.StringLit, *ast.CodepointLit, *ast.Binary:
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.StringLit, *ast.CodepointLit, *ast.Binary:
 		return true
 	case *ast.MapPattern:
 		_, isMap := t.(*MapType)

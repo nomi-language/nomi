@@ -179,7 +179,7 @@ func (p *Parser) structFieldAt(offset int) bool {
 		return false
 	}
 	switch value.Type {
-	case token.INT, token.FLOAT, token.DECIMAL, token.STRING, token.STRING_LITERAL, token.STRING_START,
+	case token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.STRING, token.STRING_LITERAL, token.STRING_START,
 		token.LBRACKET, token.MINUS, token.CODEPOINT_LITERAL:
 		return true
 	case token.IDENT:

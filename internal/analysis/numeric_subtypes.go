@@ -96,7 +96,7 @@ func numericLiteral(n ast.Node) bool {
 		n = ungroupExpr(u.Right)
 	}
 	switch n.(type) {
-	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit:
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit:
 		return true
 	}
 	return false

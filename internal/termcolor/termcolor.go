@@ -163,7 +163,7 @@ func nomiTokenColor(tok token.Token) string {
 		token.TAGGED_TRIPLE_STRING_START, token.RAW_TAGGED_STRING_LITERAL,
 		token.RAW_TAGGED_TRIPLE_STRING_LITERAL, token.CODEPOINT_LITERAL:
 		return ansiGreen
-	case token.INT, token.FLOAT, token.DECIMAL:
+	case token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL:
 		return ansiYellow
 	case token.COMMENT, token.DOC_COMMENT:
 		return ansiDim
