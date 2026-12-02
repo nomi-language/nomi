@@ -195,7 +195,7 @@ func (c *checker) seedWantedBy(arg ast.Node, param Type, expected Type) map[*Typ
 	}
 	a := ungroupExpr(unwrapNamedArg(arg))
 	_, bare := resolveTypeVar(param).(*TypeParam_)
-	if byteLiteralsTakeExpected([]ast.Node{a}, expected) || c.subtypeLiteralsTakeExpected([]ast.Node{a}, expected) {
+	if numberLiteralsTakeExpected([]ast.Node{a}, expected) || c.subtypeLiteralsTakeExpected([]ast.Node{a}, expected) {
 		return all()
 	}
 	switch v := a.(type) {

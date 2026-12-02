@@ -73,7 +73,7 @@ func TestCheck_StructSpread_Refuses(t *testing.T) {
 			// The Int-at-a-Float row from the ordinary literal's table, in
 			// the spread spelling. Same validator, so the same verdict.
 			name: "an Int in a field declared Float",
-			body: "  w = Weight{kg: 1.0}\n  _a = {..w, kg: 1}\n",
+			body: "  w = Weight{kg: 1.0}\n  n = 1\n  _a = {..w, kg: n}\n",
 			want: "field 'kg' of Weight: expected Float, got Int",
 		},
 		{

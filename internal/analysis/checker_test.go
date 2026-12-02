@@ -294,7 +294,9 @@ func expectErrorCount(t *testing.T, errs []TypeError, substr string, want int) {
 func TestEqualityRejectsMixedNumeric(t *testing.T) {
 	// Mixing Int and Float in == is a type error, like + and <, rather than a
 	// comparison that compiles and answers false at run time.
-	_, errs := checkSource("fn main()\n  b = 1 == 1.0\nend")
+	// Two literals compare as one type (spec §3 *Number literals by
+	// position*), so the Int is a binding.
+	_, errs := checkSource("fn main()\n  i = 1\n  b = i == 1.0\nend")
 	expectError(t, errs, "equality type mismatch")
 }
 

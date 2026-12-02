@@ -942,7 +942,7 @@ The functions are for passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`
 or product takes parentheses: `byte >>> (7 - i) &&& 1`.
 
 A `Byte` constant is an integer literal where a `Byte` is expected
-(`b &&& 0x7F`, `bytes == [0x81, 0x00]`, spec §3 *Byte literals*), not
+(`b &&& 0x7F`, `bytes == [0x81, 0x00]`, spec §3 *Number literals by position*), not
 `Int.to_byte(0x7F)!`.
 
 ## Patterns and conditions

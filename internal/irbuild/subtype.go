@@ -342,7 +342,7 @@ func (g *gen) subtypeSites() []SubtypeSite {
 				unchecked("could not be built: " + why)
 			}
 		default:
-			if v, ok := subtypeLiteralValue(n); ok {
+			if v, ok := g.subtypeLiteralValue(n); ok {
 				site.Value = v
 				break
 			}
@@ -707,14 +707,22 @@ func (g *gen) programBuiltStdTryFrom(fd ast.Node) (link string, built bool) {
 
 // subtypeLiteralValue is the run-time value of a literal the checker
 // typed as a subtype: an Int, a Float, a String or a Bool, negated
-// where the source negates it.
-func subtypeLiteralValue(n ast.Node) (any, bool) {
+// where the source negates it. A number literal its position gave
+// another type (literalType), `2` as a PositiveFloat, is built by the code
+// it lowers to instead, as a Decimal is.
+func (g *gen) subtypeLiteralValue(n ast.Node) (any, bool) {
 	neg := false
-	if g, isGroup := n.(*ast.GroupedExpr); isGroup {
-		return subtypeLiteralValue(g.Expr)
+	if grouped, isGroup := n.(*ast.GroupedExpr); isGroup {
+		return g.subtypeLiteralValue(grouped.Expr)
 	}
 	if u, isUnary := n.(*ast.Unary); isUnary && u.Op == "-" {
 		neg, n = true, u.Right
+	}
+	switch n.(type) {
+	case *ast.IntLit, *ast.FloatLit:
+		if g.literalType(n) != nil {
+			return nil, false
+		}
 	}
 	switch lit := n.(type) {
 	case *ast.IntLit:

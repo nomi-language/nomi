@@ -360,8 +360,9 @@ Taught in [Scalars & Strings](/scalars-and-strings/#number-literal-forms).
 
 An integer literal is decimal, or hexadecimal, binary or octal after a `0x`,
 `0b` or `0o` prefix (either case). A `_` may stand between two digits. Its
-type is `Int`, except where a `Byte` is expected (below). It may have any
-number of digits, since an `Int` has no largest value (§4).
+type is `Int`, except where a `Byte`, a `Float` or a `Decimal` is expected
+(*Number literals by position*). It may have any number of digits, since an
+`Int` has no largest value (§4).
 
 ```nomi
 fn main()
@@ -376,60 +377,14 @@ end
 
 `1__0` and `10_` are errors (`invalid integer "1__0"`).
 
-#### Byte literals
-
-Taught in [Scalars & Strings](/scalars-and-strings/#binary-data-with-bytes).
-
-An integer literal written where a `Byte` is expected is a `Byte`. A `Byte`
-is expected in:
-
-- an annotated binding or `once`, a `Byte` parameter's argument or default,
-  a `Byte` field of a struct literal, and a function's result;
-- an element, key or value of a collection or tuple literal whose type is
-  expected, and the payload of a generic constructor whose result is
-  expected (`Some(0x81)` as an `Option<Byte>`);
-- each branch of an `if` or `case` whose value is expected, and an arm
-  pattern over a `Byte` (`0x80 -> ...`, `Some(0x80) -> ...`).
-
-With no expected type, a literal element or branch after a `Byte` one is a
-`Byte` too (`[b, 0x42]`, `if keep then b else 0x00`). In a comparison and
-in `&&&`, `|||` and `^^^`, a literal operand takes `Byte` from the other
-operand (`b == 0x80`, `bytes == [0x81, 0x00]`, `b &&& 0x7F`). A generic call
-is checked left to right, so in `Iter.map(bytes, fn b -> b &&& 0x7F)` the
-literal follows the `Byte` that `bytes` gives `b`.
-
-```nomi
-fn main()
-    bytes: List<Byte> = [0x81, 0x00, 0b0111_1111]
-    dbg tag(0x7F) // "del"
-    dbg bytes     // [129, 0, 127]
-end
-
-fn tag(b: Byte) -> String
-    case b
-        0x00 -> "nul"
-        0x7F -> "del"
-        _    -> "other"
-    end
-end
-```
-
-Only the literal itself, or the literal under a unary minus, takes its type
-from its position. `n = 0x81` is an `Int`, and an `Int` value never becomes a
-`Byte`: `b: Byte = n` is `type mismatch: expected Byte, got Int`.
-`Int.to_byte` converts one.
-
-A `Byte` literal outside 0 to 255 is an error in any spelling:
-`` `300` does not fit in a Byte (0 to 255) ``, and the same for `0x100` and
-`-1`. `-0` is `` a Byte literal has no sign: write `0` for `-0` ``.
-
 ### Floats
 
 Taught in [Scalars & Strings](/scalars-and-strings/#number-literal-forms).
 
 A float literal is digits, a `.` and digits, with an optional exponent
 (`e` or `E`, an optional sign, digits). Digits with an exponent and no `.`
-are a float too. A `_` may stand between two digits. Its type is `Float`.
+are a float too. A `_` may stand between two digits. Its type is `Float`,
+except where a `Decimal` is expected (*Number literals by position*).
 
 ```nomi
 fn main()
@@ -447,10 +402,116 @@ Both sides of the `.` need a digit: `.5` and `1.` are not float literals.
 Taught in [Scalars & Strings](/scalars-and-strings/#exact-arithmetic-with-decimal).
 
 A decimal literal is an integer or a float without an exponent, followed by
-`d` or `D`. Its type is `Decimal` (§4), and its text sets its scale: `1.50d`
-has scale 2, `1.5d` scale 1, `5d` scale 0. A `_` may stand between two
-digits, as in other number literals (`1_000.00d`); `1__0.5d` is
+`d` or `D`. Its type is always `Decimal` (§4), and its text sets its scale:
+`1.50d` has scale 2, `1.5d` scale 1, `5d` scale 0. A `_` may stand between
+two digits, as in other number literals (`1_000.00d`); `1__0.5d` is
 `invalid decimal "1__0.5d"`. An exponent is not allowed.
+
+### Number literals by position
+
+Taught in [Scalars & Strings](/scalars-and-strings/#number-literal-forms).
+
+A number literal takes the number type expected where it is written:
+
+| Literal | With nothing expected | Where one is expected |
+|---|---|---|
+| integer (`2`, `0x81`) | `Int` | `Byte`, `Float` or `Decimal` |
+| float (`2.5`) | `Float` | `Decimal` |
+| decimal (`2.5d`) | `Decimal` | none: it is always a `Decimal` |
+
+A type is expected in:
+
+- an annotated binding or `once`, a parameter's argument or default, a
+  field of a struct literal, and a function's result;
+- an element, key or value of a collection or tuple literal whose type is
+  expected, the payload of a generic constructor whose result is expected
+  (`Some(1)` as an `Option<Float>`), and a parameter an explicit type
+  argument gives a type (`same<Float>(2)`);
+- each branch of an `if` or `case` whose value is expected, and an arm
+  pattern over a value of the type (`0 -> ...` over a `Float`, `0x80 ->
+  ...` over a `Byte`, `Some(0x80) -> ...`).
+
+With no expected type, a literal element or branch after one of these
+types is that type too (`[x, 2]` with `x` a `Float`, `if keep then b else
+0x00` with `b` a `Byte`). A literal operand of an arithmetic, bitwise or
+comparison operator takes the other operand's type, on either side: with
+`n` a `Decimal`, `n * 2`, `2 * n`, `n + 0.5`, `n == 2` and `n > 0` are
+`Decimal` operations, and with `b` a `Byte`, `b &&& 0x7F` and `b == 0x80`
+are `Byte` ones. A divisor that `/` takes as a subtype is held to its rule
+when the program is compiled: `n / 4` divides by a `NonZeroDecimal`, and
+`n / 0` is an error. A generic call is checked left to right, so in
+`Iter.map(bytes, fn b -> b &&& 0x7F)` the literal follows the `Byte` that
+`bytes` gives `b`; a literal argument waits for an argument whose own type
+fixes its parameter, so `Comparable.max(n, 2)` and `Comparable.max(2, n)`
+are both `Decimal`.
+
+The expected type reaches every literal of arithmetic written with
+literals alone. Where a `Float` is expected, `7 / 2` is `3.5`, a division
+of two `Float`s, and so are the literals of `(1 + 2) / 4` and `-(1 + 2)`:
+nothing is computed as an `Int` first. With nothing expected, a literal
+alone keeps its own type: `2` is an `Int` and `2.5` a `Float`. Literals of
+different forms in one operation take the type of the least flexible of
+them, as a literal operand takes a value's: an integer literal beside a
+float or decimal literal becomes one, and a float literal beside a decimal
+literal a `Decimal`. So `1 + 2.5` is the `Float` `3.5`, `1 == 1.0` compares
+two `Float`s, `1 + 1.50d` is `2.50d`, `1d / 3` divides two `Decimal`s, and
+`(1 + 2) * 1.5d` is `4.5d`. Literals of one form keep it: `7 / 2` is the
+`Int` `3`. A float literal with an exponent beside a decimal literal is
+still an error, since it is never a `Decimal`.
+
+```nomi
+fn main()
+    price: Decimal = 19.99
+    rate: Float = 1
+    bytes: List<Byte> = [0x81, 0x00, 0b0111_1111]
+    dbg price * 3 // 59.97d
+    dbg rate / 4  // 0.25
+    dbg half()    // 3.5
+    dbg tag(0x7F) // "del"
+    dbg bytes     // [129, 0, 127]
+end
+
+fn half() -> Float
+    7 / 2
+end
+
+fn tag(b: Byte) -> String
+    case b
+        0x00 -> "nul"
+        0x7F -> "del"
+        _    -> "other"
+    end
+end
+```
+
+Only the literal itself takes its type from its position, alone, under a
+unary minus or in arithmetic of literals. `n = 2` is an `Int`, and a value
+never becomes another number type: `b: Byte = n` is `type mismatch:
+expected Byte, got Int`, and with `x = 2` and `n` a `Decimal`, `n * x` is
+`` `*` needs two values of one type, and these are Decimal and Int ``.
+`Int.to_byte`, `Int.to_float` and `Int.to_decimal` convert one.
+
+Each type holds the literal to its values:
+
+- A `Byte` literal outside 0 to 255 is an error in any spelling:
+  `` `300` does not fit in a Byte (0 to 255) ``, and the same for `0x100`
+  and `-1`. `-0` is `` a Byte literal has no sign: write `0` for `-0` ``.
+- A `Float` holds every whole number up to 2^53 and only some past it. An
+  integer literal it does not hold exactly is an error that names it:
+  `` `9007199254740993` is not a Float: a Float holds every whole number
+  up to 2^53 and only some past it, and not this one ``.
+- A `Decimal` is built from the literal's text, never through a `Float`,
+  and the text sets its scale as a decimal literal's does: `4` is scale 0,
+  `4.0` scale 1 and `1.50` scale 2. A float literal with an exponent is no
+  `Decimal`: `` `1e3` is not a Decimal: an exponent is not allowed in a
+  Decimal ``.
+- A decimal literal is never a `Float`: `2.5d` as the argument of a
+  `Float` parameter is `argument 1: expected Float, got Decimal`.
+
+Where a subtype of `Int`, `Float` or `Decimal` is expected, the literal is
+its base's and the subtype's rule is checked when the program is compiled
+(§4 *Literals, `try_from` and `unchecked`*): `p: PositiveFloat = 2` is a
+`PositiveFloat`, and `p: PositiveFloat = 0` is an error.
 
 ### String Literals
 
@@ -1067,8 +1128,8 @@ for an Int the rule refuses. There is no character type: one character of text i
 std's type for binary data. `Byte` is not a number: it has no
 arithmetic (`b + 1` is ``no impl of `Add` for `Byte` (required via add operator `+`)``),
 and `Byte.to_int` and `Int.to_byte` convert. An integer literal where a
-`Byte` is expected is a `Byte` (§3 *Byte literals*). `Bytes + Bytes`
-concatenates.
+`Byte` is expected is a `Byte` (§3 *Number literals by position*). `Bytes +
+Bytes` concatenates.
 
 ### Strings
 
@@ -4358,7 +4419,9 @@ Taught in [Scalars & Strings](/scalars-and-strings/#numbers-booleans-operators).
 No value converts to another type implicitly. `Int`, `Float` and `Decimal`
 are three types, and arithmetic needs one: `x + y` with an `Int` and a
 `Float` is the error `` `+` needs two values of one type, and these are Int
-and Float ``. Conversions are
+and Float ``. A number literal is no value of a type until its position
+gives it one: `x + 1` with `x` a `Float` adds two `Float`s (§3 *Number
+literals by position*). Conversions are
 functions: `Int.to_float(x)` is total, and `Float.to_int(y)` is an
 `Option<Int>` that truncates toward zero and is `None` for NaN and the
 infinities ([std::int](/reference/int/), [std::float](/reference/float/)).
@@ -5741,12 +5804,15 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
   division and takes the sign of the left operand (*Integer division and
   remainder*).
 
-- The numeric types never mix. `1 + 2.0`, `1 + 1.50d`, `1 < 2.0` and `1 ==
-  1.0` are compile errors (`` `+` needs two values of one type, and these
-  are Int and Float ``, `equality type mismatch: Int vs Float`, `comparison
-  type mismatch: Int vs Decimal`).
+- The numeric types never mix. With `i` an `Int` and `x` a `Float`,
+  `i + x`, `i < x` and `i == x` are compile errors (`` `+` needs two values
+  of one type, and these are Int and Float ``, `comparison type mismatch:
+  Int vs Float`, `equality type mismatch: Int vs Float`).
   Convert with `Int.to_float`, `Float.to_int`, `Int.to_decimal`,
-  `Decimal.to_float` or `Float.to_decimal`.
+  `Decimal.to_float` or `Float.to_decimal`. A literal operand takes the
+  other operand's type, or the type expected of literals alone (§3 *Number
+  literals by position*): with `x` a `Float`, `x / 2` divides two
+  `Float`s, and `1 + 2.0` adds two.
 - An operand of a subtype is its base's value, and the result is the
   base's, except that `+`, `*` and prefix `-` on the std numeric subtypes
   keep one where it provably holds: with `count` a `NonNegativeInt`,
@@ -5908,9 +5974,10 @@ enough for any amount of money and any rate applied to it.
   until a check (`if e == 0d then ...`) or a type says it is not zero.
 - `Divide.divide(a, b)` and `Decimal.divide(a, b)` are the same operation,
   and `Decimal` meets a `Divide<NonZeroDecimal, Decimal>` bound.
-- `/` takes two `Decimal`s, as `*` does: `1d / 3` is `` `/` needs two
-  values of one type, and these are Decimal and Int ``, whose help writes
-  `3d`.
+- `/` takes two `Decimal`s, as `*` does: with `n` an `Int`, `1d / n` is
+  `` `/` needs two values of one type, and these are Decimal and Int ``,
+  whose help names `Int.to_decimal`. A literal divisor is a `Decimal`:
+  `1d / 3` divides by `3d`.
 
 [std::decimal](/reference/decimal/)'s `Decimal.divide(a, b, scale, mode)`
 rounds to a scale and `RoundingMode` you name, for an answer whose digits are
@@ -6335,8 +6402,10 @@ of its own takes the implementor as its one type argument
 that may be a type parameter (`Unit.symbol<P>()` under `where P: Unit`). An
 argument in a `self` position must be the implementor the type argument
 names, and so must the left operand of an operator interface's function:
-`Add.add<Float>(1.5, 2.5)` is a Float, and `Add.add<Float>(1, 2)` is
-`argument 1: expected Float, got Int`. A pipe chains qualified calls:
+`Add.add<Float>(1.5, 2.5)` is a Float, and so is `Add.add<Float>(1, 2)`,
+whose literals take the type the type argument names (§3 *Number literals
+by position*), while with `i = 1`, `Add.add<Float>(i, 2.0)` is `argument 1:
+expected Float, got Int`. A pipe chains qualified calls:
 `x |> Shape.area() |> Display.to_string()`.
 
 ### Pipes

@@ -106,23 +106,23 @@ func TestGenericSlotConflict_MismatchIsRejectedAtTheArgument(t *testing.T) {
 		arg  string
 		want string
 	}{
-		{`x = weight((10, "x"))`, `(10`, "argument 1: expected (Float, T), got (Int, String)"},
-		{`x = nested(((10, "x"), 1))`, `((10`, "argument 1: expected ((Float, T), Int), got ((Int, String), Int)"},
-		{`x = rest([(10, "x")])`, `[`, "argument 1: expected List<(Float, T)>, got List<(Int, String)>"},
+		{`x = weight((True, "x"))`, `(True`, "argument 1: expected (Float, T), got (Bool, String)"},
+		{`x = nested(((True, "x"), 1))`, `((True`, "argument 1: expected ((Float, T), Int), got ((Bool, String), Int)"},
+		{`x = rest([(True, "x")])`, `[`, "argument 1: expected List<(Float, T)>, got List<(Bool, String)>"},
 		{`x = weights([(1.0, "x"), (2.0, 1)])`, `(2.0`, "list element type mismatch: expected (NonNegativeFloat, String), got (NonNegativeFloat, Int)"},
 		{`x = weight_vector([(1.0, "x"), (2.0, 1)])`, `(2.0`, "vector element type mismatch: expected (NonNegativeFloat, String), got (NonNegativeFloat, Int)"},
 		{`x = weight_set(Set[(1.0, "x"), (2.0, 1)])`, `(2.0`, "set element type mismatch: expected (NonNegativeFloat, String), got (NonNegativeFloat, Int)"},
 		{`x = weight_map({1.0 => "x", 2.0 => 1})`, `1}`, "map value type mismatch: expected String, got Int"},
-		{`x = result(Ok(10))`, `Ok`, "argument 1: expected Result<Float, T>, got Result<Int, _>"},
-		{`x = Generator.weighted([(10, "bad")])`, `10,`, "type mismatch: expected NonNegativeFloat, got Int"},
+		{`x = result(Ok(True))`, `True`, "argument 1: expected Float, got Bool"},
+		{`x = Generator.weighted([(True, "bad")])`, `True,`, "type mismatch: expected NonNegativeFloat, got Bool"},
 		{`x = first((Size{w: 1}, "x"))`, `(Size`, "argument 1: expected (Point, T), got (Size, String)"},
 		{`x = label((Point{x: 1}, 2))`, `(Point`, "argument 1: expected (String, T), got (Point, Int)"},
 		{`x = first((1, "x"))`, `(1`, "argument 1: expected (Point, T), got (Int, String)"},
 		{`x = weight((1.0, "x", 2))`, `(1.0`, "argument 1: expected (Float, T), got (Float, String, Int)"},
-		{`x = record({w: 10, t: 1})`, `{w`, "argument 1: expected {w: Float, t: T}, got {w: Int, t: Int}"},
-		{`x = option(Some(10), 1)`, `Some`, "argument 1: expected Option<Float>, got Option<Int>"},
-		{`x = floats([10], 1)`, `10]`, "list element type mismatch: expected Float, got Int"},
-		{`x = Generator.weighted([(1.0, "ok"), (1, "x")])`, `1, "x"`, "type mismatch: expected NonNegativeFloat, got Int"},
+		{`x = record({w: True, t: 1})`, `{w`, "argument 1: expected {w: Float, t: T}, got {w: Bool, t: Int}"},
+		{`x = option(Some(True), 1)`, `True`, "argument 1: expected Float, got Bool"},
+		{`x = floats([True], 1)`, `True]`, "list element type mismatch: expected Float, got Bool"},
+		{`x = Generator.weighted([(1.0, "ok"), (True, "x")])`, `True, "x"`, "type mismatch: expected NonNegativeFloat, got Bool"},
 	} {
 		src, line := genericSlotSource(tc.stmt)
 		_, errs := checkSourceWithStdlib(src)
