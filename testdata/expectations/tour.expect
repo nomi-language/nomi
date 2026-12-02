@@ -822,7 +822,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L115
+C book/round-and-round.md:L116
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -830,40 +830,40 @@ T
 C book/round-and-round.md:L14
 E 0
 N 0
-H ce291d09e21aff58c1dfe4a24c230a7ebe0e838f50ad58a04023a7e5b4dcb77b
-T dbg line 21: tick % 400 = 0
-T dbg line 21: tick % 400 = 1
-T dbg line 21: tick % 400 = 2
-T dbg line 21: tick % 400 = 3
-T dbg line 21: tick % 400 = 4
-T dbg line 21: tick % 400 = 5
-T dbg line 21: tick % 400 = 6
-T dbg line 21: tick % 400 = 7
-T dbg line 21: tick % 400 = 8
-T dbg line 21: tick % 400 = 9
-T dbg line 21: tick % 400 = 10
-T dbg line 21: tick % 400 = 11
-T dbg line 21: tick % 400 = 12
-T dbg line 21: tick % 400 = 13
-T dbg line 21: tick % 400 = 14
-T dbg line 21: tick % 400 = 15
-T dbg line 21: tick % 400 = 16
-T dbg line 21: tick % 400 = 17
-T dbg line 21: tick % 400 = 18
-T dbg line 21: tick % 400 = 19
-T dbg line 21: tick % 400 = 20
-T dbg line 21: tick % 400 = 21
-T dbg line 21: tick % 400 = 22
-T dbg line 21: tick % 400 = 23
-T dbg line 21: tick % 400 = 24
-T dbg line 21: tick % 400 = 25
-T dbg line 21: tick % 400 = 26
-T dbg line 21: tick % 400 = 27
-T dbg line 21: tick % 400 = 28
-T dbg line 21: tick % 400 = 29
-T dbg line 21: tick % 400 = 30
+H dc79fe938582f25a2cb8f7cd99568d298d7fa90c45ccf0eb335c748558900dd8
+T dbg line 21: Int.remainder(tick, 400) = 0
+T dbg line 21: Int.remainder(tick, 400) = 1
+T dbg line 21: Int.remainder(tick, 400) = 2
+T dbg line 21: Int.remainder(tick, 400) = 3
+T dbg line 21: Int.remainder(tick, 400) = 4
+T dbg line 21: Int.remainder(tick, 400) = 5
+T dbg line 21: Int.remainder(tick, 400) = 6
+T dbg line 21: Int.remainder(tick, 400) = 7
+T dbg line 21: Int.remainder(tick, 400) = 8
+T dbg line 21: Int.remainder(tick, 400) = 9
+T dbg line 21: Int.remainder(tick, 400) = 10
+T dbg line 21: Int.remainder(tick, 400) = 11
+T dbg line 21: Int.remainder(tick, 400) = 12
+T dbg line 21: Int.remainder(tick, 400) = 13
+T dbg line 21: Int.remainder(tick, 400) = 14
+T dbg line 21: Int.remainder(tick, 400) = 15
+T dbg line 21: Int.remainder(tick, 400) = 16
+T dbg line 21: Int.remainder(tick, 400) = 17
+T dbg line 21: Int.remainder(tick, 400) = 18
+T dbg line 21: Int.remainder(tick, 400) = 19
+T dbg line 21: Int.remainder(tick, 400) = 20
+T dbg line 21: Int.remainder(tick, 400) = 21
+T dbg line 21: Int.remainder(tick, 400) = 22
+T dbg line 21: Int.remainder(tick, 400) = 23
+T dbg line 21: Int.remainder(tick, 400) = 24
+T dbg line 21: Int.remainder(tick, 400) = 25
+T dbg line 21: Int.remainder(tick, 400) = 26
+T dbg line 21: Int.remainder(tick, 400) = 27
+T dbg line 21: Int.remainder(tick, 400) = 28
+T dbg line 21: Int.remainder(tick, 400) = 29
+T dbg line 21: Int.remainder(tick, 400) = 30
 T
-C book/round-and-round.md:L197
+C book/round-and-round.md:L199
 E 0
 N 0
 H b17b8cd2f53607c331230e63c684cff7c97bde35d068ba9fb0fc5aa5fb2b7ca4
@@ -873,12 +873,12 @@ T dbg line 4: hour(95) = 9
 T dbg line 5: hour(239) = 23
 T dbg line 6: hour(240) = 0
 T
-C book/round-and-round.md:L232
+C book/round-and-round.md:L234
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L359
+C book/round-and-round.md:L361
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -2978,7 +2978,7 @@ N 0
 H 7cc99587e9cefb6f71a939b4d290304ed2a157df9c3dc8dc897597650e55a547
 T dbg line 15: advance(Counter(10), 5) = Counter(15)
 T
-C interfaces-and-dispatch.md:L506
+C interfaces-and-dispatch.md:L508
 E 0
 N 0
 H 2de072b1856151746c6fa4ad8fe761c7a33bd239efb4d6825605f7ed69fc31dc
@@ -2986,7 +2986,7 @@ T dbg line 22: Score(2) + Score(3) = Score(5)
 T dbg line 23: Day(10) + Days(4) = Day(14)
 T dbg line 24: plus(Day(10), Days(4)) = Day(14)
 T
-C interfaces-and-dispatch.md:L595
+C interfaces-and-dispatch.md:L597
 E 0
 N 0
 H 21a4d30d1a44789ef5c7ae1f3a29aa4c38146ec8530dfcd9c9d9e1ca5f3ae4d0
@@ -2994,7 +2994,7 @@ T dbg line 7: Point{x: 1, y: 2} == Point{x: 1, y: 2} = True
 T dbg line 8: Point{x: 1, y: 2} == Point{x: 1, y: 3} = False
 T dbg line 9: {Point{x: 1, y: 2} => "home"} = {Point{x: 1, y: 2} => "home"}
 T
-C interfaces-and-dispatch.md:L626
+C interfaces-and-dispatch.md:L628
 E 0
 N 0
 H cb20291eb9f5b81aa24a01cdd8f87a1de81de4fb1729c21b0ec26f9cff69111b
@@ -3002,13 +3002,13 @@ T dbg line 9: Version{major: 1, minor: 9} < Version{major: 1, minor: 10} = True
 T dbg line 10: Version{major: 2, minor: 0} < Version{major: 1, minor: 10} = False
 T dbg line 11: Version.max(Version{major: 1, minor: 9}, Version{major: 1, minor: 10}) = Version{major: 1, minor: 10}
 T
-C interfaces-and-dispatch.md:L659
+C interfaces-and-dispatch.md:L661
 E 0
 N 0
 H f1feaa82465a86d0de7d8507de0eae8cb9fe185341895b9cf5254b4a277df66a
 T dbg line 10: sorted = [User{name: "Ann", age: 41}, User{name: "Cara", age: 35}]
 T
-C interfaces-and-dispatch.md:L690
+C interfaces-and-dispatch.md:L692
 E 0
 N 0
 H ccace190313d0ce68b2112eacea99b972c41f5ce58501190cd6b036728688438
@@ -3197,7 +3197,7 @@ N 0
 H 9e0daff0129964211741849d85732cb6e83ae96a1c958c48015de96959a68174
 T dbg line 3: if age >= 18 then "adult" else "young" = "young"
 T
-C learn/filter.md:L39
+C learn/filter.md:L40
 E 1
 N 1
 H f901f40328a477e0adaf6b966aeb8acf9477d9956908e5dc28e8fd66251c7ffc
@@ -4040,7 +4040,7 @@ T dbg line 2: average(17, 4) = Some(4)
 T dbg line 3: average(17, 0) = None
 T dbg line 4: divisors(12) = [1, 2, 3, 4, 6, 12]
 T
-C scalars-and-strings.md:L114
+C scalars-and-strings.md:L117
 E 0
 N 0
 H f84253ab089563efe3f50bb0ce6d86ca3e896b3339a155bbe27988edf9fb8a90
@@ -4049,7 +4049,7 @@ T dbg line 6: rate / 4 = 0.25
 T dbg line 7: half = 3.5
 T dbg line 8: 7 / 2 = 3
 T
-C scalars-and-strings.md:L143
+C scalars-and-strings.md:L146
 E 0
 N 0
 H f297a45ff57ac8d197ce438387073999261bfd448ff36eff942b6ef0fe6283db
@@ -4060,12 +4060,12 @@ T
 C scalars-and-strings.md:L17
 E 0
 N 0
-H 38397246e6726fabb71df6d6e92ce2abff5b68a6e0abbfab09165e9443c8db1c
+H 404931406410825ba6ede646c9efafe662c7dcbb3bc7275d7593523ac95941bb
 T dbg line 2: 42 + 8 = 50
 T dbg line 3: 10 - 3 = 7
 T dbg line 4: 2 * 21 = 42
 T dbg line 5: 7 / 2 = 3
-T dbg line 6: 7 % 2 = 1
+T dbg line 6: Int.remainder(7, 2) = 1
 T dbg line 7: -(3 + 4) = -7
 T dbg line 8: 42 > 10 = True
 T dbg line 9: True and not False = True
@@ -4073,7 +4073,7 @@ T dbg line 10: Int.pow(2, 100) = 1267650600228229401496703205376
 T dbg line 11: 0b1011 >>> 1 &&& 1 = 1
 T dbg line 12: 0b0011 ||| 0b0100 = 7
 T
-C scalars-and-strings.md:L204
+C scalars-and-strings.md:L207
 E 0
 N 0
 H 12bd532039fc4747d0e08b76d79b7f867e8f4b93beb1643ff270a34277f6eec8
@@ -4081,13 +4081,13 @@ T Hello, Nomi!
 T 1 + 2 = 3
 T Hello, Nomi
 T
-C scalars-and-strings.md:L233
+C scalars-and-strings.md:L236
 E 0
 N 0
 H a7ddd978552e1e8e7c33a0c7183140e65a8d8c2cac29855195a576be86c89844
 T echo ${HOME} costs $5
 T
-C scalars-and-strings.md:L280
+C scalars-and-strings.md:L283
 E 0
 N 0
 H cff6393d182403018e5caea07c68973571060a71844d3567a0734c3cb596e6db
@@ -4100,7 +4100,7 @@ T   |> Iter.map(Codepoint.to_int)
 T   |> Iter.to_list()
 T   = [99, 97, 102, 233]
 T
-C scalars-and-strings.md:L312
+C scalars-and-strings.md:L315
 E 0
 N 0
 H 19cb7a28bc01aa7a5a1225d0a73d8d801f2a728476593829170811222d040e3a
@@ -4111,7 +4111,7 @@ T   |> Iter.map(kind)
 T   |> Iter.to_list()
 T   = ["a", "comma", "space", "b"]
 T
-C scalars-and-strings.md:L347
+C scalars-and-strings.md:L350
 E 0
 N 0
 H 27d5ecd10a65e4452cd5f2e0198c17221105d5bf76f3c7e134fad3752a92a6ae
@@ -4130,7 +4130,7 @@ T   |> Option.values()
 T   |> Iter.to_list()
 T   = [5, 5, 5, 0, 1]
 T
-C scalars-and-strings.md:L406
+C scalars-and-strings.md:L409
 E 0
 N 0
 H 1b5bde9ad561d4b30bcdc16febfa87be031bcbe6ca8905f1190ea023321d1b13
@@ -4138,14 +4138,14 @@ T dbg line 5: Bytes.length(raw) = 5
 T dbg line 6: raw |> Iter.map(Byte.to_int) |> Iter.to_list() = [99, 97, 102, 195, 169]
 T go:café
 T
-C scalars-and-strings.md:L463
+C scalars-and-strings.md:L466
 E 0
 N 0
 H ee6b6c74c2e52174441f3c572751b54b8562e94da5bb23b035030ec6551ed7c3
 T dbg line 14: frame |> Iter.map(Byte.to_int) |> Iter.to_list() = [0, 7, 104, 105]
 T kind 7, 2 bytes left
 T
-C scalars-and-strings.md:L501
+C scalars-and-strings.md:L504
 E 0
 N 0
 H 6b7fa18b982141013e7f33144f4ded532201bb493dbbdcea608b7e16f022455e
@@ -4153,7 +4153,7 @@ T SELECT *
 T FROM users
 T WHERE name = 'Alice'
 T
-C scalars-and-strings.md:L527
+C scalars-and-strings.md:L530
 E 0
 N 0
 H 6e0610ac3a3c4d4b78b33e733d23365a0b7af665a34bfc86fbd364392d3bed15
@@ -4163,7 +4163,7 @@ T SELECT *
 T FROM invoices
 T WHERE total > ${MIN_TOTAL}
 T
-C scalars-and-strings.md:L593
+C scalars-and-strings.md:L596
 E 0
 N 0
 H 7510b833eb70110fe08e86264bc1f36bc85ac431e9e3a2122c7184b117689ae8
@@ -4176,7 +4176,7 @@ T dbg line 12: String.replace(text, Regex`\d{3,4} `, "# ") = "Order # shipped 20
 T dbg line 13: String.replace(text, date, "$3/$2/$1") = "Order 1042 shipped 25/10/2026, order 977 on 26/10/2026"
 T dbg line 15: String.find_all(text, Regex`(?i)order \d+`) = ["Order 1042", "order 977"]
 T
-C scalars-and-strings.md:L93
+C scalars-and-strings.md:L96
 E 0
 N 0
 H 1660525d2dd2eaeedc57386843db41201ef807cdb4109feb5611ce9ed50fe9b1

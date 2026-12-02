@@ -3,7 +3,7 @@
 -> launch {"console":"internalConsole","mode":"run","program":"$TESTDATA/travel.nomi","request":"launch","type":"nomi"}
 <- response launch
 <- event initialized
--> setBreakpoints {"breakpoints":[{"condition":"n % 2 == 0","line":4},{"line":22}],"source":{"path":"$TESTDATA/travel.nomi"}}
+-> setBreakpoints {"breakpoints":[{"condition":"Int.remainder(n, 2) == 0","line":4},{"line":22}],"source":{"path":"$TESTDATA/travel.nomi"}}
 <- response setBreakpoints {"breakpoints":[{"id":1,"line":4,"source":{"path":"$TESTDATA/travel.nomi"},"verified":true},{"id":2,"line":22,"source":{"path":"$TESTDATA/travel.nomi"},"verified":true}]}
 -> setExceptionBreakpoints {"filters":["trap","assertion","mainError"]}
 <- response setExceptionBreakpoints {}
