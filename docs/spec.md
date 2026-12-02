@@ -448,11 +448,16 @@ are both `Decimal`.
 The expected type reaches every literal of arithmetic written with
 literals alone. Where a `Float` is expected, `7 / 2` is `3.5`, a division
 of two `Float`s, and so are the literals of `(1 + 2) / 4` and `-(1 + 2)`:
-nothing is computed as an `Int` first. With nothing expected, nothing
-changes: `2` is an `Int`, `2.5` a `Float` and `7 / 2` is `3`. Literals
-alone take no type from each other, a decimal literal's included: `1 + 2.0`
-is `` `+` needs two values of one type, and these are Int and Float ``, and
-`1d / 3` is the same error for `Decimal` and `Int`.
+nothing is computed as an `Int` first. With nothing expected, a literal
+alone keeps its own type: `2` is an `Int` and `2.5` a `Float`. Literals of
+different forms in one operation take the type of the least flexible of
+them, as a literal operand takes a value's: an integer literal beside a
+float or decimal literal becomes one, and a float literal beside a decimal
+literal a `Decimal`. So `1 + 2.5` is the `Float` `3.5`, `1 == 1.0` compares
+two `Float`s, `1 + 1.50d` is `2.50d`, `1d / 3` divides two `Decimal`s, and
+`(1 + 2) * 1.5d` is `4.5d`. Literals of one form keep it: `7 / 2` is the
+`Int` `3`. A float literal with an exponent beside a decimal literal is
+still an error, since it is never a `Decimal`.
 
 ```nomi
 fn main()
@@ -5799,15 +5804,15 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
   division and takes the sign of the left operand (*Integer division and
   remainder*).
 
-- The numeric types never mix. `1 + 2.0`, `1 + 1.50d`, `1 < 2.0` and `1 ==
-  1.0` are compile errors (`` `+` needs two values of one type, and these
-  are Int and Float ``, `equality type mismatch: Int vs Float`, `comparison
-  type mismatch: Int vs Decimal`).
+- The numeric types never mix. With `i` an `Int` and `x` a `Float`,
+  `i + x`, `i < x` and `i == x` are compile errors (`` `+` needs two values
+  of one type, and these are Int and Float ``, `comparison type mismatch:
+  Int vs Float`, `equality type mismatch: Int vs Float`).
   Convert with `Int.to_float`, `Float.to_int`, `Int.to_decimal`,
-  `Decimal.to_float` or `Float.to_decimal`. A literal operand beside a
-  value takes the value's type, and literals alone take the type expected
-  of them (§3 *Number literals by position*): with `x` a `Float`, `x / 2`
-  divides two `Float`s.
+  `Decimal.to_float` or `Float.to_decimal`. A literal operand takes the
+  other operand's type, or the type expected of literals alone (§3 *Number
+  literals by position*): with `x` a `Float`, `x / 2` divides two
+  `Float`s, and `1 + 2.0` adds two.
 - An operand of a subtype is its base's value, and the result is the
   base's, except that `+`, `*` and prefix `-` on the std numeric subtypes
   keep one where it provably holds: with `count` a `NonNegativeInt`,
@@ -5969,9 +5974,10 @@ enough for any amount of money and any rate applied to it.
   until a check (`if e == 0d then ...`) or a type says it is not zero.
 - `Divide.divide(a, b)` and `Decimal.divide(a, b)` are the same operation,
   and `Decimal` meets a `Divide<NonZeroDecimal, Decimal>` bound.
-- `/` takes two `Decimal`s, as `*` does: `1d / 3` is `` `/` needs two
-  values of one type, and these are Decimal and Int ``, whose help writes
-  `3d`.
+- `/` takes two `Decimal`s, as `*` does: with `n` an `Int`, `1d / n` is
+  `` `/` needs two values of one type, and these are Decimal and Int ``,
+  whose help names `Int.to_decimal`. A literal divisor is a `Decimal`:
+  `1d / 3` divides by `3d`.
 
 [std::decimal](/reference/decimal/)'s `Decimal.divide(a, b, scale, mode)`
 rounds to a scale and `RoundingMode` you name, for an answer whose digits are

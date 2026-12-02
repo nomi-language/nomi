@@ -75,10 +75,10 @@ the operation.
   shift count of `<<<` and `>>>` is a `NonNegativeInt` the same way.
   `Float` division by zero gives an infinity or NaN instead (see
   [Exact arithmetic with `Decimal`](#exact-arithmetic-with-decimal)).
-- The number types never mix. `1 + 2.0` is the error
-  `` `+` needs two values of one type, and these are Int and Float ``, whose
-  help says to write `1.0`; convert a value with `Int.to_float` or
-  `Float.to_int`, which is `None` for NaN and the infinities.
+- The number types never mix. With `i` an `Int`, `i + 2.5` is the error
+  `` `+` needs two values of one type, and these are Int and Float ``;
+  convert a value with `Int.to_float` or `Float.to_int`, which is `None`
+  for NaN and the infinities. A literal adapts: `1 + 2.5` is `3.5`.
 - `%` works on `Float` and `Decimal` too, with the dividend's sign:
   `-7.5 % 2.0` is `-1.5`, and `1.0 % 0.0` is NaN.
 

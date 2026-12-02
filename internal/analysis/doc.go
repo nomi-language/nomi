@@ -445,8 +445,10 @@
 // (checkNumberPattern). The expected type reaches each literal of
 // arithmetic written with literals alone (literalArithmetic,
 // literalExpected, checkUnary), so `7 / 2` where a Float is expected
-// divides two Floats; with nothing expected the literals keep their own
-// types. A literal where a subtype is expected takes the base, and the
+// divides two Floats. With nothing expected, they take the type of their
+// least flexible literal (literalForm), so `1 + 2.5` adds two Floats and
+// `1d / 3` divides two Decimals, and integer literals alone stay Ints. A
+// literal where a subtype is expected takes the base, and the
 // subtype's rule is checked on the literal (checkSubtypeLiteral, with the
 // literal's value from literalRange). irbuild reads the record through
 // LiteralTakesType and builds nothing again from the literal's spelling.

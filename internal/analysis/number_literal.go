@@ -22,7 +22,9 @@ import (
 // function called by name (`Divide.divide(n, 4)`, `Add.add<Float>(1, 2)`).
 // The expected type also reaches
 // every literal of arithmetic written with literals alone (literalArithmetic):
-// where a Float is expected, `7 / 2` divides two Floats. Only a literal takes
+// where a Float is expected, `7 / 2` divides two Floats. With nothing
+// expected, such literals take the type of the least flexible of them
+// (literalForm): `1 + 2.5` adds two Floats. Only a literal takes
 // its type from the position; a value of one number type never becomes
 // another.
 //
@@ -110,6 +112,38 @@ func literalExpected(n ast.Node, expected Type) Type {
 		return nil
 	}
 	return literalNumberType(SubtypeBase(expected))
+}
+
+// literalForm is the type of the least flexible literal in n, an expression
+// written with literals alone (literalArithmetic): Decimal when it holds a
+// decimal literal, Float when it holds a float literal and no decimal one,
+// and nil when every literal is an integer one. The literals of an operator
+// with nothing expected of it take that type, as a literal beside a value
+// takes the value's: an integer literal beside a float or decimal literal
+// becomes one, and a float literal beside a decimal literal a Decimal, so
+// `1 + 2.5` adds two Floats and `1d / 3` divides two Decimals, while
+// `7 / 2` keeps its Ints.
+func literalForm(n ast.Node) Type {
+	switch v := n.(type) {
+	case *ast.FloatLit:
+		return TypeFloat
+	case *ast.DecimalLit:
+		return TypeDecimal
+	case *ast.GroupedExpr:
+		return literalForm(v.Expr)
+	case *ast.Unary:
+		return literalForm(v.Right)
+	case *ast.Binary:
+		left, right := literalForm(v.Left), literalForm(v.Right)
+		if left == TypeDecimal || right == TypeDecimal {
+			return TypeDecimal
+		}
+		if left != nil {
+			return left
+		}
+		return right
+	}
+	return nil
 }
 
 // holdsNumberLiteral reports whether n is written with number literals alone
@@ -308,14 +342,19 @@ func (c *checker) registerLiteralHover(lit ast.Node, t Type) {
 // alone (literalArithmetic). When only one is, the other operand is checked
 // first, and a type there that literals take gives it to the literals:
 // `b &&& 0x7F` is a Byte and `2 * n`, with n a Decimal, a Decimal. When both
-// are, they take the type expected of the operation, if a literal takes it:
-// `7 / 2` where a Float is expected divides two Floats. ok is false
-// otherwise, and the caller checks the operands as it always does.
+// are, they take the type expected of the operation, if a literal takes it,
+// and otherwise the type of their least flexible literal (literalForm):
+// `7 / 2` where a Float is expected divides two Floats, and so does
+// `7 / 2.0` with nothing expected. ok is false otherwise, and the caller
+// checks the operands as it always does.
 func (c *checker) checkLiteralOperands(n *ast.Binary, expected Type) (left, right Type, ok bool) {
 	leftLit, rightLit := literalArithmetic(n.Left), literalArithmetic(n.Right)
 	switch {
 	case leftLit && rightLit:
 		lt := literalExpected(n, expected)
+		if lt == nil {
+			lt = literalForm(n)
+		}
 		if lt == nil {
 			return nil, nil, false
 		}
@@ -347,12 +386,17 @@ func (c *checker) checkLiteralOperand(operand ast.Node, other Type) Type {
 // holds a number literal and neither takes its type from its position
 // otherwise: the right one against the left (checkLiteralOperand) when it
 // holds one, as in `[b, 0x42] == [0x41, 0x42]`, else the left one against the
-// right, checked first. ok is false when neither holds a literal, and when
-// both are written with literals alone, which then compare as their own
-// types: `1 == 1.0` compares an Int with a Float.
+// right, checked first. When both are written with literals alone, they
+// take the type of their least flexible literal (literalForm): `1 == 1.0`
+// compares two Floats. ok is false when neither holds a literal, and when
+// every literal of the two is an integer one.
 func (c *checker) checkLiteralComparison(n *ast.Binary) (left, right Type, ok bool) {
 	if literalArithmetic(n.Left) && literalArithmetic(n.Right) {
-		return nil, nil, false
+		lt := literalForm(n)
+		if lt == nil {
+			return nil, nil, false
+		}
+		return c.checkNodeExpecting(n.Left, lt), c.checkNodeExpecting(n.Right, lt), true
 	}
 	switch {
 	case holdsNumberLiteral(n.Right):

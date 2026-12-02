@@ -40,15 +40,15 @@ end
 	expectNoStdlibErrors(t, errs)
 }
 
-// Decimal division takes no Int operand. The quotient is bound with no
-// type, since where a Decimal is expected the literals take it (spec §3
-// *Number literals by position*).
+// Decimal division takes no Int operand. The Int is a parameter, since a
+// literal beside a Decimal takes its type (spec §3 *Number literals by
+// position*).
 func TestDecimalMixedDivisionRejected(t *testing.T) {
 	for _, tc := range []struct{ expr, want string }{
-		{"1d / 3", "`/` needs two values of one type, and these are Decimal and Int"},
-		{"1 / 3d", "`/` needs two values of one type, and these are Int and Decimal"},
+		{"1d / i", "`/` needs two values of one type, and these are Decimal and Int"},
+		{"i / 3d", "`/` needs two values of one type, and these are Int and Decimal"},
 	} {
-		_, errs := checkSourceWithStdlib("fn f() -> Decimal\n  q = " + tc.expr + "\n  q\nend\n")
+		_, errs := checkSourceWithStdlib("fn f(i: Int) -> Decimal\n  " + tc.expr + "\nend\n")
 		found := false
 		for _, e := range errs {
 			if e.Message == tc.want {
@@ -96,12 +96,10 @@ end
 	expectNoStdlibErrors(t, errs)
 }
 
-// Mixed Int/Decimal arithmetic is rejected (no implicit conversion) where
-// nothing is expected of it.
+// Mixed Int/Decimal arithmetic is rejected (no implicit conversion).
 func TestDecimalMixedArithmeticRejected(t *testing.T) {
-	src := `fn f() -> Decimal
-  sum = 1 + 1.50d
-  sum
+	src := `fn f(i: Int) -> Decimal
+  i + 1.50d
 end
 `
 	_, errs := checkSourceWithStdlib(src)
@@ -110,8 +108,8 @@ end
 
 // Mixed Float/Decimal equality is rejected.
 func TestDecimalMixedEqualityRejected(t *testing.T) {
-	src := `fn f() -> Bool
-  1.0 == 1d
+	src := `fn f(x: Float) -> Bool
+  x == 1d
 end
 `
 	_, errs := checkSourceWithStdlib(src)
@@ -120,8 +118,8 @@ end
 
 // Mixed Int/Decimal comparison is rejected.
 func TestDecimalMixedComparisonRejected(t *testing.T) {
-	src := `fn f() -> Bool
-  1 < 2.50d
+	src := `fn f(i: Int) -> Bool
+  i < 2.50d
 end
 `
 	_, errs := checkSourceWithStdlib(src)

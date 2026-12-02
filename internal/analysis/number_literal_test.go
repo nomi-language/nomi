@@ -177,6 +177,9 @@ func TestNumberLiteralTakesItsTypeFromItsPosition(t *testing.T) {
 		{"later branch", "fn f(x: Float) -> Float\n  y = if x > 1 then x else 0\n  y\nend\n", map[string]analysis.Type{"1": F, "0": F}},
 		{"float subtype", "fn f() -> PositiveFloat\n  p: PositiveFloat = 2\n  p\nend\n", map[string]analysis.Type{"2": F}},
 		{"decimal subtype", "fn f() -> NonZeroDecimal\n  q: NonZeroDecimal = 0.5\n  q\nend\n", map[string]analysis.Type{"0.5": D}},
+		{"beside a decimal literal", "fn f() -> Bool\n  q = 1d / 3\n  s = 1 + 1.50d\n  t = 0.5 + 1d\n  q == s and s == t\nend\n", map[string]analysis.Type{"3": D, "1": D, "0.5": D}},
+		{"beside a float literal", "fn f() -> Bool\n  x = 1 + 2.5\n  2 == 1.0 and x > 3.0\nend\n", map[string]analysis.Type{"1": F, "2": F}},
+		{"nested beside a decimal literal", "fn f() -> Bool\n  y = -(1 + 2) * 1.5d\n  y < 0d\nend\n", map[string]analysis.Type{"1": D, "2": D}},
 		{"nothing expected", "fn f() -> (Int, Float, Decimal, Int)\n  a = 2\n  b = 2.5\n  c = 2d\n  d = 7 / 3\n  (a, b, c, d)\nend\n", map[string]analysis.Type{"2": I, "2.5": F, "2d": D, "7": I, "3": I}},
 	}
 	for _, c := range cases {
@@ -210,10 +213,12 @@ func TestNumberLiteralRefusals(t *testing.T) {
 		{"a Float binding does not convert", "fn f(n: Decimal) -> Decimal\n  y = 2.5\n  n + y\nend\n",
 			"`+` needs two values of one type, and these are Decimal and Float",
 			"only a literal takes the other operand's type: annotate the binding of `y` (`y: Decimal = ...`) so the literal it holds is a Decimal, or convert it with `Float.to_decimal`"},
-		{"two literals with nothing expected", "fn f() -> Bool\n  _ = 1 + 2.0\n  True\nend\n",
-			"`+` needs two values of one type, and these are Int and Float", "write `1` as `1.0`, a Float, or convert an Int with `Int.to_float(...)`"},
-		{"two literals compared", "fn f() -> Bool\n  1 == 1.0\nend\n",
+		{"an exponent beside a decimal literal", "fn f() -> Bool\n  _ = 1e3 + 1d\n  True\nend\n",
+			"`1e3` is not a Decimal: an exponent is not allowed in a Decimal", ""},
+		{"a binding compared with a literal", "fn f() -> Bool\n  i = 1\n  i == 1.0\nend\n",
 			"equality type mismatch: Int vs Float", ""},
+		{"a decimal literal divisor of zero", "fn f() -> Bool\n  _ = 1d / 0\n  True\nend\n",
+			"division by zero: the divisor is the literal 0", ""},
 		{"a literal Decimal divisor of zero", "fn f(n: Decimal) -> Decimal\n  n / 0\nend\n",
 			"division by zero: the divisor is the literal 0", ""},
 	}

@@ -8087,34 +8087,15 @@ func (c *checker) checkOperatorRhs(n *ast.Binary, opIface operatorInterface, rig
 }
 
 // floatLiteralHint is the help for an operand beside a Float or a Decimal
-// operand of another type. A literal there takes the other operand's type
-// (number_literal.go), so a literal that did not is beside another literal,
-// `1 + 2.0`, where "write `1` as `1.0`" helps; and a value of another
-// number type, `n * x` with x an Int, gets the conversion or an annotation
-// for its binding. Otherwise "".
+// operand of another type. A literal there takes the other operand's type,
+// beside a value or another literal (number_literal.go), so the operand of
+// another type is a value: `n * x` with x an Int gets the conversion or an
+// annotation for its binding (numberValueHint). Otherwise "".
 func floatLiteralHint(n *ast.Binary, left, right Type) string {
-	if hint := numberOperandHint(n.Right, left, right); hint != "" {
+	if hint := numberValueHint(n.Right, left, right); hint != "" {
 		return hint
 	}
-	return numberOperandHint(n.Left, right, left)
-}
-
-// numberOperandHint is floatLiteralHint for one side: lit, of type litTy,
-// beside an operand of type other.
-func numberOperandHint(lit ast.Node, other, litTy Type) string {
-	text, isInt, ok := numberLiteralText(lit)
-	if !ok {
-		return numberValueHint(lit, other, litTy)
-	}
-	switch {
-	case TypesEqual(other, TypeFloat) && isInt && TypesEqual(litTy, TypeInt):
-		return fmt.Sprintf("write `%s` as `%s.0`, a Float, or convert an Int with `Int.to_float(...)`", text, text)
-	case TypesEqual(other, TypeDecimal) && isInt && TypesEqual(litTy, TypeInt):
-		return fmt.Sprintf("write `%s` as `%sd`, a Decimal, or convert an Int with `Int.to_decimal(...)`", text, text)
-	case TypesEqual(other, TypeDecimal) && !isInt && TypesEqual(litTy, TypeFloat):
-		return fmt.Sprintf("write `%s` as `%sd`, a Decimal", text, text)
-	}
-	return ""
+	return numberValueHint(n.Left, right, left)
 }
 
 // numberValueHint is the help for operand, a name of type have, beside an

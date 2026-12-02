@@ -178,6 +178,29 @@ end
 `, "1.50d\n4.0d\n2.0\n3.5\n3.0\nPrice{amount: 3d, weight: 1.0}\n[2.5, 2.0]\nSome(1d)\n2.0\n2.5\n\"zero\"\n\"quarter\"\n3.00d\n3.00d\n2.00d\n0.375d\n1.25\nTrue\nTrue\nTrue\n-0.75\n3.5d\n2d\n1.50d\n3.0\n3\n2.5\n")
 }
 
+// Literals of different forms with nothing expected take the type of the
+// least flexible of them, through nested arithmetic, and a literal operand
+// of an operator interface's function called by name takes the other
+// operand's or the type argument's. Integer literals alone stay Ints.
+func TestIRNumberLiterals_TakeTheTypeOfTheLiteralBesideThem(t *testing.T) {
+	verifyLambdaProgram(t, `import std::io
+fn main()
+ n: Decimal = 1.50d
+ io.inspect(1d / 4)
+ io.inspect(1 + 1.50d)
+ io.inspect(0.5 + 1d)
+ io.inspect((1 + 2) * 1.5d)
+ io.inspect(1 + 2.5)
+ io.inspect(1 == 1.0)
+ io.inspect(2 < 1.5d)
+ io.inspect(7 / 2)
+ io.inspect(Add.add<Float>(1, 2))
+ io.inspect(Divide.divide(n, 4))
+ io.inspect(n |> Multiply.multiply(2))
+end
+`, "0.25d\n2.50d\n1.5d\n4.5d\n3.5\nTrue\nFalse\n3\n3.0\n0.375d\n3.00d\n")
+}
+
 // An integer literal where a Float is expected is a Float constant, and a
 // float literal where a Decimal is expected a Decimal constant of its text,
 // not an Int or a Float the VM converts.
