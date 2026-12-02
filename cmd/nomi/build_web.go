@@ -281,7 +281,9 @@ func checkWebOut(out, static string) error {
 }
 
 // webLargeModule is the size over which `--web` says how to serve app.wasm.
-const webLargeModule = 20 << 20
+// The runner alone is about 20 MiB, so the note is for a program whose
+// image or embedded files add several more.
+const webLargeModule = 24 << 20
 
 var webIndexTemplate = template.Must(template.New("index.html").Parse(webIndexHTML))
 

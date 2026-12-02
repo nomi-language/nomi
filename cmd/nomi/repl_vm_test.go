@@ -416,11 +416,14 @@ func TestReplVM_ALaterInputLeavesAnEarlierDefaultOut(t *testing.T) {
 // The session's files are one file only in a session. The same
 // declarations in a file of a project stay that file's: another file of
 // the project names none of them and does not reach inside the opaque type.
+// The field is read from a Box that earlier.nomi made: a refused
+// construction is its form's one error, so a value bound from one has no
+// type to read a field of.
 func TestReplVM_TwoFilesOfAProjectStayApart(t *testing.T) {
 	earlier := "private fn secret(n: Int) -> Int\n  n * 2\nend\n\nprivate once p: Int = 5\n\n" +
 		"opaque struct Box\n  v: Int\nend\n\nfn box() -> Box\n  Box{v: 1}\nend\n"
 	entry := "import earlier.{secret, p, Box}\nimport earlier\n\nfn main()\n  _ = secret(4)\n  _ = p\n" +
-		"  b = Box{v: 3}\n  _ = b.v\n  Box{v:} = earlier.box()\n  _ = v\nend\n"
+		"  _ = Box{v: 3}\n  _ = earlier.box().v\n  Box{v:} = earlier.box()\n  _ = v\nend\n"
 	_, err := vmhost.LoadSource("main", entry, vmhost.WithVirtualFiles(map[string]string{"earlier": earlier}))
 	if err == nil {
 		t.Fatal("the front end admits a private declaration and an opaque type's inside named from another file of a project")

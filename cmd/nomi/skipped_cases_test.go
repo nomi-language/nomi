@@ -57,7 +57,8 @@ import (
 // (NOMI_ARTIFACT_CACHE=off, --all). In the first run through the cache each
 // file the edit does not reach is answered from its passes record; in the
 // second each file it reaches is decided on its kept program. Each case's
-// status, case count, message and output must be the same in each run, and
+// status, case count, message (less where a timed-out case was stopped,
+// steady) and output must be the same in each run, and
 // so after the edit is undone, against the first run. A run under another
 // --timeout or compiler must answer no file from its passes record. An edit
 // that only moves lines must leave every case with no effects unchanged or
@@ -291,6 +292,27 @@ func testProject(t *testing.T, dir, cache string, runs vmhost.RunPolicy, timeout
 	return run
 }
 
+// steady is a case's failure message without what differs from one run of
+// the same program to the next: where a case that timed out was running
+// when it was stopped (vmhost.TimedOut), the lines under "it was running:".
+// An edit that makes a case run forever stops it at whichever line the
+// clock finds it on.
+func steady(message string) string {
+	var kept []string
+	running := false
+	for _, line := range strings.Split(message, "\n") {
+		switch {
+		case strings.TrimSpace(line) == "it was running:":
+			running = true
+		case running && strings.HasPrefix(line, "    "):
+		default:
+			running = false
+			kept = append(kept, line)
+		}
+	}
+	return strings.Join(kept, "\n")
+}
+
 // differences are the cases whose outcome in got differs from want's, each
 // with how, a case got answered as unchanged first.
 func differences(got, want skipRun) []string {
@@ -300,9 +322,9 @@ func differences(got, want skipRun) []string {
 		switch {
 		case !ok:
 			out = append(out, fmt.Sprintf("%s: missing, want %s", key, w.Status))
-		case g.Status != w.Status || g.Cases != w.Cases || g.FailedCases != w.FailedCases || g.Message != w.Message || g.Output != w.Output:
+		case g.Status != w.Status || g.Cases != w.Cases || g.FailedCases != w.FailedCases || steady(g.Message) != steady(w.Message) || g.Output != w.Output:
 			how := fmt.Sprintf("%s: %s with %d cases (decided %q), want %s with %d", key, g.Status, g.Cases, g.Decided, w.Status, w.Cases)
-			if g.Message != w.Message {
+			if steady(g.Message) != steady(w.Message) {
 				how += fmt.Sprintf("\n  message %q\n  want    %q", g.Message, w.Message)
 			}
 			if g.Output != w.Output {
