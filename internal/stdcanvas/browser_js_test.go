@@ -99,8 +99,8 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 		{Op: OpSave},
 		{Op: OpMove, X: 10, Y: -20},
 		{Op: OpTurn, Degrees: 90},
-		{Op: OpSize, Percent: 50},
-		{Op: OpOpacity, Percent: 25},
+		{Op: OpScale, Factor: 0.5},
+		{Op: OpOpacity, Amount: 0.25},
 		{Op: OpCircle, Radius: 30, Fill: red},
 		{Op: OpRectangle, Width: 40, Height: 10, Fill: red, Outline: edge},
 		{Op: OpLine, X: 5, Y: 6, Color: blue, Thickness: 2},
@@ -173,7 +173,7 @@ func TestBrowser_SavesNestAndBalance(t *testing.T) {
 		{Op: OpRestore},
 		{Op: OpSave},
 		{Op: OpSave},
-		{Op: OpSize, Percent: 200},
+		{Op: OpScale, Factor: 2},
 	}))
 	checkCalls(t, ctx.calls, append(append([]string{}, frameStart...),
 		"save()",
@@ -207,7 +207,7 @@ func TestBrowser_NothingToDrawMakesNoCall(t *testing.T) {
 	newBrowser(ctx.value, nil).Present(on400([]Step{
 		{Op: OpCircle, Radius: -4},
 		{Op: OpLine, X: 1, Y: 1, Thickness: 0},
-		{Op: OpOpacity, Percent: 150},
+		{Op: OpOpacity, Amount: 1.5},
 		{Op: OpCircle, Radius: 2, Outline: &Stroke{Thickness: 0}},
 		{Op: OpPolygon, Points: []Point{{1, 1}, {2, 2}}},
 		{Op: OpPolygon},

@@ -24,7 +24,7 @@ end
 fn main()
     picture.group([
         picture.circle(60) |> picture.fill(.Yellow),
-        picture.text("🚀") |> picture.size(300) |> picture.move(0, 80),
+        picture.text("🚀") |> picture.scale(300%) |> picture.move(0, 80),
     ])
     |> canvas.show()
 end

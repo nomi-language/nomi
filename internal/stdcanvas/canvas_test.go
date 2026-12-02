@@ -1,6 +1,7 @@
 package stdcanvas
 
 import (
+	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -23,6 +24,8 @@ func TestParseFrame_ReadsBackTheText(t *testing.T) {
 				switch v := f.of(&s).(type) {
 				case *int64:
 					*v = n
+				case *float64:
+					*v = float64(n) / 8
 				case *Paint:
 					*v = Paint{Red: n, Green: n + 1, Blue: n + 2}
 				case **Stroke:
@@ -68,6 +71,7 @@ func TestParseFrame_RefusesWhatIsNoStep(t *testing.T) {
 		"Square{size: 3}":                         `"Square" is no step`,
 		"Move{x: 1}":                              `want ", " at column 10`,
 		"Turn{degrees: ninety}":                   "want a number at column 15",
+		"Scale{factor: 2}":                        "want a Float at column 15",
 		"Save{}":                                  "more after the step at column 5",
 		"Text{words: rocket, fill: Paint{red":     "want a quoted string at column 13",
 		"Circle{radius: 1, fill: Paint{red: 1}":   `want ", green: " at column 37`,
@@ -112,5 +116,24 @@ func TestReadSteps_APolygonCrossesAsItsCountAndPoints(t *testing.T) {
 	}
 	if _, err := readSteps(ints(11, 4, 1, 2, 3, 4), nil); err == nil || err.Error() != "a polygon of 4 points ends early" {
 		t.Errorf("a polygon short of its points: %v", err)
+	}
+}
+
+// A Scale's factor and an Opacity's amount cross as their IEEE 754 bits, as
+// std::canvas's `Float.to_bits` writes them, and arrive as the same Float.
+func TestReadSteps_AFloatCrossesAsItsBits(t *testing.T) {
+	bits := func(f float64) rt.Int { return rt.SmallInt(int64(math.Float64bits(f))) }
+	third, tenth := 1.0/3, 0.1
+	codes := rt.ListFromGo([]rt.Int{rt.SmallInt(int64(OpScale)), bits(third), rt.SmallInt(int64(OpOpacity)), bits(tenth)}, func(n rt.Int) rt.Int { return n })
+	steps, err := readSteps(codes, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Step{{Op: OpScale, Factor: third}, {Op: OpOpacity, Amount: tenth}}
+	if !reflect.DeepEqual(steps, want) {
+		t.Errorf("read %+v, want %+v", steps, want)
+	}
+	if got := steps[0].Text(); got != "Scale{factor: 0.3333333333333333}" {
+		t.Errorf("the scale reads as %q", got)
 	}
 }

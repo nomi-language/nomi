@@ -34,7 +34,11 @@
 // std/signatures' keys cross as codes: its stage's width and height, then
 // each step's code and its fields (Op, and reader.step for each code's
 // fields; a polygon's points cross as their count and then each x and y),
-// and the words of its text steps in order. This package reads them back into a Frame. The
+// and the words of its text steps in order. The numbers are one list of
+// Ints. An Int field crosses as itself, and a Float field (Scale's factor,
+// Opacity's amount) as its IEEE 754 bits, which std::canvas writes with
+// `Float.to_bits` and reader.step reads back with math.Float64frombits, so
+// it arrives exact. This package reads them back into a Frame. The
 // codes are std/canvas.nomi's `step_codes`, held to this package's reading
 // by vmhost's display tests, which present one step of every kind. An
 // input crosses the other way as a tuple of std::canvas's `Input` fields
@@ -63,8 +67,8 @@
 // It paints the stage white, clips to it, and follows the steps with the
 // context's own calls: Save and Restore are save and restore (an
 // unmatched Restore does nothing, and a Save left open ends with the
-// frame), Move, Turn and Size are translate, rotate and scale, and Opacity
-// sets globalAlpha. A text step is drawn upright, the y flip undone around
+// frame), Move, Turn and Scale are translate, rotate and scale, and
+// Opacity sets globalAlpha. A text step is drawn upright, the y flip undone around
 // it, centered on its point, 24 units tall, in a font stack with emoji
 // faces. A polygon is a closed path through its points, and one of fewer
 // than three draws nothing. The drawing touches the context only by Call,
@@ -184,15 +188,16 @@
 // can see, in one of the sentences it declares: a different number of
 // shapes, the same shapes in another order, or, at the first shape that
 // differs, a different kind, size, color or place. A shape is a Circle,
-// Rectangle, Line, Text or Polygon step, placed by the Move, Turn and Size
+// Rectangle, Line, Text or Polygon step, placed by the Move, Turn and Scale
 // steps before it in its Save, so a shape grown after a move is in another
 // place than one moved after it grows. Its place is where its center
 // lands, and for a polygon where its first point lands. Its size is its
 // own measures (a polygon's are the width and height of the box around its
-// points) grown by those Size steps, and its color is its fill, its
-// outline's color and its opacity. A difference none of these names (a
-// turn, other words, other corners in the same box, the same size drawn by
-// other steps) answers no sentence.
+// points) grown by those Scale steps, and its color is its fill, its
+// outline's color and its opacity, the last Opacity step before it in its
+// Save. A difference none of these names (a turn, other words, other
+// corners in the same box, the same size drawn by other steps) answers no
+// sentence.
 //
 // The tour's goal lessons check a reader's picture against a goal whose
 // picture may move. A goal's record is two frames, which a Watch over the
