@@ -385,8 +385,9 @@ func (c *checker) checkNumberPattern(lit ast.Node, own, over Type) {
 	c.fa.recordExprType(lit, t)
 }
 
-// registerLiteralHover makes a hover on a number literal name the type its
-// position gave it, which the spelling does not, unless an argument's hover
+// registerLiteralHover makes a hover on a number literal name its type,
+// the one its position gave it or the one it has with nothing expected,
+// since the spelling alone does not say which, unless an argument's hover
 // already holds the spot. A percent literal's hover also gives its value.
 func (c *checker) registerLiteralHover(lit ast.Node, t Type) {
 	line, col := nodeLineCol(lit)

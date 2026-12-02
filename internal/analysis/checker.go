@@ -5502,12 +5502,15 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 
 	switch n := node.(type) {
 	case *ast.IntLit:
+		c.registerLiteralHover(n, TypeInt)
 		return TypeInt
 
 	case *ast.FloatLit:
+		c.registerLiteralHover(n, TypeFloat)
 		return TypeFloat
 
 	case *ast.DecimalLit:
+		c.registerLiteralHover(n, TypeDecimal)
 		return TypeDecimal
 
 	case *ast.PercentLit:
@@ -10050,6 +10053,10 @@ func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInter
 		c.report(TypeError{Line: at.Line, Col: at.Col, Message: c.typef("argument 2: expected %s, got %s", rhsExpected, right)}.
 			WithHint(c.setAddHint(n.Func, rhsExpected, right)).WithHint(c.mismatchHint(rhsExpected, right)))
 	}
+	// Each literal operand says which parameter it fills, as any call's
+	// argument does.
+	c.registerArgSlotHint(n.Args[0], n.Func, 0, left)
+	c.registerArgSlotHint(n.Args[1], n.Func, 1, rhsExpected)
 	if name := interfaceImplName(resolveTypeVar(left)); name != "" {
 		rec := c.callSiteOf(n, n.Line, n.Col)
 		c.fa.RecordManifest(name, opIface.Interface, rec)
@@ -12913,7 +12920,9 @@ func (c *checker) registerArgSlotHint(arg ast.Node, funcNode ast.Node, paramIdx 
 	default:
 		return
 	}
-	if prev := c.fa.References[Pos{Line: line, Col: col}]; prev != nil && prev.Kind != SymbolArgHint {
+	if prev := c.fa.References[Pos{Line: line, Col: col}]; prev != nil && prev.Kind != SymbolArgHint && prev.Kind != SymbolLiteral {
+		// The hint replaces the literal's own hover (registerLiteralHover),
+		// which a call that hints after checking its operands made first.
 		// A literal the checker wrote at the position of a name it also
 		// wrote (an Html template slot's attribute name, at its call's
 		// callee): the hint is for hover only and never replaces the
