@@ -464,7 +464,7 @@ end
 // each with up to half again taken from the clock.
 fn backoff(tried: Int) -> Duration
     base = Iter.reduce(0..tried, 100, fn wait, _ -> wait * 4)
-    jitter = Instant.as_nanos(Instant.now()) % 1000 * base / 2000
+    jitter = Int.remainder(Instant.as_nanos(Instant.now()), 1000) * base / 2000
     Duration.milliseconds(base + jitter)
 end
 

@@ -244,7 +244,7 @@ end
 
 fn scene(tick: Int) -> picture.Picture
     home = Ship{x: 0, y: 50, size: 100}
-    ship = {..home, x: tick % 500 - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     [sky(), draw(ship)]
     |> picture.group()
@@ -304,7 +304,7 @@ Restore
 
 `scene` runs once for every tick, as in chapter 9. Each time, it makes
 `home`, a ship in the middle, and then `ship`, a copy of `home` whose `x`
-comes from the tick. `tick % 500 - 250` runs from -250 to 249 and starts
+comes from the tick. `Int.remainder(tick, 500) - 250` runs from -250 to 249 and starts
 again, as in chapter 10, so the ship crosses the canvas and comes back in
 on the left.
 
@@ -526,7 +526,7 @@ end
 
 fn scene(tick: Int) -> picture.Picture
     home = Ship{x: 0, y: 0, size: 100}
-    ship = {..home, x: tick % 500 - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     [sky(), draw(ship)]
     |> picture.group()
@@ -589,7 +589,7 @@ The copy replaces x. Replace y instead, so that x stays 0, as it is in home.
 ```
 
 ```nomi-hint
-The canvas is 300 high, from -150 at the bottom to 150 at the top. tick % 300 - 150 runs from -150 to 149 and starts again.
+The canvas is 300 high, from -150 at the bottom to 150 at the top. Int.remainder(tick, 300) - 150 runs from -150 to 149 and starts again.
 ```
 
 ```nomi-solution
@@ -610,7 +610,7 @@ end
 
 fn scene(tick: Int) -> picture.Picture
     home = Ship{x: 0, y: 0, size: 100}
-    ship = {..home, y: tick % 300 - 150}
+    ship = {..home, y: Int.remainder(tick, 300) - 150}
 
     [sky(), draw(ship)]
     |> picture.group()

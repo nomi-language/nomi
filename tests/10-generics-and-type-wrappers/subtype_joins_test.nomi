@@ -46,7 +46,7 @@ test "arguments of one type parameter join in either order"
     assert Option.with_default(none, []) == []
     assert Option.otherwise(Some(xs), Some([])) == Some(["a"])
     assert Map.put({"k" => xs}, "j", []) == {"k" => ["a"], "j" => []}
-    groups = Iter.group_by([1, 2, 3], fn n -> n % 2)
+    groups = Iter.group_by([1, 2, 3], fn n -> Int.remainder(n, 2))
     assert Map.get(groups, 5) |> Option.with_default([]) == []
 end
 

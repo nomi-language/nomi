@@ -112,7 +112,7 @@ var infiniteIterCases = []infiniteIterCase{
 	{"sort_by", []string{"Iter.sort_by"}, pipe("Iter.from(0)", " |> Iter.sort_by(fn x -> 0 - x)"), true},
 	{"sort_with", []string{"Iter.sort_with"}, pipe("Iter.from(0)", " |> Iter.sort_with(&Int.compare(&1, &2))"), true},
 	{"partition", []string{"Iter.partition"}, pipe("Iter.from(0)", " |> Iter.partition(fn x -> x > 1)"), true},
-	{"group_by", []string{"Iter.group_by"}, pipe("Iter.from(0)", " |> Iter.group_by(fn x -> x % 2)"), true},
+	{"group_by", []string{"Iter.group_by"}, pipe("Iter.from(0)", " |> Iter.group_by(fn x -> Int.remainder(x, 2))"), true},
 	{"frequencies", []string{"Iter.frequencies"}, pipe("Iter.from(0)", " |> Iter.frequencies()"), true},
 	{"min", []string{"Iter.min"}, pipe("Iter.from(0)", " |> Iter.min()"), true},
 	{"max", []string{"Iter.max"}, pipe("Iter.repeat(1)", " |> Iter.max()"), true},

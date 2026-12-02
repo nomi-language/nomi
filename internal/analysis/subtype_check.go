@@ -1632,8 +1632,8 @@ func (c *checker) checkSubtypeImpl(n *ast.ImplBlock) {
 	if gt, generic := n.Interface.(*ast.GenericType); generic {
 		// `impl Add<Port, Int> for Int`: the impl would be selected at
 		// run time by Port's base, where the base's own impl already is.
-		// The right operand of `/`, `%`, `<<<` and `>>>` may be a subtype
-		// (operandSubtypeInterfaces): `impl Divide<NonZeroInt, Int> for Int`
+		// The right operand of `/`, `remainder`, `<<<` and `>>>` may be a
+		// subtype (operandSubtypeInterfaces): `impl Divide<NonZeroInt, Int> for Int`
 		// states which divisors the operator takes.
 		for i, arg := range gt.Params {
 			if i == 0 && operandSubtypeInterfaces[iface] {

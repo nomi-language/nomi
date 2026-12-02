@@ -30,7 +30,16 @@ impl Ball
         (y, random) = Random.next(random)
         (x_vel, random) = Random.next(random)
         (y_vel, random) = Random.next(random)
-        (Ball{x: x % 500, y: y % 500, x_vel: x_vel % 300 - 150, y_vel: y_vel % 300 - 150}, random)
+
+        (
+            Ball{
+                x:     Int.remainder(x, 500),
+                y:     Int.remainder(y, 500),
+                x_vel: Int.remainder(x_vel, 300) - 150,
+                y_vel: Int.remainder(y_vel, 300) - 150,
+            },
+            random,
+        )
     end
 
     fn bounce(ball: Ball) -> (Ball, Bool)

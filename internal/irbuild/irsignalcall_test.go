@@ -24,7 +24,7 @@ end
 fn decide(x: Int) -> Bool
   if x == 2 then continue
   if x == 5 then break True
-  x % 2 == 1
+  Int.remainder(x, 2) == 1
 end
 
 fn grow(n: Int) -> Int
@@ -93,7 +93,7 @@ fn halt(n: Int) -> Int
 end
 
 fn odd_steps(n: Int) -> Int
-  if n % 2 == 0 then
+  if Int.remainder(n, 2) == 0 then
     return n + 3
   end
   if n > 10 then break n

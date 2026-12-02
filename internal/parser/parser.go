@@ -2090,6 +2090,10 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 		if !shr && tok.Type == token.GT && p.adjacentGTs(p.pos) && p.prevLine() == tok.Line {
 			return nil, errorAt(tok.Line, tok.Col, "Nomi spells shift right `>>>`: write `a >>> n`, not `a >> n`")
 		}
+		if tok.Type == token.PERCENT && tokenEndLine(p.tokens[p.pos-1]) == tok.Line {
+			// `a % b`: the remainder operator of another language.
+			return nil, remainderError(tok)
+		}
 		if tok.Type == token.NOT && p.peekAt(1).Type == token.IN && p.prevLine() == tok.Line {
 			// `x not in xs`: Python's spelling. Nomi negates the test.
 			return nil, ParseError{Line: tok.Line, Col: tok.Col,
@@ -3627,10 +3631,11 @@ func adjacent(a, b token.Token) bool {
 }
 
 // percentOpensLiteral reports whether the `%` at offset from the cursor
-// starts a hashed literal or pattern rather than standing for the remainder
-// operator: a `{`, a `[`, a type name or a `.` right after it, with no space
-// between (`{`, `[`, `Kvs{`, `.Obj{`). `a % b` and `a % {b}` are a
-// remainder.
+// starts a literal or pattern written with another language's sigil
+// (sigilError) rather than standing alone: a `{`, a `[`, a type name or a
+// `.` right after it, with no space between (`{`, `[`, `Kvs{`, `.Obj{`).
+// Any other `%` is the remainder operator another language writes
+// (remainderError).
 func (p *Parser) percentOpensLiteral(offset int) bool {
 	pct, next := p.peekAt(offset), p.peekAt(offset+1)
 	if pct.Type != token.PERCENT || !adjacent(pct, next) {
@@ -3867,7 +3872,7 @@ func canStartRangeOperand(tt token.TokenType) bool {
 // operand is a spread or an open range.
 func (p *Parser) currentValueOperandAhead() bool {
 	switch next := p.peekAt(1).Type; next {
-	case token.PLUS, token.MINUS, token.STAR, token.SLASH, token.PERCENT, token.AS:
+	case token.PLUS, token.MINUS, token.STAR, token.SLASH, token.AS:
 		return true
 	default:
 		return !canStartRangeOperand(next)
@@ -4839,7 +4844,7 @@ func (p *Parser) parseSubtestsRest(tok token.Token, rows ast.Node) (*ast.Subtest
 
 // atSubtestsStage reports whether the cursor, just after a `|>`, is at a
 // `subtests` stage: the word, then after a space a pattern on its line.
-// `x |> subtests(y)`, a bare `x |> subtests` and `x |> subtests % 2` stay
+// `x |> subtests(y)`, a bare `x |> subtests` and `x |> subtests - 2` stay
 // ordinary stages, where `subtests` is a name.
 func (p *Parser) atSubtestsStage() bool {
 	if p.atEnd() {
@@ -4857,10 +4862,6 @@ func (p *Parser) atSubtestsStage() bool {
 		return true
 	}
 	if !canStartPatternAssertion(next.Type) {
-		return false
-	}
-	if next.Type == token.PERCENT {
-		// `subtests % 2` is a remainder.
 		return false
 	}
 	return next.Type != token.MINUS

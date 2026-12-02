@@ -77,7 +77,7 @@ const digestRule = "import\n    std::checksum\n    std::hash.{self, Algorithm, H
 	"subtype EvenCrc Int when fn n ->\n" +
 	"    s = String.to_bytes(Int.to_string(n))\n" +
 	"    streamed = Hasher.new(Algorithm.Sha256) |> Hasher.update(s) |> Hasher.finish()\n" +
-	"    checksum.crc32(s) % 2 == 0 and hash.digest(Algorithm.Sha256, s) == hash.sha256(s) and streamed == hash.sha256(s)\n" +
+	"    Int.remainder(checksum.crc32(s), 2) == 0 and hash.digest(Algorithm.Sha256, s) == hash.sha256(s) and streamed == hash.sha256(s)\n" +
 	"        and Bytes.length(hash.hmac(Algorithm.Blake2s256, s, s)) == 32\n" +
 	"end\n\n" +
 	"fn main()\n" +
@@ -101,7 +101,7 @@ func seededHashCases(t *testing.T) {
 	t.Helper()
 	for _, shape := range seededHashShapes {
 		rule := "import std::io\n\n" + seededHashPoint +
-			"subtype Hashed Int when fn n ->\n    s = Int.to_string(n)\n    " + shape.expr + " % 2 == 0\nend\n\n" +
+			"subtype Hashed Int when fn n ->\n    s = Int.to_string(n)\n    Int.remainder(" + shape.expr + ", 2) == 0\nend\n\n" +
 			"fn main()\n    h: Hashed = 2\n    io.inspect(h)\nend\n"
 		wantSeeded(t, "a rule: "+shape.name, rule)
 
@@ -120,7 +120,7 @@ func seededHashCases(t *testing.T) {
 			"impl CheckedLiteral<String, String> for Even\n" +
 			"    fn check(statics: List<String>) -> Result<Unit, LiteralError>\n" +
 			"        n = Iter.count(statics)\n        s = Int.to_string(n)\n" +
-			"        if " + shape.expr + " % 2 == 0 then\n" +
+			"        if Int.remainder(" + shape.expr + ", 2) == 0 then\n" +
 			"            Ok(Unit)\n" +
 			"        else\n" +
 			"            Err(LiteralError{message: \"odd\", fragment: 0, offset: 0})\n" +
@@ -160,7 +160,7 @@ func seededHashCases(t *testing.T) {
 	// Int's hash is the Int itself, which no seed keys, past int64's
 	// range too, so a rule may read it.
 	const ints = "import std::io\n\n" +
-		"subtype EvenHash Int when fn n -> Hashable.hash(n) % 2 == 0\n\n" +
+		"subtype EvenHash Int when fn n -> Int.remainder(Hashable.hash(n), 2) == 0\n\n" +
 		"fn main()\n" +
 		"    e: EvenHash = 2\n" +
 		"    big = 100000000000000000000 * 3\n" +
@@ -169,7 +169,7 @@ func seededHashCases(t *testing.T) {
 	if got, want := runSeededHashProgram(t, ints), "(2, True, Some(300000000000000000000), None)"; got != want {
 		t.Errorf("a rule over Int's hash prints %q, want %q", got, want)
 	}
-	ds := literalDiagnostics(t, "import std::io\n\nsubtype EvenHash Int when fn n -> Hashable.hash(n) % 2 == 0\n\nfn main()\n    o: EvenHash = 3\n    io.inspect(o)\nend\n")
+	ds := literalDiagnostics(t, "import std::io\n\nsubtype EvenHash Int when fn n -> Int.remainder(Hashable.hash(n), 2) == 0\n\nfn main()\n    o: EvenHash = 3\n    io.inspect(o)\nend\n")
 	if len(ds) != 1 || ds[0].Code != InvalidSubtypeCode {
 		t.Errorf("an odd literal of a rule over Int's hash: diagnostics = %v, want one %s", ds, InvalidSubtypeCode)
 	}
@@ -195,7 +195,7 @@ func wantSeeded(t *testing.T, name, src string) string {
 // the program, and a refusal names it so.
 func TestSeededHash_TheMessageNamesHashableHash(t *testing.T) {
 	src := "import std::io\n\n" + seededHashPoint +
-		"subtype Hashed Int when fn n -> Hashable.hash(Point{x: n, y: 1}) % 2 == 0\n\n" +
+		"subtype Hashed Int when fn n -> Int.remainder(Hashable.hash(Point{x: n, y: 1}), 2) == 0\n\n" +
 		"fn main()\n    h: Hashed = 2\n    io.inspect(h)\nend\n"
 	msg := wantSeeded(t, "a rule over a derived struct's hash", src)
 	if !strings.Contains(msg, "calls Hashable.hash)") {

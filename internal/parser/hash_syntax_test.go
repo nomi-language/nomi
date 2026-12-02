@@ -506,10 +506,6 @@ func TestSigilsAreErrors(t *testing.T) {
 			t.Errorf("Parse(%q) fix = %+v, want the sigil replaced by %q", c.src, pe.Fix, c.fix)
 		}
 	}
-	// After an operand, `%` is the remainder.
-	wantKinds(t, "x = a % b", "")
-	wantKinds(t, "x = a % (b)", "")
-	wantKinds(t, "x = a %[1]", "bracket")
 }
 
 // A type over an anonymous struct is written as a struct.

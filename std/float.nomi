@@ -551,15 +551,16 @@ impl Divide<Float, Float> for Float
 end
 
 impl Remainder<Float, Float> for Float
-    /// `lhs % rhs`: IEEE 754's `fmod`, `lhs - rhs * trunc(lhs / rhs)` computed
+    /// What is left over after dividing `lhs` by `rhs`: IEEE 754's `fmod`,
+    /// `lhs - rhs * trunc(lhs / rhs)` computed
     /// exactly, so it takes the sign of `lhs` and never traps. A zero `rhs`
     /// or an infinite `lhs` gives NaN, and an infinite `rhs` gives `lhs`.
-    //! assert 7.5 % 2.0 == 1.5
-    //! assert -7.5 % 2.0 == -1.5
-    //! assert 7.5 % -2.0 == 1.5
-    //! assert Float.is_nan(1.0 % 0.0)
-    //! assert Float.is_nan(Float.positive_infinity() % 2.0)
-    //! assert 3.0 % Float.positive_infinity() == 3.0
+    //! assert Float.remainder(7.5, 2.0) == 1.5
+    //! assert Float.remainder(-7.5, 2.0) == -1.5
+    //! assert Float.remainder(7.5, -2.0) == 1.5
+    //! assert Float.is_nan(Float.remainder(1.0, 0.0))
+    //! assert Float.is_nan(Float.remainder(Float.positive_infinity(), 2.0))
+    //! assert Float.remainder(3.0, Float.positive_infinity()) == 3.0
     //
     host fn remainder(lhs: Float, rhs: Float) -> Float
 end

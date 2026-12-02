@@ -750,7 +750,7 @@ func isArithmeticOp(n ast.Node) bool {
 		return false
 	}
 	switch b.Op {
-	case "+", "-", "*", "/", "%", "&&&", "|||", "^^^", "<<<", ">>>":
+	case "+", "-", "*", "/", "&&&", "|||", "^^^", "<<<", ">>>":
 		return true
 	}
 	return false

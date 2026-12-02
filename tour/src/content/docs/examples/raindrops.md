@@ -20,7 +20,7 @@ once sounds: List<(PositiveInt, String)> = [(3, "Pling"), (5, "Plang"), (7, "Plo
 pub fn convert(number: Int) -> String
     drops =
         sounds
-        |> Iter.filter(fn (factor, _sound) -> number % factor == 0)
+        |> Iter.filter(fn (factor, _sound) -> Int.remainder(number, factor) == 0)
         |> Iter.map(fn (_factor, sound) -> sound)
         |> String.join()
 
@@ -72,7 +72,7 @@ test result: ok. 18 passed, 0 failed
 ## How it's written
 
 - The factors and sounds are a `once` table of tuples, annotated
-  `List<(PositiveInt, String)>` so each factor is a divisor `%` takes, and the sounds come
+  `List<(PositiveInt, String)>` so each factor is a divisor `Int.remainder` takes, and the sounds come
   from a filter, map and `String.join` pipeline. Three `if`s appending to a
   string would repeat the same test three times, and Nomi has no mutable
   accumulator to append to.

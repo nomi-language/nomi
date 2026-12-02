@@ -591,7 +591,8 @@
 // b` for two Lists. Which impls the machine computes itself, and how, is
 // one table keyed by the identity the record carries, `machineImpls`
 // (machineimpl.go): std's function (analysis.StdFunc) natively (Int's,
-// Float's, Decimal's and String's operators, Decimal's `==` among them,
+// Float's, Decimal's and String's operators and their `remainder`,
+// Decimal's `==` among them,
 // Bool's derived Comparable) or by shape (the Equatable of Unit, Byte, Bytes,
 // Dynamic and the collections, and std's Debug of the scalars, the
 // collections, Dynamic, Context, Unit, a channel's halves, an Arm and a
@@ -677,7 +678,10 @@
 // and `Equatable.equal(a, b)` end in one arm of `equality` (the call is
 // lowered as the written `==` is, operands and all, by `compare`, so
 // `Option.equal(Some(circle), Some(shape))` widens its Circle into Shape
-// as `==` does), and `Int.add(a, b)` in `arithmetic`'s; by any other
+// as `==` does), and `Int.add(a, b)` in `arithmetic`'s. Remainder's
+// function has no operator: `Int.remainder(a, b)`, `Float.remainder` and
+// `Decimal.remainder` reach `arithmetic` the same way, with the machine's
+// ir.OpRem as the operation (`operatorIface.arith`); by any other
 // impl, the call of it the record names, which the routes after the
 // switch plan (`recordedCallPlan`); by shape, Equatable's as `==` by
 // shape, Hashable's as the hash a Map key of the type takes (`hashValue`:

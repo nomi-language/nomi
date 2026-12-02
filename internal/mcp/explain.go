@@ -26,11 +26,11 @@ var explanations = map[string]string{
 		"`Map` or `Set` and reading it back is allowed, since its answers do not depend on the seed, unless its key's type has a " +
 		"hand-written `impl Hashable` whose `hash` reads a hash. So is the hash of an `Int`, a " +
 		"`Float`, a `Byte` or `Unit`, which is the value's own bits.",
-	"literal-zero-divisor": "An `Int`, `Decimal` or `Duration` `/` or `%`, or its named form (`Int.divide`, `Int.remainder`, " +
-		"`Decimal.remainder`), divides by a value that is always zero: a literal zero (`x / 0`, `x % -0`, `d / 0d`), or a binding " +
-		"or expression whose value the compiler knows is 0 (`zero = 0` then `7 % zero`). Divide by the value you meant. " +
+	"literal-zero-divisor": "An `Int`, `Decimal` or `Duration` `/`, or a named division (`Int.divide`, `Int.remainder`, " +
+		"`Decimal.remainder`), divides by a value that is always zero: a literal zero (`x / 0`, `Int.remainder(x, -0)`, `d / 0d`), or a binding " +
+		"or expression whose value the compiler knows is 0 (`zero = 0` then `7 / zero`). Divide by the value you meant. " +
 		"`Float` division by zero gives an infinity or NaN and is not reported.",
-	"unchecked-operand": "std's `/` and `%` on `Int`, `Decimal` and `Duration` take a divisor that cannot be zero (`NonZeroInt`, " +
+	"unchecked-operand": "std's `/` and `remainder` on `Int`, `Decimal` and `Duration` take a divisor that cannot be zero (`NonZeroInt`, " +
 		"`NonZeroDecimal`, `NonZeroDuration`; a `Duration` divided by an `Int` takes a `NonZeroInt`), and `<<<` and `>>>` a " +
 		"`NonNegativeInt` count, so a checked program never divides by zero or shifts by a negative count. The operand here is not " +
 		"shown to be one. Check it first: after `if d == 0 then return ...`, or in the `else` of `if d == 0`, `d` is a `NonZeroInt`. " +

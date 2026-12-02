@@ -148,7 +148,7 @@ fn main()
 end
 `, "dbg line 8: noon() = Ok(12:00:00)\ndbg line 9: Time.new(9, 30, 15) = Ok(09:30:15)\n"},
 		{"the prelude with_default pair", `fn half(n: Int) -> Option<Int>
-  if n % 2 == 0 then Some(n / 2) else None
+  if Int.remainder(n, 2) == 0 then Some(n / 2) else None
 end
 
 fn parse(n: Int) -> Result<Int, String>

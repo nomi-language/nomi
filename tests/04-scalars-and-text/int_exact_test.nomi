@@ -31,7 +31,7 @@ test "int arithmetic is exact past 64 bits"
     assert Int.abs(-9_223_372_036_854_775_808) == 9_223_372_036_854_775_808
     assert factorial(30) == 265_252_859_812_191_058_636_308_480_000_000
     assert factorial(30) / factorial(28) == 870
-    assert factorial(30) % 1_000_000_007 == 109_361_473
+    assert Int.remainder(factorial(30), 1_000_000_007) == 109_361_473
     assert -factorial(25) / 7 == -2_215_887_149_047_283_712_000_000
 end
 
@@ -73,7 +73,7 @@ test "a zero remainder divisor is refused, and Int.modulo's divisor is a NonZero
         """
         fn main()
           zero = 0
-          _ = 7 % zero
+          _ = Int.remainder(7, zero)
         end
         """
         |> compiler.run()
@@ -89,6 +89,6 @@ test "a zero remainder divisor is refused, and Int.modulo's divisor is a NonZero
 
     assert Err(remainder_message) = remainder
     assert Err(modulo_message) = modulo
-    assert "line 3, col 11: division by zero: `zero` is 0 here" in remainder_message
+    assert "line 3, col 24: division by zero: `zero` is 0 here" in remainder_message
     assert "expected NonZeroInt, got Int" in modulo_message
 end

@@ -13,7 +13,7 @@ func TestSubtypeIntersection_ACheckedValueRuns(t *testing.T) {
 
 subtype Port Int when fn p -> p >= 1 and p <= 65535
 
-subtype Even Int when fn n -> n % 2 == 0
+subtype Even Int when fn n -> Int.remainder(n, 2) == 0
 
 subtype EvenPort Even and Port
 
@@ -65,7 +65,7 @@ func TestSubtypeProof_AGenericCallsArgumentRuns(t *testing.T) {
 
 subtype Port Int when fn port -> port >= 1 and port <= 65535
 
-subtype Even Int when fn n -> n % 2 == 0
+subtype Even Int when fn n -> Int.remainder(n, 2) == 0
 
 fn wrap<T>(value: T) -> List<T>
     [value]

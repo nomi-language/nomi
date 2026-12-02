@@ -83,7 +83,7 @@ fn scored(game: Game) -> Game
 end
 
 fn next_star(star: Star) -> Star
-    Star{x: (star.x + 280) % 300 - 150, y: (star.y + 190) % 200 - 100}
+    Star{x: Int.remainder(star.x + 280, 300) - 150, y: Int.remainder(star.y + 190, 200) - 100}
 end
 
 fn scene(game: Game) -> Picture
@@ -320,7 +320,7 @@ fn scored(game: Game) -> Game
 end
 
 fn next_star(star: Star) -> Star
-    Star{x: (star.x + 280) % 300 - 150, y: (star.y + 190) % 200 - 100}
+    Star{x: Int.remainder(star.x + 280, 300) - 150, y: Int.remainder(star.y + 190, 200) - 100}
 end
 
 fn scene(game: Game) -> Picture
@@ -471,7 +471,7 @@ have.
 
 - A picture moves when it is drawn again each **tick**, from a number
   that counts them ([chapter 9](/book/time-is-a-number/)).
-- `%` gives a **remainder**, which makes a number go round and round
+- `Int.remainder` gives a **remainder**, which makes a number go round and round
   ([chapter 10](/book/round-and-round/)).
 - `if` chooses between two values, by a question that is `True` or
   `False` ([chapter 11](/book/decisions/)).

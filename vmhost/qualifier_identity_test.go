@@ -36,8 +36,9 @@ func refusesModule(t *testing.T, files map[string]string, want string) {
 // The value ranges of std's Duration functions follow the type a call's
 // qualifier names. A program's own type imported as `Duration` gets none:
 // read by the name, its `abs` was taken for std's, its result for a
-// positive Duration, and `10 % n` was admitted and then divided by zero.
-// std's Duration imported as `Dur` keeps them, so the same `%` compiles.
+// positive Duration, and `Int.remainder(10, n)` was admitted and then
+// divided by zero. std's Duration imported as `Dur` keeps them, so the same
+// call compiles.
 func TestQualifierIdentity_DurationRangesFollowTheType(t *testing.T) {
 	refusesModule(t, map[string]string{
 		"tally.nomi": `import std::duration.{Duration, PositiveDuration}
@@ -68,14 +69,14 @@ end
 
 fn share(d: PositiveDuration) -> Int
     n = Duration.as_nanos(Duration.abs(d))
-    10 % n
+    Int.remainder(10, n)
 end
 
 fn main()
     io.print(share(tally.five()))
 end
 `,
-	}, "`%` divides by a NonZeroInt; `n` is an Int")
+	}, "`Int.remainder` divides by a NonZeroInt; `n` is an Int")
 
 	out := runModule(t, map[string]string{
 		"main.nomi": `import
@@ -85,7 +86,7 @@ end
 
 fn share(d: PositiveDuration) -> Int
     n = Dur.as_nanos(Dur.abs(d))
-    10 % n
+    Int.remainder(10, n)
 end
 
 fn main()

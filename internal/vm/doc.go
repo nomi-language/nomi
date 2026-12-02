@@ -215,7 +215,8 @@
 //     (tuplesplit.go): its construction moves each operand into a register
 //     of its own and each read moves one out, so it allocates nothing. A
 //     split tuple crosses a call in parts: a function returning one it
-//     built (`(a / b, a % b)`, each branch's tuple through the result slot)
+//     built (`(a / b, Int.remainder(a, b))`, each branch's tuple through
+//     the result slot)
 //     returns with `opRetP`, which copies the components to the register
 //     stack's return scratch, and a caller taking the answer apart
 //     (`(q, r) = divmod(a, b)`) splits it too and moves them into its own

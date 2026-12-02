@@ -126,19 +126,19 @@ end
 	expectStdlibError(t, errs, "mismatch")
 }
 
-// `%` dispatches through `Remainder`: Decimal, Float and Duration have
-// impls, and Decimal and Float meet a `Remainder` bound.
+// `Remainder.remainder` reaches Decimal's, Float's and Duration's impls,
+// and Decimal and Float meet a `Remainder` bound.
 func TestRemainderOnTheStdNumbersTypechecks(t *testing.T) {
 	src := `import std::duration.Duration
 
 fn rem<T, D>(a: T, b: D) -> T where T: Remainder<D, T>
-  a % b
+  T.remainder(a, b)
 end
 
 fn f() -> Bool
-  d = 5.0d % 2d
-  x = 7.5 % 2.0
-  quarter = Duration.minutes(40) % Duration.minutes(15)
+  d = Decimal.remainder(5.0d, 2d)
+  x = Float.remainder(7.5, 2.0)
+  quarter = Remainder.remainder(Duration.minutes(40), Duration.minutes(15))
   d == 1.0d and x == 1.5 and rem(10.5d, NonZeroDecimal(3d)) == 1.5d and rem(1.5, 1.0) == 0.5 and quarter == Duration.minutes(10)
 end
 `
@@ -146,33 +146,33 @@ end
 	expectNoStdlibErrors(t, errs)
 }
 
-// A type with no `Remainder` impl gets the missing-impl error `/` gives a
-// type with no `Divide`, at the operator.
+// A type with no `Remainder` impl is refused at the call of
+// `Remainder.remainder`.
 func TestRemainderWithoutAnImplRejected(t *testing.T) {
 	src := `type Score Int
 
 fn f(a: Score, b: Score) -> Score
-  a % b
+  Remainder.remainder(a, b)
 end
 `
 	errs := buildWithStdlibForDerive(src).TypeErrors
-	want := "no impl of `Remainder` for `Score` (required via remainder operator `%`)"
+	want := "no matching Remainder impl for Score and Score"
 	e, ok := deriveDiag(errs, want)
 	if !ok {
 		t.Fatalf("expected %q, got %v", want, errs)
 	}
-	if e.Line != 4 || e.Col != 5 {
-		t.Fatalf("error at %d:%d, want 4:5", e.Line, e.Col)
+	if e.Line != 4 || e.Col != 3 {
+		t.Fatalf("error at %d:%d, want 4:3", e.Line, e.Col)
 	}
 }
 
-// Int % NonZeroInt stays accepted.
+// `Int.remainder` takes an Int and a NonZeroInt.
 func TestIntModuloAccepted(t *testing.T) {
 	src := `fn f(a: Int, b: NonZeroInt) -> Int
-  a % b
+  Int.remainder(a, b)
 end
 `
 	if _, errs := checkSourceWithStdlib(src); len(errs) != 0 {
-		t.Fatalf("Int %% Int rejected: %v", errs)
+		t.Fatalf("Int.remainder(Int, NonZeroInt) rejected: %v", errs)
 	}
 }

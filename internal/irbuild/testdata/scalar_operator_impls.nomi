@@ -2,7 +2,7 @@
 // the operation `20 / 5` is, lowered by scalararith.go's arm to the same rt
 // call, so each spelling answers what the operator answers.
 //
-// A zero divisor is no case here: `/` and `%` take a NonZeroInt, so
+// A zero divisor is no case here: `/` and `Int.remainder` take a NonZeroInt, so
 // `Divide.divide(20, zero)` with `zero` an Int is refused before the program
 // runs (internal/analysis/operand_subtype.go), and the VM's division-by-zero
 // fault is a backstop no checked program reaches.
@@ -56,5 +56,5 @@ end
 test "a divisor checked while the program runs divides in both spellings"
     divisor = NonZeroInt.try_from(Iter.count([1, 2, 3, 4]))!
     assert Divide.divide(20, divisor) == 20 / divisor
-    assert Remainder.remainder(22, divisor) == 22 % divisor
+    assert Remainder.remainder(22, divisor) == Int.remainder(22, divisor)
 end

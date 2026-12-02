@@ -12,7 +12,7 @@ pub fn transmit(message: List<Int>) -> List<Int>
     |> Iter.map(fn chunk ->
         // The last chunk may be short: zeros pad it to seven bits.
         data = Iter.concat(chunk, Iter.repeat(0)) |> Iter.take(7) |> Iter.to_list() |> from_bits()
-        data <<< 1 + Iter.sum(chunk) % 2
+        data <<< 1 + Int.remainder(Iter.sum(chunk), 2)
     end)
     |> Iter.to_list()
 end
@@ -41,7 +41,7 @@ end
 fn data_bits(byte: Int) -> Result<List<Int>, String>
     all = Iter.to_list(bits(byte))
 
-    if Iter.sum(all) % 2 == 0 then
+    if Int.remainder(Iter.sum(all), 2) == 0 then
         all |> Iter.take(7) |> Iter.to_list() |> Ok()
     else
         Err("wrong parity")

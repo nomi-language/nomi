@@ -432,15 +432,15 @@ func TestSubtraction(t *testing.T) {
 	}
 }
 
-func TestDivisionAndModulo(t *testing.T) {
-	// 10 / 3 % 2 → Binary{Binary{10, "/", 3}, "%", 2} (left-assoc same prec)
-	expr := parseExpr(t, "10 / 3 % 2")
+func TestDivisionAndMultiplication(t *testing.T) {
+	// 10 / 3 * 2 → Binary{Binary{10, "/", 3}, "*", 2} (left-assoc same prec)
+	expr := parseExpr(t, "10 / 3 * 2")
 	bin, ok := expr.(*ast.Binary)
 	if !ok {
 		t.Fatalf("expected *ast.Binary, got %T", expr)
 	}
-	if bin.Op != "%" {
-		t.Errorf("expected top op %%, got %s", bin.Op)
+	if bin.Op != "*" {
+		t.Errorf("expected top op *, got %s", bin.Op)
 	}
 	left, ok := bin.Left.(*ast.Binary)
 	if !ok {

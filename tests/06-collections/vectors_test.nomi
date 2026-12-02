@@ -113,7 +113,7 @@ test "Iter.to_vector materializes any iterator into a vector"
 
     tens =
         Iter.from(1)
-        |> Iter.filter(fn x -> x % 2 == 0)
+        |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
         |> Iter.map(&(&1 * 10))
         |> Iter.take(3)
         |> Iter.to_vector()

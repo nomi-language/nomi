@@ -240,8 +240,8 @@ func TestSubtypeTryFrom_RecordsEveryParentTypeExpression(t *testing.T) {
 		{"a name", "subtype Port Int when fn p -> p >= 1"},
 		{"a generic instance", "subtype Scores Map<String, (Int, Int)> when fn m -> Map.size(m) < 3"},
 		{"a generic instance over a tuple", "subtype Found Option<(Int, Int)> when fn o -> o != None"},
-		{"an intersection", "subtype Even Int when fn n -> n % 2 == 0\n\nsubtype Small Int when fn n -> n < 100\n\nsubtype SmallEven Even and Small"},
-		{"a type over an intersection", "subtype Even Int when fn n -> n % 2 == 0\n\nsubtype Small Int when fn n -> n < 100\n\ntype Strict Even and Small"},
+		{"an intersection", "subtype Even Int when fn n -> Int.remainder(n, 2) == 0\n\nsubtype Small Int when fn n -> n < 100\n\nsubtype SmallEven Even and Small"},
+		{"a type over an intersection", "subtype Even Int when fn n -> Int.remainder(n, 2) == 0\n\nsubtype Small Int when fn n -> n < 100\n\ntype Strict Even and Small"},
 		{"a type over a tuple with a rule", "type Ordered (Int, Int) when fn p -> p.first <= p.second"},
 		{"a subtype of a subtype of a tuple", "subtype Asc (Int, Int) when fn p -> p.first <= p.second\n\nsubtype Tight Asc when fn p -> p.second - p.first < 3"},
 	} {

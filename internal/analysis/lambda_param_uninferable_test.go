@@ -52,12 +52,12 @@ end
 func TestLambdaParamUninferable_HintShowsTheAnnotation(t *testing.T) {
 	errs := checkWithStdlib(`
 fn is_leap(year: Int) -> Bool
-  is_divisible = fn n -> year % n == 0
+  is_divisible = fn n -> Int.remainder(year, n) == 0
   is_divisible(4) and (not is_divisible(100) or is_divisible(400))
 end
 `)
 	if len(errs) == 0 {
-		t.Fatal("the checker admits `fn n -> year % n == 0` bound to a name")
+		t.Fatal("the checker admits `fn n -> Int.remainder(year, n) == 0` bound to a name")
 	}
 	want := "cannot infer type for parameter n\n" +
 		"help: annotate the parameter with its type, as in `fn n: T -> ...`; a later use of the lambda does not give it one"

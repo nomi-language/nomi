@@ -5,6 +5,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/ir"
 )
 
 // Operator-interface impls: `impl Add<Days, Day> for Day`.
@@ -96,8 +97,13 @@ type operIfaceSpec struct {
 	// method is the single function the interface declares.
 	method string
 	// op is the surface operator that dispatches to it, or "" for an
-	// interface no operator spells (Steppable).
+	// interface no operator spells (Steppable, Remainder).
 	op string
+	// arith is the machine's operation a call of the function lowers to
+	// when its impl is one the machine computes (machineImpls) and no
+	// operator spells the function: Remainder's ir.OpRem. An operator's is
+	// irArithOps[op].
+	arith ir.ArithOp
 	// optionSelf marks an interface with ONE type parameter whose method
 	// returns `Option<self>`: `Steppable<S>`'s `step_by(value: self, by: S):
 	// Option<self>`. The arithmetic four have two, `Rhs` and `Out`, and return
@@ -116,17 +122,18 @@ type operIfaceSpec struct {
 // `operIfaceByName` hold pointers into this slice and nothing keys on
 // position.
 //
-// `Steppable` is here for the same reasons as the four, though no operator
-// spells it: one method with no default, every call shape dispatches on a
-// statically known receiver (`Steppable.step_by(x, by)`, `Meters.step_by(x,
-// by)`, and `Range.step_by`, which hands the body to the VM as a function
-// value), and a receiver may implement it at several step types.
+// `Steppable` and `Remainder` are here for the same reasons as the four,
+// though no operator spells them: one method with no default, every call
+// shape dispatches on a statically known receiver (`Steppable.step_by(x,
+// by)`, `Meters.step_by(x, by)`, `Minutes.remainder(a, b)`, and
+// `Range.step_by`, which hands the body to the VM as a function value), and
+// a receiver may implement it at several step or divisor types.
 var operIfaceSpecs = []operIfaceSpec{
 	{module: "std/add", nomi: "Add", method: "add", op: "+"},
 	{module: "std/subtract", nomi: "Subtract", method: "subtract", op: "-"},
 	{module: "std/multiply", nomi: "Multiply", method: "multiply", op: "*"},
 	{module: "std/divide", nomi: "Divide", method: "divide", op: "/"},
-	{module: "std/remainder", nomi: "Remainder", method: "remainder", op: "%"},
+	{module: "std/remainder", nomi: "Remainder", method: "remainder", arith: ir.OpRem},
 	{module: "std/steppable", nomi: "Steppable", method: "step_by", optionSelf: true},
 	{module: "std/bitwise", nomi: "BitwiseAnd", method: "bitwise_and", op: "&&&"},
 	{module: "std/bitwise", nomi: "BitwiseOr", method: "bitwise_or", op: "|||"},

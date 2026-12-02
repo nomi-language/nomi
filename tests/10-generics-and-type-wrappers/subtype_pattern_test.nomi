@@ -4,7 +4,7 @@ import
 end
 
 fn is_even(n: Int) -> Bool
-    n % 2 == 0
+    Int.remainder(n, 2) == 0
 end
 
 subtype Even Int when is_even
@@ -348,7 +348,7 @@ end
 test "a pattern that tests needs another arm"
     error = first_error(
         """
-          subtype Even Int when fn n -> n % 2 == 0
+          subtype Even Int when fn n -> Int.remainder(n, 2) == 0
 
           fn halve(n: Int) -> Int
             case n
@@ -364,7 +364,7 @@ end
 test "a binding that tests needs an else"
     error = first_error(
         """
-          subtype Even Int when fn n -> n % 2 == 0
+          subtype Even Int when fn n -> Int.remainder(n, 2) == 0
 
           fn halve(n: Int) -> Int
             Even(e) = n
@@ -379,7 +379,7 @@ end
 test "the name is a subtype of the value's base"
     error = first_error(
         """
-          subtype Even Int when fn n -> n % 2 == 0
+          subtype Even Int when fn n -> Int.remainder(n, 2) == 0
 
           fn even(text: String) -> Bool
             text is Even(_)
@@ -407,7 +407,7 @@ end
 test "a test that failed proves nothing of a rule that is no range"
     error = first_error(
         """
-          subtype Even Int when fn n -> n % 2 == 0
+          subtype Even Int when fn n -> Int.remainder(n, 2) == 0
 
           fn half(n: Even) -> Int
             n / 2
@@ -429,7 +429,7 @@ test "a function that calls the rule narrows nothing"
     error = first_error(
         """
           fn is_even(n: Int) -> Bool
-            n % 2 == 0
+            Int.remainder(n, 2) == 0
           end
 
           fn evenish(n: Int) -> Bool

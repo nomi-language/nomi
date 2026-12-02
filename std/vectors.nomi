@@ -480,7 +480,7 @@ impl NonEmptyVector<T>
 
     /// The elements grouped by `key_fn`, as `Iter.group_by` groups them; a
     /// NonEmptyMap, since there is at least one group.
-    //! groups = NonEmptyVector.group_by([1, 2, 3], fn n -> n % 2)
+    //! groups = NonEmptyVector.group_by([1, 2, 3], fn n -> Int.remainder(n, 2))
     //! assert NonEmptyMap.first_entry(groups) == (1, [1, 3])
     //
     pub fn group_by<T, K>(

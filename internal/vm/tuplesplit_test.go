@@ -25,7 +25,7 @@ fn pick(a: Int, b: Int) -> Int
 end
 
 fn down(n: Int) -> Int
-    if n < 1 then 0 else down(n - 1) + pick(n %% 2, n %% 3)
+    if n < 1 then 0 else down(n - 1) + pick(Int.remainder(n, 2), Int.remainder(n, 3))
 end
 
 fn main()

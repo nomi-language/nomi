@@ -2,7 +2,7 @@ import std::compiler
 
 subtype Port Int when fn port -> port >= 1 and port <= 65535
 
-subtype Even Int when fn n -> n % 2 == 0
+subtype Even Int when fn n -> Int.remainder(n, 2) == 0
 
 fn is_tag(s: String) -> Bool
     String.length(s) > 0 and not String.contains(s, " ")
@@ -97,7 +97,7 @@ end
 test "division by a NonZeroInt cannot trap"
     d: NonZeroInt = 4
     assert 12 / d == 3
-    assert 13 % d == 1
+    assert Int.remainder(13, d) == 1
     p: PositiveInt = 3
     assert Int.divide(9, p) == 3
 
@@ -141,7 +141,7 @@ fn first_error(source: String) -> String
 end
 
 test "the checker rejects a value no rule vouched for"
-    decls = "subtype Even Int when fn n -> n % 2 == 0\nsubtype Odd Int when fn n -> n % 2 == 1\n"
+    decls = "subtype Even Int when fn n -> Int.remainder(n, 2) == 0\nsubtype Odd Int when fn n -> Int.remainder(n, 2) == 1\n"
 
     assert first_error(decls + "fn f(e: Even) -> Odd\n    e\nend\n")
         == "return type mismatch: expected Odd, got Even"

@@ -11,7 +11,7 @@ end
 fn main()
     a = 6
     b = 7
-    n = double(a) + b % 4
+    n = double(a) + Int.remainder(b, 4)
     io.print("n = ${n}")
     io.print("double(n) = ${double(n)}")
     io.print(describe(n))

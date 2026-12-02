@@ -202,7 +202,7 @@ contexts:
       scope: keyword.operator.bitwise.nomi
     - match: '\|>|->|=>|==|!=|<=|>=|\.\.=|\.\.'
       scope: keyword.operator.nomi
-    - match: '[+\-*/%<>!=]'
+    - match: '[+\-*/<>!=]'
       scope: keyword.operator.nomi
 
   identifiers:

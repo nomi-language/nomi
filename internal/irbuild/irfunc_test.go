@@ -63,13 +63,13 @@ func TestIRFunc_TheShapeAdmitsAndDeclines(t *testing.T) {
 		why      string
 	}{
 		{"int literal and local", "fn f(x: Int) -> Int\n  x * 2\nend\n", true, ""},
-		{"a tree with a hoisted left operand", "fn f(a: Int) -> Int\n  a + (a % 7) + 1\nend\n", true, ""},
+		{"a tree with a hoisted left operand", "fn f(a: Int) -> Int\n  a + Int.remainder(a, 7) + 1\nend\n", true, ""},
 		{"float division", "fn f(x: Float) -> Float\n  x / 2.0\nend\n", true, ""},
 		{"unary minus", "fn f(x: Int) -> Int\n  -x\nend\n", true, ""},
 		{"parenthesized", "fn f(a: Int, b: Int) -> Int\n  (a + b) * 2\nend\n", true, ""},
 		{"a binding and then the expression", "fn f(x: Int) -> Int\n  y = x * 2\n  y + 1\nend\n", true, ""},
 		{"two bindings", "fn f(a: Int, b: Int) -> Int\n  p = a + 1\n  q = b * 2\n  p + q\nend\n", true, ""},
-		{"a binding read twice", "fn f(a: Int) -> Int\n  h = a % 3\n  h * h\nend\n", true, ""},
+		{"a binding read twice", "fn f(a: Int) -> Int\n  h = Int.remainder(a, 3)\n  h * h\nend\n", true, ""},
 		{"a binding of a literal", "fn f(a: Int) -> Int\n  k = 7\n  a + k\nend\n", true, ""},
 		{"a binding whose value reads an earlier binding", "fn f(a: Int) -> Int\n  p = a + 1\n  q = p * 2\n  p + q\nend\n", true, ""},
 
@@ -179,7 +179,7 @@ func TestIRFunc_ARetainedFunctionAnswersForItsOwnTemporaries(t *testing.T) {
 	src := `import std::io
 
 fn step(acc: Int) -> Int
-  acc + (acc % 7) + 1
+  acc + Int.remainder(acc, 7) + 1
 end
 
 fn many(a: Int, b: Int, c: Int, d: Int) -> Int

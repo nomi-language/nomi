@@ -614,7 +614,7 @@ fn main()
 end
 
 fn half(n: Int) -> Result<Int, String>
-    if n % 2 == 0 then
+    if Int.remainder(n, 2) == 0 then
         Ok(n / 2)
     else
         Err("${n} is odd")

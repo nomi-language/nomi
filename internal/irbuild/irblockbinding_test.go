@@ -101,7 +101,7 @@ end
 
 fn first_even(xs: List<Int>) -> Option<Int>
     found = begin
-        evens = Iter.filter(xs, fn x -> x % 2 == 0) |> Iter.to_list()
+        evens = Iter.filter(xs, fn x -> Int.remainder(x, 2) == 0) |> Iter.to_list()
         case List.first(evens)
             Some(e) -> Some(e * 10)
             None -> None

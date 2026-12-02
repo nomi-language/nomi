@@ -2,7 +2,11 @@
 // as a keyword. The caret lines below each line name the highlight of the
 // token they point at.
 pub fn half(n: Int) -> Result<Int, String>
-    if n % 2 == 0 then Ok(n / 2) else Err("odd")
+    if Int.remainder(n, 2) == 0 then
+        Ok(n / 2)
+    else
+        Err("odd")
+    end
 end
 
 pub fn quarter(n: Int) -> Result<Int, String>

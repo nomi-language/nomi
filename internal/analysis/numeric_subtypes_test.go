@@ -117,14 +117,14 @@ func TestNumericSubtypes_KeptWhereTheyProvablyHold(t *testing.T) {
 
 // Where the operation or the literal does not keep a subtype, the value
 // is the nearest ancestor, the base at the latest: a literal that breaks
-// the rule, `-`, `/` and `%`, a sum with a non-zero operand that may be
+// the rule, `-`, `/` and `Int.remainder`, a sum with a non-zero operand that may be
 // negative, a float product, and an operation on literals alone.
 func TestNumericSubtypes_TheBaseWhereNothingHolds(t *testing.T) {
 	for _, tc := range []struct{ name, body, want, at string }{
 		{"a negative literal", "    v = n + -1\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
 		{"subtraction", "    v = n - 1\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
 		{"division of a value of any sign", "    v = z / 1\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
-		{"remainder of a value of any sign", "    v = z % 2\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
+		{"remainder of a value of any sign", "    v = Int.remainder(z, 2)\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
 		{"non-zero plus non-zero", "    v = z + z\n    _ = nz(v)", "argument 1: expected NonZeroInt, got Int", "v"},
 		{"non-negative times non-zero", "    v = n * z\n    _ = nz(v)", "argument 1: expected NonZeroInt, got Int", "v"},
 		{"negated non-negative", "    v = -n\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},

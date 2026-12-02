@@ -19,7 +19,7 @@ func TestFormat_LambdaBlockBrokenAfterBraceStays(t *testing.T) {
 		"an if": "fn f(n: Int) -> String\n" +
 			"    [(3, \"Fizz\")]\n" +
 			"    |> Iter.reduce(\"\", fn acc, (divisor, word) ->\n" +
-			"        if n % divisor == 0 then acc + word else acc\n" +
+			"        if Int.remainder(n, divisor) == 0 then acc + word else acc\n" +
 			"    end)\n" +
 			"end\n",
 		"a case": "fn f(xs: List<Int>) -> List<Int>\n" +

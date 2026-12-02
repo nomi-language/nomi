@@ -47,7 +47,7 @@ impl Bumper for Counter
     end
 
     fn has_even_sum(c: Counter, by: Int) -> Bool
-        (c.n + by) % 2 == 0
+        Int.remainder(c.n + by, 2) == 0
     end
 end
 

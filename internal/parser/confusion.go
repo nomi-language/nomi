@@ -89,7 +89,7 @@ func (p *Parser) confusedLet(t token.Token) error {
 
 func compoundOperator(tt token.TokenType) bool {
 	switch tt {
-	case token.PLUS, token.MINUS, token.STAR, token.SLASH, token.PERCENT:
+	case token.PLUS, token.MINUS, token.STAR, token.SLASH:
 		return true
 	}
 	return false

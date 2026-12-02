@@ -428,7 +428,7 @@ fn scored(game: Game) -> Game
 end
 
 fn next_star(star: Star) -> Star
-    Star{x: (star.x + 280) % 300 - 150, y: (star.y + 190) % 200 - 100}
+    Star{x: Int.remainder(star.x + 280, 300) - 150, y: Int.remainder(star.y + 190, 200) - 100}
 end
 
 fn scene(game: Game) -> Picture
@@ -984,7 +984,7 @@ fn scored(game: Game) -> Game
 end
 
 fn next_star(star: Star) -> Star
-    Star{x: (star.x + 280) % 300 - 150, y: (star.y + 190) % 200 - 100}
+    Star{x: Int.remainder(star.x + 280, 300) - 150, y: Int.remainder(star.y + 190, 200) - 100}
 end
 
 fn scene(game: Game) -> Picture
@@ -1135,7 +1135,7 @@ fn scored(game: Game) -> Game
 end
 
 fn next_star(star: Star) -> Star
-    Star{x: (star.x + 280) % 300 - 150, y: (star.y + 190) % 200 - 100}
+    Star{x: Int.remainder(star.x + 280, 300) - 150, y: Int.remainder(star.y + 190, 200) - 100}
 end
 
 fn scene(game: Game) -> Picture

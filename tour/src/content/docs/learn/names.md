@@ -8,8 +8,8 @@ multiplies (a star, not an `x`), and `/` divides. Parentheses work as in
 math: `(2 + 3) * 4` is `20`.
 
 Whole numbers divide to a whole number: `7 / 2` is 3, and what's left
-over is dropped. `%` gives you what's left over, the **remainder**:
-`7 % 2` is 1.
+over is dropped. `Int.remainder` gives you what's left over, the
+**remainder**: `Int.remainder(7, 2)` is 1.
 
 You can give a value a **name** with `=`, then use the name wherever you
 would write the value:

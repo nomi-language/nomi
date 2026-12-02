@@ -72,8 +72,6 @@
 "<" @operator
 "!=" @operator
 "==" @operator
-(lambda_body_binary_expression "%" @operator)
-(binary_expression "%" @operator)
 "/" @operator
 "*" @operator
 "-" @operator

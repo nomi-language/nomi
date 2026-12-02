@@ -6,8 +6,9 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// arithmetic lowers the arithmetic operator t (`+`, `-`, `*`, `/`, `%`,
-// a bitwise or a shift operator) over its two lowered operands, of kinds
+// arithmetic lowers the arithmetic operator t (`+`, `-`, `*`, `/`, a
+// bitwise or a shift operator, or a call of Remainder's remainder written
+// as one, asOperator) at op over its two lowered operands, of kinds
 // lk and rk, by the form the checker recorded for it, a by-impl record
 // split by the route machineImpls gives its impl: an impl the machine
 // computes natively, the machine's operation (nativeArithmetic); any

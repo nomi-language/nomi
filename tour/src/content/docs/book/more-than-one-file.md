@@ -33,7 +33,7 @@ end
 
 fn scene(tick: Int) -> picture.Picture
     home = Ship{x: 0, y: 50, size: 100}
-    ship = {..home, x: tick % 500 - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     [draw_sky(), draw_ship(ship)]
     |> picture.group()
@@ -131,7 +131,7 @@ end
 
 fn scene(tick: Int) -> picture.Picture
     home = space.Ship{x: 0, y: 50, size: 100}
-    ship = {..home, x: tick % 500 - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
@@ -244,7 +244,7 @@ end
 
 fn scene(tick: Int) -> Picture
     home = Ship{x: 0, y: 50, size: 100}
-    ship = {..home, x: tick % 500 - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     [space.draw_sky(), space.draw_ship(ship)]
     |> picture.group()
@@ -346,7 +346,7 @@ end
 
 fn scene(tick: Int) -> Picture
     home = Ship{x: 0, y: 50, size: 100}
-    ship = {..home, x: tick % 500 - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     [space.draw_sky(), Ship.draw(ship)]
     |> picture.group()
@@ -486,7 +486,7 @@ end
 
 fn scene(tick: Int) -> Picture
     home = Ship{x: 0, y: 50, size: 100}
-    ship = {..home, x: tick % 500 - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     [space.draw_sky(), Ship.draw(ship)]
     |> picture.group()
@@ -594,7 +594,7 @@ end
 
 fn scene(tick: Int) -> Picture
     home = Ship{x: 0, y: 50, size: 100}
-    ship = {..home, x: tick % 500 - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250}
 
     star = Star{x: 120, y: 90}
 

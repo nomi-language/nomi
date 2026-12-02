@@ -2,7 +2,7 @@ import std::iter.Iter.loop
 
 test "loop advances state through callback return values"
     result = loop(1, fn n ->
-        if n % 3 != 0 then return n + 1
+        if Int.remainder(n, 3) != 0 then return n + 1
         break n
     end)
 
@@ -10,7 +10,7 @@ test "loop advances state through callback return values"
         (n, count) = state
         if n == 1 then break state
 
-        if n % 2 == 0 then
+        if Int.remainder(n, 2) == 0 then
             (n / 2, count + 1)
         else
             (n * 3 + 1, count + 1)

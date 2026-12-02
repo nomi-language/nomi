@@ -19,7 +19,7 @@ fn is_day(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 test "noon is day"
@@ -80,7 +80,7 @@ fn is_day(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 test "noon is day"
@@ -125,7 +125,7 @@ fn is_day(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 ```
 <!-- expect
@@ -155,7 +155,7 @@ fn is_evening(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -186,7 +186,7 @@ fn is_evening(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -216,7 +216,7 @@ fn is_night(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 // One of the tests below is wrong. Fix the test, not the function.
@@ -247,7 +247,7 @@ fn is_night(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 // One of the tests below is wrong. Fix the test, not the function.
