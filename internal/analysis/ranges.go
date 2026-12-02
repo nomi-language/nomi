@@ -684,6 +684,21 @@ func literalRange(n ast.Node, fam *numericFamily) (numRange, bool) {
 			return numRange{}, false
 		}
 		v = decimalRat(d)
+	case *ast.PercentLit:
+		// As a Decimal the value its text writes, as a Float the Float
+		// nearest it.
+		switch fam {
+		case decimalFamily:
+			d, err := rt.ParseDecimalLexeme(lit.Decimal())
+			if err != nil {
+				return numRange{}, false
+			}
+			v = decimalRat(d)
+		case floatFamily:
+			v = new(big.Rat).SetFloat64(lit.Float())
+		default:
+			return numRange{}, false
+		}
 	default:
 		return numRange{}, false
 	}

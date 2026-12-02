@@ -3143,6 +3143,10 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// preserved (a Float would lose precision).
 		return decimalLit(tok, "", tok.Line, tok.Col)
 
+	case token.PERCENT_LITERAL:
+		p.advance()
+		return percentLit(tok, "", tok.Line, tok.Col)
+
 	case token.CODEPOINT_LITERAL:
 		p.advance()
 		return codepointLit(tok), nil
@@ -4965,7 +4969,7 @@ func (p *Parser) statementEnds() error {
 	switch next.Type {
 	case token.LBRACE, token.LBRACKET, token.LPAREN, token.HASH, token.PERCENT,
 		token.IDENT, token.TYPE_IDENT, token.SELF, token.DOT, token.UNDERSCORE, token.PLACEHOLDER, token.CAPTURE,
-		token.INT, token.FLOAT, token.DECIMAL, token.CODEPOINT_LITERAL,
+		token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL,
 		token.STRING_LITERAL, token.TRIPLE_STRING_LITERAL, token.RAW_STRING_LITERAL,
 		token.RAW_TRIPLE_STRING_LITERAL, token.STRING_START, token.TRIPLE_STRING_START:
 		// The start of an expression, which would parse as a statement of
@@ -5311,6 +5315,13 @@ func (p *Parser) parseCaseArmHead(hasValue bool) (ast.Node, ast.Node, error) {
 		case token.DECIMAL:
 			p.advance()
 			lit, e := decimalLit(tok, "", tok.Line, tok.Col)
+			if e != nil {
+				return nil, nil, e
+			}
+			pattern = lit
+		case token.PERCENT_LITERAL:
+			p.advance()
+			lit, e := percentLit(tok, "", tok.Line, tok.Col)
 			if e != nil {
 				return nil, nil, e
 			}
@@ -6363,7 +6374,7 @@ func isTurbofishCallable(left ast.Node) bool {
 func postfixBangAllowed(prev token.Token) bool {
 	switch prev.Type {
 	case token.IDENT, token.TYPE_IDENT, token.RPAREN, token.RBRACKET, token.RBRACE, token.END, token.BANG, token.QUESTION,
-		token.INT, token.FLOAT, token.DECIMAL, token.CODEPOINT_LITERAL, token.PLACEHOLDER,
+		token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL, token.PLACEHOLDER,
 		token.STRING, token.STRING_LITERAL, token.STRING_END,
 		token.TRIPLE_STRING_LITERAL, token.TRIPLE_STRING_END,
 		token.RAW_STRING_LITERAL, token.RAW_TRIPLE_STRING_LITERAL,
@@ -8516,7 +8527,7 @@ func canStartPatternAssertion(t token.TokenType) bool {
 	switch t {
 	case token.IDENT, token.UNDERSCORE, token.SELF,
 		token.LBRACKET, token.LPAREN, token.HASH, token.PERCENT, token.TYPE_IDENT, token.DOT,
-		token.INT, token.FLOAT, token.DECIMAL, token.CODEPOINT_LITERAL, token.MINUS,
+		token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL, token.MINUS,
 		token.STRING_LITERAL, token.TRIPLE_STRING_LITERAL,
 		token.RAW_STRING_LITERAL, token.RAW_TRIPLE_STRING_LITERAL:
 		return true
@@ -8526,7 +8537,7 @@ func canStartPatternAssertion(t token.TokenType) bool {
 }
 
 // parseNegativeLiteralPattern parses a negative numeric literal pattern: a
-// leading MINUS followed by an INT, FLOAT, or DECIMAL. The current token must
+// leading MINUS followed by an INT, FLOAT, DECIMAL or PERCENT_LITERAL. The current token must
 // be the MINUS. Mirrors the negation handling in struct-field patterns so a
 // leading '-' is accepted in every pattern position the grammar allows —
 // top-level case arms, tuple/list elements, and map values.
@@ -8552,6 +8563,9 @@ func (p *Parser) parseNegativeLiteralPattern() (ast.Node, error) {
 	case token.DECIMAL:
 		p.advance()
 		return decimalLit(next, "-", minusTok.Line, minusTok.Col)
+	case token.PERCENT_LITERAL:
+		p.advance()
+		return percentLit(next, "-", minusTok.Line, minusTok.Col)
 	default:
 		return nil, errorAt(minusTok.Line, minusTok.Col, "expected number after '-' in pattern")
 	}
@@ -8715,6 +8729,9 @@ func (p *Parser) parseSinglePatternInner() (ast.Node, error) {
 	case token.DECIMAL:
 		p.advance()
 		return decimalLit(tok, "", tok.Line, tok.Col)
+	case token.PERCENT_LITERAL:
+		p.advance()
+		return percentLit(tok, "", tok.Line, tok.Col)
 	case token.CODEPOINT_LITERAL:
 		p.advance()
 		return codepointLit(tok), nil
@@ -10792,6 +10809,16 @@ func decimalLit(tok token.Token, sign string, line, col int) (ast.Node, error) {
 		return nil, errorAt(tok.Line, tok.Col, "invalid decimal %q", tok.Lexeme)
 	}
 	return &ast.DecimalLit{Lexeme: sign + tok.Lexeme, Line: line, Col: col}, nil
+}
+
+// percentLit makes the literal a PERCENT_LITERAL token spells, with sign
+// ("" or "-") in front, at line and col. The number before its `%` follows
+// the Int and Float rule for `_` separators, as decimalLit's does.
+func percentLit(tok token.Token, sign string, line, col int) (ast.Node, error) {
+	if _, err := rt.ParseDecimalLexeme(strings.TrimSuffix(tok.Lexeme, "%")); err != nil {
+		return nil, errorAt(tok.Line, tok.Col, "invalid percent literal %q", tok.Lexeme)
+	}
+	return &ast.PercentLit{Lexeme: sign + tok.Lexeme, Line: line, Col: col}, nil
 }
 
 // ungroupPipeStageName is n without the parentheses around it, as a `tap`

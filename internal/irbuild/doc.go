@@ -2150,9 +2150,11 @@
 // it (numberlit.go; spec §3 *Number literals by position*), read through
 // analysis.LiteralTakesType: an integer literal the checker gave a Byte, a
 // Float or a Decimal is that constant, a float literal it gave a Decimal is
-// a Decimal, and every other literal is its own type's. A Decimal constant
-// carries the literal's text, so the text sets its scale and no Float is
-// computed on the way. A literal that takes another type at a subtype site,
+// a Decimal, a percent literal it gave a Float is a Float, and every other
+// literal is its own type's. A Decimal constant carries the literal's text,
+// so the text sets its scale and no Float is computed on the way; a
+// percent literal's text is its value's, two places further left
+// (ast.PercentLit's Decimal), and its Float is read from that text. A literal that takes another type at a subtype site,
 // `2` as a PositiveFloat, has no value of its own there
 // (subtypeLiteralValue) and takes the Build its lowering gives it, as a
 // decimal literal does.

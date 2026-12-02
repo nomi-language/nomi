@@ -129,6 +129,8 @@ func (c *checker) constKey(n ast.Node) (canon, display string, ok bool) {
 			return "", "", false
 		}
 		return decimalCanon(d), v.Lexeme, true
+	case *ast.PercentLit:
+		return c.percentKey(v, v, "")
 	case *ast.StringLit:
 		if !c.typedAs(v, TypeString) {
 			return "", "", false
@@ -165,6 +167,8 @@ func (c *checker) constKey(n ast.Node) (canon, display string, ok bool) {
 				return "", "", false
 			}
 			return decimalCanon(d.Negate()), "-" + lit.Lexeme, true
+		case *ast.PercentLit:
+			return c.percentKey(lit, v, "-")
 		}
 		return "", "", false
 	case *ast.TupleLit:
@@ -210,6 +214,27 @@ func (c *checker) constKey(n ast.Node) (canon, display string, ok bool) {
 		}
 		return "v:" + enumKey(et) + "." + name + "(" + strings.Join(canons, ",") + ")",
 			spelled + "(" + strings.Join(displays, ", ") + ")", true
+	}
+	return "", "", false
+}
+
+// percentKey is constKey for the percent literal lit, with sign ("" or "-")
+// in front of it in whole: its value as the Decimal or the Float the checker
+// typed it as.
+func (c *checker) percentKey(lit *ast.PercentLit, whole ast.Node, sign string) (canon, display string, ok bool) {
+	switch {
+	case c.typedAs(lit, TypeDecimal) && c.typedAs(whole, TypeDecimal):
+		d, err := rt.ParseDecimalLexeme(sign + lit.Decimal())
+		if err != nil {
+			return "", "", false
+		}
+		return decimalCanon(d), sign + lit.Lexeme, true
+	case c.typedAs(lit, TypeFloat) && c.typedAs(whole, TypeFloat):
+		f := lit.Float()
+		if sign != "" {
+			f = -f
+		}
+		return floatCanon(f), sign + lit.Lexeme, true
 	}
 	return "", "", false
 }

@@ -429,8 +429,9 @@
 //
 // A number literal takes the number type expected where it is written
 // (spec §3 *Number literals by position*; number_literal.go): an integer
-// literal is a Byte, a Float or a Decimal where one is expected, and a
-// float literal a Decimal. checkNodeExpectingType hands a literal, alone or
+// literal is a Byte, a Float or a Decimal where one is expected, a float
+// literal a Decimal, and a percent literal (`25%`, a Decimal with nothing
+// expected) a Float. checkNodeExpectingType hands a literal, alone or
 // negated, to checkNumberLiteral, which holds it to the type (a Byte to 0
 // to 255, a Float to whole numbers it holds exactly, a Decimal to no
 // exponent), records the type in ExprTypes on the literal and registers it
@@ -446,9 +447,12 @@
 // arithmetic written with literals alone (literalArithmetic,
 // literalExpected, checkUnary), so `7 / 2` where a Float is expected
 // divides two Floats. With nothing expected, they take the type of their
-// least flexible literal (literalForm), so `1 + 2.5` adds two Floats and
-// `1d / 3` divides two Decimals, and integer literals alone stay Ints. A
-// literal where a subtype is expected takes the base, and the
+// least flexible literal (literalForm), so `1 + 2.5` adds two Floats,
+// `1d / 3` divides two Decimals and `2 * 50%` multiplies two Decimals, and
+// integer literals alone stay Ints. A percent literal never becomes an Int
+// or a Byte: the mismatch its position reports carries help that names it
+// (percentHint, read by numberLiteralHint, floatLiteralHint and the pattern
+// check). A literal where a subtype is expected takes the base, and the
 // subtype's rule is checked on the literal (checkSubtypeLiteral, with the
 // literal's value from literalRange). irbuild reads the record through
 // LiteralTakesType and builds nothing again from the literal's spelling.

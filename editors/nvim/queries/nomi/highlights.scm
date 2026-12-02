@@ -96,6 +96,7 @@
 ; (`Date"..."`, `Sql"..."`), colored by the general type_identifier
 ; rule — the tag resolves to the type's own symbol.
 
+(percent) @number.float
 (decimal) @number.float
 (float) @number.float
 (integer) @number

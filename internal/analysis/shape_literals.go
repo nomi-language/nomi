@@ -322,7 +322,7 @@ const setPatternElementMessage = "an element of a set pattern is a constant the 
 // a number, string or codepoint literal, which is the value to look up.
 func setPatternElement(e ast.Node) bool {
 	switch e.(type) {
-	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.StringLit, *ast.CodepointLit:
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.StringLit, *ast.CodepointLit:
 		return true
 	}
 	return false

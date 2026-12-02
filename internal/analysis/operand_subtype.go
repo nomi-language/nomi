@@ -200,7 +200,7 @@ func isNumericLiteral(n ast.Node) bool {
 	switch v := ungroupExpr(n).(type) {
 	case *ast.Unary:
 		return v.Op == "-" && isNumericLiteral(v.Right)
-	case *ast.IntLit, *ast.FloatLit:
+	case *ast.IntLit, *ast.FloatLit, *ast.PercentLit:
 		return true
 	case *ast.DecimalLit:
 		_, err := rt.ParseDecimalLexeme(v.Lexeme)

@@ -72,7 +72,7 @@ func binaryOnlyOperator(tt token.TokenType) bool {
 // binary operator written after it would continue the expression.
 func endsOperand(tt token.TokenType) bool {
 	switch tt {
-	case token.INT, token.FLOAT, token.DECIMAL, token.CODEPOINT_LITERAL,
+	case token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL,
 		token.STRING, token.STRING_LITERAL, token.STRING_END,
 		token.TRIPLE_STRING_LITERAL, token.TRIPLE_STRING_END,
 		token.RAW_STRING_LITERAL, token.RAW_TRIPLE_STRING_LITERAL,

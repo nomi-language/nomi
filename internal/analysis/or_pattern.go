@@ -186,6 +186,8 @@ func patternText(n ast.Node) string {
 		return strconv.FormatFloat(p.Value, 'g', -1, 64)
 	case *ast.DecimalLit:
 		return p.Lexeme
+	case *ast.PercentLit:
+		return p.Lexeme
 	case *ast.StringLit:
 		return stringPatternText(p)
 	case *ast.CodepointLit:

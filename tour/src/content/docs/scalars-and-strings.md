@@ -139,7 +139,27 @@ is an `Int` division. Only a literal does this: with `n = 3`, `price * n` is
 an error, since `n` is an `Int`. A `Decimal` keeps the literal's digits, so
 `19.99` is exact.
 
-Spec: [Number literals by position](/spec/literals/#number-literals-by-position).
+A number with `%` right after it is a percent, the number divided by 100:
+
+```nomi-run
+fn main()
+    width: Float = 120.0
+    dbg 19.99d * 15%
+    dbg width * 25%
+    dbg 12.5%
+end
+```
+<!-- expect
+dbg line 3: 19.99d * 15% = 2.9985d
+dbg line 4: width * 25% = 30.0
+dbg line 5: 12.5% = 0.125d
+-->
+
+A percent is a `Decimal`, and a `Float` where one is expected. It is never
+an `Int`: with `n` an `Int`, `n * 15%` is an error.
+
+Spec: [Number literals by position](/spec/literals/#number-literals-by-position),
+[Percent literals](/spec/literals/#percent-literals).
 
 ## Exact arithmetic with `Decimal`
 
