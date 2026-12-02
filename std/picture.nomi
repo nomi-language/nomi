@@ -291,7 +291,7 @@ end
 
 /// Makes a picture bigger or smaller around 0, 0, by `factor`. `100%` keeps
 /// its size, `300%` makes it three times as big and `50%` halves it. A
-/// percent is a Float, so `scale(300%)` is `scale(3.0)`. A factor of zero or
+/// percent is a Float here, so `scale(300%)` is `scale(3.0)`. A factor of zero or
 /// less, or one that is not finite, draws nothing.
 //! big = text("🚀") |> scale(300%)
 //! assert [Step.Save, Step.Scale{factor: 3.0}, ..] = steps(big)

@@ -49,8 +49,10 @@ That's why a function's first line names types. In
 gives back an Int. Nomi checks every call against that line, so
 `rectangle_area("3", 4)` is caught before the program runs.
 
-Whole numbers and decimals are different types too: `1 + 2.5d` is an
-error. Write the whole number as a Decimal, `1d + 2.5d`.
+Whole numbers and decimals are different types too. With `count` an Int,
+`count + 2.5d` is an error: turn the Int into a Decimal first, with
+`Int.to_decimal(count)`. A number you type out takes the type it needs, so
+`1 + 2.5d` is `3.5d`.
 
 Nomi has a second kind of decimal number, **Float**, written without the
 `d`: `3.5`. It is fast and approximate, made for science and graphics, so
@@ -90,13 +92,12 @@ end
 ```
 
 ```nomi-hint
-Divide the whole sum, so it needs parentheses. And Nomi won't divide a
-Decimal by an Int: how do you write 2 as a Decimal?
+Divide the whole sum, so it needs parentheses.
 ```
 
 ```nomi-solution
 fn midpoint(a: Decimal, b: Decimal) -> Decimal
-    (a + b) / 2d
+    (a + b) / 2
 end
 
 // The checks below run when you press Check. You don't need to change them.

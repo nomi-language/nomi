@@ -409,7 +409,7 @@ two digits, as in other number literals (`1_000.00d`); `1__0.5d` is
 
 ### Percent literals
 
-Taught in [Scalars & Strings](/scalars-and-strings/#number-literal-forms).
+Taught in [Scalars & Strings](/scalars-and-strings/#exact-arithmetic-with-decimal).
 
 A percent literal is a base-10 integer or a float without an exponent,
 followed at once by `%`: `250%`, `12.5%`, `1_000%`. Its value is the number
@@ -440,7 +440,7 @@ and `0xFF%` is `` a percent literal is written in base 10, as in `250%` ``.
 
 ### Number literals by position
 
-Taught in [Scalars & Strings](/scalars-and-strings/#number-literal-forms).
+Taught in [Scalars & Strings](/scalars-and-strings/#exact-arithmetic-with-decimal).
 
 A number literal takes the number type expected where it is written:
 
@@ -480,9 +480,10 @@ are both `Decimal`.
 The expected type reaches every literal of arithmetic written with
 literals alone. Where a `Float` is expected, `7 / 2` is `3.5`, a division
 of two `Float`s, and so are the literals of `(1 + 2) / 4` and `-(1 + 2)`:
-nothing is computed as an `Int` first. With nothing expected, a literal
-alone keeps its own type: `2` is an `Int`, `2.5` a `Float` and `25%` a
-`Decimal`. Literals of different forms in one operation take the type of the
+nothing is computed as an `Int` first.
+
+With nothing expected, a literal alone keeps its own type: `2` is an `Int`,
+`2.5` a `Float` and `25%` a `Decimal`. Literals of different forms in one operation take the type of the
 least flexible of them, as a literal operand takes a value's: an integer
 literal beside a float, decimal or percent literal takes that literal's
 type, and a float literal beside a decimal or a percent literal is a
