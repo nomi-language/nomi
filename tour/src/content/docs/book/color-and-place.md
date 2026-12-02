@@ -161,6 +161,25 @@ main.nomi:8:21: help: did you mean 'Orange'?
 It means that on line 8, 21 characters along, there is no color called
 `Ornge`, and Nomi suggests `Orange`. Put the a back and press **Run**.
 
+### Layout
+
+Look at how the sun program is laid out. The lines inside `main` start
+four spaces in, and each step is on a line of its own. Starting a line a
+few spaces in is called **indentation**, and it makes a program easier to
+read.
+
+You do not have to get it right yourself. When you press **Run** and the
+program works, the page lays your code out again. This is called
+**formatting**. The button with four lines, at the top right of the
+editor, formats the code without running it.
+
+1. In the sun program, put some extra spaces in front of
+   `|> picture.fill(.Orange)`.
+2. Press the button with four lines. The line goes back to where it was.
+
+If the code does not move when you format it, the program has a mistake
+the page cannot read past, such as a missing `)`. Fix that first.
+
 ## Predict it
 
 One more step changes the size of a picture. `picture.size(200)` makes it
@@ -326,6 +345,9 @@ Restore
 - **Coordinates** say where a point is: x to the right of the middle of the
   canvas, and y up from it. The canvas runs from -200 to 200 across, and from
   -150 to 150 up.
+- **Formatting** lays a program out again, with each line's
+  **indentation** put right. The page does it when a program runs, and
+  the button with four lines does it at any time.
 - The order of two steps matters when the later one changes what the
   earlier one did, as `size` changes a `move` before it.
 
