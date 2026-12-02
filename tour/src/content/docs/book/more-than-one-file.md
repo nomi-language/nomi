@@ -67,7 +67,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -250, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -81,7 +81,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -220, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -174,7 +174,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -250, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -188,7 +188,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -220, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -287,7 +287,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -250, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -301,7 +301,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -220, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -391,7 +391,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -250, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -405,7 +405,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -220, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -544,7 +544,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -250, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -558,7 +558,7 @@ Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outli
 Save
 Move{x: -220, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -658,7 +658,7 @@ Restore
 Save
 Move{x: -250, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
@@ -676,7 +676,7 @@ Restore
 Save
 Move{x: -220, y: 50}
 Save
-Size{percent: 100}
+Scale{factor: 1.0}
 Save
 Move{x: 0, y: 10}
 Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}

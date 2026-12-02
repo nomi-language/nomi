@@ -36,7 +36,7 @@ Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Save
 Move{x: 0, y: 80}
 Save
-Size{percent: 300}
+Scale{factor: 3.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 Restore

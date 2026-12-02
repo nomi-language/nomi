@@ -357,7 +357,7 @@ Restore
 Save
 Move{x: 0, y: 40}
 Save
-Size{percent: 300}
+Scale{factor: 3.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 Restore

@@ -112,55 +112,6 @@ A number can use `_` to separate digits. `0x` starts a hexadecimal number,
 `0b` a binary one, and `0o` an octal one. `e` writes a number in scientific
 notation.
 
-A literal takes the number type expected where it is written:
-
-```nomi-run
-fn main()
-    price: Decimal = 19.99
-    rate: Float = 1
-    half: Float = 7 / 2
-    dbg price * 3
-    dbg rate / 4
-    dbg half
-    dbg 7 / 2
-end
-```
-<!-- expect
-dbg line 5: price * 3 = 59.97d
-dbg line 6: rate / 4 = 0.25
-dbg line 7: half = 3.5
-dbg line 8: 7 / 2 = 3
--->
-
-An integer literal can be a `Byte`, a `Float` or a `Decimal`, and a float
-literal a `Decimal`. In `price * 3` the `3` takes `price`'s type. Where a
-`Float` is expected, `7 / 2` divides two `Float`s. With nothing expected it
-is an `Int` division. Only a literal does this: with `n = 3`, `price * n` is
-an error, since `n` is an `Int`. A `Decimal` keeps the literal's digits, so
-`19.99` is exact.
-
-A number with `%` right after it is a percent, the number divided by 100:
-
-```nomi-run
-fn main()
-    width: Float = 120.0
-    dbg 19.99d * 15%
-    dbg width * 25%
-    dbg 12.5%
-end
-```
-<!-- expect
-dbg line 3: 19.99d * 15% = 2.9985d
-dbg line 4: width * 25% = 30.0
-dbg line 5: 12.5% = 0.125d
--->
-
-A percent is a `Decimal`, and a `Float` where one is expected. It is never
-an `Int`: with `n` an `Int`, `n * 15%` is an error.
-
-Spec: [Number literals by position](/spec/literals/#number-literals-by-position),
-[Percent literals](/spec/literals/#percent-literals).
-
 ## Exact arithmetic with `Decimal`
 
 ```nomi-run
@@ -201,6 +152,57 @@ rounded half-even, so `10d / 3d` is `3.333333333333333333333333333333333d`,
 and a quotient that ends is exact with no trailing zeros: `10.00d / 4d` is
 `2.5d`. To round to a number of places, name them and the rounding:
 `Decimal.divide(10d, 3d, 2, .HalfEven)` is `3.33d`.
+
+A literal takes the number type expected where it is written:
+
+```nomi-run
+fn main()
+    price: Decimal = 19.99
+    rate: Float = 1
+    half: Float = 7 / 2
+    dbg price * 3
+    dbg rate / 4
+    dbg half
+    dbg 7 / 2
+end
+```
+<!-- expect
+dbg line 5: price * 3 = 59.97d
+dbg line 6: rate / 4 = 0.25
+dbg line 7: half = 3.5
+dbg line 8: 7 / 2 = 3
+-->
+
+An integer literal can be a `Byte`, a `Float` or a `Decimal`, and a float
+literal a `Decimal`. In `price * 3` the `3` takes `price`'s type. Where a
+`Float` is expected, `7 / 2` divides two `Float`s. With nothing expected it
+is an `Int` division. Only a literal does this: with `n = 3`, `price * n` is
+an error, since `n` is an `Int`. A `Decimal` keeps the literal's digits, so
+`19.99` is exact.
+
+A number with `%` right after it is a percent, the number divided by 100.
+A percent is a `Decimal`, so it is exact:
+
+```nomi-run
+fn main()
+    dbg 12.5%
+    dbg 19.99d * 15%
+
+    width: Float = 120.0
+    dbg width * 25%
+end
+```
+<!-- expect
+dbg line 2: 12.5% = 0.125d
+dbg line 3: 19.99d * 15% = 2.9985d
+dbg line 6: width * 25% = 30.0
+-->
+
+Where a `Float` is expected, as beside `width`, a percent is a `Float`. It
+is never an `Int`: with `n` an `Int`, `n * 15%` is an error.
+
+Spec: [Number literals by position](/spec/literals/#number-literals-by-position),
+[Percent literals](/spec/literals/#percent-literals).
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>

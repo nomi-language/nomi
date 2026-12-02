@@ -293,13 +293,13 @@ T
 C canvas
 E 0
 N 9
-H a4e77a05ebdcf9e0c9c1312e536126dcd20a66659d5a756ced9ccee14a0b0916
-T ok <root>/std/canvas.nomi :: Stage //! test lines 61-62
-T ok <root>/std/canvas.nomi :: Key //! test lines 77-79
-T ok <root>/std/canvas.nomi :: impl / from_code //! test lines 147-149
-T ok <root>/std/canvas.nomi :: impl / code //! test lines 157-159
-T ok <root>/std/canvas.nomi :: Input //! test lines 288-290
-T ok <root>/std/canvas.nomi :: idle //! test line 305
+H 27c6c1ead8e52d82a5117b92fb876b0d5255db420cf3a459cd4e62a22862f280
+T ok <root>/std/canvas.nomi :: Stage //! test lines 62-63
+T ok <root>/std/canvas.nomi :: Key //! test lines 78-80
+T ok <root>/std/canvas.nomi :: impl / from_code //! test lines 148-150
+T ok <root>/std/canvas.nomi :: impl / code //! test lines 158-160
+T ok <root>/std/canvas.nomi :: Input //! test lines 289-291
+T ok <root>/std/canvas.nomi :: idle //! test line 306
 T ok <root>/std/canvas.nomi :: idle is the input with nothing held
 T ok <root>/std/canvas.nomi :: a key's code reads back as the key
 T ok <root>/std/canvas.nomi :: each step crosses as its code and its numbers
@@ -1525,27 +1525,27 @@ T
 C picture
 E 0
 N 33
-H b33984291eda93eedda0f58b1feae9eeed0aac12539dab2f16be675dfd9e596d
-T ok <root>/std/picture.nomi :: Color //! test line 52
-T ok <root>/std/picture.nomi :: Picture //! test lines 80-82
-T ok <root>/std/picture.nomi :: Paint //! test lines 109-114
-T ok <root>/std/picture.nomi :: Stroke //! test lines 126-131
-T ok <root>/std/picture.nomi :: Step //! test lines 149-160
-T ok <root>/std/picture.nomi :: circle //! test lines 180-181
-T ok <root>/std/picture.nomi :: rectangle //! test lines 188-189
-T ok <root>/std/picture.nomi :: line //! test lines 196-197
-T ok <root>/std/picture.nomi :: polygon //! test lines 205-211
-T ok <root>/std/picture.nomi :: text //! test line 219
-T ok <root>/std/picture.nomi :: group //! test lines 226-227
-T ok <root>/std/picture.nomi :: empty //! test lines 234-235
-T ok <root>/std/picture.nomi :: fill //! test lines 241-242
-T ok <root>/std/picture.nomi :: outline //! test lines 250-252
-T ok <root>/std/picture.nomi :: move //! test lines 259-260
-T ok <root>/std/picture.nomi :: Direction //! test line 267
-T ok <root>/std/picture.nomi :: turn //! test lines 276-278
-T ok <root>/std/picture.nomi :: size //! test lines 289-290
-T ok <root>/std/picture.nomi :: fade //! test lines 298-300
-T ok <root>/std/picture.nomi :: steps //! test lines 309-313
+H 2689d9b395a2be06e270325815714f87ca6ddd7ec9544c4f76ae342c1f3975d3
+T ok <root>/std/picture.nomi :: Color //! test line 56
+T ok <root>/std/picture.nomi :: Picture //! test lines 84-86
+T ok <root>/std/picture.nomi :: Paint //! test lines 113-118
+T ok <root>/std/picture.nomi :: Stroke //! test lines 130-135
+T ok <root>/std/picture.nomi :: Step //! test lines 154-165
+T ok <root>/std/picture.nomi :: circle //! test lines 185-186
+T ok <root>/std/picture.nomi :: rectangle //! test lines 193-194
+T ok <root>/std/picture.nomi :: line //! test lines 201-202
+T ok <root>/std/picture.nomi :: polygon //! test lines 210-216
+T ok <root>/std/picture.nomi :: text //! test line 224
+T ok <root>/std/picture.nomi :: group //! test lines 231-232
+T ok <root>/std/picture.nomi :: empty //! test lines 239-240
+T ok <root>/std/picture.nomi :: fill //! test lines 246-247
+T ok <root>/std/picture.nomi :: outline //! test lines 255-257
+T ok <root>/std/picture.nomi :: move //! test lines 264-265
+T ok <root>/std/picture.nomi :: Direction //! test line 272
+T ok <root>/std/picture.nomi :: turn //! test lines 281-283
+T ok <root>/std/picture.nomi :: scale //! test lines 296-298
+T ok <root>/std/picture.nomi :: fade //! test lines 307-310
+T ok <root>/std/picture.nomi :: steps //! test lines 319-323
 T ok <root>/std/picture.nomi :: each shape draws one step in black
 T ok <root>/std/picture.nomi :: a later picture in a group draws on top
 T ok <root>/std/picture.nomi :: move then turn differs from turn then move

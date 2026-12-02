@@ -1356,7 +1356,7 @@ T ok path.matches
 C picture
 E 0
 N 20
-H 16a931788a05a485a67b69f5ab4fc45c2ef10730a75a49f70b3bc08bc4228bb8
+H 923b4b46e25e01108b184ee86e5c4bd8e8a76906fe06fbefb3658e83ed3a257d
 T ok enum Color
 T ok enum Picture
 T ok struct Paint
@@ -1374,7 +1374,7 @@ T ok picture.outline
 T ok picture.move
 T ok enum Direction
 T ok picture.turn
-T ok picture.size
+T ok picture.scale
 T ok picture.fade
 T ok picture.steps
 C plural

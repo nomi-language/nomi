@@ -648,7 +648,7 @@ picture.nomi:picture.turn default 3	ran
 picture.nomi:polygon	ran
 picture.nomi:rectangle	ran
 picture.nomi:rgb	ran
-picture.nomi:size	ran
+picture.nomi:scale	ran
 picture.nomi:text	ran
 picture.nomi:turn	ran
 picture.nomi:wrap	ran

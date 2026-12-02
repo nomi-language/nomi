@@ -222,7 +222,7 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Size{percent: 200}
+Scale{factor: 2.0}
 Save
 Move{x: 50, y: 40}
 Circle{radius: 40, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}

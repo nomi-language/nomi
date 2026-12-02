@@ -344,7 +344,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L124
+C book/a-thing-with-parts.md:L125
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -354,41 +354,41 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L194
+C book/a-thing-with-parts.md:L195
 E 0
 N 0
-H 9d59aab903310533a816851de4d344b4bc81b48111ab38f9ce02dbe39d1bd57e
+H adf1173dfd006e958b605dcd26cb3cd390cc6acf30f487fcbf85a271414dff55
 T dbg line 11: moved.x = 150
-T dbg line 12: moved.size = 100
+T dbg line 12: moved.size = 1.0
 T dbg line 13: ship.x = 0
-T dbg line 14: moved = Ship{x: 150, y: 50, size: 100}
+T dbg line 14: moved = Ship{x: 150, y: 50, size: 1.0}
 T
-C book/a-thing-with-parts.md:L229
+C book/a-thing-with-parts.md:L230
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L319
+C book/a-thing-with-parts.md:L320
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-thing-with-parts.md:L445
+C book/a-thing-with-parts.md:L446
 E 1
 N 1
-H 992a26f6a42ab3fb545ab0cd9d69962aeb1e02fc87b05465681ada0e26b2fc3d
+H 5c6d0bc7926057bbde8f750f72fcd5bf5be3f9a2e8824892db3a2205c15690dc
 T FAIL grown doubles the size
 T   line 15: assertion failed
-T     assert grown(ship).size == 100
+T     assert grown(ship).size == 100%
 T     values:
 T       ship
-T         = Ship{size: 50, x: 10, y: 20}
+T         = Ship{size: 0.5, x: 10, y: 20}
 T       grown(ship).size
-T         = 50
+T         = 0.5
 T ok grown keeps the place
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-thing-with-parts.md:L511
+C book/a-thing-with-parts.md:L512
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -502,17 +502,17 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L207
+C book/color-and-place.md:L208
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L252
+C book/color-and-place.md:L253
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L297
+C book/color-and-place.md:L298
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -661,23 +661,23 @@ T
 C book/more-than-one-file.md:L695
 E 1
 N 1
-H 50c6c2c270b58f2bb42b81100b806e2495c45cbcb3e902fbd29083a4af32faa9
-T FAIL a ship of 50 grows to 100
+H 79cdbfc6a962c11c3412ba1effa63680534223ad2a3c05cc9d65fc220448dae2
+T FAIL a ship of 50% grows to 100%
 T   line 8: assertion failed
-T     assert Ship.grown(ship).size == 100
+T     assert Ship.grown(ship).size == 100%
 T     values:
 T       ship
-T         = Ship{size: 50, x: 10, y: 20}
+T         = Ship{size: 0.5, x: 10, y: 20}
 T       Ship.grown(ship).size
-T         = 52
-T FAIL a ship of 100 grows to 200
+T         = 0.6
+T FAIL a ship of 100% grows to 200%
 T   line 14: assertion failed
-T     assert Ship.grown(ship).size == 200
+T     assert Ship.grown(ship).size == 200%
 T     values:
 T       ship
-T         = Ship{size: 100, x: 10, y: 20}
+T         = Ship{size: 1.0, x: 10, y: 20}
 T       Ship.grown(ship).size
-T         = 102
+T         = 1.1
 T test result: FAILED. 0 passed, 2 failed
 T
 C book/names.md:L136
@@ -4043,27 +4043,19 @@ T
 C scalars-and-strings.md:L117
 E 0
 N 0
+H f297a45ff57ac8d197ce438387073999261bfd448ff36eff942b6ef0fe6283db
+T dbg line 3: 0.1 + 0.2 == 0.3 = False
+T dbg line 6: 0.1d + 0.2d == 0.3d = True
+T dbg line 9: 19.99d + 5.00d + 2.50d + 0.99d = 28.48d
+T
+C scalars-and-strings.md:L158
+E 0
+N 0
 H f84253ab089563efe3f50bb0ce6d86ca3e896b3339a155bbe27988edf9fb8a90
 T dbg line 5: price * 3 = 59.97d
 T dbg line 6: rate / 4 = 0.25
 T dbg line 7: half = 3.5
 T dbg line 8: 7 / 2 = 3
-T
-C scalars-and-strings.md:L144
-E 0
-N 0
-H a309b8a932e9adbee548378b320783181086a77a1775872445c3a348c3ac8af3
-T dbg line 3: 19.99d * 15% = 2.9985d
-T dbg line 4: width * 25% = 30.0
-T dbg line 5: 12.5% = 0.125d
-T
-C scalars-and-strings.md:L166
-E 0
-N 0
-H f297a45ff57ac8d197ce438387073999261bfd448ff36eff942b6ef0fe6283db
-T dbg line 3: 0.1 + 0.2 == 0.3 = False
-T dbg line 6: 0.1d + 0.2d == 0.3d = True
-T dbg line 9: 19.99d + 5.00d + 2.50d + 0.99d = 28.48d
 T
 C scalars-and-strings.md:L17
 E 0
@@ -4081,7 +4073,15 @@ T dbg line 10: Int.pow(2, 100) = 1267650600228229401496703205376
 T dbg line 11: 0b1011 >>> 1 &&& 1 = 1
 T dbg line 12: 0b0011 ||| 0b0100 = 7
 T
-C scalars-and-strings.md:L227
+C scalars-and-strings.md:L186
+E 0
+N 0
+H 7739e98c1cc88f8c0f004c0d26267208d45e4e06bcfd675b378ad0af54b9e61c
+T dbg line 2: 12.5% = 0.125d
+T dbg line 3: 19.99d * 15% = 2.9985d
+T dbg line 6: width * 25% = 30.0
+T
+C scalars-and-strings.md:L229
 E 0
 N 0
 H 12bd532039fc4747d0e08b76d79b7f867e8f4b93beb1643ff270a34277f6eec8
@@ -4089,13 +4089,13 @@ T Hello, Nomi!
 T 1 + 2 = 3
 T Hello, Nomi
 T
-C scalars-and-strings.md:L256
+C scalars-and-strings.md:L258
 E 0
 N 0
 H a7ddd978552e1e8e7c33a0c7183140e65a8d8c2cac29855195a576be86c89844
 T echo ${HOME} costs $5
 T
-C scalars-and-strings.md:L303
+C scalars-and-strings.md:L305
 E 0
 N 0
 H cff6393d182403018e5caea07c68973571060a71844d3567a0734c3cb596e6db
@@ -4108,7 +4108,7 @@ T   |> Iter.map(Codepoint.to_int)
 T   |> Iter.to_list()
 T   = [99, 97, 102, 233]
 T
-C scalars-and-strings.md:L335
+C scalars-and-strings.md:L337
 E 0
 N 0
 H 19cb7a28bc01aa7a5a1225d0a73d8d801f2a728476593829170811222d040e3a
@@ -4119,7 +4119,7 @@ T   |> Iter.map(kind)
 T   |> Iter.to_list()
 T   = ["a", "comma", "space", "b"]
 T
-C scalars-and-strings.md:L370
+C scalars-and-strings.md:L372
 E 0
 N 0
 H 27d5ecd10a65e4452cd5f2e0198c17221105d5bf76f3c7e134fad3752a92a6ae
@@ -4138,7 +4138,7 @@ T   |> Option.values()
 T   |> Iter.to_list()
 T   = [5, 5, 5, 0, 1]
 T
-C scalars-and-strings.md:L429
+C scalars-and-strings.md:L431
 E 0
 N 0
 H 1b5bde9ad561d4b30bcdc16febfa87be031bcbe6ca8905f1190ea023321d1b13
@@ -4146,14 +4146,14 @@ T dbg line 5: Bytes.length(raw) = 5
 T dbg line 6: raw |> Iter.map(Byte.to_int) |> Iter.to_list() = [99, 97, 102, 195, 169]
 T go:café
 T
-C scalars-and-strings.md:L486
+C scalars-and-strings.md:L488
 E 0
 N 0
 H ee6b6c74c2e52174441f3c572751b54b8562e94da5bb23b035030ec6551ed7c3
 T dbg line 14: frame |> Iter.map(Byte.to_int) |> Iter.to_list() = [0, 7, 104, 105]
 T kind 7, 2 bytes left
 T
-C scalars-and-strings.md:L524
+C scalars-and-strings.md:L526
 E 0
 N 0
 H 6b7fa18b982141013e7f33144f4ded532201bb493dbbdcea608b7e16f022455e
@@ -4161,7 +4161,7 @@ T SELECT *
 T FROM users
 T WHERE name = 'Alice'
 T
-C scalars-and-strings.md:L550
+C scalars-and-strings.md:L552
 E 0
 N 0
 H 6e0610ac3a3c4d4b78b33e733d23365a0b7af665a34bfc86fbd364392d3bed15
@@ -4171,7 +4171,7 @@ T SELECT *
 T FROM invoices
 T WHERE total > ${MIN_TOTAL}
 T
-C scalars-and-strings.md:L616
+C scalars-and-strings.md:L618
 E 0
 N 0
 H 7510b833eb70110fe08e86264bc1f36bc85ac431e9e3a2122c7184b117689ae8
