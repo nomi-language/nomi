@@ -3262,7 +3262,8 @@ async function enhance(pre) {
   // keeps a program's meaning, so the picture is still this text's, and a
   // program running on it keeps running.
   const rerun = () => {
-    if (!runs.onStage) run();
+    if (runs.onStage) tokens();
+    else run();
   };
   // Leaving the editor formats text a run found good, as saving does.
   const formatIfLeft = () => {
@@ -3318,6 +3319,14 @@ async function enhance(pre) {
     });
   };
 
+  // A block an edit does not run (a manual one, or one its picture's button
+  // runs) asks for the analyzer's tokens alone, which a run would bring.
+  const tokens = () => {
+    const { code, captures } = block;
+    requestSem(code, null, (sem, frame) => {
+      if (sem && ta.value === code) layer.draw(captures, sem, code, frame);
+    });
+  };
   let debounce;
   ta.addEventListener("input", () => {
     edited = true;
@@ -3329,7 +3338,7 @@ async function enhance(pre) {
     clearTimeout(debounce);
     stage?.edited();
     if (manual) live.setStale(true);
-    else if (!draws) debounce = setTimeout(run, DEBOUNCE_MS);
+    debounce = setTimeout(manual || draws ? tokens : run, DEBOUNCE_MS);
   });
   ta.addEventListener("compositionstart", () => {
     composing = true;
@@ -3960,12 +3969,21 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       if (p.code === code) p.layer.draw(captures, sem?.[p.file.name] || [], code, frame?.[p.file.name] ?? null);
     }
   };
+  // A block an edit does not run (a manual one, or one its picture's button
+  // runs) asks for the analyzer's tokens alone, which a run would bring.
+  const tokens = () => {
+    const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
+    requestSem(stitchSource(), nomiPanes.map((p) => p.file.name), (sem, frame) => {
+      if (sem) paintTabs(painted, sem, frame);
+    });
+  };
   // After a format the code runs again, so that its output names the new
   // lines, except a block its picture's Run runs (blockRuns): formatting
   // keeps a program's meaning, so the picture is still this text's, and a
   // program running on it keeps running.
   const rerun = () => {
-    if (!runs.onStage) run();
+    if (runs.onStage) tokens();
+    else run();
   };
   const drawRun = (canvases) => {
     const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
@@ -4049,7 +4067,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       clearTimeout(debounce);
       stage?.edited();
       if (manual) live.setStale(true);
-      else if (!draws) debounce = setTimeout(run, DEBOUNCE_MS);
+      debounce = setTimeout(manual || draws ? tokens : run, DEBOUNCE_MS);
     });
     p.ta.addEventListener("compositionstart", () => {
       p.composing = true;
