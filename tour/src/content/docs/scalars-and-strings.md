@@ -20,7 +20,7 @@ fn main()
     dbg 10 - 3
     dbg 2 * 21
     dbg 7 / 2
-    dbg 7 % 2
+    dbg Int.remainder(7, 2)
     dbg -(3 + 4)
     dbg 42 > 10
     dbg True and not False
@@ -34,7 +34,7 @@ dbg line 2: 42 + 8 = 50
 dbg line 3: 10 - 3 = 7
 dbg line 4: 2 * 21 = 42
 dbg line 5: 7 / 2 = 3
-dbg line 6: 7 % 2 = 1
+dbg line 6: Int.remainder(7, 2) = 1
 dbg line 7: -(3 + 4) = -7
 dbg line 8: 42 > 10 = True
 dbg line 9: True and not False = True
@@ -47,7 +47,8 @@ Arithmetic and comparisons work as in most languages. The logical operators
 are `and`, `or` and `not`. `not` binds looser than a comparison, so
 `not a == b` is `not (a == b)`. An [`Int`](/reference/int/) is a whole number
 of any size, so arithmetic never overflows. `/` on `Int` drops the remainder,
-rounding toward zero, and `%` gives the remainder. Their divisor is a
+rounding toward zero, and `Int.remainder(7, 2)` gives the remainder. Nomi has
+no `%` operator. The divisor of both is a
 [`NonZeroInt`](/validated-types-and-subtypes/#subtypes), so a division by zero
 does not compile.
 
@@ -64,14 +65,15 @@ the operation.
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- `%` takes the sign of the dividend: `-7 / 3` is `-2` and `-7 % 3` is
-  `-1`. [`Int.modulo`](/reference/int/#intmodulo) is the floored form:
+- `Int.remainder` takes the sign of the dividend: `-7 / 3` is `-2` and
+  `Int.remainder(-7, 3)` is `-1`.
+  [`Int.modulo`](/reference/int/#intmodulo) is the floored form:
   `Int.modulo(-7, 3)` is `2`.
 - `n / d` with `d` an `Int`
   is ``` `/` divides by a NonZeroInt; `d` is an Int ```: check it first
   (`if d == 0 then ...`) or take a `NonZeroInt`. A non-zero literal
   (`n / 2`) passes, and so does a value whose range rules zero out, such
-  as each `d` in `1..=n |> Iter.filter(fn d -> n % d == 0)`. The
+  as each `d` in `1..=n |> Iter.filter(fn d -> Int.remainder(n, d) == 0)`. The
   shift count of `<<<` and `>>>` is a `NonNegativeInt` the same way.
   `Float` division by zero gives an infinity or NaN instead (see
   [Exact arithmetic with `Decimal`](#exact-arithmetic-with-decimal)).
@@ -79,8 +81,9 @@ the operation.
   `` `+` needs two values of one type, and these are Int and Float ``;
   convert a value with `Int.to_float` or `Float.to_int`, which is `None`
   for NaN and the infinities. A literal adapts: `1 + 2.5` is `3.5`.
-- `%` works on `Float` and `Decimal` too, with the dividend's sign:
-  `-7.5 % 2.0` is `-1.5`, and `1.0 % 0.0` is NaN.
+- `Float.remainder` and `Decimal.remainder` work the same way, with the
+  dividend's sign: `Float.remainder(-7.5, 2.0)` is `-1.5`, and
+  `Float.remainder(1.0, 0.0)` is NaN.
 
 Spec: [Integer division and remainder](/spec/expressions/#integer-division-and-remainder),
 [Integer arithmetic is exact](/spec/expressions/#integer-arithmetic-is-exact),

@@ -118,8 +118,8 @@ test result: ok. 1 passed, 0 failed
 - A `Decimal` literal ends in `d`: `1.50d`. `+`, `-` and `*` are exact, and
   `/` rounds to 34 significant digits, half-even, keeping an exact quotient
   exact: `10.00d / 4d == 2.5d`. `Decimal.divide(a, b, 2, .HalfEven)` names a
-  scale. `%` is the remainder with the left operand's sign on `Int`, `Float`
-  and `Decimal` alike (`-7 % 3 == -1`; `Int.modulo` is the floored form).
+  scale. No `%`: `Int.remainder(-7, 3) == -1` (also on Float and
+  Decimal); `Int.modulo` is the floored form.
 - A literal takes the number type its position expects: `x`'s in `x * 2`.
   A value never converts.
 - The constants are `True`, `False`, `None` and `Unit`. There is no `null`.
@@ -152,7 +152,7 @@ test "literals"
     assert "${name} has ${count}" == "Ada has 2"
     assert pair.second == name
     assert Int.to_decimal(1999) / 100 == 19.99
-    assert -7.5d % 2d == -1.5d
+    assert Decimal.remainder(-7.5d, 2d) == -1.5d
     assert `a\n` == "a\\n"
     assert [first, ..rest] = [1, 2, 3]
     assert first == 1 and rest == [2, 3]
@@ -193,7 +193,7 @@ test result: ok. 1 passed, 0 failed
   takes a range subtype.
 - With `n` a `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n - 1` an
   Int. After `if d == 0 then return`, `d` is a `NonZeroInt`, as `/`
-  needs. Each `d` in `1..=n` is 1 or more, so `n % d` compiles.
+  needs. Each `d` in `1..=n` is 1 or more, so `n / d` compiles.
   A count (`Iter.take(xs, n)`) is a `NonNegativeInt`.
 - A value converts to wider type arguments through every position that
   only holds them: a `List<Option<Int>>` passes where a `List<Display>` is
@@ -433,7 +433,7 @@ test result: ok. 1 passed, 0 failed
 test "iteration and pipes"
     evens =
         1..=10
-        |> Iter.filter(fn n -> n % 2 == 0)
+        |> Iter.filter(fn n -> Int.remainder(n, 2) == 0)
         |> Iter.map(&(&1 * 10))
         |> Iter.to_list()
 

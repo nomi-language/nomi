@@ -38,7 +38,7 @@ fn is_day(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 fn ground() -> picture.Picture
@@ -174,7 +174,7 @@ fn is_day(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 fn ground() -> picture.Picture
@@ -258,7 +258,7 @@ fn main()
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 fn is_day(tick: Int) -> Bool
@@ -316,7 +316,7 @@ fn is_night(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 fn light(tick: Int) -> picture.Picture
@@ -364,7 +364,7 @@ fn is_night(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 fn light(tick: Int) -> picture.Picture
@@ -415,7 +415,7 @@ fn is_day(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 fn lamp(tick: Int) -> picture.Picture
@@ -424,7 +424,7 @@ fn lamp(tick: Int) -> picture.Picture
 end
 
 fn is_blinking(tick: Int) -> Bool
-    tick % 20 < 10
+    Int.remainder(tick, 20) < 10
 end
 ```
 <!-- expect
@@ -467,7 +467,7 @@ fn is_day(tick: Int) -> Bool
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 fn lamp(tick: Int) -> picture.Picture
@@ -476,7 +476,7 @@ fn lamp(tick: Int) -> picture.Picture
 end
 
 fn is_blinking(tick: Int) -> Bool
-    tick % 20 < 10
+    Int.remainder(tick, 20) < 10
 end
 ```
 <!-- expect

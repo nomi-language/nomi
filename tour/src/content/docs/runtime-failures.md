@@ -30,7 +30,7 @@ fn main()
 end
 
 fn half(n: Int) -> Result<Int, String>
-    if n % 2 == 0 then
+    if Int.remainder(n, 2) == 0 then
         Ok(n / 2)
     else
         Err("${n} is odd")
@@ -108,7 +108,7 @@ These fail to compile, or answer with a value instead of stopping:
   [`Option`](/pattern-matching/#optiont-and-resultt-e).
 - A [`case`](/pattern-matching/) must cover every value its subject can
   take.
-- `/` and `%` take a non-zero divisor. A literal `0` is a compile error,
+- `/` and `Int.remainder` take a non-zero divisor. A literal `0` is a compile error,
   and any other divisor is a `NonZeroInt`, or an `Int` that a check or a
   range proves is not zero
   ([Numbers](/scalars-and-strings/#numbers-booleans-operators)).
@@ -146,7 +146,7 @@ end
 
 fn divisors(n: Int) -> List<Int>
     1..=n
-    |> Iter.filter(fn d -> n % d == 0)
+    |> Iter.filter(fn d -> Int.remainder(n, d) == 0)
     |> Iter.to_list()
 end
 ```

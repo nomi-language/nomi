@@ -778,7 +778,7 @@ field name says what the item is.
 
 ```nomi
 fn divide(x: Int, y: Int) -> (Int, Int)
-    (x / y, x % y)
+    (x / y, Int.remainder(x, y))
 end
 
 fn step(point: {x: Int, y: Int}) -> {x: Int, y: Int}
@@ -1458,7 +1458,7 @@ fn checksum(digits: List<Int>) -> Int
     digits
     |> Iter.reverse()
     |> Iter.with_index()
-    |> Iter.map(fn (i, d) -> if i % 2 == 1 then double(d) else d)
+    |> Iter.map(fn (i, d) -> if Int.remainder(i, 2) == 1 then double(d) else d)
     |> Iter.sum()
 end
 ```

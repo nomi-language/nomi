@@ -152,7 +152,7 @@ fn edge_names(words: List<String>) -> Result<List<String>, Error>
     (names, links) =
         words
         |> Iter.with_index()
-        |> Iter.partition(&(&1.first % 2 == 0))
+        |> Iter.partition(&(Int.remainder(&1.first, 2) == 0))
 
     names = names |> Iter.map(.second) |> Iter.to_list()
 

@@ -39,7 +39,7 @@ fn sky_color(tick: Int) -> picture.Color
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 fn ground() -> picture.Picture
@@ -173,7 +173,7 @@ fn sky_color(tick: Int) -> picture.Color
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 fn ground() -> picture.Picture
@@ -245,7 +245,7 @@ fn main()
 end
 
 fn hour(tick: Int) -> Int
-    tick / 10 % 24
+    Int.remainder(tick / 10, 24)
 end
 
 fn is_morning(tick: Int) -> Bool
@@ -307,7 +307,7 @@ fn lamp(tick: Int) -> picture.Picture
 end
 
 fn is_blinking(tick: Int) -> Bool
-    tick % 40 < 20
+    Int.remainder(tick, 40) < 20
 end
 ```
 <!-- expect
@@ -350,7 +350,7 @@ fn lamp(tick: Int) -> picture.Picture
 end
 
 fn is_blinking(tick: Int) -> Bool
-    tick % 40 < 20
+    Int.remainder(tick, 40) < 20
 end
 ```
 <!-- expect
