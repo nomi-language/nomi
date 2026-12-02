@@ -2751,3 +2751,12 @@ dialog.nomi-modal::backdrop {
 .nomi-home-section .sl-anchor-link {
   display: none;
 }
+
+/* A diagram drawn in a book chapter's text, in the text's color. */
+.book-diagram {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  margin: 1.25rem 0;
+}
