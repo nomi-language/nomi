@@ -7940,6 +7940,17 @@ func (c *checker) checkOperatorBinary(n *ast.Binary, left, right, expected Type)
 	return left
 }
 
+// operatorBound is the bound of tp that names opIface's interface with its
+// right-hand and output types, `T: Add<T, T>`, or nil.
+func operatorBound(tp *TypeParam_, opIface operatorInterface) *InterfaceType {
+	for _, bound := range tp.Bounds {
+		if bound != nil && bound.Name == opIface.Interface && len(bound.TypeArgs) == 2 {
+			return bound
+		}
+	}
+	return nil
+}
+
 func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterface, left, right, expected Type) (Type, bool) {
 	leftResolved := resolveTypeVar(left)
 	switch lt := leftResolved.(type) {
@@ -9998,6 +10009,18 @@ func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInter
 		return nil, true
 	}
 	rhsExpected, result, matched, ambiguous, _ := c.selectOperatorImpl(opIface, left, right, expected)
+	if tp, isParam := resolveTypeVar(left).(*TypeParam_); isParam {
+		// A type parameter's impl is the one its bound names, as at the
+		// operator itself (checkOperatorInterface).
+		bound := operatorBound(tp, opIface)
+		if bound == nil {
+			at := operandPos(n, n.Line, n.Col)
+			c.addError(at.Line, at.Col, fmt.Sprintf(
+				"type parameter %s cannot use `%s` without %s %s bound", tp, operatorCallName(n.Func), ArticleFor(opIface.Interface), opIface.Interface))
+			return nil, true
+		}
+		rhsExpected, result, matched = bound.TypeArgs[0], bound.TypeArgs[1], true
+	}
 	if len(ambiguous) > 0 {
 		at := operandPos(n, n.Line, n.Col)
 		c.reportAmbiguousOperator(at.Line, at.Col, opIface, left, ambiguous)

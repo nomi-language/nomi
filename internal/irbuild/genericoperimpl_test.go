@@ -132,3 +132,28 @@ fn main()
 end
 `, "5000000000\n-5000000000\n10\n5000000000\n14\n16\nTrue\n")
 }
+
+// An operator interface's function called on a type parameter's values,
+// `Remainder.remainder(a, b)` with `T: Remainder<R, T>`, is the impl the
+// bound names, as the operator and `T.remainder(a, b)` are.
+func TestIRGenericOperImpl_QualifiedCallOnABoundedTypeParameter(t *testing.T) {
+	verifyLambdaProgram(t, `import std::io
+
+fn left_over<T, R>(a: T, b: R) -> T where T: Remainder<R, T>
+    Remainder.remainder(a, b)
+end
+
+fn sum<T>(a: T, b: T) -> T where T: Add<T, T>
+    Add.add(a, b)
+end
+
+fn main()
+    n: NonZeroInt = 3
+    d: NonZeroDecimal = 2d
+    io.inspect(left_over(7, n))
+    io.inspect(left_over(7.5d, d))
+    io.inspect(sum(7, 3))
+    io.inspect(sum("a", "b"))
+end
+`, "1\n1.5d\n10\n\"ab\"\n")
+}

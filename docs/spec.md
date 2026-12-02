@@ -6092,7 +6092,7 @@ end
 - `Remainder<Rhs, Out>` has the same shape, and no operator spells it: its
   function is called by name, `Remainder.remainder(a, b)`, or at a type,
   `Int.remainder(a, b)`, and generic code bounded by `Remainder` calls
-  `T.remainder(a, b)`. A type with no impl is an error at the call:
+  either `Remainder.remainder(a, b)` or `T.remainder(a, b)`. A type with no impl is an error at the call:
   ``no matching Remainder impl for Score and Score``.
 - Generic code that uses an operator names the bound: `where T: Add<Step,
   Out>`.
