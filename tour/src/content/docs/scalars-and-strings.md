@@ -154,6 +154,8 @@ and a quotient that ends is exact with no trailing zeros: `10.00d / 4d` is
 `2.5d`. To round to a number of places, name them and the rounding:
 `Decimal.divide(10d, 3d, 2, .HalfEven)` is `3.33d`.
 
+### Literals take the type they need
+
 A literal takes the number type expected where it is written:
 
 ```nomi-run

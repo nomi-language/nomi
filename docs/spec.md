@@ -409,7 +409,7 @@ two digits, as in other number literals (`1_000.00d`); `1__0.5d` is
 
 ### Percent literals
 
-Taught in [Scalars & Strings](/scalars-and-strings/#exact-arithmetic-with-decimal).
+Taught in [Scalars & Strings](/scalars-and-strings/#literals-take-the-type-they-need).
 
 A percent literal is a base-10 integer or a float without an exponent,
 followed at once by `%`: `250%`, `12.5%`, `1_000%`. Its value is the number
@@ -440,7 +440,7 @@ and `0xFF%` is `` a percent literal is written in base 10, as in `250%` ``.
 
 ### Number literals by position
 
-Taught in [Scalars & Strings](/scalars-and-strings/#exact-arithmetic-with-decimal).
+Taught in [Scalars & Strings](/scalars-and-strings/#literals-take-the-type-they-need).
 
 A number literal takes the number type expected where it is written:
 
