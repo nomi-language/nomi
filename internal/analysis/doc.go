@@ -425,6 +425,32 @@
 // whose help writes the call through the interface
 // (unnamedImplementorInstance).
 //
+// # Number literals
+//
+// A number literal takes the number type expected where it is written
+// (spec §3 *Number literals by position*; number_literal.go): an integer
+// literal is a Byte, a Float or a Decimal where one is expected, and a
+// float literal a Decimal. checkNodeExpectingType hands a literal, alone or
+// negated, to checkNumberLiteral, which holds it to the type (a Byte to 0
+// to 255, a Float to whole numbers it holds exactly, a Decimal to no
+// exponent), records the type in ExprTypes on the literal and registers it
+// for hover. The positions that expect a type are the ones that already
+// call checkNodeExpecting, with four that give a type a literal can take
+// when nothing else does: the other operand of a binary operator or of an
+// operator interface's function called by name (checkLiteralOperands,
+// checkLiteralComparison, checkOperatorCallRight), a later element or
+// branch after a typed one (checkLitElem, earlierArmsExpected), a generic
+// call's argument after the arguments that solve its parameter
+// (numberLiteralsTakeExpected, deferCheckedLiterals), and an arm pattern
+// (checkNumberPattern). The expected type reaches each literal of
+// arithmetic written with literals alone (literalArithmetic,
+// literalExpected, checkUnary), so `7 / 2` where a Float is expected
+// divides two Floats; with nothing expected the literals keep their own
+// types. A literal where a subtype is expected takes the base, and the
+// subtype's rule is checked on the literal (checkSubtypeLiteral, with the
+// literal's value from literalRange). irbuild reads the record through
+// LiteralTakesType and builds nothing again from the literal's spelling.
+//
 // # Elaboration
 //
 // The IR builder lowers what the checker decided: each expression's type,

@@ -1667,8 +1667,8 @@ func (c *checker) checkSubtypeImpl(n *ast.ImplBlock) {
 // subtypeLiteralsTakeExpected reports whether a call's arguments hold a
 // literal that the expected type, which has a subtype in it, would check
 // as that subtype: `Some(22)` expected to be an `Option<Port>`. The call
-// seeds its type parameters from the expected type, as it does for a Byte
-// literal (byteLiteralsTakeExpected).
+// seeds its type parameters from the expected type, as it does for a number
+// literal (numberLiteralsTakeExpected).
 func (c *checker) subtypeLiteralsTakeExpected(args []ast.Node, expected Type) bool {
 	if !subtypeInType(expected) {
 		return false

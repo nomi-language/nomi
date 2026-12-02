@@ -475,6 +475,13 @@ func (n *IntLit) Exact() *big.Int {
 	return big.NewInt(n.Value)
 }
 
+// Float is the literal's value as a Float, and whether that Float is the
+// value exactly: every whole number up to 2^53 is, and only some past it.
+func (n *IntLit) Float() (float64, bool) {
+	f, acc := new(big.Float).SetInt(n.Exact()).Float64()
+	return f, acc == big.Exact
+}
+
 // Decimal is the literal's value in base 10, whatever base it was written
 // in.
 func (n *IntLit) Decimal() string {

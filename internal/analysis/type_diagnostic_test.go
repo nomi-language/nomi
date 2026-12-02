@@ -135,13 +135,14 @@ func TestTypeDiagnostic_OrdinaryMismatchIsUnchanged(t *testing.T) {
 	assertErrorExact(t, errs, "`+` needs two values of one type, and these are Int and Point")
 }
 
-// A whole-number literal beside a Float is answered with the literal written
-// as a Float, on either side of the operator; an Int that is not a literal
-// gets no such help.
+// A whole-number literal beside a Float literal, where nothing is expected
+// of the two, is answered with the literal written as a Float, on either
+// side of the operator; an Int that is not a literal gets no such help.
+// Beside a Float value the literal is a Float (TestNumberLiteralTakesItsTypeFromItsPosition).
 func TestTypeDiagnostic_AnIntLiteralBesideAFloatSaysToWriteItAsOne(t *testing.T) {
 	for _, tc := range []struct{ body, want string }{
-		{"a / 2", "write `2` as `2.0`"},
-		{"3 * a", "write `3` as `3.0`"},
+		{"q = 2.5 / 2\n    q", "write `2` as `2.0`"},
+		{"p = 3 * 2.5\n    p", "write `3` as `3.0`"},
 		{"a + Iter.count([1])", ""},
 	} {
 		t.Run(tc.body, func(t *testing.T) {
@@ -166,18 +167,17 @@ func TestTypeDiagnostic_AnIntLiteralBesideAFloatSaysToWriteItAsOne(t *testing.T)
 	}
 }
 
-// A number literal where a Decimal or a Float belongs is answered with the
-// literal written as one: beside an operand, and where a declared type, a
-// result or a parameter expects it.
+// A number literal beside a decimal literal, where nothing is expected of
+// the two, is answered with the literal written as a Decimal, and a decimal
+// literal where a Float is expected with the literal written as a Float.
+// Where a Decimal is expected, and beside a Decimal value, the literal is a
+// Decimal (TestNumberLiteralTakesItsTypeFromItsPosition).
 func TestTypeDiagnostic_ANumberLiteralWhereADecimalBelongsSaysToWriteOne(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
-		{"fn f(a: Decimal) -> Decimal\n    a * 2\nend\n", "write `2` as `2d`, a Decimal"},
-		{"fn f(a: Decimal) -> Decimal\n    a - 1.5\nend\n", "write `1.5` as `1.5d`, a Decimal"},
-		{"fn f() -> Decimal\n    19.99\nend\n", "write `19.99d`"},
-		{"fn f() -> Decimal\n    -3\nend\n", "write `-3d`"},
-		{"fn f() -> Decimal\n    price: Decimal = 19.99\n    price\nend\n", "write `19.99d`"},
-		{"fn h(p: Decimal) -> Decimal\n    p\nend\n\nfn f() -> Decimal\n    h(1.5)\nend\n", "write `1.5d`"},
-		{"fn f() -> Float\n    3\nend\n", "write `3.0`"},
+		{"fn f() -> Decimal\n    q = 1d / 3\n    q\nend\n", "write `3` as `3d`, a Decimal"},
+		{"fn f() -> Decimal\n    s = 1.5 + 2d\n    s\nend\n", "write `1.5` as `1.5d`, a Decimal"},
+		{"fn f() -> Decimal\n    w = -3 + 1d\n    w\nend\n", "write `-3` as `-3d`"},
+		{"fn f() -> Float\n    2.5d\nend\n", "a literal with a `d` is always a Decimal: write `2.5` for a Float"},
 	} {
 		t.Run(tc.want, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(tc.src)

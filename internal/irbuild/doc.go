@@ -2140,6 +2140,19 @@
 // and answers an inherited default statically, and `Iter` is generic, which
 // the template does not cover.
 //
+// # Number literals
+//
+// A number literal lowers to a constant of the type the checker recorded for
+// it (numberlit.go; spec §3 *Number literals by position*), read through
+// analysis.LiteralTakesType: an integer literal the checker gave a Byte, a
+// Float or a Decimal is that constant, a float literal it gave a Decimal is
+// a Decimal, and every other literal is its own type's. A Decimal constant
+// carries the literal's text, so the text sets its scale and no Float is
+// computed on the way. A literal that takes another type at a subtype site,
+// `2` as a PositiveFloat, has no value of its own there
+// (subtypeLiteralValue) and takes the Build its lowering gives it, as a
+// decimal literal does.
+//
 // # Empty collections and conversions
 //
 // Some expressions take their kind from the checker's record, read through

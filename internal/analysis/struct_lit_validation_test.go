@@ -74,13 +74,11 @@ end
 			want: []string{"missing field 'v' of Box"},
 		},
 		{
-			// An Int where a Float is declared. It looks like a coercion
-			// question and it is not: at the twin `p: Float = 1`, `take(1)`
-			// into `fn take(x: Float)` and the field default `f: Float = 1`
-			// were each refused `expected Float, got Int`. The struct
-			// literal was the only position in the language that accepted it.
+			// An Int value where a Float is declared, refused as at every
+			// other position. A literal there is a Float, as at every other
+			// position too (spec §3 *Number literals by position*).
 			name: "an Int in a field declared Float, which every other position refuses",
-			expr: `Weight{kg: 1}`,
+			expr: `Weight{kg: Box{v: 1}.v}`,
 			want: []string{"field 'kg' of Weight: expected Float, got Int"},
 		},
 	}

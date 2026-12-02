@@ -109,6 +109,35 @@ A number can use `_` to separate digits. `0x` starts a hexadecimal number,
 `0b` a binary one, and `0o` an octal one. `e` writes a number in scientific
 notation.
 
+A literal takes the number type expected where it is written:
+
+```nomi-run
+fn main()
+    price: Decimal = 19.99
+    rate: Float = 1
+    half: Float = 7 / 2
+    dbg price * 3
+    dbg rate / 4
+    dbg half
+    dbg 7 / 2
+end
+```
+<!-- expect
+dbg line 5: price * 3 = 59.97d
+dbg line 6: rate / 4 = 0.25
+dbg line 7: half = 3.5
+dbg line 8: 7 / 2 = 3
+-->
+
+An integer literal can be a `Byte`, a `Float` or a `Decimal`, and a float
+literal a `Decimal`. In `price * 3` the `3` takes `price`'s type. Where a
+`Float` is expected, `7 / 2` divides two `Float`s. With nothing expected it
+is an `Int` division. Only a literal does this: with `n = 3`, `price * n` is
+an error, since `n` is an `Int`. A `Decimal` keeps the literal's digits, so
+`19.99` is exact.
+
+Spec: [Number literals by position](/spec/literals/#number-literals-by-position).
+
 ## Exact arithmetic with `Decimal`
 
 ```nomi-run
@@ -421,7 +450,7 @@ to 255 there is a compile error.
   other operand: `b == 0x41`, `b &&& 0x7F`.
 - A `Byte` pattern is a literal too: `0x00 -> "nul"`.
 
-Spec: [Byte literals](/spec/literals/#byte-literals).
+Spec: [Number literals by position](/spec/literals/#number-literals-by-position).
 
 </div>
 

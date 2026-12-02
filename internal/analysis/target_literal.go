@@ -97,8 +97,8 @@ func (c *checker) checkTargetTypedLiteral(node ast.Node, expected Type) (Type, b
 }
 
 // registerTargetLiteralHover makes a hover on the literal name the type its
-// position gave it, which the spelling does not, as registerByteHover does
-// for a Byte literal.
+// position gave it, which the spelling does not, as registerLiteralHover does
+// for a number literal.
 func (c *checker) registerTargetLiteralHover(node ast.Node, line, col int, span ast.Span, ty Type) {
 	pos := Pos{Line: line, Col: col}
 	if _, taken := c.fa.References[pos]; taken || line <= 0 || ty == nil {

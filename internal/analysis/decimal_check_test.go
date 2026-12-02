@@ -40,12 +40,15 @@ end
 	expectNoStdlibErrors(t, errs)
 }
 
+// Decimal division takes no Int operand. The quotient is bound with no
+// type, since where a Decimal is expected the literals take it (spec §3
+// *Number literals by position*).
 func TestDecimalMixedDivisionRejected(t *testing.T) {
 	for _, tc := range []struct{ expr, want string }{
 		{"1d / 3", "`/` needs two values of one type, and these are Decimal and Int"},
 		{"1 / 3d", "`/` needs two values of one type, and these are Int and Decimal"},
 	} {
-		_, errs := checkSourceWithStdlib("fn f() -> Decimal\n  " + tc.expr + "\nend\n")
+		_, errs := checkSourceWithStdlib("fn f() -> Decimal\n  q = " + tc.expr + "\n  q\nend\n")
 		found := false
 		for _, e := range errs {
 			if e.Message == tc.want {
@@ -93,10 +96,12 @@ end
 	expectNoStdlibErrors(t, errs)
 }
 
-// Mixed Int/Decimal arithmetic is rejected (no implicit conversion).
+// Mixed Int/Decimal arithmetic is rejected (no implicit conversion) where
+// nothing is expected of it.
 func TestDecimalMixedArithmeticRejected(t *testing.T) {
 	src := `fn f() -> Decimal
-  1 + 1.50d
+  sum = 1 + 1.50d
+  sum
 end
 `
 	_, errs := checkSourceWithStdlib(src)
