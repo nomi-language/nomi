@@ -51,7 +51,7 @@ import
 end
 
 fn main()
-    canvas.animate(fn tick -> picture.text("🚀") |> picture.move(tick * 2 - 200, 0))
+    canvas.animate(fn tick -> picture.text("🚀") |> picture.move(Int.to_float(tick) * 2 - 200, 0))
 end
 ```
 <!-- expect
@@ -80,7 +80,7 @@ import
 end
 
 struct Ship
-    x: Int
+    x: Float
 end
 
 fn main()

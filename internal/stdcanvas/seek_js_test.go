@@ -17,7 +17,7 @@ type drawn struct{ tick, n, w int }
 
 // counting is a program's frame after n ticks, w of them with W held.
 func counting(n, w int) Frame {
-	return Frame{Stage: Stage{Width: 400, Height: 300}, Steps: []Step{{Op: OpMove, X: int64(n), Y: int64(w)}}}
+	return Frame{Stage: Stage{Width: 400, Height: 300}, Steps: []Step{{Op: OpMove, X: float64(n), Y: float64(w)}}}
 }
 
 // countOn runs a program on b that counts its ticks and the ticks W was

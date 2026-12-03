@@ -5,7 +5,8 @@
 //#
 //# A picture that moves on its own needs no state of its own:
 //# `std::canvas`'s `animate` draws a new picture every tick, 60 times a
-//# second, from the count of ticks so far:
+//# second, from the count of ticks so far, an `Int`, which a place needs
+//# as a `Float`:
 //#
 //# ```nomi
 //# import
@@ -14,7 +15,7 @@
 //# end
 //#
 //# fn main()
-//#     canvas.animate(fn tick -> picture.text("🚀") |> picture.move(tick * 2 - 200, 0))
+//#     canvas.animate(fn tick -> picture.text("🚀") |> picture.move(Int.to_float(tick) * 2 - 200, 0))
 //# end
 //# ```
 //#
@@ -29,7 +30,7 @@
 //# end
 //#
 //# struct Ship
-//#     x: Int
+//#     x: Float
 //# end
 //#
 //# fn update(ship: Ship, input: Input) -> Ship
@@ -77,8 +78,9 @@ pub once width: PositiveInt = 400
 pub once height: PositiveInt = 300
 
 /// What is held down and where the mouse is, at one tick. The arrows and
-/// W, A, S and D hold the four directions, and `random` is a new number
-/// from 0 to 99 each tick.
+/// W, A, S and D hold the four directions, `mouse_x` and `mouse_y` are the
+/// mouse's place on the stage, and `random` is a new number from 0 to 99
+/// each tick.
 //! moving = {..idle, right: True}
 //! assert moving.right and not moving.left
 //
@@ -88,8 +90,8 @@ pub struct Input
     up:      Bool
     down:    Bool
     space:   Bool
-    mouse_x: Int
-    mouse_y: Int
+    mouse_x: Float
+    mouse_y: Float
     clicked: Bool
     random:  Int
 end
@@ -119,7 +121,7 @@ pub once idle: Input = Input{
 //! assert near(0, 0, 3, 4, 5)
 //! refute near(0, 0, 3, 4, 4)
 //
-pub fn near(x1: Int, y1: Int, x2: Int, y2: Int, within: Int) -> Bool
+pub fn near(x1: Float, y1: Float, x2: Float, y2: Float, within: Float) -> Bool
     dx = x2 - x1
     dy = y2 - y1
     within >= 0 and dx * dx + dy * dy <= within * within
@@ -179,20 +181,22 @@ test "a game's input holds a direction for its arrow or its letter"
 
     pointer = {
         ..canvas.idle,
-        pointer_x:       -20,
+        pointer_x:       -20.5,
         pointer_y:       30,
         pointer_down:    True,
         pointer_pressed: True,
     }
 
-    assert input_of(pointer, 99) == {..idle, mouse_x: -20, mouse_y: 30, clicked: True, random: 99}
-    assert input_of({..pointer, pointer_pressed: False}, 0) == {..idle, mouse_x: -20, mouse_y: 30}
+    assert input_of(pointer, 99) == {..idle, mouse_x: -20.5, mouse_y: 30, clicked: True, random: 99}
+    assert input_of({..pointer, pointer_pressed: False}, 0) == {..idle, mouse_x: -20.5, mouse_y: 30}
 end
 
 test "near counts the edge as near"
     assert near(1, 1, 4, 5, 5)
     assert near(1, 1, 2, 2, 5)
     assert near(7, 7, 7, 7, 0)
+    assert near(0.5, 0, 0, 0, 0.5)
+    refute near(0.5, 0, 0, 0, 0.25)
     refute near(1, 1, 4, 5, 4)
     refute near(0, 0, 0, 0, -1)
 end

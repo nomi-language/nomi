@@ -274,10 +274,9 @@ type transform struct {
 func (t transform) apply(s Step) (transform, bool) {
 	switch s.Op {
 	case OpMove:
-		x, y := float64(s.X), float64(s.Y)
-		t.e, t.f = t.a*x+t.c*y+t.e, t.b*x+t.d*y+t.f
+		t.e, t.f = t.a*s.X+t.c*s.Y+t.e, t.b*s.X+t.d*s.Y+t.f
 	case OpTurn:
-		sin, cos := math.Sincos(float64(s.Degrees) * math.Pi / 180)
+		sin, cos := math.Sincos(s.Degrees * math.Pi / 180)
 		t.a, t.b, t.c, t.d = t.a*cos+t.c*sin, t.b*cos+t.d*sin, t.c*cos-t.a*sin, t.d*cos-t.b*sin
 	case OpScale:
 		k := s.Factor
@@ -322,7 +321,7 @@ func shapesOf(f []Step) []shape {
 			// its center.
 			var px, py float64
 			if s.Op == OpPolygon && len(s.Points) > 0 {
-				px, py = float64(s.Points[0].X), float64(s.Points[0].Y)
+				px, py = s.Points[0].X, s.Points[0].Y
 			}
 			x, y := at.a*px+at.c*py+at.e, at.b*px+at.d*py+at.f
 			shapes = append(shapes, shape{step: s, x: x, y: y, scale: scale, turn: turn, opacity: at.opacity})
@@ -334,16 +333,16 @@ func shapesOf(f []Step) []shape {
 // sizes is how large the shape is drawn: its own measures, and its
 // outline's thickness, each grown by its scale.
 func (s shape) sizes() []float64 {
-	var own []int64
+	var own []float64
 	switch s.step.Op {
 	case OpCircle:
-		own = []int64{s.step.Radius}
+		own = []float64{s.step.Radius}
 	case OpRectangle:
-		own = []int64{s.step.Width, s.step.Height}
+		own = []float64{s.step.Width, s.step.Height}
 	case OpLine:
-		own = []int64{int64(math.Round(math.Hypot(float64(s.step.X), float64(s.step.Y)))), s.step.Thickness}
+		own = []float64{math.Hypot(s.step.X, s.step.Y), s.step.Thickness}
 	case OpText:
-		own = []int64{1}
+		own = []float64{1}
 	case OpPolygon:
 		own = boundingBox(s.step.Points)
 	default:
@@ -352,11 +351,10 @@ func (s shape) sizes() []float64 {
 	if s.step.Outline != nil {
 		own = append(own, s.step.Outline.Thickness)
 	}
-	sizes := make([]float64, len(own))
-	for i, n := range own {
-		sizes[i] = float64(n) * s.scale
+	for i := range own {
+		own[i] *= s.scale
 	}
-	return sizes
+	return own
 }
 
 // colors is the shape's paint as a value to compare: its fill (a line's
@@ -376,16 +374,16 @@ func (s shape) colors() [4]any {
 
 // boundingBox is how wide and high the smallest upright rectangle around
 // points is.
-func boundingBox(points []Point) []int64 {
+func boundingBox(points []Point) []float64 {
 	if len(points) == 0 {
-		return []int64{0, 0}
+		return []float64{0, 0}
 	}
 	lo, hi := points[0], points[0]
 	for _, p := range points[1:] {
 		lo.X, lo.Y = min(lo.X, p.X), min(lo.Y, p.Y)
 		hi.X, hi.Y = max(hi.X, p.X), max(hi.Y, p.Y)
 	}
-	return []int64{hi.X - lo.X, hi.Y - lo.Y}
+	return []float64{hi.X - lo.X, hi.Y - lo.Y}
 }
 
 func sameNumbers(a, b []float64) bool {
