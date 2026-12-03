@@ -103,8 +103,8 @@ one number, and every place that uses `width` followed.
 
 ### Two kinds of number
 
-Why `170.0`, when the wall's height is written `110`? Nomi has two types
-of number:
+Why `170.0`, when the wall's height is written `110`? Nomi has several
+types of number. These are the two this book uses:
 
 - A `Float` may have a decimal point, like `2.5` or `170.0`. Floats
   measure: sizes, places, angles.
@@ -114,7 +114,8 @@ A picture's sizes are Floats, so the full way to write the wall is
 `picture.rectangle(170.0, 110.0)`. Nomi lets you leave the `.0` off there
 as a shorthand. A number written straight into a function that needs a
 Float is read as a Float, so `110` means `110.0`. The same goes for a
-number beside a Float: in `width + 40`, the `40` is read as `40.0`.
+number on either side of a Float: in `width + 40` and in `40 + width`, the
+`40` is read as `40.0`.
 
 A name gets no shorthand. In `width = 170` nothing says what the number is
 for, so Nomi reads it as it is written, a whole number, and `width` is an
