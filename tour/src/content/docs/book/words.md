@@ -141,9 +141,14 @@ Float.
 
 ### Types
 
-The kind of a value is called its **type**. `60` is a Float and `"60"` is a
-String, though they look alike. The circle function was written to take a
-Float, and the computer checks that before it runs anything.
+The kind of a value is called its **type**. `60` is a number and `"60"` is
+a String, though they look alike. The circle function was written to take
+a Float, and the computer checks that before it runs anything.
+
+`60` has no decimal point, and here it is a Float all the same. A number
+written straight into a function becomes the kind of number that function
+needs, so `picture.circle(60)` and `picture.circle(60.0)` make the same
+circle.
 
 To find out which type a function needs, hold the pointer over its name.
 Over `circle` the box shows `radius: Float`, and over `text` it shows
@@ -370,8 +375,8 @@ Restore
   a value, as a number is.
 - `picture.text("Hello")` makes a picture of the words, which you can
   color, scale and move like any other picture.
-- Every value has a **type**, its kind. `60` is a Float, and `"60"` is a
-  String.
+- Every value has a **type**, its kind. In `picture.circle(60)`, `60` is a
+  Float, and `"60"` is a String.
 - A function takes only the type it was written for. Given another, the
   program does not run, and the message says which type was expected and
   which it got.
