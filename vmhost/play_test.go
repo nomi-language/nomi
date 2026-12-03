@@ -17,7 +17,7 @@ const shipGame = `import
 end
 
 struct Ship
-    x: Int
+    x: Float
 end
 
 fn update(ship: Ship, input: Input) -> Ship
@@ -54,7 +54,7 @@ func TestPlay_GameMovesTheShip(t *testing.T) {
 		t.Fatalf("game presented %d frames over 3 inputs, want 4", len(frames))
 	}
 	for i, f := range frames {
-		if f.Stage != (stdcanvas.Stage{Width: 400, Height: 300}) || len(f.Steps) < 2 || f.Steps[1].Op != stdcanvas.OpMove || f.Steps[1].X != int64(4*i) || f.Steps[1].Y != -100 {
+		if f.Stage != (stdcanvas.Stage{Width: 400, Height: 300}) || len(f.Steps) < 2 || f.Steps[1].Op != stdcanvas.OpMove || f.Steps[1].X != float64(4*i) || f.Steps[1].Y != -100 {
 			t.Errorf("frame %d is not the ship at x %d:\n%s", i, 4*i, f.Text())
 		}
 	}
@@ -68,26 +68,26 @@ func TestPlay_GameInputHasTheMouseAndARandomNumber(t *testing.T) {
     play.{self, Input}
 end
 
-fn update((Int, Int, Bool, Int), input: Input) -> (Int, Int, Bool, Int)
+fn update((Float, Float, Bool, Int), input: Input) -> (Float, Float, Bool, Int)
     (input.mouse_x, input.mouse_y, input.clicked, input.random)
 end
 
-fn view(seen: (Int, Int, Bool, Int)) -> Picture
+fn view(seen: (Float, Float, Bool, Int)) -> Picture
     (x, y, clicked, random) = seen
     picture.group([
-        picture.circle(random + 1) |> picture.move(x, y),
+        picture.circle(Int.to_float(random + 1)) |> picture.move(x, y),
         picture.text(if clicked then "c" else "-"),
     ])
 end
 
 fn main()
-    play.game((0, 0, False, 0), update, view)
+    play.game((0.0, 0.0, False, 0), update, view)
 end
 `
 	const ticks = 50
 	script := make([]vmhost.DisplayInput, ticks)
-	script[0] = vmhost.DisplayInput{PointerX: -30, PointerY: 40, PointerDown: true, PointerPressed: true}
-	script[1] = vmhost.DisplayInput{PointerX: -30, PointerY: 40, PointerDown: true}
+	script[0] = vmhost.DisplayInput{PointerX: -30.5, PointerY: 40, PointerDown: true, PointerPressed: true}
+	script[1] = vmhost.DisplayInput{PointerX: -30.5, PointerY: 40, PointerDown: true}
 	rec := vmhost.NewRecordingDisplay(script...)
 	if _, err := runDrawing(t, src, vmhost.WithDisplay(rec)); err != nil {
 		t.Fatal(err)
@@ -97,23 +97,23 @@ end
 		t.Fatalf("game presented %d frames over %d inputs, want %d", len(frames), ticks, ticks+1)
 	}
 	// Each frame after the first: Save, Move, Circle, Restore, Text.
-	at := func(f stdcanvas.Frame) (x, y, radius int64, words string) {
+	at := func(f stdcanvas.Frame) (x, y, radius float64, words string) {
 		if len(f.Steps) != 5 {
 			t.Fatalf("a frame of %d steps:\n%s", len(f.Steps), f.Text())
 		}
 		return f.Steps[1].X, f.Steps[1].Y, f.Steps[2].Radius, f.Steps[4].Words
 	}
-	if x, y, _, words := at(frames[1]); x != -30 || y != 40 || words != "c" {
-		t.Errorf("after a press at -30, 40: the circle at %d, %d and %q, want -30, 40 and a click", x, y, words)
+	if x, y, _, words := at(frames[1]); x != -30.5 || y != 40 || words != "c" {
+		t.Errorf("after a press at -30.5, 40: the circle at %v, %v and %q, want -30.5, 40 and a click", x, y, words)
 	}
 	if _, _, _, words := at(frames[2]); words != "-" {
 		t.Errorf("the button still held is a click again: %q", words)
 	}
-	randoms := map[int64]bool{}
+	randoms := map[float64]bool{}
 	for _, f := range frames[1:] {
 		_, _, radius, _ := at(f)
 		if radius < 1 || radius > 100 {
-			t.Fatalf("random %d is outside 0 to 99", radius-1)
+			t.Fatalf("random %v is outside 0 to 99", radius-1)
 		}
 		randoms[radius] = true
 	}

@@ -97,7 +97,7 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 	edge := &Outline{Color: blue, Thickness: 3}
 	newBrowser(ctx.value, nil).Present(on400([]Step{
 		{Op: OpSave},
-		{Op: OpMove, X: 10, Y: -20},
+		{Op: OpMove, X: 10.5, Y: -20},
 		{Op: OpTurn, Degrees: 90},
 		{Op: OpScale, Factor: 0.5},
 		{Op: OpOpacity, Amount: 0.25},
@@ -110,7 +110,7 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 	}))
 	checkCalls(t, ctx.calls, append(append([]string{}, frameStart...),
 		"save()",
-		"translate(10, -20)",
+		"translate(10.5, -20)",
 		"rotate(1.571)",
 		"scale(0.5, 0.5)",
 		"globalAlpha = 0.25",
@@ -375,6 +375,11 @@ func TestBrowser_TheInputIsTheStateAtTheTick(t *testing.T) {
 	b.Pointer(800, 300)
 	if in := next(t, b, ticks); in.PointerX != 320 || in.PointerY != 0 {
 		t.Errorf("the right edge of a 640 by 360 stage: %+v, want 320, 0", in)
+	}
+	// A pixel is part of a unit there, and the pointer is not rounded.
+	b.Pointer(401, 299)
+	if in := next(t, b, ticks); in.PointerX != 0.8 || in.PointerY != 0.8 {
+		t.Errorf("a pixel right of and above the center of a 640 by 360 stage: %+v, want 0.8, 0.8", in)
 	}
 }
 

@@ -7,6 +7,7 @@
 
 import
     bool.Bool
+    float.Float
     int.Int
     lists.List
     strings.String
@@ -23,4 +24,4 @@ host fn present(width: Int, height: Int, codes: List<Int>, words: List<String>) 
 /// stage units, whether its main button is held, and whether it went down
 /// since the tick before. A display that has closed answers False and
 /// nothing held.
-host fn next_input() -> (Bool, List<String>, Int, Int, Bool, Bool)
+host fn next_input() -> (Bool, List<String>, Float, Float, Bool, Bool)

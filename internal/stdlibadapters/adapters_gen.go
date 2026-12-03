@@ -1769,7 +1769,7 @@ var regRows = [...]hostadapt.Row[*bound]{
 	{Key: "terminal/host.leave_raw", Fn: (*bound).fn1179Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "terminal/host.read_byte", Fn: (*bound).fn1181Regs, In: []rt.SlotType{rt.SlotInt}, Out: []rt.SlotType{rt.SlotInt}, Whole: spec_d16},
 	{Key: "canvas/host.present", Fn: (*bound).fn1182Regs, In: []rt.SlotType{rt.SlotInt, rt.SlotInt, rt.SlotRef, rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
-	{Key: "canvas/host.next_input", Fn: (*bound).fn1184Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotBool, rt.SlotRef, rt.SlotInt, rt.SlotInt, rt.SlotBool, rt.SlotBool}},
+	{Key: "canvas/host.next_input", Fn: (*bound).fn1184Regs, In: []rt.SlotType{}, Out: []rt.SlotType{rt.SlotBool, rt.SlotRef, rt.SlotFloat, rt.SlotFloat, rt.SlotBool, rt.SlotBool}},
 	{Key: "process/host.child_stdin", Fn: (*bound).fn1191Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "process/host.child_stdout", Fn: (*bound).fn1194Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
 	{Key: "process/host.child_stderr", Fn: (*bound).fn1196Regs, In: []rt.SlotType{rt.SlotRef}, Out: []rt.SlotType{rt.SlotRef}},
@@ -12626,8 +12626,8 @@ func (b *bound) fn1184Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 		return false, hostadapt.Returned("canvas/host.next_input", fmt.Errorf("%s: marshaling return 1: %w", "canvas/host.next_input", err))
 	}
 	s.R[1] = w1185
-	s.SetInt64(2, int64(r2))
-	s.SetInt64(3, int64(r3))
+	s.W[2] = rt.FloatWord(float64(r2))
+	s.W[3] = rt.FloatWord(float64(r3))
 	s.W[4] = rt.BoolWord(bool(r4))
 	s.W[5] = rt.BoolWord(bool(r5))
 	return true, nil
