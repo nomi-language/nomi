@@ -358,7 +358,7 @@ end
 /// end
 ///
 /// fn main()
-///     canvas.run(20.0, grow, fn radius -> picture.circle(radius) |> picture.fill(.Yellow))
+///     canvas.run(20, grow, fn radius -> picture.circle(radius) |> picture.fill(.Yellow))
 /// end
 /// ```
 pub fn run<S>(

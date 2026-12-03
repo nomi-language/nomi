@@ -235,16 +235,20 @@ func (c *checker) deferCheckedLiterals(order []int, args []ast.Node, posSlots []
 }
 
 // deferredNumericLiteral reports whether args[i] is a numeric literal
-// (numericLiteral) whose parameter names a type parameter of the call
+// (numericLiteral), or a collection or call written with them
+// (holdsNumberLiteral: `Iter.map([-120, 0, 120], half)` maps Floats when
+// `half` takes one), whose parameter names a type parameter of the call
 // (mentioned) that no lambda argument takes a parameter of: deferred, it
 // meets what the other arguments solve, so a literal that satisfies a std
 // numeric subtype they solved is that subtype whichever argument comes
 // first (`Comparable.max(0, count)` is a NonNegativeInt, as
 // `Comparable.max(count, 0)` is). A lambda that leaves its parameter's
 // type to the call would take it from the literal, so the literal keeps
-// its place there.
+// its place there, unless another argument typed on its own gives the
+// lambda that type (solvedOnItsOwn): in `run(20, grow, fn r -> ...)` with
+// `grow` a `(Float) -> Float`, `r` and the literal are both Floats.
 func (c *checker) deferredNumericLiteral(args []ast.Node, i int, slotOf func(int) int, params []Type, mentioned map[*TypeParam_]bool) bool {
-	if len(mentioned) == 0 || !numericLiteral(valueOfArg(args[i])) {
+	if len(mentioned) == 0 || !numericLiteral(valueOfArg(args[i])) && !holdsNumberLiteral(valueOfArg(args[i])) {
 		return false
 	}
 	for j, arg := range args {
@@ -262,12 +266,31 @@ func (c *checker) deferredNumericLiteral(args []ast.Node, i int, slotOf func(int
 		for _, p := range fn.Params {
 			takes := map[*TypeParam_]bool{}
 			collectTypeParamPtrs(p, takes)
-			if anyShared(mentioned, takes) {
+			if anyShared(mentioned, takes) && !c.solvedOnItsOwn(args, i, slotOf, params, takes) {
 				return false
 			}
 		}
 	}
 	return true
+}
+
+// solvedOnItsOwn reports whether an argument other than args[i] that is
+// typed on its own (typedOnItsOwn) fills a parameter naming one of the type
+// parameters in wanted: a lambda that takes that type parameter has it from
+// that argument, so it does not need the literal's.
+func (c *checker) solvedOnItsOwn(args []ast.Node, i int, slotOf func(int) int, params []Type, wanted map[*TypeParam_]bool) bool {
+	for j, arg := range args {
+		slot := slotOf(j)
+		if j == i || slot < 0 || slot >= len(params) || !c.typedOnItsOwn(arg) {
+			continue
+		}
+		solves := map[*TypeParam_]bool{}
+		collectTypeParamPtrs(params[slot], solves)
+		if anyShared(wanted, solves) {
+			return true
+		}
+	}
+	return false
 }
 
 func anyShared(a, b map[*TypeParam_]bool) bool {
@@ -455,10 +478,13 @@ func (c *checker) monomorphicValueType(pos Pos) Type {
 // only an argument whose type can be read without checking it counts (a
 // name of a value of known type, or a middleware's call on such names:
 // ownType), and the argument is checked with the stage. nil when
-// head is no such literal or nothing solves its parameter.
+// head is no such literal or nothing solves its parameter. A head that
+// holds number literals (holdsNumberLiteral) is expected the same way:
+// `[-120, 0, 120] |> Iter.map(half)` is a list of Floats when `half` takes
+// one.
 func (c *checker) pipedLiteralExpected(head ast.Node, call *ast.Call, calleeTy Type) Type {
 	ft, ok := resolveTypeVar(calleeTy).(*FuncType)
-	if !ok || len(ft.Params) == 0 || !c.isCheckedLiteralArg(head, ft.Params[0]) {
+	if !ok || len(ft.Params) == 0 || !c.isCheckedLiteralArg(head, ft.Params[0]) && !holdsNumberLiteral(head) {
 		return nil
 	}
 	subs := map[*TypeParam_]Type{}
