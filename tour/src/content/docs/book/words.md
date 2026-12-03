@@ -129,26 +129,27 @@ Circle{radius: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 With the quotes, the program does not run, and the page shows this:
 
 ```console
-main.nomi:7:20: argument 1: expected Int, got String
+main.nomi:7:20: argument 1: expected Float, got String
 ```
 
-It means that on line 7, `circle` was given a String where it needs an
-Int.
+It means that on line 7, `circle` was given a String where it needs a
+Float.
 
-- `Int` is Nomi's word for a whole number. It is short for integer.
+- `Float` is Nomi's word for a number that may have a decimal point, like
+  `2.5`.
 - `String` is its word for text.
 
 ### Types
 
-The kind of a value is called its **type**. `60` is an Int and `"60"` is a
-String, though they look alike. The circle function was written to take an
-Int, and the computer checks that before it runs anything.
+The kind of a value is called its **type**. `60` is a Float and `"60"` is a
+String, though they look alike. The circle function was written to take a
+Float, and the computer checks that before it runs anything.
 
 To find out which type a function needs, hold the pointer over its name.
-Over `circle` the box shows `radius: Int`, and over `text` it shows
+Over `circle` the box shows `radius: Float`, and over `text` it shows
 `words: String`.
 
-You have now used four types: Int for numbers, String for text, a color
+You have now used four types: Float for numbers, String for text, a color
 such as `.Red`, and the pictures themselves.
 
 ## Predict it
@@ -369,7 +370,7 @@ Restore
   a value, as a number is.
 - `picture.text("Hello")` makes a picture of the words, which you can
   color, scale and move like any other picture.
-- Every value has a **type**, its kind. `60` is an Int, and `"60"` is a
+- Every value has a **type**, its kind. `60` is a Float, and `"60"` is a
   String.
 - A function takes only the type it was written for. Given another, the
   program does not run, and the message says which type was expected and

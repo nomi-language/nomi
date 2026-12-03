@@ -25,7 +25,7 @@ fn main()
     |> canvas.show()
 end
 
-fn tree(x: Int) -> picture.Picture
+fn tree(x: Float) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
         |> picture.fill(.Brown)
@@ -63,11 +63,11 @@ The first line of the function says what it is:
 
 - `fn` starts a function, and the `end` at the bottom closes it.
 - `tree` is its name. You choose it, as you choose the name in a binding.
-- `(x: Int)` is its input. Each time the function is used it is given a
-  value, which has the name `x` inside the function. `Int` says the value
-  must be a whole number. The name is `x` because the value is how far
-  across the tree stands, the x of chapter 2. Any name would work, and you
-  could call it `across`.
+- `(x: Float)` is its input. Each time the function is used it is given a
+  value, which has the name `x` inside the function. `Float` says the value
+  must be a number, and it may have a decimal point, like `2.5`. The name
+  is `x` because the value is how far across the tree stands, the x of
+  chapter 2. Any name would work, and you could call it `across`.
 - `-> picture.Picture` is the type of its **result**, the value the
   function hands back. This one hands back a picture.
 
@@ -84,8 +84,8 @@ Using a function is **calling** it. `tree(120)` calls `tree` with 120 for
 `x`.
 
 Hold the pointer over `circle` in the program. The box shows
-`fn circle(radius: Int) -> Picture`: one input, a whole number, and a
-picture for a result. It is written the same way as your `tree`.
+`fn circle(radius: Float) -> Picture`: one input, a Float, and a picture
+for a result. It is written the same way as your `tree`.
 
 ## The rest of the program
 
@@ -134,7 +134,7 @@ fn main()
     |> canvas.show()
 end
 
-fn tree(x: Int) -> picture.Picture
+fn tree(x: Float) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
         |> picture.fill(.Brown)
@@ -194,7 +194,7 @@ fn main()
     |> canvas.show()
 end
 
-fn box(size: Int) -> picture.Picture
+fn box(size: Float) -> picture.Picture
     picture.rectangle(size, size * 2)
 end
 ```
@@ -229,7 +229,7 @@ fn main()
     |> canvas.show()
 end
 
-fn tree(x: Int) -> picture.Picture
+fn tree(x: Float) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
         |> picture.fill(.Brown)
@@ -281,7 +281,7 @@ fn main()
     |> canvas.show()
 end
 
-fn tree(x: Int) -> picture.Picture
+fn tree(x: Float) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
         |> picture.fill(.Brown)
@@ -343,7 +343,7 @@ fn main()
     |> canvas.show()
 end
 
-fn tree(x: Int) -> picture.Picture
+fn tree(x: Float) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
         |> picture.fill(.Brown)
@@ -403,7 +403,7 @@ fn main()
     |> canvas.show()
 end
 
-fn tree(x: Int) -> picture.Picture
+fn tree(x: Float) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
         |> picture.fill(.Brown)

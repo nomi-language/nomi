@@ -62,7 +62,8 @@ A number can have a name too, and a name can be used more than once. In
 the program below, `width` is used twice: for the wall, and for a flat
 roof that is a little wider than the wall.
 
-Change `170` to `250` and press **Run**. Watch both the wall and the roof.
+Change `170.0` to `250.0` and press **Run**. Watch both the wall and the
+roof.
 
 ```nomi-run frame
 import
@@ -71,7 +72,7 @@ import
 end
 
 fn main()
-    width = 170
+    width = 170.0
 
     wall =
         picture.rectangle(width, 110)
@@ -100,6 +101,11 @@ Restore
 Both grew, and the roof is still a little wider than the wall. You changed
 one number, and every place that uses `width` followed.
 
+`170.0` has a decimal point because a picture's sizes are Floats, as in
+chapter 4. A number written straight into `picture.rectangle` becomes a
+Float by itself, but a name keeps the number as you wrote it, so a size
+with a name is written with a point.
+
 ### Arithmetic
 
 `width + 40` is arithmetic. The computer works it out before it makes the
@@ -108,8 +114,9 @@ rectangle: 170 + 40 is 210, so the roof is 210 wide. These are the signs:
 - `+` adds.
 - `-` takes away.
 - `*` multiplies. `width * 2` is twice the width.
-- `/` divides, and drops anything left over. `width / 2` is half the
-  width, and `7 / 2` is 3.
+- `/` divides. `width / 2` is half the width. Between numbers with no
+  decimal point it drops anything left over: `7 / 2` is 3, and `7.0 / 2`
+  is 3.5.
 
 ## Looking at a value
 
@@ -118,19 +125,20 @@ program worked with. The word `dbg` does: put it in front of a value, and
 the page prints that value under the picture. The program below is the
 house with the flat roof. Follow these steps.
 
-1. Under the line `width = 170`, add a line: `dbg width`. Press **Run**
-   and read **Output**, under the picture. It says `width = 170`, and the
+1. Under the line `width = 170.0`, add a line: `dbg width`. Press **Run**
+   and read **Output**, under the picture. It says `width = 170.0`, and the
    line of the program the `dbg` is on.
 2. Under that, add `dbg width + 40`. Press **Run**. The second line of
-   output is 210: the roof's width, worked out.
+   output is 210.0: the roof's width, worked out.
 3. Add `dbg width / 2` and `dbg 7 / 2`, and check them against what the
    list of signs above says.
 4. `dbg` can go in a pipeline as well. Under the wall's
    `picture.rectangle(width, 110)`, add a line: `|> dbg`. Press **Run**.
-   The output is the picture so far: `Rectangle{width: 170, height: 110}`.
+   The output is the picture so far:
+   `Rectangle{width: 170.0, height: 110.0}`.
 5. Move that line down one, under the wall's `picture.fill(.Orange)`,
    and press **Run**. Now it is
-   `Fill{picture: Rectangle{width: 170, height: 110}, color: Orange}`:
+   `Fill{picture: Rectangle{width: 170.0, height: 110.0}, color: Orange}`:
    the fill, with the rectangle inside it.
 
 ```nomi-run frame
@@ -140,7 +148,7 @@ import
 end
 
 fn main()
-    width = 170
+    width = 170.0
 
     wall =
         picture.rectangle(width, 110)
@@ -241,7 +249,7 @@ import
 end
 
 fn main()
-    size = 50
+    size = 50.0
 
     picture.circle(size * 2)
     |> canvas.show()
@@ -272,7 +280,7 @@ import
 end
 
 fn main()
-    width = 170
+    width = 170.0
 
     wall =
         picture.rectangle(width, 110)
@@ -309,7 +317,7 @@ import
 end
 
 fn main()
-    width = 250
+    width = 250.0
 
     wall =
         picture.rectangle(width, 110)
