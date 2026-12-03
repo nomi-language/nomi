@@ -172,6 +172,10 @@ test "an amount times a rate with `*` keeps every digit, in either order"
     assert rate * price == Money"9.995 EUR"
     assert count * price == Money"59.97 EUR"
     assert 2 * price == price * 2
+
+    // A float literal beside a Money is a Decimal, on either side.
+    assert price * 0.5 == Money"9.995 EUR"
+    assert 0.5 * price == Money"9.995 EUR"
 end
 
 test "a product that needs rounding is not exact"

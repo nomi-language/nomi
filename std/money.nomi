@@ -512,6 +512,7 @@ impl Multiply<Decimal, Money> for Money
     /// multiplies and rounds.
     //! assert Money"19.99 EUR" * 15% == Money"2.9985 EUR"
     //! assert Money.round(Money"19.99 EUR" * 15%) == Money"3.00 EUR"
+    //! assert Money"19.99 EUR" * 0.5 == Money"9.995 EUR"
     //
     fn multiply(money: Money, rhs: Decimal) -> Money
         Money{amount: money.amount * rhs, currency: money.currency}

@@ -1412,7 +1412,7 @@ T
 C money
 E 0
 N 25
-H d08949069b225a024b3b03ad95de944090a6ad1e7211e9b7e18f54e92fd22007
+H d99e7ef71f111a2d8f5a500c6c2f650c9042b3a32950ed1415b99f15ee0cc4ca
 T ok <root>/std/money.nomi :: Money //! test lines 59-62
 T ok <root>/std/money.nomi :: impl / to_string //! test lines 105-106
 T ok <root>/std/money.nomi :: impl / to_string //! test lines 115-117
@@ -1433,11 +1433,11 @@ T ok <root>/std/money.nomi :: impl / parse_in //! test lines 424-433
 T ok <root>/std/money.nomi :: impl / split //! test lines 450-453
 T ok <root>/std/money.nomi :: impl / allocate //! test lines 476-486
 T ok <root>/std/money.nomi :: impl / multiply //! test line 501
-T ok <root>/std/money.nomi :: impl / multiply //! test lines 513-514
-T ok <root>/std/money.nomi :: impl / multiply //! test line 523
-T ok <root>/std/money.nomi :: impl / multiply //! test line 532
-T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 562-565
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 592-593
+T ok <root>/std/money.nomi :: impl / multiply //! test lines 513-515
+T ok <root>/std/money.nomi :: impl / multiply //! test line 524
+T ok <root>/std/money.nomi :: impl / multiply //! test line 533
+T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 563-566
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 593-594
 T test result: ok. 25 passed, 0 failed
 T
 C net

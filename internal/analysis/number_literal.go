@@ -21,6 +21,10 @@ import (
 // an arm pattern over a value of the type, and the other operand of a binary
 // operator (`b &&& 0x7F`, `n * 2`, `n == 2`) or of an operator interface's
 // function called by name (`Divide.divide(n, 4)`, `Add.add<Float>(1, 2)`).
+// Beside an operand of a type that is no number, a literal takes the one
+// number type that type's impls of the operator give it, when none takes
+// the literal's own (operatorLiteralType): `price * 0.5` multiplies a Money
+// by a Decimal.
 // The expected type also reaches
 // every literal of arithmetic written with literals alone (literalArithmetic):
 // where a Float is expected, `7 / 2` divides two Floats. With nothing
@@ -449,14 +453,97 @@ func (c *checker) checkLiteralOperands(n *ast.Binary, expected Type) (left, righ
 		return c.checkNodeExpecting(n.Left, lt), c.checkNodeExpecting(n.Right, lt), true
 	case rightLit:
 		left = c.checkNode(n.Left)
-		right = c.checkLiteralOperand(n.Right, left)
+		right = c.checkOperatorLiteral(n.Op, n.Right, left, true)
 		return left, right, true
 	case leftLit:
 		right = c.checkNode(n.Right)
-		left = c.checkLiteralOperand(n.Left, right)
+		left = c.checkOperatorLiteral(n.Op, n.Left, right, false)
 		return left, right, true
 	}
 	return nil, nil, false
+}
+
+// checkOperatorLiteral checks an operand of the operator op that is written
+// with number literals alone, beside an operand of type other: at the type
+// other's impls give it (operatorLiteralType) when they give one, and
+// otherwise as checkLiteralOperand does.
+func (c *checker) checkOperatorLiteral(op string, operand ast.Node, other Type, onRight bool) Type {
+	if lt := c.operatorLiteralType(op, operand, other, onRight); lt != nil {
+		return c.checkNodeExpecting(operand, lt)
+	}
+	return c.checkLiteralOperand(operand, other)
+}
+
+// operatorLiteralType is the number type the literals of operand take
+// beside an operand of type other that is no number type a literal takes,
+// from the impls of op's interface: in `price * 0.5`, with price a Money
+// whose `*` takes an Int or a Decimal, the Decimal. The literals keep the
+// type they have on their own (literalForm, or Int) when an impl takes it,
+// so `price * 2` multiplies by an Int. Otherwise they take the one number
+// type they can be (literalsTake) that an impl takes: the right operand's
+// type of an impl for other when the literals are on the right, and the
+// type with an impl whose right operand is other when they are on the
+// left, `0.5 * price`. Nil when no impl or more than one type fits, and the
+// operand is checked on its own.
+func (c *checker) operatorLiteralType(op string, operand ast.Node, other Type, onRight bool) Type {
+	opIface, isOp := operatorInterfaceForOp(op)
+	other = resolveTypeVar(other)
+	if !isOp || other == nil || literalInType(other) || concreteTypeName(other) == "" {
+		return nil
+	}
+	takes := func(t Type) bool {
+		receiver, operandType := t, other
+		if onRight {
+			receiver, operandType = other, t
+		}
+		for _, cand := range c.implCandidates(receiver, opIface.Interface, OriginUnresolved) {
+			if len(cand.args) == 2 && TypesEqual(cand.args[0], operandType) {
+				return true
+			}
+		}
+		return false
+	}
+	own := literalForm(operand)
+	if own == nil {
+		own = TypeInt
+	}
+	if takes(own) {
+		return nil
+	}
+	var found Type
+	for _, t := range []Type{TypeByte, TypeFloat, TypeDecimal} {
+		if t == own || !literalsTake(operand, t) || !takes(t) {
+			continue
+		}
+		if found != nil {
+			return nil
+		}
+		found = t
+	}
+	return found
+}
+
+// literalsTake reports whether every literal of n, an expression written
+// with number literals alone (literalArithmetic), is or becomes a value of
+// t, a literalNumberType.
+func literalsTake(n ast.Node, t Type) bool {
+	switch v := n.(type) {
+	case *ast.IntLit:
+		return true
+	case *ast.FloatLit:
+		return t == TypeFloat || t == TypeDecimal
+	case *ast.PercentLit:
+		return t == TypeDecimal || t == TypeFloat
+	case *ast.DecimalLit:
+		return t == TypeDecimal
+	case *ast.GroupedExpr:
+		return literalsTake(v.Expr, t)
+	case *ast.Unary:
+		return literalsTake(v.Right, t)
+	case *ast.Binary:
+		return literalsTake(v.Left, t) && literalsTake(v.Right, t)
+	}
+	return false
 }
 
 // checkLiteralOperand checks an operand that holds a number literal against

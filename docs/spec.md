@@ -477,6 +477,14 @@ when the program is compiled: `n / 4` divides by a `NonZeroDecimal`, and
 fixes its parameter, so `Comparable.max(n, 2)` and `Comparable.max(2, n)`
 are both `Decimal`.
 
+Beside an operand that is not a number, a literal keeps its own type when
+an impl of the operator takes it, and otherwise takes the one number type
+it can be that an impl takes, on either side. `Money` multiplies by an
+`Int` or a `Decimal`, so in `price * 2` the literal is an `Int`, and in
+`price * 0.5` and `0.5 * price` a `Decimal`. When no impl, or more than
+one type, fits, the literal keeps its own type and the operator reports
+the mismatch.
+
 The expected type reaches every literal of arithmetic written with
 literals alone. Where a `Float` is expected, `7 / 2` is `3.5`, a division
 of two `Float`s, and so are the literals of `(1 + 2) / 4` and `-(1 + 2)`:

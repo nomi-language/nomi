@@ -9803,7 +9803,7 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, callee, expected Type)
 	if open[0] != nil {
 		leftType = implementor
 	}
-	right := c.checkOperatorCallRight(n.Args[1], leftType)
+	right := c.checkOperatorCallRight(opIface.Op, n.Args[1], leftType)
 	if open[0] != nil || open[1] != nil {
 		expectedFn, _ := resolveTypeVar(expected).(*FuncType)
 		expected = nil
@@ -9822,9 +9822,9 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, callee, expected Type)
 // checkOperatorCallRight checks the right operand of an operator
 // interface's function called by name, as the operator checks its right
 // operand when it is written with literals alone (checkLiteralOperands).
-func (c *checker) checkOperatorCallRight(right ast.Node, left Type) Type {
+func (c *checker) checkOperatorCallRight(op string, right ast.Node, left Type) Type {
 	if literalArithmetic(right) {
-		return c.checkLiteralOperand(right, left)
+		return c.checkOperatorLiteral(op, right, left, true)
 	}
 	return c.checkNode(right)
 }
@@ -9874,7 +9874,7 @@ func (c *checker) checkPipedOperatorInterfaceCall(stage *ast.Call, callee Type, 
 		c.checkArgs(stage.Args)
 		return nil, true
 	}
-	right := c.checkOperatorCallRight(stage.Args[0], left)
+	right := c.checkOperatorCallRight(opIface.Op, stage.Args[0], left)
 	if right == nil {
 		return nil, true
 	}
