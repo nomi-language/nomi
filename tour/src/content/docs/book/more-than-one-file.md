@@ -21,8 +21,8 @@ import
 end
 
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -32,7 +32,7 @@ end
 
 fn scene(tick: Int) -> picture.Picture
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
 
     [sky(), draw_ship(ship)]
     |> picture.group()
@@ -131,7 +131,7 @@ end
 
 fn scene(tick: Int) -> picture.Picture
     home = space.Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
 
     [space.sky(), space.draw_ship(ship)]
     |> picture.group()
@@ -141,8 +141,8 @@ end
 import std::picture
 
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -244,7 +244,7 @@ end
 
 fn scene(tick: Int) -> Picture
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
 
     [space.sky(), space.draw_ship(ship)]
     |> picture.group()
@@ -254,8 +254,8 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -346,7 +346,7 @@ end
 
 fn scene(tick: Int) -> Picture
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
 
     [space.sky(), Ship.draw(ship)]
     |> picture.group()
@@ -356,8 +356,8 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -487,7 +487,7 @@ end
 
 fn scene(tick: Int) -> Picture
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
 
     [space.sky(), Ship.draw(ship)]
     |> picture.group()
@@ -497,8 +497,8 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -521,8 +521,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -595,7 +595,7 @@ end
 
 fn scene(tick: Int) -> Picture
     home = Ship{x: 0, y: 50, size: 100%}
-    ship = {..home, x: Int.remainder(tick, 500) - 250}
+    ship = {..home, x: Int.remainder(tick, 500) - 250 |> Int.to_float()}
 
     star = Star{x: 120, y: 90}
 
@@ -607,8 +607,8 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -631,8 +631,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -713,8 +713,8 @@ end
 
 // FILE: space.nomi
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
@@ -753,8 +753,8 @@ end
 
 // FILE: space.nomi
 struct Ship
-    x:    Int
-    y:    Int
+    x:    Float
+    y:    Float
     size: Float
 end
 
