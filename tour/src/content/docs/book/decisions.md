@@ -391,7 +391,7 @@ end
 fn sun(tick: Int) -> picture.Picture
     picture.circle(40)
     |> picture.fill(sun_color(tick))
-    |> picture.move(0, 60 - tick)
+    |> picture.move(0, 60 - Int.to_float(tick))
 end
 
 fn sun_color(tick: Int) -> picture.Color
@@ -445,7 +445,7 @@ end
 fn sun(tick: Int) -> picture.Picture
     picture.circle(40)
     |> picture.fill(sun_color(tick))
-    |> picture.move(0, 60 - tick)
+    |> picture.move(0, 60 - Int.to_float(tick))
 end
 
 fn sun_color(tick: Int) -> picture.Color

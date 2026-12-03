@@ -34,9 +34,11 @@ end
 fn sun(tick: Int) -> picture.Picture
     dbg Int.remainder(tick, 400)
 
+    time = Int.remainder(tick, 400) |> Int.to_float()
+
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(Int.remainder(tick, 400) - 200, 100)
+    |> picture.move(time - 200, 100)
 end
 
 fn ground() -> picture.Picture
@@ -71,8 +73,9 @@ Rectangle{width: 400, height: 100, fill: Paint{red: 0, green: 128, blue: 0}, out
 Restore
 -->
 
-The only change from chapter 8 is in `sun`: `tick - 200` has become
-`Int.remainder(tick, 400) - 200`.
+The only change from chapter 8 is in `sun`: `time` is made from
+`Int.remainder(tick, 400)` instead of from `tick`. The pipe hands that
+number on to `Int.to_float`, as it hands a picture on to `picture.fill`.
 
 The first line of `sun` prints `Int.remainder(tick, 400)` with `dbg`. While the program
 plays, **Output** under the picture shows that number at each tick. Drag
@@ -134,9 +137,11 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
+    time = Int.remainder(tick, 400) |> Int.to_float()
+
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(Int.remainder(tick, 400) - 200, 100)
+    |> picture.move(time - 200, 100)
 end
 
 fn ground() -> picture.Picture
@@ -252,9 +257,11 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
+    time = Int.remainder(tick, 460) |> Int.to_float()
+
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(Int.remainder(tick, 460) - 230, 100)
+    |> picture.move(time - 230, 100)
 end
 
 fn ground() -> picture.Picture
@@ -317,9 +324,11 @@ fn sky() -> picture.Picture
 end
 
 fn sun(tick: Int) -> picture.Picture
+    time = Int.remainder(tick * 2, 460) |> Int.to_float()
+
     picture.circle(30)
     |> picture.fill(.Yellow)
-    |> picture.move(Int.remainder(tick * 2, 460) - 230, 100)
+    |> picture.move(time - 230, 100)
 end
 
 fn ground() -> picture.Picture
@@ -369,9 +378,11 @@ fn main()
 end
 
 fn ball(tick: Int) -> picture.Picture
+    time = Int.to_float(tick)
+
     picture.circle(20)
     |> picture.fill(.Red)
-    |> picture.move(tick * 5 - 50, 0)
+    |> picture.move(time * 5 - 50, 0)
 end
 ```
 <!-- expect
@@ -394,7 +405,7 @@ The ball's place comes from the tick, and the tick only goes up. The ball needs 
 ```
 
 ```nomi-hint
-That count is Int.remainder(tick, 20). Put it where tick is now, so the move begins Int.remainder(tick, 20) * 5.
+That count is Int.remainder(tick, 20). Make time from it in place of tick: time = Int.remainder(tick, 20) |> Int.to_float().
 ```
 
 ```nomi-solution
@@ -408,9 +419,11 @@ fn main()
 end
 
 fn ball(tick: Int) -> picture.Picture
+    time = Int.remainder(tick, 20) |> Int.to_float()
+
     picture.circle(20)
     |> picture.fill(.Red)
-    |> picture.move(Int.remainder(tick, 20) * 5 - 50, 0)
+    |> picture.move(time * 5 - 50, 0)
 end
 ```
 <!-- expect
