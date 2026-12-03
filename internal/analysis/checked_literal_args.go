@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -237,7 +238,8 @@ func (c *checker) deferCheckedLiterals(order []int, args []ast.Node, posSlots []
 // deferredNumericLiteral reports whether args[i] is a numeric literal
 // (numericLiteral), or a collection or call written with them
 // (holdsNumberLiteral: `Iter.map([-120, 0, 120], half)` maps Floats when
-// `half` takes one), whose parameter names a type parameter of the call
+// `half` takes one, othersFixLiteralType), whose parameter names a type
+// parameter of the call
 // (mentioned) that no lambda argument takes a parameter of: deferred, it
 // meets what the other arguments solve, so a literal that satisfies a std
 // numeric subtype they solved is that subtype whichever argument comes
@@ -248,7 +250,10 @@ func (c *checker) deferCheckedLiterals(order []int, args []ast.Node, posSlots []
 // lambda that type (solvedOnItsOwn): in `run(20, grow, fn r -> ...)` with
 // `grow` a `(Float) -> Float`, `r` and the literal are both Floats.
 func (c *checker) deferredNumericLiteral(args []ast.Node, i int, slotOf func(int) int, params []Type, mentioned map[*TypeParam_]bool) bool {
-	if len(mentioned) == 0 || !numericLiteral(valueOfArg(args[i])) && !holdsNumberLiteral(valueOfArg(args[i])) {
+	if len(mentioned) == 0 {
+		return false
+	}
+	if value := valueOfArg(args[i]); !numericLiteral(value) && !(holdsNumberLiteral(value) && c.othersFixLiteralType(args, i, slotOf, params)) {
 		return false
 	}
 	for j, arg := range args {
@@ -291,6 +296,42 @@ func (c *checker) solvedOnItsOwn(args []ast.Node, i int, slotOf func(int) int, p
 		}
 	}
 	return false
+}
+
+// othersFixLiteralType reports whether the arguments other than args[i]
+// whose types can be read without checking them (ownType) fix args[i]'s
+// parameter as a type that holds a Byte, a Float or a Decimal and no
+// subtype: the types a collection of number literals takes from the
+// function beside it. A subtype's literals are not given this way, so
+// `Iter.map([0, 1], verse)` with `verse` taking a PositiveInt reports the
+// function it cannot take.
+func (c *checker) othersFixLiteralType(args []ast.Node, i int, slotOf func(int) int, params []Type) bool {
+	target := slotOf(i)
+	if target < 0 || target >= len(params) {
+		return false
+	}
+	subs := map[*TypeParam_]Type{}
+	for j, arg := range args {
+		slot := slotOf(j)
+		if j == i || slot < 0 || slot >= len(params) {
+			continue
+		}
+		t := c.ownType(valueOfArg(arg))
+		if t == nil {
+			continue
+		}
+		trial := maps.Clone(subs)
+		if c.unifyInto(params[slot], t, trial) == nil {
+			subs = trial
+		}
+	}
+	return len(subs) > 0 && fixedLiteralType(Substitute(params[target], subs))
+}
+
+// fixedLiteralType reports whether t holds a number type a literal takes
+// (literalInType) and no subtype.
+func fixedLiteralType(t Type) bool {
+	return literalInType(t) && !subtypeInType(t)
 }
 
 func anyShared(a, b map[*TypeParam_]bool) bool {
@@ -481,7 +522,8 @@ func (c *checker) monomorphicValueType(pos Pos) Type {
 // head is no such literal or nothing solves its parameter. A head that
 // holds number literals (holdsNumberLiteral) is expected the same way:
 // `[-120, 0, 120] |> Iter.map(half)` is a list of Floats when `half` takes
-// one.
+// one, where the type the stage fixes holds a Byte, a Float or a Decimal
+// and no subtype (fixedLiteralType).
 func (c *checker) pipedLiteralExpected(head ast.Node, call *ast.Call, calleeTy Type) Type {
 	ft, ok := resolveTypeVar(calleeTy).(*FuncType)
 	if !ok || len(ft.Params) == 0 || !c.isCheckedLiteralArg(head, ft.Params[0]) && !holdsNumberLiteral(head) {
@@ -516,5 +558,9 @@ func (c *checker) pipedLiteralExpected(head ast.Node, call *ast.Call, calleeTy T
 	if len(subs) == 0 {
 		return nil
 	}
-	return Substitute(ft.Params[0], subs)
+	expected := Substitute(ft.Params[0], subs)
+	if !c.isCheckedLiteralArg(head, ft.Params[0]) && !fixedLiteralType(expected) {
+		return nil
+	}
+	return expected
 }
