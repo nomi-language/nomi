@@ -194,7 +194,7 @@ fn grow(radius: Float, input: Input) -> Float
 end
 
 fn main()
-    canvas.run(5.0, grow, Stage{width: 640, height: 360}, fn radius -> picture.circle(radius))
+    canvas.run(5, grow, Stage{width: 640, height: 360}, fn radius -> picture.circle(radius))
 end
 `
 	space := vmhost.DisplayInput{Keys: []string{"Space"}}
