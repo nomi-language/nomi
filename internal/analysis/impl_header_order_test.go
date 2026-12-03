@@ -113,11 +113,12 @@ end
 			{"Box", "Combine", "Int, Box"},
 			{"Box", "Add", "Int, Box"},
 		} {
-			info := impls.ImplTypeArgs[c.recv][c.iface]
-			if info == nil {
+			set := impls.ImplTypeArgSets[c.recv][c.iface]
+			if len(set) == 0 {
 				t.Errorf("declared in %s.nomi: impl %s for %s recorded no type arguments", name, c.iface, c.recv)
 				continue
 			}
+			info := set[0]
 			var args []string
 			for _, a := range info.Args {
 				args = append(args, a.String())

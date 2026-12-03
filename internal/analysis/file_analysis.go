@@ -119,19 +119,18 @@ type FileDecls struct {
 	// `impl I for T` and `extend T as I` blocks. Map: typeName → interfaceName → true.
 	// Used by the type checker to validate interface-typed struct fields.
 	Impls map[string]map[string]bool
-	// ImplTypeArgs records the first interface type-argument template for each
-	// (implementing-type, interface) pair. ImplTypeArgSets records every
-	// template for the same pair, which matters for operator-like interfaces
-	// such as Add where interface arguments are part of impl identity.
+	// ImplTypeArgSets records every interface type-argument template for
+	// each (implementing-type, interface) pair, in the order the file
+	// declares them. A pair may hold several, as an operator interface such
+	// as Add does, where the interface arguments are part of impl identity.
 	// Populated after BuildTypes so the unifier can bind any generic
 	// interface's type params from a concrete receiver.
-	ImplTypeArgs    map[string]map[string]*ImplTypeArgs
 	ImplTypeArgSets map[string]map[string][]*ImplTypeArgs
 	// ImplBlocks is the record (ImplTypeArgs) of every interface impl block
 	// the file writes, a derive's and the universal Debug's included, by
 	// its receiver's base name and then its interface's: the interface's
 	// identity, the resolved receiver and, for a generic interface, the
-	// type arguments, which ImplTypeArgs and ImplTypeArgSets share. They are
+	// type arguments, which ImplTypeArgSets shares. They are
 	// the blocks a call of an interface function at a receiver of that name
 	// may reach (Callee.Impl, reachedImpl), and what ImplBlockTypeArgs
 	// answers.
