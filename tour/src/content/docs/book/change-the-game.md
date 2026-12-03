@@ -82,7 +82,7 @@ fn scored(game: Game) -> Game
 end
 
 fn next_star(star: Star) -> Star
-    Star{x: Int.remainder(star.x + 280, 300) - 150, y: Int.remainder(star.y + 190, 200) - 100}
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
 end
 
 fn scene(game: Game) -> Picture
@@ -105,9 +105,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -128,8 +128,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -203,7 +203,7 @@ fn kept_in(ship: Ship) -> Ship
     {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
 end
 
-fn between(n: Int, low: Int, high: Int) -> Int
+fn between(n: Float, low: Float, high: Float) -> Float
     capped = if n > high then high else n
 
     if capped < low then low else capped
@@ -229,9 +229,9 @@ end
 
 // FILE: space.nomi
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 ```
 <!-- expect
@@ -287,7 +287,7 @@ fn kept_in(ship: Ship) -> Ship
     {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
 end
 
-fn between(n: Int, low: Int, high: Int) -> Int
+fn between(n: Float, low: Float, high: Float) -> Float
     capped = if n > high then high else n
 
     if capped < low then low else capped
@@ -319,7 +319,7 @@ fn scored(game: Game) -> Game
 end
 
 fn next_star(star: Star) -> Star
-    Star{x: Int.remainder(star.x + 280, 300) - 150, y: Int.remainder(star.y + 190, 200) - 100}
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
 end
 
 fn scene(game: Game) -> Picture
@@ -342,9 +342,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -365,8 +365,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star

@@ -51,9 +51,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -74,8 +74,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -211,9 +211,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -234,8 +234,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -317,9 +317,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -340,8 +340,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -364,8 +364,9 @@ dbg line 14: step(ship, both).x = 0
 -->
 
 With nothing held the ship stays at 0. With the right arrow it moves to
-4. With both arrows the two moves cancel. `Set[.ArrowRight]` makes a set
-with one key in it.
+4. With both arrows the two moves cancel. Each line prints its number
+with a point, as in `4.0`, because `x` is a `Float`. `Set[.ArrowRight]`
+makes a set with one key in it.
 
 Because an input can be made this way, a test can check what a key does.
 The first lesson below has three tests like that.
@@ -428,7 +429,7 @@ fn scored(game: Game) -> Game
 end
 
 fn next_star(star: Star) -> Star
-    Star{x: Int.remainder(star.x + 280, 300) - 150, y: Int.remainder(star.y + 190, 200) - 100}
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
 end
 
 fn scene(game: Game) -> Picture
@@ -451,9 +452,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -474,8 +475,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -559,7 +560,8 @@ When the star is not caught, `step` hands back `moved` as it is.
 
 `next_star` makes the new star's place from the old one. It adds a number
 and takes the remainder, as in chapter 9, so the star jumps around the
-canvas and never leaves it. The places are not random: the stars show up
+canvas and never leaves it. A place is a `Float`, so it calls
+`Float.remainder`, which works as `Int.remainder` does. The places are not random: the stars show up
 in the same order in every game.
 
 ### The score
@@ -619,9 +621,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -642,8 +644,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -712,9 +714,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -735,8 +737,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -797,9 +799,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -820,8 +822,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -886,9 +888,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -909,8 +911,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -984,7 +986,7 @@ fn scored(game: Game) -> Game
 end
 
 fn next_star(star: Star) -> Star
-    Star{x: Int.remainder(star.x + 280, 300) - 150, y: Int.remainder(star.y + 190, 200) - 100}
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
 end
 
 fn scene(game: Game) -> Picture
@@ -1002,9 +1004,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -1025,8 +1027,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -1135,7 +1137,7 @@ fn scored(game: Game) -> Game
 end
 
 fn next_star(star: Star) -> Star
-    Star{x: Int.remainder(star.x + 280, 300) - 150, y: Int.remainder(star.y + 190, 200) - 100}
+    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
 end
 
 fn scene(game: Game) -> Picture
@@ -1158,9 +1160,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -1181,8 +1183,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
