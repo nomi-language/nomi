@@ -26,12 +26,12 @@ fn main()
     |> canvas.show()
 end
 
-fn row(y: Int) -> picture.Picture
+fn row(y: Float) -> picture.Picture
     [tree(-120, y), tree(0, y), tree(120, y)]
     |> picture.group()
 end
 
-fn tree(x: Int, y: Int) -> picture.Picture
+fn tree(x: Float, y: Float) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
         |> picture.fill(.Brown)
@@ -96,7 +96,7 @@ down.
 ### Two inputs
 
 A function with two inputs is written with a comma between them, as in
-`tree(x: Int, y: Int)`. A call gives the values in the same order:
+`tree(x: Float, y: Float)`. A call gives the values in the same order:
 `tree(-120, 20)` is -120 for `x` and 20 for `y`.
 
 ## Change it
@@ -129,12 +129,12 @@ fn forest() -> picture.Picture
     |> picture.group()
 end
 
-fn row(y: Int) -> picture.Picture
+fn row(y: Float) -> picture.Picture
     [tree(-120, y), tree(0, y), tree(120, y)]
     |> picture.group()
 end
 
-fn tree(x: Int, y: Int) -> picture.Picture
+fn tree(x: Float, y: Float) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
         |> picture.fill(.Brown)
@@ -222,12 +222,12 @@ fn main()
     |> canvas.show()
 end
 
-fn row(y: Int) -> picture.Picture
+fn row(y: Float) -> picture.Picture
     [tree(-150, y), tree(-50, y), tree(50, y), tree(150, y)]
     |> picture.group()
 end
 
-fn tree(x: Int, y: Int) -> picture.Picture
+fn tree(x: Float, y: Float) -> picture.Picture
     trunk =
         picture.rectangle(10, 30)
         |> picture.fill(.Brown)
@@ -369,12 +369,12 @@ fn main()
     |> canvas.show()
 end
 
-fn row(y: Int) -> picture.Picture
+fn row(y: Float) -> picture.Picture
     [tree(-80, y), tree(0, y), tree(80, y)]
     |> picture.group()
 end
 
-fn tree(x: Int, y: Int) -> picture.Picture
+fn tree(x: Float, y: Float) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
         |> picture.fill(.Brown)
@@ -458,12 +458,12 @@ fn main()
     |> canvas.show()
 end
 
-fn row(y: Int) -> picture.Picture
+fn row(y: Float) -> picture.Picture
     [tree(-160, y), tree(-80, y), tree(0, y), tree(80, y), tree(160, y)]
     |> picture.group()
 end
 
-fn tree(x: Int, y: Int) -> picture.Picture
+fn tree(x: Float, y: Float) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
         |> picture.fill(.Brown)
@@ -585,12 +585,12 @@ fn sun() -> picture.Picture
     picture.circle(25)
 end
 
-fn row(y: Int) -> picture.Picture
+fn row(y: Float) -> picture.Picture
     [tree(-120, y), tree(0, y), tree(120, y)]
     |> picture.group()
 end
 
-fn tree(x: Int, y: Int) -> picture.Picture
+fn tree(x: Float, y: Float) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
         |> picture.fill(.Brown)
@@ -657,12 +657,12 @@ fn sun() -> picture.Picture
     |> picture.move(140, 100)
 end
 
-fn row(y: Int) -> picture.Picture
+fn row(y: Float) -> picture.Picture
     [tree(-120, y), tree(0, y), tree(120, y)]
     |> picture.group()
 end
 
-fn tree(x: Int, y: Int) -> picture.Picture
+fn tree(x: Float, y: Float) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
         |> picture.fill(.Brown)
@@ -778,7 +778,7 @@ fn house() -> picture.Picture
     |> picture.group()
 end
 
-fn tree(x: Int) -> picture.Picture
+fn tree(x: Float) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
         |> picture.fill(.Brown)
