@@ -175,6 +175,8 @@ func TestNumberLiteralTakesItsTypeFromItsPosition(t *testing.T) {
 		{"nested arithmetic", "fn f() -> Decimal\n  -(1 + 2) / 4\nend\n", map[string]analysis.Type{"1": D, "2": D, "4": D}},
 		{"generic call value first", "fn pick<T>(_a: T, b: T) -> T\n  b\nend\n\nfn f(n: Decimal) -> Decimal\n  pick(n, 2)\nend\n", map[string]analysis.Type{"2": D}},
 		{"generic call literal first", "fn pick<T>(_a: T, b: T) -> T\n  b\nend\n\nfn f(n: Decimal) -> Decimal\n  pick(2, n)\nend\n", map[string]analysis.Type{"2": D}},
+		{"generic call literal before a lambda", "fn run<S>(start: S, update: (S) -> S, view: (S) -> String) -> String\n  view(update(start))\nend\n\nfn grow(r: Float) -> Float\n  r\nend\n\nfn f() -> String\n  run(20, grow, fn r -> \"${r}\")\nend\n", map[string]analysis.Type{"20": F}},
+		{"generic call literal types its lambda", "fn fold<A>(start: A, step: (A) -> A) -> A\n  step(start)\nend\n\nfn f() -> Int\n  fold(3, fn a -> a + 1)\nend\n", map[string]analysis.Type{"3": I, "1": I}},
 		{"later element", "fn f(x: Float) -> List<Float>\n  [x, 2]\nend\n", map[string]analysis.Type{"2": F}},
 		{"later branch", "fn f(x: Float) -> Float\n  y = if x > 1 then x else 0\n  y\nend\n", map[string]analysis.Type{"1": F, "0": F}},
 		{"float subtype", "fn f() -> PositiveFloat\n  p: PositiveFloat = 2\n  p\nend\n", map[string]analysis.Type{"2": F}},
