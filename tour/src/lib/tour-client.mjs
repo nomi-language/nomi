@@ -29,6 +29,7 @@ import {
   PREDICT_BUTTON,
   PREDICT_PROMPT,
   YOURS_LABEL,
+  carryTokens,
   fileLanguage,
   fileTree,
   firstFile,
@@ -3085,10 +3086,14 @@ function lessonOf(pre) {
 // the page ({ code, lines }), or null. The line the cursor is on is never
 // muted, and the layer is drawn again when the cursor changes line. An
 // answer for code the textarea no longer holds, which arrives after the
-// reader typed on, is not drawn.
+// reader typed on, is not drawn. A draw with sem null is a paint between
+// answers: it shows the last answer's tokens carried onto the code as it
+// is now (carryTokens), so typing does not strip the analyzer's colors
+// until the next answer.
 function editorLayer(hl, ta, framed, seed = null) {
   let drawn = null;
   let known = framed ? seed : null;
+  let answered = null;
   let cursor = 0;
   const cursorLine = () => (document.activeElement === ta ? lineAt(ta.value, ta.selectionStart) : 0);
   const paint = () => {
@@ -3111,7 +3116,8 @@ function editorLayer(hl, ta, framed, seed = null) {
     draw(captures, sem, code, frame = null) {
       if (code !== ta.value) return;
       if (framed && frame) known = { code, lines: frame };
-      drawn = { captures, sem: sem || [], code };
+      if (sem) answered = { code, sem };
+      drawn = { captures, sem: sem || (answered ? carryTokens(answered.code, code, answered.sem) : []), code };
       if (framed) cursor = cursorLine();
       paint();
     },
@@ -3237,7 +3243,7 @@ async function enhance(pre) {
   const paint = () => {
     block.code = ta.value;
     block.captures = query.captures(parser.parse(block.code).rootNode);
-    layer.draw(block.captures, [], block.code); // syntactic now; semantic arrives async
+    layer.draw(block.captures, null, block.code); // the last answer's tokens, carried; new ones arrive async
   };
   let formatToken = 0;
   let cleanFormatSource = null;
@@ -3924,7 +3930,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       return;
     }
     p.captures = query.captures(parser.parse(p.code).rootNode);
-    p.layer.draw(p.captures, [], p.code);
+    p.layer.draw(p.captures, null, p.code);
   };
 
   // Formats each tab whose text is still what was read, then runs once if

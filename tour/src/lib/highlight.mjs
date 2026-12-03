@@ -221,6 +221,38 @@ export function render(captures, semTokens, code, options = {}) {
   return emit(code, cls, options);
 }
 
+// carryTokens answers tokens, the analyzer's tokens for the text from
+// ({line, col, len, ...}, 1-based, in UTF-16 code units), as tokens of the
+// text to: a token in the characters the two texts start with alike keeps
+// its place, one in the characters they end with alike moves as they do,
+// and one the edit touches is dropped.
+export function carryTokens(from, to, tokens) {
+  if (from === to) return tokens;
+  let head = 0;
+  while (head < from.length && head < to.length && from[head] === to[head]) head++;
+  let tail = 0;
+  while (tail < from.length - head && tail < to.length - head && from[from.length - 1 - tail] === to[to.length - 1 - tail]) tail++;
+  const a = lineStarts(from);
+  const b = lineStarts(to);
+  const shift = to.length - from.length;
+  const carried = [];
+  let line = 1;
+  for (const t of tokens) {
+    const base = a[t.line];
+    if (base === undefined) continue;
+    const start = base + t.col - 1;
+    const end = start + t.len;
+    let at;
+    if (end <= head) at = start;
+    else if (start >= from.length - tail) at = start + shift;
+    else continue;
+    if (b[line] > at) line = 1;
+    while (line + 1 < b.length && b[line + 1] <= at) line++;
+    carried.push({ ...t, line, col: at - b[line] + 1 });
+  }
+  return carried;
+}
+
 // emit writes code as HTML with each run of characters of one class in a
 // <span> of that class, and with trailing whitespace marked when
 // options.showTrailingWhitespace is set. It writes every character of code
