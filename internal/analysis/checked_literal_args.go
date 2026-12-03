@@ -235,7 +235,9 @@ func (c *checker) deferCheckedLiterals(order []int, args []ast.Node, posSlots []
 }
 
 // deferredNumericLiteral reports whether args[i] is a numeric literal
-// (numericLiteral) whose parameter names a type parameter of the call
+// (numericLiteral), or a collection or call written with them
+// (holdsNumberLiteral: `Iter.map([-120, 0, 120], half)` maps Floats when
+// `half` takes one), whose parameter names a type parameter of the call
 // (mentioned) that no lambda argument takes a parameter of: deferred, it
 // meets what the other arguments solve, so a literal that satisfies a std
 // numeric subtype they solved is that subtype whichever argument comes
@@ -246,7 +248,7 @@ func (c *checker) deferCheckedLiterals(order []int, args []ast.Node, posSlots []
 // lambda that type (solvedOnItsOwn): in `run(20, grow, fn r -> ...)` with
 // `grow` a `(Float) -> Float`, `r` and the literal are both Floats.
 func (c *checker) deferredNumericLiteral(args []ast.Node, i int, slotOf func(int) int, params []Type, mentioned map[*TypeParam_]bool) bool {
-	if len(mentioned) == 0 || !numericLiteral(valueOfArg(args[i])) {
+	if len(mentioned) == 0 || !numericLiteral(valueOfArg(args[i])) && !holdsNumberLiteral(valueOfArg(args[i])) {
 		return false
 	}
 	for j, arg := range args {
@@ -476,10 +478,13 @@ func (c *checker) monomorphicValueType(pos Pos) Type {
 // only an argument whose type can be read without checking it counts (a
 // name of a value of known type, or a middleware's call on such names:
 // ownType), and the argument is checked with the stage. nil when
-// head is no such literal or nothing solves its parameter.
+// head is no such literal or nothing solves its parameter. A head that
+// holds number literals (holdsNumberLiteral) is expected the same way:
+// `[-120, 0, 120] |> Iter.map(half)` is a list of Floats when `half` takes
+// one.
 func (c *checker) pipedLiteralExpected(head ast.Node, call *ast.Call, calleeTy Type) Type {
 	ft, ok := resolveTypeVar(calleeTy).(*FuncType)
-	if !ok || len(ft.Params) == 0 || !c.isCheckedLiteralArg(head, ft.Params[0]) {
+	if !ok || len(ft.Params) == 0 || !c.isCheckedLiteralArg(head, ft.Params[0]) && !holdsNumberLiteral(head) {
 		return nil
 	}
 	subs := map[*TypeParam_]Type{}
