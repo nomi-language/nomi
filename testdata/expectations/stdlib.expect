@@ -1532,11 +1532,11 @@ T
 C picture
 E 0
 N 35
-H e900909a04b8c87094d156bfd6867ee64ef96042efb4509e457f940171eb6c11
+H d498cea563213d00f39d613a72c8756ace9f65c92574bffdc90a3de0eb00f6d9
 T ok <root>/std/picture.nomi :: Color //! test line 56
 T ok <root>/std/picture.nomi :: Picture //! test lines 84-86
 T ok <root>/std/picture.nomi :: Paint //! test lines 113-118
-T ok <root>/std/picture.nomi :: Stroke //! test lines 130-135
+T ok <root>/std/picture.nomi :: Outline //! test lines 130-135
 T ok <root>/std/picture.nomi :: Step //! test lines 154-165
 T ok <root>/std/picture.nomi :: circle //! test lines 185-186
 T ok <root>/std/picture.nomi :: rectangle //! test lines 193-194

@@ -51,7 +51,7 @@ import
     lists.List
     maps.Map
     option.Option.{self, None, Some}
-    picture.{Paint, Picture, Step, Stroke, steps}
+    picture.{Outline, Paint, Picture, Step, steps}
     sets.Set
     strings.String
 end
@@ -419,21 +419,21 @@ fn step_codes(step: Step) -> List<Int>
             [6, Float.to_bits(amount)]
 
         .Circle{radius:, fill:, outline:} ->
-            [7, radius, ..paint_codes(fill), ..stroke_codes(outline)]
+            [7, radius, ..paint_codes(fill), ..outline_codes(outline)]
 
         .Rectangle{width: w, height: h, fill:, outline:} ->
-            [8, w, h, ..paint_codes(fill), ..stroke_codes(outline)]
+            [8, w, h, ..paint_codes(fill), ..outline_codes(outline)]
 
         .Line{x:, y:, color:, thickness:} ->
             [9, x, y, ..paint_codes(color), thickness]
 
         .Text{fill:, outline:} ->
-            [10, ..paint_codes(fill), ..stroke_codes(outline)]
+            [10, ..paint_codes(fill), ..outline_codes(outline)]
 
         // A polygon's points cross as their count and then each x and y.
         .Polygon{points:, fill:, outline:} ->
             corners = points |> Iter.flat_map(fn (x, y) -> [x, y]) |> Iter.to_list()
-            [11, List.length(points), ..corners, ..paint_codes(fill), ..stroke_codes(outline)]
+            [11, List.length(points), ..corners, ..paint_codes(fill), ..outline_codes(outline)]
     end
 end
 
@@ -449,7 +449,7 @@ fn paint_codes(paint: Paint) -> List<Int>
 end
 
 // An outline as 1 and its color and thickness, or five zeros for none.
-fn stroke_codes(outline: Option<Stroke>) -> List<Int>
+fn outline_codes(outline: Option<Outline>) -> List<Int>
     case outline
         Some(edge) -> [1, ..paint_codes(edge.color), edge.thickness]
         None       -> [0, 0, 0, 0, 0]
@@ -480,7 +480,7 @@ end
 
 test "each step crosses as its code and its numbers"
     red = Paint{red: 255, green: 0, blue: 0}
-    edge = Some(Stroke{color: red, thickness: 4})
+    edge = Some(Outline{color: red, thickness: 4})
 
     assert step_codes(.Save) == [1]
     assert step_codes(.Restore) == [2]

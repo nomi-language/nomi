@@ -599,7 +599,7 @@ func (b *Browser) step(s Step, depth int) int {
 			c.Call("beginPath")
 			c.Call("moveTo", 0, 0)
 			c.Call("lineTo", s.X, s.Y)
-			b.stroke(Stroke{Color: s.Color, Thickness: s.Thickness}, "stroke")
+			b.stroke(Outline{Color: s.Color, Thickness: s.Thickness}, "stroke")
 		}
 	case OpText:
 		// Upright: the stage's y grows upward, a glyph's downward.
@@ -630,7 +630,7 @@ func (b *Browser) step(s Step, depth int) int {
 }
 
 // paint fills the path just made, then draws its outline when it has one.
-func (b *Browser) paint(fill Paint, outline *Stroke) {
+func (b *Browser) paint(fill Paint, outline *Outline) {
 	b.ctx.Set("fillStyle", css(fill))
 	b.ctx.Call("fill")
 	if outline != nil {
@@ -640,7 +640,7 @@ func (b *Browser) paint(fill Paint, outline *Stroke) {
 
 // stroke calls the context's method with args, edged as edge says. An
 // edge of no thickness draws nothing.
-func (b *Browser) stroke(edge Stroke, method string, args ...any) {
+func (b *Browser) stroke(edge Outline, method string, args ...any) {
 	if edge.Thickness <= 0 {
 		return
 	}

@@ -134,13 +134,13 @@ derive Debug for Paint
 //!
 //! assert edge.thickness == 2
 //
-pub struct Stroke
+pub struct Outline
     color:     Paint
     thickness: Int
 end
 
-derive Equatable for Stroke
-derive Debug for Stroke
+derive Equatable for Outline
+derive Debug for Outline
 
 /// One step of painting a picture, for a screen that follows the steps in
 /// order. `steps` answers them for a picture, and a screen such as
@@ -171,11 +171,11 @@ pub enum Step
     Turn {degrees: Int}
     Scale {factor: Float}
     Opacity {amount: Float}
-    Circle {radius: Int, fill: Paint, outline: Option<Stroke>}
-    Rectangle {width: Int, height: Int, fill: Paint, outline: Option<Stroke>}
+    Circle {radius: Int, fill: Paint, outline: Option<Outline>}
+    Rectangle {width: Int, height: Int, fill: Paint, outline: Option<Outline>}
     Line {x: Int, y: Int, color: Paint, thickness: Int}
-    Text {words: String, fill: Paint, outline: Option<Stroke>}
-    Polygon {points: List<(Int, Int)>, fill: Paint, outline: Option<Stroke>}
+    Text {words: String, fill: Paint, outline: Option<Outline>}
+    Polygon {points: List<(Int, Int)>, fill: Paint, outline: Option<Outline>}
 end
 
 derive Equatable for Step
@@ -343,7 +343,7 @@ end
 struct Style
     fill:        Paint
     fill_set:    Bool
-    outline:     Option<Stroke>
+    outline:     Option<Outline>
     outline_set: Bool
     opacity:     Float
 end
@@ -396,7 +396,9 @@ fn styled_steps(picture: Picture, style: Style) -> List<Step>
             if style.outline_set then
                 styled_steps(inner, style)
             else
-                edge = if thickness > 0 then Some(Stroke{color: paint(color), thickness:}) else None
+                edge =
+                    if thickness > 0 then Some(Outline{color: paint(color), thickness:}) else None
+
                 styled_steps(inner, {..style, outline: edge, outline_set: True})
             end
 
@@ -526,7 +528,7 @@ end
 
 test "the later of two fills or outlines on a picture wins"
     brown = paint(.Brown)
-    edge = Stroke{color: paint(.Red), thickness: 3}
+    edge = Outline{color: paint(.Red), thickness: 3}
 
     assert steps(
         circle(1)
@@ -562,7 +564,7 @@ test "a group's own fill is the later one, and its shapes' fills still win"
 end
 
 test "an outline reaches shapes, and a line takes its color"
-    edge = Stroke{color: paint(.Green), thickness: 5}
+    edge = Outline{color: paint(.Green), thickness: 5}
     picture = group([rectangle(2, 2), line(1, 0)]) |> outline(.Green, thickness: 5)
 
     assert steps(picture) == [
@@ -589,7 +591,7 @@ end
 
 test "a polygon takes the fill, the outline and the moves of its pictures"
     triangle = [(0, 0), (10, 0), (0, 10)]
-    edge = Stroke{color: paint(.Red), thickness: 2}
+    edge = Outline{color: paint(.Red), thickness: 2}
 
     shape =
         polygon(triangle)

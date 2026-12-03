@@ -38,7 +38,7 @@ func TestRtFuncs_CanvasRowsReachTheFramesDisplay(t *testing.T) {
 	}
 	want := "Stage{width: 640, height: 360}\n" +
 		"Circle{radius: 10, fill: Paint{red: 1, green: 2, blue: 3}, outline: None}\n" +
-		"Text{words: \"hi\", fill: Paint{red: 4, green: 5, blue: 6}, outline: Some(Stroke{color: Paint{red: 7, green: 8, blue: 9}, thickness: 2})}\n"
+		"Text{words: \"hi\", fill: Paint{red: 4, green: 5, blue: 6}, outline: Some(Outline{color: Paint{red: 7, green: 8, blue: 9}, thickness: 2})}\n"
 	if frames := rec.Frames(); len(frames) != 1 || frames[0].Text() != want {
 		t.Errorf("the display holds %v, want one frame\n%s", frames, want)
 	}

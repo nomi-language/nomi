@@ -94,7 +94,7 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 	ctx := newFakeContext(400, 300)
 	red := Paint{Red: 255}
 	blue := Paint{Blue: 255}
-	edge := &Stroke{Color: blue, Thickness: 3}
+	edge := &Outline{Color: blue, Thickness: 3}
 	newBrowser(ctx.value, nil).Present(on400([]Step{
 		{Op: OpSave},
 		{Op: OpMove, X: 10, Y: -20},
@@ -208,7 +208,7 @@ func TestBrowser_NothingToDrawMakesNoCall(t *testing.T) {
 		{Op: OpCircle, Radius: -4},
 		{Op: OpLine, X: 1, Y: 1, Thickness: 0},
 		{Op: OpOpacity, Amount: 1.5},
-		{Op: OpCircle, Radius: 2, Outline: &Stroke{Thickness: 0}},
+		{Op: OpCircle, Radius: 2, Outline: &Outline{Thickness: 0}},
 		{Op: OpPolygon, Points: []Point{{1, 1}, {2, 2}}},
 		{Op: OpPolygon},
 	}))

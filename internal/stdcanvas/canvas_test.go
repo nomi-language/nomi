@@ -28,9 +28,9 @@ func TestParseFrame_ReadsBackTheText(t *testing.T) {
 					*v = float64(n) / 8
 				case *Paint:
 					*v = Paint{Red: n, Green: n + 1, Blue: n + 2}
-				case **Stroke:
+				case **Outline:
 					if edged {
-						*v = &Stroke{Color: Paint{Red: 1, Green: n, Blue: 3}, Thickness: -n}
+						*v = &Outline{Color: Paint{Red: 1, Green: n, Blue: 3}, Thickness: -n}
 					}
 				case *string:
 					*v = `a "rocket" 🚀\n`
@@ -107,7 +107,7 @@ func TestReadSteps_APolygonCrossesAsItsCountAndPoints(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []Step{
-		{Op: OpPolygon, Points: []Point{{1, 2}, {-3, 4}, {5, -6}}, Fill: Paint{9, 8, 7}, Outline: &Stroke{Color: Paint{1, 2, 3}, Thickness: 4}},
+		{Op: OpPolygon, Points: []Point{{1, 2}, {-3, 4}, {5, -6}}, Fill: Paint{9, 8, 7}, Outline: &Outline{Color: Paint{1, 2, 3}, Thickness: 4}},
 		{Op: OpRestore},
 		{Op: OpSave},
 	}

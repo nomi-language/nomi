@@ -130,11 +130,11 @@ Scale{factor: 0.3333333333333333}
 Save
 Opacity{amount: 0.25}
 Circle{radius: 9, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Rectangle{width: 2, height: 3, fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
+Rectangle{width: 2, height: 3, fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
 Line{x: 1, y: 2, color: Paint{red: 255, green: 0, blue: 0}, thickness: 5}
-Text{words: "🚀", fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
+Text{words: "🚀", fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
 Text{words: "two", fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Polygon{points: [(0, 0), (-10, 5), (3, -4)], fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Stroke{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
+Polygon{points: [(0, 0), (-10, 5), (3, -4)], fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4})}
 Restore
 Restore
 Restore

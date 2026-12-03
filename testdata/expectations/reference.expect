@@ -1361,11 +1361,11 @@ T ok path.matches
 C picture
 E 0
 N 20
-H 923b4b46e25e01108b184ee86e5c4bd8e8a76906fe06fbefb3658e83ed3a257d
+H f94c1f22178a487074cac311753030396a44b15bfd988c3e21e6286ab215559b
 T ok enum Color
 T ok enum Picture
 T ok struct Paint
-T ok struct Stroke
+T ok struct Outline
 T ok enum Step
 T ok picture.circle
 T ok picture.rectangle

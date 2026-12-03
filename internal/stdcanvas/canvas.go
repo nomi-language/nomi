@@ -96,8 +96,8 @@ type Point struct{ X, Y int64 }
 // Paint is std::picture's `Paint`: red, green and blue, each 0 to 255.
 type Paint struct{ Red, Green, Blue int64 }
 
-// Stroke is std::picture's `Stroke`: an edge's color and thickness.
-type Stroke struct {
+// Outline is std::picture's `Outline`: an edge's color and thickness.
+type Outline struct {
 	Color     Paint
 	Thickness int64
 }
@@ -152,7 +152,7 @@ type Step struct {
 	Fill, Color Paint
 	// Outline is Circle's, Rectangle's, Text's and Polygon's edge, or nil
 	// for none.
-	Outline   *Stroke
+	Outline   *Outline
 	Thickness int64
 	Words     string
 	// Points is Polygon's corners, in order.
@@ -214,8 +214,8 @@ func (r *reader) num() int64 {
 
 func (r *reader) paint() Paint { return Paint{Red: r.num(), Green: r.num(), Blue: r.num()} }
 
-func (r *reader) outline() *Stroke {
-	has, edge := r.num(), Stroke{Color: r.paint(), Thickness: r.num()}
+func (r *reader) outline() *Outline {
+	has, edge := r.num(), Outline{Color: r.paint(), Thickness: r.num()}
 	if has == 0 {
 		return nil
 	}
@@ -238,7 +238,7 @@ func (r *reader) step() (Step, error) {
 			*v = math.Float64frombits(uint64(r.num()))
 		case *Paint:
 			*v = r.paint()
-		case **Stroke:
+		case **Outline:
 			*v = r.outline()
 		case *string:
 			if len(r.words) == 0 {
@@ -260,7 +260,7 @@ func (r *reader) step() (Step, error) {
 }
 
 // A field is one field of a `Step` variant: its name, and where a Step
-// keeps it, as an *int64, a *float64, a *Paint, a **Stroke (nil for no
+// keeps it, as an *int64, a *float64, a *Paint, a **Outline (nil for no
 // outline), a *string or a *[]Point.
 type field struct {
 	name string
@@ -327,10 +327,10 @@ func (s Step) Text() string {
 			value = rt.FormatFloat(*v)
 		case *Paint:
 			value = paintText(*v)
-		case **Stroke:
+		case **Outline:
 			value = "None"
 			if edge := *v; edge != nil {
-				value = fmt.Sprintf("Some(Stroke{color: %s, thickness: %d})", paintText(edge.Color), edge.Thickness)
+				value = fmt.Sprintf("Some(Outline{color: %s, thickness: %d})", paintText(edge.Color), edge.Thickness)
 			}
 		case *string:
 			value = strconv.Quote(*v)
@@ -423,7 +423,7 @@ func parseStep(line string) (Step, error) {
 				*v = p.float()
 			case *Paint:
 				*v = p.paint()
-			case **Stroke:
+			case **Outline:
 				*v = p.outline()
 			case *string:
 				*v = p.quoted()
@@ -558,14 +558,14 @@ func (p *textReader) points() []Point {
 }
 
 // outline reads an outline as Step.Text writes it: None, or Some of a
-// Stroke.
-func (p *textReader) outline() *Stroke {
+// Outline.
+func (p *textReader) outline() *Outline {
 	if p.err == nil && strings.HasPrefix(p.text[p.at:], "None") {
 		p.at += len("None")
 		return nil
 	}
-	var edge Stroke
-	p.literal("Some(Stroke{color: ")
+	var edge Outline
+	p.literal("Some(Outline{color: ")
 	edge.Color = p.paint()
 	p.literal(", thickness: ")
 	edge.Thickness = p.int()

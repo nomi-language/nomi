@@ -27,7 +27,7 @@
 //
 // # How a frame crosses
 //
-// std::picture declares Step, Paint and Stroke, and std::canvas Stage and
+// std::picture declares Step, Paint and Outline, and std::canvas Stage and
 // Input, in Nomi, in modules lowered once for the process, so no Go type is
 // theirs at the host boundary. std::canvas's `show` flattens its picture
 // with `picture.steps`, and the frame crosses as numbers, as
