@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 101
-declared-cases 1624
+declared-cases 1622
 failing 0
 C actors
 E 0
@@ -1411,8 +1411,8 @@ T test result: ok. 1 passed, 0 failed
 T
 C money
 E 0
-N 25
-H d99e7ef71f111a2d8f5a500c6c2f650c9042b3a32950ed1415b99f15ee0cc4ca
+N 23
+H bf155018ffa29cbd5658b61f3e21b7de0de5143ea1aaff52e98ad75cef5f5a0e
 T ok <root>/std/money.nomi :: Money //! test lines 59-62
 T ok <root>/std/money.nomi :: impl / to_string //! test lines 105-106
 T ok <root>/std/money.nomi :: impl / to_string //! test lines 115-117
@@ -1434,11 +1434,9 @@ T ok <root>/std/money.nomi :: impl / split //! test lines 450-453
 T ok <root>/std/money.nomi :: impl / allocate //! test lines 476-486
 T ok <root>/std/money.nomi :: impl / multiply //! test line 501
 T ok <root>/std/money.nomi :: impl / multiply //! test lines 513-515
-T ok <root>/std/money.nomi :: impl / multiply //! test line 524
-T ok <root>/std/money.nomi :: impl / multiply //! test line 533
-T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 563-566
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 593-594
-T test result: ok. 25 passed, 0 failed
+T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 545-548
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 575-576
+T test result: ok. 23 passed, 0 failed
 T
 C net
 E 0

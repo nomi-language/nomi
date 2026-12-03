@@ -64,7 +64,7 @@ second has two digits after the point.
 ## Adding amounts
 
 `*` multiplies an amount by an `Int` count or a `Decimal` rate, such as
-`15%`, in either order. Adding and subtracting are functions
+`15%`, with the amount first. Adding and subtracting are functions
 that return a `Result`, since dollars and euros don't add: `Money.add` and
 `Money.subtract` take two amounts, and `Money.sum` adds a list of them. It
 takes the currency too, so the sum of an empty list is zero in that

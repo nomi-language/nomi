@@ -187,10 +187,12 @@ func TestNumberLiteralTakesItsTypeFromItsPosition(t *testing.T) {
 		{"beside a decimal literal", "fn f() -> Bool\n  q = 1d / 3\n  s = 1 + 1.50d\n  t = 0.5 + 1d\n  q == s and s == t\nend\n", map[string]analysis.Type{"3": D, "1": D, "0.5": D}},
 		{"beside a float literal", "fn f() -> Bool\n  x = 1 + 2.5\n  2 == 1.0 and x > 3.0\nend\n", map[string]analysis.Type{"1": F, "2": F}},
 		{"nested beside a decimal literal", "fn f() -> Bool\n  y = -(1 + 2) * 1.5d\n  y < 0d\nend\n", map[string]analysis.Type{"1": D, "2": D}},
-		{"beside a type whose operator takes it", "import std::money.Money\n\nfn f(m: Money) -> List<Money>\n  [m * 0.5, 0.25 * m, m * (1 + 1.5), Multiply.multiply(m, 0.75), m |> Multiply.multiply(0.125)]\nend\n",
-			map[string]analysis.Type{"0.5": D, "0.25": D, "1": D, "1.5": D, "0.75": D, "0.125": D}},
-		{"beside a type whose operator takes its own type", "import std::money.Money\n\nfn f(m: Money) -> List<Money>\n  [m * 2, 3 * m, m * 15%]\nend\n",
-			map[string]analysis.Type{"2": I, "3": I, "15%": D}},
+		{"beside a type whose operator takes it", "import std::money.Money\n\nfn f(m: Money) -> List<Money>\n  [m * 0.5, m * (1 + 1.5), Multiply.multiply(m, 0.75), m |> Multiply.multiply(0.125)]\nend\n",
+			map[string]analysis.Type{"0.5": D, "1": D, "1.5": D, "0.75": D, "0.125": D}},
+		{"on the left of a type with an impl for the literal's type", "struct Box\n  n: Decimal\nend\n\nimpl Multiply<Box, Box> for Decimal\n  fn multiply(d: Decimal, rhs: Box) -> Box\n    Box{n: d * rhs.n}\n  end\nend\n\nfn f(b: Box) -> Box\n  0.25 * b\nend\n",
+			map[string]analysis.Type{"0.25": D}},
+		{"beside a type whose operator takes its own type", "import std::money.Money\n\nfn f(m: Money) -> List<Money>\n  [m * 2, m * 15%]\nend\n",
+			map[string]analysis.Type{"2": I, "15%": D}},
 		{"nothing expected", "fn f() -> (Int, Float, Decimal, Int)\n  a = 2\n  b = 2.5\n  c = 2d\n  d = 7 / 3\n  (a, b, c, d)\nend\n", map[string]analysis.Type{"2": I, "2.5": F, "2d": D, "7": I, "3": I}},
 	}
 	for _, c := range cases {

@@ -481,7 +481,7 @@ Beside an operand that is not a number, a literal keeps its own type when
 an impl of the operator takes it, and otherwise takes the one number type
 it can be that an impl takes, on either side. `Money` multiplies by an
 `Int` or a `Decimal`, so in `price * 2` the literal is an `Int`, and in
-`price * 0.5` and `0.5 * price` a `Decimal`. When no impl, or more than
+`price * 0.5` a `Decimal`. When no impl, or more than
 one type, fits, the literal keeps its own type and the operator reports
 the mismatch.
 

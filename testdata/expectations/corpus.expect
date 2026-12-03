@@ -4682,7 +4682,7 @@ T
 C 19-locales/money_test.nomi
 E 0
 N 13
-H a01a52fef04072ffd632af5bd06f7ad8e207a1542d48398716f5d797fb2e3aec
+H 9b1777c7258434c6a2551144f87197539da1a6ff67312c0c034b393d43b2217b
 T ok <root>/tests/19-locales/money_test.nomi :: an amount is written in its currency as the locale writes it
 T ok <root>/tests/19-locales/money_test.nomi :: the currency shows as its symbol, narrow symbol, code or name
 T ok <root>/tests/19-locales/money_test.nomi :: a custom currency has its own code and minor digits
@@ -4691,7 +4691,7 @@ T ok <root>/tests/19-locales/money_test.nomi :: amounts add exactly in one curre
 T ok <root>/tests/19-locales/money_test.nomi :: adding two currencies is an Err that names both
 T ok <root>/tests/19-locales/money_test.nomi :: an amount rounds to its currency's minor digits
 T ok <root>/tests/19-locales/money_test.nomi :: an amount times a rate rounds to its currency's minor digits
-T ok <root>/tests/19-locales/money_test.nomi :: an amount times a rate with `*` keeps every digit, in either order
+T ok <root>/tests/19-locales/money_test.nomi :: an amount times a rate with `*` keeps every digit
 T ok <root>/tests/19-locales/money_test.nomi :: a product that needs rounding is not exact
 T ok <root>/tests/19-locales/money_test.nomi :: an amount a reader typed is read strictly by default
 T ok <root>/tests/19-locales/money_test.nomi :: lenient reading takes the currency on either side, or none

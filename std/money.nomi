@@ -23,8 +23,8 @@
 //# different currencies do not add, so Money has no `+` or `-`:
 //# `Money.add`, `Money.subtract`, `Money.sum`, `Money.min` and `Money.max`
 //# return `Err(CurrencyMismatch)` for them. `*` by an Int count or a
-//# Decimal rate always has an answer, so it is an operator, in either
-//# order: `price * 3`, `price * 15%`, which is `Money"2.9985 EUR"` for a
+//# Decimal rate always has an answer, so it is an operator, with the
+//# amount first: `price * 3`, `price * 15%`, which is `Money"2.9985 EUR"` for a
 //# price of 19.99 until `Money.round` rounds it. Std has no exchange rates;
 //# a library that has them converts and checks the currency first.
 //# `Money.format` writes an amount as a reader of a locale writes it, and
@@ -516,24 +516,6 @@ impl Multiply<Decimal, Money> for Money
     //
     fn multiply(money: Money, rhs: Decimal) -> Money
         Money{amount: money.amount * rhs, currency: money.currency}
-    end
-end
-
-impl Multiply<Money, Money> for Int
-    /// A count times an amount, as the amount times the count.
-    //! assert 3 * Money"12.50 EUR" == Money"37.50 EUR"
-    //
-    fn multiply(count: Int, rhs: Money) -> Money
-        rhs * count
-    end
-end
-
-impl Multiply<Money, Money> for Decimal
-    /// A Decimal rate times an amount, as the amount times the rate.
-    //! assert 15% * Money"19.99 EUR" == Money"2.9985 EUR"
-    //
-    fn multiply(rate: Decimal, rhs: Money) -> Money
-        rhs * rate
     end
 end
 
