@@ -101,10 +101,39 @@ Restore
 Both grew, and the roof is still a little wider than the wall. You changed
 one number, and every place that uses `width` followed.
 
-`170.0` has a decimal point because a picture's sizes are Floats, as in
-chapter 4. A number written straight into `picture.rectangle` becomes a
-Float by itself, but a name keeps the number as you wrote it, so a size
-with a name is written with a point.
+### Two kinds of number
+
+Why `170.0`, when the wall's height is written `110`? Nomi has two types
+of number:
+
+- A `Float` may have a decimal point, like `2.5` or `170.0`. Floats
+  measure: sizes, places, angles.
+- An `Int` is a whole number, like `3` or `170`. Ints count.
+
+A picture's sizes are Floats, so the full way to write the wall is
+`picture.rectangle(170.0, 110.0)`. Nomi lets you leave the `.0` off there
+as a shorthand. A number written straight into a function that needs a
+Float is read as a Float, so `110` means `110.0`. The same goes for a
+number beside a Float: in `width + 40`, the `40` is read as `40.0`.
+
+A name gets no shorthand. In `width = 170` nothing says what the number is
+for, so Nomi reads it as it is written, a whole number, and `width` is an
+Int. Then this rule applies, one of the firmest in Nomi:
+
+**Once a value has a type, it keeps that type.** Nomi never turns an Int
+into a Float for you, or a Float into an Int.
+
+See it happen. In the program above, take the `.0` away so the line reads
+`width = 170`, and press **Run**. The program does not run, and the page
+says:
+
+```console
+main.nomi:10:27: argument 1: expected Float, got Int
+```
+
+`width` is an Int, and `picture.rectangle` needs a Float. Put the `.0`
+back. Chapter 8 shows how to ask for a Float from an Int, and says what
+this strictness is good for.
 
 ### Arithmetic
 
@@ -114,9 +143,8 @@ rectangle: 170 + 40 is 210, so the roof is 210 wide. These are the signs:
 - `+` adds.
 - `-` takes away.
 - `*` multiplies. `width * 2` is twice the width.
-- `/` divides. `width / 2` is half the width. Between numbers with no
-  decimal point it drops anything left over: `7 / 2` is 3, and `7.0 / 2`
-  is 3.5.
+- `/` divides. `width / 2` is half the width. Between two Ints it drops
+  anything left over: `7 / 2` is 3, and `7.0 / 2` is 3.5.
 
 ## Looking at a value
 
