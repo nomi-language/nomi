@@ -416,7 +416,7 @@ import
 end
 
 fn main()
-    [-120.0, 0.0, 120.0]
+    [-120, 0, 120]
     |> Iter.map(tree)
     |> Iter.to_list()
     |> picture.group()
@@ -467,9 +467,7 @@ Restore
 Restore
 -->
 
-The places are written with a point, as in `120.0`, so the list is a list
-of Floats, which is what `tree` takes. Numbers go in and pictures come
-out. The items `Iter.map` hands on can
+Numbers go in and pictures come out. The items `Iter.map` hands on can
 have a different type from the items it was given. What has to fit is the
 function: it takes one item of the list as its input.
 
