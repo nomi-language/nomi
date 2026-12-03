@@ -27,7 +27,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
 ### Making the circle
@@ -80,8 +80,8 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 150, y: 100}
-Circle{radius: 40, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 150.0, y: 100.0}
+Circle{radius: 40.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 -->
 
@@ -224,8 +224,8 @@ Stage{width: 400, height: 300}
 Save
 Scale{factor: 2.0}
 Save
-Move{x: 50, y: 40}
-Circle{radius: 40, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Move{x: 50.0, y: 40.0}
+Circle{radius: 40.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 Restore
 -->
@@ -264,7 +264,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
 ```nomi-hint
@@ -287,7 +287,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 -->
 
 ### Grass on the ground
@@ -310,7 +310,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 -->
 
 ```nomi-hint
@@ -338,8 +338,8 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 0, y: -120}
-Rectangle{width: 400, height: 60, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 0.0, y: -120.0}
+Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
 Restore
 -->
 

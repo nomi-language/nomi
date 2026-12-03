@@ -30,7 +30,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
 The circle grew to twice its size, then shrank. You changed the text, and
@@ -67,7 +67,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 160, height: 100, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 160.0, height: 100.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
 ## Predict it
@@ -89,7 +89,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 20, height: 200, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 20.0, height: 200.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
 If the picture is not what you expected, look at the two numbers again.
@@ -119,7 +119,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 30, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 30.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
 ```nomi-hint
@@ -140,7 +140,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 100, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 100.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
 ### A door standing up
@@ -162,7 +162,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 160, height: 80, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 160.0, height: 80.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
 ```nomi-hint
@@ -183,7 +183,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 80, height: 160, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 80.0, height: 160.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
 ## What you learned

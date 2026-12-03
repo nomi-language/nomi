@@ -85,15 +85,15 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 0, y: -80}
-Rectangle{width: 20, height: 140, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: -80.0}
+Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
-Rectangle{width: 240, height: 100, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 40.0}
+Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
+Move{x: 0.0, y: 40.0}
 Text{words: "Rocket rides 🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
@@ -121,7 +121,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 60, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 -->
 
 ### What the message says
@@ -213,15 +213,15 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 0, y: -80}
-Rectangle{width: 20, height: 140, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: -80.0}
+Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
-Rectangle{width: 240, height: 100, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 40.0}
+Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
+Move{x: 0.0, y: 40.0}
 Text{words: "Open", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
@@ -257,15 +257,15 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 0, y: -80}
-Rectangle{width: 20, height: 140, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: -80.0}
+Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
-Rectangle{width: 240, height: 100, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 40.0}
+Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
+Move{x: 0.0, y: 40.0}
 Text{words: "Closed", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
@@ -303,15 +303,15 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 0, y: -80}
-Rectangle{width: 20, height: 140, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: -80.0}
+Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
-Rectangle{width: 240, height: 100, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 40.0}
+Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
+Move{x: 0.0, y: 40.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
@@ -348,15 +348,15 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 0, y: -80}
-Rectangle{width: 20, height: 140, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Move{x: 0.0, y: -80.0}
+Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
-Rectangle{width: 240, height: 100, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: 0.0, y: 40.0}
+Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Restore
 Save
-Move{x: 0, y: 40}
+Move{x: 0.0, y: 40.0}
 Save
 Scale{factor: 3.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}

@@ -77,25 +77,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 0}
+Move{x: -150.0, y: 0.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -90, y: 0}
+Move{x: -90.0, y: 0.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -216,25 +216,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 0}
+Move{x: -150.0, y: 0.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -90, y: 0}
+Move{x: -90.0, y: 0.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -295,9 +295,9 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
-dbg line 8: second.x = 3
-dbg line 9: third.x = 6
-dbg line 10: first.x = 0
+dbg line 8: second.x = 3.0
+dbg line 9: third.x = 6.0
+dbg line 10: first.x = 0.0
 -->
 
 `second.x` is 3.0 and `third.x` is 6.0: each step starts from the ship
@@ -377,25 +377,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -150, y: 0}
+Move{x: -150.0, y: 0.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: -90, y: 0}
+Move{x: -90.0, y: 0.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -486,25 +486,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 120}
+Move{x: 0.0, y: 120.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 60, y: 120}
+Move{x: 60.0, y: 120.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -573,25 +573,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 120}
+Move{x: 0.0, y: 120.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 60}
+Move{x: 0.0, y: 60.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -796,25 +796,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 100}
+Move{x: 0.0, y: 100.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 220}
+Move{x: 0.0, y: 220.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 
@@ -893,25 +893,25 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 100}
+Move{x: 0.0, y: 100.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400, height: 300, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 28}
+Move{x: 0.0, y: 28.0}
 Save
-Move{x: 0, y: 10}
-Circle{radius: 20, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
 Restore
-Rectangle{width: 90, height: 20, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 -->
 

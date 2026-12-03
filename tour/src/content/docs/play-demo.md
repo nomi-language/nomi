@@ -32,9 +32,9 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 60, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
 Save
-Move{x: 0, y: 80}
+Move{x: 0.0, y: 80.0}
 Save
 Scale{factor: 3.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
@@ -58,13 +58,13 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: -200, y: 0}
+Move{x: -200.0, y: 0.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: -140, y: 0}
+Move{x: -140.0, y: 0.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
@@ -120,13 +120,13 @@ test result: ok. 1 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 0, y: -100}
+Move{x: 0.0, y: -100.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 0, y: -100}
+Move{x: 0.0, y: -100.0}
 Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
 Restore
 -->
