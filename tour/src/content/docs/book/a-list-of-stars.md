@@ -83,9 +83,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -106,8 +106,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -298,9 +298,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -321,8 +321,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -416,14 +416,14 @@ import
 end
 
 fn main()
-    [-120, 0, 120]
+    [-120.0, 0.0, 120.0]
     |> Iter.map(tree)
     |> Iter.to_list()
     |> picture.group()
     |> canvas.show()
 end
 
-fn tree(x: Int) -> picture.Picture
+fn tree(x: Float) -> picture.Picture
     trunk =
         picture.rectangle(20, 60)
         |> picture.fill(.Brown)
@@ -467,7 +467,9 @@ Restore
 Restore
 -->
 
-Numbers go in and pictures come out. The items `Iter.map` hands on can
+The places are written with a point, as in `120.0`, so the list is a list
+of Floats, which is what `tree` takes. Numbers go in and pictures come
+out. The items `Iter.map` hands on can
 have a different type from the items it was given. What has to fit is the
 function: it takes one item of the list as its input.
 
@@ -588,9 +590,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -611,8 +613,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -740,8 +742,8 @@ end
 
 // FILE: space.nomi
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 ```
 
@@ -784,8 +786,8 @@ end
 
 // FILE: space.nomi
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 ```
 
@@ -850,9 +852,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -873,8 +875,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -989,9 +991,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -1012,8 +1014,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -1169,9 +1171,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -1192,8 +1194,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
@@ -1358,9 +1360,9 @@ end
 import std::picture.{self, Picture}
 
 struct Ship
-    x:     Int
-    y:     Int
-    speed: Int
+    x:     Float
+    y:     Float
+    speed: Float
 end
 
 impl Ship
@@ -1381,8 +1383,8 @@ impl Ship
 end
 
 struct Star
-    x: Int
-    y: Int
+    x: Float
+    y: Float
 end
 
 impl Star
