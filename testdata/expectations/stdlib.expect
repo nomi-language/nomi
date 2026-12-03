@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 101
-declared-cases 1616
+declared-cases 1619
 failing 0
 C actors
 E 0
@@ -1411,13 +1411,13 @@ T test result: ok. 1 passed, 0 failed
 T
 C money
 E 0
-N 22
-H 15ea3555f0350f6b0ee8eb1ab5fc490660fd54406bc178aed1070491eb359277
-T ok <root>/std/money.nomi :: Money //! test lines 57-60
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 103-104
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 113-115
-T ok <root>/std/money.nomi :: impl / format //! test lines 180-195
-T ok <root>/std/money.nomi :: impl / round //! test lines 223-226
+N 25
+H d08949069b225a024b3b03ad95de944090a6ad1e7211e9b7e18f54e92fd22007
+T ok <root>/std/money.nomi :: Money //! test lines 59-62
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 105-106
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 115-117
+T ok <root>/std/money.nomi :: impl / format //! test lines 182-197
+T ok <root>/std/money.nomi :: impl / round //! test lines 225-228
 T ok <root>/std/money.nomi :: impl / multiply_by //! test lines 245-254
 T ok <root>/std/money.nomi :: impl / abs //! test lines 265-266
 T ok <root>/std/money.nomi :: impl / negate //! test line 274
@@ -1433,9 +1433,12 @@ T ok <root>/std/money.nomi :: impl / parse_in //! test lines 424-433
 T ok <root>/std/money.nomi :: impl / split //! test lines 450-453
 T ok <root>/std/money.nomi :: impl / allocate //! test lines 476-486
 T ok <root>/std/money.nomi :: impl / multiply //! test line 501
-T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 531-534
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 561-562
-T test result: ok. 22 passed, 0 failed
+T ok <root>/std/money.nomi :: impl / multiply //! test lines 513-514
+T ok <root>/std/money.nomi :: impl / multiply //! test line 523
+T ok <root>/std/money.nomi :: impl / multiply //! test line 532
+T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 562-565
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 592-593
+T test result: ok. 25 passed, 0 failed
 T
 C net
 E 0

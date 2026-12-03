@@ -159,6 +159,21 @@ test "an amount times a rate rounds to its currency's minor digits"
     assert Money.multiply_by(Money"40.00 USD", rate) == Money"3.30 USD"
 end
 
+test "an amount times a rate with `*` keeps every digit, in either order"
+    price = Money"19.99 EUR"
+    assert price * 15% == Money"2.9985 EUR"
+    assert 15% * price == Money"2.9985 EUR"
+    assert price * 0.23d == Money"4.5977 EUR"
+    assert Money.round(price * 15%) == Money"3.00 EUR"
+
+    // A rate held in a name, and a count on the left.
+    rate = 0.5d
+    count = 3
+    assert rate * price == Money"9.995 EUR"
+    assert count * price == Money"59.97 EUR"
+    assert 2 * price == price * 2
+end
+
 test "a product that needs rounding is not exact"
     assert Decimal.round_exact(Money"19.99 EUR".amount * 0.23d, 2) == None
 end
