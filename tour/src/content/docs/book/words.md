@@ -136,19 +136,24 @@ It means that on line 7, `circle` was given a String where it needs a
 Float.
 
 - `Float` is Nomi's word for a number written with a decimal point, like
-  `2.5`. Sixty as a Float is `60.0`.
+  `2.5` or `60.0`. Floats measure: sizes, places, angles.
 - `String` is its word for text.
+
+Nomi has a second word for numbers, `Int`: a whole number, written with no
+decimal point, like `3` or `60`. Ints count.
 
 ### Types
 
-The kind of a value is called its **type**. `60` is a number and `"60"` is
-a String, though they look alike. The circle function was written to take
-a Float, and the computer checks that before it runs anything.
+The kind of a value is called its **type**. `60.0` is a Float, `60` is an
+Int and `"60"` is a String, though they look alike. The circle function
+was written to take a Float, and the computer checks that before it runs
+anything.
 
-Then why did `60` work, with no decimal point? A number written straight
-into a function becomes the kind of number that function needs. `circle`
-needs a Float, so Nomi reads `60` as `60.0`, and `picture.circle(60)` and
-`picture.circle(60.0)` make the same circle.
+Then why did `picture.circle(60)` work, when `60` is written like an Int?
+It is a shorthand. A number written straight into a function becomes the
+type of number that function needs. `circle` needs a Float, so Nomi reads
+`60` as `60.0`, and `picture.circle(60)` and `picture.circle(60.0)` make
+the same circle.
 
 To find out which type a function needs, hold the pointer over its name.
 Over `circle` the box shows `radius: Float`, and over `text` it shows
@@ -375,8 +380,9 @@ Restore
   a value, as a number is.
 - `picture.text("Hello")` makes a picture of the words, which you can
   color, scale and move like any other picture.
-- Every value has a **type**, its kind. In `picture.circle(60)`, `60` is a
-  Float, and `"60"` is a String.
+- Every value has a **type**, its kind. `60.0` is a Float, `60` is an Int
+  and `"60"` is a String. A whole number written straight into a function
+  that needs a Float is read as a Float.
 - A function takes only the type it was written for. Given another, the
   program does not run, and the message says which type was expected and
   which it got.
