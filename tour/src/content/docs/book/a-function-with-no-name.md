@@ -137,6 +137,68 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: -150.0, y: 100.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -70.0, y: 40.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 110.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 80.0, y: 20.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 90.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -80.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: -81.82264790736556, y: 70.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -38.183902356770595, y: 10.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 80.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 43.63874555059498, y: -10.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 81.82264790736556, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -80.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
 -->
 
 ### A rule with two inputs
@@ -348,6 +410,68 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: -150.0, y: 100.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -70.0, y: 40.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 110.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 80.0, y: 20.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 90.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -80.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: -81.82264790736556, y: 70.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -38.183902356770595, y: 10.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 80.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 43.63874555059498, y: -10.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 81.82264790736556, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -80.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
 -->
 
 ## Away from the game
@@ -391,6 +515,48 @@ fn tree(x: Float, y: Float) -> Picture
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: -120.0, y: -100.0}
+Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0.0, y: 55.0}
+Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 0.0, y: -100.0}
+Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0.0, y: 55.0}
+Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 120.0, y: -100.0}
+Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0.0, y: 55.0}
+Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: -60.0, y: 40.0}
+Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0.0, y: 55.0}
+Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
+Save
+Move{x: 60.0, y: 40.0}
+Rectangle{width: 20.0, height: 60.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Save
+Move{x: 0.0, y: 55.0}
+Circle{radius: 35.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Restore
+Restore
 -->
 
 `row` is called twice, and its lambda uses the `y` of each call: -100 for
@@ -420,6 +586,8 @@ fn scaled(numbers: List<Int>, factor: Int) -> List<Int>
 end
 ```
 <!-- expect
+dbg line 4: scaled(numbers, 10) = [10, 20, 30]
+dbg line 5: scaled(numbers, 2) = [2, 4, 6]
 -->
 
 The first line is `[10, 20, 30]` and the second is `[2, 4, 6]`. The
@@ -652,6 +820,68 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: -150.0, y: 100.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -70.0, y: 40.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 110.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 80.0, y: 20.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 90.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -80.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: -150.0, y: 70.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -70.0, y: 10.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 80.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 80.0, y: -10.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -80.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
 -->
 
 ```nomi-hint
@@ -783,6 +1013,68 @@ fn sky() -> Picture
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: -150.0, y: 100.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -70.0, y: 40.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 110.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 80.0, y: 20.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 150.0, y: 90.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -80.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Save
+Move{x: -81.82264790736556, y: 70.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: -38.183902356770595, y: 10.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: 80.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 43.63874555059498, y: -10.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 81.82264790736556, y: 60.0}
+Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Restore
+Save
+Move{x: 0.0, y: -80.0}
+Save
+Move{x: 0.0, y: 10.0}
+Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Restore
+Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
+Restore
 -->
 
 ## What you learned
