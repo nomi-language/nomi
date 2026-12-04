@@ -113,9 +113,10 @@ number written straight into a function that needs a Float is read as a
 Float, so `110` means `110.0`. The same goes for a number beside a Float:
 in `width + 40`, the `40` is read as `40.0`.
 
-A name gets no shorthand. In `width = 170` nothing says what the number is
-for, so Nomi reads it as it is written, a whole number, and `width` is an
-Int. Then this rule applies, one of the firmest in Nomi:
+A name gets no shorthand. Nomi decides a number's type at the place it is
+written, and nothing on the line `width = 170` needs a Float. So Nomi
+reads it as it is written, a whole number, and `width` is an Int, even
+though the next lines use it as a size. Then this rule applies, one of the firmest in Nomi:
 
 **Once a value has a type, it keeps that type.** Nomi never turns an Int
 into a Float for you, or a Float into an Int.
